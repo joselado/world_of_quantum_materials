@@ -60,6 +60,9 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
   const step = PLATE + GAP;
   const buttons: PadButton[] = [];
   let heldPlate: Phaser.GameObjects.Rectangle | null = null;
+  // Which finger holds it: another one lifted elsewhere (a tap on a prompt,
+  // two fingers being tracked at once) does not end the walk.
+  let heldBy = -1;
 
   const add = (dx: number, dy: number) => {
     const x = PAD_CENTER_X + dx * step;
@@ -80,13 +83,14 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
     arrow.setOrigin(0, 0);
     container.add(arrow);
 
-    const press = () => {
+    const press = (pointer: Phaser.Input.Pointer) => {
       if (heldPlate && heldPlate !== plate) heldPlate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
       heldPlate = plate;
+      heldBy = pointer.id;
       plate.setFillStyle(PLATE_FILL, PLATE_ALPHA_HELD);
     };
-    const release = () => {
-      if (heldPlate !== plate) return;
+    const release = (pointer: Phaser.Input.Pointer) => {
+      if (heldPlate !== plate || pointer.id !== heldBy) return;
       heldPlate = null;
       plate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
     };
@@ -115,8 +119,11 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
     heldPlate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
     heldPlate = null;
   };
-  scene.input.on(Phaser.Input.Events.POINTER_UP, clearAll);
-  scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, clearAll);
+  const lifted = (pointer: Phaser.Input.Pointer) => {
+    if (pointer.id === heldBy) clearAll();
+  };
+  scene.input.on(Phaser.Input.Events.POINTER_UP, lifted);
+  scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, lifted);
 
   return {
     held() {
@@ -130,8 +137,8 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
       if (!visible) clearAll();
     },
     destroy() {
-      scene.input.off(Phaser.Input.Events.POINTER_UP, clearAll);
-      scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, clearAll);
+      scene.input.off(Phaser.Input.Events.POINTER_UP, lifted);
+      scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, lifted);
       container.destroy(true);
     },
   };

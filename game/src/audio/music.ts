@@ -1939,7 +1939,12 @@ class MusicEngine {
   }
 
   resume() {
-    this.ctx?.resume();
+    if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
+  }
+
+  // Starts the score the game last asked for again, after a stop().
+  replay() {
+    if (this.wanted) this.play(this.wanted);
   }
 
   // Dips the currently-playing track's volume (its own session gain, not the
@@ -2173,12 +2178,20 @@ export const music = new MusicEngine();
 
 // Browsers create AudioContext in a 'suspended' state until a user gesture;
 // play() is called from Scene.create() (page load, before any gesture), so
-// resume() there is a no-op. Retry on the first keypress/click anywhere.
-window.addEventListener('keydown', () => music.resume(), { once: true });
-window.addEventListener('pointerdown', () => music.resume(), { once: true });
+// resume() there is a no-op. Retried on every gesture for as long as the
+// context is not running: a finger's press does not count as a gesture, only
+// its release does, so the first event to arrive may be one that is refused.
+for (const gesture of ['keydown', 'pointerdown', 'pointerup', 'touchend']) {
+  window.addEventListener(gesture, () => music.resume());
+}
 
 // No scene ever calls music.stop() -- switching tracks crossfades via
 // play() instead, which is right for scene transitions but leaves nothing
 // that silences the score on teardown. pagehide covers tab close, reload,
 // and navigating away (including cases the page survives in bfcache).
 window.addEventListener('pagehide', () => music.stop());
+// A page restored from the back-forward cache is still in the scene it was
+// left in, and no scene starts to ask for its score again.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) music.replay();
+});

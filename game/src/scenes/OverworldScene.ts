@@ -88,6 +88,7 @@ import type { FeatureCore, GridPoint } from '../world/mapgen';
 import { PASS_HALF_WIDTH, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
+import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX } from '../ui/theme';
 import { music } from '../audio/music';
@@ -139,6 +140,9 @@ interface SavedMapState {
 
 // Walking pace: the time the camera takes to cross one tile at full speed.
 const WALK_MS_PER_TILE = 220;
+// How long after the scene opens a Space is still taken as meant for the
+// screen before it, in wall time.
+const ENTRY_KEY_GRACE_MS = 400;
 const CRYSTAL_SIZE = 22;
 const TOKEN_SIZE = 26;
 const PLAYER_CRYSTAL_SIZE = 34;
@@ -699,6 +703,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // one; anything that ever mutates the grid mid-visit (destructible walls,
   // revealed terrain) has to drop it the same way.
   private terrainPlanCache?: TerrainPlan;
+  private bounceTweens: Phaser.Tweens.Tween[] = [];
+  // Set once this visit has asked for another scene. The change happens at
+  // the end of the frame, so a second key or tap in the same frame still
+  // reaches this scene, and a second change queued behind the first would
+  // leave two scenes running.
+  private leaving = false;
+  // The way to the Lab was taken while a step was under way (returnToHub).
+  private hubOnArrival = false;
   // Per-frame memo for hazeTarget's forward blend, keyed by a biome's own fog
   // color: the blend factor only changes between frames, and world 9's defect
   // patches put several biomes on screen at once.
@@ -1023,6 +1035,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   create() {
     this.moving = false;
     this.stepTarget = null;
+    this.bounceTweens = [];
+    this.leaving = false;
+    this.hubOnArrival = false;
     // Phaser reuses the same Scene instance across scene.start()/restart()
     // calls -- only init()/create() rerun, class field initializers don't --
     // so a dialogue left open when the player switches away (Enter to
@@ -1282,8 +1297,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // Below the dialogue panels' depth 100: a panel covers the arrows while
     // it is open, and update() hides them outright for as long as it is.
     this.touchPad = touchOn ? createTouchPad(this, 60) : null;
-    this.input.keyboard!.on('keydown-ENTER', () => this.returnToHub());
-    this.input.keyboard!.on('keydown-SPACE', () => this.confirmAction());
+    onKeyPress(this, 'ENTER', () => this.returnToHub());
+    // A second quick Space on a battle's summary lands here, in the scene that
+    // has just come up in its place, and would cross the pass unasked.
+    const openedAt = performance.now();
+    onKeyPress(this, 'SPACE', () => {
+      if (performance.now() - openedAt > ENTRY_KEY_GRACE_MS) this.confirmAction();
+    });
     installFullscreenKey(this);
 
     // Defensive fallback only -- TitleScene normally seeds all of these
@@ -1706,10 +1726,25 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // left registered here would be seen as already running the next time the
   // same panel opens, with its timer long since destroyed by the scene's own
   // shutdown and nothing left to restart it.
+  // Asked for in the middle of a step, it waits for the step to arrive
+  // (advanceWalk), so the tile the player is saved on is one whose arrival has
+  // happened: its wild, its token or its guardian would otherwise be passed
+  // over. An arrival that opens a panel takes the place of leaving.
   private returnToHub() {
+    if (this.leaving) return;
+    if (this.moving) {
+      this.hubOnArrival = true;
+      return;
+    }
     this.closeDialogue();
     this.saveMapState();
-    this.scene.start('Hub');
+    this.leaveTo('Hub');
+  }
+
+  private leaveTo(scene: string, data?: object) {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.scene.start(scene, data);
   }
 
   private idleBob() {
@@ -1814,9 +1849,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.stepTarget = null;
       this.moving = false;
       this.arriveAt(x, y);
+      const toHub = this.hubOnArrival;
+      this.hubOnArrival = false;
       // Whatever arrival opened owns the screen now; the rest of this
       // frame's distance is not walked into it.
       if (this.dialogueActive) return;
+      if (toHub) {
+        this.returnToHub();
+        return;
+      }
       const held = this.heldDirection();
       if (!held) return;
       this.tryMove(held.dx, held.dy);
@@ -1834,10 +1875,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.maybeReachGoal(x, y);
   }
 
+  // A step takes about as long as its bounce, so on a held key the next one
+  // starts while the last is still settling. Each starts from rest: a tween
+  // yoyos back to wherever it began, and one begun mid-bounce would leave the
+  // crystal a little squashed and tilted for good.
   private stepBounce(dx: number) {
-    this.tweens.add({ targets: this.player, scaleY: 0.9, duration: 110, yoyo: true });
+    this.bounceTweens.forEach((tween) => tween.remove());
+    this.player.scaleY = 1;
+    this.player.angle = 0;
+    this.bounceTweens = [this.tweens.add({ targets: this.player, scaleY: 0.9, duration: 110, yoyo: true })];
     if (dx !== 0) {
-      this.tweens.add({ targets: this.player, angle: dx * 6, duration: 110, yoyo: true });
+      this.bounceTweens.push(this.tweens.add({ targets: this.player, angle: dx * 6, duration: 110, yoyo: true }));
     }
   }
 
@@ -2821,7 +2869,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.showTutorialTip('battle', () => {
       this.closeDialogue();
       this.saveMapState();
-      this.scene.start('Battle', {
+      this.leaveTo('Battle', {
         wild: material,
         world: this.world,
         attackMultiplier,
@@ -3000,7 +3048,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // What Space does, which depends on what the player is standing with: a
   // pass is the more consequential of the two, so it is offered first.
   private confirmAction() {
-    if (this.dialogueActive || this.moving) return;
+    if (this.dialogueActive || this.moving || this.leaving) return;
     if (this.gateAtPlayer()) {
       this.confirmGate();
       return;
@@ -3013,7 +3061,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // retired gate panels carried, relocated into the prompt rather than
   // removed.
   private confirmGate() {
-    if (this.dialogueActive || this.moving) return;
+    if (this.dialogueActive || this.moving || this.leaving) return;
     const gate = this.gateAtPlayer();
     if (!gate) return;
     this.gatePrompt.setVisible(false).disableInteractive();
@@ -3570,7 +3618,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   advanceToWorld(world: number, enterFrom: 'start' | 'goal' = 'start') {
     this.closeDialogue();
-    this.scene.start('Overworld', { world, regenerate: true, enterFrom });
+    this.leaveTo('Overworld', { world, regenerate: true, enterFrom });
   }
 
   // Backward counterpart to crossPass/advanceToWorld -- World 1's backward

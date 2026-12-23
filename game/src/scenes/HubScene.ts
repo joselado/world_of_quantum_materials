@@ -13,6 +13,7 @@ import { tutorialTipsEnabled, storyLength, DEFAULT_SETTINGS_CATEGORY } from '../
 import type { SettingsCategoryId } from '../data/settings';
 import { music } from '../audio/music';
 import { fontPx, fontScale } from '../ui/text';
+import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeFormulaButton } from '../ui/mathtext';
 import { PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
@@ -354,7 +355,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // Enter a no-op here. Resuming in place is the point of this key, so it
     // regenerates only where the door does: a World 10 map whose shape the
     // player's new form has outdated.
-    this.input.keyboard!.on('keydown-ENTER', () => {
+    onKeyPress(this, 'ENTER', () => {
       if (this.dialogueContainer) return;
       const world = this.resumeWorld();
       if (world === undefined) return;

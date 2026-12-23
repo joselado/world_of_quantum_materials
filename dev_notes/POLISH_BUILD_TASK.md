@@ -24,8 +24,8 @@ handled, so a fix that has only been read is not a fix that has been checked.
 | # | Item | Kind | Status |
 |---|---|---|---|
 | 0 | Rival taunt panel overflows; run cannot continue | blocker | **fixed, verified** |
-| 1 | The Adapted renders pure white | defect | **fixed, unseen** |
-| 2 | World 9's rival renders pure white | defect | **fixed, unseen** |
+| 1 | The Adapted renders pure white | defect | **fixed, verified** |
+| 2 | World 9's rival renders pure white | defect | **fixed, verified** |
 | 3 | Boss shown as an ordinary crystal in the TURNS row | defect | **fixed, verified** |
 | 6 | `DESIGN.md` §10's ten open design questions | decision | **open** |
 | 7 | B.Sc. difficulty multiplier and its stale comment | decision | **open** |
@@ -72,21 +72,18 @@ The trap worth remembering for any panel of this shape: capping the font size
 bounds the font, not the wrapped height it produces, and the wrapped height is
 what overflows.
 
-### 1–3. Boss rendering (1 and 2 open, 3 fixed and verified)
+### 1–3. Boss rendering (fixed and verified)
 
 `shade()` (`game/src/art/colors.ts:3`) calls Phaser's `Color.brighten()`, which
 adds `255 × amount / 100` to every channel. Any amount much above 100 therefore
 clamps to 255 and the crystal renders pure white. **Fixed**, but the trap
 remains for any future `shade()` call site: the amount is not a multiplier.
 
-- **The Adapted** — `WORLD_RIVALS[10]` (`game/src/data/materials.ts`) asks for
-  `shade(0x333333, 216)`. The entry's own comment describes a "featureless dark
-  prism," which is not what the player sees.
-- **World 9's rival** — `rivalImpurityResonance()` passes shadeStep 11, and
-  `crystal()` computes `shade(look.color, 11 * 18)` = 198%. Harder than World 10
-  because its type is rolled per visit and cached as `rival9Type`, so the colour
-  has to keep reading as the rolled phase rather than take one literal.
-  Worlds 1–8 set their colours explicitly via `colorOverride`; extend that.
+- **The Adapted** — `WORLD_RIVALS[10]` (`game/src/data/materials.ts`) states its
+  colour as a literal, the featureless dark prism its own comment describes.
+- **World 9's rival** — `rival9Golem()` derives its colour from the rolled type's
+  own (`blend(TYPE_LOOK[type].color, RIVAL_9_TARNISH, 0.5)`), since the type is
+  rolled per visit and the colour has to read as that phase.
 - **TURNS row** — **fixed and verified.** `drawTurnPreview` (`battle/hud.ts`)
   builds a rival's icons with `art/boss.ts`'s `makeBossIcon`, reduced to what
   reads at `TURN_PREVIEW_ICON_SIZE`: the silhouette in the opponent's own
@@ -97,10 +94,10 @@ remains for any future `shade()` call site: the amount is not a multiplier.
   alongside the plate and the move menu, so The Adapted's mid-battle changes
   of form reach all three at once rather than the row lagging a turn behind.
 
-**The two colour fixes are in the tree but were never seen.** They typecheck and
-pass `content-lint`; no screenshot was taken of either. Still to confirm by eye:
-The Adapted's dark prism at `0x4a4a4a`, and the seven World 9 rival colours
-(`TYPE_LOOK[type]` blended halfway to `RIVAL_9_TARNISH`).
+**The two colours are verified by eye.** The Adapted stands as a dark grey prism
+at `0x4a4a4a`, and each of the eight types in `RIVAL_9_TYPES` reads as its own
+phase (`TYPE_LOOK[type]` blended halfway to `RIVAL_9_TARNISH`), rendered in a
+rival fight built with `getRival`.
 
 **Constraint for any `WORLD_RIVALS` edit** (documented at `materials.ts`'s own
 rivals-table comment): that object literal is walked as literal AST nodes by

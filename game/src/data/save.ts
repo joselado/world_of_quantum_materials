@@ -40,6 +40,16 @@ import type { EpochProgressMap } from './epochs';
 const STORY_SAVE_KEY = 'qm-rpg-save-story-v1';
 const SUPERPOSITION_SAVE_KEY = 'qm-rpg-save-superposition-v1';
 
+// A slot the browser refused to write (blocked or full storage), as it would
+// have been stored. Read in place of the stored one for as long as the page
+// lives, so that only a reload loses the progress and not a visit to the
+// title screen, which loads its slot again.
+const unwritten = new Map<string, string>();
+
+function readSlot(key: string): string | null {
+  return unwritten.get(key) ?? localStorage.getItem(key);
+}
+
 function saveKeyFor(superposition: boolean): string {
   return superposition ? SUPERPOSITION_SAVE_KEY : STORY_SAVE_KEY;
 }
@@ -203,9 +213,9 @@ export interface SaveData {
   // owned; the difference is the unlock is per-class here, not per-move.
   ultimateClassesUnlocked: Partial<Record<string, MoveClass[]>>;
   // World 9's rival's randomly rolled type (data/materials.ts's
-  // rollRival9Type/RIVAL_9_TYPES) -- null until first rolled
-  // (OverworldScene.resolveRival9Type, on first reaching world 9), then
-  // fixed for the rest of the playthrough so the goal-tile boss preview and
+  // rollRival9Type/RIVAL_9_TYPES) -- null until rolled
+  // (OverworldScene.resolveRival9Type), rolled afresh on every arrival in
+  // world 9 and then fixed for that visit, so the goal-tile boss preview and
   // the actual battle always agree on which crystal it turned out to be.
   rival9Type: MaterialType | null;
   // The crystal name currently doped in as an impurity via Anderson's panel
@@ -323,6 +333,7 @@ function randomAndersonHost(): string {
 // both. Callers must also re-seed the registry (e.g. via
 // loadSave(superposition)) since this only clears localStorage.
 export function clearSave(superposition: boolean) {
+  unwritten.delete(saveKeyFor(superposition));
   try {
     localStorage.removeItem(saveKeyFor(superposition));
   } catch {
@@ -332,7 +343,7 @@ export function clearSave(superposition: boolean) {
 
 export function hasSave(superposition: boolean): boolean {
   try {
-    return localStorage.getItem(saveKeyFor(superposition)) !== null;
+    return readSlot(saveKeyFor(superposition)) !== null;
   } catch {
     return false;
   }
@@ -421,9 +432,24 @@ const MIGRATIONS: SaveMigration[] = [
 ];
 const CURRENT_SCHEMA_VERSION = SCHEMA_BASELINE + MIGRATIONS.length;
 
+// The fields of a stored object that hold the kind of value the default does.
+// One damaged field then falls back to its own default rather than taking the
+// rest of the run with it. A field whose default is null says nothing about
+// what it may hold and is passed through, as is one with no default at all.
+function ofTheSameShape(stored: object, defaults: object): Record<string, unknown> {
+  const kind = (v: unknown) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+  const expected = defaults as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(stored).filter(([key, value]) => {
+      const fallback = expected[key];
+      return fallback === undefined || fallback === null || kind(fallback) === kind(value);
+    })
+  );
+}
+
 export function loadSave(superposition: boolean): SaveData {
   try {
-    const raw = localStorage.getItem(saveKeyFor(superposition));
+    const raw = readSlot(saveKeyFor(superposition));
     // `superpositionMode` is forced to the requested slot on every return
     // path below (rather than trusted from `defaultSave()`, which hardcodes
     // `false`, or from the stored blob) so the registry key every other
@@ -442,7 +468,9 @@ export function loadSave(superposition: boolean): SaveData {
       parsed = MIGRATIONS[version - SCHEMA_BASELINE](parsed);
       version += 1;
     }
-    const data: SaveData = { ...defaultSave(superposition), ...(parsed as Partial<SaveData>), superpositionMode: superposition };
+    const defaults = defaultSave(superposition);
+    const data: SaveData = { ...defaults, ...(ofTheSameShape(parsed, defaults) as Partial<SaveData>), superpositionMode: superposition };
+    data.playerStats = { ...defaults.playerStats, ...(ofTheSameShape(data.playerStats, defaults.playerStats) as Partial<Stats>) };
     // The permanent safety nets (see the comment above MIGRATIONS): drop any
     // move id or material type this version no longer defines, and fall back
     // to the default for any preset-backed setting whose stored value is not
@@ -450,6 +478,7 @@ export function loadSave(superposition: boolean): SaveData {
     // default PLAYER_MATERIAL", so resetting to it is the same state a save
     // that never set a form is in.
     data.unlockedMoves = data.unlockedMoves.filter((id) => id in MOVES);
+    data.defeatedMaterials = data.defeatedMaterials.filter((m) => m && findMaterialByName(m.name));
     if (data.playerForm && !(data.playerForm.type in TYPE_LOOK)) data.playerForm = null;
     // A stored form carries the whole Material, so its *look* can be stale in
     // ways the type check above can't see: a habit outside this version's
@@ -541,13 +570,17 @@ export function persistFromRegistry(registry: RegistryLike) {
     moveLevels: (registry.get('moveLevels') as Partial<Record<string, 0 | 1 | 2 | 3>>) ?? {},
     carriedMoveLevels: (registry.get('carriedMoveLevels') as Partial<Record<string, 0 | 1 | 2 | 3>>) ?? {},
   };
+  // schemaVersion is a wire-format-only stamp read by loadSave() to know
+  // which MIGRATIONS have already applied -- it's never part of SaveData
+  // itself/the registry, only added here at serialize time.
+  const key = saveKeyFor(superposition);
+  const raw = JSON.stringify({ ...data, schemaVersion: CURRENT_SCHEMA_VERSION });
   try {
-    // schemaVersion is a wire-format-only stamp read by loadSave() to know
-    // which MIGRATIONS have already applied -- it's never part of SaveData
-    // itself/the registry, only added here at serialize time.
-    localStorage.setItem(saveKeyFor(superposition), JSON.stringify({ ...data, schemaVersion: CURRENT_SCHEMA_VERSION }));
+    localStorage.setItem(key, raw);
+    unwritten.delete(key);
   } catch {
     // localStorage unavailable (private browsing, quota) -- progress just
     // won't survive a reload this session.
+    unwritten.set(key, raw);
   }
 }

@@ -50,7 +50,8 @@ rival", which clears that world's `rivalDefeated` entry and nothing else. The wo
 exactly as it was before the fight: its rival stands in the pass again, the pass is shut, and
 the fight is there to be taken once more, paying the rival stake again on a win (§4). The
 state is one flag, so everything that reads it follows: the Story station masks that world's
-pass and release chapters until the rival falls again, and the Lab door's first-trip destination
+pass and release chapters until the rival falls again (unless it stands beaten in another epoch,
+since a chapter once read is not lost by beginning the next), and the Lab door's first-trip destination
 (`HubScene.highestUnlockedWorld`) falls back to the earliest world whose rival stands. What the
 player has already reached stays reached: worlds beyond a reset pass remain visited, so Bloch
 still folds the player to them, and they can be walked back into through their own backward
@@ -224,7 +225,7 @@ Superposition Mode (below) treats it as unlocked from the start, matching how it
 guardian/passive grants already work. Alongside the stations, every guardian the player has
 met stands in the room as their own clickable avatar (§5) rather than being listed in a
 menu, so reopening one is a single click. `TitleScene` boots the game and loads the currently selected mode's own
-localStorage save slot (see §7) before handing off to the Hub; pressing `H` or `Enter` from any Overworld
+localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` from any Overworld
 scene returns to it, resuming that world's own map and player position exactly rather than
 generating a fresh one. Pressing `Enter` again in the Lab is the exact reverse of that same
 trip: it sends the player back to precisely the world and position they left, regardless of
@@ -2018,7 +2019,8 @@ numbers: the rival also holds Landau's two Analytic moves beside its own
 (`BattleScene.opponentAction`), rolled uniformly with them. A rival has no question to answer,
 so its Lance or Eruption lands at the right-answer strength (2x) with the epoch's chance,
 half the time in Epoch 2 and always in Epoch 3, and at the wrong-answer strength (0.5x)
-otherwise; the log line says which. It is tuned the way the player's is, to the quasiparticle
+otherwise; the log line says which, except for a reflected
+swing, whose own line gives only the damage sent back. It is tuned the way the player's is, to the quasiparticle
 of one of the moves the rival would otherwise have thrown, rolled per cast, and named for it:
 a golem's is its world's own excitation, decohered ("Decohered Helical Lance"), so the mismatch
 rule reads exactly as it does for the golem's own move, and World 1's phonon-only rule (§4)

@@ -22,6 +22,7 @@ import { bakeLayers } from '../art/bake';
 import type { UltimateStage } from '../art/attackUltimates';
 import { drawFranklinPassiveHalo } from '../art/passiveHalos';
 import { fontPx, fontScale } from '../ui/text';
+import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
@@ -307,6 +308,10 @@ const R_MATERIALS: Record<OffPathKind, ArenaMaterial | null> = {
   consuming: { scale: 0.55, core: 0, spacing: 0.7 },
 };
 
+// How long a question takes no answer after it opens (renderQuestionPanel),
+// in wall time: longer than the gap in a double-click, shorter than reading.
+const QUESTION_PICK_GRACE_MS = 250;
+
 // How long the end-of-battle summary stays un-dismissable, so that the input
 // which ended the fight cannot also be the input that leaves the screen (see
 // endBattle). Long enough to swallow a click and its echo, short enough that
@@ -543,6 +548,9 @@ export class BattleScene extends Phaser.Scene {
   // to ignore for it (pullBack).
   private hudCam: Phaser.Cameras.Scene2D.Camera | null = null;
   private hudIgnored = new Set<Phaser.GameObjects.GameObject>();
+  // The real compound the Adapted last reshaped into, null before the first
+  // time: its form goes by the Adapted's own name (transmuteAdapted).
+  private adaptedAs: string | null = null;
   // The zoom the arena rests at between pull-backs: 1 for every fight but
   // World 10's third finale stage (QUANTUM_ARENA_ZOOM). Every HUD element
   // anchored to an arena object goes through hudPoint() so it sits over the
@@ -828,11 +836,11 @@ export class BattleScene extends Phaser.Scene {
     this.hudIgnored.clear();
     this.arenaZoom = 1;
     this.playerPlate = undefined;
-    this.backdropImage = undefined;
     this.turnPreviewRow = undefined;
     this.moveMenu = undefined;
     this.scrim = undefined;
     this.sampledName = '';
+    this.adaptedAs = null;
 
     // A rival fight's opponent is that world's boss -- render it with the
     // same gigantic, multi-shard look it has standing at the goal tile in
@@ -892,8 +900,8 @@ export class BattleScene extends Phaser.Scene {
     // Left/Right cycle which page is showing (drawMoveMenu's own comment) --
     // mirrors the on-screen ◀/▶ arrows for a keyboard-only player, same
     // "no-op if there's nothing to switch to" guard as those.
-    this.input.keyboard!.on('keydown-LEFT', () => this.switchMovePage(-1));
-    this.input.keyboard!.on('keydown-RIGHT', () => this.switchMovePage(1));
+    onKeyPress(this, 'LEFT', () => this.switchMovePage(-1));
+    onKeyPress(this, 'RIGHT', () => this.switchMovePage(1));
     installFullscreenKey(this);
 
     this.updateBars();
@@ -1360,6 +1368,11 @@ export class BattleScene extends Phaser.Scene {
     const panelWidth = QUESTION_PANEL_W;
     const contentWidth = panelWidth - 60;
     const shuffled = Phaser.Utils.Array.Shuffle(options.slice());
+    // An Ultimate's next question opens inside the click that answered the
+    // last one, with its buttons about where the last ones stood: the second
+    // press of a double-click would answer it unread. Counted from when the
+    // panel is up, at the end of this method.
+    let openedAt = Infinity;
     this.moveMenu?.setVisible(false);
     this.setScrim(true);
 
@@ -1390,6 +1403,7 @@ export class BattleScene extends Phaser.Scene {
       y += promptText.height + 14;
 
       const finish = (correct: boolean) => {
+        if (performance.now() - openedAt < QUESTION_PICK_GRACE_MS) return;
         container.destroy(true);
         this.setScrim(false);
         this.moveMenu?.setVisible(true);
@@ -1419,6 +1433,7 @@ export class BattleScene extends Phaser.Scene {
       .rectangle(FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
       .setStrokeStyle(2, strokeColor);
     container.addAt(panel, 0);
+    openedAt = performance.now();
   }
 
   // The three read-me panels of a battle (a question, a finale stage's
@@ -2774,6 +2789,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.playTransmuteGlow(() => {
       this.adaptedForm = newForm;
+      this.adaptedAs = picked.name;
 
       // The old crystal's destroy(true) reclaims any screening aura mounted
       // inside it, so only the reference needs dropping here; the rebuild
@@ -2805,7 +2821,8 @@ export class BattleScene extends Phaser.Scene {
       // new one is the same "which crystal am I fighting" confusion the
       // silhouette exists to prevent.
       this.drawTurnPreview();
-      this.setLogText(`${this.wild.name} reshapes into ${picked.name}!`);
+      // After the hit that set it off, whose result is still being read.
+      this.setLogText(`${this.logText.text} ${this.wild.name} reshapes into ${picked.name}!`);
     });
 
     this.time.delayedCall(TRANSMUTE_HOLD_MS, onDone);
@@ -3060,7 +3077,8 @@ export class BattleScene extends Phaser.Scene {
     retintQuantumAdapted(this.opponentCrystal, picked.color);
     this.drawMoveMenu(this.currentMoveIds);
     this.drawTurnPreview();
-    this.setLogText(`${FINALE_STAGES[3].title} answers as ${picked.name} now.`);
+    // After the round's last hit, whose result landed only TURN_GAP_MS ago.
+    this.setLogText(`${this.logText.text} ${FINALE_STAGES[3].title} answers as ${picked.name} now.`);
   }
 
   // The screen between two finale stages (advanceFinaleStage): a title, the
@@ -3083,10 +3101,11 @@ export class BattleScene extends Phaser.Scene {
     const contentWidth = panelWidth - 60;
     let done = false;
     let container: Phaser.GameObjects.Container | undefined;
+    let dropKey: (() => void) | undefined;
     const finish = () => {
       if (done) return;
       done = true;
-      this.input.keyboard!.off('keydown-SPACE', finish);
+      dropKey?.();
       this.input.off(Phaser.Input.Events.POINTER_DOWN, finish);
       container?.destroy(true);
       this.setScrim(false);
@@ -3144,7 +3163,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       if (done) return;
-      this.input.keyboard!.once('keydown-SPACE', finish);
+      dropKey = onKeyPress(this, 'SPACE', finish);
       this.input.once(Phaser.Input.Events.POINTER_DOWN, finish);
     });
   }
@@ -3342,8 +3361,10 @@ export class BattleScene extends Phaser.Scene {
   // straight to `endBattle` otherwise), so a KO partway through a round
   // simply never reaches the remaining slots and never releases `turnLock`.
   private runNextSlot() {
-    this.drawTurnPreview();
-    if (this.roundSlot >= this.roundSlots.length) {
+    const roundOver = this.roundSlot >= this.roundSlots.length;
+    // rollQuantumForm below draws the row itself, for the form it rolls.
+    if (!(roundOver && this.finaleStage === 3)) this.drawTurnPreview();
+    if (roundOver) {
       // The finale's last stage answers as a new compound for the round about
       // to be picked -- here, where the menu goes live, so the form the
       // player reads their !!2x tags against is the one they then fight.
@@ -3658,7 +3679,7 @@ export class BattleScene extends Phaser.Scene {
       const whose = isPlayer ? 'Your' : `${who}'s`;
       this.setLogText(
         whiff
-          ? `${whose} ${displayName} fizzles out. The pattern never locked!`
+          ? `${whose} ${displayName} fizzles out. The pattern never locked!${buffText}`
           : reflected
           ? `${who} used ${displayName}! ${PASSIVES.fullReflection.name} sends it straight back for ${dmg}!${buffText}${heldText}`
           : `${who} used ${displayName}! (${dmg} dmg)${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`
@@ -3794,7 +3815,6 @@ export class BattleScene extends Phaser.Scene {
     if (toPlayer) {
       this.playerHp = after;
       this.game.registry.set('playerHp', this.playerHp);
-      persistFromRegistry(this.game.registry);
     } else {
       this.opponentHp = after;
     }
@@ -3892,7 +3912,6 @@ export class BattleScene extends Phaser.Scene {
     if (isPlayer) {
       this.playerHp = after;
       this.game.registry.set('playerHp', this.playerHp);
-      persistFromRegistry(this.game.registry);
     } else {
       this.opponentHp = after;
     }
@@ -4222,7 +4241,11 @@ export class BattleScene extends Phaser.Scene {
         : won
           ? victoryLine(this.opponentView())
           : defeatLine(this.opponentView());
-    const blurb = finaleWon || finaleLost ? '' : `\n\n${materialBlurbFor(this.opponentView(), storyLength(this.game.registry))}`;
+    // Looked up under the compound's own name, which the Adapted's form does
+    // not carry (transmuteAdapted).
+    const fought = this.opponentView();
+    const blurbOf = { name: this.adaptedAs ?? fought.name, type: fought.type };
+    const blurb = finaleWon || finaleLost ? '' : `\n\n${materialBlurbFor(blurbOf, storyLength(this.game.registry))}`;
     // The end-of-battle summary runs several lines longer than an in-combat
     // log line (flavor + token delta + the physics blurb), so it needs a
     // much higher clamp ceiling than setLogText's default LOG_Y -- a big
@@ -4241,16 +4264,21 @@ export class BattleScene extends Phaser.Scene {
     this.raiseLogToPanel(won);
 
     // Both ways out are armed only after a short grace period, which absorbs
-    // a held SPACE's key auto-repeat and a stray double-click on the move
-    // button that just ended the fight -- either would otherwise dismiss the
-    // summary (the one screen where the fight's physics is actually stated)
-    // before it has been read. It also guards the general hazard any
+    // a stray double-click on the move button that just ended the fight: it
+    // would otherwise dismiss the summary (the one screen where the fight's
+    // physics is actually stated) before it has been read. A SPACE already
+    // held down does not count at all (ui/keys.ts). The grace also guards the general hazard any
     // scene-level dismiss listener armed from inside a click handler faces:
     // Phaser emits the scene-level POINTER_DOWN for the very press that armed
     // it, so a listener registered on the spot fires immediately.
-    const leave = () => this.scene.start('Overworld', { world: this.world });
+    let left = false;
+    const leave = () => {
+      if (left) return;
+      left = true;
+      this.scene.start('Overworld', { world: this.world });
+    };
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
-      this.input.keyboard!.once('keydown-SPACE', leave);
+      onKeyPress(this, 'SPACE', leave);
       this.input.once(Phaser.Input.Events.POINTER_DOWN, leave);
     });
   }

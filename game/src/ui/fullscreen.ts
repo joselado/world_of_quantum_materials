@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { onKeyPress } from './keys';
 
 // The one place the browser's Fullscreen API is reached from, so the Lab's
 // Settings station (scenes/panels/hubStations.ts's showSettingsPanel) and the
@@ -41,5 +42,5 @@ export function toggleFullscreen(scene: Phaser.Scene) {
 // nothing needs tearing down by hand. Every scene the player can be looking at
 // installs it, so F works from wherever they are.
 export function installFullscreenKey(scene: Phaser.Scene) {
-  scene.input.keyboard?.on('keydown-F', () => toggleFullscreen(scene));
+  onKeyPress(scene, 'F', () => toggleFullscreen(scene));
 }

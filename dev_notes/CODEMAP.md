@@ -986,6 +986,8 @@ game/src/
                                     WORLD_FLAVOR_BRIEF is the Brief version, read through
                                     worldFlavorFor() at the Text Length setting
   ui/
+    keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
+                                   press, however long it is held (see "Input" below)
     fullscreen.ts                 fullscreenAvailable()/isFullscreen()/toggleFullscreen()/
                                    installFullscreenKey() -- the only place the browser's
                                    Fullscreen API is reached from, so the Settings row and the
@@ -1639,8 +1641,9 @@ off registry `difficultyTier`, the Lab's Settings station) times the epoch's
 (`epochStatMultiplier(epoch)`, registry `epoch` read through `clampEpoch` into
 `BattleScene.epoch` -- see "Epochs" under "Rival/boss fights"). Left fractional (never rounded) here -- an opponent's stats are never
 shown to the player as a number, only felt through hit chance/damage/turn order -- and
-`BattleScene.create` rounds them only for an ordinary wild, whose `rollEncounterFactor()` roll
-(+/-15%) scales the baseline first; a rival's are used exactly as returned. The player's own
+`BattleScene.create` keeps them fractional too, for an ordinary wild, whose
+`rollEncounterFactor()` roll (+/-15%) scales the baseline first, as for a rival, whose are used
+exactly as returned. The player's own
 `playerStats` never come off this curve at all: Story Mode grows them a whole point at a time
 through Noether's shop, and `applySuperpositionUnlocks` pins each of them to `MAX_STAT` outright.
 
@@ -1785,7 +1788,7 @@ channel)` indexes the flat `SCREEN_REDUCTION_BY_LEVEL` table with it (50% / 62% 
 -- a table rather than a `MOVE_LEVEL_MULTIPLIERS` product, since a half scaled by the 3x top
 tier would pass 1 outright; `restore(isPlayer)` scales Restoring Cloud's heal by it
 (`restoringHealFraction`), caps it at that side's max HP, writes the player's HP through the
-same registry-write/`persistFromRegistry` rule `applyDamage` uses, and returns the log clause
+same registry write `applyDamage` uses, and returns the log clause
 (`restoreText`, empty when nothing was mended). Raising a cloud and spending a turn of one are
 two separate functions, since a cast can land on any slot while a tick may only happen once a
 round. `castBuff(move, isPlayer)` runs unconditionally from `resolveSelfBuff`: it reads
@@ -1863,8 +1866,8 @@ active; **Diffraction Shadow** (`fractionalGuard`) adds a `fractionalGuardMult` 
 the `dmg` formula, also keyed off the defender; **Satellite Reflection** (`anyonEcho`) fires
 after the primary hit's damage already landed, sharing a small helper with the ordinary
 damage-application code path -- `applyDamage(toPlayer, amount, floor?)` (mirrors the
-registry-write/persist-only-for-the-player rule the original inline branch used, and calls
-`updateBars()`) -- re-called for a bonus `Math.round(dmg * ANYON_ECHO_FRACTION)` tick against
+player's HP into the registry, and calls `updateBars()`; nothing is persisted per hit, since
+`endBattle` heals and persists, and every world entry sets HP to that world's own cap) -- re-called for a bonus `Math.round(dmg * ANYON_ECHO_FRACTION)` tick against
 the same defender when the attacker's own crit lands with it active -- and it doubles that
 attacker's own crit rate (`critChanceMult`) on top, which is the one thing in the game that
 moves `BASE_CRIT_CHANCE` at all. **Full Reflection** (`fullReflection`) is rolled in
@@ -2090,6 +2093,14 @@ reaches the Lab (as does clicking the Lab hint in the world's bottom-right corne
 key works wherever the player is). Muting is a Settings row rather than a key, so that
 it persists with the rest of a player's preferences; full screen is both a key and a row,
 since it is the one preference a browser will not let the game restore for itself.
+Every one-shot key is bound through `ui/keys.ts`'s `onKeyPress(scene, key, action)`, which drops
+the browser's own auto-repeat: Phaser drops it only for a key it holds a Key object for as
+pressed, which is never the case for Enter and F, nor for a Space already down when the scene
+started. `OverworldScene` also takes no Space for `ENTRY_KEY_GRACE_MS` after it opens, so a
+second quick press on a battle's summary does not cross the pass the player is put back at. All
+of `OverworldScene`'s own ways out go through `leaveTo(scene, data)`, which lets the first one in
+a frame win (`leaving`): `scene.start` is only queued, and a second change queued behind it would
+leave two scenes running.
 
 **Touch, and what makes the game playable on a phone.** Every action except walking already had
 a click target, so a pointer-only device needs exactly three things, all of them additive to the
@@ -2102,14 +2113,18 @@ keyboard paths rather than replacing them:
   `OverworldScene.heldDirection()` reads `held()` beside `cursors.*.isDown`, so a held arrow
   walks exactly the way a held key does (see "Walking" below), and `update()` hides the pad
   whenever `dialogueActive`.
+  The plate is held by the finger that pressed it (`heldBy`, the pointer's id), so another
+  finger's tap and release elsewhere does not end the walk.
   `PAD_KEEPOUT` is the corner width the pad claims, which the pass prompt wraps itself out of.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
   the Lab" with a finger-sized padding when the arrows are up.
 - `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`, and says so.
   Both listeners are armed inside a `time.delayedCall(VICTORY_DISMISS_GRACE_MS, ...)` rather
-  than directly in `endBattle`, which covers a held `SPACE`'s key auto-repeat and a stray
-  double-click on the move button that ended the fight -- either would otherwise dismiss the
-  summary (the one place the fight's physics is stated) before it has been read. The grace also
+  than directly in `endBattle`, which covers a stray double-click on the move button that ended
+  the fight: it would otherwise dismiss the summary (the one place the fight's physics is stated)
+  before it has been read. A question panel ignores picks for `QUESTION_PICK_GRACE_MS` after it
+  opens for the same reason, since an Ultimate's next question opens inside the click that
+  answered the last one. The grace also
   guards the general hazard that any scene-level dismiss listener registered from inside a click
   handler faces: Phaser's `InputPlugin.processDownEvents` emits the scene-level `POINTER_DOWN`
   for the same press that registered the listener, so a listener armed on the spot fires
@@ -2244,7 +2259,9 @@ is named only in the log line, `WORLDS.md` §6),
 rebuilding `opponentCrystal`, rebuilding the opponent's boss banner through `drawOpponentPlate()`
 (whole, not retitled -- the plate is a one-shot fitted layout, see STYLE.md's "Nameplates"),
 redrawing the move menu (`drawMoveMenu`, so every button's `!!2x` tag is a mismatch check
-against the form the player is now facing) and logging the change. Both rebuilds happen
+against the form the player is now facing) and adding the change to the end of the hit's own log
+line. `adaptedAs` keeps the compound's own name, which the closing summary of a lost first stage
+looks its blurb up by. Both rebuilds happen
 inside a tween's `onComplete`, i.e. inside Phaser's own game step, so anything either throws
 kills the `requestAnimationFrame` loop and freezes the canvas rather than just stalling the
 turn; `component-check`'s Test 4d drives this path once per move class and watches
@@ -2275,7 +2292,8 @@ statuses clear, the round state resets and the plate/bars/menu/turn row redraw b
 and, on stage 3, filters to the moves whose class `canHost(playerMaterial.type, ·)` rejects;
 `rollQuantumForm()` re-samples the stage-3 form where `runNextSlot` ends a round (not in
 `beginRound`, which runs lazily inside `playerAttack` after the pick), retints the cloud and
-redraws the menu's `!!2x` tags and the turn row. `opponentExtent()` picks the hud.ts pair for
+redraws the menu's `!!2x` tags and the turn row, and adds its line to the end of the round's last
+one. `opponentExtent()` picks the hud.ts pair for
 the standing form (plate, aura); `opponentIconKind()` picks the turn-row icon. Stage 3 is
 built at `QUANTUM_SIZE_SCALE` times `BOSS_CRYSTAL_SIZE` and holds the arena pulled back:
 `arenaZoom` (1 for every other fight, reset in `create()`) is set to `QUANTUM_ARENA_ZOOM`
@@ -3138,6 +3156,10 @@ last happened to fire (`saveMapState`'s other call sites). The `closeDialogue()`
 panel open, and a panel's move-effect preview chain is keyed on the scene instance Phaser
 reuses across `scene.start`, so a chain left registered would read as already running the next
 time that panel opens with its timer long since destroyed by the scene's own shutdown.
+Asked for while a step is under way, it waits for the step to arrive (`hubOnArrival`, read by
+`advanceWalk`): `playerTile` is already the tile being stepped onto, and leaving before
+`arriveAt` has run would save the player on a wild, a token or a guardian's row whose arrival
+never happened. An arrival that opens a panel takes the place of leaving.
 `HubScene.canResumeWorld(world)`
 reads that same `mapState` key (`.world === world`) together with `visitedWorlds` to decide
 whether the Hub door (and the Lab's own Enter key, `HubScene.create()`'s `keydown-ENTER`
@@ -3862,7 +3884,8 @@ is masked to `'???'` in the dimmer `#6a7396` via `renderListColumn`'s own `label
 hooks, the same treatment Qumatex gives an undiscovered crystal and Bloch's table an unvisited
 world, with its detail pane cut to one short line rather than a pane of question marks. Reach is
 derived, never stored: `{ kind: 'tip' }` reads `tutorialTipsSeen`, `{ kind: 'lore'; world }`
-reads `worldLoreSeen`, `{ kind: 'rival'; world }` reads `rivalDefeated`, `{ kind: 'epoch'; epoch }`
+reads `worldLoreSeen`, `{ kind: 'rival'; world }` asks whether that rival stands beaten in any
+epoch unlocked (`epochProgressOf`), so beginning a new epoch masks nothing already read, `{ kind: 'epoch'; epoch }`
 (the after-story's two chapters) reads `data/epochs.ts` -- all ten down in that epoch, or a later
 one unlocked -- and Superposition Mode
 reads everything -- so the station adds no persisted state and `defaultSave`/
@@ -4170,8 +4193,10 @@ the baseline and replays every migration from there. The one entry in the array 
 three of Kondo's move ids (his three screening clouds) across `unlockedMoves`/`kondoActiveMove`/`moveLevels`, keeping the
 moves a player bought, which one they had active and the tiers they had put into them. A migration is
 appended, never edited in place, once shipped -- a save could be sitting at any past version.
-This is separate from `loadSave()`'s other safety nets (filtering `unlockedMoves` to ids
-still in `MOVES`; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`;
+This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
+not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and
+not the run; filtering `unlockedMoves` to ids still in `MOVES` and `defeatedMaterials` to
+compounds still in the roster; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`;
 and re-reading a stored `playerForm`'s `variant`/`hybridParents` off the roster entry of the
 same name, so a form saved with a habit outside this version's `CrystalVariant`, or a hybrid
 saved without its parents, still renders right), which guard against a *reference* going stale
@@ -4192,6 +4217,11 @@ permanently unset in every scene despite `data/save.ts` being fully correct.
 `loadIntoRegistry(superposition)` is called both at boot and every time the mode picker
 switches (so switching modes never leaves one mode's fields sitting in the registry under the
 other's flag), so this list only needs to exist in one place regardless of entry point.
+
+**When the browser refuses the write** (blocked or full storage), `persistFromRegistry()` keeps
+the serialized slot in memory (`unwritten`), and `loadSave`/`hasSave` read it in place of the
+stored one for as long as the page lives. The title screen loads its slot again on every visit,
+so without this a trip there would throw the session away; with it only a reload does.
 
 **Starting over.** `data/save.ts`'s `clearSave(superposition)` just removes the matching
 localStorage key -- `TitleScene`'s "New Game (erase save)" link (behind

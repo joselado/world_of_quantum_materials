@@ -404,10 +404,9 @@ export function targetEffectTotalDurationMs(shape: AttackShape, level: 0 | 1 | 2
 // comment for the trigger-count/scale/stagger rules. Every repeat plays the
 // full beat (its own windup, travel, impact shockwave + impact sfx, launch
 // sfx) since that IS the decoration; only the real `onImpact` callback is
-// withheld from every repeat but the last, so BattleScene's synchronous
-// applyResult()/checkEndOrContinue() (already called right after this
-// function returns, not gated on any callback -- see resolveHit's own
-// comment) can never be affected by how many times this fires.
+// withheld from every repeat but the last, so BattleScene applies the hit
+// once (resolveHit, whose applyResult runs from that callback) however many
+// times the beat plays.
 function playOrdinaryRepeats(
   scene: Phaser.Scene,
   shape: OrdinaryShape,
@@ -474,9 +473,9 @@ function playOrdinaryRepeats(
 // keeps `checkEndOrContinue` (folded into `onComplete` for an Ultimate move,
 // resolveHit) firing exactly once regardless of `triggerCount`: two or more
 // firings would release `turnLock` more than once and could schedule the
-// opponent's counter-swing (or call `endBattle`) repeatedly. A measured
-// level-3 (4-trigger) meteor: 3 * 650ms stagger + one full 5200ms sequence
-// for the last repeat ≈ 7.15s wall-clock before turnLock releases -- long,
+// opponent's counter-swing (or call `endBattle`) repeatedly. A
+// level-3 (4-trigger) meteor is 3 * 650ms stagger + one full 6200ms sequence
+// for the last repeat ≈ 8.15s wall-clock before turnLock releases -- long,
 // but this is Skłodowska-Curie's own flashiest tier already (4-6s
 // unleveled), and the coordinator's own call was that a leveled Ultimate
 // should still play its full sequence per repeat rather than a cheaper

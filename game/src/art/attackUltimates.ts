@@ -74,13 +74,13 @@ const METEOR_SUMMON_MS = 1300;
 const METEOR_CHARGE_MS = 2000;
 const METEOR_IMPACT_MS = 900;
 const METEOR_AFTERMATH_MS = 2000;
-export const METEOR_TOTAL_MS = METEOR_SUMMON_MS + METEOR_CHARGE_MS + METEOR_IMPACT_MS + METEOR_AFTERMATH_MS; // 5200ms
+export const METEOR_TOTAL_MS = METEOR_SUMMON_MS + METEOR_CHARGE_MS + METEOR_IMPACT_MS + METEOR_AFTERMATH_MS; // 6200ms
 
 const NOVA_SUMMON_MS = 1200;
 const NOVA_CHARGE_MS = 1900;
 const NOVA_IMPACT_MS = 850;
 const NOVA_AFTERMATH_MS = 1800;
-export const NOVA_TOTAL_MS = NOVA_SUMMON_MS + NOVA_CHARGE_MS + NOVA_IMPACT_MS + NOVA_AFTERMATH_MS; // 4900ms
+export const NOVA_TOTAL_MS = NOVA_SUMMON_MS + NOVA_CHARGE_MS + NOVA_IMPACT_MS + NOVA_AFTERMATH_MS; // 5750ms
 
 // The Charge phase's own end state, shared with the phases either side of it:
 // the whiff dissipation builds exactly the silhouette Charge left hanging

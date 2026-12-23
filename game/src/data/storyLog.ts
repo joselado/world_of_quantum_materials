@@ -1,5 +1,6 @@
 import { worldName } from './materials';
-import { getEpochUnlocked, allRivalsFallen } from './epochs';
+import { getEpochUnlocked, allRivalsFallen, epochProgressOf } from './epochs';
+import type { Epoch } from './balance';
 import { STORY_BEATS, WORLD_GOAL_TEXT, FINALE_TITLE, FINALE_BODY, FINALE_STAGES, AFTER_STORY } from './story';
 import { WORLD_LORE, RIVAL_TAUNTS, worldLoreScreens } from './worldLore';
 import { TUTORIAL_TIPS } from './tutorial';
@@ -234,8 +235,12 @@ export function storyLogIndex(registry: RegistryLike): StoryLogRow[] {
   const superposition = !!registry.get('superpositionMode');
   const tipsSeen = (registry.get('tutorialTipsSeen') as string[]) ?? [];
   const loreSeen = (registry.get('worldLoreSeen') as number[]) ?? [];
-  const rivalDefeated = (registry.get('rivalDefeated') as Record<number, boolean>) ?? {};
   const epochUnlocked = getEpochUnlocked(registry);
+  // In whichever epoch: beginning a new one stands every rival up again, and
+  // what the player has read of the story does not go with the old one.
+  const defeated: Record<number, boolean>[] = [];
+  for (let epoch = 1; epoch <= epochUnlocked; epoch++) defeated.push(epochProgressOf(registry, epoch as Epoch).rivalDefeated);
+  const fallen = (world: number) => defeated.some((record) => !!record[world]);
   return STORY_LOG.map((entry) => {
     const unlock = entry.unlock;
     let reached: boolean;
@@ -247,7 +252,7 @@ export function storyLogIndex(registry: RegistryLike): StoryLogRow[] {
         reached = loreSeen.includes(unlock.world);
         break;
       case 'rival':
-        reached = !!rivalDefeated[unlock.world];
+        reached = fallen(unlock.world);
         break;
       case 'epoch':
         reached = epochUnlocked > unlock.epoch || (epochUnlocked === unlock.epoch && allRivalsFallen(registry, unlock.epoch));
