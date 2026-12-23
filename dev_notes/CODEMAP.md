@@ -318,7 +318,8 @@ game/src/
                                  from triangulate(pts)) where it carries one;
                                  fillPlacedPolygon(g, outline, x, y, scale) -- a stored
                                  outline filled moved and scaled; fillConvex(g, pts)
-                                 -- a convex shape as a fan; roundedRectPoints/fillRoundedRect/
+                                 -- a convex shape as a fan; fillStar(g, pts) -- one whose
+                                 every corner is seen from its middle, as a fan about it; roundedRectPoints/fillRoundedRect/
                                  strokeRoundedRect -- a rounded rect at a radius-sized corner
                                  count (see "Ellipse tessellation" and "Filled shapes and the
                                  triangulator" below); installArcSteps() -- every circle shape
@@ -2891,7 +2892,9 @@ traced tile outline and each of its contact-shadow strips carry their own triang
 (`terrain/paint.ts`'s `projectContour`, which attaches `TriangulatedPoints.tris`): worked out
 once in tile space by `triangulate(pts)` and kept per outline for as long as the plan holds it,
 it stays a triangulation of the projected shape because the ground projection carries straight
-lines to straight lines everywhere in front of the camera. An outline with a point behind the
+lines to straight lines everywhere in front of the camera. The projected points are kept per
+outline too and written over on each frame, so nothing may hold one past the frame it was drawn
+in. An outline with a point behind the
 camera's plane (where `project` clamps depth to zero) takes the triangulator, and so does a
 shadow strip whose offset edges cross at a tight turn -- `triangulate` returns null for any
 polygon that crosses itself or that its triangles do not cover exactly, since only for a simple
@@ -2900,7 +2903,10 @@ its triangulation the same way, one per point count, and `fillPlacedPolygon(g, o
 scale)` writes those triangles straight from the stored outline, moved and scaled, so a crown
 builds no point list of its own. A shape that is convex by construction is
 a fan (`fillConvex`): every `fillOval`/`fillDot`, and `materials/deadFloor.ts`'s rubble, whose
-outline turns the same way at every lean. All of these apply under WebGL only; a Canvas frame
+outline turns the same way at every lean. A shape whose every corner is seen from its middle is a
+fan about that middle (`fillStar`, which checks it and falls back on `fillPolygon`): the Magnetic
+Coast's boulders, whose corners are each pulled along their own ray. `FastGraphics.fillCircle` is
+a fan over the arc's own points. All of these apply under WebGL only; a Canvas frame
 fills the shape as a path, since the 2D context has no triangulator to save and antialiases a
 shared triangle edge from both sides, which leaves a hairline through any translucent fill
 split in two. Two further rules follow from the same machinery: a path that touches itself sends earcut down a recovery path quadratic in its

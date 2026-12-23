@@ -92,6 +92,43 @@ export function fillConvex(g: Phaser.GameObjects.Graphics, pts: { x: number; y: 
   }
 }
 
+// Fills a shape every corner of which is seen from its middle, its points in
+// order around it, as a fan of triangles about the mean of its points -- under
+// WebGL; a path under Canvas (see above). Whether the shape is one is checked
+// on the way: a corner that turns back on the others sends it to fillPolygon.
+export function fillStar(g: Phaser.GameObjects.Graphics, pts: { x: number; y: number }[]) {
+  const n = pts.length;
+  if (n <= 4 || !drawnByWebGL(g)) {
+    fillPolygon(g, pts);
+    return;
+  }
+  let cx = 0;
+  let cy = 0;
+  for (const p of pts) {
+    cx += p.x;
+    cy += p.y;
+  }
+  cx /= n;
+  cy /= n;
+  let turn = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[i + 1 === n ? 0 : i + 1];
+    const cross = (a.x - cx) * (b.y - cy) - (a.y - cy) * (b.x - cx);
+    if (cross === 0) continue;
+    if (turn !== 0 && cross > 0 !== turn > 0) {
+      fillPolygon(g, pts);
+      return;
+    }
+    turn = cross;
+  }
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[i + 1 === n ? 0 : i + 1];
+    g.fillTriangle(cx, cy, a.x, a.y, b.x, b.y);
+  }
+}
+
 // The triangles of a simple polygon, as indices into its points, for a shape
 // that is triangulated once and filled many times through fillPolygon -- or
 // null where that would not paint what the triangulator paints. Any

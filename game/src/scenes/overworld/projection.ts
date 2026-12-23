@@ -67,6 +67,16 @@ export function projectTile(lane: number, depth: number): ProjectedPoint {
   return project(lane * TILE_SCALE, (depth + CAMERA_BACK_TILES) * TILE_SCALE);
 }
 
+// projectTile written into a point the caller owns: the terrain projects a few
+// thousand outline points on every frame (terrain/paint.ts's projectContour).
+export function projectTileInto(out: ProjectedPoint, lane: number, depth: number): ProjectedPoint {
+  const scale = FOCAL / (FOCAL + Math.max(0, (depth + CAMERA_BACK_TILES) * TILE_SCALE));
+  out.x = CANVAS_W / 2 + lane * TILE_SCALE * LANE_PX * scale;
+  out.y = HORIZON_Y + scale * (CANVAS_H - HORIZON_Y);
+  out.scale = scale;
+  return out;
+}
+
 // The ground point under something that stands on the plane, with lane and
 // depth meaning what they mean in projectTile. `project` holds every point
 // nearer than the camera's own plane on that plane, which is right for a

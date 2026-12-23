@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import type { ProjectedPoint } from '../../../../art/perspective';
-import { fillPolygon } from '../../../../art/shapes';
+import { fillPolygon, fillStar } from '../../../../art/shapes';
 import { isSeaTint } from '../../../../world/generators/world6';
 import { CANVAS_H } from '../../../../config/screen';
 import { TILE_SCALE, projectStanding } from '../../projection';
@@ -242,14 +242,14 @@ function drawRock(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   // half of the top, drawn again a little lighter, so the rock has a lit
   // side and a shaded one rather than one flat colour.
   g.fillStyle(blend(top, haze, air), detail);
-  fillPolygon(g, raised);
+  fillStar(g, raised);
   let cy = 0;
   for (const p of raised) cy += p.y;
   cy /= raised.length;
   const facet = raised.filter((p) => p.y <= cy + 0.5);
   if (facet.length >= 3) {
     g.fillStyle(blend(FACET, haze, air), (0.08 + 0.1 * hash(gx, gy, 2)) * detail);
-    fillPolygon(g, facet);
+    fillStar(g, facet);
   }
 }
 

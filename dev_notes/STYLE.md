@@ -107,7 +107,8 @@ What this means in practice:
     `fillPolygon` fills a four-point convex shape (every projected tile) as two
     triangles, and a shape that is only ever moved, scaled or projected after
     it is built (a traced tile outline, a tree crown) as the triangulation it
-    carries from `triangulate`; `fillConvex` fans a convex one; and
+    carries from `triangulate`; `fillConvex` fans a convex one and `fillStar`
+    one whose corners are all seen from its middle; and
     `drawSilhouette`-style ribbons are drawn as a strip of quads. These hold
     under WebGL; under Canvas the shape stays a path, since splitting a
     translucent fill into triangles there leaves a hairline along every shared

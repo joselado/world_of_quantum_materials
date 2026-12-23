@@ -257,6 +257,23 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
     return this;
   }
 
+  // One segment is one quad with no joint, whatever its width, so it is
+  // written without a path being built for it. A network draws a few hundred
+  // of these a frame. It leaves no path open behind it, as beginPath does.
+  lineBetween(x1: number, y1: number, x2: number, y2: number): this {
+    this.beginPath();
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    if (len === 0) return this;
+    const half = this.lineW / 2;
+    const ox = (half * dy) / len;
+    const oy = (half * (x1 - x2)) / len;
+    const tint = this.strokeTint;
+    this.quad(x1 + ox, y1 + oy, x1 - ox, y1 - oy, x2 - ox, y2 - oy, x2 + ox, y2 + oy, tint, tint, tint, tint);
+    return this;
+  }
+
   fillRect(x: number, y: number, width: number, height: number): this {
     const xw = x + width;
     const yh = y + height;
@@ -332,6 +349,19 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
         const c = tris[i + 2] * 2;
         this.tri(flat[a], flat[a + 1], this.fillTL, flat[b], flat[b + 1], this.fillTR, flat[c], flat[c + 1], this.fillBL);
       }
+    }
+    return this;
+  }
+
+  // The circle's own points as a fan from the first, which needs no
+  // triangulator: the shape is convex.
+  fillCircle(x: number, y: number, radius: number): this {
+    this.beginPath();
+    this.arc(x, y, radius, 0, PI2);
+    const p = this.path;
+    if (!p) return this;
+    for (let i = 6; i < p.length; i += 3) {
+      this.tri(p[0], p[1], this.fillTL, p[i - 3], p[i - 2], this.fillTR, p[i], p[i + 1], this.fillBL);
     }
     return this;
   }

@@ -289,8 +289,12 @@ function hookContext(canvas: HTMLCanvasElement, gl: WebGLRenderingContext): void
     const y0 = Math.floor(b[1] * ky);
     return [x0, y0, Math.ceil((b[0] + b[2]) * kx) - x0, Math.ceil((b[1] + b[3]) * ky) - y0];
   };
+  // The framebuffer being drawn into, null while it is the screen. Kept here
+  // as it is bound rather than asked of the context, which this runs for on
+  // every draw call.
+  let target = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
   const sync = () => {
-    const screen = gl.getParameter(gl.FRAMEBUFFER_BINDING) === null;
+    const screen = target === null;
     const kx = screen ? scaleX : 1;
     const ky = screen ? scaleY : 1;
     const key = `${kx},${ky}`;
@@ -312,14 +316,25 @@ function hookContext(canvas: HTMLCanvasElement, gl: WebGLRenderingContext): void
   Object.defineProperty(gl, 'drawingBufferWidth', { get: () => CANVAS_W });
   Object.defineProperty(gl, 'drawingBufferHeight', { get: () => CANVAS_H });
   const bindFramebuffer = gl.bindFramebuffer.bind(gl);
-  gl.bindFramebuffer = (target: number, framebuffer: WebGLFramebuffer | null) => {
+  gl.bindFramebuffer = (point: number, framebuffer: WebGLFramebuffer | null) => {
     applied = null;
-    bindFramebuffer(target, framebuffer);
+    target = framebuffer;
+    bindFramebuffer(point, framebuffer);
+  };
+  // Deleting the bound framebuffer binds the screen again.
+  const deleteFramebuffer = gl.deleteFramebuffer.bind(gl);
+  gl.deleteFramebuffer = (framebuffer: WebGLFramebuffer | null) => {
+    if (framebuffer !== null && framebuffer === target) {
+      applied = null;
+      target = null;
+    }
+    deleteFramebuffer(framebuffer);
   };
   // A restored context comes back with its own default viewport and scissor,
-  // not the ones recorded as applied.
+  // not the ones recorded as applied, and with whatever its rebuilding bound.
   canvas.addEventListener('webglcontextrestored', () => {
     applied = null;
+    target = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
   });
   reapply = () => {
     applied = null;

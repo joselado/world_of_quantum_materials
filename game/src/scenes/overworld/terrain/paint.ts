@@ -4,7 +4,7 @@ import type { Biome } from '../../../art/biomes';
 import { MAX_OFFSET } from '../../../art/contours';
 import type { ContourPoint, TileContour } from '../../../art/contours';
 import type { ProjectedPoint } from '../../../art/perspective';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile } from '../projection';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile, projectTileInto } from '../projection';
 import { drawDepthHaze, hazeTarget } from '../sky';
 import { groundColor } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
@@ -250,9 +250,11 @@ function holdStandingPastCamera(view: TerrainView, row: TerrainTile[], gx: numbe
 }
 
 // Projects a cached tile-space outline (art/contours.ts) at the current
-// camera position. Each call allocates its own array: Phaser's Graphics is
-// retained-mode, so the points handed to fillPoints are read again at flush
-// time and cannot be reused across draw calls within a frame.
+// camera position. The projected points are kept with the outline they belong
+// to and written over on the next frame, so a frame builds none. Nothing may
+// hold a projected outline past the frame it was drawn in: a standing draw
+// waiting for the end of its row (holdStanding) reads it well within that.
+// Every drawing call copies the numbers out as it is made, in both renderers.
 //
 // The projected outline carries the outline's own triangulation, worked out
 // once in tile space and kept for as long as the plan holds the outline, so
@@ -264,25 +266,38 @@ function holdStandingPastCamera(view: TerrainView, row: TerrainTile[], gx: numbe
 // do not survive, so an outline reaching there goes to the triangulator, as
 // does a shadow strip whose two offset edges cross at a tight turn, which has
 // no stored triangulation to give (art/shapes.ts's triangulate says why).
-const contourTris = new WeakMap<ContourPoint[], number[] | null>();
+interface ProjectedContour {
+  // The projected points, without and with the stored triangulation: which of
+  // the two a frame hands out depends on whether a point was clamped.
+  plain: TriangulatedPoints<ProjectedPoint>;
+  // Undefined until first asked for, null where there is none to give.
+  filled: TriangulatedPoints<ProjectedPoint> | null | undefined;
+}
+
+const projected = new WeakMap<ContourPoint[], ProjectedContour>();
 
 function projectContour(points: ContourPoint[], camX: number, camY: number): TriangulatedPoints<ProjectedPoint> {
-  const out: TriangulatedPoints<ProjectedPoint> = [];
+  let entry = projected.get(points);
+  if (!entry) {
+    entry = { plain: points.map(() => ({ x: 0, y: 0, scale: 0 })), filled: undefined };
+    projected.set(points, entry);
+  }
+  const out = entry.plain;
   let clamped = false;
-  for (const p of points) {
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
     const depth = camY - p.y;
     if (depth + CAMERA_BACK_TILES < 0) clamped = true;
-    out.push(projectTile(p.x - camX, depth));
+    projectTileInto(out[i], p.x - camX, depth);
   }
-  if (!clamped && points.length > 4) {
-    let tris = contourTris.get(points);
-    if (tris === undefined) {
-      tris = triangulate(points);
-      contourTris.set(points, tris);
-    }
-    if (tris) out.tris = tris;
+  if (clamped || points.length <= 4) return out;
+  if (entry.filled === undefined) {
+    const tris = triangulate(points);
+    // The same point objects under a second array, so both see each frame's
+    // projection.
+    entry.filled = tris ? Object.assign(out.slice(), { tris }) : null;
   }
-  return out;
+  return entry.filled ?? out;
 }
 
 // Columns just past the grid's left/right edges, drawn wherever the camera

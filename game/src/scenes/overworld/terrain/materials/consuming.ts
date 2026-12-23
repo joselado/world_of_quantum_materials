@@ -123,6 +123,10 @@ interface NetNode {
   // every link is stored once.
   links: NetNode[];
   weights: number[];
+  // Each link's discharge roll, which holds for one time slice, and the slice
+  // it was rolled for.
+  rolls: number[];
+  rollSlice: number;
   // Per-frame scratch, valid while `frame` matches the current frame.
   frame: number;
   sx: number;
@@ -236,6 +240,8 @@ function buildGraph(plan: TerrainPlan): NetGraph {
         hash2: hash01(x * 5 + 3, y * 11 + 4),
         links: [],
         weights: [],
+        rolls: [],
+        rollSlice: -1,
         frame: -1,
         sx: 0,
         sy: 0,
@@ -410,11 +416,13 @@ export function drawGroundNetwork(view: TerrainView) {
   // weights, not lines with points buried under them.
   for (const a of visible) {
     const conv = convergence(a.y, plan.farEdgeRow);
-    a.links.forEach((b, i) => {
-      if (b.frame !== frame) return;
+    if (a.rollSlice !== slice) rollLinks(a, slice);
+    for (let i = 0; i < a.links.length; i++) {
+      const b = a.links[i];
+      if (b.frame !== frame) continue;
       const depth = (a.depth + b.depth) / 2;
       const fade = netFade(depth);
-      if (fade <= 0) return;
+      if (fade <= 0) continue;
       const lit = Math.max(a.glow, b.glow);
       const w = a.weights[i];
       const color = blend(blend(LINK_LIGHT, NODE_LIGHT, lit * 0.6), haze, a.depth * 0.7);
@@ -423,41 +431,51 @@ export function drawGroundNetwork(view: TerrainView) {
 
       // The discharge: rolled per link per slice, so a spark holds for one
       // slice and is gone, and the net crackles rather than blinks.
-      const roll = hash01(a.x * 31 + b.x * 7 + slice * 0.618, a.y * 13 + b.y * 3 + slice * 0.382);
+      const roll = a.rolls[i];
       if (roll < SPARK_BASE * (0.35 + 1.4 * lit + 0.8 * conv)) {
         drawSpark(g, a, b, roll, fade);
         a.spark = 1;
         b.spark = 1;
       }
-    });
+    }
   }
 
   const pulse = blend(SPARK_LIGHT, view.playerColor, 0.45);
   for (const a of visible) {
     const aheadA = camY - a.y + (a.hash - 0.5) * FRONT_JITTER;
-    a.links.forEach((b) => {
-      if (b.frame !== frame) return;
+    // Nothing behind the player fires.
+    if (aheadA < 0) continue;
+    for (const b of a.links) {
+      if (b.frame !== frame) continue;
       const aheadB = camY - b.y + (b.hash - 0.5) * FRONT_JITTER;
       const span = aheadB - aheadA;
       // A link along the row carries no forward signal.
-      if (span < 0.2 || aheadA < 0) return;
+      if (span < 0.2) continue;
       const since = (((front - aheadA) % SWEEP_SPAN) + SWEEP_SPAN) % SWEEP_SPAN;
-      if (since > span) return;
+      if (since > span) continue;
       const t = since / span;
       const fade = netFade(a.depth + (b.depth - a.depth) * t);
-      if (fade <= 0) return;
+      if (fade <= 0) continue;
       const x = a.sx + (b.sx - a.sx) * t;
       const y = a.sy + (b.sy - a.sy) * t;
       const s = a.scale + (b.scale - a.scale) * t;
       const r = 0.055 * TILE_PX * s;
       fill(g, pulse, 0.85 * fade);
       fillOval(g, x, y, r * 2.4, r * 1.4);
-    });
+    }
   }
 
   for (const n of visible) {
     drawNode(g, n.sx, n.sy, n.scale, n.depth, haze, n.hash, Math.max(n.glow, n.spark), mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
   }
+}
+
+function rollLinks(a: NetNode, slice: number) {
+  for (let i = 0; i < a.links.length; i++) {
+    const b = a.links[i];
+    a.rolls[i] = hash01(a.x * 31 + b.x * 7 + slice * 0.618, a.y * 13 + b.y * 3 + slice * 0.382);
+  }
+  a.rollSlice = slice;
 }
 
 // A discharge along a link: a jagged white thread with a soft glow under it.
@@ -666,52 +684,109 @@ export function drawNetDisc(g: Phaser.GameObjects.Graphics, x: number, y: number
   const rowStep = step * 0.866;
   const nodeC = blend(playerColor, SPARK_LIGHT, 0.45);
   const linkC = blend(playerColor, SPARK_LIGHT, 0.2);
+  const lattice = reflectLattice();
+  const { sites, links } = lattice;
   const slice = Math.floor(now / SPARK_SLICE_MS);
-  const rows = Math.ceil((r * 1.1) / rowStep);
-  const cols = Math.ceil((r * 1.1) / step) + 1;
-  const at = (i: number, j: number) => {
-    const jx = (hash01(i * 3 + 11, j * 5 + 7) - 0.5) * step * 0.45;
-    const jy = (hash01(i * 7 + 3, j * 11 + 5) - 0.5) * step * 0.45;
-    return { x: x + (j + (i & 1) * 0.5) * step + jx, y: y + i * rowStep + jy };
-  };
-  const inside = (p: { x: number; y: number }) => Math.hypot(p.x - x, p.y - y) < r * 1.05;
+  if (lattice.slice !== slice) {
+    for (const l of links) l.spark = hash01(l.i * 31 + l.bi * 7 + slice * 0.618, l.j * 13 + l.bj * 3 + slice * 0.382) < 0.06;
+    lattice.slice = slice;
+  }
 
+  for (const p of sites) {
+    p.x = x + p.col * step + p.jx * step * 0.45;
+    p.y = y + p.i * rowStep + p.jy * step * 0.45;
+    p.inside = Math.hypot(p.x - x, p.y - y) < r * 1.05;
+  }
+
+  for (const { a, b, w, spark } of links) {
+    if (!a.inside || !b.inside) continue;
+    g.lineStyle(spark ? 1.6 : 0.6 + 1.2 * w * w, spark ? SPARK_LIGHT : linkC, (spark ? 0.95 : 0.35 + 0.3 * w) * alpha);
+    g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+  // Nodes, breathing out of phase, on top of the links that reach them.
+  for (const p of sites) {
+    if (!p.inside) continue;
+    const glow = 0.5 + 0.5 * Math.sin(now / 700 + p.h * Math.PI * 2);
+    const nr = step * (0.13 + 0.1 * p.h);
+    g.fillStyle(nodeC, (0.12 + 0.2 * glow) * alpha);
+    fillDot(g, p.x, p.y, nr * 2.6);
+    g.fillStyle(blend(nodeC, SPARK_LIGHT, glow * 0.6), (0.75 + 0.25 * glow) * alpha);
+    fillDot(g, p.x, p.y, nr);
+  }
+}
+
+// The disc's lattice: everything about it that is fixed by where a site
+// stands in it, worked out once. Its spacing is a fixed share of the disc's
+// radius, so the same sites serve a disc of any size, and what a frame adds is
+// where the disc is and how large.
+interface LatticeSite {
+  i: number;
+  // The column in lattice steps, the odd rows' half step included.
+  col: number;
+  // The scatter off the lattice point, and the phase the node breathes in.
+  jx: number;
+  jy: number;
+  h: number;
+  // Where the site is on screen in the frame being drawn, and whether that is
+  // inside the disc.
+  x: number;
+  y: number;
+  inside: boolean;
+}
+
+interface LatticeLink {
+  a: LatticeSite;
+  b: LatticeSite;
+  i: number;
+  j: number;
+  bi: number;
+  bj: number;
+  w: number;
+  spark: boolean;
+}
+
+let reflect: { sites: LatticeSite[]; links: LatticeLink[]; slice: number } | null = null;
+
+function reflectLattice() {
+  if (reflect) return reflect;
+  // Two sites past the disc on every side: the scatter moves a site by under
+  // a quarter of a step, and one past the rim is never drawn.
+  const rows = Math.ceil(1.1 / (REFLECT_SPACING * 0.866)) + 1;
+  const cols = Math.ceil(1.1 / REFLECT_SPACING) + 2;
+  const byKey = new Map<string, LatticeSite>();
+  const links: LatticeLink[] = [];
+  for (let i = -rows; i <= rows; i++) {
+    for (let j = -cols; j <= cols; j++) {
+      byKey.set(`${i},${j}`, {
+        i,
+        col: j + (i & 1) * 0.5,
+        jx: hash01(i * 3 + 11, j * 5 + 7) - 0.5,
+        jy: hash01(i * 7 + 3, j * 11 + 5) - 0.5,
+        h: hash01(i * 5 + 1, j * 3 + 2),
+        x: 0,
+        y: 0,
+        inside: false,
+      });
+    }
+  }
   // Links: to the right neighbour and to the two below, which covers every
   // edge of the lattice once.
   for (let i = -rows; i <= rows; i++) {
     for (let j = -cols; j <= cols; j++) {
-      const a = at(i, j);
-      if (!inside(a)) continue;
       const odd = i & 1;
-      [
+      for (const [bi, bj] of [
         [i, j + 1],
         [i + 1, j - 1 + odd],
         [i + 1, j + odd],
-      ].forEach(([bi, bj]) => {
-        const b = at(bi, bj);
-        if (!inside(b)) return;
-        const w = hash01(i * 13 + bi * 17 + 1, j * 19 + bj * 23 + 2);
-        const roll = hash01(i * 31 + bi * 7 + slice * 0.618, j * 13 + bj * 3 + slice * 0.382);
-        const spark = roll < 0.06;
-        g.lineStyle(spark ? 1.6 : 0.6 + 1.2 * w * w, spark ? SPARK_LIGHT : linkC, (spark ? 0.95 : 0.35 + 0.3 * w) * alpha);
-        g.lineBetween(a.x, a.y, b.x, b.y);
-      });
+      ]) {
+        const b = byKey.get(`${bi},${bj}`);
+        if (!b) continue;
+        links.push({ a: byKey.get(`${i},${j}`)!, b, i, j, bi, bj, w: hash01(i * 13 + bi * 17 + 1, j * 19 + bj * 23 + 2), spark: false });
+      }
     }
   }
-  // Nodes, breathing out of phase, on top of the links that reach them.
-  for (let i = -rows; i <= rows; i++) {
-    for (let j = -cols; j <= cols; j++) {
-      const p = at(i, j);
-      if (!inside(p)) continue;
-      const h = hash01(i * 5 + 1, j * 3 + 2);
-      const glow = 0.5 + 0.5 * Math.sin(now / 700 + h * Math.PI * 2);
-      const nr = step * (0.13 + 0.1 * h);
-      g.fillStyle(nodeC, (0.12 + 0.2 * glow) * alpha);
-      fillDot(g, p.x, p.y, nr * 2.6);
-      g.fillStyle(blend(nodeC, SPARK_LIGHT, glow * 0.6), (0.75 + 0.25 * glow) * alpha);
-      fillDot(g, p.x, p.y, nr);
-    }
-  }
+  reflect = { sites: [...byKey.values()], links, slice: NaN };
+  return reflect;
 }
 
 // The arena's stand of this material (BattleScene.drawSurroundStand): the
