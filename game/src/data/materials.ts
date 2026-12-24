@@ -1163,12 +1163,12 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // its stoichiometric form.)
     crystal('Europium Oxide', 'insulatingMagnet', ['thermalFluctuation', 'magneticField'], 2, undefined, 'EuO'),
     // A simple ionic (ligand-mediated superexchange) local-moment
-    // antiferromagnet, its own strong single-ion anisotropy making it the
-    // real-material realization of the mean-field Ising antiferromagnet
-    // model -- a third distinct route to magnetic order alongside NiO's
-    // Mott-insulating Hubbard-U picture and Chromium's itinerant SDW above,
-    // and an insulating one: rutile MnF₂'s wide gap leaves the magnon as its
-    // only excitation beyond the lattice.
+    // antiferromagnet, nearly Heisenberg: Mn²⁺ is 3d⁵ with no orbital moment,
+    // so its easy axis is weak and mostly dipolar (the Ising-like member of
+    // the family is FeF₂). That makes it a clean case for two-sublattice
+    // mean-field theory, beside NiO's Mott-insulating Hubbard-U picture and
+    // Chromium's itinerant SDW above, and an insulating one: rutile MnF₂'s
+    // wide gap leaves the magnon as its only excitation beyond the lattice.
     crystal('Manganese Fluoride', 'insulatingMagnet', ['thermalFluctuation', 'magneticField'], 4, 'tetragonal', 'MnF₂'),
     // Spontaneous symmetry breaking isn't only magnetic -- Barium Titanate's
     // off-center Ti⁴⁺ ion breaking inversion symmetry into a switchable
@@ -1407,8 +1407,8 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // above, the same delocalized band electrons carry both its current and
     // its moment, and its strong uniaxial anisotropy is
     // what lets a single sheet order at all against the Mermin-Wagner
-    // argument. Ionic gating pushes its Curie temperature to about room
-    // temperature (Deng et al., Nature 2018). Also spawns in World 9, whose
+    // argument. Ionic gating of three and four layers pushes its Curie
+    // temperature to about room temperature (Deng et al., Nature 2018). Also spawns in World 9, whose
     // own pool is where a compound goes when a second world wants it and no
     // second session teaches it.
     crystal('Fe₃GeTe₂', 'metallicMagnet', ['thermalFluctuation', 'magneticField'], 2, 'layer'),

@@ -109,7 +109,7 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   'Europium Oxide':
     "EuO's half-filled Eu²⁺ 4f⁷ shell gives it well-isolated localized moments; its magnetization-vs-temperature curve is the textbook test of Weiss/mean-field theory's Brillouin-function prediction, a distinct localized-moment derivation from Iron/Cobalt's itinerant Stoner picture, though both reach the same ordered magnetic state.",
   'Manganese Fluoride':
-    "MnF₂'s strong single-ion anisotropy and simple ionic (superexchange-mediated) local moments make it the real-material realization of the mean-field Ising antiferromagnet: a third distinct route to classical magnetic order, alongside Nickel Oxide's Mott-insulating Hubbard-U picture and Chromium's itinerant spin-density-wave picture.",
+    "MnF₂ is a simple ionic antiferromagnet: each Mn²⁺ ion holds a local moment, and superexchange through the fluorine sets it against its neighbors. The coupling is nearly Heisenberg, and its weak easy axis comes mostly from the dipolar field of the moments. That makes it a clean case for mean-field theory with two sublattices, while Chromium's order is an itinerant spin-density wave.",
   'Potassium Dihydrogen Phosphate':
     "KH₂PO₄ is an order-disorder ferroelectric: protons hop between two off-center sites in each O-H...O bond, described by a pseudospin (Ising-like) mean-field model, unlike Barium Titanate's displacive transition (an ion sliding continuously off-center). Same SSB, a different microscopic route.",
   'Titanium Diselenide':
@@ -119,7 +119,7 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   Jacutingaite:
     'Pt₂HgSe₃ is a genuine mineral, first found in an iron ore body in Minas Gerais, and its monolayer is predicted to realize the Kane-Mele model almost exactly: a honeycomb lattice gapped by the intrinsic spin-orbit coupling of heavy platinum and mercury. The prediction comes with supporting measurements rather than a direct transport signature, so it sits a step behind Monolayer WTe₂ in how firmly established it is.',
   'Fe₃GeTe₂':
-    'The itinerant one among the two-dimensional magnets: the same delocalized band electrons carry both its current and its magnetic moment, unlike the insulating chromium trihalides whose moments sit still on their ions. An isotropic two-dimensional magnet could not order at any finite temperature at all, and this one gets around that with strong uniaxial anisotropy. Gating a monolayer with an ionic liquid pushes its Curie temperature up to roughly room temperature.',
+    'The itinerant one among the two-dimensional magnets: the same delocalized band electrons carry both its current and its magnetic moment, unlike the insulating chromium trihalides whose moments sit still on their ions. An isotropic two-dimensional magnet could not order at any finite temperature at all, and this one gets around that with strong uniaxial anisotropy. An ionic gate on flakes three or four layers thick pushes its Curie temperature up to roughly room temperature.',
   'FePS₃':
     'The Ising member of the MPS₃ family: MnPS₃ is Heisenberg-like and NiPS₃ XY-like, while FePS₃ locks its spins hard along one axis, which is exactly the anisotropy a two-dimensional magnet needs before it can order at all. It orders antiferromagnetically near 118 K and keeps doing so down to a single layer, tracked there by a Raman mode that appears along with the order.',
   'Monolayer SnTe':
@@ -232,7 +232,7 @@ export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
   'Europium Oxide':
     "EuO's 4f moments are localized; their magnetization curve is the textbook test of Weiss mean-field theory.",
   'Manganese Fluoride':
-    "MnF₂'s single-ion anisotropy and ionic local moments make it the real-material mean-field Ising antiferromagnet.",
+    "MnF₂'s ionic local moments form a nearly Heisenberg antiferromagnet with a weak easy axis, a clean case for two-sublattice mean-field theory.",
   'Potassium Dihydrogen Phosphate':
     'An order-disorder ferroelectric: protons pick one of two sites in each hydrogen bond, an Ising-like pseudospin.',
   'Titanium Diselenide':
