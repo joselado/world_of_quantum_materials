@@ -1154,7 +1154,7 @@ game, since a change can be free on one and ruinous on another:
   software WebGL over for the Canvas renderer, so no player runs this path
   unless they ask for it; it is measured to keep that choice honest.
 - **`canvas`** -- the Canvas renderer with `art/canvasRenderer.ts`'s
-  gradients and tints, which is what a machine without a usable GPU runs,
+  gradients, tints and masks, which is what a machine without a usable GPU runs,
   whether its browser offers software WebGL or none at all. Loaded with
   `?renderer=canvas`; the other two modes load with `?renderer=webgl`.
 

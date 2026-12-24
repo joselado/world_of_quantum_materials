@@ -34,13 +34,14 @@ import Phaser from 'phaser';
 // Alpha is part of what is kept: Phaser folds an object's alpha into each
 // vertex's colour and drops what is left below a whole byte. So an object
 // whose alpha stands still has its copy taken at that alpha, and taken again
-// once it has settled on another. While the alpha is on the move (a fade) the
-// kept bytes are scaled instead, and only ever down: what the bytes dropped
-// shrinks with them, so a fade sits at most one level in 255 off Phaser's own
-// rounding, where scaling up would enlarge it (a byte dropped to 0 near the
-// start of a fade in stays 0 at any brightness). A fade that rises above the
-// alpha of its copy therefore has one taken at full alpha, which serves for
-// the rest of the fade.
+// once it has rested on another for a while (SETTLED_FRAMES; a tween holds
+// one value for two frames now and then). While the alpha is on the move (a
+// fade) the kept bytes are scaled instead, and only ever down: what the bytes
+// dropped shrinks with them, so a fade sits at most one level in 255 off
+// Phaser's own rounding, where scaling up would enlarge it (a byte dropped to
+// 0 near the start of a fade in stays 0 at any brightness). A fade that rises
+// above the alpha of its copy therefore has one taken at full alpha, which
+// serves for the rest of the fade.
 
 // Words per vertex in the batch: x, y, u, v, texture unit, tint effect, tint.
 const WORDS = 7;
@@ -49,6 +50,9 @@ const TINT_FILL = 2;
 // first, and a scene that has just started has a hundred objects all due
 // theirs on the same frame; the rest wait their turn rendering as before.
 const CAPTURES_PER_FRAME = 8;
+// How many frames in a row an alpha is asked for again before a copy taken at
+// another one is replaced. Until then that copy is scaled.
+const SETTLED_FRAMES = 10;
 // The most vertices kept for one object, about 7 MB of them. Art larger than
 // a batch (24576 vertices) is taken a batch at a time; art larger than this
 // is drawn with more geometry than a sprite should have, and is left to
@@ -70,10 +74,11 @@ interface Cached {
   f32: Float32Array | null;
   u32: Uint32Array | null;
   count: number;
-  // The alpha the copy was taken at, and the alpha of the last frame, which
-  // says whether the alpha is on the move.
+  // The alpha the copy was taken at, the alpha of the last frame, and for how
+  // many frames in a row it has been asked for again.
   alpha: number;
   askedAlpha: number;
+  rested: number;
 }
 
 interface BatchPipeline {
@@ -198,7 +203,7 @@ function wrap(proto: { renderWebGL: RenderWebGL }, changed: (src: Vector, cached
 
     let cached = caches.get(src);
     if (!cached) {
-      cached = { cleared: -1, length: -1, shape: [], seen: 0, refused: false, f32: null, u32: null, count: -1, alpha: 1, askedAlpha: -1 };
+      cached = { cleared: -1, length: -1, shape: [], seen: 0, refused: false, f32: null, u32: null, count: -1, alpha: 1, askedAlpha: -1, rested: 0 };
       caches.set(src, cached);
     }
     if (changed(src, cached)) {
@@ -207,10 +212,12 @@ function wrap(proto: { renderWebGL: RenderWebGL }, changed: (src: Vector, cached
       cached.count = -1;
     }
     const alpha = camera.alpha * src.alpha;
-    // The second frame in a row at one alpha: the object has settled there.
-    const settled = alpha === cached.askedAlpha;
+    cached.rested = alpha === cached.askedAlpha ? cached.rested + 1 : 0;
     cached.askedAlpha = alpha;
     const missing = cached.count < 0;
+    // A first copy is not worth a wait: it is taken at the alpha of two
+    // equal frames.
+    const settled = cached.rested >= (missing ? 1 : SETTLED_FRAMES);
     if (missing || (alpha !== cached.alpha && (settled || alpha > cached.alpha))) {
       if (!cached.refused && (!missing || cached.seen++ >= 1) && captureDue(renderer)) {
         capture(render, renderer, src, still, cached, settled ? alpha : 1);

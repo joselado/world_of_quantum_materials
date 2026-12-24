@@ -22,7 +22,8 @@ if (import.meta.env.DEV) {
 }
 
 // Before the game exists, so a browser without WebGL gets a Canvas renderer
-// that draws gradients and tints as the WebGL one does (art/canvasRenderer.ts).
+// that draws gradients, tints and masks as the WebGL one does
+// (art/canvasRenderer.ts).
 installCanvasRenderer();
 // Every Graphics that is drawn once and then only moved keeps its triangles
 // from one frame to the next, under WebGL (art/graphicsCache.ts).
