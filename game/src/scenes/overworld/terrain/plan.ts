@@ -33,14 +33,28 @@ export interface TerrainSource {
 // camera happened to see when the plan was built.
 export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
   const features = survivingFeatures(src);
-  const tiles = classifyTiles(src, features);
+  const tiles = continuedSouth(classifyTiles(src, features));
   const farEdgeRow = findFarEdgeRow(src.walkable);
   const contours = buildContourGrid(
-    src.endsAtCliff ? src.walkable : depthContinuedWalkable(src.walkable, farEdgeRow),
+    continuedSouth(src.endsAtCliff ? src.walkable : depthContinuedWalkable(src.walkable, farEdgeRow)),
     gridW(),
-    gridH()
+    tiles.length
   );
   return { tiles, farEdgeRow, contours, features };
+}
+
+// How many rows the plan runs on past the grid's near edge, each one the last
+// row again. The Broken Coast's beach is walkable down to that last row, and
+// the camera stands behind the player, so a little of the ground south of the
+// grid is in the frame there. The paint pass visits three rows behind the
+// player's own (paint.ts's PAST_CAMERA_ROWS), and the trace smooths a boundary
+// over three corners, so with three rows the beach's sides run straight out of
+// the frame and its false end stays behind the camera.
+const SOUTH_ROWS = 3;
+
+function continuedSouth<T>(rows: T[][]): T[][] {
+  const last = rows[rows.length - 1];
+  return [...rows, ...Array.from({ length: SOUTH_ROWS }, () => last)];
 }
 
 // The generator's features as the finished grid still holds them. A core only

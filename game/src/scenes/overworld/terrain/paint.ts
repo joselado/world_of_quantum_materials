@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { blend } from '../../../art/colors';
-import type { Biome } from '../../../art/biomes';
+import type { BandRamp, Biome } from '../../../art/biomes';
 import { MAX_OFFSET } from '../../../art/contours';
 import type { ContourPoint, TileContour } from '../../../art/contours';
 import type { ProjectedPoint } from '../../../art/perspective';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile, projectTileInto } from '../projection';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, gridW, laneClipAt, projectStanding, projectTile, projectTileInto } from '../projection';
 import { drawDepthHaze, hazeTarget } from '../sky';
 import { groundColor } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
@@ -65,7 +65,7 @@ export function drawTerrain(view: TerrainView) {
   // ground leaves the frame once all of it is behind the camera's plane
   // (groundPastCamera); the sweep runs on past that for what stands on those
   // rows.
-  const maxY = Math.min(gridH() - 1, Math.floor(camY) + PAST_CAMERA_ROWS);
+  const maxY = Math.min(tiles.length - 1, Math.floor(camY) + PAST_CAMERA_ROWS);
   const cols = gridW();
 
   // Farthest first, so every nearer row paints over it.
@@ -81,7 +81,7 @@ export function drawTerrain(view: TerrainView) {
     // what is left of its ground.
     const outlinesOnly = squaresPastCamera(camY, y);
     if (y === minY) drawEdgeTucks(view, tiles[y], y, contours[y]);
-    if (y + 1 < gridH()) drawEdgeTucks(view, tiles[y + 1], y + 1, contours[y + 1]);
+    if (y + 1 < tiles.length) drawEdgeTucks(view, tiles[y + 1], y + 1, contours[y + 1]);
     drawMarginColumns(view, tiles[y], y, 0);
     const laneClip = laneClipAt(camY - y + 0.5);
     // A tile's right lane is the next tile's left lane exactly -- both are
@@ -127,7 +127,6 @@ export function drawTerrain(view: TerrainView) {
         color = seamed(view, color, y);
         g.fillStyle(color, 1);
         fillPolygon(g, fill);
-        drawBandBoundary(g, tile.biome, y, pFL, pFR, pNR, pNL, depthRatio);
         if (contour) drawContactShadow(g, contour, tile.biome, camX, camY, depthRatio, outlinesOnly);
         if (GROUND_MOTIFS_ENABLED && depthRatio < DETAIL_MAX_DEPTH && tile.decorate) {
           decorateTile(g, view.biome, accentTile(false, null, fill, contour?.outline ?? null, x, y, depthRatio, rg.haze, view, tile.regionTint));
@@ -141,9 +140,10 @@ export function drawTerrain(view: TerrainView) {
           drawMidHighlight(g, view, fill, depthRatio, 1 - 0.45 * spread);
         }
       } else {
-        drawOffPathTile(view, tile, fill, contour, pFL, pFR, pNR, pNL, x, y, depthRatio, outlinesOnly);
+        drawOffPathTile(view, tile, fill, contour, x, y, depthRatio, outlinesOnly);
       }
     }
+    drawBandBoundaries(view, tiles[y], y);
     drawRowStanding(g);
   }
   // The Devouring Mirror's surround is one connected network rather than a
@@ -430,9 +430,10 @@ function drawMarginRows(view: TerrainView, deepestRow: number) {
         g.fillStyle(offPathColor(view, tile.biome, tile.regionTint, gy, depthRatio), 1);
         fillPolygon(g, ground);
       } else {
-        drawOffPathTile(view, tile, fill, null, pFL, pFR, pNR, pNL, x, gy, depthRatio, false, ground);
+        drawOffPathTile(view, tile, fill, null, x, gy, depthRatio, false, ground);
       }
     }
+    drawBandBoundaries(view, edge, gy);
     drawRowStanding(g);
   }
 }
@@ -597,10 +598,6 @@ function drawOffPathTile(
   tile: TerrainTile,
   fill: ProjectedPoint[],
   contour: TileContour | null,
-  pFL: ProjectedPoint,
-  pFR: ProjectedPoint,
-  pNR: ProjectedPoint,
-  pNL: ProjectedPoint,
   gx: number,
   gy: number,
   depthRatio: number,
@@ -612,8 +609,6 @@ function drawOffPathTile(
   const g = view.gfx;
   g.fillStyle(offPathColor(view, tile.biome, tile.regionTint, gy, depthRatio), 1);
   fillPolygon(g, ground);
-
-  drawBandBoundary(g, tile.biome, gy, pFL, pFR, pNR, pNL, depthRatio);
 
   if (depthRatio <= DETAIL_MAX_DEPTH) {
     drawAccent(g, tile.kind, fill, contour?.outline ?? null, gx, gy, tile.featureCore, tile.feature, depthRatio, rowGround(view, tile.biome, gy, depthRatio).haze, view, tile.regionTint);
@@ -812,36 +807,61 @@ function bandBase(biome: Biome, base: number, gy: number, reach = 1): number {
 // live between filled Landau levels -- and the strip is what keeps a stack of
 // flat fills reading as material rather than as a bar chart. Neither claims
 // any elevation; both are lighting on a plane.
+//
+// bandBase steps the colour between the last row of one band and the first row
+// of the next, and the two parts lie on either side of that line. The strip is
+// drawn with the last row, along its near edge. The channel is drawn with the
+// first row of the band nearer the camera, along its far edge: drawn with the
+// row beyond, half its width would go under the next row's ground.
+//
+// Drawn for a whole row at once, over the row's ground and under what stands
+// on it. A tile's traced outline reaches into its neighbour's square, so a
+// piece laid down with each tile is cut wherever the next tile's ground comes
+// over it. The columns run from one side of the frame to the other, floor,
+// surround and margin alike, and break only where the biome changes, which is
+// the Defect Scars' patches.
 const BAND_CHANNEL_ALPHA = 0.8;
 const BAND_STRIP_ALPHA = 0.38;
+// How far up the band the strip reaches, in rows.
+const BAND_STRIP_ROWS = 0.4;
 
-function drawBandBoundary(
-  g: Phaser.GameObjects.Graphics,
-  biome: Biome,
-  gy: number,
-  pFL: ProjectedPoint,
-  pFR: ProjectedPoint,
-  pNR: ProjectedPoint,
-  pNL: ProjectedPoint,
-  depthRatio: number
-) {
-  const ramp = biome.bands;
-  if (!ramp || ((gy % ramp.period) + ramp.period) % ramp.period !== 0 || depthRatio > DETAIL_MAX_DEPTH) return;
-  // The tile's square is behind the camera's plane, both of its edges held on
-  // the frame's bottom edge: the boundary is not in the frame.
-  if (pNL.y <= pFL.y) return;
-  const fade = 1 - depthRatio / DETAIL_MAX_DEPTH;
+function drawBandBoundaries(view: TerrainView, row: TerrainTile[], gy: number) {
+  const depthFar = view.camY - gy + 0.5;
+  if (squaresPastCamera(view.camY, gy) || depthFar > DETAIL_MAX_DEPTH * DRAW_DISTANCE_TILES) return;
+  const laneClip = laneClipAt(depthFar);
+  const last = Math.ceil(view.camX + laneClip);
+  let from = Math.floor(view.camX - laneClip);
+  let ramp = bandsAt(row, from);
+  for (let gx = from + 1; gx <= last + 1; gx++) {
+    const next = gx <= last ? bandsAt(row, gx) : null;
+    if (next === ramp && gx <= last) continue;
+    if (ramp) drawBandBoundary(view, ramp, gy, from - view.camX - 0.5, gx - view.camX - 0.5, depthFar);
+    from = gx;
+    ramp = next;
+  }
+}
 
-  g.fillStyle(0x000000, BAND_STRIP_ALPHA * fade);
-  fillPolygon(g, [
-    { x: pNL.x, y: pNL.y },
-    { x: pNR.x, y: pNR.y },
-    { x: pNR.x + (pFR.x - pNR.x) * 0.4, y: pNR.y + (pFR.y - pNR.y) * 0.4 },
-    { x: pNL.x + (pFL.x - pNL.x) * 0.4, y: pNL.y + (pFL.y - pNL.y) * 0.4 },
-  ]);
+// The bands of column `gx` of a row, which may lie past either side of the
+// grid, where the edge tile goes on (drawMarginColumns).
+function bandsAt(row: TerrainTile[], gx: number): BandRamp | null {
+  return row[Phaser.Math.Clamp(gx, 0, row.length - 1)].biome.bands;
+}
 
-  g.lineStyle(1.5, ramp.channel, BAND_CHANNEL_ALPHA * fade);
-  g.lineBetween(pNL.x, pNL.y, pNR.x, pNR.y);
+function drawBandBoundary(view: TerrainView, ramp: BandRamp, gy: number, laneL: number, laneR: number, depthFar: number) {
+  const g = view.gfx;
+  const inBand = ((gy % ramp.period) + ramp.period) % ramp.period;
+  const fade = 1 - Math.max(0, depthFar) / (DETAIL_MAX_DEPTH * DRAW_DISTANCE_TILES);
+  const stripTop = depthFar - 1 + BAND_STRIP_ROWS;
+  if (inBand === ramp.period - 1 && stripTop + CAMERA_BACK_TILES > 0) {
+    g.fillStyle(0x000000, BAND_STRIP_ALPHA * fade);
+    fillPolygon(g, [projectTile(laneL, stripTop), projectTile(laneR, stripTop), projectTile(laneR, depthFar - 1), projectTile(laneL, depthFar - 1)]);
+  }
+  if (inBand === 0) {
+    const l = projectTile(laneL, depthFar);
+    const r = projectTile(laneR, depthFar);
+    g.lineStyle(1.5, ramp.channel, BAND_CHANNEL_ALPHA * fade);
+    g.lineBetween(l.x, l.y, r.x, r.y);
+  }
 }
 
 // A mapgen domain tint drowns with everything else. The tint is mixed over

@@ -79,7 +79,8 @@ export interface BattleLocale {
 // The whole grid, read once: its per-tile terrain, the northernmost row the
 // corridor reaches, and the smoothed walkable/impassable boundary geometry.
 // A tile away from any boundary has no contour entry (null) and is drawn as a
-// plain quad.
+// plain quad. `tiles` and `contours` run a few rows on past the grid's near
+// edge, repeating its last row (plan.ts's continuedSouth).
 export interface TerrainPlan {
   tiles: TerrainTile[][];
   farEdgeRow: number;
