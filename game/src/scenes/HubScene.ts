@@ -19,7 +19,7 @@ import { hasMath, makeFormulaButton } from '../ui/mathtext';
 import { PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
 import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
 import type { GuardianPanelHost, GuardianRosterEntry } from './OverworldScene';
-import { LAB_TITLE_COLOR, LAB_STATIONS } from './panels/hubStations';
+import { LAB_TITLE_COLOR, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
 import {
   DETAIL_CRYSTAL_SIZE,
   DETAIL_STAGE_H,
@@ -1386,7 +1386,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(this, container, dividerX, columnsTop, columnsBottom);
 
-    this.insertMaterialdexPanelBg(container, panelW, top, columnsBottom + bottomMargin - top);
+    const panelTop = top - LAB_TITLE_PAD;
+    this.insertMaterialdexPanelBg(container, panelW, panelTop, columnsBottom + bottomMargin - panelTop);
   }
 
   // Background rectangle for the Qumatex panel, inserted behind
@@ -1446,9 +1447,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const closeBtn = this.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => this.closeDialogue(), 260);
     y += closeBtn.height + 12;
 
-    const panelHeight = y - top;
+    const panelTop = top - LAB_TITLE_PAD;
+    const panelHeight = y - panelTop;
     const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
+      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
       .setStrokeStyle(2, 0x9a6ad9);
     container.addAt(panel, 0);
   }

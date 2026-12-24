@@ -1491,8 +1491,10 @@ state can mark her met before the player has actually reached her.
   applies to the *player's own* copy of that move id -- an opponent's own use of the
   same move id (an ordinary wild's Electron Pulse, say) is never affected, since move
   levels are the player's own save state, not a property of the move itself; the level prefix folds
-  into every rendering of a move's name (`moveDisplayName`, threaded through the battle
-  move menu/log, every guardian's own move-list panel, and Feynman's own) the same way
+  into a move's name wherever it is swung or shown in full (`moveDisplayName`, threaded through
+  the battle move menu/log and the detail pane of every panel that shows a move the player
+  carries), while the narrow list columns beside those panes leave it out, where the same word on
+  every row would crowd out the names -- the same way
   Landau's/Skłodowska-Curie's tuned-quasiparticle name already does
   (`tunedMoveDisplayName`) -- `moveDisplayName` falls back to a move's own static name
   for Kondo's five `'screening'`-class self-buffs specifically, since they have no
