@@ -4341,8 +4341,8 @@ three of Kondo's move ids (his three screening clouds) across `unlockedMoves`/`k
 moves a player bought, which one they had active and the tiers they had put into them. The second
 turns the single passive per owner (`activePassiveByOwner`) into the list of the bought slots
 (`activePassivesByOwner`), with the one slot its holding implied. The third fills
-`storyBeatsSeen` from `worldLoreSeen` (having read a world's lore, the player has left the one
-before it), so an older save is not told every release behind it again. A migration is
+`storyBeatsSeen` with the worlds whose rival has fallen in any epoch and whose next world's lore
+is in `worldLoreSeen`, so an older save is not told every release behind it again. A migration is
 appended, never edited in place, once shipped -- a save could be sitting at any past version.
 This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
 not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and

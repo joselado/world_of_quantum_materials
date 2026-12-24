@@ -440,12 +440,18 @@ const MIGRATIONS: SaveMigration[] = [
   },
   // Which release beats have been told (`storyBeatsSeen`) is a field of its
   // own, and its default would tell the beat of every world already behind
-  // the player over again. Having read the lore of a world is what says the
-  // one before it was left, in both modes; a rival beaten with the next world
-  // still unread owes its beat.
+  // the player over again. A world was left by its pass once its rival fell,
+  // in whichever epoch, and the lore of the next one was read. Either alone
+  // still owes the beat: a rival beaten with the next world unread, or a
+  // world Bloch folded the player past in Superposition Mode.
   (raw) => {
     if (raw.storyBeatsSeen === undefined && Array.isArray(raw.worldLoreSeen)) {
-      raw.storyBeatsSeen = raw.worldLoreSeen.filter((world) => typeof world === 'number' && world > 1).map((world) => world - 1);
+      const epochs = [raw, ...Object.values((raw.epochProgress as Record<string, unknown> | null) ?? {})] as { rivalDefeated?: Record<number, boolean> }[];
+      const fell = (world: number) => epochs.some((epoch) => !!epoch?.rivalDefeated?.[world]);
+      raw.storyBeatsSeen = raw.worldLoreSeen
+        .filter((world) => typeof world === 'number' && world > 1)
+        .map((world) => world - 1)
+        .filter(fell);
     }
     return raw;
   },

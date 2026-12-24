@@ -2679,6 +2679,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const old = { schemaVersion: 3, storyBeatsSeen: undefined };
       expect('releases behind an old save', load({ ...old, rivalDefeated: { 1: true, 2: true }, worldLoreSeen: [1, 2, 3] }).storyBeatsSeen, [1, 2]);
       expect('a release still owed to an old save', load({ ...old, rivalDefeated: { 1: true, 2: true }, worldLoreSeen: [1, 2] }).storyBeatsSeen, [1]);
+      expect('a world folded past with its rival standing', load({ ...old, rivalDefeated: { 1: true }, worldLoreSeen: [1, 2, 5] }).storyBeatsSeen, [1]);
+      expect('a rival beaten in an earlier epoch', load({ ...old, epoch: 2, epochUnlocked: 2, rivalDefeated: {}, epochProgress: { 1: { rivalDefeated: { 1: true }, visitedWorlds: [1, 2] } }, worldLoreSeen: [1, 2] }).storyBeatsSeen, [1]);
       expect('the rest of the run', save.loadSave(false).qumatessence, 4242);
       localStorage.clear();
       return problems;

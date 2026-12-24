@@ -590,8 +590,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         this.hideGuardianTooltip();
       });
       plate.on('pointerdown', () => {
-        // Same one-panel-at-a-time guard every station click uses.
-        if (this.dialogueContainer) return;
+        // Same guard every station click uses.
+        if (this.dialogueContainer || inPressGrace()) return;
         this.hideGuardianTooltip();
         playGuardianChime();
         guardian.open?.(this);

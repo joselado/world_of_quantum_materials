@@ -1467,7 +1467,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       CANVAS_W / 2,
       0,
       'Got it',
-      () => onContinue(),
+      () => {
+        if (!inPressGrace()) onContinue();
+      },
       140,
       `${Math.round(13 * scale)}px`
     );
@@ -1494,6 +1496,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       onContinue = () => {
         this.closeDialogue();
         onClose?.();
+        armPressGrace();
       };
     }
     y += gotIt.height + 14;
@@ -1503,6 +1506,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
       .setStrokeStyle(2, TUTORIAL_CYAN);
     container.addAt(panel, 0);
+    armPressGrace();
   }
 
   // Fresh random layout -- used on first load and whenever the player
