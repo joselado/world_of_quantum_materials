@@ -71,6 +71,12 @@ export interface Biome {
 
 export interface BandRamp {
   color: number;
+  // How far along its way to `color` the walkable ground goes on the last
+  // step, where the impassable ground goes all of it. `color` is the
+  // impassable ground's own value, so a route stepped the whole way would
+  // stand on that step in the same colour as the ground beside it, and the
+  // break between `ground` and `path` is what says where one can walk.
+  pathReach: number;
   period: number;
   steps: number;
   channel: number;
@@ -205,7 +211,7 @@ const STORM_FLATS: Biome = {
   decoration: 'orbitRings',
   decorationChance: 0.26,
   wallTheme: 'charged',
-  bands: { color: 0x1a2044, period: 4, steps: 4, channel: 0xa8e4ff },
+  bands: { color: 0x1a2044, pathReach: 0.55, period: 4, steps: 4, channel: 0xa8e4ff },
 };
 
 // World 5, the Vortex Glacier (superconductivity, Nambu, Majorana): an open

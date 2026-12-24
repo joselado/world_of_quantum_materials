@@ -1914,7 +1914,11 @@ its rival gate shows a single generic line, so it's never a dead end.
 (`data/story.ts`'s `WORLD_GOAL_TEXT`, keyed by world) naming that world's own
 physics; a world with no matching entry shows the generic "You reached the far
 edge of this world!" instead, so it's never a dead end. The banner is a caption on
-the place: it shows while the player stands at the far edge and no panel is open.
+the place: it shows while the player stands at the far edge and no panel is open,
+directly under the corner labels and no larger than the Normal text size, so that it
+clears the name over the rival's head. Where it still reaches that name (the tallest
+names, at the largest text) the name is hidden for as long, since the pass prompt says
+it.
 World 10's line speaks of the Adapted as present, so once it has fallen the banner
 reads `WORLD_GOAL_TEXT_FALLEN`'s line instead (`worldGoalTextFor`): the road's end,
 with every world lying below it and nothing watching.

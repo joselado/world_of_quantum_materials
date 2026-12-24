@@ -32,15 +32,12 @@ export interface TouchPad {
 // Sized for a finger on a phone held in landscape, where the 854x480 canvas
 // is letterboxed to roughly 0.8 of its authored size: a 62px plate lands at
 // about 50 real pixels, which is the size a touch target needs to be to be
-// hit reliably. The arrows are what the corner is for, so PAD_KEEPOUT (the
-// full width the pad claims, used by OverworldScene to keep the pass prompt
-// out of both bottom corners) is the pad's own span plus a margin.
+// hit reliably.
 const PLATE = 62;
 const GAP = 4;
 const ARROW = 18;
 const PAD_CENTER_X = 8 + PLATE * 1.5 + GAP;
 const PAD_CENTER_Y = CANVAS_H - 8 - PLATE * 1.5 - GAP;
-export const PAD_KEEPOUT = PAD_CENTER_X + PLATE * 1.5 + GAP + 12;
 
 // Same dark-plate-over-the-world treatment the other two pieces of overworld
 // interface use (the Lab hint and the pass prompt): a black wash the world
@@ -60,8 +57,9 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
   const step = PLATE + GAP;
   const buttons: PadButton[] = [];
   let heldPlate: Phaser.GameObjects.Rectangle | null = null;
-  // Which finger holds it: another one lifted elsewhere (a tap on a prompt,
-  // two fingers being tracked at once) does not end the walk.
+  // Which finger pressed the pad, until it lifts: another one lifted elsewhere
+  // (a tap on a prompt, two fingers being tracked at once) does not end the
+  // walk, and one that slid off an arrow can slide onto another.
   let heldBy = -1;
 
   const add = (dx: number, dy: number) => {
@@ -98,8 +96,12 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
     // Held rather than tapped: a press starts walking and holds it until the
     // finger lifts or slides off, so crossing a world is one gesture instead
     // of one tap per tile. OverworldScene's own `moving` gate already paces
-    // the steps.
+    // the steps. The finger that pressed one arrow takes the next one by
+    // sliding onto it.
     plate.on('pointerdown', press);
+    plate.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.isDown && pointer.id === heldBy) press(pointer);
+    });
     plate.on('pointerup', release);
     plate.on('pointerout', release);
 
@@ -115,6 +117,7 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
   // the press: without this the pad could be left holding a direction that
   // no plate will ever hear a pointerup for.
   const clearAll = () => {
+    heldBy = -1;
     if (!heldPlate) return;
     heldPlate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
     heldPlate = null;
