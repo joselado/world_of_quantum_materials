@@ -35,7 +35,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
   },
   3: {
     page1:
-      'The colonnade ends without warning, and the ground ahead breaks open. What lies there is a floor of flat, sunken domains. Each one is a single phase, and neighbors rarely agree. Their interiors are dead.\n\nWhat you can walk is the seam. Where two domains meet, the number that tells them apart must change, and it is an integer. Integers cannot slide. So the gap closes exactly at the border, and a channel opens along it. The domains cannot be reached. The lit ledge between them is a road.',
+      'The colonnade ends without warning, and the ground ahead breaks open. What lies there is a floor of flat, sunken domains. Each one is a single phase, and neighbors never agree. Their interiors are dead.\n\nWhat you can walk is the seam. Where two domains meet, the number that tells them apart must change, and it is an integer. Integers cannot slide. So the gap closes exactly at the border, and a channel opens along it. The domains cannot be reached. The lit ledge between them is a road.',
     page2:
       'Walk this road one way and your spin points one way. Walk it back and it must point the other. Direction and spin are locked, so nothing on this road can turn around. Damage the seam, and the channel goes around the damage.\n\nThe Decoherence puts magnetic flaws in the domains. A magnetic flaw is the one thing that can flip a spin. The seam still glows, but it is no longer protected. On the far ledges stands something that turned the flaws aside longer than anything else. It stands very still.',
   },

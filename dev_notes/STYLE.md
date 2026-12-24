@@ -681,7 +681,9 @@ under one figure reads as floating even when neither is wrong on its own.
     its ground stays perfectly still; and every phase keeps its rubble, including the trivial
     one. The piece count thins with distance rather than the pieces fading, which is where the
     material's cost lives. A domain's topological invariant is countable in it -- one slab
-    standing proud of the bed per unit -- so the label survives the colour being drained.
+    standing proud of the bed per unit, from none to three -- so the label survives the colour
+    being drained. The slabs of a tile stand side by side and are taller than they are wide,
+    where the rubble lies flat, so that a count of two and one of three are told apart.
   - **'charged'** (the Storm Flats, world 4): the ground the storm strikes. The tile accent is
     the burn left behind -- a short forked scorch, fixed per tile and static, so the field
     reads as ground that has been hit many times. The strike itself is a separate pass drawn
@@ -986,8 +988,10 @@ way a track does: pale wheat underfoot and dark canopy around it, so the walkabl
 route is scorched clay told apart from the molten crust by value alone, with the crust's own
 glow held dim (see the lava accent notes above) so that value gap never closes. World 3's
 Voronoi domain tints (`world/generators/world3.ts`'s `DOMAIN_PALETTE`) are two families of
-dead teal and dead ochre, interleaved so adjacent domains reliably differ -- the walkable seam
-only exists where two disagree -- and all held well darker than the pale lit ledge: the
+dead teal and dead ochre, three tints to each topological invariant from 0 to 3. Two domains
+that share a seam always differ in invariant, so they never share a tint -- the walkable seam
+only exists where two disagree -- and of its invariant's three tints a domain takes the one
+furthest from its neighbours'. All are held well darker than the pale lit ledge: the
 domain-vs-domain hue contrast is the world's physics made visible, and the value gap to the
 path is what keeps a bulk from ever reading as walkable ground. The Storm Flats' band ramp steps
 both kinds of ground toward one colour, the impassable ground's own, and the path goes only

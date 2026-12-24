@@ -104,13 +104,13 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 |---|---|
 | 1 | An open field with a hedgerow running down the middle of it for a stretch: the hedgerow opens out of nothing, widens, and closes again, and while it stands the field is two distinctly colored fields with no way between them -- the two degenerate symmetry-broken ground states. The player picks a state by picking a side, and cannot unpick it until the hedgerow ends |
 | 2 | An open, straight-walled cloister floor with the lattice standing in it: impassable columns on a strictly periodic array inside the hall, carrying a two-atom basis across its width (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. What varies per visit is the lattice phase alone -- where in the crystal the player entered |
-| 3 | The grid is partitioned into a good many colored Voronoi domains (distinct bulk topological phases); the only walkable ground is the boundary strip between two differently-colored ones. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the number of seams and the junctions between them, where the player chooses which boundary to follow north, rather than any extra width of walkable bulk |
+| 3 | The grid is partitioned into a good many colored Voronoi domains (distinct bulk topological phases); the only walkable ground is the boundary strip between two differently-colored ones, and the two always have different topological invariants, since an edge state exists only where the invariant changes. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the number of seams and the junctions between them, where the player chooses which boundary to follow north, rather than any extra width of walkable bulk |
 | 4 | A wide trunk sprouts a mirrored pair of branches at intervals, each sprouting a smaller mirrored pair perpendicular to it, self-similar across a few scales (Hofstadter-butterfly-inspired) |
 | 5 | An open ice sheet with one or two vortex pits punched clean through it, each sitting mid-sheet so the route parts and rejoins around it: the player winds around a vortex because the geometry leaves no way through, not because a spiral was drawn to follow. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit |
 | 6 | A coast walked north along its beach: a wandering strand of shingle between checkered rock on the left and open sea on the right, with tide pools of the same sea lying in the beach near the water. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
 | 7 | 3-4 parallel lanes (a tensor network's own sites/legs) linked by periodic cross-link rungs (bonds) -- a real ladder, not one path with spurs |
 | 8 | A peat shelf with pools of open water punched into it. The shelf enters wide and closes steadily to a narrow bank by the goal, which is the world's escalation written into its floor; the shelf parts around the wider pools and rejoins past them (fractionalization), and every pool's centre is returned as a feature core, where the surround burns a local moment |
-| 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with molten crust in the gap where the lattice is missing |
+| 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with molten crust in the gap where the lattice is missing. The plain always holds at least one vacancy, at every world size |
 | 10 | Reuses whichever of worlds 1-8's own generator matches the player's *current* material's main type (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet); a player whose type doesn't resolve to one of the eight falls back to a fresh random pick among all eight every visit |
 
 **A world is ground with things standing in it, not a route drawn on a background.**
@@ -149,7 +149,9 @@ spawns there either.
 
 Every shape still obeys the same two rules regardless of its own motif: no walkable segment
 is ever narrower than 2 tiles (so a wild encounter spawned on the path can never fully block
-it), and that world's guardian tile is a forced, verified chokepoint -- every route from the
+it), which is tested as no single tile outside the passes, other than the guardian's own,
+being one that every route has to cross (`generators/shared.ts`'s `unavoidableTiles`); and
+that world's guardian tile is a forced, verified chokepoint -- every route from the
 entry point to the goal is provably routed through it (`generators/shared.ts`'s
 `forceChokepoint`/`verifyChokepoint`), not just placed near the geometric middle of one of
 several possible routes. World 10's shape is keyed off the player's own form, so transmuting
@@ -2136,7 +2138,7 @@ fight the after-story points at (§5).
   it climbs toward a goal row is only world 2/6/9's own base shape now, not the default every
   world falls back to. `mapgen.ts`'s `generateWorldMap` dispatches to the right generator by
   world number (world 10 additionally by the player's current material type) and then runs
-  two passes common to all ten: forcing the guardian's tile into a real chokepoint (walling
+  the passes common to all ten: forcing the guardian's tile into a real chokepoint (walling
   off its whole row except a small gap, so every route from the entry point to the goal is
   provably routed through it -- verified by flood fill with that tile removed, not just
   placed near the geometric middle of one of several possible routes) and deriving
@@ -2145,8 +2147,11 @@ fight the after-story points at (§5).
   severed from the route is terrain the player walks past rather than ground holding a
   pickup they can see across the gap and never reach.
   Every generator's own walkable segments stay at least 2 tiles wide throughout, so a wild
-  encounter spawned on the path can never fully block it. A generator whose output fails
-  either check is retried with fresh randomness (up to 10 times) before falling back to a
+  encounter spawned on the path can never fully block it: a map with a tile that every route
+  has to cross, outside the passes and the guardian's own, does not pass. A shape that says
+  something about its tiles (world 6's sea, world 3's domains) says it last, on the finished
+  grid, and world 10 gets that step together with the shape it borrows. A generator whose
+  output fails a check is retried with fresh randomness (up to 10 times) before falling back to a
   plain wide corridor, logged rather than thrown -- generation is randomized and runs on
   every world entry, so a bad roll shouldn't crash the scene. Five to eight qumatessence
   pickups are scattered across each map (preferring an actual dead-end tile when that

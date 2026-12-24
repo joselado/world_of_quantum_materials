@@ -207,11 +207,12 @@ game/src/
   world/
     mapgen.ts                  generateWorldMap(gridW, gridH, start, world, scale?, playerType?) -- dispatches
                                   to generators/world<N>.ts by world number (world 10 additionally by
-                                  playerType, see generators/world10.ts), then runs three passes common
+                                  playerType, see generators/world10.ts), then runs the passes common
                                   to all ten: forceChokepoint (walls off the guardian's row except a
                                   small gap, so the returned `mid` is a true articulation point --
                                   invariant B), narrowGoalPass/openStartMouth (the corridor tapers into
-                                  a pass at the goal and out of the same pass at the start), and
+                                  a pass at the goal and out of the same pass at the start), the shape's
+                                  own `finish` where it has one (below), and
                                   deriveRows/scatterTokens (encounter-row sampling + qumatessence
                                   placement, computed from the final walkable grid's own
                                   start-connected component (reachableGround) rather than
@@ -219,8 +220,10 @@ game/src/
                                   passes via passZoneRows -- a network-shaped world can carry
                                   branches the chokepoint severed from the route, and nothing is
                                   ever placed on ground the player cannot walk to). Retries a failing
-                                  generator (reachability or chokepoint check fails) with fresh
-                                  randomness up to 10 times before falling back to generators/fallback.ts's
+                                  generator (reachability or chokepoint check fails, a single tile
+                                  outside the passes and the guardian's cuts the route, or `finish`
+                                  answers false) with fresh randomness up to 10 times
+                                  before falling back to generators/fallback.ts's
                                   plain corridor, console.error-ing rather than throwing -- generation
                                   is randomized and runs on every world entry, so a bad roll shouldn't
                                   crash the scene. `scale` is the WorldScale every generator
@@ -281,6 +284,8 @@ game/src/
                                   (splicing a fixed point into a network-shaped layout that doesn't
                                   already touch it, world3.ts/world5.ts), the invariant-B primitives
                                   (forceChokepoint/reachable/verifyChokepoint) mapgen.ts runs centrally,
+                                  invariant A's (unavoidableTiles: every tile no route can avoid, in one
+                                  pass over the grid),
                                   reachableGround (the start-connected walkable component every placer
                                   draws its candidates from),
                                   and the pass taper (narrowGoalPass/openStartMouth/passZoneRows) that
@@ -288,7 +293,8 @@ game/src/
       fallback.ts                generateFallbackMap() -- the plain wide wandering corridor with no
                                   per-world motif of its own; mapgen.ts's retry-exhausted fallback
       world1.ts .. world10.ts    One file per world's own generator (GeneratedMap: walkable/start/goal/
-                                  mid/regionColor/biomeOverride/featureCores), each implementing that world's own
+                                  mid/regionColor/biomeOverride/featureCores, and optionally `domains`
+                                  and `finish`), each implementing that world's own
                                   course-topic motif -- see DESIGN.md §2's per-world table for what each
                                   one is. world10.ts dispatches to whichever of world1-8's own generator
                                   matches the player's current Material.type (data/materials.ts's
@@ -296,6 +302,19 @@ game/src/
                                   whenever the player transmutes/fuses while standing in World 10, and
                                   by HubScene.applyPlayerForm marking a World 10 map in progress stale
                                   (world10NeedsRegenerate) so the trip back out reshapes it
+                                  `finish` is a shape's own last step on the finished grid, for what
+                                  it says about its tiles, and it travels with the shape, so World 10
+                                  runs it for whatever it borrows: world6.ts's finishWorld6Map
+                                  settles the sea, and world3.ts's finishWorld3Map gives every
+                                  impassable tile the tint of its domain (`domains`, a domain id per
+                                  tile, which scripts/mapgen-check.mjs reads as well), clears every
+                                  walkable one, and assigns the invariants. It takes from the
+                                  finished grid which domains face each other across a seam
+                                  (facingDomains) and finds by backtracking an assignment in which
+                                  no such pair shares an invariant (invariantsFor: 0 to 2, and 3
+                                  only where those are not enough). DOMAIN_PALETTE holds three
+                                  tints per invariant, and invariantOfTint reads the invariant back
+                                  out of a tint for materials/deadFloor.ts's slabs
   art/
     perspective.ts             Pseudo-3D projection (lane/depth from the camera -> screen point); re-exports
                                   CANVAS_W/CANVAS_H from config/screen.ts since every
@@ -2758,11 +2777,10 @@ overworld pass thins nodes with depth and pushes a fill/line style only when it 
 
 `coast.ts` (the Broken Coast) is one module drawing two surrounds, told apart by the tile's region
 tint: `world/generators/world6.ts` writes `SEA_TINT` on every tile seaward of the beach (its
-`isSeaTint` reads it back) and nothing on the rock, and its `finishWorld6Map`, called from
-`mapgen.ts`'s `generateWorldMap` after the shared chokepoint and pass tapers, settles that against the
-finished grid so whatever those passes block on the sea side is water, and whatever tile of a tide
-pool they open to walk on is beach. The same generator carries the
-entry throat on behind the start tile to the grid's near edge as the visible way back; those rows are
+`isSeaTint` reads it back) and nothing on the rock, and its `finishWorld6Map`, the shape's `finish`,
+settles that against the finished grid so whatever the shared chokepoint and pass tapers block on the
+sea side is water, and whatever tile of a tide pool they open to walk on is beach. The same generator
+carries the entry throat on behind the start tile to the grid's near edge as the visible way back; those rows are
 pass rows (`generators/shared.ts`'s `passZoneRows`, which takes the grid height for it), so nothing
 spawns on them, and `scripts/mapgen-check.mjs`'s band rule allows walkable ground behind the start
 only inside the throat's own width. The rock is a boulder per tile (`boulder`: the tile's outline

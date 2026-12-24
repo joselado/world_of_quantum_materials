@@ -11,13 +11,16 @@
 //  2. narrowGoalPass/openStartMouth -- the corridor tapers into a pass at the
 //     goal and opens out of one at the start, so world N's entry is the same
 //     piece of geography as world N-1's exit.
-//  3. deriveRows/scatterTokens -- encounter-row sampling and qumatessence
+//  3. the shape's own `finish`, where it has one -- settles what the shape
+//     says about each tile (the sea of world 6, the domain tints of world 3)
+//     against the grid the passes above leave.
+//  4. deriveRows/scatterTokens -- encounter-row sampling and qumatessence
 //     placement, computed from whatever the final ground connected to `start`
 //     actually looks like rather than something each generator has to reason
 //     about, and kept out of both passes.
 //
 // Generation is randomized and runs on every world entry (a fresh corridor
-// each time), so a shape that fails either invariant just gets regenerated
+// each time), so a shape that fails an invariant just gets regenerated
 // with fresh randomness rather than crashing the scene -- see
 // generateWorldMap's retry loop.
 //
@@ -43,6 +46,7 @@ import {
   reachable,
   reachableGround,
   scatterTokens,
+  unavoidableTiles,
   verifyChokepoint,
   worldScale,
 } from './generators/shared';
@@ -51,7 +55,7 @@ import { generateWorld2Map } from './generators/world2';
 import { generateWorld3Map } from './generators/world3';
 import { generateWorld4Map } from './generators/world4';
 import { generateWorld5Map } from './generators/world5';
-import { finishWorld6Map, generateWorld6Map } from './generators/world6';
+import { generateWorld6Map } from './generators/world6';
 import { generateWorld7Map } from './generators/world7';
 import { generateWorld8Map } from './generators/world8';
 import { generateWorld9Map } from './generators/world9';
@@ -62,13 +66,14 @@ export type { FeatureCore, GridPoint } from './generators/shared';
 export interface WorldMap {
   walkable: boolean[][]; // [y][x] -- every walkable tile, whatever that world's own shape is
   tokens: number[][]; // [y][x] -- qumatessence value at a scattered handful of tiles, 0 = none
-  rows: CorridorRow[]; // one entry per occupied grid row, for row-based encounter placement
+  rows: CorridorRow[]; // at most one entry per grid row, for row-based encounter placement
   start: GridPoint;
   goal: GridPoint;
   mid: GridPoint; // this world's guardian stands here, and every route is forced through it
   regionColor: NullableNumberGrid; // per-tile tint (world 1's/3's/8's colored branches/domains)
   biomeOverride: NullableNumberGrid; // per-tile "render with world K's biome instead" (world 9's patches)
   featureCores: FeatureCore[]; // impassable tiles the shape was built around, each with its punched radius (world 5's vortex pits, world 8's local moments)
+  domains?: number[][]; // [y][x] -- which bulk domain a tile belongs to, on world 3's shape only; scripts/mapgen-check.mjs reads it
 }
 
 const MAX_ATTEMPTS = 10;
@@ -108,6 +113,16 @@ function tokenCount(scale: WorldScale): number {
   return Math.max(1, Math.round((5 + Math.floor(Math.random() * 4)) * scale.factor));
 }
 
+// Whether some tile the player cannot walk around lies on ground where a wild
+// may stand: anywhere but the pass rows, which nothing spawns on, and the
+// guardian's own tile.
+function hasSingleTileCrossing(map: GeneratedMap, gridW: number, gridH: number, scale: WorldScale): boolean {
+  const passRows = passZoneRows(map.start, map.goal, map.mid, scale, gridH);
+  return unavoidableTiles(map.walkable, gridW, gridH, map.start, map.goal).some(
+    (tile) => !passRows.has(tile.y) && !(tile.x === map.mid.x && tile.y === map.mid.y)
+  );
+}
+
 export function generateWorldMap(
   gridW: number,
   gridH: number,
@@ -129,6 +144,8 @@ export function generateWorldMap(
     openStartMouth(candidate.walkable, gridW, gridH, candidate.start, candidate.mid, scale);
     if (!reachable(candidate.walkable, gridW, gridH, candidate.start, candidate.goal)) continue;
     if (!verifyChokepoint(candidate.walkable, gridW, gridH, candidate.start, candidate.goal, candidate.mid)) continue;
+    if (hasSingleTileCrossing(candidate, gridW, gridH, scale)) continue;
+    if (candidate.finish && !candidate.finish(candidate)) continue;
     result = candidate;
   }
 
@@ -139,10 +156,6 @@ export function generateWorldMap(
     narrowGoalPass(result.walkable, gridW, gridH, result.goal, result.mid, scale);
     openStartMouth(result.walkable, gridW, gridH, result.start, result.mid, scale);
   }
-
-  // The Broken Coast's sea is settled against the finished grid, so whatever
-  // the passes above blocked on the sea side of its beach is water.
-  if (world === 6) finishWorld6Map(result, gridW, gridH);
 
   // Nothing spawns inside either pass. Encounters are sampled per corridor
   // row, so dropping those rows here keeps them out; tokens are placed by
@@ -157,5 +170,6 @@ export function generateWorldMap(
   const rows = deriveRows(routeGround, gridW, gridH).filter((r) => !passRows.has(r.y));
   const tokens = scatterTokens(routeGround, gridW, gridH, world, [result.start, result.goal, result.mid], tokenCount(scale), passRows);
 
-  return { ...result, rows, tokens };
+  const { walkable, goal, mid, regionColor, biomeOverride, featureCores, domains } = result;
+  return { walkable, tokens, rows, start: result.start, goal, mid, regionColor, biomeOverride, featureCores, domains };
 }

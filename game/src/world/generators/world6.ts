@@ -16,11 +16,11 @@
 // Which side is which is written into `regionColor`: every tile seaward of
 // the beach carries SEA_TINT, every tile landward of it carries none, and
 // materials/coast.ts reads that back to decide what to draw on the tile. The
-// rule is settled against the *finished* grid (finishWorld6Map, run by
-// mapgen.ts after the shared chokepoint and pass tapers), so whatever those
-// passes block on the sea side of the beach -- the pass's own flank, the
-// guardian row's wall -- is water rather than rock: right of the walkable
-// ground there is only the sea. The lateral margins repeat each row's
+// rule is settled against the *finished* grid (finishWorld6Map, this shape's
+// `finish`, run by mapgen.ts after the shared chokepoint and pass tapers), so
+// whatever those passes block on the sea side of the beach -- the pass's own
+// flank, the guardian row's wall -- is water rather than rock: right of the
+// walkable ground there is only the sea. The lateral margins repeat each row's
 // outermost tile, so the sea runs to the right-hand horizon and the rock to
 // the left-hand one.
 
@@ -137,7 +137,7 @@ export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint
   const goal = { x: widestRunCenter(walkable, gridW, goalBand.y) ?? Math.round(goalBand.center), y: goalBand.y };
   const mid = { x: widestRunCenter(walkable, gridW, midBand.y) ?? Math.round(midBand.center), y: midBand.y };
 
-  return { walkable, start, goal, mid, regionColor, biomeOverride: makeColorGrid(gridW, gridH), featureCores: [] };
+  return { walkable, start, goal, mid, regionColor, biomeOverride: makeColorGrid(gridW, gridH), featureCores: [], finish: finishWorld6Map };
 }
 
 // Settles the sea against the finished grid: on every row, everything right
@@ -148,7 +148,9 @@ export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint
 // footing at all (the grid's few rows beyond the pass and behind the
 // entrance) takes the nearest footed row's edges, so the coast runs unbroken
 // to the grid's ends.
-export function finishWorld6Map(map: GeneratedMap, gridW: number, gridH: number) {
+function finishWorld6Map(map: GeneratedMap): boolean {
+  const gridH = map.walkable.length;
+  const gridW = map.walkable[0].length;
   const edges: ({ left: number; right: number } | null)[] = [];
   for (let y = 0; y < gridH; y++) {
     let left = -1;
@@ -176,4 +178,5 @@ export function finishWorld6Map(map: GeneratedMap, gridW: number, gridH: number)
     for (let x = edge.left; x <= edge.right; x++) if (map.walkable[y][x]) map.regionColor[y][x] = null;
     for (let x = edge.right + 1; x < gridW; x++) map.regionColor[y][x] = SEA_TINT;
   }
+  return true;
 }

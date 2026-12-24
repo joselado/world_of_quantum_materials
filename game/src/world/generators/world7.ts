@@ -8,7 +8,7 @@
 // network into one walkable path," matching this world's own gate flavor
 // (DESIGN.md §2).
 
-import { GeneratedMap, GridPoint, WorldScale, clamp, makeColorGrid, makeGrid, paintBand } from './shared';
+import { GeneratedMap, GridPoint, MIN_SEGMENT_WIDTH, WorldScale, clamp, makeColorGrid, makeGrid, paintBand } from './shared';
 
 const LANE_WIDTH = 3;
 const FAN_ROWS = 5;
@@ -46,11 +46,18 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
 
   let center = clamp(start.x, minCenter, maxCenter);
   let straight = 0;
+  // The guardian's row. The network holds still across it: the chokepoint
+  // pass wipes that row to a three-tile gap over one lane, and a lane that
+  // stepped aside there would meet the gap on a single tile.
+  const midRow = Math.floor(totalRows / 2);
+  // The span each lane was painted at on the row before.
+  const laneSpans: ({ left: number; right: number } | null)[] = offsets.map(() => null);
 
   for (let i = 0; i < totalRows; i++) {
     const y = start.y - i;
 
-    if (straight >= holdRows && Math.random() < 0.3 && minCenter < maxCenter) {
+    const besideGuardian = i === midRow || i === midRow + 1;
+    if (!besideGuardian && straight >= holdRows && Math.random() < 0.3 && minCenter < maxCenter) {
       const dir = Math.random() < 0.5 ? -1 : 1;
       center = clamp(center + dir * driftStep, minCenter, maxCenter);
       straight = 0;
@@ -61,7 +68,22 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
     const fanT = clamp(Math.min(i, totalRows - 1 - i) / fanRows, 0, 1);
     const laneCenters = offsets.map((off) => center + off * fanT);
     history.push({ y, laneCenters });
-    laneCenters.forEach((lc) => paintBand(walkable, gridW, y, lc, laneWidth));
+    laneCenters.forEach((lc, li) => {
+      const span = paintBand(walkable, gridW, y, lc, laneWidth);
+      const behind = laneSpans[li];
+      laneSpans[li] = span;
+      if (!span || !behind) return;
+      // A lane two tiles wide that steps sideways by one meets its own last
+      // row on a single tile. Both rows of such a step are painted over the
+      // whole of it, so the bend is a block two tiles deep and never a
+      // one-tile crossing.
+      const shared = Math.min(span.right, behind.right) - Math.max(span.left, behind.left) + 1;
+      if (shared >= MIN_SEGMENT_WIDTH) return;
+      for (let x = Math.min(span.left, behind.left); x <= Math.max(span.right, behind.right); x++) {
+        walkable[y][x] = true;
+        walkable[y + 1][x] = true;
+      }
+    });
 
     // Rungs only make sense once the lanes are genuinely separate (fanT
     // close to 1) -- bridging adjacent lane pairs with a short walkable
@@ -83,7 +105,7 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
   const goalEntry = history[history.length - 1];
   const goal = { x: Math.round(goalEntry.laneCenters[Math.floor(laneCount / 2)]), y: goalEntry.y };
 
-  const midEntry = history[Math.floor(history.length / 2)];
+  const midEntry = history[midRow];
   const mid = { x: Math.round(midEntry.laneCenters[Math.floor(laneCount / 2)]), y: midEntry.y };
 
   return { walkable, start, goal, mid, regionColor: makeColorGrid(gridW, gridH), biomeOverride: makeColorGrid(gridW, gridH) , featureCores: [] };

@@ -308,8 +308,17 @@ across itself, and rubble is the picture of exactly that.
 **Each domain's invariant is countable in its ground.** A phase carries one slab
 standing proud of its rubble per unit of invariant, so the label survives having
 the colour drained rather than living in hue alone, and it can be checked against
-the neighbouring domain across the seam. The tint says *which* phase; the count
-says *which invariant*.
+the neighbouring domain across the seam. The slabs stand upright and side by side
+where the rubble lies flat, since a count hidden in the bed is no count. The tint
+says *which* phase; the count says *which invariant*.
+
+**Two domains that share a seam never share an invariant.** The seam is walkable
+because the invariant changes across it: between two bulks of the same invariant
+nothing closes the gap, and there would be no edge to stand on. So the count is
+always different on the two sides of a road, and with it the tint. The invariant is
+an integer, a Chern number, and it runs from 0 to 3. Three values are enough
+where the domains allow it, and the 3 is used only where they do not, for instance
+where four domains all meet one another.
 
 Wind over a world where nothing can move is the horror, not a contradiction:
 clouds race overhead while the ground stays perfectly still.
