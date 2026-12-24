@@ -274,7 +274,7 @@ for (const move of Object.values(MOVES)) {
 //
 // World 9's rival is covered too, at the bottom of this check. It is built
 // by `rival9Golem` rather than declared as a WORLD_RIVALS row, so
-// the two loops below cannot see it -- and its seven rollable types have no
+// the two loops below cannot see it -- and its eight rollable types have no
 // hostable class in common beyond 'phonon', which makes a moveset that
 // drifts out of step with the roll exactly the mistake this check catches.
 for (const [world, entries] of Object.entries(WORLD_CRYSTALS)) {
@@ -531,18 +531,59 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
 // the raw source rather than the parsed tables so every pool is covered at
 // once -- WORLD_QUESTIONS, MATERIAL_QUESTIONS, and the Analytic/Ultimate/
 // machine-learning pools alike.
+//
+// Two further ways a formula reaches the player wrong while its markup is
+// well formed. A `_` or `^` outside the delimiters is prose, so it is printed
+// as it stands. And a script assigned twice on one atom keeps only the last
+// one: a bare script takes the whole run of letters after its marker, so
+// `c_iK_i` is c with the subscript `iK` and then with the subscript `i`, and
+// the K is gone (`c_{i}K_i` keeps it). That one is found by running the game's
+// own parser, lifted out of ui/mathtext.ts, and asking that every glyph written
+// is a glyph drawn, so this check has no second copy of the grammar.
 {
+  const mathSf = parseFile('src/ui/mathtext.ts');
+  const PARSER_PARTS = ['UPRIGHT_WORDS', 'ITALIC_LETTER', 'SUP_CHARS', 'SUB_CHARS', 'row', 'mergeRuns', 'MathParser'];
+  const nameOf = (stmt) => (ts.isVariableStatement(stmt) ? stmt.declarationList.declarations[0].name : stmt.name)?.getText(mathSf);
+  const parts = PARSER_PARTS.map((name) => {
+    const stmt = mathSf.statements.find((s) => nameOf(s) === name);
+    if (!stmt) throw new Error(`content-lint: ${name} not found in ${mathSf.fileName}`);
+    return stmt.getText(mathSf);
+  });
+  const js = ts.transpileModule(parts.join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const { MathParser, SUP_CHARS, SUB_CHARS } = new Function(`${js}\nreturn { MathParser, SUP_CHARS, SUB_CHARS };`)();
+  const drawnBy = (node) => {
+    if (!node) return '';
+    if (node.t === 'run') return node.text;
+    if (node.t === 'script') return drawnBy(node.base) + drawnBy(node.sub) + drawnBy(node.sup);
+    if (node.t === 'sqrt') return drawnBy(node.inner);
+    if (node.t === 'row') return node.items.map(drawnBy).join('');
+    return '';
+  };
+  // Fences, braces and spaces may group instead of being drawn, and the root
+  // sign and the angle brackets are strokes, so none of them is counted.
+  const glyphs = (text) => [...text].filter((c) => !/[\s(){}_^√⟨⟩]/.test(c)).map((c) => SUP_CHARS[c] ?? SUB_CHARS[c] ?? c);
+  const lostIn = (span) => {
+    const drawn = glyphs(new MathParser(span).parseSpan().map((item) => (item.t === 'node' ? drawnBy(item.node) : '')).join(''));
+    return glyphs(span).filter((c) => {
+      const at = drawn.indexOf(c);
+      if (at === -1) return true;
+      drawn.splice(at, 1);
+      return false;
+    });
+  };
   const quizText = fs.readFileSync(path.join(gameDir, 'src/data/quiz.ts'), 'utf8');
   const fieldRe = /(prompt|correct|incorrect):\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g;
   const short = (t) => (t.length > 70 ? `${t.slice(0, 70)}...` : t);
   let m;
   while ((m = fieldRe.exec(quizText)) !== null) {
     const body = m[2].slice(1, -1);
-    if (!body.includes('$')) continue;
     const spans = body.split('$');
     if (spans.length % 2 === 0) {
       flag(`quiz.ts ${m[1]} has an unclosed formula span: "${short(body)}"`);
       continue;
+    }
+    if (spans.some((text, i) => i % 2 === 0 && /[_^]/.test(text))) {
+      flag(`quiz.ts ${m[1]} has a _ or ^ outside a formula span, which is printed as it stands: "${short(body)}"`);
     }
     for (let i = 1; i < spans.length; i += 2) {
       const span = spans[i];
@@ -554,6 +595,8 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
         const depth = [...span].reduce((d, c) => d + (c === open ? 1 : c === close ? -1 : 0), 0);
         if (depth !== 0) flag(`${where} has unbalanced '${open}${close}'`);
       }
+      const lost = lostIn(span);
+      if (lost.length) flag(`${where} loses ${lost.join(' ')}: a second script on one atom replaces the first`);
     }
   }
 }
