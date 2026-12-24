@@ -413,9 +413,11 @@ async function main() {
       // building from a summoning ring to an impact over most of a second,
       // where an ordinary strike crosses its stage in two or three frames and
       // is gone before the freeze below can land on it.
-      const movesOpened = await page.evaluate(() => {
+      const movesOpened = await page.evaluate(async () => {
         const sc = window.__game.scene.getScene('Hub');
         sc['closeDialogue']?.();
+        // Past the press grace a closed panel arms (src/ui/pressGrace.ts).
+        await new Promise((resolve) => setTimeout(resolve, 300));
         sc['movesSelectedId'] = 'ultimateMeteor';
         sc['movesPage'] = 0;
         const hits = [];

@@ -483,8 +483,10 @@ tier converging on the same "always trivially wins" result a maxed player would 
 against a small, Story-Mode-curve-derived opponent. The epoch's stat multiplier is applied to
 that baseline too, and the result stops at `MAX_STAT`: the player is pinned there with no stat
 left to buy, so an opponent past it would out-swing them several times a round with nothing
-to answer it. A later epoch in this mode therefore meets the player at parity and is carried
-by its longer bars and what the rivals throw.
+to answer it. An ordinary wild's +/-15% specimen roll (below) stops at `MAX_STAT` too, so no
+wild acts before a maxed player: at equal Momentum the player goes first. A later epoch in this
+mode therefore meets the player at parity and is carried by its longer bars and what the rivals
+throw, which is what the cliff's epoch row says there in place of the stat multiplier.
 
 **Max HP is never intrinsic to a crystal** -- no `Material` (wild, rival, or the player's
 own current form) carries an HP number at all; it's purely a function of which world the
@@ -496,7 +498,8 @@ where the two sides' Energy/Lifetime levers diverge most and HP is what keeps a 
 collapsing into a single round), scaled once per encounter by a shared `rollEncounterFactor` (+/-15%, the same range
 `resolveHitDamage`'s own per-hit damage variance uses) applied to that wild's HP *and* its
 whole stat block together -- one coherent "this specimen is somewhat tougher/weaker than
-its world's average" trait, not four independent rolls. A rival's HP instead follows
+its world's average" trait, not four independent rolls. A rolled stat stops at `MAX_STAT`, the
+HP is rolled freely. A rival's HP instead follows
 `rivalHpForWorld(world)` (steeper, `30` at World 1 to `91` at World 10; World 10's finale draws
 each stage's bar from `finaleStageHp`, §6, whose second stage carries the player's own
 `wildHpForWorld(10)`), with no roll at all and plain
@@ -985,7 +988,7 @@ no separate ground halo for it.
 
 **World 1 opponents attack with phonon moves only, while the player is still unbuilt.**
 Every opponent-side hit is rolled fresh from the opponent's own moveset
-(`BattleScene.playerAttack`'s `opponentMoveId`; World 10's third finale stage rolls
+(`BattleScene.opponentAction`; World 10's third finale stage rolls
 uniformly over the moves the player's type cannot host, §6). In World 1 that roll is filtered down to
 the moves whose class is `phonon` — for the world's wild encounters and for its rival golem
 alike — as long as *every* one of the player's three stats is still strictly below
@@ -1108,11 +1111,12 @@ they transmute into a form that supports more. Unlocked moves persist in the Pha
 (`getBattleMoves` = learned ∩ compatible). The move list renders as a docked panel on
 the right of the field (`BattleScene.drawMoveMenu`).
 Noether's shop panel also carries a second tab for spending qumatessence on the player's own
-Energy/Momentum/Lifetime stats (§3). The actual "leave this world" action -- a
-footer button that fights the world's rival crystal the first time it's clicked (see §2),
-then crosses into World N+1 once that rival is beaten (`OverworldScene.confirmGate`) -- lives
-only at the pass itself, not in Noether's (or any guardian's) own panel, since the pass is where
-that world's boss actually stands (§2).
+Energy/Momentum/Lifetime stats (§3). The way out of a world is in no
+panel, Noether's or any other guardian's: it is the prompt shown while the player stands at the
+mouth of the pass, taken with Space or by a tap on the prompt itself
+(`OverworldScene.confirmGate`). It challenges the world's rival crystal while the pass is shut
+and crosses into World N+1 once that rival is beaten (§2), since the pass is where that world's
+boss actually stands.
 
 **Stakes.** An ordinary battle's qumatessence stake scales with the current world's
 difficulty: winning earns it, losing costs it, floored at 0. It rises linearly from 50 in
@@ -1507,7 +1511,7 @@ state can mark her met before the player has actually reached her.
   straight to 3 (max), unconditionally, every time the grant reapplies. It never writes
   `carriedMoveLevels`, so the player's own choice of which tier to carry survives the
   grant reapplying, and no seed-once check is needed to protect it the way one protects
-  Kondo's/Franklin's/Anderson's/Dresselhaus-or-Majorana's own picks. A Superposition Mode playthrough never
+  Kondo's/Franklin's/Dresselhaus-or-Majorana's own picks. A Superposition Mode playthrough never
   has to actually answer Feynman's own questions to reach max level -- his panel still
   works exactly as in Story Mode if visited, each row already reading "max level."
 - **Kondo** → world 8 middle → sells five self-buff moves (`scenes/panels/kondo.ts`'s `showKondoPanel`,
@@ -1748,8 +1752,8 @@ standing on.
 that stop play: the world-entry lore, a rival's taunt and the between-worlds beat on one row,
 the contextual tutorial popups on the other (`data/settings.ts`'s `ON_OFF_PRESETS`,
 `tutorialTipsEnabled`/`storyScreensEnabled`). Off suppresses the screen, never the content --
-each trigger still fires where it always did, marks its own `tutorialTipsSeen`/`worldLoreSeen`
-entry and hands straight back to whatever it was gating, so the Lab's Tutorial and Story
+each trigger still fires where it always did, marks its own
+`tutorialTipsSeen`/`worldLoreSeen`/`storyBeatsSeen` entry and hands straight back to whatever it was gating, so the Lab's Tutorial and Story
 stations fill in on exactly the schedule they otherwise would and hold the skipped text for
 whoever wants it. That is what the setting is for: a player replaying, or one who would rather
 not be stopped, rather than a way to cut the story out of a save. Turning a row back on plays
@@ -1888,11 +1892,17 @@ last as the environment that did the learning (§6's three stages).
 the ending — beating each world's rival shows a short Decoherence-arc line
 (`data/story.ts`'s `STORY_BEATS`, keyed by the world just beaten; the narrator
 observing the beaten golem's release as that world's material made whole again,
-then a look forward — WORLDS.md §6 holds the rules for that voice) before
-`OverworldScene.showStoryBeat`/`advanceToWorld` moves the player into the next
-world, previewing that world's biome and nudging the plot forward one step at a
-time. Falls straight through to `advanceToWorld` if a world has no entry, so a
-missing beat is never a dead end.
+then a look forward — WORLDS.md §6 holds the rules for that voice) before the
+player walks into the next world (`OverworldScene.showStoryBeat`), previewing that
+world's biome and nudging the plot forward one step at a time. It is read over the
+fade of the first crossing. A player who beats the rival and leaves by the Lab
+instead, reloading or folding on with Bloch from there, never crosses that pass, so the beat
+still owed is read on the first entry to the next world, ahead of its lore. Each
+beat is told once per save (`storyBeatsSeen`), like the entry lore below: crossing the open pass
+again, beating a rival stood back up (§2) or walking the road in a later epoch tells nothing
+twice, and the Lab's Story station keeps the text. World 10 has no entry, since the
+Adapted is not freed, and a world with no beat is simply crossed, so a missing one
+is never a dead end.
 
 **World-entry lore and the rival's taunt.** `data/worldLore.ts` holds two more
 pieces of per-world Decoherence-arc content, both explaining how the Decoherence
@@ -2205,10 +2215,12 @@ fight the after-story points at (§5).
   the registry under the other mode's flag. `persistFromRegistry()` is then called after
   every registry mutation that should survive a reload (token pickup, move purchase, rival
   defeat, battle outcome), so the registry and localStorage stay in sync rather than only
-  saving at fixed checkpoints and there is no manual save UI anywhere in the game. A save written
-  under the single-slot format that predates this split is migrated once, automatically, the
-  first time either `loadSave`/`hasSave` runs: its contents move into whichever new slot
-  matches its own stored `superpositionMode` field, and the old key is removed.
+  saving at fixed checkpoints and there is no manual save UI anywhere in the game. Starting
+  from the title screen (Continue, New Game or SPACE) reads the slot once more, so a title
+  screen left open while the game was played in another tab resumes what is stored at that
+  moment and not what it read when it opened. Two tabs in play at the same time are not
+  reconciled: each writes the whole slot. Only these two keys are read; a save in the single-slot
+  format (`qm-rpg-save-v1`) is ignored.
 - **Starting a new game.** Once a save exists for the currently selected mode, the title
   screen's main button reads "Continue" for that mode -- `TitleScene`'s "New Game (erase
   save)" link erases only the currently selected mode's own slot, never both, gated behind
@@ -2308,17 +2320,20 @@ fight the after-story points at (§5).
   costs (§5) are bypassed outright rather than paid -- each panel checks
   `isSuperpositionMode()` directly instead of the persisted unlocked-option list, so
   toggling the mode back off doesn't leave any option permanently free on the save.
-  For the four guardians whose kit is "several unlocked, only one or two truly active,"
+  For the guardians whose kit is "several unlocked, only one or two truly active" --
+  Kondo, Franklin, and the one form Dresselhaus and Majorana share --
   the same grant also seeds the active slot(s) to random picks among the unlocked
   options, but only if still unset -- a deliberate pick made at that guardian's own
   panel always survives every later re-application of the grant: `kondoActiveMove` to a
   random one of Kondo's five self-buff moves, `activePassivesByOwner.franklin` to random
   picks among Franklin's five passives drawn until no further one fits the three slots
-  (the grant also buys all three, `passiveSlotsByOwner`), `andersonDopant` to a random non-hybrid
-  crystal, and `playerForm` to a random pick from a pool coin-flipped between
+  (the grant also buys all three, `passiveSlotsByOwner`), and `playerForm` to a random pick from a pool coin-flipped between
   Dresselhaus's plain-crystal pool and Majorana's hybrid-result pool -- so a fresh
   Superposition save starts as a random ordinary crystal or an already-fused hybrid
-  rather than always the same default starting form. Feynman has no such single-active
+  rather than always the same default starting form. A loadout the player has emptied is a pick
+  like any other: only a save with no entry for Franklin is seeded, so setting every passive
+  aside lasts. Anderson's impurity is not part of the grant: `andersonDopant` is rolled once, as
+  the save is born (§5), and a removed one stays removed over every reload. Feynman has no such single-active
   slot (every move he levels stands independently), so his own version of the grant is
   unconditional rather than seed-once: every move id's `moveLevels` ceiling is set
   straight to 3 (max) on every application, leaving `carriedMoveLevels` -- the player's

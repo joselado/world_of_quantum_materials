@@ -19,6 +19,7 @@ import {
   STORY_LENGTH_PRESETS,
 } from './settings';
 import type { MusicStyle, DifficultyTier, WorldSizeId, TouchControlsMode, StoryLength } from './settings';
+import { PASSIVE_MAX_SLOTS, PASSIVE_OWNERS, passiveSlotsUsed } from './passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from './passives';
 import type { EpochProgressMap } from './epochs';
 
@@ -105,6 +106,13 @@ export interface SaveData {
   // `visitedWorlds` with every built world on entry, which would wrongly
   // suppress every world's lore screen at once if this reused that list.
   worldLoreSeen: number[];
+  // Which worlds' release beat (data/story.ts's STORY_BEATS, keyed by the
+  // world whose rival has fallen) has been told. Once per save, like the lore
+  // above and whatever the epoch: a pass crossed again, or a rival beaten
+  // again, tells nothing new. A world missing here whose rival stands beaten
+  // still owes its beat, which the next world's first entry then tells
+  // (OverworldScene.create).
+  storyBeatsSeen: number[];
   // Title-screen toggle (TitleScene), "Superposition Mode" -- a testing/
   // exploration aid, not part of the normal progression. While on,
   // OverworldScene.create() re-levels the player's stats/moves/HP to match
@@ -161,11 +169,11 @@ export interface SaveData {
   // and the story screens (world-entry lore, rival taunt, between-worlds beat)
   // stop play to be read, data/settings.ts's ON_OFF_PRESETS. Off suppresses
   // the screen only -- its trigger still marks `tutorialTipsSeen`/
-  // `worldLoreSeen` on the way past, so the Lab's Tutorial and Story stations
-  // unmask on the same schedule either way and hold the skipped text. Read
-  // live by OverworldScene/HubScene, so a change lands on the next screen
-  // either would have shown. `storyScreensEnabled` is the one setting whose
-  // default depends on the slot (see settings.ts's defaultStoryScreens): on
+  // `worldLoreSeen`/`storyBeatsSeen` on the way past, so the Lab's Tutorial
+  // and Story stations unmask on the same schedule either way and hold the
+  // skipped text. Read live by OverworldScene/HubScene, so a change lands on
+  // the next screen either would have shown. `storyScreensEnabled` is the one
+  // setting whose default depends on the slot (see settings.ts's defaultStoryScreens): on
   // for Story Mode, off for Superposition Mode.
   tutorialTipsEnabled: boolean;
   storyScreensEnabled: boolean;
@@ -290,6 +298,7 @@ export function defaultSave(superposition: boolean): SaveData {
     metGuardians: [],
     tutorialTipsSeen: [],
     worldLoreSeen: [],
+    storyBeatsSeen: [],
     superpositionMode: false,
     encounterDensity: DEFAULT_ENCOUNTER_DENSITY,
     fontScale: defaultFontScale(),
@@ -429,6 +438,17 @@ const MIGRATIONS: SaveMigration[] = [
     delete raw.activePassiveByOwner;
     return raw;
   },
+  // Which release beats have been told (`storyBeatsSeen`) is a field of its
+  // own, and its default would tell the beat of every world already behind
+  // the player over again. Having read the lore of a world is what says the
+  // one before it was left, in both modes; a rival beaten with the next world
+  // still unread owes its beat.
+  (raw) => {
+    if (raw.storyBeatsSeen === undefined && Array.isArray(raw.worldLoreSeen)) {
+      raw.storyBeatsSeen = raw.worldLoreSeen.filter((world) => typeof world === 'number' && world > 1).map((world) => world - 1);
+    }
+    return raw;
+  },
 ];
 const CURRENT_SCHEMA_VERSION = SCHEMA_BASELINE + MIGRATIONS.length;
 
@@ -445,6 +465,26 @@ function ofTheSameShape(stored: object, defaults: object): Record<string, unknow
       return fallback === undefined || fallback === null || kind(fallback) === kind(value);
     })
   );
+}
+
+// The active passives that fit the slots the save owns, the oldest set aside
+// first, the way Franklin's own panel makes room: a passive may take more
+// slots in this version than in the one that equipped it. In Superposition
+// Mode every slot is owned, whatever is stored (applySuperpositionUnlocks).
+function withinSlots(active: ActivePassivesByOwner, slots: PassiveSlotsByOwner, superposition: boolean): ActivePassivesByOwner {
+  const kept = { ...active };
+  for (const owner of PASSIVE_OWNERS) {
+    const ids = kept[owner];
+    if (!Array.isArray(ids)) {
+      delete kept[owner];
+      continue;
+    }
+    const owned = superposition ? PASSIVE_MAX_SLOTS : slots[owner] ?? 0;
+    let from = 0;
+    while (from < ids.length && passiveSlotsUsed(ids.slice(from)) > owned) from += 1;
+    kept[owner] = ids.slice(from);
+  }
+  return kept;
 }
 
 export function loadSave(superposition: boolean): SaveData {
@@ -469,7 +509,11 @@ export function loadSave(superposition: boolean): SaveData {
       version += 1;
     }
     const defaults = defaultSave(superposition);
-    const data: SaveData = { ...defaults, ...(ofTheSameShape(parsed, defaults) as Partial<SaveData>), superpositionMode: superposition };
+    // The impurity is matched as the nullable field it is, whatever a new save
+    // is born with: in Superposition Mode the default is a crystal's name, and
+    // a stored null is the player's own "Remove".
+    const shape = { ...defaults, andersonDopant: null };
+    const data: SaveData = { ...defaults, ...(ofTheSameShape(parsed, shape) as Partial<SaveData>), superpositionMode: superposition };
     data.playerStats = { ...defaults.playerStats, ...(ofTheSameShape(data.playerStats, defaults.playerStats) as Partial<Stats>) };
     // The permanent safety nets (see the comment above MIGRATIONS): drop any
     // move id or material type this version no longer defines, and fall back
@@ -479,6 +523,8 @@ export function loadSave(superposition: boolean): SaveData {
     // that never set a form is in.
     data.unlockedMoves = data.unlockedMoves.filter((id) => id in MOVES);
     data.defeatedMaterials = data.defeatedMaterials.filter((m) => m && findMaterialByName(m.name));
+    if (data.andersonDopant !== null && !findMaterialByName(data.andersonDopant)) data.andersonDopant = null;
+    data.activePassivesByOwner = withinSlots(data.activePassivesByOwner, data.passiveSlotsByOwner, superposition);
     if (data.playerForm && !(data.playerForm.type in TYPE_LOOK)) data.playerForm = null;
     // A stored form carries the whole Material, so its *look* can be stale in
     // ways the type check above can't see: a habit outside this version's
@@ -545,6 +591,7 @@ export function persistFromRegistry(registry: RegistryLike) {
     metGuardians: (registry.get('metGuardians') as string[]) ?? [],
     tutorialTipsSeen: (registry.get('tutorialTipsSeen') as string[]) ?? [],
     worldLoreSeen: (registry.get('worldLoreSeen') as number[]) ?? [],
+    storyBeatsSeen: (registry.get('storyBeatsSeen') as number[]) ?? [],
     superpositionMode: superposition,
     encounterDensity: (registry.get('encounterDensity') as number) ?? DEFAULT_ENCOUNTER_DENSITY,
     fontScale: (registry.get('fontScale') as number) ?? defaultFontScale(),

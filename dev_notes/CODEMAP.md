@@ -57,8 +57,8 @@ game/src/
                                  dialogue/panel infrastructure (addDialogueButton(At),
                                  addQuestionButton, renderPagedButtons, renderFarewellFooter)
                                  every panels/ file uses.
-                                 H and Enter both warp straight to the Hub (scene.start('Hub')) --
-                                 no in-world menu
+                                 Enter goes straight to the Hub (scene.start('Hub')) -- no
+                                 in-world menu
     overworld/                 The corridor's ground plane and air, split out of OverworldScene
                                  (see "Overworld terrain rendering" below). Plain functions taking
                                  a per-frame render context, holding no scene state, the same
@@ -938,7 +938,8 @@ game/src/
                                     SETTINGS_CATEGORIES/DEFAULT_SETTINGS_CATEGORY, the Settings panel's own
                                     Gameplay/Story/Presentation grouping
     story.ts                       PREMISE -- the Story station's first chapter --
-                                    STORY_BEATS -- per-world Decoherence-arc line shown on advancing worlds --
+                                    STORY_BEATS -- per-world Decoherence-arc line shown once per save on
+                                    advancing worlds (hasSeenStoryBeat/markStoryBeatSeen over storyBeatsSeen) --
                                     WORLD_GOAL_TEXT -- per-world one-liner for the goal-tile banner,
                                     falling back to a generic line for a world with no entry;
                                     WORLD_GOAL_TEXT_FALLEN holds the line that takes its place once
@@ -987,11 +988,12 @@ game/src/
                                     worldFlavorFor() at the Text Length setting
   ui/
     keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
-                                   press, however long it is held (see "Input" below)
-    pressGrace.ts                 armPressGrace()/inPressGrace() -- the quarter second after a
-                                   panel's rebuild in which its spending and answering buttons
-                                   take no press, against the second press of a double click
-                                   (see "Candidate-crystal lists" below)
+                                   press, however long it is held, and leaves Ctrl/Cmd/Alt
+                                   combinations to the browser (see "Input" below)
+    pressGrace.ts                 armPressGrace(ms?)/inPressGrace() -- the moment after a panel or
+                                   a scene has taken the place of another in which the buttons
+                                   that spend, answer or leave take no press, against the second
+                                   press of a double click (see "The press grace" below)
     fullscreen.ts                 fullscreenAvailable()/isFullscreen()/toggleFullscreen()/
                                    installFullscreenKey() -- the only place the browser's
                                    Fullscreen API is reached from, so the Settings row and the
@@ -1653,8 +1655,8 @@ off registry `difficultyTier`, the Lab's Settings station) times the epoch's
 `BattleScene.epoch` -- see "Epochs" under "Rival/boss fights"). Left fractional (never rounded) here -- an opponent's stats are never
 shown to the player as a number, only felt through hit chance/damage/turn order -- and
 `BattleScene.create` keeps them fractional too, for an ordinary wild, whose
-`rollEncounterFactor()` roll (+/-15%) scales the baseline first, as for a rival, whose are used
-exactly as returned. The player's own
+`rollEncounterFactor()` roll (+/-15%) scales the baseline first and stops at `MAX_STAT`, as for a
+rival, whose are used exactly as returned. The player's own
 `playerStats` never come off this curve at all: Story Mode grows them a whole point at a time
 through Noether's shop, and `applySuperpositionUnlocks` pins each of them to `MAX_STAT` outright.
 
@@ -1670,7 +1672,7 @@ rival -- see below); an ordinary wild's own battle HP additionally gets one
 damage variance uses) applied to it *and* that same battle's `enemyStats` together (one
 shared roll, not four independent ones) -- `this.isRival ? 1 : rollEncounterFactor()` in
 `create()`. Only the HP that roll produces is rounded, staying the whole number
-`wildHpForWorld` already returns; the rolled stats stay fractional, since rounding them at
+`wildHpForWorld` already returns; the rolled stats stop at `MAX_STAT` and stay fractional, since rounding them at
 World 1-3's small values would quantise both the roll and the difficulty tier away. A rival instead uses `rivalHpForWorld(world)` (steeper, no roll; World 10's finale draws each
 stage's bar from `finaleStageHp`, which hands its second stage the player's own `wildHpForWorld`) and plain
 `enemyStatsForWorld(world)` -- a rival is a fixed, repeatable challenge, not a specimen with
@@ -2116,11 +2118,28 @@ since it is the one preference a browser will not let the game restore for itsel
 Every one-shot key is bound through `ui/keys.ts`'s `onKeyPress(scene, key, action)`, which drops
 the browser's own auto-repeat: Phaser drops it only for a key it holds a Key object for as
 pressed, which is never the case for Enter and F, nor for a Space already down when the scene
-started. `OverworldScene` also takes no Space for `ENTRY_KEY_GRACE_MS` after it opens, so a
-second quick press on a battle's summary does not cross the pass the player is put back at. All
+started. It also drops an event it has taken before, since Phaser walks the whole queue of a frame
+again at each new event of it, and any press with Ctrl, Cmd or Alt held, which is a shortcut of the
+browser's own (Ctrl+F searches the page). All
 of `OverworldScene`'s own ways out go through `leaveTo(scene, data)`, which lets the first one in
 a frame win (`leaving`): `scene.start` is only queued, and a second change queued behind it would
 leave two scenes running.
+
+**The press grace** (`ui/pressGrace.ts`). The second press of a double click lands on whatever has
+come up in the place of the first. One clock in wall time covers every scene and panel, since only
+one is ever in front: what takes the place calls `armPressGrace()` once it is up, and the handlers
+that spend, decide or leave return early while `inPressGrace()` holds. A panel arms the quarter
+second (`PRESS_GRACE_MS`), a scene the longer `SCENE_GRACE_MS` at the end of its `create()`; a
+shorter one never cuts a longer one off. Armed by: the encounter panel, the pages of the lore and of
+the rival's taunt, the release beat, Franklin's four commits, Kondo's Learn, Feynman's streak, a
+battle's questions, the title screen's erase popup as it opens and as it closes,
+`HubScene.closeDialogue`, and the `create()` of `OverworldScene` and `BattleScene`. Asked by those
+panels' own buttons and by `renderStatusAndConfirm`'s, by the move menu, by the three things that
+can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt) and Space, by the
+Lab's stations, and by "[ Erase ]" and the title screen's main button (a click only: SPACE there is
+no second click). It is never put into `addDialogueButtonAt` itself, because buttons meant to be
+pressed in quick succession (Noether's stat points) go through it. A script presses sooner than any
+player, so `scripts/lib/game-page.mjs`'s `clickText` waits the grace out (`pressable`).
 
 **Touch, and what makes the game playable on a phone.** Every action except walking already had
 a click target, so a pointer-only device needs exactly three things, all of them additive to the
@@ -2136,7 +2155,9 @@ keyboard paths rather than replacing them:
   The plate is held by the finger that pressed it (`heldBy`, the pointer's id), so another
   finger's tap and release elsewhere does not end the walk. `heldBy` is kept until that finger
   lifts or the pad is hidden, also while it is over none of the plates, and a plate it slides
-  onto takes the hold over (`pointerover`), so the player turns without lifting the thumb.
+  onto takes the hold over (`pointerover`), so the player turns without lifting the thumb. Only a
+  finger or the main button of a mouse holds, read off `pointer.buttons`: `pointer.isDown` stays
+  set after a right press whose release went to the browser's own menu.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
   the Lab" with a finger-sized padding when the arrows are up.
 - `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`, and says so.
@@ -2206,9 +2227,18 @@ met, in three more methods:
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
 otherwise.
 
+`hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
+`disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops
+being interactive under the pointer, and the hand would stay over empty ground.
+
 `crossPass()` fades a full-canvas rect to `PANEL_BG` over 420ms and plays `showStoryBeat` over
 that fade, so `STORY_BEATS` cannot stack against the board or the horizon reveal the player is
-looking at. `returnToPreviousWorld` calls `advanceToWorld(world, 'goal')` -- the second param
+looking at. `showStoryBeat(completedWorld, onDone)` tells a beat once per save
+(`data/story.ts`'s `hasSeenStoryBeat`/`markStoryBeatSeen` over the save field `storyBeatsSeen`),
+marks it on "Onward", and goes straight to `onDone` for one already told, for a world with no beat
+and, after marking it, with Story Screens off. `create()` is its other caller: on the first entry
+to a world (its lore unread) whose previous world's rival stands beaten, it runs ahead of
+`showWorldLore`, for a player who came by the Lab's door or by Bloch and never crossed that pass. `returnToPreviousWorld` calls `advanceToWorld(world, 'goal')` -- the second param
 threads through `OverworldInitData.enterFrom` and `create()`/`generateMap()`, which overrides the
 freshly generated `playerTile` to that map's *pass mouth* (`goalTile.y + 1`, never the throat,
 which is the rival's tile whenever that world's rival still stands) and marks `reachedGoal = true`.
@@ -2617,7 +2647,8 @@ at the pass mouth; any other world re-renders the panel in place. The other comm
 the row above the ten worlds, `EPOCH_ROW` (a list item of its own, id `0`, labelled "Epoch N of
 3"): its detail pane (`renderEpochDetail`) says how many rivals have fallen and what the next
 epoch does (`epochSummary`, composed from `data/balance.ts`'s epoch tables so the text cannot
-drift from the numbers), and once `canBeginNextEpoch(registry)` holds (`data/epochs.ts`) it
+drift from the numbers; in Superposition Mode it says that the opponents' stats are level with the
+player's, since `superpositionEnemyStats` stops there and the multiplier says nothing), and once `canBeginNextEpoch(registry)` holds (`data/epochs.ts`) it
 offers "Begin Epoch N+1", whose `beginEpoch` calls `beginNextEpoch`, persists, and leaves through
 `advanceToWorld(1)`: the new epoch starts in World 1. On an epoch below the highest unlocked the
 row says the next one is already begun and offers nothing. Both detail panes end in the shared
@@ -3681,8 +3712,8 @@ future guardian could choose them; nothing currently does.
 `showTutorialTopics`/`showStoryLog`/`showSettingsPanel`/`showTitleScreenPanel`, each taking
 `scene: HubScene`):
 built the same way a guardian panel file takes `scene: GuardianPanelHost` (see "Guardian panels"
-above) -- these seven only ever run from `HubScene`, since pressing `H` or `Enter` from any
-Overworld scene warps straight there (`this.scene.start('Hub')`, no menu/overlay of choices in
+above) -- these seven only ever run from `HubScene`, since pressing `Enter` in any
+Overworld scene goes straight there (`this.scene.start('Hub')`, no menu/overlay of choices in
 between) rather than opening anything mid-world. Each is a pure function of registry/save
 state (player stats/moves/passives, game settings), not of anything tied to
 being mid-world, which is what makes moving them out of `OverworldScene` safe. They follow
@@ -3804,7 +3835,8 @@ sharing state. Several things key off `isSuperpositionMode()`:
   `getPlayerMaterial(state)` -- the grant can seed `playerForm` itself (below), and both
   World 10's own map-shape dispatch and the player-material read need to see that seeded
   value already in the registry.
-- `applySuperpositionUnlocks` grants every move (`unlockedMoves = Object.keys(MOVES)`) and
+- `applySuperpositionUnlocks` grants every move a player can hold (`unlockedMoves =
+  PLAYER_MOVE_IDS`, which leaves out the golems' decohered ones) and
   every passive (`passivesUnlocked = Object.keys(PASSIVES)`) plus every passive slot
   (`passiveSlotsByOwner[owner] = PASSIVE_MAX_SLOTS`), merges every `BUILT_WORLDS`
   entry into `visitedWorlds` (read by Feynman's/`BattleScene`'s Analytic-question eligibility
@@ -3814,20 +3846,22 @@ sharing state. Several things key off `isSuperpositionMode()`:
   reads as fully discovered. That overwrite is unconditional rather than seed-once, because
   `discoveredMaterials` is a passive discovery log, not a player choice, so there's no prior
   pick it could clobber.
-- For the four guardians whose kit is "several unlocked, only one truly active,"
+- For the guardians whose kit is "several unlocked, only one truly active" (Kondo, Franklin, and
+  Dresselhaus and Majorana, who share `playerForm`),
   `applySuperpositionUnlocks` also seeds that one active slot to a random pick among the
   unlocked options, but only if it's still unset -- so a deliberate pick made at that
   guardian's own panel survives every later re-application of the grant: `kondoActiveMove`
   to a random one of `KONDO_MOVE_IDS`; `activePassivesByOwner[owner]` (for each
   `PASSIVE_OWNERS` entry, today just `'franklin'`) to random passive ids among that owner's
   own `PASSIVES` entries, drawn until no further one fits the `PASSIVE_MAX_SLOTS` slots
-  (`passiveSlotsUsed`); `andersonDopant` to a random
-  non-hybrid crystal (`allCrystals()`
-  filtered through `isHybridMaterial`); and `playerForm` to a random pick from a pool
+  (`passiveSlotsUsed`), where "unset" means no entry for that owner, so a loadout the player has
+  emptied stays empty; and `playerForm` to a random pick from a pool
   coin-flipped between Dresselhaus's plain-crystal pool (`allCrystals()` filtered to
   non-hybrid) and Majorana's hybrid-result pool (`allCrystals()` filtered to hybrid) -- so a
   fresh Superposition save starts as a random ordinary crystal or an already-fused hybrid,
-  not always the default starting `PLAYER_MATERIAL`. Feynman has no such single-active slot
+  not always the default starting `PLAYER_MATERIAL`. `andersonDopant` is not seeded here: a
+  random non-hybrid crystal is rolled once, in `defaultSave(true)`, and `loadSave` reads a stored
+  `null` back as the player's own "Remove". Feynman has no such single-active slot
   (every move he levels stands independently), so his version of the grant is unconditional
   rather than seed-once: every move id's `moveLevels` entry is set straight to `3` (max) on
   every application. That is the ceiling only -- the player's own pick of which tier to
@@ -4105,9 +4139,9 @@ is drawn at the full dialogue-button size (`13 * fontScale`, what the Farewell b
 reads at) and shrunk in whole-pixel steps until its label fits on one line in the column and,
 where `maxBottom` is given, clears that line, never below `CONFIRM_FLOOR_SCALE` (`1.3`), so a
 short label reads at full size and a long one ("Learn Heavy Fermion Eruption") gives up pixels
-rather than taking a second row. The button takes no press inside the press grace
-(`ui/pressGrace.ts`), the quarter second a caller arms with `armPressGrace()` once its rebuilt
-panel is up. A caller arms it where its commit leaves another button in the same place, since the
+rather than taking a second row. The button takes no press inside the press grace (see "The press
+grace" under "Input"), which a caller arms with `armPressGrace()` once its rebuilt panel is up. A
+caller arms it where its commit leaves another button in the same place, since the
 second press of a double click would land on that one: Franklin's four, Kondo's Learn, Feynman's
 streak. Noether's stat points do not arm it, so they can be bought in quick succession.
 `LIST_DETAIL_PANEL_W`
@@ -4172,8 +4206,8 @@ scaling `enemyStatsForWorld` -- read live by `BattleScene` at the start of every
 fight rather than cached, so a change applies to the very next battle),
 `tutorialTipsEnabled: boolean`/`storyScreensEnabled: boolean` (the Settings station's Story
 category: whether the contextual tips and the story screens stop play. Off suppresses the
-screen only -- each trigger still marks `tutorialTipsSeen`/`worldLoreSeen` on the way past, so
-the Tutorial and Story stations unmask on the same schedule either way and hold the skipped
+screen only -- each trigger still marks `tutorialTipsSeen`/`worldLoreSeen`/`storyBeatsSeen` on the
+way past, so the Tutorial and Story stations unmask on the same schedule either way and hold the skipped
 text. `storyScreensEnabled` is the one field whose default depends on the slot, which is why
 `defaultSave(superposition)` takes the flag: on in Story Mode, off in Superposition Mode, where
 there is no road to walk), `storyLength: StoryLength` (same category's Text Length row, Brief or
@@ -4239,14 +4273,23 @@ entry patches a raw parsed save forward by one schema version (`MIGRATIONS[i]`: 
 `CURRENT_SCHEMA_VERSION` (`SCHEMA_BASELINE + MIGRATIONS.length`, so appending an entry is the
 only bump needed); `persistFromRegistry()` stamps that current version onto every save it
 writes. A save stamped below `SCHEMA_BASELINE`, or carrying no stamp at all, is clamped up to
-the baseline and replays every migration from there. The one entry in the array today renames
+the baseline and replays every migration from there. The array holds
+three entries. The first renames
 three of Kondo's move ids (his three screening clouds) across `unlockedMoves`/`kondoActiveMove`/`moveLevels`, keeping the
-moves a player bought, which one they had active and the tiers they had put into them. A migration is
+moves a player bought, which one they had active and the tiers they had put into them. The second
+turns the single passive per owner (`activePassiveByOwner`) into the list of the bought slots
+(`activePassivesByOwner`), with the one slot its holding implied. The third fills
+`storyBeatsSeen` from `worldLoreSeen` (having read a world's lore, the player has left the one
+before it), so an older save is not told every release behind it again. A migration is
 appended, never edited in place, once shipped -- a save could be sitting at any past version.
 This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
 not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and
-not the run; filtering `unlockedMoves` to ids still in `MOVES` and `defeatedMaterials` to
-compounds still in the roster; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`;
+not the run, with `andersonDopant` matched as nullable in both slots although a new Superposition
+save is born with a crystal's name there; filtering `unlockedMoves` to ids still in `MOVES` and `defeatedMaterials` to
+compounds still in the roster and setting `andersonDopant` to null when its host is not; setting
+aside the oldest active passives of an owner until the rest fit the slots owned (`withinSlots`; in
+Superposition Mode all of them are), since a passive may take more slots than it did when it was
+equipped; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`;
 and re-reading a stored `playerForm`'s `variant`/`hybridParents` off the roster entry of the
 same name, so a form saved with a habit outside this version's `CrystalVariant`, or a hybrid
 saved without its parents, still renders right), which guard against a *reference* going stale
@@ -4266,7 +4309,8 @@ both read the *registry*, not `loadSave()` directly, so a field missing from thi
 permanently unset in every scene despite `data/save.ts` being fully correct.
 `loadIntoRegistry(superposition)` is called both at boot and every time the mode picker
 switches (so switching modes never leaves one mode's fields sitting in the registry under the
-other's flag), so this list only needs to exist in one place regardless of entry point.
+other's flag), and once more by `start()`, so that Continue resumes what the slot holds at that
+moment (another tab may have written it since the screen came up); this list therefore only needs to exist in one place regardless of entry point.
 
 **When the browser refuses the write** (blocked or full storage), `persistFromRegistry()` keeps
 the serialized slot in memory (`unwritten`), and `loadSave`/`hasSave` read it in place of the

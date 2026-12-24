@@ -23,7 +23,7 @@ import type { UltimateStage } from '../art/attackUltimates';
 import { drawFranklinPassiveHalo } from '../art/passiveHalos';
 import { fontPx, fontScale } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
-import { armPressGrace, inPressGrace } from '../ui/pressGrace';
+import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
@@ -76,6 +76,7 @@ import {
   rivalHpForWorld,
   finaleStageHp,
   rollEncounterFactor,
+  MAX_STAT,
   MAX_MULTI_HIT,
   DIFFICULTY_MULTIPLIERS,
   superpositionEnemyStats,
@@ -738,11 +739,12 @@ export class BattleScene extends Phaser.Scene {
     // balance.ts`). A rival is a fixed, known, repeatable challenge (no
     // roll, `rivalHpForWorld`, plain `enemyStatsForWorld`); an ordinary
     // wild gets one shared +/-15% `rollEncounterFactor` roll applied to both
-    // its HP and its whole stat block, reading as one specimen's own
-    // sample-to-sample variance rather than four independent rolls. The
-    // player's own max HP uses the same `wildHpForWorld` an ordinary wild's
-    // base HP does (their own body isn't a specimen with variance, so no
-    // roll), for whichever world they're currently in -- transmuting/fusing
+    // its HP and its whole stat block (the stats stop at MAX_STAT), reading
+    // as one specimen's own sample-to-sample variance rather than four
+    // independent rolls. The player's own max HP uses the same
+    // `wildHpForWorld` an ordinary wild's base HP does (their own body isn't
+    // a specimen with variance, so no roll),
+    // for whichever world they're currently in -- transmuting/fusing
     // into a different form never changes it by itself. `enemyStatsForWorld`'s
     // own multiplier comes from the Lab's Settings station (data/settings.ts's
     // DifficultyTier, DIFFICULTY_MULTIPLIERS), read fresh here rather than
@@ -771,12 +773,15 @@ export class BattleScene extends Phaser.Scene {
     // Worlds 1-3, where a round() collapses both the +/-15% specimen roll and
     // the whole B.Sc./M.Sc. difficulty spread onto the same integer.
     // `balance-sim` scores the tiers against these same unrounded values.
+    // The roll stops at MAX_STAT, where Superposition Mode pins the player: a
+    // specimen past it would act first with no stat left to answer it with.
+    const rolled = (stat: number) => Math.min(MAX_STAT, stat * encounterFactor);
     this.enemyStats = this.isRival
       ? baseEnemyStats
       : {
-          quantumness: baseEnemyStats.quantumness * encounterFactor,
-          velocity: baseEnemyStats.velocity * encounterFactor,
-          correlation: baseEnemyStats.correlation * encounterFactor,
+          quantumness: rolled(baseEnemyStats.quantumness),
+          velocity: rolled(baseEnemyStats.velocity),
+          correlation: rolled(baseEnemyStats.correlation),
         };
     // The epoch lengthens the opponent's bar and never the player's.
     this.playerMaxHp = wildHpForWorld(this.world);
@@ -925,6 +930,8 @@ export class BattleScene extends Phaser.Scene {
     installFullscreenKey(this);
 
     this.updateBars();
+    // The move menu comes up where the encounter panel had its answers.
+    armPressGrace(SCENE_GRACE_MS);
   }
 
   // Rebuilds the current page list from currentMoveIds and steps
@@ -1308,7 +1315,7 @@ export class BattleScene extends Phaser.Scene {
       .setOrigin(0.5, 0.5)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
-        if (this.turnLock) return;
+        if (this.turnLock || inPressGrace()) return;
         if (ANALYTIC_MOVE_IDS.includes(moveId)) {
           this.turnLock = true;
           this.showAnalyticQuestion(move, (bonusMultiplier) => {

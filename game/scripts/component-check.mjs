@@ -952,7 +952,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // the guard while the gate is shut, crossing once it is open. A real Space,
   // and what it opens (the taunt, the story beat over the fade, the finale)
   // is waited for. The scene ignores a Space for a moment after it opens
-  // (ENTRY_KEY_GRACE_MS), so the key is pressed again until it is taken.
+  // (ui/pressGrace.ts), so the key is pressed again until it is taken.
   async function pressAtPass() {
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press('Space');
@@ -1165,6 +1165,131 @@ async function runSuite(url, { list = false, names = null } = {}) {
       pass: true,
       detail: `world ${world} (win path): clicks=[${clicks.join(', ')}], advanced to world ${nextWorldNum} via in-scene transition, its entry cleared in ${nextWorldEntry.clicks.length} click(s)`,
     };
+  }
+
+  // The release that follows a rival's fall is told once per save: over the
+  // fade as its pass is crossed, never on a later crossing, and on the next
+  // world's first entry, ahead of its lore, for a player who beat the rival
+  // and left by the Lab. With Story Screens off it is only marked as told.
+  async function testReleaseToldOnce() {
+    await resetRegistryOnly();
+    const beats = await page.evaluate(async () => {
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      const { storyBeatFor } = await import('/src/data/story.ts');
+      const r = window.__game.registry;
+      r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+      r.set('worldLoreSeen', [1, 2]);
+      r.set('visitedWorlds', [1, 2]);
+      r.set('rivalDefeated', { 1: true });
+      return [1, 2, 3].map((w) => storyBeatFor(w, r.get('storyLength')));
+    });
+    const told = () => page.evaluate(() => window.__game.registry.get('storyBeatsSeen'));
+    const showing = async () => (await dumpOverworldDialogue()).containerTexts ?? [];
+    const crossFrom1 = async () => {
+      await jumpToScene('Overworld', { world: 1, regenerate: true, enterFrom: 'goal' });
+      if (!(await waitOverworldActive(1))) return false;
+      await standAtPassMouth();
+      return pressAtPass();
+    };
+
+    if (!(await crossFrom1())) return { pass: false, detail: 'the open pass of world 1 took no press' };
+    // Past the fade, which holds the screen before the panel is there.
+    await until(() => !!window.__game.scene.getScene('Overworld')['dialogueContainer'], null, 8000);
+    if (!(await showing()).includes(beats[0])) return { pass: false, detail: `the first crossing did not tell world 1's release: ${JSON.stringify(await showing())}` };
+    if (!(await clickText(['Onward'])).clicked || !(await waitOverworldActive(2))) return { pass: false, detail: "'Onward' did not lead to world 2" };
+    if (JSON.stringify(await told()) !== '[1]') return { pass: false, detail: `told once, storyBeatsSeen=${JSON.stringify(await told())}` };
+
+    if (!(await crossFrom1())) return { pass: false, detail: 'the second crossing took no press' };
+    if (!(await waitOverworldActive(2)) || (await readOverworldDialogueActive())) {
+      return { pass: false, detail: `the second crossing told something again: ${JSON.stringify(await showing())}` };
+    }
+
+    // Beaten, then the Lab and a reload: the door leads straight into world 3.
+    await page.evaluate(() => {
+      window.__game.registry.set('rivalDefeated', { 1: true, 2: true });
+      window.__game.registry.remove('mapState');
+    });
+    await jumpToScene('Overworld', { world: 3, regenerate: true });
+    if (!(await waitOverworldActive(3))) return { pass: false, detail: 'world 3 never became active' };
+    if (!(await showing()).includes(beats[1])) return { pass: false, detail: `world 3 did not open with the release still owed: ${JSON.stringify(await showing())}` };
+    if (!(await clickText(['Onward'])).clicked) return { pass: false, detail: 'the owed release could not be closed' };
+    const entry = await resolveOverworldDialogue(15);
+    const lore = await page.evaluate(() => window.__game.registry.get('worldLoreSeen'));
+    if (!entry.cleared || !lore.includes(3) || !(await told()).includes(2)) {
+      return { pass: false, detail: `after the owed release: cleared=${entry.cleared} worldLoreSeen=${JSON.stringify(lore)} storyBeatsSeen=${JSON.stringify(await told())}` };
+    }
+
+    await page.evaluate(() => {
+      window.__game.registry.set('rivalDefeated', { 1: true, 2: true, 3: true });
+      window.__game.registry.set('storyScreensEnabled', false);
+    });
+    await jumpToScene('Overworld', { world: 4, regenerate: true });
+    if (!(await waitOverworldActive(4))) return { pass: false, detail: 'world 4 never became active' };
+    if ((await readOverworldDialogueActive()) || !(await told()).includes(3)) {
+      return { pass: false, detail: `Story Screens off: open=${JSON.stringify(await showing())} storyBeatsSeen=${JSON.stringify(await told())}` };
+    }
+    return { pass: true, detail: 'told over the first crossing, not over the second; owed to world 3 and told there before its lore; marked with Story Screens off' };
+  }
+
+  // The second press of a double click, put on the button that has just come
+  // up in the place of the first: the rival's fight does not start with half
+  // the taunt unread, the lore's second page stays up, and closing a panel in
+  // the Lab does not take the door. A press of its own then works. Both
+  // presses are given in one go inside the page, since on a slow renderer two
+  // real clicks can lie further apart than the grace.
+  async function testSecondPress() {
+    const twice = async (scene, first, second) => {
+      await game.pressable(page);
+      return page.evaluate(
+        ({ scene, first, second }) => {
+          const s = window.__game.scene.getScene(scene);
+          const find = (label) => {
+            const all = [...(s.dialogueContainer?.list ?? []), ...s.children.list];
+            return all.find((o) => o.input?.enabled && typeof o.text === 'string' && o.text.startsWith(label));
+          };
+          for (const label of [first, second]) {
+            const btn = find(label);
+            if (!btn) return `no "${label}" to press`;
+            btn.emit('pointerdown', s.input.activePointer);
+          }
+          return null;
+        },
+        { scene, first, second }
+      );
+    };
+    const problems = [];
+    await resetRegistryOnly();
+    await page.evaluate(async () => {
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      window.__game.registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+    });
+    await jumpToScene('Overworld', { world: 1, regenerate: true });
+    if (!(await waitOverworldActive(1))) return { pass: false, detail: 'Overworld never active' };
+
+    let wrong = await twice('Overworld', 'Next ->', 'Onward');
+    if (wrong) problems.push(`lore: ${wrong}`);
+    else if ((await page.evaluate(() => window.__game.registry.get('worldLoreSeen'))).length) problems.push('a double click closed the lore with its second page unread');
+    else if (!(await clickText(['Onward'])).clicked || !(await dialogueClosed())) problems.push("the lore's 'Onward' did not take a press of its own");
+
+    await standAtPassMouth();
+    await pressAtPass();
+    wrong = await twice('Overworld', 'Next ->', 'Battle!');
+    await settle();
+    if (wrong) problems.push(`taunt: ${wrong}`);
+    else if ((await getActiveScenes()).includes('Battle')) problems.push('a double click started the fight with half the taunt unread');
+    else if (!(await clickText(['Battle!'])).clicked || !(await waitScene('Battle'))) problems.push("'Battle!' did not take a press of its own");
+
+    await jumpToScene('Hub');
+    if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+    if (!(await clickText(['Stats'])).clicked) problems.push('the Stats station took no press');
+    const door = await page.evaluate(() => window.__game.scene.getScene('Hub')['doorLabel']());
+    wrong = await twice('Hub', 'Close', door);
+    await settle();
+    if (wrong) problems.push(`Lab: ${wrong}`);
+    else if (!(await getActiveScenes()).includes('Hub')) problems.push('a double click on Close left the Lab by the door');
+    else if (!(await clickText([door])).clicked || !(await waitScene('Overworld'))) problems.push('the door did not take a press of its own');
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: 'the lore, the taunt and the door each ignore the second press of a double click and take the next one' };
   }
 
   // The land below World 10's cliff, and the menu it opens. The world is
@@ -2207,6 +2332,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const problems = [];
     const opened = [];
     for (const spot of spots) {
+      await game.pressable(page);
       await page.mouse.click(spot.x, spot.y);
       if (!(await until(() => !!window.__game.scene.getScene('Hub').dialogueContainer, null, 4000))) {
         problems.push(`${spot.name}: a press opened nothing`);
@@ -2415,6 +2541,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         metGuardians: ['noether'],
         tutorialTipsSeen: ['encounter'],
         worldLoreSeen: [1, 2],
+        storyBeatsSeen: [1],
         encounterDensity: other(settings.DENSITY_PRESETS, base.encounterDensity),
         fontScale: other(settings.FONT_SCALE_PRESETS, base.fontScale),
         musicStyle: other(settings.MUSIC_STYLE_PRESETS, base.musicStyle),
@@ -2493,6 +2620,73 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${r.fields} fields written and read back, ${r.damaged} damaged values each fell back alone, refused storage kept the session` };
   }
 
+  // What a player of Superposition Mode sets aside stays set aside: the
+  // impurity removed at Anderson's and the last of Franklin's passives, over a
+  // reload and the way into a world and back.
+  async function testSuperpositionEmptied() {
+    const boot = await testBootScenario('superposition', () =>
+      page.evaluate(async () => {
+        const save = await import('/src/data/save.ts');
+        const r = window.__game.registry;
+        localStorage.clear();
+        for (const [k, v] of Object.entries(save.defaultSave(true))) r.set(k, v);
+        r.set('superpositionMode', true);
+        r.set('andersonDopant', null);
+        r.set('activePassivesByOwner', { franklin: [] });
+        save.persistFromRegistry(r);
+      })
+    );
+    if (!boot.pass) return boot;
+    const read = () =>
+      page.evaluate(() => {
+        const r = window.__game.registry;
+        return { mode: r.get('superpositionMode'), dopant: r.get('andersonDopant'), active: r.get('activePassivesByOwner')?.franklin };
+      });
+    const kept = (s) => s.mode === true && s.dopant === null && Array.isArray(s.active) && s.active.length === 0;
+    const inLab = await read();
+    if (!kept(inLab)) return { pass: false, detail: `after a reload the Lab found ${JSON.stringify(inLab)}` };
+    await jumpToScene('Overworld', { world: 1, regenerate: true });
+    if (!(await waitOverworldActive(1))) return { pass: false, detail: 'Overworld never active' };
+    const inWorld = await read();
+    if (!kept(inWorld)) return { pass: false, detail: `entering a world made it ${JSON.stringify(inWorld)}` };
+    return { pass: true, detail: 'no impurity and no passive, after a reload and in a world' };
+  }
+
+  // What an older save may hold and this version cannot run: a dopant that has
+  // left the roster, more passives than its slots carry, and no record of the
+  // releases already told.
+  async function testStaleFields() {
+    const problems = await page.evaluate(async () => {
+      const save = await import('/src/data/save.ts');
+      const load = (fields) => {
+        localStorage.setItem('qm-rpg-save-story-v1', JSON.stringify({ ...save.defaultSave(false), qumatessence: 4242, ...fields }));
+        return save.loadSave(false);
+      };
+      const problems = [];
+      const expect = (what, got, want) => {
+        if (JSON.stringify(got) !== JSON.stringify(want)) problems.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+      };
+      expect('a dopant off the roster', load({ schemaVersion: 3, andersonDopant: 'Graphene (strong field)' }).andersonDopant, null);
+      const slots = (n, ids) => load({ schemaVersion: 3, passiveSlotsByOwner: { franklin: n }, activePassivesByOwner: { franklin: ids } }).activePassivesByOwner.franklin;
+      expect('Full Reflection on two slots', slots(2, ['fullReflection']), []);
+      expect('Full Reflection and one more on three slots', slots(3, ['fullReflection', 'fractionalGuard']), ['fractionalGuard']);
+      expect('a loadout that fits', slots(3, ['fullReflection']), ['fullReflection']);
+      localStorage.setItem(
+        'qm-rpg-save-superposition-v1',
+        JSON.stringify({ ...save.defaultSave(true), schemaVersion: 1, activePassivesByOwner: undefined, passiveSlotsByOwner: undefined, activePassiveByOwner: { franklin: 'fullReflection' } })
+      );
+      expect('Full Reflection from the single slot of an old Superposition save', save.loadSave(true).activePassivesByOwner.franklin, ['fullReflection']);
+      const old = { schemaVersion: 3, storyBeatsSeen: undefined };
+      expect('releases behind an old save', load({ ...old, rivalDefeated: { 1: true, 2: true }, worldLoreSeen: [1, 2, 3] }).storyBeatsSeen, [1, 2]);
+      expect('a release still owed to an old save', load({ ...old, rivalDefeated: { 1: true, 2: true }, worldLoreSeen: [1, 2] }).storyBeatsSeen, [1]);
+      expect('the rest of the run', save.loadSave(false).qumatessence, 4242);
+      localStorage.clear();
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: 'each falls back alone, and only a release still owed is told' };
+  }
+
   // Every score in the Modern arrangement. The Classic ones are measured as the
   // game loads; a Modern one is built and measured the first time it is played
   // in that style, so nothing sees a broken one until something plays it. The
@@ -2562,6 +2756,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: battle by its buttons', testBattleButtons);
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
+  add('input: the second press of a double click', testSecondPress);
   add('purchase: from the press to the save', testPurchase);
   for (const scale of [1, 1.5, 2]) add(`lab panels at text size ${scale}`, () => testLabPanels(scale));
   for (const scale of [1, 1.5, 2]) add(`every row at text size ${scale}`, () => testEveryRow(scale));
@@ -2576,6 +2771,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('rival gate (win path) w5 -> story beat -> world 6', () => testRivalGateWinPath(5));
   add('rival gate (win path) w10 -> finale panel -> Farewell', () => testRivalGateWinPath(10));
   add('rival gate (actual win) w3', () => testRivalGateActualWin(3));
+  add('story: a release is told once', testReleaseToldOnce);
   add('overlook map: reset rivals', () => testOverlookReset());
   add('overlook map: begin the next epoch', () => testBeginEpoch());
 
@@ -2583,6 +2779,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('finale: Adapted -> Model of You -> Quantum Adapted -> win', () => testFinaleStages());
 
   add('save: every field', testSaveFields);
+  add('save: an emptied Superposition loadout', testSuperpositionEmptied);
+  add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
   add('screen: turning a phone', testScreenTurns);
   add('boot: fresh save', () =>

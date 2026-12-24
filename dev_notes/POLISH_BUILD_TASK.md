@@ -117,7 +117,7 @@ and its aura now stops short of the head by the pill's own measured height
 text-size preset sets it. Confirmed by a before/after on one scene: the ring
 used to cross the pill text and now sits clear below it.
 
-Reachable only through a forced status, not in play: `opponentMoveId` draws
+Reachable only through a forced status, not in play: `opponentAction` draws
 from the opponent's own moveset, and no crystal or golem moveset contains a
 screening move (`KONDO_MOVE_IDS` are sold by Kondo and excluded from every
 type's compatibility list), so nothing but the player ever raises a cloud. The

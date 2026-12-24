@@ -623,7 +623,8 @@ function floatBetween(min: number, max: number, rng: () => number): number {
 // One shared +/-15% roll for a wild encounter's whole stat block (HP,
 // Quantumness, Velocity, Correlation together, not four independent rolls)
 // -- BattleScene.create calls this once per non-rival battle and applies the
-// same factor to all four, so the fight reads as "this particular specimen
+// same factor to all four (the stats stopping at MAX_STAT), so the fight
+// reads as "this particular specimen
 // is somewhat tougher/weaker than its world's average" (real sample-to-
 // sample variation between specimens of the same compound), one coherent
 // trait rather than an arbitrary per-stat RNG bolt-on. Deliberately reuses

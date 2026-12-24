@@ -11,6 +11,7 @@ import { TYPE_LOOK } from '../data/materials';
 import type { MaterialType } from '../data/types';
 import { fontPx, fontScale } from '../ui/text';
 import { installFullscreenKey } from '../ui/fullscreen';
+import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
 import { addScrim } from './panels/scrim';
 
@@ -261,6 +262,7 @@ export class TitleScene extends Phaser.Scene {
     registry.set('metGuardians', save.metGuardians);
     registry.set('tutorialTipsSeen', save.tutorialTipsSeen);
     registry.set('worldLoreSeen', save.worldLoreSeen);
+    registry.set('storyBeatsSeen', save.storyBeatsSeen);
     registry.set('superpositionMode', save.superpositionMode);
     registry.set('encounterDensity', save.encounterDensity);
     registry.set('fontScale', save.fontScale);
@@ -357,7 +359,9 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.start());
+      .on('pointerdown', () => {
+        if (!inPressGrace()) this.start();
+      });
     root.add(startButton);
     this.tweens.add({ targets: startButton, alpha: { from: 0.7, to: 1 }, duration: 700, yoyo: true, repeat: -1 });
     y += startButton.height + 8;
@@ -431,6 +435,8 @@ export class TitleScene extends Phaser.Scene {
       scrim.destroy();
       container.destroy();
       this.eraseConfirm = null;
+      // The main button lies under the two of this popup.
+      armPressGrace();
     };
 
     // The same air above the question as the buttons get below them.
@@ -461,6 +467,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
+        if (inPressGrace()) return;
         // Reload (rather than this.scene.restart()) so the picker stays on
         // the mode the player was just looking at -- a restart would rerun
         // create()'s own initial-mode tiebreak, which could flip the picker
@@ -497,6 +504,8 @@ export class TitleScene extends Phaser.Scene {
     container.addAt(bg, 0);
 
     container.y = Math.max(0, Math.round((CANVAS_H - panelHeight) / 2)) - top;
+    // At the largest text size "[ Erase ]" reaches the link that opened this.
+    armPressGrace();
   }
 
   // Two mutually exclusive starting modes, both backed by the same
@@ -644,8 +653,12 @@ export class TitleScene extends Phaser.Scene {
     return maxBottom + 12;
   }
 
+  // Reads the slot again, since this screen may have been open for long and
+  // another tab may have played on: everything from here on writes the whole
+  // slot back.
   private start() {
     if (this.eraseConfirm) return;
+    this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
     this.scene.start('Hub');
   }
 }

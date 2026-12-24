@@ -293,7 +293,8 @@ under one figure reads as floating even when neither is wrong on its own.
   spare vertical room to absorb (same reasoning `OverworldScene`'s own fixed-geometry text
   applies). Button label reads "Continue" if a save exists for the currently selected mode
   (`data/save.ts`'s `hasSave(superposition)`) or "New Game" otherwise, updating live if the
-  mode picker below is switched; both SPACE and a click on the button start the Hub.
+  mode picker below is switched; both SPACE and a click on the button read that mode's slot once
+  more and start the Hub.
 - Above the title text, a "character-select roster" showcase (`drawShowcaseCrystals`, the
   module-level `FAR_SHOWCASE`/`NEAR_SHOWCASE` arrays) covering all 13 of `data/materials.ts`'s
   `TYPE_LOOK` entries at once, not tied to the player's own save/current form, since this is a
@@ -1551,7 +1552,12 @@ station motifs are deliberately not tunnels with a visible far end.
   re-shows the same question with the answers in the same places.
 - The answers and "Fight!" take no press for the first 250 ms (`ui/pressGrace.ts`), since the
   "Got it" of the tip shown before the panel can lie where an answer does and a double-click on
-  it would answer a question nobody has read.
+  it would answer a question nobody has read. The same guard stands on every button that comes up
+  in the place of another and spends, decides or leaves: "Onward" and "Battle!" on the last page of
+  the lore and of a taunt, the move menu of a battle just entered, the prompts of a world just
+  returned to, the Lab's stations under a closing panel, "[ Erase ]" and the title screen's main
+  button (CODEMAP.md's "The press grace"). The button does not look any different meanwhile: a
+  quarter second, or 400 ms as a scene opens, is over before it has been read.
 - Choosing to fight (via a correct/wrong answer or the no-question "Fight!" button) starts
   `BattleScene`; "Let me pass" just closes the panel with no scene change and no
   win/loss consequence.
@@ -1663,10 +1669,10 @@ station motifs are deliberately not tunnels with a visible far end.
   own avatar/quote-positioning tuning pass -- each guardian still gets its own avatar builder
   in its own file
   (`art/bloch.ts`, `art/franklin.ts`, ...) even though the surrounding panel shape is shared.
-  Appears automatically every time the Overworld scene is (re)created with this world's
-  middle row already reached (`OverworldScene.maybeAutoOpenMiddleDialogue`) -- first on
-  stepping onto that row, then again after every later round trip through `BattleScene`,
-  so the panel stays revisitable instead of a single one-shot popup. Panel height is sized to
+  Opens by itself on first stepping onto the guardian's row, and again when the Overworld scene is
+  created with the player standing on that row (back from a battle fought there, or from the Lab;
+  `OverworldScene.maybeAutoOpenMiddleDialogue`). Anywhere else a return opens nothing, and the way
+  back to the panel is Space, or a tap on the prompt, beside the guardian. Panel height is sized to
   the content laid out above it (the same running-`y`-then-size-the-background idiom the
   wild-encounter panel uses), so whichever footer that tab carries always has room.
 - Below the intro line, the panel is one list+detail layout ("List+detail panels" above) at
@@ -2473,10 +2479,11 @@ world are shaped, since world N's start is world N-1's exit.
 ## The between-worlds story beat (`OverworldScene.showStoryBeat`)
 
 - One paragraph of `data/story.ts`'s `STORY_BEATS` on a single panel, under the picture of that
-  world's release ("Story plates" below), shown after a world's rival falls and before
-  `advanceToWorld` moves the player on. A world with no beat of its own, and every world with
-  the Settings station's Story Screens row off ("Settings station" below), falls straight
-  through to `advanceToWorld` instead. `560` wide, height sized to the content (20px padding,
+  world's release ("Story plates" below), shown once per save after a world's rival falls: over
+  the fade of the pass as it is first crossed, or, for a player who left by the Lab instead, over
+  the next world on its first entry, ahead of that world's lore. A world with no beat of its own,
+  a beat already told, and every world with the Settings station's Story Screens row off
+  ("Settings station" below), falls straight through. `560` wide, height sized to the content (20px padding,
   the `440x104` plate, a 12px gap, the beat wrapped to 500px, an 18px gap, the "Onward" button,
   20px padding) and centered on the canvas with the top clamped to a 16px margin, rather than a
   fixed box the text is trusted to fit. Stroked lavender (`0xd9a5ff`), the color shared with

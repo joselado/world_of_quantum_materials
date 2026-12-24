@@ -62,7 +62,7 @@ import { PanelChrome, keepWorldLit } from './panels/scrim';
 import { addFastGraphics } from '../art/fastGraphics';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
 import type { TutorialTipId } from '../data/tutorial';
-import { worldGoalTextFor, FINALE_TITLE, storyBeatFor, finaleBodyFor, afterStoryFor } from '../data/story';
+import { worldGoalTextFor, FINALE_TITLE, storyBeatFor, hasSeenStoryBeat, markStoryBeatSeen, finaleBodyFor, afterStoryFor } from '../data/story';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import { worldLoreFor, worldLoreScreens, rivalTauntFor, hasSeenWorldLore, markWorldLoreSeen } from '../data/worldLore';
 import type { WorldLore } from '../data/worldLore';
@@ -89,7 +89,7 @@ import { PASS_HALF_WIDTH, passZoneRows, reachableGround, scaleOfGrid, worldScale
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
-import { armPressGrace, inPressGrace } from '../ui/pressGrace';
+import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX } from '../ui/theme';
 import { music } from '../audio/music';
@@ -141,9 +141,6 @@ interface SavedMapState {
 
 // Walking pace: the time the camera takes to cross one tile at full speed.
 const WALK_MS_PER_TILE = 220;
-// How long after the scene opens a Space is still taken as meant for the
-// screen before it, in wall time.
-const ENTRY_KEY_GRACE_MS = 400;
 const CRYSTAL_SIZE = 22;
 const TOKEN_SIZE = 26;
 const PLAYER_CRYSTAL_SIZE = 34;
@@ -294,17 +291,18 @@ export function applySuperpositionUnlocks(registry: Phaser.Data.DataManager) {
   }
   // Same "unlock every item, seed random active picks per owner" shape for
   // every passive owner's kit (today just Franklin's five): every passive
-  // bought, every slot bought (PASSIVE_MAX_SLOTS), and -- only if nothing is
-  // equipped yet -- random picks drawn until no further one fits in the
-  // slots (each passive takes `slots` of them), so a fresh Superposition
-  // save shows a full loadout in its first battle rather than one random
-  // passive with empty slots beside it.
+  // bought, every slot bought (PASSIVE_MAX_SLOTS), and random picks drawn
+  // until no further one fits in the slots (each passive takes `slots` of
+  // them), so a fresh Superposition save shows a full loadout in its first
+  // battle rather than one random passive with empty slots beside it. Only
+  // for an owner with no entry yet: one the player emptied keeps its empty
+  // list, a pick like any other.
   registry.set('passivesUnlocked', Object.keys(PASSIVES));
   const slotsByOwner = { ...((registry.get('passiveSlotsByOwner') as PassiveSlotsByOwner) ?? {}) };
   const activeByOwner = { ...((registry.get('activePassivesByOwner') as ActivePassivesByOwner) ?? {}) };
   for (const owner of PASSIVE_OWNERS) {
     slotsByOwner[owner] = PASSIVE_MAX_SLOTS;
-    if ((activeByOwner[owner] ?? []).length === 0) {
+    if (activeByOwner[owner] === undefined) {
       const pool = Object.values(PASSIVES)
         .filter((p) => p.owner === owner)
         .map((p) => p.id);
@@ -1226,7 +1224,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .setOrigin(1, 1)
       .setDepth(50);
     labHint.setInteractive({ useHandCursor: true });
-    labHint.on('pointerdown', () => this.returnToHub());
+    labHint.on('pointerdown', () => {
+      if (!inPressGrace()) this.returnToHub();
+    });
     // The labels that stand on screen whenever no panel is open; the prompts
     // and the far-edge line below come and go with where the player is
     // standing, and already stand down for a panel in update(). The Lab hint
@@ -1257,14 +1257,18 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // Clicking the prompt is identical to pressing the key, and the prompt is
     // interactive exactly while it is on screen -- so the affordance and the
     // hit area are the same object and cannot drift apart.
-    this.gatePrompt.on('pointerdown', () => this.confirmGate());
+    this.gatePrompt.on('pointerdown', () => {
+      if (!inPressGrace()) this.confirmGate();
+    });
 
     // Standing with a guardian is offered the same way standing at a pass is,
     // in the same place on screen and in the same words, since it is the same
     // kind of thing: a landmark the player has walked up to, and a keypress
     // that accepts what it offers.
     this.guardianPrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
-    this.guardianPrompt.on('pointerdown', () => this.talkToGuardian());
+    this.guardianPrompt.on('pointerdown', () => {
+      if (!inPressGrace()) this.talkToGuardian();
+    });
 
     // The player is a crystal too, not a trainer commanding one -- the
     // overworld avatar is just the player's current form (playerMaterial,
@@ -1288,11 +1292,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // it is open, and update() hides them outright for as long as it is.
     this.touchPad = touchOn ? createTouchPad(this, 60) : null;
     onKeyPress(this, 'ENTER', () => this.returnToHub());
-    // A second quick Space on a battle's summary lands here, in the scene that
-    // has just come up in its place, and would cross the pass unasked.
-    const openedAt = performance.now();
+    // A second quick Space or tap on a battle's summary lands here, in the
+    // scene that has just come up in its place, and would cross the pass or
+    // leave for the Lab unasked.
+    armPressGrace(SCENE_GRACE_MS);
     onKeyPress(this, 'SPACE', () => {
-      if (performance.now() - openedAt > ENTRY_KEY_GRACE_MS) this.confirmAction();
+      if (!inPressGrace()) this.confirmAction();
     });
     installFullscreenKey(this);
 
@@ -1333,9 +1338,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // World lore is the more "establishing" content when both are due on
     // the same entry, so it plays first and finishEntry (the guardian's
     // auto-dialogue, then the controls tip) only runs once it's dismissed.
+    // Ahead of a first entry's lore comes the release of the world before it,
+    // when that is still untold: its rival fell and the player got here by
+    // the Lab's door or Bloch rather than through the pass.
     const lore = worldLoreFor(this.world, storyLength(this.game.registry));
     if (lore && !hasSeenWorldLore(this.game.registry, this.world)) {
-      this.showWorldLore(lore, finishEntry);
+      const tellLore = () => this.showWorldLore(lore, finishEntry);
+      if (this.isRivalDefeated(this.world - 1)) this.showStoryBeat(this.world - 1, tellLore);
+      else tellLore();
     } else {
       finishEntry();
     }
@@ -1348,7 +1358,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Superposition Mode (Title screen toggle, data/save.ts's `superpositionMode`):
   // every guardian's own blanket "already unlocked" grant -- moves, passives,
   // visited worlds, Materialdex, the random active picks for Kondo/Franklin/
-  // Anderson/Dresselhaus-or-Majorana, Feynman's moves all maxed, and the
+  // Dresselhaus-or-Majorana, Feynman's moves all maxed, and the
   // player's own stats all pinned to MAX_STAT -- lives in the shared
   // applySuperpositionUnlocks above BUILT_WORLDS, world-independent (no
   // "this world is harder than the last" progression left to re-level once
@@ -2008,7 +2018,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private studyOverlook() {
     if (this.dialogueActive || this.moving || !this.endsAtCliff()) return;
-    this.gatePrompt.setVisible(false).disableInteractive();
+    this.hidePrompt(this.gatePrompt);
     showOverlookPanel(this);
   }
 
@@ -2941,9 +2951,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     });
   }
 
-  private isRivalDefeated(): boolean {
+  private isRivalDefeated(world = this.world): boolean {
     const rivalDefeated = (this.game.registry.get('rivalDefeated') as Record<number, boolean>) ?? {};
-    return !!rivalDefeated[this.world];
+    return !!rivalDefeated[world];
   }
 
   // This world's forward pass, as everything that draws it needs to see it
@@ -2990,7 +3000,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private updateGatePrompt() {
     const gate = this.dialogueActive || this.moving ? null : this.gateAtPlayer();
     if (!gate) {
-      if (this.gatePrompt.visible) this.gatePrompt.setVisible(false).disableInteractive();
+      this.hidePrompt(this.gatePrompt);
       return;
     }
     this.showPrompt(this.gatePrompt, this.gatePromptLabel(gate));
@@ -3019,6 +3029,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       }
     }
     prompt.setVisible(true).setInteractive({ useHandCursor: true });
+  }
+
+  // Takes an offer off the screen, and the hand cursor with it: Phaser sends no
+  // pointerout for an object that stops being interactive under the pointer.
+  private hidePrompt(prompt: Phaser.GameObjects.Text) {
+    if (prompt.visible) prompt.setVisible(false).disableInteractive(true);
   }
 
   // The prompt names the input the player actually has: the key when there is
@@ -3055,7 +3071,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private updateGuardianPrompt() {
     const guardian = this.dialogueActive || this.moving || this.gateAtPlayer() ? null : this.guardianAtPlayer();
     if (!guardian) {
-      if (this.guardianPrompt.visible) this.guardianPrompt.setVisible(false).disableInteractive();
+      this.hidePrompt(this.guardianPrompt);
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
@@ -3068,7 +3084,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.dialogueActive || this.moving) return;
     const guardian = this.guardianAtPlayer();
     if (!guardian) return;
-    this.guardianPrompt.setVisible(false).disableInteractive();
+    this.hidePrompt(this.guardianPrompt);
     this.openGuardian(guardian);
   }
 
@@ -3091,7 +3107,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.dialogueActive || this.moving || this.leaving) return;
     const gate = this.gateAtPlayer();
     if (!gate) return;
-    this.gatePrompt.setVisible(false).disableInteractive();
+    this.hidePrompt(this.gatePrompt);
 
     if (gate === 'backward') {
       this.returnToPreviousWorld();
@@ -3110,9 +3126,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Crossing, with the story beat riding the transition rather than standing
   // beside it: the screen fades to the connective lavender first, and
-  // STORY_BEATS is read over that fade. Playing it over the fade is what
-  // stops it stacking against the board and the horizon reveal the player is
-  // in the middle of looking at.
+  // STORY_BEATS is read over that fade, the first time the pass is crossed.
+  // Playing it over the fade is what stops it stacking against the board and
+  // the horizon reveal the player is in the middle of looking at.
   private crossPass() {
     const fade = this.add
       .rectangle(CANVAS_W / 2, CANVAS_H / 2, CANVAS_W, CANVAS_H, PANEL_BG, 0)
@@ -3126,7 +3142,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       ease: 'Sine.easeIn',
       onComplete: () => {
         this.dialogueActive = false;
-        this.showStoryBeat(this.world);
+        this.showStoryBeat(this.world, () => this.advanceToWorld(this.world + 1));
       },
     });
   }
@@ -3244,7 +3260,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       CANVAS_W / 2,
       0,
       lastLabel,
-      () => onContinue(),
+      () => {
+        if (!inPressGrace()) onContinue();
+      },
       180,
       `${Math.round(13 * scale)}px`
     );
@@ -3277,19 +3295,33 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.96)
       .setStrokeStyle(2, STORY_LAVENDER);
     container.addAt(panel, 0);
+    // The next page's button stands about where this one's does, and the last
+    // one's marks the whole history as read.
+    armPressGrace();
   }
 
-  // Decoherence-arc flavor shown once per world, between beating that
-  // world's rival and actually stepping into the next one -- the connective
+  // Decoherence-arc flavor told once per world and save (hasSeenStoryBeat),
+  // between beating that world's rival and actually stepping into the next one:
+  // over the fade of the pass being crossed, or, for a player who left by the
+  // Lab instead, on the next world's first entry (create()). It is the connective
   // tissue DESIGN.md's plot hook otherwise only surfaces at the very start
   // (the tutorial's first page) and the very end (showFinalePanel). Falls
-  // straight through to advanceToWorld if a world has no STORY_BEATS entry,
-  // so a missing beat is never a dead end, and the same way when the Settings
-  // station's Story Screens row is off.
-  private showStoryBeat(completedWorld: number) {
+  // straight through to `onDone` if the beat was told already or a world has no
+  // STORY_BEATS entry, so a missing beat is never a dead end, and the same way,
+  // marked as told, when the Settings station's Story Screens row is off.
+  private showStoryBeat(completedWorld: number, onDone: () => void) {
     const line = storyBeatFor(completedWorld, storyLength(this.game.registry));
-    if (!line || !storyScreensEnabled(this.game.registry)) {
-      this.advanceToWorld(completedWorld + 1);
+    if (!line || hasSeenStoryBeat(this.game.registry, completedWorld)) {
+      onDone();
+      return;
+    }
+    const told = () => {
+      markStoryBeatSeen(this.game.registry, completedWorld);
+      persistFromRegistry(this.game.registry);
+    };
+    if (!storyScreensEnabled(this.game.registry)) {
+      told();
+      onDone();
       return;
     }
 
@@ -3327,8 +3359,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       0,
       'Onward',
       () => {
+        if (inPressGrace()) return;
+        told();
         this.closeDialogue();
-        this.advanceToWorld(completedWorld + 1);
+        onDone();
       },
       200,
       `${Math.round(13 * scale)}px`
@@ -3347,6 +3381,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .rectangle(CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, PANEL_BG, 0.96)
       .setStrokeStyle(2, STORY_LAVENDER);
     container.addAt(panel, 0);
+    armPressGrace();
   }
 
   // What the last built world's pass opens once its rival is beaten -- a
@@ -3549,7 +3584,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       CANVAS_W / 2,
       0,
       buttonLabel,
-      onButton,
+      () => {
+        if (!inPressGrace()) onButton();
+      },
       480,
       `${Math.round(13 * scale)}px`
     );
@@ -3616,6 +3653,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
       .setStrokeStyle(2, 0xff6666);
     container.addAt(panel, 0);
+    // "Battle!" stands where the first page's "Next ->" does.
+    armPressGrace();
   }
 
   // A guardian panel only ever needs a way to close. Leaving a world is a

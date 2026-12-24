@@ -242,6 +242,24 @@ export function storyBeatFor(world: number, length: StoryLength): string | undef
   return (length === 'brief' ? STORY_BEATS_BRIEF[world] : undefined) ?? STORY_BEATS[world];
 }
 
+// Minimal structural type (mirrors data/worldLore.ts's RegistryLike) so this
+// stays a plain data module.
+interface RegistryLike {
+  get: (key: string) => unknown;
+  set: (key: string, value: unknown) => void;
+}
+
+// Whether a world's release beat has been told, once per save
+// (`storyBeatsSeen`), the same shape as data/worldLore.ts's hasSeenWorldLore.
+export function hasSeenStoryBeat(registry: RegistryLike, world: number): boolean {
+  return ((registry.get('storyBeatsSeen') as number[]) ?? []).includes(world);
+}
+
+export function markStoryBeatSeen(registry: RegistryLike, world: number): void {
+  if (hasSeenStoryBeat(registry, world)) return;
+  registry.set('storyBeatsSeen', [...((registry.get('storyBeatsSeen') as number[]) ?? []), world]);
+}
+
 export function finaleBodyFor(length: StoryLength): string {
   return length === 'brief' ? FINALE_BODY_BRIEF : FINALE_BODY;
 }
