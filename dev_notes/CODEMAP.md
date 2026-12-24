@@ -370,8 +370,10 @@ game/src/
                                  fillGradientStyle in full and fills gradient rects/triangles by
                                  WebGL's own interpolation, fills runs of opaque same-colour
                                  triangles as one path and grows large ones half a pixel (so tile
-                                 seams close), and tinted copies of textures for tinted sprites,
-                                 tile sprites and particles. See "Two renderers" below
+                                 seams close), tinted copies of textures for tinted sprites,
+                                 tile sprites and particles, and geometry masks that clip an
+                                 object inside a container and keep the union of all their
+                                 shapes. See "Two renderers" below
     contours.ts                Smoothed walkable/impassable boundary geometry in tile space --
                                   per-tile ground outline, contact-shadow strips, rim light --
                                   built once per world-state by OverworldScene's cached terrain
@@ -1463,7 +1465,8 @@ everything else by absence, so only two things in it carry meaning.
   on `fillRect`/`fillTriangle`, never on a path; tints (`setTint`, `setTintFill`, a particle
   emitter's `tint`) whole-object, not per corner; and none of Phaser's WebGL-only features --
   pre/post FX pipelines, custom shaders, bitmap masks, `lineGradientStyle`. Geometry masks and
-  the ADD/MULTIPLY blend modes have Canvas equivalents and are fine. `component-check`'s Canvas
+  the ADD/MULTIPLY blend modes have Canvas equivalents and are fine: a mask may be drawn from
+  several fills and strokes and may sit on an object inside a container. `component-check`'s Canvas
   parity test compares sky, floor and a tinted glow across the two, and `npm run frame-cost`
   measures both.
 - **Drawn at the display's resolution.** Layout, input and every coordinate are in game

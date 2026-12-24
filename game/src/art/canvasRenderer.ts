@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 // WebGL renderer does. Every machine without a usable GPU runs the game on
 // it: main.ts's chooseRenderer passes a software WebGL over for it, and a
 // browser offering no WebGL at all lands on it through Phaser.AUTO. Out of
-// the box that renderer drops two things the game leans on everywhere:
+// the box that renderer drops four things the game leans on:
 //
 // - Gradient fills. Every sky, mist band, veil and vignette is a
 //   fillGradientStyle followed by a fillRect. Phaser's Canvas Graphics
@@ -16,12 +16,17 @@ import Phaser from 'phaser';
 // - Tints. The spectacle moves' textures are white with their shape in the
 //   alpha channel (art/fxTextures.ts), and the class colour is the tint;
 //   untinted, every Analytic and Ultimate burned white.
+// - The mask of an object inside a container, which it draws unclipped
+//   (art/modelOfYou.ts cuts the record's network to a crystal this way).
+// - All but the last shape of a geometry mask. It starts the clip path again
+//   at every shape, so a silhouette drawn face by face clips to one face.
 //
 // installCanvasRenderer() replaces the Canvas Graphics renderer with one that
 // reads every command correctly and paints gradients the way WebGL does, and
 // wraps the Canvas sprite and particle paths so a tinted object is drawn from
-// a tinted copy of its texture. The WebGL renderer is untouched: it never
-// calls these paths while drawing a frame.
+// a tinted copy of its texture, and the Canvas container path so a masked
+// child is clipped. The WebGL renderer is untouched: it never calls these
+// paths while drawing a frame.
 export function installCanvasRenderer(): void {
   (Phaser.GameObjects.Graphics.prototype as unknown as { renderCanvas: typeof renderGraphicsCanvas }).renderCanvas =
     renderGraphicsCanvas;
@@ -48,7 +53,39 @@ export function installCanvasRenderer(): void {
     renderEmitter.call(this, renderer, emitter, camera, parent);
     for (const [particle, frame] of swapped) particle.frame = frame;
   };
+
+  const containerProto = Phaser.GameObjects.Container.prototype as unknown as {
+    renderCanvas: (renderer: unknown, container: Phaser.GameObjects.Container, camera: unknown, parent?: unknown) => void;
+  };
+  const renderContainer = containerProto.renderCanvas;
+  containerProto.renderCanvas = function (renderer, container, camera, parent) {
+    // Each masked child clips itself for the length of this call. A container
+    // in the container applies its own mask already.
+    const masked: MaskedChild[] = [];
+    for (const child of container.list as MaskedChild[]) {
+      if (!child.mask || child.type === 'Container') continue;
+      masked.push(child);
+      child.renderCanvas = function (...args) {
+        const { mask } = this;
+        mask!.preRenderCanvas(args[0], this, args[2]);
+        (Object.getPrototypeOf(this) as MaskedChild).renderCanvas.apply(this, args);
+        mask!.postRenderCanvas(args[0]);
+      };
+    }
+    renderContainer.call(this, renderer, container, camera, parent);
+    for (const child of masked) delete (child as Partial<MaskedChild>).renderCanvas;
+  };
 }
+
+type MaskedChild = Phaser.GameObjects.GameObject & {
+  mask: Phaser.Display.Masks.GeometryMask | null;
+  renderCanvas(
+    renderer: Phaser.Renderer.Canvas.CanvasRenderer,
+    src: Phaser.GameObjects.GameObject,
+    camera: Phaser.Cameras.Scene2D.Camera,
+    parentMatrix?: Phaser.GameObjects.Components.TransformMatrix
+  ): void;
+};
 
 // ---------------------------------------------------------------------------
 // Graphics
@@ -88,7 +125,9 @@ interface GraphicsLike {
 // fill read in full and honoured. A gradient colours rects and triangles, as
 // in WebGL; a path filled under a gradient takes its top-left corner, since
 // WebGL's own colouring of one depends on how the triangulator happened to
-// cut it and the game never fills a path under a gradient.
+// cut it and the game never fills a path under a gradient. With `allowClip`
+// the object is a geometry mask: nothing is painted, and the context is left
+// holding the path that GeometryMask then clips to.
 function renderGraphicsCanvas(
   this: unknown,
   renderer: Phaser.Renderer.Canvas.CanvasRenderer,
@@ -108,8 +147,16 @@ function renderGraphicsCanvas(
     camera: unknown,
     parentMatrix: unknown
   ) => boolean;
+  // A mask with nothing drawn in it shows nothing, rather than whatever path
+  // the context held before.
+  if (allowClip) ctx.beginPath();
   if (length === 0 || !setTransform(renderer, ctx, src, camera, parentMatrix)) return;
   camera.addToRenderList(src);
+  if (allowClip) {
+    traceClip(ctx, commands);
+    ctx.restore();
+    return;
+  }
 
   // The four corners while a gradient is the fill style; null while a solid
   // colour is.
@@ -177,18 +224,17 @@ function renderGraphicsCanvas(
         ctx.closePath();
         break;
       case CMD.FILL_PATH:
-        if (!allowClip) ctx.fill();
+        ctx.fill();
         break;
       case CMD.STROKE_PATH:
-        if (!allowClip) ctx.stroke();
+        ctx.stroke();
         break;
       case CMD.FILL_RECT: {
         const x = commands[i + 1];
         const y = commands[i + 2];
         const w = commands[i + 3];
         const h = commands[i + 4];
-        if (allowClip) ctx.rect(x, y, w, h);
-        else if (gradient) fillGradientRect(ctx, x, y, w, h, gradient);
+        if (gradient) fillGradientRect(ctx, x, y, w, h, gradient);
         else ctx.fillRect(x, y, w, h);
         i += 4;
         break;
@@ -200,11 +246,11 @@ function renderGraphicsCanvas(
         const y1 = commands[i + 4];
         const x2 = commands[i + 5];
         const y2 = commands[i + 6];
-        if (gradient && !allowClip) {
+        if (gradient) {
           // WebGL's triangle takes the top-left, top-right and bottom-left
           // corner colours at its first, second and third point.
           fillAffineTriangle(ctx, x0, y0, x1, y1, x2, y2, gradient[0], gradient[1], gradient[2]);
-        } else if (!allowClip && fillAlpha >= 1 && ctx.globalAlpha >= 1 && ctx.globalCompositeOperation === 'source-over') {
+        } else if (fillAlpha >= 1 && ctx.globalAlpha >= 1 && ctx.globalCompositeOperation === 'source-over') {
           // Sealing seams: every triangle wound the same way, so where two
           // overlap the nonzero rule keeps both rather than cutting a hole.
           if (!batching) {
@@ -228,7 +274,7 @@ function renderGraphicsCanvas(
           ctx.lineTo(x1, y1);
           ctx.lineTo(x2, y2);
           ctx.closePath();
-          if (!allowClip) ctx.fill();
+          ctx.fill();
         }
         i += 6;
         break;
@@ -239,7 +285,7 @@ function renderGraphicsCanvas(
         ctx.lineTo(commands[i + 3], commands[i + 4]);
         ctx.lineTo(commands[i + 5], commands[i + 6]);
         ctx.closePath();
-        if (!allowClip) ctx.stroke();
+        ctx.stroke();
         i += 6;
         break;
       case CMD.LINE_TO:
@@ -274,6 +320,130 @@ function renderGraphicsCanvas(
   flush();
   // Restores the context SetTransform saved.
   ctx.restore();
+}
+
+// Adds everything a mask's commands draw to the context's current path, so
+// that clipping to it keeps the union of the shapes, as WebGL's stencil does:
+// every filled subpath, rect and triangle, and every segment of a stroke as a
+// quad of the line's width. Each is wound the same way round, since the
+// nonzero rule would cut a hole where two that turn oppositely overlap.
+function traceClip(ctx: CanvasRenderingContext2D, commands: number[]) {
+  // Points as a flat x, y list, one list per subpath.
+  let paths: number[][] = [];
+  let lineWidth = 1;
+
+  const add = (p: number[]) => {
+    const n = p.length;
+    let area = 0;
+    for (let k = 0; k < n; k += 2) area += p[k] * p[(k + 3) % n] - p[(k + 2) % n] * p[k + 1];
+    const m = ctx.getTransform();
+    const turned = area * (m.a * m.d - m.b * m.c) < 0;
+    for (let k = 0; k < n; k += 2) {
+      const at = turned ? n - 2 - k : k;
+      if (k === 0) ctx.moveTo(p[at], p[at + 1]);
+      else ctx.lineTo(p[at], p[at + 1]);
+    }
+    ctx.closePath();
+  };
+  const stroke = (p: number[]) => {
+    for (let k = 0; k < p.length - 2; k += 2) {
+      const [x0, y0, x1, y1] = p.slice(k, k + 4);
+      const half = lineWidth / 2 / (Math.hypot(x1 - x0, y1 - y0) || 1);
+      const nx = (y0 - y1) * half;
+      const ny = (x1 - x0) * half;
+      add([x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny]);
+    }
+  };
+  const lineTo = (x: number, y: number) => {
+    if (paths.length) paths[paths.length - 1].push(x, y);
+    else paths.push([x, y]);
+  };
+
+  for (let i = 0; i < commands.length; i++) {
+    switch (commands[i]) {
+      case CMD.BEGIN_PATH:
+        paths = [];
+        break;
+      case CMD.CLOSE_PATH: {
+        const last = paths[paths.length - 1];
+        last?.push(last[0], last[1]);
+        break;
+      }
+      case CMD.MOVE_TO:
+        paths.push([commands[i + 1], commands[i + 2]]);
+        i += 2;
+        break;
+      case CMD.LINE_TO:
+        lineTo(commands[i + 1], commands[i + 2]);
+        i += 2;
+        break;
+      case CMD.ARC: {
+        const [x, y, radius, start, end, anticlockwise] = commands.slice(i + 1, i + 7);
+        const turn = Math.PI * 2;
+        let sweep = end - start;
+        if (anticlockwise) sweep = sweep < -turn ? -turn : sweep > 0 ? (sweep % turn) - turn : sweep;
+        else sweep = sweep > turn ? turn : sweep < 0 ? (sweep % turn) + turn : sweep;
+        for (let k = 0; k <= 100; k++) {
+          const angle = start + (sweep * k) / 100;
+          lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+        }
+        i += 7;
+        break;
+      }
+      case CMD.FILL_PATH:
+        paths.forEach(add);
+        break;
+      case CMD.STROKE_PATH:
+        paths.forEach(stroke);
+        break;
+      case CMD.FILL_RECT: {
+        const [x, y, w, h] = commands.slice(i + 1, i + 5);
+        add([x, y, x + w, y, x + w, y + h, x, y + h]);
+        i += 4;
+        break;
+      }
+      case CMD.FILL_TRIANGLE:
+        add(commands.slice(i + 1, i + 7));
+        i += 6;
+        break;
+      case CMD.STROKE_TRIANGLE:
+        stroke([...commands.slice(i + 1, i + 7), commands[i + 1], commands[i + 2]]);
+        i += 6;
+        break;
+      case CMD.LINE_STYLE:
+        lineWidth = commands[i + 1];
+        i += 3;
+        break;
+      case CMD.FILL_STYLE:
+        i += 2;
+        break;
+      case CMD.GRADIENT_FILL_STYLE:
+        i += 8;
+        break;
+      case CMD.GRADIENT_LINE_STYLE:
+        lineWidth = commands[i + 1];
+        i += 6;
+        break;
+      case CMD.SAVE:
+        ctx.save();
+        break;
+      case CMD.RESTORE:
+        ctx.restore();
+        break;
+      case CMD.TRANSLATE:
+        ctx.translate(commands[i + 1], commands[i + 2]);
+        i += 2;
+        break;
+      case CMD.SCALE:
+        ctx.scale(commands[i + 1], commands[i + 2]);
+        i += 2;
+        break;
+      case CMD.ROTATE:
+        ctx.rotate(commands[i + 1]);
+        i += 1;
+        break;
+    }
+  }
 }
 
 // Seams. Canvas antialiases every fill on its own, so where two shapes share
