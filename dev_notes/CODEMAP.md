@@ -1672,7 +1672,7 @@ rival -- see below); an ordinary wild's own battle HP additionally gets one
 damage variance uses) applied to it *and* that same battle's `enemyStats` together (one
 shared roll, not four independent ones) -- `this.isRival ? 1 : rollEncounterFactor()` in
 `create()`. Only the HP that roll produces is rounded, staying the whole number
-`wildHpForWorld` already returns; the rolled stats stay fractional, since rounding them at
+`wildHpForWorld` already returns; the rolled stats stop at `MAX_STAT` and stay fractional, since rounding them at
 World 1-3's small values would quantise both the roll and the difficulty tier away. A rival instead uses `rivalHpForWorld(world)` (steeper, no roll; World 10's finale draws each
 stage's bar from `finaleStageHp`, which hands its second stage the player's own `wildHpForWorld`) and plain
 `enemyStatsForWorld(world)` -- a rival is a fixed, repeatable challenge, not a specimen with
