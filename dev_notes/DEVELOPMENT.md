@@ -153,7 +153,14 @@ whole run. Each build maps to its own real in-game Settings difficulty tier
 (`data/settings.ts`'s `DifficultyTier` -- B.Sc./M.Sc./Ph.D., `data/balance.ts`'s
 `DIFFICULTY_MULTIPLIERS` applied to `enemyStatsForWorld`), so the simulator
 verifies each tier against the effort level it's actually named after, not
-just the raw unscaled curve. Each build's own "wins needed" per world is solved for by grinding ordinary
+just the raw unscaled curve. A rival fight carries no pre-battle quiz
+bonus, and World 1's opponents throw only phonons at a player who is still
+unbuilt, both as in the game. The World 10 rival is its three stages on
+`finaleStageHp`, with the player's HP refilled between them and the form of the
+first and the third changing as `BattleScene` changes it: the figures in the
+tables are those of the worst stage, and a line under each build's table gives
+the three stages and the chance that one attempt wins them all, from 2000
+attempts played slot by slot. Each build's own "wins needed" per world is solved for by grinding ordinary
 wilds until that build's purchase logic makes its rival fight beatable,
 rather than a fixed input -- capped at that build's own per-world
 grind-patience budget (sized in whole-corridor re-walks from the map
@@ -180,7 +187,11 @@ are tuned against. That pass makes its own assumptions, stated above
 epoch asks for, not whether a build would stall), farming in the best-paying
 world the build can stand in and reliably wins in (the new epoch's worlds up
 to the one it has reached, or any world of an earlier epoch), stat points bought evenly, a
-fight read with turn order (an opponent with more Momentum swings first), and
+fight read with turn order (an opponent with more Momentum swings first),
+Last Scattering and a Restoring Cloud bought by the M.Sc. and Ph.D. builds when
+they reach Epoch 3's last stage, which no stat answers (the B.Sc. build does
+not cast clouds, and the report names the stages
+it is behind in at `MAX_STAT`), and
 an Ultimate counted in casts rather than as an averaged multiplier, since past
 Epoch 1 one landed cast is many times the bar it hits. A last line per build
 reports what The Quantum Adapted's Ultimate does to it at Epoch 3 against its
