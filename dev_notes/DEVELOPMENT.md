@@ -659,7 +659,16 @@ pressed. The `input:` and `purchase:` tests go through real key and mouse events
 the arrow keys walk, a step onto a wild, a cloud, the guardian's row or the mouth
 of the pass sets off what stands there, Enter goes to the Lab and back, a battle
 is fought by its buttons, a held Space does not skip the summary, and a stat bought in Noether's panel is in
-the save. `clickText` reports a press that lands on something else.
+the save. `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
+reports a press that lands on something else. The one test about that grace, `the second press of
+a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
+lie further apart than the grace lasts.
+
+**The save tests cover what a player leaves empty and what an older build wrote.** `an emptied
+Superposition loadout` reloads the page with no impurity and no passive and enters a world, and
+`what an older save holds` loads a dopant off the roster, more passives than the slots carry and a
+save without `storyBeatsSeen`. `a release is told once` crosses the same pass twice, then enters a
+world with the release before it still owed.
 
 **The panel tests measure the content.** `lab panels` opens and closes every
 panel at each text size. `every row` selects every row on every page of every
