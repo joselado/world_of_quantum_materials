@@ -89,6 +89,7 @@ import { PASS_HALF_WIDTH, passZoneRows, reachableGround, scaleOfGrid, worldScale
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
+import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX } from '../ui/theme';
 import { music } from '../audio/music';
@@ -143,11 +144,6 @@ const WALK_MS_PER_TILE = 220;
 // How long after the scene opens a Space is still taken as meant for the
 // screen before it, in wall time.
 const ENTRY_KEY_GRACE_MS = 400;
-// How long the encounter panel takes no answer after it opens, in wall time:
-// longer than the gap in a double-click, shorter than reading. The button of
-// the tip shown before it can lie where an answer does; it never reaches down
-// to "Let me pass", which is taken at once.
-const ANSWER_GRACE_MS = 250;
 const CRYSTAL_SIZE = 22;
 const TOKEN_SIZE = 26;
 const PLAYER_CRYSTAL_SIZE = 34;
@@ -2648,9 +2644,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.dialogueContainer) killTweensDeep(this, this.dialogueContainer);
     this.dialogueContainer?.destroy(true);
     this.dialogueActive = true;
-    const openedAt = performance.now();
+    // The button of the tip shown before this panel, or the "Next ->" of its
+    // first page, can lie where an answer does. Neither reaches down to "Let me
+    // pass", which is taken at once.
+    armPressGrace();
     const choose = (pick: () => void) => () => {
-      if (performance.now() - openedAt >= ANSWER_GRACE_MS) pick();
+      if (!inPressGrace()) pick();
     };
 
     const panelWidth = 600;

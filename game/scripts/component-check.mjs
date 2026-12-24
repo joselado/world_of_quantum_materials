@@ -2092,7 +2092,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         });
         if (!asked.hidden || asked.hp !== 99999) return { pass: false, detail: `an analytic move landed without its question (${JSON.stringify(asked)})` };
         // The answers are the only buttons left; the question takes none for
-        // a moment after it opens (QUESTION_PICK_GRACE_MS).
+        // a moment after it opens (ui/pressGrace.ts).
         await sleep(400);
         const answers = await game.buttons(page);
         if (answers.length !== 2) return { pass: false, detail: `a question with ${answers.length} answers: ${JSON.stringify(answers.map((a) => a.text))}` };
@@ -2517,6 +2517,33 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${keys.length} scores built and played` };
   }
 
+  // A phone turned from side to side: the canvas has to end at the size that
+  // fits the window, each time.
+  async function testScreenTurns() {
+    const phone = await browser.newPage();
+    const off = [];
+    try {
+      phone.on('pageerror', (e) => consoleErrors.push({ t: Date.now(), text: `phone page: ${e.message}` }));
+      const turn = (w, h) =>
+        phone.setViewport({ width: w, height: h, deviceScaleFactor: 2, hasTouch: true, isMobile: true, isLandscape: w > h });
+      await turn(844, 390);
+      await phone.goto(GAME_URL);
+      await game.until(phone, () => window.__game && window.__game.scene.isActive('Title'), null, 60000);
+      for (let i = 0; i < 6; i++) {
+        const [w, h] = i % 2 ? [844, 390] : [390, 844];
+        await turn(w, h);
+        const want = CANVAS_W * Math.min(w / CANVAS_W, h / CANVAS_H);
+        const fits = await game.until(phone, (want) => Math.abs(document.querySelector('canvas').getBoundingClientRect().width - want) <= 3, want, 4000);
+        if (!fits) off.push(`turn ${i + 1} to ${w}x${h}`);
+      }
+    } finally {
+      await phone.close();
+      await page.bringToFront();
+    }
+    if (off.length) return { pass: false, detail: `the canvas kept the wrong size after ${off.join(', ')}` };
+    return { pass: true, detail: 'the canvas fits after each of 6 turns' };
+  }
+
   // =====================================================================
   // The plan
   // =====================================================================
@@ -2557,6 +2584,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   add('save: every field', testSaveFields);
   add('music: every Modern score', testModernScores);
+  add('screen: turning a phone', testScreenTurns);
   add('boot: fresh save', () =>
     testBootScenario('fresh', async () => {
       await page.evaluate(() => localStorage.clear());

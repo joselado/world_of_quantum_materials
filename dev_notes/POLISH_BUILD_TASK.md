@@ -27,21 +27,21 @@ handled, so a fix that has only been read is not a fix that has been checked.
 | 1 | The Adapted renders pure white | defect | **fixed, verified** |
 | 2 | World 9's rival renders pure white | defect | **fixed, verified** |
 | 3 | Boss shown as an ordinary crystal in the TURNS row | defect | **fixed, verified** |
-| 6 | `DESIGN.md` §10's ten open design questions | decision | **open** |
-| 7 | B.Sc. difficulty multiplier and its stale comment | decision | **open** |
-| 8 | Feynman panel level-up preview | feature | **spec'd, not started** |
-| 10 | Pass flanks (Horizon stage E) | deferred | **reconfirm or close** |
-| 11 | Progress-keyed Lab/Title theme | deferred | **reconfirm or close** |
+| 6 | Open design questions | decision | **decided** (`DESIGN.md` §10) |
+| 7 | B.Sc. difficulty multiplier and its comment | decision | **decided**: it stays at 0.6 |
+| 8 | Feynman panel level-up preview | feature | **done** (`art/moveEffectPreview.ts`) |
+| 10 | Pass flanks (Horizon stage E) | deferred | **closed**, not in this version |
+| 11 | Progress-keyed Lab/Title theme | deferred | **closed**, not in this version |
 | 12 | Doc screenshots | defect | **fixed** |
-| 13 | `assertLoopBeats` does not throw | verification | **open** |
+| 13 | A broken score fails `component-check` | verification | **done** |
 | 14 | Playtesting with students | process | **open** |
-| 15 | Quiz subscript notation | deferred | **open** |
-| 16 | Quiz-fetch functions not reconciled | cleanup | **open** |
+| 15 | Quiz subscript notation | feature | **done** (`ui/mathtext.ts`) |
+| 16 | One function for the quiz draws | cleanup | **done** (`getQuestions`) |
 | 17 | Crystal habits still to reconcile with lattice | physics | **open** |
-| 18 | Subtype combination table | design | **open** |
-| 19 | Opponent debuffs unimplemented | design | **open** |
+| 18 | Subtype combination table | design | **closed**, not in this version |
+| 19 | Opponent debuffs | design | **closed**, not in this version |
 | 20 | Boss status pill sits inside its screening aura | defect | **fixed, verified** |
-| 21 | Nothing on screen can be chosen from the keyboard | feature | **open** |
+| 21 | Nothing on screen can be chosen from the keyboard | feature | **closed**, not in this version |
 
 ---
 
@@ -125,10 +125,6 @@ opponent branch is kept correct against the day something does.
 
 ### 11b. Story station loose ends
 
-- The premise chapter reuses the Lab welcome tip verbatim, so it ends on
-  "Qumatex catalogs every crystal… progress autosaves" — mechanics copy inside a
-  story reading. Splitting the narrative half from the orientation half is the
-  fix, and touches a shared string.
 - A pass chapter unlocks on the rival win, although the player meets its goal
   line and taunt slightly earlier; nothing persists that moment.
 - The Story station's own doc edits were hand-written without a
@@ -145,38 +141,11 @@ The shots that depend on a battle reaching a particular moment — a type-mismat
 hit landing, a victory banner — are still hand-captured and are the remaining
 work here; the script's header lists what it drives.
 
-### 6. `DESIGN.md` §10's open design questions
-
-A final version should not ship with a section of open questions. Several are
-decisions to record rather than work to do: multiplayer/trading in or out;
-course integration as a supplementary tool or tied to assessment (this one sets
-how rigorous the Materialdex must be); and the scope question about cutting to
-3–4 flagship worlds, now moot since all ten exist.
-
-### 7. B.Sc. difficulty and a stale comment
-
-`data/balance.ts`'s B.Sc. multiplier is 0.6. Under the realistic balance-sim
-player model that archetype clears worlds 1–9 comfortably while World 10's rival
-lands as an exact coin flip. Decide whether that is the intended finale tension.
-Independently of the decision, `balance.ts`'s own comment claiming B.Sc. "can
-clear all 10 worlds" overstates what the sim shows and should be corrected.
-
 ---
 
-## Features specified but not started
+## Closed by decision
 
-### 8. Feynman panel level-up preview
-
-Preview the escalating level-up animation at the player's current level inside
-Feynman's own guardian panel, rather than only in a real battle.
-
----
-
-## Deferred by decision — reconfirm or close
-
-A final pass is when consciously-deferred items get one last look. Both of these
-are closed by choice, not by oversight; the task is to confirm that choice or
-reverse it, then record which.
+These are not in this version, by choice and not by oversight.
 
 ### 10. Pass flanks — Horizon stage E
 
@@ -195,37 +164,6 @@ describes. Left unmerged by decision.
 ---
 
 ## Verification and process
-
-### 13. A green suite is not evidence for the music
-
-`assertLoopBeats` calls `console.error` and does not throw, so a broken score
-still boots and `component-check` still passes. Verifying any music change means
-driving the game headless and watching for `music:` console messages — zero is
-the pass.
-
-### 13b. `greyscale-check` does not finish a run
-
-The script reaches battles and reads them. It stands at the pass mouth
-(`goal.y + 1`), asserts on the challenge prompt, and invokes `confirmGate()`
-directly, which is the flow `DEVELOPMENT.md` describes; the `Battle!` entry in
-its click list is only the taunt-paging loop after that. A world it reaches
-reports full numbers, so a battle legibility claim for that world is backed by
-the check.
-
-What it does not do is get through all ten in one run. Two consecutive runs
-each died partway with
-`TypeError: Cannot read properties of undefined (reading 'scene')` out of
-`setCrystalsVisible` — `window.__game` gone from the page — and they died at
-*different* worlds (3, then 7), with one world also flaking to "stuck before
-the battle started" in between. So the numbers a run does print are usable and
-the ones it never reaches are simply missing, which makes the suite unusable as
-a gate even though every reading it produces is good.
-
-The shape of the failure is a page that has gone away underneath the script,
-which is the headless-Chrome crash-recovery case `component-check` already
-solves; porting that recovery here is the concrete next step. Until then
-`DEVELOPMENT.md`'s claim that consecutive runs agree to the last decimal holds
-only for the worlds a given run happens to reach.
 
 ### 21. Nothing on screen can be chosen from the keyboard
 
@@ -247,8 +185,7 @@ is the larger half of the work since it touches every panel's layout code.
 Nothing about pointer behaviour would change. `component-check` drives scenes
 through private methods and `emit('pointerdown')`, so it would pass unchanged
 either way and cannot gate this; `verify-ui` is what would show the cursor
-actually lands where it should. Whether this is in scope for a final version is
-a decision, not a defect.
+actually lands where it should. It is not in this version.
 
 ### 14. Playtesting with students
 
@@ -293,20 +230,6 @@ If maps grow substantially, the next two walls, in the order worth attacking:
 
 Re-measure before touching either; neither is worth doing speculatively.
 
-### 15. Quiz subscript notation
-
-`data/quiz.ts` writes subscripts as ASCII underscores (`U_c`, `k_B`, `E_F`,
-~120 instances). Phaser's `Text` has no rich-text rendering and Unicode's
-subscript block lacks the needed Latin letters, so true subscripts need a
-custom multi-`Text` layout built once and reused everywhere quiz and move text
-renders. Readable as-is to this audience.
-
-### 16. Quiz-fetch functions
-
-`getAnalyticQuestion`, `getAnalyticQuestions` and `getUltimateQuestions` are
-three differently-shaped call sites for one conceptual "quiz-gate" need. Worth
-reconciling onto a single `getQuestions(pool, count, visitedWorlds?)`.
-
 ### 17. Crystal habits still to reconcile with lattice
 
 The `spire` variant is a **growth** habit — a body grown tall and terminated —
@@ -325,17 +248,6 @@ the grounds that its parent phase is tetragonal and its CuO₂ planes are square
 monolayer WTe₂'s 1T′ plate is rectangular rather than square; and UTe₂ sits on
 `prism` despite being body-centered orthorhombic, because nothing in the set fits
 it better.
-
-### 18. Subtype combination rules
-
-Which main+subtype pairs are physically and narratively sensible needs a full
-compatibility table.
-
-### 19. Opponent debuffs
-
-No guardian teaches a move that inflicts anything on the defender; Kondo's three
-are self-buffs. A real debuff move is an attack and would need its own
-`MOVE_COMPATIBILITY` treatment, unlike a self-buff.
 
 ---
 

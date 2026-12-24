@@ -1254,7 +1254,7 @@ state can mark her met before the player has actually reached her.
   moves it out-hits at every quiz accuracy (a question has two options, so even a coin
   flip averages 1.25x). The price is also one World 4 wild win (`battleStakeForWorld`).
   Each question is tagged with the
-  world number(s) whose course topic it belongs to, and `getAnalyticQuestion(visitedWorlds)`
+  world number(s) whose course topic it belongs to, and `getQuestions(ANALYTIC_QUESTIONS, 1, visitedWorlds)`
   draws only from questions tagged with a world the player has already visited (falling
   back to the full unfiltered pool if that intersection is ever empty) -- an early
   player is quizzed on early-world physics, not topics they haven't reached. Each move
@@ -1477,7 +1477,7 @@ state can mark her met before the player has actually reached her.
   attempted. Unlike every other guardian's gate, the payment and the gate are
   decoupled: the qumatessence is spent the moment the attempt starts, before a single
   question is asked, and is never refunded regardless of outcome -- landing the whole
-  streak (`data/quiz.ts`'s `getAnalyticQuestions`, the same visited-world-filtered
+  streak (`data/quiz.ts`'s `getQuestions`, on the same visited-world-filtered
   Analytic pool Landau's own single question draws from, since world 7 has a course
   topic of its own unlike World 10's topic-less finale) writes the new level; missing
   even one question anywhere in the streak (the same "stop at the first wrong answer,
@@ -1663,7 +1663,7 @@ state can mark her met before the player has actually reached her.
   via the same `tunedMoveDisplayName` Landau's Analytic moves use), each at power 100 --
   ten times an Analytic move's power, and the highest of any move in the game (§3).
   Landing one requires answering three quiz questions in a row, all correct
-  (`data/quiz.ts`'s `ULTIMATE_QUESTIONS`/`getUltimateQuestions`, drawn from a broad,
+  (`data/quiz.ts`'s `ULTIMATE_QUESTIONS`, drawn by `getQuestions` from a broad,
   any-topic pool rather than restricted to visited worlds the way Landau's Analytic
   pool is -- fitting a finale that asks the player to show mastery of everything, not
   one world's own topic); `BattleScene.showUltimateQuestions` stops at the first wrong
@@ -2447,35 +2447,18 @@ overworld scores form one darkening arc across the sequence (§7's "Soundtrack")
 Not yet built:
 - A mobile wrapper (Capacitor) and playtesting with students.
 
-## 10. Open design questions
+## 10. Scope of this version
 
-- **Subtype combination rules** — which main+subtype pairs are physically/
-  narratively sensible needs a full compatibility table, not just one example.
-- **Debuffs-on-the-opponent aren't implemented at all today** — no guardian teaches a move
-  that inflicts anything on the *defender*; Kondo's five (§4) are self-buffs instead. An
-  earlier design sketch described a "Gapped down" (defense drops, mirroring gap closing) and
-  a "Symmetry-broken" (forced type shift for N turns) debuff; neither is implemented, and no
-  guardian is currently slated to teach them -- if one ever is, it would need its own
-  MOVE_COMPATIBILITY treatment (a real debuff move is an attack, unlike Kondo's five), not
-  the "left off every list" self-buff shape.
-- **Scope vs. solo-dev reality** — 10 worlds + full art + guardian roster is large for
-  one person; consider cutting to 3–4 flagship worlds for a v1 before building all 10.
-- **Course integration** — supplementary/optional tool, or tied into assessment?
-  Affects how rigorous the Materialdex needs to be.
-- **Quiz-text subscript notation** — physics questions/answers (`game/src/data/quiz.ts`)
-  write subscripts as plain ASCII underscores (`U_c`, `k_B`, `E_F`, ~120 instances) since
-  Phaser's `Text` has no native rich-text/subscript rendering, and Unicode's subscript
-  Latin-letter block doesn't cover every needed letter (no subscript `b`, `c`, or `f`, so
-  `k_B`/`U_c`/`E_F` themselves couldn't round-trip through it). Readable as-is to this
-  course's audience, but true subscript rendering would need a custom multi-`Text`-object
-  layout (split each string on `_`, offset the trailing run smaller/lower) built once and
-  reused everywhere quiz/move text renders, not a quick fix.
-- **Multiplayer/trading** — in scope or not? Changes hosting/save-system
-  requirements significantly if yes.
-- **Quiz-question-fetch functions aren't parallel** — `data/quiz.ts`'s
-  `getAnalyticQuestion(visitedWorlds)` (Landau, singular), `getAnalyticQuestions(visitedWorlds,
-  count)` (Feynman's streak, plural, same pool), and `getUltimateQuestions(count)`
-  (Skłodowska-Curie, plural, a broader pool, no `visitedWorlds` param at all) are three
-  differently-shaped call sites for what's conceptually one repeated "quiz-gate" need. Worth
-  reconciling onto one `getQuestions(pool, count, visitedWorlds?)`-style function, deferred for
-  now.
+- **The game is a supplementary tool** beside the course and is not part of its assessment. The
+  Qumatex and the quizzes are held to the course's own physics all the same.
+- **All ten worlds are in.** There is no shorter edition with a few flagship worlds.
+- **No multiplayer and no trading.** The save lives in the browser and the site is static.
+- **B.Sc. keeps its multiplier of 0.6**, with the odds against each rival that the comment in
+  `data/balance.ts` states.
+- **No debuffs on the opponent.** Kondo's five clouds (§4) are self-buffs, and no guardian teaches
+  a move that inflicts anything on the defender. Such a move would be an attack, with its own
+  `MOVE_COMPATIBILITY` entry and not the "left off every list" shape of a cloud.
+- **No table of subtype combinations.** Which main and subtype pairs are sensible is decided per
+  compound when it is added.
+- **What is chosen on the screen is chosen with the pointer.** The keyboard walks, confirms where
+  the player stands and pages the battle menu.

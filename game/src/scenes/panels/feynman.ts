@@ -23,7 +23,7 @@ import {
   MOVE_LEVEL_STREAKS,
 } from '../../data/materials';
 import type { MoveLevel } from '../../data/materials';
-import { getAnalyticQuestions } from '../../data/quiz';
+import { ANALYTIC_QUESTIONS, getQuestions } from '../../data/quiz';
 import { everVisitedWorlds } from '../../data/epochs';
 import { persistFromRegistry } from '../../data/save';
 import type { Move } from '../../data/types';
@@ -361,7 +361,7 @@ function startLevelUp(scene: GuardianPanelHost, move: Move, nextLevel: 1 | 2 | 3
 // level actually changes, never whether the payment is refunded. Draws
 // `MOVE_LEVEL_STREAKS[targetLevel]` questions from the same
 // visited-world-filtered pool Landau's Analytic moves use
-// (getAnalyticQuestions), asked one at a time -- stops at the first wrong
+// (getQuestions), asked one at a time -- stops at the first wrong
 // answer, the same no-partial-credit shape
 // BattleScene.showUltimateQuestions uses for Skłodowska-Curie's Ultimate
 // gate, generalized to a variable streak length instead of a fixed 3.
@@ -379,7 +379,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
   // flashing over the questions (it draws above a dialogue container by
   // design, art/moveEffectPreview.ts).
   stopMoveEffectPreview();
-  const questions = getAnalyticQuestions(everVisitedWorlds(scene.game.registry), MOVE_LEVEL_STREAKS[targetLevel]);
+  const questions = getQuestions(ANALYTIC_QUESTIONS, MOVE_LEVEL_STREAKS[targetLevel], everVisitedWorlds(scene.game.registry));
   let index = 0;
 
   const finishStreak = (success: boolean) => {

@@ -99,6 +99,17 @@ void loadGameFont().then(() => {
   // size unless `?scale=` says otherwise (art/displayScale.ts).
   followDisplayScale(game, displayScaleFromUrl(software));
 
+  // Turning a phone: Phaser sizes the canvas in the orientation event from the
+  // window's size of before the turn, stores the new size, and then finds no
+  // change left to act on. So the parent is measured again a frame later.
+  const settle = () =>
+    requestAnimationFrame(() => {
+      game.scale.getParentBounds();
+      game.scale.refresh();
+    });
+  window.addEventListener('resize', settle);
+  (screen.orientation ?? window).addEventListener(screen.orientation ? 'change' : 'orientationchange', settle);
+
   // Dev-only: lets a headless script drive scenes directly (open a specific
   // panel, read back its layout) without hand-scripting clicks through the
   // UI to reach it -- see DEVELOPMENT.md's "Verifying UI changes".

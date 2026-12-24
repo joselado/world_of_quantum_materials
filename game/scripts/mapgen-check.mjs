@@ -213,6 +213,15 @@ function checkWorld(size, world, playerType) {
       console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
     }
 
+    // World 6's tint is the sea: a tile one can walk on is beach.
+    if (world === 6) {
+      const y = map.walkable.findIndex((row, gy) => row.some((open, gx) => open && map.regionColor[gy][gx] !== null));
+      if (y >= 0) {
+        failures++;
+        console.error(`FAIL ${size.label} world 6 iter ${i}: a walkable tile of row ${y} has the colour of the sea`);
+      }
+    }
+
     totalNarrowFrac += narrowTileFraction(map.walkable, GRID_W, GRID_H);
   }
 }

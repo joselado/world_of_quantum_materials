@@ -65,7 +65,7 @@ export interface MaterialQuestion {
 }
 
 // Analytic-move questions additionally carry the world number(s) whose course
-// topic they belong to, so getAnalyticQuestion can restrict its pool to worlds
+// topic they belong to, so getQuestions can restrict its pool to worlds
 // the player has already visited (see the ANALYTIC_QUESTIONS comment below).
 export interface AnalyticQuestion extends MaterialQuestion {
   worlds: number[];
@@ -2456,7 +2456,7 @@ export function getWorldQuestion(world: number, materialName?: string): Material
 // asking about, since an analytic move is usable from any crystal form. Each
 // entry's `worlds` tag lists the world whose session teaches it (the Stoner
 // criterion alone names two, since sessions 6 and 9 both derive it), and
-// getAnalyticQuestion draws only from questions tagged with a world the
+// getQuestions draws only from questions tagged with a world the
 // player has already visited -- so an early player is quizzed on early-world
 // physics, not topics they haven't reached yet.
 export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
@@ -2700,28 +2700,22 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
 ];
 
-export function getAnalyticQuestion(visitedWorlds: number[]): MaterialQuestion {
-  const eligible = ANALYTIC_QUESTIONS.filter((q) => q.worlds.some((w) => visitedWorlds.includes(w)));
-  const pool = eligible.length > 0 ? eligible : ANALYTIC_QUESTIONS;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-// Feynman's move-leveling streak (§5, World 7) draws from the same
-// visited-world-filtered ANALYTIC_QUESTIONS pool getAnalyticQuestion uses
-// above, rather than Skłodowska-Curie's unrestricted ULTIMATE_QUESTIONS --
-// World 7 has a course topic of its own (unlike World 10's topic-less
-// finale), so the same "only quiz what a player could plausibly already
-// know" restriction applies. Returns `count` questions in a row -- can run
-// as long as 8 (the Infinite tier's own streak length), well past the pool a
-// tight visited-world filter can leave early on, so unlike
-// getUltimateQuestions a question may come back, but only once every other
-// one of the pool has been asked, and never twice back to back.
-export function getAnalyticQuestions(visitedWorlds: number[], count: number): MaterialQuestion[] {
-  const eligible = ANALYTIC_QUESTIONS.filter((q) => q.worlds.some((w) => visitedWorlds.includes(w)));
-  const pool = eligible.length > 0 ? eligible : ANALYTIC_QUESTIONS;
+// `count` questions in a row out of one of the two pools behind a guardian's
+// gate: ANALYTIC_QUESTIONS (Landau's moves ask one, Feynman's streak up to
+// eight) or ULTIMATE_QUESTIONS (three, or the move whiffs). `visitedWorlds`
+// keeps the draw to questions tagged with a world the player has been to, or to
+// the whole pool while there is none. A question comes back only once every
+// other one of the pool has been asked, and never twice back to back.
+export function getQuestions(
+  pool: (MaterialQuestion & { worlds?: number[] })[],
+  count: number,
+  visitedWorlds?: number[]
+): MaterialQuestion[] {
+  const seen = visitedWorlds ? pool.filter((q) => q.worlds?.some((w) => visitedWorlds.includes(w))) : pool;
+  const from = seen.length > 0 ? seen : pool;
   const questions: MaterialQuestion[] = [];
   while (questions.length < count) {
-    const pass = shuffled(pool);
+    const pass = shuffled(from);
     if (pass.length > 1 && pass[0] === questions[questions.length - 1]) pass.push(pass.shift()!);
     questions.push(...pass);
   }
@@ -3049,14 +3043,3 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
     incorrect: 'Diagonalizing the exact many-body Hamiltonian in the full Hilbert space, just with a faster algorithm',
   },
 ];
-
-// Returns `count` distinct random questions (no repeats within one draw) --
-// BattleScene.showUltimateQuestions asks all of them in sequence, stopping
-// early at the first wrong answer. Deliberately samples only from
-// ULTIMATE_QUESTIONS, this guardian's own dedicated hard pool -- not unioned
-// with WORLD_QUESTIONS/MATERIAL_QUESTIONS/ANALYTIC_QUESTIONS/
-// ML_LECTURE_QUESTIONS above, so the Ultimate gate stays at its own
-// uniformly hard tier regardless of which world's wilds it's compared to.
-export function getUltimateQuestions(count: number): MaterialQuestion[] {
-  return shuffled(ULTIMATE_QUESTIONS).slice(0, count);
-}

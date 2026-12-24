@@ -214,6 +214,8 @@ every built-in passive (`BUILT_IN_PASSIVES`, a hybrid's Hybrid Aura) is keyed by
 id, collides with no `PASSIVES` id, and is actually read by `BattleScene` as a
 `.has('<id>')` hook (check 12c -- one it never reads is listed on the pill and in the Lab
 while doing nothing),
+every phrase that `panels/cloudDescription.ts` swaps for a leveled cloud's number is in that
+cloud's description, and every Kondo cloud has one,
 every world 1-9 has a non-empty quiz pool, every formula span in a quiz
 prompt or answer is well-formed (`$...$` balanced, fences balanced inside a
 span, no dangling `_`/`^`/`√` -- a malformed span renders as literal `$` in
@@ -326,7 +328,8 @@ out valid), or on any walkable tile outside the
 rows between the goal and the start: north of the goal is the view past the
 exit pass and south of the start is behind the entry pass, and a generator
 that builds its shape over the whole grid (World 3's Voronoi walls) has to
-clip itself back to that band. Run it after any change to a generator or to
+clip itself back to that band. In World 6 it also fails on a walkable tile with
+the sea's tint. Run it after any change to a generator or to
 the shared passes.
 
 **`npm run mapshape:measure`** (`scripts/mapshape-measure.mjs`, ~15s) is the
@@ -668,6 +671,10 @@ reports on the console a voice whose notes do not add up to its loop, and any
 console error fails a test. The Classic scores are measured as the game loads,
 and a Modern one when it is first built, so `music: every Modern score` builds
 all twenty.
+
+**The turning test holds the canvas to the window.** `screen: turning a phone`
+turns an emulated phone six times and asks each time that the canvas ends at the
+size that fits.
 
 **The suite is dealt out to a few browsers.** `--shards` says how many (4 on a
 GPU, 2 in software), balanced by the times of the last full run. `--only
@@ -1317,10 +1324,9 @@ they are measured part-drained rather than in the one frame where they are
 guaranteed full. `Math.random` is stubbed with a seeded stream and every tween
 is rewound to phase zero and paused before capture, so two runs render the
 same ten arenas: a world both runs reach agrees to the last decimal on every
-number below. Reaching all ten in one run is the part that is not reliable
-today -- a run can end partway with `window.__game` gone from the page, at a
-world that varies between runs, which is why the readings are trustworthy but
-the suite is not yet a gate. `POLISH_BUILD_TASK.md` #13b tracks it.
+number below. All ten take about four minutes in one run, and `QM_GREY_WORLDS`
+splits them over several runs at once. It is not part of `npm run gate`: run it
+after a change to an arena, a crystal's colour or a health bar.
 
 Three frames are captured per arena: the full frame, the backdrop alone, and
 the frame with only the crystals hidden. The second gives the value of the

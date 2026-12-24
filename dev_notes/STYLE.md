@@ -1549,7 +1549,7 @@ station motifs are deliberately not tunnels with a visible far end.
   (`renderPagedButtons`), with the unavailable arrow dimmed to `0.35`. The question and the
   shuffled answer order are drawn once when the encounter opens, so paging back and forth
   re-shows the same question with the answers in the same places.
-- The answers and "Fight!" take no press for the first 250 ms (`ANSWER_GRACE_MS`), since the
+- The answers and "Fight!" take no press for the first 250 ms (`ui/pressGrace.ts`), since the
   "Got it" of the tip shown before the panel can lie where an answer does and a double-click on
   it would answer a question nobody has read.
 - Choosing to fight (via a correct/wrong answer or the no-question "Fight!" button) starts
@@ -2075,7 +2075,7 @@ station motifs are deliberately not tunnels with a visible far end.
 - Confirming deducts `feynmanLevelCost` immediately (the qumatessence is
   spent the instant the attempt starts, not on a successful outcome) and opens the
   question streak in its own sub-panel -- same amber stroke as the main panel, one
-  question at a time (`data/quiz.ts`'s `getAnalyticQuestions`), two shuffled answer
+  question at a time (`data/quiz.ts`'s `getQuestions`), two shuffled answer
   buttons per question, the same shape `OverworldScene.showEncounter`'s pre-battle quiz
   and BattleScene's own Analytic/Ultimate question panels use. Answering the whole
   streak correctly writes the new tier and carries it (a tier just paid and answered for is

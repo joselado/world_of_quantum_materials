@@ -947,6 +947,7 @@ async function main() {
             return (b['opponentHp'] ?? 1) <= 0;
           })
         : false;
+      if (victory) await page.waitForFunction(() => window.__game.scene.getScene('Battle')?.['battleOver'], { timeout: 30000 }).catch(() => {});
       await sleep(900);
       if (victory) await shoot('battle-victory');
       else log('  (skipped battle-victory -- could not reach the victory screen)');

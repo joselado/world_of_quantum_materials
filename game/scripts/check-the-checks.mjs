@@ -207,6 +207,14 @@ const FAULTS = [
     put: 'prev.beats += note.beats / 2;',
     seenBy: '^music',
   },
+  {
+    name: 'the canvas is not measured again after a turn of the screen',
+    because: /kept the wrong size after/,
+    file: 'src/main.ts',
+    find: '      game.scale.getParentBounds();\n      game.scale.refresh();',
+    put: '',
+    seenBy: '^screen',
+  },
 ];
 
 const here = path.dirname(fileURLToPath(import.meta.url));

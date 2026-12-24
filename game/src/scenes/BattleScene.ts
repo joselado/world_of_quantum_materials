@@ -23,6 +23,7 @@ import type { UltimateStage } from '../art/attackUltimates';
 import { drawFranklinPassiveHalo } from '../art/passiveHalos';
 import { fontPx, fontScale } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
+import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
@@ -98,7 +99,7 @@ import type { DifficultyTier, TouchControlsMode } from '../data/settings';
 import { victoryLine, defeatLine } from '../data/greetings';
 import { PASSIVES, allActivePassiveIds, builtInPassiveIds, passiveName } from '../data/passives';
 import { materialBlurbFor } from '../data/materialdex';
-import { getAnalyticQuestion, getUltimateQuestions } from '../data/quiz';
+import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestions } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, Move, MoveClass, Stats } from '../data/types';
@@ -307,10 +308,6 @@ const R_MATERIALS: Record<OffPathKind, ArenaMaterial | null> = {
   // rather than one feature per tile, so the scale sits well under one.
   consuming: { scale: 0.55, core: 0, spacing: 0.7 },
 };
-
-// How long a question takes no answer after it opens (renderQuestionPanel),
-// in wall time: longer than the gap in a double-click, shorter than reading.
-const QUESTION_PICK_GRACE_MS = 250;
 
 // How long the end-of-battle summary stays un-dismissable, so that the input
 // which ended the fight cannot also be the input that leaves the screen (see
@@ -1343,7 +1340,7 @@ export class BattleScene extends Phaser.Scene {
   private showAnalyticQuestion(move: Move, onAnswered: (bonusMultiplier: number) => void) {
     // Every world reached in any epoch: a new epoch sends the player back to
     // World 1, and a topic once met stays askable.
-    const question = getAnalyticQuestion(everVisitedWorlds(this.game.registry));
+    const question = getQuestions(ANALYTIC_QUESTIONS, 1, everVisitedWorlds(this.game.registry))[0];
     this.renderQuestionPanel({
       title: moveDisplayName(this.game.registry, move.id),
       titleColor: GOLD_ACCENT_HEX,
@@ -1391,11 +1388,6 @@ export class BattleScene extends Phaser.Scene {
     const panelWidth = QUESTION_PANEL_W;
     const contentWidth = panelWidth - 60;
     const shuffled = Phaser.Utils.Array.Shuffle(options.slice());
-    // An Ultimate's next question opens inside the click that answered the
-    // last one, with its buttons about where the last ones stood: the second
-    // press of a double-click would answer it unread. Counted from when the
-    // panel is up, at the end of this method.
-    let openedAt = Infinity;
     this.moveMenu?.setVisible(false);
     this.setScrim(true);
 
@@ -1426,7 +1418,7 @@ export class BattleScene extends Phaser.Scene {
       y += promptText.height + 14;
 
       const finish = (correct: boolean) => {
-        if (performance.now() - openedAt < QUESTION_PICK_GRACE_MS) return;
+        if (inPressGrace()) return;
         container.destroy(true);
         this.setScrim(false);
         this.moveMenu?.setVisible(true);
@@ -1456,7 +1448,10 @@ export class BattleScene extends Phaser.Scene {
       .rectangle(FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
       .setStrokeStyle(2, strokeColor);
     container.addAt(panel, 0);
-    openedAt = performance.now();
+    // An Ultimate's next question opens inside the click that answered the
+    // last one, with its buttons about where the last ones stood: the second
+    // press of a double-click would answer it unread.
+    armPressGrace();
   }
 
   // The three read-me panels of a battle (a question, a finale stage's
@@ -1531,7 +1526,7 @@ export class BattleScene extends Phaser.Scene {
   // normal attack flow via playerAttack (bonusMultiplier 1 or 0) -- same
   // "no third way out" invariant showAnalyticQuestion already relies on.
   private showUltimateQuestions(move: Move, onAnswered: (allCorrect: boolean) => void) {
-    const questions = getUltimateQuestions(3);
+    const questions = getQuestions(ULTIMATE_QUESTIONS, 3);
     let index = 0;
 
     const askNext = () => {
@@ -1977,11 +1972,11 @@ export class BattleScene extends Phaser.Scene {
     g.lineTo(ARENA_X0 - 10, R_FLOOR_EDGE_Y + 6);
     g.closePath();
     g.fillPath();
-    this.drawGroundPlane(g, floorBase, biome, air, R_FLOOR_EDGE_Y + 6, FIELD_H, baseGy);
+    this.drawGroundPlane(g, floorBase, biome, air, R_FLOOR_EDGE_Y + 6, FIELD_H, baseGy, biome.bands?.pathReach);
     // The floor carries on below the field's bottom edge for the
     // pulled-back camera, as a plane of its own so the field's own strips
     // stay exactly where they are.
-    this.drawGroundPlane(g, floorBase, biome, air, FIELD_H, FIELD_H + OVERSCAN_Y, baseGy);
+    this.drawGroundPlane(g, floorBase, biome, air, FIELD_H, FIELD_H + OVERSCAN_Y, baseGy, biome.bands?.pathReach);
 
     // What the stand casts onto the ground in front of it, and the lit lip of
     // the walkable side under it. A contact shadow is what stops the surround
@@ -2257,7 +2252,10 @@ export class BattleScene extends Phaser.Scene {
     air: number,
     topY: number,
     botY: number,
-    baseGy: number
+    baseGy: number,
+    // The last step's way toward the ramp's colour, shorter for the floor
+    // (art/biomes.ts's `pathReach`).
+    reach = 1
   ) {
     const ramp = biome.bands;
     const strips = 72;
@@ -2278,7 +2276,7 @@ export class BattleScene extends Phaser.Scene {
       if (ramp) {
         const gy = Math.round(baseGy - d * R_ROWS_PER_UNIT);
         const step = ((Math.floor(gy / ramp.period) % ramp.steps) + ramp.steps) % ramp.steps;
-        color = blend(base, ramp.color, step / (ramp.steps - 1));
+        color = blend(base, ramp.color, (reach * step) / (ramp.steps - 1));
         // A boundary too far off to hold its own value is left to the mist
         // rather than drawn as a faint rule across the whole frame.
         if (prevStep >= 0 && step !== prevStep && drown < 0.72) boundaries.push({ y: prevY, fade: 1 - drown });

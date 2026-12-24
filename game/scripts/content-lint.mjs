@@ -964,6 +964,22 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
 }
 
+// The panes that describe a Kondo cloud swap a phrase of its description for
+// the number of the level it is carried at (panels/cloudDescription.ts). A
+// phrase that a description does not contain would leave the uncorrected text up.
+{
+  const source = fs.readFileSync(path.join(gameDir, 'src/scenes/panels/cloudDescription.ts'), 'utf8');
+  const phrases = [...source.matchAll(/base\.replace\('([^']+)'/g)].map((m) => m[1]);
+  const clouds = KONDO_MOVE_IDS.map((id) => MOVES[id].description);
+  if (phrases.length === 0) flag('panels/cloudDescription.ts: no phrase found to check');
+  for (const phrase of phrases) {
+    if (!clouds.some((text) => text.includes(phrase))) flag(`panels/cloudDescription.ts replaces '${phrase}', which no Kondo cloud's description contains`);
+  }
+  for (const id of KONDO_MOVE_IDS) {
+    if (!phrases.some((phrase) => MOVES[id].description.includes(phrase))) flag(`MOVES['${id}'].description has none of the phrases panels/cloudDescription.ts replaces`);
+  }
+}
+
 // 20. No dash punctuation and no paper citation in anything a player reads
 // (STYLE.md): no em or en dash, no spaced `--`, no "et al.", arXiv number, DOI
 // or journal, in any string literal of src/, in README.md or in

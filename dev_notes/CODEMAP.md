@@ -872,13 +872,13 @@ game/src/
                                   MATERIAL_QUESTIONS pool and ML_LECTURE_QUESTIONS (session10.tex,
                                   the course's ML finale) -- plus the world-tagged ANALYTIC_QUESTIONS pool
                                   (AnalyticQuestion carries worlds: number[]) via
-                                  getAnalyticQuestion(visitedWorlds) for Landau's two quiz-gated
+                                  getQuestions(pool, count, visitedWorlds?) for Landau's two quiz-gated
                                   Analytic moves -- draws only questions tagged with a visited
                                   world's topic (falling back to the full pool if that intersection
-                                  is ever empty) -- and getAnalyticQuestions(visitedWorlds, count) for
+                                  is ever empty) -- and for
                                   Feynman's move-leveling streak (§5, World 7), the same pool drawn
                                   without repeats until it is used up, then shuffled again -- and the broad,
-                                  any-topic ULTIMATE_QUESTIONS pool via getUltimateQuestions(n) for
+                                  any-topic ULTIMATE_QUESTIONS pool via the same function for
                                   Skłodowska-Curie's two Ultimate moves -- no visited-world
                                   filtering, since the finale is meant to test everything the course
                                   covered, not one world's own topic
@@ -2143,7 +2143,7 @@ keyboard paths rather than replacing them:
   Both listeners are armed inside a `time.delayedCall(VICTORY_DISMISS_GRACE_MS, ...)` rather
   than directly in `endBattle`, which covers a stray double-click on the move button that ended
   the fight: it would otherwise dismiss the summary (the one place the fight's physics is stated)
-  before it has been read. A question panel ignores picks for `QUESTION_PICK_GRACE_MS` after it
+  before it has been read. A question panel arms the press grace (`ui/pressGrace.ts`) as it
   opens for the same reason, since an Ultimate's next question opens inside the click that
   answered the last one. The grace also
   guards the general hazard that any scene-level dismiss listener registered from inside a click
@@ -3417,7 +3417,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   picker above it still live; an unaffordable one dims the confirm rather than the row. With no unlocked moves at all the panel
   renders no columns, so it falls back to a full-width `renderFarewellFooter` -- the same
   no-left-column-to-put-it-in case an empty flat list handles. Confirming deducts the cost
-  immediately (before a single question is asked, and never refunded) and calls `showLevelStreak`, a self-contained recursive question flow (`getAnalyticQuestions`
+  immediately (before a single question is asked, and never refunded) and calls `showLevelStreak`, a self-contained recursive question flow (`getQuestions`
   from `data/quiz.ts`, the same visited-world-filtered pool Landau's own single question
   draws from) built the same way `OverworldScene.showEncounter`'s pre-battle quiz and
   `BattleScene.showUltimateQuestions` are, just living in the overworld panel rather than

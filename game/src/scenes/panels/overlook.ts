@@ -174,7 +174,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
   // A marker selects its world, the same as its row; the hit circle is far
   // larger than the marker, which is only a few px across.
   mapBuild.markers.forEach(({ world, marker }) => {
-    marker.setInteractive(new Phaser.Geom.Circle(0, 0, 12), Phaser.Geom.Circle.Contains).on('pointerdown', () => selectWorld(world));
+    marker.setInteractive(new Phaser.Geom.Circle(marker.width / 2, marker.height / 2, 12), Phaser.Geom.Circle.Contains).on('pointerdown', () => selectWorld(world));
   });
 
   // Lives inside the map's own container, since the ring is positioned in the

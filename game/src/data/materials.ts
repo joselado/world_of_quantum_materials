@@ -866,7 +866,7 @@ export function moveShapeName(moveId: string): string {
 // Restoring Cloud's heal (restoringHealFraction) and Anomalous Cloud's pull
 // on its caster's chance rolls (anomalousPull). MOVE_LEVEL_STREAKS
 // (balance.ts) is how many of Feynman's own quiz questions (data/quiz.ts's
-// getAnalyticQuestions) the player must answer correctly in a row to land
+// getQuestions) the player must answer correctly in a row to land
 // that tier -- missing even one loses the attempt (the qumatessence
 // already spent per feynmanLevelCost included) without changing the move's
 // level, same no-partial-credit shape Skłodowska-Curie's Ultimate-move gate

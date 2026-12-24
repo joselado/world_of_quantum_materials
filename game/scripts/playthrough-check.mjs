@@ -531,6 +531,8 @@ async function main() {
       return { outcome: 'timeout', rounds, isRival };
     }
     // Dismiss the victory/defeat summary (endBattle's keydown-SPACE-once handler)
+    // which opens a moment after the last hit and takes a key a moment later.
+    await page.waitForFunction(() => window.__game.scene.getScene('Battle')?.['battleOver'], { timeout: 30000 }).catch(() => {});
     await sleep(900);
     await page.keyboard.press('Space');
     await sleep(500);
