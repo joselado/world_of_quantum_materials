@@ -261,6 +261,7 @@ export class TitleScene extends Phaser.Scene {
     registry.set('metGuardians', save.metGuardians);
     registry.set('tutorialTipsSeen', save.tutorialTipsSeen);
     registry.set('worldLoreSeen', save.worldLoreSeen);
+    registry.set('storyBeatsSeen', save.storyBeatsSeen);
     registry.set('superpositionMode', save.superpositionMode);
     registry.set('encounterDensity', save.encounterDensity);
     registry.set('fontScale', save.fontScale);
@@ -644,8 +645,12 @@ export class TitleScene extends Phaser.Scene {
     return maxBottom + 12;
   }
 
+  // Reads the slot again, since this screen may have been open for long and
+  // another tab may have played on: everything from here on writes the whole
+  // slot back.
   private start() {
     if (this.eraseConfirm) return;
+    this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
     this.scene.start('Hub');
   }
 }

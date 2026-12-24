@@ -62,7 +62,7 @@ import { PanelChrome, keepWorldLit } from './panels/scrim';
 import { addFastGraphics } from '../art/fastGraphics';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
 import type { TutorialTipId } from '../data/tutorial';
-import { worldGoalTextFor, FINALE_TITLE, storyBeatFor, finaleBodyFor, afterStoryFor } from '../data/story';
+import { worldGoalTextFor, FINALE_TITLE, storyBeatFor, hasSeenStoryBeat, markStoryBeatSeen, finaleBodyFor, afterStoryFor } from '../data/story';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import { worldLoreFor, worldLoreScreens, rivalTauntFor, hasSeenWorldLore, markWorldLoreSeen } from '../data/worldLore';
 import type { WorldLore } from '../data/worldLore';
@@ -294,17 +294,18 @@ export function applySuperpositionUnlocks(registry: Phaser.Data.DataManager) {
   }
   // Same "unlock every item, seed random active picks per owner" shape for
   // every passive owner's kit (today just Franklin's five): every passive
-  // bought, every slot bought (PASSIVE_MAX_SLOTS), and -- only if nothing is
-  // equipped yet -- random picks drawn until no further one fits in the
-  // slots (each passive takes `slots` of them), so a fresh Superposition
-  // save shows a full loadout in its first battle rather than one random
-  // passive with empty slots beside it.
+  // bought, every slot bought (PASSIVE_MAX_SLOTS), and random picks drawn
+  // until no further one fits in the slots (each passive takes `slots` of
+  // them), so a fresh Superposition save shows a full loadout in its first
+  // battle rather than one random passive with empty slots beside it. Only
+  // for an owner with no entry yet: one the player emptied keeps its empty
+  // list, a pick like any other.
   registry.set('passivesUnlocked', Object.keys(PASSIVES));
   const slotsByOwner = { ...((registry.get('passiveSlotsByOwner') as PassiveSlotsByOwner) ?? {}) };
   const activeByOwner = { ...((registry.get('activePassivesByOwner') as ActivePassivesByOwner) ?? {}) };
   for (const owner of PASSIVE_OWNERS) {
     slotsByOwner[owner] = PASSIVE_MAX_SLOTS;
-    if ((activeByOwner[owner] ?? []).length === 0) {
+    if (activeByOwner[owner] === undefined) {
       const pool = Object.values(PASSIVES)
         .filter((p) => p.owner === owner)
         .map((p) => p.id);
@@ -1333,9 +1334,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // World lore is the more "establishing" content when both are due on
     // the same entry, so it plays first and finishEntry (the guardian's
     // auto-dialogue, then the controls tip) only runs once it's dismissed.
+    // Ahead of a first entry's lore comes the release of the world before it,
+    // when that is still untold: its rival fell and the player got here by
+    // the Lab's door or Bloch rather than through the pass.
     const lore = worldLoreFor(this.world, storyLength(this.game.registry));
     if (lore && !hasSeenWorldLore(this.game.registry, this.world)) {
-      this.showWorldLore(lore, finishEntry);
+      const tellLore = () => this.showWorldLore(lore, finishEntry);
+      if (this.isRivalDefeated(this.world - 1)) this.showStoryBeat(this.world - 1, tellLore);
+      else tellLore();
     } else {
       finishEntry();
     }
@@ -1348,7 +1354,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Superposition Mode (Title screen toggle, data/save.ts's `superpositionMode`):
   // every guardian's own blanket "already unlocked" grant -- moves, passives,
   // visited worlds, Materialdex, the random active picks for Kondo/Franklin/
-  // Anderson/Dresselhaus-or-Majorana, Feynman's moves all maxed, and the
+  // Dresselhaus-or-Majorana, Feynman's moves all maxed, and the
   // player's own stats all pinned to MAX_STAT -- lives in the shared
   // applySuperpositionUnlocks above BUILT_WORLDS, world-independent (no
   // "this world is harder than the last" progression left to re-level once
@@ -2941,9 +2947,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     });
   }
 
-  private isRivalDefeated(): boolean {
+  private isRivalDefeated(world = this.world): boolean {
     const rivalDefeated = (this.game.registry.get('rivalDefeated') as Record<number, boolean>) ?? {};
-    return !!rivalDefeated[this.world];
+    return !!rivalDefeated[world];
   }
 
   // This world's forward pass, as everything that draws it needs to see it
@@ -3110,9 +3116,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Crossing, with the story beat riding the transition rather than standing
   // beside it: the screen fades to the connective lavender first, and
-  // STORY_BEATS is read over that fade. Playing it over the fade is what
-  // stops it stacking against the board and the horizon reveal the player is
-  // in the middle of looking at.
+  // STORY_BEATS is read over that fade, the first time the pass is crossed.
+  // Playing it over the fade is what stops it stacking against the board and
+  // the horizon reveal the player is in the middle of looking at.
   private crossPass() {
     const fade = this.add
       .rectangle(CANVAS_W / 2, CANVAS_H / 2, CANVAS_W, CANVAS_H, PANEL_BG, 0)
@@ -3126,7 +3132,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       ease: 'Sine.easeIn',
       onComplete: () => {
         this.dialogueActive = false;
-        this.showStoryBeat(this.world);
+        this.showStoryBeat(this.world, () => this.advanceToWorld(this.world + 1));
       },
     });
   }
@@ -3279,17 +3285,28 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     container.addAt(panel, 0);
   }
 
-  // Decoherence-arc flavor shown once per world, between beating that
-  // world's rival and actually stepping into the next one -- the connective
+  // Decoherence-arc flavor told once per world and save (hasSeenStoryBeat),
+  // between beating that world's rival and actually stepping into the next one:
+  // over the fade of the pass being crossed, or, for a player who left by the
+  // Lab instead, on the next world's first entry (create()). It is the connective
   // tissue DESIGN.md's plot hook otherwise only surfaces at the very start
   // (the tutorial's first page) and the very end (showFinalePanel). Falls
-  // straight through to advanceToWorld if a world has no STORY_BEATS entry,
-  // so a missing beat is never a dead end, and the same way when the Settings
-  // station's Story Screens row is off.
-  private showStoryBeat(completedWorld: number) {
+  // straight through to `onDone` if the beat was told already or a world has no
+  // STORY_BEATS entry, so a missing beat is never a dead end, and the same way,
+  // marked as told, when the Settings station's Story Screens row is off.
+  private showStoryBeat(completedWorld: number, onDone: () => void) {
     const line = storyBeatFor(completedWorld, storyLength(this.game.registry));
-    if (!line || !storyScreensEnabled(this.game.registry)) {
-      this.advanceToWorld(completedWorld + 1);
+    if (!line || hasSeenStoryBeat(this.game.registry, completedWorld)) {
+      onDone();
+      return;
+    }
+    const told = () => {
+      markStoryBeatSeen(this.game.registry, completedWorld);
+      persistFromRegistry(this.game.registry);
+    };
+    if (!storyScreensEnabled(this.game.registry)) {
+      told();
+      onDone();
       return;
     }
 
@@ -3327,8 +3344,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       0,
       'Onward',
       () => {
+        if (inPressGrace()) return;
+        told();
         this.closeDialogue();
-        this.advanceToWorld(completedWorld + 1);
+        onDone();
       },
       200,
       `${Math.round(13 * scale)}px`
