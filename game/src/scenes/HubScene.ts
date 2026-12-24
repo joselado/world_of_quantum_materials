@@ -15,6 +15,7 @@ import { music } from '../audio/music';
 import { fontPx, fontScale } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
+import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { hasMath, makeFormulaButton } from '../ui/mathtext';
 import { PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
 import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
@@ -282,6 +283,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // applySuperpositionUnlocks's own comment.
     applySuperpositionUnlocks(this.game.registry);
     this.guardianTooltip = undefined;
+    this.shopTab = 'moves';
     music.play('overworld:1');
     this.dialogueContainer = undefined;
     // Read before the room is lit: the Lab's accent lighting is the player's
@@ -473,7 +475,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     slot = 0
   ): { button: Phaser.GameObjects.Text; motif?: Phaser.GameObjects.Container } {
     const btn = this.addButton(x, y, label, () => {
-      if (this.dialogueContainer) return;
+      if (this.dialogueContainer || inPressGrace()) return;
       onClick();
     });
     if (!makeMotif) return { button: btn };
@@ -1466,6 +1468,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.dialogueContainer) killTweensDeep(this, this.dialogueContainer);
     this.dialogueContainer?.destroy(true);
     this.dialogueContainer = undefined;
+    // The room's stations, the door among them, lie under a panel's "Close".
+    armPressGrace();
     // Same per-guardian session-field reset as OverworldScene.closeDialogue()
     // -- without it, walking away mid-pick (Farewell rather than Never mind)
     // from Anderson's two-step panel left the stale host pick in place for

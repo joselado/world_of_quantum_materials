@@ -62,6 +62,12 @@ export const buttons = (page) =>
     return out;
   });
 
+// Waits out the press grace (src/ui/pressGrace.ts), in which the buttons that
+// have just taken the place of others take no press: a script presses sooner
+// after a rebuild than any reader does.
+export const pressable = (page) =>
+  until(page, async () => !(await import('/src/ui/pressGrace.ts').catch(() => null))?.inPressGrace(), null, 5000);
+
 const find = (list, wanted) => {
   for (const w of wanted) {
     const hit = list.find((b) => b.text === w) ?? list.find((b) => b.text.startsWith(w));
@@ -94,6 +100,7 @@ export async function clickText(page, wanted, { wait = 8000 } = {}) {
   let blocked = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     await frames(page, 2);
+    await pressable(page);
     list = await buttons(page);
     const target = find(list, wanted);
     if (!target) break;

@@ -280,7 +280,8 @@ async function main() {
           await sleep(120);
           if (pass === 0 && s.dialogueContainer) opened.push(label);
           s.closeDialogue();
-          await sleep(120);
+          // Past the press grace a closed panel arms (src/ui/pressGrace.ts).
+          await sleep(300);
         }
         if (pass === 0) var before = count();
       }

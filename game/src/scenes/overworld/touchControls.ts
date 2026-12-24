@@ -97,10 +97,14 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
     // finger lifts or slides off, so crossing a world is one gesture instead
     // of one tap per tile. OverworldScene's own `moving` gate already paces
     // the steps. The finger that pressed one arrow takes the next one by
-    // sliding onto it.
-    plate.on('pointerdown', press);
+    // sliding onto it. Held means the main button of a mouse, read off
+    // `buttons`: `isDown` stays set after a right press whose release went to
+    // the browser's own menu.
+    plate.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.buttons & 1) press(pointer);
+    });
     plate.on('pointerover', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.isDown && pointer.id === heldBy) press(pointer);
+      if (pointer.buttons & 1 && pointer.id === heldBy) press(pointer);
     });
     plate.on('pointerup', release);
     plate.on('pointerout', release);
