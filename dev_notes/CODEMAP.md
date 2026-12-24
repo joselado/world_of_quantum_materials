@@ -139,7 +139,7 @@ game/src/
                                  one-time move purchase that each panel still formats/prices its
                                  own rows, see "Guardians" below), listDetail.ts's
                                  renderListColumn()/listDetailColumns()/fitListLabel()/
-                                 insertColumnDivider()/renderDetailCrystalHeader()/
+                                 carriedMoveRowLabel()/insertColumnDivider()/renderDetailCrystalHeader()/
                                  renderMoveDetailHeader()/renderSelfBuffMoveDetailHeader()/
                                  renderCloudDetailHeader()/renderPassiveDetailHeader()/
                                  renderStatusAndConfirm()/destroyPanel() is the
@@ -989,6 +989,10 @@ game/src/
   ui/
     keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
                                    press, however long it is held (see "Input" below)
+    pressGrace.ts                 armPressGrace()/inPressGrace() -- the quarter second after a
+                                   panel's rebuild in which its spending and answering buttons
+                                   take no press, against the second press of a double click
+                                   (see "Candidate-crystal lists" below)
     fullscreen.ts                 fullscreenAvailable()/isFullscreen()/toggleFullscreen()/
                                    installFullscreenKey() -- the only place the browser's
                                    Fullscreen API is reached from, so the Settings row and the
@@ -3332,7 +3336,9 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   for a passive whose `slots` exceed what the crystal owns, since that button is inert),
   `deactivatePassive` ("Set `<name>` aside"), and `buySlot` (the next rung:
   `passiveSlotsByOwner[owner] += 1` for `PASSIVE_SLOT_COSTS[owned]`) -- each of which
-  persists, `destroyPanel`s and reopens, since every one changes state the panes read. Like Kondo's self-buff
+  persists, `destroyPanel`s and reopens, since every one changes state the panes read, and arms
+  the press grace (`ui/pressGrace.ts`), since every one leaves another button in its own place
+  ("Learn" becomes "Set aside", slot 1 becomes slot 2). Like Kondo's self-buff
   moves (below), a passive is never gated by `MOVE_COMPATIBILITY` at all (the same "player-learned
   technique, not a quasiparticle a crystal has to host" reasoning) -- every passive is always
   purchasable regardless of current form, so this panel has no "wrong form" empty state to
@@ -3374,8 +3380,10 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   whose single-active-Kondo-move rule is a battle-loadout choice, not a limit on leveling. A
   move the present form can't carry leaves the list until a transmute/fusion/doping brings it
   back, at whatever level it already had. Paginated by `renderListColumn` via
-  `scene.feynmanPage`/`scene.feynmanPreview`. Rows carry `tunedMoveDisplayName`, **not**
-  `moveDisplayName`: the level prefix is the same word on every row of a well-leveled save and
+  `scene.feynmanPage`/`scene.feynmanPreview`. Rows go through `listDetail.ts`'s
+  `carriedMoveRowLabel` (`tunedMoveDisplayName`, or a Kondo cloud's own name), **not**
+  `moveDisplayName`, and so do the Moves station's; Kondo's rows are the clouds' own names for
+  the same reason: the level prefix is the same word on every row of a well-leveled save and
   at the largest text-size preset it alone fills the `200`px column, trimming every row to an
   identical "Infinite ...". The detail pane, which has the width for the full leveled name,
   previews the selected move at the tier it is currently *carried* at (`renderMoveDetailHeader` +
@@ -3403,7 +3411,10 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   mid-battle -- stops at the first wrong answer (writing nothing) or, on a full streak, writes
   the new tier to registry/save `moveLevels` *and* carries it (`carriedMoveLevels`, so a tier
   just paid and answered for is the one the player walks away swinging) before returning to
-  `showFeynmanPanel`. See "Stats
+  `showFeynmanPanel(scene, outcome)`, whose optional `outcome` is the one line above the status
+  that says how the streak ended; it is no saved state, so the panel's next rebuild clears it.
+  Every question, and the list the streak ends on, arms the press grace (`ui/pressGrace.ts`), so
+  a double click cannot answer the next question or pay for another attempt. See "Stats
   and battle resolution" above for `effectiveMovePower`/`moveDisplayName`, the two places a
   move's level actually surfaces in `BattleScene`.
 - **Majorana's hybrid-material panel** (`scenes/panels/majorana.ts`'s `showMajoranaPanel`) lets
@@ -3428,7 +3439,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   Majorana-specific), the resulting hybrid's own full render via the shared
   `renderDetailCrystalHeader`, an epic-plus-physics blurb (`materialdex.ts`'s
   `HYBRID_FUSION_LORE`, keyed by result name, shrinking in whole-px steps floor `9` the same way
-  Qumatex's own blurb does), then the cost/status line and confirm button. Deliberately no memory
+  Qumatex's own blurb does), then the cost/status line and confirm button (no button for the
+  hybrid the player already is). Deliberately no memory
   of earlier fusions to re-become without recombining -- every visit recomputes
   `combinableHybridResults` from scratch; `createHybrid` doesn't persist anything beyond calling
   `becomeHybrid`, which just runs `applyPlayerForm` (the player's *current* form, hybrid or not,
@@ -3447,7 +3459,9 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   (`scenes/panels/listDetail.ts`, backed by `art/moveEffectPreview.ts`'s
   `startMoveEffectPreview`) shows that move's own real battle-effect animation looping, plus a
   cost/status line and a "Learn `<name>`" confirm button that
-  deducts `shopCost` and appends to `unlockedMoves` directly. `ANALYTIC_MOVE_IDS`/
+  deducts `shopCost` and appends to `unlockedMoves` directly, and points
+  `scene.noetherMovePreview` at the move just bought, so the pane stays on it when no row had
+  been picked (it otherwise falls back to the first move still for sale). `ANALYTIC_MOVE_IDS`/
   `ULTIMATE_MOVE_IDS` (below) are deliberately excluded from `SHOP_MOVE_IDS` so Noether never
   also offers Landau's/Skłodowska-Curie's own moves.
 - **Noether's Stats section** (`renderShopStats`/`renderStatDetail` in the same file) is the same layout over the three
@@ -3551,7 +3565,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   deliberately excluded from `SHOP_MOVE_IDS`/`ANALYTIC_MOVE_IDS`/`ULTIMATE_MOVE_IDS`). List+detail
   browse-by-move shop like Noether's above (`scenes/panels/
   listDetail.ts`, "Candidate-crystal lists" above): the left column names all five
-  `KONDO_MOVE_IDS` via `moveDisplayName` (paged like every list+detail column); a row click only sets `scene.kondoMovePreview`
+  `KONDO_MOVE_IDS` by their own names (paged like every list+detail column); a row click only sets `scene.kondoMovePreview`
   (browsing costs nothing regardless of how many moves are looked at, same as every other
   list+detail panel). Unlike Noether's/Landau's/Skłodowska-Curie's own moves, a Kondo move is a
   self-buff rather than a travelling attack, and what tells the five apart is the cloud a cast
@@ -3569,7 +3583,11 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   point it is given, and `art/attackShapes.ts`'s `playRing` collapses its own
   `Phaser.Math.Linear(from, to, 0.12)` origin to that point when `from` equals `to`, the same
   call `resolveSelfBuff` makes for a real cast). Below that: the move's own `description`
-  (`data/materials.ts`'s `Move.description`, only Kondo's five moves carry one), then a
+  (`data/materials.ts`'s `Move.description`, only Kondo's five moves carry one) through
+  `panels/cloudDescription.ts`'s `cloudDescription(moveId, level)`, which swaps the phrase
+  stating its strength for the number `data/balance.ts` gives at the tier the cloud is carried
+  at -- so a reworded description has to keep that phrase, or the helper has to follow it --
+  then a
   cost/status line and a confirm button -- "Learn `<name>`" for a
   still-unbought move (dimmed if unaffordable, priced at `KONDO_CLOUD_COST`), "Make `<name>` active" for an already-bought,
   inactive move, or a dimmed "`<name>` (active)" tag (no-op click) for whichever one is currently
@@ -3684,8 +3702,8 @@ move's real battle-effect animation looping on a stage at the tier it is actuall
 exactly as `BattleScene` does; a `screening`-class move is raised on the caster rather than
 thrown, so it uses `renderSelfBuffMoveDetailHeader` over the player's own crystal instead.
 Below the animation: a `<quasiparticle> carrier. Power N.` line (`quasiparticleLabel`/
-`effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud, that
-move's own `Move.description`; then `data/moveLore.ts`'s `moveClassLoreFor` paragraph on what
+`effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud,
+`cloudDescription` at its carried level, the text Kondo's own pane shows; then `data/moveLore.ts`'s `moveClassLoreFor` paragraph on what
 the quasiparticle is in physics (`MOVE_CLASS_LORE_BRIEF` at the Text Length row's Brief,
 `MOVE_CLASS_LORE` at Detailed), shrink-fitted with `fitProseToBudget`. A row click is a
 scoped update (`movesSelectedId`/`movesPage` on `HubScene`, panel state only, reset by
@@ -4065,7 +4083,7 @@ height to absorb. Both are fixed regardless of the text-size setting ("art, not
 text").
 `renderStatusAndConfirm` is the shared tail every one of
 those panes closes with: the cost/status line plus an optional confirm button (omitted where
-there's nothing to commit -- Dresselhaus's current form, Bloch's current or undiscovered world),
+there's nothing to commit -- Dresselhaus's and Majorana's current form, Bloch's current or undiscovered world),
 parameterized only over the wording, the dimmed-when-unavailable flag, and two per-panel spacing
 knobs (`statusCap`, Anderson's tighter `1.1`; `gapAfterStatus`, Bloch's tighter `4`) plus
 `maxBottom`, the line the button's bottom edge may not pass, which only Bloch's pane sets (the
@@ -4074,7 +4092,11 @@ is drawn at the full dialogue-button size (`13 * fontScale`, what the Farewell b
 reads at) and shrunk in whole-pixel steps until its label fits on one line in the column and,
 where `maxBottom` is given, clears that line, never below `CONFIRM_FLOOR_SCALE` (`1.3`), so a
 short label reads at full size and a long one ("Learn Heavy Fermion Eruption") gives up pixels
-rather than taking a second row.
+rather than taking a second row. The button takes no press inside the press grace
+(`ui/pressGrace.ts`), the quarter second a caller arms with `armPressGrace()` once its rebuilt
+panel is up. A caller arms it where its commit leaves another button in the same place, since the
+second press of a double click would land on that one: Franklin's four, Kondo's Learn, Feynman's
+streak. Noether's stat points do not arm it, so they can be bought in quick succession.
 `LIST_DETAIL_PANEL_W`
 (`720`) is the panel width every list+detail panel uses.
 

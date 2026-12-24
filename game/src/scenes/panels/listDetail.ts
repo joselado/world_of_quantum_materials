@@ -7,11 +7,12 @@ import { startMoveEffectPreview, type PreviewClipRect } from '../../art/moveEffe
 import { drawFranklinPassiveHalo } from '../../art/passiveHalos';
 import { addScreeningAura } from '../../art/screeningAuras';
 import { PLAYER_CRYSTAL_SIZE, PLAYER_HEAD_RISE } from '../battle/hud';
-import { materialDisplayName, getPlayerDopantLook } from '../../data/materials';
+import { MOVES, materialDisplayName, getPlayerDopantLook, tunedMoveDisplayName } from '../../data/materials';
 import type { KondoCloud, MoveLevel } from '../../data/materials';
 import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
 import { fontPx, fontScale } from '../../ui/text';
+import { inPressGrace } from '../../ui/pressGrace';
 import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 
 // Shared two-column "list+detail" scaffolding (STYLE.md's "List+detail
@@ -172,6 +173,18 @@ export function fitListLabel(rowText: Phaser.GameObjects.Text, label: string, ma
   }
 }
 
+// The label of a row that names a move the player carries (Feynman's list, the
+// Lab's Moves station): the tuned name without its level prefix. The prefix is
+// the same word on every row of a well-leveled save, and at the largest
+// text-size preset it alone fills the 200px column, trimming every row to an
+// identical "Infinite ...". The pane beside the list has the width for the
+// full leveled name. A Kondo cloud has no quasiparticle to be tuned to, so it
+// goes by its own name.
+export function carriedMoveRowLabel(scene: Phaser.Scene, moveId: string): string {
+  const move = MOVES[moveId];
+  return move.class === 'screening' ? move.name : tunedMoveDisplayName(scene.game.registry, moveId);
+}
+
 // Same small text-button look every dialogue button in the game uses
 // (OverworldScene.addDialogueButtonAt/HubScene.addButton) -- its own tiny
 // copy here rather than a dependency on GuardianPanelHost, since this module
@@ -299,7 +312,11 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   let rowY = columnsTop;
   if (pageItems.length === 0) {
     const empty = scene.add
-      .text(x, rowY, emptyText ?? 'Nothing to show.', { fontSize: fontPx(scene, 11), color: REFERENCE_BLUE_GREY_HEX })
+      .text(x, rowY, emptyText ?? 'Nothing to show.', {
+        fontSize: fontPx(scene, 11),
+        color: REFERENCE_BLUE_GREY_HEX,
+        wordWrap: { width },
+      })
       .setOrigin(0, 0);
     container.add(empty);
     rowY += empty.height + 4;
@@ -663,7 +680,10 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
     // lines it produced.
     const fullPx = Math.round(13 * fontScale(scene));
     const floorPx = Math.round(13 * Math.min(fontScale(scene), CONFIRM_FLOOR_SCALE));
-    const confirmBtn = scene.addDialogueButtonAt(container, centerX, ny, confirm.label, confirm.onClick, colW, `${fullPx}px`);
+    const onClick = () => {
+      if (!inPressGrace()) confirm.onClick();
+    };
+    const confirmBtn = scene.addDialogueButtonAt(container, centerX, ny, confirm.label, onClick, colW, `${fullPx}px`);
     const overruns = () => confirmBtn.getWrappedText().length > 1 || (maxBottom !== undefined && ny + confirmBtn.height > maxBottom);
     for (let px = fullPx - 1; px >= floorPx && overruns(); px -= 1) {
       confirmBtn.setFontSize(`${px}px`);

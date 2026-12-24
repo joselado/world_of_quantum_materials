@@ -16,8 +16,10 @@ import {
 import { visibleTutorialPages } from '../../data/tutorial';
 import { STORY_LOG, storyLogIndex } from '../../data/storyLog';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
+import { cloudDescription } from './cloudDescription';
 import {
   LIST_DETAIL_PANEL_W,
+  carriedMoveRowLabel,
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
@@ -67,7 +69,7 @@ import {
   isTouchDevice,
 } from '../../data/settings';
 import type { WorldSizeId, TouchControlsMode, SettingsCategoryId } from '../../data/settings';
-import { STAT_LABELS } from '../../data/balance';
+import { MAX_STAT, STAT_LABELS } from '../../data/balance';
 import { persistFromRegistry } from '../../data/save';
 import { music } from '../../audio/music';
 import {
@@ -98,6 +100,11 @@ import {
 // (a different topic's title every time, not a fixed panel name) and keeps
 // its own cyan stroke instead.
 export const LAB_TITLE_COLOR = GOLD_ACCENT_HEX;
+
+// How far a Lab panel's frame stands above its title. The frame reaches up for
+// it and the content stays where it is, so the space costs the panel's text
+// and lists no height at the Large text size.
+export const LAB_TITLE_PAD = 8;
 
 // Every Lab panel's text/button content lays out centered within its own
 // panel width, margined in from both edges. A panel's themed motif
@@ -223,7 +230,7 @@ export function showMovesPanel(scene: HubScene) {
     width: columns.leftColW,
     items: ids,
     idFor: (id) => id,
-    labelFor: (id) => moveDisplayName(scene.game.registry, id),
+    labelFor: (id) => carriedMoveRowLabel(scene, id),
     selectedId: selected,
     page: scene.movesPage,
     emptyText: 'Your current form can carry no move at all.',
@@ -289,7 +296,7 @@ export function showMovesPanel(scene: HubScene) {
 
       const factLine =
         move.class === 'screening'
-          ? move.description ?? ''
+          ? cloudDescription(selected, level)
           : `${quasiparticleLabel(moveClass)} carrier. Power ${Math.round(effectiveMovePower(scene.game.registry, selected))}.`;
       const factText = scene.add
         .text(columns.rightColCenterX, rightY, factLine, {
@@ -324,9 +331,10 @@ export function showMovesPanel(scene: HubScene) {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
-    const panelHeight = columnsBottom + 14 - top;
+    const panelTop = top - LAB_TITLE_PAD;
+    const panelHeight = columnsBottom + 14 - panelTop;
     const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
+      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
       .setStrokeStyle(2, REFERENCE_BLUE_GREY);
     chromeBlock.addAt(panel, 0);
   };
@@ -337,12 +345,13 @@ export function showStatsPanel(scene: HubScene) {
   const stats = getPlayerStats(scene.game.registry);
   const qumatessence = (scene.game.registry.get('qumatessence') as number) || 0;
   const playerMaterial = getPlayerMaterial(scene.game.registry);
+  const maxed = [stats.quantumness, stats.velocity, stats.correlation].every((value) => value >= MAX_STAT);
   const body =
     `${STAT_LABELS.quantumness}: ${stats.quantumness} (higher deals more damage)\n` +
     `${STAT_LABELS.velocity}: ${stats.velocity} (higher goes first each round)\n` +
     `${STAT_LABELS.correlation}: ${stats.correlation} (higher takes less damage)\n\n` +
     `Qumatessence: ${qumatessence}\nCurrent form: ${playerMaterial.name}\n\n` +
-    "Raise any of these with qumatessence at Noether's shop.";
+    (maxed ? 'All three are at their maximum.' : "Raise any of these with qumatessence at Noether's shop.");
   showInfoPanel(scene, 'Your Stats', body);
 }
 
@@ -389,9 +398,10 @@ function showInfoPanel(scene: HubScene, title: string, body: string) {
   const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
   y += closeBtn.height + 12;
 
-  const panelHeight = y - top;
+  const panelTop = top - LAB_TITLE_PAD;
+  const panelHeight = y - panelTop;
   const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
+    .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
     .setStrokeStyle(2, REFERENCE_BLUE_GREY);
   container.addAt(panel, 0);
 }
@@ -435,19 +445,6 @@ export function showAbilitiesPanel(scene: HubScene) {
   container.add(title);
   y += title.height + 6;
 
-  const hint = scene.add
-    .text(CANVAS_W / 2, y, 'Pick an ability to see it and read what it does.', {
-      fontSize: fontPx(scene, 11),
-      color: REFERENCE_BLUE_GREY_HEX,
-    })
-    .setOrigin(0.5, 0);
-  container.add(hint);
-  y += hint.height + 10;
-
-  const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
-  const columnsTop = y;
-
   // Read once per panel build and closed over, so nothing can shift the rows
   // out from under a click. `?.`-style filtering drops a stale id left in an
   // old save by a since-renamed passive, the same way BattleScene's
@@ -461,6 +458,23 @@ export function showAbilitiesPanel(scene: HubScene) {
     slots: passiveSlotCount(registry, owner),
   }));
   const ids = [...builtInIds, ...owners.flatMap((o) => o.activeIds)];
+  // With no ability in effect the station still has to be true for a player who
+  // has learned one and set it aside, or has no slot for it.
+  const learnedAny = ((registry.get('passivesUnlocked') as string[]) ?? []).length > 0;
+
+  const hint = scene.add
+    .text(CANVAS_W / 2, y, ids.length > 0 ? 'Pick an ability to see it and read what it does.' : 'Franklin teaches abilities and makes them active.', {
+      fontSize: fontPx(scene, 11),
+      color: REFERENCE_BLUE_GREY_HEX,
+    })
+    .setOrigin(0.5, 0);
+  container.add(hint);
+  y += hint.height + 10;
+
+  const panelLeft = CANVAS_W / 2 - panelWidth / 2;
+  const columns = listDetailColumns(panelLeft);
+  const columnsTop = y;
+
   let selected = ids.includes(scene.abilitiesSelectedId ?? '') ? (scene.abilitiesSelectedId as string) : ids[0] ?? null;
 
   const pipR = slotPipRadius(fontScale(scene));
@@ -481,7 +495,7 @@ export function showAbilitiesPanel(scene: HubScene) {
     labelFor: (id) => passiveName(id) ?? id,
     selectedId: selected,
     page: scene.abilitiesPage,
-    emptyText: 'No abilities yet.',
+    emptyText: learnedAny ? 'None active.' : 'No abilities yet.',
     onPageChange: (page) => {
       scene.abilitiesPage = page;
       destroyPanel(scene);
@@ -631,9 +645,10 @@ export function showAbilitiesPanel(scene: HubScene) {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
-    const panelHeight = columnsBottom + 14 - top;
+    const panelTop = top - LAB_TITLE_PAD;
+    const panelHeight = columnsBottom + 14 - panelTop;
     const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
+      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
       .setStrokeStyle(2, REFERENCE_BLUE_GREY);
     chromeBlock.addAt(panel, 0);
   };
@@ -769,9 +784,10 @@ export function showTutorialTopics(scene: HubScene) {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
-    const panelHeight = columnsBottom + 14 - top;
+    const panelTop = top - LAB_TITLE_PAD;
+    const panelHeight = columnsBottom + 14 - panelTop;
     const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
+      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
       .setStrokeStyle(2, TUTORIAL_CYAN);
     chromeBlock.addAt(panel, 0);
   };
@@ -960,9 +976,10 @@ export function showStoryLog(scene: HubScene) {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
-    const panelHeight = columnsBottom + 14 - top;
+    const panelTop = top - LAB_TITLE_PAD;
+    const panelHeight = columnsBottom + 14 - panelTop;
     const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
+      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
       .setStrokeStyle(2, STORY_LAVENDER);
     chromeBlock.addAt(panel, 0);
   };
@@ -1310,9 +1327,10 @@ export function showSettingsPanel(scene: HubScene) {
   const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
   y += closeBtn.height + 8;
 
-  const panelHeight = y - top;
+  const panelTop = top - LAB_TITLE_PAD;
+  const panelHeight = y - panelTop;
   const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
+    .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
     .setStrokeStyle(2, REFERENCE_BLUE_GREY);
   container.addAt(panel, 0);
 

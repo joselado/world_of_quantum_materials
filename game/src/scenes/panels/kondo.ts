@@ -5,9 +5,10 @@ import { storyLength } from '../../data/settings';
 import { makeKondoAvatar } from '../../art/kondo';
 import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_W } from '../../art/perspective';
+import { armPressGrace } from '../../ui/pressGrace';
 import { fontScale } from '../../ui/text';
 import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
-import { MOVES, KONDO_MOVE_IDS, KONDO_CLOUD_BY_MOVE, KONDO_CLOUD_COST, moveDisplayName } from '../../data/materials';
+import { MOVES, KONDO_MOVE_IDS, KONDO_CLOUD_BY_MOVE, KONDO_CLOUD_COST, getMoveLevel, moveDisplayName } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
 import {
   LIST_DETAIL_PANEL_W,
@@ -19,6 +20,7 @@ import {
   renderCloudDetailHeader,
   renderStatusAndConfirm,
 } from './listDetail';
+import { cloudDescription } from './cloudDescription';
 
 // Kondo stands at world 8's middle tile (WORLD_GUARDIANS) and sells five
 // self-buff moves (data/materials.ts's KONDO_MOVE_IDS -- Spin
@@ -36,8 +38,9 @@ import {
 // List+detail layout (scenes/panels/listDetail.ts, STYLE.md's "List+detail
 // panels"), the same shape Noether's/Landau's/Skłodowska-Curie's own
 // move-browsing steps use: the left column names all five KONDO_MOVE_IDS
-// (moveDisplayName, folding in Feynman's level prefix -- always a no-op for
-// a still-unbought move, since leveling requires already owning it). A row
+// by their plain names, without Feynman's level prefix, which would fill the
+// column on every row alike (listDetail.ts's carriedMoveRowLabel says why);
+// the pane's heading carries the prefix. A row
 // click only *previews* it (scene.kondoMovePreview), free regardless of how
 // many rows are looked at. Unlike those three guardians' own moves, a Kondo
 // move is a self-buff, not a travelling attack, and what tells the five apart
@@ -46,8 +49,7 @@ import {
 // (renderCloudDetailHeader, listDetail.ts) shows the player's own current
 // crystal standing on a ground shadow wrapped in that move's persistent
 // battle aura (art/screeningAuras.ts), with no cast playing. Below that: the move's own physics
-// description (data/materials.ts's Move.description, only Kondo's five
-// moves carry one), then a cost/status line and a confirm button -- "Learn
+// description at the tier it is carried at (cloudDescription.ts), then a cost/status line and a confirm button -- "Learn
 // <name> (<cost> qumatessence)" for a still-unbought move (buying the very
 // first Kondo move ever bought auto-activates it, so a purchase is never
 // silently unusable), "Make <name> active" for an already-bought, inactive
@@ -100,7 +102,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     width: columns.leftColW,
     items: KONDO_MOVE_IDS,
     idFor: (id) => id,
-    labelFor: (id) => moveDisplayName(scene.game.registry, id),
+    labelFor: (id) => MOVES[id].name,
     selectedId: preview,
     page: scene.kondoMovePage,
     onPageChange: (page) => {
@@ -126,7 +128,6 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     chromeBlock.removeAll(true);
 
     const id = preview;
-    const move = MOVES[id];
     const displayName = moveDisplayName(scene.game.registry, id);
     let rightY = columnsTop;
     rightY = renderCloudDetailHeader(
@@ -142,7 +143,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
 
     const descScale = Math.min(fontScale(scene), 1.2);
     const descText = scene.add
-      .text(columns.rightColCenterX, rightY, move.description ?? '', {
+      .text(columns.rightColCenterX, rightY, cloudDescription(id, getMoveLevel(scene.game.registry, id)), {
         fontSize: `${Math.round(11 * descScale)}px`,
         color: REFERENCE_BLUE_GREY_HEX,
         align: 'center',
@@ -212,6 +213,8 @@ function buyKondoMove(scene: GuardianPanelHost, id: string, cost: number) {
   persistFromRegistry(scene.game.registry);
   destroyPanel(scene);
   showKondoPanel(scene);
+  // "Learn" leaves "Make active" in its own place.
+  armPressGrace();
 }
 
 function activateKondoMove(scene: GuardianPanelHost, id: string) {

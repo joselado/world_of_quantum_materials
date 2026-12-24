@@ -6,6 +6,7 @@ import { makeFranklinAvatar } from '../../art/franklin';
 import { killTweensDeep } from '../../art/crystals';
 import { makeSlotPips, slotMeterStates, slotPipRadius, slotPipsWidth } from '../../art/slotIcons';
 import { CANVAS_W } from '../../art/perspective';
+import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontScale } from '../../ui/text';
 import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
@@ -182,7 +183,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     const gap = 8;
     const room = columns.leftColW - pipsW - gap;
     const onClick = () => {
-      if (!full) buySlot(scene);
+      if (!full && !inPressGrace()) buySlot(scene);
     };
     const labels = full ? ['All slots owned', 'All owned'] : [`Buy slot ${slots + 1} (${cost})`, `Buy (${cost})`];
     let btn = scene.addDialogueButtonAt(chromeBlock, 0, atY, labels[0], onClick, columns.leftColW, slotButtonPx);
@@ -290,10 +291,14 @@ function writeActive(scene: GuardianPanelHost, ids: string[]) {
   scene.game.registry.set('activePassivesByOwner', byOwner);
 }
 
+// Every button here that changes something leaves another one in its own place
+// ("Learn" becomes "Set aside", slot 1 becomes slot 2), so the rebuilt panel
+// opens under the grace that a double click's second press falls in.
 function reopen(scene: GuardianPanelHost) {
   persistFromRegistry(scene.game.registry);
   destroyPanel(scene);
   showFranklinPanel(scene);
+  armPressGrace();
 }
 
 function buyPassive(scene: GuardianPanelHost, id: string, cost: number) {

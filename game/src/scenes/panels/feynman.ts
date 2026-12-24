@@ -5,6 +5,7 @@ import { guardianQuoteFor } from '../../data/guardianQuotes';
 import { storyLength } from '../../data/settings';
 import { makeFeynmanAvatar } from '../../art/feynman';
 import { CANVAS_W } from '../../art/perspective';
+import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontPx, fontScale } from '../../ui/text';
 import { makeQuestionText } from '../../ui/mathtext';
 import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
@@ -17,7 +18,6 @@ import {
   getUnlockedMoveLevel,
   getTunedMoveClass,
   moveDisplayName,
-  tunedMoveDisplayName,
   feynmanLevelCost,
   MOVE_LEVEL_NAMES,
   MOVE_LEVEL_STREAKS,
@@ -29,6 +29,7 @@ import { persistFromRegistry } from '../../data/save';
 import type { Move } from '../../data/types';
 import {
   LIST_DETAIL_PANEL_W,
+  carriedMoveRowLabel,
   listDetailColumns,
   renderListColumn,
   destroyPanel,
@@ -53,8 +54,10 @@ import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../../art/attackEffects';
 // column lists the moves the player owns, the right pane previews the
 // selected one at the tier it is currently carried at, offers every tier it
 // has already unlocked as a free pick (renderCarriedLevelRow), and states
-// what the next tier up costs and how long a streak it demands.
-export function showFeynmanPanel(scene: GuardianPanelHost) {
+// what the next tier up costs and how long a streak it demands. `outcome` is
+// the line a streak that has just ended leaves above that status: it stands
+// until the panel's next rebuild, so any row or tier picked clears it.
+export function showFeynmanPanel(scene: GuardianPanelHost, outcome?: string) {
   scene.dialogueActive = true;
 
   const panelWidth = LIST_DETAIL_PANEL_W;
@@ -71,7 +74,7 @@ export function showFeynmanPanel(scene: GuardianPanelHost) {
     quote: guardianQuoteFor('feynman', storyLength(scene.game.registry)),
   });
 
-  y = renderMoveLevelList(scene, container, y, panelWidth);
+  y = renderMoveLevelList(scene, container, y, panelWidth, outcome);
   y += 8;
 
   const panelHeight = y - top;
@@ -100,13 +103,10 @@ export function showFeynmanPanel(scene: GuardianPanelHost) {
 // screens, how much Restoring Cloud mends and how far Anomalous Cloud pulls.
 // The single-active-move rule is deliberately *not* applied either (so this
 // is not simply `getBattleMoves`): which one is held right now is a
-// battle-loadout question, and all five are equally real to level. Rows carry the move's tuned name without
-// its level prefix (tunedMoveDisplayName, not moveDisplayName): the prefix
-// is the same word on every row of a well-leveled save, and at the largest
-// text-size preset it alone fills the 200px column, trimming every row to
-// an identical "Infinite ..." Level, streak length and cost all live in the
-// detail pane instead, beside the move's own animated preview -- the pane
-// has the width to show the full leveled name in its header. A maxed-out (level 3) move
+// battle-loadout question, and all five are equally real to level. Rows carry
+// the move's name without its level prefix (listDetail.ts's
+// carriedMoveRowLabel). Level, streak length and cost all live in the
+// detail pane instead, beside the move's own animated preview. A maxed-out (level 3) move
 // still selects and previews -- its cascade at full level is the reward for
 // having leveled it -- but the pane offers no confirm button, the same
 // nothing-to-commit convention Dresselhaus's current form and Bloch's
@@ -115,7 +115,8 @@ function renderMoveLevelList(
   scene: GuardianPanelHost,
   container: Phaser.GameObjects.Container,
   y: number,
-  panelWidth: number
+  panelWidth: number,
+  outcome?: string
 ): number {
   const hostable = hostableMoveIds(scene.game.registry);
   const moves = scene
@@ -152,8 +153,7 @@ function renderMoveLevelList(
     width: columns.leftColW,
     items: moves,
     idFor: (move) => move.id,
-    labelFor: (move) =>
-      move.class === 'screening' ? move.name : tunedMoveDisplayName(scene.game.registry, move.id),
+    labelFor: (move) => carriedMoveRowLabel(scene, move.id),
     selectedId: effectivePreview,
     page: scene.feynmanPage,
     onPageChange: (page) => {
@@ -214,6 +214,21 @@ function renderMoveLevelList(
         );
 
   rightY = renderCarriedLevelRow(scene, container, move.id, unlocked, carried, columns.rightColCenterX, rightY, columns.rightColW);
+
+  // One line at every text size: a move at a middle tier with the Detailed
+  // quote above it leaves this pane no room for a second one at Large.
+  if (outcome) {
+    const outcomeText = scene.add
+      .text(columns.rightColCenterX, rightY, outcome, {
+        fontSize: `${Math.round(11 * Math.min(fontScale(scene), 1.2))}px`,
+        color: '#ffa64a',
+        align: 'center',
+        wordWrap: { width: columns.rightColW },
+      })
+      .setOrigin(0.5, 0);
+    container.add(outcomeText);
+    rightY += outcomeText.height + 4;
+  }
 
   if (unlocked >= 3) {
     rightY = renderStatusAndConfirm({
@@ -352,7 +367,10 @@ function startLevelUp(scene: GuardianPanelHost, move: Move, nextLevel: 1 | 2 | 3
 // gate, generalized to a variable streak length instead of a fixed 3.
 // Every path through this panel ends by rebuilding showFeynmanPanel, same
 // "destroy container, re-show the guardian panel" convention every other
-// in-panel action already uses.
+// in-panel action already uses, with the line that says how the streak ended.
+// Each question, and the list the streak ends on, opens under the press grace
+// (ui/pressGrace.ts): the second press of a double click would otherwise
+// answer the next question unread, or start another paid attempt.
 function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 1 | 2 | 3) {
   // The streak panel demonstrates nothing, so nothing in it will ever
   // retarget the battle-effect loop the move list left running against its
@@ -375,8 +393,15 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
       scene.game.registry.set('carriedMoveLevels', { ...carried, [moveId]: targetLevel });
       persistFromRegistry(scene.game.registry);
     }
+    const tier = CARRIED_LEVEL_LABELS[getUnlockedMoveLevel(scene.game.registry, moveId)];
     destroyPanel(scene);
-    showFeynmanPanel(scene);
+    showFeynmanPanel(
+      scene,
+      success
+        ? `All ${questions.length} right. The move is now at "${tier}".`
+        : `Wrong answer at question ${index + 1} of ${questions.length}: still at "${tier}".`
+    );
+    armPressGrace();
   };
 
   const askNext = () => {
@@ -423,6 +448,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
 
     options.forEach((opt) => {
       const btn = scene.addQuestionButton(container, y, opt.text, () => {
+        if (inPressGrace()) return;
         if (!opt.correct) {
           finishStreak(false);
           return;
@@ -439,6 +465,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
       .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
       .setStrokeStyle(2, 0xffa64a);
     container.addAt(panel, 0);
+    armPressGrace();
   };
 
   askNext();

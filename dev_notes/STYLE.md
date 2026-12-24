@@ -1766,7 +1766,7 @@ station motifs are deliberately not tunnels with a visible far end.
   entry (World 9's) with a confirm button present.
   Each of the map's 10
   markers gets its own `setInteractive` circle hit area (larger than the marker's own few-px
-  radius) and `pointerdown` handler, so clicking a marker previews that world exactly like
+  radius and centred on it) and `pointerdown` handler, so clicking a marker previews that world exactly like
   clicking its table row does. Beneath the (unmoving) map sits the actual detail content for
   whichever world is currently previewed -- a physics blurb (`data/worldFlavor.ts`'s
   `worldFlavorFor`: `WORLD_FLAVOR_BRIEF` while the Settings station's Text Length row is on
@@ -1963,9 +1963,10 @@ station motifs are deliberately not tunnels with a visible far end.
   whole-px steps floor `9` the same way Qumatex's own blurb does if a long entry risks pushing
   the footer off the canvas); and finally a cost/status line and confirm button. Each result is
   its own one-time unlock: a result not yet in `registry`/save `majoranaUnlockedResults` shows
-  "Costs 60 qumatessence to unlock (one-time; free after)" with a "Fuse" confirm button, dimmed
-  if unaffordable; an already-unlocked result shows "Already unlocked -- free to fuse" with the
-  same "Fuse" button, undimmed. Confirming is the
+  "Costs 400 qumatessence to unlock (one-time; free after)." with a "Fuse" confirm button, dimmed
+  if unaffordable; an already-unlocked result shows "Already unlocked, free to fuse." with the
+  same "Fuse" button, undimmed; and the hybrid the player already is shows "This is your current
+  form." with no button, the same as Dresselhaus's pane. Confirming is the
   one action that actually checks/spends the cost, adds the result's name to the list, and
   transmutes the player into the recipe's own named result (`data/materials.ts`'s
   `combineMaterials` -- name/type/moves all fixed on the recipe, not computed at combine time)
@@ -2049,7 +2050,11 @@ station motifs are deliberately not tunnels with a visible far end.
   preset, two tiers unlocked, confirm button still present) still clears the bottom of the
   canvas. A move already at tier 3 still previews -- its cascade at full level is the reward
   for having leveled it -- with a status line saying so and no confirm button, the picker
-  above it still live; an unaffordable one dims the confirm, not the row. Owning no moves at
+  above it still live; an unaffordable one dims the confirm, not the row. When a streak ends the
+  pane says how, in one amber line above the status line (`Wrong answer at question 3 of 8: still
+  at "Triple".`, or `All 8 right. The move is now at "Infinite".`), until the next click in the
+  panel. It is kept to one line at every text size, since the tallest case has no room for two.
+  Owning no moves at
   all leaves the panel a single line and a Farewell button.
 - The pane opens the way that move's own guardian's pane opens. A travelling attack gets
   `renderMoveDetailHeader` with the same current class/shape override Landau's and
@@ -2084,8 +2089,8 @@ station motifs are deliberately not tunnels with a visible far end.
 - List+detail layout (`scenes/panels/listDetail.ts`, "List+detail panels" above), the same shape
   Noether's Moves tab and Feynman's own move-leveling list use: the left column names all
   five of `data/materials.ts`'s `KONDO_MOVE_IDS` (Spin Screening, Charge Screening, Symmetry
-  Cloud, Restoring Cloud, Anomalous Cloud) via `moveDisplayName`, paged like every list+detail
-  column. Clicking a row only *previews* it (`scene.kondoMovePreview`),
+  Cloud, Restoring Cloud, Anomalous Cloud) by their own names, without the level prefix, paged
+  like every list+detail column. Clicking a row only *previews* it (`scene.kondoMovePreview`),
   free regardless of how many moves are looked at. What tells Kondo's five moves apart is not
   the cast -- the one screening ring for all five -- but the cloud a cast leaves standing, so
   the right column shows that cloud, not the cast: the player's own current crystal, rendered
@@ -2098,7 +2103,8 @@ station motifs are deliberately not tunnels with a visible far end.
   inside the stage. No cast plays -- the same "show what stays" choice Franklin's pane makes
   with a passive's halo. Below that:
   the move's own one-line `description` (`data/materials.ts`'s `Move.description`, only Kondo's
-  five moves carry one), then a cost/status line and a confirm button -- "Learn `<name>`"
+  five moves carry one) with its strength stated at the tier the cloud is carried at ("takes 75%
+  off the damage of..." at Infinite, "halves the damage of..." at its base), then a cost/status line and a confirm button -- "Learn `<name>`"
   for a still-unbought move (dimmed if unaffordable, priced at `KONDO_CLOUD_COST`),
   "Make `<name>` active" for an already-bought but inactive move, or a dimmed "`<name>` (active)"
   tag (no-op click) for whichever one is currently active (registry/save `kondoActiveMove`) --
@@ -3141,18 +3147,24 @@ world are shaped, since world N's start is world N-1's exit.
   color). Each is its own station button on the Lab floor (see
   "The Hub" above), not a row in a shared menu -- clicking one is a no-op while another panel
   is already open.
+- Every station's frame, and Qumatex's, stands `LAB_TITLE_PAD` (`8`px) above its title (Title
+  Screen's, a small dialog with room to spare, `14`px). The
+  frame reaches up for that space rather than the title moving down, so it takes nothing from
+  the text and rows under it at the Large text size.
 - **"Moves" is a list+detail browse** (`LIST_DETAIL_PANEL_W`, the shared scaffolding of
   "List+detail panels" above), not a text list: the left column names every move usable right
   now (`getBattleMoves` -- learned moves intersected with what the current crystal form's
   physics can host, §3), ordinary attacks first by power, then the Analytic pair, the active
-  screening cloud, and the Ultimates last. The pane beside it runs that move's own battle
+  screening cloud, and the Ultimates last. A row leaves out the move's level prefix, the same as
+  Feynman's list, and the pane's heading carries it. The pane beside it runs that move's own battle
   effect on a demonstration stage, at the tier the move is carried at, and reads out what it
   carries (`<quasiparticle> carrier. Power N.`) over a paragraph on what that quasiparticle is
   in physics. A screening cloud is demonstrated on the player's own crystal rather than thrown
-  across the stage, and states its own effect line in place of the carrier line. The panel's
+  across the stage, and states its own effect line, at its carried tier, in place of the carrier line. The panel's
   one button is the left column's "Close".
 - "Stats" keeps the generic info panel (`showInfoPanel`, `560` wide, same blue-grey stroke):
-  Energy/Momentum/Lifetime plus qumatessence and current form name, ending in a single
+  Energy/Momentum/Lifetime plus qumatessence and current form name, then where to raise them
+  (Noether's shop), or that all three are at their maximum once they are, ending in a single
   "Close" button.
 - **"Abilities" is a list+detail browse** (`showAbilitiesPanel`, `LIST_DETAIL_PANEL_W`, the
   same scaffolding and blue-grey stroke as the Moves station above): the left column lists the
@@ -3162,7 +3174,9 @@ world are shaped, since world N's start is world N-1's exit.
   Franklin) in equip order, each row carrying one filled slot diamond per slot it takes
   (**Slot icons** under "Franklin in the overworld" above). Under the rows and above Close,
   one meter row per owner, "`<owner>` slots" beside that owner's whole ladder (used filled,
-  owned-free open, unbought locked). An empty loadout reads "No abilities yet." The detail
+  owned-free open, unbought locked). With nothing active the list reads "None active."
+  ("No abilities yet." before a first one is learned) and the line under the title sends the
+  player to Franklin. The detail
   pane opens with the selected ability's look on the shared stage
   (`renderPassiveDetailHeader`, the opener Franklin's own pane uses): the player's crystal on
   its shadow wearing that passive's ground halo at full alpha, or, for Hybrid Aura, the hybrid

@@ -247,9 +247,10 @@ export function showBlochHub(scene: GuardianPanelHost) {
 
   // Each marker previews its own world on click (same effect as its table
   // row), with a generous invisible hit circle since the marker itself is
-  // only a few px across.
+  // only a few px across. A hit area is measured from the marker's own top
+  // left corner, so the circle is centred by half its size.
   mapBuild.markers.forEach(({ world, marker }) => {
-    marker.setInteractive(new Phaser.Geom.Circle(0, 0, 12), Phaser.Geom.Circle.Contains).on('pointerdown', () => selectWorld(world));
+    marker.setInteractive(new Phaser.Geom.Circle(marker.width / 2, marker.height / 2, 12), Phaser.Geom.Circle.Contains).on('pointerdown', () => selectWorld(world));
   });
 
   // The previewed world's own marker gets a pulsing gold ring so the map and

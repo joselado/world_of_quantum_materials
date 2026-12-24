@@ -46,7 +46,8 @@ import {
 // qumatessence unlock (registry/save `majoranaUnlockedResults`, a list of
 // result names already paid for), not a single flat unlock for the whole
 // mechanic. The confirm button ("Fuse") is the one action that actually
-// checks/spends the cost and fuses. Superposition Mode bypasses this
+// checks/spends the cost and fuses; for the hybrid the player already is, the
+// pane says so and has no button. Superposition Mode bypasses this
 // per-result cost entirely (`isSuperpositionMode()`, not the persisted list).
 // A preview click is a scoped update, not a panel rebuild (CODEMAP's
 // "scoped update" convention): the avatar, intro and list rows are built
@@ -162,6 +163,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     const isUnlocked = (resultName: string) => superposition || unlockedResults.includes(resultName);
     const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
     const resultUnlocked = isUnlocked(combo.result.name);
+    const isCurrent = scene.playerMaterial.name === combo.result.name;
     const affordable = resultUnlocked || tokens >= MAJORANA_FUSE_COST;
 
     // Description shrinks in whole-px steps (floor 9), the same technique
@@ -209,14 +211,18 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
       centerX: columns.rightColCenterX,
       y: rightY,
       colW: columns.rightColW,
-      status: resultUnlocked
+      status: isCurrent
+        ? 'This is your current form.'
+        : resultUnlocked
         ? 'Already unlocked, free to fuse.'
         : `Costs ${MAJORANA_FUSE_COST} qumatessence to unlock (one-time; free after).`,
-      confirm: {
-        label: 'Fuse',
-        onClick: () => createHybrid(scene, combo, unlockedResults),
-        dimmed: !affordable,
-      },
+      confirm: isCurrent
+        ? undefined
+        : {
+            label: 'Fuse',
+            onClick: () => createHybrid(scene, combo, unlockedResults),
+            dimmed: !affordable,
+          },
     });
 
     const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
