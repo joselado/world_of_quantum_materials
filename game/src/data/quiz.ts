@@ -1221,9 +1221,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Superconductivity and ferromagnetism',
     },
     {
-      prompt: "What ion's lone pair drives BiFeO₃'s ferroelectric polarization, unlike BaTiO₃'s Ti⁴⁺ off-centering?",
-      correct: 'The Bi³⁺ 6s² lone pair',
-      incorrect: 'The Fe³⁺ 3d⁵ configuration',
+      prompt: 'Which ion carries the magnetic moments of BiFeO₃?',
+      correct: 'Fe³⁺, with its half-filled 3d⁵ shell',
+      incorrect: 'Bi³⁺, with its 6s² lone pair',
     },
     {
       prompt: "What quasiparticle, unique to multiferroics, has actually been observed in BiFeO₃'s spectrum?",
@@ -1716,9 +1716,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Always exactly at q = 0, regardless of nesting',
     },
     {
-      prompt: 'RPA is described as a controlled approximation with a specific regime of validity. Which regime is that?',
-      correct: 'Weakly to moderately correlated metals',
-      incorrect: 'Strongly correlated Mott insulators, its primary intended regime',
+      prompt: 'Expanded in powers of the interaction U, what does the RPA (random phase approximation) response contain?',
+      correct: 'Repeated chains of χ₀ and U, to all orders in U',
+      incorrect: 'Only the term of first order in U',
     },
     // Chromium -- the real material behind this world's nesting instability,
     // an itinerant spin-density-wave antiferromagnet rather than a Mott one.
