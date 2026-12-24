@@ -29,7 +29,10 @@ import {
   makeColorGrid,
   makeGrid,
   paintBands,
+  passZoneRows,
+  punchFirst,
   punchIslands,
+  shuffled,
   wanderBands,
   widestRunCenter,
 } from './shared';
@@ -102,7 +105,23 @@ export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint
     const vacancy = vacancyAt(targetY + jitter, radius);
     if (vacancy) vacancies.push(vacancy);
   }
-  punchIslands(walkable, gridW, gridH, vacancies, PASSAGE_MIN);
+  const cores = punchIslands(walkable, gridW, gridH, vacancies, PASSAGE_MIN);
+
+  // The plain always carries at least one vacancy. A short plain can refuse
+  // all of them, and one that touches a pass does not count, since the taper
+  // may cut it open to the crust outside and it is then a bay rather than a
+  // hole. So a plain left without one is offered the smallest there is on
+  // every row clear of the passes, in random order, until one fits.
+  const landmark = (y: number): GridPoint => ({ x: start.x, y });
+  const passRows = [...passZoneRows(start, landmark(goalY), landmark(midBand.y), scale, gridH)];
+  const clearOfPasses = (y: number, radius: number) => passRows.every((row) => Math.abs(row - y) > radius + PASSAGE_MIN);
+  const largest = scale.tiles(VACANCY_RADIUS_MAX, 1);
+  if (!cores.some((core) => clearOfPasses(core.y, largest))) {
+    const smallest = scale.tiles(VACANCY_RADIUS_MIN, 1);
+    const rows = shuffled(bands.map((band) => band.y)).filter((y) => clearOfPasses(y, smallest));
+    const candidates = rows.map((y) => vacancyAt(y, smallest)).filter((v): v is GridPoint[] => v !== null);
+    punchFirst(walkable, gridW, gridH, candidates, PASSAGE_MIN);
+  }
 
   const biomeOverride = makeColorGrid(gridW, gridH);
   const patchCount = PATCH_COUNT_MIN + Math.floor(Math.random() * (PATCH_COUNT_MAX - PATCH_COUNT_MIN + 1));
