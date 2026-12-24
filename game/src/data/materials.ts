@@ -1916,6 +1916,12 @@ export function findMaterialByName(name: string): Material | undefined {
   return undefined;
 }
 
+// The same lookup for a form the player can wear by name, which is the roster
+// plus the starting crystal: PLAYER_MATERIAL is in no wild pool.
+export function findFormByName(name: string): Material | undefined {
+  return name === PLAYER_MATERIAL.name ? PLAYER_MATERIAL : findMaterialByName(name);
+}
+
 // Every real compound across every world's wild pool, deduped by name (a
 // few names repeat across worlds, e.g. Graphene and Herbertsmithite) --
 // Superposition Mode's "every transmutation/hybrid available from the start"
