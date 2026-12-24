@@ -80,12 +80,14 @@ const LATE_GROWTH_PER_STEP: Stats = { quantumness: 0.5, velocity: 0.5, correlati
 // rather than offering a second hand-tuned curve -- M.Sc. is "the intended
 // default" every other constant in this file is written and `npm run
 // balance-sim`-verified against, so it's the one tier that leaves the curve
-// untouched. B.Sc. and Ph.D.'s own values are themselves balance-sim-
-// verified: B.Sc.'s simulated archetype (50% quiz accuracy, never
-// transmutes) can clear all 10 worlds at its own multiplier where it
-// couldn't at 1, and Ph.D.'s (always answers right, transmutes for type
-// advantage) stays under real pressure at its own multiplier where margins
-// at 1 had grown too comfortable by the late game.
+// untouched. What B.Sc.'s value buys is cost rather than odds: its simulated
+// archetype (50% quiz accuracy, never transmutes) meets the rivals of worlds
+// 1, 3, 4, 5 and 10 at even odds and is favoured in the other five, much as
+// it would be at 1, but it gets through world 10 on less than half of the
+// qumatessence it would have to earn there, and through every later epoch
+// where at 1 it runs into the stat ceiling. Ph.D.'s value keeps its archetype
+// (95% quiz accuracy, transmutes for type advantage) under more pressure in
+// the late worlds than 1 would.
 export const DIFFICULTY_MULTIPLIERS: Record<DifficultyTier, number> = {
   bsc: 0.6,
   msc: 1,
@@ -578,8 +580,9 @@ export function energyFactor(attackerQuantumness: number): number {
 // divided by this rather than multiplied by a fraction, so Lifetime is the
 // exact mirror of Energy: the same curve, the same ceiling, one on each side
 // of the exchange. A maxed-out Lifetime crystal is very hard to hurt, never
-// literally unhittable -- the divisor is finite, so real damage always gets
-// through no matter how defensive either side gets.
+// literally unhittable -- the divisor is finite and resolveHitDamage floors a
+// landed hit at one point, so real damage always gets through no matter how
+// defensive either side gets.
 export function lifetimeFactor(defenderCorrelation: number): number {
   return statLever(defenderCorrelation, MAX_STAT_LEVER);
 }
@@ -699,7 +702,8 @@ export interface ResolveHitOutcome {
 // and +/-15% damage variance (both rolls pulled by an attacker's Anomalous
 // Cloud, `luck`),
 // all multiplied together, divided by the defender's Lifetime lever
-// (lifetimeFactor), and rounded once at the end.
+// (lifetimeFactor), and rounded once at the end, to at least one point: only a
+// whiffed Ultimate, whose bonusMultiplier is 0, does nothing.
 export function resolveHitDamage(params: ResolveHitParams): ResolveHitOutcome {
   const luck = params.luck ?? 0;
   const chance = pullToward(clamp(BASE_CRIT_CHANCE * (params.critChanceMult ?? 1), 0, 1), 1, luck);
@@ -710,7 +714,7 @@ export function resolveHitDamage(params: ResolveHitParams): ResolveHitOutcome {
     luck
   );
   const mismatchMult = params.mismatch ? params.mismatchMultiplier : 1;
-  const damage = Math.round(
+  const raw =
     (params.power *
       energyFactor(params.attackerStats.quantumness) *
       mismatchMult *
@@ -722,7 +726,6 @@ export function resolveHitDamage(params: ResolveHitParams): ResolveHitOutcome {
       (params.hybridAuraGuardMult ?? 1) *
       (crit ? CRIT_DAMAGE_MULTIPLIER : 1) *
       variance) /
-      lifetimeFactor(params.defenderStats.correlation)
-  );
-  return { damage, crit };
+    lifetimeFactor(params.defenderStats.correlation);
+  return { damage: raw > 0 ? Math.max(1, Math.round(raw)) : 0, crit };
 }

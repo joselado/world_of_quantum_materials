@@ -315,7 +315,9 @@ const QUESTION_PICK_GRACE_MS = 250;
 // How long the end-of-battle summary stays un-dismissable, so that the input
 // which ended the fight cannot also be the input that leaves the screen (see
 // endBattle). Long enough to swallow a click and its echo, short enough that
-// a player reaching for SPACE never feels the screen ignore them.
+// a player reaching for SPACE never feels the screen ignore them. The finale's
+// stage screens use it on both sides: before they can be left, and before the
+// move menu under them goes live (standFinaleForm).
 const VICTORY_DISMISS_GRACE_MS = 400;
 
 // Kondo's five self-buff moves (§5, World 8) each deterministically raise
@@ -349,39 +351,53 @@ interface ActiveStatus {
 // see STYLE.md), and the status pill under the HP bar already spells out the
 // ongoing effect ("Spin Screening (3)") for as long as it's active, so the log
 // line itself only needs to announce the moment, not re-explain the effect.
-const STATUS_INFO: Record<
-  StatusKind,
-  { label: string; applyText: (name: string) => string; expireText: (name: string) => string }
-> = {
+const STATUS_INFO: Record<StatusKind, { label: string; raised: string; expired: string }> = {
   spin: {
     label: 'Spin Screening',
-    applyText: (name) => `${name} raises a spin screening cloud!`,
-    expireText: (name) => `${name}'s spin screening fades.`,
+    raised: 'a spin screening cloud',
+    expired: 'spin screening fades',
   },
   charge: {
     label: 'Charge Screening',
-    applyText: (name) => `${name} raises a charge screening cloud!`,
-    expireText: (name) => `${name}'s charge screening fades.`,
+    raised: 'a charge screening cloud',
+    expired: 'charge screening fades',
   },
   symmetry: {
     label: 'Symmetry Cloud',
-    applyText: (name) => `${name} raises a symmetry cloud!`,
-    expireText: (name) => `${name}'s symmetry cloud disperses.`,
+    raised: 'a symmetry cloud',
+    expired: 'symmetry cloud disperses',
   },
   restoring: {
     label: 'Restoring Cloud',
-    applyText: (name) => `${name} raises a restoring cloud!`,
-    expireText: (name) => `${name}'s restoring cloud fades.`,
+    raised: 'a restoring cloud',
+    expired: 'restoring cloud fades',
   },
   anomalous: {
     label: 'Anomalous Cloud',
-    applyText: (name) => `${name} raises an anomalous cloud!`,
-    expireText: (name) => `${name}'s anomalous cloud settles.`,
+    raised: 'an anomalous cloud',
+    expired: 'anomalous cloud settles',
   },
 };
-// Restoring Cloud's own clause, appended after the cast's or the turn's
-// line the same way the apply/expire clauses above are, and as terse.
-const restoreText = (name: string, hp: number) => `${name} recovers ${hp} HP.`;
+// The three clauses a cloud adds to a log line. The player's own side is
+// "You"/"Your", as in the rest of the line, and only the opponent is named: a
+// fused crystal's name alone is as long as a whole clause.
+const raiseClause = (isPlayer: boolean, name: string, kind: StatusKind) =>
+  ` ${isPlayer ? 'You raise' : `${name} raises`} ${STATUS_INFO[kind].raised}!`;
+const expireClause = (isPlayer: boolean, name: string, kind: StatusKind) =>
+  ` ${isPlayer ? 'Your' : `${name}'s`} ${STATUS_INFO[kind].expired}.`;
+const restoreClause = (isPlayer: boolean, name: string, hp: number) =>
+  ` ${isPlayer ? 'You recover' : `${name} recovers`} ${hp} HP.`;
+
+// The clause The Adapted's form adds to a line already on screen, a beat
+// after the hit it follows (transmuteAdapted, rollQuantumForm). The line is
+// sized with room for it from the start (followUpRoom), for a compound name
+// as long as FOLLOW_UP_NAME, which nine in ten of the roster are within. The
+// answer names its speaker only after a line of the player's, where "it"
+// would read as the player's own move or cloud.
+const reshapeClause = (who: string, compound: string) => ` ${who} reshapes into ${compound}!`;
+const answerClause = (afterPlayer: boolean, compound: string) =>
+  afterPlayer ? ` ${FINALE_STAGES[3].title} answers as ${compound} now.` : ` Now it answers as ${compound}.`;
+const FOLLOW_UP_NAME = 'α-Ruthenium Trichloride';
 // Single status-pill color for all five (Kondo's own rust-orange, matching
 // WORLD_GUARDIANS[8].strokeColor/art/attackEffects.ts's 'screening' entry) --
 // the label text itself already names which buff is active.
@@ -441,6 +457,10 @@ const TURN_GAP_MS = 300;
 // (transmuteAdapted). Sized for the transmutation's own glow rather than for
 // an attack beat, so it is its own number.
 const TRANSMUTE_HOLD_MS = 850;
+// How long the hit that empties a bar stands on screen before the summary or
+// the finale's next stage covers it (checkEndOrContinue): time to see it land
+// and read its log line, which says what ended the fight.
+const KO_HOLD_MS = 900;
 // Every move-menu page is capped at this many rows, however many moves its
 // section actually has (moveMenuPages splits a larger section into several
 // same-label pages instead) -- a fixed cap is what keeps drawMoveMenu's
@@ -460,6 +480,9 @@ const MOVE_ROW_GAP = 4;
 // thumb-sized without the header row growing to match.
 const MENU_ARROW_PX = 20;
 const MENU_ARROW_HIT_PAD = 10;
+// The buttons and arrows while turnLock is held and a press on them does
+// nothing (update).
+const MENU_LOCKED_ALPHA = 0.45;
 // The one tag the move buttons carry that needs explaining, kept deliberately
 // terse -- it sits as a dim strip along the panel's bottom edge, out of the
 // row budget's way.
@@ -1085,7 +1108,7 @@ export class BattleScene extends Phaser.Scene {
     const HEADER_ROWS_GAP = 3; // from the header (or its legend) down to the first move row
     const headerStyle = { fontSize: `${Math.round(14 * headerScale)}px`, fontStyle: 'bold' as const };
     const arrowStyle = { fontSize: `${Math.round(MENU_ARROW_PX * headerScale)}px`, fontStyle: 'bold' as const };
-    const sectionLegendStyle = { fontSize: `${Math.round(8 * headerScale)}px` };
+    const sectionLegendStyle = { fontSize: legendStyle.fontSize };
 
     // --- Measurement pass: throwaway Text objects, destroyed immediately,
     // just to learn how tall this page's chrome (title/legend/header/pager/
@@ -2760,7 +2783,8 @@ export class BattleScene extends Phaser.Scene {
   // every MaterialType that genuinely hosts `moveClass` (typesHosting,
   // data/materials.ts's reverse MOVE_COMPATIBILITY lookup), then a real,
   // already-defined compound of that type from the full roster (allCrystals())
-  // to become -- so the opponent reacts by taking on a type it can actually
+  // to become, leaving out the one it is wearing now so that a reshape always
+  // changes it -- so the opponent reacts by taking on a type it can actually
   // host the class the player just used. Its name stays "The Adapted"
   // through every form: World 10 carries no material name (WORLDS.md §6),
   // and a form it models is a copy, never one of the golems worn as a
@@ -2779,12 +2803,13 @@ export class BattleScene extends Phaser.Scene {
   // is sized for reading it rather than gated on the decoration finishing.
   private transmuteAdapted(moveClass: MoveClass, onDone: () => void) {
     const hostTypes = typesHosting(moveClass);
-    const candidates = allCrystals().filter((m) => hostTypes.includes(m.type));
-    if (candidates.length === 0) {
+    const hosts = allCrystals().filter((m) => hostTypes.includes(m.type));
+    if (hosts.length === 0) {
       onDone();
       return;
     }
-    const picked = Phaser.Utils.Array.GetRandom(candidates);
+    const others = hosts.filter((m) => m.name !== this.adaptedAs);
+    const picked = Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts);
     const newForm: Material = { ...picked, name: this.wild.name };
 
     this.playTransmuteGlow(() => {
@@ -2822,7 +2847,7 @@ export class BattleScene extends Phaser.Scene {
       // silhouette exists to prevent.
       this.drawTurnPreview();
       // After the hit that set it off, whose result is still being read.
-      this.setLogText(`${this.logText.text} ${this.wild.name} reshapes into ${picked.name}!`);
+      this.addToLog(reshapeClause(this.wild.name, picked.name));
     });
 
     this.time.delayedCall(TRANSMUTE_HOLD_MS, onDone);
@@ -2865,7 +2890,7 @@ export class BattleScene extends Phaser.Scene {
       },
       onComplete: () => {
         onSwap();
-        this.cameras.main.flash(180, 0x4a, 0xd9, 0xa0, false);
+        this.liftField(180, 0x4ad9a0, 0.4);
 
         for (let i = 0; i < 8; i++) {
           const ang = (i / 8) * Math.PI * 2;
@@ -3016,7 +3041,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
     this.flashHit(this.opponentCrystal);
-    this.cameras.main.flash(160, 0xe6, 0xdc, 0xff, false);
+    this.liftField(160, 0xe6dcff, 0.4);
 
     this.opponentMaxHp = finaleStageHp(stage, this.world, this.epoch);
     this.opponentHp = this.opponentMaxHp;
@@ -3043,7 +3068,11 @@ export class BattleScene extends Phaser.Scene {
         ? `${view.name} stands where the golem stood, in your own shape.`
         : `${view.name} fills the pass. This round it answers as ${this.sampledName}.`
     );
-    this.turnLock = false;
+    // The screen before this form closes on a tap anywhere, the menu's place
+    // included, so the second tap of a double tap must not pick a move.
+    this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
+      this.turnLock = false;
+    });
   }
 
   // The compound the environment is answering as, for the log: the sample
@@ -3078,7 +3107,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawMoveMenu(this.currentMoveIds);
     this.drawTurnPreview();
     // After the round's last hit, whose result landed only TURN_GAP_MS ago.
-    this.setLogText(`${this.logText.text} ${FINALE_STAGES[3].title} answers as ${picked.name} now.`);
+    this.addToLog(answerClause(this.roundSlots[this.roundSlots.length - 1], picked.name));
   }
 
   // The screen between two finale stages (advanceFinaleStage): a title, the
@@ -3358,7 +3387,7 @@ export class BattleScene extends Phaser.Scene {
   // the next slot is the player's, round boundaries included.
   //
   // `resolveHit` only calls back when neither side's HP has hit 0 (it goes
-  // straight to `endBattle` otherwise), so a KO partway through a round
+  // to `endBattle` otherwise), so a KO partway through a round
   // simply never reaches the remaining slots and never releases `turnLock`.
   private runNextSlot() {
     const roundOver = this.roundSlot >= this.roundSlots.length;
@@ -3412,18 +3441,40 @@ export class BattleScene extends Phaser.Scene {
   // instead of climbing up into the player's own crystal and nameplate. The
   // end-of-battle summary passes its own much higher ceiling and wider wrap,
   // since it runs several lines longer and the move menu it would otherwise
-  // have to stay clear of is already destroyed by then.
-  private setLogText(text: string, minTop = LOG_MIN_TOP, wrapWidth = LOG_WRAP_WIDTH) {
+  // have to stay clear of is already destroyed by then. `room` is a clause
+  // still to come (followUpRoom), fitted with the line but not shown, and
+  // addToLog starts from the size the line already has, so a line keeps its
+  // size when a clause is added while it is being read.
+  private setLogText(
+    text: string,
+    { minTop = LOG_MIN_TOP, wrapWidth = LOG_WRAP_WIDTH, room = '', maxPx = this.logBasePx } = {}
+  ) {
     this.logText.setWordWrapWidth(wrapWidth);
-    let px = this.logBasePx;
+    let px = maxPx;
     this.logText.setFontSize(`${px}px`);
-    this.logText.setText(text);
+    this.logText.setText(text + room);
     while (px > 10 && this.logText.height > BOTTOM_RAIL - minTop) {
       px -= 1;
       this.logText.setFontSize(`${px}px`);
     }
+    if (room) this.logText.setText(text);
     const y = Math.max(minTop, BOTTOM_RAIL - this.logText.height);
     this.logText.setPosition(LOG_X, y);
+  }
+
+  private addToLog(clause: string) {
+    this.setLogText(this.logText.text + clause, { maxPx: parseInt(String(this.logText.style.fontSize), 10) });
+  }
+
+  // The clause the finale will add to the line a move is about to write: the
+  // reshape after a player's hit that lands on its first stage, the next
+  // answer after the last slot of a round of its third. None once a bar is
+  // empty, which ends the stage instead.
+  private followUpRoom(isPlayer: boolean, landed: boolean): string {
+    if (this.opponentHp <= 0 || this.playerHp <= 0) return '';
+    if (this.finaleStage === 1 && isPlayer && landed) return reshapeClause(this.wild.name, FOLLOW_UP_NAME);
+    if (this.finaleStage === 3 && this.roundSlot >= this.roundSlots.length) return answerClause(isPlayer, FOLLOW_UP_NAME);
+    return '';
   }
 
   // Lifts the log out of the field and onto a panel of its own, once the
@@ -3605,13 +3656,11 @@ export class BattleScene extends Phaser.Scene {
     // same damage number this hit would have done, and takes nothing --
     // total external reflection, the beam never entering the crystal. Rolled
     // here, before the animation starts, so the impact beat below already
-    // knows which crystal it lands on. Never on a whiff (nothing reaches the
-    // defender to reflect) and never for a hit that rounds to zero. The roll
-    // is the defender's own, so an Anomalous Cloud on the defender's side
-    // (§5) pulls its chance toward certainty.
+    // knows which crystal it lands on. Never on a whiff: nothing reaches the
+    // defender to reflect. The roll is the defender's own, so an Anomalous
+    // Cloud on the defender's side (§5) pulls its chance toward certainty.
     const reflected =
       !whiff &&
-      dmg > 0 &&
       this.activePassives(defenderIsPlayer).has('fullReflection') &&
       Math.random() < pullToward(FULL_REFLECTION_CHANCE, 1, this.anomalousPullFor(defenderIsPlayer));
     // The side this hit's damage actually lands on.
@@ -3646,14 +3695,20 @@ export class BattleScene extends Phaser.Scene {
       let held = this.applyDamage(hitPlayer, dmg, floor);
 
       const mismatchText = mismatch ? ' No natural defense against this!' : '';
-      // A rival's Analytic move has no question on screen to show how it
-      // resolved, so its log line says which of the two strengths it took.
-      const analyticText =
-        !isPlayer && ANALYTIC_MOVE_IDS.includes(moveId)
-          ? bonusMultiplier >= ANALYTIC_CORRECT_MULTIPLIER
+      // Which of an Analytic move's two strengths this hit took. The question
+      // panel closes on the pick without marking it, so for the player this
+      // clause is what says whether the answer was right; a rival is asked
+      // nothing, so its own only names the strength.
+      const fullPower = bonusMultiplier >= ANALYTIC_CORRECT_MULTIPLIER;
+      const analyticText = !ANALYTIC_MOVE_IDS.includes(moveId)
+        ? ''
+        : isPlayer
+          ? fullPower
+            ? ' Right answer: full power!'
+            : ' Wrong answer: half power.'
+          : fullPower
             ? ' It lands at full power!'
-            : ' It lands scattered, at half power.'
-          : '';
+            : ' It lands scattered, at half power.';
       const critText = crit ? ' A coherent critical hit!' : '';
 
       // Franklin's Satellite Reflection (§5): a crit from a side with it
@@ -3682,12 +3737,13 @@ export class BattleScene extends Phaser.Scene {
           ? `${whose} ${displayName} fizzles out. The pattern never locked!${buffText}`
           : reflected
           ? `${who} used ${displayName}! ${PASSIVES.fullReflection.name} sends it straight back for ${dmg}!${buffText}${heldText}`
-          : `${who} used ${displayName}! (${dmg} dmg)${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`
+          : `${who} used ${displayName}! (${dmg} dmg)${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`,
+        { room: this.followUpRoom(isPlayer, !whiff) }
       );
     };
 
     // Win/lose check + turn handoff. Never fired on the cast: a move's whole
-    // result -- its damage, its log line and, on a KO, endBattle's summary --
+    // result -- its damage, its log line and what the turn does next --
     // belongs to the moment the hit actually lands, not to the moment the
     // silhouette leaves the attacker. An ordinary move resolves on the
     // animation's own impact beat (`onImpact` below); an Ultimate waits for
@@ -3707,16 +3763,21 @@ export class BattleScene extends Phaser.Scene {
     // *current* hit already checked its own mismatch above against whatever
     // type the opponent was *before* this -- the adaptation is a reaction to
     // the class just used, not a precognitive dodge of this hit.
+    //
+    // The hit that empties a bar holds for KO_HOLD_MS first, turnLock still
+    // taken, since everything it leads to covers its log line. An Ultimate's
+    // aftermath has already given its own line that time.
     const checkEndOrContinue = () => {
-      if (this.opponentHp <= 0) {
-        // The finale's first two stages coming to zero is a stage falling,
-        // not the fight ending (advanceFinaleStage); only its third is.
-        if (this.finaleStage === 1 || this.finaleStage === 2) this.advanceFinaleStage();
-        else this.endBattle(true);
-        return;
-      }
-      if (this.playerHp <= 0) {
-        this.endBattle(false);
+      if (this.opponentHp <= 0 || this.playerHp <= 0) {
+        const end = () => {
+          if (this.opponentHp > 0) this.endBattle(false);
+          // The finale's first two stages coming to zero is a stage falling,
+          // not the fight ending (advanceFinaleStage); only its third is.
+          else if (this.finaleStage === 1 || this.finaleStage === 2) this.advanceFinaleStage();
+          else this.endBattle(true);
+        };
+        if (isUltimate) end();
+        else this.time.delayedCall(KO_HOLD_MS, end);
         return;
       }
       if (isPlayer && this.finaleStage === 1 && !whiff) {
@@ -3916,8 +3977,7 @@ export class BattleScene extends Phaser.Scene {
       this.opponentHp = after;
     }
     this.updateBars();
-    const name = isPlayer ? this.playerMaterial.name : this.opponentView().name;
-    return ' ' + restoreText(name, after - before);
+    return restoreClause(isPlayer, this.opponentView().name, after - before);
   }
 
   // Resolves one of Kondo's five self-buff moves (§5, KONDO_MOVE_IDS) --
@@ -3973,7 +4033,7 @@ export class BattleScene extends Phaser.Scene {
     // Feynman's level prefix (§5) is the player's own save state -- see
     // resolveHit's own applyResult for the same isPlayer-gated read.
     const displayName = isPlayer ? moveDisplayName(this.game.registry, move.id) : move.name;
-    this.setLogText(`${who} used ${displayName}!${buffText}`);
+    this.setLogText(`${who} used ${displayName}!${buffText}`, { room: this.followUpRoom(isPlayer, false) });
   }
 
   // Raises the cloud one of Kondo's five moves raises (KONDO_CLOUD_BY_MOVE),
@@ -3988,14 +4048,13 @@ export class BattleScene extends Phaser.Scene {
   // Returns the log clause to append (same "stack a clause onto the
   // existing line" pattern as mismatchText/critText use elsewhere).
   private castBuff(move: Move, isPlayer: boolean): string {
-    const casterName = isPlayer ? this.playerMaterial.name : this.opponentView().name;
     const cloud = KONDO_CLOUD_BY_MOVE[move.id];
     if (!cloud) return '';
     this.setStatus(isPlayer, { kind: cloud, turnsLeft: STATUS_DURATION });
     if (isPlayer) this.buffCastThisRound.player = true;
     else this.buffCastThisRound.enemy = true;
     const healText = cloud === 'restoring' ? this.restore(isPlayer) : '';
-    return ' ' + STATUS_INFO[cloud].applyText(casterName) + healText;
+    return raiseClause(isPlayer, this.opponentView().name, cloud) + healText;
   }
 
   // Spends one turn of whatever cloud this side is carrying, and clears and
@@ -4013,12 +4072,11 @@ export class BattleScene extends Phaser.Scene {
     if (isPlayer ? this.buffCastThisRound.player : this.buffCastThisRound.enemy) return '';
     const status = this.getStatus(isPlayer);
     if (!status) return '';
-    const casterName = isPlayer ? this.playerMaterial.name : this.opponentView().name;
     const healText = status.kind === 'restoring' ? this.restore(isPlayer) : '';
     status.turnsLeft -= 1;
     if (status.turnsLeft <= 0) {
       this.setStatus(isPlayer, null);
-      return healText + ' ' + STATUS_INFO[status.kind].expireText(casterName);
+      return healText + expireClause(isPlayer, this.opponentView().name, status.kind);
     }
     this.renderStatusLabel(isPlayer);
     return healText;
@@ -4048,14 +4106,6 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: container, scaleX: { from: 1, to: 1.18 }, scaleY: { from: 1, to: 0.82 }, duration: 90, yoyo: true });
   }
 
-  // The full "hit landed" beat on top of art/attackEffects.ts's own impact
-  // shockwave: the crystal squash, a small camera shake (kept subtle --
-  // main.ts's canvas background is solid black, so anything punchier reveals
-  // it at the field's fixed-coordinate edges), and a brief pale lift of the
-  // whole field. The lift is deliberately dim and short: the impact's own
-  // shockwave already carries the hit locally, and a full-brightness
-  // white flash washes the field out for long enough to swallow whichever
-  // silhouette just landed -- the flashier the move, the more it costs.
   // Marks an object as part of the arena rather than the HUD (see pullBack).
   private arena<T extends Phaser.GameObjects.GameObject>(obj: T): T {
     return markArena(obj);
@@ -4140,12 +4190,37 @@ export class BattleScene extends Phaser.Scene {
 
   update() {
     if (this.hudCam) this.splitCameras();
+    // The menu shows whether it is live: under the lock its buttons and
+    // arrows dim. Read every frame rather than set where the lock is taken or
+    // released, so a menu redrawn under the lock (the Adapted's reshape)
+    // follows it too.
+    for (const item of this.moveMenu?.list ?? []) {
+      if (item.input) (item as Phaser.GameObjects.Text).setAlpha(this.turnLock ? MENU_LOCKED_ALPHA : 1);
+    }
   }
 
+  // The full "hit landed" beat on top of art/attackEffects.ts's own impact
+  // shockwave: the crystal squash, a small camera shake (kept subtle --
+  // main.ts's canvas background is solid black, so anything punchier reveals
+  // it at the field's fixed-coordinate edges), and a brief pale lift of the
+  // whole field. The lift is deliberately dim and short: the impact's own
+  // shockwave already carries the hit locally, and a full-brightness
+  // white flash washes the field out for long enough to swallow whichever
+  // silhouette just landed -- the flashier the move, the more it costs.
   private impactPunch(container: Phaser.GameObjects.Container) {
     this.flashHit(container);
     this.cameras.main.shake(140, 0.006);
-    this.cameras.main.flash(70, 110, 118, 140, false);
+    this.liftField(70, 0xe1e8ff, 0.25);
+  }
+
+  // A camera flash that tints the field instead of covering it. Phaser's
+  // flash() takes a colour and a duration and starts from the effect's own
+  // alpha, which is 1, an opaque sheet; the effect keeps the alpha it started
+  // from and restores it at its end, so it is set only between flashes.
+  private liftField(ms: number, color: number, strength: number) {
+    const cam = this.cameras.main;
+    if (!cam.flashEffect.isRunning) cam.flashEffect.alpha = strength;
+    cam.flash(ms, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, false);
   }
 
   // The mirror's own beat for Franklin's Full Reflection (§5): a bright
@@ -4214,7 +4289,8 @@ export class BattleScene extends Phaser.Scene {
     }
     persistFromRegistry(this.game.registry);
 
-    const tokenText = won ? `+${stake} qumatessence!` : `-${tokens - newTokens} qumatessence...`;
+    const lost = tokens - newTokens;
+    const tokenText = won ? `+${stake} qumatessence!` : lost > 0 ? `-${lost} qumatessence...` : 'No qumatessence to lose.';
     // opponentView() rather than this.wild -- for World 10's rival, this
     // reads the type of whatever real compound it last reshaped into (or the
     // player's own mirrored type, if the fight ended before its first
@@ -4260,7 +4336,7 @@ export class BattleScene extends Phaser.Scene {
     // tap there would be no way off it at all.
     const touchOn = touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
     const returnHint = touchOn ? 'Tap the screen, or press SPACE, to return.' : 'Press SPACE to return.';
-    this.setLogText(`${flavor}\n${tokenText}${blurb}\n\n${returnHint}`, 150, LOG_WRAP_WIDTH_VICTORY);
+    this.setLogText(`${flavor}\n${tokenText}${blurb}\n\n${returnHint}`, { minTop: 150, wrapWidth: LOG_WRAP_WIDTH_VICTORY });
     this.raiseLogToPanel(won);
 
     // Both ways out are armed only after a short grace period, which absorbs

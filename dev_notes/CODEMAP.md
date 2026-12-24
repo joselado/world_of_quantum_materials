@@ -1755,9 +1755,11 @@ is the other half: it takes the lock, calls `beginRound()` if the previous round
 the pick in `pendingPlayerMove` and re-enters `runNextSlot()`. Laying the round out on that first
 pick rather than eagerly is what keeps a faster opponent's swings a response to a move the player
 has already committed. Because `resolveHit`'s own `checkEndOrContinue` only calls its `onDone`
-callback when neither side's HP has hit 0 (it calls `endBattle` directly otherwise),
+callback when neither side's HP has hit 0 (it goes to `endBattle` otherwise),
 `runNextSlot` needs no extra KO check -- a KO partway through a round simply never reaches the
-remaining slots, and never releases `turnLock` again.
+remaining slots, and never releases `turnLock` again. `update()` dims the menu's buttons and
+arrows to `MENU_LOCKED_ALPHA` whenever `turnLock` is held, read every frame, so code that takes or
+releases the lock or redraws the menu under it has nothing to do for that.
 
 Nothing is exempt from this: `ANALYTIC_MOVE_IDS`/`ULTIMATE_MOVE_IDS` moves occupy one slot like
 any other pick, and since their quiz panels hang off `addMoveButton`'s click handler rather than
@@ -1879,7 +1881,7 @@ the same defender when the attacker's own crit lands with it active -- and it do
 attacker's own crit rate (`critChanceMult`) on top, which is the one thing in the game that
 moves `BASE_CRIT_CHANCE` at all. **Full Reflection** (`fullReflection`) is rolled in
 `resolveHit` before the animation starts (`reflected`: `Math.random() < FULL_REFLECTION_CHANCE`
-when the defender has it, never on a whiff or a zero-damage hit) so the impact beat already
+when the defender has it, never on a whiff) so the impact beat already
 knows where it lands: the same `dmg` goes to the attacker instead (`hitPlayer`), the defender
 takes nothing, no echo fires, `impactPunch` lands on the attacker's crystal and `reflectFlash`
 (a short additive pale-lavender ring bursting off the reflecting crystal) plays at the
@@ -1888,7 +1890,7 @@ defender's. **Last Scattering** (`lastScattering`) is `damageFloor(toPlayer)`:
 that, 0 otherwise -- read once per `applyResult` and passed as `applyDamage`'s `floor` for
 both the hit and its echo tick, so the two count as one attack; `applyDamage` returns whether
 the floor actually held, which feeds the line's own log clause. Log clauses stack onto the
-hit's line in a fixed order (mismatch, crit, buff, echo, held), the same "stack a clause onto
+hit's line in a fixed order (an Analytic move's strength, mismatch, crit, buff, echo, held), the same "stack a clause onto
 the existing line" pattern throughout; a reflected hit gets its own line (`Full Reflection
 sends it straight back for N!`) carrying only the buff and held clauses. An attacker KO'd by
 its own reflected swing goes through the ordinary `checkEndOrContinue`, which checks both
@@ -1908,7 +1910,10 @@ silhouette is still crossing the field. `TURN_GAP_MS` (`300`) is therefore measu
 landing, not from the cast, and is sized for what is still playing then (the 260ms impact
 shockwave and a beat to read the log line) rather than for a whole windup/travel/impact beat.
 The Adapted's reshape keeps its own longer `TRANSMUTE_HOLD_MS` (`850`), sized for reading the
-new form rather than for an attack animation.
+new form rather than for an attack animation, and the hit that empties a bar holds for
+`KO_HOLD_MS` (`900`, `turnLock` still taken) before `checkEndOrContinue` calls `endBattle` or
+`advanceFinaleStage`, both of which cover or replace its log line. An Ultimate skips that hold,
+since its aftermath has already shown the line.
 
 An `ULTIMATE_MOVE_ID` splits the two: `applyResult()` on `onImpact` (the sequence's own impact
 beat, not five seconds early) and `checkEndOrContinue()` on `onComplete`, once the full
@@ -1982,9 +1987,9 @@ because the panel is bottom-anchored (`menuTop = MENU_BOTTOM - height`, floored 
 grow up into the opponent's cluster) rather than
 built down from a fixed top the way a top-anchored panel could measure and place in one pass.
 The header `Text` (label + page indicator + optional legend) is capped well below the
-text-size setting's own range (`headerScale = Math.min(scale, 1.15)`, base 14px label / 8px
-section legend), and the panel's own bottom legend strip is capped the same way (`chromeScale
-= Math.min(scale, 1.35)`) -- letting either scale all the way to the 2x 'Large' preset would eat
+text-size setting's own range (`headerScale = Math.min(scale, 1.15)`, base 14px label), and the
+two legend lines, the section's under the header and the panel's own at its foot, are capped the
+same way (`chromeScale = Math.min(scale, 1.35)`, base 10px) -- letting either scale all the way to the 2x 'Large' preset would eat
 directly into the row budget. The pager arrows (`MENU_ARROW_PX`, base 20px at `headerScale`)
 render larger than the header label, so the header's own row advances by
 `Math.max(headerLabel.height, pagerRowH)`, not the label's height alone, or the taller arrows
@@ -2261,6 +2266,7 @@ on a still-living Adapted (a whiffed Ultimate doesn't, guarded by `!whiff`; Kond
 moves never reach that function at all, see `resolveHit`'s own early return) -- it reverse-looks-up `data/materials.ts`'s
 `typesHosting(moveClass)` (every `MaterialType` whose `MOVE_COMPATIBILITY` list actually
 includes that class), picks a real compound of one of those types at random from `allCrystals()`,
+leaving out the one it is wearing (`adaptedAs`),
 and takes on that compound's type and look while keeping the name "The Adapted" (the compound
 is named only in the log line, `WORLDS.md` §6),
 rebuilding `opponentCrystal`, rebuilding the opponent's boss banner through `drawOpponentPlate()`
@@ -2294,13 +2300,14 @@ pick under `FINALE_STAGES[3].title` with every basic move), the old container is
 `makeModelOfYou`/`makeQuantumAdapted` built at `opponentPos` with `footDrop: SHADOW_DROP`, both
 bars refill (`finaleStageHp`; `playerHp` set to `playerMaxHp`, written back to the registry and persisted), both
 statuses clear, the round state resets and the plate/bars/menu/turn row redraw before
-`turnLock` releases -- it is held from the KO to that point, which is what keeps
-`component-check`'s `waitTurnFree` honest. `opponentAction` reads `finalePool` in the finale
+`turnLock` releases, `VICTORY_DISMISS_GRACE_MS` later, so the second tap of a double tap that
+closed the stage screen cannot pick a move -- it is held from the KO to that point, which is what
+keeps `component-check`'s `waitTurnFree` honest. `opponentAction` reads `finalePool` in the finale
 and, on stage 3, filters to the moves whose class `canHost(playerMaterial.type, ·)` rejects;
 `rollQuantumForm()` re-samples the stage-3 form where `runNextSlot` ends a round (not in
 `beginRound`, which runs lazily inside `playerAttack` after the pick), retints the cloud and
-redraws the menu's `!!2x` tags and the turn row, and adds its line to the end of the round's last
-one. `opponentExtent()` picks the hud.ts pair for
+redraws the menu's `!!2x` tags and the turn row, and adds its clause to the end of the round's last
+line (`addToLog`; `followUpRoom` had that line sized for it). `opponentExtent()` picks the hud.ts pair for
 the standing form (plate, aura); `opponentIconKind()` picks the turn-row icon. Stage 3 is
 built at `QUANTUM_SIZE_SCALE` times `BOSS_CRYSTAL_SIZE` and holds the arena pulled back:
 `arenaZoom` (1 for every other fight, reset in `create()`) is set to `QUANTUM_ARENA_ZOOM`
