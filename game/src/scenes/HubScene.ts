@@ -12,6 +12,7 @@ import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tuto
 import { tutorialTipsEnabled, storyLength, DEFAULT_SETTINGS_CATEGORY } from '../data/settings';
 import type { SettingsCategoryId } from '../data/settings';
 import { music } from '../audio/music';
+import { playGuardianChime } from '../audio/sfx';
 import { fontPx, fontScale } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -590,6 +591,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         // Same one-panel-at-a-time guard every station click uses.
         if (this.dialogueContainer) return;
         this.hideGuardianTooltip();
+        playGuardianChime();
         guardian.open?.(this);
       });
     }

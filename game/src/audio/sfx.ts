@@ -408,7 +408,9 @@ export function playImpactSfx(power = 1) {
 }
 
 // A warm layered bell (three detuned sines decaying at slightly different
-// rates) for a guardian's shop/panel opening -- a small "divine" flourish
+// rates) for a guardian's shop/panel opening, played by what opens the panel
+// (OverworldScene.openGuardian, the Lab's guardian avatars) and not by the
+// panel itself, which rebuilds on every click -- a small "divine" flourish
 // shared by every guardian's panel regardless of avatar style, from a
 // floating, god-like robed figure (Noether, Bloch, Franklin, ...) to
 // Feynman's own diagram-construct avatar (art/feynman.ts).

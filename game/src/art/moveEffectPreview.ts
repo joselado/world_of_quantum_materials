@@ -9,7 +9,7 @@ import {
   cancelPreviewFx,
   type EffectAnchor,
 } from './attackEffects';
-import { setPreviewClip, clearPreviewClip, type PreviewClipRect } from './attackFx';
+import { setPreviewClip, clearPreviewClip, prunePreviewFx, type PreviewClipRect } from './attackFx';
 export type { PreviewClipRect };
 import type { AttackShape } from '../audio/sfx';
 import type { MoveClass } from '../data/types';
@@ -260,6 +260,7 @@ export function startMoveEffectPreview(params: MoveEffectPreviewParams, key: str
 function playNext(key: string, myGen: number) {
   const chain = chains.get(key);
   if (!chain || myGen !== chain.generation) return;
+  prunePreviewFx(chain.depthOffset);
   const { scene, moveClass, at, clip, shapeOverride, level } = chain.current;
   const shape = resolveAttackShape(moveClass, shapeOverride);
   const isUltimate = shape === 'meteor' || shape === 'nova';
