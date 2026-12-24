@@ -3,7 +3,7 @@ import { blend } from '../../../../art/colors';
 import { CANVAS_W } from '../../../../art/perspective';
 import { fillOval } from '../../../../art/shapes';
 import { DRAW_DISTANCE_TILES, gridW, projectTile } from '../../projection';
-import type { AccentTile, TerrainView } from '../types';
+import type { AccentTile, TerrainPlan, TerrainView } from '../types';
 
 // 'charged' (the Storm Flats, world 4): the ground the storm strikes. Fourth
 // on the escalation spine, and the first impassable terrain in the game that
@@ -57,6 +57,19 @@ function hash(i: number): number {
   return s - Math.floor(s);
 }
 
+// The tile each slot's present strike lands on, held for the whole flash. The
+// row is aimed from the camera, which moves on while the bolt is alive, so a
+// tile chosen again on every frame would carry the bolt from tile to tile as
+// the player walks. `gx` is -1 for a strike that found nothing to hit.
+interface StruckTile {
+  plan: TerrainPlan | null;
+  cycle: number;
+  gx: number;
+  gy: number;
+}
+
+const struck: StruckTile[] = STRIKE_SLOTS.map(() => ({ plan: null, cycle: 0, gx: -1, gy: 0 }));
+
 // The storm, drawn after the atmosphere pass so a bolt reads as brighter than
 // the air it crosses rather than being drowned by it. Every strike lands on an
 // impassable tile: that is the whole message, and one on the road would say
@@ -64,7 +77,8 @@ function hash(i: number): number {
 // hits rather than a wash over the frame, so the route and the player's own
 // crystal keep their own values through it.
 export function drawStormStrikes(g: Phaser.GameObjects.Graphics, view: TerrainView) {
-  for (const slot of STRIKE_SLOTS) {
+  for (let i = 0; i < STRIKE_SLOTS.length; i++) {
+    const slot = STRIKE_SLOTS[i];
     const t = (((view.now + slot.phase) % slot.period) + slot.period) % slot.period;
     if (t > slot.period * STRIKE_LIFE) continue;
     // Hard onset, decaying tail -- the shape of a discharge rather than of a
@@ -72,10 +86,16 @@ export function drawStormStrikes(g: Phaser.GameObjects.Graphics, view: TerrainVi
     const flash = 1 - t / (slot.period * STRIKE_LIFE);
     const cycle = Math.floor((view.now + slot.phase) / slot.period);
 
-    const gy = Math.round(
-      view.camY - STRIKE_MIN_DEPTH - hash(slot.seed + cycle * 3.7 + 91) * (STRIKE_MAX_DEPTH - STRIKE_MIN_DEPTH)
-    );
-    const gx = strikeColumn(view, gy, hash(slot.seed + cycle * 3.7));
+    const at = struck[i];
+    if (at.plan !== view.plan || at.cycle !== cycle) {
+      at.plan = view.plan;
+      at.cycle = cycle;
+      at.gy = Math.round(
+        view.camY - STRIKE_MIN_DEPTH - hash(slot.seed + cycle * 3.7 + 91) * (STRIKE_MAX_DEPTH - STRIKE_MIN_DEPTH)
+      );
+      at.gx = strikeColumn(view.plan, at.gy, hash(slot.seed + cycle * 3.7));
+    }
+    const { gx, gy } = at;
     if (gx < 0) continue;
 
     const depth = view.camY - gy;
@@ -95,9 +115,12 @@ export function drawStormStrikes(g: Phaser.GameObjects.Graphics, view: TerrainVi
 // outright and dropping the cycle when it lands on the road would silence the
 // storm exactly where the corridor is widest, which in this world is most of
 // it; searching keeps the cadence while keeping the constraint absolute.
-function strikeColumn(view: TerrainView, gy: number, seed: number): number {
-  const row = view.plan.tiles[gy];
-  if (!row) return -1;
+//
+// Past the far edge row the ground is that row repeated (paint.ts's
+// drawMarginRows), so a strike aimed there reads it for its tile: the storm
+// goes on up to the pass, and keeps off the repeated road.
+function strikeColumn(plan: TerrainPlan, gy: number, seed: number): number {
+  const row = plan.tiles[Math.max(plan.farEdgeRow, gy)];
   const from = Math.floor(seed * gridW());
   for (let step = 0; step < gridW(); step++) {
     const dir = step % 2 ? -1 : 1;
