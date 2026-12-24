@@ -10,8 +10,8 @@ mechanics/content decisions see `DESIGN.md`, for visual conventions see
 ## Repo layout
 
 - `dev_notes/` -- this folder: `DESIGN.md` (the living design document --
-  world map, type system, battle rules, guardians/story, tech stack, roadmap,
-  open questions), `WORLDS.md` (binding: the Decoherence premise, the identity
+  world map, type system, battle rules, guardians/story, tech stack, build
+  status, scope of this version), `WORLDS.md` (binding: the Decoherence premise, the identity
   of the ten worlds, and the naming/light/escalation rules that hold them
   together), `STYLE.md` (visual/style decisions), `CODEMAP.md` (where
   things live in the code), and `DEVELOPMENT.md` (this file), plus one-off
@@ -1300,7 +1300,7 @@ column, 26 at the base world size).
 
 ## Checking arena legibility
 
-**`npm run greyscale-check`** (`scripts/greyscale-check.mjs`, ~2.5 minutes)
+**`npm run greyscale-check`** (`scripts/greyscale-check.mjs`, ~4 minutes)
 answers the question a backdrop change can quietly break: do the two crystals
 and the two HP bars still read against whatever is drawn behind them, in all
 ten worlds? It is the squint test made mechanical -- shrink the frame, drain

@@ -488,6 +488,7 @@ async function main() {
     let rounds = 0;
     let lastLog = '';
     let isRival = false;
+    const stage = await page.evaluate(() => window.__game.scene.getScene('Battle')?.['finaleStage']);
     while (rounds++ < 60) {
       const st = await page.evaluate(() => {
         const s = window.__game.scene.getScene('Battle');
@@ -532,7 +533,16 @@ async function main() {
     }
     // Dismiss the victory/defeat summary (endBattle's keydown-SPACE-once handler)
     // which opens a moment after the last hit and takes a key a moment later.
-    await page.waitForFunction(() => window.__game.scene.getScene('Battle')?.['battleOver'], { timeout: 30000 }).catch(() => {});
+    await page
+      .waitForFunction(
+        (stage) => {
+          const s = window.__game.scene.getScene('Battle');
+          return !s || s['battleOver'] || s['finaleStage'] !== stage;
+        },
+        { timeout: 30000 },
+        stage
+      )
+      .catch(() => {});
     await sleep(900);
     await page.keyboard.press('Space');
     await sleep(500);

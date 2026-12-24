@@ -341,8 +341,8 @@ precursor compound (Manganese) is `metallicMagnet`.
 
 **Subtypes**, unlocked via guardians, cross with main types (e.g. superconductor +
 magnetic subtype → spin-triplet superconductor, matching the example in the
-source notes). Not all main+subtype pairs are physical/interesting — needs a full
-compatibility table before implementation (see open questions).
+source notes). Not all main+subtype pairs are physical/interesting, so which ones exist
+is decided per compound when it is added (§10).
 
 **Attributes map to stats** (implemented: `game/src/data/types.ts`'s `Stats`, `game/src/data/materials.ts`/`data/balance.ts`).
 Each attribute has a player-facing name and an internal `Stats` field name, and the two are

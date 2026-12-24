@@ -2644,10 +2644,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.dialogueContainer) killTweensDeep(this, this.dialogueContainer);
     this.dialogueContainer?.destroy(true);
     this.dialogueActive = true;
-    // The button of the tip shown before this panel, or the "Next ->" of its
-    // first page, can lie where an answer does. Neither reaches down to "Let me
-    // pass", which is taken at once.
-    armPressGrace();
     const choose = (pick: () => void) => () => {
       if (!inPressGrace()) pick();
     };
@@ -2796,6 +2792,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const shownPage = layout === 'single' ? 0 : Phaser.Math.Clamp(page, 0, 1);
 
     this.dialogueContainer = build(layout, shownPage, true, shrink).container;
+    // The button of the tip shown before this panel, or the "Next ->" of its
+    // first page, can lie where an answer does. Neither reaches down to "Let me
+    // pass", which is taken at once.
+    armPressGrace();
   }
 
   addDialogueButton(container: Phaser.GameObjects.Container, y: number, label: string, onClick: () => void) {

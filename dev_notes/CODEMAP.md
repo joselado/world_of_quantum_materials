@@ -1802,7 +1802,7 @@ channel)` indexes the flat `SCREEN_REDUCTION_BY_LEVEL` table with it (50% / 62% 
 tier would pass 1 outright; `restore(isPlayer)` scales Restoring Cloud's heal by it
 (`restoringHealFraction`), caps it at that side's max HP, writes the player's HP through the
 same registry write `applyDamage` uses, and returns the log clause
-(`restoreText`, empty when nothing was mended). Raising a cloud and spending a turn of one are
+(`restoreClause`, empty when nothing was mended). Raising a cloud and spending a turn of one are
 two separate functions, since a cast can land on any slot while a tick may only happen once a
 round. `castBuff(move, isPlayer)` runs unconditionally from `resolveSelfBuff`: it reads
 `KONDO_CLOUD_BY_MOVE` (`Record<moveId, KondoCloud>`, the inverse of `KONDO_MOVE_BY_CLOUD`, a
@@ -1817,8 +1817,8 @@ The two guards are what make a cloud last
 exactly `STATUS_DURATION` rounds past the one it was raised in: ticking on a side's last slot
 rather than its first lets a cloud on its final turn keep screening through every one of that
 side's earlier slots, and the cast flag stops the same round that raised it from also spending
-it. Both return a log-line clause (`STATUS_INFO[kind].applyText`/`.expireText`, plus
-`restoreText` for a heal) appended to that
+it. Both return a log-line clause (`raiseClause`/`expireClause` over `STATUS_INFO[kind]`'s `raised`/`expired`, plus
+`restoreClause` for a heal) appended to that
 hit's own message, the same "stack a clause onto the existing line" pattern
 `mismatchText`/`critText` already use. `setStatus` also calls `renderStatusLabel`, which updates a small
 always-present-but-usually-empty `Text` pill (`playerStatusLabel`/`opponentStatusLabel`,
