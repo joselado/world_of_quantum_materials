@@ -155,6 +155,43 @@
 //   across every pool member, weighted equally per crystal (matching
 //   `Phaser.Utils.Array.GetRandom` picking uniformly among a crystal's own
 //   moves).
+// - A World 1 opponent, wild or rival, throws only its phonon-class moves
+//   while every stat of the player is below PHONON_ONLY_STAT_CEILING, in the
+//   ten-world run and whenever a build farms World 1 (`opponentPool`).
+// - World 10's rival is its three stages (`finaleStages`), each on its own bar
+//   from `finaleStageHp` and each met by a player at full HP, the refill
+//   between stages included. Its margin and its rounds are those of the worst
+//   stage, and it counts as beatable only if all three are. Stage 1 opens as
+//   the player's own type and after every landed hit becomes a compound that
+//   hosts the class just used; stage 2 has the player's type and throws the
+//   ordinary moves the build owns and its form hosts, unleveled, and never an
+//   Analytic one; stage 3 is a random compound of the whole roster and throws
+//   only classes the player's type cannot host -- with the two Analytic moves
+//   from Epoch 2 on (as stage 1), and nothing but Ultimates in Epoch 3.
+//   The kill rounds of stages 1 and 3 follow the form hit by hit, with an
+//   Ultimate counted by its casts, in every epoch. What stays simplified:
+//     - the build throws the move that takes most off the bar at the form that
+//       stands. It does not plan ahead, for instance a phonon first, which
+//       every type hosts, to draw a form the next move is mismatched on;
+//     - both Analytic moves carry one class, chosen against World 10's wilds,
+//       and nothing is retuned for the finale or between its stages;
+//     - "never the compound worn now" is left out of the draw of a form;
+//     - Spin Screening is up from the first slot and costs no slot, as in
+//       every other fight here.
+// - Epoch 3's stage 3 throws an Ultimate that is lethal from full on every
+//   slot, so no stat answers it. M.Sc. and Ph.D. buy what DESIGN.md section 6
+//   names for it when they reach it: Last Scattering with its three slots, and
+//   an unleveled Restoring Cloud (nextPostGamePurchase). Under it
+//   an opponent with one swing a round never ends the fight, and one with two
+//   does (`pairingHolds`); the cloud costs one player slot in every four
+//   rounds. It is used in that fight only, although it would hold against any
+//   rival that swings once a round. The other answer, Full Reflection under an
+//   Anomalous Cloud, is not modeled. B.Sc. does not cast clouds, by the
+//   definition of that build, so it has no answer to this stage.
+// - The finale is the one fight that is also played out slot by slot, with
+//   every roll of the game (`finaleWinChance`, 2000 attempts on their own
+//   seeded stream), for the chance that one attempt wins all three stages.
+//   That chance is reported and drives no decision of a build.
 // - World 9's rival has no fixed type (`getRival(9, ...)` rolls one of
 //   `RIVAL_9_TYPES` uniformly at battle time) -- its moveset is the rolled
 //   type's own decohered signature move plus Phonon Beam (`RIVAL_9_MOVES`,
@@ -169,7 +206,8 @@
 //   2x-or-0.5x / Ultimate 3-for-3-or-nothing gates are folded in as their
 //   accuracy-weighted expected multiplier (`quizAttackMult`/
 //   `analyticBonusMult`/`ultimateBonusMult` below) rather than simulated as
-//   individual pass/fail rolls. Feynman-leveling attempts are charged their
+//   individual pass/fail rolls. The pre-battle quiz counts against wilds
+//   only, since a rival fight has no such question. Feynman-leveling attempts are charged their
 //   *expected* cost to succeed (`feynmanLevelCost(...) / accuracy^streak`)
 //   rather than modeling individual failed attempts. Two other things run
 //   the same `resolveHitDamage` formula but through a frozen, non-random hit
@@ -256,9 +294,9 @@
 //   Franklin passive only runs inside a bought slot (PASSIVE_SLOT_COSTS,
 //   three rungs; each passive takes one to three of them). This model buys
 //   exactly the one slot Diffraction Shadow needs (franklinCost/buyFranklin
-//   above) and never a second or third, and never models the two
-//   situational passives (Last Scattering's 1-HP floor, Full Reflection's
-//   three-in-ten bounce-back): every build that buys Franklin passives keeps
+//   above) and never a second or third, and, outside Epoch 3's finale (see
+//   above), never models the two situational passives (Last Scattering's 1-HP
+//   floor, Full Reflection's three-in-ten bounce-back): every build that buys Franklin passives keeps
 //   Diffraction Shadow (flat incoming-damage reduction) active rather than
 //   switching per fight -- the simplest defensive baseline, and a deliberate
 //   undercount of Ph.D.'s real ceiling (a human could buy more slots and
@@ -367,6 +405,7 @@ const materialsSf = parseFile('src/data/materials.ts');
 const MOVES = evalNode(findTopLevelConst(materialsSf, 'MOVES'), materialsSf);
 const ANALYTIC_MOVE_IDS = evalNode(findTopLevelConst(materialsSf, 'ANALYTIC_MOVE_IDS'), materialsSf);
 const ULTIMATE_MOVE_IDS = evalNode(findTopLevelConst(materialsSf, 'ULTIMATE_MOVE_IDS'), materialsSf);
+const GOLEM_MOVE_IDS = evalNode(findTopLevelConst(materialsSf, 'GOLEM_MOVE_IDS'), materialsSf);
 const MOVE_COMPATIBILITY = evalNode(findTopLevelConst(materialsSf, 'MOVE_COMPATIBILITY'), materialsSf);
 const SCREENING_CHANNELS = evalNode(findTopLevelConst(materialsSf, 'SCREENING_CHANNELS'), materialsSf);
 const PLAYER_MATERIAL = evalNode(findTopLevelConst(materialsSf, 'PLAYER_MATERIAL'), materialsSf);
@@ -427,9 +466,10 @@ const WORLD_RIVALS = Object.fromEntries(
 const KONDO_MOVE_IDS = Object.values(MOVES)
   .filter((m) => m.class === 'screening')
   .map((m) => m.id);
-const SHOP_MOVE_IDS = Object.keys(MOVES).filter(
-  (id) => id !== 'thermalFluctuation' && !ANALYTIC_MOVE_IDS.includes(id) && !ULTIMATE_MOVE_IDS.includes(id) && !KONDO_MOVE_IDS.includes(id)
+const ORDINARY_MOVE_IDS = Object.keys(MOVES).filter(
+  (id) => ![ANALYTIC_MOVE_IDS, ULTIMATE_MOVE_IDS, GOLEM_MOVE_IDS, KONDO_MOVE_IDS].some((ids) => ids.includes(id))
 );
+const SHOP_MOVE_IDS = ORDINARY_MOVE_IDS.filter((id) => id !== 'thermalFluctuation');
 
 // getWildPool(world)'s own merge rule (data/materials.ts): world 9 also
 // spawns every non-hybrid material from worlds 1-8, deduped by name. No
@@ -481,6 +521,30 @@ function canHost(type, moveClass) {
   return (MOVE_COMPATIBILITY[type] ?? []).includes(moveClass);
 }
 
+// How many real compounds of each type the game holds, over the whole roster
+// (allCrystals: every world's wild pool, World 10's hybrids included, deduped
+// by name). It is what the World 10 rival draws its forms from.
+const FORM_COUNTS = new Map();
+{
+  const seen = new Set();
+  for (const m of Object.values(WORLD_CRYSTALS).flat()) {
+    if (seen.has(m.name)) continue;
+    seen.add(m.name);
+    FORM_COUNTS.set(m.type, (FORM_COUNTS.get(m.type) ?? 0) + 1);
+  }
+}
+// The chance of each type for one compound drawn uniformly among those whose
+// type hosts `moveClass` -- 'phonon', which every type hosts, is the roster.
+const formWeightsByClass = new Map();
+function formWeights(moveClass) {
+  if (!formWeightsByClass.has(moveClass)) {
+    const hosts = [...FORM_COUNTS].filter(([type]) => canHost(type, moveClass));
+    const total = hosts.reduce((n, [, count]) => n + count, 0);
+    formWeightsByClass.set(moveClass, hosts.map(([type, count]) => ({ type, weight: count / total })));
+  }
+  return formWeightsByClass.get(moveClass);
+}
+
 // --- Static data: passives.ts ---------------------------------------------
 
 const passivesSf = parseFile('src/data/passives.ts');
@@ -495,7 +559,10 @@ const PASSIVE_SLOT_COSTS = evalNode(findTopLevelConst(passivesSf, 'PASSIVE_SLOT_
 // which is exactly what the game charges for one that isn't activated.
 function franklinCost(state, id) {
   if (id !== 'fractionalGuard') return PASSIVES[id].cost;
-  let cost = PASSIVES[id].cost;
+  return PASSIVES[id].cost + missingSlotsCost(state, id);
+}
+function missingSlotsCost(state, id) {
+  let cost = 0;
   for (let n = state.franklinSlots; n < PASSIVES[id].slots; n++) cost += PASSIVE_SLOT_COSTS[n];
   return cost;
 }
@@ -542,6 +609,7 @@ const { DEFAULT_ENCOUNTER_DENSITY } = await transpileAndImport('src/data/setting
 
 const {
   BASE_STAT,
+  PHONON_ONLY_STAT_CEILING,
   enemyStatsForWorld,
   statUpgradeCost,
   shopCost,
@@ -571,6 +639,9 @@ const {
   QUANTUM_ULTIMATE_CHANCE,
   finaleStageHp,
   ANYON_ECHO_FRACTION,
+  LAST_SCATTERING_MIN_HP,
+  STATUS_DURATION,
+  restoringHealFraction,
 } = balance;
 
 // --- Seeded RNG (mulberry32) -- deterministic so re-running this script
@@ -669,7 +740,10 @@ function roundHits(playerVelocity, enemyVelocity) {
 const QUIZ_CORRECT_MULTIPLIER = 1.5;
 const QUIZ_WRONG_MULTIPLIER = 0.6;
 
-function quizAttackMult(accuracy) {
+// Only a wild encounter asks the pre-battle question. A rival fight always
+// starts at 1 (OverworldScene.showRivalEncounter's startBattle(rival, 1, true)).
+function quizAttackMult(accuracy, defender) {
+  if (defender.isRival) return 1;
   return accuracy * QUIZ_CORRECT_MULTIPLIER + (1 - accuracy) * QUIZ_WRONG_MULTIPLIER;
 }
 function analyticBonusMult(accuracy) {
@@ -699,6 +773,7 @@ function newState(accuracy, grindCap) {
     franklinOwned: new Set(),
     franklinActive: null,
     franklinSlots: 0, // passive slots bought from Franklin (PASSIVE_SLOT_COSTS rungs)
+    finalePairing: false, // Last Scattering, its three slots and Restoring Cloud, bought for Epoch 3's last stage (nextPostGamePurchase)
     accuracy,
     // The player's current crystal form (Dresselhaus's transmutation --
     // see header comment). Starts as Silicon/PLAYER_MATERIAL for every
@@ -839,7 +914,7 @@ function bestPlayerHit(hitFn, state, playerStats, enemyStats, defender) {
       effectivePower(state, moveId),
       mismatch,
       MISMATCH_MULTIPLIER, // player is always the attacker here -- the opponent never softens mismatch (Amorphous Halo is player-only)
-      quizAttackMult(state.accuracy),
+      quizAttackMult(state.accuracy, defender),
       bonusMultiplierFor(state, moveId),
       1,
       1,
@@ -849,6 +924,16 @@ function bestPlayerHit(hitFn, state, playerStats, enemyStats, defender) {
     if (dmg > best) best = dmg;
   }
   return best;
+}
+
+// What an opponent rolls its own slots from: its whole moveset, except in
+// World 1 while every stat of the player is below PHONON_ONLY_STAT_CEILING,
+// where only its phonon-class moves are left (BattleScene.opponentAction, the
+// wilds and the rival alike, in every epoch).
+function opponentPool(playerStats, enemy) {
+  if (enemy.world !== 1 || !Object.values(playerStats).every((v) => v < PHONON_ONLY_STAT_CEILING)) return enemy.moves;
+  const phonons = enemy.moves.filter((id) => MOVES[id].class === 'phonon');
+  return phonons.length > 0 ? phonons : enemy.moves;
 }
 
 // Enemy's average damage-per-hit against the player, averaged uniformly
@@ -878,20 +963,28 @@ function avgEnemyHit(hitFn, state, playerStats, enemyStats, enemy) {
       enemy.hybridAura ? HYBRID_AURA_ATTACK_MULT : 1,
       1
     );
+  const pool = opponentPool(playerStats, enemy);
   let total = 0;
-  for (const moveId of enemy.moves) total += hit(MOVES[moveId].power, MOVES[moveId].class, 1);
-  let slots = enemy.moves.length;
-  if (enemy.isRival && rivalsThrowAnalytic(activeEpoch)) {
+  for (const moveId of pool) total += hit(MOVES[moveId].power, MOVES[moveId].class, 1);
+  let slots = pool.length;
+  if (enemy.isRival && !enemy.isRecord && rivalsThrowAnalytic(activeEpoch)) {
     const chance = rivalAnalyticChance(activeEpoch);
     const bonus = chance * ANALYTIC_CORRECT_MULTIPLIER + (1 - chance) * ANALYTIC_WRONG_MULTIPLIER;
     for (const analyticId of ANALYTIC_MOVE_IDS) {
       let carried = 0;
-      for (const sourceId of enemy.moves) carried += hit(MOVES[analyticId].power, MOVES[sourceId].class, bonus);
-      total += carried / enemy.moves.length;
+      for (const sourceId of pool) carried += hit(MOVES[analyticId].power, MOVES[sourceId].class, bonus);
+      total += carried / pool.length;
     }
     slots += ANALYTIC_MOVE_IDS.length;
   }
-  return total / slots;
+  const ordinary = total / slots;
+  if (!enemy.castsUltimates) return ordinary;
+  let cast = 0;
+  for (const ultimateId of ULTIMATE_MOVE_IDS) {
+    for (const sourceId of pool) cast += hit(MOVES[ultimateId].power, MOVES[sourceId].class, 1);
+  }
+  cast /= ULTIMATE_MOVE_IDS.length * pool.length;
+  return QUANTUM_ULTIMATE_CHANCE * cast + (1 - QUANTUM_ULTIMATE_CHANCE) * ordinary;
 }
 
 // One fight's full evaluation against a single defender {type, maxHp,
@@ -936,7 +1029,7 @@ function castRoundsToKill(hitFn, state, playerStats, enemyStats, defender, playe
       effectivePower(state, moveId),
       !canHost(defender.type, moveClassFor(state, moveId)),
       MISMATCH_MULTIPLIER,
-      quizAttackMult(state.accuracy),
+      quizAttackMult(state.accuracy, defender),
       isUltimate ? 1 : bonusMultiplierFor(state, moveId),
       1,
       1,
@@ -955,23 +1048,244 @@ function castRoundsToKill(hitFn, state, playerStats, enemyStats, defender, playe
 // to kill a full round before it would die, not in the same one. The
 // ten-world run above reads the bare margin; the post-game, where an
 // opponent can be several times the build's Momentum, reads this.
-function evaluateFight(hitFn, state, world, defender) {
+function evaluateFight(hitFn, state, world, defender, enemyHitFn = hitFn) {
   const playerStats = state.stats;
   const enemyStats = activeEnemyStats(world);
   const { playerHits, enemyHits } = roundHits(playerStats.velocity, enemyStats.velocity);
   // The player's side first: both draw from the same seeded stream.
   let roundsToKill;
-  if (activeEpoch > 1) {
+  if (defender.formAfter) {
+    roundsToKill = Math.ceil(castsAgainstChangingForm(hitFn, state, playerStats, enemyStats, defender) / playerHits - 1e-9);
+  } else if (activeEpoch > 1) {
     roundsToKill = castRoundsToKill(hitFn, state, playerStats, enemyStats, defender, playerHits);
   } else {
     const playerDmgPerRound = bestPlayerHit(hitFn, state, playerStats, enemyStats, defender) * playerHits;
     roundsToKill = playerDmgPerRound > 0 ? Math.ceil(defender.maxHp / playerDmgPerRound) : Infinity;
   }
-  const enemyDmgPerRound = avgEnemyHit(hitFn, state, playerStats, enemyStats, defender) * enemyHits;
+  const enemyDmgPerRound = avgEnemyHit(enemyHitFn, state, playerStats, enemyStats, defender) * enemyHits;
   const roundsToDie = enemyDmgPerRound > 0 ? Math.ceil(wildHpForWorld(world) / enemyDmgPerRound) : Infinity;
   const margin = roundsToDie - roundsToKill;
   const playerFirst = playerStats.velocity >= enemyStats.velocity;
   return { roundsToKill, roundsToDie, margin, beatable: playerFirst ? margin >= 0 : margin >= 1 };
+}
+
+// --- World 10's rival: three stages on three bars --------------------------
+// (BattleScene's finaleStage. The assumptions are in the header comment.)
+
+// The three stages as defenders. `formAfter(moveClass)` is there for the two
+// whose form changes: the weights of the type standing after a landed hit of
+// that class.
+function finaleStages(state) {
+  const hosted = (id) => canHost(state.playerType, MOVES[id].class);
+  return [
+    // The Adapted opens as the player's own type and takes a form that hosts
+    // the class that has just hit it.
+    { type: state.playerType, moves: WORLD_RIVALS[10].moves, formAfter: formWeights },
+    // The Model of You is the player's bare form with their ordinary moves,
+    // and never holds the Analytic ones (`isRecord`).
+    { type: state.playerType, moves: [...state.ownedMoves].filter((id) => ORDINARY_MOVE_IDS.includes(id) && hosted(id)), isRecord: true },
+    // The Quantum Adapted is a compound of the whole roster, drawn afresh, and
+    // throws only what the player's type cannot host.
+    {
+      type: null,
+      moves: ORDINARY_MOVE_IDS.filter((id) => !hosted(id)),
+      formAfter: () => formWeights('phonon'),
+      formPerRound: true,
+      castsUltimates: activeEpoch >= QUANTUM_ULTIMATE_EPOCH,
+    },
+  ].map((stage, i) => ({ ...stage, world: 10, isRival: true, hybridAura: false, maxHp: finaleStageHp(i + 1, 10, activeEpoch) }));
+}
+
+// What each usable move does to a stage of the finale: the chance that a cast
+// lands (an Ultimate's three questions, 1 for the rest) and what a landed one
+// takes from a form that hosts its class and from one that does not.
+function finaleKit(hitFn, state, playerStats, enemyStats, stage) {
+  return ownedAttackMoves(state).map((id) => {
+    const isUltimate = ULTIMATE_MOVE_IDS.includes(id);
+    const damage = (mismatch) =>
+      hitFn(
+        playerStats,
+        enemyStats,
+        effectivePower(state, id),
+        mismatch,
+        MISMATCH_MULTIPLIER,
+        quizAttackMult(state.accuracy, stage),
+        isUltimate ? 1 : bonusMultiplierFor(state, id),
+        1,
+        1
+      );
+    return { id, cls: moveClassFor(state, id), lands: isUltimate ? ultimateBonusMult(state.accuracy) : 1, hosted: damage(false), mismatched: damage(true) };
+  });
+}
+
+// The move the player throws at the form that stands (its !!2x tags are on the
+// menu): the one expected to take the most off what is left of the bar.
+function pickFinaleMove(kit, type, hp) {
+  let best = null;
+  let bestTaken = -1;
+  for (const move of kit) {
+    const taken = move.lands * Math.min(hp, damageTo(type, move));
+    if (taken > bestTaken) [best, bestTaken] = [move, taken];
+  }
+  return best;
+}
+function damageTo(type, move) {
+  return canHost(type, move.cls) ? move.hosted : move.mismatched;
+}
+
+// The expected number of player attacks that empty a bar whose form changes
+// under them. A whiffed Ultimate leaves the bar and the form as they were. The
+// Quantum Adapted draws its form once per round in the game and once per
+// attack here, which is the same thing for a player with one swing a round and
+// the same average for a faster one.
+function castsAgainstChangingForm(hitFn, state, playerStats, enemyStats, stage) {
+  const kit = finaleKit(hitFn, state, playerStats, enemyStats, stage);
+  // Expected attacks still to come against a form drawn from `forms`.
+  const memo = new Map();
+  const remaining = (forms, hp) => {
+    if (hp <= 0) return 0;
+    if (!memo.has(forms)) memo.set(forms, new Map());
+    const known = memo.get(forms);
+    if (known.has(hp)) return known.get(hp);
+    let casts = 0;
+    for (const { type, weight } of forms) {
+      const move = pickFinaleMove(kit, type, hp);
+      casts += weight * (1 / move.lands + remaining(stage.formAfter(move.cls), hp - damageTo(type, move)));
+    }
+    known.set(hp, casts);
+    return casts;
+  };
+  return remaining(stage.type ? [{ type: stage.type, weight: 1 }] : stage.formAfter('phonon'), stage.maxHp);
+}
+
+// Last Scattering under a Restoring Cloud (DESIGN.md §6): the floor leaves one
+// point after any hit, and the heal of the cloud, on its cast and on each of
+// its turns, takes the holder off that point before the next one, so one swing
+// a round never ends the fight, whatever it deals. Two swings a round do. The
+// cloud costs one player slot in every STATUS_DURATION + 1 rounds.
+function pairingHolds(state) {
+  const heal = Math.round(wildHpForWorld(10) * restoringHealFraction(0));
+  return state.finalePairing && heal >= LAST_SCATTERING_MIN_HP && roundHits(state.stats.velocity, activeEnemyStats(10).velocity).enemyHits === 1;
+}
+function roundsWithClouds(attacks, playerHits) {
+  let rounds = 0;
+  for (let done = 0; done < attacks - 1e-9; rounds++) done += rounds % (STATUS_DURATION + 1) === 0 ? playerHits - 1 : playerHits;
+  return rounds;
+}
+
+// The three stages one after the other. Both bars refill between them, so each
+// is a fight of its own and the rival is beaten only if every one of them is:
+// the figures reported for the rival are those of its worst stage. Passives and
+// the active cloud are fixed for the whole battle, so the pairing, which leaves
+// no slot for Diffraction Shadow and no turn for Spin Screening, is taken in
+// for all three stages or for none.
+function evaluateFinale(hitFn, state, enemyHitFn = hitFn) {
+  let stages = finaleStages(state).map((stage) => evaluateFight(hitFn, state, 10, stage, enemyHitFn));
+  if (pairingHolds(state) && !stages.every((f) => f.beatable)) {
+    const { playerHits } = roundHits(state.stats.velocity, activeEnemyStats(10).velocity);
+    stages = finaleStages(state).map((stage) => {
+      const attacks = stage.formAfter
+        ? castsAgainstChangingForm(hitFn, state, state.stats, activeEnemyStats(10), stage)
+        : castRoundsToKill(hitFn, state, state.stats, activeEnemyStats(10), stage, 1);
+      return { roundsToKill: roundsWithClouds(attacks, playerHits), roundsToDie: Infinity, margin: Infinity, beatable: true };
+    });
+  }
+  const worst = stages.reduce((a, b) => (b.margin < a.margin || (b.margin === a.margin && b.roundsToKill > a.roundsToKill) ? b : a));
+  return { ...worst, beatable: stages.every((f) => f.beatable), stages };
+}
+
+// The chance that one attempt at the finale ends in a win: the three stages
+// played slot by slot, with every roll of the game on its own seeded stream --
+// crit, damage variance, the answers to the questions, what the opponent
+// throws, the form it takes. It is reported beside the expected-value figures
+// and never searched on: a margin counts whole rounds of one stage, and the
+// rival is beaten only by three stages in a row.
+const FINALE_ATTEMPTS = 2000;
+function finaleWinChance(state) {
+  const rng = mulberry32(0xf17a1e);
+  const stages = finaleStages(state).map((stage) => ({ ...stage, kit: finaleKit(frozenHitDamage, state, state.stats, activeEnemyStats(10), stage) }));
+  const pairing = pairingHolds(state) && !stages.every((stage) => evaluateFight(frozenHitDamage, state, 10, stage).beatable);
+  let wins = 0;
+  for (let i = 0; i < FINALE_ATTEMPTS; i++) if (stages.every((stage) => playFinaleStage(rng, state, stage, pairing))) wins++;
+  return wins / FINALE_ATTEMPTS;
+}
+function playFinaleStage(rng, state, stage, pairing) {
+  const playerStats = state.stats;
+  const enemyStats = activeEnemyStats(10);
+  const { playerHits, enemyHits } = roundHits(playerStats.velocity, enemyStats.velocity);
+  const playerFirst = playerStats.velocity >= enemyStats.velocity;
+  const round = playerFirst ? [...Array(playerHits).fill(true), false] : [...Array(enemyHits).fill(false), true];
+  const oneOf = (list) => list[Math.floor(rng() * list.length)];
+  const draw = (forms) => {
+    let left = rng();
+    return (forms.find(({ weight }) => (left -= weight) < 0) ?? forms[forms.length - 1]).type;
+  };
+  const strike = (params) => resolveHitDamage({ attackMult: 1, screenedMult: 1, fractionalGuardMult: 1, ...params, critRng: rng, varianceRng: rng }).damage;
+
+  const maxHp = wildHpForWorld(10);
+  const heal = Math.round(maxHp * restoringHealFraction(0));
+  let hp = maxHp;
+  let bar = stage.maxHp;
+  let type = stage.type ?? draw(stage.formAfter('phonon'));
+  let cloud = 0; // turns left on the Restoring Cloud
+
+  const playerSlot = (lastOfRound) => {
+    if (pairing && cloud === 0 && hp < maxHp) {
+      cloud = STATUS_DURATION;
+      hp = Math.min(maxHp, hp + heal);
+      return;
+    }
+    const move = pickFinaleMove(stage.kit, type, bar);
+    const landed = rng() < move.lands;
+    if (landed) {
+      const answered = ANALYTIC_MOVE_IDS.includes(move.id) ? (rng() < state.accuracy ? ANALYTIC_CORRECT_MULTIPLIER : ANALYTIC_WRONG_MULTIPLIER) : 1;
+      bar -= strike({
+        attackerStats: playerStats,
+        defenderStats: enemyStats,
+        power: effectivePower(state, move.id),
+        mismatch: !canHost(type, move.cls),
+        mismatchMultiplier: MISMATCH_MULTIPLIER,
+        bonusMultiplier: answered,
+      });
+      if (!stage.formPerRound) type = draw(stage.formAfter ? stage.formAfter(move.cls) : [{ type, weight: 1 }]);
+    }
+    if (lastOfRound && cloud > 0) {
+      cloud -= 1;
+      hp = Math.min(maxHp, hp + heal);
+    }
+  };
+  const enemySlot = () => {
+    const source = oneOf(stage.moves);
+    let power = MOVES[source].power;
+    let bonusMultiplier = 1;
+    if (stage.castsUltimates && rng() < QUANTUM_ULTIMATE_CHANCE) {
+      power = MOVES[oneOf(ULTIMATE_MOVE_IDS)].power;
+    } else if (!stage.isRecord && rivalsThrowAnalytic(activeEpoch) && rng() * (stage.moves.length + ANALYTIC_MOVE_IDS.length) >= stage.moves.length) {
+      power = MOVES[oneOf(ANALYTIC_MOVE_IDS)].power;
+      bonusMultiplier = rng() < rivalAnalyticChance(activeEpoch) ? ANALYTIC_CORRECT_MULTIPLIER : ANALYTIC_WRONG_MULTIPLIER;
+    }
+    const damage = strike({
+      attackerStats: enemyStats,
+      defenderStats: playerStats,
+      power,
+      mismatch: !canHost(state.playerType, MOVES[source].class),
+      mismatchMultiplier: playerMismatchMultiplierAsDefender(state),
+      bonusMultiplier,
+      screenedMult: pairing ? 1 : playerScreenedMult(state, MOVES[source].class),
+      fractionalGuardMult: pairing ? 1 : playerFractionalGuardMult(state),
+    });
+    hp = Math.max(pairing && hp > LAST_SCATTERING_MIN_HP ? LAST_SCATTERING_MIN_HP : 0, hp - damage);
+  };
+
+  for (;;) {
+    for (let slot = 0; slot < round.length; slot++) {
+      if (round[slot]) playerSlot(slot === round.lastIndexOf(true));
+      else enemySlot();
+      if (bar <= 0) return true;
+      if (hp <= 0) return false;
+    }
+    if (stage.formPerRound) type = draw(stage.formAfter('phonon'));
+  }
 }
 
 // Averages evaluateFight's own numeric fields across several defenders
@@ -994,11 +1308,13 @@ function averageFights(fights) {
 // `hybridAura` -- true for every World 10 wild, since that world's pool is
 // exactly the hybrid-recipe set (header comment), false for every other
 // wild and every rival.
+// World 10's rival is not in here: its stages are fought in sequence
+// (evaluateFinale), not one of them drawn at random.
 function defendersFor(world, isRival) {
   if (!isRival) {
     const maxHp = wildHpForWorld(world, activeEpoch);
     const hybridAura = world === 10;
-    return getWildPool(world).map((d) => ({ ...d, maxHp, hybridAura }));
+    return getWildPool(world).map((d) => ({ ...d, world, maxHp, hybridAura }));
   }
   const maxHp = rivalHpForWorld(world, activeEpoch);
   if (world === 9) {
@@ -1009,40 +1325,34 @@ function defendersFor(world, isRival) {
     // defenders differ in what they throw as well as in what they are.
     return RIVAL_9_TYPES.map((type) => ({
       type,
+      world,
       maxHp,
       moves: [RIVAL_9_MOVES[type], 'thermalFluctuation'],
       hybridAura: false,
       isRival: true,
     }));
   }
-  return [{ ...WORLD_RIVALS[world], maxHp, hybridAura: false, isRival: true }];
+  return [{ ...WORLD_RIVALS[world], world, maxHp, hybridAura: false, isRival: true }];
 }
 
-function evaluateWildFight(hitFn, state, world) {
-  return averageFights(defendersFor(world, false).map((d) => evaluateFight(hitFn, state, world, d)));
+function evaluateWildFight(hitFn, state, world, enemyHitFn = hitFn) {
+  return averageFights(defendersFor(world, false).map((d) => evaluateFight(hitFn, state, world, d, enemyHitFn)));
 }
 
-function evaluateRivalFight(hitFn, state, world) {
-  return averageFights(defendersFor(world, true).map((d) => evaluateFight(hitFn, state, world, d)));
+function evaluateRivalFight(hitFn, state, world, enemyHitFn = hitFn) {
+  if (world === 10) return evaluateFinale(hitFn, state, enemyHitFn);
+  return averageFights(defendersFor(world, true).map((d) => evaluateFight(hitFn, state, world, d, enemyHitFn)));
 }
 
 // The ±15%-variance/single-crit robustness check (see header comment):
-// recomputes a defender-pool's average margin with the player's best hit and
-// the enemy's average hit each independently scaled, using the frozen hit
-// function throughout (this is a decision/classification aid, not a
-// reported figure, so it never touches the seeded RNG).
-function marginWithMultipliers(state, world, defenders, playerMult, enemyMult) {
-  const playerStats = state.stats;
-  const enemyStats = activeEnemyStats(world);
-  const { playerHits, enemyHits } = roundHits(playerStats.velocity, enemyStats.velocity);
-  const fights = defenders.map((d) => {
-    const playerDmgPerRound = bestPlayerHit(frozenHitDamage, state, playerStats, enemyStats, d) * playerMult * playerHits;
-    const enemyDmgPerRound = avgEnemyHit(frozenHitDamage, state, playerStats, enemyStats, d) * enemyMult * enemyHits;
-    const roundsToKill = playerDmgPerRound > 0 ? Math.ceil(d.maxHp / playerDmgPerRound) : Infinity;
-    const roundsToDie = enemyDmgPerRound > 0 ? Math.ceil(wildHpForWorld(world) / enemyDmgPerRound) : Infinity;
-    return { roundsToKill, roundsToDie, margin: roundsToDie - roundsToKill };
-  });
-  return averageFights(fights).margin;
+// recomputes a fight's margin with the player's hits and the enemy's hits each
+// independently scaled, using the frozen hit function throughout (this is a
+// decision/classification aid, not a reported figure, so it never touches the
+// seeded RNG).
+function marginWithMultipliers(state, world, isRival, playerMult, enemyMult) {
+  const scaled = (mult) => (...hit) => frozenHitDamage(...hit) * mult;
+  const evaluate = isRival ? evaluateRivalFight : evaluateWildFight;
+  return evaluate(scaled(playerMult), state, world, scaled(enemyMult)).margin;
 }
 
 // WIN/LOSE/INCONCLUSIVE for one fight, given its already-computed base
@@ -1052,9 +1362,8 @@ function marginWithMultipliers(state, world, defenders, playerMult, enemyMult) {
 // regardless of what either perturbed margin happens to land on).
 function verdictFor(state, world, isRival, baseMargin) {
   if (baseMargin === 0) return 'INCONCLUSIVE';
-  const defenders = defendersFor(world, isRival);
-  const pessimistic = marginWithMultipliers(state, world, defenders, 0.85, 1.15);
-  const optimistic = marginWithMultipliers(state, world, defenders, 1.15, 0.85);
+  const pessimistic = marginWithMultipliers(state, world, isRival, 0.85, 1.15);
+  const optimistic = marginWithMultipliers(state, world, isRival, 1.15, 0.85);
   if (pessimistic >= 0 !== optimistic >= 0) return 'INCONCLUSIVE';
   return baseMargin >= 0 ? 'WIN' : 'LOSE';
 }
@@ -1245,6 +1554,7 @@ const BUILDS = [
     // tools needed), and the realistic way this archetype affords a fix
     // when the world it's stuck on genuinely isn't safe to grind directly.
     postGameFeynman: false, // the post-game epochs' spending policy (simulatePostGame): stat points only, this build never having used Feynman
+    finalePairing: false, // nor a cloud, which has to be cast again every four rounds -- so nothing here answers Epoch 3's last stage (header comment)
     spend(state, world, hitFn) {
       for (let i = 0; i < 30; i++) {
         // Both margins, not just the wild one -- a comfortably positive wild
@@ -1296,6 +1606,7 @@ const BUILDS = [
     transmutes: true, // transmuting into a mismatch-hosting form (and buying whatever it newly unlocks from Noether) is treated as ordinary, expected-tier play, not Ph.D.-only optimization -- see maybeTransmuteAndShop
     grindCap: grindWinsForWalks(4), // ~4 extra whole-corridor re-walks per world (~24 wild wins): a typical player grinds when visibly stuck, but not indefinitely -- see the grind-patience section above
     postGameFeynman: true,
+    finalePairing: true,
     spend(state, world, hitFn) {
       maybeTransmuteAndShop(state, world);
       let statsBoughtThisWorld = 0;
@@ -1369,6 +1680,7 @@ const BUILDS = [
     transmutes: true, // near-optimal, aggressive: chases the same transmute-and-shop play as M.Sc. -- see maybeTransmuteAndShop -- plus everything else this build's own priority list below adds on top
     grindCap: GRIND_CAP, // grinding is what a high-optimization player does happily -- patience bounded only by the model's own hard anti-runaway ceiling (50 wins, ~8.5 corridor re-walks per world), not by temperament
     postGameFeynman: true,
+    finalePairing: true,
     spend(state, world, hitFn) {
       maybeTransmuteAndShop(state, world);
       for (let guard = 0; guard < 100; guard++) {
@@ -1583,6 +1895,7 @@ function simulateBuild(build) {
     }
 
     rows.push({
+      winChance: world === 10 ? finaleWinChance(state) : null,
       world,
       earnedTotal: state.earnedTotal,
       spentTotal: state.spentTotal,
@@ -1618,7 +1931,7 @@ function simulateBuild(build) {
 // Epoch 2's ten worlds and then Epoch 3's, and what is reported is what the
 // epoch multipliers exist to set: how many ordinary wild wins a build has to
 // take, world by world, before that world's rival becomes beatable, and
-// what its stats are when it is. Four things differ from simulateBuild:
+// what its stats are when it is. Five things differ from simulateBuild:
 //
 // - There is no grind-patience cap. The question here is not whether a build
 //   would stall but how much leveling an epoch asks for, so the search runs
@@ -1635,6 +1948,10 @@ function simulateBuild(build) {
 // - A fight is read with turn order and in casts (evaluateFight's
 //   `beatable`, castRoundsToKill): an opponent several times the build's
 //   Momentum swings first, and a landed Ultimate is many times the bar.
+// - At Epoch 3's World 10 the pairing that answers its last stage is bought
+//   before any more stat points, by the builds that use it (`finalePairing`,
+//   header comment). For a build that does not, a stage it would lose with
+//   MAX_STAT in every stat is reported and left out of the search.
 //
 // A build that robustly lost a rival in Epoch 1 never reached the cliff and
 // is not carried on.
@@ -1643,7 +1960,18 @@ const POST_GAME_WIN_CEILING = 600;
 
 // The purchase the post-game policy makes next from this state, as
 // { cost, apply(state) }, or null once every stat is at MAX_STAT.
-function nextPostGamePurchase(build, state) {
+function nextPostGamePurchase(build, state, world) {
+  if (build.finalePairing && !state.finalePairing && world === 10 && activeEpoch >= QUANTUM_ULTIMATE_EPOCH) {
+    const passiveCost = state.franklinOwned.has('lastScattering') ? 0 : PASSIVES.lastScattering.cost;
+    return {
+      cost: passiveCost + missingSlotsCost(state, 'lastScattering') + KONDO_CLOUD_COST,
+      apply: (st) => {
+        st.franklinOwned.add('lastScattering');
+        st.franklinSlots = PASSIVES.lastScattering.slots;
+        st.finalePairing = true;
+      },
+    };
+  }
   if (build.postGameFeynman) {
     const moveId = mainMoveId(state);
     const level = moveLevel(state, moveId);
@@ -1685,11 +2013,21 @@ function simulatePostGame(build, state) {
     activeEpoch = epoch;
     for (let world = 1; world <= 10; world++) {
       if (build.transmutes) maybeTransmuteAndShop(state, world);
+      // The stages of the finale, by number, that no leveling wins this build.
+      const unanswered = [];
+      if (world === 10 && !build.finalePairing) {
+        const maxed = cloneState(state);
+        for (const stat of STAT_ROTATION) maxed.stats[stat] = balance.MAX_STAT;
+        evaluateFinale(frozenHitDamage, maxed).stages.forEach((stage, i) => {
+          if (!stage.beatable) unanswered.push(i + 1);
+        });
+      }
+      const beaten = (fight) => (fight.stages ? fight.stages.every((stage, i) => stage.beatable || unanswered.includes(i + 1)) : fight.beatable);
       let wins = 0;
       let stuck = false;
       const farmed = new Map();
-      while (!evaluateRivalFight(frozenHitDamage, state, world).beatable) {
-        const purchase = nextPostGamePurchase(build, state);
+      while (!beaten(evaluateRivalFight(frozenHitDamage, state, world))) {
+        const purchase = nextPostGamePurchase(build, state, world);
         if (!purchase) { stuck = true; break; }
         if (state.qumatessence >= purchase.cost) {
           state.qumatessence -= purchase.cost;
@@ -1707,8 +2045,9 @@ function simulatePostGame(build, state) {
       }
       const rival = evaluateRivalFight(frozenHitDamage, state, world);
       const wild = evaluateWildFight(frozenHitDamage, state, world);
-      rows.push({ epoch, world, wins, stuck, farmed, stats: { ...state.stats }, form: state.playerFormName, rival, wild, enemy: activeEnemyStats(world).quantumness });
-      if (stuck) return rows;
+      const winChance = world === 10 ? finaleWinChance(state) : null;
+      rows.push({ epoch, world, wins, stuck, unanswered, winChance, farmed, stats: { ...state.stats }, form: state.playerFormName, rival, wild, enemy: activeEnemyStats(world).quantumness });
+      if (stuck || unanswered.length > 0) return rows;
       const rivalStake = 2 * battleStakeForWorld(world, epoch);
       state.qumatessence += rivalStake;
       state.earnedTotal += rivalStake;
@@ -1773,6 +2112,13 @@ function fmt(n, digits = 1) {
   return n.toFixed(digits);
 }
 
+// The World 10 rival stage by stage (kill/die each) and the chance that one
+// attempt at the three in a row is won.
+function finaleText({ rival, winChance }) {
+  const stages = rival.stages.map((f, i) => `stage ${i + 1} ${fmt(f.roundsToKill)}/${fmt(f.roundsToDie)}`).join(', ');
+  return `World 10 rival k/d by stage: ${stages}. One attempt is won ${Math.round(winChance * 100)}% of the time.`;
+}
+
 function printBuildTable(build, rows) {
   console.log(`\n=== ${build.label} -- quizAccuracy=${build.accuracy}, transmutes=${build.transmutes}, grindPatience=${build.grindCap} wins/world ===`);
   const header = [
@@ -1802,6 +2148,7 @@ function printBuildTable(build, rows) {
       ].join('\t')
     );
   }
+  if (rows.length === 10) console.log(finaleText(rows[9]));
   // simulateBuild stops at the first world this build robustly loses its
   // rival in (see its own comment) -- every world after that is never
   // actually reached in real play, so it's reported as such rather than
@@ -1812,7 +2159,7 @@ function printBuildTable(build, rows) {
 }
 
 console.log('Difficulty-curve simulation -- k=rounds-to-kill, d=rounds-to-die, margin=d-k (positive=player favored).');
-console.log('All figures are expected values (Monte-Carlo averaged through the real resolveHitDamage, seeded for reproducibility), not one stochastic playthrough. See this file\'s own header comment for every modeling assumption before reading these as literal predictions.');
+console.log('All figures are expected values (Monte-Carlo averaged through the real resolveHitDamage, seeded for reproducibility), not one stochastic playthrough, except the win chance of the World 10 rival, which is played out. See this file\'s own header comment for every modeling assumption before reading these as literal predictions.');
 
 const allResults = BUILDS.map((build) => ({ build, ...simulateBuild(build) }));
 for (const { build, rows } of allResults) {
@@ -1843,7 +2190,7 @@ console.log('\n=== Post-game epochs: wild wins farmed before each rival is beata
 console.log('Stats are Energy/Momentum/Lifetime. "Enemy" is each opponent stat in that world at that epoch and tier.');
 for (const { build, rows, state } of allResults) {
   activeDifficultyMultiplier = DIFFICULTY_MULTIPLIERS[build.tier];
-  if (rows.length < 10 || rows[9].rival.margin < 0) {
+  if (rows.length < 10 || rows[9].rivalVerdict === 'LOSE') {
     console.log(`\n${build.label}: did not clear Epoch 1, not carried on.`);
     continue;
   }
@@ -1866,6 +2213,10 @@ for (const { build, rows, state } of allResults) {
         `${fmt(r.rival.roundsToKill)}/${fmt(r.rival.roundsToDie)}`,
       ].join('\t')
     );
+    if (r.rival.stages) {
+      const lost = r.unanswered.length > 0 ? ` Lost with this kit at MAX_STAT too, so not leveled for: stage ${r.unanswered.join(' and ')}.` : '';
+      console.log(`\t${finaleText(r)}${lost}`);
+    }
   }
   console.log([...totals].map(([epoch, wins]) => `Epoch ${epoch}: ${wins} wild wins (${fmt(wins / 10)} per world)`).join('; '));
   if (post.length === 20 && !post[19].stuck) {
