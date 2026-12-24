@@ -75,15 +75,19 @@ function rivalName(world: number): string {
 }
 
 // What an epoch does, in the terms the player reads on the row that begins
-// it: its multipliers and what the rivals throw.
-function epochSummary(epoch: Epoch): string {
+// it: its multipliers and what the rivals throw. In Superposition Mode the
+// stat multiplier says nothing, since the opponents' stats stop where the
+// player's own are pinned (data/balance.ts's superpositionEnemyStats), and
+// every epoch this row can begin is past that point.
+function epochSummary(epoch: Epoch, superposition: boolean): string {
   const chance = rivalAnalyticChance(epoch);
   const analytic =
     chance >= 1
       ? "rivals' Analytic moves always land at full power"
       : `rivals throw Analytic moves, at full power ${Math.round(chance * 100)}% of the time`;
   const ultimate = epoch >= QUANTUM_ULTIMATE_EPOCH ? ', and The Quantum Adapted casts Ultimates' : '';
-  return `every opponent's stats x${epochStatMultiplier(epoch)} and HP x${epochHpMultiplier(epoch)}, stakes x${epochStakeMultiplier(epoch)}, ${analytic}${ultimate}.`;
+  const stats = superposition ? "every opponent's stats level with yours" : `every opponent's stats x${epochStatMultiplier(epoch)}`;
+  return `${stats} and HP x${epochHpMultiplier(epoch)}, stakes x${epochStakeMultiplier(epoch)}, ${analytic}${ultimate}.`;
 }
 
 export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, page = 0) {
@@ -268,8 +272,8 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
         : epoch < getEpochUnlocked(scene.game.registry)
         ? `${fallenLine} Epoch ${next} is already begun: Bloch folds you to it.`
         : cleared
-        ? `All ten have fallen. Epoch ${next} starts again from ${worldName(1)}, every pass shut: ${epochSummary(next)}`
-        : `${fallenLine} All ten open Epoch ${next}: ${epochSummary(next)}`;
+        ? `All ten have fallen. Epoch ${next} starts again from ${worldName(1)}, every pass shut: ${epochSummary(next, superposition)}`
+        : `${fallenLine} All ten open Epoch ${next}: ${epochSummary(next, superposition)}`;
 
     const rightY = renderStatusAndConfirm({
       scene,
