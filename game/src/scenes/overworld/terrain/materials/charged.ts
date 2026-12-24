@@ -49,6 +49,12 @@ const STRIKE_LIFE = 0.05;
 // haze is a bright speck on the horizon rather than a strike on terrain.
 const STRIKE_MIN_DEPTH = 1.5;
 const STRIKE_MAX_DEPTH = 10;
+// The struck ground's light: its size at unit depth scale and how many times
+// wider the widest pool is. And how far to the side of its tile the bolt can
+// start or wander.
+const LIGHT_PX = 110;
+const LIGHT_WIDTH = 3.4;
+const BOLT_WANDER_PX = 100;
 const BOLT_COLOR = 0xd8e2ff;
 const GLOW_COLOR = 0xb9c8ff;
 
@@ -100,7 +106,10 @@ export function drawStormStrikes(g: Phaser.GameObjects.Graphics, view: TerrainVi
 
     const depth = view.camY - gy;
     const p = projectTile(gx - view.camX, depth);
-    if (p.x < -60 || p.x > CANVAS_W + 60) continue;
+    // Dropped once neither its light on the ground nor its bolt can show, so a
+    // strike the player walks past leaves by the frame's side.
+    const reach = Math.max(BOLT_WANDER_PX, (LIGHT_PX * LIGHT_WIDTH * p.scale) / 2);
+    if (p.x < -reach || p.x > CANVAS_W + reach) continue;
     // A discharge is self-luminous, so it takes only a light touch of the air
     // it crosses -- hazed at the rate the ground is, it would arrive at the
     // fog colour and stop being the brightest thing in the frame, which is the
@@ -145,9 +154,9 @@ function drawStrike(
   // struck tile brightening is honest here in a way it would not be past
   // World 7. Three nested pools rather than one: light falling on a plane has
   // no edge, and a single ellipse is a spotlight decal.
-  const r = 110 * scale;
+  const r = LIGHT_PX * scale;
   [
-    { w: 3.4, h: 1.25, c: glow, a: 0.3 },
+    { w: LIGHT_WIDTH, h: 1.25, c: glow, a: 0.3 },
     { w: 1.9, h: 0.7, c: glow, a: 0.45 },
     { w: 0.8, h: 0.3, c: bolt, a: 0.85 },
   ].forEach((pool) => {
