@@ -539,12 +539,15 @@ avatar's exact silhouette (a fused player sees both parents' bodies),
 inverted, swaying slightly. Absorbing the player and becoming them are one
 picture — a copy assembled out of samples, which is what the model holds of
 them. It brightens as the approach closes and **never resolves into a
-likeness**, for three reasons at once: the Adapted must remain the only
-*perfect* copy in the world or it walks on stage as a duplicate of scenery;
+likeness**, for three reasons at once: the only *perfect* copy in the world
+must be the one the player fights, or it walks on stage as a duplicate of scenery;
 samples from a still-training model genuinely vary in fidelity, and the
 converged model is the fight; and almost-you is more frightening than
 exactly-you, because exactness reads as a mirror while a near-miss reads as
-something *trying*. The converged copy is met only in the fight, as its second
+something *trying*. The Adapted that stands in front of it does not look like
+the player either: it is a golem's shape of dark grey shards, the one colour in
+the roster that names no phase, carrying the player's type and quasiparticle
+inside, and its taunt says so. The converged copy is met only in the fight, as its second
 stage: The Model of You is this same figure -- the network in the player's
 own silhouette, in their colour, sparking on the same clock -- righted and
 standing where the golem stood (`art/modelOfYou.ts`), the one place the

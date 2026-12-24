@@ -325,7 +325,8 @@ const paintTheRecord: PlatePainter = (g, r, rnd) => {
   g.lineBetween(c.top.x, c.top.y + 2, kept.x, kept.y);
 };
 
-// The Adapted in its pass. No golem stands here. Two signs face each other
+// The Adapted in its pass, drawn as what it is, a copy, and not as the dark
+// grey shards that stand there. Two signs face each other
 // across the middle of the plate: on the left the traveler in chalk, drawn by
 // hand, its corners a little off and leaning in; on the right its copy in
 // silver-violet, the exact mirror image of that same uneven shape, corner for

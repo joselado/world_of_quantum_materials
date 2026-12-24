@@ -891,7 +891,7 @@ const SEGMENTS = {
   },
 
   // The Devouring Mirror: the corridor and its horizon, the Adapted standing
-  // in the throat wearing the player's crystal; then the fight, the Adapted
+  // in the throat in its grey shards; then the fight, the Adapted
   // reshaping into a compound that hosts each hit; then its later stages
   // under their own titles, ending on an Ultimate falling on the player.
   async finale(rec) {
@@ -941,7 +941,7 @@ const SEGMENTS = {
     await rec.split('finale-stand');
     await rec.record(90, ['stand']);
 
-    // Epoch 1: the Adapted wearing the player's crystal, reshaping on each
+    // Epoch 1: the Adapted in its grey shards, reshaping on each
     // hit, then the second stage under its title.
     await rec.split('finale-fight');
     await startFinaleBattle();

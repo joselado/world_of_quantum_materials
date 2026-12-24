@@ -68,7 +68,7 @@ least 3 seconds, so a Brief rival taunt or an encounter question is readable.
 | 1:30 to 1:35 | The guardians | The Lab with all ten guardians standing in its corners | Card: "Ten guardians wait along the road, each bending one rule." | World 6 overworld |
 | 1:35 to 2:00 | Guardians in motion | Bloch's map, Landau's question mid-battle, Kondo's cloud, Anderson's impurity, Skłodowska-Curie's three questions and the meteor | One caption each, see the beat | World 4 battle |
 | 2:00 to 2:22 | The bosses | The approach to World 3's golem, its taunt page, the boss banner fight, the pass clearing onto World 4, World 5's golem on the ice | Captions: "A golem holds every pass." then "Polycrystalline: a thousand grains fused into one." | World 4 battle |
-| 2:22 to 2:50 | The final boss | The Mirror's corridor and horizon, The Adapted wearing your crystal, it reshapes on each hit, the later stages as the owner decides | Captions: "Something has watched you walk every world." then "It is a model of you." | World 10 overworld |
+| 2:22 to 2:50 | The final boss | The Mirror's corridor and horizon, The Adapted in its dark grey shards, it reshapes on each hit, the later stages as the owner decides | Captions: "Something has watched you walk every world." then "It is a model of you." | World 10 overworld |
 | 2:50 to 3:00 | Close | The title screen | End card: the title, "Play directly in your browser.", the address, "Built on Aalto University's Advanced Quantum Materials course." | World 10 resolves into World 1's closing chord, or silence |
 
 The budget sums to 180 seconds. What follows is each beat in detail: what the
@@ -268,7 +268,7 @@ and phonon only) and repeats the fight recipe in World 5.
 The Devouring Mirror's corridor first: the network ground sparking on either
 side of the road, and the black horizon behind the pass showing the player's own
 crystal back, made of the same network (4 s, the first caption). Then The
-Adapted standing in the throat wearing the player's own crystal (3 s). The
+Adapted standing in the throat, a golem's shape of dark grey shards (3 s). The
 fight: a hit lands and the Adapted reshapes, the transmute glow and the swap
 into a real compound that hosts what was just thrown, twice (7 s, the second
 caption). Then the stage screen's title "The Model of You" (0.5 s), the network
