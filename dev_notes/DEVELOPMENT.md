@@ -1177,7 +1177,7 @@ game, since a change can be free on one and ruinous on another:
   software WebGL over for the Canvas renderer, so no player runs this path
   unless they ask for it; it is measured to keep that choice honest.
 - **`canvas`** -- the Canvas renderer with `art/canvasRenderer.ts`'s
-  gradients and tints, which is what a machine without a usable GPU runs,
+  gradients, tints and masks, which is what a machine without a usable GPU runs,
   whether its browser offers software WebGL or none at all. Loaded with
   `?renderer=canvas`; the other two modes load with `?renderer=webgl`.
 
@@ -1249,6 +1249,14 @@ allows: a copy holds an object's vertices as 32-bit floats before the object's
 transform is applied, where Phaser transforms the path first and rounds once,
 so an edge that passes through a pixel's centre can fall on either side of it.
 A difference larger than that is a defect.
+
+A frozen frame says nothing about a fade, since the cache settles on the alpha
+it is frozen at. A change to how `graphicsCache.ts` treats alpha is checked over
+a moving one: step the same fade by hand twice from one random seed, with the
+cache on and then off, and compare the alpha bytes of the vertices in every
+frame. `game.step(t, dt)` advances the scene, and `Date.now` has to be stepped
+with it, since the tweens read their time from there. A fade stays within one
+level in 255 of Phaser's own drawing.
 
 The one intended difference is the arc rule (`art/arcs.ts`), which gives
 everything round fewer segments than Phaser's hundred. The comparison above

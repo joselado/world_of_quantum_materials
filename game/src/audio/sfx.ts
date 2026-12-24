@@ -248,6 +248,7 @@ function playMeteorSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuff
 
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer;
+  src.loop = true; // the buffer is one second long, this layer 1.4
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
   lp.frequency.setValueAtTime(180, t);
@@ -302,6 +303,7 @@ function playNovaSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer
 
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer;
+  src.loop = true; // the buffer is one second long, this layer 1.45
   const bp = ctx.createBiquadFilter();
   bp.type = 'bandpass';
   bp.frequency.setValueAtTime(600, t);

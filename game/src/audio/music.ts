@@ -1634,9 +1634,9 @@ const SCHEDULE_TICK_MS = 250;
 class MusicEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  // One white-noise buffer per context: the live one's, and an offline
-  // render's own (renderScore), since a buffer is built at its context's
-  // sample rate.
+  // One second of white noise per context, which a source that sounds for
+  // longer loops: the live one's, and an offline render's own (renderScore),
+  // since a buffer is built at its context's sample rate.
   private noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
   private driveCurve: Float32Array<ArrayBuffer> | null = null;
   private activeGain: GainNode | null = null;
@@ -2160,6 +2160,7 @@ class MusicEngine {
   private scheduleCrash(ctx: BaseAudioContext, vol: number, time: number, dest: GainNode) {
     const src = ctx.createBufferSource();
     src.buffer = this.getNoiseBuffer(ctx);
+    src.loop = true; // the buffer is one second long, the wash 1.5
     const highpass = ctx.createBiquadFilter();
     highpass.type = 'highpass';
     highpass.frequency.value = 3000;

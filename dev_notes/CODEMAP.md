@@ -370,8 +370,10 @@ game/src/
                                  fillGradientStyle in full and fills gradient rects/triangles by
                                  WebGL's own interpolation, fills runs of opaque same-colour
                                  triangles as one path and grows large ones half a pixel (so tile
-                                 seams close), and tinted copies of textures for tinted sprites,
-                                 tile sprites and particles. See "Two renderers" below
+                                 seams close), tinted copies of textures for tinted sprites,
+                                 tile sprites and particles, and geometry masks that clip an
+                                 object inside a container and keep the union of all their
+                                 shapes. See "Two renderers" below
     contours.ts                Smoothed walkable/impassable boundary geometry in tile space --
                                   per-tile ground outline, contact-shadow strips, rim light --
                                   built once per world-state by OverworldScene's cached terrain
@@ -1425,9 +1427,10 @@ everything else by absence, so only two things in it carry meaning.
   set aside and its vertices are copied out of the batch rather than drawn. From then on a
   frame is those vertices through the object's current matrix. The state is the command list
   for a Graphics (its length, and a count of `clear` calls) and the path, colours, line width
-  and origin for a shape; alpha is part of it, so the copy is retaken once an object settles
-  at a new alpha and scaled while it fades. An object that changes every frame never gets a
-  copy, and neither does one filled from a texture or one of more than 262144 vertices
+  and origin for a shape; alpha is part of it, so the copy is retaken once an object has rested
+  at a new alpha for `SETTLED_FRAMES` frames and scaled while it fades, only ever down: a fade that rises above the alpha
+  of its copy has one taken at full alpha and scales from that. An object that changes every
+  frame never gets a copy, and neither does one filled from a texture or one of more than 262144 vertices
   (`MAX_KEPT_VERTICES`); art larger than one batch is taken a batch at a time. So a new sprite is built from Graphics and shapes as before and costs a matrix
   multiply a vertex; what still matters is how many vertices it has, and that anything redrawn
   every frame is tessellated every frame. For that case there is `art/fastGraphics.ts`:
@@ -1464,12 +1467,13 @@ everything else by absence, so only two things in it carry meaning.
   it, so a scene that is not running holds none; each bake site takes a key of its own.
 - **Two renderers.** A machine with a GPU draws the game with WebGL; one without draws it with
   Phaser's Canvas renderer (`main.ts`'s `chooseRenderer`), taught by `art/canvasRenderer.ts` to
-  draw gradients and tints as WebGL does. Anything new has to look right on both, which in
+  draw gradients, tints and masks as WebGL does. Anything new has to look right on both, which in
   practice means staying inside what that module covers: gradients (`fillGradientStyle`) only
   on `fillRect`/`fillTriangle`, never on a path; tints (`setTint`, `setTintFill`, a particle
   emitter's `tint`) whole-object, not per corner; and none of Phaser's WebGL-only features --
   pre/post FX pipelines, custom shaders, bitmap masks, `lineGradientStyle`. Geometry masks and
-  the ADD/MULTIPLY blend modes have Canvas equivalents and are fine. `component-check`'s Canvas
+  the ADD/MULTIPLY blend modes have Canvas equivalents and are fine: a mask may be drawn from
+  several fills and strokes and may sit on an object inside a container. `component-check`'s Canvas
   parity test compares sky, floor and a tinted glow across the two, and `npm run frame-cost`
   measures both.
 - **Drawn at the display's resolution.** Layout, input and every coordinate are in game
