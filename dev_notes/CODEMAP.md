@@ -87,8 +87,7 @@ game/src/
                                  below World 10's cliff, painted into a layer of its own under
                                  the terrain
       touchControls.ts         createTouchPad() -- the four on-screen walking arrows in the
-                                 world's bottom-left corner, and PAD_KEEPOUT, the corner width
-                                 they claim. Built only when the Settings station's Touch
+                                 world's bottom-left corner. Built only when the Settings station's Touch
                                  Controls row resolves to on (see "Touch, and what makes the
                                  game playable on a phone" below)
       terrain/
@@ -2089,7 +2088,11 @@ sparks) at `goalTile` for every built world's `getRival()` (via
 purely a visual landmark via the same `WorldSprite` machinery, no click handler of its own. The
 `WorldSprite.size` it pushes is `BOSS_CRYSTAL_SIZE * BOSS_SILHOUETTE_TOP` rather than the bare
 size, since that field only ever drives the name label's own offset and the golem's head reaches
-higher above its center than any other landmark's art does; its `foot` is
+higher above its center than any other landmark's art does. `updateWorldSprites` draws every
+sprite's name whole, held inside the frame while its sprite stands near the side of it, and hides
+it once the centre of the sprite's tile has left (the tile, since the sprite itself drifts and
+would blink its name at a player standing still); the golem, wide enough to be in view past that, keeps its
+name for as long as it is drawn (`keepLabel`). Its `foot` is
 `BOSS_CRYSTAL_SIZE * BOSS_FOOT`, the offset `makeBossCrystal` pooled its own contact shadow at.
 It is spawned `still`, so it neither wanders nor bobs: a figure standing on its own feet cannot
 be lifted off them by the machinery that makes a loose crystal glint and drift, and its idle life
@@ -2131,8 +2134,9 @@ keyboard paths rather than replacing them:
   walks exactly the way a held key does (see "Walking" below), and `update()` hides the pad
   whenever `dialogueActive`.
   The plate is held by the finger that pressed it (`heldBy`, the pointer's id), so another
-  finger's tap and release elsewhere does not end the walk.
-  `PAD_KEEPOUT` is the corner width the pad claims, which the pass prompt wraps itself out of.
+  finger's tap and release elsewhere does not end the walk. `heldBy` is kept until that finger
+  lifts or the pad is hidden, also while it is over none of the plates, and a plate it slides
+  onto takes the hold over (`pointerover`), so the player turns without lifting the thumb.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
   the Lab" with a finger-sized padding when the arrows are up.
 - `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`, and says so.
@@ -2170,6 +2174,12 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
 - `updateGatePrompt()` -- called every frame from `update()`. Shows/hides `gatePrompt`, the HUD
   prompt (`fontPx`, so it obeys every text-size preset), and sets it interactive exactly while it
   is visible, so clicking it and pressing the key are the same action on the same object.
+- `showPrompt(prompt, label)` -- places an offer's plate, the pass's or a guardian's, clear of
+  the player's own crystal, both standing on `promptBottom`, just above the Lab hint: centred
+  under the crystal where it reaches no higher than the crystal's shadow (`PROMPT_OVER_FOOT`),
+  and otherwise to the right of the crystal, wrapped to the space left there. With the walking
+  arrows up it is always the right. The layout runs only when the label changes, since the
+  callers ask on every frame and a change of wrap rasterizes the text again.
 - `gatePromptLabel(gate)` -- what the prompt reads: challenge the named rival, cross into the
   named next world, "look out over the worlds" at World 10's cliff edge, or go back to the
   previous world / the Lab.
@@ -2189,8 +2199,8 @@ met, in three more methods:
   offer is absent: the walk onto their row is the introduction
   (`maybeReachMiddle`/`maybeAutoOpenMiddleDialogue`).
 - `updateGuardianPrompt()` -- called every frame from `update()`, alongside `updateGatePrompt()`.
-  Drives `guardianPrompt`, its own HUD plate at the same anchor and in the same style as the pass
-  prompt, hidden while a panel is open, while walking, or while a pass offer is live.
+  Drives `guardianPrompt`, its own HUD plate placed by the same `showPrompt` and in the same style
+  as the pass prompt, hidden while a panel is open, while walking, or while a pass offer is live.
 - `talkToGuardian()` -- opens that guardian's panel through the shared `openGuardian()`.
 
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
@@ -2409,12 +2419,12 @@ nothing in the scene rises above the ground plane, so the boundary read comes en
 color break plus the contact shadow and rim light. When the camera stands near the grid's
 left/right edge, `drawMarginColumns` first continues each row's edge tile past the grid as
 impassable ground (same biome/tint/accent), so the frame never shows the bare
-backdrop in a stair-stepped strip where tiles run out. The innermost of those columns reaches
-`art/contours.ts`'s `MAX_OFFSET` under the grid's edge column (`drawMarginTile`), because the
-traced outline of an edge tile can stand that far in from the grid line: a walkable edge tile
-gives up a rounded corner, and there the margin tile is widened entire; an impassable one gives
-up a thin wedge wherever it shares a smoothed corner with a walkable tile of the next row, and
-there only the margin's flat ground is widened, its accent staying in its own square. There is no per-tile seam stroke, so a run of
+backdrop in a stair-stepped strip where tiles run out. The traced outline of the grid's own edge
+tile can stand up to `art/contours.ts`'s `MAX_OFFSET` in from the grid line (a walkable one gives
+up a rounded corner, an impassable one a thin wedge wherever it shares a smoothed corner with a
+walkable tile), and `drawEdgeTucks` lays a strip of the same flat ground that wide under it. A
+row's strip is drawn before the tiles of the row *beyond*, whose outline and rim curve into this
+row's square: drawn with its own row it would cut a notch out of that rim. There is no per-tile seam stroke, so a run of
 same-kind tiles reads as one region. Every ground color goes through `terrain/color.ts`'s
 `groundColor` (which deepens
 the haze past what `fogColor`'s own cap allows) with walkable ground hazing toward the lighter
@@ -2441,7 +2451,7 @@ separately, which is what lets those repeated rows carry lateral margins of thei
 repeated rows are plain squares and the far edge row's tiles are traced outlines, so the flat
 ground of the first repeated row, its margin columns included, reaches `MAX_OFFSET` under the far
 edge row: a corner the trace has smoothed toward the camera on the line between the two would
-otherwise leave a wedge that neither covers. Both tucks are what keep the ground closed at the grid's borders, and
+otherwise leave a wedge that neither covers. These tucks are what keep the ground closed at the grid's borders, and
 `ground-sweep.mjs` (`DEVELOPMENT.md`'s "Checking the ground for holes") is the check for it. The sweep
 runs to `Math.floor(camY - DRAW_DISTANCE_TILES)`, the depth-fog saturation row that also bounds
 the real rows, and breaks early on any row whose projected thickness has fallen under
@@ -2750,7 +2760,8 @@ overworld pass thins nodes with depth and pushes a fill/line style only when it 
 tint: `world/generators/world6.ts` writes `SEA_TINT` on every tile seaward of the beach (its
 `isSeaTint` reads it back) and nothing on the rock, and its `finishWorld6Map`, called from
 `mapgen.ts`'s `generateWorldMap` after the shared chokepoint and pass tapers, settles that against the
-finished grid so whatever those passes block on the sea side is water. The same generator carries the
+finished grid so whatever those passes block on the sea side is water, and whatever tile of a tide
+pool they open to walk on is beach. The same generator carries the
 entry throat on behind the start tile to the grid's near edge as the visible way back; those rows are
 pass rows (`generators/shared.ts`'s `passZoneRows`, which takes the grid height for it), so nothing
 spawns on them, and `scripts/mapgen-check.mjs`'s band rule allows walkable ground behind the start
@@ -3196,9 +3207,11 @@ drift apart.
 
 **Walking is integrated a frame at a time, not tweened a tile at a time.**
 `OverworldScene.update()` reads the held direction while the player stands (`heldDirection()`:
-the arrow keys and the on-screen arrows as one held state) and `tryMove(dx, dy)` starts a step:
-it refuses a step while one is under way, off the walkable grid, or onto the throat row while the
-rival lives, and otherwise moves `playerTile` to the destination at once and sets `stepTarget`.
+the arrow keys and the on-screen arrows as one held state; of a sideways and a lengthwise
+direction held together, the sideways one while `canStep` allows it and the other where it does
+not, so the player slides along a wall) and `tryMove(dx, dy)` starts a step:
+it refuses a step while one is under way, or where `canStep` does (off the walkable grid, or onto
+the throat row while the rival lives), and otherwise moves `playerTile` to the destination at once and sets `stepTarget`.
 `advanceWalk()` then carries `camPos` toward `stepTarget` at `WALK_MS_PER_TILE` (220 ms a
 tile of wall time -- it integrates `game.loop.rawDelta`, since the smoothed delta Phaser hands
 `update()` is pinned to the 60 fps target while the page is out of focus or in its post-reset

@@ -78,7 +78,7 @@ import {
   worldSizeFactor,
 } from '../data/settings';
 import type { TouchControlsMode, WorldSizeId } from '../data/settings';
-import { createTouchPad, PAD_KEEPOUT } from './overworld/touchControls';
+import { createTouchPad } from './overworld/touchControls';
 import type { TouchPad } from './overworld/touchControls';
 import { persistFromRegistry } from '../data/save';
 import type { DiscoveredMaterial } from '../data/save';
@@ -143,6 +143,11 @@ const WALK_MS_PER_TILE = 220;
 // How long after the scene opens a Space is still taken as meant for the
 // screen before it, in wall time.
 const ENTRY_KEY_GRACE_MS = 400;
+// How long the encounter panel takes no answer after it opens, in wall time:
+// longer than the gap in a double-click, shorter than reading. The button of
+// the tip shown before it can lie where an answer does; it never reaches down
+// to "Let me pass", which is taken at once.
+const ANSWER_GRACE_MS = 250;
 const CRYSTAL_SIZE = 22;
 const TOKEN_SIZE = 26;
 const PLAYER_CRYSTAL_SIZE = 34;
@@ -177,6 +182,9 @@ const PLAYER_BOX: AvatarBox = {
   top: PLAYER_GROUND_Y - PLAYER_CRYSTAL_SIZE * 2,
   ground: PLAYER_GROUND_Y,
 };
+// How far a prompt may reach up over the avatar's ground point: its shadow and
+// no more (OverworldScene.showPrompt).
+const PROMPT_OVER_FOOT = 6;
 // The walkable width of a pass throat, in tiles (world/generators/shared.ts's
 // taper). Everything sized against the aperture reads off this.
 const PASS_APERTURE_TILES = PASS_HALF_WIDTH * 2 + 1;
@@ -391,13 +399,10 @@ interface WorldSprite {
   container: Phaser.GameObjects.Container;
   label?: Phaser.GameObjects.Text;
   seed: number;
-  // Boss names (WORLD_RIVALS/RIVAL_9_NAMES) run much longer than any
-  // ordinary wild/guardian/door name -- set on bossSprites only (see
-  // spawnBossSprite) so updateWorldSprites keeps a long wrapped label's
-  // rendered bounds fully on-canvas instead of letting its center-anchored
-  // position (which follows the camera like everything else on the map)
-  // push it past either edge.
-  clampLabelToCanvas?: boolean;
+  // A rival's golem is wide enough to stand well inside the frame with its
+  // centre past the side of it, so its name stays for as long as the sprite
+  // does. Every other name goes with its sprite's tile (updateWorldSprites).
+  keepLabel?: boolean;
   // Planted: no wander, no bob. A loose crystal glints and drifts because it
   // is a gem hovering over the tile it sits on, but anything that meets the
   // ground -- a signboard nailed to two posts, a rival's golem standing on
@@ -784,6 +789,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // object rather than a second label on the pass prompt above, so each offer
   // owns its own text, its own hit area and its own visibility.
   private guardianPrompt!: Phaser.GameObjects.Text;
+  // The canvas y both prompts stand on, just above the Lab hint.
+  private promptBottom = 0;
   dialogueActive = false;
   // The open panel, and the one place the screen learns that a panel has
   // opened or closed: every panel in the game assigns its container here
@@ -1192,9 +1199,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       })
       .setOrigin(1, 0)
       .setDepth(50);
+    // Directly under the corner block, whatever height the text size and a
+    // wrapped world name give that, and set no larger than the Normal preset:
+    // the rival's name hangs over its head not far below.
+    const hudBottom = Math.max(...[...hudLabels, this.tokenText].map((label) => label.y + label.height));
     this.goalText = this.add
-      .text(CANVAS_W / 2, 90, worldGoalTextFor(this.world, this.isRivalDefeated()) ?? 'You reached the far edge of this world!', {
-        fontSize: fontPx(this, 14),
+      .text(CANVAS_W / 2, hudBottom + 6, worldGoalTextFor(this.world, this.isRivalDefeated()) ?? 'You reached the far edge of this world!', {
+        fontSize: `${Math.round(14 * Math.min(fontScale(this), 1.5))}px`,
         color: '#ffffff',
         backgroundColor: 'rgba(0,0,0,0.5)',
         padding: { x: 6, y: 4 },
@@ -1236,23 +1247,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     //
     // Stacked above the Lab hint by measuring it rather than by a fixed
     // offset: both grow with the text-size preset, and at the largest one a
-    // guessed gap puts the two plates through each other.
-    //
-    // With the walking arrows up the prompt keeps out of both bottom corners
-    // (it wraps narrower, growing upward instead of sideways), so a long
-    // offer can never lie across the arrows a player is holding.
-    this.gatePrompt = this.add
-      .text(CANVAS_W / 2, labHint.y - labHint.height - 6, '', {
-        fontSize: fontPx(this, 14),
-        color: '#e6d9ff',
-        backgroundColor: 'rgba(0,0,0,0.62)',
-        padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 },
-        align: 'center',
-        wordWrap: { width: touchOn ? CANVAS_W - PAD_KEEPOUT * 2 : CANVAS_W - 60 },
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(50)
-      .setVisible(false);
+    // guessed gap puts the two plates through each other. Where exactly is
+    // showPrompt's to decide, since it depends on how the offer wraps.
+    this.promptBottom = labHint.y - labHint.height - 6;
+    const promptStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontSize: fontPx(this, 14),
+      color: '#e6d9ff',
+      backgroundColor: 'rgba(0,0,0,0.62)',
+      padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 },
+      align: 'center',
+    };
+    this.gatePrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
     // Clicking the prompt is identical to pressing the key, and the prompt is
     // interactive exactly while it is on screen -- so the affordance and the
     // hit area are the same object and cannot drift apart.
@@ -1262,18 +1267,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // in the same place on screen and in the same words, since it is the same
     // kind of thing: a landmark the player has walked up to, and a keypress
     // that accepts what it offers.
-    this.guardianPrompt = this.add
-      .text(this.gatePrompt.x, this.gatePrompt.y, '', {
-        fontSize: fontPx(this, 14),
-        color: '#e6d9ff',
-        backgroundColor: 'rgba(0,0,0,0.62)',
-        padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 },
-        align: 'center',
-        wordWrap: { width: touchOn ? CANVAS_W - PAD_KEEPOUT * 2 : CANVAS_W - 60 },
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(50)
-      .setVisible(false);
+    this.guardianPrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
     this.guardianPrompt.on('pointerdown', () => this.talkToGuardian());
 
     // The player is a crystal too, not a trainer commanding one -- the
@@ -1783,13 +1777,27 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // The direction the player is holding, if any. The arrow keys and the
   // on-screen arrows are read as held state beside each other, not as
   // events, so holding one walks exactly the way holding the other does.
+  // With one sideways and one along the world, the sideways one is walked
+  // while its tile is free and the other where it is not, so a player holding
+  // both against a wall slides along it.
   private heldDirection(): { dx: number; dy: number } | null {
     const touch = this.touchPad?.held() ?? { dx: 0, dy: 0 };
-    if (this.cursors.left.isDown || touch.dx < 0) return { dx: -1, dy: 0 };
-    if (this.cursors.right.isDown || touch.dx > 0) return { dx: 1, dy: 0 };
+    const sideways = this.cursors.left.isDown || touch.dx < 0 ? -1 : this.cursors.right.isDown || touch.dx > 0 ? 1 : 0;
+    if (sideways !== 0 && this.canStep(sideways, 0)) return { dx: sideways, dy: 0 };
     if (this.cursors.up.isDown || touch.dy < 0) return { dx: 0, dy: -1 };
     if (this.cursors.down.isDown || touch.dy > 0) return { dx: 0, dy: 1 };
     return null;
+  }
+
+  // Whether the tile one step that way is ground the player may stand on.
+  private canStep(dx: number, dy: number): boolean {
+    const nx = this.playerTile.x + dx;
+    const ny = this.playerTile.y + dy;
+    if (!this.walkable[ny]?.[nx]) return false;
+    // The rival physically holds the throat while it lives, so the throat
+    // row is not walkable while it does. This is the state signal made
+    // literal -- the way is barred by the thing barring it.
+    return ny !== this.goalTile.y || this.isRivalDefeated();
   }
 
   // Starts one step: playerTile moves to the destination at once (the
@@ -1798,17 +1806,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // step is under way -- a held key is read again the moment that step
   // arrives -- and refused off the walkable ground.
   private tryMove(dx: number, dy: number) {
-    if (this.moving || (dx === 0 && dy === 0)) return;
+    if (this.moving || (dx === 0 && dy === 0) || !this.canStep(dx, dy)) return;
 
-    const nx = Phaser.Math.Clamp(this.playerTile.x + dx, 0, gridW() - 1);
-    const ny = Phaser.Math.Clamp(this.playerTile.y + dy, 0, gridH() - 1);
-    if (nx === this.playerTile.x && ny === this.playerTile.y) return;
-    if (!this.walkable[ny]?.[nx]) return;
-    // The rival physically holds the throat while it lives, so the throat
-    // row is not walkable while it does. This is the state signal made
-    // literal -- the way is barred by the thing barring it.
-    if (ny === this.goalTile.y && !this.isRivalDefeated()) return;
-
+    const nx = this.playerTile.x + dx;
+    const ny = this.playerTile.y + dy;
     this.moving = true;
     this.playerTile = { x: nx, y: ny };
     this.stepTarget = { x: nx, y: ny };
@@ -2382,9 +2383,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     // Wrapped and centered (not just single-line) since a polycrystalline-
     // golem name (e.g. "Polycrystalline Manganese Bismuth Telluride Golem")
-    // runs far longer than any other landmark's label -- clampLabelToCanvas
-    // below (updateWorldSprites) keeps the wrapped block's own rendered
-    // bounds on-canvas regardless of where the camera puts this sprite.
+    // runs far longer than any other landmark's label.
     const label = this.add
       .text(0, 0, boss.name, {
         fontSize: fontPx(this, 12),
@@ -2410,7 +2409,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       container: avatar,
       label,
       seed: Math.random() * Math.PI * 2,
-      clampLabelToCanvas: true,
+      keepLabel: true,
       // It stands in the pass on its own two feet -- see `still`. What
       // makes it read as alive rather than as scenery is its own idle rig
       // (art/boss.ts), which breathes and shifts its weight without ever
@@ -2533,13 +2532,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // under the player (40) and well under any dialogue (100).
       c.container.setDepth(30 - depth);
       c.label?.setDepth(30 - depth + 0.5);
-      // A clamped label (currently just a boss's own, see spawnBossSprite)
-      // keeps its rendered half-width (label.width already reflects any
-      // wordWrap) from pushing past either canvas edge, rather than staying
-      // strictly centered on the sprite's own projected x like every other
-      // landmark's shorter label.
-      const labelX = c.clampLabelToCanvas && c.label ? Phaser.Math.Clamp(p.x, (c.label.width * p.scale) / 2, CANVAS_W - (c.label.width * p.scale) / 2) : p.x;
-      c.label?.setPosition(labelX, originY - c.size * p.scale - 4);
+      // A name is drawn whole: it is held inside the frame while its sprite
+      // stands near the side of it, and goes when the sprite's tile has left.
+      // The tile and not the sprite: one drifting across the side of the frame
+      // would blink its name at a player standing still.
+      if (c.label) {
+        const half = (c.label.width * p.scale) / 2;
+        const homeX = projectTile(c.x - camX, camY - c.y).x;
+        c.label.setVisible(!!c.keepLabel || (homeX >= 0 && homeX <= CANVAS_W));
+        c.label.setPosition(Phaser.Math.Clamp(p.x, half, CANVAS_W - half), originY - c.size * p.scale - 4);
+      }
       c.label?.setScale(p.scale);
     }
   }
@@ -2646,6 +2648,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.dialogueContainer) killTweensDeep(this, this.dialogueContainer);
     this.dialogueContainer?.destroy(true);
     this.dialogueActive = true;
+    const openedAt = performance.now();
+    const choose = (pick: () => void) => () => {
+      if (performance.now() - openedAt >= ANSWER_GRACE_MS) pick();
+    };
 
     const panelWidth = 600;
     const contentWidth = panelWidth - 60;
@@ -2706,18 +2712,18 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
       if (showChoices) {
         if (question && options) {
-          const btn1 = this.addQuestionButton(container, y, options[0].text, () =>
+          const btn1 = this.addQuestionButton(container, y, options[0].text, choose(() =>
             this.startBattle(material, options[0].correct ? QUIZ_CORRECT_MULTIPLIER : QUIZ_WRONG_MULTIPLIER)
-          );
+          ));
           y += btn1.height + 8;
-          const btn2 = this.addQuestionButton(container, y, options[1].text, () =>
+          const btn2 = this.addQuestionButton(container, y, options[1].text, choose(() =>
             this.startBattle(material, options[1].correct ? QUIZ_CORRECT_MULTIPLIER : QUIZ_WRONG_MULTIPLIER)
-          );
+          ));
           y += btn2.height + 8;
           const btn3 = this.addDialogueButton(container, y, 'Let me pass', () => this.closeDialogue());
           y += btn3.height;
         } else {
-          const btn1 = this.addDialogueButton(container, y, 'Fight!', () => this.startBattle(material, 1));
+          const btn1 = this.addDialogueButton(container, y, 'Fight!', choose(() => this.startBattle(material, 1)));
           y += btn1.height + 8;
           const btn2 = this.addDialogueButton(container, y, 'Let me pass', () => this.closeDialogue());
           y += btn2.height;
@@ -2988,7 +2994,32 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       if (this.gatePrompt.visible) this.gatePrompt.setVisible(false).disableInteractive();
       return;
     }
-    this.gatePrompt.setText(this.gatePromptLabel(gate)).setVisible(true).setInteractive({ useHandCursor: true });
+    this.showPrompt(this.gatePrompt, this.gatePromptLabel(gate));
+  }
+
+  // Shows an offer, the pass's or a guardian's, clear of the player's own
+  // crystal. It sits low and centred under the crystal where it fits there; an
+  // offer too tall for that stands to the right of the crystal instead,
+  // on the same baseline. With the walking arrows up it always does: a plate a
+  // finger can hit is too tall for the middle, and the corner it takes is the
+  // free thumb's, over the Lab hint and away from the arrows.
+  private showPrompt(prompt: Phaser.GameObjects.Text, label: string) {
+    if (prompt.text !== label) {
+      prompt
+        .setOrigin(0.5, 1)
+        .setPosition(CANVAS_W / 2, this.promptBottom)
+        .setWordWrapWidth(CANVAS_W - 60)
+        .setText(label);
+      if (this.touchPad || this.promptBottom - prompt.height < PLAYER_BOX.ground - PROMPT_OVER_FOOT) {
+        const right = CANVAS_W - 8;
+        const left = PLAYER_BOX.x + PLAYER_BOX.halfWidth + 8;
+        prompt
+          .setOrigin(1, 1)
+          .setPosition(right, this.promptBottom)
+          .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
+      }
+    }
+    prompt.setVisible(true).setInteractive({ useHandCursor: true });
   }
 
   // The prompt names the input the player actually has: the key when there is
@@ -3029,10 +3060,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    this.guardianPrompt
-      .setText(`${press} to talk with ${guardian.name}`)
-      .setVisible(true)
-      .setInteractive({ useHandCursor: true });
+    this.showPrompt(this.guardianPrompt, `${press} to talk with ${guardian.name}`);
   }
 
   // Opening a met guardian's own panel from the world, the deliberate way in
@@ -3970,8 +3998,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Hidden while a panel owns the screen, like the pass prompt: the line runs
   // nearly the width of the canvas, wider than any panel, so its two ends
   // would show on either side of one.
+  //
+  // Where a tall name leaves the line no room above the rival's head (two
+  // lines of banner under an epoch label, at the largest text), the name gives
+  // way: the pass prompt beside the player says it. updateWorldSprites shows
+  // it again on the next frame.
   private updateGoalBanner() {
-    this.goalText?.setVisible(!this.dialogueActive && !!this.goalTile && this.playerTile.y <= this.goalTile.y + 1);
+    const shown = !this.dialogueActive && !!this.goalTile && this.playerTile.y <= this.goalTile.y + 1;
+    this.goalText?.setVisible(shown);
+    const rival = this.bossSprites[0]?.label;
+    if (shown && rival && Phaser.Geom.Rectangle.Overlaps(this.goalText.getBounds(), rival.getBounds())) rival.setVisible(false);
   }
 
   // Same "whole row counts, not a single tile" rule as maybeReachGoal,

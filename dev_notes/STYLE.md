@@ -989,7 +989,10 @@ Voronoi domain tints (`world/generators/world3.ts`'s `DOMAIN_PALETTE`) are two f
 dead teal and dead ochre, interleaved so adjacent domains reliably differ -- the walkable seam
 only exists where two disagree -- and all held well darker than the pale lit ledge: the
 domain-vs-domain hue contrast is the world's physics made visible, and the value gap to the
-path is what keeps a bulk from ever reading as walkable ground.
+path is what keeps a bulk from ever reading as walkable ground. The Storm Flats' band ramp steps
+both kinds of ground toward one colour, the impassable ground's own, and the path goes only
+`pathReach` of the way on the darkest step (`art/biomes.ts`'s `BandRamp`), so the break narrows
+from band to band but holds in all of them.
 
 ## The horizon
 
@@ -1546,6 +1549,9 @@ station motifs are deliberately not tunnels with a visible far end.
   (`renderPagedButtons`), with the unavailable arrow dimmed to `0.35`. The question and the
   shuffled answer order are drawn once when the encounter opens, so paging back and forth
   re-shows the same question with the answers in the same places.
+- The answers and "Fight!" take no press for the first 250 ms (`ANSWER_GRACE_MS`), since the
+  "Got it" of the tip shown before the panel can lie where an answer does and a double-click on
+  it would answer a question nobody has read.
 - Choosing to fight (via a correct/wrong answer or the no-question "Fight!" button) starts
   `BattleScene`; "Let me pass" just closes the panel with no scene change and no
   win/loss consequence.
@@ -1571,7 +1577,10 @@ station motifs are deliberately not tunnels with a visible far end.
   Standing on a met guardian's tile or any of the eight around it raises the same HUD plate
   the pass prompt uses, in the same place and in the same words ("Press Space to talk with
   X", "Tap here" with the walking arrows up), and Space or a click on the plate opens that
-  guardian's own panel. Its own object (`OverworldScene.guardianPrompt`), so each offer owns
+  guardian's own panel. Neither plate ever covers the player's own crystal: it lies centred
+  under the crystal where it fits there, and to the right of it where the text size, a long name
+  or a finger-sized plate makes it too tall (`OverworldScene.showPrompt`). Its own object
+  (`OverworldScene.guardianPrompt`), so each offer owns
   its text, its hit area and its visibility; a pass offer wins if both are ever live at once.
   Only *after* the guardian has been met: the first meeting is the walk onto their row, which
   is the introduction, and this is the deliberate way back to someone already introduced.
@@ -2455,10 +2464,11 @@ world are shaped, since world N's start is world N-1's exit.
 - `62` is a finger, not a guess: the canvas is letterboxed to roughly `0.8` on a phone held in
   landscape, which puts the plate at about 50 real pixels. Anything much smaller stops being
   reliably hittable, so the plate size is a floor rather than a taste.
-- The corner belongs to the arrows: the pass prompt wraps itself out of both bottom corners
-  (`PAD_KEEPOUT`) while they are up, growing upward instead of sideways, so an offer can never
-  lie across an arrow the player is holding. The Lab hint, in the opposite corner, grows its own
-  padding to finger size and says "Tap here for the Lab".
+- The corner belongs to the arrows, and the opposite one to the free thumb: the Lab hint there
+  grows its own padding to finger size and says "Tap here for the Lab", and while the arrows are
+  up the pass and guardian prompts stand on top of it, to the right of the player's crystal.
+- The plate under the thumb is the one that is held: a thumb that slides from one arrow onto
+  another turns the walk, and one that slides off all four stops it.
 
 ## The between-worlds story beat (`OverworldScene.showStoryBeat`)
 

@@ -1285,7 +1285,7 @@ expect. The map of a scene depends on the scenes started before it in the
 same run, so both runs take the same scene list; naming a world twice gives a
 second map of it. Which maps show a defect is a matter of their shape: a road
 that touches the grid's side, or a pass throat with a straight side, is what
-the two border tucks of `terrain/paint.ts` exist for. Most of world 3's open
+the border tucks of `terrain/paint.ts` exist for. Most of world 3's open
 maps have one or the other and some of world 4's, where the maps tried of the
 other worlds had neither in view. So run a start, a middle and a goal of worlds 3 and 4 at
 least, a few maps of each, and the two grid edges (`CAMX=0` and the last

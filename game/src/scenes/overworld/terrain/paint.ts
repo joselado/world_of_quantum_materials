@@ -80,7 +80,9 @@ export function drawTerrain(view: TerrainView) {
     // The row's squares are behind the plane, and its traced outlines are
     // what is left of its ground.
     const outlinesOnly = squaresPastCamera(camY, y);
-    drawMarginColumns(view, tiles[y], y, contours[y] ?? null, 0);
+    if (y === minY) drawEdgeTucks(view, tiles[y], y, contours[y]);
+    if (y + 1 < gridH()) drawEdgeTucks(view, tiles[y + 1], y + 1, contours[y + 1]);
+    drawMarginColumns(view, tiles[y], y, 0);
     const laneClip = laneClipAt(camY - y + 0.5);
     // A tile's right lane is the next tile's left lane exactly -- both are
     // `x - camX + 0.5` -- and both sit at this row's two depths, so the pair
@@ -306,21 +308,17 @@ function projectContour(points: ContourPoint[], camX: number, camY: number): Tri
 // same terrain accent -- but always as impassable ground (an edge tile
 // that is walkable floor continues as its biome's off-path terrain, never
 // as more floor), so the world runs to the frame edge instead of stopping
-// on a stair-stepped strip of bare backdrop. Drawn before the row's real
-// tiles: the innermost margin column reaches MAX_OFFSET under the grid's
-// edge column (drawMarginTile says how), so whatever the boundary curve
-// vacates there is covered in ground color, and the real fills then paint
-// over the rest of the overlap. No contour/contact-shadow work happens out
+// on a stair-stepped strip of bare backdrop. Each margin tile is its own
+// square; what the boundary curve vacates inside the grid is covered by
+// drawEdgeTucks. No contour/contact-shadow work happens out
 // here -- the real grid-edge boundary is already part of the traced contour
 // (the trace treats out-of-grid as impassable), so the floor side keeps its
 // usual curve, shadow and rim.
 // `row` supplies the terrain and `y` the depth, which the depth margin
 // (drawMarginRows) separates: its rows lie past the grid's far edge and
-// take their terrain from the far edge row. `traced` is the row's own
-// contours where it is a real row of the grid; the depth margin's rows are
-// plain squares and pass none. `reach` is how far the row's flat ground runs
+// take their terrain from the far edge row. `reach` is how far the row's flat ground runs
 // on past its near edge (drawMarginRows says why its first row does).
-function drawMarginColumns(view: TerrainView, row: TerrainTile[], y: number, traced: (TileContour | null)[] | null, reach: number) {
+function drawMarginColumns(view: TerrainView, row: TerrainTile[], y: number, reach: number) {
   const depthFar = view.camY - y + 0.5;
   // A margin tile is a plain quad, so once the row's squares are behind the
   // camera's plane only what stands on it is left.
@@ -328,13 +326,13 @@ function drawMarginColumns(view: TerrainView, row: TerrainTile[], y: number, tra
   const laneClip = laneClipAt(depthFar);
   for (let gx = Math.floor(view.camX - laneClip); gx < 0; gx++) {
     if (standingOnly) holdStandingPastCamera(view, row, gx, y);
-    else drawMarginTile(view, row[0], gx, y, gx === -1, !!traced?.[0], reach);
+    else drawMarginTile(view, row[0], gx, y, reach);
   }
   const rightEnd = Math.ceil(view.camX + laneClip);
   const cols = gridW();
   for (let gx = cols; gx <= rightEnd; gx++) {
     if (standingOnly) holdStandingPastCamera(view, row, gx, y);
-    else drawMarginTile(view, row[cols - 1], gx, y, gx === cols, !!traced?.[cols - 1], reach);
+    else drawMarginTile(view, row[cols - 1], gx, y, reach);
   }
 }
 
@@ -391,7 +389,7 @@ function drawMarginRows(view: TerrainView, deepestRow: number) {
     if (projectTile(0, depthNear).y - projectTile(0, depthFar).y < MIN_ROW_PX) break;
 
     const reach = gy === view.plan.farEdgeRow - 1 ? MAX_OFFSET : 0;
-    drawMarginColumns(view, edge, gy, null, reach);
+    drawMarginColumns(view, edge, gy, reach);
     const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
     const laneClip = laneClipAt(depthFar);
     // Same shared-edge carry as the main sweep above.
@@ -433,36 +431,46 @@ function drawMarginRows(view: TerrainView, deepestRow: number) {
   }
 }
 
-function drawMarginTile(
-  view: TerrainView,
-  edge: TerrainTile,
-  gx: number,
-  y: number,
-  innermost: boolean,
-  edgeTraced: boolean,
-  reach: number
-) {
+// The strip of ground color that lies MAX_OFFSET under each of the grid's two
+// edge tiles of a row. The traced outline of an edge tile can stand that far
+// in from the grid line -- a walkable one gives up a whole rounded corner, an
+// impassable one a thin wedge where a corner it shares with a walkable tile
+// has been smoothed inward -- and this is what shows in the gap. An edge tile
+// with no contour is a plain square on the grid line and needs none.
+//
+// Drawn before the tiles of the row beyond (y - 1), not with its own row: that
+// row's outline and rim curve up to MAX_OFFSET into this one's square, and a
+// strip painted after them would cut a notch out of the rim.
+function drawEdgeTucks(view: TerrainView, row: TerrainTile[], y: number, traced: (TileContour | null)[] | undefined) {
+  if (!traced || squaresPastCamera(view.camY, y)) return;
+  const depthFar = view.camY - y + 0.5;
+  const depthNear = depthFar - 1;
+  const laneClip = laneClipAt(depthFar);
+  const last = gridW() - 1;
+  for (const x of [0, last]) {
+    if (!traced[x]) continue;
+    const laneL = (x === 0 ? -0.5 : last + 0.5 - MAX_OFFSET) - view.camX;
+    const laneR = laneL + MAX_OFFSET;
+    if (laneL > laneClip || laneR < -laneClip) continue;
+    const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
+    view.gfx.fillStyle(offPathColor(view, row[x].biome, row[x].regionTint, y, depthRatio), 1);
+    fillPolygon(view.gfx, [
+      projectTile(laneL, depthFar),
+      projectTile(laneR, depthFar),
+      projectTile(laneR, depthNear),
+      projectTile(laneL, depthNear),
+    ]);
+  }
+}
+
+function drawMarginTile(view: TerrainView, edge: TerrainTile, gx: number, y: number, reach: number) {
   const g = view.gfx;
   const camX = view.camX;
   const camY = view.camY;
-  let laneL = gx - camX - 0.5;
-  let laneR = gx - camX + 0.5;
+  const laneL = gx - camX - 0.5;
+  const laneR = gx - camX + 0.5;
   const laneClip = laneClipAt(camY - y + 0.5);
   if (laneL > laneClip || laneR < -laneClip) return;
-  // The traced outline of the grid's edge tile can stand up to MAX_OFFSET in
-  // from the grid line, and the innermost margin column is what covers the
-  // ground it leaves. A walkable edge tile gives up a whole rounded corner,
-  // so there the margin tile is widened entire, accent included. An
-  // impassable one that is traced gives up a thin wedge, where a corner it
-  // shares with a walkable tile in the next row has been smoothed inward,
-  // and there only the flat ground is widened (`ground` below), so that the
-  // margin's own accent stays in its square. An edge tile with no contour is
-  // a plain square on the grid line and needs neither.
-  const tuck = innermost ? (gx < 0 ? MAX_OFFSET : -MAX_OFFSET) : 0;
-  if (tuck !== 0 && edge.kind === 'path') {
-    if (gx < 0) laneR += tuck;
-    else laneL += tuck;
-  }
 
   const depthFar = camY - y + 0.5;
   const depthNear = camY - y - 0.5;
@@ -472,18 +480,7 @@ function drawMarginTile(
   const pNR = projectTile(laneR, depthNear);
   const pNL = projectTile(laneL, depthNear);
   const fill = [pFL, pFR, pNR, pNL];
-  let ground = fill;
-  const groundTuck = edge.kind !== 'path' && edgeTraced ? tuck : 0;
-  if (groundTuck !== 0 || reach > 0) {
-    const groundL = gx < 0 ? laneL : laneL + groundTuck;
-    const groundR = gx < 0 ? laneR + groundTuck : laneR;
-    ground = [
-      groundL === laneL ? pFL : projectTile(groundL, depthFar),
-      groundR === laneR ? pFR : projectTile(groundR, depthFar),
-      projectTile(groundR, depthNear - reach),
-      projectTile(groundL, depthNear - reach),
-    ];
-  }
+  const ground = reach > 0 ? [pFL, pFR, projectTile(laneR, depthNear - reach), projectTile(laneL, depthNear - reach)] : fill;
 
   g.fillStyle(offPathColor(view, edge.biome, edge.regionTint, y, depthRatio), 1);
   fillPolygon(g, ground);
@@ -767,7 +764,7 @@ function rowGround(view: TerrainView, biome: Biome, gy: number, depthRatio: numb
   }
   entry.biome = biome;
   entry.haze = hazeTarget(view, biome);
-  entry.path = groundColor(bandBase(biome, biome.path, gy), depthRatio, walkableHazeTarget(view, biome, depthRatio));
+  entry.path = groundColor(bandBase(biome, biome.path, gy, biome.bands?.pathReach), depthRatio, walkableHazeTarget(view, biome, depthRatio));
   entry.ground = groundColor(bandBase(biome, biome.ground, gy), depthRatio, entry.haze);
   rowGroundCount++;
   return entry;
@@ -784,17 +781,19 @@ function offPathColor(view: TerrainView, biome: Biome, regionTint: number | null
 // Which step of the flat-band ramp a row sits on. Applied to walkable and
 // impassable ground alike: the bands are a property of the world, not of the
 // route through it, so a band that stopped at the corridor's edge would read
-// as paint on the road rather than as the ground being stratified.
+// as paint on the road rather than as the ground being stratified. `reach` is
+// how far the last step goes toward the ramp's colour: the walkable ground's is
+// shorter (art/biomes.ts's `pathReach`), so the two never meet on one value.
 // The row index is a true modulo, not a remainder. The depth margin
 // (drawMarginRows) continues the ground past the grid's far edge on negative
 // row numbers, and a remainder there would run the ramp backwards past its
 // own base -- which does not merely look wrong, it leaves the blend
 // extrapolating outside 0-255 and overflowing one channel into the next.
-function bandBase(biome: Biome, base: number, gy: number): number {
+function bandBase(biome: Biome, base: number, gy: number, reach = 1): number {
   const ramp = biome.bands;
   if (!ramp) return base;
   const step = ((Math.floor(gy / ramp.period) % ramp.steps) + ramp.steps) % ramp.steps;
-  return blend(base, ramp.color, step / (ramp.steps - 1));
+  return blend(base, ramp.color, (reach * step) / (ramp.steps - 1));
 }
 
 // The boundary between two bands: a glowing channel along it, and a soft dark

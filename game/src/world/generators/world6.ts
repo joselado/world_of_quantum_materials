@@ -143,7 +143,8 @@ export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint
 // Settles the sea against the finished grid: on every row, everything right
 // of the rightmost walkable tile is sea and everything left of the leftmost
 // is rock, whatever the shared passes blocked after the beach was laid; the
-// pools inside the beach keep the tint they were punched with. A row with no
+// pools inside the beach keep the tint they were punched with, except where a
+// shared pass has opened one of their tiles to walk on: that is beach. A row with no
 // footing at all (the grid's few rows beyond the pass and behind the
 // entrance) takes the nearest footed row's edges, so the coast runs unbroken
 // to the grid's ends.
@@ -172,6 +173,7 @@ export function finishWorld6Map(map: GeneratedMap, gridW: number, gridH: number)
     const edge = nearest(y);
     if (!edge) continue;
     for (let x = 0; x < edge.left; x++) map.regionColor[y][x] = null;
+    for (let x = edge.left; x <= edge.right; x++) if (map.walkable[y][x]) map.regionColor[y][x] = null;
     for (let x = edge.right + 1; x < gridW; x++) map.regionColor[y][x] = SEA_TINT;
   }
 }

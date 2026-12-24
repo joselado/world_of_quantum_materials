@@ -307,12 +307,13 @@ a wild crystal's question, a station in the Lab, a button in a guardian's
 panel.
 
 **On a touchscreen.** Four arrows sit in the bottom left corner of every world:
-hold one and you walk, exactly as if you were holding the matching key. Tap the
-line in the bottom right corner to return to the Lab, and tap anywhere to leave
-the summary after a battle. Everything else was already a tap. The arrows appear
-on their own when you open the game on a phone or a tablet, and the Settings
-station can turn them on or off by hand. The game is built for a screen wider
-than it is tall, so turn the phone sideways.
+hold one and you walk, exactly as if you were holding the matching key, and slide
+your thumb onto another one to turn. Tap the line in the bottom right corner to
+return to the Lab, and tap anywhere to leave the summary after a battle.
+Everything else was already a tap. The arrows appear on their own when you open
+the game on a phone or a tablet, and the Settings station can turn them on or off
+by hand. The game is built for a screen wider than it is tall, so turn the phone
+sideways.
 
 The Lab is where everything else lives: your moves and stats, tutorial replays,
 the story so far, and settings, each its own station in the room (see "Return
