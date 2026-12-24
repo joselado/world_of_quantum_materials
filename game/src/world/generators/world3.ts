@@ -52,12 +52,10 @@ const EDGE_WIDTH = 3;
 // after 2 is simply 3. Every entry is dark and desaturated, well under the
 // lit seam the player walks: a gapped bulk is matter that is present,
 // extended and inert, so it is drawn dead against the one live thing in the
-// world. Two families, teal and ochre, interleaved within each group, so that whatever
-// invariant a domain has there is a tint of either family to give it --
-// finishWorld3Map takes the one that stands out most from its neighbours.
-//
-// A saved map keeps the tints themselves (OverworldScene's SavedMapState), so
-// an entry that changes its value or its place loses its invariant there.
+// world. Two families, teal and ochre, interleaved within each group, so that
+// whatever invariant a domain has there is a tint of either family to give
+// it -- finishWorld3Map takes the one that stands out most from its
+// neighbours.
 const DOMAIN_PALETTE = [
   // invariant 0 -- trivial
   0x3f5a55, 0x6b5a3c, 0x4a6b63,
