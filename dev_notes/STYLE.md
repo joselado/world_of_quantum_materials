@@ -1655,7 +1655,8 @@ station motifs are deliberately not tunnels with a visible far end.
   adrift rather than fixed in place; a soft additive glow behind it -- concentric fills
   fading outward, never a hard-edged disc -- pulses slowly for a
   "presence" that thin streamlines wouldn't give on their own. A short layered-bell chime (`audio/sfx.ts`'s `playGuardianChime`,
-  shared by every guardian panel) plays whenever the shop opens. Content is laid out top-down
+  shared by every guardian panel) plays once as the shop opens, and stays silent when the open
+  panel rebuilds itself (a tab, a page, a purchase). Content is laid out top-down
   from a running `y` starting at `top = 20`, opening with the shared guardian header
   (`scenes/panels/guardianHeader.ts`'s `renderGuardianHeader`, "Guardian panel headers" below)
   -- the same call every one of the other nine guardian panels makes, including the fallback
@@ -1830,10 +1831,13 @@ station motifs are deliberately not tunnels with a visible far end.
   above), not the tab-content/footer shop shape -- every defeated wild material
   (`defeatedMaterials`, or in Superposition Mode every crystal in the game --
   `data/materials.ts`'s `allCrystals()`), in both modes filtered through `isHybridMaterial`
-  so no hybrid-recipe result is ever offered, gets a left-column row naming it only, no cost
+  so no hybrid-recipe result is ever offered, and joined by the starting Silicon, which heads
+  the Story list and has its alphabetical place in the Superposition one, gets a left-column row
+  naming it only, no cost
   suffix. Clicking a row only *previews* it (`scene.dresselhausPreview`) -- the right column shows that candidate's
   own crystal render, name, and a status line ("This is your current form" for whichever
-  crystal the player is already wearing, "Already unlocked -- free to become" for one already
+  crystal the player is already wearing, "Your starting form, always free to become" for
+  Silicon, "Already unlocked, free to become" for one already
   paid for, or "Costs 25 qumatessence to unlock (one-time; free after)" otherwise), plus a
   "Become `<name>`" confirm button (hidden for the current form) that's the one action
   actually checking/spending the cost, adding the crystal to `registry`/save
@@ -1841,9 +1845,11 @@ station motifs are deliberately not tunnels with a visible far end.
   (`transmuteInto`) -- browsing candidates in the left column costs nothing regardless of how
   many are looked at. Transmuting swaps color/variant/moveset only -- HP is never intrinsic to
   a crystal form, it's `wildHpForWorld` for whichever world the player will actually resume
-  into -- and immediately redraws the overworld avatar (`redrawPlayerCrystal`). Empty state
-  (no candidates at all, rendered as plain centered text with no columns): "You haven't
-  defeated any crystals yet -- there is nothing to become." The left column paginates once
+  into -- and immediately redraws the overworld avatar (`redrawPlayerCrystal`). The panel opens
+  on the first form in the list the player is not
+  wearing. The list is never empty: before anything is defeated it holds Silicon alone, and the
+  status line there reads "Your current form. Materials you defeat join this list." The left
+  column paginates once
   the list is longer than one page -- the common case in Superposition Mode, which also
   treats every crystal as already unlocked -- with the panel's single "Farewell" button in the
   left column beneath those rows ("List+detail panels" above).
@@ -2003,27 +2009,32 @@ station motifs are deliberately not tunnels with a visible far end.
   button list (`renderPagedButtons`, below), since a move has no crystal art of its own to
   preview. Every defeated wild material (or, in Superposition Mode, every crystal in the
   game) that isn't a hybrid (`isHybridMaterial`) gets a left-column row under "Dope in which
-  crystal?"; clicking one only previews it (`scene.andersonHostPreview`) -- the right column
-  shows that candidate's own crystal render, name, a status line ("Already unlocked -- free
-  to learn its moves" or "Costs 35 qumatessence to unlock (one-time, host-wide)"), and a
+  material?"; clicking one only previews it (`scene.andersonHostPreview`) -- the right column
+  shows that candidate's own crystal render, name, a status line ("Already unlocked, free
+  to learn its moves" or "Costs 35 qumatessence to learn its moves (one-time, host-wide)"), and a
   "Dope in `<name>`" confirm button that records it as the chosen host
   (`scene.andersonSelection`) and advances to the second step -- still free, just like
   browsing was; the ANDERSON_DOPE_COST charge itself only ever happens on the second step.
-  That second step asks "Learn which move from `<host>`?"; each learnable row is priced by
+  That second step asks "Learn which move from `<host>`?" over the host's moves the player has
+  not learned; each of these rows is priced by
   whether the *host* is unlocked, not the move: while `<host>` isn't yet in `registry`/save
-  `andersonUnlockedHosts`, every one of its rows reads `<move name> (Pwr N) (35
-  qumatessence)`, dimmed if unaffordable; picking one while affordable deducts the cost,
+  `andersonUnlockedHosts`, every one of them reads `<move name> (Pwr N): 35
+  qumatessence`, dimmed if unaffordable; picking one while affordable deducts the cost,
   adds the host's name to the list, and learns that move in the same click. Once a host is
   unlocked, its rows drop the cost suffix -- `<move name> (Pwr N)` -- and learning any of its
-  moves (now or later) is free. A "Never mind" (to back out to the first step) shares one row
+  moves (now or later) is free. Under them comes one row that teaches nothing and is always
+  free, "Dope in `<host>` (free): opens `<learned moves>`", never dimmed, naming the moves the
+  player already knows that the impurity makes usable; with no move left to learn it is the only
+  row and the question reads "Dope in `<host>`?". A "Never mind" (to back out to the first step)
+  shares one row
   with the panel's own Farewell button at this second step (side by side, the same
   convention) rather than stacking two
   separate footer rows. Picking a move appends it to the ordinary `unlockedMoves` list
   (`learnImpurityMove`) -- no form change, no HP change, unlike Dresselhaus/Majorana. Empty
   states (rendered as plain centered text with no columns): "You haven't defeated any
-  original crystals yet -- there is nothing to dope in" (no host candidates) or "You already
-  carry every move `<host>` has to offer" (host picked, but every one of its moves is already
-  learned). Superposition Mode treats every host as already unlocked.
+  original materials yet, so there is nothing to dope in" (no host candidates) or "You already
+  carry every move `<host>` has to offer" (host picked, every one of its moves already learned,
+  and no channel for it to open). Superposition Mode treats every host as already unlocked.
 
 ## Feynman in the overworld (`OverworldScene.showFeynmanPanel`)
 
@@ -2227,7 +2238,9 @@ station motifs are deliberately not tunnels with a visible far end.
   name text is `moveDisplayName` with the previewed class as `carrying` (level prefix folded
   in), not the bare `tunedMoveDisplayName`. Below that: a status line -- "Not yet unlocked.
   `<quasiparticle>` costs `<cost>` qumatessence." if the move isn't in `unlockedMoves` yet,
-  "Already carrying `<quasiparticle>`." on the tuned row, "`<quasiparticle>` is already yours.
+  "Already carrying `<quasiparticle>`." on the tuned row, "Carrying `<quasiparticle>`, reverted
+  to Phonon (this form can't host it)." on the Phonon row when the tuned class is one the
+  current form cannot host, "`<quasiparticle>` is already yours.
   Carrying it again is free." on a paid-for one, or "`<quasiparticle>` costs `<cost>`
   qumatessence to unlock." -- naming what the *previewed* class
   costs: free if that class is already paid for on this move (registry/save
@@ -2238,7 +2251,10 @@ station motifs are deliberately not tunnels with a visible far end.
   player can't afford that class right now), or `Carry <quasiparticle>` for one already paid
   for, which is free. `pickUltimateClass` is what both run, and on a move's very first-ever class
   pick it also adds the move id to `unlockedMoves`. A move already carrying the previewed class
-  offers no button. The Farewell button in the left column is always present regardless of
+  offers no button, and neither does a Phonon not yet paid for that the move has reverted to,
+  since it fights with it for free. " (current)" marks the class the move fights with in this
+  form, so Phonon in that state, and marks nothing on a move not unlocked yet. The Farewell
+  button in the left column is always present regardless of
   affordability, so a too-poor player is never left with nothing clickable and `dialogueActive`
   stuck true. In Superposition Mode every hostable class reads and behaves as already unlocked, same
   blanket-grant treatment every other guardian's gated content gets.

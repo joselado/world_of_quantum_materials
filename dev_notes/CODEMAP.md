@@ -676,7 +676,10 @@ game/src/
                                   tracked as a batch per depthOffset -- each chain's own identity,
                                   since moveEffectPreview.ts hands every chain a distinct one --
                                   so `cancelPreviewFx(depthOffset)` wipes one chain (the restart
-                                  path, which keeps that chain's clip for the play that follows)
+                                  path, which keeps that chain's clip for the play that follows),
+                                  `prunePreviewFx(depthOffset)` drops what has finished from its
+                                  batch as each loop starts, so a panel left open tracks only what
+                                  is in flight,
                                   and the no-argument form wipes every chain and every clip (the
                                   teardown path). Either stops tracked tweens
                                   before destroying tracked objects: a Phaser tween's stop() fires
@@ -814,7 +817,8 @@ game/src/
                                   compatibleMoves(),
                                   canHost(), getPlayerMaterial(), getPlayerStats(), getBattleMoves(),
                                   hostableMoveIds() -- form + Anderson dopant's move ids,
-                                  findMaterialByName(),
+                                  findMaterialByName(), findFormByName() -- the same lookup with
+                                  the starting PLAYER_MATERIAL added,
                                   rollRival9Type() -- rolls World 9's rival's random MaterialType,
                                   fed into getRival() (see "Rival/boss fights" below),
                                   getTunedMoveClass()/tunedMoveDisplayName() -- read a tunable move's
@@ -1299,8 +1303,9 @@ everything else by absence, so only two things in it carry meaning.
   since the panels are not all one width, and sizes the intro itself: the line is drawn at the
   ordinary text size (`INTRO_BASE_PX` through the preset) and shrunk in whole-pixel steps until it
   fits beside the portrait, never below `INTRO_FLOOR_SCALE` (`1.15`), so no panel caps its own
-  intro and a Brief line reads at full size where a Detailed one gives up pixels. It also plays the shared
-  `playGuardianChime`, so a panel never calls that itself. `listDetail.ts`'s own
+  intro and a Brief line reads at full size where a Detailed one gives up pixels. It makes no
+  sound: `playGuardianChime` belongs to what opens a panel (`OverworldScene.openGuardian`, the
+  Lab's guardian avatars), since a panel rebuilds itself on every click. `listDetail.ts`'s own
   `renderListColumn` (with its optional `badgeFor` row-icon hook)/`renderMoveDetailHeader`/
   `renderSelfBuffMoveDetailHeader`/`renderCloudDetailHeader`/`renderPassiveDetailHeader`/`renderStatusAndConfirm`/
   `insertColumnDivider`/`renderListColumnFooter`/`destroyPanel` (see the file-tree entry above)
@@ -1545,25 +1550,26 @@ types the player goes through this rather than `PLAYER_MATERIAL` directly: `Batt
 both through the shared `OverworldScene.applyPlayerForm(material)` (sets `playerForm`, clamps
 HP down to the current world's own cap if above it (`wildHpForWorld`, `data/balance.ts` --
 HP is never intrinsic to the new form itself, see "Max HP" below), persists, redraws the
-crystal -- never a full heal): Dresselhaus's `transmuteInto(name)` looks the target up by name across `WORLD_CRYSTALS` via
-`findMaterialByName` (never `WORLD_RIVALS` -- rivals are gate encounters, not a form to
-transmute into). Majorana's
+crystal -- never a full heal): Dresselhaus's `transmuteInto(name)` looks the target up by name via
+`findFormByName`, which is `PLAYER_MATERIAL` or `findMaterialByName` across `WORLD_CRYSTALS` (never
+`WORLD_RIVALS` -- rivals are gate encounters, not a form to transmute into). Majorana's
 `becomeHybrid(material)` is called with an already-resolved `Material` object rather than a
 name -- freshly built each time by `combineMaterials`, which additionally attaches
 `hybridParents` for the fused-visual render; there's no memory of earlier fusions to pull a
 past one back from, every visit to Majorana recomputes the reachable-hybrid list from scratch.
-Anderson's `learnImpurityMove` is a third guardian that touches player state but deliberately
-*doesn't* go through `applyPlayerForm` at all -- it only appends a move id to `unlockedMoves`,
-leaving `playerForm` untouched, since the whole point of the impurity-doping mechanic is
-borrowing one move without becoming (or fusing into) anything. It does call
+Anderson is a third guardian that touches player state but deliberately
+*doesn't* go through `applyPlayerForm` at all -- `learnImpurityMove` only appends a move id to
+`unlockedMoves` and `dopeInSelected` only writes the dopant, leaving `playerForm` untouched,
+since the whole point of the impurity-doping mechanic is
+borrowing a channel without becoming (or fusing into) anything. `dopeInSelected` does call
 `scene.refreshPlayerCrystal()` (below), since the new impurity is visible on the player's own
-crystal even though the form under it is unchanged. `learnImpurityMove` is also the
+crystal even though the form under it is unchanged. `dopeInSelected` is also the
 one place a deliberate pick writes registry/save key `andersonDopant`
 (`scenes/panels/anderson.ts`), replacing whatever was doped in before -- only one impurity at a
 time (in Superposition Mode `applySuperpositionUnlocks` additionally seeds that key to a random
 non-hybrid crystal while it's still unset); merely picking a host to
 browse its moveset (`scene.andersonSelection`) doesn't touch it, so previewing a candidate and
-backing out without learning a move leaves the previous impurity's channel firing.
+backing out leaves the previous impurity's channel firing.
 
 `andersonDopant` is also what the player *looks* like: `getPlayerDopantLook(registry)`
 (`data/materials.ts`) resolves it to a `DopantLook` (the doped compound's `color`/`variant`, or
@@ -3294,7 +3300,7 @@ diffraction-ring detector plate, world 9), and `art/sklodowskaCurie.ts` (radiant
 ray-crowned spire, world 10). Every guardian spawns through one
 unified `OverworldScene.spawnGuardianSprite` (looked up from the `WORLD_GUARDIANS` table), not a
 bespoke `spawnXSprite` per guardian, and all share one chime, `playGuardianChime()` in
-`audio/sfx.ts`.
+`audio/sfx.ts`, played once as a panel opens.
 
 **Renaming a guardian is a display-layer change, not a mechanic change.** `WORLD_GUARDIANS[N].id`
 (a `metGuardians`/save-list key, never displayed) can stay whatever it was, or change to match --
@@ -3466,11 +3472,14 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
 - **Noether's Moves section** (`scenes/panels/noether.ts`'s `showNoetherShop`/`renderShopBody`/`renderShopMoves`/`renderMoveDetail`)
   browses by move through the list+detail layout ("Candidate-crystal
   lists" below extends to move-browsing too) rather than a flat button list: the left column
-  names candidates (still-unbought, current-form-compatible `SHOP_MOVE_IDS`), a row click only
+  names every one of `ORDINARY_MOVE_IDS` the current form can host (`browsableMoves`), the
+  still-unbought ones first and the ones already carried after them, Phonon Beam among these
+  since it is never for sale, a row click only
   sets the panel's own preview field (`scene.noetherMovePreview`,
   "Candidate-crystal lists" below), and the right column's `renderMoveDetailHeader`
   (`scenes/panels/listDetail.ts`, backed by `art/moveEffectPreview.ts`'s
-  `startMoveEffectPreview`) shows that move's own real battle-effect animation looping, plus a
+  `startMoveEffectPreview`) shows that move's own real battle-effect animation looping, plus either
+  the line saying that the move is already carried, or a
   cost/status line and a "Learn `<name>`" confirm button that
   deducts `shopCost` and appends to `unlockedMoves` directly, and points
   `scene.noetherMovePreview` at the move just bought, so the pane stays on it when no row had
@@ -3555,10 +3564,13 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   the chain restarts the moment the other move or another row is picked and a meteor is never
   left to finish its fall first. Below it a status line reads what the previewed class costs on
   this move, straight off registry/save `ultimateClassesUnlocked[moveId]` rather than a flat move
-  price -- already carrying it, already unlocked (free), or `ULTIMATE_CLASS_UNLOCK_COST` (1000)
-  qumatessence -- and the pane's one confirm button ("Carry `<class>`" or "Unlock `<class>`",
+  price -- already carrying it, already unlocked (free), `ULTIMATE_CLASS_UNLOCK_COST` (1000)
+  qumatessence, or, on the phonon row of a move whose tuned class the form cannot host, the
+  reverted line of Landau's pane (`tunedClassOf` against `getTunedMoveClass`) -- and the pane's
+  one confirm button ("Carry `<class>`" or "Unlock `<class>`",
   dimmed if the player can't afford that class right now, absent when the move already carries
-  it) commits: an already-unlocked class just retunes (writes `moveClassTuning[moveId]`); a new
+  it, and absent on an unpaid phonon the move has reverted to, which it fights with for free)
+  commits: an already-unlocked class just retunes (writes `moveClassTuning[moveId]`); a new
   one deducts the cost, appends the class to `ultimateClassesUnlocked[moveId]`, retunes, and --
   only on that move's very first-ever unlock -- appends the move id to `unlockedMoves` so it
   appears in the battle menu (`pickUltimateClass` does all of this in one click). Once tuned, an Ultimate move's battle-side quasiparticle-mismatch
@@ -3623,7 +3635,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   one fixed cloud (`KONDO_CLOUD_BY_MOVE`, no randomness -- the move id decides which cloud
   is raised) on the caster's own side, not the opponent.
 - **Anderson's impurity-doping panel** (`scenes/panels/anderson.ts`'s `showAndersonPanel`/
-  `learnImpurityMove`) is its own two-step pick (host, then move), and
+  `learnImpurityMove`/`dopeInSelected`) is its own two-step pick (host, then move), and
   only its first step uses the list+detail layout ("Candidate-crystal lists" above) -- the
   second stays a plain `renderPagedButtons` list, since a move has no crystal art to preview.
   Step one picks a host crystal (`defeatedMaterials`, or every crystal in Superposition Mode --
@@ -3637,12 +3649,15 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   committing to a host to browse its moveset and backing out doesn't disturb whatever's
   already doped in. Step two looks the host up via `findMaterialByName` (a compound spawning in
   several worlds carries one moveset in all of them, `content-lint` check 18, so the first entry
-  is the compound's) and lists whichever of its `.moves` aren't already *usable* (`!getBattleMoves(registry).includes(id)`,
-  checked before this host becomes the dopant) rather than merely unlearned -- Superposition
-  Mode auto-grants every move id to `unlockedMoves` on every world entry, so comparing against
-  raw `unlockedMoves` would report every host as teaching nothing there. Picking a move is what
-  actually commits: `unlockedMoves.push(id)` (if not already present) and `andersonDopant` are
-  set together, then persisted, then `scene.refreshPlayerCrystal()` puts the new guest on the
+  is the compound's) and lists two kinds of row. Each of its `.moves` the player has not learned
+  is a row for `learnImpurityMove`, which charges the host price if it is still due and appends
+  the id to `unlockedMoves`. `hostDoping` decides whether there is also the one free
+  "Dope in `<host>`" row, which teaches nothing: the host is not the current dopant, and either
+  its type opens a class outside `hostableMoveIds(registry)` or the host is already paid for. Its
+  label names the learned moves the host would make usable. In Superposition Mode every move is
+  learned and every host counts as paid, so that row is the whole step. Both kinds end in
+  `dopeInSelected`, which writes `andersonDopant`, persists, and calls
+  `scene.refreshPlayerCrystal()` to put the new guest on the
   player's own crystal without leaving the scene. No `applyPlayerForm` call at all -- see
   "Player form" above.
   `scene.andersonSelection: string | null` is reset in both
@@ -3650,8 +3665,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   `scene.andersonHostPreview` (the first step's own list+detail preview field) reset alongside
   it at every one of those same reset points. Each individual host is its own one-time
   `ANDERSON_DOPE_COST` (35) qumatessence unlock (registry/save `andersonUnlockedHosts`, a list
-  of host names), charged and recorded inside `learnImpurityMove` -- the same place that
-  already commits `andersonDopant` and the `unlockedMoves` append -- rather than at the
+  of host names), charged and recorded inside `learnImpurityMove`, beside the `unlockedMoves`
+  append -- never by the dope row, and not at the
   host-preview or step-one-confirm points, both of which stay a free browse. See the
   Superposition Mode bullets above and DESIGN.md §5 for the pricing rationale.
 
@@ -3844,7 +3859,9 @@ sharing state. Several things key off `isSuperpositionMode()`:
 - `showDresselhausPanel`/`showMajoranaPanel`/`showAndersonPanel` each swap their
   candidate pool -- `getDefeatedMaterials()` -- for the full pool (`allCrystals()`) when
   `isSuperpositionMode()` is true, rather than reading whatever's actually been defeated
-  so far. `showBlochHub`'s own table always lists every `BUILT_WORLDS` entry regardless of mode
+  so far. Dresselhaus's list adds `PLAYER_MATERIAL` to either pool, always free, and it is the
+  only one that does. `showBlochHub`'s own table always lists every `BUILT_WORLDS` entry
+  regardless of mode
   (see "Bloch in the overworld," STYLE.md); what Superposition Mode swaps there is the
   *discovered* set that decides which rows show their real name versus `???` -- persisted
   `getVisitedWorlds()` filtered to `BUILT_WORLDS` in Story Mode, `BUILT_WORLDS` outright (every

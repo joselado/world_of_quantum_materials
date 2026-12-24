@@ -1214,7 +1214,8 @@ state can mark her met before the player has actually reached her.
   entirely (`isSuperpositionMode()`, not the persisted list), since that mode relies on
   Bloch's hub being the *sole* way to move between worlds with no separate warp panel
 - **Dresselhaus** → world 3 middle → lets the player transmute into any *single* crystal
-  they've already defeated (`scenes/panels/dresselhaus.ts`'s `showDresselhausPanel`/`transmuteInto`) -- fitting,
+  they've already defeated, or back into the starting one (`scenes/panels/dresselhaus.ts`'s
+  `showDresselhausPanel`/`transmuteInto`) -- fitting,
   since her real physics is that a material's properties come from how its atoms are
   *structured* (its nanostructure and phonon spectrum), not just which atoms they are, so
   understanding a defeated crystal's structure well enough is what lets the player rebuild
@@ -1230,7 +1231,12 @@ state can mark her met before the player has actually reached her.
   World 10 wild, never an earlier one) -- becoming a fused state is specifically Majorana's
   mechanic below, not this one. In Superposition Mode the candidate list is every non-hybrid
   crystal in the game (`data/materials.ts`'s `allCrystals()`, filtered) rather than only ones
-  actually defeated. Each individual crystal is its own one-time
+  actually defeated. `PLAYER_MATERIAL` (Silicon) is on the list always, in both modes and
+  before any wild is beaten, and is always free: it spawns in no wild pool (§3), so there is no
+  way to defeat one, and the form every player starts in has to stay reachable once it is left.
+  It is added to this one list only, never to `defeatedMaterials`, `discoveredMaterials` or
+  `dresselhausUnlockedCrystals`, so the Qumatex count and Majorana's and Anderson's pools do
+  not see it. Each other crystal is its own one-time
   `DRESSELHAUS_TRANSMUTE_COST` (25) qumatessence unlock (registry/save
   `dresselhausUnlockedCrystals`, a list of crystal names already paid for) -- becoming a
   given crystal for the first time costs qumatessence and unlocks it in the same click,
@@ -1294,19 +1300,20 @@ state can mark her met before the player has actually reached her.
   tuned to `'magnon'` reads as "Magnon Lance" everywhere -- the move menu, the
   question panel, the battle log), built from the quasiparticle's own label plus each
   move's fixed shape word ("Lance"/"Eruption") rather than a second hand-authored word
-  list. An unbought move has no
-  assignment yet; an already-bought one shows "tuned to `<name>`" with a free
-  "Retune" click back into the same picker (re-opening the same current-form
-  filter, so retuning after a transmute only offers what the *new* form can host),
-  or "untuned" if never assigned -- untuned simply means the mismatch check keeps
-  reading the move's own default `'phonon'` class. The picker only filters at *pick*
+  list. There is no untuned
+  state: a move whose class was never picked carries `'phonon'`, in the fight and in the
+  panel alike (`tunedClassOf`). For a bought move the pane reads "Already tuned to
+  `<name>`." on the tuned class, and on any other class the form can host "Tuned to
+  `<name>`. Retuning is free." with a `Tune to <name>` button (the list follows the
+  current form, so retuning after a transmute only offers what the *new* form can
+  host). The picker only filters at *pick*
   time, though, so a tuned assignment can still outlive a later transmute into a
   form that can't host it; `getTunedMoveClass` guards that case by falling back to
   `'phonon'` (the one class every form hosts) whenever the player's
   *current* form can't host the saved assignment, and `tunedMoveDisplayName`/the
-  shop label follow the same fallback so the name and the mismatch math never
-  disagree -- the shop label reads "tuned to `<name>`, reverted to Phonon (this
-  form can't host it -- retune)" in that state (the bare quasiparticle noun,
+  pane's status line follow the same fallback so the name and the mismatch math never
+  disagree -- the status line reads "Tuned to `<name>`, reverted to Phonon (this
+  form can't host it)." in that state (the bare quasiparticle noun,
   `quasiparticleLabel`, not the move's own shape word).
 - **Majorana** → world 5 middle → lets the player fuse two crystals they've already
   defeated into a new hybrid material and become it immediately
@@ -1378,13 +1385,14 @@ state can mark her met before the player has actually reached her.
   Superposition save starts as a random ordinary crystal or an already-fused hybrid
   rather than always the default starting form
 - **Anderson** → world 6 middle → "dopes in" a crystal the player has defeated as an
-  impurity, then teaches one specific move from that crystal's own moveset
-  (`scenes/panels/anderson.ts`'s `showAndersonPanel`/`learnImpurityMove`) -- a two-step pick (host,
-  then which of its moves to learn). Picking a host only records which one the player
-  is browsing; the persisted `andersonDopant` (save.ts) is written only once a move is
-  actually learned, replacing whatever was doped in before -- only one impurity species
-  at a time, and previewing a candidate's moveset and backing out without learning
-  anything leaves the previous impurity's channel untouched. The learned move is an
+  impurity, and teaches one specific move from that crystal's own moveset
+  (`scenes/panels/anderson.ts`'s `showAndersonPanel`/`learnImpurityMove`/`dopeInSelected`) -- a
+  two-step pick (host,
+  then which of its moves to learn, or none). Picking a host only records which one the player
+  is browsing; the persisted `andersonDopant` (save.ts) is written only at the
+  second step, replacing whatever was doped in before -- only one impurity species
+  at a time, and previewing a candidate's moveset and backing out leaves the previous impurity's
+  channel untouched. The learned move is an
   ordinary append to `unlockedMoves`; whether it actually shows up in the battle menu is
   gated by `MOVE_COMPATIBILITY` (§3) checked against the *union* of the player's own
   current form and the currently doped-in impurity's type (`getBattleMoves`) -- an
@@ -1395,7 +1403,12 @@ state can mark her met before the player has actually reached her.
   host-pick step (`removeImpurity`) sets `andersonDopant` back to null, the empty slot a
   fresh Story save starts with, so the player's own form is back to hosting only its own
   classes; learned moves stay in `unlockedMoves` and the host stays paid for, so doping it
-  back in restores the channel for free. A doped-in impurity is
+  back in restores the channel for free. That is the second step's own "Dope in `<host>`
+  (free)" row (`hostDoping`), which brings an impurity in without a new move. An impurity opens
+  every class of its type, not only those of the moves it can teach, so the row is there for
+  any host that opens a class the player lacks right now, paid for or not, and names the
+  learned moves that become usable; a host already paid for keeps it in every form, also one
+  that hosts all of its classes itself. A doped-in impurity is
   visible on the player's own crystal for as long as it is carried: one small guest crystal
   in the doped compound's own color and habit, seated in the base of the player's otherwise
   unchanged body (`art/crystals.ts`'s `opts.dopant`, STYLE.md's **Doped crystals**), drawn
@@ -1411,20 +1424,16 @@ state can mark her met before the player has actually reached her.
   own excitation, not a channel a fusion already borrowed from two others. In
   Superposition Mode the host pool is every non-hybrid crystal in the game, same as
   Majorana's own ingredient pool -- and since Superposition Mode also auto-grants every
-  move id to `unlockedMoves` on every world entry, the "which move to learn" step offers
-  a host's moves by comparing against what's currently *usable* (`getBattleMoves`), not
-  against raw `unlockedMoves`, so a host whose classes the player's current form/impurity
-  can't already reach still offers something to pick even though its move ids were
-  already technically known. Each individual host is its own one-time
+  move id to `unlockedMoves` on every world entry, no host has a move left to teach there, and
+  the free dope row is the whole second step. Each individual host is its own one-time
   `ANDERSON_DOPE_COST` (35) qumatessence unlock (registry/save `andersonUnlockedHosts`,
   a list of host crystal names already paid for) -- keyed by host rather than by which
-  move was learned, so once a host is unlocked, doping into it and learning *any* of its
-  moves (now or later) is free. The cost shows up (and is only charged) at the second
-  step, picking which move to learn -- that's the point doping into this host actually
-  commits (`learnImpurityMove`); the first step (browsing which host to look at) stays a
-  free preview, so picking a host to browse its moveset and backing out without learning
-  anything still costs nothing, mirroring how it already left the previously doped-in
-  impurity untouched. Priced between Dresselhaus's and Majorana's: a persistent extra
+  move was learned, so once a host is unlocked, learning *any* of its moves (now or
+  later) is free. The price is for learning: it shows up (and is only charged) at the second
+  step, on a move the player does not know yet (`learnImpurityMove`), while doping the host in
+  for the moves already known costs nothing and leaves the host unpaid. The first step
+  (browsing which host to look at) stays a free preview. Priced between Dresselhaus's and
+  Majorana's: a persistent extra
   move-class channel is a smaller swing than fusing into a whole new content category,
   but Anderson also sits later in the world 1-10 progression than either. Superposition
   Mode bypasses this per-host cost entirely the same way the other three do, and a new
@@ -1509,7 +1518,8 @@ state can mark her met before the player has actually reached her.
   grant reapplying, and no seed-once check is needed to protect it the way one protects
   Kondo's/Franklin's/Anderson's/Dresselhaus-or-Majorana's own picks. A Superposition Mode playthrough never
   has to actually answer Feynman's own questions to reach max level -- his panel still
-  works exactly as in Story Mode if visited, each row already reading "max level."
+  works exactly as in Story Mode if visited, the detail pane of every move saying that it is
+  already at "Infinite", with no level left to buy. The rows carry no level in either mode.
 - **Kondo** → world 8 middle → sells five self-buff moves (`scenes/panels/kondo.ts`'s `showKondoPanel`,
   `data/materials.ts`'s `KONDO_MOVE_IDS`) -- Spin Screening, Charge Screening, Symmetry
   Cloud, Restoring Cloud, Anomalous Cloud -- each of which deterministically raises one
@@ -1674,7 +1684,9 @@ state can mark her met before the player has actually reached her.
   qumatessence to unlock *per move*, the first time it's picked for that move -- after
   which retuning back to an already-unlocked class is free forever, mirroring how
   ordinary retuning is already free once a move is owned, except the unlock is
-  per-class here rather than per-move. The first unlock of either move also adds it to
+  per-class here rather than per-move. A move whose tuned class the current form cannot host
+  fights with phonon for free, so the pane says that it has reverted and does not sell phonon
+  in that state. The first unlock of either move also adds it to
   `unlockedMoves` so it appears in the battle menu. Once tuned, an Ultimate move's
   battle-side quasiparticle-mismatch math reads exactly like Landau's Analytic moves
   (`getTunedMoveClass`, the same shared `moveClassTuning` map both guardians' shops
