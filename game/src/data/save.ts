@@ -235,7 +235,7 @@ export interface SaveData {
   // separate one-time purchase, not a single whole-ability flag, so each of
   // these is a list of option keys rather than a boolean: a Bloch world
   // number once traveled to for the first time, a Dresselhaus crystal name
-  // once transmuted into, an Anderson host crystal name once doped in, a
+  // once transmuted into, an Anderson host crystal name once a move was learned from it, a
   // Majorana hybrid *result* name once fused into. A key present in the
   // matching list means that specific option is free forever after; a key
   // absent means picking it again costs qumatessence. Majorana keys by the

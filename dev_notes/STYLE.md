@@ -1939,7 +1939,9 @@ station motifs are deliberately not tunnels with a visible far end.
   player's *current* form, shared by both callers so "which quasiparticle should this carry" stays
   grounded in what the crystal can actually host right now rather than a free pick from every
   class in the game. Entries read as the class's own bare name (`quasiparticleLabel`, e.g.
-  "Magnon" for `'magnon'`) plus " (current)" on whichever one the move is presently tuned to; the
+  "Magnon" for `'magnon'`) plus " (current)" on one of them: on Landau's panel the class the move
+  is tuned to, on Skłodowska-Curie's the one it fights with in the form worn now (Phonon, when
+  that form cannot host the tuned class); the
   cost lives in the pane's status line, not on the row, like every other list+detail panel.
 - **Picking never spends.** The row only sets that panel's own preview field
   (`landauClassPreview`/`curieClassPreview`); the pane's button commits. Skłodowska-Curie's
