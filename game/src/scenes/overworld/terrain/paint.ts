@@ -317,7 +317,7 @@ function projectContour(points: ContourPoint[], camX: number, camY: number): Tri
 // `row` supplies the terrain and `y` the depth, which the depth margin
 // (drawMarginRows) separates: its rows lie past the grid's far edge and
 // take their terrain from the far edge row. `reach` is how far the row's flat ground runs
-// on past its near edge (drawMarginRows says why its first row does).
+// on past its near edge (drawMarginRows says why its nearest row does).
 function drawMarginColumns(view: TerrainView, row: TerrainTile[], y: number, reach: number) {
   const depthFar = view.camY - y + 0.5;
   // A margin tile is a plain quad, so once the row's squares are behind the
@@ -345,18 +345,22 @@ function drawMarginColumns(view: TerrainView, row: TerrainTile[], y: number, rea
 // own end; the haze is what ends it. Two bounds keep that honest: the sweep
 // stops where the depth fog saturates (`deepestRow`, the same bound the
 // real rows use, beyond which nothing is distinguishable anyway and the
-// horizon band takes over), and it stops early on any row whose projected
+// horizon band takes over), and it leaves out any row whose projected
 // thickness has fallen under a pixel, which would alias and crawl as the
-// camera moves. No contour, contact shadow or decoration out here: the far
+// camera moves. No contour, contact shadow or floor motif out here: the far
 // edge row's own contour already runs unbroken into these rows (see
-// plan.ts's depthContinuedWalkable), and every repeat is far enough out that
-// the detail passes are already faded off.
+// plan.ts's depthContinuedWalkable).
 //
-// The first of these rows meets the far edge row, whose tiles are traced
+// The accents are drawn, since at the pass these rows start one tile ahead of
+// the player. So the rows go farthest first like the grid's own: a tree or a
+// column rises over the ground of the rows beyond it, and a farther row
+// painted later would cut it down to its foot.
+//
+// The nearest of these rows meets the far edge row, whose tiles are traced
 // outlines while these are plain squares. The trace smooths the corners on
 // the line between the two like any others, and a corner it has drawn toward
 // the camera leaves a wedge that neither row's own shape covers. So the
-// ground of that first row reaches MAX_OFFSET, the most a corner travels,
+// ground of that nearest row reaches MAX_OFFSET, the most a corner travels,
 // under the far edge row, which then paints over all of it but the wedge.
 // Its margin columns reach as far, so that every square of the row still
 // shares its whole side with the next one.
@@ -383,12 +387,14 @@ function drawMarginRows(view: TerrainView, deepestRow: number) {
   // world's air -- is what waits on the rival falling, not the road itself.
   const roadRunsOn = !view.gate || view.gate.next !== null;
   const cols = gridW();
-  for (let gy = view.plan.farEdgeRow - 1; gy >= deepestRow; gy--) {
+  const nearestRow = view.plan.farEdgeRow - 1;
+  // Rows only get thinner with distance, so the thin ones come first.
+  let farthestRow = deepestRow;
+  while (farthestRow <= nearestRow && projectedRowPx(camY - farthestRow) < MIN_ROW_PX) farthestRow++;
+  for (let gy = farthestRow; gy <= nearestRow; gy++) {
     const depthFar = camY - gy + 0.5;
     const depthNear = camY - gy - 0.5;
-    if (projectTile(0, depthNear).y - projectTile(0, depthFar).y < MIN_ROW_PX) break;
-
-    const reach = gy === view.plan.farEdgeRow - 1 ? MAX_OFFSET : 0;
+    const reach = gy === nearestRow ? MAX_OFFSET : 0;
     drawMarginColumns(view, edge, gy, reach);
     const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
     const laneClip = laneClipAt(depthFar);
@@ -429,6 +435,11 @@ function drawMarginRows(view: TerrainView, deepestRow: number) {
     }
     drawRowStanding(g);
   }
+}
+
+// How tall the row `ahead` tiles in front of the player's own is on screen.
+function projectedRowPx(ahead: number): number {
+  return projectTile(0, ahead - 0.5).y - projectTile(0, ahead + 0.5).y;
 }
 
 // The strip of ground color that lies MAX_OFFSET under each of the grid's two

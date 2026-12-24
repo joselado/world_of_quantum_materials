@@ -2448,13 +2448,16 @@ corridor reaches, resolved with the terrain plan and carried on it -- outward pa
 grid's far edge, terrain kind included, so the walkable path repeats with it and a road runs on
 past the world's end. `drawMarginColumns` takes the row's terrain and its depth row index
 separately, which is what lets those repeated rows carry lateral margins of their own. The
-repeated rows are plain squares and the far edge row's tiles are traced outlines, so the flat
-ground of the first repeated row, its margin columns included, reaches `MAX_OFFSET` under the far
+repeated rows are painted farthest first, like the grid's own: at the pass they carry their
+material's accents from one tile ahead of the player outward, and a farther row's ground painted
+over a nearer row's trees or columns would cut them down to the foot. They are plain squares and
+the far edge row's tiles are traced outlines, so the flat
+ground of the nearest repeated row, its margin columns included, reaches `MAX_OFFSET` under the far
 edge row: a corner the trace has smoothed toward the camera on the line between the two would
 otherwise leave a wedge that neither covers. These tucks are what keep the ground closed at the grid's borders, and
 `ground-sweep.mjs` (`DEVELOPMENT.md`'s "Checking the ground for holes") is the check for it. The sweep
 runs to `Math.floor(camY - DRAW_DISTANCE_TILES)`, the depth-fog saturation row that also bounds
-the real rows, and breaks early on any row whose projected thickness has fallen under
+the real rows, and leaves out any row whose projected thickness has fallen under
 `MIN_ROW_PX`; at the current constants the fog bound always binds first (the thinnest row drawn is
 ~2.8px, the sub-pixel bound would not bite until ~28 tiles out), so the guard is what keeps that
 true if the constants move. How wide each row is painted comes from `laneClipAt(depth)`, which
