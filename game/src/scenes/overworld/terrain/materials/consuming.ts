@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
-import { HORIZON_Y, LANE_PX } from '../../../../art/perspective';
+import { CANVAS_H, CANVAS_W, HORIZON_Y, LANE_PX } from '../../../../art/perspective';
 import { fillDot, fillOval } from '../../../../art/shapes';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, gridH, gridW, projectTile, TILE_SCALE } from '../../projection';
+import { DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE } from '../../projection';
 import { hazeTarget } from '../../sky';
 import type { AccentTile, TerrainPlan, TerrainView } from '../types';
 
@@ -51,10 +51,6 @@ const MIRROR_ROWS = 12;
 // hair.
 const LINK_REACH = 2;
 const MAX_LINKS = 4;
-// Lanes past the grid's side edges that still carry nodes, so the network
-// runs to the frame edge with the margin ground it lies on.
-const SIDE_MARGIN = 9;
-
 // The activation: a train of fronts moving away from the player toward the
 // pass, one every SWEEP_MS, each SWEEP_SPAN rows apart, and each node's glow
 // decaying over GLOW_DECAY rows once a front has passed it. Nothing behind
@@ -90,11 +86,25 @@ const HOLE_LIFT = 0.2;
 // Nodes in the last part of the corridor whose links stream up into the hole.
 const TRUNK_FROM = 0.72;
 const TRUNK_SHARE = 0.5;
+// How many lanes past the grid's side edges the trunks still come from, and
+// how far below the frame's bottom edge a node goes before its trunk is gone.
+// A trunk crosses the whole frame on its way up, so it cannot simply be
+// dropped with a node the player has walked past.
+const TRUNK_SIDE_LANES = 9;
+const TRUNK_FADE_PX = 90;
 
 // Depth past which the network stops being drawn, and the stretch before it
 // over which it fades (paint.ts's DETAIL_MAX_DEPTH / DETAIL_FADE_FROM).
 const NET_MAX_DEPTH = 0.75;
 const NET_FADE_FROM = NET_MAX_DEPTH * 0.62;
+// Lanes past the grid's side edges that still carry nodes: as many as the
+// frame shows at the network's last row from the grid's own edge column, so
+// the network runs to the frame edge with the margin ground it lies on.
+const SIDE_MARGIN = Math.ceil(laneClipAt(NET_MAX_DEPTH * DRAW_DISTANCE_TILES));
+// How many rows behind the player's own still carry something into the frame.
+// A row's ground is gone after about a row, and a link reaches LINK_REACH rows
+// on from there.
+const ROWS_BEHIND = 3;
 // The projection packs the far rows into a few pixels, where a full-density
 // net is a blur that still costs a draw per node and per link. Past
 // THIN_FROM_DEPTH a node is drawn only if its hash falls under a share that
@@ -104,6 +114,8 @@ const THIN_FROM_DEPTH = 0.42;
 const THIN_TO_SHARE = 0.3;
 // A halo is a second fill per node; the far ones are too small to show one.
 const HALO_MAX_DEPTH = 0.55;
+// The farthest any halo reaches from its node, in tile-widths (drawNode).
+const HALO_REACH_MAX = 0.65;
 
 const NODE_LIGHT = 0xe6dcff;
 const LINK_LIGHT = 0xa08ce0;
@@ -197,13 +209,14 @@ function graphFor(plan: TerrainPlan): NetGraph {
 // Nodes go on impassable ground only. Rows past the far edge repeat the far
 // edge row's walkability, the way the depth margin draws them (paint.ts's
 // drawMarginRows), so the pass throat stays clear of nodes whether or not the
-// road runs on; lanes past the side edges are always impassable. A tile the
+// road runs on; rows south of the grid are the plan's own (plan.ts's
+// continuedSouth); lanes past the side edges are always impassable. A tile the
 // generator built its shape around, or one standing alone in the floor (the
 // Stone Lattice's columns, when the map takes that shape), is always a node:
 // the network has punched through the road there.
 function buildGraph(plan: TerrainPlan): NetGraph {
   const cols = gridW();
-  const rows = gridH();
+  const rows = plan.tiles.length;
   const farEdgeRow = plan.farEdgeRow;
   const minRow = farEdgeRow - DRAW_DISTANCE_TILES;
   const isPath = (x: number, y: number): boolean => {
@@ -307,7 +320,9 @@ function activation(ahead: number, front: number): number {
 let frameCounter = 0;
 // The nodes whose links run up into the hole this frame, handed from the
 // ground pass to the horizon pass drawn after the atmosphere.
-let trunkNodes: NetNode[] = [];
+const trunkNodes: NetNode[] = [];
+// The nodes of this frame's window. Both lists are reused from frame to frame.
+const visible: NetNode[] = [];
 
 // A style change is a draw op like any other (scripts/perf-check.mjs counts
 // them), and a row of nodes at one depth mostly wants the same one, so a
@@ -374,40 +389,48 @@ export function drawGroundNetwork(view: TerrainView) {
   const haze = hazeTarget(view, view.biome);
   const front = ((view.now % SWEEP_MS) / SWEEP_MS) * SWEEP_SPAN;
   const slice = Math.floor(view.now / SPARK_SLICE_MS);
-  trunkNodes = [];
+  trunkNodes.length = 0;
+  visible.length = 0;
   resetStyles();
 
   // Past the cliff there is nothing, not even this.
   const minRow = Math.max(view.overlook ? plan.farEdgeRow : graph.minRow, Math.floor(camY - DRAW_DISTANCE_TILES));
-  const maxRow = Math.min(gridH() - 1, Math.floor(camY) + 2);
+  const maxRow = Math.min(plan.tiles.length - 1, Math.floor(camY) + ROWS_BEHIND);
+  const cols = gridW();
+  const holeInView = eventHorizonAt(view) !== null;
 
   // Project every node in the window first: a link needs both its ends, and
-  // its far end may sit in a row this pass has not reached yet.
-  const visible: NetNode[] = [];
+  // its far end may sit in a row this pass has not reached yet. A node stands
+  // on its ground point by the projection that has no clamp at the camera's
+  // plane, so it leaves by the frame's bottom edge with its ground, and it
+  // stays in the window until its links have left as well.
   for (let y = minRow; y <= maxRow; y++) {
     const row = graph.rows.get(y);
     if (!row) continue;
     const depthFar = camY - y + 0.5;
-    if (depthFar + CAMERA_BACK_TILES <= 0) continue;
     const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
     if (depthRatio > NET_MAX_DEPTH) continue;
-    const trunkBand = convergence(y, plan.farEdgeRow) >= TRUNK_FROM;
+    const trunkBand = holeInView && convergence(y, plan.farEdgeRow) >= TRUNK_FROM;
     const keep = depthRatio <= THIN_FROM_DEPTH ? 1 : 1 - (1 - THIN_TO_SHARE) * ((depthRatio - THIN_FROM_DEPTH) / (NET_MAX_DEPTH - THIN_FROM_DEPTH));
+    // As wide as the frame is at the farthest row a link from here reaches.
+    const laneWindow = laneClipAt(depthFar + LINK_REACH) + LINK_REACH;
     for (const n of row) {
-      if (n.hash2 > keep) {
-        n.frame = -1;
-        continue;
-      }
-      const p = projectTile(n.x - camX, camY - n.y);
-      n.frame = frame;
+      if (n.hash2 > keep) continue;
+      const lane = n.x - camX;
+      const trunk = trunkBand && n.hash2 < TRUNK_SHARE && n.x >= -TRUNK_SIDE_LANES && n.x < cols + TRUNK_SIDE_LANES;
+      const inWindow = Math.abs(lane) <= laneWindow;
+      if (!inWindow && !trunk) continue;
+      const p = projectStanding(lane, camY - n.y);
       n.sx = p.x;
       n.sy = p.y;
       n.scale = p.scale;
       n.depth = depthRatio;
+      if (trunk) trunkNodes.push(n);
+      if (!inWindow) continue;
+      n.frame = frame;
       n.glow = quantGlow(activation(camY - n.y + (n.hash - 0.5) * FRONT_JITTER, front));
       n.spark = 0;
       visible.push(n);
-      if (trunkBand && n.hash2 < TRUNK_SHARE) trunkNodes.push(n);
     }
   }
 
@@ -424,16 +447,19 @@ export function drawGroundNetwork(view: TerrainView) {
       const fade = netFade(depth);
       if (fade <= 0) continue;
       const lit = Math.max(a.glow, b.glow);
-      const w = a.weights[i];
-      const color = blend(blend(LINK_LIGHT, NODE_LIGHT, lit * 0.6), haze, a.depth * 0.7);
-      line(g, Math.max(0.7, w * 1.8 * a.scale), color, (0.26 + 0.16 * (w - 0.6)) * (0.5 + 0.5 * lit) * fade);
-      g.lineBetween(a.sx, a.sy, b.sx, b.sy);
+      const inFrame = linkInFrame(a, b);
+      if (inFrame) {
+        const w = a.weights[i];
+        const color = blend(blend(LINK_LIGHT, NODE_LIGHT, lit * 0.6), haze, a.depth * 0.7);
+        line(g, Math.max(0.7, w * 1.8 * a.scale), color, (0.26 + 0.16 * (w - 0.6)) * (0.5 + 0.5 * lit) * fade);
+        g.lineBetween(a.sx, a.sy, b.sx, b.sy);
+      }
 
       // The discharge: rolled per link per slice, so a spark holds for one
       // slice and is gone, and the net crackles rather than blinks.
       const roll = a.rolls[i];
       if (roll < SPARK_BASE * (0.35 + 1.4 * lit + 0.8 * conv)) {
-        drawSpark(g, a, b, roll, fade);
+        if (inFrame) drawSpark(g, a, b, roll, fade);
         a.spark = 1;
         b.spark = 1;
       }
@@ -466,8 +492,19 @@ export function drawGroundNetwork(view: TerrainView) {
   }
 
   for (const n of visible) {
+    // None of its halo is in the frame.
+    const reach = HALO_REACH_MAX * TILE_PX * n.scale;
+    if (n.sy - reach > CANVAS_H || Math.abs(n.sx - CANVAS_W / 2) - reach > CANVAS_W / 2) continue;
     drawNode(g, n.sx, n.sy, n.scale, n.depth, haze, n.hash, Math.max(n.glow, n.spark), mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
   }
+}
+
+// Whether any of a link, or of a spark thrown off it, can be in the frame. The
+// slack holds the widest line drawn and how far a spark strays from its link.
+function linkInFrame(a: NetNode, b: NetNode): boolean {
+  const slack = 8 + 0.15 * (Math.abs(a.sx - b.sx) + Math.abs(a.sy - b.sy));
+  if (Math.min(a.sy, b.sy) > CANVAS_H + slack) return false;
+  return Math.max(a.sx, b.sx) > -slack && Math.min(a.sx, b.sx) < CANVAS_W + slack;
 }
 
 function rollLinks(a: NetNode, slice: number) {
@@ -579,7 +616,7 @@ export function drawEventHorizon(view: TerrainView) {
   // The last of the network runs up into it.
   const trunkC = blend(LINK_LIGHT, player, 0.5);
   for (const n of trunkNodes) {
-    const fade = netFade(n.depth);
+    const fade = netFade(n.depth) * Phaser.Math.Clamp(1 - (n.sy - CANVAS_H) / TRUNK_FADE_PX, 0, 1);
     if (fade <= 0) continue;
     g.lineStyle(1, trunkC, 0.18 * fade * reveal);
     g.lineBetween(n.sx, n.sy, x, y + r * 0.2);
