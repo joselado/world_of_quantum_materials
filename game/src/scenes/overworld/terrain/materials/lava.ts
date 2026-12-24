@@ -24,8 +24,14 @@ function hash(gx: number, gy: number): number {
 // 'lava' (the Defect Scars, world 9): a glowing molten crust over the off-path
 // fill -- a pulsing warm wash, a bright fissure and a hot core. This is the
 // still-open half of that world's two-tense damage, against the closed old
-// scars cracking the walkable clay beside it.
-export function drawLavaAccent(g: Phaser.GameObjects.Graphics, { fill, cx, cy, s, now }: AccentTile) {
+// scars cracking the walkable clay beside it. The glow goes into the air with
+// distance and fades with the detail pass, so the crust ends in the haze and
+// not on a line that moves a row at a time. The battle arena's stand (`ahead`
+// null) lays its own air over each row, and there the glow keeps its strength.
+export function drawLavaAccent(g: Phaser.GameObjects.Graphics, { fill, cx, cy, s, now, ahead, depth, haze, detail }: AccentTile) {
+  if (detail <= 0) return;
+  const air = ahead === null ? 0 : depth * 0.7;
+  const strength = ahead === null ? 1 : detail;
   // Phase from the tile's screen position, geometry from its own center.
   // The spatial frequency is kept low -- a fraction of a radian between
   // neighboring tiles -- so the glow drifts across the crust as broad slow
@@ -38,20 +44,20 @@ export function drawLavaAccent(g: Phaser.GameObjects.Graphics, { fill, cx, cy, s
   const pulse = 0.55 + 0.45 * Math.sin(now / 260 + cx * 0.012 + cy * 0.007);
 
   const u = TILE_PX * s;
-  g.fillStyle(0xff5a1a, 0.24 * pulse);
+  g.fillStyle(blend(0xff5a1a, haze, air), 0.24 * pulse * strength);
   fillPolygon(g, fill);
 
   // A fissure running through the crust, sized against the tile: this is the
   // still-open half of the world's two-tense damage, and it has to read as a
   // wound rather than as a scratch.
-  g.lineStyle(2, 0xffcf4a, 0.65 * pulse);
+  g.lineStyle(2, blend(0xffcf4a, haze, air), 0.65 * pulse * strength);
   g.beginPath();
   g.moveTo(cx - 0.44 * u, cy - 0.2 * u);
   g.lineTo(cx - 0.07 * u, cy + 0.1 * u);
   g.lineTo(cx + 0.27 * u, cy - 0.13 * u);
   g.strokePath();
 
-  g.fillStyle(0xfff0a0, 0.6 * pulse);
+  g.fillStyle(blend(0xfff0a0, haze, air), 0.6 * pulse * strength);
   const coreW = 0.2 * u * pulse;
   const coreH = 0.11 * u * pulse;
   fillOval(g, cx, cy, coreW, coreH);
