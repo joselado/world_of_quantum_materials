@@ -108,7 +108,7 @@ const BUDGETS = {
   // World 10's surround is a network drawn node by node and link by link
   // (terrain/materials/consuming.ts), plus the event horizon behind the pass.
   // It thins with depth and shares line/fill styles across a row, and
-  // measures 10.0k-10.8k across eight seeded maps.
+  // measures 6.8k-7.7k across eight seeded maps.
   10: { ops: 15000, objects: 500 },
 };
 
