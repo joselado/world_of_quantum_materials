@@ -68,9 +68,9 @@ function hash(gx: number, gy: number, salt: number): number {
 // here never comes to a tip -- but the top stays flat rather than domed, or
 // the field reads as cobbles. Every turn goes the same way at every lean, so
 // the outline is convex and is filled as one (art/shapes.ts's fillConvex).
-function rockOutline(cx: number, cy: number, u: number, size: number, lean: number): { x: number; y: number }[] {
+function rockOutline(cx: number, cy: number, u: number, size: number, tall: number, lean: number): { x: number; y: number }[] {
   const w = size * u;
-  const h = size * u * 0.5;
+  const h = w * tall;
   const tilt = (lean - 0.5) * w * 0.28;
   const px = [cx - w * 0.5, cx - w * 0.34 + tilt, cx + w * 0.1 + tilt, cx + w * 0.44, cx + w * 0.5];
   const py = [cy + h * 0.34, cy - h * 0.28, cy - h * 0.36, cy - h * 0.05, cy + h * 0.36];
@@ -85,6 +85,13 @@ const ROCK_THROW_NEAR = 0.7;
 const ROCK_THROW_ARENA = 0.5;
 const SLAB_THROW_NEAR = 0.5;
 const SLAB_THROW_ARENA = 0.3;
+// A rock's height over its width, for the rubble and for the slabs.
+const ROCK_TALL = 0.5;
+const SLAB_TALL = 1.25;
+// A slab's width, and how far apart two of one tile stand, both in tiles:
+// apart by more than the width, so that three of them side by side are three.
+const SLAB_WIDTH = 0.24;
+const SLAB_SPACING = 0.27;
 
 interface Rock {
   pts: { x: number; y: number }[];
@@ -115,29 +122,31 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
   // Each piece lies on one ground point of its own and is sized by that
   // point's distance, so the bed moves on screen as the ground under it does.
   const rocks: Rock[] = [];
-  const place = (dLane: number, jNear: number, throwNear: number, throwArena: number, lift: number, size: number, lean: number) => {
+  const place = (dLane: number, jNear: number, throwNear: number, throwArena: number, lift: number, size: number, tall: number, lean: number) => {
     // The whole rock on its own tile's ground: half its width either side.
     const at = standingPoint(tile, dLane, jNear * throwNear, dLane, jNear * throwArena, 0.5 * size);
     const u = TILE_PX * at.scale;
     const y = at.y - lift * u;
-    if (outOfFrame(tile, at.x, 0.5 * size * u, y - 0.18 * size * u)) return;
-    rocks.push({ pts: rockOutline(at.x, y, u, size, lean), u });
+    if (outOfFrame(tile, at.x, 0.5 * size * u, y - 0.36 * size * tall * u)) return;
+    rocks.push({ pts: rockOutline(at.x, y, u, size, tall, lean), u });
   };
   for (let i = 0; i < drawn; i++) {
     const size = 0.22 + hash(gx, gy, i + 13) * 0.34;
-    place((hash(gx, gy, i) - 0.5) * 0.92, hash(gx, gy, i + 7) - 0.5, ROCK_THROW_NEAR, ROCK_THROW_ARENA, 0, size, hash(gx, gy, i + 21));
+    place((hash(gx, gy, i) - 0.5) * 0.92, hash(gx, gy, i + 7) - 0.5, ROCK_THROW_NEAR, ROCK_THROW_ARENA, 0, size, ROCK_TALL, hash(gx, gy, i + 21));
   }
 
   // The invariant, counted: one slab standing proud of the bed per unit of it,
-  // each leaning its own way. A uniform lean would read as a magnetic order
-  // of its own, and the invariant is unsigned anyway, so there is no
-  // direction here to point. Drawn only near enough to be counted -- a
+  // taller than it is wide where the rubble lies flat, side by side across
+  // the tile so that none hides another, and each leaning its own way. A
+  // uniform lean would read as a magnetic order of its own, and the invariant
+  // is unsigned anyway, so there is no direction here to point. Drawn only near enough to be counted -- a
   // half-resolved count is worse than none, since the whole point of it is
   // that it can be checked against the neighbouring domain's.
   if (detail >= 0.6) {
     const invariant = invariantOfTint(tint);
     for (let n = 0; n < invariant; n++) {
-      place((hash(gx, gy, n + 31) - 0.5) * 0.5, hash(gx, gy, n + 41) - 0.5, SLAB_THROW_NEAR, SLAB_THROW_ARENA, 0.1, 0.5 + 0.1 * n, hash(gx, gy, n + 51));
+      const across = (n - (invariant - 1) / 2) * SLAB_SPACING;
+      place(across, hash(gx, gy, 41) - 0.5, SLAB_THROW_NEAR, SLAB_THROW_ARENA, 0.1, SLAB_WIDTH, SLAB_TALL, hash(gx, gy, n + 51));
     }
   }
 

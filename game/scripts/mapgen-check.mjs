@@ -1,10 +1,14 @@
 // Generates every world's map many times over and independently re-verifies
-// DESIGN.md/CODEMAP.md's two mapgen invariants (A: every walkable tile is
-// part of an actual >=2-tile-wide block, not single-file; B: `mid` is a
-// true articulation point between `start` and `goal`) rather than trusting
-// mapgen.ts's own internal retry/verify pass -- a bug inside forceChokepoint
-// or verifyChokepoint itself wouldn't be caught by that pass re-checking
-// its own work. Every world is checked at every world size the Settings
+// DESIGN.md/CODEMAP.md's two mapgen invariants (A: outside the passes and the
+// guardian's own tile, no single tile cuts `start` from `goal`, so a wild can
+// always be walked around; B: `mid` is a true articulation point between
+// `start` and `goal`) rather than trusting mapgen.ts's own internal
+// retry/verify pass -- a bug inside forceChokepoint, verifyChokepoint or
+// unavoidableTiles itself wouldn't be caught by that pass re-checking its own
+// work. It also holds what a shape says about its tiles to the finished grid:
+// the sea and the domain tints lie on impassable ground only and cover it,
+// domains that face each other across a seam differ in invariant, and World 9
+// has a vacancy. Every world is checked at every world size the Settings
 // station offers, since the size factor multiplies every length the
 // generators are written in.
 //
@@ -36,7 +40,9 @@ const built = isMainThread && await esbuild.build({
   stdin: {
     contents: [
       "export { generateWorldMap } from './src/world/mapgen';",
-      "export { worldScale, PASS_HALF_WIDTH } from './src/world/generators/shared';",
+      "export { worldScale, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
+      "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
+      "export { isSeaTint } from './src/world/generators/world6';",
       "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
     ].join('\n'),
     resolveDir: gameDir,
@@ -50,7 +56,8 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateWorldMap, worldScale, gridDimsFor, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } = await import(`file://${outFile}`);
+const { generateWorldMap, worldScale, gridDimsFor, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } =
+  await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
 // WORLD_SIZE_PRESETS), not just the default one: the invariants are what make
@@ -113,29 +120,160 @@ function reachable(walkable, gridW, gridH, from, to, blocked) {
   return false;
 }
 
-// Invariant A proxy: every walkable tile belongs to some straight run of
-// >= 2 consecutive walkable tiles, horizontally or vertically -- a
-// best-effort geometric check (see world/generators/shared.ts's own note:
-// there's no false-positive-free generic test for "visually >= 2 wide" at
-// branch tips/turns without knowing local path direction), reported as a
-// rate rather than a hard pass/fail.
+// The share of walkable tiles that belong to no walkable two-by-two block,
+// which is what single-file ground looks like whichever way it runs. Reported
+// as a rate rather than failed on: a spur or the tip of a branch may be one
+// tile wide, and only a tile the route cannot avoid (cutTiles below) lets a
+// wild block the way.
 function narrowTileFraction(walkable, gridW, gridH) {
   let total = 0;
   let narrow = 0;
+  const w = (x, y) => walkable[y]?.[x];
   for (let y = 0; y < gridH; y++) {
     for (let x = 0; x < gridW; x++) {
       if (!walkable[y][x]) continue;
       total++;
-      const w = (xx, yy) => walkable[yy]?.[xx];
-      const hasPair =
-        (w(x - 1, y) && w(x, y)) ||
-        (w(x, y) && w(x + 1, y)) ||
-        (w(x, y - 1) && w(x, y)) ||
-        (w(x, y) && w(x, y + 1));
-      if (!hasPair) narrow++;
+      const inBlock = [-1, 1].some((dx) => [-1, 1].some((dy) => w(x + dx, y) && w(x, y + dy) && w(x + dx, y + dy)));
+      if (!inBlock) narrow++;
     }
   }
   return total === 0 ? 0 : narrow / total;
+}
+
+function neighbours(x, y, gridW, gridH) {
+  return [
+    [x + 1, y],
+    [x - 1, y],
+    [x, y + 1],
+    [x, y - 1],
+  ].filter(([nx, ny]) => nx >= 0 && nx < gridW && ny >= 0 && ny < gridH);
+}
+
+// Every tile, `from` and `to` aside, whose loss alone cuts the two apart: the
+// articulation points between them, by depth-first search and low links. The
+// generator finds the same tiles by walking one route (shared.ts's
+// unavoidableTiles), so a mistake in either shows here.
+function cutTiles(walkable, gridW, gridH, from, to) {
+  const at = (x, y) => y * gridW + x;
+  const order = new Int32Array(gridW * gridH).fill(-1);
+  const low = new Int32Array(gridW * gridH);
+  const parent = new Int32Array(gridW * gridH).fill(-1);
+  const open = (i) => {
+    const x = i % gridW;
+    const y = (i - x) / gridW;
+    const out = [];
+    if (walkable[y][x + 1]) out.push(i + 1);
+    if (walkable[y][x - 1]) out.push(i - 1);
+    if (walkable[y + 1]?.[x]) out.push(i + gridW);
+    if (walkable[y - 1]?.[x]) out.push(i - gridW);
+    return out;
+  };
+  const root = at(from.x, from.y);
+  let count = 0;
+  order[root] = low[root] = count++;
+  const stack = [{ i: root, next: open(root) }];
+  while (stack.length) {
+    const { i, next } = stack[stack.length - 1];
+    if (next.length) {
+      const n = next.pop();
+      if (order[n] >= 0) {
+        if (n !== parent[i]) low[i] = Math.min(low[i], order[n]);
+        continue;
+      }
+      parent[n] = i;
+      order[n] = low[n] = count++;
+      stack.push({ i: n, next: open(n) });
+      continue;
+    }
+    stack.pop();
+    if (parent[i] >= 0) low[parent[i]] = Math.min(low[parent[i]], low[i]);
+  }
+  const cuts = [];
+  for (let i = at(to.x, to.y); parent[i] >= 0 && parent[i] !== root; i = parent[i]) {
+    if (low[i] >= order[parent[i]]) cuts.push({ x: parent[i] % gridW, y: Math.floor(parent[i] / gridW) });
+  }
+  return cuts;
+}
+
+// What is wrong with the tints of a map cut into domains (World 3, or World 10
+// on its shape), or null: a walkable tile is the lit seam and carries none,
+// every other tile carries its own domain's, and two domains that face each
+// other across a seam differ in invariant and so in tint.
+function domainFault(map, gridW, gridH) {
+  const { walkable, regionColor, domains } = map;
+  const tintOf = new Map();
+  const nearest = domains.map((row) => row.map(() => null));
+  const queue = [];
+  for (let y = 0; y < gridH; y++) {
+    for (let x = 0; x < gridW; x++) {
+      const tint = regionColor[y][x];
+      if (walkable[y][x]) {
+        if (tint !== null) return `the walkable tile at ${key(x, y)} has the tint of a domain`;
+        continue;
+      }
+      if (!isDomainTint(tint)) return `the blocked tile at ${key(x, y)} has no domain tint`;
+      const domain = domains[y][x];
+      if (tintOf.has(domain) && tintOf.get(domain) !== tint) return `domain ${domain} has two tints`;
+      tintOf.set(domain, tint);
+      nearest[y][x] = domain;
+      queue.push([x, y]);
+    }
+  }
+  // The seam between two domains runs where the ground nearest to one meets
+  // the ground nearest to the other.
+  for (let k = 0; k < queue.length; k++) {
+    const [x, y] = queue[k];
+    for (const [nx, ny] of neighbours(x, y, gridW, gridH)) {
+      if (nearest[ny][nx] === null) {
+        nearest[ny][nx] = nearest[y][x];
+        queue.push([nx, ny]);
+      }
+    }
+  }
+  for (const [x, y] of queue) {
+    for (const [nx, ny] of neighbours(x, y, gridW, gridH)) {
+      const a = nearest[y][x];
+      const b = nearest[ny][nx];
+      if (a === b) continue;
+      const invariant = invariantOfTint(tintOf.get(a));
+      if (invariant === invariantOfTint(tintOf.get(b))) return `domains ${a} and ${b} meet at ${key(x, y)} and both have invariant ${invariant}`;
+    }
+  }
+  return null;
+}
+
+// What is wrong with the sea of a coast (World 6, or World 10 on its shape),
+// or null: a tile one can walk on is beach, and right of the last one of a
+// row there is only water.
+function seaFault({ walkable, regionColor }) {
+  for (let y = 0; y < walkable.length; y++) {
+    const shore = walkable[y].lastIndexOf(true);
+    for (let x = 0; x < walkable[y].length; x++) {
+      const sea = isSeaTint(regionColor[y][x]);
+      if (walkable[y][x] && sea) return `the walkable tile at ${key(x, y)} has the colour of the sea`;
+      if (shore >= 0 && x > shore && !sea) return `the tile at ${key(x, y)}, seaward of the beach, is not sea`;
+    }
+  }
+  return null;
+}
+
+// Whether the plain has a hole in it: blocked ground that no blocked ground
+// joins to the edge of the grid, corners counted as joining.
+function hasVacancy(walkable, gridW, gridH) {
+  const outside = walkable.map((row) => row.map(() => false));
+  const stack = [];
+  const flood = (x, y) => {
+    if (x < 0 || x >= gridW || y < 0 || y >= gridH || walkable[y][x] || outside[y][x]) return;
+    outside[y][x] = true;
+    stack.push([x, y]);
+  };
+  for (let x = 0; x < gridW; x++) for (const y of [0, gridH - 1]) flood(x, y);
+  for (let y = 0; y < gridH; y++) for (const x of [0, gridW - 1]) flood(x, y);
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) flood(x + dx, y + dy);
+  }
+  return walkable.some((row, y) => row.some((open, x) => !open && !outside[y][x]));
 }
 
 // The first walkable tile north of `goalY` or south of `startY`, as "x,y",
@@ -164,11 +302,14 @@ function checkWorld(size, world, playerType) {
   for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
     const map = generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
     totalMaps++;
+    const fail = (what) => {
+      failures++;
+      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: ${what}`);
+    };
 
     const ok = reachable(map.walkable, GRID_W, GRID_H, map.start, map.goal);
     if (!ok) {
-      failures++;
-      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: start cannot reach goal`);
+      fail('start cannot reach goal');
       continue;
     }
 
@@ -181,8 +322,7 @@ function checkWorld(size, world, playerType) {
     // start or goal.
     const midToGoal = Math.abs(map.mid.x - map.goal.x) + Math.abs(map.mid.y - map.goal.y);
     if (midToGoal < 2 || map.mid.y === map.goal.y || map.mid.y === map.start.y) {
-      failures++;
-      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: mid too close to goal/start (dist ${midToGoal}, mid.y=${map.mid.y}, goal.y=${map.goal.y}, start.y=${map.start.y})`);
+      fail(`mid too close to goal/start (dist ${midToGoal}, mid.y=${map.mid.y}, goal.y=${map.goal.y}, start.y=${map.start.y})`);
     }
 
     const blocked = new Set([key(map.mid.x, map.mid.y)]);
@@ -196,8 +336,7 @@ function checkWorld(size, world, playerType) {
     }
     const stillReachable = reachable(map.walkable, GRID_W, GRID_H, map.start, map.goal, blocked);
     if (stillReachable) {
-      failures++;
-      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: goal still reachable with mid removed -- not a real chokepoint`);
+      fail('goal still reachable with mid removed -- not a real chokepoint');
     }
 
     // Nothing walkable outside the goal..start band: north of the goal row
@@ -208,19 +347,33 @@ function checkWorld(size, world, playerType) {
     // which a world may carry to the grid's edge as the way back: those
     // rows are pass rows (passZoneRows), so nothing spawns on them.
     const outside = outOfBandTile(map.walkable, GRID_W, GRID_H, map.goal.y, map.start);
-    if (outside) {
-      failures++;
-      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
-    }
+    if (outside) fail(`walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
 
-    // World 6's tint is the sea: a tile one can walk on is beach.
-    if (world === 6) {
-      const y = map.walkable.findIndex((row, gy) => row.some((open, gx) => open && map.regionColor[gy][gx] !== null));
-      if (y >= 0) {
-        failures++;
-        console.error(`FAIL ${size.label} world 6 iter ${i}: a walkable tile of row ${y} has the colour of the sea`);
-      }
+    // Nothing spawns on a pass row or on the guardian's own tile; anywhere
+    // else a tile the route cannot avoid is one a wild can block it on.
+    const passRows = passZoneRows(map.start, map.goal, map.mid, size.scale, GRID_H);
+    const cuts = cutTiles(map.walkable, GRID_W, GRID_H, map.start, map.goal).filter(
+      (t) => !passRows.has(t.y) && !(t.x === map.mid.x && t.y === map.mid.y)
+    );
+    if (cuts.length) fail(`every route has to cross ${cuts.map((t) => key(t.x, t.y)).join(' ')}, with the guardian at ${key(map.mid.x, map.mid.y)}`);
+    const slim = map.rows.find((r) => r.left === r.right);
+    if (slim) fail(`row ${slim.y} offers a run one tile wide to a wild`);
+
+    // World 10 borrows the shapes of the others, so what is asked of a map
+    // here goes by what it carries, and by the world only where the world
+    // always carries it.
+    if (world === 3 && !map.domains) fail('no domains');
+    if (map.domains) {
+      const fault = domainFault(map, GRID_W, GRID_H);
+      if (fault) fail(fault);
     }
+    const coast = map.regionColor.some((row) => row.some(isSeaTint));
+    if (world === 6 && !coast) fail('no sea');
+    if (coast) {
+      const fault = seaFault(map);
+      if (fault) fail(fault);
+    }
+    if (world === 9 && !hasVacancy(map.walkable, GRID_W, GRID_H)) fail('no vacancy in the plain');
 
     totalNarrowFrac += narrowTileFraction(map.walkable, GRID_W, GRID_H);
   }
@@ -284,10 +437,10 @@ function report() {
 console.log(
   `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) at ${SIZES.length} world sizes.`
 );
-console.log(`Average narrow-tile fraction (invariant A proxy, lower is better): ${((totalNarrowFrac / totalMaps) * 100).toFixed(2)}%`);
+console.log(`Average share of single-file ground (tiles in no walkable 2x2 block, lower is better): ${((totalNarrowFrac / totalMaps) * 100).toFixed(2)}%`);
 if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
   process.exit(1);
 }
-console.log('All maps passed reachability + chokepoint (invariant B) + in-band verification.');
+console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, tints, invariants of neighbouring domains, vacancies.');
 }

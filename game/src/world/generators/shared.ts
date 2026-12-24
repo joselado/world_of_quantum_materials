@@ -117,6 +117,17 @@ export interface GeneratedMap {
   // it was punched at, which is how the Vortex Glacier draws a whole vortex
   // across the pit rather than a mark on its centre tile.
   featureCores: FeatureCore[];
+  // Which bulk domain each tile belongs to, where the shape is a partition
+  // into domains (world 3's): what its finishing step colours the bulk from.
+  domains?: number[][];
+  // This shape's own last step, run by mapgen.ts on the finished grid, once
+  // the shared passes have opened and blocked their tiles: what a generator
+  // says about a tile (sea, or which domain's bulk) has to agree with whether
+  // the player can walk it in the end. It travels with the shape rather than
+  // with the world number, so World 10 gets it with whatever shape it
+  // borrows. Answers false for a map that cannot be finished, which is rolled
+  // again.
+  finish?: (map: GeneratedMap) => boolean;
 }
 
 export function makeGrid(gridW: number, gridH: number): boolean[][] {
@@ -405,11 +416,13 @@ export function widestRunCenter(walkable: boolean[][], gridW: number, y: number)
 // encounter roll per corridor row, not per tile, so density stays roughly
 // constant regardless of width" rule -- multiple entries per row would
 // multiply that density for exactly the worlds with genuine alternate
-// routes, the opposite of what that rule wants.
+// routes, the opposite of what that rule wants. A run one tile wide is no
+// place for a wild (DESIGN.md §2), so it is never the one picked, and a row
+// with nothing wider has no entry.
 export function deriveRows(walkable: boolean[][], gridW: number, gridH: number): CorridorRow[] {
   const rows: CorridorRow[] = [];
   for (let y = 0; y < gridH; y++) {
-    const runs: { left: number; right: number }[] = [];
+    let runs: { left: number; right: number }[] = [];
     let runStart = -1;
     for (let x = 0; x < gridW; x++) {
       if (walkable[y][x]) {
@@ -420,6 +433,7 @@ export function deriveRows(walkable: boolean[][], gridW: number, gridH: number):
       }
     }
     if (runStart !== -1) runs.push({ left: runStart, right: gridW - 1 });
+    runs = runs.filter((run) => run.right - run.left + 1 >= MIN_SEGMENT_WIDTH);
     if (runs.length === 0) continue;
 
     if (runs.length === 1) {
@@ -756,4 +770,70 @@ export function verifyChokepoint(walkable: boolean[][], gridW: number, gridH: nu
     [0, -1],
   ].forEach(([dx, dy]) => blocked.add(key(mid.x + dx, mid.y + dy)));
   return !reachable(walkable, gridW, gridH, start, goal, blocked);
+}
+
+// Every tile strictly between `from` and `to` that no route can avoid: take
+// one away and the two are cut apart. Outside the passes and the guardian's
+// own tile there may be none of these (invariant A), since a wild standing on
+// one cannot be walked around. The width of a row does not show them: two
+// wide rows that overlap on a single column are a one-tile crossing.
+//
+// Any such tile lies on every route, so on the one route found here, and it is
+// enough to walk that route once: the ground beside it is flooded from each
+// step in turn, and where nothing flooded so far touches the route further on
+// than the next step, the next step is a tile everything has to use. Every
+// tile is flooded once, so this costs one pass over the grid.
+export function unavoidableTiles(walkable: boolean[][], gridW: number, gridH: number, from: GridPoint, to: GridPoint): GridPoint[] {
+  const open = (x: number, y: number) => x >= 0 && x < gridW && y >= 0 && y < gridH && walkable[y][x];
+  const neighbours = (i: number): number[] => {
+    const x = i % gridW;
+    const y = (i - x) / gridW;
+    const out: number[] = [];
+    if (open(x + 1, y)) out.push(i + 1);
+    if (open(x - 1, y)) out.push(i - 1);
+    if (open(x, y + 1)) out.push(i + gridW);
+    if (open(x, y - 1)) out.push(i - gridW);
+    return out;
+  };
+
+  const startAt = from.y * gridW + from.x;
+  const goalAt = to.y * gridW + to.x;
+  const cameFrom = new Int32Array(gridW * gridH).fill(-1);
+  cameFrom[startAt] = startAt;
+  const queue = [startAt];
+  for (let k = 0; k < queue.length && cameFrom[goalAt] < 0; k++) {
+    for (const n of neighbours(queue[k])) {
+      if (cameFrom[n] >= 0) continue;
+      cameFrom[n] = queue[k];
+      queue.push(n);
+    }
+  }
+  if (cameFrom[goalAt] < 0) return [];
+
+  const route = [goalAt];
+  while (route[route.length - 1] !== startAt) route.push(cameFrom[route[route.length - 1]]);
+  route.reverse();
+  const stepOf = new Int32Array(gridW * gridH).fill(-1);
+  route.forEach((i, step) => (stepOf[i] = step));
+
+  const flooded = new Uint8Array(gridW * gridH);
+  const forced: GridPoint[] = [];
+  let furthest = 0;
+  for (let step = 0; step < route.length - 2; step++) {
+    const stack = [route[step]];
+    while (stack.length) {
+      for (const n of neighbours(stack.pop()!)) {
+        if (stepOf[n] >= 0) furthest = Math.max(furthest, stepOf[n]);
+        else if (!flooded[n]) {
+          flooded[n] = 1;
+          stack.push(n);
+        }
+      }
+    }
+    if (furthest === step + 1) {
+      const next = route[step + 1];
+      forced.push({ x: next % gridW, y: Math.floor(next / gridW) });
+    }
+  }
+  return forced;
 }
