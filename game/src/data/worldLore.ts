@@ -146,7 +146,7 @@ export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
   },
   10: {
     part1:
-      'There is no golem here, and no name in any dex for what stands at the end of this corridor. It wears your own crystal: your colors, your stance, your quasiparticle. "The Adapted. Nine worlds, and you thought only you were learning."',
+      'What stands at the end of this corridor has the shape of a golem, but its dark grey shards have no name in any dex. The quasiparticle inside them is yours. "The Adapted. Nine worlds, and you thought only you were learning."',
     part2:
       '"Every move you have ever landed, I have already survived once. This is not a fight you can win by trying harder. Trying harder is how you built me. Come closer. Teach me the rest."',
   },
@@ -282,7 +282,7 @@ export const RIVAL_TAUNTS_BRIEF: Partial<Record<number, RivalTaunt>> = {
   },
   10: {
     part1:
-      'What steps out wears your own crystal. "The Adapted. You thought only you were learning."',
+      'Grey shards in a golem\'s shape carry your own quasiparticle. "The Adapted. You thought only you were learning."',
     part2:
       '"Every move you landed, I survived once. Trying harder is how you built me."',
   },

@@ -3118,7 +3118,10 @@ variables lean while function names
 (`cos`, `exp`, `ln`, `sgn`, ...) stay upright. The grammar is only as wide as the question
 data needs: `_x`/`_{xy}`, `^x`/`^{xy}`, `√`, and the two shorthands the authored text
 already used -- a trailing `†` and Unicode script glyphs (`²`, `₂`) attach as scripts to the
-glyph before them. Parentheses, brackets and braces are literal everywhere except as a
+glyph before them. An unbraced script takes the whole run of letters and digits after its
+marker, so a second symbol that follows one is braced off it (`c_{i}K_i`, not `c_iK_i`);
+`content-lint` check 15 fails on a formula that loses a symbol this way, and on a `_` or `^`
+outside the delimiters. Parentheses, brackets and braces are literal everywhere except as a
 script argument or a radicand, so an anticommutator `{c_i, c_j†}` keeps its braces. Fractions
 stay inline as `a / b`: a stacked fraction doubles a line's height, and these panels render
 at 12-13px inside a height budget where that is the scarce resource.

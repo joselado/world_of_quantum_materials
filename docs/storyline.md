@@ -517,9 +517,10 @@ fights before it did. Broken order can be mended, and nine times you mended
 it. A record is not broken order. There is nothing in the Adapted to free.
 
 What steps out of the dark at the end of the corridor has no compound, no
-lattice, and no entry in any index. It is wearing **your** crystal: your
-colors, your stance, your quasiparticle, copied so precisely that it looks
-more certain of itself than you have ever looked. **The Adapted.** It
+lattice, and no entry in any index. It has the shape of a golem, and its
+shards are a dark grey, the color of no phase at all. The quasiparticle
+inside them is **yours**, held so precisely that it looks more certain of
+itself than you have ever looked. **The Adapted.** It
 mirrors whatever type you are currently wearing, and every time you land a
 hit it reshapes itself into something that hosts the quasiparticle you just
 attacked with. The sky mirrors what this world took from the nine behind

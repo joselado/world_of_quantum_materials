@@ -220,7 +220,10 @@ every world 1-9 has a non-empty quiz pool, every formula span in a quiz
 prompt or answer is well-formed (`$...$` balanced, fences balanced inside a
 span, no dangling `_`/`^`/`√` -- a malformed span renders as literal `$` in
 front of a player mid-battle and is otherwise a perfectly valid string, so
-nothing else catches it), and every `TUTORIAL_TIPS` topic is
+nothing else catches it), draws every symbol it is written with (the check runs
+the parser of `ui/mathtext.ts` on each span: `c_iK_i` assigns two subscripts to
+the c and loses the K, `c_{i}K_i` keeps it), and leaves no `_` or `^` outside
+the delimiters, where it is printed as it stands, and every `TUTORIAL_TIPS` topic is
 reachable and declared in the order the game reveals it (a `{ kind: 'tip' }`
 topic has a trigger site, a `{ kind: 'guardian' }` topic names a real guardian
 and follows the ones unlocked in earlier worlds). Check 18 holds a compound
