@@ -1084,12 +1084,13 @@ not one they can catalogue.
 ## 6. The premise in the game's voice
 
 The premise is not only art direction — it is already spoken by the game, across
-six text surfaces, and the theming exists to make the terrain agree with what
+the text surfaces below, and the theming exists to make the terrain agree with what
 the text has been saying all along. Anything added here must keep these
 patterns, because they are what make the arc land rather than merely exist.
 
 | Surface | File | When | Job |
 |---|---|---|---|
+| `PREMISE` | `data/story.ts` | the first chapter of the Lab's Story station; the Lab's welcome popup (`data/tutorial.ts`'s `lab`) gives it in short | what is happening to the worlds, and what the player is in it, with no hint of what is behind it |
 | `WORLD_LORE` | `data/worldLore.ts` | once, on first entering a world | two pages: the world's physics told as history, then how the Decoherence attacks *that* physics |
 | `RIVAL_TAUNTS` | `data/worldLore.ts` | before the rival fight | two parts: the rival's boast |
 | `STORY_BEATS` | `data/story.ts` | after a rival is beaten | the golem's release, observed by the narrator, then connective tissue looking forward |
@@ -1115,8 +1116,8 @@ station"), so the texts it is assembled from are written to that length:
   it is twice that, in four paragraphs with the chapter seam after the second;
 - a rival's goal line and its two-part taunt are 85 to 96 words together, with neither part of
   the taunt under 30 (the length a Brief sibling starts at);
-- a beat is 70 to 80 words in one paragraph; a finale stage, the ending and each after-story
-  are 85 to 96 in at most two paragraphs.
+- a beat is 70 to 80 words in one paragraph; the premise, a finale stage, the ending and each
+  after-story are 85 to 96 in at most two paragraphs.
 
 The measure behind the counts is the pane: a chapter has eleven lines of about fifty characters
 under its picture, a paragraph break costs one of them, and the station sets every chapter in

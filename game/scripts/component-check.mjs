@@ -2493,6 +2493,30 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${r.fields} fields written and read back, ${r.damaged} damaged values each fell back alone, refused storage kept the session` };
   }
 
+  // Every score in the Modern arrangement. The Classic ones are measured as the
+  // game loads; a Modern one is built and measured the first time it is played
+  // in that style, so nothing sees a broken one until something plays it. The
+  // engine reports it on the console, and a console error fails a test.
+  async function testModernScores() {
+    const keys = [];
+    for (let world = 1; world <= 10; world++) keys.push(`overworld:${world}`, `battle:${world}`);
+    const silent = await page.evaluate(async (keys) => {
+      const { music } = await import('/src/audio/music.ts');
+      const before = { style: music['style'], wanted: music['wanted'] };
+      music.setStyle('modern');
+      const silent = [];
+      for (const key of keys) {
+        music.play(key);
+        if (music['current'] !== key) silent.push(key);
+      }
+      music.setStyle(before.style);
+      if (before.wanted) music.play(before.wanted);
+      return silent;
+    }, keys);
+    if (silent.length) return { pass: false, detail: `asked for and not played: ${silent.join(', ')}` };
+    return { pass: true, detail: `${keys.length} scores built and played` };
+  }
+
   // =====================================================================
   // The plan
   // =====================================================================
@@ -2532,6 +2556,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('finale: Adapted -> Model of You -> Quantum Adapted -> win', () => testFinaleStages());
 
   add('save: every field', testSaveFields);
+  add('music: every Modern score', testModernScores);
   add('boot: fresh save', () =>
     testBootScenario('fresh', async () => {
       await page.evaluate(() => localStorage.clear());

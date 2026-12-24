@@ -191,6 +191,22 @@ const FAULTS = [
     put: "    let left = false;\n    this.time.delayedCall(1, () => {\n      throw new Error('planted');\n    });\n",
     seenBy: '^input: a held Space',
   },
+  {
+    name: 'a voice of the music is shorter than its loop',
+    because: /music: \\"overworld:10\\" tone track sums to/,
+    file: 'src/audio/music.ts',
+    find: ': [{ midi, beats: loopBeats }];',
+    put: ': [{ midi, beats: loopBeats - 0.5 }];',
+    seenBy: '^music',
+  },
+  {
+    name: 'the Modern music loses beats as it ties its notes',
+    because: /music: \\"overworld:\d+ \(modern\)\\" tone track sums to/,
+    file: 'src/audio/music.ts',
+    find: 'prev.beats += note.beats;',
+    put: 'prev.beats += note.beats / 2;',
+    seenBy: '^music',
+  },
 ];
 
 const here = path.dirname(fileURLToPath(import.meta.url));

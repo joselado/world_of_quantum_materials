@@ -1,5 +1,12 @@
 import type { StoryLength } from './settings';
 
+// The premise at chapter length, what the Lab's Story station opens on
+// (data/storyLog.ts). The Lab's own welcome popup (data/tutorial.ts's `lab`)
+// says the same in a sentence or two and then turns to where things are, so
+// it is that popup, read or skipped, that marks this chapter reached.
+export const PREMISE =
+  'A Decoherence is spreading through the quantum material worlds. One by one they lose what makes them what they are: the broken symmetry, the protected edge, the shared phase. No one knows what it is. It arrives, and a world quietly forgets what it was.\n\nYou are a quantum material yourself, the same kind of matter as everything you will meet. Ten worlds stand between you and whatever is doing this, each one a real phase of matter. Walk into each phase, master it, and hold it steady. The roads get darker the further you go.';
+
 // The narrator's liberation beat per world, shown right after that world's
 // rival is beaten and before OverworldScene.advanceToWorld moves the player
 // on (OverworldScene.crossPass): first the golem's release observed as a

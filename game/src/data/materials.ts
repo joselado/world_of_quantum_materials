@@ -1992,7 +1992,7 @@ const HYBRID_RECIPES: { parents: [string, string]; result: Material }[] = [
   { parents: ['Niobium Diselenide', 'Chromium Tribromide'], result: namedResult('NbSe₂/CrBr₃ Topological-SC Heterostructure') },
   { parents: ['Tantalum Disulfide (1T)', 'Tantalum Disulfide (1H)'], result: namedResult('1T/1H-TaS₂ Heterostructure') },
   // König et al., Science 318, 766 (2007) -- neither parent is topological on
-  // its own; only the thinned HgTe/CdTe quantum well is.
+  // its own; only the HgTe/CdTe quantum well is.
   { parents: ['HgTe', 'CdTe'], result: namedResult('HgTe/CdTe Quantum Well') },
   // Real graphene/hBN moiré devices are built by aligning graphene to a hBN
   // substrate specifically because their lattices are nearly commensurate --

@@ -663,6 +663,12 @@ panel at each text size. `every row` selects every row on every page of every
 list and measures the panel again, since the detail pane is laid out for the
 selected row's own text.
 
+**The music test plays every score in the Modern style.** `audio/music.ts`
+reports on the console a voice whose notes do not add up to its loop, and any
+console error fails a test. The Classic scores are measured as the game loads,
+and a Modern one when it is first built, so `music: every Modern score` builds
+all twenty.
+
 **The suite is dealt out to a few browsers.** `--shards` says how many (4 on a
 GPU, 2 in software), balanced by the times of the last full run. `--only
 <pattern>` runs the tests whose name matches. `Math.random` is seeded at the

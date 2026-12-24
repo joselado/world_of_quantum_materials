@@ -3353,7 +3353,7 @@ world are shaped, since world N's start is world N-1's exit.
   all of `STORY_LOG`, reached or not, and cached), so paging through the list never changes the
   size of the type: `15`px at "Normal" and "Large", `12`px at "Compact", line spacing `5`. That
   works because the chapters are written to one length: 85 to 96 words in at most two paragraphs
-  (a release 71 to 80 in one, the premise shorter), which is eleven lines at `15`px, the room the
+  (a release 71 to 80 in one), which is eleven lines at `15`px, the room the
   pane has under the picture. A chapter written a line longer would bring the whole station down
   a size, so `WORLDS.md` section 6 holds the length rule for the texts the chapters are assembled
   from. The body still runs through the shrink-only `fitProseToBudget` (floor `9`px) as the guard

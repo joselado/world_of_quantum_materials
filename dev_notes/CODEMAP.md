@@ -878,7 +878,7 @@ game/src/
                                   world's topic (falling back to the full pool if that intersection
                                   is ever empty) -- and getAnalyticQuestions(visitedWorlds, count) for
                                   Feynman's move-leveling streak (§5, World 7), the same pool drawn
-                                  `count` times in a row with no immediate repeat -- and the broad,
+                                  without repeats until it is used up, then shuffled again -- and the broad,
                                   any-topic ULTIMATE_QUESTIONS pool via getUltimateQuestions(n) for
                                   Skłodowska-Curie's two Ultimate moves -- no visited-world
                                   filtering, since the finale is meant to test everything the course
@@ -938,7 +938,8 @@ game/src/
                                     read by content-lint's check 19), and
                                     SETTINGS_CATEGORIES/DEFAULT_SETTINGS_CATEGORY, the Settings panel's own
                                     Gameplay/Story/Presentation grouping
-    story.ts                       STORY_BEATS -- per-world Decoherence-arc line shown on advancing worlds --
+    story.ts                       PREMISE -- the Story station's first chapter --
+                                    STORY_BEATS -- per-world Decoherence-arc line shown on advancing worlds --
                                     WORLD_GOAL_TEXT -- per-world one-liner for the goal-tile banner,
                                     falling back to a generic line for a world with no entry;
                                     WORLD_GOAL_TEXT_FALLEN holds the line that takes its place once
@@ -964,8 +965,8 @@ game/src/
                                     epochProgress -- see "Epochs" under "Rival/boss fights"
     storyLog.ts                    STORY_LOG/storyLogIndex() -- the whole Decoherence arc in the order a
                                     playthrough delivers it, for the Lab's Story station. Authors no copy
-                                    of its own: assembles every chapter from tutorial.ts's `lab` page,
-                                    worldLore.ts, story.ts, so a chapter re-read here and met in play can
+                                    of its own: assembles every chapter from story.ts (PREMISE first) and
+                                    worldLore.ts, so a chapter re-read here and met in play can
                                     never drift. Always the Detailed tables, whatever Text Length says. Each
                                     chapter's `plate` names its picture (art/storyPlates/), and its `unlock`
                                     maps onto save state the playthrough already persists

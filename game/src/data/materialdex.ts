@@ -67,9 +67,15 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   'Twisted CrI₃':
     'Untwisted CrI₃ is only an ordinary van der Waals ferromagnet. Stacking two layers at a twist angle is predicted to create noncollinear moiré spin textures whose magnetoelectric coupling would host genuine electromagnons.',
   'HgTe/CdTe Quantum Well':
-    'Neither HgTe nor CdTe is topological on its own, but thin a layer of (inverted-gap) HgTe between CdTe barriers to the right thickness and the bands invert, opening a gap that hides a protected helical edge state: the original Bernevig-Hughes-Zhang quantum spin Hall insulator.',
+    "Neither HgTe nor CdTe is a topological insulator on its own: HgTe's bands are inverted, but it has no gap. Between CdTe barriers, a HgTe layer thicker than about 6.3 nm keeps its bands inverted and opens a gap, and a protected helical edge state runs around it: the original Bernevig-Hughes-Zhang quantum spin Hall insulator.",
   'Y₂BaNiO₅':
     "This S=1 Heisenberg chain opens a Haldane gap rather than ordering; its ground state is adiabatically connected to the AKLT state, the exactly solvable valence-bond-solid wavefunction matrix product states were introduced to describe in the first place.",
+  'Thallium Copper Chloride':
+    'The copper spins of TlCuCl₃ pair up into dimers, and each pair settles into a singlet, so nothing orders and a gap opens. Breaking one singlet makes a triplon, a spin-1 excitation that hops from dimer to dimer. A magnetic field of roughly 5.5 T closes the gap: the triplons condense, and the magnet orders at last.',
+  'Strontium Copper Borate':
+    'SrCu₂(BO₃)₂ realizes the Shastry-Sutherland model, a frustrated magnet whose ground state is known exactly: a product of singlets, one on each copper dimer. Breaking one makes a triplon, and the same frustration keeps it nearly in place, so a strong field packs the triplons into regular patterns, seen as plateaus in the magnetization.',
+  'α-Ruthenium Trichloride':
+    'The leading Kitaev candidate: on its honeycomb lattice each of the three bonds couples a different spin component, the interaction that can split a flipped spin into spinons and visons. Without a field α-RuCl₃ still orders, as a zigzag antiferromagnet below about 7 K. An in-plane field near 8 T suppresses that order, and whether a spin liquid takes its place is still debated.',
   'YbRh₂Si₂':
     'A conduction electron entangling with a local Yb 4f-moment renormalizes into a quasiparticle hundreds of times heavier than a bare electron, and YbRh₂Si₂ sits right at the Kondo-lattice quantum critical point where that heavy Fermi liquid itself breaks down.',
   'Barium Titanate':
@@ -192,8 +198,14 @@ export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
     "α-RuCl₃'s Kitaev bonds split a flipped spin into halves that travel apart. Stacking faults confine them again at the first seam.",
   'Twisted CrI₃': 'Twisting two CrI₃ layers is predicted to create moiré spin textures hosting electromagnons.',
   'HgTe/CdTe Quantum Well':
-    'A HgTe layer of the right thickness between CdTe barriers inverts its bands, hiding a helical edge state.',
+    'Between CdTe barriers, a HgTe layer above about 6.3 nm keeps its inverted bands and opens a gap, with a helical edge state.',
   'Y₂BaNiO₅': 'An S=1 chain with a Haldane gap; its ground state connects adiabatically to the AKLT state.',
+  'Thallium Copper Chloride':
+    'Copper spins pair into singlets, leaving a gap and no order. A broken singlet hops on as a triplon.',
+  'Strontium Copper Borate':
+    'A Shastry-Sutherland magnet: its exact ground state is a product of singlets, one per copper dimer. A broken one, a triplon, hardly moves.',
+  'α-Ruthenium Trichloride':
+    'The leading Kitaev candidate, whose bonds could split a flipped spin in two. It orders below about 7 K, until an in-plane field suppresses that.',
   'YbRh₂Si₂': 'A heavy-fermion metal at the Kondo-lattice quantum critical point, where its heavy Fermi liquid breaks down.',
   'Barium Titanate': "Below ~120°C BaTiO₃'s Ti⁴⁺ sits off-center, giving a switchable polarization: the textbook ferroelectric.",
   GeTe: 'A ferroelectric semiconductor: spin-orbit coupling locks its polarization to a Rashba spin texture.',

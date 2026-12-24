@@ -1,20 +1,20 @@
 import { worldName } from './materials';
 import { getEpochUnlocked, allRivalsFallen, epochProgressOf } from './epochs';
 import type { Epoch } from './balance';
-import { STORY_BEATS, WORLD_GOAL_TEXT, FINALE_TITLE, FINALE_BODY, FINALE_STAGES, AFTER_STORY } from './story';
+import { PREMISE, STORY_BEATS, WORLD_GOAL_TEXT, FINALE_TITLE, FINALE_BODY, FINALE_STAGES, AFTER_STORY } from './story';
 import { WORLD_LORE, RIVAL_TAUNTS, worldLoreScreens } from './worldLore';
-import { TUTORIAL_TIPS } from './tutorial';
 import type { TutorialTipId } from './tutorial';
 
 // The Decoherence arc, collected in the order a playthrough delivers it, for
 // the Lab's Story station (scenes/panels/hubStations.ts's showStoryLog). This
 // module authors no story copy of its own: every body below is assembled from
-// the surfaces that already carry it -- the opening the Lab itself gives
-// (data/tutorial.ts's `lab` page), each world's two-page entry history
-// (data/worldLore.ts's WORLD_LORE), its goal-tile line and rival taunt and
-// the beat that follows the win (WORLD_GOAL_TEXT/RIVAL_TAUNTS/STORY_BEATS),
-// and the ending (data/story.ts's FINALE_TITLE/FINALE_BODY) -- so re-reading
-// a beat here and meeting it in play can never drift apart.
+// the tables that carry it -- the premise (data/story.ts's PREMISE), each
+// world's two-page entry history (data/worldLore.ts's WORLD_LORE), its
+// goal-tile line and rival taunt and the beat that follows the win
+// (WORLD_GOAL_TEXT/RIVAL_TAUNTS/STORY_BEATS), and the ending (data/story.ts's
+// FINALE_TITLE/FINALE_BODY) -- so re-reading a beat here and meeting it in
+// play can never drift apart. The premise is the one chapter with no screen
+// of its own in play: the Lab's welcome popup gives it in short.
 //
 // It always reads the Detailed tables, whatever the Settings station's Text
 // Length row says. The screens in play follow that row; this station is where
@@ -167,7 +167,7 @@ export const STORY_LOG: StoryEntry[] = [
   {
     title: 'A Decoherence Is Spreading',
     listLabel: 'The Premise',
-    body: TUTORIAL_TIPS.lab.body,
+    body: PREMISE,
     plate: 'premise',
     unlock: { kind: 'tip', id: 'lab' },
   },

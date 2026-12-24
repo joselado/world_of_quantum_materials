@@ -129,9 +129,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'By antisymmetrizing the wavefunction by hand, term by term',
     },
     {
-      prompt: 'What makes first quantization impractical for a many-electron material, where second quantization is not?',
-      correct: 'Its many-body Hilbert space grows exponentially with the number of particles',
-      incorrect: 'It cannot describe electrons that interact with each other at all',
+      prompt: 'What does first quantization assume that second quantization does not?',
+      correct: 'That the number of particles is fixed',
+      incorrect: 'That the particles do not interact with each other',
     },
     {
       prompt: 'What does the operator $c_n†$ actually do to a state, in the second-quantized language?',
@@ -689,7 +689,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Why can graphene's quantum Hall plateaus survive up to roughly 100 K, and even room temperature in the best samples, while GaAs needs about 1 K?",
-      correct: 'Dirac Landau levels sit roughly two orders of magnitude further apart in energy',
+      correct: 'Its lowest Dirac Landau levels sit much further apart in energy',
       incorrect: "Graphene's charge carriers are heavier, making the levels more robust",
     },
     {
@@ -703,8 +703,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: '$H₀ = p²/2m$, an ordinary parabolic Hamiltonian',
     },
     {
-      prompt: "At a fixed magnetic field, graphene's Landau level spacing compared to a GaAs 2DEG's is...",
-      correct: 'About two orders of magnitude larger',
+      prompt: "At a field of a few tesla, the gap between graphene's n = 0 and n = 1 Landau levels, compared with the level spacing of a GaAs 2DEG, is...",
+      correct: 'Much larger',
       incorrect: 'Roughly the same size',
     },
     // MnBi₂Te₄ -- intrinsic zero-field Chern insulator, Haldane model.
@@ -765,9 +765,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'GaAs only becomes two-dimensional once it is cooled below a structural transition',
     },
     {
-      prompt: "At the same magnetic field, how do graphene's Landau levels compare with a GaAs 2DEG's?",
-      correct: 'Roughly two orders of magnitude higher in energy',
-      incorrect: 'Roughly the same, since the field sets the scale in both cases',
+      prompt: "Graphene and a GaAs 2DEG sit in the same field of a few tesla. How does the energy scale of graphene's lowest Landau levels compare with that of GaAs?",
+      correct: 'It is much larger, since it is set by a large Dirac velocity and grows as √B',
+      incorrect: 'It is roughly the same, since the field alone sets the scale in both cases',
     },
     {
       prompt: 'What is it about graphene, rather than the field, that puts its Landau levels so far above a parabolic-electron 2DEG like GaAs?',
@@ -978,7 +978,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Triplet pairing removes the particle-hole symmetry that Bogoliubov-de Gennes always imposes',
     },
     {
-      prompt: "What is unusual about UTe₂'s upper critical field for an ordinary spin-singlet superconductor?",
+      prompt: "What is unusual about UTe₂'s upper critical field, compared with that of an ordinary spin-singlet superconductor?",
       correct: 'It exceeds the ordinary Pauli paramagnetic limit by a wide margin',
       incorrect: 'It is suppressed to nearly zero by any applied field',
     },
@@ -1324,7 +1324,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Entanglement decays exponentially with distance',
     },
     {
-      prompt: 'This saturation of entanglement entropy with subsystem size, seen in the dimerized chain, is a hallmark of which general rule for gapped ground states?',
+      prompt: 'In the dimerized Heisenberg chain, the entanglement entropy of subsystem A stops growing as A gets larger. Which general rule for gapped ground states does that show?',
       correct: 'The area law',
       incorrect: 'The volume law',
     },
@@ -1350,7 +1350,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: '$L²$: polynomial in system size',
     },
     {
-      prompt: 'The matrix product state ansatz replaces those exponentially many coefficients with a parameter count that scales as...',
+      prompt: 'An exact L-site spin-1/2 wavefunction needs $2^L$ coefficients. A matrix product state of bond dimension M replaces them with a number of parameters that scales as...',
       correct: '$O(L M²)$, linear in system size',
       incorrect: '$O(M^L)$, still exponential',
     },
@@ -2079,7 +2079,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'Only gauge symmetry, same as an ordinary s-wave SC',
     },
     {
-      prompt: 'In that triplet state, why does pairing pick the triplet channel over the usual leading singlet channel?',
+      prompt: "In twisted graphene's field-induced triplet superconducting state, why does pairing pick the triplet channel over the usual leading singlet channel?",
       correct: 'The exchange field splits the ↑/↓ Fermi surfaces, suppressing singlet pairing',
       incorrect: 'Triplet pairing always beats singlet pairing, field or no field',
     },
@@ -2130,7 +2130,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'CrI₃ pairs; NbSe₂ supplies the exchange field',
     },
     {
-      prompt: 'Engineering a topological superconductor this way requires breaking which two symmetries at once?',
+      prompt: 'Engineering a topological superconductor from a CrI₃ layer on NbSe₂ requires breaking which two symmetries at once?',
       correct: 'Time-reversal symmetry (magnetism) and gauge symmetry (superconductivity)',
       incorrect: 'Only gauge symmetry: time-reversal must stay intact',
     },
@@ -2140,17 +2140,17 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'Nothing: matching bulk spectra means matching topology',
     },
     {
-      prompt: 'Chiral and p-wave superconductors needed for Majorana physics are rare in naturally occurring crystals, so platforms like this one are...',
+      prompt: 'Chiral and p-wave superconductors needed for Majorana physics are rare in naturally occurring crystals, so platforms like CrI₃ on NbSe₂ are...',
       correct: 'Deliberately engineered heterostructures',
       incorrect: 'Naturally occurring bulk crystals, unmodified',
     },
     {
-      prompt: 'An alternative recipe for the same physics starts from a quantum spin Hall edge (e.g. WTe₂) with ferromagnets on two segments. What do the ferromagnets do?',
+      prompt: 'Majorana modes can be engineered at a quantum spin Hall edge (e.g. WTe₂) coupled to an s-wave superconductor, with ferromagnets on two segments of the edge. What do the ferromagnets do?',
       correct: 'Locally gap the helical edge modes by breaking time-reversal symmetry',
       incorrect: 'Locally enhance the edge conduction, doubling its velocity',
     },
     {
-      prompt: 'In that QSH-edge recipe, the ungapped segment left between the two ferromagnets behaves as...',
+      prompt: 'On a quantum spin Hall edge, ferromagnets gap two segments and leave a stretch between them ungapped. That stretch behaves as...',
       correct: 'An effectively spinless 1D channel',
       incorrect: 'An ordinary spin-degenerate 1D channel, unchanged',
     },
@@ -2168,17 +2168,17 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'Grows monotonically larger and never closes',
     },
     {
-      prompt: 'The effective chiral-p-wave-like order here emerges without needing which ingredient anywhere in the microscopic Hamiltonian?',
+      prompt: 'The effective chiral p-wave order of NbSe₂/CrBr₃ emerges without needing which ingredient anywhere in the microscopic Hamiltonian?',
       correct: 'Any intrinsically unconventional pairing symmetry',
       incorrect: 'Any spin-orbit coupling at all',
     },
     {
-      prompt: 'What specific role does Rashba spin-orbit coupling play in this recipe?',
-      correct: 'Spin-momentum locking, splitting the bands in momentum',
-      incorrect: 'Directly mediating the attractive pairing interaction',
+      prompt: 'An s-wave superconductor becomes topological in NbSe₂/CrBr₃ with the help of an exchange field and Rashba spin-orbit coupling. What does the Rashba coupling do?',
+      correct: 'It locks spin to momentum, splitting the bands in momentum',
+      incorrect: 'It directly mediates the attractive pairing interaction',
     },
     {
-      prompt: "Unlike the non-magnetic disorder protected by Anderson's theorem, the exchange field engineering this state...",
+      prompt: "Unlike the non-magnetic disorder of Anderson's theorem, the exchange field that makes NbSe₂/CrBr₃ topological...",
       correct: 'Deliberately breaks time-reversal symmetry',
       incorrect: 'Deliberately preserves time-reversal symmetry, like disorder does',
     },
@@ -2381,7 +2381,7 @@ export const ML_LECTURE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'Training a network to map atomic positions directly to the ground-state density, skipping the Kohn-Sham self-consistency loop entirely at inference time, is called...',
-    correct: 'A machine learning potential',
+    correct: 'A machine-learned density functional',
     incorrect: 'The Hartree approximation',
   },
   {
@@ -2454,12 +2454,11 @@ export function getWorldQuestion(world: number, materialName?: string): Material
 // WORLD_QUESTIONS/MATERIAL_QUESTIONS above these aren't per-world or
 // per-material trivia: each question names the specific equation/law it's
 // asking about, since an analytic move is usable from any crystal form. Each
-// entry's `worlds` tag lists the world number(s) whose course topic it
-// belongs to (most fit one world; a few genuinely span two, e.g. graphene
-// Landau levels sit in both world 2 and world 4), and getAnalyticQuestion
-// draws only from questions tagged with a world the player has already
-// visited -- so an early player is quizzed on early-world physics, not
-// topics they haven't reached yet.
+// entry's `worlds` tag lists the world whose session teaches it (the Stoner
+// criterion alone names two, since sessions 6 and 9 both derive it), and
+// getAnalyticQuestion draws only from questions tagged with a world the
+// player has already visited -- so an early player is quizzed on early-world
+// physics, not topics they haven't reached yet.
 export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   {
     prompt: "Bloch's theorem writes a crystal electron's wavefunction as a plane wave times...",
@@ -2547,7 +2546,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
     prompt: "In a strong field, graphene's Dirac Landau level energies scale with level index n and field B as...",
     correct: '$E_n ∝ √(nB)$',
     incorrect: '$E_n ∝ nB$',
-    worlds: [2, 4],
+    worlds: [4],
   },
   {
     prompt: 'The Laughlin wavefunction, built by raising the filled-Landau-level Vandermonde factor to an odd power m, has filling factor...',
@@ -2583,7 +2582,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
     prompt: "A magnetic impurity's Yu-Shiba-Rusinov in-gap bound state in an s-wave superconductor crosses zero energy exactly when α = πν₀JS equals...",
     correct: '1',
     incorrect: '0',
-    worlds: [9, 5],
+    worlds: [9],
   },
   {
     prompt: 'Fermionic creation and annihilation operators obey the anticommutation relation...',
@@ -2697,7 +2696,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
     prompt: 'With α = πν₀JS, a classical magnetic impurity’s Yu-Shiba-Rusinov state in an s-wave gap Δ sits at energy...',
     correct: '$E = ±Δ(1 − α²)/(1 + α²)$',
     incorrect: '$E = ±Δ(1 + α²)/(1 − α²)$',
-    worlds: [9, 5],
+    worlds: [9],
   },
 ];
 
@@ -2715,22 +2714,32 @@ export function getAnalyticQuestion(visitedWorlds: number[]): MaterialQuestion {
 // know" restriction applies. Returns `count` questions in a row -- can run
 // as long as 8 (the Infinite tier's own streak length), well past the pool a
 // tight visited-world filter can leave early on, so unlike
-// getUltimateQuestions this allows the pool to repeat overall, just never
-// the same question twice back to back.
+// getUltimateQuestions a question may come back, but only once every other
+// one of the pool has been asked, and never twice back to back.
 export function getAnalyticQuestions(visitedWorlds: number[], count: number): MaterialQuestion[] {
   const eligible = ANALYTIC_QUESTIONS.filter((q) => q.worlds.some((w) => visitedWorlds.includes(w)));
   const pool = eligible.length > 0 ? eligible : ANALYTIC_QUESTIONS;
   const questions: MaterialQuestion[] = [];
-  for (let i = 0; i < count; i++) {
-    let pick = pool[Math.floor(Math.random() * pool.length)];
-    if (pool.length > 1) {
-      while (pick === questions[questions.length - 1]) {
-        pick = pool[Math.floor(Math.random() * pool.length)];
-      }
-    }
-    questions.push(pick);
+  while (questions.length < count) {
+    const pass = shuffled(pool);
+    if (pass.length > 1 && pass[0] === questions[questions.length - 1]) pass.push(pass.shift()!);
+    questions.push(...pass);
   }
-  return questions;
+  return questions.slice(0, count);
+}
+
+// Fisher-Yates rather than `sort(() => Math.random() - 0.5)`: a comparator
+// that answers inconsistently does not give a uniform permutation, and which
+// questions the top slots are biased toward depends on the engine's own sort.
+// The data modules stay free of Phaser, since Node scripts load them, so the
+// shuffle is written out here rather than taken from its Utils.Array.
+function shuffled(pool: MaterialQuestion[]): MaterialQuestion[] {
+  const out = [...pool];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 // Skłodowska-Curie's two "Ultimate" moves (§5, World 10) -- using one asks
@@ -3048,18 +3057,6 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
 // with WORLD_QUESTIONS/MATERIAL_QUESTIONS/ANALYTIC_QUESTIONS/
 // ML_LECTURE_QUESTIONS above, so the Ultimate gate stays at its own
 // uniformly hard tier regardless of which world's wilds it's compared to.
-//
-// Fisher-Yates rather than `sort(() => Math.random() - 0.5)`: a comparator
-// that answers inconsistently does not give a uniform permutation, and which
-// questions the top `count` slots are biased toward depends on the engine's
-// own sort. This module is deliberately import-free (every other data module
-// that Node scripts transpile keeps the same property), so the shuffle is
-// written out here rather than taken from Phaser's own Utils.Array.
 export function getUltimateQuestions(count: number): MaterialQuestion[] {
-  const pool = [...ULTIMATE_QUESTIONS];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, count);
+  return shuffled(ULTIMATE_QUESTIONS).slice(0, count);
 }
