@@ -13,11 +13,13 @@ import {
   allCrystals,
   isHybridMaterial,
   findMaterialByName,
-  getBattleMoves,
+  compatibleMoves,
+  hostableMoveIds,
   getPlayerMaterial,
   ANDERSON_DOPE_COST,
 } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
+import type { Material } from '../../data/types';
 import {
   LIST_DETAIL_PANEL_W,
   listDetailColumns,
@@ -30,32 +32,32 @@ import {
 } from './listDetail';
 
 // Anderson stands at world 6's middle tile (WORLD_GUARDIANS) and lets the
-// player "dope in" a crystal they've defeated (or, in Superposition
-// Mode, any crystal in the game) as an impurity, then learn one specific
-// move from its moveset -- an Anderson-impurity take on the same idea
+// player "dope in" a crystal they've defeated (or, in Superposition Mode,
+// any crystal in the game) as an impurity, learning one specific move from
+// its moveset or none -- an Anderson-impurity take on the same idea
 // Dresselhaus/Majorana explore differently: Dresselhaus becomes the whole
 // state, Majorana fuses two states together, Anderson borrows just one
 // excitation channel from a state without becoming it. Picking a host only
-// records which one the player is browsing (`scene.andersonSelection`) --
-// it does *not* touch the active impurity, so looking at a candidate's
-// moveset and backing out without learning anything leaves whatever was
-// doped in before untouched. The registry/save `andersonDopant` (persists
-// across battles and reloads, replacing whatever was doped in before --
-// only one impurity species at a time) is written by learnImpurityMove
-// below, at the same moment the chosen move becomes a completely ordinary
-// entry in `unlockedMoves` and the player's own crystal is redrawn with the
-// new guest at its base (`scene.refreshPlayerCrystal`) -- picking a host and
-// committing to one of its moves is a single action, not two. MOVE_COMPATIBILITY still gates whether
-// a move actually shows up in the battle move menu (getBattleMoves), but
-// that gate checks the player's own current form *or* the currently
-// doped-in impurity's type -- an impurity state is a real, local excitation
-// for as long as the impurity itself stays doped in, and it goes away the
-// moment a different crystal is doped in instead, the same way a real
-// dopant atom's bound states vanish if you swap in a different dopant
-// species. Host pool excludes any `isHybridMaterial` (a Majorana fusion, or
-// one of world 10's own named recipe-result wilds) -- doping in an impurity
-// is meant to be one real, single-crystal excitation, not a channel a
-// fusion has borrowed from elsewhere.
+// records which one the player is browsing (`scene.andersonSelection`) -- it
+// does *not* touch the active impurity, so looking at a candidate's moveset
+// and backing out leaves whatever was doped in before untouched. The
+// registry/save `andersonDopant` (persists across battles and reloads,
+// replacing whatever was doped in before -- only one impurity species at a
+// time) is written by dopeInSelected below, reached from learnImpurityMove,
+// where the chosen move becomes a completely ordinary entry in
+// `unlockedMoves` at the same moment, or from the second step's own "Dope in
+// <host>" row, which teaches nothing. Either way the player's own crystal is
+// redrawn with the new guest at its base (`scene.refreshPlayerCrystal`).
+// MOVE_COMPATIBILITY still gates whether a move actually shows up in the
+// battle move menu (getBattleMoves), but that gate checks the player's own
+// current form *or* the currently doped-in impurity's type -- an impurity
+// state is a real, local excitation for as long as the impurity itself stays
+// doped in, and it goes away the moment a different crystal is doped in
+// instead, the same way a real dopant atom's bound states vanish if you swap
+// in a different dopant species. Host pool excludes any `isHybridMaterial`
+// (a Majorana fusion, or one of world 10's own named recipe-result wilds) --
+// doping in an impurity is meant to be one real, single-crystal excitation,
+// not a channel a fusion has borrowed from elsewhere.
 // The host-pick step below is a list+detail layout (scenes/panels/
 // listDetail.ts, STYLE.md's "List+detail panels"): the left column just
 // names candidates; clicking one only *previews* it in the right column
@@ -71,19 +73,20 @@ import {
 // The second step (which move to learn) is a flat paginated button list
 // (renderPagedButtons, scene.andersonMovePage) -- a move has no crystal art
 // of its own to preview, so it doesn't get a list+detail treatment.
-// The "which move" step offers only moves that would newly become usable by
-// doping this host in (compares the host's moveset against
-// `getBattleMoves` computed with whatever's doped in *right now*, not
-// against raw `unlockedMoves`) -- Superposition Mode auto-grants every move
-// id to `unlockedMoves` on every world entry, so comparing against raw
-// `unlockedMoves` would report every host as teaching nothing there, making
-// the whole learn step permanently unreachable.
+// The second step offers two kinds of row. A *learn* row is a move of the
+// host's own moveset the player has not learned yet. The one *dope* row
+// (hostDoping below) brings the impurity in without a new move, always free:
+// an impurity opens every channel of its type, so a host can be worth having
+// for moves the player already knows, and an impurity taken out with Remove
+// can be put back. Superposition Mode grants every move id from the start, so
+// there the dope row is the whole step.
 // Each individual host is its own one-time ANDERSON_DOPE_COST qumatessence
 // unlock (registry/save `andersonUnlockedHosts`, a list of host crystal
 // names already paid for), keyed by host rather than by which move was
-// learned -- once a host is unlocked, doping into it and learning *any* of
-// its moves (now or later) is free. Superposition Mode bypasses this
-// per-host cost entirely (`isSuperpositionMode()`, not the persisted list).
+// learned -- once a host is unlocked, learning *any* of its moves (now or
+// later) is free. The dope row neither asks for this price nor marks the
+// host as paid. Superposition Mode bypasses this per-host cost entirely
+// (`isSuperpositionMode()`, not the persisted list).
 export function showAndersonPanel(scene: GuardianPanelHost) {
   scene.dialogueActive = true;
 
@@ -262,9 +265,9 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
             statusCap: 1.1,
             status: hostUnlocked
               ? 'Already unlocked, free to learn its moves.'
-              : `Costs ${ANDERSON_DOPE_COST} qumatessence to unlock (one-time, host-wide).`,
+              : `Costs ${ANDERSON_DOPE_COST} qumatessence to learn its moves (one-time, host-wide).`,
             // Picking a host to browse its moveset is always free -- only
-            // committing to one of its actual moves at the second step
+            // learning one of its actual moves at the second step
             // (learnImpurityMove) can spend ANDERSON_DOPE_COST -- so this
             // confirm button just advances to that step, and never dims on
             // affordability the way every other guardian's buy button does.
@@ -292,30 +295,30 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
     }
   } else {
     const host = findMaterialByName(scene.andersonSelection);
-    // What this host would actually add if doped in, not just what's absent
-    // from `unlockedMoves` -- Superposition Mode auto-grants every move id
-    // to `unlockedMoves` on every world entry (OverworldScene's
-    // applySuperpositionLeveling), so "not yet unlocked" is never true there
-    // and this step would otherwise always report every host as teaching
-    // nothing. `getBattleMoves` is read here *before* this host becomes the
-    // active dopant (that only happens in learnImpurityMove below), so it
-    // reflects what's usable under the player's current form and whichever
-    // impurity is doped in right now -- exactly the baseline a host's own
-    // moves should be compared against to find what's genuinely new.
-    const currentlyUsable = new Set(getBattleMoves(scene.game.registry));
-    const learnable = host ? host.moves.filter((id) => !currentlyUsable.has(id)) : [];
+    const unlockedHosts = (scene.game.registry.get('andersonUnlockedHosts') as string[]) ?? [];
+    const hostUnlocked = superposition || unlockedHosts.includes(scene.andersonSelection);
+    const known = scene.getUnlockedMoves();
+    const learnable = host ? host.moves.filter((id) => !known.includes(id)) : [];
+    const doping = host ? hostDoping(scene, host, hostUnlocked) : null;
     const label = scene.add
-      .text(CANVAS_W / 2, y, `Learn which move from ${scene.andersonSelection}?`, {
-        fontSize: fontPx(scene, 12),
-        color: '#e8b27a',
-        align: 'center',
-        wordWrap: { width: 480 },
-      })
+      .text(
+        CANVAS_W / 2,
+        y,
+        learnable.length > 0 || !doping
+          ? `Learn which move from ${scene.andersonSelection}?`
+          : `Dope in ${scene.andersonSelection}?`,
+        {
+          fontSize: fontPx(scene, 12),
+          color: '#e8b27a',
+          align: 'center',
+          wordWrap: { width: 480 },
+        }
+      )
       .setOrigin(0.5, 0);
     container.add(label);
     y += label.height + 6;
 
-    if (learnable.length === 0) {
+    if (learnable.length === 0 && !doping) {
       const text = scene.add
         .text(CANVAS_W / 2, y, `You already carry every move ${scene.andersonSelection} has to offer.`, {
           fontSize: fontPx(scene, 13),
@@ -327,8 +330,6 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
       container.add(text);
       y += text.height + 6;
     } else {
-      const unlockedHosts = (scene.game.registry.get('andersonUnlockedHosts') as string[]) ?? [];
-      const hostUnlocked = superposition || unlockedHosts.includes(scene.andersonSelection);
       const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
       const affordable = hostUnlocked || tokens >= ANDERSON_DOPE_COST;
       // Paginated (renderPagedButtons) even though a host only ever offers
@@ -338,21 +339,28 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
       // gets, rather than an unprotected fixed render. A flat button list
       // rather than the list+detail layout the host-pick step above uses --
       // a move has no crystal art of its own to preview.
-      const learnableItems = learnable.map((id) => ({ id, name: MOVES[id].name, power: MOVES[id].power }));
+      const rows: { name: string; moveId: string | null }[] = learnable.map((id) => ({
+        name: `${MOVES[id].name} (Pwr ${MOVES[id].power})${hostUnlocked ? '' : `: ${ANDERSON_DOPE_COST} qumatessence`}`,
+        moveId: id,
+      }));
+      if (doping) {
+        const opens = doping.opens.length > 0 ? `: opens ${doping.opens.map((id) => MOVES[id].name).join(', ')}` : '';
+        rows.push({ name: `Dope in ${scene.andersonSelection} (free)${opens}`, moveId: null });
+      }
       y = scene.renderPagedButtons(
         container,
         y,
-        learnableItems,
+        rows,
         scene.andersonMovePage,
         4,
-        (m) => (hostUnlocked ? `${m.name} (Pwr ${m.power})` : `${m.name} (Pwr ${m.power}): ${ANDERSON_DOPE_COST} qumatessence`),
-        (m) => learnImpurityMove(scene, m.id, hostUnlocked, unlockedHosts),
+        (row) => row.name,
+        (row) => (row.moveId ? learnImpurityMove(scene, row.moveId, hostUnlocked, unlockedHosts) : dopeInSelected(scene)),
         (page) => {
           scene.andersonMovePage = page;
           destroyPanel(scene);
           showAndersonPanel(scene);
         },
-        () => !affordable
+        (row) => row.moveId !== null && !affordable
       );
     }
     // Shares one row with Farewell (side by side, same convention the goal
@@ -379,19 +387,27 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
   finishPanel(y, container);
 }
 
-// Learning a move is the one action that actually commits to a new
-// impurity: this is the only place `andersonDopant` gets a host written (the
-// host-pick step in showAndersonPanel only records which host the player is
-// browsing/previewing, so looking at a candidate's moves and backing out via
-// "Never mind"/"Farewell" leaves whatever was doped in before untouched).
-// Once committed, `unlockedMoves` gets the ordinary append and
-// getBattleMoves unions this dopant's MOVE_COMPATIBILITY classes into the
-// player's own to decide what's actually usable in battle. `hostUnlocked`/
-// `unlockedHosts` are the panel's own snapshot from just before this was
-// called -- if the host isn't unlocked yet, this is also where the
-// ANDERSON_DOPE_COST purchase happens (guarded by an affordability check,
-// same as any other paid row's click handler); once paid, this host stays
-// free to dope into and learn from for the rest of the save.
+// What the second step's dope row has to say for this host, or null when it
+// has none: the host is what is doped in already, or its type opens no channel
+// the player lacks. `opens` is the learned moves it would make usable, read
+// against the player's form and whatever is doped in right now. A host already
+// paid for keeps its row in every form, so that Remove can always be undone,
+// also when the present form hosts all of its channels by itself.
+function hostDoping(scene: GuardianPanelHost, host: Material, hostUnlocked: boolean): { opens: string[] } | null {
+  if (scene.game.registry.get('andersonDopant') === host.name) return null;
+  const hostable = hostableMoveIds(scene.game.registry);
+  const opened = compatibleMoves(host).filter((id) => !hostable.has(id));
+  if (opened.length === 0 && !hostUnlocked) return null;
+  const known = scene.getUnlockedMoves();
+  return { opens: opened.filter((id) => known.includes(id)) };
+}
+
+// Learning a move from the host appends it to `unlockedMoves` in the ordinary
+// way and dopes the host in. `hostUnlocked`/`unlockedHosts` are the panel's
+// own snapshot from just before this was called -- if the host isn't unlocked
+// yet, this is also where the ANDERSON_DOPE_COST purchase happens (guarded by
+// an affordability check, same as any other paid row's click handler); once
+// paid, every move of this host is free to learn for the rest of the save.
 function learnImpurityMove(scene: GuardianPanelHost, moveId: string, hostUnlocked: boolean, unlockedHosts: string[]) {
   if (!hostUnlocked) {
     if ((scene.game.registry.get('qumatessence') as number) < ANDERSON_DOPE_COST) return;
@@ -404,6 +420,16 @@ function learnImpurityMove(scene: GuardianPanelHost, moveId: string, hostUnlocke
   if (!unlocked.includes(moveId)) {
     scene.game.registry.set('unlockedMoves', [...unlocked, moveId]);
   }
+  dopeInSelected(scene);
+}
+
+// The only place `andersonDopant` gets a host written: the host-pick step in
+// showAndersonPanel only records which host the player is browsing, so looking
+// at a candidate's moves and backing out via "Never mind"/"Farewell" leaves
+// whatever was doped in before untouched. getBattleMoves unions this dopant's
+// MOVE_COMPATIBILITY classes into the player's own to decide what's actually
+// usable in battle.
+function dopeInSelected(scene: GuardianPanelHost) {
   scene.game.registry.set('andersonDopant', scene.andersonSelection);
   persistFromRegistry(scene.game.registry);
   // The new guest has to show up on the player's own crystal right away --
@@ -421,8 +447,8 @@ function learnImpurityMove(scene: GuardianPanelHost, moveId: string, hostUnlocke
 // fresh save starts in, so getBattleMoves stops adding the old dopant's
 // classes and its guest leaves the player's crystal. Moves learned from it
 // stay in `unlockedMoves`, the same as when a different dopant replaces it,
-// so doping that host back in later brings them straight back, and the host
-// stays paid for in `andersonUnlockedHosts`.
+// and the host stays paid for in `andersonUnlockedHosts`, so its dope row
+// (hostDoping) brings the impurity and its channels straight back for free.
 function removeImpurity(scene: GuardianPanelHost) {
   scene.game.registry.set('andersonDopant', null);
   persistFromRegistry(scene.game.registry);
