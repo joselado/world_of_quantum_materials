@@ -319,7 +319,7 @@ async function main() {
         // Phonon Beam (the starter), Magnon Wave (learned from the Iron
         // dopant below), one Kondo buff, one of Landau's Analytic moves, one
         // of Skłodowska-Curie's Ultimates (whose phonon class is unlocked
-        // below, so her panel shows the free-to-carry state its caption
+        // below, so her panel shows the carried state its caption
         // describes). Deliberately NOT Electron Pulse: Noether's shot
         // illustrates the shop still offering it, exactly as
         // docs/guardians.md's prose says.

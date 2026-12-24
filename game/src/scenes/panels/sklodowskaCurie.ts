@@ -14,6 +14,7 @@ import {
   moveDisplayName,
   moveShapeName,
   getTunedMoveClass,
+  tunedClassOf,
   getMoveLevel,
 } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
@@ -151,7 +152,10 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
       showSklodowskaCuriePanel(scene);
     });
     if (!open) return;
-    const assigned = ((scene.game.registry.get('moveClassTuning') as Partial<Record<string, MoveClass>>) ?? {})[id];
+    // The class the move fights with in this form, which is phonon when the
+    // tuned class is one the form cannot host. A move not bought yet carries
+    // nothing, so none of its rows is marked.
+    const current = scene.getUnlockedMoves().includes(id) ? getTunedMoveClass(scene.game.registry, id) : undefined;
     const listResult = renderListColumn({
       scene,
       container,
@@ -160,7 +164,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
       width: columns.leftColW - TREE_ENTRY_INDENT,
       items: classes,
       idFor: (cls) => cls,
-      labelFor: (cls) => `${quasiparticleLabel(cls)}${cls === assigned ? ' (current)' : ''}`,
+      labelFor: (cls) => `${quasiparticleLabel(cls)}${cls === current ? ' (current)' : ''}`,
       selectedId: previewClass,
       page: scene.curieClassPage,
       reserveBelow: i < ids.length - 1 ? treeHeadingHeight(scene) : 0,
@@ -219,7 +223,11 @@ function renderUltimateColumn(
   );
 
   const isUnlocked = scene.getUnlockedMoves().includes(id);
-  const assigned = ((scene.game.registry.get('moveClassTuning') as Partial<Record<string, MoveClass>>) ?? {})[id];
+  // A move whose class was never picked is carrying phonon (data/materials.ts's
+  // tunedClassOf), as Superposition Mode's granted Ultimates are at first.
+  const assigned = tunedClassOf(scene.game.registry, id);
+  const activeClass = getTunedMoveClass(scene.game.registry, id);
+  const reverted = isUnlocked && activeClass !== assigned;
   const superposition = scene.isSuperpositionMode();
   const unlockedForMove = superposition
     ? hostableClasses(scene)
@@ -231,12 +239,16 @@ function renderUltimateColumn(
     ? `Not yet unlocked. ${quasiparticleLabel(previewClass)} costs ${ULTIMATE_CLASS_UNLOCK_COST} qumatessence.`
     : previewClass === assigned
     ? `Already carrying ${quasiparticleLabel(previewClass)}.`
+    : reverted && previewClass === activeClass
+    ? `Carrying ${quasiparticleLabel(assigned)}, reverted to ${quasiparticleLabel(activeClass)} (this form can't host it).`
     : classUnlocked
     ? `${quasiparticleLabel(previewClass)} is already yours. Carrying it again is free.`
     : `${quasiparticleLabel(previewClass)} costs ${ULTIMATE_CLASS_UNLOCK_COST} qumatessence to unlock.`;
 
+  // Nothing to sell either where the move has reverted to the previewed class:
+  // it already fights with it for free, so an unlock would buy nothing.
   const commit =
-    isUnlocked && previewClass === assigned
+    isUnlocked && (previewClass === assigned || (reverted && previewClass === activeClass && !classUnlocked))
       ? undefined
       : {
           label: classUnlocked ? `Carry ${quasiparticleLabel(previewClass)}` : `Unlock ${quasiparticleLabel(previewClass)}`,
