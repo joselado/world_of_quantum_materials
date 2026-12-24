@@ -80,12 +80,12 @@ const LATE_GROWTH_PER_STEP: Stats = { quantumness: 0.5, velocity: 0.5, correlati
 // rather than offering a second hand-tuned curve -- M.Sc. is "the intended
 // default" every other constant in this file is written and `npm run
 // balance-sim`-verified against, so it's the one tier that leaves the curve
-// untouched. What B.Sc.'s value buys is cost rather than odds: its simulated
-// archetype (50% quiz accuracy, never transmutes) meets the rivals of worlds
-// 1, 3, 4, 5 and 10 at even odds and is favoured in the other five, much as
-// it would be at 1, but it gets through world 10 on less than half of the
-// qumatessence it would have to earn there, and through every later epoch
-// where at 1 it runs into the stat ceiling. Ph.D.'s value keeps its archetype
+// untouched. At B.Sc.'s value its simulated archetype (50% quiz accuracy,
+// never transmutes, casts no cloud) meets the rivals of worlds 1, 3, 4 and 5
+// at even odds and is favoured in the other five before world 10, whose three
+// stages it wins on a little under half of its attempts without farming for
+// them. It gets through every later epoch except the World 10 of Epoch 3,
+// which stat points alone do not clear. Ph.D.'s value keeps its archetype
 // (95% quiz accuracy, transmutes for type advantage) under more pressure in
 // the late worlds than 1 would.
 export const DIFFICULTY_MULTIPLIERS: Record<DifficultyTier, number> = {
@@ -191,9 +191,10 @@ export function clampEpoch(value: unknown): Epoch {
 // begun it can always earn there -- and puts its World 10 well past where the
 // previous epoch ended. The values are `npm run balance-sim`-verified, like
 // the tiers: at M.Sc. a build that ends Epoch 1 near 5 in each stat clears
-// Epoch 2 at about 13 and Epoch 3 at about 38, well short of MAX_STAT, and
-// at Ph.D. the last world's opponents sit at 53, where a player can still
-// reach the Momentum that keeps them to one swing a round.
+// Worlds 1 to 9 of Epoch 2 at about 13, its World 10 at about 23 and Epoch 3
+// at about 42, well short of MAX_STAT, and at Ph.D. the last world's
+// opponents sit at 53, where a player can still reach the Momentum that keeps
+// them to one swing a round.
 const EPOCH_STAT_MULTIPLIERS: readonly number[] = [1, 4, 8];
 export function epochStatMultiplier(epoch: Epoch): number {
   return EPOCH_STAT_MULTIPLIERS[epoch - 1];
@@ -216,8 +217,8 @@ export function epochHpMultiplier(epoch: Epoch): number {
 // 1's would turn the stats a later epoch asks for into hundreds of fights.
 // These grow more slowly than the square of the stat multiplier, so each
 // epoch still asks for more fights than the one before it: in balance-sim's
-// post-game pass the M.Sc. build takes about 20 ordinary wins beyond the
-// rivals themselves to clear Epoch 2 and about 80 to clear Epoch 3.
+// post-game pass the M.Sc. build takes about 60 ordinary wins beyond the
+// rivals themselves to clear Epoch 2 and about 90 to clear Epoch 3.
 const EPOCH_STAKE_MULTIPLIERS: readonly number[] = [1, 3, 6];
 export function epochStakeMultiplier(epoch: Epoch): number {
   return EPOCH_STAKE_MULTIPLIERS[epoch - 1];
