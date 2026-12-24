@@ -288,7 +288,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Dirac (linear) bands, $E ∝ |k|$',
     },
     {
-      prompt: 'Two symmetry operators can share a common eigenbasis with the Hamiltonian only if they satisfy which condition?',
+      prompt: 'A symmetry operator S can share a common eigenbasis with the Hamiltonian H only if the two satisfy which condition?',
       correct: 'They commute: [H, S] = 0',
       incorrect: 'They anticommute: {H, S} = 0',
     },
@@ -345,7 +345,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'The total number of unit cells in the crystal',
     },
     {
-      prompt: "A band's group velocity v(k) = (1/ħ)∇_k E(k) physically tells you...",
+      prompt: "A band's group velocity $v(k) = (1/ħ)∇_k E(k)$ physically tells you...",
       correct: 'How fast an electron at that k actually propagates',
       incorrect: 'How strongly interactions affect that k-state',
     },
@@ -448,10 +448,11 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       correct: 'The norm of every quantum state',
       incorrect: 'The total energy of the system, regardless of basis',
     },
-    // Off-syllabus (no session covers these compounds' own specific topic --
-    // written from real physics, kept in World 2 since that's where they spawn).
-    // Silver's plasmon questions are not among them: the plasmon is session 9's
-    // (its RPA section), so they live in World 9's pool.
+    // Off-syllabus compounds: no session names them, and the questions are
+    // written from their own band, gap and lattice physics, which is this
+    // session's topic. Two neighbors of that physics belong elsewhere: the
+    // plasmon is session 9's (its RPA section), and the fractional Chern
+    // insulator that graphene on hBN can become is session 4's.
     {
       prompt: 'What structurally distinguishes a metal from a semiconductor?',
       correct: "A metal's band is only partially filled, so it can carry a plasmon a gapped semiconductor cannot",
@@ -496,11 +497,6 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       prompt: "hBN's own ~5.9 eV gap rules out which move?",
       correct: 'Electron Pulse: too wide a gap for an ordinary band electron',
       incorrect: 'Phonon Beam: lattice vibrations need a narrower gap',
-    },
-    {
-      prompt: 'What turns a Graphene + hBN pairing into a fractional Chern insulator instead of leaving both as ordinary compounds?',
-      correct: 'Aligning them at the right stacking/moiré angle opens flat, topologically nontrivial bands',
-      incorrect: 'Simply placing them in contact at any angle, no alignment required',
     },
     {
       prompt: 'hBN and graphite share the same layered honeycomb structure. What is the key electronic difference?',
@@ -738,6 +734,14 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       correct: 'Orbital magnetism (circulating currents), rather than spin/local-moment magnetism',
       incorrect: 'Doped-in paramagnetic impurities',
     },
+    // Fractional Chern matter, this session's own closing topic. Rhombohedral
+    // graphene on hBN spawns only as a World 10 hybrid, and a question goes
+    // where its physics is taught.
+    {
+      prompt: 'Rhombohedral pentalayer graphene aligned with hBN can turn into a fractional Chern insulator with no magnetic field. What does its flat topological band need for that?',
+      correct: 'A partial filling, so that the interactions decide the ground state',
+      incorrect: 'A complete filling, so that the interactions have no states left to act on',
+    },
     // Gallium Arsenide -- the quantum well that was the original quantum Hall
     // platform, which is the whole of what session 4 asks of it: parabolic
     // electrons, a level spacing linear in B, and the temperature that scale
@@ -874,9 +878,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     // Niobium -- conventional s-wave superconductor, type-II vortices.
     {
-      prompt: 'What exchange (Zeeman) field strength closes the gap of an s-wave superconductor like niobium?',
-      correct: '$J_c = Δ$, equal to the gap itself',
-      incorrect: '$J_c = 2Δ$',
+      prompt: 'An s-wave superconductor like niobium has quasiparticle energies $√(ξ² + Δ²)$. Add an exchange field $−J(n↑ − n↓)$ and keep Δ fixed. At which J does the gap close?',
+      correct: '$J = Δ$: each spin shifts by J, and the lowest energy is Δ',
+      incorrect: '$J = 2Δ$: the field has to supply the energy of a whole broken pair',
     },
     {
       prompt: "How does niobium's resistance behave right at $T_c$, compared to an ordinary metal cooling down?",
@@ -1475,7 +1479,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'On a triangular plaquette with antiferromagnetic coupling on all three bonds, why can no single classical spin configuration satisfy every bond at once?',
-      correct: 'Any two spins can anti-align, but the third bond is left frustrated between two spins already antiparallel to each other',
+      correct: 'Any two spins can anti-align, but the third cannot be antiparallel to both, so at least one bond stays unsatisfied',
       incorrect: 'One of the three bonds is secretly ferromagnetic',
     },
     {
@@ -1691,7 +1695,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     // Manganese -- itinerant local-moment magnet, RPA read of the Stoner instability.
     {
-      prompt: "A classical mean-field magnet's susceptibility χ(T) diverges as $1/(T−T_c)$ approaching a ferromagnetic transition. What is the analogous form for an antiferromagnetic transition?",
+      prompt: "In mean-field theory, a ferromagnet's uniform susceptibility goes as $1/(T−T_c)$ above its transition. How does an antiferromagnet's uniform susceptibility go above its own?",
       correct: '$1/(T+T_c)$: an apparent divergence at a negative temperature',
       incorrect: '$1/(T−T_c)$, identical to the ferromagnetic case',
     },
@@ -2576,7 +2580,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
     prompt: "The spin-1/2 1D Heisenberg antiferromagnetic chain's exact ground-state energy per site in the thermodynamic limit, from the Bethe ansatz, is...",
     correct: 'J(1/4 − ln 2) ≈ −0.443 J',
     incorrect: '−1/4 J exactly',
-    worlds: [8],
+    worlds: [7],
   },
   {
     prompt: "A magnetic impurity's Yu-Shiba-Rusinov in-gap bound state in an s-wave superconductor crosses zero energy exactly when α = πν₀JS equals...",
@@ -2648,7 +2652,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
     prompt: 'Above $T_C$, the Curie-Weiss susceptibility of a ferromagnet behaves as...',
     correct: '$χ ∝ 1/(T − T_C)$',
     incorrect: '$χ ∝ (T − T_C)$',
-    worlds: [6],
+    worlds: [9],
   },
   {
     prompt: "Near k=0, an antiferromagnet's magnon dispersion behaves as...",
@@ -2753,7 +2757,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
     incorrect: '$U(n↑⟨n↓⟩ + ⟨n↑⟩n↓ + ⟨n↑⟩⟨n↓⟩)$',
   },
   {
-    prompt: 'At half filling and large U, the Hubbard model reduces to a Heisenberg antiferromagnet with superexchange...',
+    prompt: 'At half filling and large U, the Hubbard model with hopping t reduces to $H = J Σ_{⟨ij⟩} S_i·S_j$, with each bond counted once. Its superexchange is...',
     correct: '$J = 4t²/U$',
     incorrect: '$J = 2t²/U$',
   },
@@ -2915,7 +2919,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt:
-      'In the Jordan-Wigner map $S_i⁺=c_i†K_i, S_i⁻=c_iK_i, S_i^z=n_i−1/2, K_i=exp(iπΣ_{j<i}n_j)$, the string operator $K_i$ is required because...',
+      'In the Jordan-Wigner map $S_i⁺=c_i†K_i, S_i⁻=c_{i}K_i, S_i^z=n_i−1/2, K_i=exp(iπΣ_{j<i}n_j)$, the string operator $K_i$ is required because...',
     correct:
       'Fermionic many-body wavefunctions are antisymmetric under exchange while spin wavefunctions are symmetric, so the string supplies the missing relative sign between sites',
     incorrect: 'It enforces the Pauli exclusion principle on the spin operators, which would otherwise allow double occupation of a site',
