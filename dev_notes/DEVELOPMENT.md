@@ -190,7 +190,8 @@ to the one it has reached, or any world of an earlier epoch), stat points bought
 fight read with turn order (an opponent with more Momentum swings first),
 Last Scattering and a Restoring Cloud bought by the M.Sc. and Ph.D. builds when
 they reach Epoch 3's last stage, which no stat answers (the B.Sc. build does
-not cast clouds, and the report names the stages it cannot win), and
+not cast clouds, and the report names the stages
+it is behind in at `MAX_STAT`), and
 an Ultimate counted in casts rather than as an averaged multiplier, since past
 Epoch 1 one landed cast is many times the bar it hits. A last line per build
 reports what The Quantum Adapted's Ultimate does to it at Epoch 3 against its

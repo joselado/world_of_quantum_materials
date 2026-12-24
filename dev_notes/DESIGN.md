@@ -464,21 +464,21 @@ The values are `npm run balance-sim`-verified against the same three archetypes 
 each carried on from the state it finished World 10 in, and farming only where it can stand:
 the new epoch's worlds up to the one it has reached, or an earlier epoch's.
 
-- **Epoch 1.** The builds reach World 10 with 3 to 7 in each stat. Its rival is three bars in a
-  row (§6), and one attempt at the three is won 44% of the time by the B.Sc. and the M.Sc. build
-  and 75% of the time by the Ph.D. one. It is the only fight of the ten worlds where the first two
-  are behind on expected values, by one round on the first stage.
-- **Epoch 2.** The M.Sc. build passes Worlds 1 to 9 with stats near 15 and World 10 near 23, with
-  66 ordinary wins beyond the rivals themselves, 35 of them for World 10. The Ph.D. build passes at
-  12 and then 24, with 59 wins, 52 of them for World 10. At those stats one attempt at the World
-  10 rival is even.
-- **Epoch 3.** Both end near 42, with 90 and 78 wins, against opponents of 38 and 53 in each stat in
+- **Epoch 1.** The builds end with 3 to 7 in each stat. World 10's rival is three bars in a row
+  (§6), and without farming for it one attempt at the three is won 44% of the time by the B.Sc.
+  and the M.Sc. build and 75% of the time by the Ph.D. one.
+- **Epoch 2.** The M.Sc. build passes World 9 at 13 and World 10 at 23, with 62 ordinary wins
+  beyond the rivals themselves, 42 of them for World 10. The Ph.D. build passes them at 12 and 24,
+  with 59 wins, 52 of them for World 10. At those stats one attempt at the World 10 rival is about
+  even.
+- **Epoch 3.** Both end at 42, with 90 and 78 wins, against opponents of 38 and 53 in each stat in
   the last world. Its last stage is lethal at any stats and is won with Last Scattering under a
   Restoring Cloud (§6), which takes about 30 rounds for that stage alone.
 - **The B.Sc. build**, which by construction never uses a quiz-gated move or a cloud, needs stats
-  near 45 and 282 wins for Epoch 2, and stats near 80 and 328 more wins for Worlds 1 to 9 of
-  Epoch 3. It does not clear the last World 10: on expected values it loses the first stage at
-  `MAX_STAT` too, and without a cloud it has nothing against the Ultimates of the third.
+  near 45 and 280 wins for Epoch 2, and stats near 80 and 328 more wins for Worlds 1 to 9 of
+  Epoch 3. It does not clear the World 10 of that epoch: on expected values it is still behind in the
+  first stage at `MAX_STAT`, and without a cloud it has nothing against the Ultimates of the
+  third.
 
 The later epochs are built to be answered with Analytic moves, Ultimates and Feynman's tiers, not
 with stat points alone.
@@ -2088,14 +2088,15 @@ a round, can still empty it before its first slot: that range is the expansion's
 Epoch-1 playthroughs' worth of qumatessence in one stat (`statUpgradeCost` is linear per point,
 so total cost grows quadratically while the Energy/Lifetime lever grows as a square root, §3)
 -- deliberate, not an accident of the two formulas, and **not** to be "fixed" by flattening the
-price ladder or lowering `MAX_STAT` toward the stats 5-8 an Epoch-1 run reaches. The epochs
-are what climbs it: Epoch 2 is passed by a build with stats in the teens up to World 9 and in the
-low twenties at World 10, and Epoch 3 by one near 40 (§3), each against opponents scaled to match
-rather than `enemyStatsForWorld`'s Epoch-1 values, which evaporate against a farmed build. Three constraints shaped them and bind anything built above
-them. The climb has to be worth making in Story Mode on its own terms, since Superposition
-Mode grants `MAX_STAT` for free (§5): there the epochs meet the player at parity and are
-carried by bars and moves instead (§3). An opponent's Momentum sets a hard cliff in the build
-space, because Momentum is a ratio capped at `MAX_MULTI_HIT`: Epoch 3's last world stands at 38
+price ladder or lowering `MAX_STAT` toward the stats 3-7 an Epoch-1 run reaches. The epochs are
+what climbs it: Epoch 2 is passed by a build with stats in the low teens up to World 9 and near
+23 at World 10, and Epoch 3 by one near 40 (§3), each against opponents scaled to match rather
+than `enemyStatsForWorld`'s Epoch-1 values, which evaporate against a farmed build. Three
+constraints shaped them and bind anything built above them. The climb has to be worth making in
+Story Mode on its own terms, since Superposition Mode grants `MAX_STAT` for free (§5): there
+the epochs meet the player at parity and are carried by bars and moves instead (§3). An
+opponent's Momentum sets a hard cliff in the build space, because Momentum is a ratio capped at
+`MAX_MULTI_HIT`: Epoch 3's last world stands at 38
 (53 at Ph.D.), where a player can still reach the Momentum that holds it to one swing a round,
 and can buy a second swing of their own only at M.Sc. and below. And for a build that uses
 the quiz-gated moves, the range from about 40 to `MAX_STAT` is left unclaimed on purpose (only

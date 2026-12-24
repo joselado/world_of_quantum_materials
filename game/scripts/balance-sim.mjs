@@ -191,7 +191,11 @@
 // - The finale is the one fight that is also played out slot by slot, with
 //   every roll of the game (`finaleWinChance`, 2000 attempts on their own
 //   seeded stream), for the chance that one attempt wins all three stages.
-//   That chance is reported and drives no decision of a build.
+//   That chance is reported and drives no decision of a build. The search for
+//   the wins a world needs stops at a margin of zero on hits that never crit,
+//   so in Epoch 1 a build can meet the finale at less than even odds with its
+//   grind patience unspent: the chance is that of a build that did not farm
+//   for the finale, not a ceiling.
 // - World 9's rival has no fixed type (`getRival(9, ...)` rolls one of
 //   `RIVAL_9_TYPES` uniformly at battle time) -- its moveset is the rolled
 //   type's own decohered signature move plus Phonon Beam (`RIVAL_9_MOVES`,
@@ -1950,8 +1954,8 @@ function simulateBuild(build) {
 //   Momentum swings first, and a landed Ultimate is many times the bar.
 // - At Epoch 3's World 10 the pairing that answers its last stage is bought
 //   before any more stat points, by the builds that use it (`finalePairing`,
-//   header comment). For a build that does not, a stage it would lose with
-//   MAX_STAT in every stat is reported and left out of the search.
+//   header comment). For a build that does not, a stage it is still behind
+//   in with MAX_STAT in every stat is reported and left out of the search.
 //
 // A build that robustly lost a rival in Epoch 1 never reached the cliff and
 // is not carried on.
@@ -2013,7 +2017,7 @@ function simulatePostGame(build, state) {
     activeEpoch = epoch;
     for (let world = 1; world <= 10; world++) {
       if (build.transmutes) maybeTransmuteAndShop(state, world);
-      // The stages of the finale, by number, that no leveling wins this build.
+      // The stages of the finale, by number, that no leveling puts this build ahead in.
       const unanswered = [];
       if (world === 10 && !build.finalePairing) {
         const maxed = cloneState(state);
@@ -2194,6 +2198,12 @@ for (const { build, rows, state } of allResults) {
     console.log(`\n${build.label}: did not clear Epoch 1, not carried on.`);
     continue;
   }
+  // Standing in Epoch 2 means that the finale was won in the end: a build whose
+  // first attempt was booked as a loss (simulateBuild) is paid for that win.
+  if (!rows[9].rivalWon) {
+    state.qumatessence += 2 * battleStakeForWorld(10);
+    state.earnedTotal += 2 * battleStakeForWorld(10);
+  }
   console.log(`\n${build.label} -- enters at ${state.stats.quantumness}/${state.stats.velocity}/${state.stats.correlation} with ${Math.round(state.qumatessence)} qumatessence`);
   console.log(['Epoch', 'W', 'Enemy', 'Wins', 'FarmedIn', 'Stats', 'Form', 'Wild k/d', 'Rival k/d'].join('\t'));
   const post = simulatePostGame(build, state);
@@ -2214,7 +2224,7 @@ for (const { build, rows, state } of allResults) {
       ].join('\t')
     );
     if (r.rival.stages) {
-      const lost = r.unanswered.length > 0 ? ` Lost with this kit at MAX_STAT too, so not leveled for: stage ${r.unanswered.join(' and ')}.` : '';
+      const lost = r.unanswered.length > 0 ? ` Behind on expected values with this kit at MAX_STAT too, so not leveled for: stage ${r.unanswered.join(' and ')}.` : '';
       console.log(`\t${finaleText(r)}${lost}`);
     }
   }
