@@ -45,7 +45,8 @@
 //                                           btNr = its rival fight)
 //   QM_FRAME_SECS=4                          measured seconds per scene
 //   QM_FRAME_JSON=path                       dump every row as JSON for diffing runs
-//   QM_FRAME_PORT=5195                       its own dev server's port
+//   QM_URL=http://...                        a server that is already up, in place
+//                                           of this checkout's own
 //   QM_FRAME_GPU_ARGS="--use-angle=vulkan --enable-features=Vulkan --enable-gpu --ignore-gpu-blocklist"
 //                                           Chrome's flags for the gpu mode, in
 //                                           place of its own, for a machine
@@ -79,12 +80,14 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, execSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
+import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = path.resolve(__dirname, '..');
-const PORT = Number(process.env.QM_FRAME_PORT || 5195);
-const URL = `http://localhost:${PORT}/`;
+// The server this run is pointed at (lib/harness.mjs).
+const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
+const URL = gameServer.url;
 const MODES = (process.env.QM_FRAME_MODES || 'gpu,swiftshader,canvas').split(',').map((m) => m.trim());
 const SECS = Number(process.env.QM_FRAME_SECS || 4);
 const JSON_OUT = process.env.QM_FRAME_JSON || null;
@@ -109,45 +112,6 @@ const MODE_ARGS = {
   canvas: ['--disable-gpu'],
 };
 const MODE_RENDERER = { gpu: 'webgl', swiftshader: 'webgl', canvas: 'canvas' };
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function detectChromeBin() {
-  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-  try {
-    const out = execSync(
-      `find "$HOME/.cache/puppeteer/chrome" -maxdepth 2 -type d -iname 'linux-*' -exec find {} -maxdepth 2 -type f -iname chrome \\; 2>/dev/null | head -1`,
-      { shell: '/bin/bash' }
-    )
-      .toString()
-      .trim();
-    if (out) return out;
-  } catch (e) {
-    /* fall through */
-  }
-  throw new Error('CHROME_BIN not set and auto-detection failed -- set CHROME_BIN explicitly.');
-}
-
-async function isServerUp() {
-  try {
-    const res = await fetch(URL);
-    return res.ok || res.status < 500;
-  } catch (e) {
-    return false;
-  }
-}
-
-async function startDevServer() {
-  if (await isServerUp()) return null;
-  const child = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: GAME_DIR, stdio: 'ignore', detached: true });
-  child.unref();
-  const start = Date.now();
-  while (Date.now() - start < 30000) {
-    if (await isServerUp()) return child;
-    await sleep(400);
-  }
-  throw new Error(`dev server did not come up on :${PORT} within 30s`);
-}
 
 // CPU ticks per Chrome process type, summed over the browser's process tree.
 // Linux only; elsewhere the CPU columns read as blank.
@@ -331,7 +295,6 @@ async function runMode(chromeBin, mode) {
 
 async function main() {
   const chromeBin = detectChromeBin();
-  const server = await startDevServer();
   const rows = [];
   try {
     for (const mode of MODES) {
@@ -339,13 +302,7 @@ async function main() {
       rows.push(...(await runMode(chromeBin, mode)));
     }
   } finally {
-    if (server) {
-      try {
-        process.kill(-server.pid, 'SIGTERM');
-      } catch (e) {
-        console.log(`(dev server on :${PORT} may need stopping by hand: ${e.message || e})`);
-      }
-    }
+    await gameServer.close();
   }
   if (JSON_OUT) {
     fs.writeFileSync(JSON_OUT, JSON.stringify(rows, null, 1));

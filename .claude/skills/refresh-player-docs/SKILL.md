@@ -106,7 +106,7 @@ change breaks typesetting rather than content.
 
 `content-lint` catches a rename that reached one data table but not its
 sibling — exactly the failure a refresh can introduce. Run
-`npm run component-check` and `npm run perf-check` too if any game code changed
+`npm run gate` and `npm run perf-check` too if any game code changed
 alongside the docs; docs-only changes do not need them.
 
 Per `CLAUDE.md`, **never run `playthrough-check`** unless the user asks in that

@@ -68,7 +68,7 @@ so Materialdex entries, quiz questions, and post-battle explanations can be adap
 from the course's own session notes rather than written fresh; see `dev_notes/DESIGN.md` §8
 and `game/src/data/quiz.ts` for how session numbers map to game worlds.
 
-**Use the short notes, `lecture_notes/tex/sessions/sessionNN.tex`.** They are what the
+**Use the short notes, `lecture_notes/src/sessions/sessionNN.tex`.** They are what the
 course actually delivers, so they define what a session covers and therefore what the game
 may ask about. A longer companion version, `tex_extended/`, carries material beyond the
 session itself (session 1's extended text derives Fermi-surface nesting, for instance, where
@@ -91,10 +91,11 @@ checkout; that's gone now that this repo *is* the standalone checkout). Commit a
 
 ## Editing workflow
 
-- **Before every `git push`**, run the fast checks from `game/`: `npm run
-  content-lint` (seconds) and `npm run component-check` (about four minutes,
-  longer on a loaded machine). Always run both, regardless of what specifically
-  changed — they're cheap enough that "did this change plausibly need it" isn't
+- **Before every `git push`**, run `npm run gate` from `game/` (about two
+  minutes, longer on a loaded machine). It runs `npm run content-lint` (seconds)
+  and `npm run component-check` (about a minute and a half) together with the
+  other quick checks. Always run it whole, regardless of what specifically
+  changed — it's cheap enough that "did this change plausibly need it" isn't
   worth reasoning about. **Never run `npm run playthrough-check` (20 min–1hr+)
   unless the user explicitly asks for it in that session** — it's too slow and
   disruptive to run as a matter of course before every push; treat "run the full
@@ -175,7 +176,7 @@ with no fixed type — a model of the player's own crystal.
 
 ## Quiz questions in short
 A wild encounter in world N (N = 1..9) may only ask about the topics
-`lecture_notes/tex/sessions/sessionNN.tex` — the **short** notes, per the cross-reference
+`lecture_notes/src/sessions/sessionNN.tex` — the **short** notes, per the cross-reference
 section above — actually teaches. The session is the scope: world 1 asks about second
 quantization, mean-field theory and spontaneous symmetry breaking and nothing else; world 6
 asks about classical magnetism and magnons; and so on down the list. A topic belongs to

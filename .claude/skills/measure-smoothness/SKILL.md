@@ -24,10 +24,10 @@ says what a draw call costs. This skill is the procedure around them.
   the Vulkan flags that reach this machine's GPU and print the renderer on
   their first line. Read that line. "swiftshader" or "canvas" means the
   numbers are not about the player's game.
-- Do not edit anything under `game/src` while a headless run is going. Vite
-  reloads the page, `window.__game` disappears for a moment, and the run
-  reports failures that are not real. This cost two false failures in
-  `component-check` once.
+- Do not edit anything under `game/src` while a headless run is going. A page
+  opened after the edit loads the new code, so one run would measure two games.
+  With `QM_URL` on an `npm run dev` server the page is also reloaded under the
+  run.
 - Do not measure while something else is heavy on the machine (a trailer
   capture, `component-check`, a build).
 - Numbers taken with the CPU slowed drift from run to run with the machine's
@@ -36,7 +36,8 @@ says what a draw call costs. This skill is the procedure around them.
 
 ## The instruments
 
-Both are in this skill's `scripts/` folder and need the dev server on 5173.
+Both are in this skill's `scripts/` folder. They serve the game themselves;
+`QM_URL` names a server that is already up.
 
 ```
 cd .claude/skills/measure-smoothness/scripts
@@ -206,8 +207,8 @@ spokes those show with few segments.
 
 ## Gates before reporting
 
-`npx tsc --noEmit -p .`, `npm run content-lint`, `npm run component-check`,
-`npm run perf-check`, `npm run build` and `npm run bundle`, all from `game/`.
+`npm run gate`, `npm run perf-check`, `npm run build` and `npm run bundle`, all
+from `game/`.
 Then open `game/dist/world_of_quantum_materials.html` once and walk a world:
 the production build has no `window.__game`, so it is driven with real keys
 and clicks, and it is the build players get. Never `playthrough-check` unless

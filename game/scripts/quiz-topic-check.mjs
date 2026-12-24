@@ -8,7 +8,7 @@
 // perfectly, it is just being asked in the wrong world, and nothing else in
 // the toolchain can see that.
 //
-// Ground truth is the SHORT notes, `lecture_notes/tex/sessions/sessionNN.tex`
+// Ground truth is the SHORT notes, `lecture_notes/src/sessions/sessionNN.tex`
 // -- what the course actually delivers. `tex_extended/` is a longer companion
 // that carries material beyond the session itself and deliberately is not read
 // here: scoring against it would widen every session's scope past what the
@@ -17,7 +17,9 @@
 // `lecture_notes/` is a local-only symlink (CLAUDE.md's "Course-content
 // cross-reference"), so this script skips cleanly with exit 0 on a checkout
 // that doesn't have it rather than failing a machine that was never meant to
-// run it.
+// run it. A symlink that is there while the sessions are not where this script
+// looks is the notes having moved, and that is a failure: skipping it would
+// report a check that no longer checks.
 //
 // How the scoring works: each question (prompt + both answers) is reduced to
 // its distinctive words, and each word is scored against each session by
@@ -36,7 +38,15 @@
 // margin plus a MISSING-FROM-OWN-SESSION list naming terms the world's own
 // session never uses.
 //
+// So the questions already read and left where they are live in a list
+// (scripts/quiz-topic-reviewed.json, by prompt), and a plain run shows only
+// what is not on it: a question written or reworded since. It exits 1 when one
+// of those ranks its own session third or lower. Read it, then move it, or keep
+// it with `-- --reviewed`, which puts everything flagged now on the list.
+//
 // Usage (from game/): npm run quiz-topic-check
+//   -- --reviewed     keep what is flagged now, after reading it
+//   QM_QUIZ_FLAGGED=1 print every flagged question, the reviewed ones too
 //   QM_QUIZ_WORLD=6   check one world instead of all nine
 //   QM_QUIZ_ALL=1     print every question, not just the flagged ones
 
@@ -47,13 +57,24 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = path.resolve(__dirname, '..');
 const REPO = path.resolve(GAME_DIR, '..');
-const SESSIONS = path.join(REPO, 'lecture_notes', 'tex', 'sessions');
+const NOTES = path.join(REPO, 'lecture_notes');
+const SESSIONS = path.join(NOTES, 'src', 'sessions');
+const REVIEWED_FILE = path.join(__dirname, 'quiz-topic-reviewed.json');
+const REVIEWED = new Set(fs.existsSync(REVIEWED_FILE) ? JSON.parse(fs.readFileSync(REVIEWED_FILE, 'utf8')) : []);
+const KEEP = process.argv.includes('--reviewed');
+const SHOW_FLAGGED = !!process.env.QM_QUIZ_FLAGGED;
 const ONLY_WORLD = process.env.QM_QUIZ_WORLD ? Number(process.env.QM_QUIZ_WORLD) : null;
 const SHOW_ALL = !!process.env.QM_QUIZ_ALL;
 
-if (!fs.existsSync(SESSIONS)) {
-  console.log(`quiz-topic-check: ${path.relative(REPO, SESSIONS)} not present (local-only symlink) -- skipping.`);
+// lstat, not exists: a link that is there and leads nowhere is the notes having
+// moved, not a checkout without them.
+if (!fs.lstatSync(NOTES, { throwIfNoEntry: false })) {
+  console.log('quiz-topic-check: lecture_notes not present (local-only symlink) -- skipping.');
   process.exit(0);
+}
+if (!fs.existsSync(SESSIONS)) {
+  console.error(`quiz-topic-check: lecture_notes is there but ${path.relative(REPO, SESSIONS)} is not -- the notes have moved, nothing was checked.`);
+  process.exit(1);
 }
 
 const QUIZ = fs.readFileSync(path.join(GAME_DIR, 'src', 'data', 'quiz.ts'), 'utf8');
@@ -149,6 +170,11 @@ function parsePools() {
 }
 
 const pools = parsePools();
+for (let world = 1; world <= 9; world++) {
+  if (pools[world]?.length) continue;
+  console.error(`quiz-topic-check: found no question of world ${world} in quiz.ts -- the parser no longer reads the file.`);
+  process.exit(1);
+}
 const flagged = [];
 let checked = 0;
 
@@ -184,7 +210,10 @@ for (let world = 1; world <= 9; world++) {
         for (let s = 1; s <= 10; s++) if (sessions[s].includes(t)) homes.push(s);
         return `${t} (session ${homes.join('/')})`;
       });
-    if (ownRank === 1 && !SHOW_ALL) return;
+    const id = q.text.replace(/\s+/g, ' ').trim();
+    const seen = REVIEWED.has(id);
+    if (ownRank > 1) flagged.push({ id, seen, ownRank });
+    if (!SHOW_ALL && (ownRank === 1 || (seen && !SHOW_FLAGGED))) return;
     const mark = ownRank === 1 ? '    ok' : ownRank === 2 ? '  near' : '  DRIFT';
     lines.push(
       `${mark}  quiz.ts:${q.lineNo}  own session ${world} ranks ${ownRank} (${scores[world].toFixed(1)}) | top ${ranked
@@ -194,7 +223,6 @@ for (let world = 1; world <= 9; world++) {
     );
     lines.push(`        ${q.text.slice(0, 140)}`);
     if (missing.length) lines.push(`        not in session ${world}: ${missing.join(', ')}`);
-    if (ownRank > 1) flagged.push({ world, lineNo: q.lineNo, ownRank, best: ranked[0][0] });
   });
   if (lines.length) {
     console.log(`\n===== World ${world} (session ${world}, ${qs.length} questions) =====`);
@@ -202,9 +230,24 @@ for (let world = 1; world <= 9; world++) {
   }
 }
 
+if (KEEP) {
+  // Written whole, so a question that is gone or reworded leaves the list.
+  if (ONLY_WORLD) {
+    console.error('quiz-topic-check: --reviewed covers all nine worlds, run it without QM_QUIZ_WORLD.');
+    process.exit(1);
+  }
+  fs.writeFileSync(REVIEWED_FILE, JSON.stringify(flagged.map((f) => f.id), null, 1) + '\n');
+  console.log(`\n${flagged.length} flagged questions are on the reviewed list.`);
+  process.exit(0);
+}
+
+const unread = flagged.filter((f) => !f.seen);
+const drifted = unread.filter((f) => f.ownRank > 2);
 console.log(
-  `\n${flagged.length} of ${checked} questions do not rank their own session first (${
-    flagged.filter((f) => f.ownRank > 2).length
-  } beyond second place).`
+  `quiz-topic-check: ${checked} questions, ${flagged.length} do not rank their own session first, ${flagged.length - unread.length} of them reviewed. ` +
+    `Unreviewed: ${unread.length}, ${drifted.length} beyond second place.`
 );
-console.log('Triage, not a verdict -- read the evidence line before moving anything (see this file\'s header).');
+if (drifted.length) {
+  console.log("Triage, not a verdict: read the evidence line (see this file's header), then move the question or keep it with --reviewed.");
+  process.exit(1);
+}

@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "bundle": "node scripts/bundle.mjs",
     "preview": "vite preview",
+    "gate": "node scripts/gate.mjs",
     "docs": "node scripts/gen-docs.mjs",
+    "docs:check": "node scripts/gen-docs.mjs --check",
     "balance-sim": "node scripts/balance-sim.mjs",
     "mapgen:check": "node scripts/mapgen-check.mjs",
     "mapshape:measure": "node scripts/mapshape-measure.mjs",
@@ -23,6 +25,9 @@
     "promo": "node scripts/promo.mjs",
     "guide": "node scripts/guide.mjs",
     "component-check": "node scripts/component-check.mjs",
+    "look": "node scripts/look.mjs",
+    "boot-check": "node scripts/boot-check.mjs",
+    "check-the-checks": "node scripts/check-the-checks.mjs",
     "playthrough-check": "node scripts/playthrough-check.mjs"
   },
   "dependencies": {

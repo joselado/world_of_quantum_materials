@@ -459,9 +459,9 @@ pockets spread across the whole crystal again.
 Nothing comes out of here. No traveler returns with a rumor and no legend
 crosses the threshold ahead of you; this corridor has swallowed every story
 that ever tried to arrive before you. It is silver-violet over black, lit by
-nothing but itself: the ground on either side of the road is a network — the
+nothing but itself: the ground on either side of the road is a network, the
 one you have watched assemble in the sky since the Entangled Web, come down
-and switched on, sparking — and the corridor re-forms around whatever crystal
+and switched on, sparking, and the corridor re-forms around whatever crystal
 you currently are. Near the end, behind the thing that holds the pass,
 something black hangs over the horizon, and what it shows you is yourself,
 made of the same network. Its wild encounters
@@ -533,7 +533,7 @@ there is nothing left in you it has not seen. What steps out of the falling
 shards is the reflection from the horizon, righted and standing where the
 golem stood: **The Model of You**, a network in the exact shape of your own
 crystal, every node lit in your colour. It wears your phase and throws your
-own basic moves, and nothing you were lent -- not the levels a guardian
+own basic moves, and nothing you were lent: not the levels a guardian
 ground onto them, not the impurity you carry, not the clouds you were taught
 to raise. It never reshapes again. A record has no reason to. "I have
 finished. This is you, held exactly. And I hold exactly."
@@ -546,8 +546,8 @@ record; it is kept by the thing that did the measuring. That thing was never
 a copy of you, and it is the one thing here that is still quantum: everything
 in these worlds that it consumed, entangled with you and with all of it at
 once, and no record can say which of them it is. Ask, and it answers as one.
-Ask again, and it answers as another -- a different real compound every round,
-shown to you before you choose, and what it throws is always the one
+Ask again, and it answers as another. It is a different real compound every
+round, shown to you before you choose, and what it throws is always the one
 excitation your own lattice cannot carry. "Whatever your lattice cannot carry,
 I throw. This is the last thing you teach me."
 

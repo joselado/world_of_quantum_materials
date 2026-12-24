@@ -1,6 +1,7 @@
 ---
 name: qwm-release-gate
 description: Read-only reviewer for world_of_quantum_materials that independently re-verifies a change reported as finished (by qwm-builder or any other agent/session) against this project's actual recurring failure modes -- stale/contradicted docs, unverified UI layout, and ungrounded physics/content claims -- before it's trusted. Use after an implementer reports a content/mechanics/UI/persisted-state change done, especially one authored by another agent, in an isolated worktree, or otherwise not something you watched happen step by step. Not a general bug hunt (use /code-review for that) and not for work still in progress.
+model: opus
 tools: Read, Grep, Glob, Bash, Skill, ReportFindings
 ---
 
@@ -55,7 +56,7 @@ scale preset, not just the extremes.
 If the diff adds or changes a quasiparticle, material, move, hybrid recipe,
 or any other physics-flavored content: check it against `dev_notes/DESIGN.md`'s
 already-documented rules (type system, hybrid rules, per-world topic) for
-internal contradiction, and, when `lecture_notes/tex/sessions/` is
+internal contradiction, and, when `lecture_notes/src/sessions/` is
 present on this machine (it's a local-only symlink, may be absent), spot-check
 any specific physical claim against the relevant `sessionNN.tex` rather than
 taking the implementer's prose at face value. If the lecture notes aren't

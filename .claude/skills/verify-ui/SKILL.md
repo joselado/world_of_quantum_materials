@@ -5,9 +5,19 @@ description: Verify a Phaser UI/panel change in world_of_quantum_materials actua
 
 # Verify a Phaser UI change
 
-This game has no headless test suite for its Phaser scenes
-(`dev_notes/DEVELOPMENT.md` §"Verifying UI changes"). "I changed the layout
-and it typechecks" is not
+Start with the two commands that exist, from `game/`:
+
+```
+npm run component-check -- --only 'lab panels|every row'      # every panel, row and page at the three text sizes
+npm run look -- --scene Hub --run "s.showMaterialdex()" --text all   # one panel, with a screenshot per size
+```
+
+The first covers the Lab stations and the guardian panels. The second is for a
+panel it does not know, and for looking at the result, which no check does. A
+new Lab station or guardian is picked up by the first one by itself. Write a script
+of your own only for what these two cannot reach.
+
+"I changed the layout and it typechecks" is not
 verification -- typecheck catches type errors, not broken layouts. This skill
 drives the actual running scene in a headless browser and measures real
 rendered bounds.
@@ -16,20 +26,17 @@ Everything below is procedure this project has already worked out the hard
 way (see the "Gotcha" notes) -- follow it rather than re-deriving a check from
 scratch.
 
-## 1. Start the dev server
+## 1. Serve the game and launch the browser
 
-```
-cd game
-npm run dev &
-```
+`startGameServer()` and `launchChrome(puppeteer)` from
+`game/scripts/lib/harness.mjs` do both, on a free port. `look.mjs` is a short
+script to copy from.
 
-Note the printed URL (typically `http://localhost:5173`).
+## 2. Use the shared page helpers
 
-## 2. Get a headless Chromium driver
-
-Use `puppeteer-core`, which is a devDependency of `game/`, with the cached
-Chrome for Testing binary: the `run-game` skill has the exact recipe. On this
-machine's Node 18 both `npx playwright` and the `npx puppeteer` CLI fail.
+`game/scripts/lib/game-page.mjs` has `jumpToScene`, `clickText` (a real mouse
+press, which reports a button that something else covers), `until`, `frames` and
+`panelOverflow`. The sections below say what they do and why.
 
 ## 3. Drive the scene via `window.__game`
 
@@ -124,9 +131,10 @@ up and the menu hidden, and the next thing it captures is a dim, empty frame:
 that is how a doc screenshot of the move menu came out blank once. In a battle
 the reset is `b['setScrim'](false)` and `b['moveMenu'].setVisible(true)`.
 
-**Gotcha:** do not edit files under `game/src` while a check is running. Vite
-reloads the page, `window.__game` is gone for a moment, and the run reports
-failures that are not real.
+**Gotcha:** do not edit files under `game/src` while a script drives `npm run
+dev`. Vite reloads the page, `window.__game` is gone for a moment, and the run
+reports failures that are not real. The harness's own server has no hot-reload,
+but a page it opens after the edit loads the new code.
 
 **Gotcha:** at an 854x480 viewport the game draws at display scale 1. A player
 on a large screen sees the same layout at two or three drawn pixels per game

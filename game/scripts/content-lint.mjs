@@ -9,7 +9,8 @@
 // typo'd move id, a world missing from one table but not its sibling, a
 // hybrid recipe whose result was never actually added to World 10's pool --
 // and source-level assertions the compiler is deliberately told not to make
-// (check 17, orphan definite-assignment fields).
+// (check 17, orphan definite-assignment fields). Check 20 reads what a player
+// reads, the game's own strings and the docs, for the dashes STYLE.md bans.
 // This project has shipped exactly these kinds of bug before (a move name
 // collision, "fix Beam/Beam name collision"; a never-assigned `!` field that
 // froze World 10) -- this script exists so the next one gets caught before a
@@ -960,6 +961,59 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
           `so it has to stay under ${BRIEF_MIN_WORDS}`
       );
     }
+  }
+}
+
+// 20. No dash punctuation and no paper citation in anything a player reads
+// (STYLE.md): no em or en dash, no spaced `--`, no "et al.", arXiv number, DOI
+// or journal, in any string literal of src/, in README.md or in
+// docs/. A string handed to `console` or to an Error is for whoever is
+// developing the game and is left alone, as is data/integrity.ts, whose
+// strings are all of that kind.
+{
+  const DASH = /[\u2013\u2014]|(^|\s)--(\s|$)/;
+  const CITATION = /\bet al\b|\barxiv\b|\bdoi\b|\bPhys\. ?Rev|\bNat\. (Phys|Mater|Commun)|\bPRL\b|\bPRB\b/i;
+  const wrongIn = (text) => (DASH.test(text) ? 'a dash' : CITATION.test(text) ? 'a paper citation' : null);
+  const forDevelopers = (node) => {
+    for (let n = node.parent; n; n = n.parent) {
+      if (ts.isNewExpression(n) && /Error$/.test(n.expression.getText())) return true;
+      if (ts.isCallExpression(n) && /^console\./.test(n.expression.getText())) return true;
+    }
+    return false;
+  };
+  const sources = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      return e.isDirectory() ? sources(p) : e.name.endsWith('.ts') ? [p] : [];
+    });
+  for (const file of sources(path.join(gameDir, 'src'))) {
+    const rel = path.relative(gameDir, file);
+    if (rel === path.join('src', 'data', 'integrity.ts')) continue;
+    const sf = parseFile(rel);
+    const visit = (node) => {
+      const literal = ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node);
+      const wrong = literal && wrongIn(node.text);
+      if (wrong && !forDevelopers(node)) {
+        const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+        flag(`${rel}:${line} has ${wrong} in text a player reads: ${JSON.stringify(node.text.slice(0, 90))}`);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  const repoRoot = path.resolve(gameDir, '..');
+  const pages = ['README.md', ...fs.readdirSync(path.join(repoRoot, 'docs')).filter((f) => f.endsWith('.md')).map((f) => path.join('docs', f))];
+  for (const page of pages) {
+    let fenced = false;
+    // Comments are not rendered; blanked rather than cut, to keep line numbers.
+    const text = fs.readFileSync(path.join(repoRoot, page), 'utf8').replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '));
+    text.split('\n').forEach((line, i) => {
+      if (/^\s*```/.test(line)) fenced = !fenced;
+      else if (!fenced) {
+        const wrong = wrongIn(line.replace(/`[^`]*`/g, ''));
+        if (wrong) flag(`${page}:${i + 1} has ${wrong} in text a player reads: ${JSON.stringify(line.trim().slice(0, 90))}`);
+      }
+    });
   }
 }
 

@@ -123,9 +123,8 @@ darks and brightest brights (`STYLE.md`).
 
 ## Then the standard gates
 
-`npm run content-lint` and `npm run component-check` from `game/`, both, before
-reporting done. **Never** `npm run playthrough-check` unless explicitly asked in
-that session. `tsc --noEmit` and `npm run build` clean.
+`npm run gate` from `game/`, before reporting done. **Never** `npm run playthrough-check` unless explicitly asked in
+that session. `npm run build` clean.
 
 Report the exact output rather than "checks pass", and say which commit you
 measured — a number taken on your branch is not a claim about merged `master`.

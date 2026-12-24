@@ -16,9 +16,9 @@
 //   QM_MUSIC_CAPTURE_MS     per-score capture window (default 45000)
 //   QM_MUSIC_JSON=path.json also write the raw table as JSON, so two runs can
 //                           be diffed against each other
-// CHROME_BIN auto-detects Puppeteer's cached Chrome-for-Testing binary if
-// unset, same as component-check.mjs. Picks its own port so it never
-// disturbs a dev server another session is already running.
+// CHROME_BIN and QM_URL name another Chrome or a server that is already up;
+// otherwise the run finds Puppeteer's cached Chrome and serves this checkout
+// itself on a free port (lib/harness.mjs).
 //
 // Reading the output: each row is one score. `centroid` (Hz) is brightness,
 // `rms` loudness, `hf%` the share of energy above 4 kHz (percussion/grit
@@ -38,12 +38,13 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, execSync } from 'node:child_process';
+import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
-const PORT = process.env.QM_MUSIC_PORT || '5188';
-const URL = process.env.QM_URL || `http://localhost:${PORT}/`;
+// The server this run is pointed at (lib/harness.mjs).
+const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
+const URL = gameServer.url;
 // The game is loaded with ?renderer=webgl: headless Chrome's WebGL is a
 // software one, which the game would otherwise pass over for its Canvas
 // renderer (src/main.ts's chooseRenderer), and this script measures the
@@ -52,62 +53,6 @@ const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
 const STYLE = process.env.QM_MUSIC_STYLE === 'modern' ? 'modern' : 'classic';
 const CAPTURE_MS = Number(process.env.QM_MUSIC_CAPTURE_MS || 45000);
 const JSON_OUT = process.env.QM_MUSIC_JSON || '';
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function detectChromeBin() {
-  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-  const out = execSync(
-    `find "$HOME/.cache/puppeteer/chrome" -maxdepth 2 -type d -iname 'linux-*' -exec find {} -maxdepth 2 -type f -iname chrome \\; 2>/dev/null | head -1`,
-    { shell: '/bin/bash' }
-  )
-    .toString()
-    .trim();
-  if (!out) throw new Error('CHROME_BIN not set and auto-detection failed -- set CHROME_BIN explicitly.');
-  return out;
-}
-
-async function isServerUp() {
-  try {
-    const res = await fetch(URL, { method: 'GET' });
-    return res.ok || res.status < 500;
-  } catch {
-    return false;
-  }
-}
-
-async function ensureDevServer(log) {
-  if (await isServerUp()) {
-    log(`Dev server already up on ${URL} -- reusing it.`);
-    return { started: false, child: null };
-  }
-  log(`Starting a dev server on port ${PORT}...`);
-  const child = spawn('npm', ['run', 'dev', '--', '--port', PORT, '--strictPort'], {
-    cwd: GAME_DIR,
-    stdio: 'ignore',
-    detached: true,
-  });
-  child.unref();
-  const start = Date.now();
-  while (Date.now() - start < 40000) {
-    if (await isServerUp()) {
-      log('Dev server is up.');
-      return { started: true, child };
-    }
-    await sleep(400);
-  }
-  throw new Error(`Dev server did not come up on port ${PORT} within 40s.`);
-}
-
-function teardownDevServer(handle, log) {
-  if (!handle.started || !handle.child) return;
-  try {
-    process.kill(-handle.child.pid, 'SIGTERM');
-    log('Tore down the dev server we started.');
-  } catch (e) {
-    log(`  (teardown failed, may need manual cleanup: ${e.message || e})`);
-  }
-}
 
 // --- The in-page measurement -------------------------------------------
 //
@@ -298,7 +243,6 @@ async function main() {
   };
 
   const CHROME_BIN = detectChromeBin();
-  const serverHandle = await ensureDevServer(log);
 
   const browser = await puppeteer.launch({
     executablePath: CHROME_BIN,
@@ -412,7 +356,7 @@ async function main() {
     }
   } finally {
     await browser.close();
-    teardownDevServer(serverHandle, log);
+    await gameServer.close();
   }
 
   console.log(failures === 0 ? '\nmusic-arc-check: PASS' : `\nmusic-arc-check: FAIL (${failures})`);

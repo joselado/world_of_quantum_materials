@@ -515,7 +515,7 @@ Quantum Adapted's bar is multiplied again, by `QUANTUM_STAGE_HP_MULTIPLIER` (§6
 an invented species name, and inherits its main type (and therefore its look and its
 type-chart matchups) from that compound's actual physics. Below is the candidate list,
 grouped by main type/topic, cross-checked against what
-`lecture_notes/tex/sessions/sessionNN.tex` actually names for each topic;
+`lecture_notes/src/sessions/sessionNN.tex` actually names for each topic;
 entries marked *(textbook fill-in)* are standard examples supplied because the
 corresponding session file names no concrete real compound for that topic.
 
@@ -2404,7 +2404,7 @@ configuration; see `dev_notes/DEVELOPMENT.md`.
   off-path terrain accents, and each world's map is generated at runtime by
   `game/src/world/mapgen.ts` rather than authored in a map editor.
 - Materialdex entries and post-battle explanations can be adapted from
-  `lecture_notes/tex/sessions/sessionNN.tex` — the course's short session notes,
+  `lecture_notes/src/sessions/sessionNN.tex` — the course's short session notes,
   symlinked into this repo's root, see CLAUDE.md — rather than written fresh.
 - Wild-encounter quiz pools are bound by that mapping: a world-N pool (N = 1..9) may
   only ask about the topics session N teaches, and a topic belongs to exactly one

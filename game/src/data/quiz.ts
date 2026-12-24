@@ -31,7 +31,7 @@
 // rival ("The Adapted") is itself an adaptive AI.
 //
 // Content is sourced from the course's short session notes,
-// lecture_notes/tex/sessions/sessionNN.tex, matching each world to that
+// lecture_notes/src/sessions/sessionNN.tex, matching each world to that
 // world's own course topic (world 1 -> session01, world 2 -> session02, ...
 // world 9 -> session09).
 //

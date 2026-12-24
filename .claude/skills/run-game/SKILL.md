@@ -10,6 +10,22 @@ means starting that server and loading the page in a browser. See
 `dev_notes/DEVELOPMENT.md` for the full project layout; this skill only
 covers the launch + headless-verify mechanics.
 
+## The short way
+
+`npm run look`, from `game/`, does all of this for one scene: it serves the
+checkout, opens the scene, runs a line of code in it, writes a screenshot and
+reports overflow and errors.
+
+```bash
+npm run look -- --scene Title
+npm run look -- --scene Hub --run "s.showMaterialdex()" --text all
+```
+
+A longer script starts from `game/scripts/lib/harness.mjs` (`startGameServer`,
+`launchChrome`) and `game/scripts/lib/game-page.mjs`, which already know the
+binary, the GPU flags, a free port and the scene switch. The rest of this skill
+is for driving the game by hand.
+
 ## 1. Start the dev server
 
 ```bash
@@ -27,7 +43,7 @@ timeout 30 bash -c 'until curl -sf http://localhost:5173/ >/dev/null; do sleep 1
 Vite prints the URL -- normally `http://localhost:5173/`. To stop it later:
 
 ```bash
-lsof -ti:5173 -sTCP:LISTEN | xargs -r kill
+kill %1   # the job started above; another session may own whatever else is on 5173
 ```
 
 ## 2. Drive it headlessly
@@ -95,9 +111,9 @@ Say which one you want:
   GL backend gives "Cannot create WebGL context" here. Anything about frame
   rate needs this; see the `measure-smoothness` skill.
 
-Do not edit files under `game/src` while a headless script is running: Vite
+Do not edit files under `game/src` while a script drives `npm run dev`: Vite
 reloads the page under it and the script fails in ways that look like game
-bugs.
+bugs. The scripts that serve the checkout themselves have no hot-reload.
 
 The built game (`npm run build && npm run bundle`,
 `game/dist/world_of_quantum_materials.html`, opened as a `file://` URL) has no

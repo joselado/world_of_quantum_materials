@@ -1,0 +1,258 @@
+// Proves that component-check can fail. Each entry below is a fault a real
+// change could introduce; it is put into a temporary copy of the game, the
+// tests meant to see it are run on that copy, and they have to go red.
+//
+// A test that cannot fail reads exactly like a test that passes, so run this
+// after changing component-check or the helpers it drives the game with, and
+// add an entry here together with any new test. It is not part of the gate:
+// it says nothing about the game itself.
+//
+// `because` is what the failure has to say: a copy that does not even start
+// fails every test, and that is not the fault being seen.
+//
+// An entry whose `find` no longer matches the source exactly once is reported
+// as stale, and fails too: a fault that is not planted proves nothing.
+//
+// Usage (from game/): npm run check-the-checks
+//   -- --only save      faults whose name matches
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { GAME_DIR, tempDir } from './lib/harness.mjs';
+
+const FAULTS = [
+  {
+    name: 'the arrow keys do nothing',
+    because: /nothing moved/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'private heldDirection(): { dx: number; dy: number } | null {',
+    put: 'private heldDirection(): { dx: number; dy: number } | null {\n    if (Date.now() > 0) return null;',
+    seenBy: '^input: arrow keys',
+  },
+  {
+    name: 'Space does nothing in a world',
+    because: /did not offer 'Onward'/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'if (performance.now() - openedAt > ENTRY_KEY_GRACE_MS) this.confirmAction();',
+    put: 'void openedAt;',
+    seenBy: '^rival gate .win path. w5',
+  },
+  {
+    name: 'a held key counts as many presses',
+    because: /a held Enter went|the held key closed/,
+    file: 'src/ui/keys.ts',
+    find: 'if (!event?.repeat) action();',
+    put: 'action();',
+    seenBy: '^input: (Enter|a held Space)',
+  },
+  {
+    name: 'the Lab is entered before the step arrives',
+    because: /before the step onto it had arrived/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '      this.hubOnArrival = true;\n      return;',
+    put: '      this.hubOnArrival = false;',
+    seenBy: '^input: Enter',
+  },
+  {
+    name: 'an analytic move skips its question',
+    because: /landed without its question/,
+    file: 'src/scenes/BattleScene.ts',
+    find: 'if (ANALYTIC_MOVE_IDS.includes(moveId)) {\n          this.turnLock = true;',
+    put: 'if (moveId === "none") {\n          this.turnLock = true;',
+    seenBy: '^input: battle',
+  },
+  {
+    name: 'something invisible lies over the buttons',
+    because: /a press opened nothing|does not reach it/,
+    file: 'src/scenes/HubScene.ts',
+    find: '    this.maybeShowLabTip();\n  }',
+    put: '    this.maybeShowLabTip();\n    this.add.rectangle(427, 240, 854, 480, 0, 0.001).setDepth(9999).setInteractive();\n  }',
+    seenBy: '^lab panels at text size 1$',
+  },
+  {
+    name: 'a panel is laid out past the edge',
+    because: /bottom \d+ > 480/,
+    file: 'src/scenes/panels/hubStations.ts',
+    find: "y += bodyText.height + 18;\n\n  const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close'",
+    put: "y += bodyText.height + 160;\n\n  const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close'",
+    seenBy: '^lab panels at text size 2$',
+  },
+  {
+    name: 'one long blurb pushes its panel past the edge',
+    because: /Rectangle reaches/,
+    file: 'src/scenes/HubScene.ts',
+    find: 'while (rightY + blurbText.height + reservedBelow > CANVAS_H - 10 && blurbBase > 9) {',
+    put: 'while (rightY + blurbText.height + reservedBelow > CANVAS_H - 10 && blurbBase > 11) {',
+    seenBy: '^every row at text size 2$',
+  },
+  {
+    name: 'nothing is ever saved',
+    because: /bought but not saved|was written as|never writes it/,
+    file: 'src/data/save.ts',
+    find: 'export function persistFromRegistry(registry: RegistryLike) {',
+    put: 'export function persistFromRegistry(registry: RegistryLike) {\n  if (Date.now() > 0) return;',
+    seenBy: '^(purchase|save)',
+  },
+  {
+    name: 'one field is left out of the save',
+    because: /never writes it/,
+    file: 'src/data/save.ts',
+    find: "    moveLevels: (registry.get('moveLevels') as Partial<Record<string, 0 | 1 | 2 | 3>>) ?? {},\n    carriedMoveLevels",
+    put: '    carriedMoveLevels',
+    seenBy: '^save',
+  },
+  {
+    name: 'a damaged field is taken as it stands',
+    because: /was taken as it stood/,
+    file: 'src/data/save.ts',
+    find: 'return fallback === undefined || fallback === null || kind(fallback) === kind(value);',
+    put: 'return true || kind(fallback) === kind(value);',
+    seenBy: '^save',
+  },
+  {
+    name: 'a second scene is left running underneath',
+    because: /scenes left running/,
+    file: 'src/scenes/HubScene.ts',
+    find: "this.scene.start('Overworld', { world, regenerate: this.takeWorld10Reshape(world) });",
+    put: "this.scene.launch('Overworld', { world, regenerate: this.takeWorld10Reshape(world) });",
+    seenBy: '^input: Enter',
+  },
+  {
+    name: 'a won fight pays nothing',
+    because: /qumatessence went from 100 to 100/,
+    file: 'src/scenes/BattleScene.ts',
+    find: "this.game.registry.set('qumatessence', newTokens);",
+    put: 'void newTokens;',
+    seenBy: '^battle round-trip: wild, won',
+  },
+  {
+    name: 'an error while the game boots',
+    because: /console errors.*planted/,
+    file: 'src/main.ts',
+    find: 'installCanvasRenderer();\n',
+    put: "installCanvasRenderer();\nsetTimeout(() => {\n  throw new Error('planted');\n}, 0);\n",
+    seenBy: '^save',
+  },
+  {
+    name: 'the player cannot walk back',
+    because: /ArrowDown should have walked/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'if (this.cursors.down.isDown || touch.dy > 0) return { dx: 0, dy: 1 };',
+    put: '',
+    seenBy: '^input: arrow keys',
+  },
+  {
+    name: 'a wild crystal is walked through',
+    because: /a wild crystal met nothing/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '    this.maybeTriggerEncounter(x, y);\n    this.maybeCollectToken',
+    put: '    this.maybeCollectToken',
+    seenBy: '^input: a step meets',
+  },
+  {
+    name: 'the guardian is walked past',
+    because: /introduced nobody/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '    this.maybeReachMiddle(x, y);\n    this.maybeReachGoal(x, y);',
+    put: '    this.maybeReachGoal(x, y);',
+    seenBy: '^input: a step meets',
+  },
+  {
+    name: 'the pass shows no prompt',
+    because: /at the mouth of the pass|prompt/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '    this.updateGatePrompt();\n    this.updateGuardianPrompt();',
+    put: '    this.updateGuardianPrompt();',
+    seenBy: '^(input: a step meets|rival gate .loss. w1)',
+  },
+  {
+    name: 'a world tells its story on every visit',
+    because: /opened something again/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '      markWorldLoreSeen(this.game.registry, this.world);\n      persistFromRegistry(this.game.registry);\n      this.closeDialogue();',
+    put: '      this.closeDialogue();',
+    seenBy: '^world-reentry w2',
+  },
+  {
+    name: 'a field of the save is not read back',
+    because: /moveLevels came back/,
+    file: 'src/data/save.ts',
+    find: '    data.epoch = clampEpoch(data.epoch);',
+    put: '    data.moveLevels = {};\n    data.epoch = clampEpoch(data.epoch);',
+    seenBy: '^save',
+  },
+  {
+    name: 'the game freezes at the end of a battle',
+    because: /loop (has )?stopped|scenes left|did not end/,
+    file: 'src/scenes/BattleScene.ts',
+    find: '    let left = false;\n',
+    put: "    let left = false;\n    this.time.delayedCall(1, () => {\n      throw new Error('planted');\n    });\n",
+    seenBy: '^input: a held Space',
+  },
+];
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const i = process.argv.indexOf('--only');
+const only = i === -1 ? null : new RegExp(process.argv[i + 1], 'i');
+const AT_ONCE = 4;
+
+const root = tempDir('qm-faults-');
+
+function plant(fault, n) {
+  const text = fs.readFileSync(path.join(GAME_DIR, fault.file), 'utf8');
+  const hits = text.split(fault.find).length - 1;
+  if (hits !== 1) return null;
+  const dir = path.join(root, String(n));
+  fs.mkdirSync(dir);
+  for (const entry of fs.readdirSync(GAME_DIR)) {
+    if (['node_modules', 'dist', '.check-artifacts'].includes(entry)) continue;
+    fs.cpSync(path.join(GAME_DIR, entry), path.join(dir, entry), { recursive: true });
+  }
+  fs.symlinkSync(path.join(GAME_DIR, 'node_modules'), path.join(dir, 'node_modules'));
+  fs.writeFileSync(path.join(dir, fault.file), text.replace(fault.find, () => fault.put));
+  return dir;
+}
+
+function run(dir, pattern) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern], {
+      env: { ...process.env, GAME_DIR: dir, QM_URL: '' },
+    });
+    let out = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (out += d));
+    child.on('exit', (code) => resolve({ code, out }));
+  });
+}
+
+const queue = FAULTS.filter((f) => !only || only.test(f.name));
+if (!queue.length) {
+  console.log(`check-the-checks: no fault matches ${only}`);
+  process.exit(1);
+}
+let missed = 0;
+let n = 0;
+async function worker() {
+  for (let fault = queue.shift(); fault; fault = queue.shift()) {
+    const dir = plant(fault, n++);
+    if (!dir) {
+      missed++;
+      console.log(`STALE   ${fault.name} -- its text is not in ${fault.file} exactly once`);
+      continue;
+    }
+    const { code, out } = await run(dir, fault.seenBy);
+    const reasons = [...out.matchAll(/^ {2}- (.*)$/gm)].map((m) => m[1]);
+    const reason = reasons.find((r) => fault.because.test(r));
+    if (code === 1 && reason) console.log(`seen    ${fault.name}\n          ${reason.slice(0, 200)}`);
+    else {
+      missed++;
+      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+await Promise.all(Array.from({ length: AT_ONCE }, worker));
+console.log(missed ? `check-the-checks: ${missed} fault(s) not proven seen.` : 'check-the-checks: every planted fault was seen.');
+process.exit(missed ? 1 : 0);

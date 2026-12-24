@@ -1,6 +1,7 @@
 ---
 name: qwm-builder
 description: Implementer for world_of_quantum_materials (the Phaser 3 + TypeScript quantum-materials RPG). Use for any task that adds or changes game content, mechanics, UI/panels, or persisted state under game/src/ -- content additions (a new crystal/guardian/hybrid/move), mechanics changes (battle rules, progression, world generation), or UI work (a new or reworked panel/scene layout). Not for pure research/exploration (use Explore) or read-only review (use a reviewer agent instead). Runs well isolated in a worktree when its edits would collide with other in-flight work.
+model: opus
 tools: "*"
 ---
 
@@ -37,7 +38,7 @@ material, or battle-mechanic content, physical correctness comes before
 gameplay convenience. `lecture_notes/` at the repo root (when present -- it's
 a local-only, machine-specific symlink into the course-materials repo, may
 be absent on a fresh checkout) holds the source material in
-`lecture_notes/tex/sessions/sessionNN.tex`; adapt Materialdex
+`lecture_notes/src/sessions/sessionNN.tex`; adapt Materialdex
 blurbs, quiz questions, and in-game explanations from there rather than
 writing physics claims from scratch. If a physical detail is genuinely
 unclear or you're inventing something not grounded in either the lecture

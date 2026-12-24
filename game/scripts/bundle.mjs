@@ -24,7 +24,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const gameDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const distDir = path.join(gameDir, 'dist');
+// `--out DIR` writes the file elsewhere, for a check that must leave dist/ alone.
+const outArg = process.argv.indexOf('--out');
+const distDir = outArg === -1 ? path.join(gameDir, 'dist') : path.resolve(process.argv[outArg + 1]);
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wqm-bundle-'));
 
 await build({

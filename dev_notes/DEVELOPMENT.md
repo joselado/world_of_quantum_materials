@@ -94,7 +94,7 @@ thirty-second cut, from the assets of the GitHub release tagged `trailer`, so
 the videos are served from the game's own address without
 the repository ever storing it (see "Capturing the promotional video"). The workflow runs the
 same `npm run build` (so `tsc -b` failing fails the deploy rather than
-publishing a broken game).
+publishing a broken game), after `content-lint` and `docs:check`.
 The repo's Settings -> Pages -> Source must be set to "GitHub Actions" for the
 deploy job to have anywhere to publish; that is a one-time manual step.
 
@@ -121,6 +121,9 @@ After changing any of those data structures:
 cd game
 npm run docs
 ```
+
+`npm run docs:check` writes nothing and exits 1 when a table is behind the data.
+The gate and the deploy both run it.
 
 Never hand-edit the text between a `<!-- GENERATED -->` marker pair -- the
 next run overwrites it. Anything outside those markers is ordinary prose,
@@ -191,7 +194,7 @@ stage's first slot.
 `game/scripts/content-lint.mjs` (`npm run content-lint` from `game/`, ~2s --
 pure Node, no browser, no dev server) reads the source with the TypeScript
 compiler API and checks two families of thing none of the other checks on
-this page can see.
+this page can see, and holds the text a player reads to two rules.
 
 **The hand-authored data tables' internal consistency** (checks 1-16, 18, 19): every
 `MaterialType` has a `MOVE_COMPATIBILITY` row and can host `phonon` (the
@@ -255,6 +258,11 @@ assigned from other files (panels under `scenes/panels/` write
 orphan elsewhere is the failure direction worth having -- a hit here always
 means something, which is the only way a check like this stays enabled.
 
+**What a player reads** (check 20): no em dash, no ` -- `, and no citation of a
+paper, in the string literals under `src/`, in `README.md` and in `docs/*.md`.
+Developer messages (`console.*`, a thrown `Error`, `data/integrity.ts`) are left
+out, and comments and `dev_notes/` keep their dashes.
+
 Run this after any content addition -- pairs naturally with the
 `add-content` skill's own checklist, and is cheap enough to run reflexively
 before reaching for `component-check`/`playthrough-check`, which check
@@ -271,7 +279,7 @@ easy -- the same compound turns up in two worlds, and its physics does not.
 
 It reduces each question (prompt plus both answers) to its distinctive words
 and scores those against all ten short session files
-(`lecture_notes/tex/sessions/`) by tf-idf, so a word every session uses counts
+(`lecture_notes/src/sessions/`) by tf-idf, so a word every session uses counts
 for nothing and a word only one session uses dominates. The session that
 scores highest is the one whose topic the question is really about; that not
 being the question's own world is the flag, printed with the terms the world's
@@ -283,9 +291,17 @@ sessions share vocabulary, and a question about a compound no session names
 allows as long as the physics fits the world. What is worth acting on is a
 large margin plus a `not in session N` list naming actual physics.
 
-`QM_QUIZ_WORLD=6` checks one world; `QM_QUIZ_ALL=1` prints every question
-rather than only the flagged ones. `lecture_notes/` is a local-only symlink,
-so on a checkout without it the script prints a skip line and exits 0.
+The flagged questions that have been read and left where they are sit in
+`scripts/quiz-topic-reviewed.json`, by prompt, so a plain run shows only a
+question written or reworded since. It exits 1 when one of those ranks its own
+session third or lower. Read the question, then move it, or keep it with
+`npm run quiz-topic-check -- --reviewed`.
+
+`QM_QUIZ_WORLD=6` checks one world; `QM_QUIZ_FLAGGED=1` prints the reviewed ones
+too, and `QM_QUIZ_ALL=1` every question. `lecture_notes/` is a local-only symlink,
+so on a checkout without it the script prints a skip line and exits 0. A symlink
+that is there without the sessions behind it is a failure, since the notes have
+then moved and nothing is being checked.
 
 ## Map generation: invariants and shape
 
@@ -293,7 +309,8 @@ Two scripts, one a gate and one a reading, both pure Node -- the generator
 side (`src/world/mapgen.ts` and `generators/`) deliberately imports no Phaser,
 so each bundles just that slice with esbuild and runs it headless.
 
-**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~30s) is the gate.
+**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~35s, on up to eight
+threads) is the gate.
 It generates every world hundreds of times at every world size the Settings
 station offers and independently re-verifies DESIGN.md §2's two invariants:
 that `start` can reach `goal`, and that `mid` is a genuine articulation point
@@ -303,7 +320,9 @@ and verify pass, since a bug inside `forceChokepoint`/`verifyChokepoint`
 would not be caught by that pass re-checking its own work. It also reports
 the invariant-A proxy -- what fraction of walkable tiles belong to no
 straight run of two -- as a rate rather than a pass/fail, and fails the run on
-a guardian standing on top of the goal or on any walkable tile outside the
+a guardian standing on top of the goal or on a map that is
+`generateWorldMap`'s plain fallback corridor (a world whose own shape never comes
+out valid), or on any walkable tile outside the
 rows between the goal and the start: north of the goal is the view past the
 exit pass and south of the start is behind the entry pass, and a generator
 that builds its shape over the whole grid (World 3's Voronoi walls) has to
@@ -326,14 +345,15 @@ is load-bearing: a world's shape is only what it is from where it is entered.
 
 ## Art-builder input sweep
 
-**`npm run art-sweep`** (`scripts/art-sweep.mjs`, ~20-35s) calls every
+**`npm run art-sweep`** (`scripts/art-sweep.mjs`, ~30s on a GPU, a few minutes in
+software) calls every
 procedural art builder over every input it can legitimately receive and
 asserts nothing throws. Almost every call site hands a builder a fixed,
 hand-checked entry, so a builder that chokes on one particular input stays
 invisible until that input is used; World 10's Adapted is the exception and
 the reason this exists, since `BattleScene.transmuteAdapted` picks a compound
 at random out of the whole roster (`allCrystals()`) and feeds it straight to
-`makeBossCrystal`. Four sweeps, ~1480 inputs:
+`makeBossCrystal`. The sweeps, ~2940 inputs:
 
 - `art/boss.ts`'s `makeBossCrystal` and `art/crystals.ts`'s `makeCrystal`
   over every material x every `CrystalVariant` -- the wild roster, every
@@ -378,9 +398,7 @@ scope), and a stubbed scene object would be measuring the stub rather than
 Phaser. `QM_ART_TIMESCALE` (default 20) speeds up the scene's clock and tween
 manager so a 5.2-second Ultimate sequence still plays end to end, callbacks
 and all, without costing 5.2 seconds; the impact-callback count is what proves
-the compression played the sequences rather than dropping them. `QM_ART_PORT`
-(default 5190) keeps it off `:5173`, so it never disturbs a dev server another
-session is running.
+the compression played the sequences rather than dropping them.
 
 `QM_ART_BREAK=sync` casts one effect with a move class that doesn't exist and
 `QM_ART_BREAK=async` throws from inside an impact callback -- the sensitivity
@@ -447,13 +465,21 @@ arrangement switch, and Touch Controls for the on-screen walking arrows.
 
 ## Verifying UI changes
 
-There's no headless test suite for the Phaser scenes -- changes to
-`OverworldScene`/`BattleScene`/`HubScene`/`TitleScene` should be checked by
-actually running `npm run dev` and clicking through the affected flow in a
-browser (or driving a headless Chromium via Puppeteer/Playwright and
-screenshotting, if no display is available) before calling the work done.
-`npx tsc --noEmit -p .` catches type errors but not broken layouts or dead
-click targets.
+`npm run component-check` opens every Lab and guardian panel at the three text
+sizes and measures it, and drives the game's flows (see "Full-playthrough and component
+checks" below). It does not know how a screen should look, so a change to
+`OverworldScene`/`BattleScene`/`HubScene`/`TitleScene` is also looked at:
+
+```
+npm run look -- --scene Hub --run "s.showMaterialdex()" --text all
+npm run look -- --scene Overworld --data '{"world":3}'
+npm run look -- --scene Battle --data '{"world":6,"isRival":true}' --scale 2
+```
+
+`scripts/look.mjs` opens that scene on a fresh save, runs the line of code in it
+(`s` is the scene, `r` the registry), writes a screenshot, and says whether the
+open panel fits the canvas and whether anything threw. Its header lists the
+options.
 
 `main.ts` exposes the live `Phaser.Game` instance as `window.__game` in dev
 builds (`import.meta.env.DEV`), which lets a headless script drive scenes
@@ -525,27 +551,43 @@ containers layered at once.
 
 ## Full-playthrough and component checks
 
-Two checked-in scripts build on the `window.__game`/Puppeteer approach above
-to answer a question ad hoc UI verification can't: not just "does this one
-panel render correctly," but "can a player actually complete the game."
-(A third, `music-arc-check`, uses the same headless-Chrome machinery for the
-soundtrack -- see "Measuring the music arc" below.) Both
-live in `game/scripts/`, use `puppeteer-core` (a real `devDependency`, unlike
-the one-off ad hoc pattern above) against the Chrome-for-Testing binary
-Puppeteer itself caches at `~/.cache/puppeteer/chrome` (auto-detected;
-override with `CHROME_BIN` if that ever stops finding the right binary), and
-both auto-start `npm run dev` if it isn't already running on `:5173` and tear
-it down afterward (an already-running server is left alone). Output
-(screenshots, logs, JSON summaries) goes to `game/.check-artifacts/`
-(gitignored, not meant to be committed).
+**`npm run gate`** (`scripts/gate.mjs`, under three minutes on a GPU) is the one
+command to run before a push. It runs `tsc`, `content-lint`, `docs:check`,
+`quiz-topic-check` and `boot-check` at once, with `mapgen:check` beside them when
+what generates a map differs from the remote, and then `component-check`. A
+failure among the first ones ends the run there. `-- --all` runs everything
+regardless. It always checks this checkout in full: `QM_URL`, `GAME_DIR` and the
+`QM_*` variables that narrow a check are not passed on.
+
+The scripts that need a browser share two modules in `game/scripts/lib/`:
+
+- `harness.mjs` finds the Chrome-for-Testing binary Puppeteer caches
+  (`CHROME_BIN` names another), serves this checkout from inside the script on a
+  free port from 5200 up, and launches the browser. Several runs, and a dev
+  server on `:5173`, do not disturb each other. The served copy has no
+  hot-reload, so editing `game/src` does not reload the page under a run, though
+  a page opened after the edit loads the new code. `QM_URL` names a server that
+  is already up.
+- `game-page.mjs` drives a page of the dev build through `window.__game`: jump to
+  a scene with the others stopped, press a button with a real mouse press, wait
+  for frames or for a condition, measure a panel against the canvas.
+
+**The browser draws on the machine's GPU when it can.** `launchChrome` tries the
+GPU flags first and falls back to software WebGL (SwiftShader). The game runs at
+60fps on the first and anywhere from 5 to 30 on the second, by the load of the
+machine, and there it also takes several cores. `QM_GPU=0` forces software, `QM_GPU_ARGS` replaces the flags for another
+machine. `perf-check` and `frame-cost` choose their own.
+
+Output (screenshots, logs, JSON summaries) goes to `game/.check-artifacts/`
+(gitignored).
 
 **Every script loads the game with `?renderer=webgl`.** The game chooses its
 renderer at boot (`src/main.ts`'s `chooseRenderer`): WebGL on a real GPU, but
 the Canvas renderer when the only WebGL on offer is a software rasterizer
 (SwiftShader, llvmpipe), because on a machine without a GPU the browser's 2D
 canvas runs the game at three times the frame rate for a fraction of the CPU.
-Headless Chrome's WebGL is exactly such a software one, so a script that did
-not pin WebGL would silently be testing the Canvas path instead. The one place
+Headless Chrome's WebGL is such a software one unless the GPU is reached, so a
+script that did not pin WebGL could silently be testing the Canvas path instead. The one place
 the Canvas path is tested on purpose is `component-check`'s parity test.
 
 **Every check runs at display scale 1.** On a real GPU the game draws its frame
@@ -559,10 +601,10 @@ viewport, and a viewport resize and a `WEBGL_lose_context` loss driven through
 a running battle, reading back `game.canvas.width`, each `Text`'s
 `style.resolution` and the size of the `battle-backdrop` texture after each.
 
-**`npm run component-check`** (`scripts/component-check.mjs`, about four
-minutes, longer on a loaded machine) --
+**`npm run component-check`** (`scripts/component-check.mjs`, about a minute and
+a half on a GPU, several in software) --
 jumps directly into scenes/states via `scene.start(...)` and scene-private
-fields rather than playing through them, so each of its 59 tests exercises one
+fields rather than playing through them, so each of its tests (`-- --list` names them) exercises one
 mechanism directly: world-entry dialogue termination for every world (the lore →
 goal/middle-tip → controls-tip chain), battle round-trips, all ten guardian
 panels' open/close, rival-gate win and loss paths, the map menu at World 10's
@@ -578,7 +620,8 @@ dopant, a leveled move, quiz moves and a Kondo cloud -- then the Quantum
 Adapted's type re-sampled across rounds and every move it throws one the
 player's type cannot host, then the win: `rivalDefeated[10]` set and the summary
 dismissed), and
-fresh/corrupt/old-shape save boot resilience, a Canvas-renderer parity check,
+a round trip of every save field through storage, fresh/corrupt/old-shape save boot
+resilience, a Canvas-renderer parity check,
 and one WebGL context loss/restore cycle forced on a live battle. The parity
 check loads the game a second time with `?renderer=canvas`, stands up the same
 battle on both renderers with a red-tinted glow laid over it, and compares
@@ -606,15 +649,36 @@ repaints comes back transparent and fails it, with the remedy in the failure
 message. It finds them by `instanceof Phaser.Textures.DynamicTexture`, never by
 constructor name: Vite's pre-bundled Phaser renames the class
 (`DynamicTexture2`), and a name check matches nothing.
+
+**The input tests use the input a player uses.** Most tests call a scene's own
+method or emit on a button, which passes when nothing on the screen can be
+pressed. The `input:` and `purchase:` tests go through real key and mouse events:
+the arrow keys walk, a step onto a wild, a cloud, the guardian's row or the mouth
+of the pass sets off what stands there, Enter goes to the Lab and back, a battle
+is fought by its buttons, a held Space does not skip the summary, and a stat bought in Noether's panel is in
+the save. `clickText` reports a press that lands on something else.
+
+**The panel tests measure the content.** `lab panels` opens and closes every
+panel at each text size. `every row` selects every row on every page of every
+list and measures the panel again, since the detail pane is laid out for the
+selected row's own text.
+
+**The suite is dealt out to a few browsers.** `--shards` says how many (4 on a
+GPU, 2 in software), balanced by the times of the last full run. `--only
+<pattern>` runs the tests whose name matches. `Math.random` is seeded at the
+start of each test from the run's seed and the test's name, and a failure prints
+the command that repeats it with the same draws.
+
 **Every wait in this script is on an observable signal, never on a fixed number
 of real milliseconds**, and anything added to it has to follow that rule. The
-reason is that game time and wall time come apart badly here: Phaser's
-`TimeStep` advances the scene clock by at most `deltaSmoothingMax` (10ms) per
-frame, and software WebGL under headless Chrome manages only 2-6fps on this
-game, so the scene clock runs roughly 7x slower than the wall clock. A 400ms
+reason is that a timer in the game counts frames, not milliseconds: Phaser's
+`TimeStep` smooths and caps the step it hands the scene clock, so on a slow
+renderer each frame still counts as roughly a sixtieth of a second. A 400ms
 in-game `delayedCall` -- `BattleScene`'s `VICTORY_DISMISS_GRACE_MS`, which is
-what arms the end-of-battle summary's own dismissal -- takes about 2.8 seconds
-of real time there, and correspondingly less on a fast machine. So the suite
+what arms the end-of-battle summary's own dismissal -- is about 25 frames
+everywhere, which is 0.4 seconds on a GPU, one second in software on an idle
+machine and nearly three on a loaded one. (`scene.time.now` follows the wall
+clock and does not show this.) So the suite
 presses-and-rechecks (`dismissBattleSummary`), polls for the state it wants,
 and bounds its loops by things the game actually did (casts committed, swaps
 observed) with wall-clock deadlines used only as runaway guards. A fixed sleep
@@ -665,13 +729,12 @@ on its own (`no-bfs-path`, `rival-unwinnable-after-15-attempts-with-shopping`,
 failure as a lead to investigate with `component-check` or manual replay, not
 as proof of a real bug on its own; see the next paragraph.
 
-**Gotcha, and the most important lesson from building these:** headless
-Chrome in this environment falls back to software WebGL (SwiftShader --
-Chrome warns as much on boot), which is far more prone to renderer crashes
-under repeated Phaser scene create/destroy churn (many battles in a row) than
-real GPU rendering would be. Both scripts treat a crashed tab/frame as
-recoverable rather than as a failure, each in the way its own shape allows,
-and both cap the recovery at 8 relaunches before giving up:
+**Gotcha, and the most important lesson from building these:** under software
+WebGL (SwiftShader) headless Chrome is far more prone to renderer crashes with
+repeated Phaser scene create/destroy churn (many battles in a row) than on a
+GPU. Both scripts treat a crashed tab/frame as recoverable rather than as a
+failure, each in the way its own shape allows, and both cap the recovery at 8
+relaunches before giving up:
 
 - `playthrough-check.mjs` relaunches the browser and resumes from the
   persisted save (the same `data/save.ts` path a real player closing and
@@ -707,6 +770,21 @@ point it gave up) for exactly this shape -- a real close/exit button sitting
 in the list that the click logic simply didn't prefer is a script bug, not a
 game one.
 
+**`npm run boot-check`** (`scripts/boot-check.mjs`, ~30s) opens the game a player
+gets. Every other check drives the dev server's modules, while the site and the
+downloadable file are a minified build. It bundles the single file into a
+temporary folder, opens it from disk, and goes from the title into the Lab with a
+real Space: no error, nothing fetched, a picture on the canvas and another one
+after the key.
+
+**`npm run check-the-checks`** (`scripts/check-the-checks.mjs`, ~2 minutes) asks
+whether `component-check` can fail. It plants one fault at a time in a temporary
+copy of the game (the arrow keys do nothing, a save field is not written, a panel
+is laid out past the edge) and runs the tests meant to see it, which have to go
+red for the reason the entry names. Run it after changing `component-check` or the modules in `lib/`, and add a
+fault together with any new test. It is not part of the gate, since it says
+nothing about the game.
+
 ## Measuring the music arc
 
 **`npm run music-arc-check`** (`scripts/music-arc-check.mjs`, ~17 minutes)
@@ -724,9 +802,7 @@ for note density x tempo. It measures the audio that actually comes out and
 never imports the score tables, so it can't restate the intent it exists to
 check. `QM_MUSIC_STYLE=modern` measures the Modern arrangement instead,
 `QM_MUSIC_CAPTURE_MS` sets the per-score window, and `QM_MUSIC_JSON=path`
-dumps the raw table for diffing two runs. It picks its own port (5188 by
-default, `QM_MUSIC_PORT`) rather than `:5173`, so it never disturbs a dev
-server already running.
+dumps the raw table for diffing two runs.
 
 It is also where `music.ts`'s own module-load `assertLoopBeats` assertion
 gets caught: a track whose note lengths don't sum to its score's `loopBeats`
@@ -1071,8 +1147,7 @@ game, since a change can be free on one and ruinous on another:
 
 `QM_FRAME_MODES` and `QM_FRAME_SCENES` narrow a run (`owN`, `btN`, `btNr`,
 `title`, `hub`), `QM_FRAME_SECS` sets the measured window, `QM_FRAME_JSON`
-dumps the rows for diffing two runs, and it picks its own port (5195,
-`QM_FRAME_PORT`). It is an instrument, not a gate: its numbers move with the
+dumps the rows for diffing two runs. It is an instrument, not a gate: its numbers move with the
 machine and with whatever else it is running, so compare two runs made back
 to back on one machine, never a run against a figure written down earlier.
 
@@ -1286,9 +1361,7 @@ reported as the instrument being blind there, and fails the run just as a
 legibility failure does.
 
 Options: `QM_GREY_WORLDS=1,5,9` measures a subset, `QM_GREY_JSON=path` dumps
-the raw table for diffing two runs, `QM_GREY_SEED` re-pins the PRNG. It picks
-its own port (5191 by default, `QM_GREY_PORT`) rather than `:5173`, so it
-never disturbs a dev server already running. Artifacts land in
+the raw table for diffing two runs, `QM_GREY_SEED` re-pins the PRNG. Artifacts land in
 `game/.check-artifacts/greyscale/`: the full-colour arena PNG per world, and
 the reduced greyscale frame the metric actually saw -- worth
 opening when a number surprises you, since it is literally the squint.

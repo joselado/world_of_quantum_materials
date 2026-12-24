@@ -1376,6 +1376,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         blurbBase -= 1;
         blurbText.setFontSize(`${Math.round(blurbBase * scale)}px`);
       }
+      // The longest blurbs at the Large text size still pass the bottom of the
+      // canvas at that floor; closing the lines up is what is left to give.
+      if (rightY + blurbText.height + 8 + bottomMargin > CANVAS_H - 4) blurbText.setLineSpacing(2);
       rightY += blurbText.height + 8;
     }
 

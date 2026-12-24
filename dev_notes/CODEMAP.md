@@ -1046,6 +1046,13 @@ class properties declared with a definite-assignment `!` and no initializer, fla
 whose name is never an assignment target anywhere in `src/` -- the `!` is what stops `tsc`
 from checking, so an unassigned one reads as `undefined` at runtime with no diagnostic.
 
+`game/scripts/lib/` holds what the browser scripts share: `harness.mjs` (`startGameServer`,
+`launchChrome`, `detectChromeBin`, `sleep`) and `game-page.mjs` (`jumpToScene`, `clickText`,
+`until`, `frames`, `panelOverflow`). A new script that opens the game starts from those two.
+`game/scripts/gate.mjs` (`npm run gate`) chains the checks to run before a push, and
+`game/scripts/check-the-checks.mjs` plants faults to prove `component-check` can fail; both are
+described in DEVELOPMENT.md's "Full-playthrough and component checks".
+
 `game/scripts/promo.mjs` (`npm run promo`, see DEVELOPMENT.md's "Capturing the promotional
 video") drives the dev build the way `shots.mjs` does, on a hand-stepped loop, and reaches
 into `src/` for two hooks: `music.renderScore` for the cues, and the Phaser module the game

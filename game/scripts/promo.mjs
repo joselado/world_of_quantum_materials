@@ -42,7 +42,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { spawn, execSync, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
@@ -50,7 +51,9 @@ const REPO_DIR = path.resolve(GAME_DIR, '..');
 // PROMO_OUT_DIR sends a capture somewhere else, for comparing a run against
 // the frames already under promo/ without replacing them.
 const OUT_DIR = process.env.PROMO_OUT_DIR || path.join(REPO_DIR, 'promo');
-const URL = process.env.QM_URL || 'http://localhost:5173/';
+// The server this run is pointed at (lib/harness.mjs).
+const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
+const URL = gameServer.url;
 const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
 const CANVAS_W = 854;
 const CANVAS_H = 480;
@@ -60,58 +63,7 @@ const FFMPEG =
   process.env.FFMPEG ||
   path.join(os.homedir(), 'apps/anaconda3/lib/python3.14/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2');
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (msg) => console.log(`[${new Date().toTimeString().slice(0, 8)}] ${msg}`);
-
-function detectChromeBin() {
-  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-  try {
-    const out = execSync(
-      `find "$HOME/.cache/puppeteer/chrome" -maxdepth 2 -type d -iname 'linux-*' -exec find {} -maxdepth 2 -type f -iname chrome \\; 2>/dev/null | head -1`,
-      { shell: '/bin/bash' }
-    )
-      .toString()
-      .trim();
-    if (out) return out;
-  } catch (e) {
-    /* fall through */
-  }
-  throw new Error('CHROME_BIN not set and auto-detection failed -- set CHROME_BIN explicitly.');
-}
-
-async function isServerUp() {
-  try {
-    const res = await fetch(URL, { method: 'GET' });
-    return res.ok || res.status < 500;
-  } catch (e) {
-    return false;
-  }
-}
-
-async function ensureDevServer() {
-  if (await isServerUp()) {
-    log('Dev server already running -- reusing it.');
-    return { started: false, child: null };
-  }
-  log(`Dev server not up -- starting "npm run dev" in ${GAME_DIR}...`);
-  const child = spawn('npm', ['run', 'dev'], { cwd: GAME_DIR, stdio: 'ignore', detached: true });
-  child.unref();
-  const start = Date.now();
-  while (Date.now() - start < 30000) {
-    if (await isServerUp()) return { started: true, child };
-    await sleep(400);
-  }
-  throw new Error('Dev server did not come up within 30s.');
-}
-
-function teardownDevServer(handle) {
-  if (!handle.started || !handle.child) return;
-  try {
-    process.kill(-handle.child.pid, 'SIGTERM');
-  } catch (e) {
-    log(`  (dev server teardown failed: ${e.message || e})`);
-  }
-}
 
 function ffmpeg(args) {
   execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -1352,7 +1304,6 @@ async function main() {
   log(`Scale ${scale}x, segments: ${names.join(', ')}`);
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const server = await ensureDevServer();
   const browser = await puppeteer.launch({
     executablePath: detectChromeBin(),
     headless: 'new',
@@ -1388,7 +1339,7 @@ async function main() {
     }
   } finally {
     await browser.close();
-    teardownDevServer(server);
+    await gameServer.close();
   }
 }
 

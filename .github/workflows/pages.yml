@@ -50,6 +50,12 @@ jobs:
 
       - run: npm ci
 
+      # The quick half of the pre-push gate (scripts/gate.mjs), which needs no
+      # browser: a broken data table or a docs/ table behind the game data
+      # stops the deploy as a type error does.
+      - run: npm run content-lint
+      - run: npm run docs:check
+
       # Typechecks as it goes: the build script is `tsc -b && vite build`, so a
       # type error fails the deploy rather than publishing a broken game.
       - run: npm run build

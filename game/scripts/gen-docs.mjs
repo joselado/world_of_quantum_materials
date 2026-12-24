@@ -14,7 +14,8 @@
 // docs` (or `node scripts/gen-docs.mjs` directly) after any change to
 // MOVES/WORLD_CRYSTALS/WORLD_RIVALS/HYBRID_RECIPES/MOVE_COMPATIBILITY/
 // PASSIVES -- CLAUDE.md asks for this to be re-run whenever one of those
-// changes.
+// changes. `npm run docs:check` writes nothing and exits 1 when a table is
+// behind the data.
 
 import ts from 'typescript';
 import fs from 'node:fs';
@@ -25,6 +26,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(__dirname, '..');
 const repoRoot = path.resolve(gameDir, '..');
 const docsDir = path.join(repoRoot, 'docs');
+const CHECK = process.argv.includes('--check');
 
 function parseFile(relPath) {
   const filePath = path.join(gameDir, relPath);
@@ -240,6 +242,13 @@ function applyGenerated(relPath, replacements) {
     const re = new RegExp(`<!-- GENERATED:${name} START -->\\n[\\s\\S]*?<!-- GENERATED:${name} END -->`);
     if (!re.test(text)) throw new Error(`gen-docs: no GENERATED:${name} markers found in ${relPath}`);
     text = text.replace(re, `<!-- GENERATED:${name} START -->\n${content}\n<!-- GENERATED:${name} END -->`);
+  }
+  if (CHECK) {
+    if (text !== fs.readFileSync(filePath, 'utf8')) {
+      console.error(`docs/${relPath} is behind the game data -- run "npm run docs".`);
+      process.exitCode = 1;
+    }
+    return;
   }
   fs.writeFileSync(filePath, text);
   console.log(`updated ${relPath}`);

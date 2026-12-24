@@ -35,9 +35,9 @@
 // prices/unlock states the docs' own captions talk about. The one shot that
 // wants Superposition Mode (superposition-bloch) flips the flag itself, last.
 //
-// CHROME_BIN auto-detects Puppeteer's cached Chrome-for-Testing binary if unset.
-// If the dev server isn't already up on :5173 this starts one and tears it down
-// at the end.
+// CHROME_BIN and QM_URL name another Chrome or a server that is already up;
+// otherwise the run finds Puppeteer's cached Chrome and serves this checkout
+// itself on a free port (lib/harness.mjs).
 //
 // Every file in `screenshots/` is written by this script -- nothing there is
 // hand-captured, including the shots that depend on a battle reaching a
@@ -49,13 +49,15 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, execSync } from 'node:child_process';
+import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
 const REPO_DIR = path.resolve(GAME_DIR, '..');
 const SHOT_DIR = path.join(REPO_DIR, 'screenshots');
-const URL = process.env.QM_URL || 'http://localhost:5173/';
+// The server this run is pointed at (lib/harness.mjs).
+const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
+const URL = gameServer.url;
 // The game is loaded with ?renderer=webgl: headless Chrome's WebGL is a
 // software one, which the game would otherwise pass over for its Canvas
 // renderer (src/main.ts's chooseRenderer), and this script measures the
@@ -63,8 +65,6 @@ const URL = process.env.QM_URL || 'http://localhost:5173/';
 const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
 const CANVAS_W = 854;
 const CANVAS_H = 480;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The ten worlds, for the per-world overworld shots `docs/storyline.md` puts
 // beside each world's own section. Names are only used in log output.
@@ -115,60 +115,6 @@ const TITLE_SCALE = 4;
 
 const SHOT_GROUPS = ['title', 'hub', 'worlds', 'guardians', 'battle', 'encounters'];
 
-function detectChromeBin() {
-  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-  try {
-    const out = execSync(
-      `find "$HOME/.cache/puppeteer/chrome" -maxdepth 2 -type d -iname 'linux-*' -exec find {} -maxdepth 2 -type f -iname chrome \\; 2>/dev/null | head -1`,
-      { shell: '/bin/bash' }
-    )
-      .toString()
-      .trim();
-    if (out) return out;
-  } catch (e) {
-    /* fall through */
-  }
-  throw new Error('CHROME_BIN not set and auto-detection failed -- set CHROME_BIN explicitly.');
-}
-
-async function isServerUp() {
-  try {
-    const res = await fetch(URL, { method: 'GET' });
-    return res.ok || res.status < 500;
-  } catch (e) {
-    return false;
-  }
-}
-
-async function ensureDevServer(log) {
-  if (await isServerUp()) {
-    log('Dev server already running -- reusing it.');
-    return { started: false, child: null };
-  }
-  log(`Dev server not up -- starting "npm run dev" in ${GAME_DIR}...`);
-  const child = spawn('npm', ['run', 'dev'], { cwd: GAME_DIR, stdio: 'ignore', detached: true });
-  child.unref();
-  const start = Date.now();
-  while (Date.now() - start < 30000) {
-    if (await isServerUp()) {
-      log('Dev server is up.');
-      return { started: true, child };
-    }
-    await sleep(400);
-  }
-  throw new Error('Dev server did not come up within 30s.');
-}
-
-function teardownDevServer(handle, log) {
-  if (!handle.started || !handle.child) return;
-  try {
-    process.kill(-handle.child.pid, 'SIGTERM');
-    log('Tore down the dev server we started.');
-  } catch (e) {
-    log(`  (dev server teardown failed, may need manual cleanup: ${e.message || e})`);
-  }
-}
-
 async function main() {
   const started = Date.now();
   const log = (msg) => console.log(`[${new Date().toTimeString().slice(0, 8)}] ${msg}`);
@@ -179,7 +125,6 @@ async function main() {
 
   fs.mkdirSync(SHOT_DIR, { recursive: true });
   const CHROME_BIN = detectChromeBin();
-  const server = await ensureDevServer(log);
   const browser = await puppeteer.launch({
     executablePath: CHROME_BIN,
     headless: 'new',
@@ -1008,7 +953,7 @@ async function main() {
     }
   } finally {
     await browser.close();
-    teardownDevServer(server, log);
+    await gameServer.close();
   }
 
   const wall = ((Date.now() - started) / 1000).toFixed(1);

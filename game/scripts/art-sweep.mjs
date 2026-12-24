@@ -37,27 +37,27 @@
 // actually fired, which is what proves the compression didn't just skip them.
 //
 // Usage (from game/): npm run art-sweep
-//   QM_ART_PORT       dev-server port to use (default 5190)
 //   QM_ART_TIMESCALE  tween/timer speed-up for the effect sweep (default 20)
 //   QM_ART_BREAK      inject a deliberate fault to prove the sweep can fail:
 //                     `sync` casts one effect with a move class that doesn't
 //                     exist (channel 1), `async` throws from inside an impact
 //                     callback, i.e. from a tween callback (channel 2)
-// CHROME_BIN auto-detects Puppeteer's cached Chrome-for-Testing binary if
-// unset, same as component-check.mjs. Picks its own port so it never
-// disturbs a dev server another session is already running.
+// CHROME_BIN and QM_URL name another Chrome or a server that is already up;
+// otherwise the run finds Puppeteer's cached Chrome and serves this checkout
+// itself on a free port (lib/harness.mjs).
 
 import puppeteer from 'puppeteer-core';
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, execSync } from 'node:child_process';
+import { launchChrome, sleep, startGameServer } from './lib/harness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
-const PORT = process.env.QM_ART_PORT || '5190';
-const URL = process.env.QM_URL || `http://localhost:${PORT}/`;
+// The server this run is pointed at (lib/harness.mjs).
+const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
+const URL = gameServer.url;
 // The game is loaded with ?renderer=webgl: headless Chrome's WebGL is a
 // software one, which the game would otherwise pass over for its Canvas
 // renderer (src/main.ts's chooseRenderer), and this script measures the
@@ -65,62 +65,6 @@ const URL = process.env.QM_URL || `http://localhost:${PORT}/`;
 const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
 const TIMESCALE = Number(process.env.QM_ART_TIMESCALE || 20);
 const BREAK = process.env.QM_ART_BREAK || '';
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function detectChromeBin() {
-  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-  const out = execSync(
-    `find "$HOME/.cache/puppeteer/chrome" -maxdepth 2 -type d -iname 'linux-*' -exec find {} -maxdepth 2 -type f -iname chrome \\; 2>/dev/null | head -1`,
-    { shell: '/bin/bash' }
-  )
-    .toString()
-    .trim();
-  if (!out) throw new Error('CHROME_BIN not set and auto-detection failed -- set CHROME_BIN explicitly.');
-  return out;
-}
-
-async function isServerUp() {
-  try {
-    const res = await fetch(URL, { method: 'GET' });
-    return res.ok || res.status < 500;
-  } catch {
-    return false;
-  }
-}
-
-async function ensureDevServer(log) {
-  if (await isServerUp()) {
-    log(`Dev server already up on ${URL} -- reusing it.`);
-    return { started: false, child: null };
-  }
-  log(`Starting a dev server on port ${PORT}...`);
-  const child = spawn('npm', ['run', 'dev', '--', '--port', PORT, '--strictPort'], {
-    cwd: GAME_DIR,
-    stdio: 'ignore',
-    detached: true,
-  });
-  child.unref();
-  const start = Date.now();
-  while (Date.now() - start < 40000) {
-    if (await isServerUp()) {
-      log('Dev server is up.');
-      return { started: true, child };
-    }
-    await sleep(400);
-  }
-  throw new Error(`Dev server did not come up on port ${PORT} within 40s.`);
-}
-
-function teardownDevServer(handle, log) {
-  if (!handle.started || !handle.child) return;
-  try {
-    process.kill(-handle.child.pid, 'SIGTERM');
-    log('Tore down the dev server we started.');
-  } catch (e) {
-    log(`  (teardown failed, may need manual cleanup: ${e.message || e})`);
-  }
-}
 
 // --- input domains read out of the source ------------------------------
 //
@@ -464,14 +408,7 @@ async function main() {
   const moveClasses = unionLiterals('src/data/types.ts', 'MoveClass');
   const avatars = avatarBuilders();
 
-  const CHROME_BIN = detectChromeBin();
-  const serverHandle = await ensureDevServer(log);
-
-  const browser = await puppeteer.launch({
-    executablePath: CHROME_BIN,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
-    headless: true,
-  });
+  const { browser } = await launchChrome(puppeteer, { args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 
   const pageErrors = [];
   let phase = 'boot';
@@ -551,7 +488,7 @@ async function main() {
     }
   } finally {
     await browser.close();
-    teardownDevServer(serverHandle, log);
+    await gameServer.close();
   }
   console.log(`art-sweep: ${((Date.now() - t0) / 1000).toFixed(1)}s total.`);
   process.exit(exitCode);

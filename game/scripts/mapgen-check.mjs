@@ -15,17 +15,24 @@
 // needs is mapgen plus the size presets and the scale helper, which is a
 // combination only this script wants. Run via `npm run mapgen:check` (or
 // directly with `node scripts/mapgen-check.mjs`).
+//
+// The maps are independent, so each size of each world (of each
+// player type, in World 10) is one job, and the jobs are shared out to worker threads (half the processors, at most eight),
+// the big maps first.
 
 import esbuild from 'esbuild';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tempDir } from './lib/harness.mjs';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(__dirname, '..');
 
-const built = await esbuild.build({
+const outFile = isMainThread ? path.join(tempDir('mapgen-check-'), 'mapgen.mjs') : workerData.outFile;
+const built = isMainThread && await esbuild.build({
   stdin: {
     contents: [
       "export { generateWorldMap } from './src/world/mapgen';",
@@ -42,10 +49,8 @@ const built = await esbuild.build({
   write: false,
 });
 
-const outFile = path.join(os.tmpdir(), `mapgen-check-${process.pid}-${Date.now()}.mjs`);
-fs.writeFileSync(outFile, built.outputFiles[0].text);
+if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
 const { generateWorldMap, worldScale, gridDimsFor, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } = await import(`file://${outFile}`);
-fs.unlinkSync(outFile);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
 // WORLD_SIZE_PRESETS), not just the default one: the invariants are what make
@@ -154,69 +159,118 @@ let failures = 0;
 let totalNarrowFrac = 0;
 let totalMaps = 0;
 
-for (const size of SIZES) {
+function checkWorld(size, world, playerType) {
   const { gridW: GRID_W, gridH: GRID_H, start: START } = size;
-  for (let world = 1; world <= 10; world++) {
-  const types = world === 10 ? WORLD10_TYPES : [undefined];
-  for (const playerType of types) {
-    for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
-      const map = generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
-      totalMaps++;
+  for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
+    const map = generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
+    totalMaps++;
 
-      const ok = reachable(map.walkable, GRID_W, GRID_H, map.start, map.goal);
-      if (!ok) {
-        failures++;
-        console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: start cannot reach goal`);
-        continue;
-      }
-
-      // Not a spec'd invariant, just a quality-of-life sanity check: the
-      // guardian shouldn't be standing right on top of (or immediately
-      // beside) the goal tile the boss/door occupies. Manhattan distance
-      // alone would pass e.g. mid=(x,1)/goal=(x+2,1) -- same row, so
-      // forceChokepoint's row-wall makes goal itself sit inside the
-      // chokepoint gap -- so also fail outright on a shared row/column with
-      // start or goal.
-      const midToGoal = Math.abs(map.mid.x - map.goal.x) + Math.abs(map.mid.y - map.goal.y);
-      if (midToGoal < 2 || map.mid.y === map.goal.y || map.mid.y === map.start.y) {
-        failures++;
-        console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: mid too close to goal/start (dist ${midToGoal}, mid.y=${map.mid.y}, goal.y=${map.goal.y}, start.y=${map.start.y})`);
-      }
-
-      const blocked = new Set([key(map.mid.x, map.mid.y)]);
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        blocked.add(key(map.mid.x + dx, map.mid.y + dy));
-      }
-      const stillReachable = reachable(map.walkable, GRID_W, GRID_H, map.start, map.goal, blocked);
-      if (stillReachable) {
-        failures++;
-        console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: goal still reachable with mid removed -- not a real chokepoint`);
-      }
-
-      // Nothing walkable outside the goal..start band: north of the goal row
-      // is the view past the exit pass (plan.ts and OverworldScene read that
-      // row as the world's far edge), south of the start row is behind the
-      // entry pass, and wilds, tokens and respawns would land on either. The
-      // one exception is the entry throat's own width behind the start,
-      // which a world may carry to the grid's edge as the way back: those
-      // rows are pass rows (passZoneRows), so nothing spawns on them.
-      const outside = outOfBandTile(map.walkable, GRID_W, GRID_H, map.goal.y, map.start);
-      if (outside) {
-        failures++;
-        console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
-      }
-
-      totalNarrowFrac += narrowTileFraction(map.walkable, GRID_W, GRID_H);
+    const ok = reachable(map.walkable, GRID_W, GRID_H, map.start, map.goal);
+    if (!ok) {
+      failures++;
+      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: start cannot reach goal`);
+      continue;
     }
+
+    // Not a spec'd invariant, just a quality-of-life sanity check: the
+    // guardian shouldn't be standing right on top of (or immediately
+    // beside) the goal tile the boss/door occupies. Manhattan distance
+    // alone would pass e.g. mid=(x,1)/goal=(x+2,1) -- same row, so
+    // forceChokepoint's row-wall makes goal itself sit inside the
+    // chokepoint gap -- so also fail outright on a shared row/column with
+    // start or goal.
+    const midToGoal = Math.abs(map.mid.x - map.goal.x) + Math.abs(map.mid.y - map.goal.y);
+    if (midToGoal < 2 || map.mid.y === map.goal.y || map.mid.y === map.start.y) {
+      failures++;
+      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: mid too close to goal/start (dist ${midToGoal}, mid.y=${map.mid.y}, goal.y=${map.goal.y}, start.y=${map.start.y})`);
+    }
+
+    const blocked = new Set([key(map.mid.x, map.mid.y)]);
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      blocked.add(key(map.mid.x + dx, map.mid.y + dy));
+    }
+    const stillReachable = reachable(map.walkable, GRID_W, GRID_H, map.start, map.goal, blocked);
+    if (stillReachable) {
+      failures++;
+      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: goal still reachable with mid removed -- not a real chokepoint`);
+    }
+
+    // Nothing walkable outside the goal..start band: north of the goal row
+    // is the view past the exit pass (plan.ts and OverworldScene read that
+    // row as the world's far edge), south of the start row is behind the
+    // entry pass, and wilds, tokens and respawns would land on either. The
+    // one exception is the entry throat's own width behind the start,
+    // which a world may carry to the grid's edge as the way back: those
+    // rows are pass rows (passZoneRows), so nothing spawns on them.
+    const outside = outOfBandTile(map.walkable, GRID_W, GRID_H, map.goal.y, map.start);
+    if (outside) {
+      failures++;
+      console.error(`FAIL ${size.label} world ${world} (${playerType ?? 'n/a'}) iter ${i}: walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
+    }
+
+    totalNarrowFrac += narrowTileFraction(map.walkable, GRID_W, GRID_H);
   }
-  }
-  console.log(`${size.label} (${GRID_W}x${GRID_H}): done.`);
 }
+
+if (!isMainThread) {
+  // generateWorldMap answers with a plain corridor when a world's own shape
+  // never comes out valid. That map passes every check here, and the world is
+  // gone, so the message it prints counts as a failure.
+  const print = console.error;
+  console.error = (...args) => {
+    if (String(args[0]).startsWith('mapgen:')) failures++;
+    print(...args);
+  };
+  parentPort.on('message', ({ s, world, type }) => {
+    failures = totalNarrowFrac = totalMaps = 0;
+    checkWorld(SIZES[s], world, type);
+    parentPort.postMessage({ failures, totalNarrowFrac, totalMaps });
+  });
+} else {
+  const jobs = SIZES.flatMap((size, s) =>
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
+  );
+  jobs.sort((a, b) => b.area - a.area);
+  const expected = jobs.length * ITERATIONS_PER_WORLD;
+  const threads = Math.min(8, Math.max(1, Math.floor(os.cpus().length / 2)));
+  await Promise.all(
+    Array.from({ length: threads }, () =>
+      new Promise((resolve, reject) => {
+        const worker = new Worker(fileURLToPath(import.meta.url), { workerData: { outFile } });
+        let finished = false;
+        const next = () => {
+          const job = jobs.shift();
+          if (job) worker.postMessage(job);
+          else {
+            finished = true;
+            worker.terminate().then(resolve);
+          }
+        };
+        worker.on('message', (part) => {
+          failures += part.failures;
+          totalNarrowFrac += part.totalNarrowFrac;
+          totalMaps += part.totalMaps;
+          next();
+        });
+        worker.on('error', reject);
+        worker.on('exit', () => finished || reject(new Error('a worker ended before its maps were checked')));
+        next();
+      })
+    )
+  );
+  if (totalMaps !== expected) {
+    console.error(`checked ${totalMaps} maps of ${expected}`);
+    failures++;
+  }
+  report();
+}
+
+function report() {
 
 console.log(
   `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) at ${SIZES.length} world sizes.`
@@ -227,3 +281,4 @@ if (failures > 0) {
   process.exit(1);
 }
 console.log('All maps passed reachability + chokepoint (invariant B) + in-band verification.');
+}

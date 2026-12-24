@@ -1,18 +1,20 @@
 // Shared by the two instruments of the measure-smoothness skill: a headless
-// Chrome on this machine's real GPU, pointed at the running dev server, with
+// Chrome on this machine's real GPU, pointed at a server for the game, with
 // the game seeded so that nothing opens on its own while a scene is measured.
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const GAME_DIR = process.env.GAME_DIR || path.resolve(HERE, '../../../../game');
 const require = createRequire(path.join(GAME_DIR, 'package.json'));
 const puppeteer = require('puppeteer-core');
 
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const URL_BASE = process.env.QM_URL || 'http://localhost:5173/';
+const { detectChromeBin, sleep, startGameServer } = await import(pathToFileURL(path.resolve(HERE, '../../../../game/scripts/lib/harness.mjs')).href);
+export { sleep };
+// This checkout's own server, or the one QM_URL names (a second build to
+// compare against).
+export const URL_BASE = (await startGameServer({ gameDir: GAME_DIR })).url;
 
 // Headless Chrome falls back to a software WebGL unless it is told to use
 // the GPU through Vulkan, and on a software WebGL the game picks its Canvas
@@ -20,21 +22,11 @@ export const URL_BASE = process.env.QM_URL || 'http://localhost:5173/';
 // player's machine runs. QM_GPU_ARGS replaces these flags on another machine.
 const GPU_ARGS = (process.env.QM_GPU_ARGS || '--use-angle=vulkan --enable-features=Vulkan --enable-gpu --ignore-gpu-blocklist').split(/\s+/).filter(Boolean);
 
-function chromeBin() {
-  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-  const found = execSync(
-    `find "$HOME/.cache/puppeteer/chrome" -maxdepth 2 -type d -iname 'linux-*' -exec find {} -maxdepth 2 -type f -iname chrome \\; 2>/dev/null | head -1`,
-    { shell: '/bin/bash' }
-  ).toString().trim();
-  if (!found) throw new Error('CHROME_BIN is not set and no cached Chrome was found.');
-  return found;
-}
-
 // Opens the game at `width`x`height` with `query` appended to the URL, and
 // returns the page, a CDP session and the errors the page has thrown so far.
 export async function openGame({ width, height, query = '', throttle = 1 }) {
   const browser = await puppeteer.launch({
-    executablePath: chromeBin(),
+    executablePath: detectChromeBin(),
     headless: 'new',
     args: ['--no-sandbox', ...GPU_ARGS, '--autoplay-policy=no-user-gesture-required', `--window-size=${width},${height}`],
   });
