@@ -179,7 +179,7 @@ const BOSS_PAD_Y = 5;
 const BOSS_ROW_GAP = 4;
 const BOSS_BAR_H = 22;
 const BOSS_FILL_H = 16;
-const BOSS_HP_FILL = 0xc62828;
+const BOSS_HP_FILL = 0xe53935;
 // A lighter band along the fill's top third, so the bar reads as a lit
 // gauge rather than a flat strip at this thickness.
 const BOSS_HP_SHINE = 0xff6b6b;

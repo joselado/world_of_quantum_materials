@@ -364,8 +364,9 @@ rename would touch. This doc uses the player-facing names, with the field in bac
   and the same `MAX_STAT_LEVER` (10x) ceiling, except damage is *divided* by it rather than
   multiplied. Energy and Lifetime are therefore worth the same per point, one on each side of the
   exchange. A maxed-out Lifetime crystal is very hard to hurt, not literally unhittable -- the
-  divisor is finite, so real damage always gets through regardless of how defensive either side
-  gets
+  divisor is finite and a hit that lands takes at least one point (`resolveHitDamage`), so real
+  damage always gets through regardless of how defensive either side gets; only a whiffed
+  Ultimate does nothing
 
 Both curves are concave rather than straight so the full range stays meaningful while the benefit
 is front-loaded: the first few points already buy something a player can feel, which is what keeps
@@ -836,7 +837,8 @@ before the slower side's single hit — and the round stops immediately if eithe
 0 partway through, rather than firing the rest of the queued hits.
 
 **Every swing is its own pick.** A round is a list of slots — one per hit, the faster side's
-first — and on each of the player's own slots the move menu goes live and waits. Swinging three
+first — and on each of the player's own slots the move menu goes live and waits; between them its
+buttons are dimmed, since a press does nothing. Swinging three
 times in a round means picking three times, and the three picks are independent: three different
 quasiparticles against three different weaknesses if that is what the fight calls for. The
 opponent rolls its own move fresh on each of its slots for the same reason. This holds for every
@@ -1244,7 +1246,7 @@ state can mark her met before the player has actually reached her.
   since Landau's own physics (Landau quantization -- a perpendicular field collapsing a
   continuous band into flat, equally spaced levels) is world 4's topic itself. Using one asks a physics-equation question first (`data/quiz.ts`'s
   `ANALYTIC_QUESTIONS`, `BattleScene.showAnalyticQuestion`): answer right and the hit
-  lands at 2x, answer wrong and it lands at 0.5x. Each move costs `ANALYTIC_MOVE_COST`
+  lands at 2x, answer wrong and it lands at 0.5x, and the hit's own log line says which. Each move costs `ANALYTIC_MOVE_COST`
   (100) qumatessence to learn (`data/balance.ts`), a flat price rather than Noether's
   power × 5: a right answer doubles the move's power 10, so what is sold is a power-20 hit
   that can carry any quasiparticle the player's form hosts, and it is priced as that hit at
@@ -1601,7 +1603,7 @@ state can mark her met before the player has actually reached her.
     subject to the attacker's own Last Scattering floor. An attacker can KO itself this
     way -- the ordinary win/lose check runs after every hit regardless of whose swing it
     was, the finale's stage-falling path included. A whiffed Ultimate is never
-    reflected (nothing reaches the defender), nor is a hit that rounds to zero. The roll
+    reflected (nothing reaches the defender). The roll
     is the holder's own, so the holder's Anomalous Cloud (§4) pulls it toward
     certainty -- every hit, at that cloud's top tier.
 
@@ -1979,7 +1981,8 @@ Two of the ten answer to something other than a fixed row in `WORLD_RIVALS`:
     them from the first turn, in the Adapted's own look -- so even the opening hit never
     lands the mismatch bonus (a doped-in impurity's channel excepted). Once per landed
     player attack it transmutes into a real compound of some type that genuinely hosts the
-    quasiparticle just used (`BattleScene.transmuteAdapted`, `typesHosting`), so the fight
+    quasiparticle just used (`BattleScene.transmuteAdapted`, `typesHosting`), never the one it
+    is already wearing, so the fight
     closes off the mismatch bonus the rest of the game taught the player to hunt for. Its
     name, moveset (`WORLD_RIVALS[10].moves`) and bar (`rivalHpForWorld(10)`) never change
     underneath its changing form, and it never carries Hybrid Aura (§4), even reshaped as a

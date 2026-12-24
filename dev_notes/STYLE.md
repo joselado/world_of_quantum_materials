@@ -2794,8 +2794,8 @@ world are shaped, since world N's start is world N-1's exit.
   plates are) and shrunk in whole-px steps to stay on one line; the longest
   rival names shrink at the larger presets. The name keeps its own case, since
   a formula in it (Bi₂Te₃) is notation. Under the name, a `22`px dark stroked
-  track across the chip's full inner width, with a `16`px crimson fill
-  (`0xc62828`) inset `3`px on every side, a lighter band (`0xff6b6b` at `0.55`)
+  track across the chip's full inner width, with a `16`px red fill
+  (`0xe53935`) inset `3`px on every side, a lighter band (`0xff6b6b` at `0.55`)
   over the fill's top third so the bar reads as a lit gauge, and thin dark marks
   at each quarter so a hit on a bar this long still shows how much it took.
   Under the chip, the status pill sits at the left edge and the passive pill
@@ -2941,8 +2941,24 @@ world are shaped, since world N's start is world N-1's exit.
   battle -- see DESIGN.md §3/§4), then "A coherent critical hit!" for a crit, then the
   attacker's own Kondo cloud clauses (a Restoring Cloud's "<name> recovers N HP." and a
   cloud's expiry line), then Satellite Reflection's echo and Last Scattering's hold -- in that
-  fixed order, each one short. A cast's own line carries the cloud's raise clause and, for a
+  fixed order, each one short. An Analytic move's strength comes first of all: "Right answer:
+  full power!" or "Wrong answer: half power." for the player, whose question panel closes
+  without marking the pick, and "It lands at full power!" or "It lands scattered, at half
+  power." for a rival, which is asked nothing. A clause about the player reads "You"/"Your"
+  ("You recover 6 HP.", "Your restoring cloud fades."), never the crystal's name, which is as
+  long as a clause on its own for some hybrids. A cast's own line carries the cloud's raise clause and, for a
   Restoring Cloud, its heal. A line that wraps past the band shrinks to fit (above).
+- The finale adds a clause to the line already on screen a beat after the hit: "The Adapted
+  reshapes into <compound>!", and at the end of a round of the last stage "Now it answers as
+  <compound>.", or "The Quantum Adapted answers as <compound> now." where the round ended on
+  the player's own line. The line is sized with room for that clause from the start
+  (`BattleScene.followUpRoom`) and never grows when it arrives (`addToLog`), so it does not
+  change size while it is read; only the few longest compound names still shrink it a little.
+- The hit that empties a bar keeps the field and its own log line for `KO_HOLD_MS` (900ms)
+  before the summary, or the finale's next stage, covers them. An Ultimate's aftermath has
+  already given its line that time, so it gets no extra hold.
+- A lost fight's summary shows the stake as "-N qumatessence...", and "No qumatessence to
+  lose." when the purse was empty.
 
 ## Turn-order preview (`BattleScene.drawTurnPreview`)
 
@@ -3052,14 +3068,19 @@ world are shaped, since world N's start is world N-1's exit.
   bought an analytic move or a Kondo self-buff sees a plain `ATTACKS` header with nothing to
   switch to.
 - Header text is deliberately capped at a lower text-size ceiling than the panel's own
-  title/legend (`headerScale = Math.min(fontScale, 1.15)`, 14px label / 8px legend sub-line
+  title/legend (`headerScale = Math.min(fontScale, 1.15)`, 14px label
   at that scale), and the pager arrows render a size above that (`MENU_ARROW_PX * headerScale`)
   -- letting either scale all the way to the Lab's Settings station's uncapped 'Large' preset
   the way the title does would eat directly into the row budget below, and the header row's
   own height is taken from whichever of the label/arrows is actually taller so the arrows
   never bleed into the first move row. The panel's own title/legend are capped the same way
   (`chromeScale = Math.min(fontScale, 1.35)`) so neither eats into the row budget at the
-  largest preset either.
+  largest preset either. A section's own legend line under the header takes the size of the
+  legend at the panel's foot (10px at `chromeScale`, so 10/14/14px): the two are the same kind
+  of note, and only pages of one or two moves carry the upper one.
+- While the turn is locked, from a pick until the next slot is the player's, the move buttons
+  and the pager arrows stand at `MENU_LOCKED_ALPHA` (0.45) on a panel that keeps its own
+  weight, so the menu shows at a glance whether a press will be taken.
 - Rows are sized to their content, and the panel to its rows: each move button is exactly as
   tall as its own label (one line, or two for a genuinely long one) plus its `padY`, stacked
   `MOVE_ROW_GAP` (4px) apart, and the panel's height is that stack plus the chrome -- so the
@@ -3695,7 +3716,9 @@ world are shaped, since world N's start is world N-1's exit.
   `BattleScene.impactPunch` layers the target crystal's scale-squash (`flashHit`), a small
   camera shake (`0.006`, kept subtle since the field's background is solid black right up to
   the canvas edge), and a brief pale lift of the whole field -- deliberately dim and short
-  (`flash(70, 110, 118, 140)`), since a full-brightness white flash washes the field out for
+  (`liftField(70, 0xe1e8ff, 0.25)`: 70ms from a quarter of full strength; the Adapted's reshape
+  and a finale stage's entrance use the same helper at 0.4 over 180ms and 160ms, in teal and pale
+  violet), since a full-brightness white flash washes the field out for
   long enough to swallow whichever silhouette just landed, and costs most on exactly the
   flashiest moves. `BattleScene`'s `TURN_GAP_MS` (300ms) runs from the
   landing, not from the cast (`resolveHit` resolves a move inside its animation's own
