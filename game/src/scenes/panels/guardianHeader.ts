@@ -1,6 +1,5 @@
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
-import { playGuardianChime } from '../../audio/sfx';
 import { CANVAS_W } from '../../art/perspective';
 import { fontScale } from '../../ui/text';
 import { showBalanceOver } from './scrim';
@@ -136,6 +135,5 @@ export function renderGuardianHeader(
   });
   intro.setY(opts.y + bandHeight / 2);
 
-  playGuardianChime();
   return opts.y + bandHeight + BELOW_HEADER;
 }

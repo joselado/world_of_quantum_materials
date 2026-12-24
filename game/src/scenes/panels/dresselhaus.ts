@@ -6,9 +6,8 @@ import { storyLength } from '../../data/settings';
 import { makeDresselhausAvatar } from '../../art/dresselhaus';
 import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_W } from '../../art/perspective';
-import { fontPx } from '../../ui/text';
 import { PANEL_BG } from '../../ui/theme';
-import { findMaterialByName, allCrystals, isHybridMaterial, DRESSELHAUS_TRANSMUTE_COST } from '../../data/materials';
+import { PLAYER_MATERIAL, findFormByName, allCrystals, isHybridMaterial, DRESSELHAUS_TRANSMUTE_COST } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
 import {
   LIST_DETAIL_PANEL_W,
@@ -38,6 +37,11 @@ import {
 // transmutation back into it is free. Superposition Mode bypasses this
 // per-crystal cost entirely (`isSuperpositionMode()`, not the persisted
 // list).
+// The starting crystal (PLAYER_MATERIAL) is the one form that is always on
+// offer and never priced, in both modes. No wild of it exists to defeat, so
+// without a place of its own here a player could leave it and never return.
+// It is added to this list alone: `defeatedMaterials` and
+// `dresselhausUnlockedCrystals` do not hold it.
 // List+detail layout (scenes/panels/listDetail.ts, STYLE.md's "List+detail
 // panels"): the left column just names candidates; clicking one only
 // *previews* it in the right column (`scene.dresselhausPreview`) --
@@ -86,7 +90,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
   });
 
   // Every crystal the player has defeated is on offer, listed in the order
-  // they were beaten -- studying a structure is what earns the right to
+  // they were beaten after the starting one -- studying a structure is what earns the right to
   // rebuild yourself into it, and that knowledge doesn't lapse. The list
   // column paginates, so a long roster costs nothing but pages.
   //
@@ -94,33 +98,17 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
   // fused state is Majorana's mechanic, not this one, even for the ones
   // that are also ordinary wild encounters.
   const candidates: { name: string }[] = superposition
-    ? allCrystals()
-        .filter((m) => !isHybridMaterial(m.name))
-        .sort((a, b) => a.name.localeCompare(b.name))
-    : scene.getDefeatedMaterials().filter((m) => !isHybridMaterial(m.name));
-
-  if (candidates.length === 0) {
-    const text = scene.add
-      .text(CANVAS_W / 2, y, "You haven't defeated any materials yet, so there is nothing to become.", {
-        fontSize: fontPx(scene, 13),
-        color: '#ffffff',
-        align: 'center',
-        wordWrap: { width: 480 },
-      })
-      .setOrigin(0.5, 0);
-    container.add(text);
-    y += text.height;
-    y += 8;
-    y = scene.renderFarewellFooter(container, y) + 12;
-    finishPanel(y, container);
-    return;
-  }
+    ? [PLAYER_MATERIAL, ...allCrystals().filter((m) => !isHybridMaterial(m.name))].sort((a, b) => a.name.localeCompare(b.name))
+    : [PLAYER_MATERIAL, ...scene.getDefeatedMaterials().filter((m) => !isHybridMaterial(m.name))];
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
   const columns = listDetailColumns(panelLeft);
   const columnsTop = y;
 
-  let preview = candidates.some((c) => c.name === scene.dresselhausPreview) ? (scene.dresselhausPreview as string) : candidates[0].name;
+  // Opens on the first form the player is not wearing, so on something to
+  // become whenever there is one.
+  const opening = candidates.find((c) => c.name !== scene.playerMaterial.name) ?? candidates[0];
+  let preview = candidates.some((c) => c.name === scene.dresselhausPreview) ? (scene.dresselhausPreview as string) : opening.name;
 
   const listResult = renderListColumn({
     scene,
@@ -155,13 +143,14 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     detailBlock.removeAll(true);
     chromeBlock.removeAll(true);
 
-    const previewMaterial = findMaterialByName(preview);
+    const previewMaterial = findFormByName(preview);
     let rightY = columnsTop;
     if (previewMaterial) {
       rightY = renderDetailCrystalHeader(scene, detailBlock, previewMaterial, columns.rightColCenterX, rightY, columns.rightColW);
 
       const unlockedCrystals = (scene.game.registry.get('dresselhausUnlockedCrystals') as string[]) ?? [];
-      const isUnlocked = superposition || unlockedCrystals.includes(previewMaterial.name);
+      const isStartingForm = previewMaterial.name === PLAYER_MATERIAL.name;
+      const isUnlocked = superposition || isStartingForm || unlockedCrystals.includes(previewMaterial.name);
       const isCurrent = scene.playerMaterial.name === previewMaterial.name;
       const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
       const affordable = isUnlocked || tokens >= DRESSELHAUS_TRANSMUTE_COST;
@@ -173,7 +162,11 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
         y: rightY,
         colW: columns.rightColW,
         status: isCurrent
-          ? 'This is your current form.'
+          ? candidates.length > 1
+            ? 'This is your current form.'
+            : 'Your current form. Materials you defeat join this list.'
+          : isStartingForm
+          ? 'Your starting form, always free to become.'
           : isUnlocked
           ? 'Already unlocked, free to become.'
           : `Costs ${DRESSELHAUS_TRANSMUTE_COST} qumatessence to unlock (one-time; free after).`,
@@ -196,7 +189,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
 }
 
 function transmuteInto(scene: GuardianPanelHost, name: string, isUnlocked: boolean, unlockedCrystals: string[]) {
-  const material = findMaterialByName(name);
+  const material = findFormByName(name);
   if (!material) return;
   if (!isUnlocked) {
     if ((scene.game.registry.get('qumatessence') as number) < DRESSELHAUS_TRANSMUTE_COST) return;
@@ -207,6 +200,8 @@ function transmuteInto(scene: GuardianPanelHost, name: string, isUnlocked: boole
     persistFromRegistry(scene.game.registry);
   }
   scene.applyPlayerForm(material);
+  // The pane stays on the form just taken, also when no row was picked first.
+  scene.dresselhausPreview = name;
 
   // Rebuild the panel in place (dialogueActive already true from the open
   // showDresselhausPanel call) so the new form's status line updates.

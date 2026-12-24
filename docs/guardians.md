@@ -18,7 +18,7 @@ destination list is where a warp actually happens.
 |---|---|---|
 | [Noether's Currents](#noethers-currents) | 1 | Sells ordinary moves and stat upgrades |
 | [Bloch's States](#blochs-states) | 2 | Teleports you between worlds you've visited |
-| [Dresselhaus's Nanostructures](#dresselhauss-nanostructures) | 3 | Lets you transmute into a defeated crystal |
+| [Dresselhaus's Nanostructures](#dresselhauss-nanostructures) | 3 | Lets you transmute into a defeated crystal, or back into Silicon |
 | [Landau's Formulas](#landaus-formulas) | 4 | Sells two quiz-gated Analytic moves |
 | [Majorana's Fusion](#majoranas-fusion) | 5 | Fuses two crystals into a hybrid state |
 | [Anderson's Impurities](#andersons-impurities) | 6 | Lets you dope in an impurity move |
@@ -79,8 +79,13 @@ structure well enough lets you rebuild yourself into it, atoms and all, for
 a while. Only works on
 standalone crystals, never a [hybrid](hybrids.md).
 
+Silicon, the crystal you start as, is always on her list. No wild Silicon
+exists to defeat, so you never have to earn it, and going back to it never
+costs anything.
+
 - First time becoming a given crystal: 25 qumatessence
 - Every later transmutation back into that same crystal: free
+- Becoming Silicon: always free
 
 <img src="../screenshots/docs-guardians-dresselhaus-panel.png" width="300" alt="Dresselhaus's panel: crystals available to become, the selected one drawn beside its 25-qumatessence cost">
 
@@ -138,10 +143,14 @@ the Lab's Abilities station above whatever you have learned from Franklin.
 <img src="../screenshots/docs-guardians-anderson-avatar.png" width="300" alt="Anderson: a scatter of disconnected fragments with no outline at all, drifting around one bright localized core">
 
 Lets you "dope in" a crystal you've defeated as an impurity and learn one
-specific move from it, borrowing a single excitation channel without fully
+specific move from it if you want one, borrowing a single excitation channel
+without fully
 becoming that crystal the way Dresselhaus does. The move keeps firing in
 battle for as long as you stay doped with that crystal, even if your own
-current form can't otherwise host it. Dope in a different crystal later and
+current form can't otherwise host it. The impurity opens every channel its
+type has, also for moves you learned elsewhere, so you can dope a crystal in
+without learning anything new from it; the panel names the moves it opens.
+Dope in a different crystal later and
 you lose whichever channels only the old one gave you. You can also take the
 impurity out altogether with the Remove button next to its name in
 Anderson's panel, which leaves you carrying nothing and keeps every move you
@@ -156,6 +165,8 @@ in the Lab. Anderson's panel previews it before you commit, drawing your own
 crystal carrying whichever impurity you are looking at.
 
 - Browsing which crystal to dope in: always free
+- Doping a crystal in without learning a new move: free, whenever it opens a
+  channel you lack or you have already paid for that host
 - First time learning a move from a given host: 35 qumatessence
 - Every later visit to that same host (learning any of its moves, then or
   later): free
@@ -322,8 +333,11 @@ move whiffs for zero damage, though your turn is still spent.
 Picking which quasiparticle an Ultimate move carries isn't a flat purchase
 like it is everywhere else: each quasiparticle class costs 1000
 qumatessence to unlock *per move*, after which retuning back to that class
-is free forever. As at Landau's, picking a class in the list shows the move
+is free forever. A move whose class your current form can't host fights with
+its phonon until you change form, and the panel says so; that fallback is
+free, so she doesn't charge for it. As at Landau's, picking a class in the
+list shows the move
 summoned in that class on the stage before you unlock it. Land a full 3-for-3 hit and it plays the longest, most
 dramatic summoning animation in the game.
 
-<img src="../screenshots/docs-guardians-curie-panel.png" width="300" alt="Skłodowska-Curie's panel: Phonon Meteor striking its stage mid-summoning, its phonon class already unlocked and free to carry, other classes at 1000 qumatessence each">
+<img src="../screenshots/docs-guardians-curie-panel.png" width="300" alt="Skłodowska-Curie's panel: Phonon Meteor striking its stage mid-summoning, its phonon class unlocked and carried, other classes at 1000 qumatessence each">

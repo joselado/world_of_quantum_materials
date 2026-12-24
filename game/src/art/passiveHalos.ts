@@ -116,12 +116,14 @@ function drawAmorphousHalo(
   ry: number,
   alpha: number
 ): void {
-  const g = scene.add.graphics();
+  // Drawn about its own origin and placed at (x, y), since the pulse below
+  // scales the object about that origin.
+  const g = scene.add.graphics({ x, y });
   g.setBlendMode(Phaser.BlendModes.ADD);
   g.fillStyle(0x9a7ad9, 0.14 * alpha);
-  g.fillEllipse(x, y, rx * 2.8, ry * 2.8);
+  g.fillEllipse(0, 0, rx * 2.8, ry * 2.8);
   g.fillStyle(0xb89af0, 0.12 * alpha);
-  g.fillEllipse(x, y, rx * 2.1, ry * 2.1);
+  g.fillEllipse(0, 0, rx * 2.1, ry * 2.1);
   container.add(g);
   scene.tweens.add({
     targets: g,

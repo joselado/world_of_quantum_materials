@@ -340,8 +340,8 @@ export const ULTIMATE_CLASS_UNLOCK_COST = 1000;
 // already-reachable world -- so it's priced lowest; Dresselhaus (world 3)
 // commits to becoming one specific crystal (its own look/type/moveset -- HP
 // stays driven by the current world regardless of form), a bigger capability
-// swing per option than pure travel; Anderson (world 6) permanently opens
-// one specific dopant's move channel and sits later in the world
+// swing per option than pure travel; Anderson (world 6) teaches the
+// moves of one specific dopant, for good, and sits later in the world
 // progression, so it costs more still.
 //
 // Majorana (world 5) is on another scale, because a fused form is more than
@@ -1904,8 +1904,8 @@ export function getRival(world: number, rival9Type?: MaterialType): Material | u
   return WORLD_RIVALS[world];
 }
 
-// Looked up by name for Dresselhaus's transmutation panel (§5) -- searches every
-// world's wild pool, not WORLD_RIVALS, since rivals are gate encounters, not
+// A wild material by name (Dresselhaus's panel asks findFormByName below) --
+// searches every world's wild pool, not WORLD_RIVALS, since rivals are gate encounters, not
 // collectible materials (matches OverworldScene.recordDiscovery's own rule)
 // and so are never offered as a form to become.
 export function findMaterialByName(name: string): Material | undefined {
@@ -1914,6 +1914,12 @@ export function findMaterialByName(name: string): Material | undefined {
     if (found) return found;
   }
   return undefined;
+}
+
+// The same lookup for a form the player can wear by name, which is the roster
+// plus the starting crystal: PLAYER_MATERIAL is in no wild pool.
+export function findFormByName(name: string): Material | undefined {
+  return name === PLAYER_MATERIAL.name ? PLAYER_MATERIAL : findMaterialByName(name);
 }
 
 // Every real compound across every world's wild pool, deduped by name (a

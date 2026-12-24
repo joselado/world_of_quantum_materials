@@ -93,6 +93,7 @@ import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX } from '../ui/theme';
 import { music } from '../audio/music';
+import { playGuardianChime } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
 import { showNoetherShop } from './panels/noether';
 import { showSklodowskaCuriePanel } from './panels/sklodowskaCurie';
@@ -3159,7 +3160,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.game.registry.set('metGuardians', [...met, guardian.id]);
       persistFromRegistry(this.game.registry);
     }
-    this.showTutorialTip('guardian', () => (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this));
+    this.showTutorialTip('guardian', () => {
+      playGuardianChime();
+      (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
+    });
   }
 
   // World-entry lore (data/worldLore.ts's worldLoreFor, the Brief or Detailed

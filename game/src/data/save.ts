@@ -1,5 +1,5 @@
 import type { Material, MaterialType, MoveClass, Stats } from './types';
-import { PLAYER_MATERIAL, DEFAULT_STATS, MOVES, TYPE_LOOK, findMaterialByName, allCrystals, isHybridMaterial } from './materials';
+import { PLAYER_MATERIAL, DEFAULT_STATS, MOVES, TYPE_LOOK, findMaterialByName, findFormByName, allCrystals, isHybridMaterial } from './materials';
 import { wildHpForWorld, clampEpoch, DEFAULT_EPOCH } from './balance';
 import type { Epoch } from './balance';
 import {
@@ -243,7 +243,7 @@ export interface SaveData {
   // separate one-time purchase, not a single whole-ability flag, so each of
   // these is a list of option keys rather than a boolean: a Bloch world
   // number once traveled to for the first time, a Dresselhaus crystal name
-  // once transmuted into, an Anderson host crystal name once doped in, a
+  // once transmuted into, an Anderson host crystal name once a move was learned from it, a
   // Majorana hybrid *result* name once fused into. A key present in the
   // matching list means that specific option is free forever after; a key
   // absent means picking it again costs qumatessence. Majorana keys by the
@@ -532,11 +532,11 @@ export function loadSave(superposition: boolean): SaveData {
     // render as a single shape rather than the fused pair a hybrid is
     // always drawn as.
     // Both are repaired from the roster entry of the same name -- every form
-    // the player can be in is one, since Dresselhaus transmutes into a roster
-    // entry and Majorana fuses into one -- leaving the form itself, and
+    // the player can be in is one, or the starting crystal, since Dresselhaus
+    // transmutes into those and Majorana fuses into a roster entry -- leaving the form itself, and
     // everything else stored about the run, untouched.
     if (data.playerForm) {
-      const roster = findMaterialByName(data.playerForm.name);
+      const roster = findFormByName(data.playerForm.name);
       if (roster) {
         data.playerForm = { ...data.playerForm, variant: roster.variant, hybridParents: roster.hybridParents };
       }

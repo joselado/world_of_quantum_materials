@@ -271,6 +271,19 @@ export function fxDelayedCall(scene: Phaser.Scene, depthOffset: number, delay: n
   return timer;
 }
 
+// Drops what has already finished from a preview chain's batch: every loop of a
+// demonstration adds its own objects, tweens and timers, and a panel can stay
+// open on one move for as long as the player likes. Whatever is still in
+// flight (smoke that outlasts the cycle it came from) stays tracked.
+export function prunePreviewFx(depthOffset: number) {
+  const batch = previewBatches.get(depthOffset);
+  if (!batch) return;
+  // A destroyed GameObject has lost its scene.
+  batch.objects = batch.objects.filter((obj) => obj.scene);
+  batch.tweens = batch.tweens.filter((tween) => !tween.isDestroyed());
+  batch.timers = batch.timers.filter((timer) => !timer.hasDispatched);
+}
+
 // Wipes what one preview chain (by `depthOffset`) has in flight, or -- with
 // no offset -- every chain's at once. Tweens stop first: a Phaser tween's
 // stop() fires onStop, never onComplete, so no phase chained off an

@@ -137,7 +137,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Transmutation',
     unlock: { kind: 'guardian', ids: ['dresselhaus'] },
     body:
-      "Dresselhaus (World 3) lets you rebuild yourself into any other quantum material you've already defeated, taking on its structure and its quasiparticle physics for as long as you wear it. Your moves stay the ones you've learned: the new form decides which of them it can carry, and switching back brings the rest back. Your HP still comes from the world you're in, not from which form you're wearing. Each crystal costs qumatessence to unlock the first time you become it; switching back and forth after that is free.",
+      "Dresselhaus (World 3) lets you rebuild yourself into any other quantum material you've already defeated, taking on its structure and its quasiparticle physics for as long as you wear it. Your moves stay the ones you've learned: the new form decides which of them it can carry, and switching back brings the rest back. Your HP still comes from the world you're in, not from which form you're wearing. Each crystal costs qumatessence to unlock the first time you become it; switching back and forth after that is free. Silicon, the form you start in, is always on her list and never costs anything.",
   },
   analyticMoves: {
     title: 'Analytic Moves',
@@ -156,14 +156,14 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     listLabel: 'Doping In',
     unlock: { kind: 'guardian', ids: ['anderson'] },
     body:
-      "Anderson (World 6) lets you dope in a quantum material you've defeated as an impurity, without becoming it; browsing hosts costs nothing. Committing to one opens a second step: pick one specific move from that host's own moveset to learn. The first move from each host costs qumatessence; every later one from that same host is free. Only one impurity is doped in at a time; swapping to a different host doesn't erase a move you've already learned, it just changes which moves besides your own form's are currently usable.",
+      "Anderson (World 6) lets you dope in a quantum material you've defeated as an impurity, without becoming it; browsing hosts costs nothing. Committing to one opens a second step: learn one specific move from that host's own moveset, or dope it in without a new move. The first move from each host costs qumatessence and every later one from that same host is free; doping in without a new move is always free, and opens that host's channels to the moves you already know. Only one impurity is doped in at a time; swapping to a different host doesn't erase a move you've already learned, it just changes which moves besides your own form's are currently usable.",
   },
   moveLeveling: {
     title: "Feynman's Move Leveling",
     listLabel: 'Move Leveling',
     unlock: { kind: 'guardian', ids: ['feynman'] },
     body:
-      "Feynman (World 7) can level up any move you've learned that your current crystal can use (its own form's moves, plus any your Anderson impurity opens), whichever guardian taught it, through three tiers (Double, Triple, and Infinite), each hitting harder than the last. Picking a move spends qumatessence immediately, win or lose, then opens a streak of physics questions: answer every one right in a row and the move levels up for good; miss a single one and the attempt is lost, though the move stays exactly as strong as before. Each tier asks for a longer correct streak than the one before it.",
+      "Feynman (World 7) can level up any move you've learned that your current crystal can use (its own form's moves, plus any your Anderson impurity opens), whichever guardian taught it, through three tiers (Double, Triple, and Infinite), each hitting harder than the last. Picking a move only shows it. Starting an attempt spends qumatessence immediately, win or lose, then opens a streak of physics questions: answer every one right in a row and the move levels up for good; miss a single one and the attempt is lost, though the move stays exactly as strong as before. Each tier asks for a longer correct streak than the one before it.",
   },
   statusEffects: {
     title: 'Status Effects',
