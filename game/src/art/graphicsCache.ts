@@ -32,11 +32,15 @@ import Phaser from 'phaser';
 // (art/fastGraphics.ts) and has its own renderer.
 //
 // Alpha is part of what is kept: Phaser folds an object's alpha into each
-// vertex's colour before rounding it to a byte, so the copy is taken at the
-// alpha the object has, and taken again once the object has settled on
-// another. While the alpha is on the move (a fade) the kept bytes are scaled
-// instead, which can sit one level in 255 off Phaser's own rounding for the
-// length of the fade.
+// vertex's colour and drops what is left below a whole byte. So an object
+// whose alpha stands still has its copy taken at that alpha, and taken again
+// once it has settled on another. While the alpha is on the move (a fade) the
+// kept bytes are scaled instead, and only ever down: what the bytes dropped
+// shrinks with them, so a fade sits at most one level in 255 off Phaser's own
+// rounding, where scaling up would enlarge it (a byte dropped to 0 near the
+// start of a fade in stays 0 at any brightness). A fade that rises above the
+// alpha of its copy therefore has one taken at full alpha, which serves for
+// the rest of the fade.
 
 // Words per vertex in the batch: x, y, u, v, texture unit, tint effect, tint.
 const WORDS = 7;
@@ -66,8 +70,8 @@ interface Cached {
   f32: Float32Array | null;
   u32: Uint32Array | null;
   count: number;
-  // The alpha the copy was taken at, and the last alpha asked for that was
-  // not it.
+  // The alpha the copy was taken at, and the alpha of the last frame, which
+  // says whether the alpha is on the move.
   alpha: number;
   askedAlpha: number;
 }
@@ -194,7 +198,7 @@ function wrap(proto: { renderWebGL: RenderWebGL }, changed: (src: Vector, cached
 
     let cached = caches.get(src);
     if (!cached) {
-      cached = { cleared: -1, length: -1, shape: [], seen: 0, refused: false, f32: null, u32: null, count: -1, alpha: 1, askedAlpha: 1 };
+      cached = { cleared: -1, length: -1, shape: [], seen: 0, refused: false, f32: null, u32: null, count: -1, alpha: 1, askedAlpha: -1 };
       caches.set(src, cached);
     }
     if (changed(src, cached)) {
@@ -203,28 +207,18 @@ function wrap(proto: { renderWebGL: RenderWebGL }, changed: (src: Vector, cached
       cached.count = -1;
     }
     const alpha = camera.alpha * src.alpha;
-    if (cached.count < 0) {
-      if (cached.refused || cached.seen++ < 1 || !captureDue(renderer)) {
+    // The second frame in a row at one alpha: the object has settled there.
+    const settled = alpha === cached.askedAlpha;
+    cached.askedAlpha = alpha;
+    const missing = cached.count < 0;
+    if (missing || (alpha !== cached.alpha && (settled || alpha > cached.alpha))) {
+      if (!cached.refused && (!missing || cached.seen++ >= 1) && captureDue(renderer)) {
+        capture(render, renderer, src, still, cached, settled ? alpha : 1);
+      }
+      // No copy, or one too faint to scale up to this alpha.
+      if (cached.count < 0 || alpha > cached.alpha) {
         render.call(this, renderer, src, camera, parentMatrix);
         return;
-      }
-      capture(render, renderer, src, still, cached, alpha);
-      if (cached.count < 0) {
-        render.call(this, renderer, src, camera, parentMatrix);
-        return;
-      }
-    } else if (alpha !== cached.alpha) {
-      // The second frame in a row at a new alpha: the object has settled
-      // there, and the copy is taken again at it. A first frame, or an alpha
-      // still moving, scales the copy it has.
-      if ((alpha === cached.askedAlpha && captureDue(renderer)) || cached.alpha === 0) {
-        capture(render, renderer, src, still, cached, alpha);
-        if (cached.count < 0) {
-          render.call(this, renderer, src, camera, parentMatrix);
-          return;
-        }
-      } else {
-        cached.askedAlpha = alpha;
       }
     }
     const fade = alpha === cached.alpha ? 1 : alpha / cached.alpha;
@@ -364,7 +358,6 @@ function capture(
     cached.f32 = new Float32Array(buffer);
     cached.count = count;
     cached.alpha = alpha;
-    cached.askedAlpha = alpha;
   } else {
     cached.refused = true;
   }

@@ -1419,8 +1419,9 @@ everything else by absence, so only two things in it carry meaning.
   frame is those vertices through the object's current matrix. The state is the command list
   for a Graphics (its length, and a count of `clear` calls) and the path, colours, line width
   and origin for a shape; alpha is part of it, so the copy is retaken once an object settles
-  at a new alpha and scaled while it fades. An object that changes every frame never gets a
-  copy, and neither does one filled from a texture or one of more than 262144 vertices
+  at a new alpha and scaled while it fades, only ever down: a fade that rises above the alpha
+  of its copy has one taken at full alpha and scales from that. An object that changes every
+  frame never gets a copy, and neither does one filled from a texture or one of more than 262144 vertices
   (`MAX_KEPT_VERTICES`); art larger than one batch is taken a batch at a time. So a new sprite is built from Graphics and shapes as before and costs a matrix
   multiply a vertex; what still matters is how many vertices it has, and that anything redrawn
   every frame is tessellated every frame. For that case there is `art/fastGraphics.ts`:
