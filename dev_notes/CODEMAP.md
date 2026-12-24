@@ -2424,7 +2424,15 @@ tile can stand up to `art/contours.ts`'s `MAX_OFFSET` in from the grid line (a w
 up a rounded corner, an impassable one a thin wedge wherever it shares a smoothed corner with a
 walkable tile), and `drawEdgeTucks` lays a strip of the same flat ground that wide under it. A
 row's strip is drawn before the tiles of the row *beyond*, whose outline and rim curve into this
-row's square: drawn with its own row it would cut a notch out of that rim. There is no per-tile seam stroke, so a run of
+row's square: drawn with its own row it would cut a notch out of that rim. The near edge has its
+continuation in the plan itself: `plan.ts`'s `continuedSouth` repeats the grid's last row
+`SOUTH_ROWS` more times in `tiles` and in the walkability the contours are traced from, since the
+Broken Coast's beach (and a Devouring Mirror that borrows its shape) is walkable down to that row
+and the camera there sees a little of what lies south of it. The Storm Flats' band
+boundaries are drawn a whole row at a time (`drawBandBoundaries`, in both row sweeps, after the
+row's ground and before what stands on it): the dark strip with the last row of a band, and the
+channel with the first row of the next, so both lie on the line where `bandBase` steps the colour
+and run from one side of the frame to the other. There is no per-tile seam stroke, so a run of
 same-kind tiles reads as one region. Every ground color goes through `terrain/color.ts`'s
 `groundColor` (which deepens
 the haze past what `fogColor`'s own cap allows) with walkable ground hazing toward the lighter
@@ -2497,10 +2505,11 @@ thinning from there to nothing at `HORIZON_BAND_FROM` of the draw distance, whic
 `FOG_CLOSE` and deliberately nearer the camera than it, so the wash still carries weight
 everywhere the per-row color is moving fastest. Both ends are fixed depths rather than tracked off
 the deepest row drawn, so the band never slides out from under the rows as the camera creeps. Both it and `drawDepthHaze`'s own wash go
-through `fillVerticalFade`, which paints abutting one-pixel rows -- overlapping translucent bands
-double-blend on the shared scanline and stripe the far distance, and two-pixel rows contour-band
-where the ramp is steepest. It samples the ramp at each row's far edge (`(i + 1) / rows`) so a
-fade that has to arrive opaque lands on `alphaAt(1)` rather than stopping a row short. The trace is fed
+through `fillVerticalFade`, which paints a few abutting gradient bands about `FADE_BAND_PX` (10 px)
+tall, each interpolating colour and alpha between the ramp's values at its two edges. The bands
+must not overlap: two translucent ones double-blend on the shared scanline and stripe the far
+distance. The last band's lower edge takes `alphaAt(1)` exactly, so a fade that has to arrive
+opaque does. The trace is fed
 `plan.ts`'s `depthContinuedWalkable` (the real grid, with every row north of `farEdgeRow` carrying
 that row's
 walkability) so no boundary curve, contact shadow or rim light is drawn across the continuing
@@ -2537,19 +2546,21 @@ it and cannot disagree about whether the way is open or what lies beyond it. Two
 something *of* the next world and draw only when `open`, at its `reveal`; the third, the
 repeated road, reads only `next` and runs in both states:
 
-- `sky.ts`'s `drawPassAperture`, called from `drawDepthHaze` after the distant self -- the notch.
-  Three nested tapering shapes (never a stack of rows: abutting translucent rows double-blend on a
-  shared scanline and stripe the whole opening) in the *next* world's `path` lifted toward its
-  `skyBottom`, rising out of `projectTile(0, DRAW_DISTANCE_TILES).y` -- where the repeated road
-  runs out -- to `APERTURE_H` above the horizon line. Its width is the throat's own, measured at
-  that same depth, so the opening continues the road rather than floating over it. Drawn only when
+- `sky.ts`'s `drawPassAperture`, called from `drawDepthHaze` just before the distant self, whose
+  ridge stands in front of whatever shows through the gap -- the notch. `APERTURE_ROWS` (48)
+  abutting rows, each exactly as tall as its own step so that no two share a scanline, from
+  `APERTURE_H` above the horizon line down to `APERTURE_DEPTH`, the foot of the horizon band, where
+  the road last reads. Above the line they take the *next* world's `skyBottom` and below it its
+  `path`, both drowned toward the live fog target. The strength peaks at the line and falls to
+  nothing at both ends, so the opening has no edge. Its width at the foot is the throat's own at
+  that depth, so the opening continues the road rather than floating over it. Drawn only when
   the gate is open and at its `reveal`: a shut pass shows nothing of what lies beyond it, and
   there is no fogged notch.
 - `terrain/paint.ts`'s `seamed` -- the ground seam. The next world's `path` at `SEAM_STRENGTH`
-  times the gate's `reveal` on the throat row and on everything the repeated road carries past
-  it, fading out over `SEAM_ROWS` south of it. Running the far side at full strength rather than stopping at the throat is what
-  keeps the ground agreeing with the aperture above it; a seam that reverted beyond the gate would
-  put a stripe across the corridor instead of a threshold under it.
+  times the gate's `reveal` on the throat row, fading out over the `SEAM_ROWS` rows that start
+  there and run south. The repeated road past the throat carries none of it: the seam is a
+  threshold the player takes in one step, and a recolour of the whole far corridor would read as a
+  terrain error (`WORLDS.md` section 4).
 - `drawMarginRows`'s `roadRunsOn` (above) -- the repeated road, which runs whenever `next` is
   non-null, shut gate or open, and reads neither `open` nor `reveal`.
 
@@ -2702,7 +2713,8 @@ must not be merged. The Storm Flats is deliberately absent from both: its storm 
 lands rather than a sky motif, so it is drawn with the terrain it strikes (`drawStormStrikes` in
 `terrain/materials/charged.ts`, called from `drawTerrain` after `drawDepthHaze` -- a bolt has to
 be painted over the atmosphere it crosses, and it reads the terrain plan so it can only ever land
-on an impassable tile). The Vortex Glacier's pits are the other feature drawn as a pass of their
+on an impassable tile, the far edge row standing in for the repeated rows past it; the tile is kept
+per strike slot in `struck`, keyed on the strike's cycle and the plan). The Vortex Glacier's pits are the other feature drawn as a pass of their
 own rather than per tile, for the opposite reason: `terrain/materials/ice.ts`'s `drawVortices` is
 called from `drawTerrain` after the tile sweep and *before* `drawDepthHaze`, like the Devouring
 Mirror's `drawGroundNetwork`, because a vortex spanning every tile of its disc would break at every
@@ -2740,7 +2752,12 @@ because its surround is one connected network and a link between two tiles belon
 `drawDepthHaze`, draws the nodes, weighted links, activation pulses and sparks from a graph built
 once per `TerrainPlan` (`graphFor`, a `WeakMap` keyed on the plan; nodes on impassable tiles by a
 per-tile hash with density rising toward the pass, `featureCore` tiles and lone tiles in the road
-always nodes, links never crossing the corridor). `drawEventHorizon(view)`, called after
+always nodes, links never crossing the corridor). The graph reaches `SIDE_MARGIN` lanes past the
+grid's sides, the lanes `laneClipAt` shows at the network's last row, and each frame projects only
+the nodes a row's own lane window can use and draws only the links and discs that touch the frame.
+Nodes are placed with `projectStanding`, so they leave by the bottom edge with their ground; a row
+stays in the window `ROWS_BEHIND` rows for its links' sake, and a trunk fades over `TRUNK_FADE_PX`
+as its node sinks below the frame. `drawEventHorizon(view)`, called after
 `drawDepthHaze` beside `drawStormStrikes`, draws the black hole behind the pass and the trunk links
 running up into it; `eventHorizonAt(view)` reports where it hangs (null past the reveal distance
 and once `view.overlook` is set); `drawReflectionNet` draws the player-shaped network that

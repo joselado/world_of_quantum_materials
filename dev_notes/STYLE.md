@@ -689,7 +689,10 @@ under one figure reads as floating even when neither is wrong on its own.
     bolt crosses the air as well as the ground and one painted under the haze is one the haze
     puts out. Three rules bind it. A strike **only ever lands on an impassable tile** -- that
     is the world's entire message, and the column is searched along the chosen row rather than
-    picked outright, so the constraint costs no cadence where the corridor is wide. It is
+    picked outright, so the constraint costs no cadence where the corridor is wide. Past the pass
+    the row searched is the far edge row, which is what the ground there repeats, so the storm
+    keeps its cadence up to the goal. The tile is chosen once per strike and stays struck until the
+    flash is over, however far the player walks meanwhile. It is
     **occasional** -- two slots on incommensurate cycles, each alive for a twentieth of its
     own, which is about one flash every three seconds with the frame dark between them. And
     its light is **local to the tile it hits** (nested ground pools, a sheathed bolt), never a
@@ -740,7 +743,8 @@ under one figure reads as floating even when neither is wrong on its own.
     as broad slow waves; a steeper phase step makes adjacent tiles pulse against each other
     and the crust read as a checkerboard of the tile grid. Its alpha is held dim enough that
     the crust never climbs toward the value of the walkable clay route it must be told apart
-    from. A rare tile also carries a half-sunk drum from the Stone Lattice's fallen colonnade.
+    from. The glow hazes with depth and fades with the detail pass like every other accent, so the
+    crust has no far edge. A rare tile also carries a half-sunk drum from the Stone Lattice's fallen colonnade.
   - **'consuming'** (the Devouring Mirror, world 10): the network, laid on near-black ground --
     glowing nodes joined by weighted links (three grades of weight), activation sweeping away
     from the player toward the pass, links discharging in white for one time slice at a time,

@@ -563,13 +563,14 @@ function drawPassAperture(g: Phaser.GameObjects.Graphics, view: AtmosphereView, 
   }
 }
 
-// A vertical alpha ramp, painted as abutting one-pixel rows in whatever color
-// `colorAt` gives that row. The rows must not overlap: two translucent rects
-// sharing a scanline blend twice there, which draws a bright line at every
-// seam -- invisible while the color is close to the ground under it, and
-// stripes across the whole far distance as soon as it is not (a haze carrying
-// the next world's fog color, biomes.ts's note on holding `fogTarget` near
-// the floor colors).
+// A vertical alpha ramp, painted as a few abutting gradient bands between the
+// colors `colorAt` gives at each band's two edges. The bands must not overlap:
+// two translucent rects sharing a scanline blend twice there, which draws a
+// bright line at every seam -- invisible while the color is close to the
+// ground under it, and stripes across the whole far distance as soon as it is
+// not (a haze carrying the next world's fog color, biomes.ts's note on holding
+// `fogTarget` near the floor colors).
+//
 // How tall one band of a vertical fade is. A band interpolates linearly where
 // the ramp it stands in may curve, and that error falls with the square of the
 // band count -- ten pixels holds it near a thousandth of an alpha step on the
