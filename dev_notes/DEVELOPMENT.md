@@ -311,25 +311,31 @@ Two scripts, one a gate and one a reading, both pure Node -- the generator
 side (`src/world/mapgen.ts` and `generators/`) deliberately imports no Phaser,
 so each bundles just that slice with esbuild and runs it headless.
 
-**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~35s, on up to eight
+**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~45s, on up to eight
 threads) is the gate.
 It generates every world hundreds of times at every world size the Settings
 station offers and independently re-verifies DESIGN.md §2's two invariants:
-that `start` can reach `goal`, and that `mid` is a genuine articulation point
-between them (removing it and its four neighbours must disconnect the two).
-It re-derives both itself rather than trusting `generateWorldMap`'s own retry
-and verify pass, since a bug inside `forceChokepoint`/`verifyChokepoint`
-would not be caught by that pass re-checking its own work. It also reports
-the invariant-A proxy -- what fraction of walkable tiles belong to no
-straight run of two -- as a rate rather than a pass/fail, and fails the run on
+that `start` can reach `goal` with no single tile outside the pass rows, other
+than the guardian's own, cutting the two apart, and that `mid` is a genuine
+articulation point between them (removing it and its four neighbours must
+disconnect the two). It re-derives both itself rather than trusting
+`generateWorldMap`'s own retry and verify pass, since a bug inside
+`forceChokepoint`/`verifyChokepoint`/`unavoidableTiles` would not be caught by
+that pass re-checking its own work. It also reports how much of the ground is
+single-file (tiles in no walkable two-by-two block) as a rate rather than a
+pass/fail, since a spur may be one tile wide, and fails the run on
 a guardian standing on top of the goal or on a map that is
 `generateWorldMap`'s plain fallback corridor (a world whose own shape never comes
 out valid), or on any walkable tile outside the
 rows between the goal and the start: north of the goal is the view past the
 exit pass and south of the start is behind the entry pass, and a generator
 that builds its shape over the whole grid (World 3's Voronoi walls) has to
-clip itself back to that band. In World 6 it also fails on a walkable tile with
-the sea's tint. Run it after any change to a generator or to
+clip itself back to that band. What a shape says about its tiles is held to the
+finished grid too, in its own world and in World 10 when it borrows the shape: no
+walkable tile with the tint of the sea or of a domain, no blocked tile without
+it on the seaward side or inside a domain, and no two domains with the same
+invariant across a seam from each other. It also fails on a row that offers a
+wild a run one tile wide, and on a World 9 with no vacancy in its plain. Run it after any change to a generator or to
 the shared passes.
 
 **`npm run mapshape:measure`** (`scripts/mapshape-measure.mjs`, ~15s) is the
