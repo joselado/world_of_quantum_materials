@@ -797,7 +797,7 @@ under one figure reads as floating even when neither is wrong on its own.
     ground hazes toward a lighter target than its surroundings do (so the route stays visible
     at the range the player plans it from), and a whole-screen wash of the biome's haze color
     over the top of the ground plane turns the far distance into continuous atmosphere. Every
-    such wash is painted as *abutting one-pixel rows*, never as overlapping bands: two
+    such wash is painted as *abutting gradient bands*, never as overlapping ones: two
     translucent rects sharing a scanline blend twice there and draw a bright line at every
     seam, which is invisible while the wash color sits close to the ground under it and
     stripes the whole far distance as soon as it does not.

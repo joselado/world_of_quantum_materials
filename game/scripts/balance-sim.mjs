@@ -1232,10 +1232,12 @@ function playFinaleStage(rng, state, stage, pairing) {
   let bar = stage.maxHp;
   let type = stage.type ?? draw(stage.formAfter('phonon'));
   let cloud = 0; // turns left on the Restoring Cloud
+  let raised = false; // cast in this round, which spends no turn of it (BattleScene.tickBuff)
 
   const playerSlot = (lastOfRound) => {
     if (pairing && cloud === 0 && hp < maxHp) {
       cloud = STATUS_DURATION;
+      raised = !lastOfRound;
       hp = Math.min(maxHp, hp + heal);
       return;
     }
@@ -1253,9 +1255,12 @@ function playFinaleStage(rng, state, stage, pairing) {
       });
       if (!stage.formPerRound) type = draw(stage.formAfter ? stage.formAfter(move.cls) : [{ type, weight: 1 }]);
     }
-    if (lastOfRound && cloud > 0) {
-      cloud -= 1;
-      hp = Math.min(maxHp, hp + heal);
+    if (lastOfRound) {
+      if (cloud > 0 && !raised) {
+        cloud -= 1;
+        hp = Math.min(maxHp, hp + heal);
+      }
+      raised = false;
     }
   };
   const enemySlot = () => {
@@ -1293,7 +1298,7 @@ function playFinaleStage(rng, state, stage, pairing) {
 }
 
 // Averages evaluateFight's own numeric fields across several defenders
-// (a world's whole wild pool, or World 9's 7 possible rival types).
+// (a world's whole wild pool, or World 9's eight possible rival types).
 function averageFights(fights) {
   const n = fights.length;
   const sum = (key) => fights.reduce((acc, f) => acc + (Number.isFinite(f[key]) ? f[key] : 999), 0) / n;
