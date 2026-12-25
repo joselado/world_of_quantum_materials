@@ -93,7 +93,7 @@ import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { HUD_PLATE, PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
@@ -1166,9 +1166,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const worldLabel = this.add
       .text(8, 8, `World ${this.world}: ${name}`, {
         fontSize: fontPx(this, 16),
+        fontStyle: 'bold',
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: { x: 4, y: 2 },
+        backgroundColor: HUD_PLATE,
+        padding: { x: 9, y: 3 },
         wordWrap: { width: CANVAS_W - 16 - essenceGutter },
       })
       .setDepth(50);
@@ -1182,7 +1183,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         .text(8, 8 + worldLabel.height + 2, `Epoch ${getEpoch(this.game.registry)} of ${MAX_EPOCH}`, {
           fontSize: fontPx(this, 12),
           color: GOLD_ACCENT_HEX,
-          backgroundColor: 'rgba(0,0,0,0.35)',
+          backgroundColor: HUD_PLATE,
           padding: { x: 4, y: 2 },
         })
         .setDepth(50);
@@ -1199,7 +1200,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(CANVAS_W / 2, hudBottom + 6, worldGoalTextFor(this.world, this.isRivalDefeated()) ?? 'You reached the far edge of this world!', {
         fontSize: `${Math.round(14 * Math.min(fontScale(this), 1.5))}px`,
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 6, y: 4 },
         align: 'center',
         wordWrap: { width: CANVAS_W - 40 },
@@ -1215,9 +1216,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const labHint = this.add
       .text(CANVAS_W - 8, CANVAS_H - 8, touchOn ? 'Tap here for the Lab' : 'Press Enter to go to the Lab', {
         fontSize: fontPx(this, 12),
-        color: REFERENCE_BLUE_GREY_HEX,
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: touchOn ? { x: 12, y: 10 } : { x: 4, y: 2 },
+        color: ON_BUTTON,
+        backgroundColor: HUD_PLATE,
+        padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 3 },
       })
       .setOrigin(1, 1)
       .setDepth(50);
@@ -1247,7 +1248,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const promptStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontSize: fontPx(this, 14),
       color: '#e6d9ff',
-      backgroundColor: 'rgba(0,0,0,0.62)',
+      backgroundColor: HUD_PLATE,
       padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 },
       align: 'center',
     };
@@ -1430,7 +1431,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.dialogueActive = true;
 
     const panelWidth = 520;
-    const top = 60;
+    const top = 64;
     const bottomMargin = 16;
     const container = this.add.container(0, 0).setDepth(100);
     this.dialogueContainer = container;
@@ -2113,7 +2114,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(0, 0, material.name, {
         fontSize: fontPx(this, 11),
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 3, y: 1 },
       })
       .setOrigin(0.5, 1)
@@ -2155,7 +2156,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(0, 0, `+${value}`, {
         fontSize: fontPx(this, 12),
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 3, y: 1 },
       })
       .setOrigin(0.5, 1)
@@ -2337,7 +2338,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(0, 0, guardian.name, {
         fontSize: fontPx(this, 11),
         color: guardian.labelColor,
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 3, y: 1 },
       })
       .setOrigin(0.5, 1)
@@ -2396,7 +2397,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         fontSize: fontPx(this, 12),
         fontStyle: 'bold',
         color: BOSS_RED_HEX,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 4, y: 2 },
         align: 'center',
         wordWrap: { width: 220, useAdvancedWrap: true },

@@ -28,7 +28,7 @@ import { makeModelIcon } from '../../art/modelOfYou';
 import { makeQuantumIcon } from '../../art/quantumAdapted';
 import { GROUND_DROP } from '../../art/attackShapes';
 import { fillRoundedRect, strokeRoundedRect } from '../../art/shapes';
-import { BOSS_RED, BOSS_RED_HEX, GOLD_ACCENT, REFERENCE_BLUE_GREY } from '../../ui/theme';
+import { BOSS_RED, BOSS_RED_HEX, GOLD_ACCENT, HUD_PLATE, REFERENCE_BLUE_GREY } from '../../ui/theme';
 import { addPanelFrame } from '../../ui/waveFrame';
 import { fontScale } from '../../ui/text';
 import { CANVAS_W, CANVAS_H } from '../../config/screen';
@@ -293,7 +293,7 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
         .text(0, 0, opts.note.text, {
           fontSize: `${opts.note.px}px`,
           color: opts.note.color,
-          backgroundColor: 'rgba(0,0,0,0.35)',
+          backgroundColor: HUD_PLATE,
           padding: { x: 4, y: 2 },
         })
         .setOrigin(0.5, 0)
@@ -311,7 +311,7 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
         .text(0, 0, opts.passiveText, {
           fontSize: `${Math.round(opts.namePx * 0.8)}px`,
           color: PASSIVE_PILL_COLOR,
-          backgroundColor: 'rgba(0,0,0,0.35)',
+          backgroundColor: HUD_PLATE,
           padding: { x: 4, y: 1 },
           align: 'center',
           wordWrap: { width: wrapW },
@@ -459,7 +459,7 @@ export function drawBossBar(scene: Phaser.Scene, opts: BossBarOptions): Nameplat
         .text(RIGHT_RAIL, rowY, opts.passiveText, {
           fontSize: `${opts.pillPx}px`,
           color: PASSIVE_PILL_COLOR,
-          backgroundColor: 'rgba(0,0,0,0.35)',
+          backgroundColor: HUD_PLATE,
           padding: { x: 4, y: 1 },
           align: 'right',
           wordWrap: { width: width / 2 },

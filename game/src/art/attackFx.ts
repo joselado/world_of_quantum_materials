@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ensureFxTextures } from './fxTextures';
 
 // Object creation for the battle-effect shapes (art/attackShapes.ts,
 // art/attackAnalytics.ts, art/attackUltimates.ts), routed through one place
@@ -152,7 +153,92 @@ function place<T extends FxObject>(obj: T, depth: number, depthOffset: number, b
 
 // The additive-blended Graphics object a shape draws itself into.
 export function fxGraphics(scene: Phaser.Scene, depth: number, depthOffset: number): Phaser.GameObjects.Graphics {
-  return place(scene.add.graphics(), depth, depthOffset, Phaser.BlendModes.ADD);
+  const g = place(scene.add.graphics(), depth, depthOffset, Phaser.BlendModes.ADD);
+  // A canvas drawing takes no tint, so there the shapes keep to flat fills.
+  if (scene.sys.renderer.type === Phaser.WEBGL) lamps.set(g, new Lamps(scene, g, depth, depthOffset));
+  return g;
+}
+
+// The soft light a silhouette carries: images of art/fxTextures.ts's
+// textures, lent to its Graphics for one frame at a time. A shape redraws
+// itself from nothing every frame, and `lightAt` fits into that: clear() puts
+// all its lights out and the next calls light the same images again at their
+// new places, so a flight costs a few quads and creates nothing after its
+// first frame. They go with the Graphics when it is destroyed.
+class Lamps {
+  private readonly lit: Phaser.GameObjects.Image[] = [];
+  private readonly shade: Phaser.GameObjects.Image[] = [];
+  private used = { lit: 0, shade: 0 };
+  readonly ink: Phaser.GameObjects.Graphics;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    g: Phaser.GameObjects.Graphics,
+    private readonly depth: number,
+    private readonly depthOffset: number
+  ) {
+    ensureFxTextures(scene);
+    this.ink = place(scene.add.graphics(), depth - 0.4, depthOffset, Phaser.BlendModes.NORMAL);
+    const clear = g.clear;
+    g.clear = () => {
+      this.out();
+      return clear.call(g);
+    };
+    g.once(Phaser.GameObjects.Events.DESTROY, () => [this.ink, ...this.lit, ...this.shade].forEach((part) => part.destroy()));
+  }
+
+  private out() {
+    this.used = { lit: 0, shade: 0 };
+    if (this.ink.scene) this.ink.clear();
+    for (const image of this.lit) image.visible = false;
+    for (const image of this.shade) image.visible = false;
+  }
+
+  // A shade is laid under the drawing in its plain color; a light is added
+  // over it.
+  take(kind: 'lit' | 'shade', key: string): Phaser.GameObjects.Image {
+    const pool = this[kind];
+    const at = this.used[kind]++;
+    let image = pool[at];
+    if (!image) {
+      image =
+        kind === 'lit'
+          ? fxImage(this.scene, this.depth, this.depthOffset, key)
+          : fxImage(this.scene, this.depth - 0.5, this.depthOffset, key, undefined, Phaser.BlendModes.NORMAL);
+      pool.push(image);
+    }
+    return image.setTexture(key).setVisible(true);
+  }
+}
+const lamps = new WeakMap<Phaser.GameObjects.Graphics, Lamps>();
+
+// Where a shape puts the parts that keep their own color whatever lies behind
+// them: a drawing under `g`, blended normally and cleared with it. `g` itself
+// where it carries no lights.
+export function inkUnder(g: Phaser.GameObjects.Graphics): Phaser.GameObjects.Graphics {
+  return lamps.get(g)?.ink ?? g;
+}
+
+// Lights one texture on `g` for this frame, centred on a point at a size in
+// pixels. False where `g` carries no lights, for the caller to draw a flat
+// stand-in.
+export function lightAt(
+  g: Phaser.GameObjects.Graphics,
+  key: string,
+  color: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  alpha: number,
+  angle = 0,
+  kind: 'lit' | 'shade' = 'lit'
+): boolean {
+  const own = lamps.get(g);
+  if (!own) return false;
+  if (alpha <= 0.004 || w <= 0 || h <= 0) return true;
+  own.take(kind, key).setPosition(x, y).setDisplaySize(w, h).setTint(color).setAlpha(Math.min(1, alpha)).setRotation(angle);
+  return true;
 }
 
 // An image of one of art/fxTextures.ts's textures, off-screen until its

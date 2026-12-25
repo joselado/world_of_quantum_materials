@@ -104,6 +104,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     items: KONDO_MOVE_IDS,
     idFor: (id) => id,
     labelFor: (id) => MOVES[id].name,
+    signFor: (id) => MOVES[id].class,
     selectedId: preview,
     page: scene.kondoMovePage,
     onPageChange: (page) => {

@@ -3,7 +3,7 @@ import { QumatessenceIcon } from '../art/tokens';
 import { DISPLAY_FONT_FAMILY } from './gameFont';
 import { decorateText } from './plates';
 import { fontPx } from './text';
-import { GOLD_ACCENT_HEX } from './theme';
+import { GOLD_ACCENT_HEX, HUD_PLATE } from './theme';
 
 // A quantity of qumatessence, written as its icon (art/tokens.ts) and a
 // number. The label stays an ordinary Text, so everything that places, hides
@@ -38,7 +38,7 @@ export function addQumatessenceCounter(scene: Phaser.Scene, x: number, y: number
     fontSize: fontPx(scene, 14),
     fontFamily: DISPLAY_FONT_FAMILY,
     color: GOLD_ACCENT_HEX,
-    backgroundColor: 'rgba(8,10,28,0.6)',
+    backgroundColor: HUD_PLATE,
     padding: { x: 9, y: 3 },
   });
   return addQumatessenceIcon(counter);

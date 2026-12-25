@@ -159,6 +159,7 @@ function renderShopMoves(
     items: browsable,
     idFor: (id) => id,
     labelFor: (id) => MOVES[id].name,
+    signFor: (id) => MOVES[id].class,
     selectedId: effectiveMovePreview(scene, browsable),
     page: scene.noetherMovePage,
     reserveBelow,

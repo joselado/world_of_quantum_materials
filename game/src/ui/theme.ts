@@ -20,7 +20,10 @@ export const GOLD_ACCENT_HEX = '#ffe066';
 // their icons), also used broadly as muted/secondary text color. Deliberately
 // distinct from the wild-encounter panel's own blue-grey (0x444466).
 export const REFERENCE_BLUE_GREY = 0x8fa0c9;
-export const REFERENCE_BLUE_GREY_HEX = '#8fa0c9';
+export const REFERENCE_BLUE_GREY_HEX = '#a9b8e0';
+// The plate behind a readout that lies straight on the world: dark enough to
+// carry light text over a bright sky and a pale floor alike.
+export const HUD_PLATE = 'rgba(8,10,28,0.6)';
 
 // A standing rival's red: its name over the golem at the world's goal, in the
 // map menu's rival list, and on its boss banner in battle.

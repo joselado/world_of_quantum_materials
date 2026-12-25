@@ -149,6 +149,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
       items: classes,
       idFor: (cls) => cls,
       labelFor: (cls) => `${quasiparticleLabel(cls)}${cls === assigned ? ' (current)' : ''}`,
+      signFor: (cls) => cls,
       selectedId: previewClass,
       page: scene.landauClassPage,
       reserveBelow: i < ids.length - 1 ? treeHeadingHeight(scene) : 0,

@@ -225,6 +225,7 @@ export function showMovesPanel(scene: HubScene) {
     items: ids,
     idFor: (id) => id,
     labelFor: (id) => carriedMoveRowLabel(scene, id),
+    signFor: (id) => getTunedMoveClass(scene.game.registry, id),
     selectedId: selected,
     page: scene.movesPage,
     emptyText: 'Your current form can carry no move at all.',

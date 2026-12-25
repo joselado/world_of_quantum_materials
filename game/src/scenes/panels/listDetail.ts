@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { makeMoveIcon } from '../../art/moveIcons';
+import { addQumatessenceIcon } from '../../ui/qumatessence';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { killTweensDeep, makeCrystal } from '../../art/crystals';
 import type { DopantLook } from '../../art/crystals';
@@ -141,6 +143,7 @@ const STAGE_FILL: [string, string] = ['#0b0d1e', '#05060f'];
 // frame drawn around it. Returned so the caller can hand the same rect to
 // `startMoveEffectPreview` -- one source of truth for where the stage is, so
 // the frame the player sees and the clip the effect obeys can never disagree.
+const STAGE_GAP = 6;
 function drawPreviewStage(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
@@ -150,8 +153,11 @@ function drawPreviewStage(
   stageH: number
 ): PreviewClipRect {
   const width = Math.max(40, colW - STAGE_INSET_X * 2);
-  const rect = { x: centerX - width / 2, y, width, height: stageH };
-  const frame = addPanelFrame(scene, centerX, y + stageH / 2, width, stageH, REFERENCE_BLUE_GREY, { fill: STAGE_FILL, radius: 10 });
+  // The name under the stage starts at `y + stageH`, so the frame ends a
+  // little above it.
+  const height = stageH - STAGE_GAP;
+  const rect = { x: centerX - width / 2, y, width, height };
+  const frame = addPanelFrame(scene, centerX, y + height / 2, width, height, REFERENCE_BLUE_GREY, { fill: STAGE_FILL, radius: 10 });
   container.add(frame);
   return rect;
 }
@@ -239,6 +245,9 @@ export interface RenderListColumnParams<T> {
   // fit so the two never overlap, and `build` returns the group centered on
   // the point it is given. Not interactive, so a click on it still lands on
   // the row beneath.
+  // The quasiparticle whose sign (art/moveIcons.ts) stands before the row's
+  // label, for a list of moves or of quasiparticles.
+  signFor?: (item: T) => MoveClass;
   badgeFor?: (item: T) => { width: number; build: (cx: number, cy: number) => Phaser.GameObjects.GameObject } | null;
 }
 
@@ -282,6 +291,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     emptyText,
     reserveBelow,
     badgeFor,
+    signFor,
   } = params;
 
   const sampleRow = scene.add.text(-1000, -1000, 'Sample', { fontSize: fontPx(scene, 12), padding: { x: 8, y: 4 } });
@@ -306,6 +316,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const clampedPage = Phaser.Math.Clamp(page, 0, totalPages - 1);
   const pageItems = items.slice(clampedPage * fitPerPage, clampedPage * fitPerPage + fitPerPage);
 
+  const signSize = Math.round(14 * fontScale(scene));
   const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string }[] = [];
   let rowY = columnsTop;
   if (pageItems.length === 0) {
@@ -329,7 +340,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
         fontSize: fontPx(scene, 12),
         color: selected ? ON_CHOSEN : baseColor,
         backgroundColor: selected ? PLATE_CHOSEN : PLATE_IDLE,
-        padding: { x: 8, y: 4 },
+        padding: { left: signFor ? 8 + signSize + 6 : 8, right: 8, top: 4, bottom: 4 },
       })
       .setOrigin(0, 0);
     rows.push({ id, text: rowText, baseColor });
@@ -343,6 +354,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => onSelect(item));
     container.add(rowText);
+    if (signFor) container.add(makeMoveIcon(scene, signFor(item), signSize, x + 8 + signSize / 2, rowY + (rowH - 4) / 2));
     if (badge) container.add(badge.build(x + width - 8 - badge.width / 2, rowY + (rowH - 4) / 2));
     rowY += rowH;
   }
@@ -649,18 +661,22 @@ export interface StatusAndConfirmParams {
 // Majorana/Noether/Kondo/Bloch (scenes/panels/), which differ only in the
 // wording, the affordability check, and what the button actually commits --
 // none of which belongs here. Returns the y the pane continues at.
+// A status that opens with a price: the icon says what the number is of.
+const PRICE = /^Costs (\d+) qumatessence/;
+
 export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
   const { scene, container, centerX, y, colW, status, confirm, statusCap = 1.2, gapAfterStatus = 6, maxBottom } = params;
 
   const statusScale = Math.min(fontScale(scene), statusCap);
   const statusText = scene.add
-    .text(centerX, y, status, {
+    .text(centerX, y, status.replace(PRICE, '$1'), {
       fontSize: `${Math.round(11 * statusScale)}px`,
       color: REFERENCE_BLUE_GREY_HEX,
       align: 'center',
       wordWrap: { width: colW },
     })
     .setOrigin(0.5, 0);
+  if (PRICE.test(status)) addQumatessenceIcon(statusText.setWordWrapWidth(colW - 24));
   container.add(statusText);
   let ny = y + statusText.height + gapAfterStatus;
 

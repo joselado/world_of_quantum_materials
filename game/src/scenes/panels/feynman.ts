@@ -153,6 +153,7 @@ function renderMoveLevelList(
     items: moves,
     idFor: (move) => move.id,
     labelFor: (move) => carriedMoveRowLabel(scene, move.id),
+    signFor: (move) => getTunedMoveClass(scene.game.registry, move.id),
     selectedId: effectivePreview,
     page: scene.feynmanPage,
     onPageChange: (page) => {
