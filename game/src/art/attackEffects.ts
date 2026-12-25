@@ -43,6 +43,10 @@ import { blend } from './colors';
 // This module is also the single public entry point every caller imports
 // from, so a caller never has to know which of those files a given piece
 // currently lives in.
+
+export type { EffectAnchor } from './attackAnchors';
+export { followAnchor, fixedAnchor } from './attackAnchors';
+
 // A class's silhouette and the color its light is drawn in: its own, lifted
 // to a visible one for a class whose color is next to black (Majorana's), since
 // light is added to what lies behind it.
@@ -51,9 +55,6 @@ function effectStyle(moveClass: MoveClass): { color: number; shape: AttackShape 
   const brightest = Math.max((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
   return { shape, color: brightest < 0x60 ? blend(color, 0xc9c4ff, 0.7) : color };
 }
-
-export type { EffectAnchor } from './attackAnchors';
-export { followAnchor, fixedAnchor } from './attackAnchors';
 export { ANALYTIC_SHAPES, ULTIMATE_SHAPES, resolveAttackShape } from './attackStyles';
 export { cancelPreviewFx } from './attackFx';
 

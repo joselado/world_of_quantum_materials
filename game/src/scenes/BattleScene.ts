@@ -31,7 +31,7 @@ import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
-import { GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { HUD_PLATE, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import {
   MOVES,
   canHost,
@@ -1637,7 +1637,7 @@ export class BattleScene extends Phaser.Scene {
     // regions) pulled into the arena's own ground at a fraction, so two
     // domains of one world are distinguishable underfoot without the arena
     // reading as a different world.
-    const biome: Biome = tint == null ? base : { ...base, ground: blend(base.ground, tint, 0.3) };
+    const biome: Biome = tint == null ? base : { ...base, ground: blend(base.ground, tint, 0.3 * this.locale!.tintShare) };
 
     if (BACKDROP_MODE === 'realistic') {
       this.drawRealisticBackdrop(biome);
@@ -4197,7 +4197,7 @@ export class BattleScene extends Phaser.Scene {
     // empty (nonzero line-height + padding still gives it an area to fill),
     // so the pill's background has to be toggled off explicitly rather than
     // left set -- otherwise an inactive status still renders as a bare box.
-    label.setBackgroundColor(status ? 'rgba(0,0,0,0.35)' : '');
+    label.setBackgroundColor(status ? HUD_PLATE : '');
   }
 
 

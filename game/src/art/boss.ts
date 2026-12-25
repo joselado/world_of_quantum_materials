@@ -380,13 +380,13 @@ export function makeBossCrystal(
 }
 
 // The same golem reduced to what still reads at HUD-icon scale -- the battle
-// turn-order preview's 32px row (scenes/battle/hud.ts's drawTurnPreview),
+// turn-order preview's row (scenes/battle/hud.ts's drawTurnPreview),
 // where the opponent's icon has to be tellable from the player's ordinary
 // `makeCrystal` gem beside it. `makeBossCrystal` can't just be called with a
 // small `size` for this: its grain shards, seams and head slit are only a
 // pixel or two across there, its contact shadow spans 1.9x its size and its
 // heat sparks tween out to 1.35x above it (both of which would reach into the
-// neighbouring icons of a 36px-spaced row), and its ~15 idle tweens would be
+// neighbouring icons of the row), and its ~15 idle tweens would be
 // rebuilt per icon every time the row redraws. What survives here is only
 // what carries the distinction: the humanoid outline, against the single
 // faceted shape every ordinary crystal is, plus the lit head slit. Filled in

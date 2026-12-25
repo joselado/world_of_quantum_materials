@@ -140,7 +140,14 @@ function colonnade(): HorizonColumn[] {
     const scale = COLUMN_NEAR / (COLUMN_NEAR + rank);
     const spacing = COLUMN_SPACING_PX * scale;
     const reach = Math.ceil(W / 2 / spacing) + 1;
-    for (let i = -reach; i <= reach; i++) out.push({ x: W * 0.46 + (i + COLUMN_EYE) * spacing, scale });
+    // Whole columns only: the profile ends on the bare floor at either side,
+    // which is what the arena runs on past the field (BattleScene's
+    // drawArenaSilhouette).
+    const half = (COLUMN_CAPITAL_PX.w * scale) / 2;
+    for (let i = -reach; i <= reach; i++) {
+      const x = W * 0.46 + (i + COLUMN_EYE) * spacing;
+      if (x - half > 0 && x + half < W) out.push({ x, scale });
+    }
   }
   return out;
 }
@@ -151,7 +158,7 @@ const shaftTop = (c: HorizonColumn) => (COLUMN_HEIGHT_PX - COLUMN_CAPITAL_PX.h) 
 // there.
 function columnShafts(): HorizonPoint[] {
   const shafts = colonnade().map((c) => ({ x0: c.x - (COLUMN_SHAFT_PX * c.scale) / 2, x1: c.x + (COLUMN_SHAFT_PX * c.scale) / 2, h: shaftTop(c) }));
-  const edges = [...new Set([0, W, ...shafts.flatMap((s) => [s.x0, s.x1])])].filter((x) => x >= 0 && x <= W).sort((a, b) => a - b);
+  const edges = [...new Set([0, W, ...shafts.flatMap((s) => [s.x0, s.x1])])].sort((a, b) => a - b);
   const pts: HorizonPoint[] = [];
   for (let i = 0; i + 1 < edges.length; i++) {
     const mid = (edges[i] + edges[i + 1]) / 2;

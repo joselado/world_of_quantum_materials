@@ -174,7 +174,7 @@ What this means in practice:
   result afterwards (a translucent parent container fades each fill
   separately, a flattened image as one). A translucent layer is not a fade
   afterwards: baked over the opaque art beneath it in the same texture, each
-  of its fills lands on what it lands on live, which is how the title's faint
+  of its fills lands on what it lands on live, which is how the title's
   map is baked together with its sky. A
   camera zooming out on a bake resamples it, which softens its finest lines
   slightly -- the battle's Ultimate pull-back to 0.72 costs about 8% of the
@@ -300,17 +300,17 @@ under one figure reads as floating even when neither is wrong on its own.
   and not reading text: white at the top, with the horizon of the light through the middle of
   the letters, and a dark outline that holds it off the map.
 - Above the name stands a "character-select roster" (`drawShowcaseCrystals`, `FAR_SHOWCASE`/
-  `NEAR_SHOWCASE`) of all 13 `TYPE_LOOK` entries, not tied to the player's save. Eight smaller
-  crystals spread across the back and five bigger ones in front, the biggest (`quantumSpinHall`)
-  in the centre and drawn last. Each bobs on its own duration and delay, and the front ones stand
-  in a breathing halo of their own colour (`art/tokens.ts`'s `makeHalo`).
+  `NEAR_SHOWCASE`) of every `TYPE_LOOK` entry, not tied to the player's save: a back row of smaller
+  crystals and a front row of bigger ones, all of one size within a row. Each bobs on its own
+  duration and delay and stands in a breathing halo of its own colour (`art/tokens.ts`'s
+  `makeHalo`).
 - **The start button** is the screen's one primary plate. It reads "Continue" if a save exists
   for the selected mode (`data/save.ts`'s `hasSave(superposition)`) and "New Game" otherwise, and
   follows the mode picker live. SPACE and a click both read that mode's slot once more and start
   the Hub.
 - The **mode picker** (`addModeSelector`) sits between the button and the hint: "Story Mode" and
   "Superposition Mode", both backed by the same `superpositionMode` boolean. The selected one is
-  a chosen plate, the other an idle one. Each has its own one-line caption directly beneath it,
+  a chosen plate, the other an ordinary button plate. Each has its own one-line caption directly beneath it,
   whose wrap width follows from how far apart the two buttons actually came out, so the captions
   never meet at any text size, and whose own size is capped at the 1.5x preset. The choice is
   made here, before a run, and not mid-run.
@@ -320,9 +320,8 @@ under one figure reads as floating even when neither is wrong on its own.
 - A single static room, not a walkable map, built entirely from `drawRoom()`'s one-time
   Graphics calls and baked into a texture (`art/bake.ts`), so the extra detail below costs one
   image per frame: a dark band ceiling (`y` 0-46) with three recessed light-panel glows and a seam line
-  marking where it meets the back wall; the wall itself the same dark blue-purple gradient the
-  room always had (`0x1a1a2e` → `0x242440`), now confined between that ceiling seam and the
-  floor rather than spanning the whole canvas, carrying a pair of conduit pipes with rivets and
+  marking where it meets the back wall; the wall itself a dark blue-purple gradient
+  (`0x1a1a2e` → `0x242440`) between that ceiling seam and the floor, carrying a pair of conduit pipes with rivets and
   two dark wall-mounted instrument panels with a faint glow and scanlines (purely decorative --
   neither is a station); a soft shaft of lamp light falling from each ceiling panel
   (`LAMP_REACH`); a workbench/counter band along the wall's base (cabinet-door seams, a
@@ -400,9 +399,8 @@ under one figure reads as floating even when neither is wrong on its own.
   preset, and step down together in whole pixels until the console stays below
   `CONSOLE_TOP_MIN`, the height the guardian clusters leave free. Every
   station is a no-op while another panel is already open (one panel at a time).
-- **Every one of the Lab's seven non-door panels reads as one coherent design** -- dark
-  rounded-rectangle-with-stroke chrome and a bold gold (`#ffe066`) heading -- rather than
-  several visually separate eras bolted together. Panel content is always laid out top-down
+- **Every one of the Lab's seven non-door panels reads as one coherent design**: the panel frame
+  (`addPanelFrame`, "A frame is a wave on a closed loop") and a bold gold (`#ffe066`) heading. Panel content is always laid out top-down
   first (a running `y`, each element's own measured height advancing it) and centered within
   the panel's own width, margined in from both edges (`scenes/panels/hubStations.ts`'s
   `labPanelColumns`), with the background rectangle sized and inserted behind everything
@@ -411,7 +409,7 @@ under one figure reads as floating even when neither is wrong on its own.
   themed motif (Moves' jagged orange energy bolt, Stats' small ascending bar chart, Abilities'
   shield with a white emblem, Tutorial's small open book,
   Settings' meshed pair of gears -- all in `art/labMotifs.ts`) is never drawn inside the panel
-  itself; it sits beside that station's own button out in the room instead (previous bullet),
+  itself; it stands on that station's own button out in the room (previous bullet),
   so panel content gets the panel's full width rather than sharing it with a left-side icon
   column.
 - **Qumatex** (`HubScene.renderMaterialdexPanel`) is a two-column index over every real
@@ -507,8 +505,8 @@ under one figure reads as floating even when neither is wrong on its own.
   persistent aura, "Kondo in the overworld" below) and in Franklin's panel and the Lab's
   Abilities station (`renderPassiveDetailHeader`, a passive's ground halo). **A move preview
   plays inside its own stage and nowhere else.** The art block those two blocks reserve is drawn
-  as a recessed, bordered pane (`drawPreviewStage`: a dark fill at `0.55` and a hairline
-  `REFERENCE_BLUE_GREY` border at `0.5`, inset `8`px from the column so two stages side by side
+  as a recessed pane (`drawPreviewStage`: a panel frame in `REFERENCE_BLUE_GREY` with the darker
+  `STAGE_FILL`, inset `8`px from the column so two stages side by side
   keep a visible gap), and the effect is clipped to exactly that rectangle. It has to be: the
   preview is the *real* battle effect, composed against a whole arena, so a beam falls in from
   above the top of the field and an eruption throws debris well past where it lands. Unclipped
@@ -1312,8 +1310,9 @@ station motifs are deliberately not tunnels with a visible far end.
   and its rim when it is put in two states of the trap at once. The swing is a fade between two
   painted pictures, so nothing is redrawn while it moves. It has no edges and no facets, so a
   pickup is never mistaken for a crystal.
-- The same cloud is the icon of qumatessence wherever a quantity of it is written: the counter,
-  every price, every balance (`ui/qumatessence.ts`). There it passes through all ten colours of
+- The same cloud is the icon of qumatessence where a number stands for it: the counter, and the price
+  that opens the line above a guardian's confirm button (`ui/qumatessence.ts`). A quantity inside
+  a sentence is written in words. In the icon the light passes through all ten colours of
   the ladder one after another, since a balance is made of every tier. A pickup keeps the one
   colour that says what it is worth.
 - Size: `TOKEN_SIZE = 26` in `OverworldScene.ts` (bigger than the `CRYSTAL_SIZE = 22` wild
@@ -1519,26 +1518,23 @@ station motifs are deliberately not tunnels with a visible far end.
   stays over a panel where qumatessence is spent, which is every guardian's panel and no
   other. Such a panel shows no balance of its own, so the counter stays readable, drawn above
   the panel, and it changes as the player spends.
-  Above a panel its plate is opaque (`rgba(4,4,10,0.92)` against the readout's usual
-  `HUD_PLATE`), so a panel's border or a dimmed label under it does not read through
-  the digits. It keeps its own top-right corner while that corner is clear of everything the
-  panel has laid out (it may lie over the panel's bare background, never within `4` px of its
-  text, its buttons or its art), and otherwise moves to the bottom-right corner, then the
-  bottom-left, both empty with the HUD off: at its own `8` px margin from the canvas floor,
-  or flush against the floor under a panel tall enough to need those pixels. It is never
-  shrunk. At the Brief text length every guardian's opening line leaves the top-right corner
-  clear at all three text sizes. A Detailed line is longer and can reach that corner: at the
-  middle size it does in four panels (Noether's, Landau's, Kondo's, Skłodowska-Curie's) and
-  at the largest in all ten, and in those the counter sits in a bottom corner. A panel that left no
-  corner clear would take the counter off rather than wear it over its own text.
+  It stands inside the panel's own top-right corner, `10` px in and without a plate, as long as
+  that spot is clear of everything the panel has laid out (it may lie over the panel's bare
+  background, never within `4` px of its text, its buttons or its art). A long opening line at a
+  large text size takes that spot, and then the counter goes to a corner of the canvas on an
+  opaque plate (`RIDER_PLATE`), so a panel's border or a dimmed label under it does not read
+  through the digits: its own top-right corner first, then the bottom-right, then the
+  bottom-left, at its own `8` px margin from the canvas floor, or flush against the floor under a
+  panel tall enough to need those pixels. It is never shrunk. A panel that left no corner clear
+  would take the counter off rather than wear it over its own text.
 - A battle's three read-me panels (the Analytic and Ultimate questions, the screen between
   two finale stages, the closing summary) take the same layer over the arena. The battle HUD
   stays under it, dimmed.
 
 ## Wild encounter dialogue (`OverworldScene.showEncounter`)
 
-- Appears as an overlay panel inside the overworld itself (dark `0x10101c` rectangle, `600`
-  wide with its height sized to the content laid out inside it, stroked in `0x444466`)
+- Appears as an overlay panel inside the overworld itself (a panel frame, `600`
+  wide with its height sized to the content laid out inside it, lit in `0x444466`)
   rather than switching to a separate scene --
   asking a question or offering a fight shouldn't feel like leaving the map. Movement is
   frozen (`dialogueActive`) while it's open.
@@ -1562,8 +1558,8 @@ station motifs are deliberately not tunnels with a visible far end.
   typesetter's own monospace stack, which covers the symbols the game's face lacks; the words
   around it keep the game's default face, size and line height, so the prose of a
   formula-bearing question is indistinguishable from the prose of one without. An answer
-  button carrying a formula draws its own plate in the same `[ PLATE_BUTTON / ON_BUTTON
-  text ]` treatment rather than using a text background, so it sits beside a plain answer
+  button carrying a formula stands on an empty label of its own size with the same
+  `PLATE_BUTTON` background, painted like every other plate, so it sits beside a plain answer
   button as an equal.
 - At the largest text-size presets a long question and two long answers together outgrow the
   canvas, so the panel splits in two before it ever shrinks the text, and never spills off
@@ -2550,8 +2546,8 @@ world are shaped, since world N's start is world N-1's exit.
   against its own `worldLoreSeen` save field. With the Settings station's Story Screens row
   off ("Settings station" below), that entry point marks `worldLoreSeen` and hands straight
   to whatever it was gating, so the Lab's Story station unmasks this world's chapters on the
-  same schedule and keeps the text. Same dark rounded-rectangle-with-stroke
-  treatment as every other overworld dialogue, near-full-canvas width (`CANVAS_W - 40`),
+  same schedule and keeps the text. Same panel frame
+  as every other overworld dialogue, near-full-canvas width (`CANVAS_W - 40`),
   stroked lavender (`0xd9a5ff`) to match `showStoryBeat`'s own "connective tissue between
   worlds" convention. Heading is the world's name (`WORLD_NAMES`); each screen is laid out
   top-down (title, then the chapter's picture, then body, then a button) with
@@ -2864,8 +2860,8 @@ world are shaped, since world N's start is world N-1's exit.
 - **A bar moves the way it was hit** (`makeGauge`). The fill runs to its new value in `200` ms,
   and the part that was lost stays pale for `320` ms before it runs out after it, so the size of a
   hit is seen on the bar and not only its result. A gain slides up whole. The number itself
-  rises from the struck crystal (`BattleScene.popNumber`), larger for a critical or a mismatch,
-  green for recovered health. On such a strong hit the scene's tweens also stand still for
+  rises from the struck crystal (`BattleScene.popNumber`), larger for a critical, a mismatch, a right
+  Analytic answer or an Ultimate, green for recovered health. On such a strong hit the scene's tweens also stand still for
   `HIT_HOLD_MS` (60 ms), just long enough to be felt.
 - **A rival carries a boss banner instead** (`drawBossBar`), the one combatant
   readout seated on the frame: a boss's bar is the stake of the whole fight
@@ -2927,8 +2923,8 @@ world are shaped, since world N's start is world N-1's exit.
   above), reading `"<Cloud> (<turns left>)"`
   (e.g. `"Spin Screening (3)"`) in Kondo's own rust-orange
   (`#ff8f6a`, matching his guardian label/panel stroke and the `'screening'` attack-effect
-  color below) over the same translucent-black tag background every HP-bar name label
-  already uses. Empty (no active buff) by default on both sides -- the pill only ever
+  color below) over the
+  readout plate (`HUD_PLATE`). Empty (no active buff) by default on both sides -- the pill only ever
   reads as chrome that appears when relevant, not a permanent fixture of the HP-bar area.
   The cloud itself is a persistent aura (`art/screeningAuras.ts`, driven by
   `BattleScene.syncScreeningAura` off `setStatus`) wrapped around the carrying crystal for
@@ -3007,6 +3003,8 @@ world are shaped, since world N's start is world N-1's exit.
   `data/greetings.ts` (`victoryLine`/`defeatLine`), keyed to the wild material's type the
   same way the overworld encounter greeting is. A rival fight swaps the opener for "X blocks
   the way onward!" (no "wild") but reuses the same victory/defeat lines.
+- The combat log stands on the same framed plate as the menu, as tall as its text, so a line reads
+  over a bright floor as well as over a dark one.
 - Every combat-log update goes through `BattleScene.setLogText`, which keeps the text
   inside the band the frame leaves free at the bottom-left (`LOG_MIN_TOP` down to
   `BOTTOM_RAIL`) -- the strip below the player's own ground shadow, which the player's
@@ -3107,7 +3105,7 @@ world are shaped, since world N's start is world N-1's exit.
   section's label sits above that page's own rows as the panel's own title, with a `(i/N)` page count appended once
   there's more than one page. `BUFFS` carries its own legend line under the header the same
   way `ANALYTIC`/`ULTIMATE` do ("self-buff, no damage, 3 turns"), and each of its buttons
-  shows the move's own name plus "3-turn buff" instead of the `Pwr <n>`/`!!2x` chrome an
+  shows the move's own name plus "3 turns" instead of the `Pwr <n>`/`!!2x` chrome an
   ordinary attack button shows, since a self-buff never deals damage or mismatches. A section
   that has no usable move in it never becomes a page at
   all (a player with no analytic/ultimate moves bought, or no Kondo move active, never sees an
@@ -3146,7 +3144,7 @@ world are shaped, since world N's start is world N-1's exit.
   bought an analytic move or a Kondo self-buff sees a plain `ATTACKS` header with nothing to
   switch to.
 - Header text is deliberately capped at a lower text-size ceiling than the panel's own
-  title/legend (`headerScale = Math.min(fontScale, 1.15)`, 14px label
+  title/legend (`headerScale = Math.min(fontScale, 1.15)`, 15px label
   at that scale), and the pager arrows render a size above that (`MENU_ARROW_PX * headerScale`)
   -- letting either scale all the way to the Lab's Settings station's uncapped 'Large' preset
   the way the title does would eat directly into the row budget below, and the header row's
@@ -3187,18 +3185,16 @@ world are shaped, since world N's start is world N-1's exit.
 - Each of the sixteen classes has one sign: its attack silhouette (`art/attackStyles.ts`) reduced
   to a few strokes, in the class's own colour. The sign on a button and the shape that crosses the
   field are then the same thing. It stands before a move's name in the battle menu and in every
-  guardian and Lab list that is made of moves (`listDetail.ts`'s `signFor`). A sign is painted once into
+  list column of moves in a guardian's or a Lab panel (`listDetail.ts`'s `signFor`). A sign is painted once into
   a texture and drawn as an image.
 - A list with signs is set smaller, all its rows alike, until the longest name fits beside its
   sign, down to about two thirds of the preset's size. Only below that is a name cut.
-- The combat log stands on the same framed plate as the menu, as tall as its text, so a line reads
-  over a bright floor as well as over a dark one.
 
 ## Analytic question panel (`BattleScene.showAnalyticQuestion`)
 
 - The one dialogue-style overlay that lives in `BattleScene` rather than `OverworldScene` --
-  opened by clicking an analytic move's button, before that move resolves. Same dark
-  rounded-rectangle-with-stroke family as every overworld panel (`QUESTION_PANEL_W`, 720 wide,
+  opened by clicking an analytic move's button, before that move resolves. Same
+  panel frame as every overworld panel (`QUESTION_PANEL_W`, 720 wide,
   the width of a guardian's list+detail panel; height grown to fit and centred in the field),
   stroked gold (`0xffe066`, matching the move menu's own border and the `★` tag rather
   than Landau's own blue-violet shop stroke). Move name in
@@ -3224,8 +3220,8 @@ world are shaped, since world N's start is world N-1's exit.
 
 ## The Lab's Moves/Stats/Abilities stations (`scenes/panels/hubStations.ts`'s `showMovesPanel`/`showStatsPanel`/`showAbilitiesPanel`)
 
-- All three use the same dark rounded-rectangle-with-stroke panel treatment as everywhere else,
-  stroked blue-grey (`0x8fa0c9`, distinct from every guardian/encounter panel's own stroke
+- All three use the same panel frame as everywhere else,
+  lit blue-grey (`0x8fa0c9`, distinct from every guardian/encounter panel's own stroke
   color). Each is its own station button on the Lab floor (see
   "The Hub" above), not a row in a shared menu -- clicking one is a no-op while another panel
   is already open.
@@ -3362,7 +3358,7 @@ world are shaped, since world N's start is world N-1's exit.
 
 ## Contextual tutorial tips (`OverworldScene.showTutorialTip`/`renderTutorialTipPopup`, `HubScene.maybeShowLabTip`)
 
-- Same dark rounded-rectangle-with-stroke panel family as everywhere else (`520` wide, height
+- Same panel frame as everywhere else (`520` wide, height
   grown to fit), stroked the same cyan (`0x5ad9ff`) the full tutorial recap panel below also
   uses -- title (bold white) above body text (muted blue-grey `#cfd8ff`, center-aligned, matching the
   wild-encounter greeting's tone), a single "Got it" button beneath. No page counter or

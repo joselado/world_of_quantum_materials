@@ -68,7 +68,7 @@ import {
 // status-then-button shape every other list+detail detail pane uses, just
 // with the map standing in for the crystal render. Clicking a table row OR
 // a map marker only *previews* that world (`scene.blochPreview`) --
-// highlighting the row gold-on-purple and pulsing a gold ring around the
+// giving the row the chosen plate and pulsing a gold ring around the
 // matching marker -- at no cost, updating the blurb/status/button
 // underneath the (otherwise unmoving) map in the same click; the confirm
 // button is the one action that actually checks/spends the unlock cost and
@@ -161,8 +161,8 @@ export function showBlochHub(scene: GuardianPanelHost) {
   const columnsTop = y;
 
   // The epoch tabs, at the head of the left column: a muted "Epoch" and one
-  // numbered tab per unlocked epoch, the shown one in the selected row's
-  // gold-on-purple. They take their height out of the table below them, which
+  // numbered tab per unlocked epoch, the shown one on the selected row's
+  // plate. They take their height out of the table below them, which
   // pages, and leave the right column's map where it is.
   let listTop = columnsTop;
   if (epochsUnlocked > 1) {

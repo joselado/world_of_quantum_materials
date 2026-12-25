@@ -83,6 +83,9 @@ export interface BattleLocale {
   // The dominant mapgen domain tint around the tile (worlds 1/3/8's colored
   // regions), null where the surround carries none.
   regionTint: number | null;
+  // How much of that tint the ground there carries (TerrainTile.tintShare),
+  // on average over the tiles that carry it.
+  tintShare: number;
   // How far the tile stands short of the pass, in rows, and where it stands
   // along the corridor (0 at the entrance row, 1 at the pass row). What the
   // Devouring Mirror's arena reads to show the same approach the overworld

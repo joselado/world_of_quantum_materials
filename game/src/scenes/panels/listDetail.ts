@@ -138,12 +138,12 @@ export const CONFIRM_FLOOR_SCALE = 1.3;
 // a two-up panel keep a visible gap between their stages.
 const STAGE_INSET_X = 8;
 const STAGE_FILL: [string, string] = ['#0b0d1e', '#05060f'];
+const STAGE_GAP = 6;
 
 // The rectangle a pane's preview plays inside, in canvas coordinates, plus the
 // frame drawn around it. Returned so the caller can hand the same rect to
 // `startMoveEffectPreview` -- one source of truth for where the stage is, so
 // the frame the player sees and the clip the effect obeys can never disagree.
-const STAGE_GAP = 6;
 function drawPreviewStage(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
@@ -248,16 +248,16 @@ export interface RenderListColumnParams<T> {
   // fit so the two never overlap, and `build` returns the group centered on
   // the point it is given. Not interactive, so a click on it still lands on
   // the row beneath.
+  badgeFor?: (item: T) => { width: number; build: (cx: number, cy: number) => Phaser.GameObjects.GameObject } | null;
   // The quasiparticle whose sign (art/moveIcons.ts) stands before the row's
   // label, for a list of moves or of quasiparticles.
   signFor?: (item: T) => MoveClass;
-  badgeFor?: (item: T) => { width: number; build: (cx: number, cy: number) => Phaser.GameObjects.GameObject } | null;
 }
 
 export interface RenderListColumnResult {
   bottom: number;
   page: number;
-  // Moves the gold-on-purple highlight to a different row by restyling the
+  // Moves the chosen plate to a different row by restyling the
   // rows already on screen, without rebuilding the column. A preview-only
   // row click uses this together with a scoped detail-pane re-render (see
   // CODEMAP's "scoped update" convention) rather than tearing the whole
@@ -271,7 +271,7 @@ export interface RenderListColumnResult {
 // plus two more for this function's own Prev/Next/Page-N/M row, whether or
 // not that row ends up rendering) -- same fixed-reservation, sample-row-
 // measurement technique HubScene.renderMaterialdexPanel's own left column
-// always used. A selected row highlights gold-on-purple; Prev/Next/Page-N/M
+// always used. A selected row stands on the chosen plate; Prev/Next/Page-N/M
 // controls appear only once the filtered list outgrows one page.
 // `selectedId`/`idFor` identify the current selection by the item's own
 // stable id (a crystal's name) rather than a list/page index, so the
@@ -670,16 +670,16 @@ export interface StatusAndConfirmParams {
   maxBottom?: number;
 }
 
+// A status that opens with a price: the icon says what the number is of.
+// Alone, it is a price tag and takes no full stop.
+const PRICE = /^Costs (\d+) qumatessence(\.$)?/;
+
 // The cost/status line plus its confirm button -- the tail every guardian's
 // list+detail pane ends with, below whichever detail header (crystal, move,
 // self-buff move) that pane opens with. Shared by Dresselhaus/Anderson/
 // Majorana/Noether/Kondo/Bloch (scenes/panels/), which differ only in the
 // wording, the affordability check, and what the button actually commits --
 // none of which belongs here. Returns the y the pane continues at.
-// A status that opens with a price: the icon says what the number is of.
-// Alone, it is a price tag and takes no full stop.
-const PRICE = /^Costs (\d+) qumatessence(\.$)?/;
-
 export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
   const { scene, container, centerX, y, colW, status, confirm, statusCap = 1.2, gapAfterStatus = 6, maxBottom } = params;
 

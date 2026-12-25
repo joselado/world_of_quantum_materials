@@ -307,17 +307,52 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
         if (walkableTile) rim.push(offsetChain(chain, RIM_OFFSET));
       }
       const fade: TileContour['fade'] = [];
-      seamSides.forEach((e, s) => {
-        if (e < 0) return;
-        const { x: dx, y: dy } = SIDE_FACES[s];
-        const line = lines[s]!;
-        fade.push({ points: line.concat(line.map((p) => ({ x: p.x - dx * FADE_WIDTH, y: p.y - dy * FADE_WIDTH })).reverse()), x: x + dx, y: y + dy });
-      });
+      if (ground && corners.some((c) => isSeam[c])) {
+        const lineOf = (s: number) => lines[s] ?? [at(corners[s]), at(corners[(s + 1) % 4])];
+        const before = (s: number) => lineOf((s + 3) % 4).slice().reverse();
+        // One strip along every unbroken run of sides that face the same
+        // ground. Its two ends lie on the tile's own next sides, so it meets
+        // the next tile's strip there and stays off what is beyond them.
+        const beyond = seamSides.map((e, s) => (e < 0 ? null : ground[y + SIDE_FACES[s].y][x + SIDE_FACES[s].x]));
+        for (const other of new Set(beyond.filter((_, s) => seamSides[s] >= 0))) {
+          for (const run of boundaryRuns(seamSides.map((e, s) => (e >= 0 && beyond[s] === other ? e : -1)))) {
+            const chain = buildChain(run, lines, (s) => ({ nx: -SIDE_FACES[s].x, ny: -SIDE_FACES[s].y }));
+            const inner = offsetChain(chain, FADE_WIDTH);
+            if (run.length < 4) {
+              inner[0] = along(before(run[0]), FADE_WIDTH);
+              inner[inner.length - 1] = along(lineOf((run[run.length - 1] + 1) % 4), FADE_WIDTH);
+            }
+            const face = SIDE_FACES[run[0]];
+            fade.push({ points: chain.map(({ p }) => p).concat(inner.reverse()), x: x + face.x, y: y + face.y });
+          }
+        }
+        // Where the other ground only touches this tile's corner, the piece
+        // that joins the strips of the two tiles beside it.
+        corners.forEach((c, s) => {
+          const last = (s + 3) % 4;
+          if (!isSeam[c] || isBoundary[c] || seamSides[s] >= 0 || seamSides[last] >= 0) return;
+          const face = { x: SIDE_FACES[s].x + SIDE_FACES[last].x, y: SIDE_FACES[s].y + SIDE_FACES[last].y };
+          fade.push({ points: [at(c), along(lineOf(s), FADE_WIDTH), along(before(s), FADE_WIDTH)], x: x + face.x, y: y + face.y });
+        });
+      }
       row.push({ outline, shadow, rim, fade });
     }
     grid.push(row);
   }
   return grid;
+}
+
+// The point `distance` along a line from its first point, or its last one.
+function along(line: ContourPoint[], distance: number): ContourPoint {
+  let left = distance;
+  for (let k = 1; k < line.length; k++) {
+    const a = line[k - 1];
+    const b = line[k];
+    const step = Math.hypot(b.x - a.x, b.y - a.y);
+    if (step >= left && step > 0) return { x: a.x + ((b.x - a.x) * left) / step, y: a.y + ((b.y - a.y) * left) / step };
+    left -= step;
+  }
+  return line[line.length - 1];
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -404,7 +439,7 @@ function boundaryRuns(sideEdges: number[]): number[][] {
   return runs;
 }
 
-function buildChain(run: number[], lines: (ContourPoint[] | null)[], edgeOf: (side: number) => BoundaryEdge): ChainPoint[] {
+function buildChain(run: number[], lines: (ContourPoint[] | null)[], edgeOf: (side: number) => { nx: number; ny: number }): ChainPoint[] {
   const closed = run.length === 4;
   // A side's inward normal in the tile's own traversal order; `forward` does
   // not affect it, since the normal points at the walkable region either way.

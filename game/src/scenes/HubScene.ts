@@ -69,7 +69,7 @@ interface MaterialdexEntry {
   discovered: boolean;
 }
 
-// Fixed-px art for the small motif every station plants beside its own
+// Fixed-px art for the small motif every station carries on its own
 // button in the room (see art/labMotifs.ts) -- small enough to sit inline
 // with a compact text button rather than the much larger scale a motif
 // drawn inside a full panel would use. Never scaled by the Text Size
@@ -101,7 +101,7 @@ const CONSOLE_COLUMNS = 4;
 // fill in as the player progresses. The corners are the only part of the wall
 // wide enough for this: the room's quote sits between them, the instrument
 // panels and the player's own crystal hold the middle, and the counter below
-// `GUARDIAN_ROW_TOP + 2 * GUARDIAN_ROW_PITCH` is where the station rows start.
+// `GUARDIAN_ROW_TOP + 2 * GUARDIAN_ROW_PITCH` is where the console starts.
 const GUARDIAN_SLOT_W = 88;
 const GUARDIAN_SLOT_H = 72;
 const GUARDIAN_ROW_PITCH = 78;
@@ -694,7 +694,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // gradient from top to bottom. Static (drawn once here, never redrawn in an
   // `update()` -- this scene has none), so the extra shape count is free.
   private drawRoom() {
-    const floorTop = 340; // the station rows straddle this seam, standing against the counter
+    const floorTop = 340; // the console straddles this seam, standing against the counter
     const g = this.add.graphics();
     const glow = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.roomGlow = glow;

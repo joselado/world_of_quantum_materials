@@ -54,7 +54,7 @@ const TITLE_WORDS = '#dfe7ff';
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
 
-// A "character-select roster" branding image -- all 13 of data/materials.ts's
+// A "character-select roster" branding image -- every one of data/materials.ts's
 // TYPE_LOOK entries shown at once (purely a "world full of different
 // materials" image, independent of the player's own save/current form; the
 // Hub is where the player's own crystal gets its own moment), arranged as
@@ -325,8 +325,8 @@ export class TitleScene extends Phaser.Scene {
     // container itself is offset so the *whole composition* centers
     // vertically in the canvas -- the same measure-then-center pattern
     // confirmNewGame below uses for its own popup, needed here because the
-    // title's own line count (and whether the "erase save" line is present)
-    // depends on the Settings panel's text-size setting and the save state,
+    // captions' line counts (and whether the "erase save" line is present)
+    // depend on the Settings panel's text-size setting and the save state,
     // so the total height isn't a fixed number to hand-center against.
     const root = this.add.container(0, 0);
     this.root = root;
@@ -416,11 +416,9 @@ export class TitleScene extends Phaser.Scene {
   // wiping on a single click. Erases only the currently selected mode's own
   // save slot, never both. Content laid out top-down first (running `y`,
   // wordWrap on the confirm text) with the panel sized/inserted behind and
-  // the whole container re-centered afterward -- same pattern every other
-  // panel in the game uses -- rather than the earlier fixed 380x150 box at
-  // fixed text/button offsets, which overflowed its own border once a
-  // larger Text Size preset grew the confirm text past what the fixed
-  // layout had room for.
+  // the whole container re-centered afterward, the
+  // pattern every other panel in the game uses, so the confirm text fits its
+  // frame at every Text Size preset.
   private confirmNewGame() {
     if (this.eraseConfirm) return;
     // The slot this popup asks about, fixed when it opens: the question on

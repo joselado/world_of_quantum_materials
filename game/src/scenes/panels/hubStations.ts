@@ -973,7 +973,7 @@ export function showStoryLog(scene: HubScene) {
 
 // The Lab's preferences, laid out as a table: one row per setting, its name
 // (and when a change to it lands) on the left, every value it can take on the
-// right, with the current one highlighted gold-on-purple the same way a
+// right, with the current one on the chosen plate the same way a
 // selected row reads in every list+detail panel (panels/listDetail.ts). A
 // value is picked by clicking it directly, and the panel rebuilds in place
 // around the new selection (the same click-to-rebuild pattern Noether's shop

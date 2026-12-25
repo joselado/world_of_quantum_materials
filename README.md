@@ -324,8 +324,8 @@ to the Lab" above).
 In the Lab, click the **Settings** station. The settings come in three groups,
 Gameplay, Story and Presentation, and you switch between them at the top of the
 panel. Within a group each setting is a row, with every value it can take laid
-out beside its name; click a value to pick it, and the one in gold is the one
-you are playing with.
+out beside its name; click a value to pick it, and the one on the lit violet
+plate is the one you are playing with.
 
 **Gameplay.**
 

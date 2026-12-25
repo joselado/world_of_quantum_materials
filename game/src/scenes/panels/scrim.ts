@@ -9,8 +9,9 @@
 // with them over a panel that is only read (a question, lore, a tip, a Lab
 // station) and stays over one where qumatessence is spent, a guardian's,
 // since such a panel shows no balance of its own (showBalanceOver): there it
-// rides above the panel on an opaque plate, in its own corner while that
-// corner is clear of what the panel has laid out and in a clear one otherwise.
+// stands inside the panel's top-right corner while that is clear of what the
+// panel has laid out, and otherwise in a clear corner of the canvas, on an
+// opaque plate.
 // One more label can ride the same way: the overworld's way back to the Lab
 // when it is a touchscreen's only one (PanelChrome's `tapTarget`).
 import Phaser from 'phaser';
@@ -164,8 +165,8 @@ export class PanelChrome {
     this.scrim = undefined;
   }
 
-  // Inside the panel first, then home, then the two bottom corners, which the hidden HUD leaves
-  // empty: at the counter's own margin from the canvas floor, and failing
+  // Inside the panel first, then home, then the two bottom corners, which the
+  // hidden HUD leaves empty: at the counter's own margin from the canvas floor, and failing
   // that flush against it, which is what the tallest panels leave. The
   // top-left corner is not a candidate: a guardian's portrait stands there,
   // and it is drawn rather than measurable. A panel that leaves none of

@@ -1,13 +1,14 @@
-// Colors reused for a shared UI role across multiple scene/panel files (a panel
-// background, an "active/highlighted" accent, etc.), pulled here so the meaning
+// Colors reused for a shared UI role across multiple scene/panel files (a button's
+// plate, an "active/highlighted" accent, etc.), pulled here so the meaning
 // stays defined in one place instead of the same hex repeated at every call site.
 // A guardian's own identity color (their `art/<guardian>.ts` avatar plus their
 // `scenes/panels/<guardian>.ts` panel) stays a literal in those two files instead --
 // it never appears outside that pair, so there's nothing to share. Numeric constants
-// are Phaser's `0xRRGGBB` fill/stroke color; the `_HEX` twins are the equivalent
-// `'#RRGGBB'` CSS-style string Phaser text styles take.
+// are Phaser's `0xRRGGBB` fill/stroke color; the `_HEX` twins are the
+// `'#RRGGBB'` CSS-style string Phaser text styles take, the same color or, where
+// it would be too dark to read as text, a lighter one.
 
-// Dialogue/panel background fill, every guardian/reference/story panel.
+// The dark the screen fades through at a pass between two worlds.
 export const PANEL_BG = 0x10101c;
 
 // Active/highlighted gold accent: Noether's own color, reused system-wide for

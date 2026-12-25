@@ -30,10 +30,11 @@ game/src/
                                  once at boot, title showcase crystals, "Continue"/"New Game" -> Hub,
                                  Story Mode / Superposition Mode picker; framed by the finished
                                  star network (art/stars.ts, drawn faint across the top, redrawn
-                                 per frame in update() for its twinkle) and a small all-worlds
-                                 Qumatuomi map at the bottom (art/qumatuomiMap.ts, built once at
-                                 create() outside the rebuilt content container)
-    HubScene.ts                World 0, static room, up to 8 stations: 2 that always exist
+                                 per frame in update() for its twinkle) and the all-worlds
+                                 Qumatuomi map as a large cut plate behind the name and the
+                                 buttons (art/qumatuomiMap.ts's drawQumatuomiPlate, built once
+                                 at create() outside the rebuilt content container)
+    HubScene.ts                World 0, static room, up to 9 stations: 2 that always exist
                                  (Qumatex/Door -- door label/click and the Enter *key* all
                                  resume the exact world/position mapState holds, via
                                  doorTarget() -> resumeWorld() -> canResumeWorld(), labeled
@@ -41,8 +42,8 @@ game/src/
                                  with nothing to resume the door falls back to a fresh map on
                                  highestUnlockedWorld() in Story Mode, World 1 in
                                  Superposition Mode, and the Enter key is a no-op)
-                                 plus up to 6 reference/settings stations (Moves/Stats/Abilities/
-                                 Tutorial/Settings/Title Screen, panels/hubStations.ts's
+                                 plus up to 7 reference/settings stations (Moves/Stats/Abilities/
+                                 Tutorial/Story/Settings/Title Screen, panels/hubStations.ts's
                                  LAB_STATIONS -- Abilities filtered out until a first passive
                                  is learned or the current form carries a built-in one, a
                                  hybrid's Hybrid Aura).
@@ -1079,9 +1080,11 @@ game/src/
                                    qumatessence as its icon and a number, on an ordinary Text
     sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
                                    cover and lifts it ("fade" or "facets")
-    theme.ts                      PANEL_BG/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
+    theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
+                                   button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
+                                   crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
                                    TUTORIAL_CYAN(_HEX)/STORY_LAVENDER(_HEX) -- colors reused for a shared
-                                   UI role (a panel background, an "active" accent, etc.) across
+                                   UI role (a button plate, an "active" accent, etc.) across
                                    multiple scene/panel files. A guardian's own identity color
                                    (their `art/<guardian>.ts` avatar plus their own
                                    `scenes/panels/<guardian>.ts` panel) stays a literal in those two
@@ -1273,8 +1276,8 @@ everything else by absence, so only two things in it carry meaning.
   colours, so the accent reads as lighting rather than as a repaint.
 
 **Panel/dialogue UI.** Every overlay (wild encounter, guardian panels, rival gate, Hub's
-  Qumatex panel, the Lab's own stations) is the same dark rounded-rectangle-with-stroke
-  treatment, with the stroke color signaling the panel's kind: blue-grey `0x444466` = wild
+  Qumatex panel, the Lab's own stations) is the same `addPanelFrame`
+  ("Panel frames" below), with the color of its light signaling the panel's kind: blue-grey `0x444466` = wild
   encounter (`OverworldScene.showEncounter`) and the Lab's Moves/Stats/Abilities/Settings
   stations (`0x8fa0c9`, a distinct blue-grey so it doesn't collide), gold `0xffe066` = Noether, teal `0x4adde0` =
   Bloch, teal-green `0x4ad9a0` = Dresselhaus's transmutation panel, blue-violet `0x6a7fff` =
@@ -1318,11 +1321,12 @@ everything else by absence, so only two things in it carry meaning.
   movement lock (the pass crossing holds it with no panel up) and the Lab's panels do not all
   set it. While a marked panel is open the counter is placed every frame (the scene's `postupdate`
   event) against what the panel holds at that moment, since a panel is filled in after its
-  container is assigned and rebuilds parts of itself on every row picked: its own top-right
-  corner if no piece of the panel other than the background comes within `COUNTER_CLEARANCE`
+  container is assigned and rebuilds parts of itself on every row picked: inside the panel's own
+  top-right corner without a plate (`IN_PANEL_PLATE`), else its home at the canvas's top-right, if
+  no piece of the panel other than the background comes within `COUNTER_CLEARANCE`
   of it, else the two bottom corners at the counter's own margin from the canvas floor
-  (right, then left), else the same two flush against the floor, else hidden. Its plate is
-  `COUNTER_PLATE`, opaque, for as long as it rides above a panel. The background is
+  (right, then left), else the same two flush against the floor, else hidden. Outside
+  the panel its plate is `RIDER_PLATE`, opaque. The background is
   taken to be the largest measurable piece, the one that encloses the rest. `Graphics` have no
   bounds and are not seen by this, which is why the top-left corner, where a guardian's drawn
   portrait stands, is not a candidate. The one opening that takes no scrim is a panel over the
@@ -2066,7 +2070,7 @@ because the panel is bottom-anchored (`menuTop = MENU_BOTTOM - height`, floored 
 grow up into the opponent's cluster) rather than
 built down from a fixed top the way a top-anchored panel could measure and place in one pass.
 The header `Text` (label + page indicator + optional legend) is capped well below the
-text-size setting's own range (`headerScale = Math.min(scale, 1.15)`, base 14px label), and the
+text-size setting's own range (`headerScale = Math.min(scale, 1.15)`, base 15px label), and the
 two legend lines, the section's under the header and the panel's own at its foot, are capped the
 same way (`chromeScale = Math.min(scale, 1.35)`, base 10px) -- letting either scale all the way to the 2x 'Large' preset would eat
 directly into the row budget. The pager arrows (`MENU_ARROW_PX`, base 20px at `headerScale`)
@@ -3295,8 +3299,8 @@ module:
 - **`makeFormulaButton(scene, x, y, label, style, onClick)`** for an answer, reached through
   `OverworldScene`/`HubScene`'s **`addQuestionButton`** (`addDialogueButton`'s
   quiz-answer sibling) and `BattleScene.addAnswerButton`. A container has neither a text
-  background nor input bounds of its own, so the button draws its own plate and sets an
-  explicit rectangular hit area; it also carries the label's plain reading on a `text`
+  background nor input bounds of its own, so the button stands on an empty `Text` with the
+  plate's `backgroundColor` and sets an explicit rectangular hit area; it also carries the label's plain reading on a `text`
   property, since both headless harnesses find a clickable by looking for an interactive
   object with a string `text`.
 

@@ -258,20 +258,25 @@ export function sampleBattleLocale(plan: TerrainPlan, at: GridPoint): BattleLoca
   const here = plan.tiles[y][x];
   const kinds = new Map<OffPathKind, number>();
   const tints = new Map<number, number>();
+  const shares = new Map<number, number>();
   for (let yy = Math.max(0, y - LOCALE_RADIUS); yy <= Math.min(gridH() - 1, y + LOCALE_RADIUS); yy++) {
     for (let xx = Math.max(0, x - LOCALE_RADIUS); xx <= Math.min(gridW() - 1, x + LOCALE_RADIUS); xx++) {
       const tile = plan.tiles[yy][xx];
       if (tile.kind !== 'path') kinds.set(tile.kind, (kinds.get(tile.kind) ?? 0) + 1);
-      if (tile.regionTint != null) tints.set(tile.regionTint, (tints.get(tile.regionTint) ?? 0) + 1);
+      if (tile.regionTint == null) continue;
+      tints.set(tile.regionTint, (tints.get(tile.regionTint) ?? 0) + 1);
+      shares.set(tile.regionTint, (shares.get(tile.regionTint) ?? 0) + tile.tintShare);
     }
   }
   const corridorRows = gridH() - 1 - plan.farEdgeRow;
+  const regionTint = dominant(tints);
   return {
     x,
     y,
     biome: here.biome,
     surround: dominant(kinds) ?? offPathKindOf(here.biome),
-    regionTint: dominant(tints) ?? null,
+    regionTint,
+    tintShare: regionTint == null ? 0 : shares.get(regionTint)! / tints.get(regionTint)!,
     rowsToPass: y - plan.farEdgeRow,
     convergence: corridorRows <= 0 ? 1 : Phaser.Math.Clamp((gridH() - 1 - y) / corridorRows, 0, 1),
   };
