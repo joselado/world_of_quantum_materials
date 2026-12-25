@@ -94,6 +94,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
+import * as game from './lib/game-page.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
@@ -122,7 +123,7 @@ const MIN_COVERAGE = 0.5; // a cell belongs to an element if it is half covered
 const FLOOR = 20; // greyscale units (0-255) of value separation
 const RATIO = 1.6; // multiples of the backdrop's own p95 contrast
 const HP_FRACTION = 0.6; // bars are measured part-drained, the mid-fight case
-const FADE_ALPHA = 0.05; // how far the faded-gameplay control drops the layer
+const FADE_ALPHA = 0.02; // how far the faded-gameplay control drops the layer: a bar is several parts, each of which keeps this much
 const SETTLE_MS = 1200; // after the battle scene starts, before freezing it
 
 // =====================================================================
@@ -620,25 +621,7 @@ async function main() {
       { key, data }
     );
 
-  const clickText = (matchList) =>
-    page.evaluate((matchList) => {
-      function walk(list, out) {
-        for (const obj of list) {
-          if (obj.input && typeof obj.text === 'string') out.push(obj);
-          if (obj.list) walk(obj.list, out);
-        }
-      }
-      const all = [];
-      window.__game.scene.getScenes(true).forEach((sc) => walk(sc.children.list, all));
-      for (const wanted of matchList) {
-        const found = all.find((o) => o.text === wanted || o.text.startsWith(wanted));
-        if (found) {
-          found.emit('pointerdown');
-          return { clicked: found.text };
-        }
-      }
-      return { clicked: null, available: all.map((o) => o.text) };
-    }, matchList);
+  const clickText = (matchList) => game.clickText(page, matchList, { wait: 4000 });
 
   // Every source of per-run randomness the arena can see -- the map, the
   // World 9 rival roll -- pinned to the same stream before every jump, so
@@ -662,6 +645,13 @@ async function main() {
   // any combatant exists, so that index is the seam between "what is drawn
   // behind" and "what has to read against it". Both structural assertions
   // in measureArena() exist to catch this rule going stale.
+  // The frame on screen is of what was last asked for: a few frames of the
+  // game, whatever the machine is doing, and the compositor's own.
+  const drawn = async () => {
+    await game.frames(page, 4);
+    await sleep(40);
+  };
+
   const setGameplayLayer = (prop, value) =>
     page.evaluate(
       ({ prop, value }) => {
@@ -688,14 +678,14 @@ async function main() {
   async function captureFrames() {
     const full = await capture();
     await setGameplayLayer('setVisible', false);
-    await sleep(140);
+    await drawn();
     const backdrop = await capture();
     await setGameplayLayer('setVisible', true);
     await setCrystalsVisible(false);
-    await sleep(140);
+    await drawn();
     const noCrystals = await capture();
     await setCrystalsVisible(true);
-    await sleep(140);
+    await drawn();
     return { full, backdrop, noCrystals };
   }
 
@@ -731,6 +721,12 @@ async function main() {
     await page.evaluate(() => {
       window.__game.registry.reset();
       localStorage.clear();
+      // The clock the last arena was frozen on.
+      const clock = window.__game.scene.getScene('Battle').time;
+      if (clock) {
+        delete clock.now;
+        clock.now = window.__game.loop.time;
+      }
     });
     await pinRandom(SEED + world);
     await jumpToScene('Overworld', { world, regenerate: true });
@@ -761,7 +757,7 @@ async function main() {
     });
     if (arrival) {
       await clickText(['Got it']);
-      await sleep(300);
+      await game.frames(page, 3);
     }
 
     const prompt = await page.evaluate(() => {
@@ -783,7 +779,8 @@ async function main() {
       if ((await getActiveScenes()).includes('Battle')) break;
       const r = await clickText(['Got it', 'Next ->', 'Battle!']);
       if (!r.clicked) throw new Error(`world ${world}: stuck before the battle started`);
-      await sleep(320);
+      await game.frames(page, 3);
+      await game.arrived(page);
     }
     if (!(await getActiveScenes()).includes('Battle')) throw new Error(`world ${world}: never reached the Battle scene`);
     await sleep(SETTLE_MS);
@@ -816,9 +813,31 @@ async function main() {
         playerName: s['playerMaterial'] ? s['playerMaterial'].name : '?',
         isRival: !!s['isRival'],
       };
+      window.__qmFull = { playerPlate: geom.playerHpBar.w, opponentPlate: geom.opponentHpBar.w };
       s['playerHp'] = Math.round(99999 * frac);
       s['opponentHp'] = Math.round(99999 * frac);
       s['updateBars']();
+      return geom;
+    }, HP_FRACTION);
+    // The bars slide to a new value, and the frame is of the value.
+    await game.until(
+      page,
+      (frac) => {
+        const s = window.__game.scene.getScene('Battle');
+        return ['playerPlate', 'opponentPlate'].every((k) => {
+          const f = s[k].hpFill;
+          const share = (f.scaleX * f.width) / window.__qmFull[k];
+          // The fill, the band over it and the pale part of the last loss all
+          // start at the same corner.
+          const parts = s.children.list.filter((o) => o.type === 'Rectangle' && o.x === f.x && o.y === f.y);
+          return s.tweens.getTweensOf(parts).length === 0 && Math.abs(share - frac) < 0.02;
+        });
+      },
+      HP_FRACTION,
+      8000
+    );
+    await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Battle');
       // Idle bob and backdrop drift rewound to phase zero and held there,
       // so the frame is the same frame on every run.
       s.tweens.getTweens().forEach((t) => {
@@ -829,9 +848,10 @@ async function main() {
         }
         t.pause();
       });
-      return geom;
-    }, HP_FRACTION);
-    await sleep(200);
+      // The light in the frames swings with the scene's clock (ui/waveFrame.ts).
+      Object.defineProperty(s.time, 'now', { get: () => 0, set: () => {}, configurable: true });
+    });
+    await drawn();
     return geom;
   }
 
@@ -935,19 +955,19 @@ async function main() {
     const crystalGrey = Math.round(sum / Math.max(1, n));
 
     await applyFlat(crystalGrey, 0.94);
-    await sleep(160);
+    await drawn();
     const flat = measureArena(await captureFrames(), regions);
     await clearSabotage();
-    await sleep(120);
+    await drawn();
 
     await applyCrowd(Math.round(base.zoning.gameplayDarkest), Math.round(base.zoning.gameplayBrightest));
-    await sleep(160);
+    await drawn();
     const crowd = measureArena(await captureFrames(), regions);
     await clearSabotage();
-    await sleep(120);
+    await drawn();
 
     await setGameplayLayer('setAlpha', FADE_ALPHA);
-    await sleep(160);
+    await drawn();
     const faded = measureArena(await captureFrames(), regions);
     await setGameplayLayer('setAlpha', 1);
 

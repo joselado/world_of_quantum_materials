@@ -227,102 +227,93 @@ feet, its own shadow, the arena's painted shadow and any impact rune all
 coincide. One shadow, one line. Two ellipses at slightly different heights
 under one figure reads as floating even when neither is wrong on its own.
 
-## Typeface and label plates (`ui/gameFont.ts`, `ui/plates.ts`)
+## Typeface, plates and frames (`ui/gameFont.ts`, `ui/plates.ts`, `ui/waveFrame.ts`)
 
-- One face for every word: JetBrains Mono NL, shipped with the game in regular, italic and
-  bold, so a label has the same glyphs, width and line height on every machine. The few
-  characters it lacks (`⁻`, `∝`, `★`, the sparkle glyphs, the subscript and superscript
-  letters) ship as well, in a small second file cut from DejaVu Sans Mono and drawn at the
-  same advance, so they too are the same on every machine and keep a padded column straight. No style
-  names a family; a new `Text` gets the game's face by leaving `fontFamily` out. It is a
-  monospace on purpose (panels align columns with spaces) and the cut without ligatures, so
-  `->` and `!=` stay the characters that were typed.
-- Emphasis is weight or slant, never a second face: bold for a heading or a selected name,
-  italic for a voice (a guardian's line, a greeting, lore). The one other face on screen is
-  the formula stack of `ui/mathtext.ts`, inside `$...$` only.
+- Two faces, both shipped with the game, so a label has the same glyphs, width and line height
+  on every machine. **Sentences** are set in JetBrains Mono NL (regular, italic, bold), the
+  default: a style that names no family gets it. It is a monospace on purpose (panels align
+  columns with spaces) and the cut without ligatures, so `->` and `!=` stay the characters that
+  were typed. **Headings and buttons** are set in Exo 2 at weight 600
+  (`DISPLAY_FONT_FAMILY`): every bold label, every button and list row, the names in battle.
+  `gameFont.ts` gives it to a label by what the label is, so no style asks for it. It is
+  proportional, so it is never used where a column is padded with spaces, and a quiz answer
+  stays in the sentence face, since an answer is read as a sentence. The game's own name on
+  the title screen is the same face at weight 800 and nothing else uses that cut.
+- The few characters the sentence face lacks (`⁻`, `∝`, `★`, the sparkle glyphs, the subscript
+  and superscript letters) ship in a small file cut from DejaVu Sans Mono and drawn at the same
+  advance. A character Exo 2 lacks (a subscript, a Greek letter, an arrow) comes from the
+  sentence face behind it.
+- Italic is a voice (a guardian's line, a greeting, lore). The one other face on screen is the
+  formula stack of `ui/mathtext.ts`, inside `$...$` only.
+- **A frame is a wave on a closed loop** (`addPanelFrame`). The edge of a panel is the loop, a
+  whole number of half waves fits around it, and what is drawn is where the wave is large: light
+  standing in the edge, with a tail that falls off outside it. The pattern swings slowly between
+  two phases a quarter wave apart. Every panel, the battle's chips and the move menu carry it, in
+  the panel's own colour, over a dark fill lit from above.
+- **Calm and excited.** A control at rest is calm: a rounded plate lit from above with a thin
+  rim. Only what is chosen, or what a panel is there for, is excited and carries the wave. So
+  the light always answers "where am I" or "what do I press", and a panel has at most one
+  primary button (`makePrimary`).
 - A label that needs a background takes it from its own `backgroundColor` and `padding`, and
-  the plate comes out with `PLATE_RADIUS` corners wherever it is: a button, a HUD readout, a
-  list row, a prompt. A plate built some other way (the formula answer button's, a rounded path from
-  `art/shapes.ts`'s `fillRoundedRect`, since Phaser's WebGL renderer bevels a rounded
-  `Rectangle` at this radius)
-  rounds itself by the same constant, so the two cannot be told apart.
-- Plate colours carry the role: translucent black for a readout over the world,
-  `#222244` under `#ffff88` for a button, `#1c1c30`/`#3a2a5c` for an idle/selected list row.
+  `ui/plates.ts` paints the plate by that colour. The colours are named in `ui/theme.ts`:
+  `PLATE_BUTTON` for a button at rest, `PLATE_PRIMARY` (cyan, dark text) for the main action,
+  `PLATE_CHOSEN` (violet) for the chosen row or tab, `PLATE_IDLE` for a row not chosen. Any other
+  colour is a readout and comes out flat, with `PLATE_RADIUS` corners; `HUD_PLATE` is the one a
+  readout over the world uses. A plate brightens under the pointer and darkens while it is
+  pressed, except behind an open panel, where it does nothing and so does not answer.
+- Muted text is `REFERENCE_BLUE_GREY_HEX`, which is lighter than the stroke of the same name so
+  that small text stays readable on a dark plate.
+
+## Changing the screen (`ui/sceneChange.ts`)
+
+- Every change of scene goes under a cover. A walk through a door (the title, the Lab, the next
+  world) is a short fade through the dark of the title's sky. A battle breaks in as a front of
+  rhombic facets, the tiling of a crystal plane, sweeping from the lower left, and leaves the
+  same way. Closing takes `140` ms and `260` ms, opening `240` ms and `380` ms: long enough to be seen,
+  short enough never to be waited for. Nothing pressed while a cover closes reaches the scene
+  that is going away.
 
 ## Title screen (`scenes/TitleScene.ts`)
 
-- Dark indigo gradient (`0x0c1030` → `0x241a44`), no biome/perspective machinery involved --
-  this screen exists to load the save (see DESIGN.md §7) and hand off to the Hub, not to be a
-  world of its own. The mode-dependent content (showcase, title, button, mode picker, hint)
-  is built inside one container, laid out top-down in the container's own local coordinates
-  first; only once the whole stack's real height is known does the container get offset
-  (`root.y = Math.max(6, Math.round((CANVAS_H - this.mapReserve - y) / 2))`) so the *whole
-  composition* centers vertically in the space above the bottom map, the same
-  measure-then-center pattern `confirmNewGame` below uses
-  for its own popup -- needed here because the stack's real height depends on both the save
-  state (an existing save adds an "erase save" line) and the Settings panel's text-size preset.
-- Two framing elements sit outside that container (they depend on neither mode nor save, so a
-  mode switch never rebuilds them), both beneath it in the display list so the content always
-  draws over them where they meet:
-  - **The finished star network** (`art/stars.ts`'s `drawStarNetwork` with `world: 10`) as a
-    tight figure at half scale (alpha `0.75`) across the top of the screen, above the showcase
-    crystals, blended toward the gradient's own top colour and redrawn each frame in `update()`
-    for its twinkle. Deliberately the *finished* network: to a new player it reads as a
-    constellation; to anyone who has walked Worlds 7-10 it is the Devouring Mirror's model,
-    already lurking over the title. Drawn tight rather than spread, so it reads as one figure
-    with a shape rather than as scattered links -- which is the whole point, since the thing it
-    is a picture of is a network. Earlier stages would say less. That showing the completed
-    network here is not the reveal it would be inside a world is what the title screen's
-    position buys: it sits outside the four-world progression the star arc runs across
-    (`WORLDS.md` section 1), so "the stages only ever add" is untouched by it.
-  - **The Qumatuomi map** (`art/qumatuomiMap.ts`, `560`px wide at alpha `0.17`) as a ghost
-    landmass behind the whole content stack. It always shows all ten worlds discovered -- like
-    the showcase it is a "world full of places" branding image, not a reflection of the
-    player's own save. Held at that alpha because it sits *under* the title, buttons and mode
-    picker rather than beside them: it is there to be recognised on a second look, and text
-    legibility wins wherever the two compete. It is baked into one texture together with the
-    gradient beneath it (the cost rule's "painted once" bullet); the star network stays live
-    above that image, and keeps to the band above the map's top coast, so the two never
-    overlap.
-- Title text reads "WORLD OF QUANTUM MATERIALS" (`30px` bold, white), the screen's visual
-  anchor -- big enough and high enough in the stack that the showcase and mode picker below
-  read as framing it rather than the other way around. Its font size is capped at the
-  "Normal"/1.5x text-size preset (`Math.min(fontScale(this), 1.5)`) rather than scaling all the
-  way to "Large"/2x like most of this screen's other text: at an uncapped 2x it would wrap to
-  two lines and roughly double its own height, which the mode picker and hint below don't have
-  spare vertical room to absorb (same reasoning `OverworldScene`'s own fixed-geometry text
-  applies). Button label reads "Continue" if a save exists for the currently selected mode
-  (`data/save.ts`'s `hasSave(superposition)`) or "New Game" otherwise, updating live if the
-  mode picker below is switched; both SPACE and a click on the button read that mode's slot once
-  more and start the Hub.
-- Above the title text, a "character-select roster" showcase (`drawShowcaseCrystals`, the
-  module-level `FAR_SHOWCASE`/`NEAR_SHOWCASE` arrays) covering all 13 of `data/materials.ts`'s
-  `TYPE_LOOK` entries at once, not tied to the player's own save/current form, since this is a
-  "world full of different materials" branding image rather than a "welcome back" one (the Hub
-  is where the player's own crystal gets its own moment). Two rows rather than one cluster, so
-  the whole thing stays a shallow band instead of competing with the title/mode picker for
-  vertical space: a back row of 8 smaller crystals spread across most of the canvas width, and a
-  front row of 5 bigger ones closer to center with a biggest centered "hero" (`quantumSpinHall`,
-  drawn last so it renders on top) flanked by two decreasing-size pairs. Each crystal bobs on
-  its own independent duration/delay so the roster reads as alive rather than a single
-  synchronized animation.
-- The **mode picker** (`addModeSelector`) sits between the button/erase-save line above and the
-  "Press SPACE..." hint below -- two text buttons, "Story Mode" and "Superposition Mode", both
-  backed by the same `superpositionMode` boolean (Story Mode is just its `false` state),
-  separated by a noticeably wide `50`px gap (not the two buttons' own padding) so each button
-  plus its own caption reads as a self-contained choice rather than two options crammed
-  together. The active one highlights (`#ffff88` yellow for Story, `#ff8fa0` warning pink for
-  Superposition, each with a lighter `#33335a` background) while the inactive one dims to
-  `#8fa0c9`/`#1a1a2e`. Each button has its own one-line dim caption directly beneath it (not a
-  single caption centered under the pair) spelling out what that mode does ("Trace the
-  Decoherence." under Story, "Everything, unlocked." under Superposition); each caption's own
-  `wordWrap` width is derived from how far apart the two buttons actually rendered
-  (`superBtn.x - storyBtn.x - 40`, floored at `140`) rather than a fixed constant, so the two
-  caption boxes never meet in the middle regardless of text-size preset. The captions (not the
-  button labels themselves, which keep the same uncapped scale as the rest of this screen's
-  controls) are capped at the same 1.5x scale as the title, for the same fixed-geometry reason.
-  Deliberately placed on the title screen, as a choice made before starting a run, rather than
-  toggleable mid-run.
+- The screen loads the save (DESIGN.md §7) and hands off to the Hub. It is not a world of its
+  own, so no biome or perspective machinery is involved. Everything that depends on the mode or
+  the save (showcase, name, buttons, mode picker, hint) is built in one container, laid out
+  top-down in local coordinates, and then centred as a whole between what the star network
+  claims at the top (`TITLE_STARS.topReserve`) and the bottom of the canvas.
+- **The sky** runs from near-black blue to violet (`TITLE_SKY`, `TITLE_SKY_MID`,
+  `TITLE_SKY_LOW`) with small still stars and a cyan glow behind the network. Sky, glow, map and
+  the shade under the buttons are painted once and baked into one texture (the cost rule).
+- **The finished star network** (`art/stars.ts`'s `drawStarNetwork` with `world: 10`) stands as
+  one tight figure at the top, bright and with heavy links (`drown: 0`, `weight: 2.2`), and
+  twinkles live. Deliberately the *finished* network: to a new player it reads as a
+  constellation; to anyone who has walked Worlds 7-10 it is the Devouring Mirror's model,
+  already lurking over the title. That showing it here is not the reveal it would be inside a
+  world is what the title screen's position buys: it sits outside the four-world progression the
+  star arc runs across (`WORLDS.md` section 1), so "the stages only ever add" is untouched.
+- **The Qumatuomi map** (`TITLE_MAP_W` wide) lies behind the lower half as one cut plate of land
+  with a lit edge and a visible thickness (`drawQumatuomiPlate`), a land the name and the buttons
+  float over. A veil in the sky's own blue keeps the words the brightest thing there. A spark
+  stands on each of the ten worlds and glows up and down in turn. It always shows all ten: like
+  the showcase it is a "world full of places" branding image, not a reflection of the player's
+  own save, and it carries no names and no road.
+- **The name** reads "WORLD OF QUANTUM MATERIALS" at a fixed `48px`, since it is a drawn thing
+  and not reading text: white at the top, with the horizon of the light through the middle of
+  the letters, and a dark outline that holds it off the map.
+- Above the name stands a "character-select roster" (`drawShowcaseCrystals`, `FAR_SHOWCASE`/
+  `NEAR_SHOWCASE`) of all 13 `TYPE_LOOK` entries, not tied to the player's save. Eight smaller
+  crystals spread across the back and five bigger ones in front, the biggest (`quantumSpinHall`)
+  in the centre and drawn last. Each bobs on its own duration and delay, and the front ones stand
+  in a breathing halo of their own colour (`art/tokens.ts`'s `makeHalo`).
+- **The start button** is the screen's one primary plate. It reads "Continue" if a save exists
+  for the selected mode (`data/save.ts`'s `hasSave(superposition)`) and "New Game" otherwise, and
+  follows the mode picker live. SPACE and a click both read that mode's slot once more and start
+  the Hub.
+- The **mode picker** (`addModeSelector`) sits between the button and the hint: "Story Mode" and
+  "Superposition Mode", both backed by the same `superpositionMode` boolean. The selected one is
+  a chosen plate, the other an idle one. Each has its own one-line caption directly beneath it,
+  whose wrap width follows from how far apart the two buttons actually came out, so the captions
+  never meet at any text size, and whose own size is capped at the 1.5x preset. The choice is
+  made here, before a run, and not mid-run.
 
 ## The Hub (`scenes/HubScene.ts`, world 0)
 
@@ -333,7 +324,8 @@ under one figure reads as floating even when neither is wrong on its own.
   room always had (`0x1a1a2e` → `0x242440`), now confined between that ceiling seam and the
   floor rather than spanning the whole canvas, carrying a pair of conduit pipes with rivets and
   two dark wall-mounted instrument panels with a faint glow and scanlines (purely decorative --
-  neither is a station); a workbench/counter band along the wall's base (cabinet-door seams, a
+  neither is a station); a soft shaft of lamp light falling from each ceiling panel
+  (`LAMP_REACH`); a workbench/counter band along the wall's base (cabinet-door seams, a
   lit top edge) that the stations stand in front of; and a tiled/grating floor (alternating
   flat-color tiles plus a full grid of seam lines -- each tile still a single flat color, no
   per-tile diagonal shading, same "floors read better flat" rule as the overworld's own ground
@@ -342,11 +334,13 @@ under one figure reads as floating even when neither is wrong on its own.
   itself, so the room reads as *the player's* space rather than a shelf of specimens. No
   perspective/camera machinery -- everything is laid out at fixed canvas coordinates. The two
   upper corners hold the guardian gallery (see "The Lab's guardian gallery" below).
-- **Up to nine stations, packed into rows of three, no crystal icons.** Every station is a
-  plain gold-on-dark-blue text button (`HubScene.addStationRow`, same look every dialogue
-  button in the game uses), not an icon a player clicks -- there is no `makeCrystal` render
-  anywhere in the station rows. Qumatex and the door onward always exist and always lead the
-  grid, in that order. The door's label names its destination (`data/materials.ts`'s
+- **Up to nine stations on one console, no crystal icons.** All stations stand in one framed
+  panel along the counter (`CONSOLE_W` wide), which rests on the canvas's lower margin and grows
+  upward with its content. Every station is a plate with its own small motif inside its left
+  edge (`HubScene.addStation`), not a crystal a player clicks. The door onward has a row of its
+  own at the top and is the room's one primary button; Qumatex and the reference stations follow
+  in rows of `CONSOLE_COLUMNS` (4) equal cells. Qumatex and the door always exist. The door's
+  label names its destination (`data/materials.ts`'s
   `worldName()`, the same names Bloch's rows and each world's own entry banner use) rather than
   its number: "Enter `<name>`" for
   `HubScene.highestUnlockedWorld()` (walking `rivalDefeated` from world 1 until it finds one
@@ -377,22 +371,16 @@ under one figure reads as floating even when neither is wrong on its own.
   once -- either way, in Superposition Mode his teleport hub
   offers every built world immediately, with no separate warp/world-select panel, though
   every world also has its own walkable doors back to the Hub/previous world and
-  onward to the next one. Right after Qumatex and the door, in the
-  same grid, come the seven reference/settings stations (`scenes/panels/hubStations.ts`'s
+  onward to the next one. After Qumatex come the seven reference/settings stations
+  (`scenes/panels/hubStations.ts`'s
   `LAB_STATIONS` -- Moves, Stats, Abilities, Tutorial, Story, Settings, Title Screen), filtered down to
   whichever the player has actually unlocked: Abilities only appears once the player has
   learned a first passive (`passivesUnlocked` non-empty) -- Superposition Mode treats it as
-  unlocked from the start, since it already grants every passive regardless. Moves,
-  Stats, Tutorial, Story, Settings and Title Screen are never gated, so a fresh save always shows
-  those six alongside Qumatex and the door (eight stations total, two full rows of three and a
-  trailing row of two) even with the gated station not visible yet. The full station list --
-  Qumatex, the door, then whichever of the seven `LAB_STATIONS` are visible -- is packed into
-  rows of three with no gaps, rather than reserving a fixed grid slot for a station that isn't
-  visible yet or giving Qumatex/the door a row of their own; a count that doesn't divide evenly
-  by three (eight stations, or nine with the gated station unlocked) just trails off short on
-  its last row rather than every row being forced full. Every station (Qumatex, the door, and all seven `LAB_STATIONS` entries) gets its own small
-  `art/labMotifs.ts` icon planted just to the left of its button label (`HubScene.addStationRow`,
-  `STATION_MOTIF_SIZE = 26`, fixed-px, never scaled by the Text Size setting) -- much smaller
+  unlocked from the start, since it already grants every passive regardless. The others are never
+  gated. The cells are filled with no gap for a station that is not visible yet, so the last row
+  may be short. Every station (Qumatex, the door, and all seven `LAB_STATIONS` entries) carries its own small
+  `art/labMotifs.ts` icon inside its plate, before the label (`HubScene.addStation`,
+  `STATION_MOTIF_SIZE = 22`, fixed-px, never scaled by the Text Size setting) -- much smaller
   than the same builder would draw inside a full panel, since here it sits inline with a
   compact button; Qumatex's own icon (`makeQumatexMotif`, a small 2x2 grid of tiny faceted
   gems reading as "an indexed catalog") is distinct from the panel's own detail pane, which
@@ -408,9 +396,9 @@ under one figure reads as floating even when neither is wrong on its own.
   the same pair the pass aperture out in the worlds reads), and `HubScene.refreshDoorPreview`
   re-points it live as Bloch's travel panel moves its selection, so changing your mind
   re-colours the door in the same gesture. The opening shows a palette, never scenery -- a
-  visible far end would imply an exterior the Lab must not have. The grid is laid out from
-  `STATION_ROW_TOP` (`330`) and lifted as a whole by however much it overshoots a `10`px bottom
-  margin, since a long door label wraps to two or three lines at the Large text size. Every
+  visible far end would imply an exterior the Lab must not have. The labels take the text-size
+  preset, and step down together in whole pixels until the console stays below
+  `CONSOLE_TOP_MIN`, the height the guardian clusters leave free. Every
   station is a no-op while another panel is already open (one panel at a time).
 - **Every one of the Lab's seven non-door panels reads as one coherent design** -- dark
   rounded-rectangle-with-stroke chrome and a bold gold (`#ffe066`) heading -- rather than
@@ -437,7 +425,7 @@ under one figure reads as floating even when neither is wrong on its own.
   right-column crystal render (below) already reads as a themed motif in its own right. The
   **left column** (`scenes/panels/listDetail.ts`'s `renderListColumn`, see "List+detail panels"
   below) lists every (filtered) entry's own name as its own clickable row -- as many as fit on
-  one screen at the current text-size preset, a selected row highlighted gold-on-purple, with
+  one screen at the current text-size preset, a selected row on the chosen plate, with
   `<- Prev`/`Next ->` and a `Page N/M` label appearing only once the full list outgrows one
   page. A row whose own label would run past the column's width is trimmed to an ellipsis
   (`fitListLabel`, measured against the text's actual rendered width at the current font-scale
@@ -500,7 +488,7 @@ under one figure reads as floating even when neither is wrong on its own.
   every list+detail panel shares (left column `200`px wide, a divider, then the right column
   filling the rest). `renderListColumn` draws the left column exactly the way Qumatex's own
   left column above works (sample-row-measurement fit-per-page, `fitListLabel` ellipsis-trim,
-  gold-on-purple selected-row highlight, Prev/Next/Page-N/M once the list outgrows one page) --
+  chosen-plate highlight of the selected row, Prev/Next/Page-N/M once the list outgrows one page) --
   a caller passes its own item list, `idFor`/`labelFor`, which id is currently selected, and an
   `onSelect` callback; nothing about *committing* to a selection lives in this shared piece. The
   right/detail column is always a per-call-site render (`insertColumnDivider` just draws the
@@ -1304,10 +1292,15 @@ station motifs are deliberately not tunnels with a visible far end.
   whose shape has too few of them -- the same rule "Overworld path" above states. Both cases
   draw only from ground connected to the entry point (`reachableGround`), so a pickup is
   never left on a branch the guardian's chokepoint cut off from the route.
-- Rendered as a "shiny cloud" (cluster of soft overlapping circles + bright core + halo +
-  sparkles), `makeToken()` -- deliberately different silhouette from the faceted
-  crystal/prism look used for wild encounters and the player, so pickups read as
-  collectibles rather than creatures at a glance.
+- Drawn as what it is, a small quantum cloud (`makeToken()`): a bright core and a ring around it
+  that take turns, the way the density of a particle in a round trap swings between its middle
+  and its rim when it is put in two states of the trap at once. The swing is a fade between two
+  painted pictures, so nothing is redrawn while it moves. It has no edges and no facets, so a
+  pickup is never mistaken for a crystal.
+- The same cloud is the icon of qumatessence wherever a quantity of it is written: the counter,
+  every price, every balance (`ui/qumatessence.ts`). There it passes through all ten colours of
+  the ladder one after another, since a balance is made of every tier. A pickup keeps the one
+  colour that says what it is worth.
 - Size: `TOKEN_SIZE = 26` in `OverworldScene.ts` (bigger than the `CRYSTAL_SIZE = 22` wild
   encounters, since a pickup should stand out).
 - Color-coded by value tier, ten tiers ascending a cool-blue-to-violet hue sweep through
@@ -1502,7 +1495,7 @@ station motifs are deliberately not tunnels with a visible far end.
   other. Such a panel shows no balance of its own, so the counter stays readable, drawn above
   the panel, and it changes as the player spends.
   Above a panel its plate is opaque (`rgba(4,4,10,0.92)` against the readout's usual
-  translucent black), so a panel's border or a dimmed label under it does not read through
+  `HUD_PLATE`), so a panel's border or a dimmed label under it does not read through
   the digits. It keeps its own top-right corner while that corner is clear of everything the
   panel has laid out (it may lie over the panel's bare background, never within `4` px of its
   text, its buttons or its art), and otherwise moves to the bottom-right corner, then the
@@ -1532,7 +1525,7 @@ station motifs are deliberately not tunnels with a visible far end.
   from that world's own pool via `getWorldQuestion`, so the same
   encounter doesn't always ask the same thing) with two shuffled answer buttons plus "Let me
   pass," or a plain "Fight!" / "Let me pass" choice if it doesn't. Buttons use
-  the same `[ #222244 background / #ffff88 text ]` treatment `BattleScene`'s move buttons
+  the same `PLATE_BUTTON` plate `BattleScene`'s move buttons
   use, for visual continuity between the map and the battle screen. Question, answer and
   greeting text all wrap to the panel's own content width and the panel sizes itself to
   what they come to, so a long question reads as a wrapped block rather than pushing the
@@ -1544,7 +1537,7 @@ station motifs are deliberately not tunnels with a visible far end.
   typesetter's own monospace stack, which covers the symbols the game's face lacks; the words
   around it keep the game's default face, size and line height, so the prose of a
   formula-bearing question is indistinguishable from the prose of one without. An answer
-  button carrying a formula draws its own plate in the same `[ #222244 background / #ffff88
+  button carrying a formula draws its own plate in the same `[ PLATE_BUTTON / ON_BUTTON
   text ]` treatment rather than using a text background, so it sits beside a plain answer
   button as an equal.
 - At the largest text-size presets a long question and two long answers together outgrow the
@@ -1691,7 +1684,7 @@ station motifs are deliberately not tunnels with a visible far end.
   Noether deals in stand as headings (**MOVES**, **STATS**), and pressing one opens that
   heading's own entries indented beneath it while the other stays closed
   (`OverworldScene.shopTab`, reset to `'moves'` on every scene create). The open heading is
-  gold-on-slate and marked `v`, the closed one dim blue-grey and marked `>`, the same
+  on the chosen plate and marked `v`, the closed one idle and marked `>`, the same
   click-to-rebuild-the-panel pattern as buying itself. A heading with its entries under it says
   once what a row of tabs above a list said twice, and reading down the column is the whole
   navigation.
@@ -1806,7 +1799,7 @@ station motifs are deliberately not tunnels with a visible far end.
   already in that list travels for free) -- the same crystal-render-then-name-then-status-then-button shape
   every other list+detail detail pane uses, just with the fixed map standing in for the crystal
   render. Clicking either input (a table row or a map marker) only *previews*
-  that world (`blochPreview`, "List+detail panels" above) -- highlighting the row gold-on-purple
+  that world (`blochPreview`, "List+detail panels" above) -- highlighting the row on the chosen plate
   and drawing a pulsing gold ring around the matching marker, updating the blurb/status/button
   beneath the map in the same click, so the two inputs can never
   disagree about the current selection -- at no cost; the confirm button is the one action that
@@ -2827,18 +2820,24 @@ world are shaped, since world N's start is world N-1's exit.
   the optional quiz-result note, the name, the HP bar, the status pill and the
   passive pill, whose bottom edge sits `8`px above that crystal's own painted
   head (its `*_HEAD_RISE` above), clamped so a tall stack rides down onto the top
-  rail instead of running off the field. The name and bar sit on a rounded
-  translucent chip sized to the name it actually holds (floored at the bar's own
+  rail instead of running off the field. The name and bar sit on a framed
+  chip (`addPanelFrame`, corner radius `12`) sized to the name it actually holds (floored at the bar's own
   width, capped by the rails), so a short name gets a small plate rather than
   every plate stretching into a banner. The name shrinks in whole-px steps
   (floor `9`) when the head above it leaves too little room. HP bars are
   `140x10` with a dark stroked track behind a `134x6` fill, so a bar at full
   health still reads as a gauge.
+- **A bar moves the way it was hit** (`makeGauge`). The fill runs to its new value in `200` ms,
+  and the part that was lost stays pale for `320` ms before it runs out after it, so the size of a
+  hit is seen on the bar and not only its result. A gain slides up whole. The number itself
+  rises from the struck crystal (`BattleScene.popNumber`), larger for a critical or a mismatch,
+  green for recovered health. On such a strong hit the scene's tweens also stand still for
+  `HIT_HOLD_MS` (60 ms), just long enough to be felt.
 - **A rival carries a boss banner instead** (`drawBossBar`), the one combatant
   readout seated on the frame: a boss's bar is the stake of the whole fight
   rather than a label on a body, and a bar the width of the screen is what makes
   it read that way. One chip on the top rail, running from `20`px past the turn
-  row's last ring to `RIGHT_RAIL` (about `620`px), filled `PANEL_BG` and stroked
+  row's last ring to `RIGHT_RAIL`, framed
   in the rival's red (`BOSS_RED`, `#ff8f8f`, the same red its name has over the
   golem at the goal and in the map menu). Inside it, the name in that red, bold,
   left-aligned, at `15`px times the text-size preset (capped at `1.5`, as the
@@ -2859,7 +2858,7 @@ world are shaped, since world N's start is world N-1's exit.
   bar sits under the name's measured height, it is a one-shot layout: a side
   that reshapes mid-battle (World 10's Adapted) rebuilds it whole via the
   `destroy()` it hands back rather than patching the old one in place.
-- **Gold means "the player."** The player's plate chip is stroked gold
+- **Gold means "the player."** The player's plate is framed in gold
   (`GOLD_ACCENT`), a wild's dim blue-grey (`REFERENCE_BLUE_GREY`) and a rival's
   banner its red --
   the same code the turn-order rings and the move menu's own gold chrome
@@ -3013,27 +3012,22 @@ world are shaped, since world N's start is world N-1's exit.
 
 ## Turn-order preview (`BattleScene.drawTurnPreview`)
 
-- A small widget docked on the frame's top-left rails (`TURN_PREVIEW_X = 16`,
-  `TURN_PREVIEW_Y = 10`), clear of both nameplates (and of a rival's boss banner, which
-  starts past its last ring) and the log text further down: a bold dim
-  blue-grey (`#8fa0c9`) "TURNS" label over the usual translucent-black
-  tag background, with a row of five crystal icons (`makeCrystal` at size 32, 36px spacing)
-  below it, one per predicted hit: the player's own current crystal or the opponent's, each using
-  that side's real `color`/`variant`/`seed`/`hybridParents`. The label's plate and the icons
-  never share a pixel. A crystal drawn at size 32 stands taller than 32px (the size is a
-  half-height, and each compound's own habit stretches it), so the icons hang from the
-  label's measured bottom edge by the art's measured reach above its centre
-  (`TURN_PREVIEW_ICON_RISE = 36`, the tallest of the whole roster, plain and doped, and of the
-  golem, record and cloud icons) plus a `6`px gap. The label grows with the text size (to
-  `1.35` of its base), and the row moves down by exactly as much. Each icon also carries a ring
-  behind the crystal shapes marking whose hit it is, independent of crystal color -- a bold
+- A small widget docked on the frame's top-left rails (`TURN_PREVIEW_X`, `TURN_PREVIEW_Y`),
+  clear of both nameplates (and of a rival's boss banner, which starts past its last ring) and
+  the log text further down: a row of five crystal icons (`makeCrystal` at
+  `TURN_PREVIEW_ICON_SIZE`, `TURN_PREVIEW_ICON_SPACING` apart), each standing whole inside its own dark
+  round plate, with a small "Turns" label under the row. One icon per predicted hit: the player's
+  own current crystal or the opponent's, each using
+  that side's real `color`/`variant`/`seed`/`hybridParents`. The row does not move with
+  the text size; the label grows downward, and `turnPreviewBottom` tells whatever has to stay
+  clear below it. The ring around each plate marks whose hit it is, independent of crystal color -- a bold
   full-opacity gold ring (`0xffe066`, 3px stroke, this project's established active/highlighted
   accent color) for the player's hits, a faint blue-grey ring (`0x8fa0c9`, 1.5px stroke, 45%
   alpha -- the same dim "inactive" tone the shop's inactive tab uses) for the opponent's, so the
   row still reads at a glance in a same-material matchup (routine from world 9 onward) where
   the crystal colors themselves are identical. In a rival fight the opponent's icons instead
   carry `art/boss.ts`'s `makeBossIcon` -- the same humanoid golem outline the on-field
-  opponent has (see "Boss opponent in battle" below), cut down to what survives at 32px: the
+  opponent has (see "Boss opponent in battle" below), cut down to what survives at this size: the
   silhouette polygon at half scale (so its widest span matches an ordinary icon's), filled in
   the material's own color rather than the arena golem's much darker silhouette fill, with one
   additive ember dot for the head slit, and no grain shards, seams, sparks, contact shadow or
@@ -3060,8 +3054,8 @@ world are shaped, since world N's start is world N-1's exit.
 ## Battle move menu (`BattleScene.drawMoveMenu`)
 
 - A docked panel on the frame's bottom-right rails (`width = MENU_WIDTH = 320`, `x = MENU_X =
-  RIGHT_RAIL - MENU_WIDTH`), same dark rounded-rectangle-with-stroke treatment as the
-  overworld's dialogue panels, stroked gold (`0xffe066`) to match Noether's own panel color.
+  RIGHT_RAIL - MENU_WIDTH`), in the same frame as every other panel, gold (`0xffe066`) to match
+  Noether's own panel color.
   The section header itself is the panel's title (bold gold, below) -- there is no separate
   "MOVES" line above it, since the header already names what the panel holds and a fourth
   chrome line would come straight out of the row budget. Its bottom edge is fixed
@@ -3093,10 +3087,11 @@ world are shaped, since world N's start is world N-1's exit.
   `chernSuperconductor`-type form (`electron`/`phonon`/`higgs`/`chiral`/`majorana`, the broadest
   single main type's own `MOVE_COMPATIBILITY` list) that's learned every one of its 5 attack
   classes is the section that needs this today, splitting into two pages (3 + 2) rather than
-  one page carrying all of them at illegibly small text. Each move is still a `#222244`-background
-  button, same
-  treatment used everywhere else (overworld dialogue buttons), stacked vertically
-  under the header -- text is the usual `#ffff88`, except a `BUFFS`-section button (Kondo's
+  one page carrying all of them at illegibly small text. Each move is a `PLATE_BUTTON` plate across the
+  panel's inner width (`MOVE_ROW_W`), stacked under the header: the sign of its quasiparticle
+  (`art/moveIcons.ts`) and its name on the left, its power on the right, so the powers of a page
+  stand in one column and can be compared at a glance. The text is `ON_BUTTON`, except a `BUFFS`-section
+  button (Kondo's
   currently-active self-buff move), which reads in `STATUS_PILL_COLOR` (`#ff8f6a`, Kondo's own
   rust-orange) instead, tying the button back to the status pill the buff itself renders as
   once cast. A form with zero currently-usable moves (shouldn't normally happen, since
@@ -3143,19 +3138,27 @@ world are shaped, since world N's start is world N-1's exit.
   until the rows as measured fit it. Because every page holds at most `MOVE_MENU_MAX_ROWS`
   moves, that cap binds only on a page of long labels at the largest preset (three two-line
   labels at Large come down to 17px); every other page renders at the setting's own size.
-- Move labels are a single wordWrap-friendly line ("`<name> — Pwr <n> ★★★ !!2x`") rather than
-  a forced two-line split, so a short label (e.g. "Phonon Beam — Pwr 6") renders on one line
-  and only a genuinely long one (a long tuned quasiparticle name plus an Ultimate's `★★★` and
-  a mismatch `!!2x` tag, all at once) wraps to a second. `btnPx` is checked against every
-  label on the current page with a throwaway `Text` object in the buttons' own style
-  (`moveButtonStyle`, shared with the real buttons so a measured height is a rendered one;
-  `getWrappedText()` for the line count) and shrunk in whole-pixel steps, uniformly across the
-  page, until none of them wrap past 2 lines -- a 3rd line is a row the stack has no room for.
+- The name wraps inside the space between the sign and the value, and the value (`Pwr <n>`, with
+  `!!2x` before it on a mismatch) never wraps. `btnPx` is checked against every label on the
+  current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
+  with the real buttons so a measured height is a rendered one) and shrunk in whole-pixel steps,
+  uniformly across the page, until none of them wraps past 2 lines -- a 3rd line is a row the
+  stack has no room for.
   Verified against a live browser render (headless-Chromium harness, DEVELOPMENT.md) at every
   text-size preset with a form carrying every attack class at once (the worst case any
   `MOVE_COMPATIBILITY` entry can reach) and with Skłodowska-Curie's Ultimate moves tuned to
   their longest quasiparticle name (`heavyFermion`, "Heavy Fermion") while mismatched against
   the opponent -- no page overflows the field, and no label reaches a 3rd line, at any preset.
+
+### Quasiparticle signs (`art/moveIcons.ts`)
+
+- Each of the sixteen classes has one sign: its attack silhouette (`art/attackStyles.ts`) reduced
+  to a few strokes, in the class's own colour. The sign on a button and the shape that crosses the
+  field are then the same thing. It stands before a move's name in the battle menu and in every
+  guardian and Lab list that is made of moves (`listDetail.ts`'s `signFor`). A sign is painted once into
+  a texture and drawn as an image.
+- The combat log stands on the same framed plate as the menu, sized to its text, so a line reads
+  over a bright floor as well as over a dark one.
 
 ## Analytic question panel (`BattleScene.showAnalyticQuestion`)
 
@@ -3166,7 +3169,7 @@ world are shaped, since world N's start is world N-1's exit.
   stroked gold (`0xffe066`, matching the move menu's own border and the `★` tag rather
   than Landau's own blue-violet shop stroke). Move name in
   bold gold above the question prompt (white, center-aligned, matching the wild-encounter
-  quiz's tone), then two shuffled answer buttons in the same `[ #222244 / #ffff88 ]`
+  quiz's tone), then two shuffled answer buttons in the same `PLATE_BUTTON`
   treatment every other button uses. No "let me pass" -- picking an analytic move already
   commits to using it; both answers lead to the hit resolving, just at a different
   multiplier.
@@ -3235,8 +3238,8 @@ world are shaped, since world N's start is world N-1's exit.
 
 - **Every guardian the player has met stands in the Lab as their own avatar, and clicking one
   opens that guardian's panel directly.** The avatar is the same `art/<guardian>.ts` builder
-  their overworld sprite and their panel's own header portrait use, drawn at scale `0.55` --
-  small enough to sit in an `88x72` slot, still distinct enough that ten of them read as ten
+  their overworld sprite and their panel's own header portrait use, drawn at scale `0.5` inside a
+  ring in the guardian's own colour (`GUARDIAN_RING`) -- small enough to sit in an `88x72` slot, still distinct enough that ten of them read as ten
   different figures. Registry `metGuardians` decides who is present; Superposition Mode stands
   all ten regardless.
 - **Ten fixed slots, five per cluster, in the two upper corners.** Each cluster is stacked one
@@ -3252,9 +3255,9 @@ world are shaped, since world N's start is world N-1's exit.
   empty, and the corners fill in as the player works through the worlds. The corners are the
   only part of the wall wide enough: the room's quote sits between them (wrapped `420` to stay
   clear), the instrument panels and the player's own floating crystal hold the middle, and the
-  station rows start below the counter.
+  console stands below.
 - **A surname under each avatar, the full name and blurb on hover.** The label is that
-  guardian's `shortName` ("Noether," "Skłodowska-Curie") in reference blue-grey, stepped down in
+  guardian's `shortName` ("Noether," "Skłodowska-Curie") in a light blue-grey (`GUARDIAN_LABEL_COLOR`), stepped down in
   whole pixels from `9`px-at-the-current-text-scale to a `9`px floor until it fits its own slot
   (measured on the rendered size, not the base one, so the Large preset can't push a long name
   into its neighbour). Hovering a slot washes it faintly blue, turns the label that guardian's
@@ -3283,8 +3286,8 @@ world are shaped, since world N's start is world N-1's exit.
   name and a muted blue-grey line saying when a change to it lands ("On the next map.",
   "Immediately.", "On your next battle.", "On the next world.") in a `220`-wide left column,
   and every value that setting can take as its own small plate along the row. The current
-  value reads gold-on-purple (`#ffe066` on `#3a2a5c`), the others blue-grey on `#1c1c30` --
-  the same selected/unselected pair a list+detail panel's rows use. Clicking a value picks it
+  value is a chosen plate, the others idle ones --
+  the same pair a list+detail panel's rows use. Clicking a value picks it
   and rebuilds the panel in place, the same click-to-rebuild pattern Noether's shop tabs use,
   so a setting's whole range is readable at a glance rather than cycled through one step at a
   time. A hairline rule (`0x4a4a70`, alpha `0.85`) separates each row from the next, and a
@@ -3512,16 +3515,16 @@ world are shaped, since world N's start is world N-1's exit.
   follow the crystals themselves, which include their own idle bob.
 - **Curves and falloff over hard geometry**, the same direction the battle backdrop and the
   overworld's contour-smoothed terrain take. Every ordinary shape is built from a small shared
-  drawing vocabulary in `art/attackShapes.ts` rather than from bare strokes: `drawGlow` fakes a
-  soft radial falloff as four concentric discs whose radii grow geometrically while their alphas
-  roughly halve (a Graphics fill is flat, so this is how a gradient gets faked); `drawBloom` is
-  its two-layer counterpart for something that already has a body of its own, since drawGlow's
-  wide falloff at a radius of tens of pixels would wash out the backdrop; `drawAnnulus` draws a
-  wavefront as three bell-weighted concentric strokes so its edge falls off either side of the
-  crest instead of reading as a wire circle; `drawArcRing` builds a runic ring from
+  drawing vocabulary in `art/attackShapes.ts` rather than from bare strokes: `drawGlow` is a soft
+  ball of light with a small white heart; `drawBloom` a larger body with a turning, mottled skin and
+  a highlight; `drawSpark` a point of light; `drawLitLine` a stroke with a sheath, a body and a
+  white core; `drawAnnulus` a wavefront whose edge falls off either side of the crest;
+  `drawArcRing` builds a runic ring from
   counter-rotating arc fragments, ticks and orbiting motes rather than a closed polygon with
-  spokes; the impact debris draws as slivers that narrow to a point rather than lines of
-  constant width. Anything drawn on the floor is squashed to
+  spokes. What flies sheds embers along its path (`shedEmbers`), which
+  stay in the air where they were left and go out. The windup ends in a small flare. The landing
+  is a flash with rays, a shockwave, sparks that fall under gravity, and a pool of the move's
+  light on the floor. Anything drawn on the floor is squashed to
   `GROUND_ASPECT` and planted `GROUND_DROP` below its anchor -- the same ground plane the
   crystals' own shadows sit on, so a summon circle or a ground shockwave lies on the floor
   under the crystal instead of wrapping around its middle.
@@ -3609,11 +3612,18 @@ world are shaped, since world N's start is world N-1's exit.
   fixed-size, larger, slower, sagging body; sever is asymmetric where split is symmetric. A
   **burst** silhouette (a loose converge/scatter particle cluster) stays in the shape
   vocabulary and playable via override, with no ordinary class mapped to it.
-  Each class also has its own color (e.g. orange for Phonon Beam, red for Magnon Wave). Every
-  ordinary shape renders additive-blended (`Phaser.BlendModes.ADD`) so it glows instead of reading as
-  a flat shape -- which does mean a bright class color over a bright sky washes toward white;
-  the fix used here is to keep white cores small and let the colored falloff carry the hue,
-  since a second, normally-blended Graphics per effect would cost an object per shape.
+  Each class also has its own color (e.g. orange for Phonon Beam, red for Magnon Wave). An
+  ordinary shape is drawn in two parts. **The ink** (`attackFx.ts`'s `inkUnder`, and `lightAt` with
+  `'shade'`) is the shape in its own colour, a little darkened and blended normally; **the light**
+  is added over it. Light alone comes out white on white over a bright sky or a pale floor, and
+  ink alone looks flat over a dark one, so each world shows the half it needs and the class's
+  colour survives in all ten. A class whose own colour is close to black (Majorana) is lifted
+  before it is used as light (`effectStyle`). Shapes that cross the whole field fly
+  `FIELD_FLIGHT_EXTRA` larger than in a panel's small preview; the windup and the landing are
+  sized to a crystal in both.
+- The lights are pooled images on the painted textures of `art/fxTextures.ts`, kept with each effect's
+  `Graphics` and put out when it is cleared, so a cast allocates nothing per frame. The Canvas
+  renderer, which would tint each of them on the CPU, draws the same shapes flat.
 - Kondo's five self-buff moves (Spin Screening, Charge Screening, Symmetry Cloud, Restoring
   Cloud, Anomalous Cloud) share
   the `'screening'` class's one cast look, unlike Landau's/Skłodowska-Curie's moves below --

@@ -26,6 +26,10 @@ const FACET_SPREAD = 0.62;
 
 const leaving = new WeakSet<Phaser.Scene>();
 
+// Whether `scene` is on its way out, covered or being covered. For a script
+// that drives the game (scripts/lib/game-page.mjs) and has to wait it out.
+export const isLeaving = (scene: Phaser.Scene): boolean => leaving.has(scene);
+
 // Covers the screen and starts `key` behind the cover. Nothing pressed
 // meanwhile reaches the scene that is going away, and a second call while one
 // is under way does nothing.
@@ -37,7 +41,12 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
     scene.input.keyboard.resetKeys();
     scene.input.keyboard.enabled = false;
   }
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => leaving.delete(scene));
+  // Phaser takes the pointer back when a scene starts, but not the keyboard,
+  // and the same scene object is used for the next visit.
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    leaving.delete(scene);
+    if (scene.input.keyboard) scene.input.keyboard.enabled = true;
+  });
   play(scene, cover, COVER_MS[cover], 0, 1, () => {
     scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => play(next, cover, LIFT_MS[cover], 1, 0));
     scene.scene.start(key, data);

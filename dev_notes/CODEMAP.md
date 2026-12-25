@@ -50,14 +50,14 @@ game/src/
                                  Every met guardian also stands in the room as their own
                                  clickable avatar (spawnGuardianAvatars/guardianSlot, see "Lab
                                  stations and settings" below). No crystal render anywhere in
-                                 the room except the player's own (addStationRow builds every
-                                 station as a plain text button with an optional small
-                                 art/labMotifs.ts icon beside it)
+                                 the room except the player's own (addStation builds every
+                                 station as a plate on the one console panel, with a small
+                                 art/labMotifs.ts icon inside it)
     OverworldScene.ts          Per-world walkable map: movement, encounters, rival gate, shared
                                  dialogue/panel infrastructure (addDialogueButton(At),
                                  addQuestionButton, renderPagedButtons, renderFarewellFooter)
                                  every panels/ file uses.
-                                 Enter goes straight to the Hub (scene.start('Hub')) -- no
+                                 Enter goes straight to the Hub (leaveTo('Hub')) -- no
                                  in-world menu
     overworld/                 The corridor's ground plane and air, split out of OverworldScene
                                  (see "Overworld terrain rendering" below). Plain functions taking
@@ -193,13 +193,12 @@ game/src/
                                  the player, the golem and the finale's two later forms
                                  (MODEL_*/SMOKE_*), BOSS_GROUND_LIFT, the OpponentIcon kind
                                  drawTurnPreview dispatches the opponent's icon on, HP-bar
-                                 dims, MENU_*, TURN_PREVIEW_* including the measured
-                                 TURN_PREVIEW_ICON_RISE/DROP an icon's art reaches from its
-                                 centre, LOG_*), plus the HUD pieces that
-                                 are pure geometry: drawNameplate (one floating name-over-bar plate,
+                                 dims, MENU_*, TURN_PREVIEW_*, LOG_*), plus the HUD pieces that
+                                 are pure geometry: makeGauge (a bar that slides and leaves the
+                                 lost part pale for a moment), drawNameplate (one floating name-over-bar plate,
                                  the player and every wild), drawBossBar (a rival's wide name-over-bar
                                  banner on the top rail; both return the same Nameplate shape, whose
-                                 setHp owns the fill's width) and drawTurnPreview (the "TURNS" icon
+                                 setHp owns the fill's width) and drawTurnPreview (the "Turns" icon
                                  row, with turnPreviewBottom for whatever has to stay clear
                                  below it). Plain
                                  functions taking the scene, holding no battle state, the same shape
@@ -488,7 +487,7 @@ game/src/
     labMotifs.ts                 One small icon builder per Lab station (Qumatex/Door/
                                   Moves/Stats/Abilities/Tutorial/Settings/Title Screen -- see
                                   "Lab stations and settings" below), planted beside that station's
-                                  own button in the room (HubScene.addStationRow), fixed-px art
+                                  own button in the room (HubScene.addStation), fixed-px art
                                   like every other builder in this directory, never run through
                                   ui/text.ts's fontPx()/fontScale()
     attackEffects.ts            The attack-effect engine, and the single entry point every caller
@@ -554,10 +553,15 @@ game/src/
                                   playImpactShockwave (target side), WINDUP_MS/TRAVEL_MS/IMPACT_MS
                                   (beam/eruption's entries included, though their play functions
                                   live in attackAnalytics.ts), GROUND_DROP/GROUND_ASPECT, the shared
-                                  drawing vocabulary (drawGlow/drawBloom/drawAnnulus/drawArcRing),
+                                  drawing vocabulary (drawGlow/drawBloom/drawSpark/drawLitLine/drawAnnulus/
+                                  drawArcRing, and shedEmbers for what flies), drawn as ink under light
+                                  through attackFx.ts's inkUnder and lightAt,
                                   the exported `Direction` type, and arcPoint's `bow` multiplier (1 = standard up-bow,
                                   negative sags below the line for mass, split runs two heads at
                                   opposite signs)
+    moveIcons.ts                makeMoveIcon()/moveIconColor() -- one small sign per MoveClass, painted
+                                  once into a texture, for the battle menu and every list of moves
+                                  (listDetail.ts's `signFor`)
     attackAnalytics.ts          Landau's Analytic pair: playBeam/playEruption (no attacker
                                   anchor; `groundDrop` overridable, since a preview stage's floor
                                   is the anchor itself) drawn with fxTextures.ts's painted
@@ -1045,17 +1049,30 @@ game/src/
     crispText.ts                  installCrispText() -- every Phaser Text drawn with its top-left
                                    corner on a whole pixel, in both renderers (see "Text on whole
                                    pixels" below)
-    gameFont.ts                   loadGameFont()/installGameFont()/GAME_FONT_FAMILY -- the one
+    gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
+                                   and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
+                                   a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
+                                   heavy cut, the game's name only) -- the first is the
                                    monospace face the game ships (fonts/game-*.woff2, a subset of
                                    JetBrains Mono NL under fonts/OFL.txt), made the default family
                                    of every Text, with its ascent and descent computed from the
                                    face instead of measured, and behind it the few characters it
                                    lacks (fonts/symbols-*.woff2, a subset of DejaVu Sans Mono
-                                   under fonts/DEJAVU-LICENSE.txt; see "One typeface, carried by
+                                   under fonts/DEJAVU-LICENSE.txt; see "Two typefaces, carried by
                                    the game" below)
-    plates.ts                     installTextPlates()/PLATE_RADIUS -- the background plate of
-                                   every Text (a button, a HUD readout, a list row) filled with
-                                   rounded corners where Phaser draws it
+    plates.ts                     installTextPlates() -- the background plate of every Text, painted
+                                   by its colour (theme.ts's PLATE_*: a button, the primary one, a
+                                   chosen or an idle row; any other colour is a flat readout), with
+                                   its answer to the pointer. makePrimary() marks a panel's main
+                                   button, decorateText() lets a Text draw something with itself
+    waveFrame.ts                  addPanelFrame() -- the frame of every panel, a standing wave on
+                                   the panel's edge -- and WaveLight, the same light on a chosen or
+                                   primary plate. Painted once per size and colour, shared, and
+                                   animated by a fade between two phases (see "Panel frames" below)
+    qumatessence.ts               addQumatessenceIcon()/addQumatessenceCounter() -- a quantity of
+                                   qumatessence as its icon and a number, on an ordinary Text
+    sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
+                                   cover and lifts it ("fade" or "facets")
     theme.ts                      PANEL_BG/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
                                    TUTORIAL_CYAN(_HEX)/STORY_LAVENDER(_HEX) -- colors reused for a shared
                                    UI role (a panel background, an "active" accent, etc.) across
@@ -1476,7 +1493,7 @@ everything else by absence, so only two things in it carry meaning.
   so art drawn once and then left alone goes through
   `art/bake.ts`'s `bakeLayers` once it is finished: `BattleScene.drawRealisticBackdrop` bakes
   everything from the sky through the last horizon veil (`BACKDROP_TEXTURE`),
-  `HubScene.drawRoom` bakes the room's structure (`lab-room`), and `HubScene.addStationRow`
+  `HubScene.drawRoom` bakes the room's structure (`lab-room`), and `HubScene.addStation`
   bakes each station motif's line art in its own slot in the motif's container
   (`lab-motif-<slot>-<n>`), and `TitleScene.create` bakes the title's sky together with its
   Qumatuomi map (`title-backdrop`). What moves or is repainted stays live on either side of the
@@ -1530,8 +1547,23 @@ everything else by absence, so only two things in it carry meaning.
   (they run at the canvas's own size), so a change to this module is verified by hand: a
   capture at `?scale=2` and at `?scale=auto` on a larger viewport, and a resize and a lost
   context driven through a running battle.
-- **One typeface, carried by the game.** No text style in the game names a font family.
-  `ui/gameFont.ts`'s `installGameFont()` gives every `Text` created without one
+- **Panel frames.** A panel lays out its content first and then calls
+  `addPanelFrame(scene, x, y, w, h, color)` and puts the result at the back of its container. The
+  frame has a panel's `width`/`height` like a rectangle, so whatever measures a panel by its
+  largest piece finds it. Textures are kept by size, colour and display scale, shared by every
+  user, and the last 16 unused ones are held, since most panels rebuild in place on every row
+  picked. Nothing is repainted while a frame is up. The Canvas renderer shows it still.
+- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?)` and never
+  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its `update`.
+  The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
+  script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
+  the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
+  `input.keyboard.enabled`.
+- **Two typefaces, carried by the game.** A text style names no font family, except where a
+  label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
+  `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,
+  `DISPLAY_FONT_FAMILY`, whose line height equals the first face's so that a panel measured with
+  one fits with the other. Every other `Text` created without a family gets
   `GAME_FONT_FAMILY`: the bundled face first, then the bundled symbols face (`WQM Symbols`, a
   DejaVu Sans Mono subset holding exactly the characters of the game's text the first face
   lacks: the sparkle glyphs and the star, `∝`, the superscript minus of an anion, the
@@ -3792,7 +3824,7 @@ being mid-world, which is what makes moving them out of `OverworldScene` safe. T
 `HubScene`'s own `dialogueContainer`/`closeDialogue()` overlay convention (both made public,
 not private, on `HubScene` for the same "panel modules living outside the class can't reach a
 `private` member" reason `OverworldScene` widens its own dialogue infrastructure), gated so a
-station can't open over another already-open panel (`HubScene.addStationRow`'s
+station can't open over another already-open panel (`HubScene.addStation`'s
 `dialogueContainer` check). Each `LAB_STATIONS` entry also carries a `visible(scene)` predicate
 -- true unconditionally for Moves/Stats/Tutorial/Story/Settings/Title Screen, and for Abilities only
 once `passivesUnlocked` is non-empty, or the current form carries a built-in passive
@@ -3874,9 +3906,9 @@ themed motif (`art/labMotifs.ts`'s `makeQumatexMotif`/
 `makeSettingsMotif`/`makeTitleScreenMotif` -- fixed-px art, never run through `ui/text.ts`'s
 `fontPx()`/`fontScale()`) is never drawn inside the panel; each `LAB_STATIONS` entry (and
 `HubScene`'s own hardcoded Qumatex and door rows) instead carries its
-motif builder for `HubScene.addStationRow` to plant beside that station's own button in the
-room, at a much
-smaller fixed size (`STATION_MOTIF_SIZE = 26`) than a motif drawn inside a full panel would
+motif builder for `HubScene.addStation` to plant inside that station's own plate on the
+console, at a much
+smaller fixed size (`STATION_MOTIF_SIZE = 22`) than a motif drawn inside a full panel would
 use. A panel whose own row list can grow long caps its row font scale
 (`Math.min(fontScale(scene), 1.3)`) rather than
 adding a shrink-to-fit loop, the tradeoff `showAbilitiesPanel`

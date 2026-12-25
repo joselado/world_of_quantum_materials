@@ -6,8 +6,8 @@ import { REFERENCE_BLUE_GREY, STORY_LAVENDER, TUTORIAL_CYAN } from '../ui/theme'
 // One small hand-drawn icon per Lab station (scenes/panels/hubStations.ts's
 // seven reference/settings stations, plus HubScene's own Qumatex and the
 // door onward) -- the
-// motif STYLE.md's "Lab panels" section describes, planted beside that
-// station's own button out in the Lab room (HubScene.addStationRow) rather
+// motif STYLE.md's "Lab panels" section describes, planted inside that
+// station's own button on the Lab's console (HubScene.addStation) rather
 // than inside the panel the button opens.
 // Built from the same Phaser.GameObjects.Graphics primitive vocabulary as
 // every other piece of art in this game (no external image assets, per

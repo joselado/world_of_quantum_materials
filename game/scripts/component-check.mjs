@@ -204,7 +204,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // ---- page-context helpers ----
   const getActiveScenes = () => game.activeScenes(page);
   const until = (fn, arg, timeout) => game.until(page, fn, arg, timeout);
-  const settle = (n = 3) => game.frames(page, n);
+  // Frames to lay a screen out, and the change to another one if that is what
+  // the last press asked for.
+  const settle = async (n = 3) => (await game.frames(page, n)) && game.arrived(page);
   const clickText = (wanted, opts) => game.clickText(page, wanted, opts);
   const offers = (wanted) => game.offers(page, wanted);
   // `clicked: null` said in words, for a failure's detail.

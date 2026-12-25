@@ -68,6 +68,19 @@ export const buttons = (page) =>
 export const pressable = (page) =>
   until(page, async () => !(await import('/src/ui/pressGrace.ts').catch(() => null))?.inPressGrace(), null, 5000);
 
+// Waits out a change of scene that is under way (src/ui/sceneChange.ts), in
+// which the scene being left is still the active one and takes no press.
+export const arrived = (page) =>
+  until(
+    page,
+    async () => {
+      const m = await import('/src/ui/sceneChange.ts').catch(() => null);
+      return !m?.isLeaving || !window.__game.scene.getScenes(true).some((s) => m.isLeaving(s));
+    },
+    null,
+    10000
+  );
+
 const find = (list, wanted) => {
   for (const w of wanted) {
     const hit = list.find((b) => b.text === w) ?? list.find((b) => b.text.startsWith(w));

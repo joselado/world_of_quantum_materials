@@ -23,7 +23,7 @@ import { PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, PLATE_PRIMARY } from './theme';
 // in their own name table). Each file is a subset holding the characters the
 // game's text can contain -- Latin with its accents, Greek, the super- and
 // subscripts of a chemical formula, arrows, the mathematical operators -- at
-// about 30 kB a style; DEVELOPMENT.md's "The game's typeface" says how the
+// about 30 kB a style; DEVELOPMENT.md's "The game's typefaces" says how the
 // subset is made.
 //
 // The characters of the game's text that face lacks (the sparkle glyphs and

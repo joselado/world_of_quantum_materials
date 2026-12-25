@@ -381,10 +381,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // then the reference/settings stations (scenes/panels/hubStations.ts's
   // LAB_STATIONS) filtered down to whichever the player has actually
   // unlocked, Abilities needing a first passive learned (LAB_STATIONS' own
-  // `visible` checks) -- packed together into one grid of rows of three with
-  // no gaps, rather than reserving a fixed grid slot for a station that isn't
-  // visible yet or special-casing Qumatex/the door into their own row. Every
-  // station carries its own small `art/labMotifs.ts` motif beside its label --
+  // `visible` checks) -- on one console: the door in a row of its own, the rest
+  // in rows of CONSOLE_COLUMNS with no gap for a station that isn't visible
+  // yet. Every station carries its own small `art/labMotifs.ts` motif --
   // Qumatex a crystal grid, the door a freestanding lit archway.
   //
   // Rebuilt rather than built once, because what belongs here can change

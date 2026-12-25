@@ -102,8 +102,8 @@ export const LAB_TITLE_PAD = 8;
 
 // Every Lab panel's text/button content lays out centered within its own
 // panel width, margined in from both edges. A panel's themed motif
-// (art/labMotifs.ts) isn't drawn inside the panel -- it sits beside that
-// station's own button out in the Lab room instead (HubScene.addStationRow),
+// (art/labMotifs.ts) isn't drawn inside the panel -- it sits in that
+// station's own button on the Lab's console instead (HubScene.addStation),
 // so the panel gets its full width for content rather than sharing it with a
 // left-side icon column.
 const CONTENT_MARGIN = 30;
@@ -1472,12 +1472,11 @@ export interface LabStation {
 }
 
 // The Lab's seven reference/settings stations, each paired with its own
-// `art/labMotifs.ts` icon (planted beside its button in the room by
-// HubScene.addStationRow, see labPanelColumns' own comment above) and a
+// `art/labMotifs.ts` icon (planted inside its button by
+// HubScene.addStation, see labPanelColumns' own comment above) and a
 // `visible` check -- HubScene.create() filters this list down to whichever
-// stations currently pass and packs the result into rows of three with no
-// gaps, rather than reserving a fixed grid slot for a station that isn't
-// visible yet.
+// stations currently pass and fills the console's cells with the result, with no gap
+// for a station that isn't visible yet.
 export const LAB_STATIONS: LabStation[] = [
   { label: 'Moves', motif: makeMovesMotif, onClick: showMovesPanel, visible: () => true },
   { label: 'Stats', motif: makeStatsMotif, onClick: showStatsPanel, visible: () => true },

@@ -662,7 +662,8 @@ export interface StatusAndConfirmParams {
 // wording, the affordability check, and what the button actually commits --
 // none of which belongs here. Returns the y the pane continues at.
 // A status that opens with a price: the icon says what the number is of.
-const PRICE = /^Costs (\d+) qumatessence/;
+// Alone, it is a price tag and takes no full stop.
+const PRICE = /^Costs (\d+) qumatessence(\.$)?/;
 
 export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
   const { scene, container, centerX, y, colW, status, confirm, statusCap = 1.2, gapAfterStatus = 6, maxBottom } = params;
