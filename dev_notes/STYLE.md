@@ -852,10 +852,12 @@ under one figure reads as floating even when neither is wrong on its own.
     curve, shadow or rim is drawn across a road that continues.
   A `regionColor` domain's own boundary is not part of the traced contour -- only the
   walkable/impassable line is -- so where two domains meet inside impassable ground the color
-  break there still follows the tile lattice (world 3 keeps its domains apart with walkable
-  boundary strips almost everywhere, so this surfaces mainly where perspective foreshortening
-  hides such a strip behind the domain in front of it; world 9's `biomeOverride` patch edges
-  are tile-quantized the same way, which suits that world's glitch identity).
+  break there still follows the tile lattice. World 3 draws its **lit border** on that break
+  (`terrain/borders.ts`): a line in the path's own colour at that depth, haze included, 0.09
+  tiles wide inside a faint glow of 0.32 tiles, over the row's ground and under its rocks. It
+  must read as the same light as the ledge and never as a road, whose narrowest run is three
+  tiles. World 9's `biomeOverride` patch edges are tile-quantized the same way, which suits
+  that world's glitch identity.
 - **Standing on a tile.** Everything in the world -- the player's own avatar, wild crystals,
   the boss golem, guardians, doors, pickups -- is placed by its *ground contact* (the point its
   shadow is drawn at, `foot` in `OverworldScene`'s `WorldSprite`), and that contact lands on the
@@ -993,7 +995,7 @@ way a track does: pale wheat underfoot and dark canopy around it, so the walkabl
 route is scorched clay told apart from the molten crust by value alone, with the crust's own
 glow held dim (see the lava accent notes above) so that value gap never closes. World 3's
 Voronoi domain tints (`world/generators/world3.ts`'s `DOMAIN_PALETTE`) are two families of
-dead teal and dead ochre, three tints to each topological invariant from 0 to 3. Two domains
+dead teal and dead ochre, three tints to each spin Chern number from 0 to 3. Two domains
 that share a seam always differ in invariant, so they never share a tint -- the walkable seam
 only exists where two disagree -- and of its invariant's three tints a domain takes the one
 furthest from its neighbours'. All are held well darker than the pale lit ledge: the

@@ -8,9 +8,9 @@
 // work. It also holds what a shape says about its tiles to the finished grid:
 // the sea and the domain tints lie on impassable ground only and cover it,
 // domains that face each other across a seam differ in invariant, as do the two
-// sides of the road at both passes of World 3, and World 9 has a vacancy. Every world is checked at every world size the Settings
-// station offers, since the size factor multiplies every length the
-// generators are written in.
+// sides of the road at both passes of World 3, and World 9 has a vacancy.
+// Every world is checked at every world size the Settings station offers,
+// since the size factor multiplies every length the generators are written in.
 //
 // Bundles the generator side with esbuild (already a transitive dependency
 // via vite) since those modules are plain TS with no Phaser import, unlike

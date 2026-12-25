@@ -348,7 +348,8 @@ clip itself back to that band. What a shape says about its tiles is held to the
 finished grid too, in its own world and in World 10 when it borrows the shape: no
 walkable tile with the tint of the sea or of a domain, no blocked tile without
 it on the seaward side or inside a domain, and no two domains with the same
-invariant across a seam from each other. It also fails on a row that offers a
+invariant across a seam from each other, in contact, or on the two sides of the
+road at a pass. It also fails on a row that offers a
 wild a run one tile wide, and on a World 9 with no vacancy in its plain. Run it after any change to a generator or to
 the shared passes.
 
