@@ -3,7 +3,9 @@ import { getBiome } from '../../../art/biomes';
 import type { Biome } from '../../../art/biomes';
 import { buildContourGrid } from '../../../art/contours';
 import type { FeatureCore, GridPoint } from '../../../world/mapgen';
+import { isDomainTint } from '../../../world/generators/world3';
 import { gridW, gridH } from '../projection';
+import { buildPhaseBorders } from './borders';
 import type { BattleLocale, OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
 import type { WallTheme } from '../../../art/biomes';
 
@@ -35,12 +37,13 @@ export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
   const features = survivingFeatures(src);
   const tiles = continuedSouth(classifyTiles(src, features));
   const farEdgeRow = findFarEdgeRow(src.walkable);
+  fillMarginTints(tiles, farEdgeRow);
   const contours = buildContourGrid(
     continuedSouth(src.endsAtCliff ? src.walkable : depthContinuedWalkable(src.walkable, farEdgeRow)),
     gridW(),
     tiles.length
   );
-  return { tiles, farEdgeRow, contours, features };
+  return { tiles, farEdgeRow, contours, features, borders: buildPhaseBorders(tiles, contours, farEdgeRow) };
 }
 
 // How many rows the plan runs on past the grid's near edge, each one the last
@@ -55,6 +58,26 @@ const SOUTH_ROWS = 3;
 function continuedSouth<T>(rows: T[][]): T[][] {
   const last = rows[rows.length - 1];
   return [...rows, ...Array.from({ length: SOUTH_ROWS }, () => last)];
+}
+
+// Past the sides of the grid, and past its far edge where the road stops
+// there, a walkable tile goes on as impassable ground. A seam that ends so has
+// a bulk phase on each side, and no ground lies between two phases, so the
+// ground that continues it belongs to the nearer of them.
+function fillMarginTints(tiles: TerrainTile[][], farEdgeRow: number) {
+  const fill = (line: TerrainTile[]) => {
+    line.forEach((tile, i) => {
+      if (tile.kind !== 'path' || tile.regionTint !== null) return;
+      for (let d = 1; d < line.length; d++) {
+        const near = [line[i - d], line[i + d]].find((other) => isDomainTint(other?.regionTint ?? null));
+        if (!near) continue;
+        tile.marginTint = near.regionTint;
+        return;
+      }
+    });
+  };
+  fill(tiles[farEdgeRow]);
+  for (const x of [0, gridW() - 1]) fill(tiles.map((row) => row[x]));
 }
 
 // The generator's features as the finished grid still holds them. A core only
@@ -120,6 +143,7 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
         kind: src.walkable[y]?.[x] ? 'path' : offPathKindOf(biome),
         biome,
         regionTint,
+        marginTint: regionTint,
         decorate: !!src.flowerMap[y]?.[x],
         midHighlight: Math.abs(x - src.midTile.x) <= 1 && Math.abs(y - src.midTile.y) <= 1,
         featureCore: feature !== null && feature.dx === 0 && feature.dy === 0,

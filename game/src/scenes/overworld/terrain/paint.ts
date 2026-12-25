@@ -6,6 +6,7 @@ import type { ContourPoint, TileContour } from '../../../art/contours';
 import type { ProjectedPoint } from '../../../art/perspective';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, gridW, laneClipAt, projectStanding, projectTile, projectTileInto } from '../projection';
 import { drawDepthHaze, hazeTarget } from '../sky';
+import { drawPhaseBorders } from './borders';
 import { groundColor } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
 import { fillPolygon, triangulate } from '../../../art/shapes';
@@ -16,7 +17,7 @@ import { drawStormStrikes } from './materials/charged';
 import { drawEventHorizon, drawGroundNetwork } from './materials/consuming';
 import { drawVortices } from './materials/ice';
 import { offPathKindOf } from './plan';
-import type { AccentDraw, AccentTile, TerrainKind, TerrainTile, TerrainView, TileFeature } from './types';
+import type { AccentDraw, AccentTile, PhaseBorder, TerrainKind, TerrainTile, TerrainView, TileFeature } from './types';
 
 // Thinnest projected row still worth painting, in screen pixels. The
 // projection is asymptotic, so rows keep compressing toward the horizon long
@@ -144,6 +145,7 @@ export function drawTerrain(view: TerrainView) {
       }
     }
     drawBandBoundaries(view, tiles[y], y);
+    drawRowBorders(view, view.plan.borders?.rows[y], tiles[y], y, 0);
     drawRowStanding(g);
   }
   // The Devouring Mirror's surround is one connected network rather than a
@@ -248,7 +250,7 @@ function holdStandingPastCamera(view: TerrainView, row: TerrainTile[], gx: numbe
   if (!standing) return;
   const p = projectTile(gx - view.camX, view.camY - y);
   const outline = inGrid ? view.plan.contours[y]?.[gx]?.outline ?? null : null;
-  holdStanding(standing, accentTile(tile.featureCore, tile.feature, [p, p, p, p], outline, gx, y, 0, rowGround(view, tile.biome, y, 0).haze, view, tile.regionTint));
+  holdStanding(standing, accentTile(tile.featureCore, tile.feature, [p, p, p, p], outline, gx, y, 0, rowGround(view, tile.biome, y, 0).haze, view, inGrid ? tile.regionTint : tile.marginTint));
 }
 
 // Projects a cached tile-space outline (art/contours.ts) at the current
@@ -427,13 +429,14 @@ function drawMarginRows(view: TerrainView, deepestRow: number) {
         g.fillStyle(color, 1);
         fillPolygon(g, ground);
       } else if (tile.kind === 'path') {
-        g.fillStyle(offPathColor(view, tile.biome, tile.regionTint, gy, depthRatio), 1);
+        g.fillStyle(offPathColor(view, tile.biome, tile.marginTint, gy, depthRatio), 1);
         fillPolygon(g, ground);
       } else {
         drawOffPathTile(view, tile, fill, null, x, gy, depthRatio, false, ground);
       }
     }
     drawBandBoundaries(view, edge, gy);
+    drawRowBorders(view, roadRunsOn ? view.plan.borders?.besideRoad : view.plan.borders?.pastRoad, edge, gy, gy);
     drawRowStanding(g);
   }
 }
@@ -465,7 +468,7 @@ function drawEdgeTucks(view: TerrainView, row: TerrainTile[], y: number, traced:
     const laneR = laneL + MAX_OFFSET;
     if (laneL > laneClip || laneR < -laneClip) continue;
     const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
-    view.gfx.fillStyle(offPathColor(view, row[x].biome, row[x].regionTint, y, depthRatio), 1);
+    view.gfx.fillStyle(offPathColor(view, row[x].biome, row[x].marginTint, y, depthRatio), 1);
     fillPolygon(view.gfx, [
       projectTile(laneL, depthFar),
       projectTile(laneR, depthFar),
@@ -494,12 +497,12 @@ function drawMarginTile(view: TerrainView, edge: TerrainTile, gx: number, y: num
   const fill = [pFL, pFR, pNR, pNL];
   const ground = reach > 0 ? [pFL, pFR, projectTile(laneR, depthNear - reach), projectTile(laneL, depthNear - reach)] : fill;
 
-  g.fillStyle(offPathColor(view, edge.biome, edge.regionTint, y, depthRatio), 1);
+  g.fillStyle(offPathColor(view, edge.biome, edge.marginTint, y, depthRatio), 1);
   fillPolygon(g, ground);
 
   if (depthRatio <= DETAIL_MAX_DEPTH) {
     const kind = edge.kind !== 'path' ? edge.kind : offPathKindOf(edge.biome);
-    drawAccent(g, kind, fill, null, gx, y, edge.featureCore, edge.feature, depthRatio, rowGround(view, edge.biome, y, depthRatio).haze, view, edge.regionTint);
+    drawAccent(g, kind, fill, null, gx, y, edge.featureCore, edge.feature, depthRatio, rowGround(view, edge.biome, y, depthRatio).haze, view, edge.marginTint);
   }
 }
 
@@ -839,6 +842,13 @@ function drawBandBoundaries(view: TerrainView, row: TerrainTile[], gy: number) {
     from = gx;
     ramp = next;
   }
+}
+
+// The lit line between two bulk phases that touch (borders.ts).
+function drawRowBorders(view: TerrainView, borders: PhaseBorder[] | undefined, row: TerrainTile[], gy: number, rowShift: number) {
+  if (!borders?.length || squaresPastCamera(view.camY, gy)) return;
+  const depthRatio = Phaser.Math.Clamp((view.camY - gy + 0.5) / DRAW_DISTANCE_TILES, 0, 1);
+  drawPhaseBorders(view, borders, rowGround(view, row[0].biome, gy, depthRatio).path, rowShift);
 }
 
 // The bands of column `gx` of a row, which may lie past either side of the

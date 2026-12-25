@@ -22,6 +22,9 @@ export interface TerrainTile {
   kind: TerrainKind;
   biome: Biome;
   regionTint: number | null;
+  // The tint of the impassable ground that continues this tile past the grid
+  // (plan.ts's fillMarginTints): its own, except where a seam runs out there.
+  marginTint: number | null;
   decorate: boolean;
   midHighlight: boolean;
   // An impassable tile the generator built its shape around, which the
@@ -91,6 +94,27 @@ export interface TerrainPlan {
   // rather than tile by tile walks each frame (materials/ice.ts's
   // drawVortices).
   features: FeatureCore[];
+  // The lit borders between bulk phases that touch, null in a world without
+  // them (borders.ts).
+  borders: PhaseBorders | null;
+}
+
+// One straight piece of such a border, along a tile edge. `across` is an edge
+// that runs across the view, between a row and the row beyond it, where the
+// others run away from the camera.
+export interface PhaseBorder {
+  a: ContourPoint;
+  b: ContourPoint;
+  across: boolean;
+}
+
+export interface PhaseBorders {
+  // Per row of `tiles`: the edges inside the row and those on its far side.
+  rows: PhaseBorder[][];
+  // The borders that a row repeated past the far edge carries, as if it were
+  // row 0, where the road runs on through it and where it does not.
+  besideRoad: PhaseBorder[];
+  pastRoad: PhaseBorder[];
 }
 
 // Everything the per-frame paint pass reads, assembled once per frame by the
