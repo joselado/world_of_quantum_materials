@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_FONT_FAMILY } from './gameFont';
-import { PLATE_RADIUS } from './plates';
-import { fillRoundedRect } from '../art/shapes';
+import { followPointer } from './plates';
 
 // Formula rendering for the physics questions. Quiz prompts and answers
 // (data/quiz.ts) mark their formulas with `$...$`; inside those delimiters a
@@ -699,9 +698,9 @@ export function makeQuestionText(
 }
 
 export interface FormulaButtonStyle extends MathTextStyle {
-  // Phaser fill color for the plate behind the label, matching the
-  // `backgroundColor` a plain text button would carry.
-  backgroundColor: number;
+  // The plate behind the label: the `backgroundColor` a plain text button
+  // would carry (ui/theme.ts).
+  backgroundColor: string;
   padX: number;
   padY: number;
 }
@@ -727,17 +726,13 @@ export function makeFormulaButton(
   // label's absolute position off the grid by that same half pixel.
   content.setPosition(0, style.padY - h / 2);
 
-  // Drawn as a path (art/shapes.ts) rather than as a Rectangle with rounded
-  // corners: Phaser's WebGL renderer gives a Rectangle one straight segment
-  // per corner at this radius, a bevel beside the arcs every Text plate has.
-  const plate = scene.add.graphics();
-  plate.fillStyle(style.backgroundColor, 1);
-  fillRoundedRect(plate, -w / 2, -h / 2, w, h, PLATE_RADIUS);
-  // A path has no bounds of its own. This unfilled rectangle is the button's
-  // box for everything that measures one (a container's getBounds, the
-  // counter placement of scenes/panels/scrim.ts); it draws nothing.
-  const box = scene.add.rectangle(0, 0, w, h);
-  const button = scene.add.container(x, y + h / 2, [plate, box, content]);
+  // An empty Text of the button's size: the plate every plain button has
+  // (ui/plates.ts), and the box for everything that measures one (a
+  // container's getBounds, the counter placement of scenes/panels/scrim.ts).
+  const plate = scene.add
+    .text(-w / 2, -h / 2, '', { fontSize: '10px', backgroundColor: style.backgroundColor })
+    .setFixedSize(w, h);
+  const button = scene.add.container(x, y + h / 2, [plate, content]);
   button.setSize(w, h);
   // The hit area is measured from the container's own top-left corner, not
   // from its centre where its children are placed: Phaser offsets the local
@@ -749,6 +744,7 @@ export function makeFormulaButton(
     hitAreaCallback: Phaser.Geom.Rectangle.Contains,
     useHandCursor: true,
   });
+  followPointer(plate, button);
   button.on('pointerdown', onClick);
   // A container has no `text` of its own, and both headless harnesses
   // (scripts/component-check.mjs, scripts/playthrough-check.mjs) find a

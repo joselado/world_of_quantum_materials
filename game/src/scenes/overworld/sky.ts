@@ -3,11 +3,13 @@ import { blend } from '../../art/colors';
 import { BIOMES, getBiome } from '../../art/biomes';
 import type { Biome } from '../../art/biomes';
 import { HORIZON_Y, CANVAS_W, CANVAS_H, LANE_PX } from '../../art/perspective';
+import { drawCloud } from '../../art/clouds';
+import type { CloudShape } from '../../art/clouds';
 import { DISTANT_SELVES, MAX_CREST, OVERHEAD_SKIES } from '../../art/horizons';
 import { drawQumatuomiOverlook, QUMATUOMI_NATIVE_H, QUMATUOMI_NATIVE_W } from '../../art/qumatuomiMap';
 import type { OverlookRow } from '../../art/qumatuomiMap';
 import { drawStarNetwork } from '../../art/stars';
-import type { HorizonPoint } from '../../art/horizons';
+import type { DistantSelf, HorizonPoint } from '../../art/horizons';
 import { DRAW_DISTANCE_TILES, TILE_SCALE, laneClipAt, projectBelow, projectTile } from './projection';
 import { FOG_CLOSE, groundColor } from './terrain/color';
 
@@ -169,14 +171,19 @@ export function drawSky(scene: Phaser.Scene, biome: Biome) {
   // so there are few of them and they start in the window between the plates
   // -- a cloud sitting permanently behind a translucent panel reads as a
   // smudge on the interface rather than as weather. A drifting world carries
-  // them out across the whole sky from there.
+  // them out across the whole sky from there. No two in one sky share a shape,
+  // and the smaller a cloud is the farther away it reads, so it drifts slower.
   if (biome.clouds) {
-    [
-      [470, 15],
-      [600, 26],
-    ].forEach(([x, y]) => drawCloud(scene, x, y, biome.cloudDrift));
+    for (const [x, y, shape, scale] of SKY_CLOUDS) addCloud(scene, x, y, shape, scale, biome);
   }
 }
+
+const SKY_CLOUDS: [number, number, CloudShape, number][] = [
+  [392, 17, 'wisp', 0.8],
+  [470, 25, 'tower', 0.9],
+  [556, 36, 'puff', 0.6],
+  [618, 20, 'bank', 0.62],
+];
 
 function smoothstep(t: number): number {
   return t * t * (3 - 2 * t);
@@ -187,20 +194,18 @@ function smoothstep(t: number): number {
 // The Winding Borders are the world this exists for: wind racing overhead while
 // the ground beneath stays perfectly still is that world's horror, and it
 // only lands if the sky is visibly the only thing moving.
-function drawCloud(scene: Phaser.Scene, x: number, y: number, drift: number) {
+function addCloud(scene: Phaser.Scene, x: number, y: number, shape: CloudShape, scale: number, biome: Biome) {
   const g = scene.add.graphics();
-  g.fillStyle(0xffffff, 0.85);
-  g.fillEllipse(0, 0, 50, 20);
-  g.fillEllipse(-20, 5, 32, 16);
-  g.fillEllipse(20, 5, 32, 16);
+  drawCloud(g, 0, 0, shape, scale, biome.skyTop);
   g.setPosition(x, y);
+  const drift = biome.cloudDrift * scale;
   if (drift <= 0) return;
 
   // Out past the right edge from wherever it was placed, then every pass
   // after that comes back in from beyond the left edge and crosses the whole
   // sky, so a cloud never appears out of nothing mid-sky.
-  const leftX = -60;
-  const rightX = CANVAS_W + 60;
+  const leftX = -70;
+  const rightX = CANVAS_W + 70;
   scene.tweens.add({
     targets: g,
     x: rightX,
@@ -681,7 +686,7 @@ function drawDistantSelf(g: Phaser.GameObjects.Graphics, view: AtmosphereView, t
     // swallow where all of them overlap, so the knob means what it says.
     const passes = DISTANT_SWALLOW_STEPS * DISTANT_FEATHER_PX;
     g.fillStyle(blend(depicted.hillColor, target, DISTANT_DROWN), 1 - Math.pow(1 - depicted.hillAlpha, 1 / passes));
-    const tris = silhouetteTriangles(world, self.points);
+    const tris = silhouetteTriangles(world, self);
     for (let i = 0; i < tris.length; i += 6) {
       g.fillTriangle(tris[i], tris[i + 1], tris[i + 2], tris[i + 3], tris[i + 4], tris[i + 5]);
     }
@@ -706,13 +711,19 @@ function drawDistantSelf(g: Phaser.GameObjects.Graphics, view: AtmosphereView, t
 // that ordering is what the atmosphere is assembled out of.
 const silhouetteCache = new Map<number, number[]>();
 
-function silhouetteTriangles(world: number, profile: HorizonPoint[]): number[] {
+function silhouetteTriangles(world: number, self: DistantSelf): number[] {
   const cached = silhouetteCache.get(world);
   if (cached) return cached;
   const tris: number[] = [];
   for (let step = 0; step < DISTANT_SWALLOW_STEPS; step++) {
     for (let drop = 0; drop < DISTANT_FEATHER_PX; drop++) {
-      tessellateSilhouette(tris, profile, step / DISTANT_SWALLOW_STEPS, drop);
+      tessellateSilhouette(tris, self.points, step / DISTANT_SWALLOW_STEPS, drop);
+      // A capital stands at the crest, where every copy lies over every other.
+      for (const cap of self.caps ?? []) {
+        const top = HORIZON_Y - Math.min(cap.top, MAX_CREST) + drop;
+        const foot = HORIZON_Y - cap.foot + drop;
+        tris.push(cap.x0, top, cap.x1, top, cap.x1, foot, cap.x0, top, cap.x1, foot, cap.x0, foot);
+      }
     }
   }
   silhouetteCache.set(world, tris);
@@ -747,8 +758,9 @@ function tessellateSilhouette(out: number[], profile: HorizonPoint[], foot: numb
     const floor = Math.max(HORIZON_Y - h * foot, crest);
     // A segment whose floor has met its crest at both ends is a strip of no
     // height: it covers nothing, and the later swallow steps leave every
-    // shallow dip in the profile exactly there.
-    if (i > 0 && (floor > crest || prevFloor > prevCrest)) {
+    // shallow dip in the profile exactly there. A vertical side has no width
+    // and covers nothing either.
+    if (i > 0 && p.x > prevX && (floor > crest || prevFloor > prevCrest)) {
       out.push(prevX, prevCrest, p.x, crest, p.x, floor);
       out.push(prevX, prevCrest, p.x, floor, prevX, prevFloor);
     }

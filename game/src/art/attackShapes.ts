@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import type { AttackShape } from '../audio/sfx';
 import { latchAnchor, type EffectAnchor } from './attackAnchors';
-import { fxGraphics, fxCounter } from './attackFx';
+import { fxGraphics, fxCounter, fxEmitter, fxRetire, FxSpout, inkUnder, lightAt } from './attackFx';
+import { FX_TEX, ringDisplaySize } from './fxTextures';
+import { blend } from './colors';
 import { fillDot } from './shapes';
 
 // The single-beat shape family: a windup at the attacker, one travelling (or
@@ -65,12 +67,37 @@ export const GROUND_DROP = 46;
 // floor seen from the battle's viewing angle.
 export const GROUND_ASPECT = 0.28;
 
-// Draws a soft radial falloff as a stack of concentric additive discs whose
-// radii grow geometrically while their alphas roughly halve -- the cheap
-// stand-in for a real gradient, since a Graphics fill is flat. Four discs is
-// enough to read as a glow rather than as banding, and costs four primitives.
-// `alpha` scales the whole stack, so a caller fades a glow by fading this.
+// The hot middle of a class's light.
+export const hotColor = (color: number) => blend(color, 0xffffff, 0.6);
+// The same color a little darker, laid under a light in normal blending: it is
+// what keeps the light its own color over a pale floor or a bright sky, where
+// adding to the background alone comes out white on white.
+// A pale color is also drawn back toward its own hue.
+const shades = new Map<number, number>();
+const shadeColor = (color: number) => {
+  const known = shades.get(color);
+  if (known !== undefined) return known;
+  const channels = [(color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff];
+  const grey = 0.55 * Math.min(...channels);
+  const [r, g, b] = channels.map((c) => Math.round(Math.min(255, (c - grey) * 1.25)));
+  const shade = blend((r << 16) | (g << 8) | b, 0x05060f, 0.2);
+  shades.set(color, shade);
+  return shade;
+};
+
+// A soft radial light of radius about `r`: a wide falloff in the class's
+// color, a hot point in its middle, and a shade under both
+// (art/fxTextures.ts's textures through attackFx's lightAt). `alpha` scales
+// all of it, so a caller fades a glow by fading this. A Graphics that carries
+// no lights (the Canvas renderer, or art outside the battle effects) gets a
+// stack of concentric discs whose radii grow geometrically while their alphas
+// roughly halve.
 export function drawGlow(g: Phaser.GameObjects.Graphics, color: number, x: number, y: number, r: number, alpha: number) {
+  if (lightAt(g, FX_TEX.glow, shadeColor(color), x, y, r * 8, r * 8, 0.9 * alpha, 0, 'shade')) {
+    lightAt(g, FX_TEX.glow, color, x, y, r * 10, r * 10, 0.7 * alpha);
+    lightAt(g, FX_TEX.spark, hotColor(color), x, y, r * 4.6, r * 4.6, alpha);
+    return;
+  }
   g.fillStyle(color, 0.9 * alpha);
   fillDot(g, x, y, r);
   g.fillStyle(color, 0.4 * alpha);
@@ -81,16 +108,77 @@ export function drawGlow(g: Phaser.GameObjects.Graphics, color: number, x: numbe
   fillDot(g, x, y, r * 4);
 }
 
+// One soft point of light, for a tail or a swarm made of many.
+function drawSpark(g: Phaser.GameObjects.Graphics, color: number, x: number, y: number, r: number, alpha: number) {
+  if (lightAt(g, FX_TEX.spark, color, x, y, r * 4.4, r * 4.4, 0.9 * alpha, 0, 'shade')) {
+    lightAt(g, FX_TEX.spark, color, x, y, r * 4, r * 4, 0.7 * alpha);
+    return;
+  }
+  g.fillStyle(color, alpha);
+  fillDot(g, x, y, r);
+}
+
 // The same idea as drawGlow, for something that already has a body of its
-// own (a meteor's mass, an explosion's core): one solid fill plus a single
-// tight halo, rather than drawGlow's wide four-stop falloff -- that falloff
-// is tuned for a small bright head, and at a radius of tens of pixels its
-// outermost stop covers most of the field and washes the backdrop out.
-export function drawBloom(g: Phaser.GameObjects.Graphics, color: number, x: number, y: number, r: number, alpha: number) {
+// own (a condensate, a heavy mass): a ball of the class's energy with its
+// roiling skin turning by `spin`, inside a single tight halo.
+export function drawBloom(g: Phaser.GameObjects.Graphics, color: number, x: number, y: number, r: number, alpha: number, spin = 0) {
+  if (lightAt(g, FX_TEX.glow, shadeColor(color), x, y, r * 4.4, r * 4.4, 0.7 * alpha, 0, 'shade')) {
+    lightAt(g, FX_TEX.orb, shadeColor(color), x, y, r * 2.3, r * 2.3, alpha, spin, 'shade');
+    lightAt(g, FX_TEX.glow, color, x, y, r * 4.2, r * 4.2, 0.4 * alpha);
+    lightAt(g, FX_TEX.plasma, hotColor(color), x, y, r * 2.1, r * 2.1, 0.6 * alpha, -1.4 * spin);
+    lightAt(g, FX_TEX.spark, 0xffffff, x - r * 0.25, y - r * 0.3, r * 1.3, r * 1.3, 0.8 * alpha);
+    return;
+  }
   g.fillStyle(color, 0.26 * alpha);
   fillDot(g, x, y, r * 1.5);
   g.fillStyle(color, alpha);
   fillDot(g, x, y, r);
+}
+
+// One stretch of a line of light: a wide faint sheath, the line itself in the
+// class's color, and a white-hot thread down its middle.
+function drawLitLine(g: Phaser.GameObjects.Graphics, color: number, x0: number, y0: number, x1: number, y1: number, width: number, alpha: number) {
+  const ink = inkUnder(g);
+  ink.lineStyle(width * 1.5, shadeColor(color), alpha);
+  ink.lineBetween(x0, y0, x1, y1);
+  g.lineStyle(width * 3.2, color, 0.2 * alpha);
+  g.lineBetween(x0, y0, x1, y1);
+  g.lineStyle(width * 0.45, 0xffffff, 0.75 * alpha);
+  g.lineBetween(x0, y0, x1, y1);
+}
+
+// The embers a flying thing sheds: a few sparks a frame left where its head
+// has just been, drifting and going out behind it. `head` is the shape's own
+// path, 0 to 1 over its flight.
+const EMBER_LIFE_MS = 340;
+const EMBERS_PER_SECOND = 55;
+function shedEmbers(scene: Phaser.Scene, color: number, duration: number, depthOffset: number, scale: number, head: (t: number) => Direction) {
+  const size = 0.34 * Math.min(scale, 1.8);
+  const embers = fxEmitter(scene, 59, depthOffset, FX_TEX.spark, {
+    emitting: false,
+    lifespan: { min: EMBER_LIFE_MS * 0.5, max: EMBER_LIFE_MS },
+    speed: { min: 6, max: 34 },
+    angle: { min: 0, max: 360 },
+    gravityY: 40,
+    scale: { start: size, end: 0 },
+    alpha: { start: 0.9, end: 0 },
+    tint: [color, hotColor(color)],
+  });
+  const spout = new FxSpout(embers);
+  fxCounter(scene, depthOffset, {
+    from: 0,
+    to: 1,
+    duration,
+    ease: 'Linear',
+    onUpdate: (tw) => {
+      const p = head(tw.getValue() ?? 0);
+      spout.emitEach(scene.time.now, EMBERS_PER_SECOND, () => ({
+        x: p.x + (Math.random() - 0.5) * 9 * scale,
+        y: p.y + (Math.random() - 0.5) * 9 * scale,
+      }));
+    },
+    onComplete: () => fxRetire(scene, depthOffset, embers, EMBER_LIFE_MS),
+  });
 }
 
 // Draws one wavefront as a soft-edged annulus: three concentric strokes a
@@ -115,6 +203,9 @@ export function drawAnnulus(
   alpha: number,
   flatten = 1
 ) {
+  const across = ringDisplaySize(r);
+  lightAt(g, FX_TEX.ring, shadeColor(color), x, y, across, across * flatten, 0.7 * alpha, 0, 'shade');
+  lightAt(g, FX_TEX.ring, color, x, y, across, across * flatten, 0.5 * alpha);
   for (let k = 0; k < ANNULUS_WEIGHTS.length; k++) {
     const rk = r + (k - 1) * width;
     if (rk <= 0) continue;
@@ -202,10 +293,10 @@ export function playWindup(
       for (let i = 0; i < sparks; i++) {
         const ang = seed + (i / sparks) * Math.PI * 2 + t * 1.2;
         const r = (26 - t * 23) * scale;
-        g.fillStyle(0xffffff, 0.2 + t * 0.7);
-        fillDot(g, at.x + Math.cos(ang) * r, at.y + Math.sin(ang) * r, 2.5 * scale);
+        drawSpark(g, hotColor(color), at.x + Math.cos(ang) * r, at.y + Math.sin(ang) * r, 2.5 * scale, 0.2 + t * 0.8);
       }
-      drawGlow(g, color, at.x, at.y, (2 + t * 5) * scale, 0.6 * t);
+      drawGlow(g, color, at.x, at.y, (2 + t * 5) * scale, 0.7 * t);
+      lightAt(g, FX_TEX.flare, hotColor(color), at.x, at.y, 74 * t * scale, 74 * t * scale, 0.8 * t * t, seed);
     },
     onComplete: () => {
       g.destroy();
@@ -286,6 +377,7 @@ export function playBolt(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.bolt, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -298,8 +390,7 @@ export function playBolt(
       for (let k = BOLT_TRAIL; k >= 1; k--) {
         const s = Math.max(0, p - k * BOLT_TRAIL_STEP);
         const q = arcPoint(origin, to, s, scale);
-        g.fillStyle(color, 0.55 * Math.pow(1 - k / BOLT_TRAIL, 1.7));
-        fillDot(g, q.x, q.y, (5 - k * 0.4) * scale);
+        drawSpark(g, color, q.x, q.y, (5 - k * 0.36) * scale, 0.8 * Math.pow(1 - k / BOLT_TRAIL, 1.3));
       }
       const head = arcPoint(origin, to, p, scale);
       drawGlow(g, color, head.x, head.y, 4 * scale, 1);
@@ -405,6 +496,7 @@ export function playBurst(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.burst, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   const seeds = Array.from({ length: BURST_PARTICLES }, () => ({
     phase: Math.random() * Math.PI * 2,
     radius: 0.7 + Math.random() * 0.6,
@@ -425,8 +517,7 @@ export function playBurst(
         const s = seeds[i];
         const ang = s.phase + (i / BURST_PARTICLES) * Math.PI * 2 + t * 3;
         const r = spread * s.radius;
-        g.fillStyle(color, 0.5 + t * 0.5);
-        fillDot(g, c.x + Math.cos(ang) * r, c.y + Math.sin(ang) * r, 3.5 * s.size * scale);
+        drawSpark(g, color, c.x + Math.cos(ang) * r, c.y + Math.sin(ang) * r, 3.5 * s.size * scale, 0.5 + t * 0.5);
       }
     },
     onComplete: () => {
@@ -486,6 +577,7 @@ export function playWave(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.wave, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -500,8 +592,7 @@ export function playWave(
       for (let i = 1; i <= WAVE_SEGMENTS; i++) {
         const s = tail + ((p - tail) * i) / WAVE_SEGMENTS;
         const q = wavePoint(origin, to, s, scale, t, WAVE_PHASE_VEL, WAVE_AMP * scale);
-        g.lineStyle(3 * scale, color, 0.85 * Math.pow(i / WAVE_SEGMENTS, 1.4));
-        g.lineBetween(prev.x, prev.y, q.x, q.y);
+        drawLitLine(g, color, prev.x, prev.y, q.x, q.y, 3 * scale, 0.9 * Math.pow(i / WAVE_SEGMENTS, 1.4));
         prev = q;
       }
       drawGlow(g, color, prev.x, prev.y, 4 * scale, 0.9);
@@ -533,6 +624,7 @@ export function playCombwave(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.combwave, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -553,14 +645,12 @@ export function playCombwave(
         const s = tail + ((p - tail) * i) / WAVE_SEGMENTS;
         const q = wavePoint(origin, to, s, scale, t, WAVE_PHASE_VEL, COMB_AMP * scale);
         const fade = Math.pow(i / WAVE_SEGMENTS, 1.4);
-        g.lineStyle(2.5 * scale, color, 0.85 * fade);
-        g.lineBetween(prev.x, prev.y, q.x, q.y);
+        drawLitLine(g, color, prev.x, prev.y, q.x, q.y, 2.5 * scale, 0.9 * fade);
         if (i % 2 === 0) {
           const side = q.off >= 0 ? 1 : -1;
           const tx = q.x + nx * side * COMB_TOOTH * scale;
           const ty = q.y + ny * side * COMB_TOOTH * scale;
-          g.lineStyle(2 * scale, color, 0.8 * fade);
-          g.lineBetween(q.x, q.y, tx, ty);
+          drawLitLine(g, color, q.x, q.y, tx, ty, 1.8 * scale, 0.85 * fade);
           g.fillStyle(0xffffff, 0.7 * fade);
           fillDot(g, tx, ty, 1.4 * scale);
         }
@@ -592,6 +682,7 @@ export function playHelix(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.helix, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -609,14 +700,13 @@ export function playHelix(
         const qA = wavePoint(origin, to, s, scale, t, WAVE_PHASE_VEL, WAVE_AMP * scale);
         const qB = wavePoint(origin, to, s, scale, t, -WAVE_PHASE_VEL, -WAVE_AMP * scale);
         const fade = Math.pow(i / WAVE_SEGMENTS, 1.4);
-        g.lineStyle(2.5 * scale, color, 0.85 * fade);
-        g.lineBetween(prevA.x, prevA.y, qA.x, qA.y);
-        g.lineStyle(2.5 * scale, color, 0.8 * fade);
-        g.lineBetween(prevB.x, prevB.y, qB.x, qB.y);
+        drawLitLine(g, color, prevA.x, prevA.y, qA.x, qA.y, 2.5 * scale, 0.9 * fade);
+        drawLitLine(g, color, prevB.x, prevB.y, qB.x, qB.y, 2.5 * scale, 0.8 * fade);
         // A node wherever the two strands cross between this sample and the last.
         if (Math.sign(qA.off - qB.off) !== Math.sign(prevA.off - prevB.off)) {
           g.fillStyle(0xffffff, 0.95 * fade);
-          fillDot(g, (qA.x + qB.x) / 2, (qA.y + qB.y) / 2, 3 * scale);
+          fillDot(g, (qA.x + qB.x) / 2, (qA.y + qB.y) / 2, 2.4 * scale);
+          drawSpark(g, hotColor(color), (qA.x + qB.x) / 2, (qA.y + qB.y) / 2, 4 * scale, fade);
         }
         prevA = qA;
         prevB = qB;
@@ -651,6 +741,7 @@ export function playSwell(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.swell, depthOffset, scale, (t) => arcPoint(origin, to, 0.04 + 0.96 * t, scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -667,7 +758,7 @@ export function playSwell(
         r = SWELL_R * scale * (1 - 0.65 * v);
       }
       g.clear();
-      drawBloom(g, color, c.x, c.y, r, 0.8);
+      drawBloom(g, color, c.x, c.y, r, 0.95, t * 1.5);
       g.lineStyle(1.4 * scale, 0xffffff, 0.65);
       g.strokeCircle(c.x, c.y, SWELL_R * scale);
     },
@@ -695,6 +786,7 @@ export function playVortex(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.vortex, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -753,6 +845,7 @@ export function playMass(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.mass, depthOffset, scale, (t) => arcPoint(origin, to, 0.05 + 0.95 * t, scale, MASS_BOW));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -766,12 +859,9 @@ export function playMass(
         const cycle = (t * 1.7 + i / MASS_MOTES) % 1;
         const r = (30 - cycle * 24) * scale;
         const ang = i * 2.4 + t * 6;
-        g.fillStyle(color, 0.25 + cycle * 0.6);
-        fillDot(g, c.x + Math.cos(ang) * r, c.y + Math.sin(ang) * r, 2 * scale);
+        drawSpark(g, hotColor(color), c.x + Math.cos(ang) * r, c.y + Math.sin(ang) * r, 2.4 * scale, 0.3 + cycle * 0.7);
       }
-      drawBloom(g, color, c.x, c.y, 15 * scale, 0.95);
-      g.fillStyle(0xffffff, 0.35);
-      fillDot(g, c.x, c.y, 3 * scale);
+      drawBloom(g, color, c.x, c.y, 15 * scale, 1, t * 2.6);
     },
     onComplete: () => {
       g.destroy();
@@ -799,6 +889,7 @@ export function playSplit(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.split, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale, SPLIT_BOWS[Math.random() < 0.5 ? 0 : 1]));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -812,8 +903,7 @@ export function playSplit(
         for (let k = SPLIT_TRAIL; k >= 1; k--) {
           const s = Math.max(0, p - k * BOLT_TRAIL_STEP * 1.5);
           const q = arcPoint(origin, to, s, scale, bow);
-          g.fillStyle(color, 0.45 * Math.pow(1 - k / SPLIT_TRAIL, 1.7));
-          fillDot(g, q.x, q.y, (3.5 - k * 0.35) * scale);
+          drawSpark(g, color, q.x, q.y, (3.8 - k * 0.3) * scale, 0.65 * Math.pow(1 - k / SPLIT_TRAIL, 1.3));
         }
         const head = arcPoint(origin, to, p, scale, bow);
         drawGlow(g, color, head.x, head.y, 3 * scale, 0.75);
@@ -861,8 +951,9 @@ export function drawLatticePulse(
     const disp = -Math.tanh(d) * gauss * 10 * scale;
     const x = origin.x + dx * s + ux * disp;
     const y = origin.y + dy * s + uy * disp;
-    g.fillStyle(color, appear * (0.35 + 0.65 * gauss));
-    fillDot(g, x, y, (2 + 1.6 * gauss) * scale);
+    drawSpark(g, color, x, y, (2.6 + 1.6 * gauss) * scale, appear * (0.6 + 0.4 * gauss));
+    g.fillStyle(0xffffff, appear * (0.3 + 0.7 * gauss));
+    fillDot(g, x, y, (0.9 + 1.1 * gauss) * scale);
     if (gauss > 0.55) drawGlow(g, color, x, y, 2.5 * scale, gauss * 0.5);
   }
 }
@@ -923,8 +1014,8 @@ export function drawNeedle(
   const ty = y - sin * len;
   const w = 4 * scale;
   const hlen = 6 * scale;
-  g.lineStyle(2.5 * scale, color, 0.9);
-  g.lineBetween(tx, ty, hx, hy);
+  drawLitLine(g, color, tx, ty, hx, hy, 2.5 * scale, 0.95);
+  drawSpark(g, 0xffffff, hx, hy, 4.5 * scale, 0.7);
   g.fillStyle(0xffffff, 0.95);
   g.fillTriangle(hx + cos * hlen, hy + sin * hlen, hx - sin * w, hy + cos * w, hx + sin * w, hy - cos * w);
   g.fillStyle(color, 0.55);
@@ -950,6 +1041,7 @@ export function playFlip(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.flip, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -1013,14 +1105,23 @@ function drawRailSpan(
 ) {
   if (s1 <= s0 || alpha <= 0) return;
   const n = Math.max(2, Math.ceil(RAIL_SPAN_SAMPLES * (s1 - s0)));
-  g.lineStyle(width, color, alpha);
-  g.beginPath();
-  for (let i = 0; i <= n; i++) {
-    const q = arcPoint(origin, to, s0 + ((s1 - s0) * i) / n, scale);
-    if (i === 0) g.moveTo(q.x, q.y);
-    else g.lineTo(q.x, q.y);
+  const pass = (on: Phaser.GameObjects.Graphics, w: number, c: number, a: number) => {
+    on.lineStyle(w, c, a);
+    on.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const q = arcPoint(origin, to, s0 + ((s1 - s0) * i) / n, scale);
+      if (i === 0) on.moveTo(q.x, q.y);
+      else on.lineTo(q.x, q.y);
+    }
+    on.strokePath();
+  };
+  if (color === 0xffffff) {
+    pass(g, width, color, alpha);
+    return;
   }
-  g.strokePath();
+  pass(inkUnder(g), width * 1.5, shadeColor(color), alpha);
+  pass(g, width * 3.2, color, 0.2 * alpha);
+  pass(g, width * 0.45, 0xffffff, 0.7 * alpha);
 }
 
 // Chiral Current: an edge line strokes itself in along the bow, then bright
@@ -1068,7 +1169,7 @@ export function playRail(
           const sk = P - k * RAIL_GAP;
           if (sk <= 0) continue;
           if (sk < 1) {
-            drawRailSpan(g, 0xffffff, origin, to, Math.max(0, sk - 0.05), sk, scale, 3 * scale, 0.95);
+            drawRailSpan(g, 0xffffff, origin, to, Math.max(0, sk - 0.05), sk, scale, 2.2 * scale, 0.95);
             const head = arcPoint(origin, to, sk, scale);
             drawGlow(g, color, head.x, head.y, 2.5 * scale, 0.8);
           } else if (sk < 1 + RAIL_TICK) {
@@ -1122,9 +1223,11 @@ export function playHop(
         const a = Phaser.Math.Clamp((t - 0.03 * i) * 8, 0, 1) * 0.75;
         if (a <= 0) continue;
         const q = arcPoint(origin, to, padS(i), scale);
-        g.fillStyle(color, a);
-        fillDot(g, q.x - ux * 3.4 * scale, q.y - uy * 3.4 * scale, 2.4 * scale);
-        fillDot(g, q.x + ux * 3.4 * scale, q.y + uy * 3.4 * scale, 2.4 * scale);
+        const ink = inkUnder(g);
+        ink.lineStyle(1.4 * scale, shadeColor(color), 0.7 * a);
+        ink.lineBetween(q.x - ux * 4 * scale, q.y - uy * 4 * scale, q.x + ux * 4 * scale, q.y + uy * 4 * scale);
+        drawSpark(g, color, q.x - ux * 4 * scale, q.y - uy * 4 * scale, 2.8 * scale, a);
+        drawSpark(g, color, q.x + ux * 4 * scale, q.y + uy * 4 * scale, 2.8 * scale, a);
       }
       const u = Phaser.Math.Clamp((t - 0.16) / 0.84, 0, 1);
       const seg = Math.min(HOP_PADS - 1 - 1e-4, u * (HOP_PADS - 1));
@@ -1187,8 +1290,7 @@ export function playSever(
           const s = (reach * i) / SEVER_SEGS;
           const q = arcPoint(origin, to, s, scale);
           const mid = Math.sin((i / SEVER_SEGS) * Math.PI);
-          g.lineStyle(Math.max(0.5, (3 - 2.2 * mid * u) * scale), color, 0.9);
-          g.lineBetween(prev.x, prev.y, q.x, q.y);
+          drawLitLine(g, color, prev.x, prev.y, q.x, q.y, Math.max(0.5, (3 - 2.2 * mid * u) * scale), 0.9);
           prev = q;
         }
         drawGlow(g, color, origin.x, origin.y, 2.5 * scale, 0.5);
@@ -1238,6 +1340,7 @@ export function playBraid(
 ) {
   const g = fxGraphics(scene, 60, depthOffset);
   const origin = latchAnchor(from);
+  shedEmbers(scene, color, TRAVEL_MS.braid, depthOffset, scale, (t) => arcPoint(origin, to, boltProgress(t), scale));
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -1265,10 +1368,12 @@ export function playBraid(
         const alpha = 0.8 * Math.max(0, 1 - (t - tm) * 1.2);
         if (alpha <= 0) continue;
         const q = arcPoint(origin, to, boltProgress(tm), scale);
-        g.lineStyle(2 * scale, color, alpha);
-        g.beginPath();
-        g.arc(q.x, q.y, 7 * scale, Math.PI * 0.2 + m, Math.PI * 1.2 + m);
-        g.strokePath();
+        for (const [on, w, c] of [[inkUnder(g), 3, shadeColor(color)], [g, 1, hotColor(color)]] as const) {
+          on.lineStyle(w * scale, c, alpha);
+          on.beginPath();
+          on.arc(q.x, q.y, 7 * scale, Math.PI * 0.2 + m, Math.PI * 1.2 + m);
+          on.strokePath();
+        }
       }
       const cosPhi = Math.cos(phi);
       const along = 4 * scale * Math.sin(phi);
@@ -1276,8 +1381,9 @@ export function playBraid(
         const x = c.x + nx * 7 * scale * cosPhi * sgn + ux * along * sgn;
         const y = c.y + ny * 7 * scale * cosPhi * sgn + uy * along * sgn;
         drawGlow(g, color, x, y, 3 * scale, 0.7);
-        g.fillStyle(color, 0.95);
-        fillDot(g, x, y, 4 * scale);
+        const ink = inkUnder(g);
+        ink.fillStyle(shadeColor(color), 0.95);
+        fillDot(ink, x, y, 4 * scale);
       }
       if (Math.abs(cosPhi) < 0.25 && swap > 0) {
         g.fillStyle(0xffffff, 0.9);
@@ -1307,6 +1413,8 @@ export function playBraid(
 // Without one (a ring, a self-buff, swell's release, split's symmetric
 // recombination) the spray stays evenly radial.
 const IMPACT_SHARDS = 10;
+const IMPACT_SPARKS = 14;
+const IMPACT_SPARK_MS = 420;
 const IMPACT_SPLASH_ARC = 1.22; // ±70° around the rebound direction
 export function playImpactShockwave(
   scene: Phaser.Scene,
@@ -1323,6 +1431,22 @@ export function playImpactShockwave(
     angle: base + ((i / (IMPACT_SHARDS - 1)) - 0.5) * 2 * spread + (Math.random() - 0.5) * 0.5,
     length: 0.6 + Math.random() * 0.8,
   }));
+  const deg = Phaser.Math.RadToDeg(base);
+  const arc = Phaser.Math.RadToDeg(spread);
+  const size = Math.min(scale, 2);
+  const sparks = fxEmitter(scene, 61, depthOffset, FX_TEX.spark, {
+    emitting: false,
+    lifespan: { min: 180, max: IMPACT_SPARK_MS },
+    speed: { min: 60 * size, max: 230 * size },
+    angle: { min: deg - arc, max: deg + arc },
+    gravityY: 320,
+    scale: { start: 0.5 * size, end: 0 },
+    alpha: { start: 1, end: 0.2 },
+    tint: [color, hotColor(color), 0xffffff],
+  });
+  sparks.explode(IMPACT_SPARKS, at.x, at.y);
+  fxRetire(scene, depthOffset, sparks, IMPACT_SPARK_MS);
+  const turn = Math.random() * Math.PI;
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -1330,8 +1454,16 @@ export function playImpactShockwave(
     ease: 'Cubic.easeOut',
     onUpdate: (tw) => {
       const t = tw.getValue() ?? 0;
+      const flash = Math.pow(1 - t, 1.6);
+      const px = (across: number) => across * scale;
       g.clear();
-      drawGlow(g, 0xffffff, at.x, at.y, (5 + t * 9) * scale, 0.7 * Math.pow(1 - t, 2.2));
+      lightAt(g, FX_TEX.glow, shadeColor(color), at.x, at.y, px(190), px(190), 0.55 * flash, 0, 'shade');
+      // The light the strike throws on the floor under its target.
+      if (depthOffset === 0) lightAt(g, FX_TEX.glow, color, at.x, at.y + GROUND_DROP, px(230), px(230) * GROUND_ASPECT, 0.6 * flash);
+      lightAt(g, FX_TEX.rays, color, at.x, at.y, px(90 + 90 * t), px(90 + 90 * t), 0.75 * flash, turn);
+      lightAt(g, FX_TEX.flare, 0xffffff, at.x, at.y, px(130 - 50 * t), px(130 - 50 * t), flash, turn);
+      lightAt(g, FX_TEX.streak, hotColor(color), at.x, at.y, px(110 + 130 * t), px(9), 0.9 * flash);
+      drawGlow(g, color, at.x, at.y, (5 + t * 6) * scale, Math.pow(1 - t, 2.2));
       drawAnnulus(g, color, at.x, at.y, (10 + t * 40) * scale, 3 * scale, 0.8 * (1 - t));
       for (const shard of shards) {
         const r1 = (8 + t * 34 * shard.length) * scale;

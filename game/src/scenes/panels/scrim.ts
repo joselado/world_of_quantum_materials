@@ -9,8 +9,9 @@
 // with them over a panel that is only read (a question, lore, a tip, a Lab
 // station) and stays over one where qumatessence is spent, a guardian's,
 // since such a panel shows no balance of its own (showBalanceOver): there it
-// rides above the panel on an opaque plate, in its own corner while that
-// corner is clear of what the panel has laid out and in a clear one otherwise.
+// stands inside the panel's top-right corner while that is clear of what the
+// panel has laid out, and otherwise in a clear corner of the canvas, on an
+// opaque plate.
 // One more label can ride the same way: the overworld's way back to the Lab
 // when it is a touchscreen's only one (PanelChrome's `tapTarget`).
 import Phaser from 'phaser';
@@ -29,6 +30,11 @@ const COUNTER_CLEARANCE = 4;
 // translucent readout; over a panel's border, or over a dimmed label left in
 // a corner of the Lab, a translucent plate lets both read through the text.
 const RIDER_PLATE = 'rgba(4,4,10,0.92)';
+// The counter's place inside a panel, from the panel's top-right corner, and
+// the plate that is none.
+const PANEL_CORNER_X = 10;
+const PANEL_CORNER_Y = 10;
+const IN_PANEL_PLATE = 'rgba(0,0,0,0)';
 const SHOWS_BALANCE = 'showsBalance';
 const WORLD_STAYS_LIT = 'worldStaysLit';
 
@@ -159,8 +165,8 @@ export class PanelChrome {
     this.scrim = undefined;
   }
 
-  // Home first, then the two bottom corners, which the hidden HUD leaves
-  // empty: at the counter's own margin from the canvas floor, and failing
+  // Inside the panel first, then home, then the two bottom corners, which the
+  // hidden HUD leaves empty: at the counter's own margin from the canvas floor, and failing
   // that flush against it, which is what the tallest panels leave. The
   // top-left corner is not a candidate: a guardian's portrait stands there,
   // and it is drawn rather than measurable. A panel that leaves none of
@@ -187,6 +193,18 @@ export class PanelChrome {
     }
     const w = this.counter.width;
     const h = this.counter.height;
+    // Inside the panel's own top-right corner where that is free: there it is
+    // part of the panel and needs no plate of its own.
+    if (backdrop >= 0) {
+      const inX = this.boxes[backdrop + 2] - PANEL_CORNER_X;
+      const inY = this.boxes[backdrop + 1] + PANEL_CORNER_Y;
+      if (this.isClear(inX - w, inY, w, h, backdrop)) {
+        if (this.counter.style.backgroundColor !== IN_PANEL_PLATE) this.counter.setBackgroundColor(IN_PANEL_PLATE);
+        this.counter.setPosition(inX, inY).setVisible(true);
+        return;
+      }
+    }
+    if (this.counter.style.backgroundColor !== RIDER_PLATE) this.counter.setBackgroundColor(RIDER_PLATE);
     const margin = CANVAS_W - this.homeX;
     const low = CANVAS_H - margin - h;
     const floor = CANVAS_H - h;

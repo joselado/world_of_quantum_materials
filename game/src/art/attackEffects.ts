@@ -31,6 +31,7 @@ import {
 import { playBeam, playEruption } from './attackAnalytics';
 import { playMeteor, playNova, METEOR_TOTAL_MS, NOVA_TOTAL_MS, type UltimateStage } from './attackUltimates';
 import { fxDelayedCall } from './attackFx';
+import { blend } from './colors';
 
 // The battle-effect engine: which shape a move plays, how long the beat
 // lasts, and how Feynman's move-leveling escalates it into several repeats.
@@ -42,8 +43,18 @@ import { fxDelayedCall } from './attackFx';
 // This module is also the single public entry point every caller imports
 // from, so a caller never has to know which of those files a given piece
 // currently lives in.
+
 export type { EffectAnchor } from './attackAnchors';
 export { followAnchor, fixedAnchor } from './attackAnchors';
+
+// A class's silhouette and the color its light is drawn in: its own, lifted
+// to a visible one for a class whose color is next to black (Majorana's), since
+// light is added to what lies behind it.
+function effectStyle(moveClass: MoveClass): { color: number; shape: AttackShape } {
+  const { color, shape } = EFFECT_STYLE[moveClass];
+  const brightest = Math.max((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
+  return { shape, color: brightest < 0x60 ? blend(color, 0xc9c4ff, 0.7) : color };
+}
 export { ANALYTIC_SHAPES, ULTIMATE_SHAPES, resolveAttackShape } from './attackStyles';
 export { cancelPreviewFx } from './attackFx';
 
@@ -163,6 +174,10 @@ export function travelsAcrossField(shape: AttackShape): boolean {
 const LEVEL_TRIGGER_COUNTS: Record<number, number> = { 0: 1, 1: 2, 2: 3, 3: 4 };
 const LEVEL_TRIGGER_SCALES = [1, 1.25, 1.5, 3.5];
 const LEVEL_STAGGER_FRACTION = 0.4;
+// How much larger a silhouette flies over the whole field than over a panel's
+// small preview stage. The windup and the landing are sized to a crystal and
+// stay as they are.
+const FIELD_FLIGHT_EXTRA = 0.4;
 const ULTIMATE_LEVEL_STAGGER_MS = 650;
 // See playTargetEffect below: how much a preview enlarges the impact
 // shockwave of a shape that has nothing else left to show.
@@ -236,7 +251,7 @@ export function playAttackEffect(
   level: 0 | 1 | 2 | 3 = 0,
   stage?: UltimateStage
 ) {
-  const style = EFFECT_STYLE[moveClass];
+  const style = effectStyle(moveClass);
   const shape = shapeOverride ?? style.shape;
   const triggerCount = LEVEL_TRIGGER_COUNTS[level] ?? 1;
 
@@ -286,7 +301,7 @@ export function playFlightEffect(
   depthOffset = 0,
   level: 0 | 1 | 2 | 3 = 0
 ) {
-  const style = EFFECT_STYLE[moveClass];
+  const style = effectStyle(moveClass);
   const shape = shapeOverride ?? style.shape;
   // meteor/nova are named here as well as sitting in travelsAcrossField's own
   // set, so the ordinary-shape play below narrows to a shape SHAPE_PLAY
@@ -346,7 +361,7 @@ export function playTargetEffect(
   level: 0 | 1 | 2 | 3 = 0,
   stage?: UltimateStage
 ) {
-  const style = EFFECT_STYLE[moveClass];
+  const style = effectStyle(moveClass);
   const shape = shapeOverride ?? style.shape;
   const triggerCount = LEVEL_TRIGGER_COUNTS[level] ?? 1;
 
@@ -417,14 +432,14 @@ function playOrdinaryRepeats(
   powerRatio: number,
   depthOffset: number,
   triggerCount: number,
-  // False for a panel preview, which loops for as long as the panel is open
+  // Whether this is a real cast. False for a panel preview, which loops for as long as the panel is open
   // (playFlightEffect above) -- ducking the score once a second reads as a
   // fault in the music.
-  duckMusic: boolean
+  realCast: boolean
 ) {
   const singleMs = WINDUP_MS + TRAVEL_MS[shape] + IMPACT_MS;
   const stagger = TRAVEL_MS[shape] * LEVEL_STAGGER_FRACTION;
-  if (duckMusic) music.duck((triggerCount - 1) * stagger + singleMs);
+  if (realCast) music.duck((triggerCount - 1) * stagger + singleMs);
 
   const playOnce = (scale: number, isLast: boolean) => {
     playAttackSfx(shape);
@@ -444,7 +459,7 @@ function playOrdinaryRepeats(
           playImpactSfx(powerRatio);
           if (isLast) onImpact?.();
         };
-        SHAPE_PLAY[shape](scene, color, from, to, land, depthOffset, scale);
+        SHAPE_PLAY[shape](scene, color, from, to, land, depthOffset, realCast && travelsAcrossField(shape) ? scale + FIELD_FLIGHT_EXTRA : scale);
       },
       depthOffset,
       scale

@@ -1,10 +1,11 @@
+import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
 import { makeMajoranaAvatar } from '../../art/majorana';
 import { killTweensDeep, makeCrystal } from '../../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale } from '../../ui/text';
-import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import { allCrystals, combineMaterials, combinableHybridResults, MAJORANA_FUSE_COST, type HybridCombo } from '../../data/materials';
 import { HYBRID_FUSION_LORE } from '../../data/materialdex';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
@@ -71,9 +72,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
 
   const finishPanel = (yEnd: number, target: Phaser.GameObjects.Container) => {
     const panelHeight = yEnd - top;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0x4fd97a);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x4fd97a);
     target.addAt(panel, 0);
   };
 
@@ -299,7 +298,7 @@ function createHybrid(scene: GuardianPanelHost, combo: HybridCombo, unlockedResu
     if ((scene.game.registry.get('qumatessence') as number) < MAJORANA_FUSE_COST) return;
     scene.qumatessence -= MAJORANA_FUSE_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+    scene.tokenText.setText(String(scene.qumatessence));
     scene.game.registry.set('majoranaUnlockedResults', [...unlockedResults, hybrid.name]);
     persistFromRegistry(scene.game.registry);
   }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addPanelFrame, PANEL_TITLE_PAD } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
@@ -8,7 +9,7 @@ import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontPx, fontScale } from '../../ui/text';
 import { makeQuestionText } from '../../ui/mathtext';
-import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   MOVES,
   KONDO_MOVE_IDS,
@@ -78,9 +79,7 @@ export function showFeynmanPanel(scene: GuardianPanelHost, outcome?: string) {
   y += 8;
 
   const panelHeight = y - top;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-    .setStrokeStyle(2, 0xffa64a);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xffa64a);
   container.addAt(panel, 0);
 }
 
@@ -154,6 +153,7 @@ function renderMoveLevelList(
     items: moves,
     idFor: (move) => move.id,
     labelFor: (move) => carriedMoveRowLabel(scene, move.id),
+    signFor: (move) => getTunedMoveClass(scene.game.registry, move.id),
     selectedId: effectivePreview,
     page: scene.feynmanPage,
     onPageChange: (page) => {
@@ -349,7 +349,7 @@ function startLevelUp(scene: GuardianPanelHost, move: Move, nextLevel: 1 | 2 | 3
   if (((scene.game.registry.get('qumatessence') as number) || 0) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+  scene.tokenText.setText(String(scene.qumatessence));
   persistFromRegistry(scene.game.registry);
   destroyPanel(scene);
   showLevelStreak(scene, move.id, nextLevel);
@@ -460,10 +460,9 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
     });
     y += top;
 
-    const panelHeight = y - top;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0xffa64a);
+    const frameTop = top - PANEL_TITLE_PAD;
+    const panelHeight = y - frameTop;
+    const panel = addPanelFrame(scene, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, 0xffa64a);
     container.addAt(panel, 0);
     armPressGrace();
   };

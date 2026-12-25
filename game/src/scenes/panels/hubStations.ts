@@ -1,18 +1,11 @@
 import Phaser from 'phaser';
+import { changeScene } from '../../ui/sceneChange';
+import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget } from '../../ui/text';
 import { fullscreenAvailable, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
-import {
-  PANEL_BG,
-  GOLD_ACCENT_HEX,
-  REFERENCE_BLUE_GREY,
-  REFERENCE_BLUE_GREY_HEX,
-  STORY_LAVENDER,
-  STORY_LAVENDER_HEX,
-  TUTORIAL_CYAN,
-  TUTORIAL_CYAN_HEX,
-} from '../../ui/theme';
+import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER, STORY_LAVENDER_HEX, TUTORIAL_CYAN, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
 import { STORY_LOG, storyLogIndex } from '../../data/storyLog';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
@@ -94,6 +87,7 @@ import {
   makeSettingsMotif,
   makeTitleScreenMotif,
 } from '../../art/labMotifs';
+import { makePrimary } from '../../ui/plates';
 
 // Every panel below (and HubScene's own Qumatex) shares this gold for its
 // fixed "panel name" heading. Tutorial's own page heading is content-specific
@@ -108,8 +102,8 @@ export const LAB_TITLE_PAD = 8;
 
 // Every Lab panel's text/button content lays out centered within its own
 // panel width, margined in from both edges. A panel's themed motif
-// (art/labMotifs.ts) isn't drawn inside the panel -- it sits beside that
-// station's own button out in the Lab room instead (HubScene.addStationRow),
+// (art/labMotifs.ts) isn't drawn inside the panel -- it sits in that
+// station's own button on the Lab's console instead (HubScene.addStation),
 // so the panel gets its full width for content rather than sharing it with a
 // left-side icon column.
 const CONTENT_MARGIN = 30;
@@ -231,6 +225,7 @@ export function showMovesPanel(scene: HubScene) {
     items: ids,
     idFor: (id) => id,
     labelFor: (id) => carriedMoveRowLabel(scene, id),
+    signFor: (id) => getTunedMoveClass(scene.game.registry, id),
     selectedId: selected,
     page: scene.movesPage,
     emptyText: 'Your current form can carry no move at all.',
@@ -333,9 +328,7 @@ export function showMovesPanel(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -400,9 +393,7 @@ function showInfoPanel(scene: HubScene, title: string, body: string) {
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-    .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
   container.addAt(panel, 0);
 }
 
@@ -647,9 +638,7 @@ export function showAbilitiesPanel(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -786,9 +775,7 @@ export function showTutorialTopics(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, TUTORIAL_CYAN);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -978,9 +965,7 @@ export function showStoryLog(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, STORY_LAVENDER);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -988,7 +973,7 @@ export function showStoryLog(scene: HubScene) {
 
 // The Lab's preferences, laid out as a table: one row per setting, its name
 // (and when a change to it lands) on the left, every value it can take on the
-// right, with the current one highlighted gold-on-purple the same way a
+// right, with the current one on the chosen plate the same way a
 // selected row reads in every list+detail panel (panels/listDetail.ts). A
 // value is picked by clicking it directly, and the panel rebuilds in place
 // around the new selection (the same click-to-rebuild pattern Noether's shop
@@ -1089,8 +1074,8 @@ export function showSettingsPanel(scene: HubScene) {
     scene.add
       .text(0, y, category.label, {
         fontSize: `${Math.round(14 * labelScale)}px`,
-        color: category.id === scene.settingsCategory ? GOLD_ACCENT_HEX : REFERENCE_BLUE_GREY_HEX,
-        backgroundColor: category.id === scene.settingsCategory ? '#3a2a5c' : '#1c1c30',
+        color: category.id === scene.settingsCategory ? ON_CHOSEN : REFERENCE_BLUE_GREY_HEX,
+        backgroundColor: category.id === scene.settingsCategory ? PLATE_CHOSEN : PLATE_IDLE,
         fontStyle: 'bold',
         padding: { x: 14, y: 6 },
       })
@@ -1293,8 +1278,8 @@ export function showSettingsPanel(scene: HubScene) {
       const chip = scene.add
         .text(cx, cy, option.label, {
           fontSize: fontPx(scene, 13),
-          color: option.selected ? GOLD_ACCENT_HEX : REFERENCE_BLUE_GREY_HEX,
-          backgroundColor: option.selected ? '#3a2a5c' : '#1c1c30',
+          color: option.selected ? ON_CHOSEN : REFERENCE_BLUE_GREY_HEX,
+          backgroundColor: option.selected ? PLATE_CHOSEN : PLATE_IDLE,
           padding: { x: 10, y: 5 },
         })
         .setOrigin(0, 0);
@@ -1329,9 +1314,7 @@ export function showSettingsPanel(scene: HubScene) {
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-    .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
   container.addAt(panel, 0);
 
   // The Full Screen row draws Phaser's own state rather than a saved value,
@@ -1399,19 +1382,18 @@ export function showTitleScreenPanel(scene: HubScene) {
     () => {
       persistFromRegistry(scene.game.registry);
       scene.closeDialogue();
-      scene.scene.start('Title');
+      changeScene(scene, 'Title');
     },
     300
   );
+  makePrimary(goBtn);
   y += goBtn.height + 6;
 
   const stayBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Stay in the Lab', () => scene.closeDialogue(), 300);
   y += stayBtn.height + 14;
 
   const panelHeight = y - top;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-    .setStrokeStyle(2, STORY_LAVENDER);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
   container.addAt(panel, 0);
 }
 
@@ -1490,12 +1472,11 @@ export interface LabStation {
 }
 
 // The Lab's seven reference/settings stations, each paired with its own
-// `art/labMotifs.ts` icon (planted beside its button in the room by
-// HubScene.addStationRow, see labPanelColumns' own comment above) and a
+// `art/labMotifs.ts` icon (planted inside its button by
+// HubScene.addStation, see labPanelColumns' own comment above) and a
 // `visible` check -- HubScene.create() filters this list down to whichever
-// stations currently pass and packs the result into rows of three with no
-// gaps, rather than reserving a fixed grid slot for a station that isn't
-// visible yet.
+// stations currently pass and fills the console's cells with the result, with no gap
+// for a station that isn't visible yet.
 export const LAB_STATIONS: LabStation[] = [
   { label: 'Moves', motif: makeMovesMotif, onClick: showMovesPanel, visible: () => true },
   { label: 'Stats', motif: makeStatsMotif, onClick: showStatsPanel, visible: () => true },

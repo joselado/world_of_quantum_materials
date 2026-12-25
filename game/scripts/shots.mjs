@@ -50,6 +50,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
+import { arrived } from './lib/game-page.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
@@ -901,7 +902,12 @@ async function main() {
           }
           s['startBattle'](wild, 1, false);
           return true;
-        }, !!preferMismatch);
+        }, !!preferMismatch).then(async (started) => {
+          // The battle opens under the cover between two scenes.
+          if (started) await page.waitForFunction(() => window.__game.scene.isActive('Battle'), { timeout: 15000 });
+          if (started) await arrived(page);
+          return started;
+        });
       };
 
       const mismatch = (await freshBattle(true))

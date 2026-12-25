@@ -1,9 +1,10 @@
+import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { makeNoetherAvatar } from '../../art/noether';
 import { CANVAS_W } from '../../art/perspective';
 import { fontPx, fontScale } from '../../ui/text';
-import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   MOVES,
   ORDINARY_MOVE_IDS,
@@ -83,9 +84,7 @@ export function showNoetherShop(scene: GuardianPanelHost) {
   y = renderShopBody(scene, container, y, panelWidth) + 8;
 
   const panelHeight = y - top;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-    .setStrokeStyle(2, GOLD_ACCENT);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, GOLD_ACCENT);
   container.addAt(panel, 0);
 }
 
@@ -160,6 +159,7 @@ function renderShopMoves(
     items: browsable,
     idFor: (id) => id,
     labelFor: (id) => MOVES[id].name,
+    signFor: (id) => MOVES[id].class,
     selectedId: effectiveMovePreview(scene, browsable),
     page: scene.noetherMovePage,
     reserveBelow,
@@ -275,7 +275,7 @@ function buyNoetherMove(scene: GuardianPanelHost, id: string, cost: number) {
   if ((scene.game.registry.get('qumatessence') as number) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+  scene.tokenText.setText(String(scene.qumatessence));
   scene.game.registry.set('unlockedMoves', [...scene.getUnlockedMoves(), id]);
   // The pane stays on the move just bought. Without a row picked it follows
   // the first move still for sale, which this purchase changes.
@@ -438,7 +438,7 @@ function buyStatPoint(scene: GuardianPanelHost, key: keyof Stats, value: number,
   scene.qumatessence = current - cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
   scene.game.registry.set('playerStats', updated);
-  scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+  scene.tokenText.setText(String(scene.qumatessence));
   persistFromRegistry(scene.game.registry);
   // Rebuild the whole panel so the new value and the next point's own price
   // are what the pane shows, and the token total on display stays correct.

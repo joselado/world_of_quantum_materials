@@ -532,17 +532,13 @@ a small in-page helper that does that for you.
 
 **Gotcha:** when what's being measured is how far a piece of art actually
 *paints* rather than where a container's bounds claim it does (`battle/hud.ts`'s
-`*_HEAD_RISE`/`BOSS_FOOT_DROP` and the turn row's `TURN_PREVIEW_ICON_RISE`/`DROP`
-are all derived this way), hide every other
+`*_HEAD_RISE`/`BOSS_FOOT_DROP` are all derived this way), hide every other
 object in the scene, put a flat **mid-grey** behind it, and scan several
 seconds of frames for any pixel that differs from that grey -- so the idle
 motion is included in the reach and a dark contact shadow counts as painted
 as much as a bright rim does. A black backdrop with a brightness threshold
 misses every shadow the art drops, which is exactly the half of a standing
-figure's extent a layout has to clear. The turn row's pair is the largest
-reach over the whole roster (`allCrystals()`, each plain and doped, plus the
-golem, record and cloud icons), so a compound added with a taller habit is
-worth one more scan.
+figure's extent a layout has to clear.
 
 **Gotcha:** an open panel has a scrim under it (`scenes/panels/scrim.ts`), a
 full-canvas `Rectangle` at the scene's top level named `panelScrim`
@@ -989,9 +985,9 @@ each driven straight from the scene.
 A PNG under 5 kB fails the run: that is an empty or black frame, a shot that
 "worked" but captured nothing, which the docs would otherwise embed silently.
 
-## The game's typeface
+## The game's typefaces
 
-The game ships its own monospace face, `game/src/ui/fonts/game-{regular,italic,bold}.woff2`,
+The game ships its own monospace face for sentences, `game/src/ui/fonts/game-{regular,italic,bold}.woff2`,
 loaded and made the default by `src/ui/gameFont.ts`. The files are subsets of JetBrains Mono
 NL 2.304 (`JetBrainsMonoNL-{Regular,Italic,Bold}.ttf` from the release zip at
 github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1, whose text is
@@ -1025,6 +1021,21 @@ draws, from the machine's own fonts and so differently on each one: add it to th
 whichever font has it and rebuild rather than leaving it. A character added to the symbols
 face has to stand inside `ASCENT` and `DESCENT` at `SYMBOLS_SIZE_ADJUST`, since a `Text`'s
 canvas is sized from those two numbers and a taller glyph is cut.
+
+Headings and buttons use a third face, `fonts/display.woff2`, and the name on the title screen
+its heavy cut, `fonts/logo.woff2`. Both come from the variable font of Exo 2 (SIL Open Font
+License 1.1, `fonts/EXO2-OFL.txt`, from the Google Fonts repository). The weight is fixed first
+and the subset taken after:
+
+```bash
+fonttools varLib.instancer Exo2.ttf wght=600 -o exo600.ttf
+pyftsubset exo600.ttf --flavor=woff2 --output-file=display.woff2 \
+  --layout-features='kern,mark,mkmk,ccmp,locl' --name-IDs='*' \
+  --unicodes='U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+2212'
+```
+
+The logo is the same with `wght=800` and only the letters of the game's name (`--text='WORLD OF
+QUANTUM MATERIALS'`). A character the display face lacks is drawn by the monospace one behind it.
 
 `gameFont.ts` holds three numbers that belong to the face and have to be re-derived if the
 face changes: `SIZE_ADJUST` (how much smaller than a style's nominal size it is drawn, since
@@ -1405,8 +1416,9 @@ control -- a high-contrast object on a flat field is easier to find, not
 harder, so this must still pass, and a check that fails it is reacting to the
 frame having changed rather than to legibility); the backdrop given gameplay's
 own value range and gameplay's own scale of local contrast, which is
-over-decoration itself and must fail; and the whole gameplay layer dropped to
-alpha 0.05, which must also fail. A positive control that slips through is
+over-decoration itself and must fail; and the whole gameplay layer faded, the crystals to
+alpha 0.05 and the plates, which are several parts one over another, to 0.02,
+which must also fail. A positive control that slips through is
 reported as the instrument being blind there, and fails the run just as a
 legibility failure does.
 

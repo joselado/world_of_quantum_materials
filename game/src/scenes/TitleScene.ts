@@ -1,73 +1,60 @@
 import Phaser from 'phaser';
+import { changeScene } from '../ui/sceneChange';
+import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
 import { music } from '../audio/music';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
-import { buildQumatuomiMap } from '../art/qumatuomiMap';
+import { buildQumatuomiMap, drawQumatuomiPlate, QUMATUOMI_NATIVE_W } from '../art/qumatuomiMap';
+import { hashSeed, seededRandom } from '../art/colors';
+import { makeHalo } from '../art/tokens';
+import { LOGO_FONT_FAMILY } from '../ui/gameFont';
+import { ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
 import { drawStarNetwork } from '../art/stars';
-import { ensureFxTextures } from '../art/fxTextures';
+import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { TYPE_LOOK } from '../data/materials';
 import type { MaterialType } from '../data/types';
 import { fontPx, fontScale } from '../ui/text';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
-import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
 import { addScrim } from './panels/scrim';
 
 type ShowcaseEntry = { type: MaterialType; size: number; dx: number; dy: number; duration: number; delay: number };
 
-// How the two framing elements -- the finished star network above and the
-// Qumatuomi map below -- sit around the showcase/title/buttons stack. One
-// line to flip:
-//
-//   'a' emblems: the network as a wide, faint field across the top behind the
-//       showcase crystals; the map small and fully lit at the bottom, below
-//       the hint, with the stack centered in the space above it.
-//   'b' watermark: the network as a tighter, brighter figure at the top; the
-//       map huge and very faint behind the whole stack, a land the buttons
-//       float over.
-//   'c' panorama: the network as a wide faint field reaching further down the
-//       frame; the map mid-size and half-lit as a bottom panorama that the
-//       mode picker and hint overlap.
-//
-// The network is always the *finished* stage (art/stars.ts's World 10 form),
-// drawn faint: meaningless as anything but a constellation until the player
-// has walked Worlds 7-10, and a recognition afterwards. The map always shows
-// all ten worlds discovered -- like the showcase, this is a "world full of
+// How the two framing elements sit around the showcase/title/buttons stack:
+// the finished star network (art/stars.ts's World 10 form) as a tight, bright
+// figure at the top, and the Qumatuomi map lying behind the whole stack as one
+// cut plate, a land the title and the buttons float over. The network is
+// meaningless as anything but a constellation until the player has walked
+// Worlds 7-10, and a recognition afterwards. The map always shows all ten
+// worlds, each with a spark on it: like the showcase, this is a "world full of
 // places" branding image, not a reflection of the player's own save.
-const TITLE_LAYOUT: 'a' | 'b' | 'c' = 'b';
-
-// Per-layout geometry for the two elements. `horizonY` feeds drawStarNetwork's
-// band math (stars fill from just below the top down toward it); `scale`
-// shrinks the whole star Graphics toward the top center for the tight-figure
-// variant. `reserveFrac` is how much of the map's own height is claimed as
-// bottom space the content stack centers above rather than into -- 1 keeps
-// the stack fully clear of the map, 0 lets it overlap freely, and a fraction
-// lets only the last line or two reach into the map's upper coast.
-// `topReserve` is the band at the top of the screen the constellation claims
-// for itself, which the content stack then centers *below* rather than
-// through. Only the tight-figure layout needs one: drawn small and bright
-// above the crystals it is a thing in its own right, and centering the stack
-// in the whole canvas as if it were not there leaves the composition riding
-// high with the bottom of the screen empty. The wide faint variants sit
-// behind the crystals instead and claim nothing.
-const TITLE_STARS: Record<'a' | 'b' | 'c', { horizonY: number; alpha: number; scale: number; topReserve: number }> = {
-  a: { horizonY: 132, alpha: 0.4, scale: 1, topReserve: 0 },
-  b: { horizonY: 176, alpha: 0.75, scale: 0.5, topReserve: 62 },
-  c: { horizonY: 250, alpha: 0.3, scale: 1, topReserve: 0 },
-};
-const TITLE_MAP: Record<'a' | 'b' | 'c', { width: number; alpha: number; reserveFrac: number }> = {
-  a: { width: 168, alpha: 1, reserveFrac: 1 },
-  b: { width: 560, alpha: 0.17, reserveFrac: 0 },
-  c: { width: 280, alpha: 0.38, reserveFrac: 0.5 },
-};
+//
+// `horizonY` feeds drawStarNetwork's band math, `scale` shrinks the figure
+// toward the top centre, and `topReserve` is the band it claims, which the
+// content stack centres below rather than through.
+const TITLE_STARS = { horizonY: 164, scale: 0.6, topReserve: 40 };
+const TITLE_MAP_W = 640;
+const TITLE_MAP_Y = 310;
+// The land is veiled toward the sky so that the words over it stay the
+// brightest thing there.
+const TITLE_MAP_VEIL = 0x141c4a;
+const TITLE_MAP_VEIL_ALPHA = 0.34;
 // The gradient's own top color, which the star network's light is blended
 // toward so the constellation sits in this screen's air rather than on top
 // of it.
-const TITLE_SKY = 0x0c1030;
+const TITLE_SKY = 0x070a20;
+const TITLE_SKY_MID = 0x20255a;
+const TITLE_SKY_LOW = 0x4b3a86;
+const TITLE_GLOW = 0x8fe6ff;
+const TITLE_SHADE = 0x080c28;
+const TITLE_WORDS = '#dfe7ff';
+// The game's name is a drawn thing and not reading text, so its size does not
+// follow the text-size preset.
+const TITLE_LOGO_PX = 48;
 
-// A "character-select roster" branding image -- all 13 of data/materials.ts's
+// A "character-select roster" branding image -- every one of data/materials.ts's
 // TYPE_LOOK entries shown at once (purely a "world full of different
 // materials" image, independent of the player's own save/current form; the
 // Hub is where the player's own crystal gets its own moment), arranged as
@@ -124,9 +111,6 @@ export class TitleScene extends Phaser.Scene {
   // outside root: the framing elements don't depend on mode/save state, so a
   // mode switch never rebuilds them.
   private starsG?: Phaser.GameObjects.Graphics;
-  // Bottom space the map claims (TITLE_MAP's reserveFrac), which
-  // redrawContent centers the content stack above rather than into.
-  private mapReserve = 0;
   // The erase confirm while it is up, else null. Every control beneath it
   // (Continue/New Game, SPACE, the mode picker, the erase line itself) checks
   // this and stands down, the same way HubScene's controls check
@@ -169,31 +153,20 @@ export class TitleScene extends Phaser.Scene {
 
     music.play('overworld:1');
 
-    const sky = this.add.graphics();
-    sky.fillGradientStyle(TITLE_SKY, TITLE_SKY, 0x241a44, 0x241a44, 1);
-    sky.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    // The sky and the map never change while this screen is up, and the map
+    // is the most expensive thing the game draws anywhere -- thousands of
+    // region fills and texture marks re-tessellated every frame -- so both
+    // are baked into one texture (art/bake.ts).
+    const { layers, places } = this.paintBackdrop();
+    bakeLayers(this, 'title-backdrop', layers, { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
+    this.addWorldSparks(places);
 
     // The star network at the top -- the machine already lurking over the
     // title, before the game has said a word about it. update() below
     // redraws it each frame for the twinkle.
-    const stars = TITLE_STARS[TITLE_LAYOUT];
     this.starsG = this.add.graphics();
-    this.starsG.setScale(stars.scale);
-    this.starsG.setX((CANVAS_W * (1 - stars.scale)) / 2);
-    this.starsG.setAlpha(stars.alpha);
-
-    // The sky and the map never change while this screen is up, and the map
-    // is the most expensive thing the game draws anywhere -- thousands of
-    // region fills and texture marks re-tessellated every frame -- so both
-    // are baked into one texture (art/bake.ts). The map's container is
-    // translucent, which fades each of its fills separately; baked over the
-    // opaque sky in the same texture, every fill is composited over exactly
-    // what it is composited over live, so the picture is the same one. The
-    // bake takes the sky's slot, under the star network, which in every
-    // TITLE_LAYOUT stays in the band above the map's top coast, so the two
-    // never overlap and their order between them shows nowhere.
-    const map = this.addTitleMap();
-    bakeLayers(this, 'title-backdrop', [sky, map], { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
+    this.starsG.setScale(TITLE_STARS.scale);
+    this.starsG.setX((CANVAS_W * (1 - TITLE_STARS.scale)) / 2);
     this.redrawContent(registry);
 
     // Once, so a held or repeated SPACE can't queue the Hub twice; a press
@@ -209,28 +182,61 @@ export class TitleScene extends Phaser.Scene {
   update(time: number) {
     if (!this.starsG) return;
     this.starsG.clear();
-    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS[TITLE_LAYOUT].horizonY, target: TITLE_SKY, now: time });
+    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: TITLE_SKY, now: time, drown: 0, weight: 2.2 });
   }
 
-  // The world map at the bottom, built once at create() (it shows all ten
-  // worlds regardless of save state, so no mode switch ever needs to rebuild
-  // it) and kept beneath root in the display list, so the content stack
-  // always draws over it where the two meet.
-  private addTitleMap(): Phaser.GameObjects.Container {
-    const cfg = TITLE_MAP[TITLE_LAYOUT];
-    const build = buildQumatuomiMap(this, {
-      width: cfg.width,
-      height: Math.ceil(cfg.width * 0.52),
-      discoveredWorlds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    });
-    build.container.setAlpha(cfg.alpha);
-    if (TITLE_LAYOUT === 'b') {
-      build.container.setPosition(CANVAS_W / 2, CANVAS_H / 2 + 30);
-    } else {
-      build.container.setPosition(CANVAS_W / 2, CANVAS_H - build.height / 2 - 6);
+  // Everything behind the content that stands still, bottom layer first: the
+  // sky with its small stars and the light behind the network, the map as a
+  // cut plate (art/qumatuomiMap.ts), and the shade the buttons stand on. Built
+  // once at create(), and kept beneath root in the display list.
+  private paintBackdrop(): { layers: Phaser.GameObjects.GameObject[]; places: { x: number; y: number }[] } {
+    const sky = this.add.graphics();
+    const midY = Math.round(CANVAS_H * 0.6);
+    sky.fillGradientStyle(TITLE_SKY, TITLE_SKY, TITLE_SKY_MID, TITLE_SKY_MID, 1);
+    sky.fillRect(0, 0, CANVAS_W, midY);
+    sky.fillGradientStyle(TITLE_SKY_MID, TITLE_SKY_MID, TITLE_SKY_LOW, TITLE_SKY_LOW, 1);
+    sky.fillRect(0, midY, CANVAS_W, CANVAS_H - midY);
+    const rand = seededRandom(hashSeed('title-sky'));
+    for (let i = 0; i < 90; i++) {
+      sky.fillStyle(0xcfe0ff, 0.15 + rand() * 0.45);
+      sky.fillCircle(rand() * CANVAS_W, rand() * 330, 0.4 + rand() * 0.8);
     }
-    this.mapReserve = cfg.reserveFrac > 0 ? Math.round(build.height * cfg.reserveFrac) + 12 : 0;
-    return build.container;
+    const glow = this.add.image(CANVAS_W / 2, 120, FX_TEX.glow).setDisplaySize(720, 620).setTint(TITLE_GLOW).setAlpha(0.3);
+
+    const map = buildQumatuomiMap(this, {
+      width: TITLE_MAP_W,
+      height: TITLE_MAP_W,
+      discoveredWorlds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      unmarked: true,
+    });
+    const plate = drawQumatuomiPlate(this, TITLE_MAP_W / QUMATUOMI_NATIVE_W);
+    const veil = plate.veil(TITLE_MAP_VEIL).setAlpha(TITLE_MAP_VEIL_ALPHA);
+    const x = CANVAS_W / 2;
+    for (const part of [plate.below, map.container, veil, plate.above]) part.setPosition(x, TITLE_MAP_Y);
+    const shade = this.add.image(x, 352, FX_TEX.glow).setDisplaySize(860, 380).setTint(TITLE_SHADE).setAlpha(0.8);
+    [map.container, veil, plate.above, shade].forEach((part) => this.children.bringToTop(part));
+    return {
+      layers: [sky, glow, plate.below, map.container, veil, plate.above, shade],
+      places: plate.places.map((p) => ({ x: x + p.x, y: TITLE_MAP_Y + p.y })),
+    };
+  }
+
+  // One spark on each world of the map, glowing up and down in turn.
+  private addWorldSparks(places: { x: number; y: number }[]) {
+    places.forEach(({ x, y }, i) => {
+      const spark = this.add.graphics({ x, y });
+      spark.fillStyle(0x9fe9ff, 0.22);
+      spark.fillCircle(0, 0, 9);
+      spark.fillStyle(0xffffff, 0.95);
+      const arm = 6.5;
+      const waist = 1.2;
+      const star = Array.from({ length: 8 }, (_, k) => {
+        const r = k % 2 ? waist * 1.4 : arm;
+        return new Phaser.Math.Vector2(r * Math.cos((k * Math.PI) / 4), r * Math.sin((k * Math.PI) / 4));
+      });
+      spark.fillPoints(star, true);
+      this.tweens.add({ targets: spark, alpha: { from: 0.3, to: 1 }, duration: 1700, delay: (i * 730) % 3400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    });
   }
 
   // Loads one mode's save slot into the registry wholesale -- every field,
@@ -319,43 +325,42 @@ export class TitleScene extends Phaser.Scene {
     // container itself is offset so the *whole composition* centers
     // vertically in the canvas -- the same measure-then-center pattern
     // confirmNewGame below uses for its own popup, needed here because the
-    // title's own line count (and whether the "erase save" line is present)
-    // depends on the Settings panel's text-size setting and the save state,
+    // captions' line counts (and whether the "erase save" line is present)
+    // depend on the Settings panel's text-size setting and the save state,
     // so the total height isn't a fixed number to hand-center against.
     const root = this.add.container(0, 0);
     this.root = root;
 
     let y = this.drawShowcaseCrystals(root, 8);
 
-    // Font size is capped at the "Normal" (1.5x) text-size preset rather
-    // than scaling all the way to "Large" (2x) like most of this screen's
-    // other text -- at an uncapped 2x this line would wrap to two lines and
-    // roughly double its own height, which the mode picker and hint below
-    // don't have the spare vertical room to absorb (same reasoning
-    // OverworldScene's own fixed-geometry text applies via
-    // `Math.min(fontScale(this), 1.5)`).
-    const titleScale = Math.min(fontScale(this), 1.5);
     const title = this.add
       .text(CANVAS_W / 2, y, 'WORLD OF QUANTUM MATERIALS', {
-        fontSize: `${Math.round(30 * titleScale)}px`,
-        fontStyle: 'bold',
+        fontFamily: LOGO_FONT_FAMILY,
+        fontSize: `${TITLE_LOGO_PX}px`,
         color: '#ffffff',
-        align: 'center',
-        wordWrap: { width: CANVAS_W - 40 },
+        stroke: '#0a0d26',
+        strokeThickness: 9,
       })
       .setOrigin(0.5, 0);
+    // Lit from above like every plate, with the horizon of the light through
+    // the middle of the letters.
+    const shine = title.context.createLinearGradient(0, title.height * 0.2, 0, title.height * 0.84);
+    [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']].forEach(([at, c]) =>
+      shine.addColorStop(at as number, c as string)
+    );
+    title.setFill(shine);
     root.add(title);
-    y = title.y + title.height + 14;
+    y = title.y + title.height + 8;
 
     const superposition = !!registry.get('superpositionMode');
     const existingSave = hasSave(superposition);
     const label = existingSave ? 'Continue' : 'New Game';
     const startButton = this.add
-      .text(CANVAS_W / 2, y, `[ ${label} ]`, {
+      .text(CANVAS_W / 2, y, label, {
         fontSize: fontPx(this, 16),
-        color: '#ffff88',
-        backgroundColor: '#222244',
-        padding: { x: 14, y: 8 },
+        color: ON_PRIMARY,
+        backgroundColor: PLATE_PRIMARY,
+        padding: { x: 44, y: 8 },
       })
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
@@ -363,7 +368,6 @@ export class TitleScene extends Phaser.Scene {
         if (!inPressGrace()) this.start();
       });
     root.add(startButton);
-    this.tweens.add({ targets: startButton, alpha: { from: 0.7, to: 1 }, duration: 700, yoyo: true, repeat: -1 });
     y += startButton.height + 8;
 
     // A save already exists for the currently selected mode, so "Continue"
@@ -388,24 +392,22 @@ export class TitleScene extends Phaser.Scene {
     // stay on-screen if a big text-size setting plus the extra "erase save"
     // line (a returning player only) leaves no room for both above the fold.
     y = this.addModeSelector(root, registry, y);
-    y += 6;
+    y += 12;
 
     const hint = this.add
       .text(CANVAS_W / 2, y, `Press SPACE or click ${label} to begin`, {
         fontSize: fontPx(this, 12),
-        color: REFERENCE_BLUE_GREY_HEX,
+        color: TITLE_WORDS,
       })
       .setOrigin(0.5, 0);
     root.add(hint);
     y += hint.height;
 
     // Centered in the space left between what the constellation claims at the
-    // top and what the map claims at the bottom (either can be zero, for a
-    // framing element the stack is allowed to overlap). Clamped so a tall
+    // top and the bottom of the canvas; the map it is allowed to overlap. Clamped so a tall
     // stack -- an existing save's erase line at the Large text preset -- runs
     // off neither end rather than being centered off the bottom of the screen.
-    const stars = TITLE_STARS[TITLE_LAYOUT];
-    const centered = stars.topReserve + Math.round((CANVAS_H - stars.topReserve - this.mapReserve - y) / 2);
+    const centered = TITLE_STARS.topReserve + Math.round((CANVAS_H - TITLE_STARS.topReserve - y) / 2);
     root.y = Phaser.Math.Clamp(centered, 6, Math.max(6, CANVAS_H - y - 6));
   }
 
@@ -414,11 +416,9 @@ export class TitleScene extends Phaser.Scene {
   // wiping on a single click. Erases only the currently selected mode's own
   // save slot, never both. Content laid out top-down first (running `y`,
   // wordWrap on the confirm text) with the panel sized/inserted behind and
-  // the whole container re-centered afterward -- same pattern every other
-  // panel in the game uses -- rather than the earlier fixed 380x150 box at
-  // fixed text/button offsets, which overflowed its own border once a
-  // larger Text Size preset grew the confirm text past what the fixed
-  // layout had room for.
+  // the whole container re-centered afterward, the
+  // pattern every other panel in the game uses, so the confirm text fits its
+  // frame at every Text Size preset.
   private confirmNewGame() {
     if (this.eraseConfirm) return;
     // The slot this popup asks about, fixed when it opens: the question on
@@ -458,10 +458,10 @@ export class TitleScene extends Phaser.Scene {
     // preset) rather than a fixed +/-70 offset, which let the two buttons
     // touch/overlap at the larger presets.
     const yes = this.add
-      .text(0, y, '[ Erase ]', {
+      .text(0, y, 'Erase', {
         fontSize: fontPx(this, 14),
         color: '#ff8fa0',
-        backgroundColor: '#222244',
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 10, y: 6 },
       })
       .setOrigin(0.5, 0)
@@ -481,10 +481,10 @@ export class TitleScene extends Phaser.Scene {
       });
     container.add(yes);
     const no = this.add
-      .text(0, y, '[ Cancel ]', {
+      .text(0, y, 'Cancel', {
         fontSize: fontPx(this, 14),
         color: '#cfd8ff',
-        backgroundColor: '#222244',
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 10, y: 6 },
       })
       .setOrigin(0.5, 0)
@@ -498,13 +498,11 @@ export class TitleScene extends Phaser.Scene {
     y += Math.max(yes.height, no.height) + top;
 
     const panelHeight = y - top;
-    const bg = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, 0xff5a7a);
+    const bg = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xff5a7a);
     container.addAt(bg, 0);
 
     container.y = Math.max(0, Math.round((CANVAS_H - panelHeight) / 2)) - top;
-    // At the largest text size "[ Erase ]" reaches the link that opened this.
+    // At the largest text size "Erase" reaches the link that opened this.
     armPressGrace();
   }
 
@@ -527,7 +525,7 @@ export class TitleScene extends Phaser.Scene {
     const heading = this.add
       .text(CANVAS_W / 2, y, 'Choose your mode:', {
         fontSize: fontPx(this, 12),
-        color: '#cfd8ff',
+        color: TITLE_WORDS,
       })
       .setOrigin(0.5, 0);
     root.add(heading);
@@ -538,16 +536,16 @@ export class TitleScene extends Phaser.Scene {
     const storyBtn = this.add
       .text(0, y, 'Story Mode', {
         fontSize: fontPx(this, 12),
-        backgroundColor: '#1a1a2e',
-        padding: { x: 10, y: 5 },
+        backgroundColor: PLATE_BUTTON,
+        padding: { x: 18, y: 6 },
       })
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true });
     const superBtn = this.add
       .text(0, y, 'Superposition Mode', {
         fontSize: fontPx(this, 12),
-        backgroundColor: '#1a1a2e',
-        padding: { x: 10, y: 5 },
+        backgroundColor: PLATE_BUTTON,
+        padding: { x: 18, y: 6 },
       })
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true });
@@ -556,8 +554,8 @@ export class TitleScene extends Phaser.Scene {
 
     const refresh = () => {
       const superposition = isSuperposition();
-      storyBtn.setColor(superposition ? REFERENCE_BLUE_GREY_HEX : '#ffff88').setBackgroundColor(superposition ? '#1a1a2e' : '#33335a');
-      superBtn.setColor(superposition ? '#ff8fa0' : REFERENCE_BLUE_GREY_HEX).setBackgroundColor(superposition ? '#33335a' : '#1a1a2e');
+      storyBtn.setColor(superposition ? ON_BUTTON : ON_CHOSEN).setBackgroundColor(superposition ? PLATE_BUTTON : PLATE_CHOSEN);
+      superBtn.setColor(superposition ? ON_CHOSEN : ON_BUTTON).setBackgroundColor(superposition ? PLATE_CHOSEN : PLATE_BUTTON);
     };
     refresh();
 
@@ -601,11 +599,11 @@ export class TitleScene extends Phaser.Scene {
     // meet in the middle regardless of text-size preset or how wide
     // "Superposition Mode" itself renders.
     const captionScale = Math.min(fontScale(this), 1.5);
-    const captionWrap = Math.max(140, superBtn.x - storyBtn.x - 40);
+    const captionWrap = Math.max(140, superBtn.x - storyBtn.x - 12);
     const storyCaption = this.add
       .text(storyBtn.x, y, 'Trace the Decoherence.', {
         fontSize: `${Math.round(10 * captionScale)}px`,
-        color: '#6f7ea8',
+        color: TITLE_WORDS,
         align: 'center',
         wordWrap: { width: captionWrap },
       })
@@ -613,7 +611,7 @@ export class TitleScene extends Phaser.Scene {
     const superCaption = this.add
       .text(superBtn.x, y, 'Everything, unlocked.', {
         fontSize: `${Math.round(10 * captionScale)}px`,
-        color: '#6f7ea8',
+        color: TITLE_WORDS,
         align: 'center',
         wordWrap: { width: captionWrap },
       })
@@ -636,6 +634,7 @@ export class TitleScene extends Phaser.Scene {
     [...FAR_SHOWCASE, ...NEAR_SHOWCASE].forEach((entry) => {
       const look = TYPE_LOOK[entry.type];
       const crystal = makeCrystal(this, entry.size, look.color, look.variant);
+      crystal.addAt(makeHalo(this, entry.size * 3.1, look.color, entry.delay * 9), 0);
       const entryY = topY + entry.dy;
       crystal.setPosition(centerX + entry.dx, entryY);
       root.add(crystal);
@@ -659,6 +658,6 @@ export class TitleScene extends Phaser.Scene {
   private start() {
     if (this.eraseConfirm) return;
     this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
-    this.scene.start('Hub');
+    changeScene(this, 'Hub');
   }
 }

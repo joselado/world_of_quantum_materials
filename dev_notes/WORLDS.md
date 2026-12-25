@@ -760,7 +760,7 @@ is the arrival beat, and that is obtained instead by bleeding the previous
 world's ground palette into the first few margin rows on entry.
 
 **A distant self is that world's impassable surround restated at horizon scale**
-— column teeth for the Stone Lattice, crenellated rock beside flat sea for the Broken Coast, a
+— a colonnade in perspective for the Stone Lattice, crenellated rock beside flat sea for the Broken Coast, a
 cracked glow-veined ridge for the Defect Scars. A generic hill profile in a
 different colour per world fails this rule: it is the theming *not* made visible
 at distance.

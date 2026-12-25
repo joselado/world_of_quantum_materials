@@ -1,10 +1,14 @@
 import Phaser from 'phaser';
+import { changeScene } from '../ui/sceneChange';
+import { addPanelFrame, type PanelFrame } from '../ui/waveFrame';
+import { makeMoveIcon } from '../art/moveIcons';
+import { PLATE_LABEL_DROP } from '../ui/gameFont';
 import { killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
 import { makeBossCrystal } from '../art/boss';
 import { makeModelOfYou } from '../art/modelOfYou';
 import { makeQuantumAdapted, retintQuantumAdapted } from '../art/quantumAdapted';
 import { addScreeningAura, removeScreeningAura } from '../art/screeningAuras';
-import { shade, blend, beyond, hashSeed, seededRandom } from '../art/colors';
+import { shade, blend, beyond, litBy, hashSeed, seededRandom } from '../art/colors';
 import { getBiome } from '../art/biomes';
 import type { Biome, WallTheme } from '../art/biomes';
 import { wallThemeOf } from './overworld/terrain/plan';
@@ -13,12 +17,13 @@ import { drawConsumingStandRow } from './overworld/terrain/materials/consuming';
 import { drawSeaStandRow } from './overworld/terrain/materials/coast';
 import { isSeaTint } from '../world/generators/world6';
 import type { AccentTile, BattleLocale, OffPathKind } from './overworld/terrain/types';
-import { DISTANT_SELVES, MAX_CREST, type HorizonPoint } from '../art/horizons';
+import { DISTANT_SELVES, MAX_CREST, type DistantSelf, type HorizonPoint } from '../art/horizons';
 import { drawStarNetwork, drawStarCanopy } from '../art/stars';
 import type { ProjectedPoint } from '../art/perspective';
 import { playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
 import { isArena, markArena } from '../art/attackFx';
 import { bakeLayers } from '../art/bake';
+import { drawCloud } from '../art/clouds';
 import type { UltimateStage } from '../art/attackUltimates';
 import { drawFranklinPassiveHalo } from '../art/passiveHalos';
 import { fontPx, fontScale } from '../ui/text';
@@ -26,7 +31,7 @@ import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
-import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
+import { HUD_PLATE, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import {
   MOVES,
   canHost,
@@ -146,6 +151,7 @@ import {
   type OpponentIcon,
 } from './battle/hud';
 import { addScrim } from './panels/scrim';
+import { GAME_FONT_FAMILY } from '../ui/gameFont';
 
 // Which backdrop the arena draws. 'realistic' is the one the game ships
 // (drawRealisticBackdrop: a projected ground plane, the world's own surround
@@ -244,6 +250,17 @@ const R_STAND_TILE = 74;
 // the crystals in front of it.
 const R_DROWN_FAR = 0.88;
 const R_DROWN_NEAR = 0.16;
+// How much of the world's light (art/biomes.ts's `light`) lies on the walkable
+// floor and on the impassable ground. It moves their hue and leaves their
+// value (art/colors.ts's `litBy`), which is what lets the ground be rich in
+// colour while the crystals keep the contrast they are found by.
+const R_LIGHT_FLOOR = 0.58;
+const R_LIGHT_GROUND = 0.35;
+// The share of its air that the surround standing beyond the floor keeps in the
+// worlds with a clear bright sky (`Biome.clouds`). Their air is the palest
+// there is, and a wood or a bed of rubble a few tiles off, drowned in all of
+// it, comes out as grey as the sky.
+const R_STAND_CLEAR = 0.6;
 // The clock the once-drawn backdrop freezes its animated materials and sky
 // extras at. A backdrop painted at scene creation would otherwise sample
 // whatever millisecond the battle happened to start on, so a swamp moment
@@ -459,6 +476,18 @@ const TRANSMUTE_HOLD_MS = 850;
 // the finale's next stage covers it (checkEndOrContinue): time to see it land
 // and read its log line, which says what ended the fight.
 const KO_HOLD_MS = 900;
+// How long a strong hit (a crit, a mismatch, a right answer, an Ultimate)
+// holds the field still as it lands (holdTheHit).
+const HIT_HOLD_MS = 60;
+const LOG_PAD_X = 12;
+// The numbers that rise off a crystal (popNumber).
+const NUMBER_LOOK = {
+  plain: { px: 26, color: '#ffffff', edge: '#a83224' },
+  strong: { px: 36, color: '#ffe066', edge: '#a83224' },
+  mend: { px: 26, color: '#c9ffd9', edge: '#14613a' },
+};
+// The number of a Satellite Reflection comes after the hit's own, and beside it.
+const NUMBER_ECHO = { delay: 260, dx: 34, dy: 26 };
 // Every move-menu page is capped at this many rows, however many moves its
 // section actually has (moveMenuPages splits a larger section into several
 // same-label pages instead) -- a fixed cap is what keeps drawMoveMenu's
@@ -493,17 +522,31 @@ const MENU_LEGEND = '!! no natural defense (2x)';
 const QUESTION_PANEL_W = 720;
 const QUESTION_PANEL_MARGIN = 16;
 
+// A move row across the panel: the quasiparticle's sign at the left, the name
+// from MOVE_NAME_X, and the power at the right edge.
+const MOVE_ROW_W = MENU_WIDTH - 24;
+const MOVE_ROW_PAD = 12;
+const MOVE_SIGN_GAP = 8;
+const moveSignSize = (btnPx: number) => Math.round(btnPx * 1.35);
+
 // The move buttons' text style, shared by drawMoveMenu's measurement pass
 // and addMoveButton's real buttons so that a measured row height is the
-// rendered one. Colour is per button (moveButtonContent) and added on top.
-function moveButtonStyle(btnPx: number, padY: number): Phaser.Types.GameObjects.Text.TextStyle {
+// rendered one. `valueW` is the width of the row's own power text, which the
+// name wraps clear of. Colour is per button (moveButtonContent) and added on
+// top.
+function moveButtonStyle(btnPx: number, padY: number, valueW: number): Phaser.Types.GameObjects.Text.TextStyle {
+  const left = MOVE_ROW_PAD + moveSignSize(btnPx) + MOVE_SIGN_GAP;
+  const right = MOVE_ROW_PAD + valueW + MOVE_SIGN_GAP;
   return {
     fontSize: `${btnPx}px`,
-    backgroundColor: '#222244',
-    padding: { x: 8, y: padY },
-    align: 'center',
-    wordWrap: { width: MENU_WIDTH - 16 },
+    backgroundColor: PLATE_BUTTON,
+    padding: { left, right, top: padY, bottom: padY },
+    wordWrap: { width: MOVE_ROW_W - left - right },
   };
+}
+
+function moveValueStyle(btnPx: number): Phaser.Types.GameObjects.Text.TextStyle {
+  return { fontSize: `${btnPx}px`, fontStyle: 'bold' };
 }
 
 interface BattleInitData {
@@ -631,6 +674,9 @@ export class BattleScene extends Phaser.Scene {
   private playerAnchor: EffectAnchor = followAnchor(() => this.playerCrystal);
   private opponentAnchor: EffectAnchor = followAnchor(() => this.opponentCrystal);
   private logText!: Phaser.GameObjects.Text;
+  // The panel the log line is written on, as wide as the line may get and as
+  // tall as the line is (setLogText).
+  private logFrame!: PanelFrame;
   private logBasePx = 14;
   private turnPreviewRow?: Phaser.GameObjects.Container;
   // The dark layer under whichever read-me panel is up (setScrim).
@@ -867,6 +913,9 @@ export class BattleScene extends Phaser.Scene {
     this.sampledName = '';
     this.adaptedAs = null;
 
+    // The sky over the arena, on both crystals.
+    const { rim } = this.locale?.biome ?? getBiome(this.world);
+
     // A rival fight's opponent is that world's boss -- render it with the
     // same gigantic, multi-shard look it has standing at the goal tile in
     // the overworld (art/boss.ts's makeBossCrystal), not the plain shared
@@ -874,7 +923,7 @@ export class BattleScene extends Phaser.Scene {
     this.opponentCrystal = this.arena(
       this.isRival
         ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP })
-        : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents })
+        : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents, rim })
     );
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
     // A gem hovers; a golem stands. Only the crystals get the idle bob --
@@ -891,6 +940,7 @@ export class BattleScene extends Phaser.Scene {
         seed: this.playerMaterial.name,
         hybrid: this.playerMaterial.hybridParents,
         dopant: getPlayerDopantLook(this.game.registry),
+        rim,
       })
     );
     this.playerCrystal.setPosition(PLAYER_POS.x, PLAYER_POS.y);
@@ -910,11 +960,11 @@ export class BattleScene extends Phaser.Scene {
     this.drawPlayerPlate();
 
     const openingLine = this.isRival ? `${this.wild.name} blocks the way onward!` : `A wild ${this.wild.name} appeared!`;
+    this.logFrame = addPanelFrame(this, LOG_X, LOG_Y, LOG_WRAP_WIDTH, 32, REFERENCE_BLUE_GREY, { radius: 12, big: false }).setOrigin(0, 0);
     this.logText = this.add.text(LOG_X, LOG_Y, '', {
       fontSize: fontPx(this, 14),
       color: '#ffffff',
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      padding: { x: 8, y: 6 },
+      padding: { x: LOG_PAD_X, y: 8 },
       wordWrap: { width: LOG_WRAP_WIDTH },
     });
     this.logBasePx = Math.round(14 * fontScale(this));
@@ -1094,10 +1144,7 @@ export class BattleScene extends Phaser.Scene {
         .text(MENU_X + MENU_WIDTH / 2, menuTop + height - 8, MENU_LEGEND, { ...legendStyle, color: REFERENCE_BLUE_GREY_HEX, align: 'center' })
         .setOrigin(0.5, 1);
       container.add(legend);
-      const bg = this.add
-        .rectangle(MENU_X, menuTop, MENU_WIDTH, height, PANEL_BG, 0.9)
-        .setOrigin(0, 0)
-        .setStrokeStyle(2, GOLD_ACCENT);
+      const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, GOLD_ACCENT).setOrigin(0, 0);
       container.addAt(bg, 0);
       return;
     }
@@ -1110,7 +1157,7 @@ export class BattleScene extends Phaser.Scene {
 
     const HEADER_LEGEND_GAP = 1; // between the header's label and its own legend sub-line
     const HEADER_ROWS_GAP = 3; // from the header (or its legend) down to the first move row
-    const headerStyle = { fontSize: `${Math.round(14 * headerScale)}px`, fontStyle: 'bold' as const };
+    const headerStyle = { fontSize: `${Math.round(15 * headerScale)}px`, fontStyle: 'bold' as const };
     const arrowStyle = { fontSize: `${Math.round(MENU_ARROW_PX * headerScale)}px`, fontStyle: 'bold' as const };
     const sectionLegendStyle = { fontSize: legendStyle.fontSize };
 
@@ -1123,7 +1170,7 @@ export class BattleScene extends Phaser.Scene {
     const measureLegend = this.add.text(0, 0, MENU_LEGEND, legendStyle);
     const legendH = measureLegend.height + 6;
     measureLegend.destroy();
-    const rowsTop = 8;
+    const rowsTop = 10;
 
     const measureHeader = this.add.text(0, 0, headerLabelText, headerStyle);
     const measureArrow = showPager ? this.add.text(0, 0, '◀', arrowStyle) : null;
@@ -1162,14 +1209,17 @@ export class BattleScene extends Phaser.Scene {
     const padY = 5;
     const desiredPx = Math.round(MOVE_BUTTON_PX * scale);
     let btnPx = desiredPx;
-    const measure = this.add.text(0, 0, '', moveButtonStyle(btnPx, padY));
     const layoutRows = () => {
       const heights: number[] = [];
       let lines = 1;
       section.ids.forEach((moveId) => {
-        measure.setFontSize(`${btnPx}px`).setText(this.moveButtonContent(moveId).text);
-        lines = Math.max(lines, measure.getWrappedText().length);
-        heights.push(measure.height);
+        const { text, value } = this.moveButtonContent(moveId);
+        const power = this.add.text(0, 0, value, moveValueStyle(btnPx));
+        const name = this.add.text(0, 0, text, moveButtonStyle(btnPx, padY, power.width));
+        lines = Math.max(lines, name.getWrappedText().length);
+        heights.push(name.height);
+        name.destroy();
+        power.destroy();
       });
       const total = heights.reduce((sum, h) => sum + h, 0) + MOVE_ROW_GAP * (heights.length - 1);
       return { heights, lines, total };
@@ -1185,7 +1235,6 @@ export class BattleScene extends Phaser.Scene {
       btnPx -= 1;
       rows = layoutRows();
     }
-    measure.destroy();
 
     const height = chromeH + rows.total;
     const menuTop = MENU_BOTTOM - height;
@@ -1193,10 +1242,7 @@ export class BattleScene extends Phaser.Scene {
     // --- Render pass: identical layout math to the measurement pass above,
     // now building the real, permanent, absolutely-positioned elements at
     // the now-known menuTop.
-    const bg = this.add
-      .rectangle(MENU_X, menuTop, MENU_WIDTH, height, PANEL_BG, 0.9)
-      .setOrigin(0, 0)
-      .setStrokeStyle(2, GOLD_ACCENT);
+    const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, GOLD_ACCENT).setOrigin(0, 0);
     container.addAt(bg, 0);
 
     const legend = this.add
@@ -1273,46 +1319,50 @@ export class BattleScene extends Phaser.Scene {
   // that function's own comment for why it can't read tunedMoveDisplayName
   // directly here).
   //
-  // A single "Name: details" line rather than a forced two-line name/Pwr
-  // split -- addMoveButton's own wordWrap only breaks this onto a second
-  // line for a genuinely long label (a long tuned name plus an Ultimate's
-  // ★★★ and a mismatch !!2x tag all at once), so a short label like "Phonon
-  // Beam: Pwr 6" renders on one line instead of always reserving room for
-  // two. Always the player's own move menu, so Feynman's level prefix/
+  // `text` is the name at the left of the row and `value` what it is worth at
+  // the right: the power with the mismatch tag before it, or how long a buff
+  // lasts. Only a genuinely long name (a long tuned name plus an Ultimate's
+  // ★★★) breaks onto a second line. Always the player's own move menu, so Feynman's level prefix/
   // effective power apply unconditionally here (unlike resolveHit's own
   // isPlayer-gated read, see that method's own comment).
-  private moveButtonContent(moveId: string): { text: string; color: string } {
+  private moveButtonContent(moveId: string): { text: string; value: string; color: string } {
     if (KONDO_MOVE_IDS.includes(moveId)) {
-      return { text: `${moveDisplayName(this.game.registry, moveId)}: ${STATUS_DURATION}-turn buff`, color: STATUS_PILL_COLOR };
+      return { text: moveDisplayName(this.game.registry, moveId), value: `${STATUS_DURATION} turns`, color: STATUS_PILL_COLOR };
     }
     const mismatch = !canHost(this.opponentView().type, getTunedMoveClass(this.game.registry, moveId));
-    let tag = '';
-    let color = '#ffff88';
+    let stars = '';
+    let color = ON_BUTTON;
     if (ANALYTIC_MOVE_IDS.includes(moveId)) {
-      tag += ' ★';
+      stars = ' ★';
       color = GOLD_ACCENT_HEX;
     }
     if (ULTIMATE_MOVE_IDS.includes(moveId)) {
-      tag += ' ★★★';
+      stars = ' ★★★';
       color = '#ff66ff';
     }
     if (mismatch) {
-      tag += ' !!2x';
       color = '#ffaa44';
     }
     const displayName = moveDisplayName(this.game.registry, moveId);
     const power = Math.round(effectiveMovePower(this.game.registry, moveId));
-    return { text: `${displayName}: Pwr ${power}${tag}`, color };
+    return { text: `${displayName}${stars}`, value: `${mismatch ? '!!2x  ' : ''}Pwr ${power}`, color };
   }
 
   // One move button -- factored out of drawMoveMenu so the per-section loop
   // above doesn't duplicate the click-handler logic three times over.
   private addMoveButton(container: Phaser.GameObjects.Container, moveId: string, centerY: number, btnPx: number, padY: number) {
     const move = MOVES[moveId];
-    const { text, color } = this.moveButtonContent(moveId);
+    const { text, value, color } = this.moveButtonContent(moveId);
+    const left = MENU_X + (MENU_WIDTH - MOVE_ROW_W) / 2;
+    const power = this.add
+      .text(left + MOVE_ROW_W - MOVE_ROW_PAD, centerY + Math.round(btnPx * PLATE_LABEL_DROP), value, { ...moveValueStyle(btnPx), color })
+      .setOrigin(1, 0.5);
+    const sign = moveSignSize(btnPx);
+    const moveClass = KONDO_MOVE_IDS.includes(moveId) ? 'screening' : getTunedMoveClass(this.game.registry, moveId);
+    const icon = makeMoveIcon(this, moveClass, sign, left + MOVE_ROW_PAD + sign / 2, centerY);
     const btn = this.add
-      .text(MENU_X + MENU_WIDTH / 2, centerY, text, { ...moveButtonStyle(btnPx, padY), color })
-      .setOrigin(0.5, 0.5)
+      .text(left, centerY, text, { ...moveButtonStyle(btnPx, padY, power.width), color })
+      .setOrigin(0, 0.5)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         if (this.turnLock || inPressGrace()) return;
@@ -1332,7 +1382,10 @@ export class BattleScene extends Phaser.Scene {
           this.playerAttack(moveId);
         }
       });
-    container.add(btn);
+    btn.setFixedSize(MOVE_ROW_W, btn.height);
+    // Part of the button to the eye, so they dim with it (update).
+    [icon, power].forEach((part) => part.setData('dims', true));
+    container.add([btn, icon, power]);
   }
 
   // The question panel an analytic move (Landau's `skyfallBeam`/`groundEruption`,
@@ -1451,9 +1504,7 @@ export class BattleScene extends Phaser.Scene {
     const top = Math.max(QUESTION_PANEL_MARGIN, Math.round((FIELD_H - panelHeight) / 2));
     container.setY(top);
 
-    const panel = this.add
-      .rectangle(FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, strokeColor);
+    const panel = addPanelFrame(this, FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, strokeColor);
     container.addAt(panel, 0);
     // An Ultimate's next question opens inside the click that answered the
     // last one, with its buttons about where the last ones stood: the second
@@ -1494,9 +1545,9 @@ export class BattleScene extends Phaser.Scene {
         label,
         {
           fontSizePx: 12 * scale,
-          color: '#ffff88',
+          color: ON_BUTTON,
           wrapWidth: width,
-          backgroundColor: 0x222244,
+          backgroundColor: PLATE_BUTTON,
           padX: 10,
           padY: 5,
         },
@@ -1508,8 +1559,9 @@ export class BattleScene extends Phaser.Scene {
     const btn = this.add
       .text(FIELD_W / 2, y, label, {
         fontSize: `${Math.round(12 * scale)}px`,
-        color: '#ffff88',
-        backgroundColor: '#222244',
+        fontFamily: GAME_FONT_FAMILY,
+        color: ON_BUTTON,
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 10, y: 5 },
         align: 'center',
         wordWrap: { width },
@@ -1585,7 +1637,7 @@ export class BattleScene extends Phaser.Scene {
     // regions) pulled into the arena's own ground at a fraction, so two
     // domains of one world are distinguishable underfoot without the arena
     // reading as a different world.
-    const biome: Biome = tint == null ? base : { ...base, ground: blend(base.ground, tint, 0.15) };
+    const biome: Biome = tint == null ? base : { ...base, ground: blend(base.ground, tint, 0.3 * this.locale!.tintShare) };
 
     if (BACKDROP_MODE === 'realistic') {
       this.drawRealisticBackdrop(biome);
@@ -1617,9 +1669,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (biome.clouds) {
       this.drawSun(560, 55);
-      this.drawCloud(90, 40);
-      this.drawCloud(230, 70);
-      this.drawCloud(540, 40);
+      this.drawClouds(biome);
     }
 
     // Four stacked ridgeline layers behind the field, each further layer
@@ -1851,7 +1901,10 @@ export class BattleScene extends Phaser.Scene {
   // profile stands on the skyline as more of the same world further off.
   // Both arrive already drowned in the arena's air, which is what keeps a
   // loud local material from becoming a loud arena.
-  private drawRealisticBackdrop(biome: Biome) {
+  private drawRealisticBackdrop(unlit: Biome) {
+    // The impassable ground under the world's own light. The floor takes the
+    // same light below, more of it, since it is the nearer and the paler.
+    const biome: Biome = { ...unlit, ground: litBy(unlit.ground, unlit.light, R_LIGHT_GROUND) };
     const spot = this.locale ? `${this.locale.x},${this.locale.y}` : 'default';
     const seed = `battle-real-${this.world}-${spot}`;
     // Everything distant converges here. Held between the biome's own fog and
@@ -1899,9 +1952,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (biome.clouds) {
       this.drawSun(596, 34);
-      this.drawCloud(120, 30);
-      this.drawCloud(300, 52);
-      this.drawCloud(500, 26);
+      this.drawClouds(biome);
     }
 
     // The starfield the last four worlds carry (art/stars.ts): the network
@@ -1926,8 +1977,8 @@ export class BattleScene extends Phaser.Scene {
     // world -- the arena has no forward direction for a neighbour to sit in.
     const self = DISTANT_SELVES[this.world];
     if (self && self.points.length > 1) {
-      this.drawArenaSilhouette(g, self.points, 0.5, blend(biome.hillColor, air, 0.92), 0.75, 14);
-      this.drawArenaSilhouette(g, self.points, 1, blend(biome.hillColor, air, R_DROWN_FAR), 0.85, 0);
+      this.drawArenaSilhouette(g, self, 0.5, blend(biome.hillColor, air, 0.92), 0.75, 14);
+      this.drawArenaSilhouette(g, self, 1, blend(biome.hillColor, air, R_DROWN_FAR), 0.85, 0);
     }
     // The half of a distant self a filled outline cannot say -- the Storm
     // Flats' arcs, the Entangled Web's filament glints, the Screened Swamp's
@@ -1969,7 +2020,7 @@ export class BattleScene extends Phaser.Scene {
     // the ground around it (the Entangled Web's gold thread over true black),
     // and a value break that wide across the whole frame is the loudest thing
     // in the picture -- louder than either crystal standing on it.
-    const floorBase = blend(biome.path, biome.ground, 0.3);
+    const floorBase = litBy(blend(biome.path, biome.ground, 0.3), biome.light, R_LIGHT_FLOOR);
     const floorFar = blend(floorBase, air, drownAt(R_FLOOR_K / (R_FLOOR_EDGE_Y - R_HORIZON_Y)));
     g.fillStyle(floorFar, 1);
     g.beginPath();
@@ -2035,7 +2086,7 @@ export class BattleScene extends Phaser.Scene {
   // the near one rather than exactly under it.
   private drawArenaSilhouette(
     g: Phaser.GameObjects.Graphics,
-    profile: HorizonPoint[],
+    self: DistantSelf,
     heightScale: number,
     color: number,
     swallow: number,
@@ -2043,6 +2094,7 @@ export class BattleScene extends Phaser.Scene {
   ) {
     const steps = 5;
     const baseY = R_HORIZON_Y + lift;
+    const profile = self.points;
     // The profile is tuned to the field's width; past it, either end runs
     // on level at its own height into the overscan rather than the profile
     // being stretched to fit, which would change the horizon the field sees.
@@ -2065,6 +2117,9 @@ export class BattleScene extends Phaser.Scene {
         prevX = p.x;
         prevCrest = crest;
         prevFloor = floor;
+      }
+      for (const cap of self.caps ?? []) {
+        g.fillRect(cap.x0, baseY - cap.top * heightScale, cap.x1 - cap.x0, (cap.top - cap.foot) * heightScale);
       }
     }
   }
@@ -2132,7 +2187,7 @@ export class BattleScene extends Phaser.Scene {
       const rowY = R_HORIZON_Y + span * f;
       const tileW = R_STAND_TILE * f * spec.spacing;
       const cols = Math.ceil((FIELD_W + tileW * 2) / tileW);
-      const drown = drownAt(R_FLOOR_K / (rowY - R_HORIZON_Y));
+      const drown = drownAt(R_FLOOR_K / (rowY - R_HORIZON_Y)) * (biome.clouds ? R_STAND_CLEAR : 1);
       // Rows behind the front one are drawn into their own layer at reduced
       // opacity, which is the only distance control some materials have: the
       // Defect Scars' crust and the Stone Lattice's shafts paint at fixed
@@ -2385,19 +2440,26 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // A broad soft brightening across the near floor, keyed to where the sky
-    // is lightest, so the ground is lit rather than merely coloured.
-    const lit = blend(floorBase, biome.skyBottom, 0.16);
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.16, 0, 0.02);
-    g.fillRect(0, R_FLOOR_EDGE_Y + 20, FIELD_W, FIELD_H - R_FLOOR_EDGE_Y - 20);
-    // The same light carried into the overscan at the values it has on the
-    // field's edges (nothing on the left, where it is zero), so the field's
-    // own ramp is exactly what it is without the overscan.
-    g.fillGradientStyle(lit, lit, lit, lit, 0.16, 0.16, 0.02, 0.02);
-    g.fillRect(FIELD_W, R_FLOOR_EDGE_Y + 20, OVERSCAN_X, FIELD_H - R_FLOOR_EDGE_Y - 20);
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.02, 0, 0.02);
+    // A broad soft pool of the world's light across the floor, strongest at the
+    // far right, under the sun where there is one, so the ground is lit rather
+    // than merely coloured.
+    const lit = blend(shade(floorBase, 10), biome.light, 0.5);
+    const poolTop = R_FLOOR_EDGE_Y + 2;
+    const poolY = R_FLOOR_EDGE_Y + 62;
+    // It comes on over the floor's far end, so it has no edge there, and is
+    // carried into the overscan at the values it has on the field's own edges
+    // (nothing on the left, where it is zero).
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0, 0, 0.3);
+    g.fillRect(0, poolTop, FIELD_W, poolY - poolTop);
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.3, 0, 0.04);
+    g.fillRect(0, poolY, FIELD_W, FIELD_H - poolY);
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0, 0.3, 0.3);
+    g.fillRect(FIELD_W, poolTop, OVERSCAN_X, poolY - poolTop);
+    g.fillGradientStyle(lit, lit, lit, lit, 0.3, 0.3, 0.04, 0.04);
+    g.fillRect(FIELD_W, poolY, OVERSCAN_X, FIELD_H - poolY);
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.04, 0, 0.04);
     g.fillRect(0, FIELD_H, FIELD_W, OVERSCAN_Y);
-    g.fillGradientStyle(lit, lit, lit, lit, 0.02, 0.02, 0.02, 0.02);
+    g.fillGradientStyle(lit, lit, lit, lit, 0.04, 0.04, 0.04, 0.04);
     g.fillRect(FIELD_W, FIELD_H, OVERSCAN_X, OVERSCAN_Y);
     // and the air itself lying over the ground's far reach.
     g.fillGradientStyle(air, air, air, air, 0.26, 0.26, 0, 0);
@@ -2534,12 +2596,12 @@ export class BattleScene extends Phaser.Scene {
     g.fillCircle(x, y, 18);
   }
 
-  private drawCloud(x: number, y: number) {
+  private drawClouds(biome: Biome) {
     const g = this.arena(this.add.graphics());
-    g.fillStyle(0xffffff, 0.85);
-    g.fillEllipse(x, y, 46, 20);
-    g.fillEllipse(x - 18, y + 4, 30, 16);
-    g.fillEllipse(x + 18, y + 4, 30, 16);
+    drawCloud(g, 128, 30, 'bank', 0.95, biome.skyTop);
+    drawCloud(g, 300, 50, 'puff', 0.8, biome.skyTop);
+    drawCloud(g, 384, 24, 'wisp', 0.9, biome.skyTop);
+    drawCloud(g, 488, 34, 'heap', 0.95, biome.skyTop);
   }
 
   // A couple of small crystal outcrops jutting from the field itself --
@@ -3190,9 +3252,7 @@ export class BattleScene extends Phaser.Scene {
       built = attempt(scale);
     }
     container = built.container;
-    const panel = this.add
-      .rectangle(FIELD_W / 2, top + built.panelHeight / 2, panelWidth, built.panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, GOLD_ACCENT);
+    const panel = addPanelFrame(this, FIELD_W / 2, top + built.panelHeight / 2, panelWidth, built.panelHeight, GOLD_ACCENT);
     container.addAt(panel, 0);
 
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
@@ -3242,7 +3302,7 @@ export class BattleScene extends Phaser.Scene {
   // dead-but-still-ticking tweens per round for the rest of the battle.
   // Killing tweens of every descendant of the old row before destroying it
   // keeps this redraw actually cheap to call every round. The whose-turn
-  // ring added behind each icon (below) is a plain static Arc with no tween
+  // ring added behind each icon (below) is a static PanelFrame with no tween
   // of its own, so it needs no special handling here -- killTweensOf on it
   // is just a harmless no-op, and `destroy(true)` still reclaims it along
   // with everything else in the row.
@@ -3454,7 +3514,7 @@ export class BattleScene extends Phaser.Scene {
     text: string,
     { minTop = LOG_MIN_TOP, wrapWidth = LOG_WRAP_WIDTH, room = '', maxPx = this.logBasePx } = {}
   ) {
-    this.logText.setWordWrapWidth(wrapWidth);
+    this.logText.setWordWrapWidth(wrapWidth - 2 * LOG_PAD_X);
     let px = maxPx;
     this.logText.setFontSize(`${px}px`);
     this.logText.setText(text + room);
@@ -3465,6 +3525,7 @@ export class BattleScene extends Phaser.Scene {
     if (room) this.logText.setText(text);
     const y = Math.max(minTop, BOTTOM_RAIL - this.logText.height);
     this.logText.setPosition(LOG_X, y);
+    this.logFrame.setPosition(LOG_X, y).setSize(wrapWidth, this.logText.height);
   }
 
   private addToLog(clause: string) {
@@ -3485,7 +3546,7 @@ export class BattleScene extends Phaser.Scene {
   // Lifts the log out of the field and onto a panel of its own, once the
   // fight is over. During combat the log is a caption on the action -- one
   // line at a time, deliberately not covering the crystals it is describing
-  // -- and a translucent strip behind it is the right weight for that. The
+  // -- and a strip along the bottom is the right weight for that. The
   // closing summary is a different thing: several lines of flavour, payout
   // and the physics the fight was actually teaching, which is the one text in
   // a battle the player is meant to stop and read. Over an arena of lit
@@ -3504,13 +3565,11 @@ export class BattleScene extends Phaser.Scene {
     const cx = FIELD_W / 2;
     const cy = Math.min(b.centerY, FIELD_H - panelH / 2 - 10);
     this.logText.setPosition(cx - b.width / 2, cy - b.height / 2);
-    this.logText.setBackgroundColor('rgba(0,0,0,0)');
+    this.logFrame.setVisible(false);
     this.logText.setDepth(101);
     this.setScrim(true);
 
-    this.add
-      .rectangle(cx, cy, panelW, panelH, PANEL_BG, 0.94)
-      .setStrokeStyle(2, won ? GOLD_ACCENT : REFERENCE_BLUE_GREY)
+    addPanelFrame(this, cx, cy, panelW, panelH, won ? GOLD_ACCENT : REFERENCE_BLUE_GREY)
       .setDepth(100);
   }
 
@@ -3697,7 +3756,10 @@ export class BattleScene extends Phaser.Scene {
       // held from finishing. Each swing of a multi-hit round is its own
       // attack, so a side already at the floor is not protected again.
       const floor = this.damageFloor(hitPlayer);
+      const strong = crit || mismatch || bonusMultiplier > 1 || isUltimate;
       let held = this.applyDamage(hitPlayer, dmg, floor);
+      this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
+      if (strong && !whiff) this.holdTheHit();
 
       const mismatchText = mismatch ? ' No natural defense against this!' : '';
       // Which of an Analytic move's two strengths this hit took. The question
@@ -3729,6 +3791,7 @@ export class BattleScene extends Phaser.Scene {
         const echoDmg = Math.round(dmg * ANYON_ECHO_FRACTION);
         if (echoDmg > 0) {
           held = this.applyDamage(defenderIsPlayer, echoDmg, floor) || held;
+          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', NUMBER_ECHO);
           this.impactPunch(targetCrystal());
           echoText = ` ${PASSIVES.anyonEcho.name} strikes again for ${echoDmg}!`;
         }
@@ -3888,6 +3951,41 @@ export class BattleScene extends Phaser.Scene {
     return floor > 0 && before - amount < floor;
   }
 
+  // The strength of a hit, as the log line gives it, or what a cloud mended, rising off the crystal it happened to.
+  // It belongs to the arena, so it stays with the crystal under a pulled-back
+  // camera.
+  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', { delay, dx, dy } = { delay: 0, dx: 0, dy: 0 }) {
+    if (kind === 'none') return;
+    const at = onPlayer ? PLAYER_POS : this.opponentPos;
+    const rise = onPlayer ? PLAYER_HEAD_RISE : this.opponentExtent().headRise;
+    const look = NUMBER_LOOK[kind];
+    const number = this.arena(
+      this.add
+        .text(at.x + 78 + dx, at.y - rise * 0.45 + dy, text, {
+          fontSize: `${look.px}px`,
+          fontStyle: 'bold',
+          color: look.color,
+          stroke: look.edge,
+          strokeThickness: 6,
+        })
+        .setOrigin(0.5)
+        .setAngle(-6)
+        .setDepth(58)
+        .setAlpha(0)
+    );
+    this.tweens.add({ targets: number, alpha: { from: 0, to: 1 }, scale: { from: 1.7, to: 1 }, delay, duration: 130, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: number, y: number.y - 26, delay: delay + 130, duration: 900, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: number, alpha: { from: 1, to: 0 }, delay: delay + 730, duration: 300, onComplete: () => number.destroy() });
+  }
+
+  // The field stands still for an instant when a strong hit lands: every
+  // tween of the fight, the bar and the squash with it, while the shake goes
+  // on.
+  private holdTheHit() {
+    this.tweens.timeScale = 0;
+    this.time.delayedCall(HIT_HOLD_MS, () => (this.tweens.timeScale = 1));
+  }
+
   private getStatus(isPlayer: boolean): ActiveStatus | null {
     return isPlayer ? this.playerStatus : this.opponentStatus;
   }
@@ -3982,6 +4080,7 @@ export class BattleScene extends Phaser.Scene {
       this.opponentHp = after;
     }
     this.updateBars();
+    this.popNumber(isPlayer, `+${after - before}`, 'mend');
     return restoreClause(isPlayer, this.opponentView().name, after - before);
   }
 
@@ -4098,7 +4197,7 @@ export class BattleScene extends Phaser.Scene {
     // empty (nonzero line-height + padding still gives it an area to fill),
     // so the pill's background has to be toggled off explicitly rather than
     // left set -- otherwise an inactive status still renders as a bare box.
-    label.setBackgroundColor(status ? 'rgba(0,0,0,0.35)' : '');
+    label.setBackgroundColor(status ? HUD_PLATE : '');
   }
 
 
@@ -4200,7 +4299,7 @@ export class BattleScene extends Phaser.Scene {
     // released, so a menu redrawn under the lock (the Adapted's reshape)
     // follows it too.
     for (const item of this.moveMenu?.list ?? []) {
-      if (item.input) (item as Phaser.GameObjects.Text).setAlpha(this.turnLock ? MENU_LOCKED_ALPHA : 1);
+      if (item.input || item.getData('dims')) (item as Phaser.GameObjects.Text).setAlpha(this.turnLock ? MENU_LOCKED_ALPHA : 1);
     }
   }
 
@@ -4356,7 +4455,7 @@ export class BattleScene extends Phaser.Scene {
     const leave = () => {
       if (left) return;
       left = true;
-      this.scene.start('Overworld', { world: this.world });
+      changeScene(this, 'Overworld', { world: this.world });
     };
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       onKeyPress(this, 'SPACE', leave);

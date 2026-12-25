@@ -139,6 +139,11 @@ export interface StarSky {
   target: number;
   /** The scene clock, driving the twinkle and World 9's drifting cloud. */
   now: number;
+  /** How far the light is blended toward the fog (STAR_DROWN by default), and
+   *  how heavy the links are drawn, for the title screen, where the network is
+   *  a figure on its own and not a thing in a sky. */
+  drown?: number;
+  weight?: number;
 }
 
 // The first world that carries any of this, and the one that carries all of
@@ -181,8 +186,8 @@ function drawOcclusion(o: StarSky) {
 export function drawStarNetwork(o: StarSky) {
   if (o.world < STARS_FROM_WORLD) return;
   const g = o.g;
-  const star = blend(STAR_LIGHT, o.target, STAR_DROWN);
-  const link = blend(LINK_LIGHT, o.target, STAR_DROWN);
+  const star = blend(STAR_LIGHT, o.target, o.drown ?? STAR_DROWN);
+  const link = blend(LINK_LIGHT, o.target, o.drown ?? STAR_DROWN);
 
   // Links first, so a node always sits on top of every line that reaches it
   // -- a network is points joined by weights, not lines with points buried
@@ -197,7 +202,7 @@ export function drawStarNetwork(o: StarSky) {
   links.forEach(([a, b]) => {
     const pa = nodeAt(a, o);
     const pb = nodeAt(b, o);
-    g.lineStyle(complete ? 1.2 : 1, link, (complete ? 0.5 : 0.36) * Math.min(pa.fade, pb.fade));
+    g.lineStyle(o.weight ?? (complete ? 1.2 : 1), link, (complete ? 0.5 : 0.36) * Math.min(pa.fade, pb.fade));
     g.lineBetween(pa.x, pa.y, pb.x, pb.y);
   });
 

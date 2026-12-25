@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { changeScene } from '../ui/sceneChange';
+import { addPanelFrame, PANEL_TITLE_PAD } from '../ui/waveFrame';
 import { BIOMES, getBiome } from '../art/biomes';
 import type { Biome } from '../art/biomes';
 import { drawCrystalSilhouette, killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
@@ -91,7 +93,7 @@ import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX } from '../ui/theme';
+import { HUD_PLATE, PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
@@ -107,6 +109,9 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel } from './panels/listDetail';
+import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { makePrimary } from '../ui/plates';
+import { addQumatessenceCounter } from '../ui/qumatessence';
 
 // Snapshot of an in-progress map, stashed in the game registry so a round
 // trip through BattleScene resumes exactly where the player left off instead
@@ -1155,17 +1160,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // keys, so it stays visible on every screen rather than relying on the
     // one-time tip/replayable recap alone.
     const name = worldName(this.world);
-    const essenceGutterProbe = this.add
-      .text(0, 0, 'Qumatessence: 999999', { fontSize: fontPx(this, 14), padding: { x: 4, y: 2 } })
-      .setVisible(false);
+    const essenceGutterProbe = addQumatessenceCounter(this, 0, 0, 999999).setVisible(false);
     const essenceGutter = essenceGutterProbe.width + 8;
     essenceGutterProbe.destroy();
     const worldLabel = this.add
       .text(8, 8, `World ${this.world}: ${name}`, {
         fontSize: fontPx(this, 16),
+        fontStyle: 'bold',
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: { x: 4, y: 2 },
+        backgroundColor: HUD_PLATE,
+        padding: { x: 9, y: 3 },
         wordWrap: { width: CANVAS_W - 16 - essenceGutter },
       })
       .setDepth(50);
@@ -1179,19 +1183,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         .text(8, 8 + worldLabel.height + 2, `Epoch ${getEpoch(this.game.registry)} of ${MAX_EPOCH}`, {
           fontSize: fontPx(this, 12),
           color: GOLD_ACCENT_HEX,
-          backgroundColor: 'rgba(0,0,0,0.35)',
+          backgroundColor: HUD_PLATE,
           padding: { x: 4, y: 2 },
         })
         .setDepth(50);
       hudLabels.push(epochLabel);
     }
-    this.tokenText = this.add
-      .text(CANVAS_W - 8, 8, `Qumatessence: ${this.qumatessence}`, {
-        fontSize: fontPx(this, 14),
-        color: GOLD_ACCENT_HEX,
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: { x: 4, y: 2 },
-      })
+    this.tokenText = addQumatessenceCounter(this, CANVAS_W - 8, 8, this.qumatessence)
       .setOrigin(1, 0)
       .setDepth(50);
     // Directly under the corner block, whatever height the text size and a
@@ -1202,7 +1200,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(CANVAS_W / 2, hudBottom + 6, worldGoalTextFor(this.world, this.isRivalDefeated()) ?? 'You reached the far edge of this world!', {
         fontSize: `${Math.round(14 * Math.min(fontScale(this), 1.5))}px`,
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 6, y: 4 },
         align: 'center',
         wordWrap: { width: CANVAS_W - 40 },
@@ -1218,9 +1216,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const labHint = this.add
       .text(CANVAS_W - 8, CANVAS_H - 8, touchOn ? 'Tap here for the Lab' : 'Press Enter to go to the Lab', {
         fontSize: fontPx(this, 12),
-        color: REFERENCE_BLUE_GREY_HEX,
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: touchOn ? { x: 12, y: 10 } : { x: 4, y: 2 },
+        color: ON_BUTTON,
+        backgroundColor: HUD_PLATE,
+        padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 3 },
       })
       .setOrigin(1, 1)
       .setDepth(50);
@@ -1250,7 +1248,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const promptStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontSize: fontPx(this, 14),
       color: '#e6d9ff',
-      backgroundColor: 'rgba(0,0,0,0.62)',
+      backgroundColor: HUD_PLATE,
       padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 },
       align: 'center',
     };
@@ -1282,6 +1280,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       seed: this.playerMaterial.name,
       hybrid: this.playerMaterial.hybridParents,
       dopant: getPlayerDopantLook(this.game.registry),
+      rim: this.biome.rim,
     });
     this.player.add([playerShadow, this.playerCrystalGfx]);
     this.player.setDepth(PLAYER_DEPTH);
@@ -1433,7 +1432,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.dialogueActive = true;
 
     const panelWidth = 520;
-    const top = 60;
+    const top = 64;
     const bottomMargin = 16;
     const container = this.add.container(0, 0).setDepth(100);
     this.dialogueContainer = container;
@@ -1473,6 +1472,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       140,
       `${Math.round(13 * scale)}px`
     );
+    makePrimary(gotIt);
 
     const body = this.add
       .text(CANVAS_W / 2, y, '', {
@@ -1501,10 +1501,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
     y += gotIt.height + 14;
 
-    const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, TUTORIAL_CYAN);
+    const frameTop = top - PANEL_TITLE_PAD;
+    const panelHeight = y - frameTop;
+    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
     container.addAt(panel, 0);
     armPressGrace();
   }
@@ -1749,7 +1748,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private leaveTo(scene: string, data?: object) {
     if (this.leaving) return;
     this.leaving = true;
-    this.scene.start(scene, data);
+    changeScene(this, scene, data, scene === 'Battle' ? 'facets' : 'fade');
   }
 
   private idleBob() {
@@ -1767,7 +1766,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // A key read while standing starts its step in this same frame, and the
     // walk is advanced before the world is drawn, so the first frame of a
     // step already shows the camera under way.
-    if (!this.moving && !this.dialogueActive) {
+    if (!this.moving && !this.dialogueActive && !this.leaving) {
       const held = this.heldDirection();
       if (held) this.tryMove(held.dx, held.dy);
     }
@@ -1782,7 +1781,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.updateGuardianPrompt();
     this.updateOverlookZone();
     this.updateGoalBanner();
-    this.touchPad?.setVisible(!this.dialogueActive);
+    this.touchPad?.setVisible(!this.dialogueActive && !this.leaving);
   }
 
   // The direction the player is holding, if any. The arrow keys and the
@@ -2103,6 +2102,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const container = makeCrystal(this, CRYSTAL_SIZE, material.color, material.variant, {
       seed: material.name,
       hybrid: material.hybridParents,
+      rim: this.biome.rim,
     });
     // The same contact shadow the player's avatar and the boss golem
     // carry, at the same CRYSTAL_FOOT offset: it is what makes a floating
@@ -2117,7 +2117,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(0, 0, material.name, {
         fontSize: fontPx(this, 11),
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 3, y: 1 },
       })
       .setOrigin(0.5, 1)
@@ -2159,7 +2159,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(0, 0, `+${value}`, {
         fontSize: fontPx(this, 12),
         color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 3, y: 1 },
       })
       .setOrigin(0.5, 1)
@@ -2341,7 +2341,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .text(0, 0, guardian.name, {
         fontSize: fontPx(this, 11),
         color: guardian.labelColor,
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 3, y: 1 },
       })
       .setOrigin(0.5, 1)
@@ -2400,7 +2400,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         fontSize: fontPx(this, 12),
         fontStyle: 'bold',
         color: BOSS_RED_HEX,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: HUD_PLATE,
         padding: { x: 4, y: 2 },
         align: 'center',
         wordWrap: { width: 220, useAdvancedWrap: true },
@@ -2733,7 +2733,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           const btn3 = this.addDialogueButton(container, y, 'Let me pass', () => this.closeDialogue());
           y += btn3.height;
         } else {
-          const btn1 = this.addDialogueButton(container, y, 'Fight!', choose(() => this.startBattle(material, 1)));
+          const btn1 = makePrimary(this.addDialogueButton(container, y, 'Fight!', choose(() => this.startBattle(material, 1))));
           y += btn1.height + 8;
           const btn2 = this.addDialogueButton(container, y, 'Let me pass', () => this.closeDialogue());
           y += btn2.height;
@@ -2776,12 +2776,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       }
 
       y += top;
-      const panelHeight = y - top;
-      const panel = this.add
-        .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-        .setStrokeStyle(2, 0x444466);
+      const frameTop = top - PANEL_TITLE_PAD;
+      const panelHeight = y - frameTop;
+      const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, 0x444466);
       container.addAt(panel, 0);
-      return { container, bottom: top + panelHeight };
+      return { container, bottom: y };
     };
 
     // First layout whose every page fits the canvas. 'splitBare' is the
@@ -2822,7 +2821,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // an explicit hit area instead of a text background. Answers with no
   // formula in them stay ordinary dialogue buttons.
   addQuestionButton(container: Phaser.GameObjects.Container, y: number, label: string, onClick: () => void) {
-    if (!hasMath(label)) return this.addDialogueButton(container, y, label, onClick);
+    // An answer is a sentence, so it is set in the face of the question.
+    if (!hasMath(label)) return this.addDialogueButton(container, y, label, onClick).setFontFamily(GAME_FONT_FAMILY);
     const btn = makeFormulaButton(
       this,
       CANVAS_W / 2,
@@ -2830,9 +2830,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       label,
       {
         fontSizePx: 13 * fontScale(this),
-        color: '#ffff88',
+        color: ON_BUTTON,
         wrapWidth: 480,
-        backgroundColor: 0x222244,
+        backgroundColor: PLATE_BUTTON,
         padX: 10,
         padY: 5,
       },
@@ -2858,8 +2858,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const btn = this.add
       .text(x, y, label, {
         fontSize: fontSizePxOverride ?? fontPx(this, 13),
-        color: '#ffff88',
-        backgroundColor: '#222244',
+        color: ON_BUTTON,
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 10, y: 5 },
         align: 'center',
         wordWrap: { width: wrapWidth },
@@ -2942,16 +2942,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // often a handoff rather than an ending -- a tutorial tip closes into the
     // encounter it was explaining -- and whatever opens next should win; the
     // guardian is still owed after that one closes too. The scene-leaving
-    // callers (returnToHub, advanceToWorld) close first and start the next
-    // scene immediately after, so this timer is scheduled and then dropped
-    // with the rest of the clock on shutdown, which is what should happen:
-    // the world being left has no panel to open. A step already under way
+    // callers (returnToHub, advanceToWorld, the fights) close first and then
+    // leave, and the world being left has no panel to open. A step already under way
     // when the timer fires (a held direction key, which `update` acts on as
     // soon as the panel is gone) is left to finish: `playerTile` has moved
     // ahead of the sprite by then, and that step's own completion runs
     // maybeReachMiddle, which asks again from wherever it actually landed.
     this.time.delayedCall(0, () => {
-      if (this.moving) return;
+      if (this.moving || this.leaving) return;
       this.maybeAutoOpenMiddleDialogue(true);
     });
   }
@@ -3003,7 +3001,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // players walk into it to look -- so what a step into range buys is the
   // offer, and the keypress is what accepts it.
   private updateGatePrompt() {
-    const gate = this.dialogueActive || this.moving ? null : this.gateAtPlayer();
+    const gate = this.dialogueActive || this.moving || this.leaving ? null : this.gateAtPlayer();
     if (!gate) {
       this.hidePrompt(this.gatePrompt);
       return;
@@ -3074,7 +3072,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // screen. A pass offer wins if both are somehow live at once, so the two
   // plates can never stack in the one spot they share.
   private updateGuardianPrompt() {
-    const guardian = this.dialogueActive || this.moving || this.gateAtPlayer() ? null : this.guardianAtPlayer();
+    const guardian = this.dialogueActive || this.moving || this.leaving || this.gateAtPlayer() ? null : this.guardianAtPlayer();
     if (!guardian) {
       this.hidePrompt(this.guardianPrompt);
       return;
@@ -3275,6 +3273,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       `${Math.round(13 * scale)}px`
     );
 
+    makePrimary(btn);
+
     const text = this.add
       .text(CANVAS_W / 2, y, '', {
         fontSize: `${Math.round(11 * scale)}px`,
@@ -3298,10 +3298,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
     y += btn.height + 12;
 
-    const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, STORY_LAVENDER);
+    const frameTop = top - PANEL_TITLE_PAD;
+    const panelHeight = y - frameTop;
+    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
     container.addAt(panel, 0);
     // The next page's button stands about where this one's does, and the last
     // one's marks the whole history as read.
@@ -3375,6 +3374,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       200,
       `${Math.round(13 * scale)}px`
     );
+    makePrimary(btn);
 
     // The beat keeps its size unless the panel would leave the canvas with
     // the picture on it; only then does it give up font size (ui/text.ts).
@@ -3385,9 +3385,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     text.setY(top + padding + plateBlock);
     btn.setY(top + padding + plateBlock + text.height + 18);
 
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, STORY_LAVENDER);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, STORY_LAVENDER);
     container.addAt(panel, 0);
     armPressGrace();
   }
@@ -3478,6 +3476,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       230,
       buttonPx
     );
+    makePrimary(study);
     const farewell = this.addDialogueButtonAt(
       container,
       CANVAS_W / 2 + 128,
@@ -3513,9 +3512,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += farewell.height + bottomPad;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, GOLD_ACCENT);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, GOLD_ACCENT);
     container.addAt(panel, 0);
   }
 
@@ -3599,6 +3596,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       `${Math.round(13 * scale)}px`
     );
 
+    makePrimary(btn);
+
     // The taunt shrinks only against the budget left once the golem is at its
     // smallest, so a long taunt (worlds 9/10) costs reading size only after
     // the golem has already given up everything it can.
@@ -3657,9 +3656,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += BELOW_BUTTON;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0xff6666);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xff6666);
     container.addAt(panel, 0);
     // "Battle!" stands where the first page's "Next ->" does.
     armPressGrace();
@@ -3922,6 +3919,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       seed: this.playerMaterial.name,
       hybrid: this.playerMaterial.hybridParents,
       dopant: getPlayerDopantLook(this.game.registry),
+      rim: this.biome.rim,
     });
     this.player.add(this.playerCrystalGfx);
     this.buildMirrorGhost();
@@ -3969,9 +3967,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += 12;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, guardian.strokeColor);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, guardian.strokeColor);
     container.addAt(panel, 0);
   }
 
@@ -4013,7 +4009,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     this.qumatessence += value;
     this.game.registry.set('qumatessence', this.qumatessence);
-    this.tokenText.setText(`Qumatessence: ${this.qumatessence}`);
+    this.tokenText.setText(String(this.qumatessence));
     persistFromRegistry(this.game.registry);
     this.showTutorialTip('qumatessence');
   }
@@ -4050,7 +4046,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // way: the pass prompt beside the player says it. updateWorldSprites shows
   // it again on the next frame.
   private updateGoalBanner() {
-    const shown = !this.dialogueActive && !!this.goalTile && this.playerTile.y <= this.goalTile.y + 1;
+    const shown = !this.dialogueActive && !this.leaving && !!this.goalTile && this.playerTile.y <= this.goalTile.y + 1;
     this.goalText?.setVisible(shown);
     const rival = this.bossSprites[0]?.label;
     if (shown && rival && Phaser.Geom.Rectangle.Overlaps(this.goalText.getBounds(), rival.getBounds())) rival.setVisible(false);

@@ -4,8 +4,12 @@ import italicUrl from './fonts/game-italic.woff2';
 import boldUrl from './fonts/game-bold.woff2';
 import symbolsUrl from './fonts/symbols-regular.woff2';
 import symbolsBoldUrl from './fonts/symbols-bold.woff2';
+import displayUrl from './fonts/display.woff2';
+import logoUrl from './fonts/logo.woff2';
+import { PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, PLATE_PRIMARY } from './theme';
 
-// The face every word in the game is set in, carried by the game itself.
+// The faces the game is set in, carried by the game itself: one for every
+// sentence, and a second for headings and buttons (DISPLAY_FONT_FAMILY below).
 //
 // A Text that names no family is drawn in whatever the machine calls
 // "Courier", which is a different face on every operating system, thin on
@@ -19,7 +23,7 @@ import symbolsBoldUrl from './fonts/symbols-bold.woff2';
 // in their own name table). Each file is a subset holding the characters the
 // game's text can contain -- Latin with its accents, Greek, the super- and
 // subscripts of a chemical formula, arrows, the mathematical operators -- at
-// about 30 kB a style; DEVELOPMENT.md's "The game's typeface" says how the
+// about 30 kB a style; DEVELOPMENT.md's "The game's typefaces" says how the
 // subset is made.
 //
 // The characters of the game's text that face lacks (the sparkle glyphs and
@@ -71,7 +75,37 @@ const DESCENT = 0.16;
 // a browser that could not load them at all.
 export const GAME_FONT_FAMILY = `"${FACE}", "${SYMBOLS_FACE}", Courier, monospace`;
 
+// The second face, for what is a heading or a button and not a sentence: the
+// game's name, world and panel titles, the names in battle, every button. It
+// is Exo 2 at weight 600, also under the SIL Open Font License
+// (fonts/EXO2-OFL.txt), a subset of Latin and its accents; anything else in a
+// label (a subscript, a Greek letter, an arrow) comes from the first face
+// behind it. It is proportional, so it is never used where a column is padded
+// with spaces.
+//
+// Its size is adjusted so that a label comes out no wider than the same label
+// in the first face, and its ascent and descent add up to the same line
+// height, so a panel measured with one face fits with the other. The split
+// between the two differs because its descenders hang lower.
+const DISPLAY_FACE = 'WQM Display';
+const DISPLAY_SIZE_ADJUST = 0.94;
+const DISPLAY_DESCENT = 0.21;
+// On a button's plate, whose padding has room for the descenders, the line
+// sits lower, so that the capitals stand in the middle of the plate.
+const DISPLAY_PLATE_DESCENT = 0.14;
+// How far below its own middle, in font sizes, a bold label without a plate has
+// to stand to share the baseline of a plate's label centred on the same line.
+export const PLATE_LABEL_DROP = DISPLAY_DESCENT - DISPLAY_PLATE_DESCENT;
+export const DISPLAY_FONT_FAMILY = `"${DISPLAY_FACE}", ${GAME_FONT_FAMILY}`;
+
+// The game's own name on the title screen, and nothing else: the display face
+// at weight 800, holding only the letters of the name.
+export const LOGO_FONT_FAMILY = `"WQM Logo", ${DISPLAY_FONT_FAMILY}`;
+
+const BUTTON_PLATES = new Set([PLATE_BUTTON, PLATE_PRIMARY, PLATE_CHOSEN, PLATE_IDLE]);
+
 let loaded = false;
+let displayLoaded = false;
 
 // Registers the face with the page and waits until it can be drawn with.
 // Awaited before the game exists (main.ts): a Text created before its font
@@ -84,29 +118,33 @@ export async function loadGameFont(): Promise<void> {
   // `sizeAdjust` is newer than the DOM typings the project compiles against.
   const face = (url: string, weight: string, style: string) =>
     new FontFace(FACE, `url(${url}) format('woff2')`, { weight, style, sizeAdjust: `${SIZE_ADJUST * 100}%` } as FontFaceDescriptors);
-  const faces = [face(regularUrl, '400', 'normal'), face(italicUrl, '400', 'italic'), face(boldUrl, '700', 'normal')];
-  try {
-    const all = Promise.all(faces.map((f) => f.load()));
-    const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
-    await Promise.race([all, late]);
-    for (const f of faces) document.fonts.add(f);
-    loaded = true;
-  } catch {
-    loaded = false;
-  }
-  // The symbols are on their own: without them the few characters they hold
-  // come from the machine's fonts, and nothing about the first face changes.
+  // One weight of the display face stands for all: a style asking for bold gets
+  // the same drawing rather than a smeared copy of it.
+  const display = new FontFace(DISPLAY_FACE, `url(${displayUrl}) format('woff2')`, {
+    weight: '400 700',
+    sizeAdjust: `${DISPLAY_SIZE_ADJUST * 100}%`,
+  } as FontFaceDescriptors);
+  const logo = new FontFace('WQM Logo', `url(${logoUrl}) format('woff2')`, { weight: '400 800' });
   const symbol = (url: string, weight: string) =>
     new FontFace(SYMBOLS_FACE, `url(${url}) format('woff2')`, { weight, sizeAdjust: `${SYMBOLS_SIZE_ADJUST * 100}%` } as FontFaceDescriptors);
-  const symbols = [symbol(symbolsUrl, '400'), symbol(symbolsBoldUrl, '700')];
-  try {
-    const all = Promise.all(symbols.map((f) => f.load()));
-    const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
-    await Promise.race([all, late]);
-    for (const f of symbols) document.fonts.add(f);
-  } catch {
-    // Left to the fallback.
-  }
+  // Fetched all at once, and each group on its own: one that does not come is
+  // left to what stands behind it in the stack, and changes nothing about the
+  // others.
+  const group = async (faces: FontFace[]): Promise<boolean> => {
+    try {
+      const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
+      await Promise.race([Promise.all(faces.map((f) => f.load())), late]);
+      for (const f of faces) document.fonts.add(f);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  [loaded, displayLoaded] = await Promise.all([
+    group([face(regularUrl, '400', 'normal'), face(italicUrl, '400', 'italic'), face(boldUrl, '700', 'normal')]),
+    group([display, logo]),
+    group([symbol(symbolsUrl, '400'), symbol(symbolsBoldUrl, '700')]),
+  ]);
 }
 
 // Before any Text exists: the default family, and the metrics of a Text set
@@ -114,13 +152,16 @@ export async function loadGameFont(): Promise<void> {
 export function installGameFont(): void {
   const proto = Phaser.GameObjects.TextStyle.prototype as unknown as StylePrototype;
 
-  // A style that names no family gets the game's. Only where Phaser applies
+  // A style that names no family gets one of the game's: the display face for
+  // a bold label (every bold label in the game is a heading) and for a label
+  // on a button's plate, the first face for everything else. Only where Phaser applies
   // its own defaults (a Text being created), so a later setStyle that leaves
   // the family alone still leaves it alone.
   const setStyle = proto.setStyle;
   proto.setStyle = function (style, updateText, setDefaults) {
     if (setDefaults && (!style || (style.fontFamily === undefined && style.font === undefined))) {
-      style = { ...(style ?? {}), fontFamily: GAME_FONT_FAMILY };
+      const heading = !!style && (String(style.fontStyle ?? '').includes('bold') || BUTTON_PLATES.has(String(style.backgroundColor)));
+      style = { ...(style ?? {}), fontFamily: heading ? DISPLAY_FONT_FAMILY : GAME_FONT_FAMILY };
     }
     return setStyle.call(this, style, updateText, setDefaults);
   };
@@ -135,13 +176,17 @@ export function installGameFont(): void {
       return this._gameMetrics;
     },
     set(this: StyleInstance, measured: FontMetrics) {
-      const px = loaded && this.fontFamily === GAME_FONT_FAMILY ? parseFloat(String(this.fontSize)) : NaN;
+      const display = displayLoaded && this.fontFamily === DISPLAY_FONT_FAMILY;
+      const known = display || (loaded && (this.fontFamily === GAME_FONT_FAMILY || this.fontFamily === DISPLAY_FONT_FAMILY));
+      const px = known ? parseFloat(String(this.fontSize)) : NaN;
       if (!Number.isFinite(px) || !/px$/.test(String(this.fontSize))) {
         this._gameMetrics = measured;
         return;
       }
-      const ascent = Math.ceil(px * ASCENT);
-      const descent = Math.ceil(px * DESCENT);
+      // The line height is the first face's whichever face draws the line.
+      const height = Math.ceil(px * ASCENT) + Math.ceil(px * DESCENT);
+      const ascent = display ? height - Math.ceil(px * (BUTTON_PLATES.has(String(this.backgroundColor)) ? DISPLAY_PLATE_DESCENT : DISPLAY_DESCENT)) : Math.ceil(px * ASCENT);
+      const descent = height - ascent;
       this._gameMetrics = { ascent, descent, fontSize: ascent + descent };
     },
   });
@@ -154,6 +199,7 @@ interface FontMetrics {
 }
 
 interface StyleInstance {
+  backgroundColor?: string | null;
   fontFamily: string;
   fontSize: string | number;
   _gameMetrics: FontMetrics;

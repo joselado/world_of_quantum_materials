@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { makeMoveIcon } from '../../art/moveIcons';
+import { addQumatessenceIcon } from '../../ui/qumatessence';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { killTweensDeep, makeCrystal } from '../../art/crystals';
 import type { DopantLook } from '../../art/crystals';
@@ -13,7 +15,9 @@ import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
 import { fontPx, fontScale } from '../../ui/text';
 import { inPressGrace } from '../../ui/pressGrace';
-import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { makePrimary } from '../../ui/plates';
+import { addPanelFrame } from '../../ui/waveFrame';
 
 // Shared two-column "list+detail" scaffolding (STYLE.md's "List+detail
 // panels"): a left column of paginated, clickable candidate-name rows and a
@@ -133,9 +137,8 @@ export const CONFIRM_FLOOR_SCALE = 1.3;
 // cut off at nothing. Inset from the column's full width so the two columns of
 // a two-up panel keep a visible gap between their stages.
 const STAGE_INSET_X = 8;
-const STAGE_BG = 0x0b0b16;
-const STAGE_BG_ALPHA = 0.55;
-const STAGE_BORDER_ALPHA = 0.5;
+const STAGE_FILL: [string, string] = ['#0b0d1e', '#05060f'];
+const STAGE_GAP = 6;
 
 // The rectangle a pane's preview plays inside, in canvas coordinates, plus the
 // frame drawn around it. Returned so the caller can hand the same rect to
@@ -150,13 +153,17 @@ function drawPreviewStage(
   stageH: number
 ): PreviewClipRect {
   const width = Math.max(40, colW - STAGE_INSET_X * 2);
-  const rect = { x: centerX - width / 2, y, width, height: stageH };
-  const frame = scene.add
-    .rectangle(centerX, y + stageH / 2, width, stageH, STAGE_BG, STAGE_BG_ALPHA)
-    .setStrokeStyle(1, REFERENCE_BLUE_GREY, STAGE_BORDER_ALPHA);
+  // The name under the stage starts at `y + stageH`, so the frame ends a
+  // little above it.
+  const height = stageH - STAGE_GAP;
+  const rect = { x: centerX - width / 2, y, width, height };
+  const frame = addPanelFrame(scene, centerX, y + height / 2, width, height, REFERENCE_BLUE_GREY, { fill: STAGE_FILL, radius: 10 });
   container.add(frame);
   return rect;
 }
+
+// How far a list with signs may be set below the preset's size.
+const SIGNED_ROW_MIN = 0.66;
 
 // Trims a row's already-rendered label down to `maxWidth` (appending an
 // ellipsis) rather than wrapping it -- wrapping would make row heights
@@ -201,8 +208,8 @@ function addColumnButton(
   const btn = scene.add
     .text(x, y, label, {
       fontSize: fontPx(scene, 10),
-      color: '#ffff88',
-      backgroundColor: '#222244',
+      color: ON_BUTTON,
+      backgroundColor: PLATE_BUTTON,
       padding: { x: 8, y: 4 },
       align: 'center',
     })
@@ -242,12 +249,15 @@ export interface RenderListColumnParams<T> {
   // the point it is given. Not interactive, so a click on it still lands on
   // the row beneath.
   badgeFor?: (item: T) => { width: number; build: (cx: number, cy: number) => Phaser.GameObjects.GameObject } | null;
+  // The quasiparticle whose sign (art/moveIcons.ts) stands before the row's
+  // label, for a list of moves or of quasiparticles.
+  signFor?: (item: T) => MoveClass;
 }
 
 export interface RenderListColumnResult {
   bottom: number;
   page: number;
-  // Moves the gold-on-purple highlight to a different row by restyling the
+  // Moves the chosen plate to a different row by restyling the
   // rows already on screen, without rebuilding the column. A preview-only
   // row click uses this together with a scoped detail-pane re-render (see
   // CODEMAP's "scoped update" convention) rather than tearing the whole
@@ -261,7 +271,7 @@ export interface RenderListColumnResult {
 // plus two more for this function's own Prev/Next/Page-N/M row, whether or
 // not that row ends up rendering) -- same fixed-reservation, sample-row-
 // measurement technique HubScene.renderMaterialdexPanel's own left column
-// always used. A selected row highlights gold-on-purple; Prev/Next/Page-N/M
+// always used. A selected row stands on the chosen plate; Prev/Next/Page-N/M
 // controls appear only once the filtered list outgrows one page.
 // `selectedId`/`idFor` identify the current selection by the item's own
 // stable id (a crystal's name) rather than a list/page index, so the
@@ -284,6 +294,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     emptyText,
     reserveBelow,
     badgeFor,
+    signFor,
   } = params;
 
   const sampleRow = scene.add.text(-1000, -1000, 'Sample', { fontSize: fontPx(scene, 12), padding: { x: 8, y: 4 } });
@@ -308,6 +319,19 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const clampedPage = Phaser.Math.Clamp(page, 0, totalPages - 1);
   const pageItems = items.slice(clampedPage * fitPerPage, clampedPage * fitPerPage + fitPerPage);
 
+  const signSize = Math.min(20, Math.round(14 * fontScale(scene)));
+  // A sign takes room from the name beside it, so a list with signs is set
+  // smaller, all rows alike, before any name is cut (fitListLabel).
+  const presetPx = parseFloat(fontPx(scene, 12));
+  const padLeft = signFor ? 8 + signSize + 6 : 8;
+  let rowPx = presetPx;
+  if (signFor) {
+    const probe = scene.add.text(-1000, -1000, '', { fontSize: `${rowPx}px`, backgroundColor: PLATE_IDLE });
+    const widest = () => Math.max(0, ...items.map((item) => probe.setText(labelFor(item)).width));
+    while (rowPx > SIGNED_ROW_MIN * presetPx && widest() > width - padLeft - 12) probe.setFontSize(`${(rowPx -= 1)}px`);
+    probe.destroy();
+  }
+  const padTop = 4 + Math.round(0.47 * (presetPx - rowPx));
   const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string }[] = [];
   let rowY = columnsTop;
   if (pageItems.length === 0) {
@@ -328,10 +352,10 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     const baseColor = colorFor?.(item) ?? '#cfd8ff';
     const rowText = scene.add
       .text(x, rowY, label, {
-        fontSize: fontPx(scene, 12),
-        color: selected ? GOLD_ACCENT_HEX : baseColor,
-        backgroundColor: selected ? '#3a2a5c' : '#1c1c30',
-        padding: { x: 8, y: 4 },
+        fontSize: `${rowPx}px`,
+        color: selected ? ON_CHOSEN : baseColor,
+        backgroundColor: selected ? PLATE_CHOSEN : PLATE_IDLE,
+        padding: { left: padLeft, right: 8, top: padTop, bottom: 4 },
       })
       .setOrigin(0, 0);
     rows.push({ id, text: rowText, baseColor });
@@ -345,6 +369,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => onSelect(item));
     container.add(rowText);
+    if (signFor) container.add(makeMoveIcon(scene, signFor(item), signSize, x + 8 + signSize / 2, rowY + (rowH - 4) / 2));
     if (badge) container.add(badge.build(x + width - 8 - badge.width / 2, rowY + (rowH - 4) / 2));
     rowY += rowH;
   }
@@ -368,8 +393,8 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const setSelectedId = (id: string | null) => {
     for (const row of rows) {
       const selected = row.id === id;
-      row.text.setColor(selected ? GOLD_ACCENT_HEX : row.baseColor);
-      row.text.setBackgroundColor(selected ? '#3a2a5c' : '#1c1c30');
+      row.text.setColor(selected ? ON_CHOSEN : row.baseColor);
+      row.text.setBackgroundColor(selected ? PLATE_CHOSEN : PLATE_IDLE);
     }
   };
   return { bottom: rowY, page: clampedPage, setSelectedId };
@@ -414,8 +439,8 @@ export function renderTreeHeading(
     .text(columns.leftX, y, `${marker} ${label.toUpperCase()}`, {
       fontSize: fontPx(scene, 12),
       fontStyle: 'bold',
-      color: open ? GOLD_ACCENT_HEX : REFERENCE_BLUE_GREY_HEX,
-      backgroundColor: open ? '#333355' : '#1a1a2e',
+      color: open ? ON_CHOSEN : REFERENCE_BLUE_GREY_HEX,
+      backgroundColor: open ? PLATE_CHOSEN : PLATE_IDLE,
       padding: { x: 8, y: 4 },
     })
     .setOrigin(0, 0);
@@ -645,6 +670,10 @@ export interface StatusAndConfirmParams {
   maxBottom?: number;
 }
 
+// A status that opens with a price: the icon says what the number is of.
+// Alone, it is a price tag and takes no full stop.
+const PRICE = /^Costs (\d+) qumatessence(\.$)?/;
+
 // The cost/status line plus its confirm button -- the tail every guardian's
 // list+detail pane ends with, below whichever detail header (crystal, move,
 // self-buff move) that pane opens with. Shared by Dresselhaus/Anderson/
@@ -656,13 +685,14 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
 
   const statusScale = Math.min(fontScale(scene), statusCap);
   const statusText = scene.add
-    .text(centerX, y, status, {
+    .text(centerX, y, status.replace(PRICE, '$1'), {
       fontSize: `${Math.round(11 * statusScale)}px`,
       color: REFERENCE_BLUE_GREY_HEX,
       align: 'center',
       wordWrap: { width: colW },
     })
     .setOrigin(0.5, 0);
+  if (PRICE.test(status)) addQumatessenceIcon(statusText.setWordWrapWidth(colW - 24));
   container.add(statusText);
   let ny = y + statusText.height + gapAfterStatus;
 
@@ -683,7 +713,7 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
     const onClick = () => {
       if (!inPressGrace()) confirm.onClick();
     };
-    const confirmBtn = scene.addDialogueButtonAt(container, centerX, ny, confirm.label, onClick, colW, `${fullPx}px`);
+    const confirmBtn = makePrimary(scene.addDialogueButtonAt(container, centerX, ny, confirm.label, onClick, colW, `${fullPx}px`));
     const overruns = () => confirmBtn.getWrappedText().length > 1 || (maxBottom !== undefined && ny + confirmBtn.height > maxBottom);
     for (let px = fullPx - 1; px >= floorPx && overruns(); px -= 1) {
       confirmBtn.setFontSize(`${px}px`);

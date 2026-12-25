@@ -1,13 +1,14 @@
-// Colors reused for a shared UI role across multiple scene/panel files (a panel
-// background, an "active/highlighted" accent, etc.), pulled here so the meaning
+// Colors reused for a shared UI role across multiple scene/panel files (a button's
+// plate, an "active/highlighted" accent, etc.), pulled here so the meaning
 // stays defined in one place instead of the same hex repeated at every call site.
 // A guardian's own identity color (their `art/<guardian>.ts` avatar plus their
 // `scenes/panels/<guardian>.ts` panel) stays a literal in those two files instead --
 // it never appears outside that pair, so there's nothing to share. Numeric constants
-// are Phaser's `0xRRGGBB` fill/stroke color; the `_HEX` twins are the equivalent
-// `'#RRGGBB'` CSS-style string Phaser text styles take.
+// are Phaser's `0xRRGGBB` fill/stroke color; the `_HEX` twins are the
+// `'#RRGGBB'` CSS-style string Phaser text styles take, the same color or, where
+// it would be too dark to read as text, a lighter one.
 
-// Dialogue/panel background fill, every guardian/reference/story panel.
+// The dark the screen fades through at a pass between two worlds.
 export const PANEL_BG = 0x10101c;
 
 // Active/highlighted gold accent: Noether's own color, reused system-wide for
@@ -20,7 +21,10 @@ export const GOLD_ACCENT_HEX = '#ffe066';
 // their icons), also used broadly as muted/secondary text color. Deliberately
 // distinct from the wild-encounter panel's own blue-grey (0x444466).
 export const REFERENCE_BLUE_GREY = 0x8fa0c9;
-export const REFERENCE_BLUE_GREY_HEX = '#8fa0c9';
+export const REFERENCE_BLUE_GREY_HEX = '#a9b8e0';
+// The plate behind a readout that lies straight on the world: dark enough to
+// carry light text over a bright sky and a pale floor alike.
+export const HUD_PLATE = 'rgba(8,10,28,0.6)';
 
 // A standing rival's red: its name over the golem at the world's goal, in the
 // map menu's rival list, and on its boss banner in battle.
@@ -35,3 +39,18 @@ export const TUTORIAL_CYAN_HEX = '#5ad9ff';
 // Story station panel/icon.
 export const STORY_LAVENDER = 0xd9a5ff;
 export const STORY_LAVENDER_HEX = '#d9a5ff';
+
+// The plate a label is given says what it is (ui/plates.ts paints each of
+// them its own way). These are the values a Text's `backgroundColor` takes:
+// a button at rest, the one button a panel is there for, the chosen row or
+// tab (and the heading of an open list), a row or tab not chosen (and the
+// heading of a closed one).
+export const PLATE_BUTTON = '#222244';
+export const PLATE_PRIMARY = '#46c9e8';
+export const PLATE_CHOSEN = '#3a2a5c';
+export const PLATE_IDLE = '#1c1c30';
+
+// The text that goes on each.
+export const ON_BUTTON = '#dfe8ff';
+export const ON_PRIMARY = '#06222e';
+export const ON_CHOSEN = '#ffffff';

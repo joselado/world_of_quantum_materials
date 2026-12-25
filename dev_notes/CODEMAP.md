@@ -30,10 +30,11 @@ game/src/
                                  once at boot, title showcase crystals, "Continue"/"New Game" -> Hub,
                                  Story Mode / Superposition Mode picker; framed by the finished
                                  star network (art/stars.ts, drawn faint across the top, redrawn
-                                 per frame in update() for its twinkle) and a small all-worlds
-                                 Qumatuomi map at the bottom (art/qumatuomiMap.ts, built once at
-                                 create() outside the rebuilt content container)
-    HubScene.ts                World 0, static room, up to 8 stations: 2 that always exist
+                                 per frame in update() for its twinkle) and the all-worlds
+                                 Qumatuomi map as a large cut plate behind the name and the
+                                 buttons (art/qumatuomiMap.ts's drawQumatuomiPlate, built once
+                                 at create() outside the rebuilt content container)
+    HubScene.ts                World 0, static room, up to 9 stations: 2 that always exist
                                  (Qumatex/Door -- door label/click and the Enter *key* all
                                  resume the exact world/position mapState holds, via
                                  doorTarget() -> resumeWorld() -> canResumeWorld(), labeled
@@ -41,8 +42,8 @@ game/src/
                                  with nothing to resume the door falls back to a fresh map on
                                  highestUnlockedWorld() in Story Mode, World 1 in
                                  Superposition Mode, and the Enter key is a no-op)
-                                 plus up to 6 reference/settings stations (Moves/Stats/Abilities/
-                                 Tutorial/Settings/Title Screen, panels/hubStations.ts's
+                                 plus up to 7 reference/settings stations (Moves/Stats/Abilities/
+                                 Tutorial/Story/Settings/Title Screen, panels/hubStations.ts's
                                  LAB_STATIONS -- Abilities filtered out until a first passive
                                  is learned or the current form carries a built-in one, a
                                  hybrid's Hybrid Aura).
@@ -50,14 +51,14 @@ game/src/
                                  Every met guardian also stands in the room as their own
                                  clickable avatar (spawnGuardianAvatars/guardianSlot, see "Lab
                                  stations and settings" below). No crystal render anywhere in
-                                 the room except the player's own (addStationRow builds every
-                                 station as a plain text button with an optional small
-                                 art/labMotifs.ts icon beside it)
+                                 the room except the player's own (addStation builds every
+                                 station as a plate on the one console panel, with a small
+                                 art/labMotifs.ts icon inside it)
     OverworldScene.ts          Per-world walkable map: movement, encounters, rival gate, shared
                                  dialogue/panel infrastructure (addDialogueButton(At),
                                  addQuestionButton, renderPagedButtons, renderFarewellFooter)
                                  every panels/ file uses.
-                                 Enter goes straight to the Hub (scene.start('Hub')) -- no
+                                 Enter goes straight to the Hub (leaveTo('Hub')) -- no
                                  in-world menu
     overworld/                 The corridor's ground plane and air, split out of OverworldScene
                                  (see "Overworld terrain rendering" below). Plain functions taking
@@ -193,13 +194,12 @@ game/src/
                                  the player, the golem and the finale's two later forms
                                  (MODEL_*/SMOKE_*), BOSS_GROUND_LIFT, the OpponentIcon kind
                                  drawTurnPreview dispatches the opponent's icon on, HP-bar
-                                 dims, MENU_*, TURN_PREVIEW_* including the measured
-                                 TURN_PREVIEW_ICON_RISE/DROP an icon's art reaches from its
-                                 centre, LOG_*), plus the HUD pieces that
-                                 are pure geometry: drawNameplate (one floating name-over-bar plate,
+                                 dims, MENU_*, TURN_PREVIEW_*, LOG_*), plus the HUD pieces that
+                                 are pure geometry: makeGauge (a bar that slides and leaves the
+                                 lost part pale for a moment), drawNameplate (one floating name-over-bar plate,
                                  the player and every wild), drawBossBar (a rival's wide name-over-bar
                                  banner on the top rail; both return the same Nameplate shape, whose
-                                 setHp owns the fill's width) and drawTurnPreview (the "TURNS" icon
+                                 setHp owns the fill's width) and drawTurnPreview (the "Turns" icon
                                  row, with turnPreviewBottom for whatever has to stay clear
                                  below it). Plain
                                  functions taking the scene, holding no battle state, the same shape
@@ -327,8 +327,10 @@ game/src/
                                   scene/panel that needs the canvas size already imports it
                                   from here
     biomes.ts                  Per-world visual skin (sky, off-path ground, path, decoration,
-                                  fog, cloud drift, flat-band ramp, wallTheme, distant-self
-                                  colour/swallow)
+                                  fog, the ground's light and the crystals' rim light, cloud
+                                  drift, flat-band ramp, wallTheme, distant-self colour/swallow)
+    clouds.ts                  drawCloud(g, x, y, shape, scale, sky) -- the five cloud shapes of
+                                  the daylight worlds, for the overworld's sky and the arena's
     horizons.ts                Per-world distant-self profiles, their sky extras, and the
                                   separate OVERHEAD_SKIES motifs read from the world stood in
     trees.ts                   The Mean Fields' tree sprite (world 1's `forest` material)
@@ -400,10 +402,13 @@ game/src/
                                  object inside a container and keep the union of all their
                                  shapes. See "Two renderers" below
     contours.ts                Smoothed walkable/impassable boundary geometry in tile space --
-                                  per-tile ground outline, contact-shadow strips, rim light --
+                                  per-tile ground outline, contact-shadow strips, rim light, and
+                                  the seams between two grounds (World 9's patches) --
                                   built once per world-state by OverworldScene's cached terrain
                                   pass and only projected per frame
-    crystals.ts                 makeCrystal() -- shared crystal sprite builder, opts.seed
+    crystals.ts                 makeCrystal() -- shared crystal sprite builder, opts.rim for
+                                  the sky's light along the body's upper right edge (drawRim, over
+                                  the outline each draw*Shape returns), opts.seed
                                   for per-compound jitter (jitterFor), opts.hybrid for a fused
                                   hybrid look (drawHybridCrystal), opts.dopant (DopantLook, a
                                   color+variant) for Anderson's doped look -- one small guest
@@ -488,7 +493,7 @@ game/src/
     labMotifs.ts                 One small icon builder per Lab station (Qumatex/Door/
                                   Moves/Stats/Abilities/Tutorial/Settings/Title Screen -- see
                                   "Lab stations and settings" below), planted beside that station's
-                                  own button in the room (HubScene.addStationRow), fixed-px art
+                                  own button in the room (HubScene.addStation), fixed-px art
                                   like every other builder in this directory, never run through
                                   ui/text.ts's fontPx()/fontScale()
     attackEffects.ts            The attack-effect engine, and the single entry point every caller
@@ -554,10 +559,15 @@ game/src/
                                   playImpactShockwave (target side), WINDUP_MS/TRAVEL_MS/IMPACT_MS
                                   (beam/eruption's entries included, though their play functions
                                   live in attackAnalytics.ts), GROUND_DROP/GROUND_ASPECT, the shared
-                                  drawing vocabulary (drawGlow/drawBloom/drawAnnulus/drawArcRing),
+                                  drawing vocabulary (drawGlow/drawBloom/drawSpark/drawLitLine/drawAnnulus/
+                                  drawArcRing, and shedEmbers for what flies), drawn as ink under light
+                                  through attackFx.ts's inkUnder and lightAt,
                                   the exported `Direction` type, and arcPoint's `bow` multiplier (1 = standard up-bow,
                                   negative sags below the line for mass, split runs two heads at
                                   opposite signs)
+    moveIcons.ts                makeMoveIcon()/moveIconColor() -- one small sign per MoveClass, painted
+                                  once into a texture, for the battle menu and every list of moves
+                                  (listDetail.ts's `signFor`)
     attackAnalytics.ts          Landau's Analytic pair: playBeam/playEruption (no attacker
                                   anchor; `groundDrop` overridable, since a preview stage's floor
                                   is the anchor itself) drawn with fxTextures.ts's painted
@@ -718,7 +728,8 @@ game/src/
                                   a re-declaration for the same scene redraws the existing mask's
                                   source rather than swapping in a new mask object, since Graphics
                                   already in flight hold a reference to it
-    colors.ts                   shade(), darken(), blend(), hueShift(), hashSeed()/seededRandom() --
+    colors.ts                   shade(), darken(), blend(), hueShift(), litBy() (a colour under a
+                                  coloured light, at its own luminance), hashSeed()/seededRandom() --
                                   the deterministic per-compound PRNG jitterFor() (crystals.ts) is built from
     qumatuomiMap.ts              buildQumatuomiMap(scene, { width, height, discoveredWorlds }) -- a
                                   standalone, hand-drawn Finland-coastline map (a Suomi/"Qumatuomi"
@@ -1045,20 +1056,35 @@ game/src/
     crispText.ts                  installCrispText() -- every Phaser Text drawn with its top-left
                                    corner on a whole pixel, in both renderers (see "Text on whole
                                    pixels" below)
-    gameFont.ts                   loadGameFont()/installGameFont()/GAME_FONT_FAMILY -- the one
+    gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
+                                   and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
+                                   a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
+                                   heavy cut, the game's name only) -- the first is the
                                    monospace face the game ships (fonts/game-*.woff2, a subset of
                                    JetBrains Mono NL under fonts/OFL.txt), made the default family
                                    of every Text, with its ascent and descent computed from the
                                    face instead of measured, and behind it the few characters it
                                    lacks (fonts/symbols-*.woff2, a subset of DejaVu Sans Mono
-                                   under fonts/DEJAVU-LICENSE.txt; see "One typeface, carried by
+                                   under fonts/DEJAVU-LICENSE.txt; see "Two typefaces, carried by
                                    the game" below)
-    plates.ts                     installTextPlates()/PLATE_RADIUS -- the background plate of
-                                   every Text (a button, a HUD readout, a list row) filled with
-                                   rounded corners where Phaser draws it
-    theme.ts                      PANEL_BG/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
+    plates.ts                     installTextPlates() -- the background plate of every Text, painted
+                                   by its colour (theme.ts's PLATE_*: a button, the primary one, a
+                                   chosen or an idle row; any other colour is a flat readout), with
+                                   its answer to the pointer. makePrimary() marks a panel's main
+                                   button, decorateText() lets a Text draw something with itself
+    waveFrame.ts                  addPanelFrame() -- the frame of every panel, a standing wave on
+                                   the panel's edge -- and WaveLight, the same light on a chosen or
+                                   primary plate. Painted once per size and colour, shared, and
+                                   animated by a fade between two phases (see "Panel frames" below)
+    qumatessence.ts               addQumatessenceIcon()/addQumatessenceCounter() -- a quantity of
+                                   qumatessence as its icon and a number, on an ordinary Text
+    sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
+                                   cover and lifts it ("fade" or "facets")
+    theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
+                                   button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
+                                   crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
                                    TUTORIAL_CYAN(_HEX)/STORY_LAVENDER(_HEX) -- colors reused for a shared
-                                   UI role (a panel background, an "active" accent, etc.) across
+                                   UI role (a button plate, an "active" accent, etc.) across
                                    multiple scene/panel files. A guardian's own identity color
                                    (their `art/<guardian>.ts` avatar plus their own
                                    `scenes/panels/<guardian>.ts` panel) stays a literal in those two
@@ -1250,8 +1276,8 @@ everything else by absence, so only two things in it carry meaning.
   colours, so the accent reads as lighting rather than as a repaint.
 
 **Panel/dialogue UI.** Every overlay (wild encounter, guardian panels, rival gate, Hub's
-  Qumatex panel, the Lab's own stations) is the same dark rounded-rectangle-with-stroke
-  treatment, with the stroke color signaling the panel's kind: blue-grey `0x444466` = wild
+  Qumatex panel, the Lab's own stations) is the same `addPanelFrame`
+  ("Panel frames" below), with the color of its light signaling the panel's kind: blue-grey `0x444466` = wild
   encounter (`OverworldScene.showEncounter`) and the Lab's Moves/Stats/Abilities/Settings
   stations (`0x8fa0c9`, a distinct blue-grey so it doesn't collide), gold `0xffe066` = Noether, teal `0x4adde0` =
   Bloch, teal-green `0x4ad9a0` = Dresselhaus's transmutation panel, blue-violet `0x6a7fff` =
@@ -1295,11 +1321,12 @@ everything else by absence, so only two things in it carry meaning.
   movement lock (the pass crossing holds it with no panel up) and the Lab's panels do not all
   set it. While a marked panel is open the counter is placed every frame (the scene's `postupdate`
   event) against what the panel holds at that moment, since a panel is filled in after its
-  container is assigned and rebuilds parts of itself on every row picked: its own top-right
-  corner if no piece of the panel other than the background comes within `COUNTER_CLEARANCE`
+  container is assigned and rebuilds parts of itself on every row picked: inside the panel's own
+  top-right corner without a plate (`IN_PANEL_PLATE`), else its home at the canvas's top-right, if
+  no piece of the panel other than the background comes within `COUNTER_CLEARANCE`
   of it, else the two bottom corners at the counter's own margin from the canvas floor
-  (right, then left), else the same two flush against the floor, else hidden. Its plate is
-  `COUNTER_PLATE`, opaque, for as long as it rides above a panel. The background is
+  (right, then left), else the same two flush against the floor, else hidden. Outside
+  the panel its plate is `RIDER_PLATE`, opaque. The background is
   taken to be the largest measurable piece, the one that encloses the rest. `Graphics` have no
   bounds and are not seen by this, which is why the top-left corner, where a guardian's drawn
   portrait stands, is not a candidate. The one opening that takes no scrim is a panel over the
@@ -1391,7 +1418,7 @@ everything else by absence, so only two things in it carry meaning.
   common non-`Phaser.Scene` ancestor to hang shared state on. `HubScene`'s own copies of this
   infrastructure (`world = 0`, never a real built world so Bloch's own "exclude the world I'm
   in" filter excludes nothing; `qumatessence`/`playerMaterial` mirrored from the registry the
-  same way `OverworldScene.create()` does; `advanceToWorld` a genuine `scene.start('Overworld',
+  same way `OverworldScene.create()` does; `advanceToWorld` a genuine `changeScene(this, 'Overworld',
   { world, regenerate: true, ... })`, since a guardian panel's own explicit travel action, e.g.
   Bloch's destination rows, is still real travel) live next to `HubScene`'s existing duplicated
   dialogue primitives (`addDialogueButtonAt`, `closeDialogue`, `addButton`). This
@@ -1476,7 +1503,7 @@ everything else by absence, so only two things in it carry meaning.
   so art drawn once and then left alone goes through
   `art/bake.ts`'s `bakeLayers` once it is finished: `BattleScene.drawRealisticBackdrop` bakes
   everything from the sky through the last horizon veil (`BACKDROP_TEXTURE`),
-  `HubScene.drawRoom` bakes the room's structure (`lab-room`), and `HubScene.addStationRow`
+  `HubScene.drawRoom` bakes the room's structure (`lab-room`), and `HubScene.addStation`
   bakes each station motif's line art in its own slot in the motif's container
   (`lab-motif-<slot>-<n>`), and `TitleScene.create` bakes the title's sky together with its
   Qumatuomi map (`title-backdrop`). What moves or is repainted stays live on either side of the
@@ -1530,8 +1557,23 @@ everything else by absence, so only two things in it carry meaning.
   (they run at the canvas's own size), so a change to this module is verified by hand: a
   capture at `?scale=2` and at `?scale=auto` on a larger viewport, and a resize and a lost
   context driven through a running battle.
-- **One typeface, carried by the game.** No text style in the game names a font family.
-  `ui/gameFont.ts`'s `installGameFont()` gives every `Text` created without one
+- **Panel frames.** A panel lays out its content first and then calls
+  `addPanelFrame(scene, x, y, w, h, color)` and puts the result at the back of its container. The
+  frame has a panel's `width`/`height` like a rectangle, so whatever measures a panel by its
+  largest piece finds it. Textures are kept by size, colour and display scale, shared by every
+  user, and the last 16 unused ones are held, since most panels rebuild in place on every row
+  picked. Nothing is repainted while a frame is up. The Canvas renderer shows it still.
+- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?)` and never
+  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its `update`.
+  The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
+  script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
+  the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
+  `input.keyboard.enabled`.
+- **Two typefaces, carried by the game.** A text style names no font family, except where a
+  label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
+  `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,
+  `DISPLAY_FONT_FAMILY`, whose line height equals the first face's so that a panel measured with
+  one fits with the other. Every other `Text` created without a family gets
   `GAME_FONT_FAMILY`: the bundled face first, then the bundled symbols face (`WQM Symbols`, a
   DejaVu Sans Mono subset holding exactly the characters of the game's text the first face
   lacks: the sparkle glyphs and the star, `∝`, the superscript minus of an anion, the
@@ -1997,7 +2039,7 @@ than by a shared class, `★` tag, own "right=2x wrong=½x" legend sub-line unde
 **Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "3/3 correct or it whiffs" legend
 sub-line), **Buffs** (Kondo's currently-active self-buff move, at most one, own "self-buff, no
 damage, 3 turns" legend sub-line -- `moveButtonContent` special-cases `KONDO_MOVE_IDS` to skip
-the mismatch check and `Pwr <n>` label entirely, showing "`<n>`-turn buff" instead).
+the mismatch check and `Pwr <n>` label entirely, showing "`<n>` turns" instead).
 `moveMenuPages(moveIds)`
 further splits any section larger than the fixed `MOVE_MENU_MAX_ROWS` (3) into several
 same-label pages (e.g. a `chernSuperconductor`-type form's full **Attacks** list -- the
@@ -2008,7 +2050,7 @@ identical regardless of how many moves a section has in total.
 `drawMoveMenu(moveIds)` builds a docked `Container` (field `moveMenu`, destroyed and rebuilt
 from scratch on every call, not just once at battle start) at the field's bottom-right, but
 renders only `moveMenuPages(moveIds)[movePageIndex]` -- one page, not every
-section stacked. `moveButtonContent(moveId)` returns the shared `{ text, color }` label both
+section stacked. `moveButtonContent(moveId)` returns the shared `{ text, value, color }` content both
 `addMoveButton(container, moveId, y, btnPx, padY)` (the per-move-button builder: click-handler,
 interactivity) and `drawMoveMenu`'s own line-count safety check (below) read, so the two can't
 drift on what a button actually says.
@@ -2028,7 +2070,7 @@ because the panel is bottom-anchored (`menuTop = MENU_BOTTOM - height`, floored 
 grow up into the opponent's cluster) rather than
 built down from a fixed top the way a top-anchored panel could measure and place in one pass.
 The header `Text` (label + page indicator + optional legend) is capped well below the
-text-size setting's own range (`headerScale = Math.min(scale, 1.15)`, base 14px label), and the
+text-size setting's own range (`headerScale = Math.min(scale, 1.15)`, base 15px label), and the
 two legend lines, the section's under the header and the panel's own at its foot, are capped the
 same way (`chromeScale = Math.min(scale, 1.35)`, base 10px) -- letting either scale all the way to the 2x 'Large' preset would eat
 directly into the row budget. The pager arrows (`MENU_ARROW_PX`, base 20px at `headerScale`)
@@ -2069,7 +2111,7 @@ the dominant off-path `TerrainKind` over a 5x5 window around it, and the dominan
 biome (which is the world's everywhere except a World 9 defect patch, whose per-tile
 `biomeOverride` the plan already resolved), the sampled surround deciding which module
 under `terrain/materials/` stands beyond the walkable floor (`drawSurroundStand`), the
-sampled tint blended into `ground` at 0.15, and the tile coordinates seeding the arena and
+sampled tint blended into `ground` at 0.3, and the tile coordinates seeding the arena and
 handed to that material as its own `gx`/`gy`, so a feature the material anchors to the map
 arrives as it was where the fight started. The field is optional and a battle started
 without one falls back to `getBiome(this.world)` for all four. `BACKDROP_MODE` selects
@@ -2078,9 +2120,10 @@ comparison. The sky wash, the world's own distant self (`art/horizons.ts`), the 
 plane strips (`drawGroundPlane`), the mist veils, the floor grain (`drawFloorTexture`),
 the drifting haze and the corner vignette (`drawVignette`) all derive from the
 biome's `skyTop`/`skyBottom`/`hillColor`/`ground`/`path`/`fogTarget` fields via
-`shade()`/`blend()`; battle-specific tints are always derived in `BattleScene` from those
-shared fields rather than stored as extra `Biome` fields, so retuning the battle arena never
-shifts the overworld's palette. See STYLE.md's "Battle backdrop" section for the visual
+`shade()`/`blend()`, and from its `light`, which `litBy()` lays over the floor and the
+impassable ground. `light` is the one field only the arena reads; every other battle tint is
+derived in `BattleScene` from the shared fields rather than stored on `Biome`, so retuning the
+battle arena never shifts the overworld's palette. See STYLE.md's "Battle backdrop" section for the visual
 rules. Any future per-biome visual field added to `Biome` should flow through here too if it
 should affect the battle arena, not just the overworld.
 
@@ -2464,7 +2507,13 @@ hands back per-tile ground-plane geometry in tile space: a curved `outline` (wou
 quad, so the two are interchangeable at the draw call), `shadow` strips for the contact shadow at
 the junction, and the walkable side's `rim` polyline. Both tiles sharing a boundary reference the
 same curve points, so the two fills abut exactly rather than overlapping or leaving a sliver. A
-tile away from any boundary gets no entry at all and is drawn as its plain projected quad. That
+tile away from any boundary gets no entry at all and is drawn as its plain projected quad. Given a
+`ground` grid (`biomeOverride`, passed only when the map has patches), the trace also follows the
+seams between two grounds on one side of the boundary, after it and without moving it: both tiles
+take the same curve in their `outline`, and a `fade` strip on each side names the tile whose colour
+`drawGroundFade` lays over it. `rampTints` then works out each tile's `tintShare` and, on the rows
+where World 1's branch tint is coming on, the `tintSteps` that paint one row in several strengths;
+the saved `regionColor` grid holds the full tint. That
 trace is the expensive part of the pass (a few ms for the whole grid) and, like the plan itself,
 must never be reached for per frame. `create()` drops the cache right after the
 `generateMap()`/`restoreMap()` branch, which is mandatory rather than defensive: Phaser reuses
@@ -2475,7 +2524,8 @@ the visible window (`DRAW_DISTANCE_TILES`,
 `laneClipAt`) doing only the camera-dependent half: projecting the cached contour geometry (or the
 tile's four corners where it has none) through `projectTile` (`scenes/overworld/projection.ts`,
 over `art/perspective.ts`) at the current
-(possibly mid-step) camera position (`projectContour`, `drawContactShadow`), deriving
+(possibly mid-step) camera position (`projectContour`, `drawContactShadow`; `fillGround` cuts an
+outline that reaches behind the camera's plane along that plane before filling it), deriving
 `depthRatio` for the fog/detail falloff, and painting -- including the time-driven accents (lava
 crust pulse, water shimmer, void starlight, chokepoint glow). Impassable tiles are painted flat,
 in the same plane as the floor (`drawOffPathTile`/`offPathColor` plus the material's own accent,
@@ -2497,7 +2547,8 @@ and the camera there sees a little of what lies south of it. The Storm Flats' ba
 boundaries are drawn a whole row at a time (`drawBandBoundaries`, in both row sweeps, after the
 row's ground and before what stands on it): the dark strip with the last row of a band, and the
 channel with the first row of the next, so both lie on the line where `bandBase` steps the colour
-and run from one side of the frame to the other. The lit borders between two bulk phases that touch
+and run from one side of the frame to the other. A Storm Flats patch in the Defect Scars has the steps of
+colour without these lines. The lit borders between two bulk phases that touch
 (world 3's shape) are drawn at the same point of both sweeps (`drawRowBorders`): `terrain/borders.ts`'s
 `buildPhaseBorders` works them out once in the plan, per row, with one list each for the repeated rows
 beside a road that runs on and past one that stops, and `drawPhaseBorders` draws them in the row's
@@ -2581,7 +2632,7 @@ tall, each interpolating colour and alpha between the ramp's values at its two e
 must not overlap: two translucent ones double-blend on the shared scanline and stripe the far
 distance. The last band's lower edge takes `alphaAt(1)` exactly, so a fade that has to arrive
 opaque does. The trace is fed
-`plan.ts`'s `depthContinuedWalkable` (the real grid, with every row north of `farEdgeRow` carrying
+`plan.ts`'s `depthContinued` walkability (the real grid, with every row north of `farEdgeRow` carrying
 that row's
 walkability) so no boundary curve, contact shadow or rim light is drawn across the continuing
 road; `walkable` itself is untouched, so the repeated road is scenery and the player still leaves
@@ -2644,7 +2695,7 @@ three places. `overlookView()` turns it into the cliff lip -- the far edge of th
 is the last row the terrain sweep draws -- as a depth from the camera, the screen y that projects
 to, and the goal column's lane, carried on `AtmosphereView.overlook`;
 `terrain/paint.ts`'s `drawMarginRows` returns immediately on it, so nothing is drawn past the
-edge; and `terrain/plan.ts` skips `depthContinuedWalkable` on it, so the far edge row wears its
+edge; and `terrain/plan.ts` skips `depthContinued` on it, so the far edge row wears its
 own boundary curve, contact shadow and rim light instead of being smoothed into a road that
 continues.
 
@@ -2775,7 +2826,8 @@ view.
 **Per-world horizon shapes** live in `art/horizons.ts`, alongside two things a filled outline
 cannot say. `DISTANT_SELVES[w].points` is that world's profile as an explicit polyline (screen x,
 crest height above the horizon line), authored rather than sampled so a hard-edged surround stays
-hard at a handful of points; `MAX_CREST` bounds every crest, and `sky.ts`'s `SKY_BLEND_FULL` is
+hard at a handful of points; `caps` are the blocks that hang out over what is below them (the
+Stone Lattice's capitals), which a crest line cannot say; `MAX_CREST` bounds every crest, and `sky.ts`'s `SKY_BLEND_FULL` is
 derived from it so the mist always clears the tallest one. `DISTANT_SELVES[w].sky` is an optional
 extra drawn over the mist for the *neighbour's* horizon (the Storm Flats' arc-flashes, the
 Entangled Web's filament glints, which at swallow zero are its whole distant self).
@@ -3248,8 +3300,8 @@ module:
 - **`makeFormulaButton(scene, x, y, label, style, onClick)`** for an answer, reached through
   `OverworldScene`/`HubScene`'s **`addQuestionButton`** (`addDialogueButton`'s
   quiz-answer sibling) and `BattleScene.addAnswerButton`. A container has neither a text
-  background nor input bounds of its own, so the button draws its own plate and sets an
-  explicit rectangular hit area; it also carries the label's plain reading on a `text`
+  background nor input bounds of its own, so the button stands on an empty `Text` with the
+  plate's `backgroundColor` and sets an explicit rectangular hit area; it also carries the label's plain reading on a `text`
   property, since both headless harnesses find a clickable by looking for an interactive
   object with a string `text`.
 
@@ -3272,7 +3324,7 @@ dangling `_`/`^`/`√` -- since a malformed span is still a perfectly valid stri
 **Returning to the Hub always snapshots the in-progress world first.**
 `OverworldScene.returnToHub()` (Enter or the Lab hint, and `returnToPreviousWorld()`'s World-1
 case -- every path from a world back to the Hub) calls
-`closeDialogue()` and then `saveMapState()` before `scene.start('Hub')`, so the registry's
+`closeDialogue()` and then `saveMapState()` before `leaveTo('Hub')`, so the registry's
 `mapState` key always reflects
 wherever the player actually stood, not just wherever a wild encounter/goal/middle-row event
 last happened to fire (`saveMapState`'s other call sites). The `closeDialogue()` is what
@@ -3785,14 +3837,14 @@ future guardian could choose them; nothing currently does.
 `scene: HubScene`):
 built the same way a guardian panel file takes `scene: GuardianPanelHost` (see "Guardian panels"
 above) -- these seven only ever run from `HubScene`, since pressing `Enter` in any
-Overworld scene goes straight there (`this.scene.start('Hub')`, no menu/overlay of choices in
+Overworld scene goes straight there (`leaveTo('Hub')`, no menu/overlay of choices in
 between) rather than opening anything mid-world. Each is a pure function of registry/save
 state (player stats/moves/passives, game settings), not of anything tied to
 being mid-world, which is what makes moving them out of `OverworldScene` safe. They follow
 `HubScene`'s own `dialogueContainer`/`closeDialogue()` overlay convention (both made public,
 not private, on `HubScene` for the same "panel modules living outside the class can't reach a
 `private` member" reason `OverworldScene` widens its own dialogue infrastructure), gated so a
-station can't open over another already-open panel (`HubScene.addStationRow`'s
+station can't open over another already-open panel (`HubScene.addStation`'s
 `dialogueContainer` check). Each `LAB_STATIONS` entry also carries a `visible(scene)` predicate
 -- true unconditionally for Moves/Stats/Tutorial/Story/Settings/Title Screen, and for Abilities only
 once `passivesUnlocked` is non-empty, or the current form carries a built-in passive
@@ -3874,9 +3926,9 @@ themed motif (`art/labMotifs.ts`'s `makeQumatexMotif`/
 `makeSettingsMotif`/`makeTitleScreenMotif` -- fixed-px art, never run through `ui/text.ts`'s
 `fontPx()`/`fontScale()`) is never drawn inside the panel; each `LAB_STATIONS` entry (and
 `HubScene`'s own hardcoded Qumatex and door rows) instead carries its
-motif builder for `HubScene.addStationRow` to plant beside that station's own button in the
-room, at a much
-smaller fixed size (`STATION_MOTIF_SIZE = 26`) than a motif drawn inside a full panel would
+motif builder for `HubScene.addStation` to plant inside that station's own plate on the
+console, at a much
+smaller fixed size (`STATION_MOTIF_SIZE = 22`) than a motif drawn inside a full panel would
 use. A panel whose own row list can grow long caps its row font scale
 (`Math.min(fontScale(scene), 1.3)`) rather than
 adding a shrink-to-fit loop, the tradeoff `showAbilitiesPanel`

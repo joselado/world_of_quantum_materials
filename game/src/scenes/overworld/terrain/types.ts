@@ -25,6 +25,11 @@ export interface TerrainTile {
   // The tint of the impassable ground that continues this tile past the grid
   // (plan.ts's fillMarginTints): its own, except where a seam runs out there.
   marginTint: number | null;
+  // How much of the region's tint this tile's row carries, 0 to 1 (plan.ts's
+  // rampTints), and on the rows where that changes the tile's ground cut into
+  // the steps it changes in, farthest first.
+  tintShare: number;
+  tintSteps: TintStep[] | null;
   decorate: boolean;
   midHighlight: boolean;
   // An impassable tile the generator built its shape around, which the
@@ -40,6 +45,14 @@ export interface TerrainTile {
   // Glacier's pit tiles carry this so the tile pass leaves them bare under
   // the vortex drawn whole across them (materials/ice.ts's drawVortices).
   feature: TileFeature | null;
+}
+
+// One step of a tint that comes on along the road: the part of the tile's own
+// outline from the step's far side to the tile's near edge, so that each step
+// covers the end of the one before it, and the share of the tint it carries.
+export interface TintStep {
+  outline: ContourPoint[];
+  share: number;
 }
 
 // A tile's place inside one of the generator's features, in tiles from the
@@ -70,6 +83,9 @@ export interface BattleLocale {
   // The dominant mapgen domain tint around the tile (worlds 1/3/8's colored
   // regions), null where the surround carries none.
   regionTint: number | null;
+  // How much of that tint the ground there carries (TerrainTile.tintShare),
+  // on average over the tiles that carry it.
+  tintShare: number;
   // How far the tile stands short of the pass, in rows, and where it stands
   // along the corridor (0 at the entrance row, 1 at the pass row). What the
   // Devouring Mirror's arena reads to show the same approach the overworld

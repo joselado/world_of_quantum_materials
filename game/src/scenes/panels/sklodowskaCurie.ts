@@ -1,3 +1,4 @@
+import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -6,7 +7,6 @@ import { storyLength } from '../../data/settings';
 import { makeSklodowskaCurieAvatar } from '../../art/sklodowskaCurie';
 import { ULTIMATE_SHAPES } from '../../art/attackEffects';
 import { CANVAS_W } from '../../art/perspective';
-import { PANEL_BG } from '../../ui/theme';
 import {
   ULTIMATE_MOVE_IDS,
   ULTIMATE_CLASS_UNLOCK_COST,
@@ -112,9 +112,7 @@ export function showSklodowskaCuriePanel(scene: GuardianPanelHost) {
   y += 8;
 
   const panelHeight = y - top;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-    .setStrokeStyle(2, 0xc9d84a);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xc9d84a);
   container.addAt(panel, 0);
 }
 
@@ -165,6 +163,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
       items: classes,
       idFor: (cls) => cls,
       labelFor: (cls) => `${quasiparticleLabel(cls)}${cls === current ? ' (current)' : ''}`,
+      signFor: (cls) => cls,
       selectedId: previewClass,
       page: scene.curieClassPage,
       reserveBelow: i < ids.length - 1 ? treeHeadingHeight(scene) : 0,
@@ -288,7 +287,7 @@ function pickUltimateClass(scene: GuardianPanelHost, moveId: string, cls: MoveCl
     if (tokensNow < ULTIMATE_CLASS_UNLOCK_COST) return;
     scene.qumatessence -= ULTIMATE_CLASS_UNLOCK_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+    scene.tokenText.setText(String(scene.qumatessence));
     scene.game.registry.set('ultimateClassesUnlocked', { ...allUnlocked, [moveId]: [...forThisMove, cls] });
     scene.game.registry.set('moveClassTuning', { ...assigned, [moveId]: cls });
     const unlockedMoves = scene.getUnlockedMoves();

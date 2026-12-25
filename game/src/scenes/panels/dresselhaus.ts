@@ -1,3 +1,4 @@
+import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -6,7 +7,6 @@ import { storyLength } from '../../data/settings';
 import { makeDresselhausAvatar } from '../../art/dresselhaus';
 import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_W } from '../../art/perspective';
-import { PANEL_BG } from '../../ui/theme';
 import { PLAYER_MATERIAL, findFormByName, allCrystals, isHybridMaterial, DRESSELHAUS_TRANSMUTE_COST } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
 import {
@@ -73,9 +73,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
 
   const finishPanel = (yEnd: number, target: Phaser.GameObjects.Container) => {
     const panelHeight = yEnd - top;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0x4ad9a0);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x4ad9a0);
     target.addAt(panel, 0);
   };
 
@@ -195,7 +193,7 @@ function transmuteInto(scene: GuardianPanelHost, name: string, isUnlocked: boole
     if ((scene.game.registry.get('qumatessence') as number) < DRESSELHAUS_TRANSMUTE_COST) return;
     scene.qumatessence -= DRESSELHAUS_TRANSMUTE_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+    scene.tokenText.setText(String(scene.qumatessence));
     scene.game.registry.set('dresselhausUnlockedCrystals', [...unlockedCrystals, name]);
     persistFromRegistry(scene.game.registry);
   }
