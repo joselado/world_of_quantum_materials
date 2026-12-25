@@ -5,6 +5,7 @@ import boldUrl from './fonts/game-bold.woff2';
 import symbolsUrl from './fonts/symbols-regular.woff2';
 import symbolsBoldUrl from './fonts/symbols-bold.woff2';
 import displayUrl from './fonts/display.woff2';
+import logoUrl from './fonts/logo.woff2';
 import { PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, PLATE_PRIMARY } from './theme';
 
 // The faces the game is set in, carried by the game itself: one for every
@@ -94,6 +95,10 @@ const DISPLAY_DESCENT = 0.21;
 const DISPLAY_PLATE_DESCENT = 0.14;
 export const DISPLAY_FONT_FAMILY = `"${DISPLAY_FACE}", ${GAME_FONT_FAMILY}`;
 
+// The game's own name on the title screen, and nothing else: the display face
+// at weight 800, holding only the letters of the name.
+export const LOGO_FONT_FAMILY = `"WQM Logo", ${DISPLAY_FONT_FAMILY}`;
+
 const BUTTON_PLATES = new Set([PLATE_BUTTON, PLATE_PRIMARY, PLATE_CHOSEN, PLATE_IDLE]);
 
 let loaded = false;
@@ -128,8 +133,10 @@ export async function loadGameFont(): Promise<void> {
   } as FontFaceDescriptors);
   try {
     const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
-    await Promise.race([display.load(), late]);
+    const logo = new FontFace('WQM Logo', `url(${logoUrl}) format('woff2')`, { weight: '400 800' });
+    await Promise.race([Promise.all([display.load(), logo.load()]), late]);
     document.fonts.add(display);
+    document.fonts.add(logo);
     displayLoaded = true;
   } catch {
     displayLoaded = false;

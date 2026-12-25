@@ -69,7 +69,7 @@ export function makeToken(scene: Phaser.Scene, size: number, color: number): Pha
     return tint === undefined ? image : image.setTint(tint);
   };
   const dark = layer(TEX.dark).setAlpha(0.8);
-  const ring = layer(TEX.ring, color);
+  const ring = layer(TEX.ring, color).setAlpha(RING_LOW);
   const core = layer(TEX.core, color);
   const hot = layer(TEX.hot);
   // Neighbours are at different moments of the swing.
@@ -78,6 +78,20 @@ export function makeToken(scene: Phaser.Scene, size: number, color: number): Pha
   scene.tweens.add({ targets: [core, hot], alpha: { from: 1, to: CORE_LOW }, ...swing });
   scene.tweens.add({ targets: ring, alpha: { from: RING_LOW, to: 1 }, ...swing });
   return scene.add.container(0, 0, [dark, ring, core, hot]);
+}
+
+// The same breathing light behind something else, `across` pixels wide: the
+// halos of the title screen's crystals.
+export function makeHalo(scene: Phaser.Scene, across: number, color: number, delay = 0): Phaser.GameObjects.Container {
+  ensureTextures(scene);
+  const layer = (key: string) => scene.add.image(0, 0, key).setDisplaySize(across, across).setTint(color);
+  // Standing at its first moment until its own delay is over.
+  const ring = layer(TEX.ring).setAlpha(0.05);
+  const core = layer(TEX.core).setAlpha(0.42);
+  const swing = { duration: 2 * BEAT_MS, delay, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' };
+  scene.tweens.add({ targets: core, alpha: { from: 0.42, to: 0.03 }, ...swing });
+  scene.tweens.add({ targets: ring, alpha: { from: 0.05, to: 0.34 }, ...swing });
+  return scene.add.container(0, 0, [ring, core]);
 }
 
 // The colour of the ladder at `ms`, passing from each tier's to the next. In

@@ -19,7 +19,7 @@ import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { hasMath, makeFormulaButton } from '../ui/mathtext';
-import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
 import type { GuardianPanelHost, GuardianRosterEntry } from './OverworldScene';
 import { LAB_TITLE_COLOR, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
@@ -38,6 +38,7 @@ import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { PanelChrome } from './panels/scrim';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
 import { addQumatessenceCounter } from '../ui/qumatessence';
+import { makePrimary } from '../ui/plates';
 
 // World 0, "The Lab" (DESIGN.md's world table) -- boot destination from
 // TitleScene and the return point from Overworld (press Enter). Unlike
@@ -72,12 +73,23 @@ interface MaterialdexEntry {
 // with a compact text button rather than the much larger scale a motif
 // drawn inside a full panel would use. Never scaled by the Text Size
 // setting, same "art, not text" reasoning as every other motif builder.
-const STATION_MOTIF_SIZE = 26;
-const STATION_MOTIF_GAP = 9;
-// Where the first station row starts, and how much clear canvas the grid
-// keeps below its last row.
-const STATION_ROW_TOP = 330;
-const STATION_GRID_BOTTOM_MARGIN = 10;
+const STATION_MOTIF_SIZE = 22;
+const STATION_MOTIF_GAP = 6;
+const STATION_PAD_X = 10;
+const STATION_PAD_Y = 6;
+// The console: one lit panel along the counter that carries every station, the
+// door in a row of its own on top and the rest in rows of four beneath it.
+// It stands on the canvas floor's margin and grows upward with its content, up
+// to the height the guardian clusters leave free.
+const LAMP_LIGHT = 0x9fc0ff;
+const LAMP_REACH = 300;
+const CONSOLE_W = 668;
+const CONSOLE_BOTTOM = CANVAS_H - 10;
+const CONSOLE_TOP_MIN = 302;
+const CONSOLE_PAD_X = 16;
+const CONSOLE_PAD_Y = 12;
+const CONSOLE_GAP = 8;
+const CONSOLE_COLUMNS = 4;
 
 // The guardian gallery: every guardian the player has met stands in the room
 // as their own avatar (spawnGuardianAvatars), five per cluster in the two
@@ -94,10 +106,13 @@ const GUARDIAN_SLOT_H = 72;
 const GUARDIAN_ROW_PITCH = 78;
 const GUARDIAN_ROW_TOP = 96;
 const GUARDIAN_CLUSTER_CX = 96;
-const GUARDIAN_AVATAR_SCALE = 0.55;
+const GUARDIAN_AVATAR_SCALE = 0.5;
+// The ring each guardian stands in, in the guardian's own colour.
+const GUARDIAN_RING = 50;
 // Where the short name sits relative to the avatar's own origin (its chest),
 // and where the slot's click plate is centered between the two.
-const GUARDIAN_LABEL_DROP = 27;
+const GUARDIAN_LABEL_DROP = 28;
+const GUARDIAN_LABEL_COLOR = '#c3cdf0';
 const GUARDIAN_LABEL_BASE_PX = 9;
 const GUARDIAN_LABEL_MIN_PX = 9;
 const GUARDIAN_PLATE_DROP = 8;
@@ -296,12 +311,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.drawRoom();
 
     const roomTitle = this.add
-      .text(CANVAS_W / 2, 30, 'The Lab', {
-        fontSize: fontPx(this, 16),
-        color: '#ffffff',
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: { x: 4, y: 2 },
-      })
+      .text(CANVAS_W / 2, 30, 'The Lab', { fontSize: fontPx(this, 18), fontStyle: 'bold', color: '#ffffff' })
       .setOrigin(0.5, 0);
 
     const roomLine = this.add
@@ -399,16 +409,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       this.stationSignature = '';
     }
 
-    // Margin is a fraction of CANVAS_W, not a flat pixel count, so the three
-    // station columns stay proportionally inset from the walls at any canvas
-    // width. Rounded so a station's motif+label pair lands on whole pixels.
-    const stationMargin = Math.round(CANVAS_W * 0.18);
-    const stationX = [stationMargin, CANVAS_W / 2, CANVAS_W - stationMargin];
-
     const doorMotif = (scene: Phaser.Scene, size: number) => makeDoorMotif(scene, size, this.doorDestination());
     const stations: { label: string; onClick: () => void; motif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container }[] = [
-      { label: 'Qumatex', onClick: () => this.showMaterialdex(), motif: makeQumatexMotif },
       { label: this.doorLabel(), onClick: () => this.enterWorld(), motif: doorMotif },
+      { label: 'Qumatex', onClick: () => this.showMaterialdex(), motif: makeQumatexMotif },
       ...LAB_STATIONS.filter((station) => station.visible(this)).map((station) => ({
         label: station.label,
         onClick: () => station.onClick(this),
@@ -429,60 +433,78 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.stationObjects = [];
     this.doorMotif = undefined;
 
-    // Low in the room, leaving the wall above the counter to the guardian
-    // clusters rather than splitting that band between the two. The grid is
-    // laid out from there and then lifted as a whole by however much it
-    // overshoots the canvas floor -- a long door label ("Back to Frozen
-    // Zero-Resistance Caverns") wraps to two or three lines at the Large text
-    // size, which is enough to push a three-row grid off the bottom.
-    let y = STATION_ROW_TOP;
-    for (let i = 0; i < stations.length; i += 3) {
-      const rowStations = stations.slice(i, i + 3);
-      let rowHeight = 0;
-      rowStations.forEach((station, col) => {
-        const row = this.addStationRow(stationX[col], y, station.label, station.onClick, station.motif, i + col);
-        if (station.motif === doorMotif) this.doorMotif = row.motif;
-        this.stationObjects.push(row.button, ...(row.motif ? [row.motif] : []));
-        rowHeight = Math.max(rowHeight, row.button.height);
-      });
-      y += rowHeight + 8;
-    }
-    const overshoot = y - 8 - (CANVAS_H - STATION_GRID_BOTTOM_MARGIN);
-    if (overshoot > 0) {
-      for (const obj of this.stationObjects) {
-        const positioned = obj as Phaser.GameObjects.Text | Phaser.GameObjects.Container;
-        positioned.setY(positioned.y - overshoot);
-      }
-    }
+    // Every station button is the same size, so the console reads as one
+    // instrument: the text size is the preset's until the longest label no
+    // longer fits its cell, or the rows the height there is.
+    const [door, ...rest] = stations;
+    const rows = Math.ceil(rest.length / CONSOLE_COLUMNS);
+    const cellW = Math.floor((CONSOLE_W - 2 * CONSOLE_PAD_X - (CONSOLE_COLUMNS - 1) * CONSOLE_GAP) / CONSOLE_COLUMNS);
+    const heights = (px: number) => {
+      const button = Math.ceil(px * 0.93) + 2 * STATION_PAD_Y;
+      return { button, total: 2 * CONSOLE_PAD_Y + button + rows * (button + CONSOLE_GAP) };
+    };
+    let px = Math.round(13 * fontScale(this));
+    const widest = (at: number) => {
+      const probe = this.add.text(0, 0, '', { fontSize: `${at}px`, backgroundColor: PLATE_BUTTON });
+      const w = Math.max(...rest.map((station) => probe.setText(station.label).width));
+      probe.destroy();
+      return w;
+    };
+    const labelLeft = STATION_PAD_X + STATION_MOTIF_SIZE + STATION_MOTIF_GAP;
+    while (px > 10 && (widest(px) > cellW - labelLeft - STATION_PAD_X || heights(px).total > CONSOLE_BOTTOM - CONSOLE_TOP_MIN)) px -= 1;
+    const { button, total } = heights(px);
+    const top = CONSOLE_BOTTOM - total;
+    const left = Math.round((CANVAS_W - CONSOLE_W) / 2);
+
+    this.stationObjects.push(addPanelFrame(this, CANVAS_W / 2, top + total / 2, CONSOLE_W, total, REFERENCE_BLUE_GREY));
+    const doorRow = this.addStation(CANVAS_W / 2, top + CONSOLE_PAD_Y, 0, button, door, px, 0);
+    makePrimary(doorRow.button);
+    this.doorMotif = doorRow.motif;
+    rest.forEach((station, i) => {
+      const x = left + CONSOLE_PAD_X + (i % CONSOLE_COLUMNS) * (cellW + CONSOLE_GAP);
+      const y = top + CONSOLE_PAD_Y + (1 + Math.floor(i / CONSOLE_COLUMNS)) * (button + CONSOLE_GAP);
+      this.addStation(x + cellW / 2, y, cellW, button, station, px, i + 1);
+    });
   }
 
-  // Shared row builder for every Lab station -- a button in the same
-  // gold-on-dark-blue look every dialogue button in the game uses
-  // (`addButton`, gated by the shared "one panel at a time"
-  // `dialogueContainer` check), with an optional small fixed-px motif
-  // (`art/labMotifs.ts`) planted just to its left so the pair reads as
-  // centered at `x` -- the motif is a decorative echo of the station's own
-  // panel, not a second interactive target, so only the button text itself
-  // is interactive.
-  private addStationRow(
+  // One station of the console: a button with its small motif
+  // (`art/labMotifs.ts`) standing inside it, left of the label. Centred at
+  // `x`; `width` 0 lets the button take the width its label asks for. The
+  // motif is a decorative echo of the station's own panel and not a second
+  // target, and a click is refused while a panel is open.
+  private addStation(
     x: number,
     y: number,
-    label: string,
-    onClick: () => void,
-    makeMotif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container,
-    slot = 0
+    width: number,
+    height: number,
+    station: { label: string; onClick: () => void; motif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container },
+    px: number,
+    slot: number
   ): { button: Phaser.GameObjects.Text; motif?: Phaser.GameObjects.Container } {
-    const btn = this.addButton(x, y, label, () => {
+    const wide = width === 0;
+    const padX = wide ? 3 * STATION_PAD_X : STATION_PAD_X;
+    const btn = this.add
+      .text(0, y, station.label, {
+        fontSize: `${px}px`,
+        color: ON_BUTTON,
+        backgroundColor: PLATE_BUTTON,
+        padding: { left: padX + STATION_MOTIF_SIZE + STATION_MOTIF_GAP, right: padX, top: STATION_PAD_Y, bottom: STATION_PAD_Y },
+      })
+      .setOrigin(0, 0);
+    // The longest world name on the door, at the largest text size.
+    while (wide && btn.width > CONSOLE_W - 2 * CONSOLE_PAD_X && px > 10) btn.setFontSize(`${--px}px`);
+    btn.setFixedSize(wide ? btn.width : width, height);
+    btn.setX(Math.round(x - btn.width / 2));
+    btn.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       if (this.dialogueContainer || inPressGrace()) return;
-      onClick();
+      station.onClick();
     });
-    if (!makeMotif) return { button: btn };
+    this.stationObjects.push(btn);
+    if (!station.motif) return { button: btn };
 
-    const pairWidth = STATION_MOTIF_SIZE + STATION_MOTIF_GAP + btn.width;
-    const pairLeft = x - pairWidth / 2;
-    btn.setX(pairLeft + STATION_MOTIF_SIZE + STATION_MOTIF_GAP + btn.width / 2);
-    const motif = makeMotif(this, STATION_MOTIF_SIZE);
-    motif.setPosition(pairLeft + STATION_MOTIF_SIZE / 2, y + btn.height / 2);
+    const motif = station.motif(this, STATION_MOTIF_SIZE);
+    motif.setPosition(btn.x + padX + STATION_MOTIF_SIZE / 2, y + height / 2);
+    this.stationObjects.push(motif);
     // Each motif's line art is one Graphics drawn once and never touched
     // again, painted into a texture of its own (art/bake.ts) in its own place
     // among the container's children, keyed by the station's slot in the
@@ -549,13 +571,17 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         .rectangle(slot.x, slot.y + GUARDIAN_PLATE_DROP, GUARDIAN_SLOT_W - 4, GUARDIAN_SLOT_H, 0x8fa0ff, GUARDIAN_PLATE_REST_ALPHA)
         .setInteractive({ useHandCursor: true });
 
+      addPanelFrame(this, slot.x, slot.y, GUARDIAN_RING, GUARDIAN_RING, Phaser.Display.Color.HexStringToColor(guardian.labelColor).color, {
+        radius: GUARDIAN_RING / 2,
+        fill: ['#141a3a', '#0a0d20'],
+      });
       const avatar = guardian.avatar(this, GUARDIAN_AVATAR_SCALE);
       avatar.setPosition(slot.x, slot.y);
 
       const label = this.add
         .text(slot.x, slot.y + GUARDIAN_LABEL_DROP, guardian.shortName, {
           fontSize: fontPx(this, GUARDIAN_LABEL_BASE_PX),
-          color: REFERENCE_BLUE_GREY_HEX,
+          color: GUARDIAN_LABEL_COLOR,
         })
         .setOrigin(0.5, 0);
       // A long surname is stepped down in whole pixels until it fits the room
@@ -582,7 +608,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       });
       plate.on('pointerout', () => {
         plate.setFillStyle(0x8fa0ff, GUARDIAN_PLATE_REST_ALPHA);
-        label.setColor(REFERENCE_BLUE_GREY_HEX);
+        label.setColor(GUARDIAN_LABEL_COLOR);
         avatar.setScale(1);
         this.hideGuardianTooltip();
       });
@@ -717,6 +743,19 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       g.lineStyle(1, 0x3a4a6c, 0.5);
       g.lineBetween(px - 39, 196, px + 39, 196);
       g.lineBetween(px - 39, 212, px + 39, 212);
+    }
+
+    // The light the ceiling panels throw, each a shaft that widens and fades on
+    // its way down to the counter.
+    for (const cx of [CANVAS_W * 0.25, CANVAS_W * 0.5, CANVAS_W * 0.75]) {
+      const steps = 56;
+      for (let i = 0; i < steps; i++) {
+        const f = i / steps;
+        const y = 23 + f * (LAMP_REACH - 23);
+        const half = 40 + 62 * f;
+        g.fillStyle(LAMP_LIGHT, 0.16 * (1 - f) ** 1.3);
+        g.fillRect(cx - half, y, 2 * half, (LAMP_REACH - 23) / steps);
+      }
     }
 
     // Workbench/counter along the base of the wall, with cabinet-door seams

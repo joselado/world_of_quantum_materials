@@ -775,6 +775,8 @@ export interface QumatuomiMapOptions {
   height: number;
   /** World numbers (1-10) that currently count as discovered; every other world renders shrouded. */
   discoveredWorlds: Set<number> | number[];
+  /** Leave the ten world markers out, for a caller that puts its own there. */
+  unmarked?: boolean;
 }
 
 /**
@@ -832,7 +834,7 @@ export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions
 
   const markers: QumatuomiWorldMarker[] = [];
 
-  for (let world = 1; world <= 10; world++) {
+  for (let world = 1; world <= 10 && !opts.unmarked; world++) {
     const pos = WORLD_POSITIONS[world];
     const isDiscovered = discovered.has(world);
     const radiusNative = maxSafeRadius(pos.x, pos.y, 16);
@@ -908,6 +910,98 @@ export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions
 // the view. Markers and labels stay out of it. They belong to a panel, and
 // what the player is offered here is the land (OverworldScene raises a prompt
 // at the edge, the way it does beside a guardian).
+
+// The land as one cut plate, for the title screen: the map above lying on a
+// slab that has a side and a lit edge. `below` and `above` are drawn under and
+// over the map's own container, in the same coordinates as its children, and
+// `places` are where the ten worlds stand on it.
+export interface QumatuomiPlate {
+  below: Phaser.GameObjects.Graphics;
+  above: Phaser.GameObjects.Graphics;
+  places: { x: number; y: number }[];
+  /** A flat fill of the land's own shape, to veil the map with. */
+  veil(color: number): Phaser.GameObjects.Graphics;
+}
+
+const PLATE_GLOW = 0x3fc3ee;
+const PLATE_EDGE = 0xbff3ff;
+const PLATE_BASE = 0x4a86b8;
+const PLATE_LIT = 0xd6f8ff;
+const PLATE_DARK = 0x0c1740;
+const PLATE_SHADOW = 0x0a1034;
+const PLATE_SIDE = [0x2c6f9c, 0x10204e];
+// The bevel's width, the slab's height, in screen pixels.
+const PLATE_BEVEL = 6;
+const PLATE_HEIGHT = 8;
+
+export function drawQumatuomiPlate(scene: Phaser.Scene, scale: number): QumatuomiPlate {
+  const at = (x: number, y: number) => new Phaser.Math.Vector2((x - NATIVE_W / 2) * scale, (y - NATIVE_H / 2) * scale);
+  const coast = SILHOUETTE_POINTS.map(([x, y]) => at(x, y));
+  const n = coast.length;
+  let area = 0;
+  coast.forEach((a, i) => {
+    const b = coast[(i + 1) % n];
+    area += a.x * b.y - b.x * a.y;
+  });
+  const turn = Math.sign(area);
+  // Each edge's inward normal, and each corner moved inward along the two
+  // edges that meet there.
+  const normal = (i: number) => {
+    const a = coast[(i + n) % n];
+    const b = coast[(i + 1 + n) % n];
+    const l = Math.hypot(b.x - a.x, b.y - a.y);
+    return { x: (-turn * (b.y - a.y)) / l, y: (turn * (b.x - a.x)) / l };
+  };
+  const inset = (by: number) =>
+    coast.map((p, i) => {
+      const u = normal(i - 1);
+      const v = normal(i);
+      const d = Math.max(0.6, 1 + u.x * v.x + u.y * v.y);
+      return new Phaser.Math.Vector2(p.x + ((u.x + v.x) * by) / d, p.y + ((u.y + v.y) * by) / d);
+    });
+  const inner = inset(PLATE_BEVEL);
+
+  const below = scene.add.graphics();
+  for (let reach = 13; reach >= 1; reach -= 1.5) {
+    below.fillStyle(PLATE_GLOW, 0.045);
+    below.fillPoints(inset(-reach), true);
+  }
+  below.fillStyle(PLATE_SHADOW, 0.8);
+  below.fillPoints(coast.map((p) => new Phaser.Math.Vector2(p.x + 3, p.y + PLATE_HEIGHT + 5)), true);
+  coast.forEach((a, i) => {
+    const b = coast[(i + 1) % n];
+    // Only the edges that face the reader show a side.
+    if (normal(i).y >= 0) return;
+    const steep = Math.min(1, Math.abs(b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y) + 0.15);
+    below.fillStyle(blend(PLATE_SIDE[0], PLATE_SIDE[1], steep), 1);
+    below.fillPoints([a, b, new Phaser.Math.Vector2(b.x + 2, b.y + PLATE_HEIGHT), new Phaser.Math.Vector2(a.x + 2, a.y + PLATE_HEIGHT)], true);
+  });
+
+  // Lit from the upper left.
+  const above = scene.add.graphics();
+  coast.forEach((a, i) => {
+    const j = (i + 1) % n;
+    const m = normal(i);
+    const light = m.x * 0.5 + m.y * 0.85;
+    above.fillStyle(light > 0 ? blend(PLATE_BASE, PLATE_LIT, light) : blend(PLATE_BASE, PLATE_DARK, -light), 0.5 + 0.4 * Math.min(1, Math.abs(light)));
+    above.fillPoints([a, coast[j], inner[j], inner[i]], true);
+  });
+  above.lineStyle(1.3, PLATE_EDGE, 0.85);
+  above.strokePoints(coast, true, true);
+  ARCHIPELAGO_ISLANDS.forEach((isl) => {
+    const p = at(isl.x, isl.y);
+    above.lineStyle(1, PLATE_EDGE, 0.7);
+    above.strokeCircle(p.x, p.y, isl.r * scale);
+  });
+
+  const veil = (color: number) => {
+    const g = scene.add.graphics();
+    g.fillStyle(color, 1);
+    g.fillPoints(coast, true);
+    return g;
+  };
+  return { below, above, veil, places: Array.from({ length: 10 }, (_, i) => at(WORLD_POSITIONS[i + 1].x, WORLD_POSITIONS[i + 1].y)) };
+}
 
 export const QUMATUOMI_NATIVE_W = NATIVE_W;
 export const QUMATUOMI_NATIVE_H = NATIVE_H;
