@@ -409,7 +409,8 @@ game/src/
                                   built once per world-state by OverworldScene's cached terrain
                                   pass and only projected per frame
     crystals.ts                 makeCrystal() -- shared crystal sprite builder, opts.rim for
-                                  the sky's light along the body's upper right edge (drawRim, over
+                                  the world's light along the body's upper or lower right edge
+                                  (RimLight, a colour and a side; drawRim, over
                                   the outline each draw*Shape returns), opts.seed
                                   for per-compound jitter (jitterFor), opts.hybrid for a fused
                                   hybrid look (drawHybridCrystal), opts.dopant (DopantLook, a

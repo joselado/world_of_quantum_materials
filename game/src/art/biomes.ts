@@ -1,3 +1,5 @@
+import type { RimLight } from './crystals';
+
 // Per-world overworld skin: sky/ceiling gradient, distant self, off-path vs.
 // on-path ground color, ambient tile decoration, and the fog target color
 // distant tiles blend toward. Keeps OverworldScene's rendering generic across
@@ -51,10 +53,11 @@ export interface Biome {
   // a hue only, never as a value (art/colors.ts's `litBy`), so it cannot move
   // the arena's legibility.
   light: number;
-  // The colour the sky throws on a crystal's upper edge (art/crystals.ts's
-  // drawRim): the sky as one sees it over the horizon, at the brightness of a
-  // light, or what the world emits where there is no sky to receive from.
-  rim: number;
+  // The light on a crystal's edge (art/crystals.ts's drawRim). From above it is
+  // the sky as one sees it over the horizon, at the brightness of a light. From
+  // World 7 on there is no sky to receive from (WORLDS.md's light rule), and it
+  // is what the ground gives off, from below.
+  rim: RimLight;
   clouds: boolean;
   // How fast those clouds cross the sky, in pixels per second, zero for a
   // still sky. Only the Winding Borders run this: racing cloud over ground where
@@ -112,7 +115,7 @@ const MEAN_FIELDS: Biome = {
   path: 0xd9d295,
   fogTarget: 0xbfe3ff,
   light: 0xffe08c,
-  rim: 0xc4e9ff,
+  rim: { color: 0xc4e9ff, from: 'above' },
   clouds: true,
   cloudDrift: 0,
   decoration: 'flowers',
@@ -146,7 +149,7 @@ const STONE_LATTICE: Biome = {
   path: 0xdcc9a8,
   fogTarget: 0xe0d3ba,
   light: 0xffdca8,
-  rim: 0xffeec8,
+  rim: { color: 0xffeec8, from: 'above' },
   clouds: false,
   cloudDrift: 0,
   decoration: 'mosaic',
@@ -183,7 +186,7 @@ const WINDING_BORDERS: Biome = {
   path: 0xdfe6e2,
   fogTarget: 0xbcd6e0,
   light: 0xffd592,
-  rim: 0x96d6ff,
+  rim: { color: 0x96d6ff, from: 'above' },
   clouds: true,
   cloudDrift: 22,
   decoration: 'edgeFlow',
@@ -221,7 +224,7 @@ const STORM_FLATS: Biome = {
   path: 0x6272b8,
   fogTarget: 0x2b3260,
   light: 0xa4b8ff,
-  rim: 0x9fb0ff,
+  rim: { color: 0x9fb0ff, from: 'above' },
   // The cloud sprite is a fair-weather cumulus and a storm is not made of
   // those; this world's sky activity is its arcs.
   clouds: false,
@@ -260,7 +263,7 @@ const VORTEX_GLACIER: Biome = {
   path: 0xa8c8d4,
   fogTarget: 0x7e939e,
   light: 0xb0dcf0,
-  rim: 0xc6e4f0,
+  rim: { color: 0xc6e4f0, from: 'above' },
   // Overcast: an unbroken lid rather than discrete clouds.
   clouds: false,
   cloudDrift: 0,
@@ -309,7 +312,7 @@ const BROKEN_COAST: Biome = {
   path: 0x5d625b,
   fogTarget: 0x18241f,
   light: 0xa4e2c2,
-  rim: 0x62e8a2,
+  rim: { color: 0x62e8a2, from: 'above' },
   clouds: false,
   cloudDrift: 0,
   decoration: 'ripples',
@@ -345,7 +348,7 @@ const ENTANGLED_WEB: Biome = {
   path: 0xefdaa4,
   fogTarget: 0x050505,
   light: 0xf2d48a,
-  rim: 0xf4dea6,
+  rim: { color: 0xf4dea6, from: 'below' },
   clouds: false,
   cloudDrift: 0,
   decoration: 'networkNodes',
@@ -394,7 +397,7 @@ const SCREENED_SWAMP: Biome = {
   path: 0x625f50,
   fogTarget: 0x616d60,
   light: 0xa8c49a,
-  rim: 0xb2ccac,
+  rim: { color: 0xb2ccac, from: 'below' },
   clouds: false,
   cloudDrift: 0,
   decoration: 'mistMotes',
@@ -433,7 +436,7 @@ const DEFECT_SCARS: Biome = {
   path: 0x9c6a52,
   fogTarget: 0x2e1010,
   light: 0xffa474,
-  rim: 0xff8a52,
+  rim: { color: 0xff8a52, from: 'below' },
   clouds: false,
   cloudDrift: 0,
   decoration: 'cracks',
@@ -467,7 +470,7 @@ const DEVOURING_MIRROR: Biome = {
   path: 0xd8c8ee,
   fogTarget: 0x30204a,
   light: 0xcbb0fa,
-  rim: 0xcfa6ff,
+  rim: { color: 0xcfa6ff, from: 'below' },
   clouds: false,
   cloudDrift: 0,
   decoration: 'dissolve',

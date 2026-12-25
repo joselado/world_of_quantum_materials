@@ -913,7 +913,7 @@ export class BattleScene extends Phaser.Scene {
     this.sampledName = '';
     this.adaptedAs = null;
 
-    // The sky over the arena, on both crystals.
+    // The arena's own light, on both crystals.
     const { rim } = this.locale?.biome ?? getBiome(this.world);
 
     // A rival fight's opponent is that world's boss -- render it with the

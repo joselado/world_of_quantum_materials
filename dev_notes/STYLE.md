@@ -1359,11 +1359,13 @@ station motifs are deliberately not tunnels with a visible far end.
   fusion, and a single small guest seated at the host's base means a doped crystal (the
   **Hybrid materials** and **Doped crystals** bullets below), so the player can read a
   composite state straight off the silhouette.
-- **The sky lights a crystal's upper right edge** (`makeCrystal`'s `opts.rim`, drawn by
-  `drawRim`), in the overworld and in battle, in the colour of the world where it stands
-  (`Biome.rim`): pale blue on the Mean Fields, green under the Broken Coast's aurora, orange on
-  the Defect Scars. It is light on the body and never a second outline: it lies inside the dark
-  outline, only on the sides that face up and to the right, 5% of the crystal's size wide with a
+- **The world lights one edge of a crystal** (`makeCrystal`'s `opts.rim`, drawn by
+  `drawRim`), in the overworld and in battle, in the colour of the world where it stands and
+  from the side its light comes from (`Biome.rim`). Through World 6 that is the sky and the upper
+  right edge: pale blue on the Mean Fields, green under the Broken Coast's aurora. From World 7 on
+  it is the ground and the lower right edge: orange on the Defect Scars (WORLDS.md's light rule).
+  It is light on the body and never a second outline: it lies inside the dark
+  outline, only on the sides that face the light, 5% of the crystal's size wide with a
   soft fall-off, and the rest of every facet keeps the type's own colour. It comes from the side
   opposite the highlight, so it lands on the facets that light leaves dark. A panel, the Lab and
   the title show a crystal without it, since there it stands in no world. A guest crystal and

@@ -90,6 +90,11 @@ Morning → midday → afternoon → stormy dusk → overcast twilight → night
 magma, the Mirror's network — is what lights Worlds 8–10 from the ground. The
 day does not come back, and the back third stays somewhere it cannot reach.
 
+**The edge light on a crystal says where the light comes from.** Through World 6
+it lies along the upper edge, received from the sky, the aurora included. From
+World 7 on, whose sky has gone out, it lies along the lower edge, given off by
+the ground the crystal hovers over.
+
 **Starlight is the one thing received from above in the back third**, and it is
 there to carry the network arc (§1's "The stars"), not to relight the world. It
 is the faintest light in the game: it never raises the ground's value, never

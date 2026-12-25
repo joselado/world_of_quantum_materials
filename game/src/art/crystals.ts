@@ -556,10 +556,17 @@ function drawSolidShape(
   return drawShardShape(g, size, color, stretch);
 }
 
-// Where the sky's light comes from, on screen: from above and a little to the
-// right, across from the upper-left light that the facets and the highlight
-// are drawn with, so it falls on the sides that light leaves dark.
-const SKY_DIR = { x: 0.6, y: -0.8 };
+// The light of the place a crystal stands in: its colour, and whether a sky
+// gives it or the ground.
+export interface RimLight {
+  color: number;
+  from: 'above' | 'below';
+}
+
+// Where that light comes from, on screen: always a little to the right, across
+// from the upper-left light that the facets and the highlight are drawn with,
+// so it falls on the sides that light leaves dark.
+const RIM_DIR = { above: { x: 0.6, y: -0.8 }, below: { x: 0.6, y: 0.8 } };
 // The lit edge, as a share of the crystal's size and its limits in pixels, and
 // the strength of its two bands: the edge itself and the fall-off inside it.
 const RIM_WIDTH = 0.05;
@@ -569,14 +576,14 @@ const RIM_ALPHA = [0.85, 0.26];
 // lies this far in.
 const OUTLINE_INSET = 1;
 
-// The sky's light on a crystal: a thin lit edge in the colour of the world's
-// sky (art/biomes.ts's `rim`), lying on the body just inside its dark outline,
-// strongest on the edges that face the sky and absent from those turned away
+// The world's light on a crystal: a thin lit edge in the world's own colour
+// (art/biomes.ts's `rim`), lying on the body just inside its dark outline,
+// strongest on the edges that face the light and absent from those turned away
 // from it. It is light and not an outline, so it never closes around the body
 // and nothing of it lies outside the silhouette. Drawn into the body's own
 // Graphics once, with the rest of it. `rotation` is the turn the caller gives
 // that Graphics, which the light must not follow.
-function drawRim(g: Phaser.GameObjects.Graphics, outline: Outline, size: number, color: number, rotation: number) {
+function drawRim(g: Phaser.GameObjects.Graphics, outline: Outline, size: number, rim: RimLight, rotation: number) {
   const n = outline.length;
   let area = 0;
   outline.forEach((p, i) => {
@@ -597,18 +604,19 @@ function drawRim(g: Phaser.GameObjects.Graphics, outline: Outline, size: number,
     const k = d / Math.max(0.5, 1 + a.x * b.x + a.y * b.y);
     return { x: outline[i].x - (a.x + b.x) * k, y: outline[i].y - (a.y + b.y) * k };
   };
-  const sky = {
-    x: SKY_DIR.x * Math.cos(rotation) + SKY_DIR.y * Math.sin(rotation),
-    y: SKY_DIR.y * Math.cos(rotation) - SKY_DIR.x * Math.sin(rotation),
+  const dir = RIM_DIR[rim.from];
+  const light = {
+    x: dir.x * Math.cos(rotation) + dir.y * Math.sin(rotation),
+    y: dir.y * Math.cos(rotation) - dir.x * Math.sin(rotation),
   };
   const w = Phaser.Math.Clamp(size * RIM_WIDTH, RIM_WIDTH_PX[0], RIM_WIDTH_PX[1]);
   const bands = [OUTLINE_INSET, OUTLINE_INSET + w, OUTLINE_INSET + 2.6 * w];
   for (let i = 0; i < n; i++) {
-    const facing = normals[i].x * sky.x + normals[i].y * sky.y;
+    const facing = normals[i].x * light.x + normals[i].y * light.y;
     if (facing <= 0.05) continue;
     const j = (i + 1) % n;
     RIM_ALPHA.forEach((alpha, band) => {
-      g.fillStyle(color, alpha * facing);
+      g.fillStyle(rim.color, alpha * facing);
       fillConvex(g, [inset(i, bands[band]), inset(j, bands[band]), inset(j, bands[band + 1]), inset(i, bands[band + 1])]);
     });
   }
@@ -756,10 +764,10 @@ export interface CrystalOptions {
   // small crystal seated in the host's base. Honoured on both the ordinary
   // and the hybrid render -- a fused player can be doped at the same time.
   dopant?: DopantLook;
-  // The colour of the sky over the place the crystal stands in (drawRim).
+  // The light of the place the crystal stands in (drawRim).
   // Left out where a crystal is shown rather than met: the Lab, a panel, an
   // icon.
-  rim?: number;
+  rim?: RimLight;
   // Draw the bare faceted shape with no specular highlight and no twinkling
   // sparkle glyphs -- for a crystal that is one component of a larger
   // composition (art/boss.ts's golem torso) rather than a whole material
@@ -804,7 +812,7 @@ function drawHybridCrystal(
   container: Phaser.GameObjects.Container,
   size: number,
   hybrid: HybridLook,
-  rim?: number
+  rim?: RimLight
 ) {
   const { colorA, variantA, colorB, variantB } = hybrid;
   const mixColor = averageColor(colorA, colorB);
