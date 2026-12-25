@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { changeScene } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
@@ -369,7 +370,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       if (this.dialogueContainer) return;
       const world = this.resumeWorld();
       if (world === undefined) return;
-      this.scene.start('Overworld', { world, regenerate: this.takeWorld10Reshape(world) });
+      changeScene(this, 'Overworld', { world, regenerate: this.takeWorld10Reshape(world) });
     });
     installFullscreenKey(this);
 
@@ -904,7 +905,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   private enterWorld() {
     const { world, resume } = this.doorTarget();
     const reshape = this.takeWorld10Reshape(world);
-    this.scene.start('Overworld', { world, regenerate: !resume || reshape });
+    changeScene(this, 'Overworld', { world, regenerate: !resume || reshape });
   }
 
   // Whether this trip out has to lay out a fresh map even though there is one
@@ -982,7 +983,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // but it still has to be spent here, or it would outlive this trip and
     // force a spurious regeneration of a World 10 map that is already correct.
     this.takeWorld10Reshape(world);
-    this.scene.start('Overworld', { world, regenerate: true, enterFrom });
+    changeScene(this, 'Overworld', { world, regenerate: true, enterFrom });
   }
 
   // Sets the player's current crystal form and persists it -- HubScene's

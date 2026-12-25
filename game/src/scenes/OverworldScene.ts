@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { changeScene } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { BIOMES, getBiome } from '../art/biomes';
 import type { Biome } from '../art/biomes';
@@ -1744,7 +1745,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private leaveTo(scene: string, data?: object) {
     if (this.leaving) return;
     this.leaving = true;
-    this.scene.start(scene, data);
+    changeScene(this, scene, data, scene === 'Battle' ? 'facets' : 'fade');
   }
 
   private idleBob() {
@@ -1762,7 +1763,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // A key read while standing starts its step in this same frame, and the
     // walk is advanced before the world is drawn, so the first frame of a
     // step already shows the camera under way.
-    if (!this.moving && !this.dialogueActive) {
+    if (!this.moving && !this.dialogueActive && !this.leaving) {
       const held = this.heldDirection();
       if (held) this.tryMove(held.dx, held.dy);
     }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { changeScene } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
 import { music } from '../audio/music';
@@ -659,6 +660,6 @@ export class TitleScene extends Phaser.Scene {
   private start() {
     if (this.eraseConfirm) return;
     this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
-    this.scene.start('Hub');
+    changeScene(this, 'Hub');
   }
 }

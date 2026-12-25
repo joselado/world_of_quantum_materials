@@ -93,6 +93,9 @@ const DISPLAY_DESCENT = 0.21;
 // On a button's plate, whose padding has room for the descenders, the line
 // sits lower, so that the capitals stand in the middle of the plate.
 const DISPLAY_PLATE_DESCENT = 0.14;
+// How far below its own middle, in font sizes, a bold label without a plate has
+// to stand to share the baseline of a plate's label centred on the same line.
+export const PLATE_LABEL_DROP = DISPLAY_DESCENT - DISPLAY_PLATE_DESCENT;
 export const DISPLAY_FONT_FAMILY = `"${DISPLAY_FACE}", ${GAME_FONT_FAMILY}`;
 
 // The game's own name on the title screen, and nothing else: the display face

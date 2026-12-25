@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { changeScene } from '../../ui/sceneChange';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
@@ -1380,7 +1381,7 @@ export function showTitleScreenPanel(scene: HubScene) {
     () => {
       persistFromRegistry(scene.game.registry);
       scene.closeDialogue();
-      scene.scene.start('Title');
+      changeScene(scene, 'Title');
     },
     300
   );

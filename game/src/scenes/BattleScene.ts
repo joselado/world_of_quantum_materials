@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
-import { addPanelFrame } from '../ui/waveFrame';
+import { changeScene } from '../ui/sceneChange';
+import { addPanelFrame, type PanelFrame } from '../ui/waveFrame';
+import { makeMoveIcon } from '../art/moveIcons';
+import { PLATE_LABEL_DROP } from '../ui/gameFont';
 import { killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
 import { makeBossCrystal } from '../art/boss';
 import { makeModelOfYou } from '../art/modelOfYou';
@@ -461,6 +464,17 @@ const TRANSMUTE_HOLD_MS = 850;
 // the finale's next stage covers it (checkEndOrContinue): time to see it land
 // and read its log line, which says what ended the fight.
 const KO_HOLD_MS = 900;
+// How long a strong hit (a crit, a mismatch, a right answer, an Ultimate)
+// holds the field still as it lands (holdTheHit).
+const HIT_HOLD_MS = 60;
+const LOG_PAD_X = 12;
+// The numbers that rise off a crystal (popNumber).
+const NUMBER_LOOK = {
+  plain: { px: 26, color: '#ffffff', edge: '#a83224' },
+  strong: { px: 36, color: '#ffe066', edge: '#a83224' },
+  mend: { px: 26, color: '#c9ffd9', edge: '#14613a' },
+};
+const NUMBER_ECHO_DELAY_MS = 260;
 // Every move-menu page is capped at this many rows, however many moves its
 // section actually has (moveMenuPages splits a larger section into several
 // same-label pages instead) -- a fixed cap is what keeps drawMoveMenu's
@@ -495,17 +509,31 @@ const MENU_LEGEND = '!! no natural defense (2x)';
 const QUESTION_PANEL_W = 720;
 const QUESTION_PANEL_MARGIN = 16;
 
+// A move row across the panel: the quasiparticle's sign at the left, the name
+// from MOVE_NAME_X, and the power at the right edge.
+const MOVE_ROW_W = MENU_WIDTH - 24;
+const MOVE_ROW_PAD = 12;
+const MOVE_SIGN_GAP = 8;
+const moveSignSize = (btnPx: number) => Math.round(btnPx * 1.35);
+
 // The move buttons' text style, shared by drawMoveMenu's measurement pass
 // and addMoveButton's real buttons so that a measured row height is the
-// rendered one. Colour is per button (moveButtonContent) and added on top.
-function moveButtonStyle(btnPx: number, padY: number): Phaser.Types.GameObjects.Text.TextStyle {
+// rendered one. `valueW` is the width of the row's own power text, which the
+// name wraps clear of. Colour is per button (moveButtonContent) and added on
+// top.
+function moveButtonStyle(btnPx: number, padY: number, valueW: number): Phaser.Types.GameObjects.Text.TextStyle {
+  const left = MOVE_ROW_PAD + moveSignSize(btnPx) + MOVE_SIGN_GAP;
+  const right = MOVE_ROW_PAD + valueW + MOVE_SIGN_GAP;
   return {
     fontSize: `${btnPx}px`,
     backgroundColor: PLATE_BUTTON,
-    padding: { x: 8, y: padY },
-    align: 'center',
-    wordWrap: { width: MENU_WIDTH - 16 },
+    padding: { left, right, top: padY, bottom: padY },
+    wordWrap: { width: MOVE_ROW_W - left - right },
   };
+}
+
+function moveValueStyle(btnPx: number): Phaser.Types.GameObjects.Text.TextStyle {
+  return { fontSize: `${btnPx}px`, fontStyle: 'bold' };
 }
 
 interface BattleInitData {
@@ -633,6 +661,9 @@ export class BattleScene extends Phaser.Scene {
   private playerAnchor: EffectAnchor = followAnchor(() => this.playerCrystal);
   private opponentAnchor: EffectAnchor = followAnchor(() => this.opponentCrystal);
   private logText!: Phaser.GameObjects.Text;
+  // The panel the log line is written on, as wide as the line may get and as
+  // tall as the line is (setLogText).
+  private logFrame!: PanelFrame;
   private logBasePx = 14;
   private turnPreviewRow?: Phaser.GameObjects.Container;
   // The dark layer under whichever read-me panel is up (setScrim).
@@ -912,11 +943,11 @@ export class BattleScene extends Phaser.Scene {
     this.drawPlayerPlate();
 
     const openingLine = this.isRival ? `${this.wild.name} blocks the way onward!` : `A wild ${this.wild.name} appeared!`;
+    this.logFrame = addPanelFrame(this, LOG_X, LOG_Y, LOG_WRAP_WIDTH, 32, REFERENCE_BLUE_GREY, { radius: 12, big: false }).setOrigin(0, 0);
     this.logText = this.add.text(LOG_X, LOG_Y, '', {
       fontSize: fontPx(this, 14),
       color: '#ffffff',
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      padding: { x: 8, y: 6 },
+      padding: { x: LOG_PAD_X, y: 8 },
       wordWrap: { width: LOG_WRAP_WIDTH },
     });
     this.logBasePx = Math.round(14 * fontScale(this));
@@ -1109,7 +1140,7 @@ export class BattleScene extends Phaser.Scene {
 
     const HEADER_LEGEND_GAP = 1; // between the header's label and its own legend sub-line
     const HEADER_ROWS_GAP = 3; // from the header (or its legend) down to the first move row
-    const headerStyle = { fontSize: `${Math.round(14 * headerScale)}px`, fontStyle: 'bold' as const };
+    const headerStyle = { fontSize: `${Math.round(15 * headerScale)}px`, fontStyle: 'bold' as const };
     const arrowStyle = { fontSize: `${Math.round(MENU_ARROW_PX * headerScale)}px`, fontStyle: 'bold' as const };
     const sectionLegendStyle = { fontSize: legendStyle.fontSize };
 
@@ -1122,7 +1153,7 @@ export class BattleScene extends Phaser.Scene {
     const measureLegend = this.add.text(0, 0, MENU_LEGEND, legendStyle);
     const legendH = measureLegend.height + 6;
     measureLegend.destroy();
-    const rowsTop = 8;
+    const rowsTop = 10;
 
     const measureHeader = this.add.text(0, 0, headerLabelText, headerStyle);
     const measureArrow = showPager ? this.add.text(0, 0, '◀', arrowStyle) : null;
@@ -1161,14 +1192,17 @@ export class BattleScene extends Phaser.Scene {
     const padY = 5;
     const desiredPx = Math.round(MOVE_BUTTON_PX * scale);
     let btnPx = desiredPx;
-    const measure = this.add.text(0, 0, '', moveButtonStyle(btnPx, padY));
     const layoutRows = () => {
       const heights: number[] = [];
       let lines = 1;
       section.ids.forEach((moveId) => {
-        measure.setFontSize(`${btnPx}px`).setText(this.moveButtonContent(moveId).text);
-        lines = Math.max(lines, measure.getWrappedText().length);
-        heights.push(measure.height);
+        const { text, value } = this.moveButtonContent(moveId);
+        const power = this.add.text(0, 0, value, moveValueStyle(btnPx));
+        const name = this.add.text(0, 0, text, moveButtonStyle(btnPx, padY, power.width));
+        lines = Math.max(lines, name.getWrappedText().length);
+        heights.push(name.height);
+        name.destroy();
+        power.destroy();
       });
       const total = heights.reduce((sum, h) => sum + h, 0) + MOVE_ROW_GAP * (heights.length - 1);
       return { heights, lines, total };
@@ -1184,7 +1218,6 @@ export class BattleScene extends Phaser.Scene {
       btnPx -= 1;
       rows = layoutRows();
     }
-    measure.destroy();
 
     const height = chromeH + rows.total;
     const menuTop = MENU_BOTTOM - height;
@@ -1269,46 +1302,50 @@ export class BattleScene extends Phaser.Scene {
   // that function's own comment for why it can't read tunedMoveDisplayName
   // directly here).
   //
-  // A single "Name: details" line rather than a forced two-line name/Pwr
-  // split -- addMoveButton's own wordWrap only breaks this onto a second
-  // line for a genuinely long label (a long tuned name plus an Ultimate's
-  // ★★★ and a mismatch !!2x tag all at once), so a short label like "Phonon
-  // Beam: Pwr 6" renders on one line instead of always reserving room for
-  // two. Always the player's own move menu, so Feynman's level prefix/
+  // `text` is the name at the left of the row and `value` what it is worth at
+  // the right: the power with the mismatch tag before it, or how long a buff
+  // lasts. Only a genuinely long name (a long tuned name plus an Ultimate's
+  // ★★★) breaks onto a second line. Always the player's own move menu, so Feynman's level prefix/
   // effective power apply unconditionally here (unlike resolveHit's own
   // isPlayer-gated read, see that method's own comment).
-  private moveButtonContent(moveId: string): { text: string; color: string } {
+  private moveButtonContent(moveId: string): { text: string; value: string; color: string } {
     if (KONDO_MOVE_IDS.includes(moveId)) {
-      return { text: `${moveDisplayName(this.game.registry, moveId)}: ${STATUS_DURATION}-turn buff`, color: STATUS_PILL_COLOR };
+      return { text: moveDisplayName(this.game.registry, moveId), value: `${STATUS_DURATION} turns`, color: STATUS_PILL_COLOR };
     }
     const mismatch = !canHost(this.opponentView().type, getTunedMoveClass(this.game.registry, moveId));
-    let tag = '';
+    let stars = '';
     let color = ON_BUTTON;
     if (ANALYTIC_MOVE_IDS.includes(moveId)) {
-      tag += ' ★';
+      stars = ' ★';
       color = GOLD_ACCENT_HEX;
     }
     if (ULTIMATE_MOVE_IDS.includes(moveId)) {
-      tag += ' ★★★';
+      stars = ' ★★★';
       color = '#ff66ff';
     }
     if (mismatch) {
-      tag += ' !!2x';
       color = '#ffaa44';
     }
     const displayName = moveDisplayName(this.game.registry, moveId);
     const power = Math.round(effectiveMovePower(this.game.registry, moveId));
-    return { text: `${displayName}: Pwr ${power}${tag}`, color };
+    return { text: `${displayName}${stars}`, value: `${mismatch ? '!!2x  ' : ''}Pwr ${power}`, color };
   }
 
   // One move button -- factored out of drawMoveMenu so the per-section loop
   // above doesn't duplicate the click-handler logic three times over.
   private addMoveButton(container: Phaser.GameObjects.Container, moveId: string, centerY: number, btnPx: number, padY: number) {
     const move = MOVES[moveId];
-    const { text, color } = this.moveButtonContent(moveId);
+    const { text, value, color } = this.moveButtonContent(moveId);
+    const left = MENU_X + (MENU_WIDTH - MOVE_ROW_W) / 2;
+    const power = this.add
+      .text(left + MOVE_ROW_W - MOVE_ROW_PAD, centerY + Math.round(btnPx * PLATE_LABEL_DROP), value, { ...moveValueStyle(btnPx), color })
+      .setOrigin(1, 0.5);
+    const sign = moveSignSize(btnPx);
+    const moveClass = KONDO_MOVE_IDS.includes(moveId) ? 'screening' : getTunedMoveClass(this.game.registry, moveId);
+    const icon = makeMoveIcon(this, moveClass, sign, left + MOVE_ROW_PAD + sign / 2, centerY);
     const btn = this.add
-      .text(MENU_X + MENU_WIDTH / 2, centerY, text, { ...moveButtonStyle(btnPx, padY), color })
-      .setOrigin(0.5, 0.5)
+      .text(left, centerY, text, { ...moveButtonStyle(btnPx, padY, power.width), color })
+      .setOrigin(0, 0.5)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         if (this.turnLock || inPressGrace()) return;
@@ -1328,7 +1365,8 @@ export class BattleScene extends Phaser.Scene {
           this.playerAttack(moveId);
         }
       });
-    container.add(btn);
+    btn.setFixedSize(MOVE_ROW_W, btn.height);
+    container.add([btn, icon, power]);
   }
 
   // The question panel an analytic move (Landau's `skyfallBeam`/`groundEruption`,
@@ -3447,7 +3485,7 @@ export class BattleScene extends Phaser.Scene {
     text: string,
     { minTop = LOG_MIN_TOP, wrapWidth = LOG_WRAP_WIDTH, room = '', maxPx = this.logBasePx } = {}
   ) {
-    this.logText.setWordWrapWidth(wrapWidth);
+    this.logText.setWordWrapWidth(wrapWidth - 2 * LOG_PAD_X);
     let px = maxPx;
     this.logText.setFontSize(`${px}px`);
     this.logText.setText(text + room);
@@ -3458,6 +3496,7 @@ export class BattleScene extends Phaser.Scene {
     if (room) this.logText.setText(text);
     const y = Math.max(minTop, BOTTOM_RAIL - this.logText.height);
     this.logText.setPosition(LOG_X, y);
+    this.logFrame.setPosition(LOG_X, y).setSize(wrapWidth, this.logText.height);
   }
 
   private addToLog(clause: string) {
@@ -3478,7 +3517,7 @@ export class BattleScene extends Phaser.Scene {
   // Lifts the log out of the field and onto a panel of its own, once the
   // fight is over. During combat the log is a caption on the action -- one
   // line at a time, deliberately not covering the crystals it is describing
-  // -- and a translucent strip behind it is the right weight for that. The
+  // -- and a strip along the bottom is the right weight for that. The
   // closing summary is a different thing: several lines of flavour, payout
   // and the physics the fight was actually teaching, which is the one text in
   // a battle the player is meant to stop and read. Over an arena of lit
@@ -3497,7 +3536,7 @@ export class BattleScene extends Phaser.Scene {
     const cx = FIELD_W / 2;
     const cy = Math.min(b.centerY, FIELD_H - panelH / 2 - 10);
     this.logText.setPosition(cx - b.width / 2, cy - b.height / 2);
-    this.logText.setBackgroundColor('rgba(0,0,0,0)');
+    this.logFrame.setVisible(false);
     this.logText.setDepth(101);
     this.setScrim(true);
 
@@ -3688,7 +3727,10 @@ export class BattleScene extends Phaser.Scene {
       // held from finishing. Each swing of a multi-hit round is its own
       // attack, so a side already at the floor is not protected again.
       const floor = this.damageFloor(hitPlayer);
+      const strong = crit || mismatch || bonusMultiplier > 1 || isUltimate;
       let held = this.applyDamage(hitPlayer, dmg, floor);
+      this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
+      if (strong && !whiff) this.holdTheHit();
 
       const mismatchText = mismatch ? ' No natural defense against this!' : '';
       // Which of an Analytic move's two strengths this hit took. The question
@@ -3720,6 +3762,7 @@ export class BattleScene extends Phaser.Scene {
         const echoDmg = Math.round(dmg * ANYON_ECHO_FRACTION);
         if (echoDmg > 0) {
           held = this.applyDamage(defenderIsPlayer, echoDmg, floor) || held;
+          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', NUMBER_ECHO_DELAY_MS);
           this.impactPunch(targetCrystal());
           echoText = ` ${PASSIVES.anyonEcho.name} strikes again for ${echoDmg}!`;
         }
@@ -3879,6 +3922,41 @@ export class BattleScene extends Phaser.Scene {
     return floor > 0 && before - amount < floor;
   }
 
+  // What a hit took, or a cloud mended, rising off the crystal it happened to.
+  // It belongs to the arena, so it stays with the crystal under a pulled-back
+  // camera.
+  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', delay = 0) {
+    if (kind === 'none') return;
+    const at = onPlayer ? PLAYER_POS : this.opponentPos;
+    const rise = onPlayer ? PLAYER_HEAD_RISE : this.opponentExtent().headRise;
+    const look = NUMBER_LOOK[kind];
+    const number = this.arena(
+      this.add
+        .text(at.x + 78, at.y - rise * 0.45, text, {
+          fontSize: `${look.px}px`,
+          fontStyle: 'bold',
+          color: look.color,
+          stroke: look.edge,
+          strokeThickness: 6,
+        })
+        .setOrigin(0.5)
+        .setAngle(-6)
+        .setDepth(58)
+        .setAlpha(0)
+    );
+    this.tweens.add({ targets: number, alpha: { from: 0, to: 1 }, scale: { from: 1.7, to: 1 }, delay, duration: 130, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: number, y: number.y - 26, delay: delay + 130, duration: 900, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: number, alpha: { from: 1, to: 0 }, delay: delay + 730, duration: 300, onComplete: () => number.destroy() });
+  }
+
+  // The field stands still for an instant when a strong hit lands: every
+  // tween of the fight, the bar and the squash with it, while the shake goes
+  // on.
+  private holdTheHit() {
+    this.tweens.timeScale = 0;
+    this.time.delayedCall(HIT_HOLD_MS, () => (this.tweens.timeScale = 1));
+  }
+
   private getStatus(isPlayer: boolean): ActiveStatus | null {
     return isPlayer ? this.playerStatus : this.opponentStatus;
   }
@@ -3973,6 +4051,7 @@ export class BattleScene extends Phaser.Scene {
       this.opponentHp = after;
     }
     this.updateBars();
+    this.popNumber(isPlayer, `+${after - before}`, 'mend');
     return restoreClause(isPlayer, this.opponentView().name, after - before);
   }
 
@@ -4347,7 +4426,7 @@ export class BattleScene extends Phaser.Scene {
     const leave = () => {
       if (left) return;
       left = true;
-      this.scene.start('Overworld', { world: this.world });
+      changeScene(this, 'Overworld', { world: this.world });
     };
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       onKeyPress(this, 'SPACE', leave);

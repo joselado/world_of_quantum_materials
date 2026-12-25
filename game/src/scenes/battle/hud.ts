@@ -27,8 +27,9 @@ import { BOSS_FOOT, makeBossIcon } from '../../art/boss';
 import { makeModelIcon } from '../../art/modelOfYou';
 import { makeQuantumIcon } from '../../art/quantumAdapted';
 import { GROUND_DROP } from '../../art/attackShapes';
-import { ellipseSteps, fillRoundedRect, strokeRoundedRect } from '../../art/shapes';
-import { BOSS_RED, BOSS_RED_HEX, GOLD_ACCENT, PANEL_BG, REFERENCE_BLUE_GREY } from '../../ui/theme';
+import { fillRoundedRect, strokeRoundedRect } from '../../art/shapes';
+import { BOSS_RED, BOSS_RED_HEX, GOLD_ACCENT, REFERENCE_BLUE_GREY } from '../../ui/theme';
+import { addPanelFrame } from '../../ui/waveFrame';
 import { fontScale } from '../../ui/text';
 import { CANVAS_W, CANVAS_H } from '../../config/screen';
 import type { Material } from '../../data/types';
@@ -119,11 +120,13 @@ export const HP_BAR_H = 10;
 export const HP_BAR_FILL_W = 134;
 export const HP_BAR_FILL_H = 6;
 const PLATE_MAX_W = 380;
-const PLATE_PAD_X = 10;
-const PLATE_PAD_Y = 5;
+const PLATE_PAD_X = 14;
+const PLATE_PAD_Y = 7;
 const PLATE_HEAD_GAP = 8; // between a plate's bottom edge and the head it floats over
 const PLATE_ROW_GAP = 4;
 const PLATE_MIN_NAME_PX = 9;
+// A plate's frame: the panels' own, with a smaller corner.
+const CHIP_STYLE = { radius: 12, big: false };
 export const STATUS_PILL_COLOR = '#ff8f6a';
 // Franklin's passives read in their own muted blue-violet rather than
 // Kondo's rust-orange, so an always-on passive is distinct at a glance from
@@ -147,25 +150,12 @@ export const MENU_MIN_TOP = BOSS_OPPONENT_POS.y + BOSS_FOOT_DROP + 7;
 export const TURN_PREVIEW_X = LEFT_RAIL;
 export const TURN_PREVIEW_Y = TOP_RAIL;
 export const TURN_PREVIEW_LENGTH = 5;
-export const TURN_PREVIEW_ICON_SIZE = 32;
-export const TURN_PREVIEW_ICON_SPACING = 36;
-// Whose-turn ring drawn behind each icon -- radius matches half the icon
-// spacing so adjacent rings meet edge-to-edge without overlapping.
-export const TURN_PREVIEW_RING_RADIUS = TURN_PREVIEW_ICON_SPACING / 2;
-// How far an icon's painted art reaches above and below its own centre at
-// TURN_PREVIEW_ICON_SIZE, measured the way the crystal offsets above are (a
-// flat grey behind the row, several frames scanned for any pixel that
-// differs) over every compound in the roster, plain and doped, and over the
-// golem, record and cloud icons. `makeCrystal`'s size is a half-height and a
-// compound's own habit stretches it, so the art stands well past the ring;
-// the ring (TURN_PREVIEW_RING_RADIUS plus its stroke) lies inside both.
-export const TURN_PREVIEW_ICON_RISE = 36;
-export const TURN_PREVIEW_ICON_DROP = 36;
-// Between the label's plate and the tallest icon's tip. The tallest habit
-// the roster holds reaches TURN_PREVIEW_ICON_RISE; the per-compound stretch
-// (art/crystals.ts's jitterFor) can carry a habit a few pixels past that, and
-// this gap is wide enough to take it.
-const TURN_PREVIEW_LABEL_GAP = 6;
+export const TURN_PREVIEW_ICON_SIZE = 16;
+export const TURN_PREVIEW_ICON_SPACING = 42;
+// Whose-turn ring each icon stands in, a little apart from the next.
+export const TURN_PREVIEW_RING_RADIUS = 20;
+// Between the rings and the label under them.
+const TURN_PREVIEW_LABEL_GAP = 4;
 
 // A rival's boss banner: one chip on the top rail running from just past the
 // turn-order row's last ring to the right rail, so the two share the rail
@@ -173,15 +163,13 @@ const TURN_PREVIEW_LABEL_GAP = 6;
 // inner width, several times a nameplate's, and its fill sits inset by the
 // same margin on every side of its track.
 const BOSS_BAR_LEFT =
-  TURN_PREVIEW_X + (TURN_PREVIEW_LENGTH - 1) * TURN_PREVIEW_ICON_SPACING + TURN_PREVIEW_ICON_SIZE / 2 + TURN_PREVIEW_RING_RADIUS + 20;
-const BOSS_PAD_X = 12;
-const BOSS_PAD_Y = 5;
+  TURN_PREVIEW_X + (TURN_PREVIEW_LENGTH - 1) * TURN_PREVIEW_ICON_SPACING + 2 * TURN_PREVIEW_RING_RADIUS + 14;
+const BOSS_PAD_X = 14;
+const BOSS_PAD_Y = 7;
 const BOSS_ROW_GAP = 4;
 const BOSS_BAR_H = 22;
 const BOSS_FILL_H = 16;
 const BOSS_HP_FILL = 0xe53935;
-// A lighter band along the fill's top third, so the bar reads as a lit
-// gauge rather than a flat strip at this thickness.
 const BOSS_HP_SHINE = 0xff6b6b;
 
 // Combat log: bottom-left on the rails, filling the band the player's own
@@ -204,6 +192,7 @@ export interface Nameplate {
   top: number;
   // Sets the bar to a fraction of full health. The plate owns the fill's
   // full width, which a nameplate and a boss banner draw at different sizes.
+  // The first call places the bar; every later one slides it (makeGauge).
   setHp: (fraction: number) => void;
   // Tears down every object this plate drew. The plate is a one-shot fitted
   // layout -- the name and its chip are fitted to each other's *rendered*
@@ -214,6 +203,52 @@ export interface Nameplate {
   // The plate draws straight into scene coordinates rather than into a
   // container of its own, so the struct has to own this list itself.
   destroy: () => void;
+}
+
+// How a bar moves: the fill runs to its new value at once, and the part that
+// was lost stays pale for a moment before it runs out after it, so the size of
+// a hit is seen on the bar and not only its result. A gain slides up whole.
+const GAUGE_SLIDE_MS = 200;
+const GAUGE_LOSS_HOLD_MS = 320;
+const GAUGE_LOSS_MS = 380;
+const GAUGE_LOSS_COLOR = 0xffe2b8;
+
+// A lit bar in its track: the fill, a lighter band along its top, and the pale
+// remainder of the last loss under both.
+function makeGauge(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  look: { fill: number; shine: number; accent: number; margin: number }
+): { fill: Phaser.GameObjects.Rectangle; parts: Phaser.GameObjects.GameObject[]; set: (fraction: number) => void; stop: () => void } {
+  const m = look.margin;
+  const track = scene.add.graphics();
+  track.fillStyle(0x070a18, 0.95);
+  fillRoundedRect(track, x - m, y - m, w + 2 * m, h + 2 * m, Math.min(6, h / 2 + m));
+  track.lineStyle(1, look.accent, 0.6);
+  strokeRoundedRect(track, x - m, y - m, w + 2 * m, h + 2 * m, Math.min(6, h / 2 + m));
+  const strip = (color: number, height: number, alpha: number) => scene.add.rectangle(x, y, w, height, color, alpha).setOrigin(0, 0);
+  const lost = strip(GAUGE_LOSS_COLOR, h, 0.9);
+  const fill = strip(look.fill, h, 1);
+  const shine = strip(look.shine, Math.round(h / 3), 0.6);
+  const bars = [fill, shine];
+  const stop = () => scene.tweens.killTweensOf([lost, fill, shine]);
+  let placed = false;
+  const set = (fraction: number) => {
+    const width = Phaser.Math.Clamp(fraction, 0, 1) * w;
+    stop();
+    if (!placed) {
+      placed = true;
+      [lost, fill, shine].forEach((bar) => (bar.width = width));
+      return;
+    }
+    scene.tweens.add({ targets: bars, width, duration: GAUGE_SLIDE_MS, ease: 'Cubic.easeOut' });
+    if (width >= lost.width) lost.width = width;
+    else scene.tweens.add({ targets: lost, width, delay: GAUGE_LOSS_HOLD_MS, duration: GAUGE_LOSS_MS, ease: 'Sine.easeInOut' });
+  };
+  return { fill, parts: [track, lost, fill, shine], set, stop };
 }
 
 export interface NameplateOptions {
@@ -290,6 +325,7 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
   const nameText = scene.add
     .text(0, 0, opts.name, {
       fontSize: `${opts.namePx}px`,
+      fontStyle: 'bold',
       color: '#ffffff',
       align: 'center',
       wordWrap: { width: wrapW, useAdvancedWrap: true },
@@ -329,21 +365,17 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
   }
 
   const chipHeight = chipH();
-  const chip = scene.add.graphics().setDepth(4);
-  chip.fillStyle(PANEL_BG, 0.72);
-  fillRoundedRect(chip, opts.centerX - width / 2, y, width, chipHeight, 6);
-  chip.lineStyle(1, opts.accent, 0.55);
-  strokeRoundedRect(chip, opts.centerX - width / 2, y, width, chipHeight, 6);
+  const chip = addPanelFrame(scene, opts.centerX, y + chipHeight / 2, Math.round(width), Math.round(chipHeight), opts.accent, CHIP_STYLE).setDepth(4);
 
   nameText.setPosition(opts.centerX, y + PLATE_PAD_Y);
   const barY = y + PLATE_PAD_Y + nameText.height + PLATE_ROW_GAP;
-  // A track behind the fill, stroked, so a bar at full health still reads as
-  // a gauge rather than a plain green rectangle.
-  const track = scene.add.rectangle(opts.centerX, barY, HP_BAR_W, HP_BAR_H, 0x0b1020, 0.85).setOrigin(0.5, 0);
-  track.setStrokeStyle(1, opts.accent, 0.45);
-  const hpFill = scene.add
-    .rectangle(opts.centerX - HP_BAR_FILL_W / 2, barY + (HP_BAR_H - HP_BAR_FILL_H) / 2, HP_BAR_FILL_W, HP_BAR_FILL_H, 0x33cc33)
-    .setOrigin(0, 0);
+  const inset = (HP_BAR_H - HP_BAR_FILL_H) / 2;
+  const gauge = makeGauge(scene, opts.centerX - HP_BAR_FILL_W / 2, barY + inset, HP_BAR_FILL_W, HP_BAR_FILL_H, {
+    fill: 0x33c46a,
+    shine: 0xa6ffc4,
+    accent: opts.accent,
+    margin: inset,
+  });
 
   y += chipHeight;
   statusLabel.setPosition(opts.centerX, y + 2);
@@ -352,17 +384,18 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
 
   // Above the combat log (default depth), whose own box grows upward on a
   // long wrapped line and shares the field with the player's plate.
-  [note, nameText, track, hpFill, statusLabel, passive].forEach((obj) => obj?.setDepth(5));
+  const above = [note, nameText, ...gauge.parts, statusLabel, passive] as (Phaser.GameObjects.Text | null)[];
+  above.forEach((obj) => obj?.setDepth(5));
 
-  const parts = [note, nameText, chip, track, hpFill, statusLabel, passive];
   return {
-    hpFill,
+    hpFill: gauge.fill,
     statusLabel,
     top,
-    setHp: (fraction) => {
-      hpFill.width = Math.max(0, fraction * HP_BAR_FILL_W);
+    setHp: gauge.set,
+    destroy: () => {
+      gauge.stop();
+      [chip, ...above].forEach((obj) => obj?.destroy());
     },
-    destroy: () => parts.forEach((obj) => obj?.destroy()),
   };
 }
 
@@ -398,20 +431,16 @@ export function drawBossBar(scene: Phaser.Scene, opts: BossBarOptions): Nameplat
 
   const barY = top + BOSS_PAD_Y + nameText.height + BOSS_ROW_GAP;
   const chipH = BOSS_PAD_Y * 2 + nameText.height + BOSS_ROW_GAP + BOSS_BAR_H;
-  const chip = scene.add.graphics().setDepth(4);
-  chip.fillStyle(PANEL_BG, 0.72);
-  fillRoundedRect(chip, BOSS_BAR_LEFT, top, width, chipH, 6);
-  chip.lineStyle(1, BOSS_RED, 0.6);
-  strokeRoundedRect(chip, BOSS_BAR_LEFT, top, width, chipH, 6);
+  const chip = addPanelFrame(scene, BOSS_BAR_LEFT + width / 2, top + chipH / 2, width, Math.round(chipH), BOSS_RED, CHIP_STYLE).setDepth(4);
 
   const inset = (BOSS_BAR_H - BOSS_FILL_H) / 2;
   const fillW = innerW - inset * 2;
-  const track = scene.add.rectangle(innerX, barY, innerW, BOSS_BAR_H, 0x0b1020, 0.85).setOrigin(0, 0);
-  track.setStrokeStyle(1, BOSS_RED, 0.5);
-  const hpFill = scene.add.rectangle(innerX + inset, barY + inset, fillW, BOSS_FILL_H, BOSS_HP_FILL).setOrigin(0, 0);
-  const shine = scene.add
-    .rectangle(innerX + inset, barY + inset, fillW, Math.round(BOSS_FILL_H / 3), BOSS_HP_SHINE, 0.55)
-    .setOrigin(0, 0);
+  const gauge = makeGauge(scene, innerX + inset, barY + inset, fillW, BOSS_FILL_H, {
+    fill: BOSS_HP_FILL,
+    shine: BOSS_HP_SHINE,
+    accent: BOSS_RED,
+    margin: inset,
+  });
   // Quarter marks over the fill, so a bar this long still says how much of
   // it a hit took.
   const ticks = scene.add.graphics();
@@ -438,22 +467,22 @@ export function drawBossBar(scene: Phaser.Scene, opts: BossBarOptions): Nameplat
         .setOrigin(1, 0)
     : null;
 
-  [nameText, track, hpFill, shine, ticks, statusLabel, passive].forEach((obj) => obj?.setDepth(5));
+  const above = [nameText, ...gauge.parts, ticks, statusLabel, passive] as (Phaser.GameObjects.Text | null)[];
+  above.forEach((obj) => obj?.setDepth(5));
 
-  const parts = [nameText, chip, track, hpFill, shine, ticks, statusLabel, passive];
   return {
-    hpFill,
+    hpFill: gauge.fill,
     statusLabel,
     top,
-    setHp: (fraction) => {
-      hpFill.width = Math.max(0, fraction * fillW);
-      shine.width = hpFill.width;
+    setHp: gauge.set,
+    destroy: () => {
+      gauge.stop();
+      [chip, ...above].forEach((obj) => obj?.destroy());
     },
-    destroy: () => parts.forEach((obj) => obj?.destroy()),
   };
 }
 
-// The row of upcoming-hit icons under the "Turns" label, rebuilt whole
+// The row of upcoming-hit icons over the "Turns" label, rebuilt whole
 // (label included) every time the predicted order changes.
 export function drawTurnPreview(
   scene: Phaser.Scene,
@@ -465,21 +494,16 @@ export function drawTurnPreview(
 ): Phaser.GameObjects.Container {
   const container = scene.add.container(TURN_PREVIEW_X, TURN_PREVIEW_Y).setDepth(5);
   const label = scene.add
-    .text(0, 0, 'TURNS', {
-      fontSize: `${Math.round(10 * Math.min(fontScale(scene), 1.35))}px`,
+    .text(0, 2 * TURN_PREVIEW_RING_RADIUS + TURN_PREVIEW_LABEL_GAP, 'Turns', {
+      fontSize: `${Math.round(11 * Math.min(fontScale(scene), 1.35))}px`,
       fontStyle: 'bold',
-      color: '#8fa0c9',
-      backgroundColor: 'rgba(0,0,0,0.35)',
-      padding: { x: 4, y: 2 },
+      color: '#ffffff',
+      stroke: '#0f1433',
+      strokeThickness: 4,
     })
     .setOrigin(0, 0);
   container.add(label);
 
-  // The icons hang from the label's measured bottom edge by their own
-  // measured rise, so the label's plate and an icon's art never share a
-  // pixel at any text size: the label grows with the preset, and the row
-  // moves down by exactly as much.
-  const iconY = label.height + TURN_PREVIEW_LABEL_GAP + TURN_PREVIEW_ICON_RISE;
   sequence.forEach((isPlayer, i) => {
     const material = isPlayer ? playerMaterial : opponentMaterial;
     // The opponent's icons carry the figure the same opponent has on the
@@ -506,20 +530,18 @@ export function drawTurnPreview(
                 // into the player is not something the opponent is carrying.
                 dopant: isPlayer ? playerDopant : undefined,
               });
-    // Whose-turn ring behind the crystal shapes (`addAt(..., 0)`): a bold
-    // full-opacity gold ring for the player's hits, matching this project's
-    // established active/highlighted accent color, versus a thinner, dimmer
-    // blue-grey ring for the opponent's -- keeps the row legible on whose
-    // turn is whose even when the two sides happen to share the exact same
+    // The ring each stands in says whose turn it is: gold for the player's
+    // hits, this project's color for "you", and blue-grey for the
+    // opponent's, so the row reads even when both sides share the exact same
     // crystal color (same-material matchups, routine from world 9 onward).
-    // At a point count sized to the ring (art/shapes.ts's ellipseSteps)
-    // rather than Phaser's fixed hundred, which every frame strokes in full.
-    const ring = scene.add.circle(0, 0, TURN_PREVIEW_RING_RADIUS);
-    ring.setIterations(1 / ellipseSteps(TURN_PREVIEW_RING_RADIUS * 2, TURN_PREVIEW_RING_RADIUS * 2));
-    if (isPlayer) ring.setStrokeStyle(3, GOLD_ACCENT, 1);
-    else ring.setStrokeStyle(1.5, REFERENCE_BLUE_GREY, 0.45);
-    icon.addAt(ring, 0);
-    icon.setPosition(i * TURN_PREVIEW_ICON_SPACING + TURN_PREVIEW_ICON_SIZE / 2, iconY);
+    const cx = i * TURN_PREVIEW_ICON_SPACING + TURN_PREVIEW_RING_RADIUS;
+    const across = 2 * TURN_PREVIEW_RING_RADIUS;
+    container.add(
+      addPanelFrame(scene, cx, TURN_PREVIEW_RING_RADIUS, across, across, isPlayer ? GOLD_ACCENT : REFERENCE_BLUE_GREY, {
+        radius: TURN_PREVIEW_RING_RADIUS,
+      })
+    );
+    icon.setPosition(cx, TURN_PREVIEW_RING_RADIUS);
     container.add(icon);
   });
   return container;
@@ -529,5 +551,5 @@ export function drawTurnPreview(
 // for whatever has to stay clear below it.
 export function turnPreviewBottom(row: Phaser.GameObjects.Container): number {
   const label = row.list[0] as Phaser.GameObjects.Text;
-  return row.y + label.height + TURN_PREVIEW_LABEL_GAP + TURN_PREVIEW_ICON_RISE + TURN_PREVIEW_ICON_DROP;
+  return row.y + label.y + label.height;
 }

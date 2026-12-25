@@ -115,7 +115,7 @@ const FAULTS = [
     name: 'a second scene is left running underneath',
     because: /scenes left running/,
     file: 'src/scenes/HubScene.ts',
-    find: "this.scene.start('Overworld', { world, regenerate: this.takeWorld10Reshape(world) });",
+    find: "changeScene(this, 'Overworld', { world, regenerate: this.takeWorld10Reshape(world) });",
     put: "this.scene.launch('Overworld', { world, regenerate: this.takeWorld10Reshape(world) });",
     seenBy: '^input: Enter',
   },
