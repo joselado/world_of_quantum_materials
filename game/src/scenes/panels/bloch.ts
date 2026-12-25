@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
 import { BUILT_WORLDS } from '../OverworldScene';
@@ -7,7 +8,7 @@ import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale, fontPx } from '../../ui/text';
-import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { worldName, BLOCH_DESTINATION_COST } from '../../data/materials';
 import { worldFlavorFor } from '../../data/worldFlavor';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
@@ -175,8 +176,8 @@ export function showBlochHub(scene: GuardianPanelHost) {
       const tab = scene.add
         .text(tabX, columnsTop, String(epoch), {
           fontSize: tabPx,
-          color: shown ? GOLD_ACCENT_HEX : '#cfd8ff',
-          backgroundColor: shown ? '#3a2a5c' : '#1c1c30',
+          color: shown ? ON_CHOSEN : '#cfd8ff',
+          backgroundColor: shown ? PLATE_CHOSEN : PLATE_IDLE,
           padding: { x: 8, y: 4 },
         })
         .setInteractive({ useHandCursor: true })
@@ -365,9 +366,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelHeight = columnsBottom + 14 - top;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0x4adde0);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x4adde0);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -383,7 +382,7 @@ function travelTo(scene: GuardianPanelHost, world: number, epoch: Epoch, isUnloc
     if ((registry.get('qumatessence') as number) < BLOCH_DESTINATION_COST) return;
     scene.qumatessence -= BLOCH_DESTINATION_COST;
     registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+    scene.tokenText.setText(String(scene.qumatessence));
     registry.set('blochUnlockedWorlds', [...unlockedWorlds, world]);
   }
   if (epoch !== getEpoch(registry)) switchEpoch(registry, epoch);

@@ -1,18 +1,10 @@
 import Phaser from 'phaser';
+import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget } from '../../ui/text';
 import { fullscreenAvailable, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
-import {
-  PANEL_BG,
-  GOLD_ACCENT_HEX,
-  REFERENCE_BLUE_GREY,
-  REFERENCE_BLUE_GREY_HEX,
-  STORY_LAVENDER,
-  STORY_LAVENDER_HEX,
-  TUTORIAL_CYAN,
-  TUTORIAL_CYAN_HEX,
-} from '../../ui/theme';
+import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER, STORY_LAVENDER_HEX, TUTORIAL_CYAN, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
 import { STORY_LOG, storyLogIndex } from '../../data/storyLog';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
@@ -94,6 +86,7 @@ import {
   makeSettingsMotif,
   makeTitleScreenMotif,
 } from '../../art/labMotifs';
+import { makePrimary } from '../../ui/plates';
 
 // Every panel below (and HubScene's own Qumatex) shares this gold for its
 // fixed "panel name" heading. Tutorial's own page heading is content-specific
@@ -333,9 +326,7 @@ export function showMovesPanel(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -400,9 +391,7 @@ function showInfoPanel(scene: HubScene, title: string, body: string) {
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-    .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
   container.addAt(panel, 0);
 }
 
@@ -647,9 +636,7 @@ export function showAbilitiesPanel(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -786,9 +773,7 @@ export function showTutorialTopics(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, TUTORIAL_CYAN);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -978,9 +963,7 @@ export function showStoryLog(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, STORY_LAVENDER);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -1089,8 +1072,8 @@ export function showSettingsPanel(scene: HubScene) {
     scene.add
       .text(0, y, category.label, {
         fontSize: `${Math.round(14 * labelScale)}px`,
-        color: category.id === scene.settingsCategory ? GOLD_ACCENT_HEX : REFERENCE_BLUE_GREY_HEX,
-        backgroundColor: category.id === scene.settingsCategory ? '#3a2a5c' : '#1c1c30',
+        color: category.id === scene.settingsCategory ? ON_CHOSEN : REFERENCE_BLUE_GREY_HEX,
+        backgroundColor: category.id === scene.settingsCategory ? PLATE_CHOSEN : PLATE_IDLE,
         fontStyle: 'bold',
         padding: { x: 14, y: 6 },
       })
@@ -1293,8 +1276,8 @@ export function showSettingsPanel(scene: HubScene) {
       const chip = scene.add
         .text(cx, cy, option.label, {
           fontSize: fontPx(scene, 13),
-          color: option.selected ? GOLD_ACCENT_HEX : REFERENCE_BLUE_GREY_HEX,
-          backgroundColor: option.selected ? '#3a2a5c' : '#1c1c30',
+          color: option.selected ? ON_CHOSEN : REFERENCE_BLUE_GREY_HEX,
+          backgroundColor: option.selected ? PLATE_CHOSEN : PLATE_IDLE,
           padding: { x: 10, y: 5 },
         })
         .setOrigin(0, 0);
@@ -1329,9 +1312,7 @@ export function showSettingsPanel(scene: HubScene) {
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-    .setStrokeStyle(2, REFERENCE_BLUE_GREY);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
   container.addAt(panel, 0);
 
   // The Full Screen row draws Phaser's own state rather than a saved value,
@@ -1403,15 +1384,14 @@ export function showTitleScreenPanel(scene: HubScene) {
     },
     300
   );
+  makePrimary(goBtn);
   y += goBtn.height + 6;
 
   const stayBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Stay in the Lab', () => scene.closeDialogue(), 300);
   y += stayBtn.height + 14;
 
   const panelHeight = y - top;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-    .setStrokeStyle(2, STORY_LAVENDER);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
   container.addAt(panel, 0);
 }
 

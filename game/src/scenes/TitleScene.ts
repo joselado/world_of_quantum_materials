@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
 import { music } from '../audio/music';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
@@ -12,7 +13,7 @@ import type { MaterialType } from '../data/types';
 import { fontPx, fontScale } from '../ui/text';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
-import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
+import { REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
 import { addScrim } from './panels/scrim';
 
 type ShowcaseEntry = { type: MaterialType; size: number; dx: number; dy: number; duration: number; delay: number };
@@ -498,9 +499,7 @@ export class TitleScene extends Phaser.Scene {
     y += Math.max(yes.height, no.height) + top;
 
     const panelHeight = y - top;
-    const bg = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, 0xff5a7a);
+    const bg = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xff5a7a);
     container.addAt(bg, 0);
 
     container.y = Math.max(0, Math.round((CANVAS_H - panelHeight) / 2)) - top;

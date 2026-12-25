@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addPanelFrame } from '../ui/waveFrame';
 import { killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
 import { makeBossCrystal } from '../art/boss';
 import { makeModelOfYou } from '../art/modelOfYou';
@@ -26,7 +27,7 @@ import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
-import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
+import { GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import {
   MOVES,
   canHost,
@@ -146,6 +147,7 @@ import {
   type OpponentIcon,
 } from './battle/hud';
 import { addScrim } from './panels/scrim';
+import { GAME_FONT_FAMILY } from '../ui/gameFont';
 
 // Which backdrop the arena draws. 'realistic' is the one the game ships
 // (drawRealisticBackdrop: a projected ground plane, the world's own surround
@@ -499,7 +501,7 @@ const QUESTION_PANEL_MARGIN = 16;
 function moveButtonStyle(btnPx: number, padY: number): Phaser.Types.GameObjects.Text.TextStyle {
   return {
     fontSize: `${btnPx}px`,
-    backgroundColor: '#222244',
+    backgroundColor: PLATE_BUTTON,
     padding: { x: 8, y: padY },
     align: 'center',
     wordWrap: { width: MENU_WIDTH - 16 },
@@ -1094,10 +1096,7 @@ export class BattleScene extends Phaser.Scene {
         .text(MENU_X + MENU_WIDTH / 2, menuTop + height - 8, MENU_LEGEND, { ...legendStyle, color: REFERENCE_BLUE_GREY_HEX, align: 'center' })
         .setOrigin(0.5, 1);
       container.add(legend);
-      const bg = this.add
-        .rectangle(MENU_X, menuTop, MENU_WIDTH, height, PANEL_BG, 0.9)
-        .setOrigin(0, 0)
-        .setStrokeStyle(2, GOLD_ACCENT);
+      const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, GOLD_ACCENT).setOrigin(0, 0);
       container.addAt(bg, 0);
       return;
     }
@@ -1193,10 +1192,7 @@ export class BattleScene extends Phaser.Scene {
     // --- Render pass: identical layout math to the measurement pass above,
     // now building the real, permanent, absolutely-positioned elements at
     // the now-known menuTop.
-    const bg = this.add
-      .rectangle(MENU_X, menuTop, MENU_WIDTH, height, PANEL_BG, 0.9)
-      .setOrigin(0, 0)
-      .setStrokeStyle(2, GOLD_ACCENT);
+    const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, GOLD_ACCENT).setOrigin(0, 0);
     container.addAt(bg, 0);
 
     const legend = this.add
@@ -1287,7 +1283,7 @@ export class BattleScene extends Phaser.Scene {
     }
     const mismatch = !canHost(this.opponentView().type, getTunedMoveClass(this.game.registry, moveId));
     let tag = '';
-    let color = '#ffff88';
+    let color = ON_BUTTON;
     if (ANALYTIC_MOVE_IDS.includes(moveId)) {
       tag += ' ★';
       color = GOLD_ACCENT_HEX;
@@ -1451,9 +1447,7 @@ export class BattleScene extends Phaser.Scene {
     const top = Math.max(QUESTION_PANEL_MARGIN, Math.round((FIELD_H - panelHeight) / 2));
     container.setY(top);
 
-    const panel = this.add
-      .rectangle(FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, strokeColor);
+    const panel = addPanelFrame(this, FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, strokeColor);
     container.addAt(panel, 0);
     // An Ultimate's next question opens inside the click that answered the
     // last one, with its buttons about where the last ones stood: the second
@@ -1494,9 +1488,9 @@ export class BattleScene extends Phaser.Scene {
         label,
         {
           fontSizePx: 12 * scale,
-          color: '#ffff88',
+          color: ON_BUTTON,
           wrapWidth: width,
-          backgroundColor: 0x222244,
+          backgroundColor: PLATE_BUTTON,
           padX: 10,
           padY: 5,
         },
@@ -1508,8 +1502,9 @@ export class BattleScene extends Phaser.Scene {
     const btn = this.add
       .text(FIELD_W / 2, y, label, {
         fontSize: `${Math.round(12 * scale)}px`,
-        color: '#ffff88',
-        backgroundColor: '#222244',
+        fontFamily: GAME_FONT_FAMILY,
+        color: ON_BUTTON,
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 10, y: 5 },
         align: 'center',
         wordWrap: { width },
@@ -3190,9 +3185,7 @@ export class BattleScene extends Phaser.Scene {
       built = attempt(scale);
     }
     container = built.container;
-    const panel = this.add
-      .rectangle(FIELD_W / 2, top + built.panelHeight / 2, panelWidth, built.panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, GOLD_ACCENT);
+    const panel = addPanelFrame(this, FIELD_W / 2, top + built.panelHeight / 2, panelWidth, built.panelHeight, GOLD_ACCENT);
     container.addAt(panel, 0);
 
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
@@ -3508,9 +3501,7 @@ export class BattleScene extends Phaser.Scene {
     this.logText.setDepth(101);
     this.setScrim(true);
 
-    this.add
-      .rectangle(cx, cy, panelW, panelH, PANEL_BG, 0.94)
-      .setStrokeStyle(2, won ? GOLD_ACCENT : REFERENCE_BLUE_GREY)
+    addPanelFrame(this, cx, cy, panelW, panelH, won ? GOLD_ACCENT : REFERENCE_BLUE_GREY)
       .setDepth(100);
   }
 

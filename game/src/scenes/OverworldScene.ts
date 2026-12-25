@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addPanelFrame } from '../ui/waveFrame';
 import { BIOMES, getBiome } from '../art/biomes';
 import type { Biome } from '../art/biomes';
 import { drawCrystalSilhouette, killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
@@ -91,7 +92,7 @@ import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX } from '../ui/theme';
+import { PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
@@ -107,6 +108,9 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel } from './panels/listDetail';
+import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { makePrimary } from '../ui/plates';
+import { addQumatessenceCounter } from '../ui/qumatessence';
 
 // Snapshot of an in-progress map, stashed in the game registry so a round
 // trip through BattleScene resumes exactly where the player left off instead
@@ -1155,9 +1159,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // keys, so it stays visible on every screen rather than relying on the
     // one-time tip/replayable recap alone.
     const name = worldName(this.world);
-    const essenceGutterProbe = this.add
-      .text(0, 0, 'Qumatessence: 999999', { fontSize: fontPx(this, 14), padding: { x: 4, y: 2 } })
-      .setVisible(false);
+    const essenceGutterProbe = addQumatessenceCounter(this, 0, 0, 999999).setVisible(false);
     const essenceGutter = essenceGutterProbe.width + 8;
     essenceGutterProbe.destroy();
     const worldLabel = this.add
@@ -1185,13 +1187,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         .setDepth(50);
       hudLabels.push(epochLabel);
     }
-    this.tokenText = this.add
-      .text(CANVAS_W - 8, 8, `Qumatessence: ${this.qumatessence}`, {
-        fontSize: fontPx(this, 14),
-        color: GOLD_ACCENT_HEX,
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: { x: 4, y: 2 },
-      })
+    this.tokenText = addQumatessenceCounter(this, CANVAS_W - 8, 8, this.qumatessence)
       .setOrigin(1, 0)
       .setDepth(50);
     // Directly under the corner block, whatever height the text size and a
@@ -1473,6 +1469,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       140,
       `${Math.round(13 * scale)}px`
     );
+    makePrimary(gotIt);
 
     const body = this.add
       .text(CANVAS_W / 2, y, '', {
@@ -1502,9 +1499,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += gotIt.height + 14;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, TUTORIAL_CYAN);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
     container.addAt(panel, 0);
     armPressGrace();
   }
@@ -2733,7 +2728,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           const btn3 = this.addDialogueButton(container, y, 'Let me pass', () => this.closeDialogue());
           y += btn3.height;
         } else {
-          const btn1 = this.addDialogueButton(container, y, 'Fight!', choose(() => this.startBattle(material, 1)));
+          const btn1 = makePrimary(this.addDialogueButton(container, y, 'Fight!', choose(() => this.startBattle(material, 1))));
           y += btn1.height + 8;
           const btn2 = this.addDialogueButton(container, y, 'Let me pass', () => this.closeDialogue());
           y += btn2.height;
@@ -2777,9 +2772,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
       y += top;
       const panelHeight = y - top;
-      const panel = this.add
-        .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-        .setStrokeStyle(2, 0x444466);
+      const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x444466);
       container.addAt(panel, 0);
       return { container, bottom: top + panelHeight };
     };
@@ -2822,7 +2815,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // an explicit hit area instead of a text background. Answers with no
   // formula in them stay ordinary dialogue buttons.
   addQuestionButton(container: Phaser.GameObjects.Container, y: number, label: string, onClick: () => void) {
-    if (!hasMath(label)) return this.addDialogueButton(container, y, label, onClick);
+    // An answer is a sentence, so it is set in the face of the question.
+    if (!hasMath(label)) return this.addDialogueButton(container, y, label, onClick).setFontFamily(GAME_FONT_FAMILY);
     const btn = makeFormulaButton(
       this,
       CANVAS_W / 2,
@@ -2830,9 +2824,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       label,
       {
         fontSizePx: 13 * fontScale(this),
-        color: '#ffff88',
+        color: ON_BUTTON,
         wrapWidth: 480,
-        backgroundColor: 0x222244,
+        backgroundColor: PLATE_BUTTON,
         padX: 10,
         padY: 5,
       },
@@ -2858,8 +2852,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const btn = this.add
       .text(x, y, label, {
         fontSize: fontSizePxOverride ?? fontPx(this, 13),
-        color: '#ffff88',
-        backgroundColor: '#222244',
+        color: ON_BUTTON,
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 10, y: 5 },
         align: 'center',
         wordWrap: { width: wrapWidth },
@@ -3275,6 +3269,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       `${Math.round(13 * scale)}px`
     );
 
+    makePrimary(btn);
+
     const text = this.add
       .text(CANVAS_W / 2, y, '', {
         fontSize: `${Math.round(11 * scale)}px`,
@@ -3299,9 +3295,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += btn.height + 12;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, STORY_LAVENDER);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
     container.addAt(panel, 0);
     // The next page's button stands about where this one's does, and the last
     // one's marks the whole history as read.
@@ -3375,6 +3369,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       200,
       `${Math.round(13 * scale)}px`
     );
+    makePrimary(btn);
 
     // The beat keeps its size unless the panel would leave the canvas with
     // the picture on it; only then does it give up font size (ui/text.ts).
@@ -3385,9 +3380,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     text.setY(top + padding + plateBlock);
     btn.setY(top + padding + plateBlock + text.height + 18);
 
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, STORY_LAVENDER);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, STORY_LAVENDER);
     container.addAt(panel, 0);
     armPressGrace();
   }
@@ -3478,6 +3471,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       230,
       buttonPx
     );
+    makePrimary(study);
     const farewell = this.addDialogueButtonAt(
       container,
       CANVAS_W / 2 + 128,
@@ -3513,9 +3507,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += farewell.height + bottomPad;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.96)
-      .setStrokeStyle(2, GOLD_ACCENT);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, GOLD_ACCENT);
     container.addAt(panel, 0);
   }
 
@@ -3599,6 +3591,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       `${Math.round(13 * scale)}px`
     );
 
+    makePrimary(btn);
+
     // The taunt shrinks only against the budget left once the golem is at its
     // smallest, so a long taunt (worlds 9/10) costs reading size only after
     // the golem has already given up everything it can.
@@ -3657,9 +3651,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += BELOW_BUTTON;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0xff6666);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xff6666);
     container.addAt(panel, 0);
     // "Battle!" stands where the first page's "Next ->" does.
     armPressGrace();
@@ -3969,9 +3961,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += 12;
 
     const panelHeight = y - top;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, guardian.strokeColor);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, guardian.strokeColor);
     container.addAt(panel, 0);
   }
 
@@ -4013,7 +4003,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     this.qumatessence += value;
     this.game.registry.set('qumatessence', this.qumatessence);
-    this.tokenText.setText(`Qumatessence: ${this.qumatessence}`);
+    this.tokenText.setText(String(this.qumatessence));
     persistFromRegistry(this.game.registry);
     this.showTutorialTip('qumatessence');
   }

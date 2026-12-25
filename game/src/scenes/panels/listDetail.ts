@@ -13,7 +13,9 @@ import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
 import { fontPx, fontScale } from '../../ui/text';
 import { inPressGrace } from '../../ui/pressGrace';
-import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { makePrimary } from '../../ui/plates';
+import { addPanelFrame } from '../../ui/waveFrame';
 
 // Shared two-column "list+detail" scaffolding (STYLE.md's "List+detail
 // panels"): a left column of paginated, clickable candidate-name rows and a
@@ -133,9 +135,7 @@ export const CONFIRM_FLOOR_SCALE = 1.3;
 // cut off at nothing. Inset from the column's full width so the two columns of
 // a two-up panel keep a visible gap between their stages.
 const STAGE_INSET_X = 8;
-const STAGE_BG = 0x0b0b16;
-const STAGE_BG_ALPHA = 0.55;
-const STAGE_BORDER_ALPHA = 0.5;
+const STAGE_FILL: [string, string] = ['#0b0d1e', '#05060f'];
 
 // The rectangle a pane's preview plays inside, in canvas coordinates, plus the
 // frame drawn around it. Returned so the caller can hand the same rect to
@@ -151,9 +151,7 @@ function drawPreviewStage(
 ): PreviewClipRect {
   const width = Math.max(40, colW - STAGE_INSET_X * 2);
   const rect = { x: centerX - width / 2, y, width, height: stageH };
-  const frame = scene.add
-    .rectangle(centerX, y + stageH / 2, width, stageH, STAGE_BG, STAGE_BG_ALPHA)
-    .setStrokeStyle(1, REFERENCE_BLUE_GREY, STAGE_BORDER_ALPHA);
+  const frame = addPanelFrame(scene, centerX, y + stageH / 2, width, stageH, REFERENCE_BLUE_GREY, { fill: STAGE_FILL, radius: 10 });
   container.add(frame);
   return rect;
 }
@@ -201,8 +199,8 @@ function addColumnButton(
   const btn = scene.add
     .text(x, y, label, {
       fontSize: fontPx(scene, 10),
-      color: '#ffff88',
-      backgroundColor: '#222244',
+      color: ON_BUTTON,
+      backgroundColor: PLATE_BUTTON,
       padding: { x: 8, y: 4 },
       align: 'center',
     })
@@ -329,8 +327,8 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     const rowText = scene.add
       .text(x, rowY, label, {
         fontSize: fontPx(scene, 12),
-        color: selected ? GOLD_ACCENT_HEX : baseColor,
-        backgroundColor: selected ? '#3a2a5c' : '#1c1c30',
+        color: selected ? ON_CHOSEN : baseColor,
+        backgroundColor: selected ? PLATE_CHOSEN : PLATE_IDLE,
         padding: { x: 8, y: 4 },
       })
       .setOrigin(0, 0);
@@ -368,8 +366,8 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const setSelectedId = (id: string | null) => {
     for (const row of rows) {
       const selected = row.id === id;
-      row.text.setColor(selected ? GOLD_ACCENT_HEX : row.baseColor);
-      row.text.setBackgroundColor(selected ? '#3a2a5c' : '#1c1c30');
+      row.text.setColor(selected ? ON_CHOSEN : row.baseColor);
+      row.text.setBackgroundColor(selected ? PLATE_CHOSEN : PLATE_IDLE);
     }
   };
   return { bottom: rowY, page: clampedPage, setSelectedId };
@@ -414,8 +412,8 @@ export function renderTreeHeading(
     .text(columns.leftX, y, `${marker} ${label.toUpperCase()}`, {
       fontSize: fontPx(scene, 12),
       fontStyle: 'bold',
-      color: open ? GOLD_ACCENT_HEX : REFERENCE_BLUE_GREY_HEX,
-      backgroundColor: open ? '#333355' : '#1a1a2e',
+      color: open ? ON_CHOSEN : REFERENCE_BLUE_GREY_HEX,
+      backgroundColor: open ? PLATE_CHOSEN : PLATE_IDLE,
       padding: { x: 8, y: 4 },
     })
     .setOrigin(0, 0);
@@ -683,7 +681,7 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
     const onClick = () => {
       if (!inPressGrace()) confirm.onClick();
     };
-    const confirmBtn = scene.addDialogueButtonAt(container, centerX, ny, confirm.label, onClick, colW, `${fullPx}px`);
+    const confirmBtn = makePrimary(scene.addDialogueButtonAt(container, centerX, ny, confirm.label, onClick, colW, `${fullPx}px`));
     const overruns = () => confirmBtn.getWrappedText().length > 1 || (maxBottom !== undefined && ny + confirmBtn.height > maxBottom);
     for (let px = fullPx - 1; px >= floorPx && overruns(); px -= 1) {
       confirmBtn.setFontSize(`${px}px`);

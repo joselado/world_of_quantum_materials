@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addPanelFrame } from '../ui/waveFrame';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
@@ -18,7 +19,7 @@ import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { hasMath, makeFormulaButton } from '../ui/mathtext';
-import { PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../ui/theme';
+import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
 import type { GuardianPanelHost, GuardianRosterEntry } from './OverworldScene';
 import { LAB_TITLE_COLOR, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
@@ -35,6 +36,8 @@ import { makeQumatexMotif, makeDoorMotif, setDoorMotifDestination } from '../art
 import { blend } from '../art/colors';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { PanelChrome } from './panels/scrim';
+import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { addQumatessenceCounter } from '../ui/qumatessence';
 
 // World 0, "The Lab" (DESIGN.md's world table) -- boot destination from
 // TitleScene and the return point from Overworld (press Enter). Unlike
@@ -318,13 +321,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // can now open and spend directly from the Lab, so the balance it reads
     // and deducts from needs to be visible here too, not just mid-world.
     this.qumatessence = (this.game.registry.get('qumatessence') as number) || 0;
-    this.tokenText = this.add
-      .text(CANVAS_W - 8, 8, `Qumatessence: ${this.qumatessence}`, {
-        fontSize: fontPx(this, 14),
-        color: GOLD_ACCENT_HEX,
-        backgroundColor: 'rgba(0,0,0,0.35)',
-        padding: { x: 4, y: 2 },
-      })
+    this.tokenText = addQumatessenceCounter(this, CANVAS_W - 8, 8, this.qumatessence)
       .setOrigin(1, 0)
       .setDepth(50);
     // The room's own name and line stand down for a panel: they are centred
@@ -637,7 +634,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const centerX = Phaser.Math.Clamp(slot.x, width / 2 + 4, CANVAS_W - width / 2 - 4);
     const top = slot.y + GUARDIAN_LABEL_DROP + 18;
 
-    const bg = this.add.rectangle(centerX, top + height / 2, width, height, PANEL_BG, 0.95).setStrokeStyle(1, 0x8fa0c9);
+    const bg = addPanelFrame(this, centerX, top + height / 2, width, height, 0x8fa0c9);
     name.setPosition(centerX, top + padding);
     blurb.setPosition(centerX, top + padding + name.height + 3);
     container.add([bg, name, blurb]);
@@ -1030,7 +1027,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // an explicit hit area instead of a text background. Answers with no
   // formula in them stay ordinary dialogue buttons.
   addQuestionButton(container: Phaser.GameObjects.Container, y: number, label: string, onClick: () => void) {
-    if (!hasMath(label)) return this.addDialogueButton(container, y, label, onClick);
+    // An answer is a sentence, so it is set in the face of the question.
+    if (!hasMath(label)) return this.addDialogueButton(container, y, label, onClick).setFontFamily(GAME_FONT_FAMILY);
     const btn = makeFormulaButton(
       this,
       CANVAS_W / 2,
@@ -1038,9 +1036,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       label,
       {
         fontSizePx: 13 * fontScale(this),
-        color: '#ffff88',
+        color: ON_BUTTON,
         wrapWidth: 480,
-        backgroundColor: 0x222244,
+        backgroundColor: PLATE_BUTTON,
         padX: 10,
         padY: 5,
       },
@@ -1149,8 +1147,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     return this.add
       .text(x, y, label, {
         fontSize: fontSizePxOverride ?? fontPx(this, 14),
-        color: '#ffff88',
-        backgroundColor: '#222244',
+        color: ON_BUTTON,
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 8, y: 4 },
         align: 'center',
         wordWrap: { width: 320 },
@@ -1179,8 +1177,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const btn = this.add
       .text(x, y, label, {
         fontSize: fontSizePxOverride ?? fontPx(this, 13),
-        color: '#ffff88',
-        backgroundColor: '#222244',
+        color: ON_BUTTON,
+        backgroundColor: PLATE_BUTTON,
         padding: { x: 10, y: 5 },
         align: 'center',
         wordWrap: { width: wrapWidth },
@@ -1398,9 +1396,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // everything once renderMaterialdexPanel above knows the real content
   // height.
   private insertMaterialdexPanelBg(container: Phaser.GameObjects.Container, panelW: number, top: number, height: number) {
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, top + height / 2, panelW, height, PANEL_BG, 0.95)
-      .setStrokeStyle(2, 0x9a6ad9);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + height / 2, panelW, height, 0x9a6ad9);
     container.addAt(panel, 0);
   }
 
@@ -1453,9 +1449,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = y - panelTop;
-    const panel = this.add
-      .rectangle(CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.95)
-      .setStrokeStyle(2, 0x9a6ad9);
+    const panel = addPanelFrame(this, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, 0x9a6ad9);
     container.addAt(panel, 0);
   }
 

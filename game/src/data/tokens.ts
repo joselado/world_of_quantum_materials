@@ -42,6 +42,10 @@ const TIERS: EssenceTier[] = [
   { value: 50, color: 0xdb8bee }, // violet
 ];
 
+// The whole ladder's colours, in order: what the counter's icon passes
+// through (art/tokens.ts).
+export const TIER_COLORS: readonly number[] = TIERS.map((tier) => tier.color);
+
 // A 3-tier window's weights (lower tier most common, upper tier rarest); a
 // 2-tier window -- World 1's and World 10's clamped ends -- gets its own
 // split rather than reusing a 3-weight curve with an empty slot.

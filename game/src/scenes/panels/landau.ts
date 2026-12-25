@@ -1,3 +1,4 @@
+import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -6,7 +7,6 @@ import { storyLength } from '../../data/settings';
 import { makeLandauAvatar } from '../../art/landau';
 import { ANALYTIC_SHAPES } from '../../art/attackEffects';
 import { CANVAS_W } from '../../art/perspective';
-import { PANEL_BG } from '../../ui/theme';
 import { ANALYTIC_MOVE_IDS, ANALYTIC_MOVE_COST, moveDisplayName, moveShapeName, getTunedMoveClass, tunedClassOf, getMoveLevel, quasiparticleLabel } from '../../data/materials';
 import type { MoveClass } from '../../data/types';
 import { hostableClasses } from './tunableMoveShop';
@@ -103,9 +103,7 @@ export function showLandauPanel(scene: GuardianPanelHost) {
   y += 8;
 
   const panelHeight = y - top;
-  const panel = scene.add
-    .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-    .setStrokeStyle(2, 0x6a7fff);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x6a7fff);
   container.addAt(panel, 0);
 }
 
@@ -259,7 +257,7 @@ function buyLandauMove(scene: GuardianPanelHost, id: string, cost: number, chose
   const assigned = (scene.game.registry.get('moveClassTuning') as Partial<Record<string, MoveClass>>) ?? {};
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+  scene.tokenText.setText(String(scene.qumatessence));
   scene.game.registry.set('unlockedMoves', [...scene.getUnlockedMoves(), id]);
   scene.game.registry.set('moveClassTuning', { ...assigned, [id]: chosenClass });
   persistFromRegistry(scene.game.registry);

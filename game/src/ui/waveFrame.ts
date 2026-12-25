@@ -1,0 +1,400 @@
+import Phaser from 'phaser';
+import { displayScale } from '../art/displayScale';
+
+// The frame around every panel, and the light on every chosen button.
+//
+// A frame is a wave on a closed loop: the edge of the rectangle is the loop,
+// and a whole number of half waves fits around it, so the pattern closes on
+// itself. What is drawn is where the wave is large, as light in the edge, and
+// its tail, which falls off exponentially outside. The pattern swings between
+// two phases a quarter wave apart, and that swing is exactly a fade between
+// two painted pictures, which is what makes it cheap: nothing here is
+// redrawn after it is painted once.
+//
+// A light is painted into canvas textures when it is first shown and drawn as
+// plain quads. A large frame is cut into strips along its edge plus one
+// stretched quad for the fill, so the texture holds the edge and not the empty
+// middle of the panel. Textures are shared by everything of the same size and
+// colour, and kept for a while after the last user is gone, since most panels
+// rebuild themselves in place on every row picked.
+//
+// Under the Canvas renderer the light stands still in its first phase: there
+// every quad is filled on the CPU, and a frame that costs nothing to hold is
+// worth more than one that moves.
+
+export interface WaveStyle {
+  color: number;
+  radius: number;
+  // Top and bottom of the fill, or none for a light laid over something that
+  // draws its own plate (ui/plates.ts).
+  fill?: [string, string];
+  // Panels carry a wider light and a longer wave than buttons do.
+  big?: boolean;
+  // Painted without its wave: a plain rim with its tail.
+  calm?: boolean;
+}
+
+// How far the tail and the shadow reach outside the frame.
+const MARGIN = 14;
+// The strips' depth inside the frame, which has to hold the rounded corner,
+// and the depth of the side strips, which has to hold the light.
+const STRIP_IN = 20;
+const SIDE_IN = 9;
+const WAVELENGTH_BIG = 88;
+const WAVELENGTH_SMALL = 44;
+// One full swing from the first phase to the second and back.
+const SWING_MS = 3600;
+const KEEP_UNUSED = 16;
+
+const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+export function mixCss(c: number, to: number, f: number): string {
+  const ch = (s: number) => Math.round(((c >> s) & 255) + (((to >> s) & 255) - ((c >> s) & 255)) * f);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+
+function roundedPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const q = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + q, y);
+  ctx.arcTo(x + w, y, x + w, y + h, q);
+  ctx.arcTo(x + w, y + h, x, y + h, q);
+  ctx.arcTo(x, y + h, x, y, q);
+  ctx.arcTo(x, y, x + w, y, q);
+  ctx.closePath();
+}
+
+// The point at arc length `s` along the frame's edge, from the top left.
+function edgePoint(s: number, w: number, h: number, r: number): [number, number] {
+  const a = w - 2 * r;
+  const b = h - 2 * r;
+  const c = (Math.PI * r) / 2;
+  const arc = (cx: number, cy: number, from: number, u: number): [number, number] => [
+    cx + r * Math.cos(from + u / r),
+    cy + r * Math.sin(from + u / r),
+  ];
+  if (s < a) return [r + s, 0];
+  s -= a;
+  if (s < c) return arc(w - r, r, -Math.PI / 2, s);
+  s -= c;
+  if (s < b) return [w, r + s];
+  s -= b;
+  if (s < c) return arc(w - r, h - r, 0, s);
+  s -= c;
+  if (s < a) return [w - r - s, h];
+  s -= a;
+  if (s < c) return arc(r, h - r, Math.PI / 2, s);
+  s -= c;
+  if (s < b) return [0, h - r - s];
+  s -= b;
+  return arc(r, r, Math.PI, s);
+}
+
+// Everything that stands still: shadow, tail, fill, rim. In frame pixels, the
+// frame's own top-left corner at 0,0.
+function paintBase(ctx: CanvasRenderingContext2D, w: number, h: number, style: WaveStyle) {
+  const { radius: r, color } = style;
+  if (style.fill) {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    roundedPath(ctx, 1, 5, w, h, r + 2);
+    ctx.fill();
+  }
+  const reach = style.big ? 7 : 5;
+  ctx.lineWidth = 1.7;
+  ctx.strokeStyle = css(color);
+  for (let k = reach; k >= 1; k--) {
+    ctx.globalAlpha = 0.42 * Math.exp(-k / 2.1);
+    roundedPath(ctx, -k * 1.5, -k * 1.5, w + 3 * k, h + 3 * k, r + 1.5 * k);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  if (style.fill) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, style.fill[0]);
+    g.addColorStop(1, style.fill[1]);
+    ctx.fillStyle = g;
+    roundedPath(ctx, 0, 0, w, h, r);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = style.calm ? mixCss(color, 0xffffff, 0.2) : css(color);
+  roundedPath(ctx, 0.65, 0.65, w - 1.3, h - 1.3, r);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+// The light of one phase. The density of the wave, squared once more so that
+// the bright places are short and the nodes between them stay dark.
+function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: WaveStyle, phase: 0 | 1) {
+  const r = Math.min(style.radius, w / 2, h / 2);
+  const length = 2 * (w + h - 4 * r) + 2 * Math.PI * r;
+  const wave = style.big ? WAVELENGTH_BIG : WAVELENGTH_SMALL;
+  const n = 2 * Math.max(2, Math.round(length / wave / 2));
+  const spot = length / n;
+  const passes = style.big ? [[13, 0.07], [8, 0.14], [4.4, 0.3], [2.2, 1]] : [[8, 0.09], [4.6, 0.24], [1.8, 1]];
+  const steps = Math.max(12, Math.round(spot / 3));
+  ctx.lineCap = 'butt';
+  for (const [width, strength] of passes) {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = width < 3 ? mixCss(style.color, 0xffffff, 0.62) : css(style.color);
+    for (let k = 0; k < n; k++) {
+      const centre = (k + phase / 2) * spot;
+      for (let i = 0; i < steps; i++) {
+        const u = -0.5 + i / steps;
+        const d = Math.cos(Math.PI * (u + 0.5 / steps)) ** 4;
+        if (d < 0.03) continue;
+        const at = (v: number) => edgePoint((((centre + v * spot) % length) + length) % length, w, h, r);
+        const [x0, y0] = at(u);
+        const [x1, y1] = at(u + 1.08 / steps);
+        ctx.globalAlpha = strength * d;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// One quad of a light: which layer it belongs to, and where it goes in frame
+// pixels.
+interface Piece {
+  layer: 0 | 1 | 2;
+  key: string;
+  frame: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface Painted {
+  key: string;
+  textures: string[];
+  pieces: Piece[];
+  users: number;
+}
+
+const painted = new Map<string, Painted>();
+let serial = 0;
+
+function acquire(textures: Phaser.Textures.TextureManager, w: number, h: number, style: WaveStyle): Painted {
+  const res = Math.max(1, Math.ceil(displayScale() - 1e-6));
+  const key = [w, h, style.color, style.radius, style.fill?.join() ?? '', style.big ? 1 : 0, style.calm ? 1 : 0, res].join('|');
+  let entry = painted.get(key);
+  if (!entry) entry = paint(textures, key, w, h, style, res);
+  // Last used, last in the map: the order it is trimmed in.
+  painted.delete(key);
+  painted.set(key, entry);
+  entry.users += 1;
+  return entry;
+}
+
+function release(textures: Phaser.Textures.TextureManager, entry: Painted) {
+  entry.users -= 1;
+  let unused = 0;
+  for (const e of painted.values()) if (e.users <= 0) unused += 1;
+  for (const e of [...painted.values()]) {
+    if (unused <= KEEP_UNUSED) return;
+    if (e.users > 0) continue;
+    painted.delete(e.key);
+    e.textures.forEach((t) => textures.remove(t));
+    unused -= 1;
+  }
+}
+
+function paint(textures: Phaser.Textures.TextureManager, key: string, w: number, h: number, style: WaveStyle, res: number): Painted {
+  const layers: (0 | 1 | 2)[] = style.calm ? [0] : [0, 1, 2];
+  const entry: Painted = { key, textures: [], pieces: [], users: 0 };
+  const draw = (ctx: CanvasRenderingContext2D, layer: 0 | 1 | 2) =>
+    layer === 0 ? paintBase(ctx, w, h, style) : paintPhase(ctx, w, h, style, (layer - 1) as 0 | 1);
+
+  // Cells of one texture: each shows the region (x, y, cw, ch) of one layer,
+  // with a pixel of its surroundings painted around it so that a quad's edge
+  // blends with what lies there and not with the next cell.
+  const sheet = (cells: { layer: 0 | 1 | 2; name: string; x: number; y: number; cw: number; ch: number }[], across: boolean) => {
+    const id = `wave-${serial++}`;
+    const cellW = (c: { cw: number }) => c.cw + 2;
+    const cellH = (c: { ch: number }) => c.ch + 2;
+    const width = across ? cells.reduce((s, c) => s + cellW(c), 0) : Math.max(...cells.map(cellW));
+    const height = across ? Math.max(...cells.map(cellH)) : cells.reduce((s, c) => s + cellH(c), 0);
+    const tex = textures.createCanvas(id, Math.ceil(width * res), Math.ceil(height * res))!;
+    const ctx = tex.getContext();
+    let px = 0;
+    let py = 0;
+    for (const c of cells) {
+      ctx.save();
+      ctx.scale(res, res);
+      ctx.beginPath();
+      ctx.rect(px, py, c.cw + 2, c.ch + 2);
+      ctx.clip();
+      ctx.translate(px + 1 - c.x, py + 1 - c.y);
+      draw(ctx, c.layer);
+      ctx.restore();
+      tex.add(c.name, 0, (px + 1) * res, (py + 1) * res, c.cw * res, c.ch * res);
+      entry.pieces.push({ layer: c.layer, key: id, frame: c.name, x: c.x, y: c.y, w: c.cw, h: c.ch });
+      if (across) px += c.cw + 2;
+      else py += c.ch + 2;
+    }
+    tex.refresh();
+    entry.textures.push(id);
+    return { id, tex };
+  };
+
+  if (h <= 2 * STRIP_IN + 8 || w <= 2 * SIDE_IN + 8) {
+    sheet(layers.map((layer) => ({ layer, name: `l${layer}`, x: -MARGIN, y: -MARGIN, cw: w + 2 * MARGIN, ch: h + 2 * MARGIN })), false);
+  } else {
+    const band = MARGIN + STRIP_IN;
+    sheet(
+      layers.flatMap((layer) => [
+        { layer, name: `t${layer}`, x: -MARGIN, y: -MARGIN, cw: w + 2 * MARGIN, ch: band },
+        { layer, name: `b${layer}`, x: -MARGIN, y: h - STRIP_IN, cw: w + 2 * MARGIN, ch: band },
+      ]),
+      false
+    );
+    const side = MARGIN + SIDE_IN;
+    const { id, tex } = sheet(
+      layers.flatMap((layer) => [
+        { layer, name: `l${layer}`, x: -MARGIN, y: STRIP_IN, cw: side, ch: h - 2 * STRIP_IN },
+        { layer, name: `r${layer}`, x: w - SIDE_IN, y: STRIP_IN, cw: side, ch: h - 2 * STRIP_IN },
+      ]),
+      true
+    );
+    if (style.fill) {
+      // The fill only changes from top to bottom, so the innermost sliver of
+      // the left strip, stretched, is the middle of the panel.
+      tex.add('m0', 0, (1 + side - 3) * res, res, 2 * res, (h - 2 * STRIP_IN) * res);
+      entry.pieces.push({ layer: 0, key: id, frame: 'm0', x: SIDE_IN, y: STRIP_IN, w: w - 2 * SIDE_IN, h: h - 2 * STRIP_IN });
+    }
+  }
+  return entry;
+}
+
+type Renderable = { renderWebGL: RenderStep; renderCanvas: RenderStep };
+type RenderStep = (renderer: unknown, src: unknown, camera: unknown, parentMatrix?: unknown) => void;
+
+// What a light is drawn over: any object whose place, scale and fade it takes.
+export interface LightHost {
+  scene: Phaser.Scene;
+  x: number;
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  alpha: number;
+  scrollFactorX: number;
+  scrollFactorY: number;
+  displayOriginX: number;
+  displayOriginY: number;
+}
+
+// One light, drawn by its host as part of the host's own render step, so it
+// keeps the host's place in the display list and in any container.
+export class WaveLight {
+  private entry?: Painted;
+  private images: Phaser.GameObjects.Image[] = [];
+  private textures?: Phaser.Textures.TextureManager;
+  private asked = '';
+
+  constructor(private readonly host: LightHost) {}
+
+  // Cheap when nothing changed: the light is only repainted for a new size,
+  // colour or display scale.
+  shape(w: number, h: number, style: WaveStyle) {
+    w = Math.max(4, Math.round(w));
+    h = Math.max(4, Math.round(h));
+    const asked = `${w},${h},${style.color},${style.radius},${style.calm ? 1 : 0},${Math.ceil(displayScale() - 1e-6)}`;
+    if (asked === this.asked) return;
+    const old = this.entry;
+    this.asked = asked;
+    this.textures = this.host.scene.sys.textures;
+    this.entry = acquire(this.textures, w, h, style);
+    if (old) release(this.textures, old);
+    this.images.forEach((image) => image.destroy());
+    this.images = this.entry.pieces.map((p) => {
+      const image = new Phaser.GameObjects.Image(this.host.scene, 0, 0, p.key, p.frame);
+      return image.setOrigin(0, 0);
+    });
+  }
+
+  draw(mode: 'renderWebGL' | 'renderCanvas', renderer: unknown, camera: unknown, parentMatrix: unknown) {
+    if (!this.entry) return;
+    const { host } = this;
+    const swing = mode === 'renderCanvas' ? 1 : 0.5 + 0.5 * Math.cos((2 * Math.PI * host.scene.time.now) / SWING_MS);
+    const strength = [1, swing, 1 - swing];
+    const left = Math.round(host.x - host.displayOriginX * host.scaleX);
+    const top = Math.round(host.y - host.displayOriginY * host.scaleY);
+    this.entry.pieces.forEach((p, i) => {
+      if (strength[p.layer] < 0.01) return;
+      const image = this.images[i];
+      image.x = left + p.x * host.scaleX;
+      image.y = top + p.y * host.scaleY;
+      image.scaleX = (p.w * host.scaleX) / image.frame.width;
+      image.scaleY = (p.h * host.scaleY) / image.frame.height;
+      image.alpha = host.alpha * strength[p.layer];
+      image.scrollFactorX = host.scrollFactorX;
+      image.scrollFactorY = host.scrollFactorY;
+      (image as unknown as Renderable)[mode](renderer, image, camera, parentMatrix);
+    });
+  }
+
+  destroy() {
+    this.images.forEach((image) => image.destroy());
+    this.images = [];
+    if (this.entry && this.textures) release(this.textures, this.entry);
+    this.entry = undefined;
+    this.asked = '';
+  }
+}
+
+// A panel's background: a Rectangle in everything that places, sizes or
+// measures it, drawn as a wave frame. The stroke colour is the light's.
+const PANEL_FILL: [string, string] = ['#151c42', '#0a0e24'];
+export const PANEL_RADIUS = 16;
+
+export class PanelFrame extends Phaser.GameObjects.Rectangle {
+  private readonly light: WaveLight;
+  private style: WaveStyle;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, width: number, height: number, color: number, style: Partial<WaveStyle> = {}) {
+    super(scene, x, y, width, height, 0x0f1433, 1);
+    this.light = new WaveLight(this);
+    const small = height < 64;
+    this.style = { color, radius: small ? 10 : PANEL_RADIUS, fill: PANEL_FILL, big: !small, ...style };
+  }
+
+  setLight(color: number): this {
+    this.style = { ...this.style, color };
+    return this;
+  }
+
+  drawFrame(mode: 'renderWebGL' | 'renderCanvas', renderer: unknown, camera: Phaser.Cameras.Scene2D.Camera, parentMatrix: unknown) {
+    camera.addToRenderList(this);
+    this.light.shape(this.width, this.height, this.style);
+    this.light.draw(mode, renderer, camera, parentMatrix);
+  }
+
+  preDestroy() {
+    this.light.destroy();
+    (Phaser.GameObjects.Rectangle.prototype as unknown as { preDestroy?: () => void }).preDestroy?.call(this);
+  }
+}
+for (const mode of ['renderWebGL', 'renderCanvas'] as const) {
+  (PanelFrame.prototype as unknown as Record<string, RenderStep>)[mode] = (renderer, src, camera, parentMatrix) =>
+    (src as PanelFrame).drawFrame(mode, renderer, camera as Phaser.Cameras.Scene2D.Camera, parentMatrix);
+}
+
+// The background of a panel, centred on (x, y) as a Rectangle is, in the
+// colour of whoever is speaking. On the scene's display list; a panel moves it
+// to the bottom of its own container.
+export function addPanelFrame(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  color: number,
+  style?: Partial<WaveStyle>
+): PanelFrame {
+  return scene.add.existing(new PanelFrame(scene, x, y, width, height, color, style));
+}

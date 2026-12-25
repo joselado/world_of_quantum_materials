@@ -1,3 +1,4 @@
+import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
@@ -8,7 +9,7 @@ import { makeSlotPips, slotMeterStates, slotPipRadius, slotPipsWidth } from '../
 import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontScale } from '../../ui/text';
-import { PANEL_BG, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   FRANKLIN_PASSIVE_IDS,
   PASSIVES,
@@ -277,9 +278,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     const panelHeight = columnsBottom + 14 - top;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0xa878c9);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xa878c9);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -305,7 +304,7 @@ function buyPassive(scene: GuardianPanelHost, id: string, cost: number) {
   if ((scene.game.registry.get('qumatessence') as number) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+  scene.tokenText.setText(String(scene.qumatessence));
   const unlocked = (scene.game.registry.get('passivesUnlocked') as string[]) ?? [];
   scene.game.registry.set('passivesUnlocked', [...unlocked, id]);
   // A purchase that fits in the free slots goes straight into them --
@@ -345,7 +344,7 @@ function buySlot(scene: GuardianPanelHost) {
   if ((scene.game.registry.get('qumatessence') as number) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+  scene.tokenText.setText(String(scene.qumatessence));
   const byOwner = { ...((scene.game.registry.get('passiveSlotsByOwner') as PassiveSlotsByOwner) ?? {}) };
   byOwner[OWNER] = slots + 1;
   scene.game.registry.set('passiveSlotsByOwner', byOwner);

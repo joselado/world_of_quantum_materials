@@ -35,3 +35,17 @@ export const TUTORIAL_CYAN_HEX = '#5ad9ff';
 // Story station panel/icon.
 export const STORY_LAVENDER = 0xd9a5ff;
 export const STORY_LAVENDER_HEX = '#d9a5ff';
+
+// The plate a label is given says what it is (ui/plates.ts paints each of
+// them its own way). These are the values a Text's `backgroundColor` takes:
+// a button at rest, the one button a panel is there for, the chosen row or
+// tab, a row or tab not chosen, and the heading of an open and a closed list.
+export const PLATE_BUTTON = '#222244';
+export const PLATE_PRIMARY = '#46c9e8';
+export const PLATE_CHOSEN = '#3a2a5c';
+export const PLATE_IDLE = '#1c1c30';
+
+// The text that goes on each.
+export const ON_BUTTON = '#dfe8ff';
+export const ON_PRIMARY = '#06222e';
+export const ON_CHOSEN = '#ffffff';

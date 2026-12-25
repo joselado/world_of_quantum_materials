@@ -1,3 +1,4 @@
+import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -7,7 +8,6 @@ import { makeAndersonAvatar } from '../../art/anderson';
 import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_W } from '../../art/perspective';
 import { fontPx, fontScale } from '../../ui/text';
-import { PANEL_BG } from '../../ui/theme';
 import {
   MOVES,
   allCrystals,
@@ -102,9 +102,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
 
   const finishPanel = (yEnd: number, target: Phaser.GameObjects.Container) => {
     const panelHeight = yEnd - top;
-    const panel = scene.add
-      .rectangle(CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_BG, 0.94)
-      .setStrokeStyle(2, 0xc9884a);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xc9884a);
     target.addAt(panel, 0);
   };
 
@@ -413,7 +411,7 @@ function learnImpurityMove(scene: GuardianPanelHost, moveId: string, hostUnlocke
     if ((scene.game.registry.get('qumatessence') as number) < ANDERSON_DOPE_COST) return;
     scene.qumatessence -= ANDERSON_DOPE_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(`Qumatessence: ${scene.qumatessence}`);
+    scene.tokenText.setText(String(scene.qumatessence));
     scene.game.registry.set('andersonUnlockedHosts', [...unlockedHosts, scene.andersonSelection]);
   }
   const unlocked = scene.getUnlockedMoves();
