@@ -326,8 +326,10 @@ game/src/
                                   scene/panel that needs the canvas size already imports it
                                   from here
     biomes.ts                  Per-world visual skin (sky, off-path ground, path, decoration,
-                                  fog, cloud drift, flat-band ramp, wallTheme, distant-self
-                                  colour/swallow)
+                                  fog, the ground's light and the crystals' rim light, cloud
+                                  drift, flat-band ramp, wallTheme, distant-self colour/swallow)
+    clouds.ts                  drawCloud(g, x, y, shape, scale, sky) -- the five cloud shapes of
+                                  the daylight worlds, for the overworld's sky and the arena's
     horizons.ts                Per-world distant-self profiles, their sky extras, and the
                                   separate OVERHEAD_SKIES motifs read from the world stood in
     trees.ts                   The Mean Fields' tree sprite (world 1's `forest` material)
@@ -399,10 +401,13 @@ game/src/
                                  object inside a container and keep the union of all their
                                  shapes. See "Two renderers" below
     contours.ts                Smoothed walkable/impassable boundary geometry in tile space --
-                                  per-tile ground outline, contact-shadow strips, rim light --
+                                  per-tile ground outline, contact-shadow strips, rim light, and
+                                  the seams between two grounds (World 9's patches) --
                                   built once per world-state by OverworldScene's cached terrain
                                   pass and only projected per frame
-    crystals.ts                 makeCrystal() -- shared crystal sprite builder, opts.seed
+    crystals.ts                 makeCrystal() -- shared crystal sprite builder, opts.rim for
+                                  the sky's light along the body's upper right edge (drawRim, over
+                                  the outline each draw*Shape returns), opts.seed
                                   for per-compound jitter (jitterFor), opts.hybrid for a fused
                                   hybrid look (drawHybridCrystal), opts.dopant (DopantLook, a
                                   color+variant) for Anderson's doped look -- one small guest
@@ -722,7 +727,8 @@ game/src/
                                   a re-declaration for the same scene redraws the existing mask's
                                   source rather than swapping in a new mask object, since Graphics
                                   already in flight hold a reference to it
-    colors.ts                   shade(), darken(), blend(), hueShift(), hashSeed()/seededRandom() --
+    colors.ts                   shade(), darken(), blend(), hueShift(), litBy() (a colour under a
+                                  coloured light, at its own luminance), hashSeed()/seededRandom() --
                                   the deterministic per-compound PRNG jitterFor() (crystals.ts) is built from
     qumatuomiMap.ts              buildQumatuomiMap(scene, { width, height, discoveredWorlds }) -- a
                                   standalone, hand-drawn Finland-coastline map (a Suomi/"Qumatuomi"
@@ -2101,7 +2107,7 @@ the dominant off-path `TerrainKind` over a 5x5 window around it, and the dominan
 biome (which is the world's everywhere except a World 9 defect patch, whose per-tile
 `biomeOverride` the plan already resolved), the sampled surround deciding which module
 under `terrain/materials/` stands beyond the walkable floor (`drawSurroundStand`), the
-sampled tint blended into `ground` at 0.15, and the tile coordinates seeding the arena and
+sampled tint blended into `ground` at 0.3, and the tile coordinates seeding the arena and
 handed to that material as its own `gx`/`gy`, so a feature the material anchors to the map
 arrives as it was where the fight started. The field is optional and a battle started
 without one falls back to `getBiome(this.world)` for all four. `BACKDROP_MODE` selects
@@ -2110,9 +2116,10 @@ comparison. The sky wash, the world's own distant self (`art/horizons.ts`), the 
 plane strips (`drawGroundPlane`), the mist veils, the floor grain (`drawFloorTexture`),
 the drifting haze and the corner vignette (`drawVignette`) all derive from the
 biome's `skyTop`/`skyBottom`/`hillColor`/`ground`/`path`/`fogTarget` fields via
-`shade()`/`blend()`; battle-specific tints are always derived in `BattleScene` from those
-shared fields rather than stored as extra `Biome` fields, so retuning the battle arena never
-shifts the overworld's palette. See STYLE.md's "Battle backdrop" section for the visual
+`shade()`/`blend()`, and from its `light`, which `litBy()` lays over the floor and the
+impassable ground. `light` is the one field only the arena reads; every other battle tint is
+derived in `BattleScene` from the shared fields rather than stored on `Biome`, so retuning the
+battle arena never shifts the overworld's palette. See STYLE.md's "Battle backdrop" section for the visual
 rules. Any future per-biome visual field added to `Biome` should flow through here too if it
 should affect the battle arena, not just the overworld.
 
@@ -2496,7 +2503,13 @@ hands back per-tile ground-plane geometry in tile space: a curved `outline` (wou
 quad, so the two are interchangeable at the draw call), `shadow` strips for the contact shadow at
 the junction, and the walkable side's `rim` polyline. Both tiles sharing a boundary reference the
 same curve points, so the two fills abut exactly rather than overlapping or leaving a sliver. A
-tile away from any boundary gets no entry at all and is drawn as its plain projected quad. That
+tile away from any boundary gets no entry at all and is drawn as its plain projected quad. Given a
+`ground` grid (`biomeOverride`, passed only when the map has patches), the trace also follows the
+seams between two grounds on one side of the boundary, after it and without moving it: both tiles
+take the same curve in their `outline`, and a `fade` strip on each side names the tile whose colour
+`drawGroundFade` lays over it. `rampTints` then works out each tile's `tintShare` and, on the rows
+where World 1's branch tint is coming on, the `tintSteps` that paint one row in several strengths;
+the saved `regionColor` grid holds the full tint. That
 trace is the expensive part of the pass (a few ms for the whole grid) and, like the plan itself,
 must never be reached for per frame. `create()` drops the cache right after the
 `generateMap()`/`restoreMap()` branch, which is mandatory rather than defensive: Phaser reuses
@@ -2507,7 +2520,8 @@ the visible window (`DRAW_DISTANCE_TILES`,
 `laneClipAt`) doing only the camera-dependent half: projecting the cached contour geometry (or the
 tile's four corners where it has none) through `projectTile` (`scenes/overworld/projection.ts`,
 over `art/perspective.ts`) at the current
-(possibly mid-step) camera position (`projectContour`, `drawContactShadow`), deriving
+(possibly mid-step) camera position (`projectContour`, `drawContactShadow`; `fillGround` cuts an
+outline that reaches behind the camera's plane along that plane before filling it), deriving
 `depthRatio` for the fog/detail falloff, and painting -- including the time-driven accents (lava
 crust pulse, water shimmer, void starlight, chokepoint glow). Impassable tiles are painted flat,
 in the same plane as the floor (`drawOffPathTile`/`offPathColor` plus the material's own accent,
@@ -2613,7 +2627,7 @@ tall, each interpolating colour and alpha between the ramp's values at its two e
 must not overlap: two translucent ones double-blend on the shared scanline and stripe the far
 distance. The last band's lower edge takes `alphaAt(1)` exactly, so a fade that has to arrive
 opaque does. The trace is fed
-`plan.ts`'s `depthContinuedWalkable` (the real grid, with every row north of `farEdgeRow` carrying
+`plan.ts`'s `depthContinued` walkability (the real grid, with every row north of `farEdgeRow` carrying
 that row's
 walkability) so no boundary curve, contact shadow or rim light is drawn across the continuing
 road; `walkable` itself is untouched, so the repeated road is scenery and the player still leaves
@@ -2676,7 +2690,7 @@ three places. `overlookView()` turns it into the cliff lip -- the far edge of th
 is the last row the terrain sweep draws -- as a depth from the camera, the screen y that projects
 to, and the goal column's lane, carried on `AtmosphereView.overlook`;
 `terrain/paint.ts`'s `drawMarginRows` returns immediately on it, so nothing is drawn past the
-edge; and `terrain/plan.ts` skips `depthContinuedWalkable` on it, so the far edge row wears its
+edge; and `terrain/plan.ts` skips `depthContinued` on it, so the far edge row wears its
 own boundary curve, contact shadow and rim light instead of being smoothed into a road that
 continues.
 
@@ -2807,7 +2821,8 @@ view.
 **Per-world horizon shapes** live in `art/horizons.ts`, alongside two things a filled outline
 cannot say. `DISTANT_SELVES[w].points` is that world's profile as an explicit polyline (screen x,
 crest height above the horizon line), authored rather than sampled so a hard-edged surround stays
-hard at a handful of points; `MAX_CREST` bounds every crest, and `sky.ts`'s `SKY_BLEND_FULL` is
+hard at a handful of points; `caps` are the blocks that hang out over what is below them (the
+Stone Lattice's capitals), which a crest line cannot say; `MAX_CREST` bounds every crest, and `sky.ts`'s `SKY_BLEND_FULL` is
 derived from it so the mist always clears the tallest one. `DISTANT_SELVES[w].sky` is an optional
 extra drawn over the mist for the *neighbour's* horizon (the Storm Flats' arc-flashes, the
 Entangled Web's filament glints, which at swallow zero are its whole distant self).

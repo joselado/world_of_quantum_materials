@@ -51,6 +51,19 @@ export function blend(a: number, b: number, t: number): number {
   return (r << 16) | (g << 8) | bl;
 }
 
+// A surface under coloured light: `base` with `k` of the light's hue on it and
+// its own luminance kept (Rec.709 weights, as scripts/greyscale-check.mjs reads
+// a frame). A surface returns light in proportion to how pale it is, so black
+// stays black. What changes is only how warm or cold the surface is, and a
+// value break measured before the light is there after it, clamping aside.
+export function litBy(base: number, light: number, k: number): number {
+  const lum = (c: number) => 0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255);
+  const from = lum(light);
+  const share = (k * lum(base)) / from;
+  const ch = (shift: number) => Math.max(0, Math.min(255, Math.round(((base >> shift) & 255) + (((light >> shift) & 255) - from) * share)));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
 // The colour `k` of the way from `a` *away from* `b`: blend's line carried on
 // past `a`, clamped per channel so it stays a colour. A gradient that has to
 // continue beyond its last stop with the same slope (the arena sky above the

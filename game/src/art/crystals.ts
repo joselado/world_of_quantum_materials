@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { hashSeed, hueShift, seededRandom, shade } from './colors';
+import { fillPolygon } from './shapes';
 import type { CrystalVariant } from '../data/types';
 
 // Unit-square stretch applied on top of `size` -- lets a shape read as
@@ -10,6 +11,10 @@ interface Stretch {
   y: number;
 }
 const NO_STRETCH: Stretch = { x: 1, y: 1 };
+
+// The outline of a habit as drawn, in order around it: what every shape
+// function below returns, and what drawRim lights.
+type Outline = { x: number; y: number }[];
 
 // A shard's outline, walked clockwise from its top point -- what
 // drawShardShape strokes, and what art/boss.ts lights as a grain boundary.
@@ -32,7 +37,7 @@ export function drawShardShape(
   size: number,
   color: number,
   stretch: Stretch = NO_STRETCH
-) {
+): Outline {
   const [top, upperRight, lowerRight, bottom, lowerLeft, upperLeft] = shardOutline(size, stretch);
   const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
   const core = P(0, -size * 0.05);
@@ -50,14 +55,16 @@ export function drawShardShape(
   g.fillPoints([core, bottom, lowerRight, upperRight], true);
 
   g.lineStyle(2, shade(color, -55), 1);
-  g.strokePoints([top, upperRight, lowerRight, bottom, lowerLeft, upperLeft], true);
+  const outline = [top, upperRight, lowerRight, bottom, lowerLeft, upperLeft];
+  g.strokePoints(outline, true);
+  return outline;
 }
 
 // A blocky isometric cube -- top rhombus + two shaded side faces -- the
 // "cubic" habit (pyrite, galena, fluorite). The blunt counterpart to
 // `drawShardShape`'s angular point among art/boss.ts's golem grains, where a
 // mass built only of points reads as spiky rather than heavy.
-export function drawCubicShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH) {
+export function drawCubicShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH): Outline {
   const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
   const top = P(0, -size * 0.85);
   const left = P(-size * 0.55, -size * 0.45);
@@ -84,6 +91,7 @@ export function drawCubicShape(g: Phaser.GameObjects.Graphics, size: number, col
   g.fillPoints(rightFace, true);
   g.lineStyle(2, shade(color, -55), 1);
   g.strokePoints(rightFace, true);
+  return [top, right, bottomRight, bottom, bottomLeft, left];
 }
 
 // The spire habit's geometry: a prismatic body rising into a pointed
@@ -141,7 +149,7 @@ const SPIRE_OUTLINE: [number, number][] = [
 // guest at the base means a dopant -- so a habit made of several spires
 // spends a word the visual language has already given to something more
 // important.
-function drawSpireShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH) {
+function drawSpireShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH): Outline {
   const P = ([x, y]: [number, number]) => ({ x: x * size * stretch.x, y: y * size * stretch.y });
   const outline = SPIRE_OUTLINE.map(P);
 
@@ -169,6 +177,7 @@ function drawSpireShape(g: Phaser.GameObjects.Graphics, size: number, color: num
 
   g.lineStyle(2, shade(color, -58), 1);
   g.strokePoints(outline, true);
+  return outline;
 }
 
 // A regular octahedron: two square pyramids meeting at a horizontal girdle,
@@ -178,7 +187,7 @@ function drawSpireShape(g: Phaser.GameObjects.Graphics, size: number, color: num
 // and the girdle itself crosses the body as a chevron -- without that
 // crossing an octahedron collapses into the same tall diamond outline
 // `drawShardShape` already owns.
-function drawOctahedralShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH) {
+function drawOctahedralShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH): Outline {
   const P = (x: number, y: number) => ({ x: x * size * stretch.x, y: y * size * stretch.y });
   const top = P(0, -1.0);
   const left = P(-0.74, -0.06);
@@ -206,7 +215,9 @@ function drawOctahedralShape(g: Phaser.GameObjects.Graphics, size: number, color
   g.lineStyle(2, shade(color, -52), 1);
   g.strokePoints([left, front, right], false);
   g.lineStyle(2, shade(color, -58), 1);
-  g.strokePoints([top, right, bottom, left], true);
+  const outline = [top, right, bottom, left];
+  g.strokePoints(outline, true);
+  return outline;
 }
 
 // A rhombohedron -- the leaning block every face of which is the same rhombus,
@@ -215,7 +226,7 @@ function drawOctahedralShape(g: Phaser.GameObjects.Graphics, size: number, color
 // apart from `drawCubicShape` at a glance: a cube's side edges drop straight
 // down, this one's all slide the same way, so no angle in the whole solid is
 // a right angle.
-function drawRhombohedralShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH) {
+function drawRhombohedralShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH): Outline {
   const P = (x: number, y: number) => ({ x: x * size * stretch.x, y: y * size * stretch.y });
   const tBack = P(0.1, -0.86);
   const tRight = P(0.78, -0.56);
@@ -239,7 +250,9 @@ function drawRhombohedralShape(g: Phaser.GameObjects.Graphics, size: number, col
   g.strokePoints([tLeft, tFront, tRight], false);
   g.strokePoints([tFront, bFront], false);
   g.lineStyle(2, shade(color, -58), 1);
-  g.strokePoints([tBack, tRight, bRight, bFront, bLeft, tLeft], true);
+  const outline = [tBack, tRight, bRight, bFront, bLeft, tLeft];
+  g.strokePoints(outline, true);
+  return outline;
 }
 
 // A tetragonal bipyramid on a square prism -- the KDP habit, and the shape of
@@ -247,7 +260,7 @@ function drawRhombohedralShape(g: Phaser.GameObjects.Graphics, size: number, col
 // chalcogenides, the tetragonal perovskite ferroelectrics, the layered
 // cuprates. Its girdle is four-fold where `drawPrismShape`'s is six-fold, and
 // it is capped by a pyramid where that one is cut flat.
-function drawTetragonalShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH) {
+function drawTetragonalShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH): Outline {
   const P = (x: number, y: number) => ({ x: x * size * stretch.x, y: y * size * stretch.y });
   const apex = P(0, -1.0);
   const gBack = P(0, -0.62);
@@ -278,12 +291,14 @@ function drawTetragonalShape(g: Phaser.GameObjects.Graphics, size: number, color
   g.lineStyle(2, shade(color, -52), 1);
   g.strokePoints([gLeft, gFront, gRight], false);
   g.lineStyle(2, shade(color, -58), 1);
-  g.strokePoints([apex, gRight, bRight, bFront, bLeft, gLeft], true);
+  const outline = [apex, gRight, bRight, bFront, bLeft, gLeft];
+  g.strokePoints(outline, true);
+  return outline;
 }
 
 // A layered hexagonal prism -- hex top face + two shaded side faces -- meant to
 // read as "geometric, topological" rather than a single organic gem.
-function drawPrismShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH) {
+function drawPrismShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH): Outline {
   const s = size;
   const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
   // The top face is laid out first because every other point on the habit
@@ -322,7 +337,9 @@ function drawPrismShape(g: Phaser.GameObjects.Graphics, size: number, color: num
   g.strokePoints([front, bFront], false);
 
   g.lineStyle(2, shade(color, -50), 1);
-  g.strokePoints([upperLeft, upper, upperRight, right, bRight, bFront, bLeft, left], true);
+  const outline = [upperLeft, upper, upperRight, right, bRight, bFront, bLeft, left];
+  g.strokePoints(outline, true);
+  return outline;
 }
 
 // A thin, flattened hexagonal sheet -- a single atomic layer floating in
@@ -336,7 +353,7 @@ function drawLayerShape(
   color: number,
   stretch: Stretch = NO_STRETCH,
   groundShadow = true
-) {
+): Outline {
   const s = size;
   const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
   if (groundShadow) {
@@ -367,6 +384,7 @@ function drawLayerShape(
   g.fillPoints(top, true);
   g.lineStyle(2, shade(color, -35), 1);
   g.strokePoints(top, true);
+  return top;
 }
 
 // The same thin floating plate `drawLayerShape` draws, cut to a different
@@ -384,7 +402,7 @@ function drawPlateShape(
   corners: number,
   radiusScale: number,
   groundShadow = true
-) {
+): Outline {
   const s = size;
   const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
   if (groundShadow) {
@@ -412,6 +430,7 @@ function drawPlateShape(
   g.fillPoints(top, true);
   g.lineStyle(2, shade(color, -35), 1);
   g.strokePoints(top, true);
+  return top;
 }
 
 // A compound's own per-instance look, derived once from a hash of its name
@@ -523,18 +542,76 @@ function drawSolidShape(
   variant: CrystalVariant,
   stretch: Stretch = NO_STRETCH,
   groundShadow = true
-) {
+): Outline {
   size *= HABIT_SCALE[variant] ?? 1;
-  if (variant === 'spire') drawSpireShape(g, size, color, stretch);
-  else if (variant === 'prism') drawPrismShape(g, size, color, stretch);
-  else if (variant === 'cubic') drawCubicShape(g, size, color, stretch);
-  else if (variant === 'octahedral') drawOctahedralShape(g, size, color, stretch);
-  else if (variant === 'rhombohedral') drawRhombohedralShape(g, size, color, stretch);
-  else if (variant === 'tetragonal') drawTetragonalShape(g, size, color, stretch);
-  else if (variant === 'layer') drawLayerShape(g, size, color, stretch, groundShadow);
-  else if (variant === 'layerTriangle') drawPlateShape(g, size, color, stretch, 3, 1.05, groundShadow);
-  else if (variant === 'layerSquare') drawPlateShape(g, size, color, stretch, 4, 0.88, groundShadow);
-  else drawShardShape(g, size, color, stretch);
+  if (variant === 'spire') return drawSpireShape(g, size, color, stretch);
+  if (variant === 'prism') return drawPrismShape(g, size, color, stretch);
+  if (variant === 'cubic') return drawCubicShape(g, size, color, stretch);
+  if (variant === 'octahedral') return drawOctahedralShape(g, size, color, stretch);
+  if (variant === 'rhombohedral') return drawRhombohedralShape(g, size, color, stretch);
+  if (variant === 'tetragonal') return drawTetragonalShape(g, size, color, stretch);
+  if (variant === 'layer') return drawLayerShape(g, size, color, stretch, groundShadow);
+  if (variant === 'layerTriangle') return drawPlateShape(g, size, color, stretch, 3, 1.05, groundShadow);
+  if (variant === 'layerSquare') return drawPlateShape(g, size, color, stretch, 4, 0.88, groundShadow);
+  return drawShardShape(g, size, color, stretch);
+}
+
+// Where the sky's light comes from, on screen: from above and a little to the
+// right, across from the upper-left light that the facets and the highlight
+// are drawn with, so it falls on the sides that light leaves dark.
+const SKY_DIR = { x: 0.6, y: -0.8 };
+// The lit edge, as a share of the crystal's size and its limits in pixels, and
+// the strength of its two bands: the edge itself and the fall-off inside it.
+const RIM_WIDTH = 0.05;
+const RIM_WIDTH_PX = [1.3, 3];
+const RIM_ALPHA = [0.85, 0.26];
+// The outline is stroked 2 px wide about the habit's edge, so its inner side
+// lies this far in.
+const OUTLINE_INSET = 1;
+
+// The sky's light on a crystal: a thin lit edge in the colour of the world's
+// sky (art/biomes.ts's `rim`), lying on the body just inside its dark outline,
+// strongest on the edges that face the sky and absent from those turned away
+// from it. It is light and not an outline, so it never closes around the body
+// and nothing of it lies outside the silhouette. Drawn into the body's own
+// Graphics once, with the rest of it. `rotation` is the turn the caller gives
+// that Graphics, which the light must not follow.
+function drawRim(g: Phaser.GameObjects.Graphics, outline: Outline, size: number, color: number, rotation: number) {
+  const n = outline.length;
+  let area = 0;
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % n];
+    area += p.x * q.y - q.x * p.y;
+  });
+  const wind = Math.sign(area) || 1;
+  const normals = outline.map((p, i) => {
+    const q = outline[(i + 1) % n];
+    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+    return { x: (wind * (q.y - p.y)) / len, y: (-wind * (q.x - p.x)) / len };
+  });
+  // Point i moved `d` px into the body, at a constant distance from both of
+  // its edges. A needle-sharp corner is held to twice that.
+  const inset = (i: number, d: number) => {
+    const a = normals[(i + n - 1) % n];
+    const b = normals[i];
+    const k = d / Math.max(0.5, 1 + a.x * b.x + a.y * b.y);
+    return { x: outline[i].x - (a.x + b.x) * k, y: outline[i].y - (a.y + b.y) * k };
+  };
+  const sky = {
+    x: SKY_DIR.x * Math.cos(rotation) + SKY_DIR.y * Math.sin(rotation),
+    y: SKY_DIR.y * Math.cos(rotation) - SKY_DIR.x * Math.sin(rotation),
+  };
+  const w = Phaser.Math.Clamp(size * RIM_WIDTH, RIM_WIDTH_PX[0], RIM_WIDTH_PX[1]);
+  const bands = [OUTLINE_INSET, OUTLINE_INSET + w, OUTLINE_INSET + 2.6 * w];
+  for (let i = 0; i < n; i++) {
+    const facing = normals[i].x * sky.x + normals[i].y * sky.y;
+    if (facing <= 0.05) continue;
+    const j = (i + 1) % n;
+    RIM_ALPHA.forEach((alpha, band) => {
+      g.fillStyle(color, alpha * facing);
+      fillPolygon(g, [inset(i, bands[band]), inset(j, bands[band]), inset(j, bands[band + 1]), inset(i, bands[band + 1])]);
+    });
+  }
 }
 
 // The habit's silhouette alone, filled flat in white, for use as a geometry
@@ -583,7 +660,7 @@ export function makeCrystal(
   const container = scene.add.container(0, 0);
 
   if (opts?.hybrid) {
-    drawHybridCrystal(scene, container, size, opts.hybrid);
+    drawHybridCrystal(scene, container, size, opts.hybrid, opts.rim);
     if (opts.dopant) addDopant(scene, container, size, hybridDopantAnchor(size, opts.hybrid, opts.dopant), opts.dopant);
     return container;
   }
@@ -598,7 +675,8 @@ export function makeCrystal(
   const rot = jitter?.rotationRad ?? 0;
 
   const g = scene.add.graphics();
-  drawSolidShape(g, size, drawColor, variant, stretch);
+  const outline = drawSolidShape(g, size, drawColor, variant, stretch);
+  if (opts?.rim !== undefined) drawRim(g, outline, size, opts.rim, rot);
   g.setRotation(rot);
   container.add(g);
 
@@ -678,6 +756,10 @@ export interface CrystalOptions {
   // small crystal seated in the host's base. Honoured on both the ordinary
   // and the hybrid render -- a fused player can be doped at the same time.
   dopant?: DopantLook;
+  // The colour of the sky over the place the crystal stands in (drawRim).
+  // Left out where a crystal is shown rather than met: the Lab, a panel, an
+  // icon.
+  rim?: number;
   // Draw the bare faceted shape with no specular highlight and no twinkling
   // sparkle glyphs -- for a crystal that is one component of a larger
   // composition (art/boss.ts's golem torso) rather than a whole material
@@ -701,8 +783,8 @@ function averageColor(a: number, b: number): number {
 // (its own multi-spire silhouette would crowd a shape that's already sharing
 // space with a second parent's own shape); every other variant contributes
 // the same habit it renders as on its own.
-function drawVariantShape(g: Phaser.GameObjects.Graphics, size: number, color: number, variant: CrystalVariant) {
-  drawSolidShape(g, size, color, variant === 'spire' ? 'shard' : variant);
+function drawVariantShape(g: Phaser.GameObjects.Graphics, size: number, color: number, variant: CrystalVariant): Outline {
+  return drawSolidShape(g, size, color, variant === 'spire' ? 'shard' : variant);
 }
 
 // Majorana's hybridization mechanic (DESIGN.md §5): render a fused material
@@ -721,7 +803,8 @@ function drawHybridCrystal(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
   size: number,
-  hybrid: HybridLook
+  hybrid: HybridLook,
+  rim?: number
 ) {
   const { colorA, variantA, colorB, variantB } = hybrid;
   const mixColor = averageColor(colorA, colorB);
@@ -746,7 +829,8 @@ function drawHybridCrystal(
   });
 
   const left = scene.add.graphics();
-  drawVariantShape(left, size * 0.86, colorA, variantA);
+  const leftOutline = drawVariantShape(left, size * 0.86, colorA, variantA);
+  if (rim !== undefined) drawRim(left, leftOutline, size, rim, Phaser.Math.DegToRad(-13));
   left.setPosition(-size * 0.22, size * 0.05);
   left.setRotation(Phaser.Math.DegToRad(-13));
   container.add(left);
@@ -756,7 +840,8 @@ function drawHybridCrystal(
   // compositing, not an additive wash), which is what actually sells
   // "mixture" rather than just two shapes glued side by side.
   const right = scene.add.graphics();
-  drawVariantShape(right, size * 0.86, colorB, variantB);
+  const rightOutline = drawVariantShape(right, size * 0.86, colorB, variantB);
+  if (rim !== undefined) drawRim(right, rightOutline, size, rim, Phaser.Math.DegToRad(13));
   right.setPosition(size * 0.22, size * 0.02);
   right.setRotation(Phaser.Math.DegToRad(13));
   right.setAlpha(0.8);

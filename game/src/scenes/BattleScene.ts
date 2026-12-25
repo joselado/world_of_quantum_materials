@@ -8,7 +8,7 @@ import { makeBossCrystal } from '../art/boss';
 import { makeModelOfYou } from '../art/modelOfYou';
 import { makeQuantumAdapted, retintQuantumAdapted } from '../art/quantumAdapted';
 import { addScreeningAura, removeScreeningAura } from '../art/screeningAuras';
-import { shade, blend, beyond, hashSeed, seededRandom } from '../art/colors';
+import { shade, blend, beyond, litBy, hashSeed, seededRandom } from '../art/colors';
 import { getBiome } from '../art/biomes';
 import type { Biome, WallTheme } from '../art/biomes';
 import { wallThemeOf } from './overworld/terrain/plan';
@@ -17,12 +17,13 @@ import { drawConsumingStandRow } from './overworld/terrain/materials/consuming';
 import { drawSeaStandRow } from './overworld/terrain/materials/coast';
 import { isSeaTint } from '../world/generators/world6';
 import type { AccentTile, BattleLocale, OffPathKind } from './overworld/terrain/types';
-import { DISTANT_SELVES, MAX_CREST, type HorizonPoint } from '../art/horizons';
+import { DISTANT_SELVES, MAX_CREST, type DistantSelf, type HorizonPoint } from '../art/horizons';
 import { drawStarNetwork, drawStarCanopy } from '../art/stars';
 import type { ProjectedPoint } from '../art/perspective';
 import { playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
 import { isArena, markArena } from '../art/attackFx';
 import { bakeLayers } from '../art/bake';
+import { drawCloud } from '../art/clouds';
 import type { UltimateStage } from '../art/attackUltimates';
 import { drawFranklinPassiveHalo } from '../art/passiveHalos';
 import { fontPx, fontScale } from '../ui/text';
@@ -249,6 +250,17 @@ const R_STAND_TILE = 74;
 // the crystals in front of it.
 const R_DROWN_FAR = 0.88;
 const R_DROWN_NEAR = 0.16;
+// How much of the world's light (art/biomes.ts's `light`) lies on the walkable
+// floor and on the impassable ground. It moves their hue and leaves their
+// value (art/colors.ts's `litBy`), which is what lets the ground be rich in
+// colour while the crystals keep the contrast they are found by.
+const R_LIGHT_FLOOR = 0.58;
+const R_LIGHT_GROUND = 0.35;
+// The share of its air that the surround standing beyond the floor keeps in the
+// worlds with a clear bright sky (`Biome.clouds`). Their air is the palest
+// there is, and a wood or a bed of rubble a few tiles off, drowned in all of
+// it, comes out as grey as the sky.
+const R_STAND_CLEAR = 0.6;
 // The clock the once-drawn backdrop freezes its animated materials and sky
 // extras at. A backdrop painted at scene creation would otherwise sample
 // whatever millisecond the battle happened to start on, so a swamp moment
@@ -901,6 +913,9 @@ export class BattleScene extends Phaser.Scene {
     this.sampledName = '';
     this.adaptedAs = null;
 
+    // The sky over the arena, on both crystals.
+    const { rim } = this.locale?.biome ?? getBiome(this.world);
+
     // A rival fight's opponent is that world's boss -- render it with the
     // same gigantic, multi-shard look it has standing at the goal tile in
     // the overworld (art/boss.ts's makeBossCrystal), not the plain shared
@@ -908,7 +923,7 @@ export class BattleScene extends Phaser.Scene {
     this.opponentCrystal = this.arena(
       this.isRival
         ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP })
-        : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents })
+        : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents, rim })
     );
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
     // A gem hovers; a golem stands. Only the crystals get the idle bob --
@@ -925,6 +940,7 @@ export class BattleScene extends Phaser.Scene {
         seed: this.playerMaterial.name,
         hybrid: this.playerMaterial.hybridParents,
         dopant: getPlayerDopantLook(this.game.registry),
+        rim,
       })
     );
     this.playerCrystal.setPosition(PLAYER_POS.x, PLAYER_POS.y);
@@ -1621,7 +1637,7 @@ export class BattleScene extends Phaser.Scene {
     // regions) pulled into the arena's own ground at a fraction, so two
     // domains of one world are distinguishable underfoot without the arena
     // reading as a different world.
-    const biome: Biome = tint == null ? base : { ...base, ground: blend(base.ground, tint, 0.15) };
+    const biome: Biome = tint == null ? base : { ...base, ground: blend(base.ground, tint, 0.3) };
 
     if (BACKDROP_MODE === 'realistic') {
       this.drawRealisticBackdrop(biome);
@@ -1653,9 +1669,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (biome.clouds) {
       this.drawSun(560, 55);
-      this.drawCloud(90, 40);
-      this.drawCloud(230, 70);
-      this.drawCloud(540, 40);
+      this.drawClouds(biome);
     }
 
     // Four stacked ridgeline layers behind the field, each further layer
@@ -1887,7 +1901,10 @@ export class BattleScene extends Phaser.Scene {
   // profile stands on the skyline as more of the same world further off.
   // Both arrive already drowned in the arena's air, which is what keeps a
   // loud local material from becoming a loud arena.
-  private drawRealisticBackdrop(biome: Biome) {
+  private drawRealisticBackdrop(unlit: Biome) {
+    // The impassable ground under the world's own light. The floor takes the
+    // same light below, more of it, since it is the nearer and the paler.
+    const biome: Biome = { ...unlit, ground: litBy(unlit.ground, unlit.light, R_LIGHT_GROUND) };
     const spot = this.locale ? `${this.locale.x},${this.locale.y}` : 'default';
     const seed = `battle-real-${this.world}-${spot}`;
     // Everything distant converges here. Held between the biome's own fog and
@@ -1935,9 +1952,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (biome.clouds) {
       this.drawSun(596, 34);
-      this.drawCloud(120, 30);
-      this.drawCloud(300, 52);
-      this.drawCloud(500, 26);
+      this.drawClouds(biome);
     }
 
     // The starfield the last four worlds carry (art/stars.ts): the network
@@ -1962,8 +1977,8 @@ export class BattleScene extends Phaser.Scene {
     // world -- the arena has no forward direction for a neighbour to sit in.
     const self = DISTANT_SELVES[this.world];
     if (self && self.points.length > 1) {
-      this.drawArenaSilhouette(g, self.points, 0.5, blend(biome.hillColor, air, 0.92), 0.75, 14);
-      this.drawArenaSilhouette(g, self.points, 1, blend(biome.hillColor, air, R_DROWN_FAR), 0.85, 0);
+      this.drawArenaSilhouette(g, self, 0.5, blend(biome.hillColor, air, 0.92), 0.75, 14);
+      this.drawArenaSilhouette(g, self, 1, blend(biome.hillColor, air, R_DROWN_FAR), 0.85, 0);
     }
     // The half of a distant self a filled outline cannot say -- the Storm
     // Flats' arcs, the Entangled Web's filament glints, the Screened Swamp's
@@ -2005,7 +2020,7 @@ export class BattleScene extends Phaser.Scene {
     // the ground around it (the Entangled Web's gold thread over true black),
     // and a value break that wide across the whole frame is the loudest thing
     // in the picture -- louder than either crystal standing on it.
-    const floorBase = blend(biome.path, biome.ground, 0.3);
+    const floorBase = litBy(blend(biome.path, biome.ground, 0.3), biome.light, R_LIGHT_FLOOR);
     const floorFar = blend(floorBase, air, drownAt(R_FLOOR_K / (R_FLOOR_EDGE_Y - R_HORIZON_Y)));
     g.fillStyle(floorFar, 1);
     g.beginPath();
@@ -2071,7 +2086,7 @@ export class BattleScene extends Phaser.Scene {
   // the near one rather than exactly under it.
   private drawArenaSilhouette(
     g: Phaser.GameObjects.Graphics,
-    profile: HorizonPoint[],
+    self: DistantSelf,
     heightScale: number,
     color: number,
     swallow: number,
@@ -2079,6 +2094,7 @@ export class BattleScene extends Phaser.Scene {
   ) {
     const steps = 5;
     const baseY = R_HORIZON_Y + lift;
+    const profile = self.points;
     // The profile is tuned to the field's width; past it, either end runs
     // on level at its own height into the overscan rather than the profile
     // being stretched to fit, which would change the horizon the field sees.
@@ -2101,6 +2117,9 @@ export class BattleScene extends Phaser.Scene {
         prevX = p.x;
         prevCrest = crest;
         prevFloor = floor;
+      }
+      for (const cap of self.caps ?? []) {
+        g.fillRect(cap.x0, baseY - cap.top * heightScale, cap.x1 - cap.x0, (cap.top - cap.foot) * heightScale);
       }
     }
   }
@@ -2168,7 +2187,7 @@ export class BattleScene extends Phaser.Scene {
       const rowY = R_HORIZON_Y + span * f;
       const tileW = R_STAND_TILE * f * spec.spacing;
       const cols = Math.ceil((FIELD_W + tileW * 2) / tileW);
-      const drown = drownAt(R_FLOOR_K / (rowY - R_HORIZON_Y));
+      const drown = drownAt(R_FLOOR_K / (rowY - R_HORIZON_Y)) * (biome.clouds ? R_STAND_CLEAR : 1);
       // Rows behind the front one are drawn into their own layer at reduced
       // opacity, which is the only distance control some materials have: the
       // Defect Scars' crust and the Stone Lattice's shafts paint at fixed
@@ -2421,19 +2440,26 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // A broad soft brightening across the near floor, keyed to where the sky
-    // is lightest, so the ground is lit rather than merely coloured.
-    const lit = blend(floorBase, biome.skyBottom, 0.16);
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.16, 0, 0.02);
-    g.fillRect(0, R_FLOOR_EDGE_Y + 20, FIELD_W, FIELD_H - R_FLOOR_EDGE_Y - 20);
-    // The same light carried into the overscan at the values it has on the
-    // field's edges (nothing on the left, where it is zero), so the field's
-    // own ramp is exactly what it is without the overscan.
-    g.fillGradientStyle(lit, lit, lit, lit, 0.16, 0.16, 0.02, 0.02);
-    g.fillRect(FIELD_W, R_FLOOR_EDGE_Y + 20, OVERSCAN_X, FIELD_H - R_FLOOR_EDGE_Y - 20);
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.02, 0, 0.02);
+    // A broad soft pool of the world's light across the floor, strongest at the
+    // far right, under the sun where there is one, so the ground is lit rather
+    // than merely coloured.
+    const lit = blend(shade(floorBase, 10), biome.light, 0.5);
+    const poolTop = R_FLOOR_EDGE_Y + 2;
+    const poolY = R_FLOOR_EDGE_Y + 62;
+    // It comes on over the floor's far end, so it has no edge there, and is
+    // carried into the overscan at the values it has on the field's own edges
+    // (nothing on the left, where it is zero).
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0, 0, 0.3);
+    g.fillRect(0, poolTop, FIELD_W, poolY - poolTop);
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.3, 0, 0.04);
+    g.fillRect(0, poolY, FIELD_W, FIELD_H - poolY);
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0, 0.3, 0.3);
+    g.fillRect(FIELD_W, poolTop, OVERSCAN_X, poolY - poolTop);
+    g.fillGradientStyle(lit, lit, lit, lit, 0.3, 0.3, 0.04, 0.04);
+    g.fillRect(FIELD_W, poolY, OVERSCAN_X, FIELD_H - poolY);
+    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.04, 0, 0.04);
     g.fillRect(0, FIELD_H, FIELD_W, OVERSCAN_Y);
-    g.fillGradientStyle(lit, lit, lit, lit, 0.02, 0.02, 0.02, 0.02);
+    g.fillGradientStyle(lit, lit, lit, lit, 0.04, 0.04, 0.04, 0.04);
     g.fillRect(FIELD_W, FIELD_H, OVERSCAN_X, OVERSCAN_Y);
     // and the air itself lying over the ground's far reach.
     g.fillGradientStyle(air, air, air, air, 0.26, 0.26, 0, 0);
@@ -2570,12 +2596,12 @@ export class BattleScene extends Phaser.Scene {
     g.fillCircle(x, y, 18);
   }
 
-  private drawCloud(x: number, y: number) {
+  private drawClouds(biome: Biome) {
     const g = this.arena(this.add.graphics());
-    g.fillStyle(0xffffff, 0.85);
-    g.fillEllipse(x, y, 46, 20);
-    g.fillEllipse(x - 18, y + 4, 30, 16);
-    g.fillEllipse(x + 18, y + 4, 30, 16);
+    drawCloud(g, 128, 30, 'bank', 0.95, biome.skyTop);
+    drawCloud(g, 300, 50, 'puff', 0.8, biome.skyTop);
+    drawCloud(g, 384, 24, 'wisp', 0.9, biome.skyTop);
+    drawCloud(g, 488, 34, 'heap', 0.95, biome.skyTop);
   }
 
   // A couple of small crystal outcrops jutting from the field itself --
