@@ -2547,7 +2547,8 @@ and the camera there sees a little of what lies south of it. The Storm Flats' ba
 boundaries are drawn a whole row at a time (`drawBandBoundaries`, in both row sweeps, after the
 row's ground and before what stands on it): the dark strip with the last row of a band, and the
 channel with the first row of the next, so both lie on the line where `bandBase` steps the colour
-and run from one side of the frame to the other. The lit borders between two bulk phases that touch
+and run from one side of the frame to the other. A Storm Flats patch in the Defect Scars has the steps of
+colour without these lines. The lit borders between two bulk phases that touch
 (world 3's shape) are drawn at the same point of both sweeps (`drawRowBorders`): `terrain/borders.ts`'s
 `buildPhaseBorders` works them out once in the plan, per row, with one list each for the repeated rows
 beside a road that runs on and past one that stops, and `drawPhaseBorders` draws them in the row's

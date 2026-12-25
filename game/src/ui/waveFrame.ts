@@ -34,10 +34,8 @@ export interface WaveStyle {
   calm?: boolean;
 }
 
-// How far the tail and the shadow reach outside the frame.
-const MARGIN = 14;
-// The strips' depth inside the frame, which has to hold the rounded corner,
-// and the depth of the side strips, which has to hold the light.
+// The depth inside the frame of the strips that carry the fill, which has to
+// hold the rounded corner, and of the ones at its sides.
 const STRIP_IN = 20;
 const SIDE_IN = 9;
 const WAVELENGTH_BIG = 88;
@@ -123,6 +121,21 @@ function paintBase(ctx: CanvasRenderingContext2D, w: number, h: number, style: W
   ctx.globalAlpha = 1;
 }
 
+// How wide and how strong the strokes are that make the light, soft to sharp.
+const passesOf = (style: WaveStyle) => (style.big ? [[13, 0.07], [8, 0.14], [4.4, 0.3], [2.2, 1]] : [[8, 0.09], [4.6, 0.24], [1.8, 1]]);
+
+// How far a layer is painted outside the frame's edge, and how deep the strips
+// go that hold it inside. Every quad covers what its layer paints and no more:
+// a transparent pixel costs a slow machine as much to fill as a bright one.
+function extent(layer: 0 | 1 | 2, w: number, h: number, style: WaveStyle): { out: number; top: number; side: number } {
+  if (layer === 0) return { out: style.big ? 12 : 9, top: STRIP_IN, side: SIDE_IN };
+  const half = passesOf(style)[0][0] / 2;
+  const r = Math.min(style.radius, w / 2, h / 2);
+  // The light is deepest in the middle of the corner.
+  const deep = Math.ceil(r - r * Math.SQRT1_2 + half * Math.SQRT1_2) + 1;
+  return { out: Math.ceil(half) + 1, top: deep, side: deep };
+}
+
 // The light of one phase. The density of the wave, squared once more so that
 // the bright places are short and the nodes between them stay dark.
 function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: WaveStyle, phase: 0 | 1) {
@@ -131,10 +144,9 @@ function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: 
   const wave = style.big ? WAVELENGTH_BIG : WAVELENGTH_SMALL;
   const n = 2 * Math.max(2, Math.round(length / wave / 2));
   const spot = length / n;
-  const passes = style.big ? [[13, 0.07], [8, 0.14], [4.4, 0.3], [2.2, 1]] : [[8, 0.09], [4.6, 0.24], [1.8, 1]];
   const steps = Math.max(12, Math.round(spot / 3));
   ctx.lineCap = 'butt';
-  for (const [width, strength] of passes) {
+  for (const [width, strength] of passesOf(style)) {
     ctx.lineWidth = width;
     ctx.strokeStyle = width < 3 ? mixCss(style.color, 0xffffff, 0.62) : css(style.color);
     for (let k = 0; k < n; k++) {
@@ -242,29 +254,40 @@ function paint(textures: Phaser.Textures.TextureManager, key: string, w: number,
     return { id, tex };
   };
 
+  const reach = layers.map((layer) => extent(layer, w, h, style));
   if (h <= 2 * STRIP_IN + 8 || w <= 2 * SIDE_IN + 8) {
-    sheet(layers.map((layer) => ({ layer, name: `l${layer}`, x: -MARGIN, y: -MARGIN, cw: w + 2 * MARGIN, ch: h + 2 * MARGIN })), false);
-  } else {
-    const band = MARGIN + STRIP_IN;
     sheet(
-      layers.flatMap((layer) => [
-        { layer, name: `t${layer}`, x: -MARGIN, y: -MARGIN, cw: w + 2 * MARGIN, ch: band },
-        { layer, name: `b${layer}`, x: -MARGIN, y: h - STRIP_IN, cw: w + 2 * MARGIN, ch: band },
-      ]),
+      layers.map((layer, i) => {
+        const { out } = reach[i];
+        return { layer, name: `l${layer}`, x: -out, y: -out, cw: w + 2 * out, ch: h + 2 * out };
+      }),
       false
     );
-    const side = MARGIN + SIDE_IN;
+  } else {
+    sheet(
+      layers.flatMap((layer, i) => {
+        const { out, top } = reach[i];
+        return [
+          { layer, name: `t${layer}`, x: -out, y: -out, cw: w + 2 * out, ch: out + top },
+          { layer, name: `b${layer}`, x: -out, y: h - top, cw: w + 2 * out, ch: out + top },
+        ];
+      }),
+      false
+    );
     const { id, tex } = sheet(
-      layers.flatMap((layer) => [
-        { layer, name: `l${layer}`, x: -MARGIN, y: STRIP_IN, cw: side, ch: h - 2 * STRIP_IN },
-        { layer, name: `r${layer}`, x: w - SIDE_IN, y: STRIP_IN, cw: side, ch: h - 2 * STRIP_IN },
-      ]),
+      layers.flatMap((layer, i) => {
+        const { out, top, side } = reach[i];
+        return [
+          { layer, name: `l${layer}`, x: -out, y: top, cw: out + side, ch: h - 2 * top },
+          { layer, name: `r${layer}`, x: w - side, y: top, cw: out + side, ch: h - 2 * top },
+        ];
+      }),
       true
     );
     if (style.fill) {
       // The fill only changes from top to bottom, so the innermost sliver of
       // the left strip, stretched, is the middle of the panel.
-      tex.add('m0', 0, (1 + side - 3) * res, res, 2 * res, (h - 2 * STRIP_IN) * res);
+      tex.add('m0', 0, (1 + reach[0].out + SIDE_IN - 3) * res, res, 2 * res, (h - 2 * STRIP_IN) * res);
       entry.pieces.push({ layer: 0, key: id, frame: 'm0', x: SIDE_IN, y: STRIP_IN, w: w - 2 * SIDE_IN, h: h - 2 * STRIP_IN });
     }
   }
