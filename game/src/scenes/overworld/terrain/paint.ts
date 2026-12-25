@@ -123,11 +123,20 @@ export function drawTerrain(view: TerrainView) {
 
       if (tile.kind === 'path') {
         const rg = rowGround(view, tile.biome, y, depthRatio);
-        let color = rg.path;
-        if (tile.regionTint != null) color = blend(color, tile.regionTint, regionTintAt(depthRatio, 0.55));
-        color = seamed(view, color, y);
-        g.fillStyle(color, 1);
-        fillPolygon(g, fill);
+        const floorAt = (share: number) =>
+          seamed(view, tile.regionTint != null ? blend(rg.path, tile.regionTint, share * regionTintAt(depthRatio, 0.55)) : rg.path, y);
+        if (tile.tintSteps && pNL.y - pFL.y > TINT_STEPS_MIN_PX) {
+          for (const step of tile.tintSteps) {
+            if (outlinesOnly && !reachesFrame(step.outline, camY)) continue;
+            g.fillStyle(floorAt(step.share), 1);
+            fillGround(g, step.outline, camX, camY);
+          }
+        } else {
+          g.fillStyle(floorAt(tile.tintShare), 1);
+          if (contour) fillGround(g, contour.outline, camX, camY);
+          else fillPolygon(g, fill);
+        }
+        if (contour) drawGroundFade(view, contour, y, depthRatio, outlinesOnly, true);
         if (contour) drawContactShadow(g, contour, tile.biome, camX, camY, depthRatio, outlinesOnly);
         if (GROUND_MOTIFS_ENABLED && depthRatio < DETAIL_MAX_DEPTH && tile.decorate) {
           decorateTile(g, view.biome, accentTile(false, null, fill, contour?.outline ?? null, x, y, depthRatio, rg.haze, view, tile.regionTint));
@@ -168,6 +177,10 @@ export function drawTerrain(view: TerrainView) {
   // not black.
   if (view.biome.wallTheme === 'consuming') drawEventHorizon(view);
 }
+
+// The least height on screen at which a row's tint is painted in its own steps
+// (TerrainTile.tintSteps) rather than as one colour.
+const TINT_STEPS_MIN_PX = 8;
 
 // How many rows behind the player's own the sweep still visits. The ground of
 // a row leaves the frame about a row and a half back; the tallest thing that
@@ -304,6 +317,27 @@ function projectContour(points: ContourPoint[], camX: number, camY: number): Tri
   return entry.filled ?? out;
 }
 
+// Fills a traced piece of ground, or the shadow lying on it. One the camera's plane cuts through is cut
+// there first, in the frame's bottom edge. With its far-behind points only held
+// on the plane, the same stretch of that edge would be run over forth and back,
+// which the triangulator does not always survive: it leaves a sliver open.
+function fillGround(g: Phaser.GameObjects.Graphics, points: ContourPoint[], camX: number, camY: number) {
+  const plane = camY + CAMERA_BACK_TILES;
+  // No piece of one tile's ground is two tiles deep, so its first point settles
+  // it for every row but the nearest few.
+  if (points[0].y + 2 < plane || !points.some((p) => p.y > plane)) {
+    fillPolygon(g, projectContour(points, camX, camY));
+    return;
+  }
+  const cut: ProjectedPoint[] = [];
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    if (a.y <= plane) cut.push(projectTile(a.x - camX, camY - a.y));
+    if (a.y <= plane !== b.y <= plane) cut.push(projectTile(a.x + ((b.x - a.x) * (plane - a.y)) / (b.y - a.y) - camX, -CAMERA_BACK_TILES));
+  });
+  if (cut.length >= 3) fillPolygon(g, cut);
+}
+
 // Columns just past the grid's left/right edges, drawn wherever the camera
 // stands close enough to an edge that the lane window reaches past it.
 // Each one continues its row's edge tile -- same biome, same region tint,
@@ -351,7 +385,7 @@ function drawMarginColumns(view: TerrainView, row: TerrainTile[], y: number, rea
 // thickness has fallen under a pixel, which would alias and crawl as the
 // camera moves. No contour, contact shadow or floor motif out here: the far
 // edge row's own contour already runs unbroken into these rows (see
-// plan.ts's depthContinuedWalkable).
+// plan.ts's depthContinued).
 //
 // The accents are drawn, since at the pass these rows start one tile ahead of
 // the player. So the rows go farthest first like the grid's own: a tree or a
@@ -468,7 +502,7 @@ function drawEdgeTucks(view: TerrainView, row: TerrainTile[], y: number, traced:
     const laneR = laneL + MAX_OFFSET;
     if (laneL > laneClip || laneR < -laneClip) continue;
     const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
-    view.gfx.fillStyle(offPathColor(view, row[x].biome, row[x].marginTint, y, depthRatio), 1);
+    view.gfx.fillStyle(offPathColor(view, row[x].biome, row[x].marginTint, y, depthRatio, row[x].tintShare), 1);
     fillPolygon(view.gfx, [
       projectTile(laneL, depthFar),
       projectTile(laneR, depthFar),
@@ -497,7 +531,7 @@ function drawMarginTile(view: TerrainView, edge: TerrainTile, gx: number, y: num
   const fill = [pFL, pFR, pNR, pNL];
   const ground = reach > 0 ? [pFL, pFR, projectTile(laneR, depthNear - reach), projectTile(laneL, depthNear - reach)] : fill;
 
-  g.fillStyle(offPathColor(view, edge.biome, edge.marginTint, y, depthRatio), 1);
+  g.fillStyle(offPathColor(view, edge.biome, edge.marginTint, y, depthRatio, edge.tintShare), 1);
   fillPolygon(g, ground);
 
   if (depthRatio <= DETAIL_MAX_DEPTH) {
@@ -526,13 +560,29 @@ function drawContactShadow(
   for (const strip of contour.shadow) {
     if (outlinesOnly && !reachesFrame(strip.points, camY)) continue;
     g.fillStyle(0x000000, (CONTACT_SHADOW_ALPHA[strip.band] ?? 0) * fade);
-    fillPolygon(g, projectContour(strip.points, camX, camY));
+    fillGround(g, strip.points, camX, camY);
   }
   if (contour.rim.length === 0) return;
   g.lineStyle(1.5, blend(biome.path, 0xffffff, 0.45), CONTOUR_RIM_ALPHA * fade);
   for (const lip of contour.rim) {
     if (outlinesOnly && !reachesFrame(lip, camY)) continue;
     g.strokePoints(projectContour(lip, camX, camY), false);
+  }
+}
+
+// How much of the ground beyond a seam shows on this side of it.
+const GROUND_FADE_ALPHA = 0.34;
+
+// The seam between two grounds, World 9's floor and a patch of another world's
+// lying in it: along its own side of the seam each tile takes a part of the
+// other's colour, so the two run into each other over a short step.
+function drawGroundFade(view: TerrainView, contour: TileContour, gy: number, depthRatio: number, outlinesOnly: boolean, path: boolean) {
+  if (depthRatio > CONTACT_SHADOW_MAX_DEPTH) return;
+  for (const { points, x, y } of contour.fade) {
+    if (outlinesOnly && !reachesFrame(points, view.camY)) continue;
+    const beyond = rowGround(view, view.plan.tiles[y][x].biome, gy, depthRatio);
+    view.gfx.fillStyle(path ? beyond.path : beyond.ground, GROUND_FADE_ALPHA);
+    fillGround(view.gfx, points, view.camX, view.camY);
   }
 }
 
@@ -610,8 +660,10 @@ function drawOffPathTile(
   ground: ProjectedPoint[] = fill
 ) {
   const g = view.gfx;
-  g.fillStyle(offPathColor(view, tile.biome, tile.regionTint, gy, depthRatio), 1);
-  fillPolygon(g, ground);
+  g.fillStyle(offPathColor(view, tile.biome, tile.regionTint, gy, depthRatio, tile.tintShare), 1);
+  if (contour && ground === fill) fillGround(g, contour.outline, view.camX, view.camY);
+  else fillPolygon(g, ground);
+  if (contour) drawGroundFade(view, contour, gy, depthRatio, outlinesOnly, false);
 
   if (depthRatio <= DETAIL_MAX_DEPTH) {
     drawAccent(g, tile.kind, fill, contour?.outline ?? null, gx, gy, tile.featureCore, tile.feature, depthRatio, rowGround(view, tile.biome, gy, depthRatio).haze, view, tile.regionTint);
@@ -782,9 +834,9 @@ function rowGround(view: TerrainView, biome: Biome, gy: number, depthRatio: numb
 // The flat fill color of an impassable tile: the biome's own off-path
 // ground, stepped onto its band where the biome has bands, hazed for depth,
 // and tinted toward a mapgen domain's color where the tile belongs to one.
-function offPathColor(view: TerrainView, biome: Biome, regionTint: number | null, gy: number, depthRatio: number): number {
+function offPathColor(view: TerrainView, biome: Biome, regionTint: number | null, gy: number, depthRatio: number, share = 1): number {
   const base = rowGround(view, biome, gy, depthRatio).ground;
-  return regionTint != null ? blend(base, regionTint, regionTintAt(depthRatio, 0.6)) : base;
+  return regionTint != null ? blend(base, regionTint, share * regionTintAt(depthRatio, 0.6)) : base;
 }
 
 // Which step of the flat-band ramp a row sits on. Applied to walkable and

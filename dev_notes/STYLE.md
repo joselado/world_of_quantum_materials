@@ -606,8 +606,13 @@ under one figure reads as floating even when neither is wrong on its own.
   color (world 1's two broken-symmetry branches, world 3's Voronoi domains, both blended into
   the tile's ordinary fill via `art/colors.ts`'s `blend`, at a strength that holds across the range
   the domain is read at and then drowns with everything else -- the tint sits over already-hazed
-  ground, so a fixed strength would stand a raw saturated hue up against the mist at the horizon)
-  and `biomeOverride` swaps which
+  ground, so a fixed strength would stand a raw saturated hue up against the mist at the horizon).
+  World 1's two branches grow out of the one field, since an order parameter grows from zero: the
+  tint comes on over the first five rows of a branch and goes over its last five. Every row is one
+  flat colour from side to side, so depth alone carries the change, and a row wide enough on
+  screen is painted in four steps of it so that the start has no line across the road. World 3's
+  tints name a phase and keep their full strength everywhere. The second overlay is `biomeOverride`,
+  which swaps which
   world's whole `art/biomes.ts` entry a tile renders with instead of the current world's own
   (world 9's patches, each independently borrowing one of worlds 1-8's look). An off-path
   `regionColor` tile renders in that tint *and* carries its biome's terrain accent, and world
@@ -856,8 +861,11 @@ under one figure reads as floating even when neither is wrong on its own.
   (`terrain/borders.ts`): a line in the path's own colour at that depth, haze included, 0.09
   tiles wide inside a faint glow of 0.32 tiles, over the row's ground and under its rocks. It
   must read as the same light as the ledge and never as a road, whose narrowest run is three
-  tiles. World 9's `biomeOverride` patch edges are tile-quantized the same way, which suits
-  that world's glitch identity.
+  tiles. The edge of a World 9 `biomeOverride` patch is traced and smoothed by the same rule
+  as the walkable boundary, and each side takes a third of the other's colour over the last 0.17
+  of a tile before it, so a patch lies in the scorched ground as a piece grown into it. It wears
+  no shadow and no lit lip, since those say where the player can walk and a patch does not change
+  that.
 - **Standing on a tile.** Everything in the world -- the player's own avatar, wild crystals,
   the boss golem, guardians, doors, pickups -- is placed by its *ground contact* (the point its
   shadow is drawn at, `foot` in `OverworldScene`'s `WorldSprite`), and that contact lands on the
@@ -919,6 +927,8 @@ Per-world skin: sky/ceiling gradient, distant self (`hillColor`/`hillAlpha`, see
 below), off-path ground color, on-path
 trail color, which floor motif the world would carry and how much of the route would show it
 (behind `GROUND_MOTIFS_ENABLED`, off by default -- see "Overworld path" above), fog blend target,
+the colour of the light that falls on its ground (`light`, read by the battle arena) and the
+colour its sky throws on a crystal's upper edge (`rim`, "Crystal sprites" below),
 whether clouds render and how fast they drift, the Storm Flats' flat-band ramp, and (see
 "Overworld path" above) what the off-path terrain actually *is* -- `wallTheme`.
 
@@ -1040,6 +1050,10 @@ about what a flat fill gives away:
   anywhere the eye can find it has only moved the edge it was meant to remove. It is absent with
   the gate shut, so a world in its own air is untouched by it.
 
+The clouds of the two worlds that have them (`art/clouds.ts`) are heaps of ellipses on one low
+base, opaque, with a shaded underside and a lit top. There are five shapes and no two in one sky
+share one. In a drifting sky a smaller cloud reads as a farther one, so it goes slower.
+
 A note on where a gradient is allowed to be steep, since something always must be. Every grid row
 of ground paints as one flat fill, so how fast a colour moves *per row* is exactly how visibly the
 distance terraces — and the depth fog has to cross from nothing to the full fog colour across one
@@ -1055,7 +1069,8 @@ afternoon air, and it is the case the whole arrangement has to be sized against.
 world's own `hillColor` (base) and `hillAlpha` (swallow) on its `Biome` entry plus its profile in
 `art/horizons.ts` -- a world states how it looks from outside itself, once, and its neighbour
 renders that statement. Each profile is that world's own impassable surround restated at horizon
-scale: column teeth for the Stone Lattice, low stepped plateaus for the Winding Borders, random
+scale: a colonnade in perspective for the Stone Lattice (one square lattice of identical columns, so
+the tall near ones, the low far ones and the aisles between them come from the distance alone), low stepped plateaus for the Winding Borders, random
 vertical pressure ridges for the Vortex Glacier, crenellated blocks beside a flat sea line for the Broken Coast,
 a notched glow-veined ridge for the Defect Scars. A generic hill in ten colours fails this rule --
 it is the theming *not* made visible at distance. Profiles are authored as explicit polylines, not
@@ -1351,7 +1366,17 @@ station motifs are deliberately not tunnels with a visible far end.
   reserved words: two co-equal full-size bodies joined by a bright seam mean a Majorana
   fusion, and a single small guest seated at the host's base means a doped crystal (the
   **Hybrid materials** and **Doped crystals** bullets below), so the player can read a
-  composite state straight off the silhouette. Ten habits:
+  composite state straight off the silhouette.
+- **The sky lights a crystal's upper right edge** (`makeCrystal`'s `opts.rim`, drawn by
+  `drawRim`), in the overworld and in battle, in the colour of the world where it stands
+  (`Biome.rim`): pale blue on the Mean Fields, green under the Broken Coast's aurora, orange on
+  the Defect Scars. It is light on the body and never a second outline: it lies inside the dark
+  outline, only on the sides that face up and to the right, 5% of the crystal's size wide with a
+  soft fall-off, and the rest of every facet keeps the type's own colour. It comes from the side
+  opposite the highlight, so it lands on the facets that light leaves dark. A panel, the Lab and
+  the title show a crystal without it, since there it stands in no world. A guest crystal and
+  the golem have none.
+- Ten habits:
   - **Solids.** `cubic` (`drawCubicShape`, a blocky isometric cube) for the cubic systems --
     rock salt, bcc/fcc metals, zinc blende, the cubic hydride. `octahedral`
     (`drawOctahedralShape`, two square pyramids meeting at a girdle) for the tetrahedrally
@@ -2606,7 +2631,7 @@ world are shaped, since world N's start is world N-1's exit.
   tile the player stood on): the tile's own biome supplies the palette, the dominant
   off-path material around it decides which surround stands beyond the floor, the tile's
   grid coordinates seed the arena and are handed to the material as its own `gx`/`gy`,
-  and the dominant domain tint is blended into the ground at 0.15. The world's own biome
+  and the dominant domain tint is blended into the ground at 0.3. The world's own biome
   answers all of it when a battle is entered without a locale.
 - Because it is painted once, it can afford to be a picture rather than a wash. Two
   things carry it:
@@ -2631,7 +2656,8 @@ world are shaped, since world N's start is world N-1's exit.
 - Layers, back to front:
   - **Sky**: a three-stop wash (`skyTop` → a mid stop → `skyBottom` blended 0.75 into the
     air) whose brightening accelerates downward the way scattering does, ending in the air
-    colour at the horizon line itself. Sun and clouds on daylight (`clouds: true`) worlds.
+    colour at the horizon line itself. Sun and clouds on daylight (`clouds: true`) worlds, the
+    clouds four different shapes from the same set as the overworld's (`art/clouds.ts`).
   - **Distant self**: the world's **own** profile from `art/horizons.ts`, in two passes --
     a far echo at half height drowned 0.92 into the air, and the profile itself drowned
     `R_DROWN_FAR`. A distant self is how a world looks from a world away, and what is a
@@ -2690,6 +2716,14 @@ world are shaped, since world N's start is world N-1's exit.
     anything else happens to it. Several worlds paint their route far brighter than the
     ground around it (the Entangled Web's gold thread over true black), and a value break
     that wide across the whole frame is louder than either crystal standing on it.
+  - **The world's light**: the ground is lit in the world's own `light`, warm under the sun of
+    the first three worlds, cold in the Storm Flats and the Vortex Glacier, and after that the
+    colour of what the world itself emits (the light rule). The floor takes 0.58 of it and the
+    impassable ground 0.35, plus one broad pool of it, strongest on the right. `litBy`
+    (`art/colors.ts`) moves the hue and keeps the luminance, so the ground can be rich in colour
+    while the crystals keep the contrast in value that they are found by. In the two
+    worlds with clouds the surround beyond the floor keeps 0.6 of its air, because their air is
+    pale and a wood drowned in all of it comes out as grey as the sky.
   - **Haze**: two wide, faint air-coloured ellipses at the horizon on slow (21s/26s)
     infinite yoyo drift tweens. The only thing in the backdrop that moves: still air over
     a still landscape reads as a painting of one.

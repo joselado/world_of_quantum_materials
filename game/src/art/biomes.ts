@@ -45,6 +45,16 @@ export interface Biome {
   ground: number; // off-path fill
   path: number; // walkable trail fill
   fogTarget: number;
+  // The colour of the light that falls on this world's ground: the sun's while
+  // there is one, and what the world itself emits after it is gone (WORLDS.md's
+  // light rule). The battle arena lights its floor with it, and it is read as
+  // a hue only, never as a value (art/colors.ts's `litBy`), so it cannot move
+  // the arena's legibility.
+  light: number;
+  // The colour the sky throws on a crystal's upper edge (art/crystals.ts's
+  // drawRim): the sky as one sees it over the horizon, at the brightness of a
+  // light, or what the world emits where there is no sky to receive from.
+  rim: number;
   clouds: boolean;
   // How fast those clouds cross the sky, in pixels per second, zero for a
   // still sky. Only the Winding Borders run this: racing cloud over ground where
@@ -101,6 +111,8 @@ const MEAN_FIELDS: Biome = {
   ground: 0x16341c,
   path: 0xd9d295,
   fogTarget: 0xbfe3ff,
+  light: 0xffe08c,
+  rim: 0xc4e9ff,
   clouds: true,
   cloudDrift: 0,
   decoration: 'flowers',
@@ -123,7 +135,7 @@ const STONE_LATTICE: Biome = {
   name: 'stoneLattice',
   skyTop: 0x5aa6e0,
   skyBottom: 0xd6e6f0,
-  // Sandstone: the colonnade restated as horizon teeth. Seen from the Mean
+  // Sandstone: the colonnade seen from a world away. Seen from the Mean
   // Fields, whose mist is the palest in the game, so it runs warm against
   // that pale blue rather than dark under it.
   hillColor: 0xb99a72,
@@ -133,6 +145,8 @@ const STONE_LATTICE: Biome = {
   ground: 0x4a3427,
   path: 0xdcc9a8,
   fogTarget: 0xe0d3ba,
+  light: 0xffdca8,
+  rim: 0xffeec8,
   clouds: false,
   cloudDrift: 0,
   decoration: 'mosaic',
@@ -168,6 +182,8 @@ const WINDING_BORDERS: Biome = {
   ground: 0x394349,
   path: 0xdfe6e2,
   fogTarget: 0xbcd6e0,
+  light: 0xffd592,
+  rim: 0x96d6ff,
   clouds: true,
   cloudDrift: 22,
   decoration: 'edgeFlow',
@@ -204,6 +220,8 @@ const STORM_FLATS: Biome = {
   ground: 0x1b2044,
   path: 0x6272b8,
   fogTarget: 0x2b3260,
+  light: 0xa4b8ff,
+  rim: 0x9fb0ff,
   // The cloud sprite is a fair-weather cumulus and a storm is not made of
   // those; this world's sky activity is its arcs.
   clouds: false,
@@ -241,6 +259,8 @@ const VORTEX_GLACIER: Biome = {
   ground: 0x54707e,
   path: 0xa8c8d4,
   fogTarget: 0x7e939e,
+  light: 0xb0dcf0,
+  rim: 0xc6e4f0,
   // Overcast: an unbroken lid rather than discrete clouds.
   clouds: false,
   cloudDrift: 0,
@@ -288,6 +308,8 @@ const BROKEN_COAST: Biome = {
   ground: 0x262c33,
   path: 0x5d625b,
   fogTarget: 0x18241f,
+  light: 0xa4e2c2,
+  rim: 0x62e8a2,
   clouds: false,
   cloudDrift: 0,
   decoration: 'ripples',
@@ -322,6 +344,8 @@ const ENTANGLED_WEB: Biome = {
   ground: 0x000000,
   path: 0xefdaa4,
   fogTarget: 0x050505,
+  light: 0xf2d48a,
+  rim: 0xf4dea6,
   clouds: false,
   cloudDrift: 0,
   decoration: 'networkNodes',
@@ -369,6 +393,8 @@ const SCREENED_SWAMP: Biome = {
   ground: 0x121815,
   path: 0x625f50,
   fogTarget: 0x616d60,
+  light: 0xa8c49a,
+  rim: 0xb2ccac,
   clouds: false,
   cloudDrift: 0,
   decoration: 'mistMotes',
@@ -406,6 +432,8 @@ const DEFECT_SCARS: Biome = {
   ground: 0x2a0e0a,
   path: 0x9c6a52,
   fogTarget: 0x2e1010,
+  light: 0xffa474,
+  rim: 0xff8a52,
   clouds: false,
   cloudDrift: 0,
   decoration: 'cracks',
@@ -438,6 +466,8 @@ const DEVOURING_MIRROR: Biome = {
   ground: 0x0a0612,
   path: 0xd8c8ee,
   fogTarget: 0x30204a,
+  light: 0xcbb0fa,
+  rim: 0xcfa6ff,
   clouds: false,
   cloudDrift: 0,
   decoration: 'dissolve',

@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 import { getBiome } from '../../../art/biomes';
 import type { Biome } from '../../../art/biomes';
 import { buildContourGrid } from '../../../art/contours';
+import type { ContourPoint, TileContour } from '../../../art/contours';
 import type { FeatureCore, GridPoint } from '../../../world/mapgen';
 import { isDomainTint } from '../../../world/generators/world3';
+import { isSeaTint } from '../../../world/generators/world6';
 import { gridW, gridH } from '../projection';
 import { buildPhaseBorders } from './borders';
 import type { BattleLocale, OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
@@ -38,11 +40,10 @@ export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
   const tiles = continuedSouth(classifyTiles(src, features));
   const farEdgeRow = findFarEdgeRow(src.walkable);
   fillMarginTints(tiles, farEdgeRow);
-  const contours = buildContourGrid(
-    continuedSouth(src.endsAtCliff ? src.walkable : depthContinuedWalkable(src.walkable, farEdgeRow)),
-    gridW(),
-    tiles.length
-  );
+  const continued = <T>(rows: T[][]) => continuedSouth(src.endsAtCliff ? rows : depthContinued(rows, farEdgeRow));
+  const patched = src.biomeOverride.some((row) => row.some((world) => world != null));
+  const contours = buildContourGrid(continued(src.walkable), gridW(), tiles.length, patched ? continued(src.biomeOverride) : undefined);
+  rampTints(tiles, contours);
   return { tiles, farEdgeRow, contours, features, borders: buildPhaseBorders(tiles, contours, farEdgeRow) };
 }
 
@@ -58,6 +59,70 @@ const SOUTH_ROWS = 3;
 function continuedSouth<T>(rows: T[][]): T[][] {
   const last = rows[rows.length - 1];
   return [...rows, ...Array.from({ length: SOUTH_ROWS }, () => last)];
+}
+
+// How many rows a branch's tint comes on over at its near end, and goes over
+// at its far end, and how many steps a row of that is painted in. Every row is
+// one flat colour across (the walkable floor's rule), so what softens the start
+// of a branch is depth alone; painted a row to a step, the change would be a
+// flight of stairs a hundred pixels deep at the player's feet.
+const TINT_RAMP_ROWS = 5;
+const TINT_ROW_STEPS = 4;
+
+// The Mean Fields' two broken-symmetry branches (world/generators/world1.ts)
+// grow out of the one field rather than starting on a line across it: an order
+// parameter grows from zero. The generator tints whole rows of a branch at one
+// strength, and the share each row really carries is worked out here from how
+// far the row is from the branch's two ends, so the grid the save holds stays
+// as it was generated. The tints that name a bulk phase or the sea are labels
+// rather than a growing order, and keep their full strength everywhere.
+function rampTints(tiles: TerrainTile[][], contours: (TileContour | null)[][]) {
+  const branchRow = (y: number) => !!tiles[y]?.some((tile) => tile.regionTint !== null && !isDomainTint(tile.regionTint) && !isSeaTint(tile.regionTint));
+  let from = 0;
+  while (from < tiles.length) {
+    if (!branchRow(from)) {
+      from++;
+      continue;
+    }
+    let to = from;
+    while (branchRow(to + 1)) to++;
+    const ramp = Math.min(TINT_RAMP_ROWS, (to - from + 1) / 2);
+    // The share at a line `at` across the grid, in rows from the branch's end.
+    const share = (at: number) => Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp(Math.min(at - (from - 0.5), to + 0.5 - at) / ramp, 0, 1));
+    for (let y = from; y <= to; y++) {
+      const middle = share(y);
+      const whole = share(y - 0.5) === 1 && share(y + 0.5) === 1;
+      // continuedSouth repeats one row object, which is ramped once.
+      tiles[y].forEach((tile, x) => {
+        if (whole || tile.regionTint === null) return;
+        tile.tintShare = middle;
+        if (tile.kind !== 'path') return;
+        const outline = contours[y]?.[x]?.outline ?? [
+          { x: x - 0.5, y: y - 0.5 },
+          { x: x + 0.5, y: y - 0.5 },
+          { x: x + 0.5, y: y + 0.5 },
+          { x: x - 0.5, y: y + 0.5 },
+        ];
+        tile.tintSteps = [];
+        for (let k = 0; k < TINT_ROW_STEPS; k++) {
+          const part = k === 0 ? outline : nearPart(outline, y - 0.5 + k / TINT_ROW_STEPS);
+          if (part.length >= 3) tile.tintSteps.push({ outline: part, share: share(y - 0.5 + (k + 0.5) / TINT_ROW_STEPS) });
+        }
+      });
+    }
+    from = to + 1;
+  }
+}
+
+// The part of an outline nearer the camera than the line `y` across the grid.
+function nearPart(outline: ContourPoint[], y: number): ContourPoint[] {
+  const out: ContourPoint[] = [];
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    if (a.y >= y) out.push(a);
+    if (a.y >= y !== b.y >= y) out.push({ x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y });
+  });
+  return out;
 }
 
 // Past the sides of the grid, and past its far edge where the road stops
@@ -144,6 +209,8 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
         biome,
         regionTint,
         marginTint: regionTint,
+        tintShare: 1,
+        tintSteps: null,
         decorate: !!src.flowerMap[y]?.[x],
         midHighlight: Math.abs(x - src.midTile.x) <= 1 && Math.abs(y - src.midTile.y) <= 1,
         featureCore: feature !== null && feature.dx === 0 && feature.dy === 0,
@@ -249,9 +316,8 @@ function findFarEdgeRow(walkable: boolean[][]): number {
 // road the depth margin then continues past them. Movement still collides
 // against the untouched `walkable` grid, so the repeated road is scenery:
 // the player leaves through the goal tile, not by walking up it.
-function depthContinuedWalkable(walkable: boolean[][], farEdgeRow: number): boolean[][] {
-  if (farEdgeRow <= 0) return walkable;
-  const out: boolean[][] = [];
-  for (let y = 0; y < gridH(); y++) out.push(y < farEdgeRow ? [...walkable[farEdgeRow]] : walkable[y]);
-  return out;
+// The patches of ground are continued the same way, so a patch on the far edge
+// row runs on with the road.
+function depthContinued<T>(rows: T[][], farEdgeRow: number): T[][] {
+  return farEdgeRow <= 0 ? rows : rows.map((row, y) => (y < farEdgeRow ? rows[farEdgeRow] : row));
 }

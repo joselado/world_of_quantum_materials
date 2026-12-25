@@ -45,6 +45,11 @@ export interface TileContour {
   // boundary sides, stroked pale so the floor catches an edge light against
   // the darker mass beyond it. Empty on a solid tile.
   rim: ContourPoint[][];
+  // Where this tile meets a tile of another ground without a walkable line
+  // between them (buildContourGrid's `ground`), a strip along its own side of
+  // that seam, one per side, and the tile it faces, whose colour it takes a
+  // part of. Empty wherever no such seam runs.
+  fade: { points: ContourPoint[]; x: number; y: number }[];
 }
 
 // Cap on how far a lattice corner may travel from the grid, and the one
@@ -81,6 +86,17 @@ const SOLID_SHADOW_BANDS: Array<[number, number]> = [[0, 0.25]];
 // How far inside the boundary the lit lip runs -- inside the darkest shadow
 // band's own start, so the two read as one edge rather than two lines.
 const RIM_OFFSET = 0.045;
+// How far to each side of a ground seam the two colours run into each other.
+const FADE_WIDTH = 0.17;
+
+// The direction of the tile beyond each of a tile's sides, in the order the
+// outline runs: far, right, near, left.
+const SIDE_FACES = [
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+];
 
 interface BoundaryEdge {
   a: number; // lattice corner index
@@ -94,7 +110,13 @@ interface BoundaryEdge {
   subs: ContourPoint[]; // interior points, ordered from `a` toward `b`
 }
 
-export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: number): (TileContour | null)[][] {
+// `ground`, where it is given, names the ground of every tile (World 9's
+// patches, each another world's floor). The line between two tiles of
+// different ground on one side of the walkable boundary is traced and smoothed
+// by the same rule as the boundary, after it, and without moving it: such a
+// seam ends on the boundary where the boundary has come to lie, and on the
+// grid's own sides.
+export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: number, ground?: (number | null)[][]): (TileContour | null)[][] {
   const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < gridW && y < gridH && !!walkable[y]?.[x];
   const stride = gridW + 1;
   const idx = (i: number, j: number) => j * stride + i;
@@ -118,7 +140,7 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
       }
     }
   }
-  if (edges.length === 0) return [];
+  if (edges.length === 0 && !ground) return [];
 
   // Per-corner incidence is all the adjacency the smoothing needs: an ordinary
   // boundary corner has exactly two edges, while a diagonal pinch has four and
@@ -154,56 +176,95 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
     posY[c] = by + (dy / len) * MAX_OFFSET;
   };
 
-  const across = (e: number, c: number) => (edges[e].a === c ? edges[e].b : edges[e].a);
-
-  for (let pass = 0; pass < SMOOTH_ITERATIONS; pass++) {
-    const nextX = Float64Array.from(posX);
-    const nextY = Float64Array.from(posY);
-    for (let c = 0; c < cornerCount; c++) {
-      if (!isBoundary[c] || incident[c].length !== 2) continue;
-      const p = across(incident[c][0], c);
-      const q = across(incident[c][1], c);
-      nextX[c] = posX[c] + SMOOTH_LAMBDA * ((posX[p] + posX[q]) / 2 - posX[c]);
-      nextY[c] = posY[c] + SMOOTH_LAMBDA * ((posY[p] + posY[q]) / 2 - posY[c]);
+  // Laplacian smoothing of a line's own corners, those `free` to move.
+  function smoothLine(line: BoundaryEdge[], meets: number[][], free: (c: number) => boolean) {
+    const across = (e: number, c: number) => (line[e].a === c ? line[e].b : line[e].a);
+    for (let pass = 0; pass < SMOOTH_ITERATIONS; pass++) {
+      const nextX = Float64Array.from(posX);
+      const nextY = Float64Array.from(posY);
+      for (let c = 0; c < cornerCount; c++) {
+        if (!free(c)) continue;
+        const p = across(meets[c][0], c);
+        const q = across(meets[c][1], c);
+        nextX[c] = posX[c] + SMOOTH_LAMBDA * ((posX[p] + posX[q]) / 2 - posX[c]);
+        nextY[c] = posY[c] + SMOOTH_LAMBDA * ((posY[p] + posY[q]) / 2 - posY[c]);
+      }
+      posX.set(nextX);
+      posY.set(nextY);
+      for (let c = 0; c < cornerCount; c++) if (free(c)) clampCorner(c);
     }
-    posX.set(nextX);
-    posY.set(nextY);
-    for (let c = 0; c < cornerCount; c++) if (isBoundary[c]) clampCorner(c);
   }
 
-  // Curve each boundary edge through its own smoothed endpoints, using the
-  // next corner along the boundary on either side as the spline's outer
-  // control points (centripetal Catmull-Rom, which will not cusp or loop the
-  // way the uniform form can on the tight turns a tile grid produces).
-  for (const edge of edges) {
-    const prev = neighbourAcross(edge.a, edge, incident, edges);
-    const next = neighbourAcross(edge.b, edge, incident, edges);
-    const p0 = { x: posX[prev], y: posY[prev] };
-    const p1 = { x: posX[edge.a], y: posY[edge.a] };
-    const p2 = { x: posX[edge.b], y: posY[edge.b] };
-    const p3 = { x: posX[next], y: posY[next] };
-    for (let k = 1; k < EDGE_SUBDIVISIONS; k++) {
-      const p = catmullRom(p0, p1, p2, p3, k / EDGE_SUBDIVISIONS);
-      if (edge.ny !== 0) {
-        p.x = clamp(p.x, Math.min(p1.x, p2.x), Math.max(p1.x, p2.x));
-        p.y = edge.base + clamp(p.y - edge.base, -MAX_OFFSET, MAX_OFFSET);
-      } else {
-        p.y = clamp(p.y, Math.min(p1.y, p2.y), Math.max(p1.y, p2.y));
-        p.x = edge.base + clamp(p.x - edge.base, -MAX_OFFSET, MAX_OFFSET);
+  // Curves each edge of a line through its own smoothed endpoints, using the
+  // next corner along the line on either side as the spline's outer control
+  // points (centripetal Catmull-Rom, which will not cusp or loop the way the
+  // uniform form can on the tight turns a tile grid produces).
+  function curveLine(line: BoundaryEdge[], meets: number[][]) {
+    for (const edge of line) {
+      const prev = neighbourAcross(edge.a, edge, meets, line);
+      const next = neighbourAcross(edge.b, edge, meets, line);
+      const p0 = { x: posX[prev], y: posY[prev] };
+      const p1 = { x: posX[edge.a], y: posY[edge.a] };
+      const p2 = { x: posX[edge.b], y: posY[edge.b] };
+      const p3 = { x: posX[next], y: posY[next] };
+      for (let k = 1; k < EDGE_SUBDIVISIONS; k++) {
+        const p = catmullRom(p0, p1, p2, p3, k / EDGE_SUBDIVISIONS);
+        if (edge.ny !== 0) {
+          p.x = clamp(p.x, Math.min(p1.x, p2.x), Math.max(p1.x, p2.x));
+          p.y = edge.base + clamp(p.y - edge.base, -MAX_OFFSET, MAX_OFFSET);
+        } else {
+          p.y = clamp(p.y, Math.min(p1.y, p2.y), Math.max(p1.y, p2.y));
+          p.x = edge.base + clamp(p.x - edge.base, -MAX_OFFSET, MAX_OFFSET);
+        }
+        edge.subs.push(p);
       }
-      edge.subs.push(p);
     }
+  }
+
+  smoothLine(edges, incident, (c) => isBoundary[c] === 1 && incident[c].length === 2);
+  curveLine(edges, incident);
+
+  const seams: BoundaryEdge[] = [];
+  const horizontalSeam = new Int32Array(cornerCount).fill(-1);
+  const verticalSeam = new Int32Array(cornerCount).fill(-1);
+  const isSeam = new Uint8Array(cornerCount);
+  if (ground) {
+    const parted = (x0: number, y0: number, x1: number, y1: number) => walk(x0, y0) === walk(x1, y1) && ground[y0][x0] !== ground[y1][x1];
+    for (let j = 0; j < gridH; j++) {
+      for (let i = 0; i < gridW; i++) {
+        if (j > 0 && parted(i, j - 1, i, j)) {
+          horizontalSeam[idx(i, j)] = seams.length;
+          seams.push({ a: idx(i, j), b: idx(i + 1, j), nx: 0, ny: 1, base: j - 0.5, subs: [] });
+        }
+        if (i > 0 && parted(i - 1, j, i, j)) {
+          verticalSeam[idx(i, j)] = seams.length;
+          seams.push({ a: idx(i, j), b: idx(i, j + 1), nx: 1, ny: 0, base: i - 0.5, subs: [] });
+        }
+      }
+    }
+    const meeting: number[][] = Array.from({ length: cornerCount }, () => []);
+    seams.forEach((seam, e) => {
+      for (const c of [seam.a, seam.b]) {
+        meeting[c].push(e);
+        isSeam[c] = 1;
+        if (isBoundary[c]) continue;
+        posX[c] = latticeX(c, stride);
+        posY[c] = latticeY(c, stride);
+      }
+    });
+    smoothLine(seams, meeting, (c) => !isBoundary[c] && meeting[c].length === 2);
+    curveLine(seams, meeting);
   }
 
   const at = (c: number): ContourPoint =>
-    isBoundary[c] ? { x: posX[c], y: posY[c] } : { x: latticeX(c, stride), y: latticeY(c, stride) };
+    isBoundary[c] || isSeam[c] ? { x: posX[c], y: posY[c] } : { x: latticeX(c, stride), y: latticeY(c, stride) };
 
   const grid: (TileContour | null)[][] = [];
   for (let y = 0; y < gridH; y++) {
     const row: (TileContour | null)[] = [];
     for (let x = 0; x < gridW; x++) {
       const corners = [idx(x, y), idx(x + 1, y), idx(x + 1, y + 1), idx(x, y + 1)];
-      if (!corners.some((c) => isBoundary[c])) {
+      if (!corners.some((c) => isBoundary[c] || isSeam[c])) {
         row.push(null);
         continue;
       }
@@ -214,18 +275,20 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
         { edge: horizontalEdge[idx(x, y + 1)], forward: false },
         { edge: verticalEdge[idx(x, y)], forward: false },
       ];
-      const seams = sides.map(({ edge: e, forward }) => {
-        if (e < 0) return null;
-        const seam = [at(edges[e].a), ...edges[e].subs, at(edges[e].b)];
-        if (!forward) seam.reverse();
-        return seam;
+      const seamSides = [horizontalSeam[idx(x, y)], verticalSeam[idx(x + 1, y)], horizontalSeam[idx(x, y + 1)], verticalSeam[idx(x, y)]];
+      const lines = sides.map(({ edge: e, forward }, s) => {
+        const edge = e >= 0 ? edges[e] : seams[seamSides[s]];
+        if (!edge) return null;
+        const line = [at(edge.a), ...edge.subs, at(edge.b)];
+        if (!forward) line.reverse();
+        return line;
       });
 
       const outline: ContourPoint[] = [];
       for (let s = 0; s < 4; s++) {
         outline.push(at(corners[s]));
-        const seam = seams[s];
-        if (seam) for (let k = 1; k < seam.length - 1; k++) outline.push(seam[k]);
+        const line = lines[s];
+        if (line) for (let k = 1; k < line.length - 1; k++) outline.push(line[k]);
       }
 
       const walkableTile = walk(x, y);
@@ -234,7 +297,7 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
       const shadow: ContourShadow[] = [];
       const rim: ContourPoint[][] = [];
       for (const run of boundaryRuns(sides.map(({ edge: e }) => e))) {
-        const chain = buildChain(run, seams, sides, edges);
+        const chain = buildChain(run, lines, (s) => edges[sides[s].edge]);
         bands.forEach(([inner, outer], band) => {
           shadow.push({
             band,
@@ -243,7 +306,14 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
         });
         if (walkableTile) rim.push(offsetChain(chain, RIM_OFFSET));
       }
-      row.push({ outline, shadow, rim });
+      const fade: TileContour['fade'] = [];
+      seamSides.forEach((e, s) => {
+        if (e < 0) return;
+        const { x: dx, y: dy } = SIDE_FACES[s];
+        const line = lines[s]!;
+        fade.push({ points: line.concat(line.map((p) => ({ x: p.x - dx * FADE_WIDTH, y: p.y - dy * FADE_WIDTH })).reverse()), x: x + dx, y: y + dy });
+      });
+      row.push({ outline, shadow, rim, fade });
     }
     grid.push(row);
   }
@@ -334,19 +404,14 @@ function boundaryRuns(sideEdges: number[]): number[][] {
   return runs;
 }
 
-function buildChain(
-  run: number[],
-  seams: (ContourPoint[] | null)[],
-  sides: Array<{ edge: number; forward: boolean }>,
-  edges: BoundaryEdge[]
-): ChainPoint[] {
+function buildChain(run: number[], lines: (ContourPoint[] | null)[], edgeOf: (side: number) => BoundaryEdge): ChainPoint[] {
   const closed = run.length === 4;
   // A side's inward normal in the tile's own traversal order; `forward` does
   // not affect it, since the normal points at the walkable region either way.
-  const normal = (s: number) => ({ nx: edges[sides[s].edge].nx, ny: edges[sides[s].edge].ny });
+  const normal = (s: number) => ({ nx: edgeOf(s).nx, ny: edgeOf(s).ny });
   const chain: ChainPoint[] = [];
   run.forEach((s, i) => {
-    const seam = seams[s]!;
+    const seam = lines[s]!;
     const n = normal(s);
     const joined = i > 0 ? normal(run[i - 1]) : closed ? normal(run[run.length - 1]) : null;
     chain.push({ p: seam[0], nx: n.nx + (joined?.nx ?? 0), ny: n.ny + (joined?.ny ?? 0) });

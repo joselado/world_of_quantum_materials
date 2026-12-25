@@ -9,7 +9,7 @@ import { CANVAS_W } from './perspective';
 // scenes/overworld/sky.ts's drawDistantSelf.
 //
 // A distant self is that world's own impassable surround restated at horizon
-// scale -- the Stone Lattice's colonnade becomes horizon teeth, the Broken
+// scale -- the Stone Lattice's colonnade stands there in perspective, the Broken
 // Coast's checkered rock becomes a crenellated line beside flat sea. A rolling hill in ten
 // colors is the theming *not* made visible at distance, which is why every
 // entry here is built from its world's own surround rather than from a shared
@@ -62,8 +62,18 @@ export interface HorizonSky {
   route: number[];
 }
 
+// A block of the silhouette that hangs out over what is below it, which a
+// crest line cannot say: a column's capital. Heights above the horizon line.
+export interface HorizonCap {
+  x0: number;
+  x1: number;
+  foot: number;
+  top: number;
+}
+
 export interface DistantSelf {
   points: HorizonPoint[];
+  caps?: HorizonCap[];
   sky?: (view: HorizonSky) => void;
 }
 
@@ -98,23 +108,73 @@ function treeline(): HorizonPoint[] {
   return pts;
 }
 
-// World 2, the Stone Lattice: rows of identical sandstone columns, so
-// identical square teeth at one exact period, marching off in both
-// directions. Every tooth the same height and width is the point -- a
-// colonnade is a one-dimensional lattice, and irregularity here would draw a
-// ruin instead.
-const COLUMN_PERIOD = 44;
-const COLUMN_WIDTH = 26;
-const COLUMN_H = 31;
-const COLUMN_BASE_H = 5;
+// World 2, the Stone Lattice: a square lattice of identical sandstone columns,
+// seen in perspective from one point beside an aisle. Every column is the same
+// column and every spacing the same spacing -- a colonnade is a lattice, and
+// irregularity here would draw a ruin -- so what varies along the horizon is
+// only what perspective makes of a lattice: tall columns of the near rank,
+// lower and closer ones of the ranks behind, and aisles that open and close
+// between them.
+const COLUMN_RANKS = 3;
+// The near rank's distance from the eye, in lattice spacings, and where the
+// eye stands between two columns of a rank.
+const COLUMN_NEAR = 1.7;
+const COLUMN_EYE = 0.27;
+// What a spacing, a shaft's width, a column's height and its capital measure
+// on the near rank, in pixels.
+const COLUMN_SPACING_PX = 104;
+const COLUMN_SHAFT_PX = 12;
+const COLUMN_HEIGHT_PX = 37;
+const COLUMN_CAPITAL_PX = { w: 19, h: 4 };
+// The paved floor they all stand on, seen edge on.
+const COLUMN_FLOOR_PX = 3;
 
-function columnTeeth(): HorizonPoint[] {
+interface HorizonColumn {
+  x: number;
+  scale: number;
+}
+
+function colonnade(): HorizonColumn[] {
+  const out: HorizonColumn[] = [];
+  for (let rank = 0; rank < COLUMN_RANKS; rank++) {
+    const scale = COLUMN_NEAR / (COLUMN_NEAR + rank);
+    const spacing = COLUMN_SPACING_PX * scale;
+    const reach = Math.ceil(W / 2 / spacing) + 1;
+    for (let i = -reach; i <= reach; i++) out.push({ x: W * 0.46 + (i + COLUMN_EYE) * spacing, scale });
+  }
+  return out;
+}
+
+const shaftTop = (c: HorizonColumn) => (COLUMN_HEIGHT_PX - COLUMN_CAPITAL_PX.h) * c.scale;
+
+// The outline of all the shafts together: at every x, the tallest that stands
+// there.
+function columnShafts(): HorizonPoint[] {
+  const shafts = colonnade().map((c) => ({ x0: c.x - (COLUMN_SHAFT_PX * c.scale) / 2, x1: c.x + (COLUMN_SHAFT_PX * c.scale) / 2, h: shaftTop(c) }));
+  const edges = [...new Set([0, W, ...shafts.flatMap((s) => [s.x0, s.x1])])].filter((x) => x >= 0 && x <= W).sort((a, b) => a - b);
   const pts: HorizonPoint[] = [];
-  for (let x = 0; x <= W + COLUMN_PERIOD; x += COLUMN_PERIOD) {
-    pts.push({ x, h: COLUMN_BASE_H }, { x, h: COLUMN_H });
-    pts.push({ x: x + COLUMN_WIDTH, h: COLUMN_H }, { x: x + COLUMN_WIDTH, h: COLUMN_BASE_H });
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const mid = (edges[i] + edges[i + 1]) / 2;
+    const h = Math.max(COLUMN_FLOOR_PX, ...shafts.filter((s) => s.x0 < mid && mid < s.x1).map((s) => s.h));
+    // A stretch as high as the one before it only runs that one on.
+    if (pts.length && pts[pts.length - 1].h === h) pts[pts.length - 1].x = edges[i + 1];
+    else pts.push({ x: edges[i], h }, { x: edges[i + 1], h });
   }
   return pts;
+}
+
+// The capitals, near rank first. One that a nearer column or capital covers
+// any part of is left out, since two of them over each other would show twice
+// as dark.
+function columnCapitals(): HorizonCap[] {
+  const caps: HorizonCap[] = [];
+  const shafts = colonnade();
+  for (const c of shafts) {
+    const cap = { x0: c.x - (COLUMN_CAPITAL_PX.w * c.scale) / 2, x1: c.x + (COLUMN_CAPITAL_PX.w * c.scale) / 2, foot: shaftTop(c), top: COLUMN_HEIGHT_PX * c.scale };
+    const behind = shafts.some((n) => n.scale > c.scale && Math.abs(n.x - c.x) < (COLUMN_CAPITAL_PX.w * c.scale + COLUMN_SHAFT_PX * n.scale) / 2);
+    if (!behind) caps.push(cap);
+  }
+  return caps;
 }
 
 // World 3, the Winding Borders: rubble aprons at a few heights with an abrupt
@@ -475,7 +535,7 @@ const NOTHING: DistantSelf = { points: [] };
 
 export const DISTANT_SELVES: Partial<Record<number, DistantSelf>> = {
   1: { points: treeline() },
-  2: { points: columnTeeth() },
+  2: { points: columnShafts(), caps: columnCapitals() },
   3: { points: talusTerraces() },
   4: { points: stormLine(), sky: stormSky },
   5: { points: glacierRidges() },

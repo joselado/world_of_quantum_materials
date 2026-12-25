@@ -1282,6 +1282,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       seed: this.playerMaterial.name,
       hybrid: this.playerMaterial.hybridParents,
       dopant: getPlayerDopantLook(this.game.registry),
+      rim: this.biome.rim,
     });
     this.player.add([playerShadow, this.playerCrystalGfx]);
     this.player.setDepth(PLAYER_DEPTH);
@@ -2103,6 +2104,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const container = makeCrystal(this, CRYSTAL_SIZE, material.color, material.variant, {
       seed: material.name,
       hybrid: material.hybridParents,
+      rim: this.biome.rim,
     });
     // The same contact shadow the player's avatar and the boss golem
     // carry, at the same CRYSTAL_FOOT offset: it is what makes a floating
@@ -3922,6 +3924,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       seed: this.playerMaterial.name,
       hybrid: this.playerMaterial.hybridParents,
       dopant: getPlayerDopantLook(this.game.registry),
+      rim: this.biome.rim,
     });
     this.player.add(this.playerCrystalGfx);
     this.buildMirrorGhost();
