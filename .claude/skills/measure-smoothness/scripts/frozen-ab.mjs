@@ -73,19 +73,20 @@ for (const id of scenes) {
       }
     }
     const off = frame(2);
-    // The control: the first visible vector object, one pixel to the right.
-    let moved = null;
+    // The control: a visible vector object, one pixel to the right. The first
+    // one whose move shows, since one can lie whole under something else.
+    const candidates = [];
     const find = (o) => {
-      if (moved) return;
       if (o.list) return o.list.forEach(find);
-      if (o.visible && o.alpha > 0.5 && (o.type === 'Graphics' || o.type === 'Arc' || o.type === 'Polygon') && o.constructor.name !== 'FastGraphics' && (o.commandBuffer ? o.commandBuffer.length > 4 : true)) moved = o;
+      if (o.visible && o.alpha > 0.5 && (o.type === 'Graphics' || o.type === 'Arc' || o.type === 'Polygon') && o.constructor.name !== 'FastGraphics' && (o.commandBuffer ? o.commandBuffer.length > 4 : true)) candidates.push(o);
     };
     for (const sc of scenesNow) sc.children.list.forEach(find);
     let control = null;
-    if (moved) {
-      moved.x += 1;
+    for (const o of candidates.slice(0, 20)) {
+      o.x += 1;
       control = diff(off, frame(1)).n;
-      moved.x -= 1;
+      o.x -= 1;
+      if (control) break;
     }
     return { ...diff(on, off), pixels: on.length / 4, layers, control };
   });

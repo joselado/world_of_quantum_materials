@@ -196,10 +196,9 @@ export interface Nameplate {
   setHp: (fraction: number) => void;
   // Tears down every object this plate drew. The plate is a one-shot fitted
   // layout -- the name and its chip are fitted to each other's *rendered*
-  // width and the bar sits under the name's measured height -- so a side whose name changes
-  // mid-battle (World 10's rival, BattleScene.transmuteAdapted) rebuilds its
-  // plate whole through this rather than retitling the label in place, which
-  // would leave a long new name overflowing a chip fitted to the old one.
+  // width and the bar sits under the name's measured height -- so a plate
+  // that has to move (BattleScene.settleArenaZoom) is rebuilt whole through
+  // this rather than shifted part by part.
   // The plate draws straight into scene coordinates rather than into a
   // container of its own, so the struct has to own this list itself.
   destroy: () => void;
@@ -235,12 +234,16 @@ function makeGauge(
   const shine = strip(look.shine, Math.round(h / 3), 0.6);
   const bars = [fill, shine];
   const stop = () => scene.tweens.killTweensOf([lost, fill, shine]);
-  let placed = false;
+  let shown: number | null = null;
   const set = (fraction: number) => {
     const width = Phaser.Math.Clamp(fraction, 0, 1) * w;
+    // Both sides' bars are set whenever either changes, and one that stays
+    // where it is keeps running out its last loss.
+    if (width === shown) return;
     stop();
-    if (!placed) {
-      placed = true;
+    const first = shown === null;
+    shown = width;
+    if (first) {
       [lost, fill, shine].forEach((bar) => (bar.width = width));
       return;
     }

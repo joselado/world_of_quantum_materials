@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { hashSeed, hueShift, seededRandom, shade } from './colors';
-import { fillPolygon } from './shapes';
+import { fillConvex } from './shapes';
 import type { CrystalVariant } from '../data/types';
 
 // Unit-square stretch applied on top of `size` -- lets a shape read as
@@ -609,7 +609,7 @@ function drawRim(g: Phaser.GameObjects.Graphics, outline: Outline, size: number,
     const j = (i + 1) % n;
     RIM_ALPHA.forEach((alpha, band) => {
       g.fillStyle(color, alpha * facing);
-      fillPolygon(g, [inset(i, bands[band]), inset(j, bands[band]), inset(j, bands[band + 1]), inset(i, bands[band + 1])]);
+      fillConvex(g, [inset(i, bands[band]), inset(j, bands[band]), inset(j, bands[band + 1]), inset(i, bands[band + 1])]);
     });
   }
 }

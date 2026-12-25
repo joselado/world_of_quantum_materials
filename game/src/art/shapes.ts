@@ -41,6 +41,10 @@ export function fillPolygon(g: Phaser.GameObjects.Graphics, pts: TriangulatedPoi
     g.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
     return;
   }
+  if (pts.length === 3) {
+    g.fillTriangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y);
+    return;
+  }
   const tris = pts.tris;
   if (!tris || !drawnByWebGL(g)) {
     g.fillPoints(pts, true);
@@ -149,15 +153,22 @@ export function triangulate(pts: { x: number; y: number }[]): number[] | null {
       if (segmentsCross(a, b, pts[j], pts[(j + 1) % n])) return null;
     }
   }
-  const flat: number[] = [];
-  for (const p of pts) flat.push(p.x, p.y);
-  const tris = Phaser.Geom.Polygon.Earcut(flat);
+  const tris = earcut(pts);
   let covered = 0;
   for (let i = 0; i < tris.length; i += 3) {
     covered += Math.abs(signedArea([pts[tris[i]], pts[tris[i + 1]], pts[tris[i + 2]]]));
   }
   const area = Math.abs(signedArea(pts));
   return Math.abs(covered - area) <= 1e-9 * Math.max(1, area) ? tris : null;
+}
+
+// The triangulator's own answer for a polygon, one that crosses itself
+// included. For a translucent band whose crossings are too small to matter,
+// but which must not change from one frame to the next.
+export function earcut(pts: { x: number; y: number }[]): number[] {
+  const flat: number[] = [];
+  for (const p of pts) flat.push(p.x, p.y);
+  return Phaser.Geom.Polygon.Earcut(flat);
 }
 
 function signedArea(pts: { x: number; y: number }[]): number {

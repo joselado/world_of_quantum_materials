@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { MoveClass } from '../data/types';
 import { EFFECT_STYLE } from './attackStyles';
 import { blend } from './colors';
+import { addPaintedTexture } from './paintedTexture';
 
 // One small sign per quasiparticle, for the rows a move is chosen from: the
 // battle menu and the guardians' lists. Each is the class's own attack
@@ -159,14 +160,13 @@ export function moveIconColor(moveClass: MoveClass): number {
 export function makeMoveIcon(scene: Phaser.Scene, moveClass: MoveClass, size: number, x = 0, y = 0): Phaser.GameObjects.Image {
   const key = `move-sign-${moveClass}`;
   if (!scene.textures.exists(key)) {
-    const tex = scene.textures.createCanvas(key, BOX * RES, BOX * RES)!;
-    const c = tex.getContext();
-    c.scale(RES, RES);
-    c.strokeStyle = c.fillStyle = '#ffffff';
-    c.lineWidth = 2.1;
-    c.lineCap = c.lineJoin = 'round';
-    SIGNS[moveClass](c);
-    tex.refresh();
+    addPaintedTexture(scene.textures, key, BOX * RES, BOX * RES, (c) => {
+      c.scale(RES, RES);
+      c.strokeStyle = c.fillStyle = '#ffffff';
+      c.lineWidth = 2.1;
+      c.lineCap = c.lineJoin = 'round';
+      SIGNS[moveClass](c);
+    });
   }
   return scene.add.image(x, y, key).setDisplaySize(size, size).setTint(moveIconColor(moveClass));
 }

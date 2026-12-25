@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { seededRandom } from './colors';
+import { addPaintedTexture } from './paintedTexture';
 
 // The textures the spectacle moves draw with -- Landau's Analytic pair
 // (art/attackAnalytics.ts) and Skłodowska-Curie's Ultimate pair
@@ -104,12 +105,8 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
 
 type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 
-function paint(tm: Phaser.Textures.TextureManager, key: string, w: number, h: number, painter: Painter): Phaser.Textures.CanvasTexture {
-  const tex = tm.createCanvas(key, w, h);
-  if (!tex) throw new Error(`fx texture ${key} could not be created`);
-  painter(tex.getContext(), w, h);
-  tex.refresh();
-  return tex;
+function paint(tm: Phaser.Textures.TextureManager, key: string, w: number, h: number, painter: Painter) {
+  addPaintedTexture(tm, key, w, h, (ctx) => painter(ctx, w, h));
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);

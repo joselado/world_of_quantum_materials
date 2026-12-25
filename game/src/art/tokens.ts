@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TIER_COLORS } from '../data/tokens';
+import { addPaintedTexture } from './paintedTexture';
 
 // Qumatessence, drawn as what it is: a small quantum cloud and not a gem, so
 // a pickup is never mistaken for a crystal, and the counter's icon is the
@@ -29,9 +30,7 @@ const CORE_LOW = 0.1;
 function ensureTextures(scene: Phaser.Scene) {
   if (scene.textures.exists(TEX.core)) return;
   const paint = (key: string, color: [number, number, number], alpha: (x: number, y: number) => number) => {
-    const tex = scene.textures.createCanvas(key, TEX_SIZE, TEX_SIZE)!;
-    const ctx = tex.getContext();
-    const data = ctx.createImageData(TEX_SIZE, TEX_SIZE);
+    const data = new ImageData(TEX_SIZE, TEX_SIZE);
     const mid = (TEX_SIZE - 1) / 2;
     for (let j = 0; j < TEX_SIZE; j++) {
       for (let i = 0; i < TEX_SIZE; i++) {
@@ -42,8 +41,7 @@ function ensureTextures(scene: Phaser.Scene) {
         data.data[o + 3] = Math.round(255 * a * edge);
       }
     }
-    ctx.putImageData(data, 0, 0);
-    tex.refresh();
+    addPaintedTexture(scene.textures, key, TEX_SIZE, TEX_SIZE, (ctx) => ctx.putImageData(data, 0, 0));
   };
   // The two extremes of the swing, brightened (the power under 1) so that the
   // faint outer part shows at the size of an icon.

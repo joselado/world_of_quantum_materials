@@ -326,9 +326,14 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const padLeft = signFor ? 8 + signSize + 6 : 8;
   let rowPx = presetPx;
   if (signFor) {
-    const probe = scene.add.text(-1000, -1000, '', { fontSize: `${rowPx}px`, backgroundColor: PLATE_IDLE });
-    const widest = () => Math.max(0, ...items.map((item) => probe.setText(labelFor(item)).width));
-    while (rowPx > SIGNED_ROW_MIN * presetPx && widest() > width - padLeft - 12) probe.setFontSize(`${(rowPx -= 1)}px`);
+    // Every setText draws the label anew, so the size is stepped down on one
+    // long name at a time and not on the whole list at every size.
+    const probe = scene.add.text(-1000, -1000, '', { fontSize: `${rowPx}px` });
+    const room = width - padLeft - 12;
+    for (const label of items.map(labelFor).sort((a, b) => b.length - a.length)) {
+      probe.setText(label);
+      while (rowPx > SIGNED_ROW_MIN * presetPx && probe.width > room) probe.setFontSize(`${(rowPx -= 1)}px`);
+    }
     probe.destroy();
   }
   const padTop = 4 + Math.round(0.47 * (presetPx - rowPx));

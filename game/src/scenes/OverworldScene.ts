@@ -3144,6 +3144,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       duration: 420,
       ease: 'Sine.easeIn',
       onComplete: () => {
+        // The Lab can still be asked for while the screen fades.
+        if (this.leaving) return;
         this.dialogueActive = false;
         this.showStoryBeat(this.world, () => this.advanceToWorld(this.world + 1));
       },

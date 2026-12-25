@@ -18,7 +18,7 @@ import { playGuardianChime } from '../audio/sfx';
 import { fontPx, fontScale } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { armPressGrace, inPressGrace } from '../ui/pressGrace';
+import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { hasMath, makeFormulaButton } from '../ui/mathtext';
 import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
@@ -374,6 +374,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     });
     installFullscreenKey(this);
 
+    // The stations stand where a world's own way into the Lab was pressed.
+    armPressGrace(SCENE_GRACE_MS);
     this.maybeShowLabTip();
   }
 

@@ -1211,7 +1211,93 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await page.keyboard.press('Enter');
       if (!(await until((key) => window.__game.scene.isActive(key), to, 5000))) return { pass: false, detail: `Enter did not lead to ${to}: a scene that came back takes no keys` };
     }
-    return { pass: true, detail: 'no guardian met under the cover, and Enter works on every return' };
+
+    // Left for the Lab in the last moments of a pass's fade: the release that
+    // ends the fade must not open in the world that is going.
+    await page.evaluate(() => {
+      window.__game.registry.set('rivalDefeated', { 1: true, 2: true });
+      window.__game.registry.set('storyBeatsSeen', []);
+    });
+    await jumpToScene('Overworld', { world: 2, regenerate: true });
+    if (!(await waitOverworldActive(2))) return { pass: false, detail: 'Overworld never active for the crossing' };
+    await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Overworld');
+      if (s['dialogueActive']) s['closeDialogue']();
+      window.__toldWhileLeaving = null;
+      const show = s['showStoryBeat'];
+      s['showStoryBeat'] = (...args) => {
+        window.__toldWhileLeaving = s['leaving'];
+        delete s['showStoryBeat'];
+        return show.apply(s, args);
+      };
+      const watch = () => {
+        if (s['passFade'].fillAlpha < 0.6) return;
+        s.events.off('update', watch);
+        s['returnToHub']();
+      };
+      s['crossPass']();
+      s.events.on('update', watch);
+    });
+    if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened from a crossing' };
+    const told = await page.evaluate(() => {
+      delete window.__game.scene.getScene('Overworld')['showStoryBeat'];
+      return window.__toldWhileLeaving;
+    });
+    if (told !== null) return { pass: false, detail: 'a release was told in a world already being left' };
+    return { pass: true, detail: 'no guardian met and no release told under the cover, and Enter works on every return' };
+  }
+
+  // Every move alone on its page of the battle menu at the largest text size,
+  // tagged and untagged: its name keeps clear of the power beside it. A word
+  // is never broken, so a long one runs on past its line.
+  async function testMoveRowsAtLarge() {
+    await resetRegistryOnly();
+    await page.evaluate(async () => {
+      const { FONT_SCALE_PRESETS } = await import('/src/data/settings.ts');
+      window.__game.registry.set('fontScale', Math.max(...FONT_SCALE_PRESETS.map((p) => p.value)));
+    });
+    await jumpToScene('Battle', {
+      wild: { name: 'Layout Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] },
+      world: 1,
+      attackMultiplier: 1,
+      isRival: false,
+    });
+    if (!(await waitScene('Battle'))) return { pass: false, detail: 'Battle never active' };
+    const { rows, over } = await page.evaluate(async () => {
+      const { MOVES } = await import('/src/data/materials.ts');
+      const s = window.__game.scene.getScene('Battle');
+      const content = s['moveButtonContent'].bind(s);
+      const over = [];
+      let rows = 0;
+      for (const id of Object.keys(MOVES)) {
+        for (const tagged of [false, true]) {
+          s['moveButtonContent'] = (moveId) => {
+            const c = content(moveId);
+            return tagged && !c.value.startsWith('!!') && /Pwr/.test(c.value) ? { ...c, value: `!!2x  ${c.value}` } : c;
+          };
+          s['drawMoveMenu']([id]);
+          const { text, value } = s['moveButtonContent'](id);
+          const texts = [];
+          const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o));
+          s.children.list.forEach(walk);
+          const name = texts.filter((t) => t.text === text).pop();
+          const power = texts.filter((t) => t.text === value).pop();
+          if (!name || !power) {
+            over.push(`${id}: no row found`);
+            continue;
+          }
+          rows++;
+          const widest = Math.max(...name.getWrappedText().map((line) => name.context.measureText(line).width));
+          const past = name.getBounds().x + name.padding.left + widest - power.getBounds().x;
+          if (past > 0) over.push(`${text} by ${Math.round(past)}`);
+        }
+      }
+      delete s['moveButtonContent'];
+      window.__game.registry.remove('fontScale');
+      return { rows, over };
+    });
+    if (over.length) return { pass: false, detail: `a name runs into its power: ${over.join(', ')}` };
+    return { pass: true, detail: `${rows} rows, every name clear of its power` };
   }
 
   // The release that follows a rival's fall is told once per save: over the
@@ -1326,8 +1412,23 @@ async function runSuite(url, { list = false, names = null } = {}) {
     else if ((await getActiveScenes()).includes('Battle')) problems.push('a double click started the fight with half the taunt unread');
     else if (!(await clickText(['Battle!'])).clicked || !(await waitScene('Battle'))) problems.push("'Battle!' did not take a press of its own");
 
+    // The Lab comes up under the pointer that asked for it. It has to hold the
+    // press off itself, so what the battle armed runs out first.
+    await game.pressable(page);
+    await page.evaluate(() => {
+      const hub = window.__game.scene.getScene('Hub');
+      window.__openedOnArrival = 'not pressed';
+      hub.events.once('create', () => {
+        const stats = hub.children.list.find((o) => o.input?.enabled && typeof o.text === 'string' && o.text.startsWith('Stats'));
+        stats?.emit('pointerdown', hub.input.activePointer);
+        if (stats) window.__openedOnArrival = !!hub['dialogueContainer'];
+      });
+    });
     await jumpToScene('Hub');
     if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+    const opened = await page.evaluate(() => window.__openedOnArrival);
+    if (opened !== false) problems.push(opened === true ? 'a double click into the Lab opened a station' : 'no station to press as the Lab opened');
+    await game.pressable(page);
     if (!(await clickText(['Stats'])).clicked) problems.push('the Stats station took no press');
     const door = await page.evaluate(() => window.__game.scene.getScene('Hub')['doorLabel']());
     wrong = await twice('Hub', 'Close', door);
@@ -2811,6 +2912,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   for (const scale of [1, 1.5, 2]) add(`every row at text size ${scale}`, () => testEveryRow(scale));
 
   for (const i of Object.keys(ROUND_TRIPS)) add(`battle round-trip: ${i}`, () => testBattleRoundTrip(i));
+  add('layout: move names at the largest text', testMoveRowsAtLarge);
   add('webgl context loss/restore', testContextLossRecovery);
   add('canvas renderer parity', testCanvasRenderer);
 

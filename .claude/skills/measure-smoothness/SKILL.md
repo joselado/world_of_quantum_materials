@@ -128,6 +128,9 @@ before optimizing: the three have different causes.
 - An unmet guardian opens its panel when the player reaches the middle of a
   world. The scripts mark every guardian as met; a script of your own must do
   the same or it measures a panel being built.
+- When every scene holds 60 fps at x6, gaps rank nothing. Wrap
+  `__game.loop.callback` and sum the milliseconds of work per frame instead,
+  and profile the longest frame by name: a single stall is what is left to find.
 - A slow stretch that is equally slow with `vectors=phaser` is not caused by
   the vector layers.
 
@@ -152,6 +155,12 @@ before optimizing: the three have different causes.
 - Art drawn once needs nothing: `art/graphicsCache.ts` keeps its triangles,
   up to 262 144 vertices an object. What still costs is its vertex count and,
   for large translucent stacks, the fill (bake those, see `STYLE.md`).
+- A panel's first opening was about half the painting of its frame
+  (`ui/waveFrame.ts`), and most of that the texture upload: Phaser's
+  `createCanvas` uploads an empty canvas and `refresh()` uploads it again, from
+  the CPU. `art/paintedTexture.ts` uploads once, and the frames paint on a GPU
+  canvas. At x6 a 780 by 440 frame went from 122 to 26 ms and the first opening
+  of six guardians' panels from 110-285 to 45-130 ms (2026-12-25).
 - Music scheduled a whole loop ahead (about 565 oscillators waiting) took half
   a core of the audio thread. `audio/music.ts` schedules a 2.5 s window.
 - A display-scale trial on every scene change. The governor keeps its verdict

@@ -341,7 +341,9 @@ game/src/
                                  ~100-segment fillCircle; fillPolygon(g, pts) -- a filled
                                  polygon: two triangles for the four-point case, the point
                                  list's own stored triangulation (TriangulatedPoints.tris,
-                                 from triangulate(pts)) where it carries one;
+                                 from triangulate(pts)) where it carries one; earcut(pts) --
+                                 the triangulator's own answer for a polygon that crosses
+                                 itself, to be kept rather than asked for on every frame;
                                  fillPlacedPolygon(g, outline, x, y, scale) -- a stored
                                  outline filled moved and scaled; fillConvex(g, pts)
                                  -- a convex shape as a fan; fillStar(g, pts) -- one whose
@@ -583,6 +585,10 @@ game/src/
                                   emitter the eruption and the meteor's slam both throw:
                                   class-colored, born hot, shrinking through life -- the
                                   `shrinking` op -- spinning, under gravity, dying below the floor)
+    paintedTexture.ts           addPaintedTexture(textures, key, w, h, paint, onGpu?) -- a texture
+                                  painted on a 2D canvas and uploaded once, finished; `onGpu`
+                                  for a large one whose owner repaints it after a lost context
+                                  (see "Panel frames" below)
     fxTextures.ts               ensureFxTextures() paints the twelve FX_TEX canvas textures the
                                   spectacle moves draw with (glow, spark, ring, smoke, orb -- a
                                   ball of energy, ORB_PX = 192 so a leveled meteor keeps its skin
@@ -1563,6 +1569,12 @@ everything else by absence, so only two things in it carry meaning.
   largest piece finds it. Textures are kept by size, colour and display scale, shared by every
   user, and the last 16 unused ones are held, since most panels rebuild in place on every row
   picked. Nothing is repainted while a frame is up. The Canvas renderer shows it still.
+  Painting a large frame the first time is the longest single step of opening a panel, so each
+  strip draws only the strokes that reach it, and the canvas is one the browser keeps on the GPU
+  (`addPaintedTexture`'s `onGpu`), whose upload is a copy within the GPU. Such a canvas can lose
+  its pixels with the graphics context, so `waveFrame.ts` counts the contexts and every light on
+  screen is painted again after a new one. A frame up to 64 px on its longer side is one quad per
+  layer (`WHOLE_UP_TO`) and not strips.
 - **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?)` and never
   `scene.start` directly; the overworld goes through `leaveTo`, which also stops its `update`.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
@@ -2211,7 +2223,7 @@ second (`PRESS_GRACE_MS`), a scene the longer `SCENE_GRACE_MS` at the end of its
 shorter one never cuts a longer one off. Armed by: the encounter panel, the pages of the lore and of
 the rival's taunt, the release beat, Franklin's four commits, Kondo's Learn, Feynman's streak, a
 battle's questions, the title screen's erase popup as it opens and as it closes,
-`HubScene.closeDialogue`, and the `create()` of `OverworldScene` and `BattleScene`. Asked by those
+`HubScene.closeDialogue`, and the `create()` of `OverworldScene`, `BattleScene` and `HubScene`. Asked by those
 panels' own buttons and by `renderStatusAndConfirm`'s, by the move menu, by the three things that
 can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt) and Space, by the
 Lab's stations, and by "[ Erase ]" and the title screen's main button (a click only: SPACE there is
@@ -2392,12 +2404,11 @@ includes that class), picks a real compound of one of those types at random from
 leaving out the one it is wearing (`adaptedAs`),
 and takes on that compound's type and look while keeping the name "The Adapted" (the compound
 is named only in the log line, `WORLDS.md` §6),
-rebuilding `opponentCrystal`, rebuilding the opponent's boss banner through `drawOpponentPlate()`
-(whole, not retitled -- the plate is a one-shot fitted layout, see STYLE.md's "Nameplates"),
-redrawing the move menu (`drawMoveMenu`, so every button's `!!2x` tag is a mismatch check
+rebuilding `opponentCrystal`, redrawing the move menu (`drawMoveMenu`, so every button's `!!2x` tag is a mismatch check
 against the form the player is now facing) and adding the change to the end of the hit's own log
 line. `adaptedAs` keeps the compound's own name, which the closing summary of a lost first stage
-looks its blurb up by. Both rebuilds happen
+looks its blurb up by. The boss banner stands through a reshape, since the name on it is every
+form's and its bar is still running out the hit that set the reshape off. Both rebuilds happen
 inside a tween's `onComplete`, i.e. inside Phaser's own game step, so anything either throws
 kills the `requestAnimationFrame` loop and freezes the canvas rather than just stalling the
 turn; `component-check`'s Test 4d drives this path once per move class and watches
@@ -3086,10 +3097,12 @@ it stays a triangulation of the projected shape because the ground projection ca
 lines to straight lines everywhere in front of the camera. The projected points are kept per
 outline too and written over on each frame, so nothing may hold one past the frame it was drawn
 in. An outline with a point behind the
-camera's plane (where `project` clamps depth to zero) takes the triangulator, and so does a
-shadow strip whose offset edges cross at a tight turn -- `triangulate` returns null for any
-polygon that crosses itself or that its triangles do not cover exactly, since only for a simple
-polygon does every triangulation fill the same pixels. `art/trees.ts`'s crown outline carries
+camera's plane (where `project` clamps depth to zero) takes the triangulator. `triangulate`
+returns null for any polygon that crosses itself or that its triangles do not cover exactly,
+since only for a simple polygon does every triangulation fill the same pixels. A shadow strip
+whose offset edges cross at a tight turn, or a strip of the ground beyond a seam, is such a
+polygon, and it keeps the triangulator's answer in tile space (`earcut(pts)`): asked again on
+every frame, the answer changes with the camera and the strip flickers. `art/trees.ts`'s crown outline carries
 its triangulation the same way, one per point count, and `fillPlacedPolygon(g, outline, x, y,
 scale)` writes those triangles straight from the stored outline, moved and scaled, so a crown
 builds no point list of its own. A shape that is convex by construction is

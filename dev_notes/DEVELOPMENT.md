@@ -679,7 +679,11 @@ is fought by its buttons, a held Space does not skip the summary, and a stat bou
 the save. `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
 reports a press that lands on something else. The one test about that grace, `the second press of
 a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
-lie further apart than the grace lasts.
+lie further apart than the grace lasts. It also presses a station in the moment the Lab opens.
+
+**The menu test measures every move at the largest text.** `move names at the largest text` lays
+each move out alone, with and without the `!!2x` tag, and requires its name to end before its
+power begins.
 
 **The save tests cover what a player leaves empty and what an older build wrote.** `an emptied
 Superposition loadout` reloads the page with no impurity and no passive and enters a world, and

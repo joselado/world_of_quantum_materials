@@ -9,7 +9,7 @@ import { drawDepthHaze, hazeTarget } from '../sky';
 import { drawPhaseBorders } from './borders';
 import { groundColor } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
-import { fillPolygon, triangulate } from '../../../art/shapes';
+import { earcut, fillPolygon, triangulate } from '../../../art/shapes';
 import type { TriangulatedPoints } from '../../../art/shapes';
 import { TERRAIN_MATERIALS } from './materials';
 import { setStandingFront } from './standing';
@@ -129,7 +129,7 @@ export function drawTerrain(view: TerrainView) {
           for (const step of tile.tintSteps) {
             if (outlinesOnly && !reachesFrame(step.outline, camY)) continue;
             g.fillStyle(floorColor(view, tile, rg.path, step.share, depthRatio, y), 1);
-            fillGround(g, step.outline, camX, camY);
+            fillGround(g, step.outline, camX, camY, step.outline === contour?.outline ? fill : undefined);
           }
         } else {
           g.fillStyle(floorColor(view, tile, rg.path, tile.tintShare, depthRatio, y), 1);
@@ -286,9 +286,13 @@ function holdStandingPastCamera(view: TerrainView, row: TerrainTile[], gx: numbe
 // front of the camera, so those triangles are a triangulation of the shape on
 // screen too. Not behind it: a point nearer than the camera's own plane is
 // clamped onto that plane (art/perspective.ts's project), which the triangles
-// do not survive, so an outline reaching there goes to the triangulator, as
-// does a shadow strip whose two offset edges cross at a tight turn, which has
-// no stored triangulation to give (art/shapes.ts's triangulate says why).
+// do not survive, so an outline reaching there goes to the triangulator.
+//
+// A `strip`, a band of shadow or of the ground beyond a seam, can cross itself
+// where its two offset edges meet at a tight turn, and then it has no
+// triangulation that is exactly it (art/shapes.ts's triangulate says why). It
+// keeps the triangulator's answer in tile space, so that the band does not
+// change its shape as the camera moves.
 interface ProjectedContour {
   // The projected points, without and with the stored triangulation: which of
   // the two a frame hands out depends on whether a point was clamped.
@@ -299,7 +303,7 @@ interface ProjectedContour {
 
 const projected = new WeakMap<ContourPoint[], ProjectedContour>();
 
-function projectContour(points: ContourPoint[], camX: number, camY: number): TriangulatedPoints<ProjectedPoint> {
+function projectContour(points: ContourPoint[], camX: number, camY: number, strip = false): TriangulatedPoints<ProjectedPoint> {
   let entry = projected.get(points);
   if (!entry) {
     entry = { plain: points.map(() => ({ x: 0, y: 0, scale: 0 })), filled: undefined };
@@ -315,7 +319,7 @@ function projectContour(points: ContourPoint[], camX: number, camY: number): Tri
   }
   if (clamped || points.length <= 4) return out;
   if (entry.filled === undefined) {
-    const tris = triangulate(points);
+    const tris = triangulate(points) ?? (strip ? earcut(points) : null);
     // The same point objects under a second array, so both see each frame's
     // projection.
     entry.filled = tris ? Object.assign(out.slice(), { tris }) : null;
@@ -568,7 +572,7 @@ function drawContactShadow(
   for (const strip of contour.shadow) {
     if (outlinesOnly && !reachesFrame(strip.points, camY)) continue;
     g.fillStyle(0x000000, (CONTACT_SHADOW_ALPHA[strip.band] ?? 0) * fade);
-    fillGround(g, strip.points, camX, camY);
+    fillGround(g, strip.points, camX, camY, projectContour(strip.points, camX, camY, true));
   }
   if (contour.rim.length === 0) return;
   g.lineStyle(1.5, blend(biome.path, 0xffffff, 0.45), CONTOUR_RIM_ALPHA * fade);
@@ -590,8 +594,8 @@ function drawGroundFade(view: TerrainView, contour: TileContour, gy: number, dep
   for (const { points, x, y } of contour.fade) {
     if (outlinesOnly && !reachesFrame(points, view.camY)) continue;
     const beyond = rowGround(view, view.plan.tiles[y][x].biome, gy, depthRatio);
-    view.gfx.fillStyle(path ? beyond.path : beyond.ground, alpha);
-    fillGround(view.gfx, points, view.camX, view.camY);
+    view.gfx.fillStyle(path ? seamed(view, beyond.path, gy) : beyond.ground, alpha);
+    fillGround(view.gfx, points, view.camX, view.camY, projectContour(points, view.camX, view.camY, true));
   }
 }
 

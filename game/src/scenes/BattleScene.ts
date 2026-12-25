@@ -523,7 +523,7 @@ const QUESTION_PANEL_W = 720;
 const QUESTION_PANEL_MARGIN = 16;
 
 // A move row across the panel: the quasiparticle's sign at the left, the name
-// from MOVE_NAME_X, and the power at the right edge.
+// after it, and the power at the right edge.
 const MOVE_ROW_W = MENU_WIDTH - 24;
 const MOVE_ROW_PAD = 12;
 const MOVE_SIGN_GAP = 8;
@@ -1191,7 +1191,8 @@ export class BattleScene extends Phaser.Scene {
     // throwaway Text in the buttons' own style (moveButtonStyle) rather than
     // assumed, and shrunk in whole-pixel steps -- uniformly across the page,
     // every row sharing one btnPx -- until every label on this page wraps to
-    // two lines or fewer *and* the rows as measured fit the budget. Since a
+    // two lines or fewer, none of its words is wider than its line, *and* the
+    // rows as measured fit the budget. Since a
     // page never holds more than MOVE_MENU_MAX_ROWS moves (moveMenuPages
     // splits anything larger), the budget binds only on a page of long
     // labels at the largest preset, and everything else renders at the
@@ -1212,17 +1213,21 @@ export class BattleScene extends Phaser.Scene {
     const layoutRows = () => {
       const heights: number[] = [];
       let lines = 1;
+      let tooWide = false;
       section.ids.forEach((moveId) => {
         const { text, value } = this.moveButtonContent(moveId);
         const power = this.add.text(0, 0, value, moveValueStyle(btnPx));
         const name = this.add.text(0, 0, text, moveButtonStyle(btnPx, padY, power.width));
         lines = Math.max(lines, name.getWrappedText().length);
+        // A single word is never broken, so one longer than its line runs on
+        // over the power beside it.
+        tooWide = tooWide || name.width > MOVE_ROW_W;
         heights.push(name.height);
         name.destroy();
         power.destroy();
       });
       const total = heights.reduce((sum, h) => sum + h, 0) + MOVE_ROW_GAP * (heights.length - 1);
-      return { heights, lines, total };
+      return { heights, lines, tooWide, total };
     };
     let rows = layoutRows();
     // Floored at 9px -- legibility wins over both guarantees below that
@@ -1231,7 +1236,7 @@ export class BattleScene extends Phaser.Scene {
     // combination, see above). A future move whose tuned name is long enough
     // to break that assumption would need this floor revisited, not just a
     // bigger MENU_WIDTH.
-    while (btnPx > 9 && (rows.lines > 2 || rows.total > avail)) {
+    while (btnPx > 9 && (rows.lines > 2 || rows.tooWide || rows.total > avail)) {
       btnPx -= 1;
       rows = layoutRows();
     }
@@ -2756,11 +2761,8 @@ export class BattleScene extends Phaser.Scene {
   // their heads.
   //
   // Its own method rather than inline in create() because the plate is a
-  // one-shot fitted layout (see `Nameplate.destroy`) and World 10's rival
-  // reshapes mid-fight: transmuteAdapted rebuilds the whole plate through
-  // this after swapping `adaptedForm`, re-binding the hp bar and status pill
-  // to the new body. Reads the name off `opponentView()`, so it picks up
-  // whichever identity is current with no argument to keep in step.
+  // one-shot fitted layout (see `Nameplate.destroy`), rebuilt whole when the
+  // arena's rest zoom moves the head under it (settleArenaZoom).
   private drawOpponentPlate() {
     this.opponentPlate?.destroy();
     const plateScale = Math.min(fontScale(this), 1.5);
@@ -2893,12 +2895,8 @@ export class BattleScene extends Phaser.Scene {
       this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
       this.flashHit(this.opponentCrystal);
 
-      // Rebuilt whole rather than patched in place: the plate is a one-shot
-      // fitted layout, and the rebuild re-binds the hp bar and status pill,
-      // so both have to be re-rendered onto the new objects.
-      this.drawOpponentPlate();
-      this.updateBars();
-      this.renderStatusLabel(false);
+      // The plate stands: every form goes by the same name, and its bar is
+      // still running out the hit that set the reshape off.
       this.syncScreeningAura(false);
       // Each button's `!!2x` tag is a mismatch check against whoever the
       // opponent is right now (moveButtonContent), so the menu is redrawn

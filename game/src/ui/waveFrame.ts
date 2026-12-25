@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { displayScale } from '../art/displayScale';
+import { addPaintedTexture } from '../art/paintedTexture';
 
 // The frame around every panel, and the light on every chosen button.
 //
@@ -38,6 +39,8 @@ export interface WaveStyle {
 // hold the rounded corner, and of the ones at its sides.
 const STRIP_IN = 20;
 const SIDE_IN = 9;
+// The largest frame kept in one piece, whichever way it is longer.
+const WHOLE_UP_TO = 64;
 const WAVELENGTH_BIG = 88;
 const WAVELENGTH_SMALL = 44;
 // One full swing from the first phase to the second and back.
@@ -136,9 +139,19 @@ function extent(layer: 0 | 1 | 2, w: number, h: number, style: WaveStyle): { out
   return { out: Math.ceil(half) + 1, top: deep, side: deep };
 }
 
+// The region of a layer that one texture cell shows, in frame pixels.
+interface Region {
+  x: number;
+  y: number;
+  cw: number;
+  ch: number;
+}
+
 // The light of one phase. The density of the wave, squared once more so that
-// the bright places are short and the nodes between them stay dark.
-function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: WaveStyle, phase: 0 | 1) {
+// the bright places are short and the nodes between them stay dark. Only the
+// strokes that reach the cell are drawn, since each of a panel's four strips
+// holds about a quarter of them.
+function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: WaveStyle, phase: 0 | 1, cell: Region) {
   const r = Math.min(style.radius, w / 2, h / 2);
   const length = 2 * (w + h - 4 * r) + 2 * Math.PI * r;
   const wave = style.big ? WAVELENGTH_BIG : WAVELENGTH_SMALL;
@@ -148,6 +161,12 @@ function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: 
   ctx.lineCap = 'butt';
   for (const [width, strength] of passesOf(style)) {
     ctx.lineWidth = width;
+    // The stroke's own half width, and the pixel painted around the cell.
+    const reach = width / 2 + 2;
+    const left = cell.x - reach;
+    const right = cell.x + cell.cw + reach;
+    const top = cell.y - reach;
+    const bottom = cell.y + cell.ch + reach;
     ctx.strokeStyle = width < 3 ? mixCss(style.color, 0xffffff, 0.62) : css(style.color);
     for (let k = 0; k < n; k++) {
       const centre = (k + phase / 2) * spot;
@@ -158,6 +177,7 @@ function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: 
         const at = (v: number) => edgePoint((((centre + v * spot) % length) + length) % length, w, h, r);
         const [x0, y0] = at(u);
         const [x1, y1] = at(u + 1.08 / steps);
+        if (Math.max(x0, x1) < left || Math.min(x0, x1) > right || Math.max(y0, y1) < top || Math.min(y0, y1) > bottom) continue;
         ctx.globalAlpha = strength * d;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
@@ -191,9 +211,21 @@ interface Painted {
 const painted = new Map<string, Painted>();
 let serial = 0;
 
+// Counts the graphics contexts the game has had. What was painted under a lost
+// one is not trusted to have kept its pixels, so every light on screen asks
+// for itself again (shape) and the old textures go as they are let go of.
+let context = 0;
+let watching = false;
+function watchContext(renderer: Phaser.Renderer.Canvas.CanvasRenderer | Phaser.Renderer.WebGL.WebGLRenderer) {
+  if (watching) return;
+  watching = true;
+  renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, () => (context += 1));
+}
+
 function acquire(textures: Phaser.Textures.TextureManager, w: number, h: number, style: WaveStyle): Painted {
   const res = Math.max(1, Math.ceil(displayScale() - 1e-6));
-  const key = [w, h, style.color, style.radius, style.fill?.join() ?? '', style.big ? 1 : 0, style.calm ? 1 : 0, res].join('|');
+  const key = [w, h, style.color, style.radius, style.fill?.join() ?? '', style.big ? 1 : 0, style.calm ? 1 : 0, res, context].join('|');
+  watchContext(textures.game.renderer);
   let entry = painted.get(key);
   if (!entry) entry = paint(textures, key, w, h, style, res);
   // Last used, last in the map: the order it is trimmed in.
@@ -219,43 +251,50 @@ function release(textures: Phaser.Textures.TextureManager, entry: Painted) {
 function paint(textures: Phaser.Textures.TextureManager, key: string, w: number, h: number, style: WaveStyle, res: number): Painted {
   const layers: (0 | 1 | 2)[] = style.calm ? [0] : [0, 1, 2];
   const entry: Painted = { key, textures: [], pieces: [], users: 0 };
-  const draw = (ctx: CanvasRenderingContext2D, layer: 0 | 1 | 2) =>
-    layer === 0 ? paintBase(ctx, w, h, style) : paintPhase(ctx, w, h, style, (layer - 1) as 0 | 1);
+  const draw = (ctx: CanvasRenderingContext2D, layer: 0 | 1 | 2, cell: Region) =>
+    layer === 0 ? paintBase(ctx, w, h, style) : paintPhase(ctx, w, h, style, (layer - 1) as 0 | 1, cell);
 
   // Cells of one texture: each shows the region (x, y, cw, ch) of one layer,
   // with a pixel of its surroundings painted around it so that a quad's edge
   // blends with what lies there and not with the next cell.
-  const sheet = (cells: { layer: 0 | 1 | 2; name: string; x: number; y: number; cw: number; ch: number }[], across: boolean) => {
+  const sheet = (cells: ({ layer: 0 | 1 | 2; name: string } & Region)[], across: boolean) => {
     const id = `wave-${serial++}`;
     const cellW = (c: { cw: number }) => c.cw + 2;
     const cellH = (c: { ch: number }) => c.ch + 2;
     const width = across ? cells.reduce((s, c) => s + cellW(c), 0) : Math.max(...cells.map(cellW));
     const height = across ? Math.max(...cells.map(cellH)) : cells.reduce((s, c) => s + cellH(c), 0);
-    const tex = textures.createCanvas(id, Math.ceil(width * res), Math.ceil(height * res))!;
-    const ctx = tex.getContext();
+    const at: [number, number][] = [];
     let px = 0;
     let py = 0;
     for (const c of cells) {
+      at.push([px, py]);
+      if (across) px += cellW(c);
+      else py += cellH(c);
+    }
+    const paintCell = (ctx: CanvasRenderingContext2D, c: (typeof cells)[number], i: number) => {
       ctx.save();
       ctx.scale(res, res);
       ctx.beginPath();
-      ctx.rect(px, py, c.cw + 2, c.ch + 2);
+      ctx.rect(at[i][0], at[i][1], c.cw + 2, c.ch + 2);
       ctx.clip();
-      ctx.translate(px + 1 - c.x, py + 1 - c.y);
-      draw(ctx, c.layer);
+      ctx.translate(at[i][0] + 1 - c.x, at[i][1] + 1 - c.y);
+      draw(ctx, c.layer, c);
       ctx.restore();
-      tex.add(c.name, 0, (px + 1) * res, (py + 1) * res, c.cw * res, c.ch * res);
+    };
+    const paintCells = (ctx: CanvasRenderingContext2D) => cells.forEach((c, i) => paintCell(ctx, c, i));
+    const tex = addPaintedTexture(textures, id, Math.ceil(width * res), Math.ceil(height * res), paintCells, true);
+    cells.forEach((c, i) => {
+      tex.add(c.name, 0, (at[i][0] + 1) * res, (at[i][1] + 1) * res, c.cw * res, c.ch * res);
       entry.pieces.push({ layer: c.layer, key: id, frame: c.name, x: c.x, y: c.y, w: c.cw, h: c.ch });
-      if (across) px += c.cw + 2;
-      else py += c.ch + 2;
-    }
-    tex.refresh();
+    });
     entry.textures.push(id);
     return { id, tex };
   };
 
   const reach = layers.map((layer) => extent(layer, w, h, style));
-  if (h <= 2 * STRIP_IN + 8 || w <= 2 * SIDE_IN + 8) {
+  // Too small to be cut, or small enough that its empty middle costs less to
+  // fill than its strips cost to place (a guardian's ring in the Lab).
+  if (h <= 2 * STRIP_IN + 8 || w <= 2 * SIDE_IN + 8 || Math.max(w, h) <= WHOLE_UP_TO) {
     sheet(
       layers.map((layer, i) => {
         const { out } = reach[i];
@@ -329,7 +368,7 @@ export class WaveLight {
   shape(w: number, h: number, style: WaveStyle) {
     w = Math.max(4, Math.round(w));
     h = Math.max(4, Math.round(h));
-    const asked = `${w},${h},${style.color},${style.radius},${style.calm ? 1 : 0},${Math.ceil(displayScale() - 1e-6)}`;
+    const asked = `${w},${h},${style.color},${style.radius},${style.calm ? 1 : 0},${Math.ceil(displayScale() - 1e-6)},${context}`;
     if (asked === this.asked) return;
     const old = this.entry;
     this.asked = asked;

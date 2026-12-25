@@ -169,7 +169,7 @@ class Lamps {
   private readonly lit: Phaser.GameObjects.Image[] = [];
   private readonly shade: Phaser.GameObjects.Image[] = [];
   private used = { lit: 0, shade: 0 };
-  readonly ink: Phaser.GameObjects.Graphics;
+  private inked?: Phaser.GameObjects.Graphics;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -178,20 +178,25 @@ class Lamps {
     private readonly depthOffset: number
   ) {
     ensureFxTextures(scene);
-    this.ink = place(scene.add.graphics(), depth - 0.4, depthOffset, Phaser.BlendModes.NORMAL);
     const clear = g.clear;
     g.clear = () => {
       this.out();
       return clear.call(g);
     };
-    g.once(Phaser.GameObjects.Events.DESTROY, () => [this.ink, ...this.lit, ...this.shade].forEach((part) => part.destroy()));
+    g.once(Phaser.GameObjects.Events.DESTROY, () => [this.inked, ...this.lit, ...this.shade].forEach((part) => part?.destroy()));
   }
 
   private out() {
     this.used = { lit: 0, shade: 0 };
-    if (this.ink.scene) this.ink.clear();
+    if (this.inked?.scene) this.inked.clear();
     for (const image of this.lit) image.visible = false;
     for (const image of this.shade) image.visible = false;
+  }
+
+  // Made when a shape first asks for it: most never do, and an empty drawing
+  // in another blend mode still breaks the batch around it on every frame.
+  get ink(): Phaser.GameObjects.Graphics {
+    return (this.inked ??= place(this.scene.add.graphics(), this.depth - 0.4, this.depthOffset, Phaser.BlendModes.NORMAL));
   }
 
   // A shade is laid under the drawing in its plain color; a light is added

@@ -453,6 +453,8 @@ function buildChain(run: number[], lines: (ContourPoint[] | null)[], edgeOf: (si
     for (let k = 1; k < seam.length - 1; k++) chain.push({ p: seam[k], nx: n.nx, ny: n.ny });
     if (i === run.length - 1 && !closed) chain.push({ p: seam[seam.length - 1], nx: n.nx, ny: n.ny });
   });
+  // A closed run ends where it began, or its last piece would be missing.
+  if (closed) chain.push(chain[0]);
   return chain;
 }
 

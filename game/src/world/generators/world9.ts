@@ -126,10 +126,13 @@ export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint
   const biomeOverride = makeColorGrid(gridW, gridH);
   const patchCount = PATCH_COUNT_MIN + Math.floor(Math.random() * (PATCH_COUNT_MAX - PATCH_COUNT_MIN + 1));
   for (let p = 0; p < patchCount; p++) {
-    const band = interior();
+    const radius = scale.tiles(PATCH_RADIUS_MIN + Math.floor(Math.random() * (PATCH_RADIUS_MAX - PATCH_RADIUS_MIN + 1)), 1);
+    // Held whole on the near side of the goal row, which the ground past the
+    // map's end repeats: a patch on it would run on to the horizon as a strip.
+    const drawn = interior();
+    const band = drawn && bands[Math.min(start.y - drawn.y, start.y - goalY - radius - 1)];
     if (!band) continue;
     const cx = band.left + Math.floor(Math.random() * (band.right - band.left + 1));
-    const radius = scale.tiles(PATCH_RADIUS_MIN + Math.floor(Math.random() * (PATCH_RADIUS_MAX - PATCH_RADIUS_MIN + 1)), 1);
     const source = SOURCE_WORLDS[Math.floor(Math.random() * SOURCE_WORLDS.length)];
     for (let dy = -radius; dy <= radius; dy++) {
       for (let dx = -radius; dx <= radius; dx++) {
