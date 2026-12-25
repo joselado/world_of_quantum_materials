@@ -354,6 +354,8 @@ export class WaveLight {
 // measures it, drawn as a wave frame. The stroke colour is the light's.
 const PANEL_FILL: [string, string] = ['#151c42', '#0a0e24'];
 export const PANEL_RADIUS = 16;
+// The least air between a panel's frame and a title that opens it.
+export const PANEL_TITLE_PAD = 10;
 
 export class PanelFrame extends Phaser.GameObjects.Rectangle {
   private readonly light: WaveLight;

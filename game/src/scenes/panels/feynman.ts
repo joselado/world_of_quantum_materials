@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { addPanelFrame } from '../../ui/waveFrame';
+import { addPanelFrame, PANEL_TITLE_PAD } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
@@ -460,8 +460,9 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
     });
     y += top;
 
-    const panelHeight = y - top;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xffa64a);
+    const frameTop = top - PANEL_TITLE_PAD;
+    const panelHeight = y - frameTop;
+    const panel = addPanelFrame(scene, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, 0xffa64a);
     container.addAt(panel, 0);
     armPressGrace();
   };

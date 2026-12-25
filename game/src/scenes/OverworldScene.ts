@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { changeScene } from '../ui/sceneChange';
-import { addPanelFrame } from '../ui/waveFrame';
+import { addPanelFrame, PANEL_TITLE_PAD } from '../ui/waveFrame';
 import { BIOMES, getBiome } from '../art/biomes';
 import type { Biome } from '../art/biomes';
 import { drawCrystalSilhouette, killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
@@ -1500,8 +1500,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
     y += gotIt.height + 14;
 
-    const panelHeight = y - top;
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
+    const frameTop = top - PANEL_TITLE_PAD;
+    const panelHeight = y - frameTop;
+    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
     container.addAt(panel, 0);
     armPressGrace();
   }
@@ -2773,10 +2774,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       }
 
       y += top;
-      const panelHeight = y - top;
-      const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x444466);
+      const frameTop = top - PANEL_TITLE_PAD;
+      const panelHeight = y - frameTop;
+      const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, 0x444466);
       container.addAt(panel, 0);
-      return { container, bottom: top + panelHeight };
+      return { container, bottom: y };
     };
 
     // First layout whose every page fits the canvas. 'splitBare' is the
@@ -3294,8 +3296,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
     y += btn.height + 12;
 
-    const panelHeight = y - top;
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
+    const frameTop = top - PANEL_TITLE_PAD;
+    const panelHeight = y - frameTop;
+    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
     container.addAt(panel, 0);
     // The next page's button stands about where this one's does, and the last
     // one's marks the whole history as read.
