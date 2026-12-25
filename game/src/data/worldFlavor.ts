@@ -16,7 +16,7 @@ import type { StoryLength } from './settings';
 export const WORLD_FLAVOR: Record<number, string> = {
   1: "Left alone, the field's spins have no reason to point anywhere: the Hamiltonian doesn't care. Then one mean-field interaction tips the balance, and the whole system commits to a single broken symmetry it can no longer see a reason to abandon.",
   2: "Every bay here repeats its neighbor exactly, and Bloch's theorem takes that symmetry seriously: an electron built to respect it can't live in just one bay. It spreads as a plane wave dressed by the lattice, labeled only by a crystal momentum, never a single site.",
-  3: 'No single measurement inside a domain tells you its phase. You have to integrate the Berry curvature over the whole filled band, and what falls out is always an integer. Where two integers disagree the gap has to close at the border, and a protected edge channel is what that invariant looks like underfoot.',
+  3: 'No single measurement inside a domain tells you its phase. You have to integrate the Berry curvature of one spin species over its whole filled band, and what falls out is always an integer. Where two integers disagree the gap has to close at the border, and a protected edge channel is what that invariant looks like underfoot.',
   4: 'A field this strong bends every trajectory into a closed orbit, and only certain orbits are allowed: each encloses exactly one flux quantum more than the orbit inside it. Electrons fill these Landau levels one flat, massively degenerate rung at a time. The only current that survives runs along the edge.',
   5: "Two electrons that should repel each other bind into a pair, and the paired condensate commits to one phase. A Bogoliubov quasiparticle is part particle and part hole. In a topological superconductor one fermion splits into two halves, each an equal mix of both and so its own antiparticle: pulled to opposite ends, each is a Majorana zero mode, real and unpaired.",
   6: "Push the Stoner criterion past its threshold and a magnetized ground state costs less, self-consistently, than a paramagnetic one. Tip a single spin out of that order and the disturbance doesn't stay put: it travels outward as a magnon, a coherent spin wave.",
@@ -34,7 +34,7 @@ export const WORLD_FLAVOR: Record<number, string> = {
 export const WORLD_FLAVOR_BRIEF: Record<number, string> = {
   1: 'The Hamiltonian picks no direction; one mean-field interaction tips the balance into a single broken symmetry.',
   2: "Bloch's theorem spreads an electron over every identical bay: a lattice-modulated plane wave labeled by crystal momentum.",
-  3: "The filled band's Berry curvature integrates to an integer; where two differ the gap closes in a protected edge channel.",
+  3: "The Berry curvature of one spin species integrates to an integer; where two differ the gap closes in a protected edge channel.",
   4: 'Only closed orbits one flux quantum apart are allowed: flat, degenerate Landau levels. The only current left runs along the edge.',
   5: 'Electrons pair into a condensate with one phase; in a topological superconductor a fermion splits into two Majorana zero modes, each its own antiparticle.',
   6: 'Past the Stoner threshold the ground state magnetizes; tip one spin and a magnon travels outward.',

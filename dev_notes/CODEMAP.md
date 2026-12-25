@@ -101,6 +101,8 @@ game/src/
         paint.ts               drawTerrain(TerrainView) -- the per-frame projection and painting
                                  of that plan, including the lateral/depth margins, the contact
                                  shadow and the chokepoint glow
+        borders.ts             buildPhaseBorders()/drawPhaseBorders(), the lit line where two
+                                 bulk phases touch with no walkable seam (world 3's shape)
         standing.ts            standingPoint()/outOfFrame()/standingLayer() -- the one ground
                                  point a standing object is placed and sized by, whether any
                                  of it is in the frame, and which layer it is drawn into
@@ -306,13 +308,17 @@ game/src/
                                   it says about its tiles, and it travels with the shape, so World 10
                                   runs it for whatever it borrows: world6.ts's finishWorld6Map
                                   settles the sea, and world3.ts's finishWorld3Map gives every
-                                  impassable tile the tint of its domain (`domains`, a domain id per
-                                  tile, which scripts/mapgen-check.mjs reads as well), clears every
-                                  walkable one, and assigns the invariants. It takes from the
-                                  finished grid which domains face each other across a seam
+                                  impassable tile the tint of its phase (`domains`, a phase id per
+                                  blocked tile and -1 on walkable ground, which scripts/mapgen-check.mjs reads as well), clears every
+                                  walkable one, and assigns the invariants. A phase
+                                  is one connected piece of a Voronoi cell (bulkPhases), so a road
+                                  through a cell has two phases beside it, and behind the throat of
+                                  a pass the cell is parted along the throat's column. It takes from
+                                  the finished grid which phases face each other across a seam
                                   (facingDomains) and finds by backtracking an assignment in which
                                   no such pair shares an invariant (invariantsFor: 0 to 2, and 3
-                                  only where those are not enough). DOMAIN_PALETTE holds three
+                                  only where those are not enough; the invariant is the spin Chern
+                                  number). DOMAIN_PALETTE holds three
                                   tints per invariant, and invariantOfTint reads the invariant back
                                   out of a tint for materials/deadFloor.ts's slabs
   art/
@@ -2491,7 +2497,13 @@ and the camera there sees a little of what lies south of it. The Storm Flats' ba
 boundaries are drawn a whole row at a time (`drawBandBoundaries`, in both row sweeps, after the
 row's ground and before what stands on it): the dark strip with the last row of a band, and the
 channel with the first row of the next, so both lie on the line where `bandBase` steps the colour
-and run from one side of the frame to the other. There is no per-tile seam stroke, so a run of
+and run from one side of the frame to the other. The lit borders between two bulk phases that touch
+(world 3's shape) are drawn at the same point of both sweeps (`drawRowBorders`): `terrain/borders.ts`'s
+`buildPhaseBorders` works them out once in the plan, per row, with one list each for the repeated rows
+beside a road that runs on and past one that stops, and `drawPhaseBorders` draws them in the row's
+path colour. They end on the traced outline where they meet the ledge. The ground that continues a
+seam past the grid takes the nearer phase (`TerrainTile.marginTint`, `plan.ts`'s `fillMarginTints`),
+so a border runs on there too. There is no per-tile seam stroke, so a run of
 same-kind tiles reads as one region. Every ground color goes through `terrain/color.ts`'s
 `groundColor` (which deepens
 the haze past what `fogColor`'s own cap allows) with walkable ground hazing toward the lighter

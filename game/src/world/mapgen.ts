@@ -73,7 +73,7 @@ export interface WorldMap {
   regionColor: NullableNumberGrid; // per-tile tint (world 1's/3's/8's colored branches/domains)
   biomeOverride: NullableNumberGrid; // per-tile "render with world K's biome instead" (world 9's patches)
   featureCores: FeatureCore[]; // impassable tiles the shape was built around, each with its punched radius (world 5's vortex pits, world 8's local moments)
-  domains?: number[][]; // [y][x] -- which bulk domain a tile belongs to, on world 3's shape only; scripts/mapgen-check.mjs reads it
+  domains?: number[][]; // [y][x] -- which bulk phase a blocked tile belongs to, -1 on walkable ground, on world 3's shape only; scripts/mapgen-check.mjs reads it
 }
 
 const MAX_ATTEMPTS = 10;
@@ -145,7 +145,7 @@ export function generateWorldMap(
     if (!reachable(candidate.walkable, gridW, gridH, candidate.start, candidate.goal)) continue;
     if (!verifyChokepoint(candidate.walkable, gridW, gridH, candidate.start, candidate.goal, candidate.mid)) continue;
     if (hasSingleTileCrossing(candidate, gridW, gridH, scale)) continue;
-    if (candidate.finish && !candidate.finish(candidate)) continue;
+    if (candidate.finish && !candidate.finish(candidate, scale)) continue;
     result = candidate;
   }
 

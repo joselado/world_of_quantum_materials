@@ -118,7 +118,8 @@ export interface GeneratedMap {
   // across the pit rather than a mark on its centre tile.
   featureCores: FeatureCore[];
   // Which bulk domain each tile belongs to, where the shape is a partition
-  // into domains (world 3's): what its finishing step colours the bulk from.
+  // into domains (world 3's): what its finishing step parts into bulk phases
+  // and colours.
   domains?: number[][];
   // This shape's own last step, run by mapgen.ts on the finished grid, once
   // the shared passes have opened and blocked their tiles: what a generator
@@ -127,7 +128,7 @@ export interface GeneratedMap {
   // with the world number, so World 10 gets it with whatever shape it
   // borrows. Answers false for a map that cannot be finished, which is rolled
   // again.
-  finish?: (map: GeneratedMap) => boolean;
+  finish?: (map: GeneratedMap, scale: WorldScale) => boolean;
 }
 
 export function makeGrid(gridW: number, gridH: number): boolean[][] {

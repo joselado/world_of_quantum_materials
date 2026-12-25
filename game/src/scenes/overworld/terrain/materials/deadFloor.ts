@@ -61,9 +61,10 @@ function hash(gx: number, gy: number, salt: number): number {
   return v - Math.floor(v);
 }
 
-// One blunt piece of rock, as its outline. A broken block: low, wider than
-// tall, with a flat-ish top and one shoulder higher than the other, skewed by
-// its own lean. Every corner is obtuse -- points and facets are the crystals'
+// One blunt piece of rock, as its outline. A broken block with a flat-ish top
+// and one shoulder higher than the other, skewed by its own lean. `tall` is
+// its height over its width: low for the rubble, upright for the slabs that
+// count the invariant. Every corner is obtuse -- points and facets are the crystals'
 // own language, since the player and every wild encounter is one, so a rock
 // here never comes to a tip -- but the top stays flat rather than domed, or
 // the field reads as cobbles. Every turn goes the same way at every lean, so
@@ -139,9 +140,10 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
   // taller than it is wide where the rubble lies flat, side by side across
   // the tile so that none hides another, and each leaning its own way. A
   // uniform lean would read as a magnetic order of its own, and the invariant
-  // is unsigned anyway, so there is no direction here to point. Drawn only near enough to be counted -- a
-  // half-resolved count is worse than none, since the whole point of it is
-  // that it can be checked against the neighbouring domain's.
+  // is unsigned anyway, so there is no direction here to point. Drawn only
+  // near enough to be counted -- a half-resolved count is worse than none,
+  // since the whole point of it is that it can be checked against the
+  // neighbouring domain's.
   if (detail >= 0.6) {
     const invariant = invariantOfTint(tint);
     for (let n = 0; n < invariant; n++) {

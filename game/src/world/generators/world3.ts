@@ -10,7 +10,15 @@
 // invariant bulk-boundary correspondence asks for no edge state, and there
 // would be nothing to walk on. `start`/`goal`/`mid` are spliced into that
 // boundary network with a short carved connector wherever a domain interior
-// happens to sit on top of them.
+// happens to sit on top of them, and the connector then parts that domain
+// into two phases, one on each side of it.
+//
+// The invariant is the spin Chern number, with the spin along z conserved.
+// Each spin species has a Chern number, C for spin up and -C for spin down,
+// so the total vanishes and time-reversal symmetry holds. The invariant here
+// is C, the number of helical pairs that a border with the vacuum carries,
+// which is half of C_s = C_up - C_down as session 3 of the course defines it.
+// Without the conserved spin only the parity of that number is protected.
 
 import {
   GeneratedMap,
@@ -21,6 +29,7 @@ import {
   makeColorGrid,
   makeGrid,
   nearestWalkable,
+  passZoneRows,
   shuffled,
 } from './shared';
 
@@ -48,9 +57,9 @@ const EDGE_WIDTH = 3;
 //
 // The palette is grouped by topological invariant, three entries to a group,
 // so a tint's index carries both which phase it is and what that phase's
-// invariant is. The invariant is an integer, a Chern number, so the group
-// after 2 is simply 3. Every entry is dark and desaturated, well under the
-// lit seam the player walks: a gapped bulk is matter that is present,
+// invariant is. The invariant counts helical pairs, so it is an integer and
+// the group after 2 is simply 3. Every entry is dark and desaturated, well
+// under the lit edge channels: a gapped bulk is matter that is present,
 // extended and inert, so it is drawn dead against the one live thing in the
 // world. Two families, teal and ochre, interleaved within each group, so that
 // whatever invariant a domain has there is a tint of either family to give
@@ -66,6 +75,9 @@ const DOMAIN_PALETTE = [
   // invariant 3
   0x483c29, 0x2b413e, 0x917f60,
 ];
+// The most phases a map may have: facingDomains keeps them as bits of one
+// number.
+const MAX_PHASES = 31;
 // How many bulk phases the palette above describes, per invariant.
 const TINTS_PER_INVARIANT = 3;
 
@@ -234,14 +246,30 @@ export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint
 // Settles the bulk against the finished grid, once the shared passes have
 // opened and walled their tiles: every tile the player can walk is the lit
 // seam and carries no tint, and every tile they cannot is the bulk of the
-// domain it lies in and carries that domain's. The invariants are given out
-// here too, since only the finished grid says which domains face each other
-// across a walkable seam. Answers false if no assignment works.
-function finishWorld3Map(map: GeneratedMap): boolean {
-  const domains = map.domains!;
-  const facing = facingDomains(map.walkable, domains);
+// phase it lies in and carries that phase's. The phases and their invariants
+// are given out here too, since only the finished grid says where the roads
+// run and which phases face each other across them. Answers false if a road
+// into a pass keeps one phase on both its sides, or if no assignment works.
+function finishWorld3Map(map: GeneratedMap, scale: WorldScale): boolean {
+  const { walkable, start, goal, mid } = map;
+  const domains = bulkPhases(map);
+  const count = Math.max(...domains.flat()) + 1;
+  if (count > MAX_PHASES) return false;
+  const facing = facingDomains(walkable, domains, count);
+  // In the wide rows of a pass the two sides can be too far apart to meet in
+  // facingDomains, and they have to differ there as well.
+  for (const y of passZoneRows(start, goal, mid, scale, walkable.length)) {
+    const throat = Math.abs(y - start.y) < Math.abs(y - goal.y) ? start : goal;
+    if (!walkable[y][throat.x]) continue;
+    const [a, b] = roadsides(walkable, throat.x, y).map((x) => domains[y][x]);
+    if (a === undefined || b === undefined) continue;
+    if (a === b) return false;
+    facing[a].add(b);
+    facing[b].add(a);
+  }
   const invariants = invariantsFor(facing);
   if (!invariants) return false;
+  map.domains = domains;
 
   // Which phase of its invariant a domain is: the tint furthest from the ones
   // already across a seam from it, since some of one family are close.
@@ -253,8 +281,65 @@ function finishWorld3Map(map: GeneratedMap): boolean {
     tints.push(group.reduce((best, tint) => (contrast(tint) > contrast(best) ? tint : best)));
   });
 
-  map.regionColor = domains.map((row, y) => row.map((domain, x) => (map.walkable[y][x] ? null : tints[domain])));
+  map.regionColor = domains.map((row, y) => row.map((domain, x) => (walkable[y][x] ? null : tints[domain])));
   return true;
+}
+
+// The blocked columns on the two sides of the walkable run that holds (x, y).
+function roadsides(walkable: boolean[][], x: number, y: number): [number, number] {
+  let left = x;
+  let right = x;
+  while (walkable[y][left]) left--;
+  while (walkable[y][right]) right++;
+  return [left, right];
+}
+
+// Which bulk phase each blocked tile of the finished grid belongs to, and -1
+// on walkable ground. A phase is one connected piece of a Voronoi cell, so a
+// road that runs through the inside of a cell has a different phase on each
+// of its sides, as the seam between two cells does. The road of a pass ends
+// inside its cell, whose two sides would join again around that end. There
+// the cell is parted by a border that runs on from the end of the road.
+function bulkPhases({ walkable, domains, start, goal }: GeneratedMap): number[][] {
+  const whole = connectedPieces(walkable, domains!, []);
+  const joined = [start, goal].filter(({ x, y }) => {
+    const [left, right] = roadsides(walkable, x, y);
+    return whole[y][left] === whole[y][right];
+  });
+  return joined.length ? connectedPieces(walkable, domains!, joined) : whole;
+}
+
+// Tiles that touch at a corner count as connected, since two walkable tiles
+// that touch only there are no road between them. `roadEnds` are the throats
+// behind which the ground is parted, between the throat's column and the next.
+function connectedPieces(walkable: boolean[][], domains: number[][], roadEnds: GridPoint[]): number[][] {
+  const gridH = walkable.length;
+  const gridW = walkable[0].length;
+  const parted = (x: number, nx: number, y: number) =>
+    x !== nx && roadEnds.some((end) => Math.min(x, nx) === end.x && (end.y < gridH / 2 ? y < end.y : y > end.y));
+
+  const pieces = walkable.map((row) => row.map(() => -1));
+  let count = 0;
+  for (let y = 0; y < gridH; y++) {
+    for (let x = 0; x < gridW; x++) {
+      if (walkable[y][x] || pieces[y][x] >= 0) continue;
+      pieces[y][x] = count;
+      const stack = [[x, y]];
+      while (stack.length) {
+        const [cx, cy] = stack.pop()!;
+        for (let ny = cy - 1; ny <= cy + 1; ny++) {
+          for (let nx = cx - 1; nx <= cx + 1; nx++) {
+            if (!inBounds(nx, ny, gridW, gridH) || walkable[ny][nx] || pieces[ny][nx] >= 0) continue;
+            if (domains[ny][nx] !== domains[cy][cx] || parted(cx, nx, cy)) continue;
+            pieces[ny][nx] = count;
+            stack.push([nx, ny]);
+          }
+        }
+      }
+      count++;
+    }
+  }
+  return pieces;
 }
 
 function tintDistance(a: number, b: number): number {
@@ -268,7 +353,7 @@ function tintDistance(a: number, b: number): number {
 // Every walkable tile is given the domains of the impassable ground nearest to
 // it, all of them where several are equally near, so at a junction of four
 // domains the two diagonal pairs count as neighbours like the rest.
-function facingDomains(walkable: boolean[][], domains: number[][]): Set<number>[] {
+function facingDomains(walkable: boolean[][], domains: number[][], count: number): Set<number>[] {
   const gridH = walkable.length;
   const gridW = walkable[0].length;
   // The nearest domains of a tile as bits of one number, and its distance.
@@ -291,7 +376,7 @@ function facingDomains(walkable: boolean[][], domains: number[][]): Set<number>[
     }
   }
 
-  const facing = Array.from({ length: SEED_COUNT_MAX }, () => new Set<number>());
+  const facing = Array.from({ length: count }, () => new Set<number>());
   const meet = (bits: number) => {
     const met = facing.map((_, domain) => domain).filter((domain) => bits & (1 << domain));
     for (const a of met) for (const b of met) if (a !== b) facing[a].add(b);

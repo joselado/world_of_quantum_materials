@@ -315,10 +315,26 @@ says *which* phase; the count says *which invariant*.
 **Two domains that share a seam never share an invariant.** The seam is walkable
 because the invariant changes across it: between two bulks of the same invariant
 nothing closes the gap, and there would be no edge to stand on. So the count is
-always different on the two sides of a road, and with it the tint. The invariant is
-an integer, a Chern number, and it runs from 0 to 3. Three values are enough
-where the domains allow it, and the 3 is used only where they do not, for instance
-where four domains all meet one another.
+always different on the two sides of a road, and with it the tint, at the two passes
+as well. A road that crosses the inside of a domain parts it into two phases.
+
+**The invariant is the spin Chern number**, with the spin along z conserved. The slabs
+count helical pairs: the Chern number is C for spin up and -C for spin down, so the
+total Hall response vanishes, time-reversal symmetry holds, and |C| pairs run at the
+border with the vacuum. This is the quantum spin Hall case, which is why the lore locks
+the spin to the direction and why a magnetic flaw removes the protection. A border
+between plain Chern numbers has a one-way edge that a magnetic flaw does not stop, and
+that is World 4's subject. Without the conserved spin only the parity of the count is
+protected. The count runs from 0 to 3. Three values are enough where the domains allow
+it, and the 3 is used only where they do not, for instance where four domains all meet
+one another.
+
+**Every border between two phases is lit, also where nobody can walk it.** Bulk-boundary
+correspondence does not ask whether there is room to stand. Where a wall of the guardian
+or of a pass lies over a seam, behind the end of a road, and past the sides of the grid,
+two phases touch, and the channel goes on between them as a thin line in the ledge's own
+colour. It joins the ledge and drowns in the haze with it. It is always far too narrow
+to read as a road.
 
 Wind over a world where nothing can move is the horror, not a contradiction:
 clouds race overhead while the ground stays perfectly still.

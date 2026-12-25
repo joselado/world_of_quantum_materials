@@ -7,10 +7,10 @@
 // unavoidableTiles itself wouldn't be caught by that pass re-checking its own
 // work. It also holds what a shape says about its tiles to the finished grid:
 // the sea and the domain tints lie on impassable ground only and cover it,
-// domains that face each other across a seam differ in invariant, and World 9
-// has a vacancy. Every world is checked at every world size the Settings
-// station offers, since the size factor multiplies every length the
-// generators are written in.
+// domains that face each other across a seam differ in invariant, as do the two
+// sides of the road at both passes of World 3, and World 9 has a vacancy.
+// Every world is checked at every world size the Settings station offers,
+// since the size factor multiplies every length the generators are written in.
 //
 // Bundles the generator side with esbuild (already a transitive dependency
 // via vite) since those modules are plain TS with no Phaser import, unlike
@@ -242,6 +242,28 @@ function domainFault(map, gridW, gridH) {
   return null;
 }
 
+// The first row of a pass whose road has the same invariant on its two sides,
+// or null. Read from the tints alone, since the labels in `domains` come from
+// the same step of the generator that is tested here.
+function throatFault({ walkable, regionColor, start, goal }, passRows) {
+  for (const y of passRows) {
+    const row = walkable[y];
+    const throat = Math.abs(y - start.y) < Math.abs(y - goal.y) ? start : goal;
+    if (!row[throat.x]) {
+      if (y >= goal.y && y <= start.y) return `the road is blocked at ${key(throat.x, y)}`;
+      continue;
+    }
+    let left = throat.x;
+    let right = throat.x;
+    while (row[left]) left--;
+    while (row[right]) right++;
+    if (left < 0 || right >= row.length) continue;
+    const [a, b] = [left, right].map((x) => invariantOfTint(regionColor[y][x]));
+    if (a === b) return `the road of the pass has invariant ${a} on both sides at row ${y}`;
+  }
+  return null;
+}
+
 // What is wrong with the sea of a coast (World 6, or World 10 on its shape),
 // or null: a tile one can walk on is beach, and right of the last one of a
 // row there is only water.
@@ -364,7 +386,7 @@ function checkWorld(size, world, playerType) {
     // always carries it.
     if (world === 3 && !map.domains) fail('no domains');
     if (map.domains) {
-      const fault = domainFault(map, GRID_W, GRID_H);
+      const fault = domainFault(map, GRID_W, GRID_H) ?? throatFault(map, passRows);
       if (fault) fail(fault);
     }
     const coast = map.regionColor.some((row) => row.some(isSeaTint));
