@@ -918,8 +918,14 @@ async function main() {
             return true;
           })
         : false;
-      await sleep(900);
-      if (mismatch) await shoot('battle-mismatch');
+      // The wild may swing first, so the shot waits for the line that names
+      // the player's own hit and not for a length of time.
+      const landed =
+        mismatch &&
+        (await page
+          .waitForFunction(() => window.__game.scene.getScene('Battle')?.['logText']?.text.includes('No natural defense'), { timeout: 15000 })
+          .catch(() => null));
+      if (landed) await shoot('battle-mismatch');
       else log('  (skipped battle-mismatch -- could not drive an attack)');
 
       // Won for real rather than by calling endBattle: a battle ended straight
