@@ -244,9 +244,15 @@ function makeGauge(
       [lost, fill, shine].forEach((bar) => (bar.width = width));
       return;
     }
+    // A loss leaves behind what the bar showed, with what is still pale of the
+    // loss before it. A gain leaves nothing.
+    if (width < fill.width) {
+      lost.width = Math.max(lost.width, fill.width);
+      scene.tweens.add({ targets: lost, width, delay: GAUGE_LOSS_HOLD_MS, duration: GAUGE_LOSS_MS, ease: 'Sine.easeInOut' });
+    } else {
+      lost.width = 0;
+    }
     scene.tweens.add({ targets: bars, width, duration: GAUGE_SLIDE_MS, ease: 'Cubic.easeOut' });
-    if (width >= lost.width) lost.width = width;
-    else scene.tweens.add({ targets: lost, width, delay: GAUGE_LOSS_HOLD_MS, duration: GAUGE_LOSS_MS, ease: 'Sine.easeInOut' });
   };
   return { fill, parts: [track, lost, fill, shine], set, stop };
 }

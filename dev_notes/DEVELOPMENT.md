@@ -1416,8 +1416,9 @@ control -- a high-contrast object on a flat field is easier to find, not
 harder, so this must still pass, and a check that fails it is reacting to the
 frame having changed rather than to legibility); the backdrop given gameplay's
 own value range and gameplay's own scale of local contrast, which is
-over-decoration itself and must fail; and the whole gameplay layer dropped to
-alpha 0.05, which must also fail. A positive control that slips through is
+over-decoration itself and must fail; and the whole gameplay layer faded, the crystals to
+alpha 0.05 and the plates, which are several parts one over another, to 0.02,
+which must also fail. A positive control that slips through is
 reported as the instrument being blind there, and fails the run just as a
 legibility failure does.
 

@@ -118,45 +118,33 @@ export async function loadGameFont(): Promise<void> {
   // `sizeAdjust` is newer than the DOM typings the project compiles against.
   const face = (url: string, weight: string, style: string) =>
     new FontFace(FACE, `url(${url}) format('woff2')`, { weight, style, sizeAdjust: `${SIZE_ADJUST * 100}%` } as FontFaceDescriptors);
-  const faces = [face(regularUrl, '400', 'normal'), face(italicUrl, '400', 'italic'), face(boldUrl, '700', 'normal')];
-  try {
-    const all = Promise.all(faces.map((f) => f.load()));
-    const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
-    await Promise.race([all, late]);
-    for (const f of faces) document.fonts.add(f);
-    loaded = true;
-  } catch {
-    loaded = false;
-  }
-  // One weight stands for all: a style asking for bold gets the same drawing
-  // rather than a smeared copy of it.
+  // One weight of the display face stands for all: a style asking for bold gets
+  // the same drawing rather than a smeared copy of it.
   const display = new FontFace(DISPLAY_FACE, `url(${displayUrl}) format('woff2')`, {
     weight: '400 700',
     sizeAdjust: `${DISPLAY_SIZE_ADJUST * 100}%`,
   } as FontFaceDescriptors);
-  try {
-    const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
-    const logo = new FontFace('WQM Logo', `url(${logoUrl}) format('woff2')`, { weight: '400 800' });
-    await Promise.race([Promise.all([display.load(), logo.load()]), late]);
-    document.fonts.add(display);
-    document.fonts.add(logo);
-    displayLoaded = true;
-  } catch {
-    displayLoaded = false;
-  }
-  // The symbols are on their own: without them the few characters they hold
-  // come from the machine's fonts, and nothing about the first face changes.
+  const logo = new FontFace('WQM Logo', `url(${logoUrl}) format('woff2')`, { weight: '400 800' });
   const symbol = (url: string, weight: string) =>
     new FontFace(SYMBOLS_FACE, `url(${url}) format('woff2')`, { weight, sizeAdjust: `${SYMBOLS_SIZE_ADJUST * 100}%` } as FontFaceDescriptors);
-  const symbols = [symbol(symbolsUrl, '400'), symbol(symbolsBoldUrl, '700')];
-  try {
-    const all = Promise.all(symbols.map((f) => f.load()));
-    const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
-    await Promise.race([all, late]);
-    for (const f of symbols) document.fonts.add(f);
-  } catch {
-    // Left to the fallback.
-  }
+  // Fetched all at once, and each group on its own: one that does not come is
+  // left to what stands behind it in the stack, and changes nothing about the
+  // others.
+  const group = async (faces: FontFace[]): Promise<boolean> => {
+    try {
+      const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('font load timed out')), 4000));
+      await Promise.race([Promise.all(faces.map((f) => f.load())), late]);
+      for (const f of faces) document.fonts.add(f);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  [loaded, displayLoaded] = await Promise.all([
+    group([face(regularUrl, '400', 'normal'), face(italicUrl, '400', 'italic'), face(boldUrl, '700', 'normal')]),
+    group([display, logo]),
+    group([symbol(symbolsUrl, '400'), symbol(symbolsBoldUrl, '700')]),
+  ]);
 }
 
 // Before any Text exists: the default family, and the metrics of a Text set

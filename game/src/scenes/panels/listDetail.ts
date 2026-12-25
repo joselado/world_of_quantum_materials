@@ -162,6 +162,9 @@ function drawPreviewStage(
   return rect;
 }
 
+// How far a list with signs may be set below the preset's size.
+const SIGNED_ROW_MIN = 0.66;
+
 // Trims a row's already-rendered label down to `maxWidth` (appending an
 // ellipsis) rather than wrapping it -- wrapping would make row heights
 // uneven, breaking the uniform-row-height page-fit math renderListColumn
@@ -316,7 +319,19 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const clampedPage = Phaser.Math.Clamp(page, 0, totalPages - 1);
   const pageItems = items.slice(clampedPage * fitPerPage, clampedPage * fitPerPage + fitPerPage);
 
-  const signSize = Math.round(14 * fontScale(scene));
+  const signSize = Math.min(20, Math.round(14 * fontScale(scene)));
+  // A sign takes room from the name beside it, so a list with signs is set
+  // smaller, all rows alike, before any name is cut (fitListLabel).
+  const presetPx = parseFloat(fontPx(scene, 12));
+  const padLeft = signFor ? 8 + signSize + 6 : 8;
+  let rowPx = presetPx;
+  if (signFor) {
+    const probe = scene.add.text(-1000, -1000, '', { fontSize: `${rowPx}px`, backgroundColor: PLATE_IDLE });
+    const widest = () => Math.max(0, ...items.map((item) => probe.setText(labelFor(item)).width));
+    while (rowPx > SIGNED_ROW_MIN * presetPx && widest() > width - padLeft - 12) probe.setFontSize(`${(rowPx -= 1)}px`);
+    probe.destroy();
+  }
+  const padTop = 4 + Math.round(0.47 * (presetPx - rowPx));
   const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string }[] = [];
   let rowY = columnsTop;
   if (pageItems.length === 0) {
@@ -337,10 +352,10 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     const baseColor = colorFor?.(item) ?? '#cfd8ff';
     const rowText = scene.add
       .text(x, rowY, label, {
-        fontSize: fontPx(scene, 12),
+        fontSize: `${rowPx}px`,
         color: selected ? ON_CHOSEN : baseColor,
         backgroundColor: selected ? PLATE_CHOSEN : PLATE_IDLE,
-        padding: { left: signFor ? 8 + signSize + 6 : 8, right: 8, top: 4, bottom: 4 },
+        padding: { left: padLeft, right: 8, top: padTop, bottom: 4 },
       })
       .setOrigin(0, 0);
     rows.push({ id, text: rowText, baseColor });

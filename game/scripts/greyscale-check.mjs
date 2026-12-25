@@ -123,7 +123,10 @@ const MIN_COVERAGE = 0.5; // a cell belongs to an element if it is half covered
 const FLOOR = 20; // greyscale units (0-255) of value separation
 const RATIO = 1.6; // multiples of the backdrop's own p95 contrast
 const HP_FRACTION = 0.6; // bars are measured part-drained, the mid-fight case
-const FADE_ALPHA = 0.02; // how far the faded-gameplay control drops the layer: a bar is several parts, each of which keeps this much
+// How far the faded-gameplay control drops the layer. A bar is several parts
+// one over another, each of which keeps this much, so it is dropped further.
+const FADE_ALPHA = 0.05;
+const FADE_ALPHA_PLATES = 0.02;
 const SETTLE_MS = 1200; // after the battle scene starts, before freezing it
 
 // =====================================================================
@@ -665,12 +668,16 @@ async function main() {
       { prop, value }
     );
 
-  const setCrystalsVisible = (v) =>
-    page.evaluate((v) => {
-      const s = window.__game.scene.getScene('Battle');
-      s['playerCrystal'].setVisible(v);
-      s['opponentCrystal'].setVisible(v);
-    }, v);
+  const setCrystals = (prop, value) =>
+    page.evaluate(
+      ({ prop, value }) => {
+        const s = window.__game.scene.getScene('Battle');
+        s['playerCrystal'][prop](value);
+        s['opponentCrystal'][prop](value);
+      },
+      { prop, value }
+    );
+  const setCrystalsVisible = (v) => setCrystals('setVisible', v);
 
   // Three frames of the same arena. A repaint beat after each visibility
   // change, because the screenshot is taken from whatever the compositor
@@ -820,7 +827,7 @@ async function main() {
       return geom;
     }, HP_FRACTION);
     // The bars slide to a new value, and the frame is of the value.
-    await game.until(
+    const settled = await game.until(
       page,
       (frac) => {
         const s = window.__game.scene.getScene('Battle');
@@ -836,6 +843,7 @@ async function main() {
       HP_FRACTION,
       8000
     );
+    if (!settled) throw new Error(`world ${world}: the health bars never came to rest`);
     await page.evaluate(() => {
       const s = window.__game.scene.getScene('Battle');
       // Idle bob and backdrop drift rewound to phase zero and held there,
@@ -966,7 +974,8 @@ async function main() {
     await clearSabotage();
     await drawn();
 
-    await setGameplayLayer('setAlpha', FADE_ALPHA);
+    await setGameplayLayer('setAlpha', FADE_ALPHA_PLATES);
+    await setCrystals('setAlpha', FADE_ALPHA);
     await drawn();
     const faded = measureArena(await captureFrames(), regions);
     await setGameplayLayer('setAlpha', 1);

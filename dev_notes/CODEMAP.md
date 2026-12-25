@@ -1408,7 +1408,7 @@ everything else by absence, so only two things in it carry meaning.
   common non-`Phaser.Scene` ancestor to hang shared state on. `HubScene`'s own copies of this
   infrastructure (`world = 0`, never a real built world so Bloch's own "exclude the world I'm
   in" filter excludes nothing; `qumatessence`/`playerMaterial` mirrored from the registry the
-  same way `OverworldScene.create()` does; `advanceToWorld` a genuine `scene.start('Overworld',
+  same way `OverworldScene.create()` does; `advanceToWorld` a genuine `changeScene(this, 'Overworld',
   { world, regenerate: true, ... })`, since a guardian panel's own explicit travel action, e.g.
   Bloch's destination rows, is still real travel) live next to `HubScene`'s existing duplicated
   dialogue primitives (`addDialogueButtonAt`, `closeDialogue`, `addButton`). This
@@ -2029,7 +2029,7 @@ than by a shared class, `★` tag, own "right=2x wrong=½x" legend sub-line unde
 **Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "3/3 correct or it whiffs" legend
 sub-line), **Buffs** (Kondo's currently-active self-buff move, at most one, own "self-buff, no
 damage, 3 turns" legend sub-line -- `moveButtonContent` special-cases `KONDO_MOVE_IDS` to skip
-the mismatch check and `Pwr <n>` label entirely, showing "`<n>`-turn buff" instead).
+the mismatch check and `Pwr <n>` label entirely, showing "`<n>` turns" instead).
 `moveMenuPages(moveIds)`
 further splits any section larger than the fixed `MOVE_MENU_MAX_ROWS` (3) into several
 same-label pages (e.g. a `chernSuperconductor`-type form's full **Attacks** list -- the
@@ -2040,7 +2040,7 @@ identical regardless of how many moves a section has in total.
 `drawMoveMenu(moveIds)` builds a docked `Container` (field `moveMenu`, destroyed and rebuilt
 from scratch on every call, not just once at battle start) at the field's bottom-right, but
 renders only `moveMenuPages(moveIds)[movePageIndex]` -- one page, not every
-section stacked. `moveButtonContent(moveId)` returns the shared `{ text, color }` label both
+section stacked. `moveButtonContent(moveId)` returns the shared `{ text, value, color }` content both
 `addMoveButton(container, moveId, y, btnPx, padY)` (the per-move-button builder: click-handler,
 interactivity) and `drawMoveMenu`'s own line-count safety check (below) read, so the two can't
 drift on what a button actually says.
@@ -3304,7 +3304,7 @@ dangling `_`/`^`/`√` -- since a malformed span is still a perfectly valid stri
 **Returning to the Hub always snapshots the in-progress world first.**
 `OverworldScene.returnToHub()` (Enter or the Lab hint, and `returnToPreviousWorld()`'s World-1
 case -- every path from a world back to the Hub) calls
-`closeDialogue()` and then `saveMapState()` before `scene.start('Hub')`, so the registry's
+`closeDialogue()` and then `saveMapState()` before `leaveTo('Hub')`, so the registry's
 `mapState` key always reflects
 wherever the player actually stood, not just wherever a wild encounter/goal/middle-row event
 last happened to fire (`saveMapState`'s other call sites). The `closeDialogue()` is what
@@ -3817,7 +3817,7 @@ future guardian could choose them; nothing currently does.
 `scene: HubScene`):
 built the same way a guardian panel file takes `scene: GuardianPanelHost` (see "Guardian panels"
 above) -- these seven only ever run from `HubScene`, since pressing `Enter` in any
-Overworld scene goes straight there (`this.scene.start('Hub')`, no menu/overlay of choices in
+Overworld scene goes straight there (`leaveTo('Hub')`, no menu/overlay of choices in
 between) rather than opening anything mid-world. Each is a pure function of registry/save
 state (player stats/moves/passives, game settings), not of anything tied to
 being mid-world, which is what makes moving them out of `OverworldScene` safe. They follow

@@ -282,6 +282,9 @@ export interface LightHost {
   scaleX: number;
   scaleY: number;
   alpha: number;
+  // What a Text in a faded container is drawn with: Phaser hands it the
+  // container's alpha by the corner.
+  alphaTopLeft?: number;
   scrollFactorX: number;
   scrollFactorY: number;
   displayOriginX: number;
@@ -331,7 +334,7 @@ export class WaveLight {
       image.y = top + p.y * host.scaleY;
       image.scaleX = (p.w * host.scaleX) / image.frame.width;
       image.scaleY = (p.h * host.scaleY) / image.frame.height;
-      image.alpha = host.alpha * strength[p.layer];
+      image.alpha = (host.alphaTopLeft ?? host.alpha) * strength[p.layer];
       image.scrollFactorX = host.scrollFactorX;
       image.scrollFactorY = host.scrollFactorY;
       (image as unknown as Renderable)[mode](renderer, image, camera, parentMatrix);

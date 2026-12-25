@@ -23,7 +23,7 @@ export function addQumatessenceIcon(label: Phaser.GameObjects.Text, size = 1.15)
       x: label.x - label.displayOriginX * label.scaleX + (left + room / 2 - 1) * label.scaleX,
       y: label.y - label.displayOriginY * label.scaleY + (label.height / 2) * label.scaleY,
       size: Math.min(label.height, px * 1.6) * size * label.scaleY,
-      alpha: label.alpha,
+      alpha: label.alphaTopLeft,
       scrollFactorX: label.scrollFactorX,
       scrollFactorY: label.scrollFactorY,
     });

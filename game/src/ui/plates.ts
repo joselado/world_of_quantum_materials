@@ -124,7 +124,9 @@ const followed = new WeakSet<Phaser.GameObjects.Text>();
 // While a panel is open the controls of the screen behind it do nothing, so
 // they do not light up either.
 function standsBehindPanel(text: Phaser.GameObjects.GameObject): boolean {
-  const panel = (text.scene as unknown as { dialogueContainer?: Phaser.GameObjects.Container }).dialogueContainer;
+  const scene = text.scene as unknown as { dialogueContainer?: Phaser.GameObjects.Container; eraseConfirm?: Phaser.GameObjects.Container };
+  // The title's one panel goes by a name of its own.
+  const panel = scene.dialogueContainer ?? scene.eraseConfirm;
   if (!panel) return false;
   for (let p = text.parentContainer; p; p = p.parentContainer) if (p === panel) return false;
   return true;
@@ -193,6 +195,8 @@ export function installTextPlates(): void {
 
   const setInteractive = proto.setInteractive;
   proto.setInteractive = function (...args) {
+    // A label that was switched off under the pointer was sent no pointerout.
+    if (this.input && !this.input.enabled && pointed.delete(this)) this.updateText();
     const result = setInteractive.apply(this, args);
     if (this.style.backgroundColor) followPointer(this);
     return result;

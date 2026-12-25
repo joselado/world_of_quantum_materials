@@ -2836,7 +2836,7 @@ world are shaped, since world N's start is world N-1's exit.
 - **A rival carries a boss banner instead** (`drawBossBar`), the one combatant
   readout seated on the frame: a boss's bar is the stake of the whole fight
   rather than a label on a body, and a bar the width of the screen is what makes
-  it read that way. One chip on the top rail, running from `20`px past the turn
+  it read that way. One chip on the top rail, running from `14`px past the turn
   row's last ring to `RIGHT_RAIL`, framed
   in the rival's red (`BOSS_RED`, `#ff8f8f`, the same red its name has over the
   golem at the goal and in the map menu). Inside it, the name in that red, bold,
@@ -2845,7 +2845,7 @@ world are shaped, since world N's start is world N-1's exit.
   rival names shrink at the larger presets. The name keeps its own case, since
   a formula in it (Bi₂Te₃) is notation. Under the name, a `22`px dark stroked
   track across the chip's full inner width, with a `16`px red fill
-  (`0xe53935`) inset `3`px on every side, a lighter band (`0xff6b6b` at `0.55`)
+  (`0xe53935`) inset `3`px on every side, a lighter band (`0xff6b6b` at `0.6`)
   over the fill's top third so the bar reads as a lit gauge, and thin dark marks
   at each quarter so a hit on a bar this long still shows how much it took.
   Under the chip, the status pill sits at the left edge and the passive pill
@@ -3020,10 +3020,8 @@ world are shaped, since world N's start is world N-1's exit.
   own current crystal or the opponent's, each using
   that side's real `color`/`variant`/`seed`/`hybridParents`. The row does not move with
   the text size; the label grows downward, and `turnPreviewBottom` tells whatever has to stay
-  clear below it. The ring around each plate marks whose hit it is, independent of crystal color -- a bold
-  full-opacity gold ring (`0xffe066`, 3px stroke, this project's established active/highlighted
-  accent color) for the player's hits, a faint blue-grey ring (`0x8fa0c9`, 1.5px stroke, 45%
-  alpha -- the same dim "inactive" tone the shop's inactive tab uses) for the opponent's, so the
+  clear below it. The ring around each plate marks whose hit it is, independent of crystal color -- gold for the
+  player's hits, blue-grey for the opponent's, so the
   row still reads at a glance in a same-material matchup (routine from world 9 onward) where
   the crystal colors themselves are identical. In a rival fight the opponent's icons instead
   carry `art/boss.ts`'s `makeBossIcon` -- the same humanoid golem outline the on-field
@@ -3157,7 +3155,9 @@ world are shaped, since world N's start is world N-1's exit.
   field are then the same thing. It stands before a move's name in the battle menu and in every
   guardian and Lab list that is made of moves (`listDetail.ts`'s `signFor`). A sign is painted once into
   a texture and drawn as an image.
-- The combat log stands on the same framed plate as the menu, sized to its text, so a line reads
+- A list with signs is set smaller, all its rows alike, until the longest name fits beside its
+  sign, down to about two thirds of the preset's size. Only below that is a name cut.
+- The combat log stands on the same framed plate as the menu, as tall as its text, so a line reads
   over a bright floor as well as over a dark one.
 
 ## Analytic question panel (`BattleScene.showAnalyticQuestion`)
@@ -3622,7 +3622,7 @@ world are shaped, since world N's start is world N-1's exit.
   `FIELD_FLIGHT_EXTRA` larger than in a panel's small preview; the windup and the landing are
   sized to a crystal in both.
 - The lights are pooled images on the painted textures of `art/fxTextures.ts`, kept with each effect's
-  `Graphics` and put out when it is cleared, so a cast allocates nothing per frame. The Canvas
+  `Graphics` and put out when it is cleared, so a cast makes no new object per frame once its trail is out. The Canvas
   renderer, which would tint each of them on the CPU, draws the same shapes flat.
 - Kondo's five self-buff moves (Spin Screening, Charge Screening, Symmetry Cloud, Restoring
   Cloud, Anomalous Cloud) share

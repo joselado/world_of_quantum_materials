@@ -73,11 +73,16 @@ export const hotColor = (color: number) => blend(color, 0xffffff, 0.6);
 // what keeps the light its own color over a pale floor or a bright sky, where
 // adding to the background alone comes out white on white.
 // A pale color is also drawn back toward its own hue.
+const shades = new Map<number, number>();
 const shadeColor = (color: number) => {
+  const known = shades.get(color);
+  if (known !== undefined) return known;
   const channels = [(color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff];
   const grey = 0.55 * Math.min(...channels);
   const [r, g, b] = channels.map((c) => Math.round(Math.min(255, (c - grey) * 1.25)));
-  return blend((r << 16) | (g << 8) | b, 0x05060f, 0.2);
+  const shade = blend((r << 16) | (g << 8) | b, 0x05060f, 0.2);
+  shades.set(color, shade);
+  return shade;
 };
 
 // A soft radial light of radius about `r`: a wide falloff in the class's

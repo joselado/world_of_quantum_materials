@@ -474,7 +474,8 @@ const NUMBER_LOOK = {
   strong: { px: 36, color: '#ffe066', edge: '#a83224' },
   mend: { px: 26, color: '#c9ffd9', edge: '#14613a' },
 };
-const NUMBER_ECHO_DELAY_MS = 260;
+// The number of a Satellite Reflection comes after the hit's own, and beside it.
+const NUMBER_ECHO = { delay: 260, dx: 34, dy: 26 };
 // Every move-menu page is capped at this many rows, however many moves its
 // section actually has (moveMenuPages splits a larger section into several
 // same-label pages instead) -- a fixed cap is what keeps drawMoveMenu's
@@ -1366,6 +1367,8 @@ export class BattleScene extends Phaser.Scene {
         }
       });
     btn.setFixedSize(MOVE_ROW_W, btn.height);
+    // Part of the button to the eye, so they dim with it (update).
+    [icon, power].forEach((part) => part.setData('dims', true));
     container.add([btn, icon, power]);
   }
 
@@ -3273,7 +3276,7 @@ export class BattleScene extends Phaser.Scene {
   // dead-but-still-ticking tweens per round for the rest of the battle.
   // Killing tweens of every descendant of the old row before destroying it
   // keeps this redraw actually cheap to call every round. The whose-turn
-  // ring added behind each icon (below) is a plain static Arc with no tween
+  // ring added behind each icon (below) is a static PanelFrame with no tween
   // of its own, so it needs no special handling here -- killTweensOf on it
   // is just a harmless no-op, and `destroy(true)` still reclaims it along
   // with everything else in the row.
@@ -3762,7 +3765,7 @@ export class BattleScene extends Phaser.Scene {
         const echoDmg = Math.round(dmg * ANYON_ECHO_FRACTION);
         if (echoDmg > 0) {
           held = this.applyDamage(defenderIsPlayer, echoDmg, floor) || held;
-          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', NUMBER_ECHO_DELAY_MS);
+          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', NUMBER_ECHO);
           this.impactPunch(targetCrystal());
           echoText = ` ${PASSIVES.anyonEcho.name} strikes again for ${echoDmg}!`;
         }
@@ -3922,17 +3925,17 @@ export class BattleScene extends Phaser.Scene {
     return floor > 0 && before - amount < floor;
   }
 
-  // What a hit took, or a cloud mended, rising off the crystal it happened to.
+  // The strength of a hit, as the log line gives it, or what a cloud mended, rising off the crystal it happened to.
   // It belongs to the arena, so it stays with the crystal under a pulled-back
   // camera.
-  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', delay = 0) {
+  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', { delay, dx, dy } = { delay: 0, dx: 0, dy: 0 }) {
     if (kind === 'none') return;
     const at = onPlayer ? PLAYER_POS : this.opponentPos;
     const rise = onPlayer ? PLAYER_HEAD_RISE : this.opponentExtent().headRise;
     const look = NUMBER_LOOK[kind];
     const number = this.arena(
       this.add
-        .text(at.x + 78, at.y - rise * 0.45, text, {
+        .text(at.x + 78 + dx, at.y - rise * 0.45 + dy, text, {
           fontSize: `${look.px}px`,
           fontStyle: 'bold',
           color: look.color,
@@ -4270,7 +4273,7 @@ export class BattleScene extends Phaser.Scene {
     // released, so a menu redrawn under the lock (the Adapted's reshape)
     // follows it too.
     for (const item of this.moveMenu?.list ?? []) {
-      if (item.input) (item as Phaser.GameObjects.Text).setAlpha(this.turnLock ? MENU_LOCKED_ALPHA : 1);
+      if (item.input || item.getData('dims')) (item as Phaser.GameObjects.Text).setAlpha(this.turnLock ? MENU_LOCKED_ALPHA : 1);
     }
   }
 

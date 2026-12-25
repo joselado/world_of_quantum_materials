@@ -112,6 +112,22 @@ const FAULTS = [
     seenBy: '^save',
   },
   {
+    name: 'a scene that was left stays deaf to the keyboard',
+    because: /takes no keys/,
+    file: 'src/ui/sceneChange.ts',
+    find: 'if (scene.input.keyboard) scene.input.keyboard.enabled = true;',
+    put: '',
+    seenBy: '^cover:',
+  },
+  {
+    name: 'a guardian is met under the cover',
+    because: /met under the cover/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'if (this.moving || this.leaving) return;',
+    put: 'if (this.moving) return;',
+    seenBy: '^cover:',
+  },
+  {
     name: 'a second scene is left running underneath',
     because: /scenes left running/,
     file: 'src/scenes/HubScene.ts',

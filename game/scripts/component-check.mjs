@@ -1169,6 +1169,51 @@ async function runSuite(url, { list = false, names = null } = {}) {
     };
   }
 
+  // A scene runs on under the cover that closes over it (ui/sceneChange.ts).
+  // In that time it opens nothing of its own: a guardian owed an introduction
+  // is not met by it. And the scene that comes back takes keys again.
+  async function testLeavingScene() {
+    await resetRegistryOnly();
+    await page.evaluate(async () => {
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      const r = window.__game.registry;
+      r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+      r.set('worldLoreSeen', [1, 2]);
+      r.set('visitedWorlds', [1, 2]);
+      r.set('metGuardians', []);
+    });
+    await jumpToScene('Overworld', { world: 2, regenerate: true });
+    if (!(await waitOverworldActive(2))) return { pass: false, detail: 'Overworld never active' };
+    // Left with a panel open on the row of a guardian not met yet, the way a
+    // wild met there leads to the Lab.
+    const open = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Overworld');
+      s['closeDialogue']();
+      const { x, y } = s['midTile'];
+      s['playerTile'] = { x, y };
+      s['camPos'] = { x, y };
+      s['reachedMiddle'] = true;
+      s['dialogueActive'] = true;
+      s['returnToHub']();
+      return s['leaving'];
+    });
+    if (!open) return { pass: false, detail: 'the world was not left' };
+    if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+    const met = await page.evaluate(() => window.__game.registry.get('metGuardians'));
+    if (met.length) return { pass: false, detail: `met under the cover: ${JSON.stringify(met)}` };
+    for (const to of ['Overworld', 'Hub', 'Overworld', 'Hub']) {
+      await game.arrived(page);
+      await settle(6);
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        if (window.__game.scene.isActive('Overworld') && s['dialogueActive']) s['closeDialogue']();
+      });
+      await page.keyboard.press('Enter');
+      if (!(await until((key) => window.__game.scene.isActive(key), to, 5000))) return { pass: false, detail: `Enter did not lead to ${to}: a scene that came back takes no keys` };
+    }
+    return { pass: true, detail: 'no guardian met under the cover, and Enter works on every return' };
+  }
+
   // The release that follows a rival's fall is told once per save: over the
   // fade as its pass is crossed, never on a later crossing, and on the next
   // world's first entry, ahead of its lore, for a player who beat the rival
@@ -2776,6 +2821,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('rival gate (win path) w10 -> finale panel -> Farewell', () => testRivalGateWinPath(10));
   add('rival gate (actual win) w3', () => testRivalGateActualWin(3));
   add('story: a release is told once', testReleaseToldOnce);
+  add('cover: what a scene does while it is left', testLeavingScene);
   add('overlook map: reset rivals', () => testOverlookReset());
   add('overlook map: begin the next epoch', () => testBeginEpoch());
 

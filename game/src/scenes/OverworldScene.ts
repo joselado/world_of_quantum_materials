@@ -1779,7 +1779,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.updateGuardianPrompt();
     this.updateOverlookZone();
     this.updateGoalBanner();
-    this.touchPad?.setVisible(!this.dialogueActive);
+    this.touchPad?.setVisible(!this.dialogueActive && !this.leaving);
   }
 
   // The direction the player is holding, if any. The arrow keys and the
@@ -2938,16 +2938,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // often a handoff rather than an ending -- a tutorial tip closes into the
     // encounter it was explaining -- and whatever opens next should win; the
     // guardian is still owed after that one closes too. The scene-leaving
-    // callers (returnToHub, advanceToWorld) close first and start the next
-    // scene immediately after, so this timer is scheduled and then dropped
-    // with the rest of the clock on shutdown, which is what should happen:
-    // the world being left has no panel to open. A step already under way
+    // callers (returnToHub, advanceToWorld, the fights) close first and then
+    // leave, and the world being left has no panel to open. A step already under way
     // when the timer fires (a held direction key, which `update` acts on as
     // soon as the panel is gone) is left to finish: `playerTile` has moved
     // ahead of the sprite by then, and that step's own completion runs
     // maybeReachMiddle, which asks again from wherever it actually landed.
     this.time.delayedCall(0, () => {
-      if (this.moving) return;
+      if (this.moving || this.leaving) return;
       this.maybeAutoOpenMiddleDialogue(true);
     });
   }
@@ -2999,7 +2997,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // players walk into it to look -- so what a step into range buys is the
   // offer, and the keypress is what accepts it.
   private updateGatePrompt() {
-    const gate = this.dialogueActive || this.moving ? null : this.gateAtPlayer();
+    const gate = this.dialogueActive || this.moving || this.leaving ? null : this.gateAtPlayer();
     if (!gate) {
       this.hidePrompt(this.gatePrompt);
       return;
@@ -3070,7 +3068,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // screen. A pass offer wins if both are somehow live at once, so the two
   // plates can never stack in the one spot they share.
   private updateGuardianPrompt() {
-    const guardian = this.dialogueActive || this.moving || this.gateAtPlayer() ? null : this.guardianAtPlayer();
+    const guardian = this.dialogueActive || this.moving || this.leaving || this.gateAtPlayer() ? null : this.guardianAtPlayer();
     if (!guardian) {
       this.hidePrompt(this.guardianPrompt);
       return;
@@ -4042,7 +4040,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // way: the pass prompt beside the player says it. updateWorldSprites shows
   // it again on the next frame.
   private updateGoalBanner() {
-    const shown = !this.dialogueActive && !!this.goalTile && this.playerTile.y <= this.goalTile.y + 1;
+    const shown = !this.dialogueActive && !this.leaving && !!this.goalTile && this.playerTile.y <= this.goalTile.y + 1;
     this.goalText?.setVisible(shown);
     const rival = this.bossSprites[0]?.label;
     if (shown && rival && Phaser.Geom.Rectangle.Overlaps(this.goalText.getBounds(), rival.getBounds())) rival.setVisible(false);

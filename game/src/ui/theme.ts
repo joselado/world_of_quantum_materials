@@ -42,7 +42,8 @@ export const STORY_LAVENDER_HEX = '#d9a5ff';
 // The plate a label is given says what it is (ui/plates.ts paints each of
 // them its own way). These are the values a Text's `backgroundColor` takes:
 // a button at rest, the one button a panel is there for, the chosen row or
-// tab, a row or tab not chosen, and the heading of an open and a closed list.
+// tab (and the heading of an open list), a row or tab not chosen (and the
+// heading of a closed one).
 export const PLATE_BUTTON = '#222244';
 export const PLATE_PRIMARY = '#46c9e8';
 export const PLATE_CHOSEN = '#3a2a5c';
