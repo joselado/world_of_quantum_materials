@@ -698,11 +698,13 @@ panel at each text size. `every row` selects every row on every page of every
 list and measures the panel again, since the detail pane is laid out for the
 selected row's own text.
 
-**The music test plays every score in the Modern style.** `audio/music.ts`
-reports on the console a voice whose notes do not add up to its loop, and any
-console error fails a test. The Classic scores are measured as the game loads,
-and a Modern one when it is first built, so `music: every Modern score` builds
-all twenty.
+**The music test arranges every Modern score and plays the last one.** A voice
+whose notes do not add up is reported on the console, and any console error
+fails a test. `audio/music.ts` measures the Classic scores as the game loads, and
+`audio/arranger.ts` measures a Modern one bar by bar when it is first asked for,
+so `music: every Modern score` asks for all twenty. It then plays the largest,
+waits for its samples to come from the workers, and listens that something
+sounds.
 
 **The turning test holds the canvas to the window.** `screen: turning a phone`
 turns an emulated phone six times and asks each time that the canvas ends at the
@@ -858,7 +860,7 @@ energy above 4 kHz and below 120 Hz, spectral flatness, a Plomp-Levelt
 roughness proxy for sensory dissonance, and a detected-onset rate standing in
 for note density x tempo. It measures the audio that actually comes out and
 never imports the score tables, so it can't restate the intent it exists to
-check. `QM_MUSIC_STYLE=modern` measures the Modern arrangement instead,
+check. `QM_MUSIC_STYLE=modern` measures the Modern soundtrack instead,
 `QM_MUSIC_CAPTURE_MS` sets the per-score window, `QM_MUSIC_KEYS=battle:3`
 measures the scores it names, and `QM_MUSIC_JSON=path` dumps the raw table for
 diffing two runs.

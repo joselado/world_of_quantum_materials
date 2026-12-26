@@ -12,7 +12,7 @@
 // it is supposed to be checking. Everything below is derived from the FFT.
 //
 // Usage (from game/): npm run music-arc-check
-//   QM_MUSIC_STYLE=modern   measure the Modern arrangement instead
+//   QM_MUSIC_STYLE=modern   measure the Modern soundtrack instead
 //   QM_MUSIC_CAPTURE_MS     per-score capture window (default 45000)
 //   QM_MUSIC_JSON=path.json also write the raw table as JSON, so two runs can
 //                           be diffed against each other
@@ -110,6 +110,8 @@ async function measureInPage(page, key, captureMs, style) {
         music.stop();
         await sleepMs(250);
         music.play(key);
+        // A Modern score starts when its samples have been made.
+        for (let waited = 0; !music['active'] && waited < 30000; waited += 50) await sleepMs(50);
         await sleepMs(1200); // let the 150ms crossfade and first bar settle
 
         let frames = 0;

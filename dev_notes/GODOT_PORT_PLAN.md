@@ -136,11 +136,11 @@ every entry grounded per CLAUDE.md's rules. Dumping it to JSON is step 0 and
 should happen **regardless of whether the rebuild proceeds**: it is pure
 insurance and engine-independent.
 
-**Audio is cheaper than it looks.** Do not port the 2,101-line scheduler.
-Render the 20 scores and the SFX set once to `.ogg` and ship them as files.
-This turns a rewrite into an export. The trade: the "Modern" arrangement and
-any runtime-parameterised audio become baked variants rather than live
-transforms, so each shipped variant costs a file.
+**Audio is cheaper than it looks.** Do not port the scheduler or the
+instruments. Render the 40 scores (20 Classic, 20 Modern, with
+`music.renderScore`) and the SFX set once to `.ogg` and ship them as files.
+This turns a rewrite into an export. The trade: any runtime-parameterised audio
+becomes a baked variant, so each shipped variant costs a file.
 
 **The verification harness is rebuildable, not lost.** Godot runs `--headless`
 and has gdUnit4/GUT. `content-lint` and `quiz-topic-check` are pure data checks

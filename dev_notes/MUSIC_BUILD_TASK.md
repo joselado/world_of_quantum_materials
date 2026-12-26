@@ -8,14 +8,12 @@ decided and why. Delete it once the decisions land and §7 absorbs them.
 
 ## A verification fact that governs all of this
 
-**`assertLoopBeats` calls `console.error` — it does not throw.** A score whose
-parts do not sum to its loop length still boots, and **every `component-check`
-test still passes while the music is silently broken.** A green 53/53 is not
-evidence for a music change.
-
-The check that covers this work is driving the game headless and watching for
-`music:` messages on the console. Zero is the pass. Do that on every music
-change, and say so in the report rather than citing the suite.
+**A broken score reports itself with `console.error`; it does not throw.** The
+Classic scores are measured by `assertLoopBeats` as `music.ts` loads, and the
+Modern ones bar by bar in `arranger.ts` when they are first asked for. The game
+boots all the same with a broken one. `component-check`'s `music:` test asks for
+all of them and fails on the message, and a search of the console for `music:` is
+the quick way to see it. None of this says how a score sounds.
 
 ## What has landed
 
@@ -26,6 +24,12 @@ downbeat rather than on a slam-back that no longer exists. Applied to both the
 generator and World 1's hand-written score; the dead helpers were deleted rather
 than left behind. The loop-point walk-up, the snare fill and the hat lift are
 kept — those are fills, not holes.
+
+Also in both styles: World 7's held F♯ under its canon, and in the Classic battles
+the stepwise bridges (up to the fifth of iv on the way out, up to the home root
+from below on the way back). The Modern soundtrack is composed on its own
+(`DESIGN.md` §7), and it has the World 10 mixture, the tightening canon and the
+driven copy described below.
 
 The reasoning, since it constrains what comes next: **stop-and-slam is a modern
 rock and EDM device.** The themes this game is reaching for do the opposite —
@@ -118,33 +122,17 @@ and at unison the clean and clipped signals fuse into one slightly degraded
 voice. The distortion is then not atmosphere but **the sound of being imperfectly
 known**.
 
-### World 7 needs a pedal — it currently reads as out of tune
+### World 7's pedal
 
-**Diagnosis:** whole-tone removes tonal gravity *by collection*, and deleting the
-bass and pad removed the reference *by register*. Those are two different
-subtractions and only one is survivable at a time. With no fundamental anywhere,
-the melody is not heard as floating over an abyss — it is heard as **wrong
-notes**, because "wrong" is all the ear can conclude without a floor.
-
-**Fix:** a held F♯ pedal. It restores the floor without restoring a single bar of
-progression, and it is what the dial specification asked for in the first place —
-harmonic rhythm at its floor means *the progression collapses to a held tonic
-pedal*, not silence. Give it **World 6's drone timbre**: that drone was the
-intruder grinding against the home key, and World 7's pedal is the same voice
-victorious with nothing left to grind against.
-
-It also fixes a structural bug hiding underneath the timbre complaint: **the turn
-to F♯ is currently inaudible as a turn**, because an anchorless whole-tone cloud
-cannot establish a new tonic, so the score's largest harmonic event lands as
-vagueness.
-
-Two secondary checks while in there: **reverb tail length**, since adjacent
-whole-tone steps smearing into one another produce a cluster-wash that compounds
-the broken reading; and keep the collection **strictly melodic over the pedal,
+A held F♯ under the canon, in World 6's drone timbre. Whole-tone removes tonal
+gravity by collection, and deleting the bass and the pad removes the reference by
+register; with both gone the melody is heard as wrong notes and not as floating.
+The pedal restores the floor without a bar of progression, and it makes the turn
+to F♯ audible as a turn. The collection stays **strictly melodic over the pedal,
 never stacked as chords**.
 
 The light rule in sound is drawn around *motion beneath the melody* rather than
-around instruments — see `WORLDS.md` §1, which also says what the three worlds
+around instruments, see `WORLDS.md` §1, which also says what the three worlds
 after this one may carry under their leads, and why World 10's borrowed
 accompaniment counts as quotation rather than as a world's own.
 
@@ -243,30 +231,15 @@ machinery.
 
 ## Pending work already specified
 
-- **Stepwise bridge licks.** The universal bar-7 slot replaces the current
-  arpeggio licks, which spell out the destination chord before it arrives and so
-  kill the arrival. The walk-up's target is the **fifth of iv, not the root**, as
-  anticipation-plus-restrike; the bar-15 return is the opposite pole, the home
-  root approached from below. Two rules, no per-world exceptions.
 - **Composed leads.** The current lead is chord-tone punctuation regenerated per
   bar — `stabBar` is bar-local *by signature*, so it cannot know it is halfway
   through a phrase, which is why it reads as sequenced rather than composed. A
   phrase-length generator needs the bar's position within its phrase as an
-  argument, the way `modernPhraseCell` once composed a four-bar arc for the
-  since-replaced generated Modern style. The Modern style now derives from the
-  classic scores by transform (`modernizeScore`), so composing the classic lead
-  is the whole job — both styles inherit it.
+  argument. The Modern battles have composed tunes of their own; this is about the
+  Classic ones.
+- **The World 10 mixture and canon in the Classic style**, as described above.
 - **A golem theme**, so a rival stops sounding like a wild encounter. One degree
   map transposed across nine worlds, bare fifths for mass, built by accretion —
   fragments, then a rising ladder, then the fragments again, because the golem
   never stays assembled. Half-time backbeat only where the world tempo is at or
   above 140; below that a snare every ~2.2 s is absence rather than weight.
-
-## A pre-existing defect, unfixed
-
-World 1's hand-written bridge into the B riff — a descending line into the root —
-contains a pitch belonging to **neither key involved**, neither the home minor nor
-the subdominant minor that section modulates to. It has been there all along. It
-also approaches from above and lands on the root, pre-empting B's own material,
-which wants to arrive on the fifth and sink to the root itself. Replace it when
-the stepwise licks land.

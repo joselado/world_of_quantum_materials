@@ -818,10 +818,27 @@ game/src/
                                   cliff"); returns the coastline it drew, in screen px.
   audio/
     sfx.ts                      Procedural sound effects (attack/impact/playGuardianChime)
-    music.ts                    MusicEngine, per-scene/per-world tracks in two selectable
-                                  styles (SCORES/"Classic", SCORES_MODERN/"Modern", all keyed
-                                  `overworld:${world}`/`battle:${world}`), setStyle(MusicStyle)
-                                  picks the table + restarts the current track,
+    modernScores.ts             The "Modern" soundtrack: twenty scores written in arranger.ts's
+                                  notation, one function a score, arranged on first use by
+                                  modernScore(key). THEME (World 1's tune, broken in World 8,
+                                  learned in World 10) and CHORUS (the first battle's refrain,
+                                  back in the last one) are the two tunes that recur.
+    arranger.ts                 The notation: melody() reads "E5q. G5e | A5h rh" and checks the
+                                  bar lines; bass()/arp()/harmony()/pedal() are figures that
+                                  follow the chords of a section, drums are grids of x and `.`;
+                                  arrange() makes the tracks. A wrong bar, chord or note is a
+                                  "music:" error on the console. zonesOf() lists the samples a
+                                  score needs.
+    instruments.ts              INSTRUMENTS: every sample the Modern scores play, synthesized
+                                  in plain arithmetic (no Web Audio, so it runs in a worker).
+                                  An instrument is sampled every few semitones (zoneOf).
+    instrumentWorker.ts,        Makes the samples off the main thread, up to three workers at
+    sampleBank.ts                 once, and on the main thread one to a task where a browser
+                                  refuses the workers. The worker is inlined into the bundle
+                                  (`?worker&inline`), so the single-file build has it too.
+    music.ts                    MusicEngine and the "Classic" soundtrack (SCORES). Both
+                                  styles are keyed `overworld:${world}`/`battle:${world}`, and
+                                  setStyle(MusicStyle) picks one + restarts the current track,
                                   makeBattleScore() generates worlds 2-10's battle themes
                                   (classic world 1 is hand-written), duck() for attack beats.
                                   play() hands notes to the audio graph SCHEDULE_AHEAD_S ahead
@@ -833,19 +850,18 @@ game/src/
                                   same running sum whichever window it falls in.
                                   renderScore(which, style, seconds) renders a score offline
                                   into an AudioBuffer through the same master bus, ambience
-                                  bus and schedulers play() uses (every loop scheduled up
-                                  front into an OfflineAudioContext, since play()'s lookahead
-                                  timer cannot drive one), for captures outside the game
-                                  loop (the promotional video, PROMO_VIDEO_BUILD_TASK.md);
+                                  bus and schedulers play() uses (the OfflineAudioContext is
+                                  suspended every two seconds to be handed the next notes,
+                                  since play()'s lookahead timer cannot drive one), for
+                                  captures outside the game loop (the promotional video,
+                                  PROMO_VIDEO_BUILD_TASK.md);
                                   the live engine's context and timers are not involved.
-                                  SCORES_MODERN is not authored: it is SCORES mapped through
-                                  modernizeScore(score, opts), a per-track smoothing transform
-                                  (wave mapping, drive strip, attack/release/wet floors,
-                                  legato ties, per-scene-kind percussion policy) with one opts
-                                  table per scene kind (MODERN_OVERWORLD_OPTS/
-                                  MODERN_BATTLE_OPTS) -- so classic edits propagate to Modern
-                                  automatically, and a Modern-only tweak belongs in those opts
-                                  (or in the transform), never in a forked score.
+                                  play() opens a Session (classicSession/modernSession: the
+                                  graph of one track, its schedule() and its end()), and
+                                  begin() crossfades to it and loops it. A Modern score whose
+                                  samples are not ready lets the track before it play on until
+                                  they are; prepare() then has the samples of the world's
+                                  battle and of the Lab made ahead, and lets go of the rest.
                                   The ten overworld scores are one darkening arc keyed to
                                   WORLDS.md's light rule (DESIGN.md §7's "Soundtrack" is the
                                   world-by-world table): C tonic through worlds 1-6 with the
@@ -2201,8 +2217,8 @@ art is baked") takes the sky layer's slot, so it sits on the backdrop side of th
 with the hidden layers it was painted from.
 
 **BattleScene also requests the world's battle track.** `create()` calls `music.play` with the
-key `battle:<world>` -- `audio/music.ts`'s `SCORES` table has one procedural battle score per
-world (`BATTLE_SCORE`/`BATTLE_SCORE_2`.../`BATTLE_SCORE_10`, world 1 hand-written, worlds 2-10
+key `battle:<world>` -- each style has one battle score per world, and `audio/music.ts`'s `SCORES`
+holds the Classic ones (`BATTLE_SCORE`/`BATTLE_SCORE_2`.../`BATTLE_SCORE_10`, world 1 hand-written, worlds 2-10
 built by `makeBattleScore()`), the battle counterpart to `OverworldScene`'s existing
 `overworld:<world>` lookup. `this.world` is set in `init()`, which Phaser always runs before
 `create()`, so it's populated before this call.
@@ -4346,8 +4362,8 @@ to always match the slot actually read rather than trusted from the stored blob)
 `encounterDensity: number` (one of
 `data/settings.ts`'s `DENSITY_PRESETS`, set via the Lab's Settings station),
 `musicStyle: MusicStyle` (same station's third row, one of `data/settings.ts`'s
-`MUSIC_STYLE_PRESETS` -- which of `audio/music.ts`'s `SCORES`/`SCORES_MODERN`
-tables `MusicEngine` draws from, applied immediately via `music.setStyle()`),
+`MUSIC_STYLE_PRESETS` -- which of the two soundtracks, `audio/music.ts`'s `SCORES` or
+`audio/modernScores.ts`, `MusicEngine` draws from, applied immediately via `music.setStyle()`),
 `difficultyTier: DifficultyTier` (same station's Gameplay category, one of `data/settings.ts`'s
 `DIFFICULTY_TIER_PRESETS` -- B.Sc./M.Sc./Ph.D., `data/balance.ts`'s `DIFFICULTY_MULTIPLIERS`
 scaling `enemyStatsForWorld` -- read live by `BattleScene` at the start of every

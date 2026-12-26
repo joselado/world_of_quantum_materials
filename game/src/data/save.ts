@@ -143,9 +143,9 @@ export interface SaveData {
   // 'Normal' anywhere else.
   fontScale: number;
   // Same Settings panel, third row: which of data/settings.ts's
-  // MUSIC_STYLE_PRESETS (audio/music.ts's SCORES/SCORES_MODERN) the
+  // MUSIC_STYLE_PRESETS (audio/music.ts's SCORES or audio/modernScores.ts) the
   // MusicEngine draws from. Applies immediately (MusicEngine.setStyle
-  // restarts whatever's currently playing under the new table).
+  // restarts whatever's currently playing in the new style).
   musicStyle: MusicStyle;
   // Same Settings panel, fourth row: which of data/settings.ts's
   // DIFFICULTY_TIER_PRESETS scales data/balance.ts's enemyStatsForWorld

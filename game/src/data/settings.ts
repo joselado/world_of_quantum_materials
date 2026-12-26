@@ -51,14 +51,14 @@ export function defaultFontScale(): number {
   return isHandheldDevice() ? FONT_SCALE_PRESETS[2].value : FONT_SCALE_PRESETS[1].value;
 }
 
-// Same Settings panel, Presentation: which of audio/music.ts's two score tables
-// (SCORES/"Classic", SCORES_MODERN/"Modern") MusicEngine.play() draws from,
-// plus "Mute" for no score at all. Turning the music off is a setting rather
+// Same Settings panel, Presentation: which of the two soundtracks
+// (audio/music.ts's SCORES for "Classic", audio/modernScores.ts for "Modern")
+// MusicEngine.play() draws from, plus "Mute" for no score at all. Turning the music off is a setting rather
 // than a key: it is a preference a player makes once and keeps, so it belongs
 // where the other preferences are and it persists with them, instead of
 // resetting every time the game boots. Unlike density/font scale this takes
 // effect immediately -- picking a new value calls music.setStyle(), which
-// restarts whatever's currently playing under the new table, or silences it.
+// restarts whatever's currently playing in the new style, or silences it.
 // Sound effects are unaffected: this row is the music. Exported here (rather
 // than repeated as a literal union in music.ts/save.ts) so all three files
 // stay in sync from one source.

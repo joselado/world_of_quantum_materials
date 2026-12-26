@@ -400,9 +400,10 @@ plate is the one you are playing with.
   game does not remember between sessions, because a browser only gives a page
   the whole screen when you ask for it yourself. A few browsers, an iPhone
   among them, offer no full screen at all, and there the row is not shown.
-- **Music Style**: Classic or Modern, two renditions of every world's soundtrack.
-  Classic is the original chiptune style; Modern plays the same tunes with
-  softer, smoother tones. Or Mute for no music at all. Sound effects keep
+- **Music Style**: Classic or Modern, two soundtracks for the same road.
+  Classic is the original chiptune style. Modern has its own music for every
+  world and every battle, played by an orchestra, a choir and a rock band. Or
+  Mute for no music at all. Sound effects keep
   playing either way. Applies immediately, and is remembered between
   sessions.
 - **Touch Controls**: Auto, On, or Off, the walking arrows in the corner of the

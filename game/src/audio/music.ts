@@ -19,23 +19,19 @@
 // fast and driving in every world, because a fight is the player's own
 // coherence pushing back against a world losing its own.
 //
-// A second arrangement, "Modern", is *derived* from the
-// classic scores by a per-track smoothing transform (modernizeScore near the
-// bottom of this file) rather than authored separately: slow string-pad
-// attack/release swells in place of chip plucks, square/sawtooth mapped to
-// clean triangle with the drive stripped, repeated pitches tied into held
-// notes, a raised ambience send, and the overworld's percussion dropped
-// (battle keeps its full kit). Deriving rather than re-authoring is what
-// keeps every hand-written gesture above -- World 8's eroding quotation of
-// World 1, World 7's deleted bass/pad, World 6's aurora drone, World 10's
-// mirror canon -- intact in both styles, and it means any edit to a classic
-// score propagates to its Modern rendition automatically.
-// MusicEngine.setStyle() picks which table play() reads from; the Settings
-// panel is the player-facing toggle, backed by data/settings.ts's
+// This file holds the "Classic" soundtrack and the engine that plays both
+// styles. The "Modern" one is a soundtrack of its own, written for a sampled
+// orchestra in modernScores.ts, on the same keys and the same arc.
+// MusicEngine.setStyle() picks which of the two play() reads from; the
+// Settings panel is the player-facing toggle, backed by data/settings.ts's
 // MUSIC_STYLE_PRESETS.
 
 import { isHandheldDevice } from '../data/settings';
 import type { MusicStyle } from '../data/settings';
+import { zonesOf } from './arranger';
+import type { ModernScore, VoiceNote, VoiceTrack } from './arranger';
+import { modernScore } from './modernScores';
+import { sampleBank } from './sampleBank';
 
 type Wave = OscillatorType;
 
@@ -578,11 +574,14 @@ const OVERWORLD_SCORE_6 = makeOverworldScore({
 // pull back home, which is the point. Several things change at once, because
 // this is where the sun stands for the last time (dev_notes/WORLDS.md's
 // light rule), which is a break rather than another step down: the bass and
-// the pad are *deleted*, so nothing supports the music from below or fills
-// the space around it -- a road on narrow rock over a great depth; the
-// ambience send switches on for the first time anywhere in the game, so the
-// only thing answering the melody is the echo of the canyon; and there is no
-// chord progression at all.
+// the pad are *deleted*, so nothing moves under the melody or fills the
+// space around it -- a road on narrow rock over a great depth; the ambience
+// send switches on for the first time anywhere in the game, so the only thing
+// answering the melody is the echo of the canyon; and there is no chord
+// progression at all. What is left below is one held F#, World 6's aurora
+// drone an octave and more down with nothing left to grind against. It is
+// there so that the melody is heard over a depth and not as wrong notes: a
+// collection with no home in it needs one pitch to be measured from.
 //
 // The pitch collection is whole-tone: no leading tone and no tonic, six
 // pitches all equally far apart, so the ear cannot decide where home is. It
@@ -621,6 +620,8 @@ const OVERWORLD_SCORE_7: Score = {
         2
       ),
     },
+    droneTrack(n('F#3'), 32, { gain: 0.075, attack: 2 }),
+    droneTrack(n('F#2'), 32, { gain: 0.06, attack: 2, wave: 'triangle' }),
   ],
 };
 
@@ -920,14 +921,22 @@ const BATTLE_REPRISE = BATTLE_MAIN_A;
 const BATTLE_FULL_PROGRESSION = [...BATTLE_A_PROGRESSION, ...BATTLE_B_PROGRESSION, ...BATTLE_REPRISE];
 const BATTLE_LOOP_BEATS = BATTLE_FULL_PROGRESSION.length * 4;
 
-// Melodic pivots that replace the lead's last bar of A and of B -- a real
-// bridge into the next section's key instead of a hard cut into silence.
-const BATTLE_TO_B_TRANSITION: ToneNote[] = [
-  { midi: n('C5'), beats: 1 }, { midi: n('B4'), beats: 1 }, { midi: n('A4'), beats: 1 }, { midi: n('G4'), beats: 1 },
-];
-const BATTLE_TO_A_TRANSITION: ToneNote[] = [
-  { midi: n('G4'), beats: 1 }, { midi: n('A4'), beats: 1 }, { midi: n('C5'), beats: 1 }, { midi: n('D5'), beats: 1 },
-];
+// The two bridges between the sections, each taking the lead's last bar
+// before the seam and walking through it by step. The one into B climbs
+// 5 - b6 - b7 - 1 of the home key, and that last note is the fifth of the
+// chord B opens on: every pitch of it belongs to both keys, so the arrival
+// is prepared and not given away. The one back into A climbs from below and
+// stops a step short, so that the home root itself lands on the downbeat.
+function bridgeToB(fourthRoot: string): ToneNote[] {
+  const target = n(fourthRoot) + 24 + 7;
+  return [-5, -4, -2, 0].map((step) => ({ midi: target + step, beats: 1 }));
+}
+function bridgeToA(homeRoot: string): ToneNote[] {
+  const target = n(homeRoot) + 24;
+  return [-7, -5, -4, -2].map((step) => ({ midi: target + step, beats: 1 }));
+}
+const BATTLE_TO_B_TRANSITION = bridgeToB(BATTLE_B_PROGRESSION[0][0]);
+const BATTLE_TO_A_TRANSITION = bridgeToA(BATTLE_REPRISE[0][0]);
 
 // A quick rising fanfare flourish that fires once at the top of the loop --
 // the "call to battle" sting classic Final Fantasy-style battle themes open
@@ -1108,20 +1117,6 @@ function hatPulseSparse(bars: number): PercNote[] {
   return Array.from({ length: bars * 4 }, (_, i) => ({ hit: i % 2 === 1, beats: 1 }));
 }
 
-// A short scalar lick outlining the *upcoming* section's chord, two octaves
-// up (the lead's own register) -- the generator's counterpart to
-// BATTLE_TO_B_TRANSITION/BATTLE_TO_A_TRANSITION above, so every world's A/B
-// bridge is real voice-leading into that world's own key rather than a
-// fixed pitch sequence borrowed from world 1's D minor.
-function battleTransitionLick(targetRoot: string, targetQuality: 'maj' | 'min', descending: boolean): ToneNote[] {
-  const root = n(targetRoot) + 24;
-  const third = root + (targetQuality === 'maj' ? 4 : 3);
-  const fifth = root + 7;
-  const top = root + 12;
-  const pitches = descending ? [top, fifth, third, root] : [third, fifth, top, top + (targetQuality === 'maj' ? 4 : 3)];
-  return pitches.map((midi) => ({ midi, beats: 1 }));
-}
-
 // The rising fanfare + trailing rest shape BATTLE_INTRO_STING hand-writes
 // for D minor, generalized to any key/loop length.
 function battleIntroSting(loopBeats: number, rootName: string, quality: 'maj' | 'min'): ToneNote[] {
@@ -1185,8 +1180,8 @@ function makeBattleScore(cfg: BattleScoreConfig): Score {
   const leadGen = cfg.leadGen ?? stabBar;
   const leadGenLow = (r: string, q: 'maj' | 'min') => octaveDown(leadGen(r, q));
 
-  const toB = battleTransitionLick(bProgression[0][0], bProgression[0][1], true);
-  const toA = battleTransitionLick(reprise[0][0], reprise[0][1], false);
+  const toB = bridgeToB(bProgression[0][0]);
+  const toA = bridgeToA(reprise[0][0]);
 
   // Bar landmarks the articulation hangs off: B's first bar (crashed on its
   // downbeat), B's last bar (the drag into the reprise), the loop's last bar
@@ -1480,134 +1475,14 @@ const SCORES: Record<string, Score> = {
   'battle:10': BATTLE_SCORE_10,
 };
 
-// --- The "Modern" style: the classic scores through a smoothing transform --
-//
-// Every Modern score is its classic counterpart passed through
-// modernizeScore rather than a separately-authored arrangement, so the
-// hand-written gestures that carry the arc (World 8's eroding quotation,
-// World 7's deleted bass/pad and whole-tone canon, World 6's aurora drone,
-// World 10's mirror voice) survive in both styles by construction, and any
-// later edit to a classic score reaches its Modern rendition for free. The
-// transform never touches note order or rests -- silence that is composed
-// (World 5's held bars, World 8's silent bar) stays composed -- and every
-// per-note change conserves each track's total beats, which is the loop-seam
-// invariant assertLoopBeats checks below.
-//
-// What "smoothing" concretely is, per tone track: square/sawtooth mapped to
-// clean triangle and the soft-clip drive stripped (the chiptune edge is
-// mostly timbre); attack/release floors so plucks become string-pad swells
-// (scheduleTone clamps both to the note's own duration, so a long floor is
-// safe on short notes); a floor on the ambience send for a hall tail; and,
-// in the overworld only, consecutive repeats of the same pitch tied into one
-// held note, turning arpeggiated figures legato. Percussion is policy per
-// scene kind: the overworld drops its kit (World 9's kick) and keeps only
-// the crash, softened, as weather (World 4's storm); battle keeps the full
-// kick/snare/hat march at slightly reduced gain, because the drums and tempo
-// are what keep a smoothed battle reading as a fight (the same "the rhythm
-// section never stops" rule the classic battle scores follow).
-
-interface ModernizeOpts {
-  waveMap: Partial<Record<Wave, Wave>>;
-  minAttack: number; // seconds; floor under each tone track's attack
-  minRelease: number; // seconds; floor under each tone track's release
-  minWet: number; // 0-1; floor under each tone track's ambience send
-  legato: boolean; // tie consecutive repeats of the same pitch into one note
-  keepDrums: boolean; // whether kick/snare/hat tracks survive at all
-  drumGain: number; // gain multiplier for kept kick/snare/hat
-  crashGain: number; // gain multiplier for crash tracks (always kept)
-}
-
-// Ties runs of the same pitch into one note. Rests never merge with
-// anything, so composed silence keeps its exact placement; total beats are
-// conserved by construction.
-function legatoNotes(notes: ToneNote[]): ToneNote[] {
-  const out: ToneNote[] = [];
-  for (const note of notes) {
-    const prev = out[out.length - 1];
-    if (prev && prev.midi !== null && prev.midi === note.midi) {
-      prev.beats += note.beats;
-    } else {
-      out.push({ ...note });
-    }
-  }
-  return out;
-}
-
-function modernizeScore(score: Score, opts: ModernizeOpts): Score {
-  const tracks: Track[] = [];
-  for (const track of score.tracks) {
-    if (track.kind === 'tone') {
-      tracks.push({
-        ...track,
-        wave: opts.waveMap[track.wave] ?? track.wave,
-        drive: undefined,
-        attack: Math.max(track.attack ?? 0, opts.minAttack),
-        release: Math.max(track.release ?? 0, opts.minRelease),
-        wet: Math.max(track.wet ?? 0, opts.minWet),
-        notes: opts.legato ? legatoNotes(track.notes) : track.notes.map((note) => ({ ...note })),
-      });
-    } else if (track.kind === 'crash') {
-      tracks.push({ ...track, gain: track.gain * opts.crashGain, notes: track.notes.map((note) => ({ ...note })) });
-    } else if (opts.keepDrums) {
-      tracks.push({ ...track, gain: track.gain * opts.drumGain, notes: track.notes.map((note) => ({ ...note })) });
-    }
-  }
-  return { bpm: score.bpm, loopBeats: score.loopBeats, tracks };
-}
-
-const MODERN_OVERWORLD_OPTS: ModernizeOpts = {
-  waveMap: { square: 'triangle', sawtooth: 'triangle' },
-  minAttack: 0.4,
-  minRelease: 0.7,
-  minWet: 0.3,
-  legato: true,
-  keepDrums: false,
-  drumGain: 0,
-  crashGain: 0.5,
-};
-
-const MODERN_BATTLE_OPTS: ModernizeOpts = {
-  waveMap: { square: 'triangle', sawtooth: 'triangle' },
-  // Enough to soften the chip pluck without blurring the eighth-note vamp
-  // at battle tempo, and no legato: the ostinato's repeated notes are the
-  // drive a battle needs to keep.
-  minAttack: 0.05,
-  minRelease: 0.12,
-  minWet: 0.15,
-  legato: false,
-  keepDrums: true,
-  drumGain: 0.8,
-  crashGain: 0.85,
-};
-
-// Derived per score on first use rather than as a whole table up front. The
-// default style is Classic, so a player who never opens Settings never needs
-// any of this -- and the whole table is a permanently live second copy of the
-// soundtrack, on the order of eight thousand small note objects. Building one
-// score costs well under a millisecond, so the switch to Modern is inaudible,
-// and each derived score is kept so a track that is played again is not
-// rebuilt.
-const modernCache = new Map<string, Score>();
-
-function modernScore(key: string): Score | undefined {
-  const cached = modernCache.get(key);
-  if (cached) return cached;
-  const source = SCORES[key];
-  if (!source) return undefined;
-  const derived = modernizeScore(source, key.startsWith('battle:') ? MODERN_BATTLE_OPTS : MODERN_OVERWORLD_OPTS);
-  assertLoopBeats(`${key} (modern)`, derived);
-  modernCache.set(key, derived);
-  return derived;
-}
-
 // A track's notes must sum to exactly its score's loopBeats -- the scheduler
 // advances its own audio-clock cursor by exactly loopBeats*secPerBeat each
 // pass through the loop (see MusicEngine.play), so a mismatch isn't cumulative drift,
 // it's a voice that cuts out early or overlaps itself at every loop seam.
-// Checked over every authored score at module load, and over each derived
-// Modern arrangement as it is built, since this is the one class of bug that
-// typechecks clean and can't be caught by ear from a description of the
-// notes.
+// Checked over every score at module load, since this is the one class of bug
+// that typechecks clean and can't be caught by ear from a description of the
+// notes. The Modern scores are checked bar by bar as they are arranged
+// (arranger.ts), under the same "music:" heading.
 function assertLoopBeats(key: string, score: Score) {
   for (const track of score.tracks) {
     const sum = track.notes.reduce((total, note) => total + note.beats, 0);
@@ -1621,6 +1496,43 @@ for (const [key, score] of Object.entries(SCORES)) assertLoopBeats(key, score);
 // Fades between the previous track's session gain and a new one instead of
 // hard-cutting, so a long pad note doesn't ring on top of the next scene's
 // track and switching tracks never clicks.
+// The impulse response of the Modern soundtrack's hall: two seconds and a bit
+// of noise, different in each ear, that dies away and loses its highs as it
+// does. The numbers behind the noise are fixed, so the hall is the same one
+// for every player.
+function hallImpulse(sampleRate: number): AudioBuffer {
+  const length = Math.round(2.3 * sampleRate);
+  const buffer = new AudioBuffer({ length, numberOfChannels: 2, sampleRate });
+  for (let side = 0; side < 2; side++) {
+    const data = buffer.getChannelData(side);
+    let seed = 1234567 + side * 7654321;
+    let dark = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / sampleRate;
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      const white = seed / 2147483648;
+      dark += (0.75 * Math.exp(-t * 1.6) + 0.06) * (white - dark);
+      data[i] = dark * Math.min(1, t / 0.012) * Math.exp(-t * 3.1);
+    }
+  }
+  return buffer;
+}
+
+// A number from 0 to 1 that depends only on `i`: what keeps two strokes of
+// the Modern orchestra from being identical, the same way on every pass.
+function wobble(i: number): number {
+  const x = Math.sin(i * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// One track that is sounding, or fading out: the gain everything of it goes
+// through, and what takes the rest of it out of the graph once it is silent.
+interface Session {
+  gain: GainNode;
+  schedule: (loopStart: number, secPerBeat: number, from: number, to: number) => void;
+  end: () => void;
+}
+
 // How far ahead of the audio clock the live engine schedules notes, and how
 // often it tops that up. The gap between the two is what a late timer has to
 // eat before a note is missed. Two things make a timer late: a browser holds
@@ -1629,6 +1541,14 @@ for (const [key, score] of Object.entries(SCORES)) assertLoopBeats(key, score);
 // fast as a current laptop. This clears both with a second to spare, and
 // still keeps the graph to a few seconds of notes.
 const SCHEDULE_AHEAD_S = 2.5;
+// The same for a score that is rendered rather than played.
+const OFFLINE_SLICE_S = 2;
+// The Modern mix against full scale. It sits about 3 dB under Classic, since an
+// orchestra with drums has higher peaks for the same loudness, and the busiest
+// battle still has to leave room for the sound effects.
+const MODERN_LEVEL = 0.74;
+// How loud the Modern hall is against what is sent to it.
+const HALL_RETURN = 0.9;
 const SCHEDULE_TICK_MS = 250;
 
 class MusicEngine {
@@ -1639,11 +1559,13 @@ class MusicEngine {
   // since a buffer is built at its context's sample rate.
   private noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
   private driveCurve: Float32Array<ArrayBuffer> | null = null;
-  private activeGain: GainNode | null = null;
-  // The outgoing track's ambience input, kept only so it can be unwired
-  // alongside its session gain once the crossfade has finished -- see
-  // `retire` below.
-  private activeAmbience: GainNode | null = null;
+  private active: Session | null = null;
+  private impulses = new Map<number, AudioBuffer>(); // hallImpulse, by sample rate
+  // Which request to play() is the latest: a Modern score that has to wait for
+  // its samples starts only if nothing else was asked for meanwhile.
+  private asked = 0;
+  // The world whose samples are held besides those of the Lab.
+  private worldHeld = '1';
   private current: string | null = null;
   private style: MusicStyle = 'classic';
   private stopToken = 0;
@@ -1710,10 +1632,30 @@ class MusicEngine {
     return this.driveCurve;
   }
 
+  // Fades the sounding track out and then unwires it from the graph. Silencing
+  // a session gain is not the same as removing it: it stays connected to
+  // master, and so does its whole ambience bus, whose delay feeds back into
+  // itself. The game switches score on every overworld-to-battle-and-back
+  // transition, so leaving them wired accumulates a few thousand nodes across a
+  // long session. Unwired comfortably after the 0.15s crossfade rather than
+  // immediately, because disconnecting before the ramp has reached zero would
+  // cut the outgoing echo tail dead, which is the one thing audible here.
+  private retireActive(ctx: AudioContext) {
+    const session = this.active;
+    if (!session) return;
+    this.active = null;
+    const now = ctx.currentTime;
+    session.gain.gain.cancelScheduledValues(now);
+    session.gain.gain.setValueAtTime(session.gain.gain.value, now);
+    session.gain.gain.linearRampToValueAtTime(0, now + 0.15);
+    window.setTimeout(session.end, 300);
+  }
+
   // A short slapback delay with a darkened feedback loop -- the "hall" send
-  // (ToneTrack.wet routes a fraction of a voice's signal here; classic
-  // worlds 7-10 use it, and the Modern transform floors it on every voice)
-  // for a soft reverb-like tail without a full convolution reverb. Built fresh per play() call and its wet output
+  // (ToneTrack.wet routes a fraction of a voice's signal here; Classic
+  // worlds 7-10 use it, and so does the Modern echo, at a delay of its own)
+  // for a soft reverb-like tail without a full convolution reverb. Built
+  // fresh per play() call and its wet output
   // routed into that same call's own `sessionGain` (`dest` here) rather
   // than straight to master -- crossfading away from a track (play() on a
   // new key, or setStyle() restarting the current one) ramps sessionGain to
@@ -1722,34 +1664,13 @@ class MusicEngine {
   // along with everything else instead of ringing on into the next track.
   // The same routing means duck() (which also only touches sessionGain)
   // ducks the wet tail along with the dry signal, as the player expects.
-  // Unwires a finished track from the graph. Silencing a session gain is not
-  // the same as removing it: it stays connected to master, and so does its
-  // whole ambience bus, whose delay feeds back into itself. The game switches
-  // score on every overworld-to-battle-and-back transition, so leaving them
-  // wired accumulates a few thousand nodes across a long session. Scheduled
-  // comfortably after the 0.15s crossfade rather than immediately, because
-  // disconnecting before the ramp has reached zero would cut the outgoing
-  // echo tail dead, which is the one thing audible here.
-  private retire(gain: GainNode | null, ambience: GainNode | null) {
-    if (!gain && !ambience) return;
-    window.setTimeout(() => {
-      try {
-        gain?.disconnect();
-        ambience?.disconnect();
-      } catch (e) {
-        // A node already detached (context torn down under us) is not an error
-        // worth surfacing -- the point of this call is that it stops existing.
-      }
-    }, 300);
-  }
-
-  private createAmbienceBus(ctx: BaseAudioContext, dest: GainNode): GainNode {
+  private createAmbienceBus(ctx: BaseAudioContext, dest: GainNode, seconds = 0.19, feedbackGain = 0.28): GainNode {
     const input = ctx.createGain();
     input.gain.value = 1;
     const delay = ctx.createDelay(1);
-    delay.delayTime.value = 0.19;
+    delay.delayTime.value = seconds;
     const feedback = ctx.createGain();
-    feedback.gain.value = 0.28;
+    feedback.gain.value = feedbackGain;
     const darken = ctx.createBiquadFilter();
     darken.type = 'lowpass';
     darken.frequency.value = 3200;
@@ -1766,8 +1687,117 @@ class MusicEngine {
     return input;
   }
 
-  // Which arrangement play() reads -- 'classic' (SCORES as authored) or
-  // 'modern' (modernScore's derivation of the same key). Restarts whatever's
+  // The hall the Modern orchestra sits in. A convolution costs as much as all
+  // the notes together, so a handheld gets a denser echo in its place.
+  private createHall(ctx: BaseAudioContext, dest: GainNode): AudioNode {
+    if (isHandheldDevice()) return this.createAmbienceBus(ctx, dest, 0.083, 0.58);
+    const hall = ctx.createConvolver();
+    let impulse = this.impulses.get(ctx.sampleRate);
+    if (!impulse) this.impulses.set(ctx.sampleRate, (impulse = hallImpulse(ctx.sampleRate)));
+    hall.buffer = impulse;
+    const hallReturn = ctx.createGain();
+    hallReturn.gain.value = HALL_RETURN;
+    hall.connect(hallReturn);
+    hallReturn.connect(dest);
+    return hall;
+  }
+
+  // A Classic score, ready to be scheduled into `gain`.
+  private classicSession(ctx: BaseAudioContext, score: Score, gain: GainNode): Session {
+    const ambience = this.createAmbienceBus(ctx, gain);
+    return {
+      gain,
+      schedule: (loopStart, secPerBeat, from, to) => {
+        for (const track of score.tracks) this.scheduleTrack(ctx, track, loopStart, secPerBeat, gain, ambience, from, to);
+      },
+      end: () => {
+        gain.disconnect();
+        ambience.disconnect();
+      },
+    };
+  }
+
+  // A Modern score, ready to be scheduled into `gain`. Every voice has one
+  // channel for the whole track -- its darkening, its distortion, its place
+  // from left to right, its sends to the hall and to the echo -- and a note is
+  // only a sample and its envelope, so what the audio thread carries does not
+  // grow with how much is done to the sound.
+  private modernSession(ctx: BaseAudioContext, score: ModernScore, gain: GainNode): Session {
+    const mix = ctx.createGain();
+    mix.gain.value = MODERN_LEVEL;
+    mix.connect(gain);
+    const hall = this.createHall(ctx, mix);
+    // Three quarters of a beat, the echo that falls between the beats.
+    const echo = this.createAmbienceBus(ctx, mix, Math.min(0.99, 45 / score.bpm), 0.34);
+
+    const lfos: OscillatorNode[] = [];
+    const channels = score.tracks.map((track) => {
+      const input = ctx.createGain();
+      let out: AudioNode = input;
+      if (track.cutoff) {
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = track.cutoff;
+        lowpass.Q.value = 0.5;
+        out.connect(lowpass);
+        out = lowpass;
+      }
+      if (track.drive) {
+        // Pushed into the curve and brought back by about as much.
+        const push = ctx.createGain();
+        push.gain.value = 1 + track.drive * 2;
+        const shaper = ctx.createWaveShaper();
+        shaper.curve = this.getDriveCurve();
+        const back = ctx.createGain();
+        back.gain.value = 0.62 / (1 + track.drive * 1.1);
+        out.connect(push);
+        push.connect(shaper);
+        shaper.connect(back);
+        out = back;
+      }
+      if (track.pan) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = track.pan;
+        out.connect(panner);
+        out = panner;
+      }
+      out.connect(mix);
+      for (const [amount, bus] of [[track.hall, hall], [track.echo, echo]] as const) {
+        if (!amount) continue;
+        const send = ctx.createGain();
+        send.gain.value = amount;
+        out.connect(send);
+        send.connect(bus);
+      }
+      let vibrato: GainNode | null = null;
+      if (track.vibrato) {
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 5.3;
+        vibrato = ctx.createGain();
+        vibrato.gain.value = track.vibrato;
+        lfo.connect(vibrato);
+        lfo.start();
+        lfos.push(lfo);
+      }
+      return { track, input, vibrato };
+    });
+    return {
+      gain,
+      schedule: (loopStart, secPerBeat, from, to) => {
+        for (const { track, input, vibrato } of channels) this.scheduleVoice(ctx, track, input, vibrato, loopStart, secPerBeat, from, to);
+      },
+      end: () => {
+        for (const lfo of lfos) lfo.stop();
+        for (const { input } of channels) input.disconnect();
+        gain.disconnect();
+        hall.disconnect();
+        echo.disconnect();
+      },
+    };
+  }
+
+  // Which soundtrack play() reads -- 'classic' (SCORES) or 'modern'
+  // (modernScores.ts, under the same keys). Restarts whatever's
   // currently playing under the new arrangement (bypassing play()'s own no-op
   // guard, which otherwise treats a style change on the *same* key as nothing
   // happening) so the Settings toggle takes effect immediately rather than on
@@ -1797,8 +1827,8 @@ class MusicEngine {
       return;
     }
     if (this.current === which) return;
-    const score = (this.style === 'modern' ? modernScore(which) : undefined) ?? SCORES[which];
-    if (!score) {
+    const modern = this.style === 'modern' ? modernScore(which) : undefined;
+    if (!modern && !SCORES[which]) {
       // Whatever's currently playing (if anything) is deliberately left
       // running rather than cut to silence -- an unknown key is a bug
       // elsewhere (e.g. a scene passing a world number with no score), and
@@ -1808,17 +1838,45 @@ class MusicEngine {
       console.warn(`music.play: no score for "${which}", leaving current track playing`);
       return;
     }
+    this.current = which;
     const ctx = this.ensureCtx();
-    const now = ctx.currentTime;
-
-    if (this.activeGain) {
-      const prevGain = this.activeGain;
-      prevGain.gain.cancelScheduledValues(now);
-      prevGain.gain.setValueAtTime(prevGain.gain.value, now);
-      prevGain.gain.linearRampToValueAtTime(0, now + 0.15);
-      this.retire(prevGain, this.activeAmbience);
-      this.activeAmbience = null;
+    const asked = ++this.asked;
+    if (!modern) {
+      const score = SCORES[which];
+      this.begin(ctx, score.bpm, score.loopBeats, 0, (gain) => this.classicSession(ctx, score, gain));
+      return;
     }
+    const start = () => {
+      if (asked !== this.asked) return;
+      this.begin(ctx, modern.bpm, modern.loopBeats, modern.introBeats, (gain) => this.modernSession(ctx, modern, gain));
+      this.prepare(which);
+    };
+    // A score whose samples are still being made lets the track before it
+    // play on until they are.
+    const zones = zonesOf(modern);
+    if (sampleBank.has(zones)) start();
+    else void sampleBank.load(zones).then(start);
+  }
+
+  // What the game is likely to ask for next in the Modern style: the battle
+  // of the world the player walks in, or that world again after its battle,
+  // and the Lab. Their samples are made while the current score plays, so a
+  // battle starts on its music, and those of the worlds left behind are let
+  // go of.
+  private prepare(which: string) {
+    const world = which.split(':')[1];
+    if (world !== '1' || which === 'battle:1') this.worldHeld = world;
+    const keys = new Set([`overworld:${this.worldHeld}`, `battle:${this.worldHeld}`, 'overworld:1', which]);
+    const zones = [...keys].flatMap((key) => zonesOf(modernScore(key)!));
+    sampleBank.keepOnly(zones);
+    void sampleBank.load(zones);
+  }
+
+  // Crossfades from the track that is sounding to a new one, and keeps the new
+  // one going round. Its first `introBeats` are played once.
+  private begin(ctx: AudioContext, bpm: number, loopBeats: number, introBeats: number, open: (gain: GainNode) => Session) {
+    const now = ctx.currentTime;
+    this.retireActive(ctx);
     // The outgoing track's own lookahead timer. It is already self-
     // terminating on the token check, but clearing it means the callback
     // never runs at all rather than running once to discover it is stale.
@@ -1831,13 +1889,14 @@ class MusicEngine {
     sessionGain.gain.value = 0;
     sessionGain.connect(this.master!);
     sessionGain.gain.linearRampToValueAtTime(1, now + 0.15);
-    this.activeGain = sessionGain;
-    this.current = which;
-    const ambience = this.createAmbienceBus(ctx, sessionGain);
-    this.activeAmbience = ambience;
+    const session = open(sessionGain);
+    this.active = session;
 
-    const secPerBeat = 60 / score.bpm;
-    const loopBeatsSeconds = score.loopBeats * secPerBeat;
+    const secPerBeat = 60 / bpm;
+    const wholeSeconds = loopBeats * secPerBeat;
+    // From one pass to the next: the pass after the first begins where the
+    // intro would have ended.
+    const loopSeconds = (loopBeats - introBeats) * secPerBeat;
     const token = ++this.stopToken;
 
     // Notes are handed to the audio graph a little ahead of when they sound,
@@ -1850,7 +1909,8 @@ class MusicEngine {
     // frame the battle starts on. Scheduled SCHEDULE_AHEAD_S ahead, the graph
     // holds the few dozen notes that are sounding or about to.
     //
-    // `loopStart` is the audio-clock time the loop being scheduled began at,
+    // `loopStart` is the audio-clock time the first beat of the pass being
+    // scheduled falls at (for a pass without its intro, would have fallen at),
     // and `scheduledTo` the time up to which its notes have been handed
     // over. Both are this session's own cursors, advanced by what was
     // scheduled, not re-read from ctx.currentTime: that clock stays frozen
@@ -1869,17 +1929,15 @@ class MusicEngine {
       const now = ctx.currentTime;
       if (scheduledTo < now) {
         scheduledTo = now + 0.05;
-        while (loopStart + loopBeatsSeconds <= scheduledTo) loopStart += loopBeatsSeconds;
+        while (loopStart + wholeSeconds <= scheduledTo) loopStart += loopSeconds;
       }
       const horizon = now + SCHEDULE_AHEAD_S;
       while (scheduledTo < horizon) {
-        const loopEnd = loopStart + loopBeatsSeconds;
+        const loopEnd = loopStart + wholeSeconds;
         const to = Math.min(horizon, loopEnd);
-        for (const track of score.tracks) {
-          this.scheduleTrack(ctx, track, loopStart, secPerBeat, sessionGain, ambience, scheduledTo, to);
-        }
+        session.schedule(loopStart, secPerBeat, scheduledTo, to);
         scheduledTo = to;
-        if (to === loopEnd) loopStart = loopEnd;
+        if (to === loopEnd) loopStart = introBeats ? loopStart + loopSeconds : loopEnd;
       }
       this.timer = window.setTimeout(scheduleAhead, SCHEDULE_TICK_MS);
     };
@@ -1891,51 +1949,60 @@ class MusicEngine {
   // the game loop (the promotional video's capture script,
   // dev_notes/PROMO_VIDEO_BUILD_TASK.md, which encodes the buffer to a file).
   // play()'s lookahead timer cannot drive an OfflineAudioContext, whose clock
-  // only advances while it renders, so every loop that fits the length is
-  // scheduled up front, from time zero, through the same master bus, session
-  // gain, ambience bus and schedulers the live engine plays through, and the
-  // context is rendered in one go. The live engine is not involved: its
-  // context, buses, timers and current track are left as they are, and the
-  // offline context gets a noise buffer of its own (getNoiseBuffer is keyed
-  // by context). The last loop runs past `seconds` and is cut by the buffer's
-  // end, so a length that is a whole number of loops ends on a loop seam.
+  // only advances while it renders, so the render is stopped every two seconds
+  // to be handed the next notes, through the same master bus and the same
+  // session the live engine plays through. A score handed over whole would be
+  // thousands of live nodes from its first moment, and take minutes. The live
+  // engine is not involved: its context, buses, timers and current track are
+  // left as they are, and the offline context gets a noise buffer of its own
+  // (getNoiseBuffer is keyed by context). The last loop runs past `seconds` and
+  // is cut by the buffer's end, so a length that is a whole number of loops ends
+  // on a loop seam.
   async renderScore(which: string, style: Exclude<MusicStyle, 'mute'>, seconds: number): Promise<AudioBuffer> {
-    const score = (style === 'modern' ? modernScore(which) : undefined) ?? SCORES[which];
+    const modern = style === 'modern' ? modernScore(which) : undefined;
+    const score = modern ?? SCORES[which];
     if (!score) throw new Error(`music.renderScore: no score for "${which}"`);
+    if (modern) await sampleBank.load(zonesOf(modern));
     const sampleRate = 44100;
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
-    const master = this.buildMasterBus(ctx);
     const sessionGain = ctx.createGain();
-    sessionGain.gain.value = 1;
-    sessionGain.connect(master);
-    const ambience = this.createAmbienceBus(ctx, sessionGain);
+    sessionGain.connect(this.buildMasterBus(ctx));
+    const session = modern ? this.modernSession(ctx, modern, sessionGain) : this.classicSession(ctx, SCORES[which], sessionGain);
     const secPerBeat = 60 / score.bpm;
-    const loopSeconds = score.loopBeats * secPerBeat;
-    const loops = Math.ceil(seconds / loopSeconds);
-    for (let i = 0; i < loops; i++) {
-      for (const track of score.tracks) {
-        this.scheduleTrack(ctx, track, i * loopSeconds, secPerBeat, sessionGain, ambience);
+    const wholeSeconds = score.loopBeats * secPerBeat;
+    const loopSeconds = (score.loopBeats - (modern?.introBeats ?? 0)) * secPerBeat;
+    // The offline clock can be stopped at a time and set going again, and at
+    // every stop the notes of the next slice are handed over.
+    let start = 0;
+    let from = 0;
+    const hand = (until: number) => {
+      while (from < until) {
+        const end = start + wholeSeconds;
+        const to = Math.min(until, end);
+        session.schedule(start, secPerBeat, from, to);
+        from = to;
+        if (to === end) start += loopSeconds;
       }
+    };
+    hand(OFFLINE_SLICE_S * 2);
+    for (let at = OFFLINE_SLICE_S; at < seconds; at += OFFLINE_SLICE_S) {
+      void ctx.suspend(at).then(() => {
+        hand(at + OFFLINE_SLICE_S * 2);
+        void ctx.resume();
+      });
     }
     return ctx.startRendering();
   }
 
   stop() {
     this.stopToken++;
+    this.asked++;
     this.current = null;
     if (this.timer !== null) {
       window.clearTimeout(this.timer);
       this.timer = null;
     }
-    if (this.activeGain && this.ctx) {
-      const now = this.ctx.currentTime;
-      this.activeGain.gain.cancelScheduledValues(now);
-      this.activeGain.gain.setValueAtTime(this.activeGain.gain.value, now);
-      this.activeGain.gain.linearRampToValueAtTime(0, now + 0.15);
-      this.retire(this.activeGain, this.activeAmbience);
-      this.activeGain = null;
-      this.activeAmbience = null;
-    }
+    if (this.ctx) this.retireActive(this.ctx);
   }
 
   resume() {
@@ -1959,9 +2026,9 @@ class MusicEngine {
   // opponent, ~700ms apart) each land cleanly instead of one's restore
   // stomping the next duck.
   duck(ms: number, depth = 0.35) {
-    if (!this.activeGain || !this.ctx) return;
+    if (!this.active || !this.ctx) return;
     const now = this.ctx.currentTime;
-    const gain = this.activeGain.gain;
+    const gain = this.active.gain.gain;
     gain.cancelScheduledValues(now);
     gain.setValueAtTime(gain.value, now);
     gain.linearRampToValueAtTime(depth, now + 0.08);
@@ -2043,6 +2110,64 @@ class MusicEngine {
     }
   }
 
+  // The same for a voice of a Modern score, whose notes are samples. Strokes
+  // differ a little from one another, a few milliseconds and a few percent of
+  // loudness, as they do under a player's hands; a sustained sample is entered
+  // at a different place each time.
+  private scheduleVoice(
+    ctx: BaseAudioContext,
+    track: VoiceTrack,
+    input: GainNode,
+    vibrato: GainNode | null,
+    startAt: number,
+    secPerBeat: number,
+    from: number,
+    to: number
+  ) {
+    const early = 1e-6; // a pass reaches a beat by a different sum than the one before it did
+    let beats = 0;
+    track.notes.forEach((note: VoiceNote, index) => {
+      const t = startAt + beats * secPerBeat;
+      beats += note.beats;
+      if (note.midi === null || t < from - early || t >= to - early) return;
+      const held = note.beats * secPerBeat * (track.gate ?? 1);
+      const pitches = Array.isArray(note.midi) ? note.midi : [note.midi];
+      pitches.forEach((midi, k) => {
+        const sample = sampleBank.get(track.inst, midi);
+        if (!sample) return;
+        const chance = wobble(index * 7 + k * 3 + track.name.length);
+        const source = ctx.createBufferSource();
+        source.buffer = sample.buffer;
+        source.loop = sample.loop;
+        source.playbackRate.value = Math.pow(2, (midi - sample.zone) / 12);
+        if (vibrato) {
+          vibrato.connect(source.detune);
+          source.onended = () => {
+            try {
+              vibrato.disconnect(source.detune);
+            } catch (e) {
+              // The track was taken down first, and the note went with it.
+            }
+          };
+        }
+        const envelope = ctx.createGain();
+        source.connect(envelope);
+        envelope.connect(input);
+
+        const begin = Math.max(t, 0) + chance * (track.vibrato ? 0.012 : 0.004);
+        const volume = (track.gain * (note.vel ?? 1) * (0.94 + 0.12 * chance)) / Math.sqrt(pitches.length);
+        const attack = Math.min(track.attack ?? 0.002, held * 0.8);
+        const release = track.release ?? 0.1;
+        envelope.gain.setValueAtTime(0, begin);
+        envelope.gain.linearRampToValueAtTime(volume, begin + attack);
+        envelope.gain.setValueAtTime(volume, begin + held);
+        envelope.gain.setTargetAtTime(0, begin + held, release / 4);
+        source.start(begin, sample.loop ? chance * sample.buffer.duration : 0);
+        source.stop(begin + held + release * 1.5);
+      });
+    });
+  }
+
   private scheduleTone(
     ctx: BaseAudioContext,
     wave: Wave,
@@ -2062,7 +2187,7 @@ class MusicEngine {
     osc.detune.value = detuneCents;
 
     const g = ctx.createGain();
-    // A ToneTrack's own attack/release (e.g. a modern-style string pad's
+    // A ToneTrack's own attack/release (e.g. a string pad's
     // slow swell) overrides the default fast synth envelope, clamped so a
     // long override can never eat the whole note on an unexpectedly short
     // beat.

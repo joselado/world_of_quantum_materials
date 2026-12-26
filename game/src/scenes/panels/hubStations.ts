@@ -1019,8 +1019,8 @@ export function showStoryLog(scene: HubScene) {
 // reader data/settings.ts's StoryLength comment lists). Presentation: text size (FONT_SCALE_PRESETS, read
 // live by every fontPx() call), full screen (ON_OFF_PRESETS over ui/
 // fullscreen.ts's live scale-manager state, the one row with no save field
-// behind it), music style (MUSIC_STYLE_PRESETS, which of audio/music.ts's
-// SCORES/SCORES_MODERN tables MusicEngine draws from), touch controls
+// behind it), music style (MUSIC_STYLE_PRESETS, which of the two
+// soundtracks MusicEngine draws from), touch controls
 // (TOUCH_CONTROLS_PRESETS, the overworld's on-screen walking arrows).
 //
 // Difficulty is the one meant to be revisited mid-playthrough rather than set

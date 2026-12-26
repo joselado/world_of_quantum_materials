@@ -2916,28 +2916,52 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'each falls back alone, and only a release still owed is told' };
   }
 
-  // Every score in the Modern arrangement. The Classic ones are measured as the
-  // game loads; a Modern one is built and measured the first time it is played
-  // in that style, so nothing sees a broken one until something plays it. The
-  // engine reports it on the console, and a console error fails a test.
+  // Every Modern score. A score is arranged, and its bars counted, the first
+  // time it is asked for, so nothing sees a broken one until something plays
+  // it; the arranger reports it on the console, and a console error fails a
+  // test. Then the largest one is played for real: its samples are made in the
+  // workers, every note has one, and what comes out of the speakers is not
+  // silence.
   async function testModernScores() {
-    const keys = [];
-    for (let world = 1; world <= 10; world++) keys.push(`overworld:${world}`, `battle:${world}`);
-    const silent = await page.evaluate(async (keys) => {
+    const problems = await page.evaluate(async () => {
       const { music } = await import('/src/audio/music.ts');
-      const before = { style: music['style'], wanted: music['wanted'] };
-      music.setStyle('modern');
-      const silent = [];
-      for (const key of keys) {
-        music.play(key);
-        if (music['current'] !== key) silent.push(key);
+      const { modernScore } = await import('/src/audio/modernScores.ts');
+      const { sampleBank } = await import('/src/audio/sampleBank.ts');
+      const { zonesOf } = await import('/src/audio/arranger.ts');
+      const problems = [];
+      for (let world = 1; world <= 10; world++) {
+        for (const key of [`overworld:${world}`, `battle:${world}`]) if (!modernScore(key)?.tracks.length) problems.push(`${key} has no Modern score`);
       }
+      const before = { style: music['style'], wanted: music['wanted'] };
+      const { ctx, dest } = music.getSfxBus();
+      const analyser = ctx.createAnalyser();
+      dest.connect(analyser);
+      const wave = new Float32Array(analyser.fftSize);
+      music.setStyle('modern');
+      const old = music['active'];
+      music.play('battle:10');
+      if (music['current'] !== 'battle:10') problems.push('battle:10 was asked for and is not the current track');
+      const until = performance.now() + 40000;
+      while (music['active'] === old && performance.now() < until) await new Promise((r) => setTimeout(r, 100));
+      if (music['active'] === old) problems.push('the samples of battle:10 were not ready after 40 s');
+      else if (!sampleBank.has(zonesOf(modernScore('battle:10')))) problems.push('battle:10 started without all of its samples');
+      else if (ctx.state === 'running') {
+        let peak = 0;
+        const heardBy = performance.now() + 10000;
+        while (peak < 0.02 && performance.now() < heardBy) {
+          await new Promise((r) => setTimeout(r, 50));
+          analyser.getFloatTimeDomainData(wave);
+          for (const v of wave) peak = Math.max(peak, Math.abs(v));
+        }
+        if (peak < 0.02) problems.push(`battle:10 plays and is silent (peak ${peak.toFixed(4)})`);
+      }
+      dest.disconnect(analyser);
       music.setStyle(before.style);
       if (before.wanted) music.play(before.wanted);
-      return silent;
-    }, keys);
-    if (silent.length) return { pass: false, detail: `asked for and not played: ${silent.join(', ')}` };
-    return { pass: true, detail: `${keys.length} scores built and played` };
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: '20 scores arranged, the last battle played' };
   }
 
   // A phone turned from side to side: the canvas has to end at the size that

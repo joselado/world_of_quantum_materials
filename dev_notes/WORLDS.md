@@ -18,8 +18,8 @@ binding as ever. Everything outside the maps is unaffected.
 **Implementation status:** the fiction below is settled and the code is on it —
 `data/materials.ts`'s `WORLD_NAMES`, `art/biomes.ts`, `art/skyPainting.ts` and the
 per-material modules under `scenes/overworld/terrain/materials/`. One piece
-is still outstanding: §1's World 7 pedal and World 10 mixture, together with §4's
-progress-keyed Lab theme, tracked in `MUSIC_BUILD_TASK.md`.
+is still outstanding: §4's progress-keyed Lab theme, and §1's World 10 mixture in the
+Classic style (the Modern one has it), tracked in `MUSIC_BUILD_TASK.md`.
 
 ---
 

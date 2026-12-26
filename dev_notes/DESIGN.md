@@ -2378,17 +2378,36 @@ fight the after-story points at (§5).
 
 All audio is procedural Web Audio with no external assets
 (`game/src/audio/music.ts`) — one looping overworld score and one battle score
-per world, in two arrangements the player picks from the Lab's Settings
-station: "Classic" (chiptune-leaning arpeggios and a driving battle kit) and
-"Modern", which is not authored separately but is the classic scores passed
-through a per-track smoothing transform (`modernizeScore`): string-pad
-attack/release swells, square/sawtooth mapped to clean triangle with the
-drive stripped, repeated pitches tied legato, a raised ambience send, and
-the overworld's drum kit dropped (battle keeps its full kit so a fight still
-reads as a fight). Because Modern is derived rather than re-composed, the
-hand-written gestures in the world-by-world table below survive in both
-styles, and an edit to a classic score reaches its Modern rendition
-automatically.
+per world, in two styles the player picks from the Lab's Settings station.
+"Classic" is chiptune-leaning, with arpeggios and a driving battle kit.
+"Modern" is the soundtrack of a modern RPG: twenty pieces of its own, written
+for strings, brass, choir, organ, piano, solo violin and flute, guitars, great
+drums and a full kit, all of them synthesized in the game
+(`game/src/audio/instruments.ts`, `modernScores.ts`).
+
+**The two styles share the arc and the keys.** The keys, modes and tempi of
+the table below hold for both. Its last column describes the Classic piece, and
+the Modern one keeps that gesture with instruments of its own. It has a light
+band under Worlds 1 to 6, nothing but the held F# under World 7, and an empty
+eighth bar in World 8. What Modern adds:
+
+- **Two tunes that come back.** The theme of World 1, whose first bar is the
+  first bar of the Classic one, returns broken in World 8 and is what the Mirror
+  learns in World 10. The refrain of the first battle returns in the last one,
+  with the choir and the organ over it.
+- **Pieces with a form.** An introduction played once, a verse, a second part, a
+  refrain with everybody on it, and a turn back. The introduction is left out
+  when the piece loops.
+- **A battle arc of its own.** The Modern battles build toward the end: an
+  adventure (1), a groove (2), a chase (3), a storm (4), something large under the
+  ice (5), a gallop (6), the last fight with the sun on it (7), the first battle's
+  verse as a funeral march (8), a bar of seven with the semitone D and E flat (9),
+  and the climax (10), organ and choir between F# minor and C, a tritone apart.
+- **World 10 as a mixture and a canon.** The player's tune is played clean, and
+  a distorted copy follows it a bar behind, then half a bar, then together with it.
+  Underneath, figures of Worlds 2, 3 and 4 sound at once in F#, through the same
+  distortion, since distortion marks what the Mirror has devoured. The closer the
+  copy comes, the less of them is left.
 
 **The ten overworld scores are one arc rather than ten moods**, and its shape
 is `dev_notes/WORLDS.md`'s light rule: the sequence darkens as coherence is
@@ -2411,7 +2430,7 @@ fourth, the dead sun seen in the mirror.
 | 4 | C Aeolian | 132 | First minor world; a crash every fourth bar as the storm overhead — the first percussion in any overworld |
 | 5 | C Phrygian | 84 | Flat second as the world's whole colour; held bare fifths, whole bars of silence, nothing arriving on the tonic |
 | 6 | C Ionian | 116 | The false calm: World 1's own key and progression return, with a stuttering F#5 drone that grinds against the F chord |
-| 7 | F# whole-tone | 76 | **The hard turn.** Bass and pad deleted, reverb send on for the first time, no chord progression at all — a two-voice canon in a collection with no tonic |
+| 7 | F# whole-tone | 76 | **The hard turn.** Bass and pad deleted, reverb send on for the first time, no chord progression at all — a two-voice canon in a collection with no tonic, over one held F# that lets the depth be heard |
 | 8 | F# Phrygian | 58 | The loss beat: World 1's melody at the tritone, bent into the mode, each phrase losing another note until the last bar is silence |
 | 9 | F# Phrygian dominant | 140 | Major third over a flat second; F# and G chords grinding a semitone apart, driven square lead over a bare kick |
 | 10 | F# Lydian | 158 | The lead answered a bar later by an exact copy of itself — the world modelling the player — over a held F#–C tritone |
@@ -2424,7 +2443,7 @@ the only world that quotes another** — a quote earns its place there because
 World 8 is where the arc's loss beat lands (`WORLDS.md` §5), and a melody
 coming back wrong is the cheapest way to make a loss audible.
 
-**The battle scores stay outside the arc**: bright, fast and driving in every
+**The Classic battle scores stay outside the arc**: bright, fast and driving in every
 world, because a fight is the player's own coherence pushing back against a
 world losing its own. What they carry instead is articulation — a crash on
 the downbeat of each eight-bar section boundary, a snare fill dragging the
@@ -2483,9 +2502,8 @@ contextual tutorial tips, the Story Mode/Superposition Mode picker, and the thre
 epochs with their after-story are all in place (§2, §4, §5, §7). `game/` is the only build; there is no separate no-install
 single-file `demo/` prototype. All audio is procedural Web Audio with no external assets
 (`game/src/audio/music.ts`), with both an overworld track and a battle track per world in
-two selectable arrangements — "Classic" and "Modern", the latter derived from the classic
-scores by a smoothing transform — toggled live from the Lab's Settings station; the ten
-overworld scores form one darkening arc across the sequence (§7's "Soundtrack").
+two selectable soundtracks, "Classic" and "Modern", toggled live from the Lab's Settings
+station; the ten overworld scores of each form one darkening arc across the sequence (§7's "Soundtrack").
 
 Not yet built:
 - A mobile wrapper (Capacitor) and playtesting with students.
