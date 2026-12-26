@@ -162,6 +162,15 @@ well as for a desktop: plates go through `game/src/ui/touch.ts` (`forFinger`, `f
 `notePx`), nothing needs a key or a hover, and `npm run component-check -- --only phone`
 measures it. `dev_notes/STYLE.md`'s "On a phone" has the numbers.
 
+## The game runs smoothly
+A smooth game comes first, on a computer and on a smartphone. Locked by the owner on
+2026-12-27: "in terms of cost, the game should run smoothly both here and in smartphones" and
+"smooth gaming experience is a key point, lock it". Every change that draws something on each
+frame is measured before and after with the project skill `measure-smoothness`, at full speed
+and with the CPU slowed the way a phone is (`THROTTLE=4`), on the same machine at the same
+time. A change that makes a frame dearer than before is not finished: the cost is brought down
+first, and where a look and the frame rate conflict, the frame rate stays and the detail goes.
+
 ## The worlds are joined
 Consecutive worlds have to look connected. Locked by the owner on 2026-12-26: "make sure worlds
 look connected, some of those images seem they are disconnected (lock this)". At both ends of a
