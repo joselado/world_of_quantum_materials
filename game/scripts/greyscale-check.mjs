@@ -856,6 +856,8 @@ async function main() {
         }
         t.pause();
       });
+      // The motes in the air drift by the frame.
+      s.children.list.filter((o) => o.type === 'ParticleEmitter').forEach((o) => o.pause());
       // The light in the frames swings with the scene's clock (ui/waveFrame.ts).
       Object.defineProperty(s.time, 'now', { get: () => 0, set: () => {}, configurable: true });
     });

@@ -23,13 +23,14 @@ const STONE_DARK = 0x4f4336;
 
 // How much of the first world's light the rock keeps, for a plate of each
 // world: the wall is seen by that world's own light, and the light dies along
-// the road (WORLDS.md's light rule). It falls through the day to its lowest
-// in World 7, where the sky goes out, and what little the last three worlds
-// have is their own: fog-glow, magma, the network. Index 0 is the Lab, where
+// the road (WORLDS.md's light rule). It falls through the day to the night of
+// World 6, comes back low for the last sun over World 7's canyon, and is
+// lowest after it, where what little the last three worlds have is their own:
+// the glow left on the lakes, magma, the network. Index 0 is the Lab, where
 // the premise is told. The ending and the after-story are told from World
 // 10's cliff and take its rock. On the dark slabs chalk and the world's own
 // pigment carry the line work, since charcoal no longer shows.
-const SLAB_LIGHT = [1, 1, 1, 0.87, 0.62, 0.5, 0.4, 0.32, 0.35, 0.35, 0.4];
+const SLAB_LIGHT = [1, 1, 1, 0.87, 0.62, 0.5, 0.4, 0.46, 0.35, 0.35, 0.4];
 
 export function slabLightFor(world: number): number {
   return SLAB_LIGHT[Math.max(0, Math.min(SLAB_LIGHT.length - 1, world))];

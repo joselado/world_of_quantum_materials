@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { blend } from './colors';
 import { circleSteps, eachArcPoint } from './arcs';
 import { FastGraphics } from './fastGraphics';
 
@@ -20,7 +21,7 @@ import { FastGraphics } from './fastGraphics';
 // - A convex shape is a fan from its first point (fillConvex), which is also
 //   how every ellipse and dot is filled (fillOval).
 //
-// The known triangles are used under WebGL only. The Canvas renderer has no
+// The known triangles are used under WebGL, and for an opaque fill. The Canvas renderer has no
 // triangulator to save -- it fills a path natively -- and it antialiases the
 // shared edge of two abutting triangles on both sides, which leaves a hairline
 // through every translucent fill split into more than one. So a Canvas frame
@@ -34,7 +35,9 @@ export type TriangulatedPoints<P extends { x: number; y: number } = { x: number;
 // concave carries at least seven (a traced outline has its four corners plus
 // EDGE_SUBDIVISIONS-1 points along every boundary edge, art/contours.ts), and
 // takes its own triangulation if it brought one, the general path if not.
-export function fillPolygon(g: Phaser.GameObjects.Graphics, pts: TriangulatedPoints) {
+// `opaque` says that the fill has no transparency, so that a Canvas frame may
+// take the triangles too, which art/canvasRenderer.ts seals to the tiles beside.
+export function fillPolygon(g: Phaser.GameObjects.Graphics, pts: TriangulatedPoints, opaque = false) {
   if (pts.length === 4) {
     const [a, b, c, d] = pts;
     g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
@@ -46,7 +49,7 @@ export function fillPolygon(g: Phaser.GameObjects.Graphics, pts: TriangulatedPoi
     return;
   }
   const tris = pts.tris;
-  if (!tris || !drawnByWebGL(g)) {
+  if (!tris || !(opaque || drawnByWebGL(g))) {
     g.fillPoints(pts, true);
     return;
   }
@@ -57,6 +60,33 @@ export function fillPolygon(g: Phaser.GameObjects.Graphics, pts: TriangulatedPoi
     g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
   }
 }
+
+// The same fill with its colour running down the screen, from `c0` at `y0` to
+// `c1` at `y1`. A shape of more than four points that is `convex` is filled as
+// a fan.
+export function fillPolygonRamp(g: Phaser.GameObjects.Graphics, pts: TriangulatedPoints, y0: number, c0: number, y1: number, c1: number, convex = false) {
+  if (pts.length === 4 && pts[0].y === pts[1].y && pts[2].y === pts[3].y) {
+    // A tile's own square, far edge first: its corners are the ramp's ends.
+    const [a, b, c, d] = pts;
+    g.fillGradientStyle(c0, c0, c1, c1, 1);
+    g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
+    g.fillGradientStyle(c0, c1, c1, c1, 1);
+    g.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
+    return;
+  }
+  const tris = convex || pts.length === 4 ? fanOf(pts.length) : pts.tris ?? earcut(pts);
+  const at = (y: number) => blend(c0, c1, Math.min(1, Math.max(0, (y - y0) / (y1 - y0 || 1))));
+  for (let i = 0; i < tris.length; i += 3) {
+    const a = pts[tris[i]];
+    const b = pts[tris[i + 1]];
+    const c = pts[tris[i + 2]];
+    const cc = at(c.y);
+    g.fillGradientStyle(at(a.y), at(b.y), cc, cc, 1);
+    g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
+  }
+}
+const FANS: number[][] = [];
+const fanOf = (n: number) => (FANS[n] ??= Array.from({ length: n - 2 }, (_, i) => [0, i + 1, i + 2]).flat());
 
 // Fills a stored outline moved to (x, y) and scaled by `scale`, which is how a
 // shape drawn hundreds of times a frame from one outline is placed (a tree
@@ -234,7 +264,7 @@ const MAX_ELLIPSE_STEPS = 32;
 // goes through `arc`, which the renderer expands into about a hundred
 // segments whatever the radius is -- so a two-pixel spark costs the same
 // hundred-odd triangles as a shape filling the screen, and the game draws
-// those by the hundred per frame in the bog, the star field and every attack.
+// those by the hundred per frame on the lakes, in the star field and in every attack.
 export function fillDot(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number) {
   fillOval(g, x, y, r * 2, r * 2);
 }

@@ -126,3 +126,10 @@ export function projectBelow(lane: number, depth: number, drop: number): Project
 export function laneClipAt(depth: number): number {
   return CANVAS_W / 2 / (TILE_SCALE * LANE_PX * projectTile(0, depth).scale) + 1;
 }
+
+// Where the land ends on screen and the sky begins. The projection's own
+// horizon (HORIZON_Y) is where a plane without end would arrive; the land is
+// drawn to DRAW_DISTANCE_TILES and stops well below it, as land that curves
+// away does, so the skyline stands on the last of the ground and not on a band
+// of empty air above it.
+export const SKYLINE_Y = 172;

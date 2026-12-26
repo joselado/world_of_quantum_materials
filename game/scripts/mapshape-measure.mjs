@@ -6,7 +6,7 @@
 //  - **mean row width** -- how much walkable floor an occupied row holds. The
 //    Storm Flats' wideness is this number.
 //  - **runs/row** -- how many disjoint walkable stretches a row holds, which
-//    is what genuine route choice looks like once counted. The Entangled Web's
+//    is what genuine route choice looks like once counted. The Entangled Canyon's
 //    wideness is this number instead, at barely more floor than a corridor.
 //
 // A redone world is in band at a mean row width of at least 40% of the grid's

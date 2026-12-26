@@ -7,12 +7,12 @@ import { hazeTarget } from '../../sky';
 import type { FeatureCore } from '../../../../world/mapgen';
 import type { AccentTile, TerrainView } from '../types';
 
-// 'ice' (the Vortex Glacier, world 5): the frozen lake beyond the open sheet
-// the player crosses, and the vortex pits punched through the sheet itself.
+// 'ice' (the Vortex Glacier, world 5): the vortex pits punched through the
+// sheet of ice the player crosses. The dark melt water around the sheet, with
+// its floes, is pools.ts's, and the pressure ice standing in it is crag.ts's.
 //
-// The lake is a per-tile accent (drawIceAccent): still, faceted, and nothing
-// else. A pit is drawn whole, once, by drawVortices -- after the tile pass
-// and under the atmosphere (paint.ts's drawTerrain) -- because what is in it
+// A pit is drawn whole, once, by drawVortices -- after the ground and under
+// the atmosphere (paint.ts's drawTerrain) -- because what is in it
 // is one thing spanning every tile of its disc: an Abrikosov vortex. The
 // order parameter vanishes in a small normal core, the flux the sheet has
 // expelled from everywhere else threads through that core, and a persistent
@@ -21,19 +21,17 @@ import type { AccentTile, TerrainView } from '../types';
 // its centre; streamlines spiral in from its rim to its core, thinning
 // outward; the whole pattern turns slowly and steadily -- a persistent
 // current never slows -- in the same sense in every pit, since the trapped
-// flux all points one way; and the core glows, the only light this world has
+// flux all points one way; and the core glows, the only light this world makes itself
 // (WORLDS.md section 2, world 5; STYLE.md's "Off-path terrain materials").
 //
 // Every point of it is generated on the ground plane, in tiles around the
 // core, and projected with the tile projection (projectTile), so the swirl
 // lies flat in the ice, foreshortens with the pit and stands still in the
-// world as the camera moves. The pit's own tiles carry no facets under it
-// (drawIceAccent returns on a tile inside a feature), so the streamlines are
-// the only lines in the bowl.
+// world as the camera moves. No floe drifts over the pit's own tiles, so
+// the streamlines are the only lines in the bowl.
 
 // The bowl's radius is the punched radius less this, in tiles, so a lip of
-// lake stays between the bowl and the sheet: the rim, lit by the contact rim
-// the boundary already gets.
+// water stays between the bowl and the side of the ice.
 const BOWL_INSET = 0.5;
 // The normal core, as a fraction of the pit's radius, with a floor so the
 // smallest pit still has a core the glow can be seen in.
@@ -75,15 +73,14 @@ const RING_ALPHA = 0.18;
 const CIRCLE_STEPS = 28;
 // The core: dark where the condensate is gone, with the trapped flux glowing
 // in it -- the brightest point in the pit and brighter than the ice, since
-// it is the only light this world has. The pulse is slow and shallow because
+// it is the only light this world makes itself. The pulse is slow and shallow because
 // trapped flux is trapped: it is not going anywhere, and it never goes out.
 const CORE_DARK = 0x06101a;
 const FLUX_GLOW = 0x8fe0f4;
 const FLUX_BRIGHT = 0xecfaff;
 const PULSE_MS = 1100;
-// Where the pass stops drawing and how it fades before that -- the same span
-// the per-tile detail pass uses (paint.ts's DETAIL_MAX_DEPTH and its fade), so
-// a pit's vortex goes with the lake's facets rather than outlasting them.
+// Where the pass stops drawing and how it fades before that, as a share of the
+// draw distance: past it the air holds nearly all of the pit.
 const VORTEX_MAX_DEPTH = 0.75;
 const VORTEX_FADE_FROM = VORTEX_MAX_DEPTH * 0.62;
 // A ground point this close to the camera plane, or behind it, is clipped to
@@ -93,21 +90,16 @@ const NEAR_EPS = 0.05;
 
 export function drawIceAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { cx, cy, s, gx, gy, depth, haze, detail } = tile;
-  if (detail <= 0) return;
-  // A pit's tiles are the bowl drawVortices paints across them: no facets,
-  // so the streamlines are the only lines inside it.
-  if (tile.feature) return;
+  // Only the battle arena's stand: in the overworld it is open melt water with
+  // floes on it (pools.ts).
+  if (detail <= 0 || tile.ahead !== null) return;
   const air = depth * 0.75;
 
-  // The lake itself: a still, faceted sheet. Pale cleavage lines at a couple
-  // of fixed orientations per tile, and no motion at all -- the glacier is
-  // the world that pushes something invisible away from itself, not the world
-  // that shimmers.
+  // A still, faceted sheet: pale cleavage lines at a couple of fixed
+  // orientations per tile, and no motion at all.
   const shimmer = 0.5 + 0.3 * Math.sin(gx * 1.7 + gy * 2.3);
   g.lineStyle(1, blend(0xcdeeff, haze, air), 0.3 * shimmer * detail);
-  // Both cleavage lines in one path. They already share a stroke style, and a
-  // lake is a few hundred tiles a frame, so issuing them as one path halves
-  // the stroke calls the world makes without touching a pixel of it.
+  // Both cleavage lines in one path, since they share a stroke style.
   g.beginPath();
   g.moveTo(cx - 2.6 * s, cy - 0.4 * s);
   g.lineTo(cx + 2.4 * s, cy - 1.1 * s);
@@ -125,7 +117,7 @@ interface GroundPoint {
 
 // Every pit in view, each drawn whole. Depth is measured the way the tile
 // pass measures a row -- the pit's centre row's far edge against the draw
-// distance -- so the vortex fades over the same stretch as its lake.
+// distance.
 export function drawVortices(view: TerrainView) {
   const haze = hazeTarget(view, view.biome);
   for (const pit of view.plan.features) {

@@ -24,9 +24,12 @@ export interface ContourPoint {
   y: number;
 }
 
+// A stretch of the boundary: `line` lies on it, and `outer` is the same line
+// moved a little off it along the boundary's own normal, which is how a reader
+// knows which way each point of the edge faces.
 export interface ContourShadow {
-  band: number; // 0 = nearest the boundary (darkest)
-  points: ContourPoint[];
+  line: ContourPoint[];
+  outer: ContourPoint[];
 }
 
 export interface TileContour {
@@ -34,14 +37,14 @@ export interface TileContour {
   // plain quad is (far-left, far-right, near-right, near-left) so the two are
   // interchangeable at the draw call.
   outline: ContourPoint[];
-  // Soft contact-shadow strips hugging this tile's share of the boundary, one
-  // strip per band per unbroken run of boundary sides. On a walkable tile they
-  // lie just inside the floor; on a solid tile they lie just beyond it, so the
-  // same junction is shaded from both sides. A run is one strip rather than one
-  // per side precisely so two strips can never overlap at a turn and stack
-  // their alphas into an ink blot.
+  // This tile's share of the boundary, one strip per unbroken run of boundary
+  // sides. On a walkable tile `outer` lies just inside the floor; on a solid
+  // tile just beyond the line. Every point moves along the boundary's own
+  // normal there, which the two tiles that meet in it share, so the strips of a
+  // whole edge join up. terrain/bank.ts cuts a path tile's into the faces of
+  // the step (`facesOf`), and the canyon and the sea read those.
   shadow: ContourShadow[];
-  // The walkable side's lit lip, just inside the shadow: a polyline per run of
+  // The walkable side's lit lip, just inside the edge: a polyline per run of
   // boundary sides, stroked pale so the floor catches an edge light against
   // the darker mass beyond it. Empty on a solid tile.
   rim: ContourPoint[][];
@@ -75,16 +78,9 @@ const SMOOTH_LAMBDA = 0.5;
 // Sub-segments each boundary tile-edge is drawn as. Both tiles sharing the
 // edge use the same sub-points, so the curve is watertight.
 const EDGE_SUBDIVISIONS = 4;
-// Contact-shadow band depths, measured from the boundary curve. The walkable
-// side gets two stacked bands for a soft falloff; the solid side gets a single
-// deeper one, since nothing on that side needs to stay readable underneath it.
-const FLOOR_SHADOW_BANDS: Array<[number, number]> = [
-  [0, 0.13],
-  [0.13, 0.3],
-];
-const SOLID_SHADOW_BANDS: Array<[number, number]> = [[0, 0.25]];
-// How far inside the boundary the lit lip runs -- inside the darkest shadow
-// band's own start, so the two read as one edge rather than two lines.
+// How far `outer` lies from the boundary curve, on the walkable side.
+const FLOOR_SHADOW_REACH = 0.34;
+// How far inside the boundary the lit lip runs.
 const RIM_OFFSET = 0.045;
 // How far to each side of a ground seam the two colours run into each other.
 const FADE_WIDTH = 0.17;
@@ -259,6 +255,38 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
   const at = (c: number): ContourPoint =>
     isBoundary[c] || isSeam[c] ? { x: posX[c], y: posY[c] } : { x: latticeX(c, stride), y: latticeY(c, stride) };
 
+  // The boundary's normal at each of its corners, toward the walkable side: the
+  // mean of the two edges that meet there. On a diagonal staircase every corner
+  // gets the diagonal's own normal, where each edge's would point a different
+  // way from the last and cut the strip into teeth. A pinch, where four edges
+  // meet, has no normal of its own and leaves each edge its own.
+  const normalAt = (c: number, edge: BoundaryEdge): ContourPoint => {
+    const meet = incident[c];
+    if (meet.length !== 2) return { x: edge.nx, y: edge.ny };
+    const x = edges[meet[0]].nx + edges[meet[1]].nx;
+    const y = edges[meet[0]].ny + edges[meet[1]].ny;
+    const len = Math.hypot(x, y) || 1;
+    return { x: x / len, y: y / len };
+  };
+  const smoothChain = (run: number[], sides: { edge: number; forward: boolean }[], lines: (ContourPoint[] | null)[]): ChainPoint[] => {
+    const chain: ChainPoint[] = [];
+    run.forEach((s, i) => {
+      const edge = edges[sides[s].edge];
+      const [from, to] = sides[s].forward ? [edge.a, edge.b] : [edge.b, edge.a];
+      const a = normalAt(from, edge);
+      const b = normalAt(to, edge);
+      lines[s]!.forEach((p, k, line) => {
+        if (i > 0 && k === 0) return;
+        const t = k / (line.length - 1);
+        const nx = a.x + (b.x - a.x) * t;
+        const ny = a.y + (b.y - a.y) * t;
+        const len = Math.hypot(nx, ny) || 1;
+        chain.push({ p, nx: nx / len, ny: ny / len });
+      });
+    });
+    return chain;
+  };
+
   const grid: (TileContour | null)[][] = [];
   for (let y = 0; y < gridH; y++) {
     const row: (TileContour | null)[] = [];
@@ -291,20 +319,12 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
         if (line) for (let k = 1; k < line.length - 1; k++) outline.push(line[k]);
       }
 
-      const walkableTile = walk(x, y);
-      const bands = walkableTile ? FLOOR_SHADOW_BANDS : SOLID_SHADOW_BANDS;
-      const sign = walkableTile ? 1 : -1;
       const shadow: ContourShadow[] = [];
       const rim: ContourPoint[][] = [];
-      for (const run of boundaryRuns(sides.map(({ edge: e }) => e))) {
-        const chain = buildChain(run, lines, (s) => edges[sides[s].edge]);
-        bands.forEach(([inner, outer], band) => {
-          shadow.push({
-            band,
-            points: offsetChain(chain, inner * sign).concat(offsetChain(chain, outer * sign).reverse()),
-          });
-        });
-        if (walkableTile) rim.push(offsetChain(chain, RIM_OFFSET));
+      for (const run of walk(x, y) ? boundaryRuns(sides.map(({ edge: e }) => e)) : []) {
+        const chain = smoothChain(run, sides, lines);
+        shadow.push({ line: chain.map(({ p }) => p), outer: offsetChain(chain, FLOOR_SHADOW_REACH) });
+        rim.push(offsetChain(chain, RIM_OFFSET));
       }
       const fade: TileContour['fade'] = [];
       if (ground && corners.some((c) => isSeam[c])) {

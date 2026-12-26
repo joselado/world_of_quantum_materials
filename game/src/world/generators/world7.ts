@@ -10,7 +10,10 @@
 
 import { GeneratedMap, GridPoint, MIN_SEGMENT_WIDTH, WorldScale, clamp, makeColorGrid, makeGrid, paintBand } from './shared';
 
-const LANE_WIDTH = 3;
+// A lane is a chain of islands, one at every rung, with a bridge between each
+// and the next (terrain/materials/canyon.ts draws both).
+const LANE_WIDTH = 4;
+const BRIDGE_WIDTH = 2;
 const FAN_ROWS = 5;
 const RUNG_INTERVAL = 7;
 const RUNG_HEIGHT = 2;
@@ -26,6 +29,7 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
   const maxOffset = Math.max(...offsets.map(Math.abs));
 
   const laneWidth = scale.tiles(LANE_WIDTH);
+  const bridgeWidth = scale.tiles(BRIDGE_WIDTH, MIN_SEGMENT_WIDTH);
   const fanRows = scale.tiles(FAN_ROWS);
   const rungInterval = scale.tiles(RUNG_INTERVAL);
   const rungHeight = scale.tiles(RUNG_HEIGHT);
@@ -68,8 +72,12 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
     const fanT = clamp(Math.min(i, totalRows - 1 - i) / fanRows, 0, 1);
     const laneCenters = offsets.map((off) => center + off * fanT);
     history.push({ y, laneCenters });
+    const phase = i % rungInterval;
+    const shore = scale.tiles(1, 1);
+    const nearGuardian = Math.abs(i - midRow) <= 2;
+    const bridge = fanT > 0.85 && !nearGuardian && phase >= rungHeight + shore && phase < rungInterval - shore;
     laneCenters.forEach((lc, li) => {
-      const span = paintBand(walkable, gridW, y, lc, laneWidth);
+      const span = paintBand(walkable, gridW, y, lc, bridge ? bridgeWidth : laneWidth);
       const behind = laneSpans[li];
       laneSpans[li] = span;
       if (!span || !behind) return;

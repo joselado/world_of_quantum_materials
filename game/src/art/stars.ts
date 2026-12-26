@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { blend } from './colors';
 import { CANVAS_W } from './perspective';
-import { fillDot } from './shapes';
+import { fillDot, fillOval } from './shapes';
 
 // The starfield the last four worlds carry (WORLDS.md section 1's "The
 // stars"), and what it is doing is telling the player what the final enemy is
@@ -10,8 +10,8 @@ import { fillDot } from './shapes';
 // by the time it is finished the player has been looking at a picture of World
 // 10's boss for three worlds:
 //
-//   7  The Entangled Web    scattered     faint unconnected points
-//   8  The Screened Swamp   first links   strange connections between a few
+//   7  The Entangled Canyon    scattered     faint unconnected points
+//   8  The Screened Lakes   first links   strange connections between a few
 //   9  The Defect Scars     occluded      cloud hides part of the pattern
 //  10  The Devouring Mirror the network   every point joined
 //
@@ -32,8 +32,8 @@ import { fillDot } from './shapes';
 // looks up in World 10 is seeing the sky they saw in World 7 finished, and a
 // re-rolled one could not be.
 
-// The nodes, in a normalised box: x across the full frame, y down the strip of
-// sky above the mist. Authored in a loose arc rather than a grid or an even
+// The nodes, in a normalised box: x across the full frame, y down the sky to
+// just above the skyline. Authored in a loose arc rather than a grid or an even
 // scatter -- a grid reads as a screen and an even scatter reads as a texture,
 // and this has to read as something that has been *built*.
 const NODES: [number, number][] = [
@@ -105,13 +105,13 @@ const NETWORK_LINKS: [number, number][] = [
   [15, 12],
 ];
 
-// Where the strip of usable sky is: nearly all of it, down to just above the
-// horizon line. The field is drawn *under* the mist band (scenes/overworld/
+// Where the usable sky is: nearly all of it, down to just above the skyline.
+// The field is drawn *under* the mist on the skyline (scenes/overworld/
 // sky.ts), so how far a star fades is the atmosphere's answer, not this
 // module's -- which is what puts the network in the world's air instead of on
-// the front of the frame, and what lets it use the whole sky rather than the
-// strip above the mist. The corner HUD plates own the top few rows at both
-// ends, so the pattern is authored to keep its own centre of mass below them.
+// the front of the frame, and what lets it use the whole sky. The corner HUD
+// owns the top rows at the left, so the pattern is authored to keep its own
+// centre of mass below them.
 const BAND_TOP = 6;
 const BAND_FLOOR_LIFT = 22;
 // A last touch of fade at the very floor, so a node never lands exactly on
@@ -144,6 +144,9 @@ export interface StarSky {
    *  a figure on its own and not a thing in a sky. */
   drown?: number;
   weight?: number;
+  /** How far the stars have come out, 0 to 1 (1 by default): World 7 still has
+   *  the sun in its sky, and they come with the dusk on the way to its pass. */
+  out?: number;
 }
 
 // The first world that carries any of this, and the one that carries all of
@@ -168,6 +171,8 @@ function nodeAt(i: number, o: StarSky): { x: number; y: number; fade: number } {
 function drawOcclusion(o: StarSky) {
   const drift = (o.now * 0.004) % (CANVAS_W + 500);
   const floor = o.horizonY - BAND_FLOOR_LIFT;
+  // The smoke is as dark as the sky it hangs in, and only takes stars away.
+  const smoke = blend(o.target, 0x1a0808, 0.75);
   [
     { x: drift - 250, w: 300, h: 26, y: 0.3 },
     { x: drift - 620, w: 380, h: 30, y: 0.62 },
@@ -176,15 +181,15 @@ function drawOcclusion(o: StarSky) {
     // Nested ellipses rather than one, so the bank has no edge: a hard-edged
     // occluder reads as a shape drawn over the stars instead of as air in
     // front of them.
-    [1, 0.72, 0.45].forEach((f, i) => {
-      o.g.fillStyle(o.target, 0.3 - i * 0.06);
-      o.g.fillEllipse(bank.x, cy, bank.w * f, bank.h * f);
-    });
+    for (let f = 1; f > 0.2; f -= 0.2) {
+      o.g.fillStyle(smoke, 0.2);
+      fillOval(o.g, bank.x, cy, bank.w * f, bank.h * f, 20);
+    }
   });
 }
 
 export function drawStarNetwork(o: StarSky) {
-  if (o.world < STARS_FROM_WORLD) return;
+  if (o.world < STARS_FROM_WORLD || o.out === 0) return;
   const g = o.g;
   const star = blend(STAR_LIGHT, o.target, o.drown ?? STAR_DROWN);
   const link = blend(LINK_LIGHT, o.target, o.drown ?? STAR_DROWN);
@@ -213,7 +218,7 @@ export function drawStarNetwork(o: StarSky) {
     // did: what was a field of ordinary stars in World 7 is a thing that is
     // switched on by World 10.
     const lit = complete ? 1 : 0.72;
-    g.fillStyle(star, 0.9 * p.fade * twinkle * lit);
+    g.fillStyle(star, 0.9 * p.fade * twinkle * lit * (o.out ?? 1));
     fillDot(g, p.x, p.y, complete ? 1.9 : 1.3);
     // A soft halo on the finished network only, which is the difference
     // between points in a sky and nodes that are doing something.

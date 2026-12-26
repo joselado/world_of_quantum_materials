@@ -526,7 +526,7 @@ export function drawTurnPreview(
     const kind = isPlayer ? 'crystal' : opponentIcon;
     const icon =
       kind === 'golem'
-        ? makeBossIcon(scene, TURN_PREVIEW_ICON_SIZE, material.color)
+        ? makeBossIcon(scene, TURN_PREVIEW_ICON_SIZE, material.color, material.variant)
         : kind === 'model'
           ? makeModelIcon(scene, TURN_PREVIEW_ICON_SIZE, playerMaterial)
           : kind === 'quantum'

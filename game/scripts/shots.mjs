@@ -76,8 +76,8 @@ const WORLDS = [
   [4, 'The Storm Flats'],
   [5, 'The Vortex Glacier'],
   [6, 'The Broken Coast'],
-  [7, 'The Entangled Web'],
-  [8, 'The Screened Swamp'],
+  [7, 'The Entangled Canyon'],
+  [8, 'The Screened Lakes'],
   [9, 'The Defect Scars'],
   [10, 'The Devouring Mirror'],
 ];

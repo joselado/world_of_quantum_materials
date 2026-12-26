@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -275,7 +276,7 @@ function buyNoetherMove(scene: GuardianPanelHost, id: string, cost: number) {
   if ((scene.game.registry.get('qumatessence') as number) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(String(scene.qumatessence));
+  setQumatessence(scene.tokenText, scene.qumatessence);
   scene.game.registry.set('unlockedMoves', [...scene.getUnlockedMoves(), id]);
   // The pane stays on the move just bought. Without a row picked it follows
   // the first move still for sale, which this purchase changes.
@@ -438,7 +439,7 @@ function buyStatPoint(scene: GuardianPanelHost, key: keyof Stats, value: number,
   scene.qumatessence = current - cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
   scene.game.registry.set('playerStats', updated);
-  scene.tokenText.setText(String(scene.qumatessence));
+  setQumatessence(scene.tokenText, scene.qumatessence);
   persistFromRegistry(scene.game.registry);
   // Rebuild the whole panel so the new value and the next point's own price
   // are what the pane shows, and the token total on display stays correct.

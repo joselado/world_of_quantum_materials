@@ -16,17 +16,10 @@ const NO_STRETCH: Stretch = { x: 1, y: 1 };
 // function below returns, and what drawRim lights.
 type Outline = { x: number; y: number }[];
 
-// A shard's outline, walked clockwise from its top point -- what
-// drawShardShape strokes, and what art/boss.ts lights as a grain boundary.
-export function shardOutline(size: number, stretch: Stretch = NO_STRETCH): { x: number; y: number }[] {
+// A shard's outline, walked clockwise from its top point.
+function shardOutline(size: number, stretch: Stretch = NO_STRETCH): { x: number; y: number }[] {
   const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
   return [P(0, -size), P(size * 0.55, -size * 0.25), P(size * 0.32, size * 0.55), P(0, size * 0.9), P(-size * 0.32, size * 0.55), P(-size * 0.55, -size * 0.25)];
-}
-
-// A cube's outline, walked clockwise from its top corner.
-export function cubicOutline(size: number, stretch: Stretch = NO_STRETCH): { x: number; y: number }[] {
-  const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
-  return [P(0, -size * 0.85), P(size * 0.55, -size * 0.45), P(size * 0.55, size * 0.25), P(0, size * 0.65), P(-size * 0.55, size * 0.25), P(-size * 0.55, -size * 0.45)];
 }
 
 // A single faceted gem, drawn centered on (0,0) in the Graphics object's own
@@ -62,8 +55,7 @@ export function drawShardShape(
 
 // A blocky isometric cube -- top rhombus + two shaded side faces -- the
 // "cubic" habit (pyrite, galena, fluorite). The blunt counterpart to
-// `drawShardShape`'s angular point among art/boss.ts's golem grains, where a
-// mass built only of points reads as spiky rather than heavy.
+// `drawShardShape`'s angular point.
 export function drawCubicShape(g: Phaser.GameObjects.Graphics, size: number, color: number, stretch: Stretch = NO_STRETCH): Outline {
   const P = (x: number, y: number) => ({ x: x * stretch.x, y: y * stretch.y });
   const top = P(0, -size * 0.85);

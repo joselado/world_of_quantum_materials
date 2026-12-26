@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import Phaser from 'phaser';
 import { addPanelFrame, PANEL_TITLE_PAD } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -349,7 +350,7 @@ function startLevelUp(scene: GuardianPanelHost, move: Move, nextLevel: 1 | 2 | 3
   if (((scene.game.registry.get('qumatessence') as number) || 0) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(String(scene.qumatessence));
+  setQumatessence(scene.tokenText, scene.qumatessence);
   persistFromRegistry(scene.game.registry);
   destroyPanel(scene);
   showLevelStreak(scene, move.id, nextLevel);

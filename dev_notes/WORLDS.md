@@ -16,11 +16,10 @@ this file (the naming law, the light rule, the escalation spines, the premise) a
 binding as ever. Everything outside the maps is unaffected.
 
 **Implementation status:** the fiction below is settled and the code is on it —
-`data/materials.ts`'s `WORLD_NAMES`, `art/biomes.ts`, `art/horizons.ts` and the
-per-material modules under `scenes/overworld/terrain/materials/`. Two pieces
-are still outstanding, each tracked in its own file: §4's depth-projected flanks
-in `HORIZON_BUILD_TASK.md`; and §1's World 7 pedal and World 10 mixture,
-together with §4's progress-keyed Lab theme, in `MUSIC_BUILD_TASK.md`.
+`data/materials.ts`'s `WORLD_NAMES`, `art/biomes.ts`, `art/skyPainting.ts` and the
+per-material modules under `scenes/overworld/terrain/materials/`. One piece
+is still outstanding: §1's World 7 pedal and World 10 mixture, together with §4's
+progress-keyed Lab theme, tracked in `MUSIC_BUILD_TASK.md`.
 
 ---
 
@@ -31,7 +30,8 @@ together with §4's progress-keyed Lab theme, in `MUSIC_BUILD_TASK.md`.
 The player is a quantum material — a quantum thing — walking into that. Each world is
 further into it than the last, and the light dying across the sequence is not an
 art choice but the story made visible: the worlds get darker because coherence
-is being lost, and the last of it goes out in World 7 when the sky does.
+is being lost. World 7 is lit by the last sun, it sets in World 8, and it does not
+rise again.
 
 The final enemy is a machine-learning model that devours coherence and defeats
 the player **by understanding them** — because to learn a quantum thing is to
@@ -83,28 +83,35 @@ The sequence is one long day dying — and the day is coherence. This is the
 premise (§0) rendered as light, so the rule is diegetic rather than atmospheric:
 the player is watching decoherence arrive.
 
-Morning → midday → afternoon → stormy dusk → overcast twilight → night →
-**stars alone** → fog → firelight → the network's glow.
+Morning → midday → afternoon → storm → overcast twilight → night under an aurora →
+**the last sun** → dusk → firelight → the network's glow.
 
-**After World 7, the sun never returns.** The world's own light — fog-glow,
-magma, the Mirror's network — is what lights Worlds 8–10 from the ground. The
-day does not come back, and the back third stays somewhere it cannot reach.
+**World 7 has the last sun, and it does not come back.** It hangs low over the
+canyon and everything it touches is gold, the warmest light in the game and the
+last that any world receives. World 8 is the dusk after it. From World 9 on it is
+night, and what lights a world is its own: the lava, then the Mirror's network.
 
-**The edge light on a crystal says where the light comes from.** Through World 6
-it lies along the upper edge, received from the sky, the aurora included. From
-World 7 on, whose sky has gone out, it lies along the lower edge, given off by
-the ground the crystal hovers over.
+**The light does not fail in one straight line, and the return is part of the
+story.** The storm covers the sun, the overcast thins it, and the night of World 6
+looks like the end of it. Then it comes back once. A light that only ever got
+weaker would be a fade. One that returns, at its most beautiful, and then sets is a
+loss, and the player walks through it.
 
-**Starlight is the one thing received from above in the back third**, and it is
+**The edge light on a crystal says where the light comes from.** Through World 8
+it lies along the upper edge, received from the sky, the aurora and the afterglow
+included. From World 9 on it lies along the lower edge, given off by the ground the
+crystal hovers over.
+
+**Starlight is the one thing received from above after the dusk**, and it is
 there to carry the network arc (§1's "The stars"), not to relight the world. It
 is the faintest light in the game: it never raises the ground's value, never
 casts, and never competes with a world's emitted sources. A world reads as dark
 with the stars in it exactly as it does without them — they are a figure in the
 sky, not illumination.
 
-World 6 is the hinge: the first world where the sun is gone and the light is
-already emitted (the aurora), a preview of the rule before the sky itself is
-taken away.
+World 6 is the first night: no sun at all, and the only light in the sky is one the
+sky itself gives off. It shows the player what a world without the sun is before
+the last sun is taken.
 
 ### The stars
 
@@ -116,8 +123,8 @@ been looking at a picture of World 10's boss for three worlds.
 
 | World | Stage | What the sky shows |
 |---|---|---|
-| **7** The Entangled Web | **scattered** | Faint, ordinary stars. Unconnected points, nothing to read into them yet. |
-| **8** The Screened Swamp | **first links** | Strange connections appear between a few of them — lines no constellation would draw. |
+| **7** The Entangled Canyon | **scattered** | Faint, ordinary stars, coming out toward the pass as the sun goes down. Unconnected points, nothing to read into them yet. |
+| **8** The Screened Lakes | **first links** | Strange connections appear between a few of them — lines no constellation would draw. |
 | **9** The Defect Scars | **occluded** | Cloud drifts across and hides part of the pattern, so what is being assembled cannot be seen whole. |
 | **10** The Devouring Mirror | **the network** | Every point joined. The thing that has been assembling itself is finished, and it is what the player is about to fight — and it has come down: the ground of this world carries the same network, switched on (§2). |
 
@@ -128,9 +135,9 @@ The player is watching one thing being built across four worlds, not four
 different skies, and a link that comes and goes would read as weather.
 
 **World 7's points stay unconnected.** That world's *ground* is already nodes
-joined by bonds (its lanes and cross-link rungs), so a connected sky above it
-would restate the terrain and read as tensor networks rather than as the enemy.
-Unconnected points above a bonded floor is the useful arrangement: the sky is
+joined by bonds (its rock islands and the bridges between them), so a connected sky
+above it would restate the terrain and read as tensor networks rather than as the
+enemy. Unconnected points above a bonded floor is the useful arrangement: the sky is
 doing something the ground is not, which is what makes it worth looking at.
 
 **Occlusion at World 9 is the point, not a gap.** Hiding part of the pattern one
@@ -141,18 +148,18 @@ shape you cannot quite see is the more honest picture of the thing anyway.
 *motion beneath the melody*** — the chord progression, the moving bass line, the
 chordal pad. **World 7 itself keeps only a sustained single-pitch pedal**: nothing
 in that world changes pitch, implies harmony, or articulates rhythm under the
-lead, and the reverb that arrives with it stays on to the end. Wording the removal
+lead, and the reverb that arrives with it, the echo of a canyon, stays on to the end. Wording the removal
 around motion rather than around instruments is what makes it total for that
 world while permitting the one thing World 7 needs to be audible at all.
 
 **What plays under the lead in Worlds 8, 9 and 10 is accompaniment that has been
 through that removal, never accompaniment that survived it.** World 8's harmony
-runs seven bars and then breaks off into a bar of nothing, which is the fog.
+runs seven bars and then breaks off into a bar of nothing, which is a moment put out.
 World 9's grinds a semitone against itself in the most scorched mode available,
 over a bare pulse rather than a groove. World 10's is borrowed. None of the three
 is the unbroken, untroubled accompaniment Worlds 1 to 6 walk on, and none of them
-may become it: the day does not come back in sound any more than it does in
-light.
+may become it: in sound the day is already over in World 7, one world before the
+dusk says so.
 
 That pedal is not a concession. **World 6's F♯ drone is the intruder grinding
 against the home key; World 7's pedal is that same drone, victorious, with
@@ -183,38 +190,45 @@ Two ramps run in parallel, and both are legible in a screenshot cropped to the
 player's feet.
 
 **What the impassable terrain is** — from "you just wouldn't walk there" to "it
-would kill you": forest → stone → a drop → ground the storm strikes → ice and
-pits → broken rock and open sea → nothing at all → water that takes you → molten crust →
-terrain that consumes.
+would kill you": forest → stone → scree → a flood the storm strikes → melt water and
+vortices → broken rock and open sea → the depth of a canyon → water that takes you →
+lava → terrain that consumes.
 
 **What the walkable ground is** — from ground *built for walking* (a field
 path, a tiled aisle), to ground that merely *happens to be traversable* (ice,
-a shingle beach), to ground that *isn't ground at all* (filaments over void, scorched
-crust, a surface that dissolves behind you).
+a shingle beach), to ground that is *what is left standing* (rock bridges over a
+canyon, a shelf the water closes in on, scorched clay between lava, a surface that
+dissolves behind you).
 
 A world where neither spine holds is a world that will read as placeholder art.
+
+**The unwalkable looks clearly unwalkable, in every world.** The walkable ground
+stands a step above everything else and the side of that step is in view, so where
+the road ends is a drop onto something else and never a change of colour on one
+floor (§4's "Continuity"). The surround then says what kind of no it is. A material that could be
+taken for another kind of floor has failed, however right its physics is.
 
 ---
 
 ## 2. The worlds
 
 The walkable route is one flat colour in every world (`STYLE.md`'s "Overworld path"): what a
-world *is* is carried by its palette, its light, and the impassable surround beside the route,
-not by a pattern painted on the floor. The **Walkable** column below is that floor's colour and
-the corridor's own shape; the **Impassable** column is where each world's character actually
-lives.
+world *is* is carried by its palette, its light, the painted land on its skyline, and the
+impassable surround beside the route, not by a pattern painted on the floor. The **Walkable**
+column below is that floor's colour and the corridor's own shape; the **Impassable** column is
+where each world's character actually lives.
 
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
 | 1 | **The Mean Fields** | open wheat / mown grass, a hedgerow dividing it for a stretch | dense summer forest | bright morning |
-| 2 | **The Stone Lattice** | open pale sandstone floor, columns standing in it | the column field the hall is cut out of | hard midday sun |
-| 3 | **The Winding Borders** | a network of lit ledges between domains, meeting at junctions | shallow drop to sunken dead floors | bright, windy, motionless afternoon |
-| 4 | **The Storm Flats** | banded indigo ground, glowing boundary channels | ground the storm strikes | stormy dusk |
-| 5 | **The Vortex Glacier** | an open sheet of pale ice | vortex pits punched through it with trapped-flux glow, frozen lake beyond | overcast twilight |
-| 6 | **The Broken Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, swells rolling in with the spin's two signs on them | night, green aurora |
-| 7 | **The Entangled Web** | white-gold causeway | true void | no sky |
-| 8 | **The Screened Swamp** | a peat shelf, wide at the entrance and closing to a bank by the end | pools of open water punched into it that take you; reeds standing in them | mist-glow and the moments burning in the pools |
-| 9 | **The Defect Scars** | an open plain of scorched clay | molten crust — wounds still open, and vacancies punched through the plain | red glow |
+| 2 | **The Stone Lattice** | open pale sandstone floor, columns standing in it | the field of round fluted columns the hall is cut out of | hard midday sun |
+| 3 | **The Winding Borders** | a network of lit ledges between domains, meeting at junctions | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
+| 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
+| 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
+| 6 | **The Broken Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | night, green aurora |
+| 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
+| 8 | **The Screened Lakes** | a grassy shelf, wide at the entrance and closing to a bank by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
+| 9 | **The Defect Scars** | an open plain of scorched clay | lava, with currents and plates of crust on it, round the plain and in the vacancies punched through it | night, the lava's red glow |
 | 10 | **The Devouring Mirror** | pale silver-violet floor | near-black ground carrying the network — glowing nodes, weighted links, sparking — and the event horizon hanging behind the pass | the network's own glow |
 
 ### 1 — The Mean Fields *(mean field, spontaneous symmetry breaking)*
@@ -248,8 +262,8 @@ duplication.
 
 Built rather than grown: an open-air stone cloister in hard midday sun, and the
 only architecture in the game. The floor is wide flat pale stone with columns
-standing in it, and it is cut out of a field of identical sandstone columns with
-dark shadow gaps, evenly spaced, marching off in both directions — so the hall
+standing in it, and it is cut out of a field of identical sandstone columns, round
+and fluted, each with its base and its capital, evenly spaced, marching off in both directions — so the hall
 is an aisle through a colonnade that continues past it rather than a room with
 sides.
 
@@ -267,7 +281,7 @@ straight ones — which is what stops two consecutive daylight worlds from readi
 as one. A cloister that drifted would be a ruin, and a ruin is a different world.
 
 Civilization is a brief episode: one built world, then never again. World 9's
-molten crust carries a few toppled column drums, which is what makes that a
+lava carries a few toppled column drums, which is what makes that a
 story rather than a set-dressing experiment.
 
 ### 3 — The Winding Borders *(topological band theory)*
@@ -288,10 +302,10 @@ junction where several domains meet the player picks which boundary to follow
 north. Freedom without a single tile of walkable bulk, and a deliberate change of
 pace between two open worlds.
 
-**The drop is shallow, and never true void.** The domains are visible one storey
-down as fields of dead rubble, jammed, airless, nothing moving. This matters for
-three reasons: nothingness is World 7's one card, and spending it at slot three
-pre-spoils the emotional peak the light rule exists to protect; a gapped bulk is
+**The drop is shallow, and it lands on something.** The domains are visible one
+storey down as fields of dead rubble, jammed, airless, nothing moving. This matters
+for three reasons: depth is World 7's one card, and spending it at slot three
+spoils the canyon; a gapped bulk is
 *matter* — present, extended, inert, just unavailable — which is the actual
 physics; and the player still navigates by colour territory, which the Voronoi
 shape depends on.
@@ -302,9 +316,10 @@ look.** Drawn as a flat wash it measured a local contrast of 0.03 against
 surface-less expanse reads as another kind of floor rather than as somewhere you
 cannot go. Talus is the terrain a body refuses before the mind is asked. What
 delivers it is the hard cast shadow under every piece rather than the rock
-itself, and three rules hold it there: **obtuse shapes only, and no glint**,
-since facets and sparkle are the crystals' own language and the player and every
-wild encounter is one; **nothing animates**; and **every phase keeps its rubble,
+itself, and three rules hold it there: **blunt boulders only, and no
+glint** — a boulder has a lit top, a front and a side turned away, all matt and with
+no sharp point, since points and sparkle are the crystals' own language and the
+player and every wild encounter is one; **nothing animates**; and **every phase keeps its rubble,
 including the trivial one**, or that domain quietly recovers the walkable read
 the whole material exists to remove. It earns a physics reading besides: a
 gapped bulk is rigid and jammed, matter that cannot flow or carry anything
@@ -346,55 +361,53 @@ clouds race overhead while the ground stays perfectly still.
 
 ### 4 — The Storm Flats *(integer and fractional quantum Hall effect)*
 
-Discrete flat colour bands underfoot in a single-hue indigo ramp, a soft dark
-strip along each band's lower boundary, and a glowing channel at every boundary
-— which is not decoration but the subject, since edge channels live between
-filled Landau levels. The bands run across the whole world, walkable and
-impassable alike: they are a property of the ground, not of the route through
-it. They are uniform along a row, which is why this world keeps its signature
-while its floor stays flat.
+A plain under water, in a storm. The low ground is flooded, and what is higher
+stands out of it as islands of heath: grass bent by the wind, and here and there a
+tree the lightning has killed. The rain draws rings on the water, and the road is the
+pale bare ground that stands above all of it.
 
-Landau levels *are* dispersionless flat bands, so "Flats" is the physics, not
-the weather — the same trick as "Mean Fields", where the terrain noun is also
-the term of art. It is also the honest terrain noun for an engine that cannot
-draw a hill.
+**The flood is the physics.** In the quantum Hall effect disorder makes a rough
+landscape for the electrons, and filling a Landau level is water rising in it. While
+the water lies in lakes, or the land in islands, nothing crosses the sample in the
+bulk and the Hall conductivity stays on its plateau; what carries the current runs
+along the shores, the edges between full and empty, always with the water on the same
+hand. So the
+outlines of the islands are contour lines of one smooth landscape, and a shore is
+the thing to look at in this world. Landau levels are also dispersionless flat
+bands, which makes "Flats" the term of art and the terrain noun at once, the same
+trick as "Mean Fields".
 
 **The impassable ground is the ground the storm strikes**, and sky and surround
 are one event rather than two features: a forked bolt cracks down out of the
-dusk every few seconds, lands in the off-path ground, and lights it for as long
-as it lasts, leaving the burn scars the field is textured with. That is the
-escalation spine stated in a single image — nobody has to be told why not to
-walk there — and it is why this world sits between a drop and a glacier. **A
-strike never lands on the walkable path**; one that did would say the opposite
-of everything the world means.
+clouds every few seconds, lands beside the road, and lights the ground for as long
+as it lasts. That is the escalation spine stated in a single image — nobody has to
+be told why not to walk there. **A strike never lands on the walkable path**; one
+that did would say the opposite of everything the world means.
 
 Two constraints hold it there. **Occasional, never strobing** — a strike is an
 event, and a continuously flickering frame competes with the fight and is
 unpleasant to play under. And the flash stays **local to the tile it hits**: it
 is momentarily the brightest thing on screen, and gameplay owns the extremes, so
 the route and the player's own crystal have to keep their values through one.
-Light falling on struck ground is honest here, since the sun is gone but the sky
-is not — the light rule forbids received light from World 7 on, starlight
-excepted, and that exception lights nothing.
 
-The boundary shadow strips are lighting, not landform — they give flat bands
-material depth without promising elevation the engine can't deliver. The bands
-and their channels are what this world's terrain teaches; with a flat floor and
-a name that speaks of flats rather than orbits, the quantised orbit itself is
-carried by the world's writing and its quiz material rather than by the ground.
+The shape of the road, a trunk with mirrored branches that branch again, is the
+self-similar spectrum of an electron on a lattice in a field. The quantised orbit
+itself is carried by the world's writing and its quiz material rather than by the
+ground.
 
 ### 5 — The Vortex Glacier *(superconductivity, Nambu, Majorana)*
 
-An open sheet of ice at overcast twilight, with one or two vortex pits punched
-clean through it. Each pit is a vortex, drawn as one: a dark, rim-lit bowl
+An open sheet of ice at overcast twilight, lying in dark melt water. Floes drift on
+the water, seracs stand in it, and one or two vortex pits are punched clean through
+the sheet. Each pit is a vortex, drawn as one: a dark, rim-lit bowl
 falling toward a small normal core where the trapped flux glows, and inside
 the bowl the persistent supercurrent that circulates around that flux — pale
 streamlines spiralling in from the rim to the core, densest and brightest at
 the core and thinning outward over the penetration depth, the whole pattern
 turning slowly and steadily, never faster and never slower, because a
 persistent current does not decay. Every pit turns in the same sense, since
-the trapped flux all points one way. The core is the only light this world
-has. The pits sit out in the middle of the sheet so the way past parts around
+the trapped flux all points one way. The core is the only light the ground of
+this world has. The pits sit out in the middle of the sheet so the way past parts around
 them and closes again.
 
 The player's own winding is left to the geometry rather than drawn: a
@@ -408,8 +421,8 @@ Field expulsion is told by where the light is, not by a pattern on the floor.
 The walkable ice is one flat, pale, unmarked sheet, as every world's floor is
 (§2's opening rule): nothing is painted on the ground the player walks. The
 field that sheet has pushed out of itself shows only where the push fails —
-the pits, whose cores hold the trapped flux and its glow, the only places any
-light survives, with the supercurrent circling it. The world is *the place that
+the pits, whose cores hold the trapped flux and its glow, with the supercurrent
+circling it. The world is *the place that
 pushes something invisible away from itself*, told by a blank sheet and by
 where the glow is left standing in it.
 
@@ -418,11 +431,11 @@ where the glow is left standing in it.
 Night under a green aurora, on a shingle beach walked north along the shore.
 The topic stands on either side of it. To the right, the sea: the ordered
 medium, with spin waves running through it as swells that roll in toward the
-beach, each coloured by the two signs of the transverse spin — red where the
-spins lean one way, blue where they lean the other — with a pale crest line and
-a dark trough line rolling in with them. To the left, the rock: an
-antiferromagnet, a field of boulders in two greys, one per sublattice, every
-rock the opposite shade of its four neighbours. Every so often that
+beach. The two signs of the transverse spin are the two colours of real water: a
+light blue crest where the spins lean one way, a dark blue trough where they lean
+the other, with foam where a crest breaks and a wash that runs up the sand. To the
+left, the rock: an antiferromagnet, a field of boulders in two greys, one per
+sublattice, every rock the opposite shade of its four neighbours. Every so often that
 checkerboard slips by one rock along a seam, two like rocks meet, and the field
 is broken along a domain wall — an antiphase boundary, drawn as the crack the
 name is about.
@@ -437,45 +450,54 @@ This is the **false calm**, and it is anatomically correct: the *mood* relaxes
 after ice and storm — the aurora is genuinely beautiful, and so is the sea —
 while the *lethality* does not: the water beside the beach is open sea at
 night, and the rock is broken along every wall. A false calm the player cannot
-retrospectively recognize as false is just a pretty world, so it has two tells:
-the aurora stutters, and the forward horizon shows the world *stop*, since the
-Entangled Web ahead has no surround at all.
+retrospectively recognize as false is just a pretty world, so it has its tell: the
+aurora stutters.
 
-It is also the hinge of the light arc (§1): the sky still exists, but it is
-already lying about where light comes from.
+It is also the first night of the light arc (§1), and the warm sky that rises over
+its horizon on the way to the pass is the last sun, one world ahead.
 
-### 7 — The Entangled Web *(entanglement, tensor networks)*
+### 7 — The Entangled Canyon *(entanglement, tensor networks)*
 
-No sky, no ground — only the network. The walkable ground is white-gold, the
-game's one warm glow before World 9 burns, and its *shape* is the network: the
-ladder of lanes and rungs the generator builds, hanging in true void.
+A canyon at the last sun. The walkable ground is the top of the rock: islands of pale
+stone with rock bridges between them, along three or four lanes with rungs across. The
+sun stands low, and the banded walls that fall away under the road are gold on one side
+and dark red on the other.
 
-In a tensor network the geometry *is* the entanglement: outside the network
-there is no space. Rendering the surround as actual nothing is the honest
-picture, not a mood choice, and this world holds the monopoly on it.
+**The canyon is a tensor network built of rock.** The islands are the tensors, and
+each stands on its own column, the physical leg that goes down into the depth. The
+bridges between them are the bonds. Around the road stand free pillars of the same
+stone: some are joined to a neighbour by a natural arch, which is a bond, and some
+stand alone, which is a product state, with nothing shared. So the player walks on
+what is entangled and looks at what is not.
 
-This is the one world where that honesty costs something. Its surround draws
-nothing by definition and its floor is flat like every other, so the corridor's
-own outline is the whole of what identifies it — this world leans harder on
-shape alone than any other, and it is the first place to check after any change
-to the boundary treatment or the generator's ladder.
+**The rock lies under the road, all of it.** The camera is above the plane the player
+walks on, and no pillar reaches it, so nothing of the canyon ever stands in front of
+the way. The drop is the reason not to step off, and it is the deepest in the game:
+this world owns depth the way World 3 owns the shallow step.
 
-Keep it still and structural — "shifting and alive" belongs entirely to World 10.
+The world's shape is a ladder and its floor is flat like every other, so the outline
+of the lanes and the arches beside them is what identifies it. Keep it still and
+structural — "shifting and alive" belongs entirely to World 10.
 
-### 8 — The Screened Swamp *(quantum magnetism, spinons, Kondo)*
+It is also the turn of the light arc. The light here is the most beautiful in the
+game and it is the last one: toward the pass the sky goes to rose, the stars come out,
+and the lakes that wait there have no sun.
 
-Open black water under low mist, reed clumps standing out of it, and peat that
-holds. No trees: the silhouette is horizontal — flat water, flat mist, upright
-reeds — which is what keeps it clearly apart from World 7's web overhead and
-World 9's broken ground.
+### 8 — The Screened Lakes *(quantum magnetism, spinons, Kondo)*
 
-**The shelf closes as you go.** The peat enters wide and open, with the odd pool
-in it, and by the goal it has narrowed to a bank threading between water. That
+Lakes after sunset. The water is still and mirrors the violet and rose of the sky,
+islets with a few spruces stand in it with their own reflection under them, reeds rise
+from the shallows, and a low mist lies on it. The silhouette is horizontal — flat water,
+flat mist, low hills — which is what keeps it clearly apart from World 7's rock and
+World 9's fire.
+
+**The shelf closes as you go.** The grassy ground enters wide and open, with the odd
+pool in it, and by the goal it has narrowed to a bank threading between water. That
 is the escalation spine written into the floor rather than into anything the
 player is told: the water is winning, and further in is further screened.
 
-**The threat is the water, not the reeds.** Reeds are "you just wouldn't walk
-there" — World 1's logic, which would regress the escalation spine at world
+**The threat is the water, not the reeds or the trees.** Those are "you just wouldn't
+walk there" — World 1's logic, which would regress the escalation spine at world
 eight of ten. The water is what takes you: stray from the bank and the medium
 itself absorbs you, which is Kondo screening and spinon confinement made into a
 hazard rather than a diagram.
@@ -496,27 +518,24 @@ path splits because something in the water is being put out.
 The mist lies *on the water*, not through the air: this world's sky is open
 above it, which is what lets the star arc's first links be seen here (§1's "The
 stars"), and it keeps World 8's low mist distinct from World 9's occluding
-cloud. The light is still the world's own — mist-glow and the moments' own
-burning — so the light rule holds.
-
-Palette: near-black green-grey water, sickly pale mist, reeds darker than
-either.
+cloud. The dusk is what is left of the last sun, and it fails while the moments go
+out: the two losses are one.
 
 ### 9 — The Defect Scars *(excitations and defects)*
 
 Damage past and damage present, in the same frame: the walkable scorched clay
-reads as old scars, closed and healed-over, while the impassable molten crust is
-wounds still open and glowing. A lattice defect *is* frozen-in damage that never
+reads as old scars, closed and healed-over, while everything beside it is lava,
+wounds still open and glowing, with currents in it and plates of crust drifting on
+top. Volcanoes stand on the horizon. A lattice defect *is* frozen-in damage that never
 heals, and the contrast between the two carries it — the route is the damage that
 stopped, the surround is the damage that did not.
 
 The plain carries two kinds of defect, which is what makes it a *sample* rather
 than a ruin. Patches of worlds 1–8's own looks are embedded along it — borrowed
 defect "types," the wrong atom on the right site, changing nothing about the
-ground but how it looks, and also where World 2's toppled column drums belong,
-half-sunk in the crust. And vacancies: holes punched clean out of the plain with
-the crust glowing in the gap, a site not occupied at all, which the player has
-to walk around rather than over.
+ground but how it looks. And vacancies: holes punched clean out of the plain with the
+lava in the gap, a site not occupied at all, which the player has to walk around
+rather than over. World 2's toppled column drums lie half-sunk in the crust around it.
 
 Both need the plain to be mostly *good* crystal to read at all. A defect is a
 local disturbance in something otherwise regular, so the ground is wide and
@@ -544,8 +563,8 @@ node punched through the floor. Nothing stands up: the network lies flat on the
 plane, its nodes foreshortened with the ground.
 
 World 7's ground is also nodes joined by bonds, and the two must not be
-confused. The Web's floor is the *walkable* lanes and rungs of a tensor
-network, still and white-gold; the Mirror's is the *surround*, near-black,
+confused. The canyon's network is the *walkable* rock, islands and bridges, still
+and gold in the sun; the Mirror's is the *surround*, near-black,
 sparking, and visibly the sky's network landed — the same nodes-and-weights
 figure the player has watched assemble overhead for three worlds, now
 underfoot and switched on.
@@ -672,17 +691,20 @@ Every world owns a hue, and unassigned colours are where collisions breed.
 | 1 | fresh spring green, warm dirt, pale blue sky |
 | 2 | sandstone, terracotta, bleached white, deep cast shadow |
 | 3 | dead teal and dead ochre (the two domains), against a bright sky |
-| 4 | storm indigo, single-hue ramp |
-| 5 | pale ice-cyan, desaturated, narrow value range |
-| 6 | dark shingle, cool grey rock and blue-black sea under pure green aurora; the swells' red and blue are dim bands on the water, not a world hue |
-| 7 | white-gold filaments on black — the only warm glow before World 9 |
-| 8 | near-black green-grey water, sickly pale mist, reeds darker than either |
+| 4 | storm indigo, the water darker than the ground |
+| 5 | pale ice-cyan, desaturated, over dark melt water |
+| 6 | dark shingle and cool grey rock under pure green aurora; the sea a clear dark blue with light blue crests |
+| 7 | red and gold sandstone in low sun, the warmest light in the game |
+| 8 | violet and rose of the evening sky, twice, above and in the water; grass gone olive |
 | 9 | scorched red, molten orange |
 | 10 | silver-violet on near-black — the network's light on black ground, and the black of the horizon behind the pass |
 
-Violet belongs to World 10 by right, as the finale — which is why World 4 is
-indigo rather than storm-violet and World 6's aurora is pure green rather than
-green-violet.
+Pure violet belongs to World 10 by right, as the finale — which is why World 4 is
+indigo rather than storm-violet, World 6's aurora is pure green rather than
+green-violet, and World 8's dusk never stands without its rose.
+
+World 7 and World 9 are both warm, and what keeps them apart is value and source:
+sunlight on pale rock under a bright sky, against fire in the dark.
 
 ---
 
@@ -694,149 +716,108 @@ where you are going, and gates that are geography rather than furniture.
 
 ### Continuity
 
-The ground plane must always reach the horizon. Terrain is repeated in depth
+**Land, horizon and sky are one picture.** The sky comes down to the skyline in the
+colour of its own foot, the far land stands on that line in air that ends in the same
+colour, and the fog of the ground runs into it from below. So there is no line at
+which one of them stops and the next begins, and the skyline is a place inside one
+atmosphere rather than an edge between two.
+
+The ground plane must always reach the skyline. Terrain is repeated in depth
 past the grid's far row the same way it is already repeated sideways past the
-left and right edges, so a world never visibly terminates.
+left and right edges, so a world never visibly terminates. The repetition stops at the
+row where the fog is full, since beyond it nothing is distinguishable, and what stands
+farther is the painted land.
 
-Two bounds keep that honest. **Cap the repetition at the row where depth haze
-reaches full opacity** — beyond it nothing is distinguishable anyway, and a
-painted gradient band owns the final strip up to the horizon line. And **stop
-drawing rows thinner than a pixel**: near the horizon, projected rows compress
-below a pixel and will alias and crawl as the camera moves.
-
-The first of those is an equality, not an inequality: **the depth fog reaches the
-fog colour exactly at the last row drawn.** If the fog still holds some of the
-ground's own colour where the rows stop, the band above has to be opaque to cover
-the step, and an opaque band is one that can never soften into anything. Land, mist
-and sky are one atmosphere with the horizon line as a location inside it, not three
-rectangles clipped against each other — so the sky's own bottom graduates into the
-same fog target on its way down to that line.
+**The walkable ground stands a step above everything else.** In every world the edge
+of the road has a side, lit at its lip and dark at its foot, and the side is in view
+wherever it faces the player. This is what makes the boundary legible before the
+material beyond it has been read, and it is why the material is free to be as realistic
+as it likes: water can be water and lava can be lava without anybody asking whether it
+is the path. How high the step is belongs to the world, from a turf edge in the Mean Fields
+to the side of a ledge in the Winding Borders; in the canyon it is the whole wall.
 
 **The road continues.** Repeating the far row repeats the walkable path with it,
 so a road runs on past the world's end. That is intended — it is this section's
 whole thesis in one detail — and it holds in both gate states: the way from one
 world to the next is always there to be seen, and what the rival decides is
-whether it can be walked. So while a gate is shut the road runs on under the
-guard standing in it, and drowns in this world's own haze rather than in
-anything of the next; it is the guard, not the ground, that says passage is
+whether it can be walked. While a gate is shut the road runs on under the
+guard standing in it; it is the guard, not the ground, that says passage is
 forbidden.
+
+**The land changes in a border country, not on a line.** Over the last rows before a
+pass the next world's ground, and the things that stand on it, come in little by
+little, half and half at the pass itself, and the first rows of the next world start
+from that same half. So the ground one leaves and the ground one arrives on are one
+ground: a few seracs in the heath, the first columns among the trees.
 
 ### Distant selves
 
-**Each world authors exactly one distant self**: a silhouette profile, a base
-colour, and a swallow value — how it looks from far away. A world's forward
-horizon is then composed at render time from its *neighbour's* distant self. No
-world authors its neighbours' horizons, and no world has two silhouettes to keep
-in sync.
-
-**The data belongs to the world depicted, and is consumed by its neighbour's
-renderer.** Standing in world N, every field the horizon reads — profile, base
-colour, swallow — comes from world N+1's own entry, never from world N's. This is
-what makes "authored once" true rather than merely intended: a world states how it
-looks from outside itself, in one place, and whoever can see it reads that
-statement.
-
-**A distant self is authored as shape and base colour only. Atmosphere is applied
-at render, never baked into the asset.** This is not hygiene. Haze inheritance
-(below) retints the air toward the *next* world's fog colour as the player walks
-toward the gate, and the silhouette has to be drowned in whatever that live value
-currently is. A base colour with fog already painted into it cannot follow that
-retint, and the moment it stops following, a seam opens between the silhouette and
-the mist it stands in.
-
-**Swallow** is how much of the silhouette the mist eats: a per-biome value on the
-same entry, `Biome.hillAlpha`. It is what lets one world's horizon be a firm ridge
-and another's a rumour, and zero is a legitimate value — a world whose distant self
-is nothing.
-
-Which value a world may take is decided by one aesthetic rule. The silhouette is
-drowned most of the way into the live fog target and its base runs continuous with
-the mist, so what the player sees is a narrow excursion from the fog colour rather
-than a shape painted over it. A foreign hue is inherently more legible than an
-own-palette hue at equal contrast, and the horizon is always wearing a foreign hue
-here, so the budget is tighter than an own-colour band would need. **If a world's
-profile and base colour cannot stay inside that budget at any swallow worth
-drawing, its swallow goes to zero and it joins the swallowed set** — an emptied-out
-horizon is always preferable to a slab.
-
-The camera always faces forward along the corridor and never turns, so **there is
-no backward variant**. The one place a backward view would have earned its keep
-is the arrival beat, and that is obtained instead by bleeding the previous
-world's ground palette into the first few margin rows on entry.
+**Each world authors exactly one distant self**: how its land looks from far away,
+painted as rows of its own surround that climb onto the skyline, each smaller and
+deeper in the air than the one before (`art/skyPainting.ts`). It is drawn in two places. In the world itself
+it is the far land, where the surround goes on to the end of sight. In the world
+before it is what the player is walking toward. No world authors its neighbours'
+horizons, and no world has two pictures to keep in sync.
 
 **A distant self is that world's impassable surround restated at horizon scale**
-— a colonnade in perspective for the Stone Lattice, crenellated rock beside flat sea for the Broken Coast, a
-cracked glow-veined ridge for the Defect Scars. A generic hill profile in a
-different colour per world fails this rule: it is the theming *not* made visible
-at distance.
+— a colonnade in perspective for the Stone Lattice, rock stepping down to a flat sea
+for the Broken Coast, buttes and pillars for the Entangled Canyon, volcanoes and burning
+ridges for the Defect Scars. A generic hill profile in a different colour per world
+fails this rule: it is the theming *not* made visible at distance.
 
-**A world never sees its own distant self.** Standing in world N the horizon
-composition draws world N+1's and nothing else, so a world's own statement of how
-it looks from outside is only ever rendered by whoever is looking at it. World 1's
-entry is therefore authored and never composed into anyone's horizon: nothing
-precedes it, and it has no view behind. What a world shows above its own horizon
-line is its air, its overhead motif and its neighbour — never a portrait of itself.
+**The horizon shows where the player is going, step by step.** At the entrance there
+is nothing of the next world. Then a small pale shape stands behind this world's own far
+land, and with the walk it rises, grows and clears, until at the pass this world's land
+has run out and the next one stands there in full under its own sky. It follows how far
+along the route the player is and nothing else, so walking back takes it away again.
+Each step is small: the player should notice at some point that the horizon has
+changed, and never see it change.
 
-**The swallowed set** — the worlds whose distant self is no silhouette at all:
+**Only the low sky comes with it.** The next world's sky lies along the horizon and is
+gone overhead, which is still this world's, and it comes without its sun, since two
+suns are one too many.
 
-- **The Entangled Web** has no surround — its impassable is nothing — so its
-  distant self is an absence with structure: the sky ending, thin white-gold
-  filament glints in blackness where a horizon should be. Swallow zero. This is a
-  gift rather than a gap: the Broken Coast's forward horizon showing the world
-  *stop* is exactly the tell its false calm needs, supplied by the composition
-  system for free.
-- **The Screened Swamp** has a distant self, but neither half of it is a
-  silhouette: a dead flat band of mist glowing off standing water, with dark reed
-  clumps standing in it. A drowned silhouette can only ever be one value, and this
-  needs two — the band must run *lighter* than the air it is seen in and the reeds
-  *darker*. Both are therefore drawn as a sky extra at swallow zero. The profile
-  is dead flat because a bog is: everything upright in that world is reed.
-- **The Devouring Mirror** has no next world and no distant self at all: its
-  road stops at a cliff, and what is beyond the edge is the Qumatuomi map lying
-  below it (§4) rather than any silhouette. Its swallow is zero so that the
-  Defect Scars' forward horizon does not wear a violet ridge the Mirror never
-  had.
+The camera always faces forward along the corridor and never turns, so **there is
+no backward variant**. What is behind the player is told by the border country at
+the entrance.
+
+**The two ends of the road.** Nothing lies before World 1, so its first rows are
+its own. The Devouring Mirror has no next world: its road stops at a cliff, and what is
+beyond the edge is the Qumatuomi map lying below it (§4) rather than any land. Its own
+distant self is the network, low and glowing, which is what the Defect Scars look toward.
 
 ### The adjacency rule
 
 **Adjacent distant selves must differ in shape-language or sky-activity, never
-in hue alone.** Hue is already guaranteed to shift by haze inheritance; this rule
-exists to catch the case where hue is *all* that shifts. Two worked examples,
-both already resolved:
+in hue alone.** Hue is already guaranteed to shift with the air; this rule
+exists to catch the case where hue is *all* that shifts. Two worked examples:
 
-- **Winding Borders → Storm Flats** cannot satisfy this on shape: both worlds are
-  flat by locked identity, so the change would read as dead teal-and-ochre giving
-  way to dead indigo. The differentiator is the **sky** — the Storm Flats' distant
-  self is carried by its storm, arc-flashes over a dead-flat horizon line.
-  Distant lightning over flatness against racing cloud over flatness is
-  unmistakable, and honest, because the storm is that world's identity.
-- **Vortex Glacier → Broken Coast** are both cold-dark and under failing light.
-  The shape separates them: the coast's rock is a run of regular blocks whose
-  tops alternate between two heights the way its checkerboard alternates between
-  two greys, and half its horizon is dead-flat sea, where the glacier's pressure
-  ridges are random and vertical across the whole line. The alternation **slips
-  at one point along the run** — the domain wall, visible from a world away —
-  and the sea's own glints carry the swells' red and blue.
+- **Winding Borders → Storm Flats** are both flat, so the shapes alone would read as
+  low plateaus giving way to low rises. The differentiator is the **sky** — the Storm
+  Flats come with their storm, a dark deck with rain hanging from it and arc-flashes
+  over the flat line. Distant lightning over flatness against racing cloud over
+  flatness is unmistakable, and honest, because the storm is that world's identity.
+- **Vortex Glacier → Broken Coast** are both cold and dark. The shape separates them:
+  the seracs are sharp and random across the whole line, and the coast is a run of
+  regular blocks that steps down into dead-flat sea, under an aurora.
 
 ### Haze inheritance
 
-As the player nears a world's goal end, the depth haze's fog target lerps toward
-the *next* world's fog colour: the air ahead becomes the next world's air. On a
-darkening arc this is most of the felt effect on its own — the forward horizon
-being visibly worse than the ground underfoot is the cheapest dread available.
+As the player nears a world's goal end, the air lerps toward the *next* world's:
+the depth fog, the mist on the skyline and the foot of the sky together. It runs over
+the last stretch of the route, with the land and the sky that belong to it, and never
+quite arrives, so a world keeps some of its own air up to its last row.
 
-**Gated on gate state:** a shut gate — one whose rival still holds the pass —
-means no forward palette bleed.
+**It does not ask about the gate.** The guard closes the road and not the view, so
+what lies beyond a shut pass is seen as well as what lies beyond an open one.
 
 ### Judging a horizon change
 
-**Gate-open, standing at the goal end, is the acceptance state for every change to
-the horizon.** That is where the mist is carrying the most of the next world's
-colour, and a colour the horizon does not follow is exactly what tears the picture
-apart. A treatment that looks settled with the gate shut has been judged against
-the world's own air only, which every part of the horizon already agrees with by
-default, and has therefore proven nothing. Both states are worth capturing; only
-the open one decides.
+**The whole walk is the acceptance state for every change to the horizon**: the
+entrance, a third, two thirds, and the pass itself. The entrance proves only that a
+world agrees with its own air, which it does by default. The middle is where two lands
+and two skies stand in one frame, and the pass is where the picture carries the most
+that is foreign to it. A treatment that is settled in all four is settled.
 
 ### Gates as passes
 
@@ -865,8 +846,7 @@ is lodged in the one place it could not be carried out of. The golem is not
 posted there. It is caught there: it was carrying its world's coherence through
 the pass when it was learned to exhaustion, so it fell where the grinding
 happened, and holding the boundary reads as its nature rather than as a staging
-choice. It also preserves
-the reveal, since nothing of the next world is visible past it.
+choice.
 
 **Size the rival to the aperture, not to the screen.** Scale is read against the
 opening: a modest figure filling a narrow notch reads larger than a giant in an
@@ -910,37 +890,26 @@ that world's rival is beaten. The forward pass therefore has two states, and
 the guard is the whole of what tells them apart.
 
 - **Rival unbeaten** — the rival fills the pass, standing on the road that
-  runs on behind it, and nothing of the next world is visible past it. Haze
-  inheritance does not run: a shut gate shows nothing of what lies beyond it.
+  runs on behind it, with the next world on the horizon over its shoulders.
   Nothing else marks the state, because a body in the way is a plainer
   statement than any weather drawn over the gap — and a body standing on a
   road it will not let you walk is a plainer statement than a road that ends.
-- **Rival beaten** — the pass clears and the notch beyond it carries the next
-  world's palette, the brightest thing on screen or, in the late worlds, the
-  most wrongly-coloured. Light through a doorway, and diegetic: what is visible
-  through the gap is the destination itself.
-
-One ground-level cue joins the open state: the next world's walkable colour
-bleeding across the last two or three tiles, a seam the player visibly steps
-over.
+- **Rival beaten** — the pass clears, and the notch it leaves carries the next
+  world's palette: its low sky over its ground, a light through a doorway at the
+  end of the road. It is a glimpse and not a beacon, so it comes up only as the
+  player nears the pass.
 
 **A backward exit is a pass with a board and no guard.** It carries no state —
 the way back is open from the moment the player arrives, having walked in
 through it — so nothing bars it and nothing has to signal that nothing does.
 Two states belong to the forward pass alone.
 
-**The far/near split, which is what keeps this honest on a flat plane.** The
-horizon silhouette sits at a fixed offset above a fixed horizon line, and the
-projection is asymptotic — anything drawn in that band is the same size forty
-tiles out as it is on the goal tile. So the *far* part of a pass (the notch, the
-neighbour's silhouette) stays in that band and is never reached, which is
-truthful, because it is not this world's geography at all: it is the next
-world's interior, and the player reaches it by loading it. The *near* part (the
-flanking walls of the pass) must instead be depth-projected — anchored at the
-goal row and scaled through the same projection as everything else — so that the
-flanks grow, part around the corridor and slide off screen as the player
-arrives. The approach then genuinely happens, with no elevation geometry and no
-ground tilt, only scale.
+**The far part of a pass is a picture and the near part is ground.** The notch and the
+land behind it stand on the skyline and are never reached, which is truthful, because
+they are the next world's interior and the player reaches them by loading it. The
+border country is this world's own ground: it lies on the plane, slides under the
+player like every other row, and is walked. The two are painted in one air, which is
+what makes the second look like the way into the first.
 
 ### The Lab
 
@@ -987,11 +956,11 @@ so that they can come to disagree.
 Everything else is said by **absence**: no window, no sky, nothing implying an
 outside. Every world has a horizon; the Lab has none. That only reads as
 deliberate if nothing in the room accidentally supplies an exterior. Note this is
-*interior-without-outside*, not void — void belongs to the Entangled Web.
+*interior-without-outside* and not a void: there is a floor, there are walls, and
+nothing is said about what is behind them.
 
-For the same reason **World 1 simply starts**, with no view behind it. An arrival
-with no *behind* is honest for a place you were teleported into; its start margin
-gets its own morning haze and nothing more.
+For the same reason **World 1 simply starts**, with no border country at its
+entrance. An arrival with no *behind* is honest for a place you were teleported into.
 
 ### The Qumatuomi map below
 
@@ -1009,7 +978,7 @@ thing that had it.
 **The edge is earned, and the world changes at it.** While The Adapted stands in
 the pass, the Mirror is an ordinary corridor and the map is not visible at all.
 Once it falls, the road past the pass is simply gone: no repeated road, no
-horizon silhouette, no ground at all past the last row — the world stops, and
+far land, no ground at all past the last row — the world stops, and
 the view opens. The event horizon that hung behind the pass while The Adapted
 stood (§2) goes with it. The finale is taken standing at that edge.
 
@@ -1084,9 +1053,9 @@ That indifference is free, and it exists to be broken exactly once.
 
 **Loss (8).** The emotional beat: something is taken from the player
 specifically, rather than the sequence simply running pretty → moody → dead.
-World 8 carries it as the world putting its own lights out — a moment still
-burning near the entrance and nothing but shut halos deeper in, so walking
-the world *is* watching it go out. **This beat is currently the weakest of
+World 8 carries it as the world putting its own lights out: the last sun has set, a moment still burns near the entrance, and
+deeper in there is nothing but shut halos, so walking the world *is* watching it go
+out. **This beat is currently the weakest of
 the three and is open to being re-anchored**: it has no callback to an earlier
 world holding it up, and a recognisable thing shared between World 1 and World
 8 would be the cheapest way to give it one.
@@ -1097,10 +1066,10 @@ and that is what finishes them, because being known is the mechanism of the
 decoherence that has been advancing since World 1.
 
 One cheap seed makes the turn land rather than arrive from nowhere: the
-occasional pool in the Screened Swamp shows the player's *own* colour back at
+occasional pool in the Screened Lakes shows the player's *own* colour back at
 them, wavering on the water. The first hint that the world contains things like
 you, immediately before it becomes a thing that *is* you — and it rhymes
-straight into World 10, since the player meets their own reflection in a bog
+straight into World 10, since the player meets their own reflection in a lake
 and the last world is a mirror.
 
 **That reflection must stay broken**: a few soft shapes sliding against each
@@ -1127,7 +1096,7 @@ patterns, because they are what make the arc land rather than merely exist.
 | `WORLD_LORE` | `data/worldLore.ts` | once, on first entering a world | two pages: the world's physics told as history, then how the Decoherence attacks *that* physics |
 | `RIVAL_TAUNTS` | `data/worldLore.ts` | before the rival fight | two parts: the rival's boast |
 | `STORY_BEATS` | `data/story.ts` | after a rival is beaten | the golem's release, observed by the narrator, then connective tissue looking forward |
-| `WORLD_GOAL_TEXT` | `data/story.ts` | on reaching the goal tile | one line: this world's physics still holds. World 10's speaks of the Adapted as present, and gives way to `WORLD_GOAL_TEXT_FALLEN`'s once it has fallen: the road's end, every world below it, nothing watching |
+| `WORLD_GOAL_TEXT` | `data/story.ts` | on reaching the goal tile | one line: what is left of this world's physics still holds, and no more than the lore page left of it. World 10's speaks of the Adapted as present, and gives way to `WORLD_GOAL_TEXT_FALLEN`'s once it has fallen: the road's end, every world below it, nothing watching |
 | `FINALE_STAGES` | `data/story.ts` | between the finale's three stages, World 10 only | the narrator on the stage just brought to zero, then the next form's own line |
 | `FINALE_TITLE`/`FINALE_BODY` | `data/story.ts` | at World 10's cliff, each time the player looks out from it | the ending, spoken from the edge: the worlds below as the thing that trained on the player saw them, what stays learned, and that nothing is measuring now |
 | `AFTER_STORY` | `data/story.ts` | at the same cliff, in place of the ending, once all ten rivals have fallen in Epoch 2 and again in Epoch 3 | the after-story: one further thing learned per epoch about what lies past the map, and one line from it |
@@ -1161,18 +1130,38 @@ Detailed sibling. A text that outgrows its chapter is cut rather than left to sh
 
 **The story is told in plain English.** Sentences of ten to twenty words with one idea each,
 common words, no idioms, and no rare word where an ordinary one says the same ("hedge", not
-"hedgerow"; "locked", not "welded"). The physics terms stay exactly as the course uses them
+"hedgerow"; "on the last bridge", not "astride" it). The physics terms stay exactly as the course uses them
 (broken symmetry, quasiparticle, quantum of flux, singlet), and the legend voice of the early
-worlds stays too: plain is not flat. The players are physics students, and many of them read
-English as a second language.
+worlds stays too: plain is not flat. The players are physics students, and many of them
+read English as a second language.
+
+**It is told by somebody, about somebody.** A page reads like a person telling a story to a
+friend on the road: an image one can see, the physics as the thing that happens in it, a dry
+joke now and then, and a reason to turn the page. Three habits carry it:
+
+- **The surveyor.** One traveler walked the road before the player and left notes, a line or two
+  per world in quotation marks, and those lines are the story's own thread. Her notes are pinned
+  at the gates of Worlds 1 to 7, they joke at first and grow short. Her notebook lies on the bank
+  in World 8, her boots stand at the edge of World 9, and she never came as far as World 10, which
+  is how the player knows that a page in her hand there is a copy. In the ending she walks
+  barefoot on the beach. She is never met, never named and never in danger on the page.
+- **A mechanism happens to something.** Spins lean, a wave loses the beat, two rings run out
+  over the lake. A definition alone is not a paragraph of lore.
+- **Each page ends in its own way.** A note, a number that is wrong, a joke, a thing seen from
+  afar. The same closing figure in world after world ("at the end stands one who") is what makes
+  a set of pages read as filled in from a form, and so do sentences built on "not this, but that".
+
+**Nothing before World 10 says what the Decoherence is.** The premise states that nobody knows,
+and no lore page, taunt or beat of Worlds 1 to 9 says that it learns, watches or chooses.
 
 **The Decoherence is never generic.** In every world it attacks one *named
 mechanism*, and always the one that world exists to teach — it doesn't erase the
 Mean Fields' order, it makes the broken symmetry doubt itself; it doesn't break
-the lattice's atoms, it puts one column fractionally out of step so the delocalized
-state has nowhere to live; it doesn't touch the Majorana halves, it shortens the
-passage until they can feel each other. A world whose Decoherence page could be
-pasted into another world's slot has failed this rule.
+the lattice's stone, it puts column after column out of step until a wave
+scatters at every one and no longer has a momentum; it doesn't touch the
+Majorana halves, it brings them closer until they can feel each other. A world
+whose Decoherence page could be pasted into another world's slot has failed this
+rule.
 
 **Every rival 1–9 is the same shape: *I am what this world's physics became
 when its coherence was ground out of it, and I have mistaken that for
@@ -1224,8 +1213,9 @@ guardrails on this are all load-bearing:
   -- a record does not anneal, it re-forms -- and the fight is still on, so its
   next form speaking there is the taunt's own voice carried into the fight.
 - **The light never returns.** Liberation restores the mechanism and frees the
-  material; no beat says fog lifted or a world brightened. The lost light is
-  cost already paid, which is what keeps the arc melancholy rather than
+  material; no beat says fog lifted or a world brightened. World 7's low sun is no
+  exception: it is the next place, seen ahead and named as the last sun on the
+  road, never a reward for World 6. The lost light is cost already paid, which is what keeps the arc melancholy rather than
   triumphant.
 - **Liberation frees the material but does not un-teach the Adapted.** The
   lesson stays taken — the record lives in the Adapted, not in the residue —
@@ -1236,9 +1226,9 @@ guardrails on this are all load-bearing:
   environment that kept the record -- quantum, but never broken order, so its
   fall frees nothing either. The finale refuses reversal ("stabilized," never
   undone).
-- **"Hero" appears in no player-facing string.** The resistance is told in the
-  lore closers' hearsay voice on the tone gradient; the release is told by the
-  beat as annealing observed, never as an emotional transaction.
+- **"Hero" appears in no player-facing string.** That each golem held out longest is told
+  by the narrator from afar, on a lore page or around the taunt, and on `docs/storyline.md`; the release is told by
+  the beat as annealing observed, never as an emotional transaction.
 
 That is why the rivals feel like part of the story rather than a difficulty
 gate, and it is the pattern any new rival must follow.
@@ -1248,20 +1238,20 @@ gate, and it is the pattern any new rival must follow.
 on every visit: the Defect Scars are patched together from every world behind
 them, so the material that held out longest there is a different compound each
 time, and its taunt, lore and beat are written to hold for any of them. World
-10's rival is the reveal, and it turns on the golems rather than replacing
-them: the Adapted was never one of them in disguise and never sent them, because measurement does not need a soldier. **The golems
-are its leavings.** Learning a quantum thing to exhaustion is what makes it
-definite, and a material that has been made definite is a material whose
-coherence is gone. Every pass the player forced was held by the residue of that
-learning, and every rival brought down was a lesson the Adapted had already
-taken. That is the arc's payoff and the reason the finale is a mirror: the
-Adapted's model of the player, complete and predictive and incapable of
-superposition, is the tenth golem, and the player is looking at it. The fight
-plays that out in three stages (§2's "The three stages of the fight"): the
-model still training, then the record it converges to -- the copy, incapable
-of superposition -- then the environment that kept the record, which is not a
-copy and is still quantum: the one such thing in the pass, and the last thing
-the player defeats.
+10's rival is the reveal, and it turns on the golems rather than replacing them:
+the Adapted was never one of them in disguise and never sent them, because
+measurement does not need a soldier. **The golems are its leavings.** Learning a
+quantum thing to exhaustion is what makes it definite, and a material that has
+been made definite is a material whose coherence is gone. Every pass the player
+forced was held by the residue of that learning, and every rival brought down
+was a lesson the Adapted had already taken. That is the arc's payoff and the
+reason the finale is a mirror: the Adapted's model of the player, complete and
+predictive and incapable of superposition, is the tenth golem, and the player is
+looking at it. The fight plays that out in three stages (§2's "The three stages
+of the fight"): the model still training, then the record it converges to -- the
+copy, incapable of superposition -- then the environment that kept the record,
+which is not a copy and is still quantum: the one such thing in the pass, and
+the last thing the player defeats.
 
 **The golems stay innocent, and this is load-bearing.** They are never the
 Adapted's agents. Each one fought the Decoherence and fell — its world's
@@ -1302,26 +1292,28 @@ makes it the Adapted's exact inverse, and the rules follow from that:
 - **Epoch 1 never mentions it.** The ending is complete without it; a player
   who never begins a second epoch has the whole story of this game.
 
-**Tone gradient.** The lore voice tracks the light: worlds 1–3 are told as
-legend, second-hand and almost pastoral ("Long ago, before the corridors had
-numbers"); by 7–9 the narrator has stopped telling stories and is reporting; by
-10 nothing precedes the player at all — "no traveler returns with a rumor". Keep
+**Tone gradient.** The lore voice tracks the distance from home, not the one
+sun of World 7: worlds 1–3 are told as
+legend, second-hand and almost pastoral ("They say the Mean Fields were once perfectly
+undecided"); by 7–9 the jokes are few and what is left of the surveyor is things; by
+10 nothing precedes the player at all — "there is no page for this world". Keep
 new copy on that slope.
 
 ## 7. Known soft spots
 
 Recorded so they are not rediscovered as surprises:
 
-- **A pass's depth-projected flanks are the most speculative rendering trick in
-  the set** — side objects scaled by depth, standing in for elevation the engine
-  cannot draw. Everything else works without them, which is why they come last:
-  if they read badly in the first world tried, the state-signalled aperture alone
-  is a complete, shippable gate.
+- **The light comes back once.** World 6 is night and World 7 has a sun, so the
+  sequence is not a ramp of brightness and must not be judged as one. What makes it
+  read as a loss is that World 7's light is unmistakably *low*: a sun near the skyline,
+  and light on one side of every rock. A canyon at noon would break the arc.
 
-- **World 4 is the world most at risk of reading as graphic design.** Flat
-  bands, flat glow lines and flat rings on a flat plane. The boundary shadow
-  strips and the strikes are what keep it material; if either is dropped, the
-  world regresses immediately.
+- **World 4 is the world most at risk of losing its physics.** A flooded heath in a
+  storm is a landscape first, and what carries the quantum Hall effect is that the
+  shores are contour lines and the road has a self-similar shape. The writing has to say what the
+  water is (§2).
+- **World 8's evening is beautiful, and its water has to stay a threat.** The mist on it, the
+  shelf that closes and the moments that go out are what keep it from being a rest.
 - **World 3's name does not name a landform the engine has to imply.** A cliff
   is the one landform it cannot draw, and a name resting on one describes a
   world the player never sees; "Borders" rests instead on the thing the
@@ -1330,8 +1322,8 @@ Recorded so they are not rediscovered as surprises:
   as plain twisting for everyone who does not. The rule this is an instance of:
   a name has to survive being checked against the frame.
 - **The 4→5 step is the flattest on the staircase** — storm to cold quiet is
-  lateral rather than an escalation. Twilight is darker than dusk and the
-  descent into cold reads as its own kind of worse, so this is tolerated rather
+  lateral rather than an escalation. The descent into cold and silence reads as its
+  own kind of worse, so this is tolerated rather
   than fixed.
 - **"The Stone Lattice" is the one name that names an object rather than a
   place.** Kept because it preserves the tight-binding topic word. "The Stone

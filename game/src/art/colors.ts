@@ -38,9 +38,7 @@ export function darken(colorInt: number, amount: number): number {
 // intermediate object plus a `Color` instance whose constructor also builds
 // an `rgba(...)` string no caller here ever reads. The channel arithmetic is
 // the same as before, `Math.round` per channel included, so the result is
-// bit-identical; art/perspective.ts's `fogColor` is written the same way for
-// the same reason, but truncates rather than rounds, which is its own
-// long-standing behaviour and equally load-bearing for the palette.
+// bit-identical.
 export function blend(a: number, b: number, t: number): number {
   const ar = (a >> 16) & 255;
   const ag = (a >> 8) & 255;
@@ -64,18 +62,6 @@ export function litBy(base: number, light: number, k: number): number {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
-// The colour `k` of the way from `a` *away from* `b`: blend's line carried on
-// past `a`, clamped per channel so it stays a colour. A gradient that has to
-// continue beyond its last stop with the same slope (the arena sky above the
-// field, BattleScene.drawRealisticBackdrop) is drawn toward this.
-export function beyond(a: number, b: number, k: number): number {
-  const ch = (shift: number) => {
-    const from = (a >> shift) & 255;
-    const toward = (b >> shift) & 255;
-    return Math.max(0, Math.min(255, Math.round(from + (from - toward) * k)));
-  };
-  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
-}
 
 // Rotates a color's hue by a few degrees while keeping its saturation/value --
 // used to give same-`TYPE_LOOK` compounds (e.g. every 'insulatingMagnet'-type crystal

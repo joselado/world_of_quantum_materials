@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -193,7 +194,7 @@ function transmuteInto(scene: GuardianPanelHost, name: string, isUnlocked: boole
     if ((scene.game.registry.get('qumatessence') as number) < DRESSELHAUS_TRANSMUTE_COST) return;
     scene.qumatessence -= DRESSELHAUS_TRANSMUTE_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(String(scene.qumatessence));
+    setQumatessence(scene.tokenText, scene.qumatessence);
     scene.game.registry.set('dresselhausUnlockedCrystals', [...unlockedCrystals, name]);
     persistFromRegistry(scene.game.registry);
   }

@@ -326,15 +326,17 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       )
       .setOrigin(0.5, 0);
 
-    // Corner readout, same top-right placement/look as OverworldScene's own
+    // Corner readout, top left with the same look as OverworldScene's own
     // qumatessence HUD -- a guardian's shop panel (Noether/Landau/Majorana/
     // Anderson/Kondo/Feynman/Skłodowska-Curie/Bloch's per-destination unlock)
     // can now open and spend directly from the Lab, so the balance it reads
     // and deducts from needs to be visible here too, not just mid-world.
     this.qumatessence = (this.game.registry.get('qumatessence') as number) || 0;
-    this.tokenText = addQumatessenceCounter(this, CANVAS_W - 8, 8, this.qumatessence)
-      .setOrigin(1, 0)
-      .setDepth(50);
+    this.tokenText = addQumatessenceCounter(this, 8, 8, this.qumatessence).setDepth(50);
+    // A long balance at the large text size keeps clear of the room's name.
+    for (let px = parseFloat(String(this.tokenText.style.fontSize)); px > 12 && this.tokenText.x + this.tokenText.width > roomTitle.x - roomTitle.width / 2 - 8; px--) {
+      this.tokenText.setFontSize(px - 1);
+    }
     // The room's own name and line stand down for a panel: they are centred
     // where every panel opens, and read through its backing. The stations
     // and the guardians are the room itself and stay, dimmed with it.

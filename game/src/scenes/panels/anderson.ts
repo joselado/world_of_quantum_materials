@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -411,7 +412,7 @@ function learnImpurityMove(scene: GuardianPanelHost, moveId: string, hostUnlocke
     if ((scene.game.registry.get('qumatessence') as number) < ANDERSON_DOPE_COST) return;
     scene.qumatessence -= ANDERSON_DOPE_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(String(scene.qumatessence));
+    setQumatessence(scene.tokenText, scene.qumatessence);
     scene.game.registry.set('andersonUnlockedHosts', [...unlockedHosts, scene.andersonSelection]);
   }
   const unlocked = scene.getUnlockedMoves();

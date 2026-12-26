@@ -99,7 +99,10 @@ const BUDGETS = {
   // measures 8.9k-9.7k across eight seeded maps; the ceiling holds the same
   // headroom the others do.
   6: { ops: 13000, objects: 500 },
-  7: { ops: 8500, objects: 500 },
+  // World 7 is a canyon: the walls under the route, the arches and the free
+  // pillars are all rock with strata (terrain/materials/canyon.ts). Faces and
+  // strata thin with distance, and the seeded map measures 10.0k.
+  7: { ops: 12000, objects: 500 },
   8: { ops: 12500, objects: 500 },
   // World 9 has the widest spread of any world, 7.3k-9.1k ops across eight
   // seeded maps: its lava cores and crusts sit on the impassable ground, so

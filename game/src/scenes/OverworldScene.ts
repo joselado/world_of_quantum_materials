@@ -31,10 +31,12 @@ import {
   projectTile,
   setActiveGridDims,
 } from './overworld/projection';
-import { drawOverlook, drawSky, forwardHazeBlend, passReveal } from './overworld/sky';
+import { drawOverlook, drawSky, forwardHazeBlend, passReveal, routeShare } from './overworld/sky';
 import type { GateView } from './overworld/sky';
 import { buildTerrainPlan, sampleBattleLocale } from './overworld/terrain/plan';
 import { drawTerrain } from './overworld/terrain/paint';
+import { addAirMotes, addFrameShade, addHorizonAhead } from './overworld/farLand';
+import type { HorizonAhead } from './overworld/farLand';
 import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials/consuming';
 import type { AvatarBox, BattleLocale, TerrainPlan, TerrainView } from './overworld/terrain/types';
 import {
@@ -111,7 +113,7 @@ import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel } from './panels/listDetail';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
 import { makePrimary } from '../ui/plates';
-import { addQumatessenceCounter } from '../ui/qumatessence';
+import { addQumatessenceCounter, setQumatessence } from '../ui/qumatessence';
 
 // Snapshot of an in-progress map, stashed in the game registry so a round
 // trip through BattleScene resumes exactly where the player left off instead
@@ -720,6 +722,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // color: the blend factor only changes between frames, and world 9's defect
   // patches put several biomes on screen at once.
   private hazeBlend = 0;
+  // The horizon that follows the walk, and how far the walk has come.
+  private horizonAhead?: HorizonAhead;
+  private routeAhead = 0;
   private hazeCache = new Map<number, number>();
   // This world's forward pass as the drawing code sees it, rebuilt each frame
   // by drawWorld from gateView().
@@ -751,6 +756,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // stands once the rival has fallen; the backward one always does.
   private gateSprites: WorldSprite[] = [];
   private worldGfx!: Phaser.GameObjects.Graphics;
+  private standingGfx!: Phaser.GameObjects.Graphics;
   private frontGfx!: Phaser.GameObjects.Graphics;
   // What lies below the Devouring Mirror's cliff (overworld/sky.ts's
   // drawOverlook), in a layer of its own under the terrain so the cliff covers
@@ -1117,7 +1123,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.terrainPlanCache = undefined;
     this.camPos = { x: this.playerTile.x, y: this.playerTile.y };
 
-    drawSky(this, this.biome);
+    const nextSky = drawSky(this, this.world, this.biome);
     this.overlookGfx = this.world === FINAL_WORLD ? this.add.graphics() : undefined;
     this.overlookDrawnAt = '';
     this.overlookCoast = null;
@@ -1125,6 +1131,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // Cleared and painted again on every frame (drawWorld), which is what a
     // FastGraphics is for.
     this.worldGfx = addFastGraphics(this);
+    // The far land stands between the ground and what stands on it.
+    this.horizonAhead = this.endsAtCliff() ? undefined : addHorizonAhead(this, this.world, nextSky, this.biome);
+    this.standingGfx = addFastGraphics(this);
+    addAirMotes(this, this.world);
+    addFrameShade(this, this.biome.skyTop);
     // What stands in front of the player's crystal, over it and under every
     // prompt (terrain/standing.ts's standingLayer). Painted with the ground.
     this.frontGfx = addFastGraphics(this).setDepth(FRONT_LAYER_DEPTH);
@@ -1140,19 +1151,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.shopTab = 'moves';
     this.recordVisit();
 
-    // Corner HUD block: the world name (top-left) and the qumatessence
-    // counter (top-right) sit on the same row, at the same y the Lab uses
-    // for its own counter (HubScene.ts), so the overworld and the Lab put
-    // the counter in the same on-screen spot. The counter's column is
-    // reserved as a right-side gutter -- sized once from the widest
-    // qumatessence string this text style could ever show, not measured
-    // live off the current value -- and the world name's wrap width is
-    // narrowed to stop short of it, so a long world name (e.g. world 10's
-    // "The Devouring Mirror") or a big text-size setting wraps
-    // downward onto a second line instead of running wide enough to
-    // collide with the counter. No permanent key-hint lines for movement
-    // or Space live in this corner -- the Lab's Tutorial station is the
-    // canonical replayable recap for those (data/tutorial.ts), and a fixed
+    // Corner HUD block, top left: the world name, and under it the
+    // qumatessence counter, one column of plates at the same margin. A long
+    // world name or a big text-size setting wraps onto a second line, and the
+    // rest of the column moves down with it. No permanent key-hint lines for
+    // movement or Space live in this corner -- the Lab's Tutorial station is
+    // the canonical replayable recap for those (data/tutorial.ts), and a fixed
     // on-screen reminder here would just duplicate it while adding more
     // overflow risk to a corner that's already tight. The one deliberate
     // exception is the Enter hint in the opposite (bottom-right) corner --
@@ -1160,9 +1164,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // keys, so it stays visible on every screen rather than relying on the
     // one-time tip/replayable recap alone.
     const name = worldName(this.world);
-    const essenceGutterProbe = addQumatessenceCounter(this, 0, 0, 999999).setVisible(false);
-    const essenceGutter = essenceGutterProbe.width + 8;
-    essenceGutterProbe.destroy();
     const worldLabel = this.add
       .text(8, 8, `World ${this.world}: ${name}`, {
         fontSize: fontPx(this, 16),
@@ -1170,7 +1171,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         color: '#ffffff',
         backgroundColor: HUD_PLATE,
         padding: { x: 9, y: 3 },
-        wordWrap: { width: CANVAS_W - 16 - essenceGutter },
+        wordWrap: { width: CANVAS_W - 16 },
       })
       .setDepth(50);
     // Once a second epoch is unlocked the label carries which one this is,
@@ -1189,9 +1190,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         .setDepth(50);
       hudLabels.push(epochLabel);
     }
-    this.tokenText = addQumatessenceCounter(this, CANVAS_W - 8, 8, this.qumatessence)
-      .setOrigin(1, 0)
-      .setDepth(50);
+    const above = hudLabels[hudLabels.length - 1];
+    this.tokenText = addQumatessenceCounter(this, 8, above.y + above.height + 3, this.qumatessence).setDepth(50);
     // Directly under the corner block, whatever height the text size and a
     // wrapped world name give that, and set no larger than the Normal preset:
     // the rival's name hangs over its head not far below.
@@ -1932,6 +1932,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private terrainView(): TerrainView {
     return {
       gfx: this.worldGfx,
+      standing: this.standingGfx,
       front: this.frontGfx,
       avatar: this.player?.visible ? PLAYER_BOX : null,
       plan: this.terrainPlan(),
@@ -1944,6 +1945,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       playerColor: this.playerMaterial.color,
       now: this.time.now,
       hazeBlend: this.hazeBlend,
+      ahead: this.routeAhead,
       hazeCache: this.hazeCache,
       gate: this.gate,
       route: this.getVisitedWorlds(),
@@ -1979,7 +1981,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private drawWorld() {
     this.gate = this.gateView();
-    this.hazeBlend = forwardHazeBlend(this.world, this.gate.open, this.camPos.y, this.goalTile.y);
+    this.routeAhead = routeShare(this.camPos.y, gridH() - this.mapScale.tiles(5), this.goalTile.y);
+    this.hazeBlend = forwardHazeBlend(this.world, this.routeAhead);
+    this.horizonAhead?.follow(this.routeAhead);
     this.hazeCache.clear();
     const view = this.terrainView();
     drawTerrain(view);
@@ -4011,7 +4015,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     this.qumatessence += value;
     this.game.registry.set('qumatessence', this.qumatessence);
-    this.tokenText.setText(String(this.qumatessence));
+    setQumatessence(this.tokenText, this.qumatessence);
     persistFromRegistry(this.game.registry);
     this.showTutorialTip('qumatessence');
   }

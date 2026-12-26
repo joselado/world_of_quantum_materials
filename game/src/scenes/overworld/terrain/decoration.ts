@@ -127,11 +127,10 @@ export function decorateTile(g: Phaser.GameObjects.Graphics, biome: Biome, tile:
     return;
   }
 
-  // World 7 (the Entangled Web): the floor is not ground, it is the network.
-  // Two filaments running away in depth with a rung strung between them and a
-  // site where they meet -- the ladder of lanes and rungs the generator
-  // builds, restated at tile scale so the surface reads as strung rather than
-  // paved. In a tensor network the geometry is the entanglement, so the rungs
+  // World 7 (the Entangled Canyon): the network drawn on the rock. Two lines
+  // running away in depth with a rung between them and a site where they meet
+  // -- the ladder of lanes and rungs the generator builds, restated at tile
+  // scale. In a tensor network the geometry is the entanglement, so the rungs
   // are the structure and not an ornament over it.
   if (biome.decoration === 'networkNodes') {
     const u = TILE_PX * s;
@@ -174,7 +173,7 @@ export function decorateTile(g: Phaser.GameObjects.Graphics, biome: Biome, tile:
 
   // World 9 (the Defect Scars): a crack in the clay. This is the old, closed
   // half of the world's two-tense damage -- the walkable route reads as scars
-  // that healed, against the molten crust beside it, which is a wound still
+  // that healed, against the lava beside it, which is a wound still
   // open. A lattice defect is frozen-in damage that never heals, so the
   // ground here is literally cracked.
   if (biome.decoration === 'cracks') {
@@ -189,7 +188,7 @@ export function decorateTile(g: Phaser.GameObjects.Graphics, biome: Biome, tile:
     return;
   }
 
-  // World 8 (the Screened Swamp): mist on the bank as well as on the water,
+  // World 8 (the Screened Lakes): mist on the bank as well as on the water,
   // but thin here -- soft wisps rather than a sharp shape. The bank is where
   // the mist is survivable, and the difference in how much of it there is
   // between path and water is the whole warning.

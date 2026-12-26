@@ -45,7 +45,7 @@ import {
 // paint pass, so open water reads as water even past the range the accent
 // pass draws waves at, and read back unblended by materials/coast.ts to tell
 // the sea from the rock.
-export const SEA_TINT = 0x0a1a3a;
+export const SEA_TINT = 0x0e3263;
 
 export function isSeaTint(tint: number | null): boolean {
   return tint === SEA_TINT;

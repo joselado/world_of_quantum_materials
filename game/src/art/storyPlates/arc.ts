@@ -1,5 +1,6 @@
 import { CHALK, CHARCOAL, YELLOW_OCHRE, dab, handLine, handPath, handRing, jitter, lozenge, wash } from './brush';
 import type { G, Inner, PlatePainter, Rnd } from './brush';
+import { archSign } from './scenery';
 
 // The chapters that belong to no single world: the premise, the ending and
 // the two after-story chapters. All four are told over the whole road, so
@@ -17,7 +18,7 @@ const VIOLET = 0xb7a6d9;
 // A world, as one small sign for the law it stands on: a stalk of wheat that
 // is a spin (1), a column (2), a lit seam between two domains (3), a closed
 // orbit (4), a wave with one phase (5), spins leaning in a wave (6), two
-// lanes and their rungs (7), a spin parting in two halves (8), a lattice with
+// pillars and the arch that joins them (7), a spin parting in two halves (8), a lattice with
 // one atom out (9), a network (10). `s` is half the sign's height.
 function worldSign(g: G, rnd: Rnd, world: number, x: number, y: number, s: number, color: number, alpha: number) {
   switch (world) {
@@ -58,10 +59,7 @@ function worldSign(g: G, rnd: Rnd, world: number, x: number, y: number, s: numbe
       }
       break;
     case 7:
-      handLine(g, rnd, x - 7, y - 3.5, x + 7, y - 3.5, 1.4, color, alpha);
-      handLine(g, rnd, x - 7, y + 3.5, x + 7, y + 3.5, 1.4, color, alpha);
-      g.lineStyle(1.3, color, alpha);
-      for (const dx of [-4, 0, 4]) g.lineBetween(x + dx, y - 3.5, x + dx, y + 3.5);
+      archSign(g, rnd, x, y, s, color, alpha);
       break;
     case 8:
       handLine(g, rnd, x - 8, y, x - 1, y, 1.6, color, alpha);

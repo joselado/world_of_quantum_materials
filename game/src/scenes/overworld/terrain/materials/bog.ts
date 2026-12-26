@@ -6,16 +6,16 @@ import { gridH, TILE_SCALE } from '../../projection';
 import { standingAlpha, standingLayer, standingPoint } from '../standing';
 import type { AccentTile } from '../types';
 
-// 'bog' (the Screened Swamp, world 8): the open water punched into the peat
-// between, the reeds standing out of it, and the local moments burning in it.
+// What is in the water of the Screened Lakes (world 8), besides the islets that
+// lakes.ts stands in it: the local moments burning there, the player's
+// reflection, the reeds and the mist.
 //
 // **The threat is the water, not the reeds.** Reeds are the Mean Fields'
 // "you just would not walk there", and reusing that logic at world eight of
-// ten would walk the escalation spine backwards. So the water is drawn as the
-// hazard -- mist gathers on it until the pool is barely readable as a
-// surface, and it is the medium that absorbs whatever strays into it, which
-// is Kondo screening and spinon confinement made into terrain rather than
-// into a diagram.
+// ten would walk the escalation spine backwards. So the water is the hazard:
+// it is the medium that screens whatever strays into it, which is Kondo
+// screening and spinon confinement made into terrain rather than into a
+// diagram.
 //
 // **Screening is drawn as itself.** A lone bright point in the water is a
 // local moment, and the ring of small cool counter-lights gathering around it
@@ -24,7 +24,7 @@ import type { AccentTile } from '../types';
 // deeper in the halo has closed and the point is out. That is also this
 // world's escalation spine: further in is further screened.
 //
-// The shelf parts around a pool with a moment in it (world8.ts marks those
+// The shelf parts around a lake with a moment in it (world8.ts marks those
 // tiles as feature cores), so the split and the screening are one picture --
 // the path divides because something in the water is being put out.
 const TILE_PX = TILE_SCALE * LANE_PX;
@@ -39,12 +39,12 @@ const REED_RATE = 0.5;
 const GLINT_RATE = 0.3;
 
 // How often open water holds a lone moment of its own, beyond the ones the
-// generator places in the split pools. Rare: the marked ones carry the
+// generator places in the lakes that split the shelf. Rare: the marked ones carry the
 // picture, and these are the world repeating it where the player is not
 // being shown anything.
 const AMBIENT_MOMENT_RATE = 0.012;
 
-// How often a pool shows the player's own crystal back at them -- rare,
+// How often the water shows the player's own crystal back at them -- rare,
 // because it is a hint rather than a feature. This is the recognition seed:
 // the first sign that the world contains things like the player, set
 // immediately before the last world turns out to be built out of them. A
@@ -74,8 +74,8 @@ export function drawBogAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) 
   const u = TILE_PX * s;
   const air = depth * 0.8;
 
-  // A glint lying flat on the surface: without one the water is a matte dark
-  // fill and reads as mud rather than as a medium something could sink into.
+  // A glint lying flat on the surface: without one the water is a matte
+  // fill and reads as ground rather than as a medium something could sink into.
   // Horizontal, always, because a still water surface has no other direction.
   // Thrown along the tile, so it lies on a ground point of its own
   // (standing.ts's standingPoint), held on the tile's own water.
@@ -83,23 +83,21 @@ export function drawBogAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) 
     const jy = (hash(gx, gy, 19) - 0.5) * 0.5;
     const at = standingPoint(tile, 0, jy, 0, jy, 0.3);
     const w = TILE_PX * at.scale;
-    g.lineStyle(1, blend(0x9fb4a6, haze, air), 0.3 * detail);
+    g.lineStyle(1, blend(0xf0b6b4, haze, air), 0.4 * detail);
     g.lineBetween(at.x - 0.3 * w, at.y, at.x + 0.28 * w, at.y);
   }
 
   if (hash(gx, gy, 11) < REFLECTION_RATE) drawReflection(g, tile, u, air);
 
-  // The generator's own marked pools first, then the scatter the rest of the
+  // The generator's own marked lakes first, then the scatter the rest of the
   // water carries.
   if (tile.featureCore || hash(gx, gy, 5) < AMBIENT_MOMENT_RATE) drawMoment(g, tile, u, air);
 
   // The mist, lying on the water rather than through the air: near nothing at
-  // the camera, where the water has to hold its near-black, and gathering with
-  // distance. Always heavier here than over the peat the player walks, so
-  // straying off the bank is visibly walking into the thing rather than merely
-  // away from the light.
+  // the camera, where the water has to keep its own dark blue, and gathering
+  // with distance.
   const drift = Math.sin(now / 2600 + gx * 0.5 + gy * 0.3);
-  g.fillStyle(blend(0xbcc8bc, haze, 0.35), (0.02 + 0.2 * depth + 0.02 * drift) * detail);
+  g.fillStyle(blend(0xd8b4c8, haze, 0.35), (0.02 + 0.1 * depth + 0.02 * drift) * detail);
   fillPolygon(g, tile.fill);
 }
 
@@ -126,6 +124,9 @@ function drawMoment(g: Phaser.GameObjects.Graphics, tile: AccentTile, u: number,
     fillOval(g, cx, cy, 0.4 * u, 0.24 * u);
     g.fillStyle(blend(0xeaf8ec, haze, air * 0.5), 0.85 * burn * pulse * detail);
     fillDot(g, cx, cy, 0.085 * u);
+    // Its image in the water under it.
+    g.fillStyle(blend(0xeaf8ec, haze, air), 0.3 * burn * pulse * detail);
+    fillOval(g, cx, cy + 0.2 * u, 0.07 * u, 0.24 * u);
   }
 
   // The counter-lights: out wide and faint while the moment still burns, in
@@ -155,15 +156,14 @@ function drawReflection(g: Phaser.GameObjects.Graphics, tile: AccentTile, u: num
 }
 
 // A clump of stalks leaning off one another, darker than both the water they
-// stand in and the mist they stand through -- this world's only upright
-// silhouette, and the reason its skyline stays horizontal.
+// stand in and the mist they stand through.
 const REED_STALKS = 5;
 // Below this much detail left, the clump is a smudge and only its two tallest
 // stalks survive the haze, so the rest cost strokes to change nothing.
 const REED_SILHOUETTE_DETAIL = 0.45;
 
-// The reeds are the material's standing draw, painted after the water and the
-// mist of their whole row, so they stand out of the mist instead of under it.
+// The reeds are part of the lakes' standing draw, painted after all of the
+// water and its mist, so they stand out of the mist instead of under it.
 // Stalks only -- a reed is a line, and the clump is what reads, so nothing
 // here is tessellated.
 export function drawBogReeds(ground: Phaser.GameObjects.Graphics, tile: AccentTile) {
@@ -183,7 +183,7 @@ export function drawBogReeds(ground: Phaser.GameObjects.Graphics, tile: AccentTi
   const root = foot.x;
   const base = foot.y;
   const u = TILE_PX * foot.scale;
-  // The ground layer, or the layer over the player's crystal for a clump
+  // The layer handed in, or the layer over the player's crystal for a clump
   // that stands in front of it.
   const g = standingLayer(ground, tile, foot, 0.5 * u, base - 0.85 * u);
   if (!g) return;

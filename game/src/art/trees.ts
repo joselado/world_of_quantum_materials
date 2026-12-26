@@ -199,7 +199,7 @@ export function drawTree(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
   const alpha = style.alpha * detail * standingAlpha;
 
   const arena = tile.lane === null;
-  if (detail < CROWN_SILHOUETTE_DETAIL) {
+  if (detail < CROWN_SILHOUETTE_DETAIL || (!arena && size < SMALL_TREE_PX)) {
     // One blob in the mean of the two crown colours, with no trunk: at this
     // strength the trunk is a thread the haze has already taken.
     g.fillStyle(blend(blend(style.canopyShade, style.canopy, 0.5), haze, air), alpha);
@@ -208,7 +208,7 @@ export function drawTree(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
     return;
   }
 
-  const trunkFade = arena ? 1 : Math.min(1, (detail - CROWN_SILHOUETTE_DETAIL) / (TRUNK_FADE_DETAIL - CROWN_SILHOUETTE_DETAIL));
+  const trunkFade = arena ? 1 : Math.min(1, (detail - CROWN_SILHOUETTE_DETAIL) / (TRUNK_FADE_DETAIL - CROWN_SILHOUETTE_DETAIL), grownIn(size));
   g.fillStyle(blend(style.trunk, haze, air), alpha * trunkFade);
   g.fillRect(x - 0.035 * size, base - trunkH, 0.07 * size, trunkH + 0.02 * size);
 
@@ -229,8 +229,60 @@ export function drawTree(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
   // so the point count tracks what the crown actually spans on screen.
   const outline = crownOutline(ellipseSteps(0.55 * size, 0.35 * size));
   fillPlacedPolygon(g, outline, x, crownY, size);
+  // The sun on the crown's upper right, on a tree near enough to show it.
+  if (size > LIT_CROWN_PX || arena) {
+    g.fillStyle(blend(blend(style.canopy, 0xf2e27a, 0.32), haze, air), alpha * 0.8);
+    ellipse(g, x + 0.045 * size, crownY - 0.165 * size, 0.2 * size, 0.1 * size);
+    ellipse(g, x + 0.155 * size, crownY - 0.045 * size, 0.14 * size, 0.075 * size);
+  }
 }
 
 function ellipse(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number) {
   fillOval(g, x, y, w, h);
+}
+
+// The smallest tree, in pixels, whose crown shows where the sun falls on it.
+const LIT_CROWN_PX = 34;
+// Under this many pixels a tree is one crown. Its trunk and its shadow come in
+// over the next few, so nothing appears on one frame of walking.
+const SMALL_TREE_PX = 22;
+const grownIn = (size: number) => Math.min(1, Math.max(0, (size - SMALL_TREE_PX) / 12));
+
+// The shade under a tree, thrown to the left of its foot: the sun of this
+// world stands on the right.
+export function castTreeShadow(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
+  const { gx, gy, depth, detail } = tile;
+  if (detail <= 0 || tile.lane === null || !hasTree(gx, gy)) return;
+  const jx = hash(gx, gy, 1) - 0.5;
+  const jy = hash(gx, gy, 2) - 0.5;
+  const foot = standingPoint(tile, jx * JITTER_LANE, jy * JITTER_AHEAD, 0, 0, TREE_FOOT_REACH);
+  const size = (0.6 + hash(gx, gy, 4) * 0.85) * TILE_PX * foot.scale;
+  if (size <= SMALL_TREE_PX) return;
+  g.fillStyle(0x04140a, 0.34 * detail * grownIn(size) * (1 - depth * 0.8));
+  fillOval(g, foot.x - 0.12 * size, foot.y, 0.6 * size, 0.13 * size, size > 70 ? 16 : 8);
+}
+
+// Undergrowth in a gap of the wood: a low bush in flower.
+export function drawBush(ground: Phaser.GameObjects.Graphics, tile: AccentTile) {
+  const { gx, gy, depth, haze, detail } = tile;
+  if (detail <= 0) return;
+  const foot = standingPoint(tile, (hash(gx, gy, 1) - 0.5) * 0.7, (hash(gx, gy, 2) - 0.5) * 0.6, 0, 0, 0.2);
+  const u = TILE_PX * foot.scale;
+  const g = standingLayer(ground, tile, foot, 0.3 * u, foot.y - 0.3 * u);
+  if (!g) return;
+  const air = depth * 0.8;
+  const solid = detail * standingAlpha;
+  if (u < 34) {
+    g.fillStyle(blend(0x2c6030, haze, air), solid);
+    ellipse(g, foot.x, foot.y - 0.1 * u, 0.48 * u, 0.2 * u);
+    return;
+  }
+  g.fillStyle(blend(0x17401f, haze, air), solid);
+  ellipse(g, foot.x, foot.y - 0.07 * u, 0.52 * u, 0.2 * u);
+  g.fillStyle(blend(0x3b7a37, haze, air), solid);
+  ellipse(g, foot.x - 0.1 * u, foot.y - 0.12 * u, 0.26 * u, 0.15 * u);
+  ellipse(g, foot.x + 0.1 * u, foot.y - 0.1 * u, 0.22 * u, 0.13 * u);
+  if (u < 46) return;
+  g.fillStyle(blend([0xffe27a, 0xf6f1ff, 0xf5a3b8][Math.floor(hash(gx, gy, 7) * 3)], haze, air), solid);
+  for (let i = 0; i < 6; i++) ellipse(g, foot.x + (hash(gx, gy, 20 + i) - 0.5) * 0.42 * u, foot.y - (0.07 + 0.1 * hash(gx, gy, 30 + i)) * u, 0.035 * u, 0.03 * u);
 }

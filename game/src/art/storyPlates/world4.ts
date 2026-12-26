@@ -1,7 +1,10 @@
 import { CHALK, YELLOW_OCHRE, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { HEATH, heathIsle, rainRings, strike } from './scenery';
 
-// The Storm Flats: stormy dusk and no sun, flat bands under a field. Its own
+// The Storm Flats: stormy dusk and no sun, a flooded plain under a field, with
+// islands of heath in the water and lightning over it. The level lines of the
+// first two plates are energies and not land. Its own
 // earth is one storm indigo, ground at three strengths from pale to deep,
 // since the world owns a single hue and a ramp of it.
 const STORM_INDIGO_PALE = 0x8f97cf;
@@ -75,18 +78,45 @@ function forkRoad(g: G, rnd: Rnd, x: number, y: number, scale: number, splits: n
   }
 }
 
+// The flooded plain: still water over a stretch of the plate.
+function flood(g: G, rnd: Rnd, x1: number, x2: number, top: number, bottom: number) {
+  wash(
+    g,
+    rnd,
+    [
+      { x: x1, y: top + 3 },
+      { x: (x1 + x2) / 2, y: top },
+      { x: x2, y: top + 4 },
+      { x: x2 - 3, y: bottom - 2 },
+      { x: (x1 + x2) / 2, y: bottom },
+      { x: x1 + 2, y: bottom - 3 },
+    ],
+    STORM_INDIGO,
+    0.24
+  );
+}
+
 // The first chapter, read left to right. On the left the road as the
 // surveyor mapped it, four splits deep, every split the same shape as the
-// first. On the right the reason: under the field every path is bent until
+// first, through the flooded plain with its islands of heath, and a strike
+// over the water past its last fork. On the right the reason: under the field every path is bent until
 // it closes into an orbit, and the orbits sit on flat levels, one above the
 // other and evenly spaced, the same number of orbits on each. All the orbits
 // of one level are the same size, and the orbits of a higher level are
 // wider, as the square root of the odd numbers.
 const paintForkAndLevels: PlatePainter = (g, r, rnd) => {
-  forkRoad(g, rnd, r.x + 5, r.y + r.h / 2, 1, 4);
+  const mid = r.y + r.h / 2;
+  flood(g, rnd, r.x + 2, r.x + 154, r.y + 3, r.y + r.h - 3);
+  heathIsle(g, rnd, r.x + 21, r.y + 21, 13, true);
+  heathIsle(g, rnd, r.x + 24, r.y + 74, 15);
+  heathIsle(g, rnd, r.x + 57, mid + 1, 12);
+  heathIsle(g, rnd, r.x + 134, r.y + 72, 14, true);
+  rainRings(g, rnd, [[r.x + 14, mid + 12], [r.x + 46, r.y + 9], [r.x + 122, r.y + 54], [r.x + 72, r.y + 80], [r.x + 146, r.y + 50]], STORM_INDIGO_PALE);
+  forkRoad(g, rnd, r.x + 5, mid, 1, 4);
+  strike(g, rnd, r.x + 131, r.y + 4, 42, CHALK);
 
   // The levels and their orbits.
-  const levelsLeft = r.x + r.w * 0.4;
+  const levelsLeft = r.x + r.w * 0.42;
   const levelsRight = r.x + r.w - 5;
   const spacing = 26;
   const lowest = r.y + r.h - 5;
@@ -102,41 +132,76 @@ const paintForkAndLevels: PlatePainter = (g, r, rnd) => {
   }
 };
 
-// The second chapter, read left to right. On the left the counting: closed
-// loops, each around exactly one dot, one quantum of flux, and a tally
-// stroke under each, with the flat evenly spaced levels below. On the right
-// the same loops with their phase scrambled: the stroke no longer comes back
-// to its start, and each is an open spiral whose ends miss. The dot inside
-// is still there, since the field has not changed, but there is no tally
-// under a loop that does not close. Below them the three levels lose their
-// places and run together into one blurred slope.
-const paintScrambledLoops: PlatePainter = (g, r, rnd) => {
-  const loopY = r.y + 17;
-  const loopR = 10;
-  const tallyY = r.y + 38;
-  const levels = [r.y + 54, r.y + 66, r.y + 78];
-  const countedLeft = r.x + 8;
-  const countedRight = r.x + r.w * 0.31;
-
-  for (let i = 0; i < 4; i++) {
-    const x = countedLeft + 13 + i * ((countedRight - countedLeft - 26) / 3);
-    closedLoop(g, rnd, x, loopY, loopR, 1.8, STORM_INDIGO_PALE);
-    dab(g, rnd, x, loopY, 2, CHALK, 0.95);
-    tally(g, rnd, x, tallyY, 10, CHALK);
+// The way an orbit goes along a shore: it cannot close there, so it skips
+// from the shore back to the shore in half circles. Above a shore that lies
+// under it, an orbit that turns clockwise skips to the right.
+function skipping(g: G, rnd: Rnd, x1: number, x2: number, shore: number, radius: number, color: number, alpha = 0.95) {
+  const pts: Pt[] = [];
+  let x = x1;
+  for (; x + 2 * radius <= x2; x += 2 * radius) {
+    for (let k = 0; k < 7; k++) {
+      const a = Math.PI - (k / 6) * Math.PI;
+      pts.push({ x: x + radius + Math.cos(a) * radius, y: shore - Math.sin(a) * radius });
+    }
   }
-  for (const y of levels) handLine(g, rnd, countedLeft, y, countedRight, y, 1.8, STORM_INDIGO_PALE, 0.95);
+  handPath(g, rnd, pts, 1.6, color, alpha);
+  return x;
+}
 
-  const lostLeft = r.x + r.w * 0.42;
+// An arrow head pointing to the right.
+function rightHead(g: G, x: number, y: number, size: number, color: number) {
+  g.lineStyle(1.6, color, 0.95);
+  g.lineBetween(x, y, x - size, y - size * 0.8);
+  g.lineBetween(x, y, x - size, y + size * 0.8);
+}
+
+// The second chapter, read left to right. On the left the counting. Out in
+// the flood every orbit closes, and goes nowhere. Along the shore the orbits
+// cannot close, and they skip along it and get somewhere: one edge channel
+// for the one filled level below, and one tally stroke for the whole number
+// that makes. On the right the phase is scrambled: the orbits no
+// longer come back to their start, the skipping breaks up along the shore,
+// and there is nothing to count. Below, the three levels lose their places
+// and run together into one blurred slope.
+const paintScrambledLoops: PlatePainter = (g, r, rnd) => {
+  const loopY = r.y + 13;
+  const loopR = 9;
+  const shore = r.y + 43;
+  const levels = [r.y + 57, r.y + 68, r.y + 79];
+  const countedLeft = r.x + 8;
+  const countedRight = r.x + r.w * 0.34;
+
+  flood(g, rnd, countedLeft - 4, countedRight + 6, r.y + 1, shore);
+  for (let i = 0; i < 4; i++) {
+    const x = countedLeft + 12 + i * ((countedRight - countedLeft - 24) / 3);
+    closedLoop(g, rnd, x, loopY, loopR, 1.8, STORM_INDIGO_PALE);
+    rightHead(g, x + 3, loopY - loopR, 4, STORM_INDIGO_PALE);
+  }
+  handLine(g, rnd, countedLeft - 4, shore + 1.5, countedRight + 6, shore + 1.5, 2.6, HEATH, 0.95);
+  const channelEnd = skipping(g, rnd, countedLeft + 1, countedRight - 22, shore, 6, CHALK);
+  handLine(g, rnd, channelEnd, shore - 4, channelEnd + 9, shore - 4, 1.6, CHALK, 0.95);
+  rightHead(g, channelEnd + 10, shore - 4, 4.5, CHALK);
+  tally(g, rnd, countedRight, shore - 8, 12, CHALK);
+  for (const y of levels) handLine(g, rnd, countedLeft, y, countedRight, y, 1.8, STORM_INDIGO_PALE, 0.95);
+  for (let x = countedLeft + 7; x < countedRight - 3; x += 11) dab(g, rnd, x, levels[2], 2.1, CHALK, 0.9);
+
+  const lostLeft = r.x + r.w * 0.44;
   const lostRight = r.x + r.w - 8;
+  flood(g, rnd, lostLeft - 2, lostRight + 4, r.y + 1, shore);
   for (let i = 0; i < 5; i++) {
-    const x = lostLeft + 14 + i * ((lostRight - lostLeft - 30) / 4);
+    const x = lostLeft + 16 + i * ((lostRight - lostLeft - 32) / 4);
     openSpiral(g, rnd, x, loopY + 1 + jitter(rnd, 1.5), loopR, 0.4 + i * 0.09, 1.8, STORM_INDIGO_PALE);
-    dab(g, rnd, x, loopY + 1, 2, CHALK, 0.95);
+  }
+  handLine(g, rnd, lostLeft - 2, shore + 1.5, lostRight + 4, shore + 1.5, 2.6, HEATH, 0.95);
+  for (let x = lostLeft + 6; x < lostRight - 14; x += 23 + jitter(rnd, 4)) {
+    const lean = jitter(rnd, 0.7);
+    const at = (a: number, radius: number): Pt => ({ x: x + 6 + Math.cos(a + lean) * radius, y: shore - 2 - Math.sin(a + lean) * radius * 0.9 });
+    handPath(g, rnd, [at(2.9, 7), at(2.2, 7.4), at(1.5, 7), at(0.9, 5.4)], 1.5, CHALK, 0.65);
   }
 
   // The slope the levels smear into: a thin slanted wash, and the three
   // lines breaking up into short strokes and dabs that drift onto it.
-  const slopeAt = (x: number) => r.y + 80 - ((x - lostLeft) / (lostRight - lostLeft)) * 30;
+  const slopeAt = (x: number) => r.y + 80 - ((x - lostLeft) / (lostRight - lostLeft)) * 22;
   wash(
     g,
     rnd,
@@ -204,7 +269,8 @@ function stack(g: G, rnd: Rnd, x: number, top: number, height: number, gap: numb
 // point up hold more spins than the two that point down, so the body has a
 // moment left over, the same way up as the stack in the release plate. It
 // is this moment, not a field, that would quantize it: no field sign is
-// painted anywhere on the plate. Every sheet is interrupted, cut into
+// painted anywhere on the plate. Round the road lies the flooded plain, with
+// an island of heath in the fork. Every sheet is interrupted, cut into
 // pieces with rock showing between them.
 const paintLayeredGolem: PlatePainter = (g, r, rnd) => {
   const mid = r.y + r.h / 2;
@@ -212,6 +278,14 @@ const paintLayeredGolem: PlatePainter = (g, r, rnd) => {
   const height = 13;
   const gap = 2.5;
   const top = r.y + (r.h - (5 * height + 4 * gap)) / 2;
+
+  flood(g, rnd, r.x + 2, cx - 46, r.y + 5, r.y + r.h - 4);
+  flood(g, rnd, cx + 46, r.x + r.w - 2, r.y + 5, r.y + r.h - 4);
+  heathIsle(g, rnd, r.x + 34, r.y + 24, 20, true);
+  heathIsle(g, rnd, r.x + 118, r.y + 72, 24);
+  heathIsle(g, rnd, cx + 138, mid + 1, 30, true);
+  rainRings(g, rnd, [[r.x + 84, r.y + 20], [r.x + 42, r.y + 66], [r.x + 146, r.y + 26], [cx + 72, mid], [cx + 192, mid - 8], [cx + 90, r.y + 78]], STORM_INDIGO_PALE);
+  strike(g, rnd, r.x + 116, r.y + 3, 36, CHALK);
 
   // The road: in from the left, and dividing where the golem stands.
   handLine(g, rnd, r.x + 6, mid, cx - 46, mid, 2.7, STORM_INDIGO_PALE, 0.95);

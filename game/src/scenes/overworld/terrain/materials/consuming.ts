@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
-import { CANVAS_H, CANVAS_W, HORIZON_Y, LANE_PX } from '../../../../art/perspective';
+import { CANVAS_H, CANVAS_W, LANE_PX } from '../../../../art/perspective';
 import { fillDot, fillOval } from '../../../../art/shapes';
-import { DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE } from '../../projection';
+import { DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE, SKYLINE_Y } from '../../projection';
 import { hazeTarget } from '../../sky';
 import type { AccentTile, TerrainPlan, TerrainView } from '../types';
 
@@ -30,9 +30,8 @@ import type { AccentTile, TerrainPlan, TerrainView } from '../types';
 // The network is one connected object rather than a tile texture, so the
 // overworld draws it in its own pass (drawGroundNetwork) from a graph built
 // once per terrain plan -- a link between two tiles cannot be drawn by either
-// tile alone. The per-tile accent (drawConsumingAccent) draws a lone node and
-// is what the battle arena's surround stand uses, where there is no grid to
-// link across.
+// tile alone. The battle arena's stand has no grid to link across and draws the
+// network row by row (drawConsumingStandRow).
 //
 // Everything on the ground lies flat: nodes are foreshortened discs and links
 // are lines on the plane. Nothing stands up -- the Mirror's surround is a
@@ -76,7 +75,7 @@ const SPARK_BASE = 0.045;
 // the mirror has come. It hangs above the horizon line behind the throat,
 // HOLE_BEYOND_ROWS past it in lane terms, so it stands still against the pass
 // as the player walks. HOLE_R_NEAR is capped where the disc's top edge still
-// clears the world-name plate in the top-left corner at the pass.
+// clears the world's name in the top-left corner at the pass.
 const HOLE_REVEAL_ROWS = 16;
 const HOLE_FULL_ROWS = 10;
 const HOLE_R_FAR = 44;
@@ -94,7 +93,7 @@ const TRUNK_SIDE_LANES = 9;
 const TRUNK_FADE_PX = 90;
 
 // Depth past which the network stops being drawn, and the stretch before it
-// over which it fades (paint.ts's DETAIL_MAX_DEPTH / DETAIL_FADE_FROM).
+// over which it fades.
 const NET_MAX_DEPTH = 0.75;
 const NET_FADE_FROM = NET_MAX_DEPTH * 0.62;
 // Lanes past the grid's side edges that still carry nodes: as many as the
@@ -373,7 +372,7 @@ export function eventHorizonAt(view: TerrainView): EventHorizon | null {
   const mirror = Math.pow(approach, 1.2);
   const r = HOLE_R_FAR + (HOLE_R_NEAR - HOLE_R_FAR) * approach;
   const p = projectTile(graph.throatX - view.camX, rows + HOLE_BEYOND_ROWS);
-  return { x: p.x, y: HORIZON_Y - HOLE_LIFT * r, r, mirror, reveal };
+  return { x: p.x, y: SKYLINE_Y - HOLE_LIFT * r, r, mirror, reveal };
 }
 
 // The overworld's own pass for this material, drawn after the ground sweep
@@ -600,15 +599,16 @@ function drawBeamedArc(g: Phaser.GameObjects.Graphics, pts: { x: number; y: numb
   }
 }
 
-// The event horizon and what streams into it, drawn over the atmosphere
-// (paint.ts's drawTerrain, beside the Storm Flats' strikes): a black disc is
-// the one thing the mist may not soften. Its glow, its accretion and its rim
+// The event horizon and what streams into it, drawn over the atmosphere and
+// the far land, in the layer of the standing objects (paint.ts's drawTerrain,
+// beside the Storm Flats' strikes): a black disc is the one thing the mist
+// may not soften. Its glow, its accretion and its rim
 // all take the player's colour as the approach closes -- the hole is made of
 // what it has eaten, and by the pass that is the player.
 export function drawEventHorizon(view: TerrainView) {
   const hole = eventHorizonAt(view);
   if (!hole) return;
-  const g = view.gfx;
+  const g = view.standing;
   const { x, y, r, reveal } = hole;
   const player = view.playerColor;
   const now = view.now;
@@ -896,15 +896,4 @@ export function drawConsumingStandRow(
     drawNode(g, n.cx, n.cy, n.s, fadeDepth(n), n.haze, hashOf(n), sparked.has(n) ? 1 : glowOf(n), mirror, n.playerColor);
   }
   return nodes;
-}
-
-// The per-tile accent, for contexts with no grid to link across: a lone node
-// on the tiles that would carry one, breathing on the clock as if a front
-// were passing.
-export function drawConsumingAccent(g: Phaser.GameObjects.Graphics, { cx, cy, s, gx, gy, depth, haze, detail, playerColor, now }: AccentTile) {
-  if (detail <= 0) return;
-  if (!isNodeAt(gx, gy, NODE_DENSITY_FAR)) return;
-  const hash = hash01(gx * 3 + 1, gy * 7 + 2);
-  const glow = Math.max(0, Math.sin(now / 900 + hash * Math.PI * 2)) ** 3;
-  drawNode(g, cx, cy, s, depth, haze, hash, glow, 0.3, playerColor);
 }

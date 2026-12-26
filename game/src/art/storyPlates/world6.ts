@@ -1,20 +1,18 @@
-import { CHALK, RED_OCHRE, dab, handLine, handPath, jitter, wash } from './brush';
+import { CHALK, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { farRim, naturalArch, pillar } from './scenery';
 
 // The Broken Coast: night under a green aurora, a shingle beach between a sea
 // of swells and a field of checkered rock. The rock of this wall is nearly
 // black, so every line is chalk or one of the coast's own pigments: the cool
-// grey of its rock, the dim blue of its sea, and the green of its aurora. A
-// swell carries the two signs of the spin on it, dim red where the spins lean
-// one way and dim blue where they lean the other; the red is the wall's own
-// red ochre.
+// grey of its rock, the light and the dark blue of its sea, and the green of
+// its aurora. A swell carries the two signs of the spin on it, light blue where
+// the spins lean one way and dark blue where they lean the other.
 const ROCK_GREY = 0x8a9098;
 const SEA_BLUE = 0x5b7fbf;
+const SEA_LIGHT = 0xa6d6ee;
+const SEA_DARK = 0x4a6fd6;
 const AURORA_GREEN = 0x5fb86a;
-
-// The white-gold of the lanes ahead, for the one sign of them in the last
-// plate.
-const WHITE_GOLD = 0xe6d59a;
 
 interface Pt {
   x: number;
@@ -57,10 +55,10 @@ function spin(g: G, rnd: Rnd, footX: number, footY: number, len: number, lean: n
   barbs(g, rnd, tip, Math.atan2(tip.y - footY, tip.x - footX), Math.min(3.6, len * 0.26), 1.5, color, alpha);
 }
 
-// The pigment a spin is painted in: chalk while it stands upright, dim red
-// where it leans one way and dim blue where it leans the other, the two
+// The pigment a spin is painted in: chalk while it stands upright, light blue
+// where it leans one way and dark blue where it leans the other, the two
 // signs of the transverse spin that the swells of this sea carry.
-const leanColor = (lean: number) => (lean > 0.11 ? RED_OCHRE : lean < -0.11 ? SEA_BLUE : CHALK);
+const leanColor = (lean: number) => (lean > 0.11 ? SEA_LIGHT : lean < -0.11 ? SEA_DARK : CHALK);
 
 // A small arrow centred on (x, y): the direction of the spins in a piece of
 // iron, or in a square of the rock.
@@ -80,6 +78,24 @@ function curve(g: G, rnd: Rnd, x1: number, x2: number, f: (x: number) => number,
     pts.push({ x, y: f(x) });
   }
   handPath(g, rnd, pts, width, color, alpha);
+}
+
+// The sea under a surface y = f(x): deep blue water `depth` down from it,
+// and the light lying along the surface itself.
+function water(g: G, rnd: Rnd, x1: number, x2: number, f: (x: number) => number, depth: number, width = 1.6) {
+  const top: Pt[] = [];
+  const steps = Math.max(2, Math.round((x2 - x1) / 4));
+  for (let i = 0; i <= steps; i++) {
+    const x = x1 + ((x2 - x1) * i) / steps;
+    top.push({ x, y: f(x) });
+  }
+  const mean = top.reduce((s, p) => s + p.y, 0) / top.length;
+  for (const share of [1, 0.55]) {
+    const floor = top.map((p) => ({ x: p.x, y: mean + (p.y - mean) * 0.3 + depth * share + jitter(rnd, 0.5) })).reverse();
+    g.fillStyle(SEA_DARK, 0.36);
+    g.fillPoints([...top, ...floor], true);
+  }
+  curve(g, rnd, x1, x2, f, width, SEA_LIGHT, 0.95);
 }
 
 // The shingle of the beach: a line of grey pebbles.
@@ -217,8 +233,8 @@ const LEFT = Math.PI;
 // row of spins that all point up, the choice the sea made long ago, standing
 // on flat water. Under it the same row with one spin tipped and the tilt
 // running down the coast: each spin leans a little more than the last, then
-// back, then the other way, red where it leans one way and blue where it
-// leans the other, and the water under their feet rises and falls with them.
+// back, then the other way, light blue where it leans one way and dark blue
+// where it leans the other, and the water under their feet rises and falls with them.
 // The height of the tilt does not change along the row. That wave is a
 // magnon, and every swell is one. On the right, past the shingle, the rock:
 // squares of two greys, every square pointing against its four neighbours,
@@ -253,7 +269,7 @@ const paintSeaAndRock: PlatePainter = (g, r, rnd) => {
   // The ordered sea.
   const stillFoot = top + 38;
   for (let i = 0; i < count; i++) spin(g, rnd, first + i * step, stillFoot, len, 0, CHALK);
-  handLine(g, rnd, seaLeft + 3, stillFoot + 5, seaRight - 3, stillFoot + 5, 1.5, SEA_BLUE, 0.9);
+  water(g, rnd, seaLeft + 3, seaRight - 3, () => stillFoot + 5, 6);
 
   // The magnon. The first spins still stand; from there the tilt runs on,
   // twelve spins to a wavelength.
@@ -266,7 +282,7 @@ const paintSeaAndRock: PlatePainter = (g, r, rnd) => {
   }
   // The water stands highest where the spins are upright between a lean to
   // the left and a lean to the right, so every spin stands square on it.
-  curve(g, rnd, seaLeft + 3, seaRight - 3, (x) => waveFoot + 9 - 4.2 * Math.cos(phase(x)), 1.5, SEA_BLUE, 0.9);
+  water(g, rnd, seaLeft + 3, seaRight - 3, (x) => waveFoot + 9 - 4.2 * Math.cos(phase(x)), 7);
 
   // The beach.
   for (const y of [top + 30, top + 46, top + 62, top + 78]) shingle(g, rnd, seaRight + 6, seaRight + 20, y);
@@ -321,7 +337,7 @@ const paintPinnedSea: PlatePainter = (g, r, rnd) => {
     const lean = -0.46 * Math.cos((i / (count - 1)) * Math.PI);
     spin(g, rnd, freeLeft + i * step, foot, len, lean, leanColor(lean));
   }
-  curve(g, rnd, freeLeft - 8, freeLeft + span + 8, (x) => foot + 13 - 7 * Math.sin(((x - freeLeft) / span) * Math.PI), 1.6, SEA_BLUE, 0.9);
+  water(g, rnd, freeLeft - 8, freeLeft + span + 8, (x) => foot + 13 - 7 * Math.sin(((x - freeLeft) / span) * Math.PI), 13);
 
   const heldLeft = r.x + r.w - 14 - span;
   for (let i = 0; i < count; i++) {
@@ -339,7 +355,7 @@ const paintPinnedSea: PlatePainter = (g, r, rnd) => {
     g.fillStyle(ROCK_GREY, 1);
     g.fillPoints(stone, true);
   }
-  handLine(g, rnd, heldLeft - 8, foot + 8, heldLeft + span + 8, foot + 8, 1.6, SEA_BLUE, 0.9);
+  water(g, rnd, heldLeft - 8, heldLeft + span + 8, () => foot + 8, 15);
 };
 
 // The Polycrystalline Iron Golem's body, feet at the origin and up negative:
@@ -412,19 +428,13 @@ const paintIronGolem: PlatePainter = (g, r, rnd) => {
   const bodyLeft = cx - 48 * stretch;
   const waveY = beach - 39;
 
-  // The sea the swell comes in over, and the beach.
-  wash(
-    g,
-    rnd,
-    [
-      { x: r.x + 6, y: waveY - 13 },
-      { x: cx - 100, y: waveY - 13 },
-      { x: cx - 100, y: waveY + 15 },
-      { x: r.x + 6, y: waveY + 15 },
-    ],
-    SEA_BLUE,
-    0.13
-  );
+  // The sea the swell comes in over, more swells under it, and the beach.
+  for (const [down, drift] of [
+    [16, 0.4],
+    [27, 0.15],
+  ]) {
+    water(g, rnd, r.x + 6, cx - 100, (x) => waveY + down + 2.2 * Math.sin(((x - bodyLeft) / 34 + drift) * Math.PI * 2), 9, 1.3);
+  }
   shingle(g, rnd, r.x + 10, r.x + r.w - 10, beach + 2);
   rockStone(g, rnd, cx - 84, beach + 1, 30, 13);
   rockStone(g, rnd, cx + 86, beach + 1, 28, 13);
@@ -448,7 +458,8 @@ const paintIronGolem: PlatePainter = (g, r, rnd) => {
     (p) => p.x < waveEnd && Math.abs(p.y - waveY) < height(p.x) + 5,
     [2, 8]
   );
-  curve(g, rnd, r.x + 8, waveEnd, wave, 1.8, SEA_BLUE, 0.98);
+  water(g, rnd, r.x + 6, cx - 100, wave, 9, 1.2);
+  curve(g, rnd, r.x + 8, waveEnd, wave, 1.8, SEA_LIGHT, 0.98);
 };
 
 // A block of iron lying on the beach, as corner points around (x, y), its
@@ -486,8 +497,8 @@ const BLOCK_ANGLES = [UP, LEFT, DOWN, RIGHT, UP, LEFT];
 // grain: no wall is left, every arrow points the same way, and it is one
 // magnet. A wave enters it, crosses it without losing any height, and runs
 // out along the coast. No figure stands anywhere. On the right, ahead, the
-// next world hangs in the black with no ground under it: lanes joined by
-// rungs, in white-gold.
+// next world: rock pillars standing in a canyon, joined by natural arches,
+// with the last sun on the far rim.
 const paintOneMagnet: PlatePainter = (g, r, rnd) => {
   const top = r.y + 17;
   const beach = top + 53;
@@ -499,23 +510,14 @@ const paintOneMagnet: PlatePainter = (g, r, rnd) => {
   const whole = blockCorners(r.x + 150, top);
   const waveY = top + 24;
   paintIron(g, rnd, { corners: whole, domains: [BLOCK_RIM] }, [UP], (p) => Math.abs(p.y - waveY) < 8, undefined, 14.5);
-  curve(g, rnd, r.x + 128, r.x + 296, (x) => waveY + 6 * Math.sin(((x - r.x - 128) / 25) * Math.PI * 2), 1.8, SEA_BLUE, 0.98);
+  curve(g, rnd, r.x + 128, r.x + 296, (x) => waveY + 6 * Math.sin(((x - r.x - 128) / 25) * Math.PI * 2), 1.8, SEA_LIGHT, 0.98);
 
-  // The lanes ahead: three of them, and the rungs between.
-  const laneLeft = r.x + 330;
-  const laneRight = r.x + r.w - 10;
-  const laneTop = r.y + 26;
-  const gap = 15;
-  for (let k = 0; k < 3; k++) {
-    handLine(g, rnd, laneLeft + k * 3, laneTop + k * gap, laneRight - (2 - k) * 3, laneTop + k * gap - 3, 1.7, WHITE_GOLD, 0.95);
-  }
-  for (let k = 0; k < 2; k++) {
-    for (let x = laneLeft + 12 + k * 9; x < laneRight - 8; x += 19) {
-      const slope = -3 / (laneRight - laneLeft);
-      const y = laneTop + k * gap + (x - laneLeft) * slope;
-      handLine(g, rnd, x, y, x + jitter(rnd, 0.8), y + gap, 1.5, WHITE_GOLD, 0.9);
-    }
-  }
+  // The canyon ahead: the last sun on its far rim, and pillars with arches.
+  const first = r.x + 340;
+  farRim(g, rnd, r.x + 322, r.x + r.w - 4, r.y + 27, r.x + 401, 11);
+  const tops = [41, 46, 39].map((down) => r.y + down);
+  tops.forEach((top, k) => pillar(g, rnd, first + k * 32, top, r.y + r.h - 4, 12));
+  for (let k = 0; k < 2; k++) naturalArch(g, rnd, first + k * 32 + 5.6, tops[k] + 7, first + (k + 1) * 32 - 5.6, tops[k + 1] + 7, 8, 2.8);
 };
 
 export const PLATES: Record<string, PlatePainter> = {

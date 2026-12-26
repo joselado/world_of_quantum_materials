@@ -110,9 +110,10 @@ What this means in practice:
     carries from `triangulate`; `fillConvex` fans a convex one and `fillStar`
     one whose corners are all seen from its middle; and
     `drawSilhouette`-style ribbons are drawn as a strip of quads. These hold
-    under WebGL; under Canvas the shape stays a path, since splitting a
-    translucent fill into triangles there leaves a hairline along every shared
-    edge.
+    under WebGL. Under Canvas a translucent shape stays a path, since splitting
+    it into triangles there leaves a hairline along every shared edge; an
+    opaque one may take its triangles, which `art/canvasRenderer.ts` seals by
+    growing each half a pixel (`fillPolygon`'s `opaque`, the ground's tiles).
   - **A path that touches itself is far worse than one that does not** -- the
     triangulator drops to a recovery path quadratic in the point count. An
     outline whose two sides can meet (a crest line clamped against its own
@@ -590,9 +591,8 @@ under one figure reads as floating even when neither is wrong on its own.
 - Two per-tile overlays a generator can paint on top of its own shape, both consumed
   generically by `OverworldScene`'s terrain rendering: `regionColor` tints a tile toward a fixed hex
   color (world 1's two broken-symmetry branches, world 3's Voronoi domains, both blended into
-  the tile's ordinary fill via `art/colors.ts`'s `blend`, at a strength that holds across the range
-  the domain is read at and then drowns with everything else -- the tint sits over already-hazed
-  ground, so a fixed strength would stand a raw saturated hue up against the mist at the horizon).
+  the tile's ordinary fill via `art/colors.ts`'s `blend`, under the air that lies over the whole
+  ground, so a tint drowns with distance as everything else does).
   World 1's two branches grow out of the one field, since an order parameter grows from zero: the
   tint comes on over the first five rows of a branch and goes over its last five. Every row is one
   flat colour from side to side, so depth alone carries the change, and a row wide enough on
@@ -610,8 +610,9 @@ under one figure reads as floating even when neither is wrong on its own.
   on the route the player walks, in any world: a floor carrying its own pattern competes with
   the walkable/impassable boundary for exactly the attention that boundary needs, and "where
   can I walk" is the question the ground has to answer first. Depth-driven variation is not
-  within-row variation and stays -- the depth fog and the Storm Flats' band ramp are uniform
-  across a row and read as distance rather than as texture. A world's own character is carried
+  within-row variation and stays -- the depth fog is uniform across a row, and the change of
+  colour in the border country runs along the road, so both read as distance rather than as
+  texture. A world's own character is carried
   by its palette and by the impassable surround beside the route (`terrain/materials/`), not by
   what the floor is painted with. The per-world floor motifs stay written behind
   `terrain/decoration.ts`'s default-off `GROUND_MOTIFS_ENABLED`. The one thing that may vary
@@ -622,53 +623,55 @@ under one figure reads as floating even when neither is wrong on its own.
   `strokeColor` -- the same per-guardian color coding panels/pills already use,
   `terrain/paint.ts`'s `drawMidHighlight`) -- the forced chokepoint reads as a deliberate gate the
   player is walking through, not an arbitrary narrow spot.
-- Off-path tiles read as unambiguously "you cannot walk here." The **ground plane itself is
-  always flat** -- impassable ground lies in the same plane as the walkable floor, and is told
-  apart by color and by the boundary treatment below, never by the terrain rising into a
-  wall. What a material may do is stand *objects* on that flat ground: the Mean Fields' trees,
-  the Stone Lattice's columns, the Broken Coast's boulders, the Screened Swamp's reeds. Those are
-  sprites on a tile, the same as a guardian or a door, not extruded terrain -- there is no
-  height field, no occlusion pass and no elevation anywhere in the collision grid. They get
-  their occlusion free, because the terrain sweep paints far-to-near and anything drawn upward
-  from its own tile covers the rows beyond it. Each one stands on a fixed point of its own tile's
+- **Off-path ground reads as unambiguously "you cannot walk here", in every world.** Two things
+  say it. The first is a step: the walkable ground stands above everything else, and the side of
+  it is in view wherever it faces the camera (the **bank**, "Smoothed ground" below). The second is
+  what lies beyond, which is a real substance and not a colour: a wood, scree, flood water, the
+  sea, the depth of a canyon, lava. For the renderer all of it lies on one plane, with no height
+  field and no elevation anywhere in the collision grid; the step is painted under the road's edge
+  and the canyon under the whole road.
+- **Things stand on that plane.** A tree, a column, a boulder, an ice serac, a clump of reeds is an object on
+  its tile, the same as a guardian or a door. Each one stands on a fixed point of its own tile's
   ground and is sized by that point's distance, so it moves on screen exactly as the ground under
-  it does and leaves the frame by the bottom edge with it, and a row's objects are painted after
-  all of the row's ground, so none is cut by the tile beside it. Beside the road an object's foot
+  it does and leaves the frame by the bottom edge with it. All of the ground is painted first,
+  then the shadows of everything that stands, then the objects from the farthest to the nearest,
+  so none is cut by the ground beside it and nearer ones cover farther ones. Beside the road an object's foot
   is held on its own tile's ground, so the road's edge stays clear. A tall object that stands
   nearer the camera than the player's crystal passes in front of it, at 40% strength while it
   crosses the crystal and solid otherwise, with the strength coming on over a few frames: the
-  depth reads right and the crystal is never hidden. A world whose surround is a *place* rather than
-  a surface needs this: a canopy that never leaves the floor is not a wood, and reeds that never
-  leave the water are not reeds. `terrain/paint.ts`'s `drawOffPathTile`
-  paints the tile in that biome's own `ground` color (hazed for depth, tinted toward a
-  `regionColor` domain where the tile belongs to one) and then lays on the accent the terrain
-  kind resolved from that tile's own biome's `wallTheme` calls for (`art/biomes.ts`, resolved
-  per-tile via `biomeOverride` above; see the Biomes table below). Every accent is skipped past
-  `depthRatio 0.75` so distant tiles stay a cheap flat fill:
-  - **'rock'** (the Entangled Web, world 7): bare ground with nothing laid over its fill.
-    In that world bare means black -- the surround is true void, and there is nothing out
-    there to draw.
+  depth reads right and the crystal is never hidden. An object is lit from the side its world's
+  light comes from and throws its shadow away from it.
+- **A liquid is one surface.** What varies on it is drawn as the contour lines of one smooth
+  landscape that runs across the whole world and falls to nothing at the shore, so no line of it
+  follows the tile grid. A liquid made of tiles is a floor.
+- `terrain/paint.ts`'s `drawOffPathTile` paints the tile in its biome's own `ground` color (tinted
+  toward a `regionColor` domain where the tile belongs to one) and lays on what the biome's
+  `wallTheme` calls for (`art/biomes.ts`, resolved per-tile via `biomeOverride` above; see the
+  Biomes table below). A tile's accents fade over the last stretch before the end of the draw
+  distance, where the painted far land takes over:
   - **'forest'** (the Mean Fields, world 1): dense summer canopy, drawn as a wood rather than
     a hazard -- no glow, no motion. Its tree sprites are the game's one shared terrain sprite
     (`art/trees.ts`). A tree keeps its three-lobe crown through the depth fade and becomes a single
     blob only near the end of it, a blob that fills the same box as the crown it replaces, so no
     line of crowns changes shape at a fixed distance as the player walks. The wood stays at full
     density throughout: what recedes is how much shape each far crown is given, never how many
-    trees there are.
-  - **'columns'** (the Stone Lattice, world 2): rows of identical sandstone columns, lit from
-    one fixed direction with deep cast shadow between them. Two strict lattices, and the
+    trees there are. Most trees are the wood's plain green and some a lighter or a bluer one,
+    each crown is lit on the sun's side, and bushes in flower fill some of the gaps.
+  - **'columns'** (the Stone Lattice, world 2): rows of identical round columns of sandstone, each
+    with a base, a fluted shaft in drums and a capital, lit from one fixed direction and
+    throwing one shadow each. Two strict lattices, and the
     regularity is the point in both -- a colonnade is a lattice, and jitter here draws a ruin.
     The column field the hall is cut out of carries one every second tile in both directions;
     the columns standing in the hall itself are the generator's own periodic array
     (`world/generators/world2.ts`), which arrive tagged as feature cores and carry a column
     wherever it put one.
   - **'deadFloor'** (the Winding Borders, world 3): the sunken bulk one storey down, drawn as
-    fields of dead rubble -- low blunt broken blocks, each with a hard cast shadow thrown the
-    same way by a fixed afternoon sun, tinted by the domain they lie in. **The shadow is what
+    fields of dead boulders -- each with a lit top, a front and a side turned away, and a hard
+    cast shadow thrown the same way by a fixed afternoon sun, tinted by the domain they lie in. **The shadow is what
     does the work**: it is the hard light/dark boundary that reads as relief, and without it
     the bulk measures a local contrast of 0.03 against 0.8-2.1 for every other world's
     surround, which is a surface-less expanse and reads as walkable floor. Three rules hold:
-    obtuse shapes only and no glint (facets and sparkle belong to the crystals, and the player
+    blunt shapes only and no glint (points and sparkle belong to the crystals, and the player
     and every wild encounter is one); nothing animates, since wind races over this world while
     its ground stays perfectly still; and every phase keeps its rubble, including the trivial
     one. The piece count thins with distance rather than the pieces fading, which is where the
@@ -676,9 +679,11 @@ under one figure reads as floating even when neither is wrong on its own.
     standing proud of the bed per unit, from none to three -- so the label survives the colour
     being drained. The slabs of a tile stand side by side and are taller than they are wide,
     where the rubble lies flat, so that a count of two and one of three are told apart.
-  - **'charged'** (the Storm Flats, world 4): the ground the storm strikes. The tile accent is
-    the burn left behind -- a short forked scorch, fixed per tile and static, so the field
-    reads as ground that has been hit many times. The strike itself is a separate pass drawn
+  - **'charged'** (the Storm Flats, world 4): a plain under storm water, darker than the road.
+    The higher parts of it stand out of the flood as islands of heath, in two or three tones
+    whose outlines are contour lines, with grass bent by the wind, a low slate crag here and there
+    and trees the lightning has killed (`terrain/materials/heath.ts`, `pools.ts`). Rain draws
+    rings on the water near the player. The strike is a separate pass drawn
     *after* the atmosphere (`terrain/materials/charged.ts`'s `drawStormStrikes`), because a
     bolt crosses the air as well as the ground and one painted under the haze is one the haze
     puts out. Three rules bind it. A strike **only ever lands on an impassable tile** -- that
@@ -692,7 +697,8 @@ under one figure reads as floating even when neither is wrong on its own.
     its light is **local to the tile it hits** (nested ground pools, a sheathed bolt), never a
     wash over the frame: a strike is momentarily the brightest thing on screen and gameplay
     owns the extremes, so the route and the player's crystal keep their values through one.
-  - **'ice'** (the Vortex Glacier, world 5): the frozen lake, still and faceted, plus the
+  - **'ice'** (the Vortex Glacier, world 5): dark melt water round the sheet, with pale floes
+    drifting on it near the player and seracs of blue-white ice standing in it, plus the
     vortex pits punched through the sheet. A pit is an Abrikosov vortex drawn whole rather
     than tile by tile (`drawVortices`, called from `drawTerrain` after the tile pass and
     under the atmosphere, over the disc the generator punched and kept blocked): a bowl of
@@ -703,9 +709,7 @@ under one figure reads as floating even when neither is wrong on its own.
     together once every twelve seconds at a constant rate, a persistent current, in the same
     sense in every pit. Every point is generated on the ground plane in tiles around the
     core and projected with the tile projection, so the swirl foreshortens with the pit and
-    stands still in the world; the pit's own tiles draw no facets under it, so the
-    streamlines are the only lines in the bowl, and a lip of lake between the bowl and the
-    sheet carries the boundary's own rim light. The field is expelled everywhere else in
+    stands still in the world, and the streamlines are the only lines in the bowl. The field is expelled everywhere else in
     this world, so the pits are the only place it can be, and the glow is that field made
     visible where the physics puts it.
   - **'coast'** (the Broken Coast, world 6): one material drawing two surrounds, told apart by
@@ -715,30 +719,34 @@ under one figure reads as floating even when neither is wrong on its own.
     dark front faces dropped to the ground and one facet catching the aurora -- in two greys
     by sublattice, so the field is a checkerboard made of stone; where the checkerboard slips
     by one rock a wide crack with a lit lip runs along the tile edge, the domain wall. The sea
-    is the tile washed in strips coloured by the spin's phase, red one way and blue the other,
-    with a pale crest line and a dark trough line traced through the tile and clipped to it so
-    each front joins up across tiles and rolls in toward the beach as one line. Both are
-    anchored to the grid; the strips drop from four to one and every line fades with the
-    detail pass.
-  - **'bog'** (the Screened Swamp, world 8): near-black open water under a mist wash that is
-    the actual hazard and gathers with distance until the pool is barely readable as a surface,
-    with clumps of dark reed stalks standing out of it. A lone bright point burning in the water
+    is one body of water with one wave travelling through it toward the beach
+    (`terrain/materials/sea.ts`): a steep front and a long back, light blue at the crest and dark
+    blue in the trough, which are the two signs of the transverse spin. Foam stands where a crest breaks,
+    more of it the nearer the shore, and a wash runs up the wet sand with every swell and back.
+    There is no other colour in it. A tide pool is the same water with ripples and no swell.
+  - **'canyon'** (the Entangled Canyon, world 7): the depth under the road, painted whole before
+    the ground (`terrain/materials/canyon.ts`). The walkable islands stand on columns of banded
+    sandstone, the bridges between them are rock, and free pillars stand round the road, some
+    joined to a neighbour by a natural arch and some alone. The sun is low, so every face is
+    either gold or in deep red shade, the strata run level through all of the rock, and the
+    depth goes over into warm haze. No rock ever rises above the road's own plane, so nothing of
+    it hides the way.
+  - **'lakes'** (the Screened Lakes, world 8): still water that mirrors the evening sky, violet
+    with streaks of rose. Small islets with a few spruces stand in it, each over its own dark
+    reflection (`terrain/materials/lakes.ts`), and clumps of dark reeds rise from the water with
+    a low mist on it that thickens with distance. A lone bright point burning in the water
     is a local moment, ringed by small cool counter-lights that draw inward and brighten as the
     screening cloud closes -- wide and faint with the moment still burning near the world's
     entrance, shut tight with the point out deeper in, driven off the tile's own grid row. The
     generator marks the middle of each pool the shelf parts around as a feature core, so a moment
     is always burning inside a split. An occasional pool wavers with the player's own crystal
-    colour. Everything in this surround is a line, a small circle or a short ellipse and nothing
-    is a sprite, which is what keeps the world cheaper to draw than a wood at the same tile
-    count (the cost rule at the top of this file).
-  - **'lava'** (the Defect Scars, world 9): a glowing molten crust -- a warm overlay, a bright
-    fissure and a hot core, animating off the scene clock. The overlay's pulse phase varies by
-    only a fraction of a radian between neighboring tiles, so the glow drifts across the crust
-    as broad slow waves; a steeper phase step makes adjacent tiles pulse against each other
-    and the crust read as a checkerboard of the tile grid. Its alpha is held dim enough that
-    the crust never climbs toward the value of the walkable clay route it must be told apart
-    from. The glow hazes with depth and fades with the detail pass like every other accent, so the
-    crust has no far edge. A rare tile also carries a half-sunk drum from the Stone Lattice's fallen colonnade.
+    colour, in a few soft shapes that never settle into a likeness.
+  - **'lava'** (the Defect Scars, world 9): everything beside the road is molten. The melt is
+    dark red with brighter currents winding through it, and plates of cooled crust drift on it
+    near the player, all of it one surface without a tile in it (`terrain/materials/pools.ts`).
+    Crags of basalt stand in it with a glow round the foot, and a rare drum from the Stone
+    Lattice's fallen colonnade lies half-sunk. The value stays under that of the walkable clay
+    whatever glows, and takes less of the air than the ground does, since it shines.
   - **'consuming'** (the Devouring Mirror, world 10): the network, laid on near-black ground --
     glowing nodes joined by weighted links (three grades of weight), activation sweeping away
     from the player toward the pass, links discharging in white for one time slice at a time,
@@ -755,13 +763,12 @@ under one figure reads as floating even when neither is wrong on its own.
   A ground-tile fill itself (walkable or off-path, accented or `regionColor`-tinted) is a
   single flat color per tile, not a per-tile diagonal-facet/gradient shading -- floors read
   better flat; don't add such shading without asking first.
-- Each biome's `ground` and `path` colors must hold a wide enough break between them to carry
-  the whole walkable/impassable read on their own, since nothing else in the scene marks it:
-  telling at a glance where the player may walk is a gameplay requirement, not a matter of
-  taste. Hue alone is enough where it is unambiguous (world 1's tan trail through green
-  meadow); the dark, hazy biomes lean on value instead (world 8's peat bank held far lighter
-  than its near-black water, world 9's scorched
-  clay route held several times lighter than the molten crust and its deliberately dim glow).
+- Each biome's `ground` and `path` colors hold a wide break between them, so the walkable read
+  survives where the bank is turned away from the camera or too far off to be seen: telling at a
+  glance where the player may walk is a gameplay requirement, not a matter of taste. Hue alone is
+  enough where it is unambiguous (world 1's wheat through green wood); the dark biomes lean on
+  value instead (world 8's grass held far lighter than its water, world 9's scorched clay lighter
+  than the lava).
 - **Smoothed ground.** Every world's ground plane is drawn this way. The rule above is about a
   tile's *interior*, and this treatment leaves it intact -- every fill is still one flat color.
   What it decides is the *shape* of the fills and what is laid over the scene as a whole:
@@ -777,37 +784,28 @@ under one figure reads as floating even when neither is wrong on its own.
     tile" below).
   - There is no per-tile seam stroke, so a run of same-kind tiles reads as one continuous
     region rather than a grid.
-  - A **contact shadow** -- two translucent black bands on the walkable side of the boundary
-    and one on the impassable side, faded out past 70% of draw distance -- seats the floor
-    into what it meets instead of letting the two butt flat together. Immediately inside it
-    runs a thin **rim light** in a pale tint of the biome's path color, the classic light edge
-    against a darker mass, which also keeps the walkable region's own shape readable further
-    into the distance than its fill alone manages. Together they are what marks the boundary
-    in place of a seam.
-  - **Depth haze** is leaned on hard: the per-tile fog blend is deepened, distant walkable
-    ground hazes toward a lighter target than its surroundings do (so the route stays visible
-    at the range the player plans it from), and a whole-screen wash of the biome's haze color
-    over the top of the ground plane turns the far distance into continuous atmosphere. Every
-    such wash is painted as *abutting gradient bands*, never as overlapping ones: two
+  - A **bank** runs along the walkable side of the boundary (`terrain/bank.ts`): the side of the
+    step down, lit at the lip and dark at the foot, drawn only where it faces the camera. Its
+    height is the world's own, from 0.16 tiles in the Mean Fields to 0.6 in the Winding Borders,
+    its colour is the material the road is cut from, and its light comes from one side with a
+    little variation from step to step so that a wall is not a strip. In a hole narrower than
+    its depth the near lip hides the foot of the far side. The canyon's walls are its own rock
+    and it has no other bank. Along the lip runs a thin **rim light** in a pale tint of the
+    biome's path color, which also keeps the walkable region's own shape readable further into
+    the distance than its fill alone manages. Both end at 70% of draw distance.
+  - **Depth haze** lies over the ground as one ramp down the screen (`sky.ts`'s
+    `drawGroundFog`), since on a plane a row of the screen is one distance. So the fog has no step
+    from tile to tile, and whatever lies or stands on the ground takes the air of its own distance.
+    Every such wash is painted as *abutting gradient bands*, never as overlapping ones: two
     translucent rects sharing a scanline blend twice there and draw a bright line at every
-    seam, which is invisible while the wash color sits close to the ground under it and
-    stripes the whole far distance as soon as it does not.
-  - **The ground plane always reaches the horizon** (`dev_notes/WORLDS.md` §4 is the spec).
+    seam.
+  - **The ground plane always reaches the skyline** (`dev_notes/WORLDS.md` §4 is the spec).
     Terrain is repeated in depth past the grid's far edge the same way it is repeated sideways
-    past the left and right edges, so a world never visibly terminates. Two bounds keep that
-    honest: the repetition stops where the depth fog saturates, beyond which nothing is
-    distinguishable anyway, and it stops on any row whose projected thickness has fallen under
-    a pixel, since such rows only alias and crawl as the camera moves. A **painted band** in
-    the world's haze color takes over the far distance: opaque from the horizon line down to
-    where the terrain runs out -- the strip the projection puts out of the ground plane's reach,
-    since rows approach the horizon asymptotically and never arrive -- then thinning over the
-    deepest rows from there toward the camera and running out about a third of the draw
-    distance in (`HORIZON_BAND_FROM`, `FOG_CLOSE * 0.65`). The terrain dissolves into pure
-    atmosphere instead of ending on the edge of a final row. Both ends are fixed depths rather
-    than tracked off the deepest row actually drawn, so the band never slides out from under
-    the rows as the camera creeps, and the thinning is smoothstepped so the band leaves full
-    strength with its slope already flat -- a ramp that starts falling the instant the opaque
-    stretch ends puts a readable line there instead of at the horizon.
+    past the left and right edges, so a world never visibly terminates. The repetition stops where
+    the depth fog saturates, beyond which nothing is distinguishable anyway, and it stops on any
+    row whose projected thickness has fallen under a pixel, since such rows only alias and crawl
+    as the camera moves. From there the painted far land stands on the skyline ("The horizon"
+    below).
   - **The ground reaches both frame edges at every depth.** How wide the ground has to be
     painted depends on how far away it is: the projection shrinks a tile-width toward the
     vanishing point, so a lane window that fills the frame up close covers a narrowing wedge in
@@ -821,12 +819,17 @@ under one figure reads as floating even when neither is wrong on its own.
     it is walkable (the throat row refuses the step until the rival falls). It is scenery, not
     passage: movement still collides against the real grid, and the player leaves through the
     goal tile.
-  - **The air ahead becomes the next world's air.** As the player nears a world's goal end the
+  - **The land becomes the next world's before the pass does** (`terrain/border.ts`). Over the
+    last seven rows the ground, the road and what stands beside it go over to the next world's,
+    half and half at the pass, and the next world's first rows start from that half. The colour runs through
+    each row with no step between them, and which of the two worlds a tree or a column belongs to
+    is a fixed throw per tile. The sea is one sheet of water and is not broken up.
+  - **The air ahead becomes the next world's air.** Over the last part of the route the
     haze target lerps toward the next world's own haze color, reaching four-fifths of the way
     at the goal row itself. The fog is applied in proportion to depth, so this recolors the
-    distance and leaves the ground underfoot alone. It is **gated on gate state**: while that
-    world's rival still stands the gate is shut, and a shut gate shows nothing of what is
-    beyond it. World 10 has no next world and keeps its own air the whole way.
+    distance and leaves the ground underfoot alone. It follows the route and not the gate: the
+    guard closes the road and not the view. World 10 has no next world and keeps its own air the
+    whole way.
   - The guardian chokepoint's glow falls off radially from the guardian's own tile and carries
     no outline, so the gate reads as a pool of light rather than a hard rectangle laid over a
     floor whose every other edge curves.
@@ -836,11 +839,11 @@ under one figure reads as floating even when neither is wrong on its own.
     but always as impassable ground -- so the world runs to the frame edge instead of stopping
     on a stair-stepped strip of bare backdrop. The grid-edge boundary of a walkable edge tile
     is already part of the traced contour (the trace treats out-of-grid as impassable), so the
-    floor side keeps its usual curve, shadow and rim against those columns. **Margin rows**
+    floor side keeps its usual curve, bank and rim against those columns. **Margin rows**
     (`drawMarginRows`) are the same idea in depth, with one deliberate difference: they repeat
     the far edge row's terrain *kind* as well as its color, so the path repeats with it, and
     the trace is fed the far edge row's walkability for every row beyond it so no boundary
-    curve, shadow or rim is drawn across a road that continues.
+    curve, bank or rim is drawn across a road that continues.
   A `regionColor` domain's own boundary is not part of the traced contour -- only the
   walkable/impassable line is -- so where two domains meet inside impassable ground the color
   break there still follows the tile lattice. World 3 draws its **lit border** on that break
@@ -850,7 +853,7 @@ under one figure reads as floating even when neither is wrong on its own.
   tiles. The edge of a World 9 `biomeOverride` patch is traced and smoothed by the same rule
   as the walkable boundary, and each side takes a third of the other's colour over the last 0.17
   of a tile before it, so a patch lies in the scorched ground as a piece grown into it. It wears
-  no shadow and no lit lip, since those say where the player can walk and a patch does not change
+  no bank and no lit lip, since those say where the player can walk and a patch does not change
   that.
 - **Standing on a tile.** Everything in the world -- the player's own avatar, wild crystals,
   the boss golem, guardians, doors, pickups -- is placed by its *ground contact* (the point its
@@ -876,21 +879,22 @@ under one figure reads as floating even when neither is wrong on its own.
   far edge of the drawn world, ahead of the player, so the only way to meet one is to watch
   it come out of the fog -- the same "seen coming rather than sprung from nowhere" read the
   guardian and boss landmarks are placed for.
-- Corner HUD: the world name (top-left, white on translucent black) and the qumatessence
-  counter (top-right, gold `#ffe066` on translucent black) sit on the same row at `y = 8` --
-  the same spot `HubScene`'s own counter uses, so the Lab and the overworld put it in the same
-  corner. The counter's column is reserved as a right-side gutter, sized once from the widest
-  qumatessence string this text style could ever show rather than measured live off the
-  current value, and the world name's word-wrap width is narrowed to stop short of that
-  gutter -- a long name (e.g. world 10's "The Devouring Mirror") or a large text-size
-  setting wraps down onto a second line instead of running wide enough to collide with the
-  counter. The bottom-right corner carries one small always-on hint, "Press Enter to go to the
+- Corner HUD: one column of plates at the top left, `8` px in: the world name (white on
+  translucent black), the epoch line once a second epoch is unlocked, and under them the
+  qumatessence counter in gold `#ffe066`, its icon, the word and the number ("Qumatessence 120").
+  The word is there so that a new player knows what the number counts. The Lab has the same
+  counter at the same corner. A long name or a large text-size setting wraps the name onto a
+  second line and the rest of the column moves down with it. The bottom-right corner carries one small always-on hint, "Press Enter to go to the
   Lab" (muted blue-grey `#8fa0c9` on translucent black, matching the Settings station's hint-line
   color) -- the one persistent on-screen key reminder on this screen, since the world<->Lab
   shuttle is used far more often than the other keys; movement/M/H aren't repeated here and
   stay covered only by the Lab's Tutorial station, so a fixed line for every key wouldn't stack
   up against this corner's overflow risk. While a panel is open none of this is on screen,
   except the counter over a guardian's panel ("Behind an open panel" below).
+- **The frame** has two still touches over the world and under the HUD: its corners are a little
+  darker than its middle, in a dark tone of the sky, and a few motes float in the air, per
+  world -- pollen, stone dust, wind streaks, rain, snow, sea spray, sand, fireflies over the lakes, embers,
+  sparks (`scenes/overworld/farLand.ts`). They are few and faint, and none is ever as bright as a pickup.
 - Map regenerates fresh (new `Math.random` layout, retried internally up to 10 times against
   the two invariants above before falling back to a plain wide corridor) on first load and on
   an explicit world change that's genuinely new ground -- Bloch's teleport, a backward pass, a
@@ -909,14 +913,14 @@ under one figure reads as floating even when neither is wrong on its own.
 
 ## Biomes (`art/biomes.ts`)
 
-Per-world skin: sky/ceiling gradient, distant self (`hillColor`/`hillAlpha`, see "The horizon"
-below), off-path ground color, on-path
-trail color, which floor motif the world would carry and how much of the route would show it
-(behind `GROUND_MOTIFS_ENABLED`, off by default -- see "Overworld path" above), fog blend target,
-the colour of the light that falls on its ground (`light`, read by the battle arena) and the
-colour its sky throws on a crystal's upper edge (`rim`, "Crystal sprites" below),
-whether clouds render and how fast they drift, the Storm Flats' flat-band ramp, and (see
-"Overworld path" above) what the off-path terrain actually *is* -- `wallTheme`.
+Per-world skin: the two sky colours, off-path ground color, on-path trail color, which floor motif
+the world would carry and how much of the route would show it (behind `GROUND_MOTIFS_ENABLED`, off
+by default -- see "Overworld path" above), fog blend target, the colour of the light that falls on
+its ground (`light`, read by the battle arena) and the colour and side of the light it throws on a
+crystal's edge (`rim`, "Crystal sprites" below), whether clouds render and how fast they drift, the
+dim tone the Qumatuomi map paints it in (`hillColor`), and (see "Overworld path" above) what the
+off-path terrain actually *is* -- `wallTheme`. The painted sky and the far land of each world are
+`art/skyPainting.ts`'s ("The horizon" below).
 
 ### The three rules every world is judged against first
 
@@ -932,187 +936,137 @@ push names away from proper nouns, which cannot be drawn, and toward phenomena, 
 vocabulary stays short and plain: the rule polices obscurity, not intensity.
 
 **The light rule.** The sequence is one long day dying, and the day is coherence -- morning,
-midday, afternoon, stormy dusk, overcast twilight, night, **no sky at all**, fog, firelight,
-the network's glow. **After World 7 the sun never returns**: every light in Worlds 8-10 is emitted by the
-world itself, never received from above. World 6 is the hinge, the first world lit by
-something it emits (the aurora) while a sky is still there. This costs nothing but palette
+midday, afternoon, storm, overcast twilight, night under an aurora, **the last sun**, dusk,
+firelight, the network's glow. World 7's sun hangs low and is the last one: World 8 is the dusk
+after it, and **from World 9 on every light is emitted by the world itself**, never received from
+above, starlight excepted. World 6 is the first night. This costs nothing but palette
 discipline and it is the premise made visible, so it is not negotiable for atmosphere's sake.
 
 **The two escalation spines.** Both must be legible in a screenshot cropped to the player's
 feet. What the impassable terrain *is*, from "you just wouldn't walk there" to "it would kill
-you": forest, stone, a drop, ground the storm strikes, ice and pits, broken rock and open sea, nothing at all, fog
-that takes you, molten crust, terrain that consumes. What the walkable ground *is*, from
-ground built for walking (a field path, a tiled aisle) through ground that merely happens to
-be traversable (ice, a shingle beach) to ground that isn't ground at all (filaments over void,
-scorched crust, a surface that dissolves behind you). A world where neither spine holds will
-read as placeholder art.
+you": forest, stone, scree, a flood the storm strikes, melt water and vortices, broken rock and
+open sea, the depth of a canyon, water that takes you, lava, terrain that consumes. What the
+walkable ground *is*, from ground built for walking (a field path, a tiled aisle) through ground
+that merely happens to be traversable (ice, a shingle beach) to what is left standing (rock
+bridges over a canyon, a shelf the water closes in on, scorched clay between lava, a surface that
+dissolves behind you). A world where neither spine holds will read as placeholder art.
+
+**The unwalkable looks clearly unwalkable, in every world**: a step down at the edge of the road
+and a real substance beyond it ("Overworld path" above). It is checked in a screenshot with the
+player's crystal removed, by asking where one could walk.
 
 Three constraints every entry has to satisfy, all consequences of treatments every world uses
 rather than free style choices:
 
-- `ground` and `path` must hold a wide break (see "Overworld path" above) -- they carry the
-  whole walkable/impassable read by themselves.
-- `fogTarget` has to stay near the value range `ground` and `path` already span. Each grid row
-  is one flat color, so a wide gap between a tile's own color and what the haze pulls it toward
-  turns a strong depth haze into visible horizontal stripes across the floor, where a small one
-  lets the same falloff read as continuous air. In the enclosed biomes that means a target
-  sitting in or just past the range the two floor colors span (world 5's `0x7e939e` between its
-  lake and its ice, world 2's `0xe0d3ba` just above its lit sandstone aisle). The open-sky
-  worlds (`clouds: true`) instead haze toward their own bright sky, above both -- correct
-  there, because that is the horizon their
-  ground actually meets. Near a world's goal end the haze target is deliberately carried
-  toward the *next* world's `fogTarget` (see "Overworld path" above), which is the one place
-  it leaves that range on purpose -- the reason every haze wash is painted overlap-free.
-- `hillColor` and `hillAlpha` are this world's distant self, and are budgeted against the fog
-  the *neighbour* who can see it will drown them in (see "The horizon" below).
+- `ground` and `path` must hold a wide break (see "Overworld path" above), so that the read does
+  not hang on the bank alone.
+- `fogTarget` is the air of the middle distance, and it ends on the skyline in the foot of the
+  world's own sky (`skyPainting.ts`'s `skyFoot`). It belongs to the same light as the sky: pale
+  over the day worlds, dark in the storm and the night, warm in the canyon. Near a world's goal
+  end it is carried toward the *next* world's `fogTarget` (see "Overworld path" above).
+- `skyTop` and `skyBottom` are the ends the painted sky is mixed from and the tone of the clouds
+  and of the frame's corners, so they have to be the colours the finished sky has.
 
 | World | Biome | Sky/ceiling | Off-path ground | Path | Decoration | Clouds | Wall theme |
 |---|---|---|---|---|---|---|---|
 | 1 | The Mean Fields | pale morning blue (`0x8fd0ff`→`0xe8f6ff`) | dark canopy `0x16341c` | pale wheat `0xd9d295` | flowers | yes | **forest** |
 | 2 | The Stone Lattice | hard midday blue (`0x5aa6e0`→`0xd6e6f0`) | deep cast shadow `0x4a3427` | sandstone floor `0xdcc9a8` | mosaic (every tile) | no | **columns** |
 | 3 | The Winding Borders | bright afternoon (`0x4f9fd8`→`0xcfe6f2`) | dim slate `0x394349` under dead teal/ochre domain tints | lit ledge `0xdfe6e2` | edge flow (every tile) | yes, drifting | **deadFloor** |
-| 4 | The Storm Flats | stormy dusk (`0x151a3a`→`0x3a4270`) | struck ground `0x1b2044` | banded indigo `0x6272b8` | orbit rings | no | **charged** |
-| 5 | The Vortex Glacier | overcast twilight (`0x3c4a56`→`0x6e808c`) | frozen lake `0x54707e` | swept ice `0xa8c8d4` | flow lines (every tile) | no | **ice** |
-| 6 | The Broken Coast | night (`0x050a14`→`0x0d1622`) under a green aurora | cool dark rock `0x262c33`, sea tiles tinted toward `0x0a1a3a` | shingle `0x5d625b` | ripples | no | **coast** |
-| 7 | The Entangled Web | none -- black (`0x000000`) | true void `0x000000` | white-gold filament `0xefdaa4` | lanes and rungs (every tile) | no | rock (black, no accent) |
-| 8 | The Screened Swamp | dark above, pale mist at the horizon (`0x1c231e`→`0x616d60`) | near-black water `0x121815` | peat bank `0x625f50` | mist motes | no | **bog** |
-| 9 | The Defect Scars | scorched red-black (`0x1a0808`→`0x3a1414`) | charred `0x2a0e0a` | scorched clay `0x9c6a52` | cracks | no | **lava** |
+| 4 | The Storm Flats | storm (`0x151a3a`→`0x3a4270`) | flood water `0x22305c` under heath islands | bare wet ground `0x8488a4` | orbit rings | no | **charged** |
+| 5 | The Vortex Glacier | overcast twilight (`0x3c4a56`→`0x6e808c`) | melt water `0x26485a` | swept ice `0xa8c8d4` | flow lines (every tile) | no | **ice** |
+| 6 | The Broken Coast | night (`0x050a14`→`0x0d1622`) under a green aurora | cool dark rock `0x262c33`, sea tiles tinted toward `0x0e3263` | shingle `0x858a80` | ripples | no | **coast** |
+| 7 | The Entangled Canyon | the last sun (`0x4f6f94`→`0xf4cf94`) | red rock in shade `0x4b3029`, open to the depth | pale sandstone `0xf0d9a6` | lanes and rungs (every tile) | no | **canyon** |
+| 8 | The Screened Lakes | dusk, violet to rose (`0x232b56`→`0xe39a94`) | water `0x2b3260` | dry grass `0x84906a` | mist motes | no | **lakes** |
+| 9 | The Defect Scars | scorched red-black (`0x1a0808`→`0x3a1414`) | lava `0xa8300f` | scorched clay `0x6e4c40` | cracks | no | **lava** |
 | 10 | The Devouring Mirror | silver-violet (`0x2a1a3a`→`0x6a4a8a`) | near-black `0x0a0612` under the network | dissolving silver `0xd8c8ee` | dissolve (every tile) | no | **consuming** |
 
-Every world owns a hue, because unassigned colours are where collisions breed. Violet belongs
+Every world owns a hue, because unassigned colours are where collisions breed. Pure violet belongs
 to the Devouring Mirror by right, as the finale, which is why the Storm Flats are indigo
-rather than storm-violet and the Broken Coast's aurora is pure green rather than green-violet. The
-coast's swells carry red and blue as dim bands on blue-black water, a pattern rather than a hue the
-world owns, which is what keeps them off World 9's scorched red and World 4's indigo.
+rather than storm-violet, the Broken Coast's aurora is pure green rather than green-violet, and the
+Screened Lakes' violet never stands without its rose. The coast's sea is blue in two values, light
+crests and dark troughs, clearer than World 4's indigo. The Entangled Canyon and the Defect Scars
+are both warm, and value keeps them apart: sunlit pale rock under a bright sky against fire in the
+dark.
 
 The Mean Fields are the one world whose value break runs the way a field runs rather than the
 way a track does: pale wheat underfoot and dark canopy around it, so the walkable route is the
 *bright* thing on screen. World 9 stays entirely inside its warm red family -- the walkable
-route is scorched clay told apart from the molten crust by value alone, with the crust's own
-glow held dim (see the lava accent notes above) so that value gap never closes. World 3's
+route is scorched clay, dull and brown beside lava that is dark red and saturated. World 3's
 Voronoi domain tints (`world/generators/world3.ts`'s `DOMAIN_PALETTE`) are two families of
 dead teal and dead ochre, three tints to each spin Chern number from 0 to 3. Two domains
 that share a seam always differ in invariant, so they never share a tint -- the walkable seam
 only exists where two disagree -- and of its invariant's three tints a domain takes the one
 furthest from its neighbours'. All are held well darker than the pale lit ledge: the
 domain-vs-domain hue contrast is the world's physics made visible, and the value gap to the
-path is what keeps a bulk from ever reading as walkable ground. The Storm Flats' band ramp steps
-both kinds of ground toward one colour, the impassable ground's own, and the path goes only
-`pathReach` of the way on the darkest step (`art/biomes.ts`'s `BandRamp`), so the break narrows
-from band to band but holds in all of them.
+path is what keeps a bulk from ever reading as walkable ground.
 
 ## The horizon
 
 `dev_notes/WORLDS.md` §4 is the spec; this is the visual rule it comes out as.
 
-**The horizon line sits high in the frame** (`HORIZON_Y`, roughly a quarter of the way down): the
-camera looks *down* onto the ground plane, which owns the rest, and the sky is the strip above it.
-That is a frame budget, not a free constant -- the mist band, the clouds and any overhead motif
-have to fit in the sky that is left, so each is sized as a share of it rather than in fixed
-pixels. It is also not the whole of what a player reads as sky: the horizon band below the line
-(next paragraph) is painted atmosphere too, so the ground resolves into visible terrain some way
-below the line rather than at it.
+**Land ends and sky begins on the skyline**, `SKYLINE_Y` in `scenes/overworld/projection.ts`,
+a bit over a third of the way down. The projection's own horizon, where its rows converge, lies higher
+(`HORIZON_Y`), so the last row of ground reaches the skyline with a little thickness left and
+no row is ever a hairline. The camera looks *down* onto the ground plane, which owns the rest of
+the frame, and the sky is the strip above.
 
-Sky, mist and ground are **one atmosphere**, and the horizon line is a location inside it rather
-than a boundary between two pictures. The ground's depth fog arrives at the fog color exactly where the last row
-is drawn; the sky's own bottom arrives at the same color from above, at full strength across the
-lowest stretch of sky and feathered out over the stretch above that. Nothing in the frame paints
-its own idea of what color the air is -- every pass reads the one live haze target, which is what
-lets the target move (toward the next world's air, near an open gate) without anything tearing.
+**Sky and far land are paintings** (`art/skyPainting.ts`, shown by
+`scenes/overworld/farLand.ts`). Each is painted once into a texture when the world is entered, so
+it can be soft and detailed and costs one image a frame. The overworld and the battle arena stand under
+the same ones.
 
-Two rules keep that stretch of air from reading as a panel laid across the picture, and both are
-about what a flat fill gives away:
+- **The sky** runs from the world's own zenith to a foot colour on the skyline, with what lights
+  it: a sun with its glow, clouds lit from the sun's side, a storm deck, an overcast, an aurora,
+  an afterglow. Worlds 1 to 3 have a high sun, the Vortex Glacier a pale disc behind the overcast, the
+  Entangled Canyon the last one, low and gold. No other world has a sun.
+- **The far land** is the world's own surround going on to the end of sight: rows of it climb onto
+  the skyline, each smaller, lower in contrast and deeper in the air than the one before, until
+  the last is hardly more than a change in the air. Crowns of a wood, a colonnade, low stone
+  plateaus, heath under hanging rain, seracs with a lit and a dark face, rock stepping down into a
+  sea with the aurora on it, buttes and pillars, low hills with spits of spruce mirrored in the water, two
+  volcanoes over burning ridges, the network.
 
-- **The mist is never one colour.** It holds the fog colour where the sightline through it is
-  longest -- the horizon line and the ground just below it -- and drifts back toward the world's
-  own high sky as it climbs. A hundred rows of one exact value is the single thing real air never
-  is, and the eye finds the place where a gradient *stops changing* as readily as it finds an edge.
-  Every falloff in the system is smoothstepped for the same reason, so each one leaves and reaches
-  its limits with its slope already flat.
-- **Near an open gate the whole sky goes with the mist, clouds included.** The air ahead becoming
-  the next world's air is not a band across the middle of the frame; a bank of this world's
-  untouched daylight clouds hanging over the next world's mist announces the colour below them as
-  an overlay louder than any edge could. The wash runs to the top of the frame — one that stops
-  anywhere the eye can find it has only moved the edge it was meant to remove. It is absent with
-  the gate shut, so a world in its own air is untouched by it.
+**Sky, mist and ground are one atmosphere**, and the skyline is a location inside it rather
+than a boundary between two pictures. The foot of the sky, the mist that stands on the skyline, the
+end of the ground's fog and the air the far land is drowned in are one colour (`sky.ts`'s
+`skylineAir`), and all of them move with it together near a pass. Every falloff is smoothstepped,
+since the eye finds the place where a gradient *stops changing* as readily as it finds an edge.
 
-The clouds of the two worlds that have them (`art/clouds.ts`) are heaps of ellipses on one low
-base, opaque, with a shaded underside and a lit top. There are five shapes and no two in one sky
-share one. In a drifting sky a smaller cloud reads as a farther one, so it goes slower.
+The clouds of the Winding Borders (`art/clouds.ts`) are objects of their own that race over a still
+land: heaps of ellipses on one low base, opaque, with a shaded underside and a lit top. There are
+five shapes and no two in one sky share one, and a smaller cloud reads as a farther one, so it
+goes slower.
 
-A note on where a gradient is allowed to be steep, since something always must be. Every grid row
-of ground paints as one flat fill, so how fast a colour moves *per row* is exactly how visibly the
-distance terraces — and the depth fog has to cross from nothing to the full fog colour across one
-draw distance regardless. The resolution is to keep the near and middle distance gentle and spend
-the steepness late, where the horizon band's own wash is already painting over those rows — so the
-band has to reach *nearer* the camera than the steep stretch begins, not merely meet it. What
-survives is the step times however much of the wash is not over it, and the step itself grows with
-the distance between a world's ground colour and the air it is hazing into. The widest such gap in
-the game is the Stone Lattice at an open gate, deep cast shadow under the Winding Borders' bright
-afternoon air, and it is the case the whole arrangement has to be sized against.
+**The horizon walks toward the player.** On the way through a world the *next* world's far land
+comes up behind this one's: nothing at the entrance, then a small pale shape, then larger, higher
+and clearer, until at the pass this world's far land has sunk under the skyline and the next one
+stands there in full. Its sky comes with it over the lower part of the sky only, without its sun, and
+the air goes over at the same time. All of it follows the share of the route behind the player
+and holds no matter whether the pass is open. The three pictures only move, grow and
+fade, so the walk costs nothing to paint. The same land, seen from inside the next
+world, is that world's own.
 
-**Distant selves.** Just above the line stands the *next* world's silhouette, composed from that
-world's own `hillColor` (base) and `hillAlpha` (swallow) on its `Biome` entry plus its profile in
-`art/horizons.ts` -- a world states how it looks from outside itself, once, and its neighbour
-renders that statement. Each profile is that world's own impassable surround restated at horizon
-scale: a colonnade in perspective for the Stone Lattice (one square lattice of identical columns, so
-the tall near ones, the low far ones and the aisles between them come from the distance alone), low stepped plateaus for the Winding Borders, random
-vertical pressure ridges for the Vortex Glacier, crenellated blocks beside a flat sea line for the Broken Coast,
-a notched glow-veined ridge for the Defect Scars. A generic hill in ten colours fails this rule --
-it is the theming *not* made visible at distance. Profiles are authored as explicit polylines, not
-sampled from a height function, so a hard-edged surround stays hard at a handful of points where
-uniform sampling would need hundreds to stop chamfering it. No crest may exceed `MAX_CREST`, which
-is what the mist band's full-strength stretch is sized to clear.
+**The adjacency rule: adjacent far lands must differ in shape-language or sky-activity, never
+in hue alone.** The air already guarantees that hue shifts; this catches the case where hue is
+*all* that shifts, and it is checked in the middle third of each world, where both stand in one
+frame. Two pairs are requirements rather than suggestions. **Winding Borders to Storm Flats** are
+both flat, so the difference is the sky: a dark deck with hanging rain and arc-flashes against
+stepped plateaus under racing cloud. **Vortex Glacier to Broken Coast** are both cold and dark, so
+the shape separates them: sharp random seracs against regular blocks that step down into dead-flat sea.
 
-A world may also carry a **sky extra** on the same entry, for a distant self a filled outline
-cannot state -- the Storm Flats' arc-flashes, and, as entire distant selves at swallow zero, the
-Entangled Web's filament glints and the Screened Swamp's flat band of mist-lit standing water with
-dark reed clumps in it. A drowned silhouette carries one value; the swamp needs two, its band
-lighter than the air and its reeds darker, so neither half can be that fill. Distinct from an **overhead motif**
-(`OVERHEAD_SKIES`), which is read from the world the player is *standing in* rather than from its
-neighbour: the Broken Coast's aurora. The Storm Flats' own storm is not in that table, because it
-is not a sky motif -- it is an event that lands, drawn with the terrain it strikes ("Struck
-ground" below).
+Three rules govern how a far land is painted:
 
-**The adjacency rule: adjacent distant selves must differ in shape-language or sky-activity, never
-in hue alone.** Haze inheritance already guarantees hue shifts; this catches the case where hue is
-*all* that shifts, and it is checked by looking at each world's forward horizon from mid-corridor.
-Two pairs are settled and are requirements rather than suggestions. **Winding Borders to Storm Flats**
-cannot differ on shape, both worlds being flat by locked identity, so the differentiator is the
-sky: arc-flashes over a dead-flat line against stepped plateaus under racing cloud. **Vortex
-Glacier to Broken Coast** are both cold-dark and under failing light, so the shape separates them
--- the coast's rock is a run of regular blocks whose tops alternate between two heights, slipping
-at one point along the run (the domain wall, visible from a world away), and half its line is
-dead-flat sea, where the glacier's pressure ridges are random and vertical across the whole line.
+- **It is more of the surround, never a hill.** A generic ridge in ten colours is the theming *not*
+  made visible at distance.
+- **It goes into the air by rows.** The nearest row carries colour and two faces, the farthest one
+  value. A row that keeps its contrast at the skyline is a cut-out.
+- **It never outshines what stands on the road.** The far land is judged with the rival in the
+  pass, whose outline has to be the strongest thing in the upper half of the frame.
 
-Three rules govern how one is painted, and they are what keep it from reading as a slab:
-
-- **Drowned, not painted.** The base color is carried most of the way into the live fog target,
-  so what remains is a narrow excursion from the mist rather than a shape laid over it. It reads
-  the *blended* target, never the neighbour's own `fogTarget` -- band and mist then move together
-  and no seam can open between them, even across a hard hue jump like grey into red.
-- **Continuous at the base, soft at the top.** Alpha ramps from zero at the foot of the silhouette
-  up to the authored swallow at its crest, measured against each column's *own* height so a
-  shallow dip is swallowed whole while the crest beside it still clears the fog. The crest itself
-  carries a couple of pixels of softness against the sky.
-- **A tight value budget.** The whole band stays inside a narrow excursion from the fog color, and
-  the budget is tighter than an own-palette band would need, because the horizon is always wearing
-  a *foreign* hue and a foreign hue is more legible than an own-palette one at equal contrast. The
-  budget binds hardest with the gate shut, when the mist has none of the neighbour's color in it
-  yet. **It binds from the other side too, and that is the easier one to get wrong:** at an open
-  gate the mist is most of the way to the depicted world's *own* fog, so a base colour picked
-  from that world's own palette lands on top of the very air it is drowned into and the horizon
-  simply is not there. What survives is roughly `|hillLum - ownFogLum| x (1 - DISTANT_DROWN) x
-  hillAlpha`, and under about 3 luminance is invisible. Every distant self is therefore lit by
-  whatever that world emits rather than coloured like its ground -- the Vortex Glacier's pale
-  ice-cyan pressure ridges, the Storm Flats' storm-lit strip, the Broken Coast's aurora-green
-  rock blocks, the Defect Scars' crust-lit ridge. **A world whose base color cannot stay inside the budget at any
-  swallow worth drawing goes to zero and shows no silhouette at all** -- an emptied-out horizon
-  beats a slab, every time.
-
-Judged **gate-open, at the goal end**: that is where the mist carries the most of the next world's
-color, and a horizon treatment that only settles with the gate shut has been checked against the
-world's own air, which everything already agrees with.
+An animated extra may stand on the skyline where a painting cannot say it (`art/horizons.ts`): the
+next world's (`sky` on its entry, near the pass: the Storm Flats' arc-flashes) and the one of the
+world the player *stands in* (`OVERHEAD_SKIES`: the Broken Coast's aurora). The Storm Flats' own
+storm is in neither table, because it is an event that lands, drawn with the terrain it strikes.
 
 ## Qumatuomi map (`art/qumatuomiMap.ts`)
 
@@ -1134,8 +1088,9 @@ as ten kinds of country rather than ten labelled dots. Each discovered world's r
 flat-filled with that world's own terrain colour (its `art/biomes.ts` `ground` lifted toward its
 `path`, via `colors.ts`'s `blend()`) and scattered with small deterministic texture marks built
 from the world's own surround: tree crowns for the Mean Fields, sandstone flecks for the Stone
-Lattice, terrace lines, band stripes, flow streaks, checkered blocks beside swells, gold web nodes, pools and
-reeds, cracks with embers, pale facets. Region cells are painted only fully inside the
+Lattice, rubble, islands of heath under a strike, flow streaks, checkered blocks beside swells, rock
+pillars and their arches, islets with spruce and reeds, rafts of rock and volcanoes on the lava,
+pale facets. Region cells are painted only fully inside the
 silhouette, leaving a thin rim of the shared land colour along every coast that reads as
 shoreline. An undiscovered world's whole region is instead the flat dim grey (the same `0x33394a`
 the Materialdex's own undiscovered-crystal treatment uses) plus a few soft,
@@ -1232,7 +1187,7 @@ selected, it rings no marker, and the right column carries the same three things
 the same positions -- the epoch in gold where a rival's name would be, one status
 sentence, and a "Begin Epoch N" button present only once all ten rivals have fallen.
 Out in the worlds the same words sit under the world label in the top-left corner once
-a second epoch is unlocked: one line, in the gold of the qumatessence counter opposite
+a second epoch is unlocked: one line, in the gold of the qumatessence counter under
 it, two sizes under the label (12 against 16), on the label's own translucent backing.
 Bloch's travel panel gains a row at the head of its table at the same moment: a muted
 "Epoch" and one numbered tab per unlocked epoch, at the rows' own size and padding, the
@@ -1256,9 +1211,10 @@ strange links in World 8, drifting cloud occluding part of the pattern in World
   a player looks up at in World 10 is the one they saw in World 7, finished.
 - **The stages only add.** A link drawn in World 8 is still there in World 10;
   World 9 hides part of the pattern by covering it, never by unbuilding it.
-- **Drawn under the mist band**, so how far a star fades is the atmosphere's
-  answer and the field can use the whole sky rather than the strip above the
-  mist.
+- **It comes out at dusk.** In World 7 the points appear on the way to the pass, as
+  the last sun goes down; from World 8 on they stand over the whole world.
+- **Drawn under the mist on the skyline**, so how far a star fades is the
+  atmosphere's answer and the field can use the whole sky.
 - **In the arena too** (`BattleScene.drawRealisticBackdrop`), at the stage of
   the world the fight is in and frozen with the rest of the once-painted
   backdrop, so a fight in World 10 is fought under the finished network.
@@ -1291,11 +1247,10 @@ more**:
   colour and changes with it. Structure (wall, counter, bezels, floor tiles)
   keeps its own colours, so this reads as lighting rather than as a repaint.
 
-Everything else the room says by **absence**: no window, no sky, nothing
-implying an outside. Every world has a horizon; the Lab has none, and that only
-reads as deliberate if nothing in the room accidentally supplies an exterior.
-This is *interior-without-outside*, not void — void belongs to the Entangled
-Web. The door's opening therefore shows a palette, never scenery, and the
+Everything else the room says by **absence**: no window, no sky, nothing implying an outside. Every
+world has a horizon; the Lab has none, and that only reads as deliberate if nothing in the room
+accidentally supplies an exterior. This is *interior-without-outside*, and not a void: there is a
+floor and there are walls. The door's opening therefore shows a palette, never scenery, and the
 station motifs are deliberately not tunnels with a visible far end.
 
 ## Qumatessence pickups (`art/tokens.ts`, `data/tokens.ts`)
@@ -1361,9 +1316,10 @@ station motifs are deliberately not tunnels with a visible far end.
   composite state straight off the silhouette.
 - **The world lights one edge of a crystal** (`makeCrystal`'s `opts.rim`, drawn by
   `drawRim`), in the overworld and in battle, in the colour of the world where it stands and
-  from the side its light comes from (`Biome.rim`). Through World 6 that is the sky and the upper
-  right edge: pale blue on the Mean Fields, green under the Broken Coast's aurora. From World 7 on
-  it is the ground and the lower right edge: orange on the Defect Scars (WORLDS.md's light rule).
+  from the side its light comes from (`Biome.rim`). Through World 8 that is the sky and the upper
+  right edge: pale blue on the Mean Fields, green under the Broken Coast's aurora, gold in the
+  Entangled Canyon, rose over the Screened Lakes. From World 9 on it is the ground and the lower
+  right edge: orange on the Defect Scars (WORLDS.md's light rule).
   It is light on the body and never a second outline: it lies inside the dark
   outline, only on the sides that face the light, 5% of the crystal's size wide with a
   soft fall-off, and the rest of every facet keeps the type's own colour. It comes from the side
@@ -1438,8 +1394,8 @@ station motifs are deliberately not tunnels with a visible far end.
   returned *container* afterward -- world-sprite depth scaling, etc.), and a sparkle
   glyph/count pick -- all baked into the inner `Graphics` object(s), not the container, and
   stable across reloads since it's re-derived from the same name every time, not re-rolled per
-  render. Purely decorative, non-`Material` crystals (background outcrops, `boss.ts`'s own limb
-  shards, the title screen's `TYPE_LOOK`-only showcase) omit `seed` and keep their exact
+  render. Purely decorative, non-`Material` crystals (background outcrops, the title
+  screen's `TYPE_LOOK`-only showcase) omit `seed` and keep their exact
   hand-tuned look.
 - **Hybrid materials** (Majorana's fuse mechanic, DESIGN.md §5) render as an actual mixture of
   both parents, not one flat blended color -- **the composite whose pieces are co-equal**,
@@ -1525,9 +1481,11 @@ station motifs are deliberately not tunnels with a visible far end.
   background, never within `4` px of its text, its buttons or its art). A long opening line at a
   large text size takes that spot, and then the counter goes to a corner of the canvas on an
   opaque plate (`RIDER_PLATE`), so a panel's border or a dimmed label under it does not read
-  through the digits: its own top-right corner first, then the bottom-right, then the
+  through the digits: the top-right corner first, then the bottom-right, then the
   bottom-left, at its own `8` px margin from the canvas floor, or flush against the floor under a
-  panel tall enough to need those pixels. It is never shrunk. A panel that left no corner clear
+  panel tall enough to need those pixels. The top left, its home, is where a guardian's portrait
+  stands. On a panel it is the icon and the number alone, since the prices beside it say what it
+  counts and room is short. It is never shrunk. A panel that left no corner clear
   would take the counter off rather than wear it over its own text.
 - A battle's three read-me panels (the Analytic and Ultimate questions, the screen between
   two finale stages, the closing summary) take the same layer over the arena. The battle HUD
@@ -2376,54 +2334,53 @@ station motifs are deliberately not tunnels with a visible far end.
   `RIVAL_9_NAMES` in `data/materials.ts`, each name a real compound's
   *polycrystalline* form -- "many grains fused into one mass"). Its build,
   bottom to top:
-  - **One humanoid outline polygon** (`art/boss.ts`'s `SILHOUETTE`, traced once in
-    units of `size`), drawn under the grains only as a faint shadow (`shade(color,
-    -62)` at 0.25 alpha) with a 3px dark stroke. The body is the grains; what shows
-    of the polygon is the slivers between them and a hard rim around the whole
-    figure, which is what keeps the golem legible over a daylight biome as well as
-    a dark one without the fill reading as the body. The same polygon at `1.04`
-    scale, additive in `shade(color, 70)`, sits behind it as a rim light -- a bright
-    sliver in a dark biome, invisibly subtle in a bright one.
-  - **Top-heavy proportions**: shoulders that peak higher than the small sunken
-    head, long arms hanging to oversized boulder fists past the knees, a waist
-    that tapers in, short planted legs. Twenty grains (`PIECES`: feet, shins and
-    thighs up each leg, a pelvis block with a hip either side, ribs either side of
-    the core, upper arms, forearms, shoulder blocks with pauldrons over them and a
-    collar block), each a shaded sibling of the base color a little either side of
-    it (`shadeStep`; the boss's weight comes from its dark rim and the shadow pooled
-    under it, since grains darkened as well go black on a dark compound), placed so
-    that together they tile the outline with neighbours overlapping rather than
-    abutting, fused around a torso core set in the chest with the ribs, collar and
-    pelvis showing around it, with the two oversized fists drawn after that core
-    so they hang in front of it and a head shard last. Limbs are always a
-    solid habit (`drawShardShape`/`drawCubicShape`) rather than the material's own
-    `variant` -- the translucent monolayer plates read as flimsy on an
-    arm -- so the compound's own habit lives in the torso core instead.
-  - **Grain-boundary seams**: every grain's own outline (`crystals.ts`'s
-    `shardOutline`/`cubicOutline`) stroked again, thin and additive in the seam
-    color, each on its own Graphics so it pulses on its own clock (`addSeam`, five
-    staggered phases). Where a later grain overlaps an earlier one its lit edge is
-    hidden, so what shows is the light along the exposed boundaries between grains
-    and a hair of it along the figure's rim, and the seams follow the grains
-    wherever they are placed rather than cutting across a facet. The brightest seam
-    is a slit cut across the head, a dark socket with hot ember-orange inset inside
-    it -- one slit, not a pair of eyes, so it stays a lit fracture rather than a face.
-  - **Ground staging** instead of a body halo: a normal-blended dark contact
-    shadow pooled under the feet in three nested ellipses, tight and dark where
-    the golem touches and spreading out into a wide faint penumbra, with the
-    danger glow relegated to a low additive ellipse behind the legs that pulses
-    its alpha. The shadow goes **over** that glow and under the legs: the darkest
-    point on screen has to be the point the golem touches, and an additive glow
-    painted on top of the contact patch turns it into the lit disc a hovering
-    thing stands on. A halo big enough to surround the whole body is the visual
-    language of a benevolent guardian, and an additive one washes out to
-    near-white over a daylight biome, erasing the silhouette's own edge.
-  - **Motion on four unrelated periods** so the idle loop never visibly resets:
-    a 900ms head-slit pulse, a 2300ms breath that squashes as it rises, a 3100ms
-    weight shift, a 3400ms head pan, plus two fists drifting out of phase with each
-    other and five heat sparks rising off the waist and fading above the head.
-    All of it lives on an inner container pivoted at the feet, never on the
-    returned container -- all three call sites already own the outer transform.
+  - **One body, sculpted once.** `art/golem/anatomy.ts` holds the giant every rival shares: a
+    small head sunk between the shoulders under a heavy brow, a slab of a chest open over a
+    burning heart, arms hanging past the knees to fists larger than the head, short legs
+    planted wide with one a little forward. `art/golem/sculpt.ts` breaks every mass of it
+    into grains (the cells between points spread through the mass, each closed on the outside
+    by faces of the material's own habit in that grain's own orientation), and lights it per
+    pixel: one key light from the upper left with its cast shadow, occlusion in the creases,
+    worn edges that catch the light, and a rim in the world's own `rim` colour from the side
+    `biomes.ts` gives it. There is no outline. What separates the figure from the land behind
+    it is its light and shade, and `greyscale-check` is what holds that.
+  - **Grain boundaries are gaps with light behind them.** The cells stand a little apart and
+    the core of the mass shows between them, hot in stretches and dead dark in others, so the
+    light runs through the body and never draws its outline. Seams, heart and eyes are the
+    only things on a golem that glow.
+  - **What the material is shows in the stone** (`art/golem/looks.ts`). The colour is the
+    `Material`'s own; the substance adds the rest: silicon's mosaic of bright and dull grains;
+    clouded quartz, columns on its shoulders and cold glass in its seams; tarnished bismuth
+    telluride in books of layers; septuple layers alternating in tone, one magnetization and
+    the other; YBCO as a black porous ceramic whose seams are lit only in places, its weak
+    links; grey iron with its domains etched out; green Herbertsmithite with the kagome net
+    on its faces; brown-black ruthenium trichloride in thin loose sheets; World 9's roll as a
+    paler stone in its compound's own habit (`RIVAL_9_VARIANTS`) with a lattice of sites on it, a few
+    of them missing and lit; The Adapted in dark grey shards with violet seams. A form The
+    Adapted takes has the compound's habit and its colour, half sunk in that dark stone, and
+    keeps the violet seams. A rival is
+    recognized by its colour (`art/golem/atlas.ts`'s `lookOf`), which no other crystal has.
+  - **Ground staging**: a dark contact shadow under each foot inside a wide faint one, over a
+    low additive ellipse of the seams' own light. The shadow goes **over** that glow and
+    under the legs: the darkest point on screen has to be the point the golem touches, and
+    an additive glow painted on top of the contact patch turns it into the lit disc a
+    hovering thing stands on. A halo big enough to surround the whole body is the visual
+    language of a benevolent guardian, and an additive one washes out to near-white over a
+    daylight biome, erasing the silhouette's own edge.
+  - **Motion is slow and heavy**: a lean from one foot to the other (3700ms), a breath from
+    the waist up (2300ms) with the arms swinging a little after it, a head that turns, waits
+    and turns back, and a heartbeat (1700ms) whose light runs out from the chest into the
+    arms and then the legs. Now and then a crumb falls off and dust is pressed out from under
+    a foot; four motes of heat rise. All of it lives on inner containers pivoted at the feet
+    and the waist, never on the returned container -- all three call sites already own the
+    outer transform.
+  - **Cost**: five parts and their light on one texture, about twenty images and a handful of
+    draw calls a frame (`addRig` lists all the stone before all the light, so the blend mode
+    changes once). The sculpting itself is about half a second of arithmetic at a display's
+    full resolution, so a worker does it (`art/golem/worker.ts`), a coarse draft first and the
+    finished body after it. The last few atlases are kept, so the map, the gate panel and the
+    battle show the same picture, and a form of The Adapted is asked for when its glow begins
+    to rise (`sculptBossAhead`). Nothing about the look may move into the frame loop.
   Name label in
   a bold, warning-toned pink-red (`#ff8f8f`), distinct from any guardian's own
   label color, and offset by `BOSS_SILHOUETTE_TOP` multiples of the size rather
@@ -2433,8 +2390,9 @@ station motifs are deliberately not tunnels with a visible far end.
   click handler, the fight is still only reached by pressing at the pass mouth.
   It sets `WorldSprite.still` to opt out of that machinery's wander and bob:
   the golem stands on its own two feet, and its life comes from the rig inside
-  it ("The contact rule" above). `makeBossCrystal`'s core/limb color and variant
-  come from the boss `Material`'s own `color`/`variant` (`TYPE_LOOK[type]`), so
+  it ("The contact rule" above). `makeBossCrystal`'s color and variant
+  come from the boss `Material`'s own `color`/`variant`, and the color says which
+  substance the body is made of, so
   World 9's boss -- the one rival with no fixed type, DESIGN.md §2 -- looks
   different depending on which `MaterialType` got rolled for that playthrough,
   same as every other world's boss reads off its own fixed type. Once that
@@ -2472,17 +2430,15 @@ world are shaped, since world N's start is world N-1's exit.
   the key, and the prompt is interactive exactly while it is on screen, so the
   affordance and the hit area are the same object.
 - **Shut** -- the rival fills the throat and the throat row cannot be walked
-  onto. The repeated road runs on under the guard, in this world's own colour
-  and haze: the way to the next world is visible before it is walkable, and
-  the body standing on it is what says it is not. Nothing else marks the
-  state: a body in the way is a plainer statement than any weather over the
-  gap. No aperture and no forward palette bleed -- nothing *of* the next world
-  shows until the rival falls.
+  onto. The repeated road runs on under the guard: the way to the next world is visible before
+  it is walkable, and the body standing on it is what says it is not. Nothing else marks the
+  state: a body in the way is a plainer statement than any weather over the gap. The next
+  world's land and sky stand on the horizon behind it, and the ground at its feet is already
+  half the next world's ("The horizon" and "Overworld path" above).
 - **Open** -- the pass clears, the next world's palette shows through the notch
-  above where the road runs out (light through a doorway, and diegetic: what is
-  visible through the gap is the destination), a board names the destination,
-  and the next world's walkable colour bleeds back across the last few tiles as
-  a seam the player visibly steps over.
+  where the road runs out (light through a doorway, and diegetic: what is
+  visible through the gap is the destination), coming up only over the last twelve rows, and a
+  board names the destination.
 - **The backward exit is a pass with a board and no guard**, carrying no state
   -- the way back is open from the moment the player arrives, having walked in
   through it. **World 1's carries nothing at all**: it leads to the Lab, which
@@ -2634,9 +2590,9 @@ world are shaped, since world N's start is world N-1's exit.
     floor's far edge, set above both fighters' ground contact (a crystal's shadow sits at
     its own y + `SHADOW_DROP`, the wild opponent's lowest at 208) so both crystals stand
     on walkable ground.
-  - **Air between the layers.** One `air` colour (`fogTarget` blended 0.4 toward
-    `skyBottom`) is what every distance converges on, so the ground arrives at the horizon
-    in the colour the sky arrives at and the horizon is a place inside one atmosphere
+  - **Air between the layers.** One `air` colour, the foot of the world's painted sky with a
+    tenth of `fogTarget` in it, is what every distance converges on, so the ground arrives at the
+    horizon in the colour the sky arrives at and the horizon is a place inside one atmosphere
     rather than a seam between two. `drownAt(d)` is the single curve that answers how much
     air stands in front of anything, floor, surround and stand alike. Mist is drawn as
     veils *between* the receding rows, never as one coat over the finished picture: what
@@ -2645,51 +2601,34 @@ world are shaped, since world N's start is world N-1's exit.
     full width is the highest-contrast thing that can be in the frame, higher than either
     crystal.
 - Layers, back to front:
-  - **Sky**: a three-stop wash (`skyTop` → a mid stop → `skyBottom` blended 0.75 into the
-    air) whose brightening accelerates downward the way scattering does, ending in the air
-    colour at the horizon line itself. Sun and clouds on daylight (`clouds: true`) worlds, the
-    clouds four different shapes from the same set as the overworld's (`art/clouds.ts`).
-  - **Distant self**: the world's **own** profile from `art/horizons.ts`, in two passes --
-    a far echo at half height drowned 0.92 into the air, and the profile itself drowned
-    `R_DROWN_FAR`. A distant self is how a world looks from a world away, and what is a
-    world away across the world being stood in is more of the same world; the arena has no
-    forward direction for a neighbour to sit in, which is why this reads world N where
-    the overworld's horizon reads world N+1. Filled as nested copies each starting a step
-    higher up its own local height, so alpha accumulates from nothing at the base to the
-    full swallow at the crest -- mist pooling at the foot of a ridge. `hillAlpha` is the
-    overworld's swallow knob and is not read here; the arena sets its own. The profile's
-    sky extra runs too, frozen: the Storm Flats' arcs, the Entangled Web's filament
-    glints, the Screened Swamp's reed beds, the Defect Scars' burning notches. Worlds
-    whose profile is empty (the Entangled Web, the Screened Swamp, the Devouring Mirror)
-    get nothing there, which is their identity rather than a gap to fill.
+  - **Sky**: the world's own painted sky ("The horizon" above), the one the player was walking
+    under, at the arena's skyline. Its sun stands in the middle of the frame, where the plates
+    leave room. The star network of the late worlds is drawn over it, except in the Entangled
+    Canyon, where the sun is up.
   - **Ground plane** (`drawGroundPlane`, called for the impassable surround and the
     walkable floor alike): strips at constant world spacing rather than a vertical
-    gradient, each drowned by its own distance and stepped onto the world's flat band
-    where the world has one (`art/biomes.ts`'s `bands`, on the same row numbering
-    `terrain/paint.ts`'s `bandBase` uses). The bands are a property of the world rather
-    than of the route through it, so the Storm Flats' Landau levels stratify the whole
-    arena and the glowing channel between two filled levels is the subject, not trim. The
-    plane's distance is capped rather than run to the vanishing point: past that the
-    strips are thinner than a pixel and a banded world stacks a ladder of channels into
-    the last rows.
+    gradient, each drowned by its own distance. The plane's distance is capped rather than run to
+    the vanishing point, since past that the strips are thinner than a pixel.
+  - **Far land**: the world's **own**, the same painting its overworld has, with rows in front
+    that only a near view needs (`near`). The arena has no forward direction for a neighbour to
+    sit in, so what is far away here is more of the same world.
   - **The surround standing on it** (`drawSurroundStand`): the world's own material from
     `scenes/overworld/terrain/materials/` -- the Mean Fields' wood, the Stone Lattice's
-    colonnade, the Winding Borders' rubble, the Broken Coast's boulders, the Screened Swamp's
-    reeds, the Defect Scars' crust -- in five rows beyond the floor's far edge, each
+    colonnade, the Winding Borders' boulders, the Broken Coast's rock, the Screened Lakes'
+    reeds and islets, the Defect Scars' basalt and lava -- in six rows beyond the floor's far edge, each
     further row smaller, more densely packed, deeper in the air, drawn into its own layer
     at its own opacity and separated from the row in front by a veil of that air. Drawn
     back to front, so nearer rows occlude further ones. The `AccentTile`s are synthesised
     for a flat near view (the arena has no projection of its own), but their grid
     coordinates come from the encounter's own tile, so whatever a material anchors to the
-    map -- which sublattice a Broken Coast boulder is on, where the Screened Swamp's moments
+    map -- which sublattice a Broken Coast boulder is on, where the Screened Lakes' moments
     burn -- is what it was where the fight started. A fight started beside the coast's water
     faces out to sea, so its stand is the sea drawn by the row (`drawSeaStandRow`): each
-    receding row one swell, washed in the spin's colour at its own distance out, with the
-    crest and trough lines lying along it. `R_MATERIALS` converts the arena's
+    receding row one swell, from its light crest down to its dark trough. `R_MATERIALS` converts the arena's
     per-row perspective scale into each material's own units, since a material sizes its
     feature either as u = 90·s pixels or in raw `s` pixels and those two conventions are
-    orders of magnitude apart. Bare ground (`solid`) draws nothing, which is the Entangled
-    Web's whole surround: there is nothing out there, and the arena says so.
+    orders of magnitude apart. The Entangled Canyon has nothing here: its buttes and pillars
+    belong to the painted far land.
   - **The floor's far edge**: a Catmull-Rom polyline meandering a few pixels around
     `R_FLOOR_EDGE_Y`, seeded off the encounter tile so the same spot always draws the same
     edge. Drawn over the stand, so the near row of the surround stands behind the lip
@@ -2705,27 +2644,28 @@ world are shaped, since world N's start is world N-1's exit.
     fades out well before the floor's far end.
   - **Value compression**: the walkable colour is pulled 0.3 toward the surround's before
     anything else happens to it. Several worlds paint their route far brighter than the
-    ground around it (the Entangled Web's gold thread over true black), and a value break
-    that wide across the whole frame is louder than either crystal standing on it.
+    ground around it, and a value break that wide across the whole frame is louder than either
+    crystal standing on it.
   - **The world's light**: the ground is lit in the world's own `light`, warm under the sun of
-    the first three worlds, cold in the Storm Flats and the Vortex Glacier, and after that the
-    colour of what the world itself emits (the light rule). The floor takes 0.58 of it and the
+    the first three worlds, cold from the Storm Flats to the Broken Coast's aurora, gold in the Entangled Canyon, and
+    from the Defect Scars on the colour of what the world itself emits (the light rule). The floor takes 0.58 of it and the
     impassable ground 0.35, plus one broad pool of it, strongest on the right. `litBy`
     (`art/colors.ts`) moves the hue and keeps the luminance, so the ground can be rich in colour
     while the crystals keep the contrast in value that they are found by. In the two
     worlds with clouds the surround beyond the floor keeps 0.6 of its air, because their air is
     pale and a wood drowned in all of it comes out as grey as the sky.
+  - **Mist over the floor's far edge**: a soft bank of air across the line where the floor ends,
+    so the floor runs out into the land behind it.
   - **Haze**: two wide, faint air-coloured ellipses at the horizon on slow (21s/26s)
-    infinite yoyo drift tweens. The only thing in the backdrop that moves: still air over
-    a still landscape reads as a painting of one.
-  - **Vignette**: corner-only -- four gradient rects whose alpha peaks at 0.2 in the frame
-    corner and fades to zero toward center, in a near-black blended from `skyTop`. Drawn
-    before the crystals/UI so it only ever dims the backdrop.
+    infinite yoyo drift tweens. With the world's motes, which drift here as they do on the road,
+    they are what moves: still air over a still landscape reads as a painting of one.
+  - **Frame shade**: the overworld's own, corners a little darker than the middle, so it only
+    ever dims the backdrop.
+  - **The shadow under each crystal**: one soft ellipse, dark under the point the crystal hovers
+    over and gone at its edge.
 - **Freezing.** The backdrop is painted at scene creation, so every animated material and
-  sky extra is handed one fixed clock (`R_FROZEN_NOW`) rather than whatever millisecond
-  the battle happened to start on -- chosen so the Defect Scars' embers land bright and
-  the Storm Flats' arcs are mid-flash rather than in the nine tenths of their cycle they
-  are dark for. A storm caught between two flashes is a colour change.
+  the star network are handed one fixed clock (`R_FROZEN_NOW`) rather than whatever millisecond
+  the battle happened to start on.
 - **What keeps it legible.** Richness is bought at high spatial frequency and spent
   nowhere at low frequency: the arena's legibility gate (`npm run greyscale-check`)
   squints at an 8x downscale, where fine grain averages away to nothing and only
@@ -2739,16 +2679,11 @@ world are shaped, since world N's start is world N-1's exit.
   `OVERSCAN_X`/`OVERSCAN_Y` (190/110) on every side, so the camera pulled back for an
   Ultimate (`ARENA_ZOOM_OUT`, "Attack effects" below), or held pulled back for the finale's
   third stage (`QUANTUM_ARENA_ZOOM`, "Boss opponent in battle" below), looks at painted sky,
-  surround and floor rather than the canvas edge: the sky wash continues above the field
-  as the same gradient eased off -- leaving the field's top edge at the slope the field's
-  own sky has there and darkening ever more slowly toward the zenith (a stack of linear
-  strips tracing that curve, `art/colors.ts`'s `beyond` carrying the gradient past its last
-  stop), so a pulled-back camera sees neither a crease nor a darker strip across the top --
-  every sky, veil and ground-plane fill spans the wider width, the floor carries on below
+  surround and floor rather than the canvas edge: the sky and the far land are painted that wide,
+  every veil and ground-plane fill spans the wider width, the floor carries on below
   the field as a plane of its own, the floor's far edge runs on level past the field at the
   height it reached its side, the star network is drawn again a field's width to either
-  side, the
-  distant self's profile runs on level at its end heights rather than being stretched, and
+  side, and
   the surround stand and the floor's stones get extra columns past the field drawn from RNGs
   of their own. Everything the field itself shows is pixel-for-pixel what it would be
   without the overscan (the seeded draws the field's tiles and stones take are untouched, and
@@ -3060,10 +2995,9 @@ world are shaped, since world N's start is world N-1's exit.
   the crystal colors themselves are identical. In a rival fight the opponent's icons instead
   carry `art/boss.ts`'s `makeBossIcon` -- the same humanoid golem outline the on-field
   opponent has (see "Boss opponent in battle" below), cut down to what survives at this size: the
-  silhouette polygon at half scale (so its widest span matches an ordinary icon's), filled in
-  the material's own color rather than the arena golem's much darker silhouette fill, with one
-  additive ember dot for the head slit, and no grain shards, seams, sparks, contact shadow or
-  idle tweens. The outline against a faceted gem is the whole distinction at that size, so the
+  whole figure with its light, painted once more on its own atlas near an icon's size (so its
+  widest span matches an ordinary icon's) and brightened a little against the dark plate, the
+  darker the stone the more, with no shadow, motes or idle tweens. The outline against a faceted gem is the whole distinction at that size, so the
   row shows the same two fighters the arena does. The finale's later forms carry their own
   icons the same way (`hud.ts`'s `OpponentIcon`, picked by `BattleScene.opponentIconKind`):
   The Model of You's is the player's own habit shaded near-black under a few lit nodes and
@@ -3508,20 +3442,20 @@ world are shaped, since world N's start is world N-1's exit.
   in its pass, before it falls, with the mechanism it lost painted inside its body, and the
   crystal that walks these worlds, as a chalk lozenge with its two upper facets marked. A release
   plate shows the mechanism restored and no body, since the freed material never lingers as a
-  figure in the pass (`WORLDS.md` section 6). The swamp's water never shows a likeness. The
+  figure in the pass (`WORLDS.md` section 6). The lakes' water never shows a likeness. The
   voice past the map is never painted: where it speaks, the rock stays bare, and a few faint
   chalk arcs arrive from beyond the slab's edge. The Adapted's copy of the player is the same
   lozenge in World 10's silver-violet.
 - **The rock follows the light rule.** A plate's slab keeps a fraction of the first world's
   light (`slab.ts`'s `SLAB_LIGHT`, applied channel by channel to the rock's three colours): `1`
-  for the Lab and Worlds 1 and 2, then `0.87`, `0.62`, `0.5`, `0.4`, down to `0.32` in World 7
-  where the sky goes out, and `0.35`, `0.35`, `0.4` for the last three, which are lit only by
-  their own fog-glow, magma and network; the ending and the after-story take World 10's rock. So
+  for the Lab and Worlds 1 and 2, then `0.87`, `0.62`, `0.5`, `0.4` in the night of World 6,
+  `0.46` under World 7's last sun, `0.35` for the dusk and the lava, and `0.4` for the network;
+  the ending and the after-story take World 10's rock. So
   the wall is seen by the light of the world it tells, and paging down the list is the day dying.
-  The floor is `0.32` and not lower because a slab darker than that stops reading as rock against
+  The floor is `0.35` and not lower because a slab darker than that stops reading as rock against
   the panel's own dark background. On the dark slabs chalk and the world's own earth carry the
-  line work, since charcoal no longer shows. No sun is painted from World 4 on, and no plate
-  shows light coming back.
+  line work, since charcoal no longer shows. No plate shows light coming back once World 7's sun
+  has set.
 - **Physics first, here as everywhere.** Every arrow, count and symmetry in a plate is the
   physics its chapter teaches: a stalk of wheat is a spin, a golem's grains disagree in the one
   way its world's order was broken. A plate that reads well and is wrong is redrawn.
@@ -3697,22 +3631,20 @@ world are shaped, since world N's start is world N-1's exit.
   renders its light -- and the energy the eruption throws up out of its fissure -- in
   whichever color its own currently-tuned quasiparticle class carries (`EFFECT_STYLE`), same
   as an ordinary move; the smoke and dust are the floor's and keep their own greys.
-- **The camera pulls back for an Ultimate.** `BattleScene.pullBack` eases the arena camera
-  out to `ARENA_ZOOM_OUT` (0.72) over `ULTIMATE_PULL_BACK_MS` at the cast and back in over
-  `ULTIMATE_PULL_IN_MS` from the strike, both on a Sine rather than a cut, so the meteor is
-  first seen far out past the field's corner and the nova gathers from a floor wider than
-  the field. The HUD does not move: for the duration a second camera renders the HUD alone
-  at zoom 1 over the arena camera, the two splitting the display list by the arena tag
-  (`art/attackFx.ts`'s `markArena` -- the backdrop, the crystals, their shadows and every
-  effect object carry it; everything else is HUD), re-split every frame so a log line or an
-  HP bar redrawn mid-cast lands on the right camera, and merged back into one camera once
-  the zoom is at 1 (so the check scripts that walk the display list always see it whole).
-  What the pulled-back camera looks at past the field is the backdrop's overscan ("Battle
-  backdrop" above), whose bake the zoom resamples: slightly softer in its finest lines than
-  at zoom 1, and steady through the zoom. The vignette carries no arena tag: it frames the screen rather than the
-  field, so while the camera is pulled back the HUD camera draws it at screen size and the
-  field's corners are as bright as the overscan around them. A preview never pulls back --
-  the zoom is the battle's, not the effect's.
+- **The camera pulls back for an Ultimate.** `BattleScene.pullBack` eases the arena camera out to
+  `ARENA_ZOOM_OUT` (0.72) over `ULTIMATE_PULL_BACK_MS` at the cast and back in over
+  `ULTIMATE_PULL_IN_MS` from the strike, both on a Sine rather than a cut, so the meteor is first
+  seen far out past the field's corner and the nova gathers from a floor wider than the field. The
+  HUD does not move: for the duration a second camera renders the HUD alone at zoom 1 over the arena
+  camera, the two splitting the display list by the arena tag (`art/attackFx.ts`'s `markArena` --
+  the backdrop, the crystals, their shadows and every effect object carry it; everything else is
+  HUD), re-split every frame so a log line or an HP bar redrawn mid-cast lands on the right camera,
+  and merged back into one camera once the zoom is at 1 (so the check scripts that walk the display
+  list always see it whole). What the pulled-back camera looks at past the field is the backdrop's
+  overscan ("Battle backdrop" above), whose bake the zoom resamples: slightly softer in its finest
+  lines than at zoom 1, and steady through the zoom. The frame shade carries no arena tag: it frames
+  the screen rather than the field, so while the camera is pulled back the HUD camera draws it at
+  screen size. A preview never pulls back -- the zoom is the battle's, not the effect's.
 - Skłodowska-Curie's two Ultimate moves (`ultimateMeteor`/`ultimateNova`) get the same
   per-move-id shape-override treatment (`ULTIMATE_SHAPES`), but run their own multi-phase
   summon→charge→impact→aftermath sequence (`playMeteor`/`playNova`) rather than the shared

@@ -9,7 +9,7 @@ where the surround wording is reconciled. Both are explicitly open on maps
 their merits, not divergences to be raised.
 
 The goal in one line: **a world should feel like a place the player is standing
-in, not a path they are being led down.** The Storm Flats and the Entangled Web
+in, not a path they are being led down.** The Storm Flats and the Entangled Canyon
 were the two that already did, and they are what the other eight were brought up
 to.
 
@@ -38,8 +38,8 @@ column:
 | **4 Storm Flats** | **48.0** | **14.4** | **53%** | **1.08** | **unchanged — the reference** |
 | 5 Vortex Glacier | 37.7 | 11.3 | 42% | 1.29 | 40%, 1.14 |
 | 6 Broken Coast | 36.6 | 11.0 | 41% | 1.26 | 27%, 1.00 |
-| **7 Entangled Web** | **36.1** | **10.8** | **40%** | **2.42** | **unchanged — the reference** |
-| 8 Screened Swamp | 35.3 | 10.6 | 39% | 1.44 | 21%, 1.14 |
+| **7 Entangled Canyon** | **36.1** | **10.8** | **40%** | **2.42** | **unchanged — the reference** |
+| 8 Screened Lakes | 35.3 | 10.6 | 39% | 1.44 | 21%, 1.14 |
 | 9 Defect Scars | 36.9 | 11.1 | 41% | 1.32 | 25%, 1.00 |
 | 10 Devouring Mirror | 39.1 | 11.6 | 43% | 1.50 | 34%, 1.37 |
 
@@ -78,8 +78,7 @@ saying something false.
 surround is the only place a world's identity lives** (§2, World 1). Every tile
 converted from surround to floor is a tile of forest/columns/boulders/reeds that
 no longer draws. Worlds 4 and 7 can be as wide as they are precisely because
-their surround is cheap to state — banded ground the storm strikes, and literal
-void.
+their surround is cheap to state — a dark storm plain, and an open canyon.
 
 So the rule for the six being redone is: **widen until the surround is a
 frame, never past the point where it stops being visible.** Concretely, keep
@@ -95,13 +94,13 @@ nothing. Mode (a)'s punched islands do this by construction — they put surroun
 
 ### Kept as they are
 
-**World 4 (Storm Flats)** and **World 7 (Entangled Web)** are the reference.
+**World 4 (Storm Flats)** and **World 7 (Entangled Canyon)** are the reference.
 Their generators are untouched; their numbers above are the acceptance band for
 everything else.
 
 <img src="../screenshots/storyline-world-4.png" width="420" alt="The Storm Flats: banded indigo ground running wide in every direction">
 
-<img src="../screenshots/storyline-world-7.png" width="420" alt="The Entangled Web: parallel white-gold lanes linked by rungs, hanging in void">
+<img src="../screenshots/storyline-world-7.png" width="420" alt="The Entangled Canyon: rock tables over a deep canyon, joined by natural bridges">
 
 ### World 1 — The Mean Fields — mode (a) — **built**
 
@@ -204,9 +203,9 @@ run. The sea side is settled against the finished grid, so the pass tapers and
 the guardian's wall leave water, not rock, seaward of the footing, and the
 entry throat runs on behind the start to the grid's near edge as the way back.
 
-### World 8 — The Screened Swamp — mode (a) — **built**
+### World 8 — The Screened Lakes — mode (a) — **built**
 
-<img src="../screenshots/storyline-world-8.png" width="420" alt="The Screened Swamp: a peat shelf with black water and reeds either side">
+<img src="../screenshots/storyline-world-8.png" width="420" alt="The Screened Lakes: a grassy shore between dark lakes with reeds at dusk">
 
 A **peat shelf with pools punched into it**. The shelf parts around the wider
 pools and rejoins past them, and `featureCores` still hands each pool centre to

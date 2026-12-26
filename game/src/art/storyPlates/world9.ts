@@ -1,14 +1,13 @@
 import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, handRing, jitter, lozenge, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { MOLTEN_ORANGE, SCORCH_RED, cooledPlain, lava, volcano } from './scenery';
 
-// The Defect Scars: firelight and no sun, scorched clay with the crust still
-// open and glowing between the scars. Its own earths are a scorched red for
-// the ground and a molten orange, which is what a state of the crystal is
+// The Defect Scars: firelight and no sun, a plain of cooled dark rock in a sea
+// of lava, with volcanoes on the horizon. Its own earths are a scorched red
+// for the lava and a molten orange, which is also what a state of the crystal is
 // painted in on every plate here: the ripple round a hole, the pocket a state
 // is shut in, the glow of a vacancy, the wave that crosses the crystal again.
 // Ash is the tarnished, neutral body of a crystal with no compound of its own.
-const SCORCH_RED = 0x8a2c20;
-const MOLTEN_ORANGE = 0xe07a2c;
 const ASH = 0x9a9488;
 // The pigment of the world ahead, for the one sign of it in the release plate.
 const SILVER_VIOLET = 0xb9aee0;
@@ -100,47 +99,76 @@ function wave(g: G, rnd: Rnd, x1: number, x2: number, y: number, amplitude: numb
   g.strokePoints(drawn, false);
 }
 
-// A drum of a fallen column lying on its side: a short block at an angle,
-// fluted along its length.
-function drum(g: G, rnd: Rnd, x: number, y: number, len: number, thick: number, angle: number) {
-  const ux = Math.cos(angle);
-  const uy = Math.sin(angle);
-  const at = (along: number, across: number): Pt => ({ x: x + ux * along - uy * across, y: y + uy * along + ux * across });
-  const corners = [at(-len / 2, -thick / 2), at(len / 2, -thick / 2), at(len / 2, thick / 2), at(-len / 2, thick / 2)];
-  g.fillStyle(CHALK, 0.3);
-  g.fillPoints(corners, true);
-  outline(g, rnd, corners, 1.4, CHALK, 0.9);
-  const a = at(-len / 2 + 1.5, 0);
-  const b = at(len / 2 - 1.5, 0);
-  handLine(g, rnd, a.x, a.y, b.x, b.y, 1.3, CHALK, 0.7);
+// One boot standing on its sole, its toe to the left.
+function boot(g: G, rnd: Rnd, x: number, sole: number, s: number) {
+  const pts = [
+    [-0.1, -1.6],
+    [0.62, -1.56],
+    [0.6, 0],
+    [-0.95, 0],
+    [-1, -0.36],
+    [-0.62, -0.62],
+    [-0.12, -0.68],
+  ].map(([dx, dy]) => ({ x: x + dx * s, y: sole + dy * s }));
+  g.fillStyle(YELLOW_OCHRE, 0.75);
+  g.fillPoints(pts, true);
+  handPath(g, rnd, pts, 1.3, CHALK, 0.9, true);
+  handLine(g, rnd, x - s, sole + 0.6, x + 0.7 * s, sole + 0.6, 2, CHARCOAL, 0.9);
 }
 
 // The Defect Scars' first chapter. Left: the ground in patches, each a scrap
 // of a world behind (wheat stalks, three columns, a strip of lit ledge, swept
-// ice, checkered rock) set in the scorched clay, and the drums of the one
-// fallen column lying among them. Right: the lesson. A regular lattice with
-// one atom taken out, the hole an empty ring, and around it the crystal's
-// answer: the neighbors relax toward the vacancy, most for the nearest shell,
-// and a ripple spreads from it. Everywhere else the lattice is perfect and
-// says nothing.
+// ice, checkered rock) set in a plain of cooled rock with lava all round it,
+// and on the rock between them the surveyor's boots, side by side, their toes
+// pointing back. Right: the lesson. A regular lattice with one atom taken out,
+// the hole an empty ring, and around it the crystal's answer: the neighbors
+// relax toward the vacancy, most for the nearest shell, and a ripple spreads
+// from it. Everywhere else the lattice is perfect and says nothing.
 const paintPatchedGround: PlatePainter = (g, r, rnd) => {
   const mid = r.y + r.h / 2;
   const bottom = r.y + r.h;
 
-  // The scorched clay the patches sit in.
-  wash(
+  // The lava, and the plain of cooled rock the patches sit in.
+  lava(
     g,
     rnd,
     [
-      { x: r.x + 3, y: r.y + 6 },
-      { x: r.x + 198, y: r.y + 3 },
-      { x: r.x + 212, y: mid + 4 },
-      { x: r.x + 196, y: bottom - 2 },
-      { x: r.x + 5, y: bottom - 4 },
+      { x: r.x + 1, y: r.y + 1 },
+      { x: r.x + 214, y: r.y + 1 },
+      { x: r.x + 230, y: mid + 4 },
+      { x: r.x + 212, y: bottom },
+      { x: r.x + 1, y: bottom },
     ],
-    SCORCH_RED,
-    0.3
+    [
+      [r.x + 208, r.y + 13, 9],
+      [r.x + 214, mid + 8, 12],
+      [r.x + 203, bottom - 8, 11],
+      [r.x + 60, bottom - 3, 13],
+      [r.x + 128, r.y + 4, 13],
+    ],
+    [
+      [r.x + 215, r.y + 25, 5],
+      [r.x + 212, bottom - 20, 5],
+    ]
   );
+  const plain = [
+    { x: r.x + 5, y: r.y + 6 },
+    { x: r.x + 70, y: r.y + 4 },
+    { x: r.x + 132, y: r.y + 7 },
+    { x: r.x + 192, y: r.y + 6 },
+    { x: r.x + 202, y: r.y + 28 },
+    { x: r.x + 197, y: mid + 12 },
+    { x: r.x + 201, y: bottom - 17 },
+    { x: r.x + 184, y: bottom - 4 },
+    { x: r.x + 96, y: bottom - 6 },
+    { x: r.x + 34, y: bottom - 4 },
+    { x: r.x + 5, y: bottom - 7 },
+  ].flatMap((p, i, all) => {
+    // The shore is ragged: a point of its own between every two corners.
+    const q = all[(i + 1) % all.length];
+    return [p, { x: (p.x + q.x) / 2 + jitter(rnd, 2.4), y: (p.y + q.y) / 2 + jitter(rnd, 2) }];
+  });
+  cooledPlain(g, rnd, plain, [...plain, plain[0]]);
   const patch = (cx: number, cy: number, w: number, h: number, color: number, alpha: number) =>
     wash(
       g,
@@ -204,10 +232,9 @@ const paintPatchedGround: PlatePainter = (g, r, rnd) => {
     }
   }
 
-  // The fallen column, the only thing ever built here: three drums on their side.
-  drum(g, rnd, r.x + 152, r.y + 58, 19, 8, 0.22);
-  drum(g, rnd, r.x + 178, r.y + 72, 17, 8, -0.45);
-  drum(g, rnd, r.x + 146, r.y + 78, 15, 8, 0.05);
+  // The boots, side by side on the warm rock.
+  boot(g, rnd, r.x + 157, r.y + 73, 10);
+  boot(g, rnd, r.x + 176, r.y + 74, 10);
 
   // The lattice, perfect but for one site.
   const cols = 9;
@@ -341,30 +368,8 @@ const paintThousandHoles: PlatePainter = (g, r, rnd) => {
   }
 };
 
-// The wall of open crust on one side of the pass, along the top or the bottom
-// edge: scorched ground with the molten lip of the wound running along it,
-// closing in toward the middle of the plate.
-function scarWall(g: G, rnd: Rnd, xFar: number, xNear: number, yEdge: number, lipFar: number, lipNear: number) {
-  const lip: Pt[] = [];
-  const steps = 14;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    lip.push({ x: xFar + (xNear - xFar) * t, y: lipFar + (lipNear - lipFar) * Math.pow(t, 1.4) + (i % 2 === 0 ? 1.4 : -1.4) });
-  }
-  // The wall ends in a ragged face leaning toward the middle of the pass.
-  const lean = xNear > xFar ? 13 : -13;
-  wash(g, rnd, [{ x: xFar, y: yEdge }, ...lip, { x: xNear + lean, y: yEdge }], SCORCH_RED, 0.2);
-  handPath(g, rnd, lip, 1.6, MOLTEN_ORANGE, 0.85);
-  // Cracks running from the lip back into the crust.
-  for (const i of [2, 5, 8, 11]) {
-    const p = lip[i];
-    const back = (yEdge - p.y) * 0.55;
-    handLine(g, rnd, p.x, p.y, p.x + jitter(rnd, 5), p.y + back, 1.3, MOLTEN_ORANGE, 0.5);
-  }
-}
-
-// The golem of the Defect Scars, rising out of the crust where the scars
-// narrow. Its compound is a different one on every visit, so its body carries
+// The golem of the Defect Scars, rising out of the crust where the plain
+// narrows between two seas of lava, the volcanoes standing over them. Its compound is a different one on every visit, so its body carries
 // no world's pigment: ash, a tarnished crystal of no kind. It is pocked with
 // vacancies, each a pit in shadow, and each has answered its own hole where it
 // was made: a ring of glow round every pit, and no ring reaches the next. That
@@ -376,11 +381,48 @@ const paintScarGolem: PlatePainter = (g, r, rnd) => {
   const bottom = r.y + r.h;
   const base = bottom - 5;
 
-  // The pass: the open crust closes in from both long edges on either side.
-  scarWall(g, rnd, r.x + 2, cx - 58, top + 1, top + 7, top + 30);
-  scarWall(g, rnd, r.x + 2, cx - 58, bottom - 1, bottom - 6, bottom - 22);
-  scarWall(g, rnd, r.x + r.w - 2, cx + 58, top + 1, top + 7, top + 30);
-  scarWall(g, rnd, r.x + r.w - 2, cx + 58, bottom - 1, bottom - 6, bottom - 22);
+  // The pass: lava on either side under the volcanoes, and the plain, a narrow
+  // way of cooled rock through it.
+  const shore = top + 38;
+  volcano(g, rnd, r.x + 74, shore + 1, 52, 35);
+  volcano(g, rnd, r.x + r.w - 52, shore + 1, 34, 24);
+  volcano(g, rnd, r.x + r.w - 116, shore + 1, 18, 12);
+  for (const [from, to] of [
+    [r.x + 2, cx - 52],
+    [cx + 52, r.x + r.w - 2],
+  ]) {
+    const w = to - from;
+    lava(
+      g,
+      rnd,
+      [
+        { x: from, y: shore },
+        { x: to, y: shore },
+        { x: to, y: bottom - 1 },
+        { x: from, y: bottom - 1 },
+      ],
+      [
+        [from + w * 0.24, shore + 9, 24],
+        [from + w * 0.7, shore + 12, 30],
+        [from + w * 0.42, shore + 18, 20],
+      ],
+      [
+        [from + w * 0.46, shore + 8, 11],
+        [from + w * 0.9, shore + 8, 8],
+        [from + w * 0.12, shore + 17, 9],
+        [from + w * 0.62, shore + 19, 8],
+      ]
+    );
+  }
+  const way = [
+    { x: r.x + 2, y: base - 17 },
+    { x: r.x + 80, y: base - 13 },
+    { x: cx - 60, y: base - 8 },
+    { x: cx + 60, y: base - 8 },
+    { x: r.x + r.w - 80, y: base - 13 },
+    { x: r.x + r.w - 2, y: base - 17 },
+  ];
+  cooledPlain(g, rnd, [...way, { x: r.x + r.w - 2, y: bottom }, { x: r.x + 2, y: bottom }], way);
 
   // The body: a head, a trunk and two arms, each one angular shard, cut off at
   // the crust it is rising through.

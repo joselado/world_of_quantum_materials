@@ -1,5 +1,6 @@
 import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { heathIsle, rainRings, strike } from './scenery';
 
 // The Winding Borders: afternoon, a floor of flat sunken domains with a lit
 // ledge wherever two different ones meet. Its own earths are the two dead
@@ -489,8 +490,8 @@ const paintSilverGolem: PlatePainter = (g, r, rnd) => {
 // marks of red ochre on the edge, but they have lost the spin arrow that
 // made them able to flip a carrier, and both lanes go straight by. The bulk
 // under the edge is empty in both blocks. No figure stands here. On the
-// right, the land ahead: flat bands of storm indigo, one above the other,
-// and one jagged stroke of a strike over them.
+// right, the land ahead: a flooded plain in storm indigo with islands of heath
+// in it, and one jagged stroke of a strike over them.
 const paintCurrentsWalk: PlatePainter = (g, r, rnd) => {
   const edge = r.y + 31;
   const depth = 40;
@@ -557,43 +558,27 @@ const paintCurrentsWalk: PlatePainter = (g, r, rnd) => {
     dab(g, rnd, freeX + freeW * fx, edge + jitter(rnd, 0.6), 3.4, RED_OCHRE, 0.8);
   }
 
-  // The land ahead: three flat bands of one hue, pale to deep, and a strike.
+  // The land ahead: the flooded plain, two islands of heath, and a strike.
   const aheadX = r.x + r.w * 0.74;
   const aheadW = r.w * 0.24;
-  const bandTop = r.y + 44;
-  const bandH = 11;
-  [0.26, 0.4, 0.56].forEach((alpha, i) => {
-    const y = bandTop + i * bandH;
-    wash(
-      g,
-      rnd,
-      [
-        { x: aheadX, y: y + 1 },
-        { x: aheadX + aheadW, y: y + 1 },
-        { x: aheadX + aheadW, y: y + bandH - 1 },
-        { x: aheadX, y: y + bandH - 1 },
-      ],
-      STORM_INDIGO,
-      alpha
-    );
-    handLine(g, rnd, aheadX, y, aheadX + aheadW, y, 1.4, STORM_INDIGO_PALE, 0.85);
-  });
-  const strikeX = aheadX + aheadW * 0.55;
-  handPath(
+  const water = r.y + 45;
+  wash(
     g,
     rnd,
     [
-      { x: strikeX + 7, y: r.y + 5 },
-      { x: strikeX - 2, y: r.y + 16 },
-      { x: strikeX + 5, y: r.y + 21 },
-      { x: strikeX - 6, y: r.y + 33 },
-      { x: strikeX + 1, y: r.y + 36 },
-      { x: strikeX - 4, y: r.y + 42 },
+      { x: aheadX, y: water },
+      { x: aheadX + aheadW, y: water },
+      { x: aheadX + aheadW - 3, y: r.y + 79 },
+      { x: aheadX + 4, y: r.y + 80 },
     ],
-    1.8,
-    STORM_INDIGO_PALE,
-    0.95
+    STORM_INDIGO,
+    0.42
   );
+  handLine(g, rnd, aheadX, water, aheadX + aheadW, water, 1.4, STORM_INDIGO_PALE, 0.85);
+  heathIsle(g, rnd, aheadX + 32, r.y + 58, 21, true);
+  heathIsle(g, rnd, aheadX + 80, r.y + 71, 15);
+  rainRings(g, rnd, [[aheadX + 66, r.y + 53], [aheadX + 22, r.y + 73], [aheadX + 92, r.y + 57]], STORM_INDIGO_PALE);
+  strike(g, rnd, aheadX + aheadW * 0.6, r.y + 5, 39, STORM_INDIGO_PALE);
 };
 
 export const PLATES: Record<string, PlatePainter> = {

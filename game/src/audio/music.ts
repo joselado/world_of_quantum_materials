@@ -4,13 +4,13 @@
 // same handful of chord/pattern generators below.
 //
 // The ten overworld scores are one arc, not ten moods. dev_notes/WORLDS.md's
-// light rule has the sequence darkening from morning to no-sky-at-all as
+// light rule has the sequence darkening from morning to a night without sun as
 // coherence is lost, so the music darkens with it, and its structure is that
 // rule's structure: Worlds 1-6 all sit on a C tonic while the *mode* drains
 // (Ionian, Lydian, Mixolydian, Aeolian, Phrygian), so it is one light going
 // out rather than six unrelated keys; World 6 returns to World 1's own key
 // as the false calm; and World 7 moves a tritone to F# and stays there,
-// because after World 7 the sun does not come back. That tritone is planted
+// because the sun that sets there is the last one. That tritone is planted
 // twice before it takes over -- as World 2's raised fourth and World 6's
 // aurora drone -- and C returns inside it as World 10's raised fourth, the
 // dead sun seen in the mirror. See the per-world comments below.
@@ -575,14 +575,13 @@ const OVERWORLD_SCORE_6 = makeOverworldScore({
 // The tonic moves a tritone, from the C that carried Worlds 1-6 to the F#
 // that holds for the rest of the game; a tritone is the one interval with no
 // pull back home, which is the point. Several things change at once, because
-// the light rule (dev_notes/WORLDS.md) puts a discontinuity here rather than
-// another step down: the bass and the pad are *deleted*, so nothing supports
-// the music from below or fills the space around it -- no ground, no sky,
-// only the network; the ambience send switches on for the first time
-// anywhere in the game, so the only thing answering the melody is the room
-// itself, which is what "all light from here on is emitted by the world
-// rather than received from above" sounds like; and there is no chord
-// progression at all.
+// this is where the sun stands for the last time (dev_notes/WORLDS.md's
+// light rule), which is a break rather than another step down: the bass and
+// the pad are *deleted*, so nothing supports the music from below or fills
+// the space around it -- a road on narrow rock over a great depth; the
+// ambience send switches on for the first time anywhere in the game, so the
+// only thing answering the melody is the echo of the canyon; and there is no
+// chord progression at all.
 //
 // The pitch collection is whole-tone: no leading tone and no tonic, six
 // pitches all equally far apart, so the ear cannot decide where home is. It
@@ -649,7 +648,7 @@ function toPhrygianTritone(midi: number): number {
 
 // Each successive phrase loses one more note from its end, so the tune keeps
 // trying to finish and keeps failing, and the loop's last bar is silence in
-// every voice -- the fog, with only the delay tail left in it. World 1's
+// every voice, with only the delay tail left in it. World 1's
 // verse is 4 phrases of 6 notes; at doubled note lengths that is 8 slow
 // bars, and the truncations take 0, 2, 3 and 4 beats back as silence.
 const WORLD8_PHRASE_TRUNCATION = [0, 1, 2, 3]; // notes dropped from each phrase's end
@@ -666,7 +665,7 @@ const WORLD8_LEAD: ToneNote[] = WORLD8_PHRASE_TRUNCATION.flatMap((drop, phrase) 
   return notes;
 });
 
-// Seven bars of harmony and then nothing: the eighth bar is the fog.
+// Seven bars of harmony and then nothing: the eighth bar is the still water.
 const WORLD8_CHORDS: ChordStep[] = [
   ['F#2', 'min'], ['G2', 'maj'], ['F#2', 'min'], ['D2', 'maj'],
   ['B2', 'min'], ['G2', 'maj'], ['F#2', 'min'],
@@ -1046,7 +1045,7 @@ function vampBarOrbit(rootName: string, quality: 'maj' | 'min'): ToneNote[] {
 }
 
 // A held root, then a held fifth -- half the note density of vampBar, for a
-// frozen/hazy battle vamp (the Vortex Glacier, the Screened Swamp)
+// cold or hazy battle vamp (the Vortex Glacier, the Screened Lakes)
 // instead of a running eighth-note ostinato.
 function vampBarSparse(rootName: string, _quality: 'maj' | 'min'): ToneNote[] {
   const root = n(rootName);
@@ -1167,7 +1166,7 @@ interface BattleScoreConfig {
   hatGain?: number;
   crashGain?: number;
   // An optional quiet interlocking second voice riding on top of the vamp
-  // (the Entangled Web's "bonds as paths").
+  // (the Entangled Canyon's "bonds as paths").
   extraVoice?: { wave: Wave; gain: number; gen: (root: string, quality: 'maj' | 'min') => ToneNote[] };
   // An optional quiet octave-up unison doubling of the lead (The Adaptive
   // the Devouring Mirror's shimmer).
@@ -1365,7 +1364,7 @@ const BATTLE_SCORE_6 = makeBattleScore({
   crashGain: 0.34,
 });
 
-// World 7, the Entangled Web: a quiet extraVoice riding the vampBarOrbit
+// World 7, the Entangled Canyon: a quiet extraVoice riding the vampBarOrbit
 // shape an octave above the vamp -- a second interlocking voice for "bonds
 // as paths," matching the overworld theme's own interlocking counter-melody
 // -- B minor.
@@ -1381,7 +1380,7 @@ const BATTLE_SCORE_7 = makeBattleScore({
   extraVoice: { wave: 'triangle', gain: 0.06, gen: (r, q) => octaveUp(vampBarOrbit(r, q)) },
 });
 
-// World 8, the Screened Swamp: hazy and low-contrast like its overworld theme --
+// World 8, the Screened Lakes: hazy and low-contrast like its overworld theme --
 // the same sparse vamp/stab/percussion as world 5, quieter still, no drive
 // -- C minor, slow.
 const BATTLE_SCORE_8 = makeBattleScore({
@@ -1489,7 +1488,7 @@ const SCORES: Record<string, Score> = {
 // World 10's mirror voice) survive in both styles by construction, and any
 // later edit to a classic score reaches its Modern rendition for free. The
 // transform never touches note order or rests -- silence that is composed
-// (World 5's held bars, World 8's fog bar) stays composed -- and every
+// (World 5's held bars, World 8's silent bar) stays composed -- and every
 // per-note change conserves each track's total beats, which is the loop-seam
 // invariant assertLoopBeats checks below.
 //

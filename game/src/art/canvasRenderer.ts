@@ -249,7 +249,10 @@ function renderGraphicsCanvas(
         if (gradient) {
           // WebGL's triangle takes the top-left, top-right and bottom-left
           // corner colours at its first, second and third point.
-          fillAffineTriangle(ctx, x0, y0, x1, y1, x2, y2, gradient[0], gradient[1], gradient[2]);
+          const [c0, c1, c2] = gradient;
+          const opaque = c0[3] >= 1 && c1[3] >= 1 && c2[3] >= 1 && ctx.globalAlpha >= 1 && ctx.globalCompositeOperation === 'source-over';
+          const seal = opaque && Math.abs((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0)) / 2 >= sealArea ? pixel * SEAL_GROW_PX : 0;
+          fillAffineTriangle(ctx, x0, y0, x1, y1, x2, y2, c0, c1, c2, seal);
         } else if (fillAlpha >= 1 && ctx.globalAlpha >= 1 && ctx.globalCompositeOperation === 'source-over') {
           // Sealing seams: every triangle wound the same way, so where two
           // overlap the nonzero rule keeps both rather than cutting a hole.
@@ -460,6 +463,7 @@ function traceClip(ctx: CanvasRenderingContext2D, commands: number[]) {
 //   its edge pixels come out fully covered, and whatever is painted next
 //   overlaps it rather than leaving a gap. Growing the outline costs nothing
 //   at raster time, where a stroke round every edge doubled the frame.
+//   An opaque gradient triangle is grown the same way.
 //   Triangles under SEAL_MIN_AREA_PX are left exactly as drawn, since half a
 //   pixel added round a small detail would visibly fatten it.
 // Only an opaque, normally blended fill is gathered: for those, filling the
@@ -536,12 +540,15 @@ function fillAffineTriangle(
   y2: number,
   c0: Rgba,
   c1: Rgba,
-  c2: Rgba
+  c2: Rgba,
+  seal = 0
 ) {
+  // The outline grown by the seal, under the gradient of the triangle itself.
+  const t = seal > 0 ? grown(x0, y0, x1, y1, x2, y2, seal) : [x0, y0, x1, y1, x2, y2];
   ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.lineTo(x2, y2);
+  ctx.moveTo(t[0], t[1]);
+  ctx.lineTo(t[2], t[3]);
+  ctx.lineTo(t[4], t[5]);
   ctx.closePath();
 
   const e1x = x1 - x0;

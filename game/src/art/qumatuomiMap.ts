@@ -168,8 +168,8 @@ const MIST_COLOR = 0xcfd6e6;
 //   'a' painted biomes: the landmass is partitioned into ten regions (nearest
 //       world position, clipped to the coastline), each flat-filled with its
 //       world's own terrain colour and scattered with small texture marks
-//       built from that world's surround -- tree crowns, band stripes, flow
-//       streaks, checkered blocks, cracks -- so the map reads as ten kinds of
+//       built from that world's surround -- tree crowns, heath islands, flow
+//       streaks, checkered blocks, arches -- so the map reads as ten kinds of
 //       country rather than ten labelled dots.
 //   'b' terrain vignettes: the landmass keeps one shared land colour with a
 //       soft per-world tint, and an authored cluster of that world's own
@@ -384,9 +384,10 @@ function paintRegions(g: Phaser.GameObjects.Graphics, o: RegionPaintOptions) {
 
 // Deterministically scattered marks, each built from its world's own surround
 // (the same identities art/horizons.ts and the wall themes state): crowns for
-// the Mean Fields' forest, stone flecks for the Stone Lattice, terrace lines,
-// band stripes, flow streaks, checkered blocks beside swells, gold web nodes, pools and
-// reeds, cracks with embers, pale facets. Marks stay off the soft borders and
+// the Mean Fields' forest, stone flecks for the Stone Lattice, rubble, islands
+// of heath under a strike, flow streaks, checkered blocks beside swells, rock
+// pillars and their arches, islets of spruce and reeds, rafts of rock and
+// volcanoes on the lava, pale facets. Marks stay off the soft borders and
 // off undiscovered regions.
 function drawTextureMark(
   g: Phaser.GameObjects.Graphics,
@@ -411,13 +412,28 @@ function drawTextureMark(
       break;
     }
     case 3: {
-      line(Math.max(0.6, 0.7 * s), 0x2c343a, 0.65);
-      g.lineBetween(p.x - 1.8 * s, p.y, p.x + 1.8 * s, p.y);
+      // A piece of rubble: a lit block and its shade.
+      const w = (0.9 + rand() * 0.6) * s;
+      fill(0x2c343a, 0.7);
+      g.fillTriangle(p.x + w * 0.3, p.y - w * 0.5, p.x + w * 1.7, p.y + w * 0.6, p.x - w * 0.6, p.y + w * 0.6);
+      fill(0xb4b1a0, 0.8);
+      g.fillTriangle(p.x - w * 0.9, p.y + w * 0.6, p.x - w * 0.2, p.y - w * 0.8, p.x + w * 0.7, p.y + w * 0.6);
       break;
     }
     case 4: {
-      line(Math.max(0.5, 0.6 * s), 0x8fa8e8, 0.5);
-      g.lineBetween(p.x - 2 * s, p.y, p.x + 2 * s, p.y);
+      const pick = rand();
+      if (pick < 0.14) {
+        line(Math.max(0.6, 0.6 * s), 0xd5e4ff, 0.95);
+        g.lineBetween(p.x + 0.9 * s, p.y - 3 * s, p.x - 0.5 * s, p.y - 0.4 * s);
+        g.lineBetween(p.x - 0.5 * s, p.y - 0.4 * s, p.x + 0.7 * s, p.y - 0.7 * s);
+        g.lineBetween(p.x + 0.7 * s, p.y - 0.7 * s, p.x - 0.5 * s, p.y + 2 * s);
+      } else {
+        const w = (1.8 + rand() * 1.6) * s;
+        fill(0x1a2348, 0.8);
+        g.fillEllipse(p.x, p.y + 0.35 * s, w * 1.25, w * 0.6);
+        fill(0x6f8276, 0.9);
+        g.fillEllipse(p.x, p.y, w * 1.2, w * 0.5);
+      }
       break;
     }
     case 5: {
@@ -426,37 +442,83 @@ function drawTextureMark(
       break;
     }
     case 6: {
-      line(Math.max(0.6, 0.8 * s), 0x6f9c7e, 0.6);
-      g.lineBetween(p.x - 0.6 * s, p.y + 1.1 * s, p.x + 0.6 * s, p.y - 1.1 * s);
+      // Two swells of the open sea, one light and one dark, or a pair of
+      // squares of the checkered rock.
+      if (rand() < 0.68) {
+        const sea = rand() < 0.5;
+        line(Math.max(0.6, 0.75 * s), sea ? 0x7cbce4 : 0x3a70c4, 0.9);
+        g.lineBetween(p.x - 1.8 * s, p.y + 0.5 * s, p.x, p.y - 0.4 * s);
+        g.lineBetween(p.x, p.y - 0.4 * s, p.x + 1.8 * s, p.y + 0.5 * s);
+      } else {
+        const w = 1.2 * s;
+        fill(0x15191e, 0.9);
+        g.fillRect(p.x - w, p.y - w / 2, w, w);
+        fill(0x8a919a, 0.75);
+        g.fillRect(p.x, p.y - w / 2, w, w);
+      }
       break;
     }
     case 7: {
-      fill(0xefdaa4, 0.85);
-      g.fillCircle(p.x, p.y, 0.55 * s);
-      if (rand() < 0.45) {
-        line(Math.max(0.4, 0.4 * s), 0xefdaa4, 0.4);
-        g.lineBetween(p.x, p.y, p.x + (rand() * 4 - 2) * s, p.y + (rand() * 4 - 2) * s);
+      // Two pillars and the arch that joins them, or a pillar alone.
+      const joined = rand() < 0.6;
+      const reach = 1.7 * s;
+      fill(0x3d231d, 0.75);
+      for (const dx of joined ? [-reach, reach] : [0]) g.fillRect(p.x + dx, p.y - 0.8 * s, 0.9 * s, 2.3 * s);
+      fill(0xe2b479, 0.95);
+      for (const dx of joined ? [-reach, reach] : [0]) g.fillRect(p.x + dx - 0.5 * s, p.y - 0.9 * s, 0.9 * s, 2.4 * s);
+      if (joined) {
+        line(Math.max(0.6, 0.65 * s), 0xf6e2b0, 0.95);
+        g.lineBetween(p.x - reach, p.y - 0.4 * s, p.x - reach * 0.4, p.y - 1.2 * s);
+        g.lineBetween(p.x - reach * 0.4, p.y - 1.2 * s, p.x + reach * 0.4, p.y - 1.2 * s);
+        g.lineBetween(p.x + reach * 0.4, p.y - 1.2 * s, p.x + reach, p.y - 0.4 * s);
       }
       break;
     }
     case 8: {
-      if (rand() < 0.5) {
-        fill(0x0a100c, 0.75);
-        g.fillEllipse(p.x, p.y, 2.6 * s, 1.5 * s);
+      const pick = rand();
+      if (pick < 0.5) {
+        // An islet with its spruces.
+        fill(0x7f8d62, 0.9);
+        g.fillEllipse(p.x, p.y + 0.9 * s, 4 * s, 1.1 * s);
+        fill(0x18202e, 0.95);
+        for (const [dx, h] of [
+          [-1, 2.1],
+          [0.1, 2.9],
+          [1.1, 1.9],
+        ]) g.fillTriangle(p.x + (dx - 0.6) * s, p.y + 0.9 * s, p.x + (dx + 0.6) * s, p.y + 0.9 * s, p.x + dx * s, p.y + (0.9 - h) * s);
+      } else if (pick < 0.8) {
+        line(Math.max(0.5, 0.5 * s), 0xd2938e, 0.7);
+        g.lineBetween(p.x - 1.7 * s, p.y, p.x + 1.7 * s, p.y);
       } else {
-        line(Math.max(0.5, 0.6 * s), 0x707a60, 0.8);
-        g.lineBetween(p.x, p.y + 0.9 * s, p.x, p.y - 0.9 * s);
+        // A moment burning in the water.
+        fill(0xd9e6d0, 0.25);
+        g.fillCircle(p.x, p.y, 1.1 * s);
+        fill(0xf1f6e4, 0.95);
+        g.fillCircle(p.x, p.y, 0.45 * s);
       }
       break;
     }
     case 9: {
-      line(Math.max(0.5, 0.6 * s), 0x140608, 0.8);
-      const dx = (rand() - 0.5) * 2 * s;
-      g.lineBetween(p.x - 1.5 * s, p.y - dx, p.x, p.y + dx * 0.5);
-      g.lineBetween(p.x, p.y + dx * 0.5, p.x + 1.5 * s, p.y - dx * 0.3);
-      if (rand() < 0.4) {
-        fill(0xff8a3a, 0.7);
-        g.fillCircle(p.x, p.y + dx * 0.5, 0.5 * s);
+      if (rand() < 0.2) {
+        // A volcano: its mouth lit, and a stream down each side of it.
+        fill(0x3a1a14, 0.95);
+        g.fillTriangle(p.x - 2.6 * s, p.y + 1.4 * s, p.x + 0.5 * s, p.y + 1.4 * s, p.x - 0.5 * s, p.y - 1.6 * s);
+        g.fillTriangle(p.x - 0.5 * s, p.y + 1.4 * s, p.x + 2.6 * s, p.y + 1.4 * s, p.x + 0.5 * s, p.y - 1.6 * s);
+        g.fillTriangle(p.x - 0.5 * s, p.y - 1.6 * s, p.x + 0.5 * s, p.y - 1.6 * s, p.x, p.y + 1.4 * s);
+        line(Math.max(0.6, 0.6 * s), 0xffa24a, 0.95);
+        g.lineBetween(p.x - 0.6 * s, p.y - 1.6 * s, p.x + 0.6 * s, p.y - 1.6 * s);
+        line(Math.max(0.5, 0.4 * s), 0xff8a3a, 0.9);
+        g.lineBetween(p.x - 0.3 * s, p.y - 1.5 * s, p.x - 1 * s, p.y + 0.6 * s);
+        g.lineBetween(p.x + 0.3 * s, p.y - 1.5 * s, p.x + 0.7 * s, p.y + 0.1 * s);
+      } else {
+        // A raft of cooled rock, with the lava bright along one side.
+        const w = (1.1 + rand() * 0.9) * s;
+        const lean = (rand() - 0.5) * s;
+        line(Math.max(0.5, 0.6 * s), 0xff8a3a, 0.85);
+        g.lineBetween(p.x - w, p.y + 0.9 * s + lean * 0.3, p.x + w, p.y + 0.9 * s - lean * 0.3);
+        fill(0x24100c, 0.9);
+        g.fillTriangle(p.x - w, p.y + 0.3 * s, p.x + w, p.y + 0.2 * s, p.x + lean, p.y - 0.8 * s);
+        g.fillTriangle(p.x - w, p.y + 0.3 * s, p.x + w, p.y + 0.2 * s, p.x - lean, p.y + 0.9 * s);
       }
       break;
     }
@@ -543,7 +605,7 @@ function drawRegionTextures(g: Phaser.GameObjects.Graphics, o: RegionTextureOpti
 
 // --- Style 'b': terrain vignettes ------------------------------------------
 
-// One authored cluster per world, standing at the world's own position the
+// A cluster per world, standing at the world's own position the
 // way an old atlas draws a few trees for a forest and a cone for a volcano.
 // Offsets are native px around the marker; every shape is that world's own
 // surround in miniature.
@@ -575,37 +637,6 @@ function drawVignette(g: Phaser.GameObjects.Graphics, world: number, p: { x: num
       [-4, 0, 4].forEach((dx) => g.fillRect(p.x + (dx + 0.8) * s, p.y - 4 * s, 0.5 * s, 5 * s));
       break;
     }
-    case 3: {
-      // Terraced steps: a staircase of ledges with vertical drops.
-      g.lineStyle(Math.max(0.7, 0.9 * s), 0xdfe6e2, 0.9);
-      g.beginPath();
-      g.moveTo(p.x - 6 * s, p.y + 3 * s);
-      g.lineTo(p.x - 2 * s, p.y + 3 * s);
-      g.lineTo(p.x - 2 * s, p.y);
-      g.lineTo(p.x + 2 * s, p.y);
-      g.lineTo(p.x + 2 * s, p.y - 3 * s);
-      g.lineTo(p.x + 6 * s, p.y - 3 * s);
-      g.strokePath();
-      g.fillStyle(0x2c343a, 0.6);
-      g.fillRect(p.x - 6 * s, p.y + 3.2 * s, 4 * s, 1.2 * s);
-      g.fillRect(p.x - 2 * s, p.y + 0.2 * s, 4 * s, 1.2 * s);
-      g.fillRect(p.x + 2 * s, p.y - 2.8 * s, 4 * s, 1.2 * s);
-      break;
-    }
-    case 4: {
-      // Flat band lines with a lightning fork over them.
-      g.lineStyle(Math.max(0.5, 0.7 * s), 0x6272b8, 0.8);
-      g.lineBetween(p.x - 6 * s, p.y + 2 * s, p.x + 6 * s, p.y + 2 * s);
-      g.lineBetween(p.x - 6 * s, p.y + 3.6 * s, p.x + 6 * s, p.y + 3.6 * s);
-      g.lineStyle(Math.max(0.6, 0.8 * s), 0xa8e4ff, 0.95);
-      g.beginPath();
-      g.moveTo(p.x + 0.5 * s, p.y - 6 * s);
-      g.lineTo(p.x - 1.2 * s, p.y - 2.5 * s);
-      g.lineTo(p.x + 0.4 * s, p.y - 2.1 * s);
-      g.lineTo(p.x - 0.8 * s, p.y + 1.4 * s);
-      g.strokePath();
-      break;
-    }
     case 5: {
       // Pressure ridges: pale upright triangles in a row.
       [
@@ -620,81 +651,6 @@ function drawVignette(g: Phaser.GameObjects.Graphics, world: number, p: { x: num
       });
       break;
     }
-    case 6: {
-      // The coast in miniature: a 2x2 checkerboard of two greys on the left,
-      // the antiferromagnet's sublattices, and two swells on the right, one
-      // red and one blue, the two signs of the spin a magnon carries.
-      [0, 1].forEach((i) =>
-        [0, 1].forEach((j) => {
-          g.fillStyle((i + j) % 2 ? 0x30363e : 0x1f2429, 1);
-          g.fillRect(p.x + (-5 + i * 2.4) * s, p.y + (-2.4 + j * 2.4) * s, 2.4 * s, 2.4 * s);
-        })
-      );
-      [
-        { y: -1.2, c: 0xc4483a },
-        { y: 1.4, c: 0x3560c8 },
-      ].forEach((w) => {
-        g.lineStyle(Math.max(0.4, 0.7 * s), w.c, 0.9);
-        g.beginPath();
-        g.moveTo(p.x + 0.6 * s, p.y + w.y * s);
-        g.lineTo(p.x + 2 * s, p.y + (w.y - 1) * s);
-        g.lineTo(p.x + 3.4 * s, p.y + w.y * s);
-        g.lineTo(p.x + 4.8 * s, p.y + (w.y - 1) * s);
-        g.strokePath();
-      });
-      break;
-    }
-    case 7: {
-      // A little web: gold nodes joined by filaments.
-      const nodes = [
-        { x: -5, y: -2 },
-        { x: -1, y: -5 },
-        { x: 3.5, y: -1.5 },
-        { x: 0.5, y: 2.5 },
-        { x: 5, y: 3 },
-      ];
-      g.lineStyle(Math.max(0.4, 0.5 * s), 0xefdaa4, 0.7);
-      [
-        [0, 1],
-        [1, 2],
-        [2, 3],
-        [0, 3],
-        [2, 4],
-      ].forEach(([a, b]) => g.lineBetween(p.x + nodes[a].x * s, p.y + nodes[a].y * s, p.x + nodes[b].x * s, p.y + nodes[b].y * s));
-      g.fillStyle(0xefdaa4, 1);
-      nodes.forEach((n) => g.fillCircle(p.x + n.x * s, p.y + n.y * s, 0.8 * s));
-      break;
-    }
-    case 8: {
-      // A dark pool with reeds standing out of it.
-      g.fillStyle(0x0a100c, 0.9);
-      g.fillEllipse(p.x, p.y + 1.5 * s, 9 * s, 3.6 * s);
-      g.lineStyle(Math.max(0.5, 0.6 * s), 0x707a60, 0.95);
-      [-3, -1, 1.5, 3.5].forEach((dx, i) => {
-        const h = [3, 4.2, 3.6, 2.6][i];
-        g.lineBetween(p.x + dx * s, p.y + 1.2 * s, p.x + (dx + 0.5) * s, p.y + (1.2 - h) * s);
-      });
-      break;
-    }
-    case 9: {
-      // Open cracks with ember glow.
-      g.lineStyle(Math.max(0.6, 0.8 * s), 0x140608, 0.95);
-      g.beginPath();
-      g.moveTo(p.x - 5 * s, p.y - 1 * s);
-      g.lineTo(p.x - 1.5 * s, p.y + 0.6 * s);
-      g.lineTo(p.x + 1 * s, p.y - 0.8 * s);
-      g.lineTo(p.x + 5 * s, p.y + 0.4 * s);
-      g.strokePath();
-      g.beginPath();
-      g.moveTo(p.x - 1.5 * s, p.y + 0.6 * s);
-      g.lineTo(p.x - 0.5 * s, p.y + 3 * s);
-      g.strokePath();
-      g.fillStyle(0xff8a3a, 0.85);
-      g.fillCircle(p.x - 1.5 * s, p.y + 0.6 * s, 0.7 * s);
-      g.fillCircle(p.x + 2.8 * s, p.y - 0.1 * s, 0.5 * s);
-      g.fillCircle(p.x - 0.8 * s, p.y + 2 * s, 0.4 * s);
-      break;
-    }
     case 10: {
       // Reconfiguring facets: pale violet shards, one lit.
       g.fillStyle(0x9a86c8, 0.7);
@@ -703,6 +659,19 @@ function drawVignette(g: Phaser.GameObjects.Graphics, world: number, p: { x: num
       g.fillStyle(0xd8c8ee, 0.95);
       g.fillTriangle(p.x - 1 * s, p.y - 0.5 * s, p.x + 1 * s, p.y - 4 * s, p.x + 2.6 * s, p.y - 0.2 * s);
       break;
+    }
+    default: {
+      // The other worlds are drawn by the marks their region is scattered with,
+      // a few of them standing together.
+      const rand = seededRandom(hashSeed(`qumatuomi-vignette-${world}`));
+      for (const [dx, dy] of [
+        [-4.4, -1.6],
+        [0.4, -4.4],
+        [4.6, -1.4],
+        [0, 1.6],
+      ]) {
+        drawTextureMark(g, world, { x: p.x + dx * s, y: p.y + dy * s }, s, rand, NO_TINT);
+      }
     }
   }
 }
@@ -715,44 +684,22 @@ function drawVignette(g: Phaser.GameObjects.Graphics, world: number, p: { x: num
 const MINI_HORIZON_HALF_W = 13;
 const MINI_HORIZON_H = 6.5;
 
-function drawMiniHorizon(g: Phaser.GameObjects.Graphics, world: number, toScreen: ToScreen, scale: number) {
+function drawMiniHorizon(g: Phaser.GameObjects.Graphics, world: number, toScreen: ToScreen) {
   const pos = WORLD_POSITIONS[world];
   const baseY = pos.y + 4;
   const left = pos.x - MINI_HORIZON_HALF_W;
   const shade = blend(regionColor(world), 0x000000, 0.45);
+  // The Devouring Mirror has no distant self (WORLDS.md section 4) and draws
+  // nothing here.
   const self = DISTANT_SELVES[world];
-  if (self && self.points.length > 0) {
-    const pts = [
-      toScreen(left, baseY),
-      ...self.points.map((pt) => toScreen(left + (pt.x / CANVAS_W) * MINI_HORIZON_HALF_W * 2, baseY - (pt.h / MAX_CREST) * MINI_HORIZON_H)),
-      toScreen(pos.x + MINI_HORIZON_HALF_W, baseY),
-    ];
-    g.fillStyle(shade, 0.85);
-    g.fillPoints(pts, true);
-    return;
-  }
-  // Worlds whose distant self is not a silhouette (WORLDS.md section 4): the
-  // Entangled Web's glints, the Screened Swamp's waterline and reeds. The
-  // Devouring Mirror has no distant self at all and draws nothing here.
-  if (world === 7) {
-    g.lineStyle(Math.max(0.5, 0.6 * scale), 0xefdaa4, 0.85);
-    [-8, -2, 4].forEach((dx, i) => {
-      const a = toScreen(pos.x + dx, baseY - 2 - i);
-      const b = toScreen(pos.x + dx + 4, baseY - 3.4 - i);
-      g.lineBetween(a.x, a.y, b.x, b.y);
-    });
-  } else if (world === 8) {
-    const a = toScreen(left, baseY);
-    const b = toScreen(pos.x + MINI_HORIZON_HALF_W, baseY);
-    g.lineStyle(Math.max(0.5, 0.7 * scale), 0xb8c4b0, 0.6);
-    g.lineBetween(a.x, a.y, b.x, b.y);
-    g.lineStyle(Math.max(0.5, 0.6 * scale), 0x707a60, 0.9);
-    [-6, -2, 2, 6].forEach((dx, i) => {
-      const t = toScreen(pos.x + dx, baseY);
-      const tip = toScreen(pos.x + dx + 0.5, baseY - [2.4, 3.4, 2.8, 2][i]);
-      g.lineBetween(t.x, t.y, tip.x, tip.y);
-    });
-  }
+  if (!self || self.points.length === 0) return;
+  const pts = [
+    toScreen(left, baseY),
+    ...self.points.map((pt) => toScreen(left + (pt.x / CANVAS_W) * MINI_HORIZON_HALF_W * 2, baseY - (pt.h / MAX_CREST) * MINI_HORIZON_H)),
+    toScreen(pos.x + MINI_HORIZON_HALF_W, baseY),
+  ];
+  g.fillStyle(shade, 0.85);
+  g.fillPoints(pts, true);
 }
 
 export interface QumatuomiWorldMarker {
@@ -829,7 +776,7 @@ export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions
   if (MAP_STYLE === 'a' || MAP_STYLE === 'c') {
     paintRegions(regions, { discovered, toScreen, scale });
     if (MAP_STYLE === 'a') drawRegionTextures(regions, { discovered, toScreen, markScale: scale });
-    else for (let world = 1; world <= 10; world++) if (discovered.has(world)) drawMiniHorizon(regions, world, toScreen, scale);
+    else for (let world = 1; world <= 10; world++) if (discovered.has(world)) drawMiniHorizon(regions, world, toScreen);
   }
 
   const markers: QumatuomiWorldMarker[] = [];

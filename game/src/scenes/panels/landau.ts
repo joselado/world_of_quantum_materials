@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -258,7 +259,7 @@ function buyLandauMove(scene: GuardianPanelHost, id: string, cost: number, chose
   const assigned = (scene.game.registry.get('moveClassTuning') as Partial<Record<string, MoveClass>>) ?? {};
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(String(scene.qumatessence));
+  setQumatessence(scene.tokenText, scene.qumatessence);
   scene.game.registry.set('unlockedMoves', [...scene.getUnlockedMoves(), id]);
   scene.game.registry.set('moveClassTuning', { ...assigned, [id]: chosenClass });
   persistFromRegistry(scene.game.registry);

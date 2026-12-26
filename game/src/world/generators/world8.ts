@@ -1,5 +1,5 @@
-// World 8 (quantum magnetism, spinons, Kondo): a peat shelf with pools of
-// black water punched into it. The shelf is the ground that holds and the
+// World 8 (quantum magnetism, spinons, Kondo): a green shelf with lakes
+// punched into it. The shelf is the ground that holds and the
 // water is what takes you, so the world is walked as a place with hazards in
 // it rather than as a bank threaded between them.
 //

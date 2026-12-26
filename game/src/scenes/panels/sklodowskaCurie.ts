@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -287,7 +288,7 @@ function pickUltimateClass(scene: GuardianPanelHost, moveId: string, cls: MoveCl
     if (tokensNow < ULTIMATE_CLASS_UNLOCK_COST) return;
     scene.qumatessence -= ULTIMATE_CLASS_UNLOCK_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(String(scene.qumatessence));
+    setQumatessence(scene.tokenText, scene.qumatessence);
     scene.game.registry.set('ultimateClassesUnlocked', { ...allUnlocked, [moveId]: [...forThisMove, cls] });
     scene.game.registry.set('moveClassTuning', { ...assigned, [moveId]: cls });
     const unlockedMoves = scene.getUnlockedMoves();

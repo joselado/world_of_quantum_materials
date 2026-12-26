@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import Phaser from 'phaser';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -382,7 +383,7 @@ function travelTo(scene: GuardianPanelHost, world: number, epoch: Epoch, isUnloc
     if ((registry.get('qumatessence') as number) < BLOCH_DESTINATION_COST) return;
     scene.qumatessence -= BLOCH_DESTINATION_COST;
     registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(String(scene.qumatessence));
+    setQumatessence(scene.tokenText, scene.qumatessence);
     registry.set('blochUnlockedWorlds', [...unlockedWorlds, world]);
   }
   if (epoch !== getEpoch(registry)) switchEpoch(registry, epoch);

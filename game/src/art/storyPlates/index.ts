@@ -33,7 +33,7 @@ import { PLATES as WORLD_10 } from './world10';
 // a golem standing in its pass, before it falls, and the crystal that walks
 // these worlds, as a chalk lozenge (brush.ts). A release plate shows the
 // mechanism restored and no body, since the freed material never lingers as a
-// figure in the pass (WORLDS.md section 6). The swamp's water never shows a
+// figure in the pass (WORLDS.md section 6). The lakes' water never shows a
 // likeness, and the voice past the map is never painted: where it speaks,
 // the rock stays bare. A plate keeps to its world's light as well: the rock
 // darkens along the road (slab.ts), and no sun is painted for a world that

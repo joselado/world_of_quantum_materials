@@ -445,8 +445,8 @@ game/
       TitleScene.ts       loads the save, Story Mode / Superposition Mode picker, "Continue"/"New Game"
       HubScene.ts          World 0, static room, up to 8 stations (Abilities appears once a passive is learned or the current form is a hybrid; the door leads back to the world you left, falling back to the furthest unlocked world, or a fresh World 1 in Superposition Mode, when there is nothing to resume)
       OverworldScene.ts    per-world walkable map, encounters, shop, rival gate; Enter warps to the Hub
-      overworld/            the corridor's ground plane and air: sky.ts, terrain/ (one module per
-                              off-path material under terrain/materials/)
+      overworld/            the corridor's ground plane, air and far land: sky.ts, farLand.ts,
+                              terrain/ (one module per off-path material under terrain/materials/)
       panels/               guardian panel UIs plus hubStations.ts's Lab stations
       BattleScene.ts        turn-based battle loop
     world/
@@ -1390,13 +1390,13 @@ luminance map, box-downscaled 8x (854x480 -> 107x60 cells). For an element
 covering cell set E, `salience(E)` is the mean over its cells of how much the
 element changes the value there -- the full frame against the backdrop it
 covers -- in greyscale units of 0-255. Measuring per cell against the exact
-backdrop is what keeps a ridge edge or a vignette corner the element happens
+backdrop is what keeps a ridge edge or a shaded corner the element happens
 to stand on from being credited to the element.
 
 That number is given a reference by asking what the backdrop manages unaided:
 the element's own cell shape is slid across every position of the
 backdrop-only frame and scored for how far each patch stands off its own 7x7
-neighbourhood. Ridgelines, haze bands and decorative background crystals score
+neighbourhood. The far land, haze and what stands on the ground score
 what they are worth; a smooth sky-to-ground gradient scores near zero, which
 is right, since a gradient is not a thing competing to be found. An element
 passes when it clears both arms:

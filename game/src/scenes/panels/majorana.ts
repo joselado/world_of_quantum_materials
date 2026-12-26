@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -298,7 +299,7 @@ function createHybrid(scene: GuardianPanelHost, combo: HybridCombo, unlockedResu
     if ((scene.game.registry.get('qumatessence') as number) < MAJORANA_FUSE_COST) return;
     scene.qumatessence -= MAJORANA_FUSE_COST;
     scene.game.registry.set('qumatessence', scene.qumatessence);
-    scene.tokenText.setText(String(scene.qumatessence));
+    setQumatessence(scene.tokenText, scene.qumatessence);
     scene.game.registry.set('majoranaUnlockedResults', [...unlockedResults, hybrid.name]);
     persistFromRegistry(scene.game.registry);
   }

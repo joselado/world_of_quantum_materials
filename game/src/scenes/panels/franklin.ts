@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -304,7 +305,7 @@ function buyPassive(scene: GuardianPanelHost, id: string, cost: number) {
   if ((scene.game.registry.get('qumatessence') as number) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(String(scene.qumatessence));
+  setQumatessence(scene.tokenText, scene.qumatessence);
   const unlocked = (scene.game.registry.get('passivesUnlocked') as string[]) ?? [];
   scene.game.registry.set('passivesUnlocked', [...unlocked, id]);
   // A purchase that fits in the free slots goes straight into them --
@@ -344,7 +345,7 @@ function buySlot(scene: GuardianPanelHost) {
   if ((scene.game.registry.get('qumatessence') as number) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(String(scene.qumatessence));
+  setQumatessence(scene.tokenText, scene.qumatessence);
   const byOwner = { ...((scene.game.registry.get('passiveSlotsByOwner') as PassiveSlotsByOwner) ?? {}) };
   byOwner[OWNER] = slots + 1;
   scene.game.registry.set('passiveSlotsByOwner', byOwner);

@@ -1,5 +1,6 @@
 import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, handRing, jitter, lozenge } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { archSign } from './scenery';
 
 // The Devouring Mirror: no sun, no ground of its own, only the light of the
 // network on near-black rock. Its earth is a silver-violet, and a deeper
@@ -29,7 +30,7 @@ function closedLoop(g: G, rnd: Rnd, x: number, y: number, radius: number, width:
 // The sign each world behind is kept by, one law each, about ten across:
 // 1 a stalk of wheat (the field that chose), 2 a column (the repetition),
 // 3 a seam between two domains, 4 a closed orbit, 5 a wave (one phase),
-// 6 a tilted spin, 7 two rails and their rungs (the bonds of the web), 8 an
+// 6 a tilted spin, 7 two pillars and their arch (a bond of the canyon), 8 an
 // arrow that splits in two (the excitation that comes apart), 9 a vacancy
 // among its neighbors.
 function worldSign(g: G, rnd: Rnd, world: number, x: number, y: number, color: number, alpha = 0.95) {
@@ -72,10 +73,7 @@ function worldSign(g: G, rnd: Rnd, world: number, x: number, y: number, color: n
       g.lineBetween(x + 3, y - 5.5, x + 3.6, y - 0.6);
       break;
     case 7:
-      handLine(g, rnd, x - 3.4, y - 6.5, x - 3.4, y + 6.5, w, color, alpha);
-      handLine(g, rnd, x + 3.4, y - 6.5, x + 3.4, y + 6.5, w, color, alpha);
-      g.lineStyle(1.3, color, alpha);
-      for (const dy of [-3.8, 0, 3.8]) g.lineBetween(x - 3.4, y + dy, x + 3.4, y + dy);
+      archSign(g, rnd, x, y, 6.5, color, alpha);
       break;
     case 8:
       // One stroke coming in from the left, two arrows going on apart.

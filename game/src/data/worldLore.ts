@@ -23,63 +23,63 @@ export interface RivalTaunt {
 export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
   1: {
     page1:
-      'Long ago, before the corridors had numbers, there were only the Mean Fields. They were wide and symmetric, and every spin could point up or down, both equally likely. Then one small fluctuation, no bigger than a grain of dust, broke the symmetry. The corridor split into two branches of equal energy, one on each side of a hedge.\n\nBut a broken symmetry stays broken only in a world too large to look back. Something small walks the Mean Fields now, and the two branches are slowly mixing back into one.',
+      'They say the Mean Fields were once perfectly undecided. Every spin could point up or down, and both cost exactly the same. Then came one small fluctuation, no bigger than a sneeze, and a few spins leaned. Their neighbors felt the average and leaned as well. By evening the whole field had chosen.\n\nThat was the first broken symmetry, and the road still shows it: two branches of equal energy, with trees between them. The surveyor pinned page one of her notes here. "Took the left. The right would have done just as well."',
     page2:
-      'Every broken symmetry leaves a ripple in its new order. The old texts call these ripples quasiparticles. The first one was born in this field, and every quasiparticle since carries a trace of it.\n\nThe Decoherence does not erase the ripple. It stops it before it can take a shape, and only noise is left. Far down this corridor, where the branches meet again, something old is waiting. It was the firmest choice these fields ever made, and it fell only when every answer was drawn out of it. It is still answering.',
+      'An order like this carries ripples. They are quasiparticles, one kind of many, and the first one was born here. You carry one yourself, and you will need it.\n\nBut a choice like this holds only in a world too large to change its mind. The Decoherence makes the field behave like a small one. Noise throws it from one branch to the other and back, and ripples die before they take a shape. At the far end, where the branches meet, something still insists that it chose. It insists very loudly.',
   },
   2: {
     page1:
-      'News of the Mean Fields reaches this hall only as a legend. The hall never needed to choose. Walk through one bay, the space between two columns, and you have walked through them all: same shape, same spacing, without end. This symmetry is translation, not spin.\n\nThe repetition is a law, not decoration. A state that obeys it does not live in any one bay. It spreads across the whole colonnade at once, and it never stands still. The lattice calls this a Bloch state.',
+      'Somebody built this. Nobody remembers who, or why they could not stop. The columns repeat one pattern, in both directions, for as far as you can see. Walk one bay and you have walked them all. The surveyor counted columns until lunch, and then she wrote: "See above."\n\nA pattern this strict is a law. An electron that obeys it cannot belong to one bay, so it belongs to all of them at once. It flows through the stone, and not one column stops it. This is a Bloch state.',
     page2:
-      'The floor here pairs two tiles into one repeating cell. A state that lives on both tiles can vanish at certain points, and the shape of the repetition alone tells you where.\n\nThe Decoherence attacks the repetition, not the stone. One column moves a little out of step, and the wide state that filled the whole colonnade falls back into a single bay, trapped. Further along waits the widest state this hall ever carried. It held the repetition longest, until all it knew was pulled out of it.',
+      'The aisles alternate, narrow and wide, so a cell holds two columns. A wave can be in step on the two or out of step, and an energy gap opens between.\n\nThe Decoherence does not need to break the stone. It nudges one column a finger out of step, and then another. The wave loses the beat, scatters from column to column, and forgets where it was going. Far ahead waits the last thing that kept the rhythm. It keeps it still, grain by grain, and no two grains keep the same one.',
   },
   3: {
     page1:
-      'The colonnade ends without warning, and the ground ahead breaks open. What lies there is a floor of flat, sunken domains. Each one is a single phase, and neighbors never agree. Their interiors are dead.\n\nWhat you can walk is the seam. Where two domains meet, the number that tells them apart must change, and it is an integer. Integers cannot slide. So the gap closes exactly at the border, and a channel opens along it. The domains cannot be reached. The lit ledge between them is a road.',
+      'The hall ends, and so does the floor. Below lie sunken plains of broken rock, one color here and another there, and nothing moves on any of them. "Do not climb down," wrote the surveyor, and underlined it. Then: "Walk where they disagree."\n\nEach plain is one phase, and each phase carries a whole number. Where two plains meet, the number must change, and whole numbers cannot slide. So the energy gap has to close exactly there. Along every such border runs a ledge that conducts, and it holds your weight.',
     page2:
-      'Walk this road one way and your spin points one way. Walk it back and it must point the other. Direction and spin are locked, so nothing on this road can turn around. Damage the seam, and the channel goes around the damage.\n\nThe Decoherence puts magnetic flaws in the domains. A magnetic flaw is the one thing that can flip a spin. The seam still glows, but it is no longer protected. On the far ledges stands something that turned the flaws aside longer than anything else. It stands very still.',
+      'The ledge has one rule. Go one way and your spin points up, come back and it points down. To turn around you would have to flip your spin, and nothing here can do that. Kick a hole in the road, and the current walks around it.\n\nSo the Decoherence plants magnetic flaws, the one kind that can flip a spin. The ledge still glows, but travelers now turn back halfway and cannot say why. On the last ledge stands something that never turned back. It never went forward either.',
   },
   4: {
     page1:
-      'A surveyor came off the last ledge with a map she could not finish. She had followed a road and found it split into two branches. Each branch split again, and each of those split again. She stopped when the fourth split had the same shape as the first.\n\nThe land does this because a field runs through it. Under a field nothing here travels straight: every path curves into an orbit. Huge numbers of orbits share one energy, packed onto a single flat level. Above it is another level, evenly spaced.',
+      'It has rained here since before there were maps. The plain is one shallow flood, with islands of grass in it and a road that keeps dividing. Lightning walks about on the water. "Tried to go straight," wrote the surveyor. "Arrived where I started. Twice."\n\nA strong field runs through this land, and under it nothing travels straight. Every path closes into an orbit, and the orbits sit only on exact energies, like the steps of a stair. Between one step and the next there is nothing at all.',
     page2:
-      'Every orbit encloses a fixed amount of field, and one orbit differs from the next by exactly one quantum of flux. That is why this land answers in whole numbers, and no damage has ever shifted one.\n\nThe Decoherence cannot argue with an integer, so it attacks the counting. It scrambles the phase a traveler collects around a closed loop, and the loop no longer closes. At the last fork waits something that held its number longer than any orbit here. An integer cannot give way slowly, so it gave way whole.',
+      'Only the shores carry current. An orbit out in the flood stays there, but at an edge it skips along and gets somewhere. Count those edge channels and you get a whole number, the same in every storm. "Or a third," wrote the surveyor, and did not explain.\n\nNobody can bend such a number, so the Decoherence spoils the counting. It scrambles the phase you gather on the way round, and orbit after orbit fails to close. The steps melt into a slope. On her next page she counted three channels, then two and a half.',
   },
   5: {
     page1:
-      "The surveyor's last note says only: colder. The land runs out onto open ice. Every carrier on this glacier has paired off. What is left is a single wave, with one phase shared across the whole glacier.\n\nThe wave will not hold a magnetic field inside it. The ice pushes the field out. But a phase must come back to itself around a circle, so at a few points the wave gives way. The flux that gets in is trapped there, glowing at the bottom of a pit, and the ice closes around it.",
+      'The surveyor\'s page for this world has one word: "Colder." The water is black, the floes knock together, and the road is ice. Push a stone, and it never stops. Every carrier in this ice has found a partner, and all the pairs move as one wave.\n\nOne wave means one phase from shore to shore, and a magnetic field is not welcome in it. The ice pushes the field out. What it cannot push out it pins in whirls, each with one quantum of flux in its eye.',
     page2:
-      'This ice can hold something rare. Take one traveler and split it in two, each half its own opposite. Neither half is anything alone. What they are is stored in the distance between them, and nothing nearby can read it.\n\nThe Decoherence cannot touch the halves, so it shortens the passage. When the halves feel one another they join into one ordinary traveler, and what was hidden is gone. Far out, something holds one phase across a thousand pieces. It was whole until it was asked to carry too much.',
+      'The ice can keep a secret in these whirls. Take one fermion, split it into two halves, each its own antiparticle, and set them far apart. Neither half knows anything. They keep the secret together, and the distance protects it.\n\nThe Decoherence cannot read the halves, so it brings them closer, a little more each night. In the end they feel each other, join, and are one ordinary traveler who remembers nothing. Far out, a thousand frozen pieces still hold one phase between them. Do not ask them to carry much.',
   },
   6: {
     page1:
-      'News from the glacier reaches this coast as a swell, a rise that runs down the shore.\n\nThe sea made its choice long ago. Every spin in it points the same way as its neighbor. Tip one spin out of line, and its neighbors lean to follow. The tilt runs down the coast as a wave, and the coast calls it a magnon. Every swell is one. The rock on the beach chose differently: every square points against its neighbors, and it is broken along a wall wherever that pattern slips.',
+      'The surveyor slept on this beach, and for once she filled a page. Green light, dark water, "the first place that sounds alive." The sea is a magnet. Every spin in it points the way its neighbors point.\n\nTip one spin and its neighbors lean after it, and theirs after them. The tilt runs off across the water, and you can watch it go: a light crest, a dark trough. The coast calls it a magnon. The rock on the other side is more stubborn. There every block points against the next.',
     page2:
-      'A magnon is cheap because the sea does not care which way it points. Turn every spin together, by any angle, and it costs nothing. A very long, gentle swell is almost that turn, so the longest waves cost almost nothing.\n\nThe Decoherence leaves the order alone and pins the direction. Now turning costs something, and the long swells stop. The sea goes still. Past the last swell stands something that once carried every wave of this coast. Its path was ground out of it, grain by grain.',
+      'Turn every spin in the sea together and it costs nothing, since the sea never cared which way. A long, slow swell is almost that. So the longest waves are almost free, and this shore has never been quiet.\n\nThe Decoherence does not break the order. It nails the direction down. Now even the gentlest turn has a price, and the long swells stop coming. "Quiet tonight," says the last line of her page. Below it she drew something very large that stands in the surf, and wrote: "It grinds."',
   },
   7: {
     page1:
-      'Someone once tried to write the coast down: every spin, every direction, exactly. They stopped at forty spins. The count doubles with every spin, and forty already need a trillion numbers.\n\nThis world is that record, built and hung in empty space. Lanes run side by side, one for every site. Rungs join them and carry what one lane knows about the next. Almost none of that huge space is ever used. The states nature really chooses sit in a tiny corner of it, and everything real fits on the rungs.',
+      'Someone once tried to write a quantum magnet down, every spin, exactly. The list doubles with each spin you add. At forty spins it had a trillion numbers, and they ran out of paper, and then of friends.\n\nThe canyon is what the list becomes when you keep only what matters. Every pillar is one site. Every arch is a bond, and what two pillars share is kept in the arch and in neither of them. A pillar without an arch is simply alone. The surveyor wrote here, very small: "It all fits."',
     page2:
-      'A rule about boundaries keeps this world small. Cut a region out and ask how much it shares with the rest. The answer depends on the length of the cut, never on the size of the region. So a thin rung is enough.\n\nThe Decoherence works on the middles. It shares what was never meant to be shared, until the answer grows with the whole region. Then no rung is thick enough. On these lanes sits something every visitor has cut open. The cuts cost it nothing for an age. Now each comes back empty.',
+      'Here is why the canyon fits into a world at all. Cut out any piece and ask what it shares with the rest. The answer is written on the cut, in the arches you had to saw through, and never in the middle. So a thin arch is enough.\n\nThe Decoherence ties every pillar to every other, and to things outside the canyon. No arch is thick enough for that, and they crack. On the last bridge sits something green. You may cut it open and look. Everyone has. It is always empty.',
   },
   8: {
     page1:
-      'Everyone who camped at the edge of the network saw something different on the water. The lanes end at a shore, and past it is bog: pools of black water under flat mist, reeds, and a narrow path of peat.\n\nEvery world so far obeyed one rule: a disturbance in a magnet is one whole spin. You can move it or spread it out, but you cannot have half of one. Here it parts into two halves that drift apart, each carrying half. The bog calls the halves spinons.',
+      'The canyon opens on still water, and the sun is just gone. There are reeds, small islands, lights under the surface. Here you find the notebook itself, dry, on the bank. The last line says: "Dropped a spin in the lake. Two rings came back."\n\nUntil now a disturbance in a magnet was one whole spin, and never less. Here it comes apart into two halves, and they drift away from each other over the water. Each carries half of that spin, and no charge. The lakes call them spinons.',
     page2:
-      'The halves can wander because nothing here is settled. The spins pair into couples, but which spin pairs with which was never decided. Every pairing happens at once. The Decoherence picks one. The pairings go rigid, and the halves are pulled back into one flip.\n\nThe lights in the pools are lone spins. The carriers in the water crowd around each one until it is bound in a singlet, and it goes dark. Near the shore some still burn. In the dark further in waits something that comes apart when struck and puts itself back together.',
+      'They can drift because these spins never settled. Each one pairs with a neighbor, but which neighbor is still open, and all the answers are true together. The Decoherence picks one. The pairs freeze, and the halves are dragged back into one dull flip.\n\nThen there are the lights. Each is a lone moment without a partner. The electrons in the water crowd around it, bind it in a singlet, and it goes out. Count them as you walk. There are fewer at every turn of the bank.',
   },
   9: {
     page1:
-      'The water ends, and past the last pool lies open ground. It is made of patches: a piece of wheat field, a few columns, a strip of lit ledge, some swept ice, a square of checkered rock. Among them lie the pieces of a fallen column, the only thing ever built here.\n\nEvery scholar here learned one thing first: a perfect crystal tells you nothing. To know what a ground state really is, take one atom out and watch. What the crystal does around the hole is the crystal telling the truth.',
+      'The surveyor left her boots here. They stand side by side on the warm rock, toes pointing home, with lava on both sides. The ground is patched from places you know: a bit of wheat field, a strip of ledge, a slab of ice.\n\nIn the Lab they say that a perfect crystal keeps its secrets. Take one atom out, and listen. The electrons ring around the vacancy, like water around a stone, and the rings tell you what kind of crystal you are standing on. Every scar here is an honest answer.',
     page2:
-      'Put one impurity into four hosts and you get four different answers. Every answer belongs to the host, not to the defect.\n\nOne hole tells you something. The Decoherence brings thousands, and past a certain density they tell you nothing. Every state comes to rest where it stands, shut in its own pocket. Something out here answered hole after hole, until the holes came faster than any answer could cross it. No two reports agree on what crystal it is, and all say it is still answering.',
+      'Put the same impurity into four crystals, and you hear four different songs. The pitch belongs to the crystal. The stone only decides how loud.\n\nOne vacancy is a question. The Decoherence asks ten thousand at once. The echoes cross, no wave finds its way through, and every state sits down where it is and stays. No gap has opened, and still nothing moves. Someone ahead has answered every question so far. No two reports agree on what crystal it is. They all agree that it was very helpful.',
   },
   10: {
     page1:
-      'Nothing comes out of here. No traveler returns with a rumor. This is the last corridor in these worlds, and whatever is written about it, you write now, by walking in.\n\nEvery world behind you stood on a single law: a symmetry, a repetition, a field, a boundary. This one obeys no law. It was built by watching every law before it, until it could make a phase of matter without understanding one. Ask it for the Mean Fields, and it will hand them back, close enough to fool you.',
+      "There is no page for this world. Nobody has come back with a rumor, a warning, or a sketch. What gets written here, you write by walking.\n\nEvery world so far stood on one law: a broken symmetry, a repetition, a field, a border. This one has none. It watched the others and learned to imitate them, and it got very good. Ask it for the Mean Fields and you get wheat, sunlight, and a page in the surveyor's own hand. It is nearly perfect. But she never came this far.",
     page2:
-      'This is what has hunted you since the first branch split. It is no plague but a mind built out of these worlds, sharper with every world you saved. The nine golems were never that mind in disguise. Each was only the physics of its own world, grown strange. The mind only watched.\n\nEvery rival you beat was a lesson for it. The materials you freed went back to their worlds whole, and that cost it nothing. What was learned stays learned. You taught everything that waits at the end of this corridor.\n\nTo learn a quantum thing, something must measure it, and a measurement leaves a record of which state it was in. Nothing on record is still in superposition. The Decoherence is what happens when something comes to know you.\n\nNine times you faced a quantum thing with its order broken, and broken order can be mended. What waits here is the record itself, definite all the way through. Nobody has ever put a record back into superposition. It has stopped watching, and started to answer back.',
+      'So this is the Decoherence. It is no weather and no plague. It is a mind, and it grew out of these worlds by looking at them. The nine golems were never its soldiers, and it never hid inside one. It sat outside and took notes.\n\nYou were the best lesson it ever had. What you reach for first, what hurts you, what finally works: it watched you win nine times and kept all of it. The materials you freed are home and whole, and it did not mind. It only needed you to keep walking.\n\nHere is the physics, and it is also the whole story. To learn a quantum thing you must measure it. A measurement gives one answer and keeps a record of it, and nothing on record is still in superposition. The Decoherence is what happens when something comes to know you.\n\nA broken order can heal. You have seen it nine times. A record cannot, because nothing in it is broken. It is exact. It stands at the end of this road, it knows your habits by heart, and it has put down the pencil.',
   },
 };
 
@@ -92,63 +92,63 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
 export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
   1: {
     part1:
-      'A golem of fused shards, the color of scraped silicon, stands where the two branches meet again. "Polycrystalline Silicon Golem. A thousand grains, and every one chose long ago. Doubt cannot tunnel through me. It dies at my boundaries."',
+      'Where the branches meet, a hill of grey silicon stands up. It takes a while. "Polycrystalline Silicon Golem," it says, in about a thousand voices. "Every grain of me chose long ago. Doubt cannot tunnel through me. It dies at my boundaries."',
     part2:
-      '"Look at you, one small quantum material, still caught between two choices. Ask any grain of me which way the fields broke. Each one will answer, and each will swear the others say the same."',
+      '"And you, little crystal, still choosing between up and down? Ask any grain of mine which way the fields broke. Each one will tell you, and each one will swear that the others say the same."',
   },
   2: {
     part1:
-      'A golem of fused quartz shards rises where the bays narrow, every grain a small lattice with glass between them. "Polycrystalline Silica Golem. I kept the pattern. Every grain of me still repeats. Ask them to agree on where."',
+      'Something clouded and heavy leans between the last columns, ticking like glass as it cools. "Polycrystalline Silica Golem. I kept the pattern when the hall lost it. Every grain of me still repeats. Just ask them to agree on where."',
     part2:
-      '"Your lattice makes you a promise: be periodic, and you may be everywhere at once. Mine keeps that promise a grain at a time, and glass repeats nothing. So I stay where I am put."',
+      '"Your lattice made you a promise: be periodic, and you may be everywhere at once. Mine keeps it one grain at a time, with glass in between. So I stay where I am put. It is very restful."',
   },
   3: {
     part1:
-      'A golem of fused shards of tarnished silver waits on the seam. Its edges are lit, but nothing moves along the light. "Polycrystalline Bismuth Telluride Golem. I am not standing on the boundary. I am the boundary. No flaw ever turned my currents."',
+      'A giant of tarnished silver stands on the seam, with light along every edge. The light does not move. "Polycrystalline Bismuth Telluride Golem. You walk on the boundary. I am the boundary. No flaw ever turned my currents."',
     part2:
-      '"Strike me from behind. You will find there is no behind. Nothing in me reverses. Nothing in me scatters onward. Nothing in me moves at all. That is how complete my protection has become."',
+      '"Go on, strike me from behind. You will find there is no behind. Nothing in me turns back. Nothing in me scatters. Nothing in me moves at all. That is how complete my protection has become."',
   },
   4: {
     part1:
-      'A golem of fused shards rises where the branches divide. Its dark layers are sheets of ordered spins, stacked, and every sheet is interrupted. "Polycrystalline Manganese Bismuth Telluride Golem. You needed a field to make this land quantize. I never did. My own spins do it, from the inside."',
+      'Rain runs off something tall at the last fork: dark layers, stacked like slate, a crack through every sheet. "Polycrystalline Manganese Bismuth Telluride Golem. You needed a field to be exact. My own spins do it, from the inside."',
     part2:
-      '"The number I carry does not wobble when you hit it. It cannot. It is an integer, and there is no such thing as most of one. Go on. Count me."',
+      '"The number I carry does not wobble when you hit it. It cannot. It is a whole number, and there is no such thing as most of one. Go on. Count me."',
   },
   5: {
     part1:
-      'A golem of fused shards of black ceramic pulls itself out of the frost. Its body is a mosaic of grains, with a faint glow at every seam. "Polycrystalline YBCO Golem. Look at my grain boundaries. Every one is a weak link, and every one carries current across a gap."',
+      'A floe splits, and a body of black ceramic climbs out, with frost in every seam. "Polycrystalline YBCO Golem. Admire my joints. Each one is a weak link, and each one still carries current across the crack."',
     part2:
-      '"A thousand junctions, and one phase agreed between them. There is a current I can carry, and not one drop more. I am very cold, and nothing has asked much of me in years."',
+      '"A thousand pieces, and one phase agreed between them. There is a current I can carry, and not one drop more. But I am very cold, and nobody has asked much of me in years."',
   },
   6: {
     part1:
-      'A golem of fused shards of grey iron rises off the beach. Bright regions flow across its surface. "Polycrystalline Iron Golem. Domains. Each one agreed on a direction. Push me and I do not crack: the walls between them slide, and I am the same magnet."',
+      'A wave breaks and does not draw back. It was hiding shoulders of grey iron, and bright patches slide over them. "Polycrystalline Iron Golem. Those are my domains. Push me, and the walls between them move. I stay the same magnet."',
     part2:
-      '"Flip whatever you can reach. It will not stay flipped and it will not stay put: it will walk off through me as a wave and fade out somewhere in my back. Nothing you start here finishes."',
+      '"Flip any spin of mine you can reach. It will not stay flipped, and it will not stay put. It walks off through me as a wave and fades somewhere in my back. Nothing you start here finishes."',
   },
   7: {
     part1:
-      'A golem of fused shards of green mineral spans every lane: triangles joined at their corners, full of fracture lines. "Polycrystalline Herbertsmithite Golem. What I am was never kept in any one place. You cannot take from a piece what no piece was holding."',
+      'It sits across the last bridge, green and glassy, built of triangles that share their corners and agree on nothing. "Polycrystalline Herbertsmithite Golem. What I am was never kept in one place. You cannot steal from a piece what no piece was holding."',
     part2:
-      '"Cut me wherever you like and read the cut. Nothing there. Every grain of me reports the same perfect nothing. By every test I have, there was never anything to take."',
+      '"Cut me wherever you like and read the cut. Nothing there. Every grain of me reports the same perfect nothing. I have checked them all. By every test I know, there was never anything to take."',
   },
   8: {
     part1:
-      'A golem of fused shards rises out of the water: brown-black honeycomb layers, a stacking fault through every one. "Polycrystalline Ruthenium Trichloride Golem. Each bond wants its spins along its own axis, and every spin sits on three. Obeying one means defying two."',
+      'The lake rises, and out of it comes brown-black honeycomb, sheet on sheet, each one slipped against the last. "Polycrystalline Ruthenium Trichloride Golem. Every spin in me sits on three bonds, and each wants another axis. Obey one, and you defy two."',
     part2:
-      '"I have no order to break. Whatever you land on me comes apart, and the halves stop at my first seam. Hurt me twice, then. Halves are all you get, and they do not travel."',
+      '"Warm me a little, and I have no order to break. Hit me, and the blow falls apart into halves, and the halves stop at my first seam. Hurt me twice, then. Halves are all you get, and they do not travel."',
   },
   9: {
     part1:
-      'A golem of fused shards rises out of the crust where the scars narrow. A thousand vacancies mark it. Each one glows faintly, and no glow reaches the next. "A thousand holes in me, and I have answered every one, where it was made."',
+      'The road narrows between two arms of lava, and what looked like a ruin turns its head. A thousand holes glow in it, and no glow reaches the next. "A thousand vacancies in me, and I have answered every one, right where it was made."',
     part2:
-      '"Take an atom out of me anywhere and ask what I do about it. I will tell you, right there. Nothing in me carries the answer away. Every state I have stays where it came to rest. Come and ask."',
+      '"Take another atom out of me, anywhere, and ask what I do about it. I will tell you, right there. Nothing in me carries the answer away. Every state I have stays where it came to rest. Do ask."',
   },
   10: {
     part1:
-      'What stands at the end of this corridor has the shape of a golem, but its dark grey shards have no name in any dex. The quasiparticle inside them is yours. "The Adapted. Nine worlds, and you thought only you were learning."',
+      'It has the shape of a golem, but the Qumatex has no name for these dark grey shards. The light inside them is your own quasiparticle, held steadier than you hold it. "The Adapted. Nine worlds, and you thought only you were learning."',
     part2:
-      '"Every move you have ever landed, I have already survived once. This is not a fight you can win by trying harder. Trying harder is how you built me. Come closer. Teach me the rest."',
+      '"Every move you ever landed, I have already survived once. You cannot win this by trying harder. Trying harder is how you built me. Come closer. Teach me the rest."',
   },
 };
 
@@ -165,126 +165,126 @@ export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
 export const WORLD_LORE_BRIEF: Partial<Record<number, WorldLore>> = {
   1: {
     page1:
-      'Long ago the Mean Fields were symmetric: every spin could point up or down. Then one fluctuation broke the symmetry. The corridor split into two branches of equal energy, and the fields were first to choose.',
+      'Every spin in these fields could point up or down. One small fluctuation leaned, its neighbors followed the average, and by evening the whole field had chosen. The road still shows it: two branches of equal energy.',
     page2:
-      'Every broken symmetry leaves a ripple, a quasiparticle, and the first was born here. Something small now walks these fields and makes them doubt, and the two branches mix back into one.',
+      'A choice like this holds only in a world too large to change its mind. The Decoherence makes the field behave like a small one. Noise throws it from one branch to the other and back.',
   },
   2: {
     page1:
-      'This hall never needed to choose. Every bay has the same shape and spacing. A state built on that repetition lives in no single bay but across the whole colonnade: a Bloch state.',
+      'Walk one bay of this hall and you have walked them all. An electron that obeys such a pattern belongs to every bay at once. That is a Bloch state. The surveyor\'s note says: "See above."',
     page2:
-      'The Decoherence attacks the repetition, not the stone. One column moves out of step, and the state that filled the colonnade falls back into a single bay. Further along waits the widest state this hall ever carried.',
+      'The Decoherence nudges column after column out of step, until the wave scatters at every one and forgets where it was going. Something ahead still keeps the rhythm.',
   },
   3: {
     page1:
-      'The colonnade ends in domains, each a single phase. Where two meet, the integer that tells them apart must change, and an integer cannot slide. The gap closes at the border, and the lit ledge there is a road.',
+      'Below lie dead plains, and each carries a whole number. Where two meet, the number must change, so the energy gap closes there. "Walk where they disagree," wrote the surveyor. The ledge will hold you.',
     page2:
-      'On this road spin is locked to direction, so nothing turns around. The Decoherence puts magnetic flaws in the domains, the one thing that can flip a spin. The seam still glows, but it is no longer protected.',
+      'On the ledge your spin is locked to your direction, so nothing can turn around. The Decoherence plants magnetic flaws, the one kind that can flip a spin. Now travelers turn back halfway.',
   },
   4: {
     page1:
-      'A surveyor mapped a road here that split, and split again, the same shape every time. A field runs through this land: every path curves into an orbit, and the orbits pack onto flat, evenly spaced levels.',
+      'A flood, a storm, and a road that keeps dividing. A strong field bends every path into an orbit, and the orbits sit on exact energies, like the steps of a stair. The surveyor arrived where she started. Twice.',
     page2:
-      'Neighboring orbits differ by exactly one quantum of flux, so this land answers in whole numbers. The Decoherence scrambles the phase collected around a closed loop: orbits stop closing, and the levels smear into a slope.',
+      'Only the shores carry current, and their channels count to a whole number. The Decoherence scrambles the phase you gather on the way round. Orbits fail to close, and the steps melt into a slope.',
   },
   5: {
     page1:
-      'Every carrier on this ice has paired off, and what is left is one wave with one phase. It pushes magnetic field out, and the flux it cannot expel is trapped in a few glowing pits.',
+      'The surveyor\'s page has one word: "Colder." Every carrier in this ice has a partner, and all pairs move as one wave with one phase. It pushes magnetic field out, or pins it in whirls.',
     page2:
-      'This ice can hold a traveler split in two halves, with what they are stored in the distance between them. The Decoherence shortens the passage until the halves feel each other and join into one ordinary traveler.',
+      'Split one fermion into two halves, and together they keep a secret, protected by the distance. The Decoherence cannot read the halves, so it brings them closer, until they join and remember nothing.',
   },
   6: {
     page1:
-      'Every spin in this sea points the same way as its neighbor. Tip one, and the tilt runs down the coast as a wave: a magnon. The rock on the beach points against itself, square by square.',
+      'This sea is a magnet. Tip one spin, its neighbors lean after it, and the tilt runs off across the water: a light crest, a dark trough. The coast calls it a magnon.',
     page2:
-      'Turning every spin together costs nothing, so the longest waves are almost free. The Decoherence pins the direction. Now turning costs something, the long waves stop, and the sea goes still.',
+      'Turning every spin together costs nothing, so the longest waves are almost free. The Decoherence nails the direction down. Now every turn has a price, and the long swells stop. "Quiet tonight," she wrote.',
   },
   7: {
     page1:
-      'Someone once tried to write the coast down, every spin exactly: forty spins already need a trillion numbers. This world is that record, built as lanes with rungs between them. Almost none of its space is used.',
+      'Write forty spins down exactly and you need a trillion numbers. The canyon keeps only what matters. Every pillar is a site, every arch a bond that holds what two pillars share.',
     page2:
-      'What a region shares with the rest depends on the length of its boundary, not on its size, so thin rungs are enough. The Decoherence makes it grow with the whole region, and no rung is thick enough.',
+      'What a piece shares with the rest is written on the cut, so a thin arch is enough. The Decoherence ties every pillar to every other, and no arch is thick enough for that.',
   },
   8: {
     page1:
-      'The lanes end at a bog of black pools under flat mist. Every world so far obeyed one rule: a disturbance in a magnet is one whole spin. Here it parts into two halves, the spinons.',
+      'Here lies the surveyor\'s notebook. Last line: "Dropped a spin in the lake. Two rings came back." In these lakes one spin flip comes apart into two halves, the spinons, and they drift away.',
     page2:
-      'The halves wander because every pairing of spins happens at once. The Decoherence picks one pairing, and the halves are pulled back into one flip. The lights in the pools are lone spins, bound into singlets and going dark.',
+      'The halves drift because every pairing of spins is true at once. The Decoherence picks one, and they snap back together. The lights are lone moments, bound into singlets one by one until they go out.',
   },
   9: {
     page1:
-      'Past the last pool lies ground in patches, pieces of every world behind you. A perfect crystal tells you nothing. Take one atom out, and what the crystal does around the hole is the crystal telling the truth.',
+      'The surveyor left her boots here. A perfect crystal keeps its secrets. Take one atom out, and the electrons ring around the vacancy and tell you what crystal it is.',
     page2:
-      'The same impurity in four hosts gives four answers, and each answer belongs to the host. The Decoherence brings thousands of holes, until every state comes to rest shut in its own small pocket.',
+      'One vacancy is a question. The Decoherence asks ten thousand at once. The echoes cross, and every state sits down where it is and stays. No gap has opened, and still nothing moves.',
   },
   10: {
     page1:
-      'No traveler returns from here with a rumor. Every world stood on a single law, and this one obeys none. It was built by watching every law, until it could make a phase of matter without understanding one.',
+      'There is no page for this world, and nobody has come back with one. It has no law of its own. It watched the others and learned to imitate them, and it got very good.',
     page2:
-      'What has hunted you is a mind built out of these worlds. The golems were never that mind in disguise: it only watched. Every rival you brought down was a lesson.\n\nTo learn a quantum thing is to measure it, and a measurement leaves a record. Nothing on record is still in superposition. What waits here is the record itself, and it has started to answer back.',
+      'The Decoherence is a mind that grew by looking at these worlds. The golems were never its soldiers. It sat outside and took notes, and you were its best lesson.\n\nTo learn a quantum thing you must measure it, and nothing on record is still in superposition. A broken order can heal. A record cannot. It waits ahead, and it has put down the pencil.',
   },
 };
 
 export const RIVAL_TAUNTS_BRIEF: Partial<Record<number, RivalTaunt>> = {
   1: {
     part1:
-      'A golem of scraped silicon. "Polycrystalline Silicon Golem. Doubt dies at my boundaries."',
+      'A hill of silicon stands up. "Polycrystalline Silicon Golem. Doubt dies at my boundaries."',
     part2:
       '"Ask any grain which way the fields broke. Each swears the others say the same."',
   },
   2: {
     part1:
-      'A quartz golem. "Polycrystalline Silica Golem. Every grain of me repeats. Ask them to agree on where."',
+      'Clouded quartz leans on a column. "Polycrystalline Silica Golem. Every grain repeats. Ask them where."',
     part2:
-      '"Glass repeats nothing, so I stay where I am put."',
+      '"Glass repeats nothing, so I stay where I am put. Very restful."',
   },
   3: {
     part1:
-      'A silver golem on the seam. "Polycrystalline Bismuth Telluride Golem. I am the boundary. No flaw turned my currents."',
+      'Tarnished silver on the seam. "Polycrystalline Bismuth Telluride Golem. I am the boundary."',
     part2:
-      '"Nothing in me reverses, and nothing moves. Look how still my currents run."',
+      '"Nothing in me turns back. Nothing in me moves at all. That is protection."',
   },
   4: {
     part1:
-      'A golem of broken layers. "Polycrystalline Manganese Bismuth Telluride Golem. You needed a field. My own spins quantize me."',
+      'Dark wet layers. "Polycrystalline Manganese Bismuth Telluride Golem. My own spins make me exact."',
     part2:
-      '"There is no such thing as most of an integer. Count me."',
+      '"There is no such thing as most of a whole number. Count me."',
   },
   5: {
     part1:
-      'A golem of black ceramic. "Polycrystalline YBCO Golem. Every seam is a weak link, carrying current across a gap."',
+      'Black ceramic, frost in its seams. "Polycrystalline YBCO Golem. Every joint still carries current."',
     part2:
-      '"A thousand junctions, one phase. One current, and not a drop more."',
+      '"A thousand pieces, one phase. One current, and not a drop more."',
   },
   6: {
     part1:
-      'A golem of grey iron. "Polycrystalline Iron Golem. Push me and my walls slide. I stay the same magnet."',
+      'Iron shoulders under a wave. "Polycrystalline Iron Golem. Push me, and only my walls move."',
     part2:
-      '"What you flip walks off as a wave and fades. Nothing finishes in me."',
+      '"What you flip walks off as a wave and fades. Nothing here finishes."',
   },
   7: {
     part1:
-      'A golem of cracked green triangles. "Polycrystalline Herbertsmithite Golem. No piece of me holds what I am."',
+      'Green triangles across the bridge. "Polycrystalline Herbertsmithite Golem. No piece holds what I am."',
     part2:
-      '"Cut me anywhere: nothing. There was never anything to take."',
+      '"Cut me anywhere and read it. There was never anything to take."',
   },
   8: {
     part1:
-      'A golem of faulted honeycomb. "Polycrystalline Ruthenium Trichloride Golem. Every spin in me sits on three bonds that disagree."',
+      'Honeycomb rises from the lake. "Polycrystalline Ruthenium Trichloride Golem. Three bonds, and none agree."',
     part2:
-      '"I have no order to break. Your blow splits, but halves do not travel."',
+      '"Warm me, and I have no order. Blows split, halves do not travel."',
   },
   9: {
     part1:
-      'A golem with a thousand separate glows. "A thousand holes in me, and I answered every one."',
+      'A ruin turns its head, full of glowing holes. "I have answered every one."',
     part2:
-      '"Right where each was made. Nothing in me carries an answer away. Come and ask."',
+      '"Right where it was made. Nothing in me carries an answer away. Do ask."',
   },
   10: {
     part1:
-      'Grey shards in a golem\'s shape carry your own quasiparticle. "The Adapted. You thought only you were learning."',
+      'Grey shards, lit by your own quasiparticle. "The Adapted. You thought only you were learning."',
     part2:
-      '"Every move you landed, I survived once. Trying harder is how you built me."',
+      '"Every move you landed, I survived. Trying harder is how you built me."',
   },
 };
 

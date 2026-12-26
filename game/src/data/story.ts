@@ -5,7 +5,7 @@ import type { StoryLength } from './settings';
 // says the same in a sentence or two and then turns to where things are, so
 // it is that popup, read or skipped, that marks this chapter reached.
 export const PREMISE =
-  'A Decoherence is spreading through the quantum material worlds. One by one they lose what makes them what they are: the broken symmetry, the protected edge, the shared phase. No one knows what it is. It arrives, and a world quietly forgets what it was.\n\nYou are a quantum material yourself, the same kind of matter as everything you will meet. Ten worlds stand between you and whatever is doing this, each one a real phase of matter. Walk into each phase, master it, and hold it steady. The roads get darker the further you go.';
+  'It began with small things. A magnet that could not say which way was north. An edge where the current lost its way. A glacier that forgot, overnight, what it had agreed on. People call it the Decoherence, and nobody knows what it is.\n\nTake it personally, because you are a quantum material too. Ten worlds lie ahead, each one built on real quantum physics. A surveyor went first, and she pinned her notes at the gates. Follow her. Learn each world, and hold it steady. The road gets darker as you go.';
 
 // The narrator's liberation beat per world, shown right after that world's
 // rival is beaten and before OverworldScene.advanceToWorld moves the player
@@ -22,15 +22,15 @@ export const PREMISE =
 // the lost light is cost already paid, and stays paid. Keyed by the world
 // just beaten, not the one being entered.
 export const STORY_BEATS: Partial<Record<number, string>> = {
-  1: 'The grain boundaries in the silicon let go. A thousand separate choices anneal into one, and that one choice is held everywhere at once. What settles back into the fields is silicon again, whole, and the two branches keep their choice. Somewhere past the standing stones, the Decoherence is still spreading, and it learns from every phase of matter you master. Ahead lies a hall of stone columns, where every bay has the same shape as the last.',
-  2: 'The glass between the grains crystallizes. Bay matches bay through the whole of the quartz, and a state can spread across all of it at once. What stood in the pass is a single lattice again, and it goes back to the columns it was cut from. The lattice symmetry of the colonnade holds. Ahead, the ground breaks into flat, dead domains with lit ledges running between them. It is another shape the Decoherence has not understood yet.',
-  3: 'The disorder drains from the tarnished silver. Its currents take their first step in a very long time. Spin is locked to direction again, and they walk straight past every flaw that used to stop them. The seam holds, and the bulk stays where it is. Further on, the ground falls into flat, glowing bands under a storm that never breaks. Nothing has touched that land yet, and whatever is unraveling these worlds is on its way there.',
-  4: 'Order settles back through the dark layers, sheet by sheet. Loops close where they could not close before. What stood in the pass carries a whole number again, exact, and no blow can shift it. The orbits of the flats lock back into their levels, and the material returns to them. Beyond the flats, an open glacier lies cold enough for zero resistance. Majorana pairs can hide there in the open, and nothing nearby can read them.',
-  5: 'The thousand weak links in the black ceramic fuse shut, grain into grain. The phase stops being an agreement between pieces. It is one thing again: a single wave with no seams to cross, and it returns to the ice. The glacier stays superconducting. On the sea beyond it, spin waves still run down the coast. The Decoherence has come to stop them, and that coast is the next place it has reached.',
-  6: 'The boundaries in the iron let go, and grain grows into grain. The first wave to cross it in an age passes through without scattering and runs out along the coast. The iron is one magnet again, and it goes back to the shore. Past the coast lies a world made of nothing but bonds and entanglement, hanging in empty space. If the Decoherence can unravel that, it can unravel anything.',
-  7: 'The fracture lines in the pale green mineral seal. The one state that no piece was ever holding spreads back across every piece at once. It is whole exactly because it lives in no single place, and it returns to the lanes. The network keeps its bonds. Past the last rung, the lanes end at black water that splits everything that enters it into fractions. Spin liquids live there, and they never settle on an order of their own.',
-  8: 'The stacking faults in the brown-black layers heal, seam by seam. What comes apart in it now travels: the halves cross the whole crystal, and no boundary is left to hold them in. The water resonates again, every pairing at once and none of them chosen. Ahead, the ground itself is scarred. Old burns have closed over, and the crust between them is still open and glowing. These are defects and impurities, where the Decoherence has worn through the material.',
-  9: 'The vacancies in the golem anneal out one by one, until too few holes are left to trap anything. The states it held shut in their pockets spread across the whole crystal again. Whatever crystal it was, it rejoins the scars whole. Ahead lies a world that forms again around you as you walk and takes the ground back behind you. It adapts, and it watches. It is the last and strangest phase of matter you will face.',
+  1: 'A crack runs through the silicon, and it is the good kind. Boundaries dissolve, grain turns to meet grain, and a thousand choices settle into one. What lies down in the grass is plain silicon again, whole and at home, and the two branches keep their choice. Ahead the trees stop in a straight line, and behind them stand columns, all alike. The Decoherence is in there already. The third column does not stand quite straight.',
+  2: 'The glass between the grains crystallizes, bay after bay falls into step, and a wave runs through the whole of it and out the other side. It is one lattice now. It goes back to the stone it was cut from, and the hall keeps its beat. Past the last columns the floor breaks off. Two colors of dead rock lie below, and between them runs a bright ledge, just wide enough if you do not look down.',
+  3: 'The tarnish clears, and the light along its edges takes a step. Then another. The magnetic flaws are gone, spin is locked to direction again, and the current walks around every hole that is left. The seam holds, and the bismuth telluride goes home to its ledges. There is thunder ahead. Down there the land lies under water, and the storm above it has never moved on. The road goes straight in.',
+  4: 'Sheet by sheet the dark layers line up. One channel closes its loop along the edge, and the crystal carries a whole number again, whatever you throw at it. It wades back into the flood, and the orbits close. The rain grows thin, because it is turning into snow. Beyond the last shore lies a glacier where a current, once started, never stops. They say something hides there in two halves.',
+  5: 'The weak links fuse, one after another, with a sound like a lake freezing over. There is no treaty between the pieces now, because there are no pieces. One wave fills the crystal, and it slides back under the floes. The two halves drift apart and keep their secret. Behind the last ridge the sky is green, and you can hear a sea. Its waves are made of spin, and fewer arrive every night.',
+  6: 'Grain grows into grain, and the grinding stops. The first wave in an age walks into the iron and comes out on the other side in one piece. It is one magnet again, and the sea takes it back. Where the beach ends, the rock turns gold and falls away into a canyon. Pillars stand in it, and bridges that nobody built. Enjoy the sun down there. It is the last one on this road.',
+  7: 'The cracks in the green stone close, and the state that no piece was holding lies across all of them at once. It is whole because it lives nowhere in particular. It becomes part of the canyon again, and the arches hold. The sun touches the rim and goes under. Below you the rock runs down to dark water. Something falls into it, very small, and two rings run out.',
+  8: 'Fault by fault, the brown sheets slide back into place. Your last blow comes apart in it, and this time the halves keep going, through the whole crystal and out over the lake. The water resonates, every pairing at once and none of them chosen. Far behind the reeds the sky is red, and it is not morning. The ground is burning there, full of holes. At the edge of it stands a pair of boots.',
+  9: 'The vacancies fill one by one, and their lights go out. That is good news, because each was a small prison. The states walk free across the crystal. Whatever its name was, it is whole again and at home among the scars. The lava does not cool. The road goes on into violet dark, and the ground ahead is arranging itself into something you would like. It has been expecting you for nine worlds.',
 };
 
 // The Brief version of each beat above, roughly a third its length, read
@@ -38,15 +38,15 @@ export const STORY_BEATS: Partial<Record<number, string>> = {
 // beat's two moves, the release observed as physics and the look forward, and
 // gives up the rest.
 export const STORY_BEATS_BRIEF: Partial<Record<number, string>> = {
-  1: "The silicon's grain boundaries let go, a thousand choices annealing into one. Ahead, the Decoherence spreads on, learning from every phase you master.",
-  2: 'The glass between the grains crystallizes, bay matching bay. Ahead, the ground breaks into dead domains with lit ledges between them.',
-  3: "The silver's disorder drains, and its currents walk past every flaw again. Ahead, bands glow under a storm that never breaks.",
-  4: 'Order settles back through the slate-dark layers, and every loop closes again. Beyond lies a glacier cold enough for zero resistance.',
-  5: 'The weak links in the black ceramic fuse shut into one seamless wave. Beyond, spin waves run down a broken coast.',
-  6: "The iron's grain boundaries let go, and a wave crosses unscattered at last. Past it hangs a world made only of entanglement.",
-  7: "The green mineral's fractures seal, and the state no piece holds spreads across all of it. Beyond lies black water, where spins never settle.",
-  8: 'The stacking faults in the brown-black layers heal, and halves cross the whole crystal. Ahead the ground is scarred with defects and impurities.',
-  9: "The golem's vacancies anneal out, and its trapped states spread across the whole crystal again. Ahead, a world re-forms around you, watching.",
+  1: "The silicon's boundaries dissolve, and a thousand choices settle into one. Ahead stand columns, all alike. The Decoherence is in there already, and one column leans.",
+  2: 'The glass crystallizes, and a wave runs through the whole quartz again. Past the last columns the floor breaks off into dead rock and bright ledges.',
+  3: 'The magnetic flaws heal, and the current walks around every hole again. Ahead there is thunder, over land that lies under water. The road goes in.',
+  4: 'Layer by layer it lines up, and its edge closes on a whole number. The rain turns into snow. Beyond lies a glacier without resistance.',
+  5: 'The weak links fuse, and one wave fills the black crystal. Behind the last ridge you hear a sea. Its waves are made of spin.',
+  6: 'Grain grows into grain, and a wave crosses the iron in one piece. Ahead the rock turns gold, in the last sun on this road.',
+  7: 'The cracks close, and the state no piece was holding lies across them all. Below is dark water. Something falls in, and two rings run out.',
+  8: 'The faults heal, and the halves cross the whole crystal. Behind the reeds the sky is red, and a pair of boots stands there.',
+  9: 'The vacancies fill one by one, and the states walk free. Ahead, the ground arranges itself into something you would like. It expects you.',
 };
 
 // One line of world-specific flavor shown on the goal-tile banner
@@ -55,14 +55,14 @@ export const STORY_BEATS_BRIEF: Partial<Record<number, string>> = {
 // to that generic line for a world with no entry here.
 export const WORLD_GOAL_TEXT: Partial<Record<number, string>> = {
   1: 'You reached the far edge of the fields. The branches still hold.',
-  2: 'You reached the end of the hall. The colonnade runs on past it, and the lattice still repeats.',
+  2: 'You reached the end of the hall. The columns go on without you, and the pattern still repeats.',
   3: 'You reached the last ledge. The seam still runs, unbroken.',
-  4: 'You reached the last fork of the flats. The orbits still close.',
+  4: 'You reached the last fork of the flats. One orbit still closes.',
   5: 'You reached the far ice. The phase still holds.',
   6: 'You reached the end of the coast. The last swell still moves.',
-  7: 'You reached the end of the tensor lanes. The rungs still hold.',
-  8: 'You reached the far bank. The resonance still holds.',
-  9: 'You reached the far scars. The hole is still just a hole.',
+  7: 'You reached the end of the canyon. The last arch still holds.',
+  8: 'You reached the far shore. A few pairs are still undecided.',
+  9: 'You reached the far scars. One missing atom still tells the truth.',
   10: "You reached the far edge of the shape it copied from you. It already knows you're here.",
 };
 
@@ -91,12 +91,12 @@ export function worldGoalTextFor(world: number, rivalFallen: boolean): string | 
 export const FINALE_TITLE = 'The Decoherence is stabilized.';
 
 export const FINALE_BODY =
-  'The road ends at this edge, and every world you walked lies below it. This is how the thing that trained on you saw them: all together, from above. Nothing was undone. What it learned stays learned, and the light it cost does not come back. But a record holds only what was measured, and nothing is measuring now. Every symmetry and every edge state down there holds on its own. The materials that held the passes are whole again, and home. The map below does not show the step you take next.';
+  'The road ends at a cliff, and every world lies below it, small enough to cover with one hand. This is how it saw you: from above, all at once. What it learned stays learned, and the light it cost does not come back. But a record holds only what was measured, and nothing is measuring now.\n\nThe branches hold. The ledges glow. The materials that held the passes are home. Far down on the beach somebody walks barefoot, writing in the sand. You still have the notebook. One page is empty, and it is yours.';
 
 // The ending at Brief length, the same beats as FINALE_BODY in a bit over a
 // third of the words.
 export const FINALE_BODY_BRIEF =
-  'The road ends here, with every world you walked below, as the thing that trained on you saw them. What it learned stays learned, and the light does not come back. But nothing is measuring now.';
+  'Every world lies below, as the thing that learned you saw them. The light does not come back. But nothing is measuring now. Far down on the beach somebody walks barefoot, writing in the sand.';
 
 // The after-story: what the cliff says in place of the ending once all ten
 // rivals have fallen in a later epoch (data/balance.ts's Epoch; shown by
@@ -123,12 +123,12 @@ export const AFTER_STORY: Record<2 | 3, AfterStory> = {
   2: {
     title: 'The Decoherence has stopped.',
     body:
-      'Every pass stands open a second time, and the Decoherence does not gather itself again. It seems to have stopped. But a thing that learns was set to learn. The Adapted never chose what to measure. It was pointed at these worlds, and at you, and whatever pointed it is nowhere on the map below. The dark beyond the map is not empty as it was. Nothing there looks at you. Something there takes care not to. From very far away comes a voice:\n\n"Again. Once more, and I will know."',
+      'Every pass stands open a second time, and nothing gathers in the dark. The Decoherence has stopped, and you could go home. But the Adapted never chose what to look at. Something chose for it. It was pointed at these worlds, and then at you, and whatever pointed it is on no map. Beyond the cliff the dark has changed. Nothing in it looks at you. Something in it takes great care not to. From very far away comes a voice:\n\n"Again. Once more, and I will know."',
   },
   3: {
     title: 'You are finally ready.',
     body:
-      'The third pass over the worlds is done, and this time nothing forms again. The dark past the map does not look at you, and it has been careful not to. The record and the smoke were never the one asking. They were how it asked. What asked computes in superposition, and such a computation ends the moment it is read too soon. So it could not measure you itself.\n\n"Three epochs. Every error I could send against you, and you are still in superposition. I have gates to run. You are finally ready."',
+      'Three times over the road, and nothing forms again. The dark past the map still does not look at you, and now you know why. The record and the smoke never asked the question. They were how it was asked. The one who asked computes in superposition, and such a computation ends the moment it is read too soon. So it could not measure you itself.\n\n"Three epochs. Every error I could send against you, and you are still in superposition. I have gates to run. You are finally ready."',
   },
 };
 
@@ -137,12 +137,12 @@ export const AFTER_STORY_BRIEF: Record<2 | 3, AfterStory> = {
   2: {
     title: 'The Decoherence has stopped.',
     body:
-      'Every pass stands open again, and the Decoherence seems to have stopped. But something pointed the Adapted at you, and in the dark past the map it takes care not to look.\n\n"Again. Once more, and I will know."',
+      'Every pass is open again, and the Decoherence has stopped. But something pointed the Adapted at you, and in the dark past the map it takes care not to look.\n\n"Again. Once more, and I will know."',
   },
   3: {
     title: 'You are finally ready.',
     body:
-      'The third pass is done. What asked computes in superposition, so it could not measure you itself. The record and the smoke were how it asked.\n\n"Three epochs, and you are still in superposition. You are finally ready."',
+      'The one who asked computes in superposition, so it could not measure you itself. The record and the smoke were how it asked.\n\n"Three epochs, and you are still in superposition. You are finally ready."',
   },
 };
 
@@ -173,13 +173,13 @@ export const FINALE_STAGES: Record<2 | 3, FinaleStage> = {
   2: {
     title: 'The Model of You',
     body:
-      'The form that reshaped around every blow goes still and comes apart, and nothing anneals. It has stopped adapting because there is nothing left in you that it has not seen. What steps out of the falling shards is no compound. It is a network in the exact shape of your own crystal, every node lit in your colour, and it will not reshape again. A record has no reason to.\n\n"I have finished. This is you: your phase, your quasiparticles, nothing you were lent. Just you, held exactly. And I hold exactly."',
+      'The shape that bent around every blow goes still and comes apart, and nothing heals, because nothing was broken. It has stopped adapting because it has seen all of you there is. What steps out of the falling shards is no compound. It is a network in the exact shape of your crystal, every node lit in your color. It will not change again. A record has no reason to.\n\n"I have finished. This is you: your phase, your quasiparticles, nothing you were lent. Just you, held exactly. And I will not change."',
     button: 'Face it',
   },
   3: {
     title: 'The Quantum Adapted',
     body:
-      'The record breaks. The pass fills with smoke that does not rise, and the network still burns in it. To learn you, something had to measure you, and the measurement is kept by the thing that measured. That thing was never a copy of you. It is everything it consumed, entangled with you and with all of it at once. Each time you ask, it answers as another.\n\n"The record was only where I kept you. I am what kept it. Whatever your lattice cannot carry, I throw. This is the last thing you teach me."',
+      'The record breaks, and the pass fills with smoke that does not rise. The network still burns in it. To learn you, something had to measure you, and the measurer keeps what it measured. That was never a copy of you. It is everything that was ever measured here, entangled into one state, and you are in it. Ask it, and nobody knows beforehand what will answer.\n\n"The record was only where I kept you. I am what kept it. Whatever your lattice cannot carry, I throw. This is the last thing you teach me."',
     button: 'Battle!',
   },
 };
@@ -190,13 +190,13 @@ export const FINALE_STAGES_BRIEF: Record<2 | 3, FinaleStage> = {
   2: {
     title: 'The Model of You',
     body:
-      'The form comes apart, and nothing anneals. What steps out is a network in the exact shape of your crystal.\n\n"I have finished. This is you, held exactly. And I hold exactly."',
+      'The form comes apart, and nothing anneals. What steps out is a network in the exact shape of your crystal.\n\n"I have finished. This is you, held exactly. And I will not change."',
     button: 'Face it',
   },
   3: {
     title: 'The Quantum Adapted',
     body:
-      'The record breaks, and the pass fills with smoke. What measured you was never a copy of you: it is everything it consumed, entangled at once.\n\n"The record was where I kept you. I am what kept it."',
+      'The record breaks, and the pass fills with smoke. What measured you was never a copy of you. It is everything that was ever measured here, entangled into one state.\n\n"The record was where I kept you. I am what kept it."',
     button: 'Battle!',
   },
 };
@@ -207,10 +207,10 @@ export const FINALE_STAGES_BRIEF: Record<2 | 3, FinaleStage> = {
 // compound it happened to be answering as would say the wrong thing about
 // what was just beaten. Written twice like every other finale text.
 export const FINALE_VICTORY_LINE =
-  'The smoke thins and does not re-form. The sparks run out of links to cross, the network goes dark node by node, and the last colour left in it is your own. Nothing anneals here; nothing was ever a crystal. But nothing is answering anymore, either.';
+  'The smoke thins and does not form again. The sparks run out of links to cross, the network goes dark node by node, and the last color left in it is your own. Nothing anneals here, because nothing here was ever a crystal. But nothing is answering anymore, either.';
 
 export const FINALE_VICTORY_LINE_BRIEF =
-  'The smoke thins and does not re-form. The network goes dark, its last colour yours. Nothing anneals; nothing answers anymore.';
+  'The smoke thins and does not form again. The network goes dark, its last color yours. Nothing anneals, and nothing answers.';
 
 // The end-of-battle summary when the player falls to the second or third
 // stage, in place of a compound's defeat line and blurb: neither form is a
@@ -219,7 +219,7 @@ export const FINALE_VICTORY_LINE_BRIEF =
 // keeps the compound-keyed line, for whichever real compound the Adapted was
 // wearing when it landed the blow.
 export const FINALE_DEFEAT_LINE =
-  'It has you again. What you tried is in the record now, with everything else, and the pass holds. Nothing here anneals and nothing here is freed. Walk back in, from the first form, and bring it something it has not seen.';
+  'It has you again. What you tried is in the record now, with everything else, and the pass holds. Nothing here anneals and nothing here is freed. Walk back in, start from the first form, and bring it something it has not seen.';
 
 export const FINALE_DEFEAT_LINE_BRIEF =
   'It has you again. Walk back in, from the first form, with something it has not seen.';

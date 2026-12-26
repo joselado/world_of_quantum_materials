@@ -1661,6 +1661,21 @@ const RIVAL_9_NAMES: Partial<Record<MaterialType, string>> = {
   chernInsulator: 'Polycrystalline Manganese Bismuth Telluride Golem',
 };
 
+// The habit each of those compounds grows in. A type has one default for many
+// compounds, and a golem's grains are cut to its own. Silver's low-energy faces
+// are the octahedron's, and a garnet's dodecahedron is nearer to that than to
+// a cube.
+const RIVAL_9_VARIANTS: Partial<Record<MaterialType, CrystalVariant>> = {
+  metal: 'octahedral',
+  quantumSpinHall: 'rhombohedral',
+  superconductor: 'cubic',
+  metallicMagnet: 'cubic',
+  insulatingMagnet: 'octahedral',
+  quantumSpinLiquid: 'octahedral',
+  multiferroic: 'rhombohedral',
+  chernInsulator: 'layer',
+};
+
 // The neutral "tarnished polycrystalline" grey the rolled type's own base
 // color is pulled halfway toward below -- the same desaturation WORLD_RIVALS
 // [3]/[4]/[6] reach for by hand, which is what marks a color as a golem's
@@ -1711,7 +1726,7 @@ function rival9Golem(type: MaterialType): Material {
     type,
     [RIVAL_9_MOVES[type]!, 'thermalFluctuation'],
     0,
-    undefined,
+    RIVAL_9_VARIANTS[type],
     undefined,
     blend(TYPE_LOOK[type].color, RIVAL_9_TARNISH, 0.5)
   );
@@ -1754,9 +1769,8 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
   // world's own 'insulator'-type answer to "what a band structure needs to
   // exist at all". Color: the type's pale grey-blue darkened to clouded
   // stone. Kept shy of true black (rather than a stronger `darken()`) so
-  // art/boss.ts's own per-shard shadow-side darkening still leaves the
-  // torso and lit-side limbs a visibly dark grey instead of crushing to
-  // flat (0,0,0) once its offsets stack on top of this base.
+  // the shaded side of the sculpted
+  // body (art/golem/sculpt.ts) stays a visibly dark grey.
   2: crystal(
     'Polycrystalline Silica Golem',
     'insulator',
@@ -1801,10 +1815,8 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
   // junctions that cap its critical current -- the textbook example of
   // polycrystallinity mattering physically for a superconductor, not just
   // cosmetically. Color: darkened toward black ceramic with a teal cast --
-  // as dark as the base color goes while still leaving art/boss.ts's torso
-  // and lit-side limbs visibly non-black once their own darkening stacks on
-  // top (see World 2's comment above for why this stops short of true
-  // black).
+  // as dark as the base color goes while the shaded side of the sculpted body
+  // stays short of true black (see World 2's comment above).
   5: crystal(
     'Polycrystalline YBCO Golem',
     'superconductor',
@@ -1880,9 +1892,9 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
   // dark-prism look a "no fixed identity" entity should have at rest. Its
   // color is the one fully unsaturated grey in the whole roster: every other
   // crystal's hue names its phase, and this thing has none of its own until
-  // it takes the player's. Dark, but lifted off near-black so art/boss.ts's
-  // own per-shard darkening still leaves the torso and head readable (the
-  // same floor Worlds 2 and 5 above stop at). Excluded from gen-docs.mjs's
+  // it takes the player's. Dark, but lifted off near-black so the shaded
+  // side of its sculpted body stays readable (the same floor Worlds 2 and 5
+  // above stop at). Excluded from gen-docs.mjs's
   // generated rivals table the same way World 9's rival already is (see
   // docs/crystals.md).
   10: {
@@ -2111,8 +2123,8 @@ export const WORLD_NAMES: Partial<Record<number, string>> = {
   4: 'The Storm Flats',
   5: 'The Vortex Glacier',
   6: 'The Broken Coast',
-  7: 'The Entangled Web',
-  8: 'The Screened Swamp',
+  7: 'The Entangled Canyon',
+  8: 'The Screened Lakes',
   9: 'The Defect Scars',
   10: 'The Devouring Mirror',
 };

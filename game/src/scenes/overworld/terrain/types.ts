@@ -7,9 +7,9 @@ import type { AtmosphereView } from '../sky';
 
 // What a tile's terrain actually is, once the grid has been read: 'path' is
 // walkable trail, 'solid' plain bare impassable ground, and every other kind
-// an off-path material that lays its own accent over that same ground (see
-// materials/), one per world's impassable surround.
-export type TerrainKind = 'path' | 'solid' | 'forest' | 'columns' | 'deadFloor' | 'charged' | 'ice' | 'coast' | 'bog' | 'lava' | 'consuming';
+// an off-path material laid and stood on that ground (see materials/), one per
+// world's impassable surround.
+export type TerrainKind = 'path' | 'solid' | 'forest' | 'columns' | 'deadFloor' | 'charged' | 'ice' | 'coast' | 'canyon' | 'lakes' | 'lava' | 'consuming';
 
 // The kinds an impassable tile can take -- one per off-path material, each
 // with its own module under materials/.
@@ -31,10 +31,9 @@ export interface TerrainTile {
   tintShare: number;
   tintSteps: TintStep[] | null;
   decorate: boolean;
-  midHighlight: boolean;
   // An impassable tile the generator built its shape around, which the
   // world's off-path material draws its named feature on -- the Vortex
-  // Glacier's pits (materials/ice.ts), the Screened Swamp's local moments
+  // Glacier's pits (materials/ice.ts), the Screened Lakes' local moments
   // (materials/bog.ts). Handed down from the generator rather than recognised
   // from the shape: a blocked tile ringed by walkable ground is also what an
   // ordinary corridor pinch looks like, so inference puts features where the
@@ -42,8 +41,8 @@ export interface TerrainTile {
   featureCore: boolean;
   // Set on every tile of a feature's disc, the core included: where the tile
   // stands relative to the core and how far the feature reaches. The Vortex
-  // Glacier's pit tiles carry this so the tile pass leaves them bare under
-  // the vortex drawn whole across them (materials/ice.ts's drawVortices).
+  // Glacier's pit tiles carry this so that no floe drifts over the vortex drawn
+  // whole across them (materials/ice.ts's drawVortices).
   feature: TileFeature | null;
 }
 
@@ -66,11 +65,11 @@ export interface TileFeature {
 // Where a fight started, read off the same plan the corridor is drawn from
 // (plan.ts's sampleBattleLocale) and handed to BattleScene, which colors the
 // arena from it. Enough to place the battle on the map without carrying any
-// of the projection geometry the overworld's own accents need: the arena is a
-// flat near view and re-renders none of that.
+// of the projection geometry the overworld's own accents need: the arena
+// synthesises its own tiles.
 export interface BattleLocale {
-  // The encounter tile's own grid coordinates -- what gives each spot in a
-  // world its own stable skyline (BattleScene.drawBackground's ridge seeds).
+  // The encounter tile's own grid coordinates -- what seeds the arena, so each
+  // spot in a world has its own (BattleScene.drawRealisticBackdrop).
   x: number;
   y: number;
   // That tile's own biome, which is the scene's biome everywhere except a
@@ -80,8 +79,8 @@ export interface BattleLocale {
   // falling back to the tile biome's own where the tile stands too far from
   // anything impassable to see one.
   surround: OffPathKind;
-  // The dominant mapgen domain tint around the tile (worlds 1/3/8's colored
-  // regions), null where the surround carries none.
+  // The dominant mapgen domain tint around the tile (the colored
+  // regions of worlds 1 and 3, and world 6's sea), null where the surround carries none.
   regionTint: number | null;
   // How much of that tint the ground there carries (TerrainTile.tintShare),
   // on average over the tiles that carry it.
@@ -140,6 +139,8 @@ export interface PhaseBorders {
 // `biome`, which World 9's defect patches override per tile.
 export interface TerrainView extends AtmosphereView {
   gfx: Phaser.GameObjects.Graphics;
+  // The layer of what stands on the ground, over the far land.
+  standing: Phaser.GameObjects.Graphics;
   // The layer over the player's crystal, and where the crystal is on screen
   // (null while it is not shown). A standing object nearer the camera than
   // the crystal is drawn into this layer while it crosses the crystal, see-
@@ -153,7 +154,7 @@ export interface TerrainView extends AtmosphereView {
   midTile: GridPoint;
   // This world's guardian color, for the chokepoint glow (drawMidHighlight).
   chokepointColor: number;
-  // The player's current crystal color. The Screened Swamp's pools show a
+  // The player's current crystal color. The Screened Lakes' water shows a
   // wavering reflection of it (materials/bog.ts) -- the first hint that the
   // world contains things like the player, immediately before the last world
   // turns out to be one.
@@ -191,6 +192,9 @@ export interface AccentTile {
   cx: number;
   cy: number;
   s: number;
+  // The scale of what stands on the tile, where it is not the tile's own `s`:
+  // the battle arena sizes some flat marks in raw pixels.
+  standS?: number;
   gx: number;
   gy: number;
   // Where the tile's centre lies on the ground plane as the camera sees it,
@@ -214,10 +218,10 @@ export interface AccentTile {
   // projects this one with no clamp instead.
   outline: ContourPoint[] | null;
   // How far out this tile is, 0 at the camera and 1 where the depth fog
-  // saturates, and the fog color it is heading toward. An accent that ignores
+  // saturates, and the colour of the air it is heading toward (paint.ts's
+  // accentTile takes both from the ground's own fog). An accent that ignores
   // these keeps its full contrast to the last row it is drawn on and stands
-  // its world's palette straight up against the mist, undoing for the accent
-  // pass what the fill pass is careful to do.
+  // its world's palette straight up against the mist.
   depth: number;
   haze: number;
   // The detail pass's own falloff, 1 near the camera and reaching 0 at the
@@ -234,7 +238,7 @@ export interface AccentTile {
   // pass has already blended it into the tile's colour; an accent needs it
   // unblended where the tint carries *information* rather than mood -- the
   // Winding Borders label each bulk phase with one, and materials/deadFloor.ts
-  // reads which phase it is standing on (and so how much rubble to stand up)
+  // reads which phase it is standing on (and so how many slabs to stand up)
   // back out of it.
   regionTint: number | null;
 }

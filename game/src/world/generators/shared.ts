@@ -106,7 +106,7 @@ export interface GeneratedMap {
   // Impassable tiles the generator deliberately built its shape around, which
   // the world's own off-path material draws its one named feature on: the
   // Vortex Glacier's pits (scenes/overworld/terrain/materials/ice.ts) and the
-  // Screened Swamp's local moments (materials/bog.ts). A core is a *known*
+  // Screened Lakes' local moments (materials/bog.ts). A core is a *known*
   // structure rather than something a renderer could recognise by looking: a
   // blocked tile with a walkable ring is what a lot of ordinary corridor
   // pinches also look like, so inferring it from the neighbourhood puts

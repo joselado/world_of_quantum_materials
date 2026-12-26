@@ -1,0 +1,206 @@
+import Phaser from 'phaser';
+import { isSeaTint } from '../../../../world/generators/world6';
+import { blend } from '../../../../art/colors';
+import type { ProjectedPoint } from '../../../../art/perspective';
+import { DRAW_DISTANCE_TILES, laneClipAt, projectStanding } from '../../projection';
+import { skylineAir } from '../../sky';
+import { facesOf } from '../bank';
+import type { EdgeFace } from '../bank';
+import { borderAt } from '../border';
+import { groundFog } from '../color';
+import type { TerrainPlan, TerrainView } from '../types';
+
+// The swells of the Broken Coast's sea: one travelling wave for all of the
+// water, rolling in on the beach. A swell has the shape of a real one, a steep
+// front turned to the shore and a long back, light at the crest and dark in the
+// trough, with foam where the crest breaks. It breaks more the nearer it comes,
+// and runs out over the last tile, where the wash on the sand takes over.
+
+// The wavelength in tiles, and how long one takes to pass.
+const WAVELENGTH = 2.8;
+const PERIOD_MS = 4400;
+// How much of a wavelength is the steep front.
+const FRONT = 0.2;
+
+const LIGHT = 0x6fc0ee;
+const DARK = 0x082046;
+const FOAM = 0xe6f6fc;
+
+// How high the water stands, 0 to 1, a distance `x` out from the beach.
+export function swellAt(x: number, now: number): number {
+  const p = x / WAVELENGTH + now / PERIOD_MS;
+  const t = p - Math.floor(p);
+  return t < FRONT ? t / FRONT : (1 - (t - FRONT) / (1 - FRONT)) ** 1.6;
+}
+
+function hash(a: number, b: number): number {
+  const s = Math.sin(a * 63.7 + b * 211.9) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+// Smooth noise along a crest.
+function noise(x: number, seed: number): number {
+  const i = Math.floor(x);
+  const t = x - i;
+  return hash(i, seed) + (hash(i + 1, seed) - hash(i, seed)) * t * t * (3 - 2 * t);
+}
+
+interface Shore {
+  // Per row, about the first column of the open sea, or null where a row has none.
+  from: (number | null)[];
+  // Per row, the pieces of the beach's edge with water beyond them.
+  wash: EdgeFace[][];
+}
+const shores = new WeakMap<TerrainPlan, Shore>();
+
+function shoreOf(plan: TerrainPlan): Shore {
+  let found = shores.get(plan);
+  if (found) return found;
+  const sea = (x: number, y: number) => {
+    const tile = plan.tiles[y]?.[x];
+    return !!tile && tile.kind !== 'path' && isSeaTint(tile.regionTint);
+  };
+  const from = plan.tiles.map((row, y) => {
+    let x = row.length;
+    while (x > 0 && sea(x - 1, y)) x--;
+    return x < row.length ? x : null;
+  });
+  // The swells follow the coast as a whole and not each of its corners.
+  const smooth = from.map((_, y) => {
+    let [sum, count, most] = [0, 0, 0];
+    for (let k = Math.max(0, y - 2); k <= Math.min(from.length - 1, y + 2); k++) {
+      const x = from[k];
+      if (x === null) return null;
+      sum += x;
+      count++;
+      most = Math.max(most, Math.abs(k - y) <= 1 ? x : 0);
+    }
+    return Math.max(sum / count, most - 0.5);
+  });
+  const wash = plan.tiles.map((row, y) =>
+    row.flatMap((tile, x) => {
+      const contour = plan.contours[y]?.[x];
+      if (tile.kind !== 'path' || !contour) return [];
+      return facesOf(contour, 1).filter((f) => {
+        const k = 0.5 / (Math.hypot(f.nx, f.ny) || 1);
+        return sea(Math.round((f.ax + f.bx) / 2 + f.nx * k), Math.round((f.ay + f.by) / 2 + f.ny * k));
+      });
+    })
+  );
+  shores.set(plan, (found = { from: smooth, wash }));
+  return found;
+}
+
+// Where the open sea begins at a point along the beach, held clear of the
+// traced shoreline.
+function seaFrom(shore: Shore, y: number): number | null {
+  const last = shore.from.length - 1;
+  const at = (k: number) => shore.from[Math.min(last, Math.max(0, k))];
+  const i = Math.floor(y);
+  const [a, b] = [at(i), at(i + 1)];
+  return a === null || b === null ? null : a + (b - a) * (y - i);
+}
+
+// Four corners, each with its own colour and strength.
+function quad(g: Phaser.GameObjects.Graphics, p: ProjectedPoint[], c: number[], a: number[]) {
+  g.fillGradientStyle(c[0], c[1], c[2], c[2], a[0], a[1], a[2], a[2]);
+  g.fillTriangle(p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y);
+  g.fillGradientStyle(c[0], c[2], c[3], c[3], a[0], a[2], a[3], a[3]);
+  g.fillTriangle(p[0].x, p[0].y, p[2].x, p[2].y, p[3].x, p[3].y);
+}
+
+// One point along a crest: where it stands, the ground points across it, and
+// how strong it is there.
+interface Slice {
+  p: ProjectedPoint[];
+  light: number;
+  dark: number;
+  foam: number;
+  a: number;
+  spray: number;
+}
+
+export function drawSwells(view: TerrainView) {
+  const { gfx: g, camX, camY, now, plan } = view;
+  const shore = shoreOf(plan);
+  const air = skylineAir(view);
+  const roll = now / PERIOD_MS;
+  const farthest = DRAW_DISTANCE_TILES * 0.9;
+  // The rows sampled along a crest: close together near by, where one is long
+  // on screen.
+  const rows: { y: number; ahead: number; from: number | null; light: number; dark: number; foam: number; fade: number; clip: number }[] = [];
+  for (let ahead = farthest; ahead > -2; ahead -= ahead > 7 ? 1.4 : ahead > 3 ? 0.7 : 0.4) {
+    const y = camY - ahead;
+    const fog = groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES)));
+    const share = borderAt(view, Math.round(y))?.share ?? 0;
+    rows.push({
+      y,
+      ahead,
+      from: seaFrom(shore, y),
+      light: blend(LIGHT, air, fog * 0.7),
+      dark: blend(DARK, air, fog * 0.7),
+      foam: blend(FOAM, air, fog * 0.6),
+      fade: (1 - share) * Math.min(1, (farthest - ahead) / 4),
+      clip: laneClipAt(ahead) + 1,
+    });
+  }
+  let nearest = Infinity;
+  for (const r of rows) if (r.from !== null) nearest = Math.min(nearest, r.from);
+  if (nearest === Infinity) return;
+  const reach = camX + rows[0].clip;
+
+  for (let n = Math.ceil(nearest / WAVELENGTH + roll) - 1; (n - roll) * WAVELENGTH < reach; n++) {
+    let prev: Slice | null = null;
+    for (const r of rows) {
+      const x = (n - roll) * WAVELENGTH + 0.4 * Math.sin(r.y * 0.55) + 0.3 * (noise(r.y * 0.8, n) - 0.5);
+      const out = r.from === null ? -1 : x - r.from;
+      const lane = x - camX;
+      if (r.from === null || r.fade <= 0 || lane < -r.clip - WAVELENGTH || lane > r.clip + 1) {
+        prev = null;
+        continue;
+      }
+      // Over the last tile the swell runs out, and just before it breaks.
+      const alpha = r.fade * Math.min(1, Math.max(0, out / 0.8)) * (0.65 + 0.35 * noise(r.y * 0.5 + 9, n));
+      const breaking = Math.max(0, noise(r.y * 1.1 + now / 2600, n + 50) - 0.56 + 0.3 * Math.max(0, 1 - out / 5));
+      const front = Math.max(0, Math.min(out, FRONT * WAVELENGTH));
+      const at = (dx: number) => projectStanding(lane + dx, r.ahead);
+      const slice: Slice = {
+        p: [at(-front), at(0), at(Math.min(0.5, breaking * 0.9)), at(0.62 * WAVELENGTH)],
+        light: r.light,
+        dark: r.dark,
+        foam: r.foam,
+        a: alpha,
+        spray: Math.min(1, breaking * 4) * alpha,
+      };
+      if (prev && prev.a + slice.a > 0) {
+        const [s, t] = [prev, slice];
+        // The back, the front, and the foam over the crest.
+        quad(g, [s.p[1], s.p[3], t.p[3], t.p[1]], [s.light, s.dark, t.dark, t.light], [0.95 * s.a, 0, 0, 0.95 * t.a]);
+        quad(g, [s.p[0], s.p[1], t.p[1], t.p[0]], [s.dark, s.light, t.light, t.dark], [0.9 * s.a, 0.95 * s.a, 0.95 * t.a, 0.9 * t.a]);
+        if (s.spray + t.spray > 0) quad(g, [s.p[1], s.p[2], t.p[2], t.p[1]], [s.foam, s.foam, t.foam, t.foam], [0.95 * s.spray, 0.25 * s.spray, 0.25 * t.spray, 0.95 * t.spray]);
+      }
+      prev = slice;
+    }
+  }
+
+  // The wash: it runs up to the sand and draws back, with every swell.
+  const surge = 0.5 + 0.5 * Math.cos(Math.PI * 2 * roll);
+  const lastRow = Math.min(plan.tiles.length - 1, Math.floor(camY) + 2);
+  for (let gy = Math.max(0, Math.floor(camY - farthest)); gy <= lastRow; gy++) {
+    const fog = groundFog(Math.min(1, Math.max(0, (camY - gy) / DRAW_DISTANCE_TILES)));
+    const foam = blend(FOAM, air, fog * 0.6);
+    const strength = 0.8 * Math.min(1, (farthest - camY + gy) / 4);
+    if (strength <= 0) continue;
+    for (const f of shore.wash[gy]) {
+      const k = 1 / (Math.hypot(f.nx, f.ny) || 1);
+      const edge = (px: number, py: number) => (0.05 + 0.1 * surge + 0.14 * noise(py * 2.3 + px * 1.7, 5)) * k;
+      const point = (px: number, py: number, d: number) => projectStanding(px + f.nx * d - camX, Math.max(-3, camY - py - f.ny * d));
+      quad(
+        g,
+        [point(f.ax, f.ay, 0), point(f.bx, f.by, 0), point(f.bx, f.by, edge(f.bx, f.by)), point(f.ax, f.ay, edge(f.ax, f.ay))],
+        [foam, foam, foam, foam],
+        [strength, strength, 0.15 * strength, 0.15 * strength]
+      );
+    }
+  }
+}

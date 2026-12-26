@@ -24,7 +24,7 @@ export interface TerrainSource {
   // Whether the road stops at this world's far edge instead of running on
   // past it -- the Devouring Mirror's cliff, once The Adapted has fallen. It
   // decides whether the far edge row is drawn as a continuing road or as a
-  // real edge with its own boundary curve, contact shadow and rim light.
+  // real edge with its own boundary curve, bank and rim light.
   endsAtCliff: boolean;
 }
 
@@ -201,18 +201,22 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
       // with which world's biome table it should render with instead of
       // this scene's own -- every other world leaves this null.
       const overrideWorld = src.biomeOverride[y]?.[x];
-      const biome = overrideWorld != null ? getBiome(overrideWorld) : src.biome;
-      const regionTint = src.regionColor[y]?.[x] ?? null;
+      const walkable = !!src.walkable[y]?.[x];
+      // The Defect Scars' plain stands in lava. A patch borrowed from another
+      // world is a piece of the plain, and past the plain's edge there is
+      // nothing but the lava.
+      const molten = !walkable && src.biome.wallTheme === 'lava';
+      const biome = overrideWorld != null && !molten ? getBiome(overrideWorld) : src.biome;
+      const regionTint = molten ? null : src.regionColor[y]?.[x] ?? null;
       const feature = featureAt.get(`${x},${y}`) ?? null;
       row.push({
-        kind: src.walkable[y]?.[x] ? 'path' : offPathKindOf(biome),
+        kind: walkable ? 'path' : offPathKindOf(biome),
         biome,
         regionTint,
         marginTint: regionTint,
         tintShare: 1,
         tintSteps: null,
         decorate: !!src.flowerMap[y]?.[x],
-        midHighlight: Math.abs(x - src.midTile.x) <= 1 && Math.abs(y - src.midTile.y) <= 1,
         featureCore: feature !== null && feature.dx === 0 && feature.dy === 0,
         feature,
       });
@@ -224,10 +228,9 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
 
 // A tile's off-path material is its biome's, whatever else the tile carries.
 // A mapgen domain tint (world/mapgen.ts, world3.ts's Voronoi cells) colors
-// that material rather than replacing it: the Winding Borders' two dead domain
-// hues *are* its sunken floors, so the tint supplies the color and the
-// material supplies the crystalline stipple over it, and the world needs both
-// at once.
+// that material rather than replacing it: the Winding Borders' domain hues
+// color the ground and the boulders on it, so the tint says which phase it is
+// and the material that it cannot be walked on.
 export function offPathKindOf(biome: Biome): OffPathKind {
   return biome.wallTheme === 'rock' ? 'solid' : biome.wallTheme;
 }
@@ -317,7 +320,7 @@ function findFarEdgeRow(walkable: boolean[][]): number {
 // its grid through untouched, because there the far edge really is one and
 // has earned every edge treatment the trace gives a boundary. The trace treats out-of-grid as impassable, so without this the far
 // edge row's path tiles would be traced as bounded on their north side and
-// wear a boundary curve, contact shadow and rim light straight across a
+// wear a boundary curve, bank and rim light straight across a
 // road the depth margin then continues past them. Movement still collides
 // against the untouched `walkable` grid, so the repeated road is scenery:
 // the player leaves through the goal tile, not by walking up it.

@@ -22,7 +22,6 @@ const TILE_PX = TILE_SCALE * LANE_PX;
 // own tile, and keeps a row's objects nearer than those of the row beyond it,
 // which is the order the sweep paints them in.
 //
-//
 // On a tile at the walkable boundary the tile's own ground is not the whole
 // square: the boundary curves through it, and part of the square is road. An
 // object thrown off the centre there is drawn back toward the middle of the
@@ -43,8 +42,9 @@ export function standingPoint(tile: AccentTile, dLane: number, dNear: number, sc
     }
     return projectStanding(tile.lane + dLane, tile.ahead - dNear);
   }
-  const u = TILE_PX * tile.s;
-  return { x: tile.cx + screenDx * u, y: tile.cy + screenDy * u, scale: tile.s };
+  const s = tile.standS ?? tile.s;
+  const u = TILE_PX * s;
+  return { x: tile.cx + screenDx * u, y: tile.cy + screenDy * u, scale: s };
 }
 
 // The throw holdOnTile settled on, relative to the tile's centre. Module
@@ -128,8 +128,8 @@ const SEE_THROUGH_BELOW_PX = 48;
 // point is in front of the crystal. While its box crosses the crystal's it
 // goes into the layer over the crystal, at a strength (`standingAlpha`) that
 // falls to SEE_THROUGH as it comes squarely in front: the depth reads right
-// and the crystal stays in view. Everything else stays on the ground layer,
-// under every actor. Only what is tall enough to reach the crystal from
+// and the crystal stays in view. Everything else stays on the layer it was
+// handed, under every actor. Only what is tall enough to reach the crystal from
 // behind it needs this: a column, a tree, a clump of reeds.
 export function standingLayer(g: Phaser.GameObjects.Graphics, tile: AccentTile, foot: ProjectedPoint, halfWidth: number, top: number): Phaser.GameObjects.Graphics | null {
   standingAlpha = 1;

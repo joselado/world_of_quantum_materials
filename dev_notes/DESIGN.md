@@ -91,8 +91,8 @@ second epoch is unlocked every world's top-left label carries the epoch on a sec
 | 4 | Integer and fractional quantum Hall effect | **The Storm Flats** | Landau-level materials, an intrinsic zero-field Chern insulator |
 | 5 | Superconductivity, Nambu, Majorana | **The Vortex Glacier** | s-wave SC, triplet SC |
 | 6 | Classical magnetism, magnons | **The Broken Coast** | Ferro/antiferromagnets, magnon wave-riders, a multiferroic |
-| 7 | Entanglement, tensor networks | **The Entangled Web** | Entangled pairs (fought as a bonded duo) |
-| 8 | Quantum magnetism, spinons, Kondo | **The Screened Swamp** | Spin liquids, Kondo-screened critters, a genuine Kondo-lattice heavy-fermion compound |
+| 7 | Entanglement, tensor networks | **The Entangled Canyon** | Entangled pairs (fought as a bonded duo) |
+| 8 | Quantum magnetism, spinons, Kondo | **The Screened Lakes** | Spin liquids, Kondo-screened critters, a genuine Kondo-lattice heavy-fermion compound |
 | 9 | Excitations and defects | **The Defect Scars** | Defect-bound states, impurity resonances, a couple of ferroelectrics with no course topic of their own, plus every non-hybrid material from worlds 1-8 |
 | 10 | ML for quantum materials | **The Devouring Mirror** | Every hybrid-recipe crystal, and only hybrid-recipe crystals, plus the final boss, fought in three stages (§6): the Adapted, which transmutes live in battle to mirror the player; the Model of You, the finished record of them; the Quantum Adapted, the environment that measured them |
 
@@ -108,15 +108,15 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 | 4 | A wide trunk sprouts a mirrored pair of branches at intervals, each sprouting a smaller mirrored pair perpendicular to it, self-similar across a few scales (Hofstadter-butterfly-inspired) |
 | 5 | An open ice sheet with one or two vortex pits punched clean through it, each sitting mid-sheet so the route parts and rejoins around it: the player winds around a vortex because the geometry leaves no way through, not because a spiral was drawn to follow. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit |
 | 6 | A coast walked north along its beach: a wandering strand of shingle between checkered rock on the left and open sea on the right, with tide pools of the same sea lying in the beach near the water. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
-| 7 | 3-4 parallel lanes (a tensor network's own sites/legs) linked by periodic cross-link rungs (bonds) -- a real ladder, not one path with spurs |
-| 8 | A peat shelf with pools of open water punched into it. The shelf enters wide and closes steadily to a narrow bank by the goal, which is the world's escalation written into its floor; the shelf parts around the wider pools and rejoins past them (fractionalization), and every pool's centre is returned as a feature core, where the surround burns a local moment |
-| 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with molten crust in the gap where the lattice is missing. The plain always holds at least one vacancy, at every world size. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
+| 7 | 3-4 parallel lanes, each a chain of rock islands (a tensor network's sites), linked by periodic rungs that are bridges of rock (bonds) over a canyon -- a real ladder, not one path with spurs |
+| 8 | A grassy shelf between lakes, with more lakes punched into it. The shelf enters wide and closes steadily to a narrow bank by the goal, which is the world's escalation written into its floor; the shelf parts around the wider lakes and rejoins past them (fractionalization), and every such lake's centre is returned as a feature core, where the surround burns a local moment |
+| 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with lava in the gap where the lattice is missing. Around the plain there is lava as well. The plain always holds at least one vacancy, at every world size. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
 | 10 | Reuses whichever of worlds 1-8's own generator matches the player's *current* material's main type (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet); a player whose type doesn't resolve to one of the eight falls back to a fresh random pick among all eight every visit |
 
 **A world is ground with things standing in it, not a route drawn on a background.**
 Nine of the ten paint a wide field first and then punch that world's own impassable
 features into it (`generators/shared.ts`'s `punchIslands`) -- columns, a hedgerow, vortex
-pits, tide pools, bog pools, vacancies. What that buys is a player who is somewhere rather
+pits, tide pools, lakes, vacancies. What that buys is a player who is somewhere rather
 than on a path: the walkable ground runs about 40-53% of the grid's width in every world,
 against a corridor's 20-25%, and the features are what the physics is carried by. World 3
 is the deliberate exception and stays narrow, because a walkable bulk would contradict the
@@ -1059,15 +1059,13 @@ tile is sampled off the same terrain plan the corridor is drawn from
 (`scenes/overworld/terrain/plan.ts`'s `sampleBattleLocale`, passed through the
 battle's own init data) and supplies the palette (that tile's own `art/biomes.ts`
 entry — which on a World 9 defect patch is the borrowed world's, not the Defect
-Scars'), the color grade (whatever off-path material dominates the ground around
-it), the ground tint (the domain hue of the region it stands in, worlds 1/3/8) and
-the skyline (the ridge seeds fold in the tile's coordinates, so each place in a
-world keeps its own stable silhouette). Sky, ridgelines, ground, and the decorative
-crystal outcrops/ground tufts are all shaded off those colors, so a fight in the
-frozen caverns or the cracked world actually looks like it, not like every other
-world's battle. The arena stays a backdrop rather than a re-render of the corridor:
-it is built as a soft layered atmosphere (curved parallax ridgelines, fog blending,
-a terrain-keyed color grade, drifting haze, corner vignette) — STYLE.md's "Battle
+Scars'), the surround (whatever off-path material dominates the ground around
+it) and the ground tint (the domain hue of the region it stands in, in Worlds 1 and 3).
+The sky and the far land are the world's own paintings (`art/skyPainting.ts`), as on the map,
+and before them stands that world's terrain, drawn by the same materials the corridor uses, so a
+fight on the glacier or in the lava looks like it, not like every other world's battle. The
+arena is still a backdrop: the terrain keeps to the far ground, and mist, drifting haze and a
+shade at the frame's corners keep it behind the crystals — STYLE.md's "Battle
 backdrop" section has the visual rules.
 
 **Wild encounter dialogue.** Bumping into a wild crystal opens an in-map dialogue
@@ -2162,72 +2160,65 @@ fight the after-story points at (§5).
   of it. Movement/encounter logic runs on a plain 2D grid; only the tile
   rendering is projected (lane offset, depth) → screen point, with distance
   fog blending tiles toward a biome-specific haze color near the horizon. The
-  ground plane always reaches that horizon and both frame edges, so a world
-  recedes into haze rather than visibly terminating, and sky, mist and ground
-  are one continuous atmosphere with the horizon line a location inside it
+  ground plane always reaches the skyline and both frame edges, and beyond it stand a
+  painted far land and a painted sky (`art/skyPainting.ts`) that end in the same air, so
+  a world recedes into its own distance rather than visibly terminating. Along the route the next
+  world's land and sky come up in place of this world's
   (`dev_notes/WORLDS.md` §4 for the spec, `STYLE.md`'s "Overworld path" and
   "The horizon" for the visual rules).
-- **Overworld map generation** (`src/world/mapgen.ts`, `src/world/generators/`): each of the
-  10 worlds has its own generator (`generators/world1.ts` .. `world10.ts`, see §2's map-shape
+- **Overworld map generation** (`src/world/mapgen.ts`, `src/world/generators/`): each of the 10
+  worlds has its own generator (`generators/world1.ts` .. `world10.ts`, see §2's map-shape
   table and CODEMAP.md for the file layout), producing that world's own physics motif rather
-  than one shape shared by all ten -- a wandering corridor whose center drifts left/right as
-  it climbs toward a goal row is only world 2/6/9's own base shape now, not the default every
-  world falls back to. `mapgen.ts`'s `generateWorldMap` dispatches to the right generator by
-  world number (world 10 additionally by the player's current material type) and then runs
-  the passes common to all ten: forcing the guardian's tile into a real chokepoint (walling
-  off its whole row except a small gap, so every route from the entry point to the goal is
-  provably routed through it -- verified by flood fill with that tile removed, not just
-  placed near the geometric middle of one of several possible routes) and deriving
-  encounter-row sampling/qumatessence placement from the part of the final walkable shape
-  that is actually connected to the entry point, so a branch the chokepoint's row wall
-  severed from the route is terrain the player walks past rather than ground holding a
-  pickup they can see across the gap and never reach.
-  Every generator's own walkable segments stay at least 2 tiles wide throughout, so a wild
-  encounter spawned on the path can never fully block it: a map with a tile that every route
-  has to cross, outside the passes and the guardian's own, does not pass. A shape that says
-  something about its tiles (world 6's sea, world 3's domains) says it last, on the finished
-  grid, and world 10 gets that step together with the shape it borrows. A generator whose
-  output fails a check is retried with fresh randomness (up to 10 times) before falling back to a
-  plain wide corridor, logged rather than thrown -- generation is randomized and runs on
-  every world entry, so a bad roll shouldn't crash the scene. Five to eight qumatessence
-  pickups are scattered across each map (preferring an actual dead-end tile when that
-  generator's shape has one), each drawn from a ten-tier value ladder
-  (`src/data/tokens.ts`), 1 at the bottom up to 50 at the top, each tier with
-  its own distinct color so a pickup's rough size reads before the player
-  even reaches it. Which tiers a map can roll is a window of tiers
-  centered on the current world -- World 1 only ever rolls the ladder's two
-  lowest tiers, World 10 only its two highest, and worlds in between roll a
-  three-tier window that slides up the ladder as the player advances (World
-  5 rolls tiers 4-6) -- weighted toward the window's lower tier so a high
-  roll stays a treat rather than the norm. Both pickups and wild crystals then
-  refill themselves as the world is walked (§2's "Respawning"), out of sight
-  in both directions, without limit over time and capped only on how many a
-  map carries at once.
-  The whole ground plane is drawn flat, with the walkable/impassable
-  boundary traced off the tile grid and redrawn as a smooth curve, so a path edge that turns
-  reads as an organic shoreline rather than a stair-step; a contact shadow and rim light along
-  that curve, plus each biome's own floor/off-path color break, are what mark where the player
-  may walk. Off-path tiles carry terrain you can plausibly see is impassable (per-biome
-  `wallTheme`, see `STYLE.md`): bare rock by default, or a molten lava crust, a frozen lake, or
-  the starlit drop between islands. A tile can additionally carry its own `regionColor` tint
-  (world 3's Voronoi domains): the tint colors that tile's ground and the biome's `wallTheme`
-  material still draws its accent over it -- the tint supplies the color, the material the
-  texture. World 1's two symmetry-broken branches are tinted the same way, on the walkable
-  lanes themselves rather than on off-path ground. A tile can also
-  carry a `biomeOverride` (world 9's patches, each independently borrowing one of worlds
-  1-8's whole biome look) that swaps which world's `art/biomes.ts` entry it renders with. The
-  layout is regenerated (fresh `Math.random` calls) on
-  first load and whenever the player switches worlds -- the Hub door, Bloch's
-  teleport, a pass (§5), a debug warp, or (World 10 only) transmuting/fusing into a new
-  form, either while already standing there or in the Lab with a World 10 map in progress, in
-  which case the trip back out lays out the new shape; World 10's shape is keyed off the
-  player's own current type. A round trip through
-  battle instead restores the exact layout and player position it started
-  from (`OverworldScene.saveMapState`/`restoreMap`, via the Phaser registry).
-  The pre-battle encounter dialogue itself never leaves the overworld scene.
-  Per-world visuals (sky/ceiling, off-path vs. path color,
-  decoration style) live in `src/art/biomes.ts`, keyed by world number,
-  independent of the per-world shape generators.
+  than one shape shared by all ten -- a wandering corridor whose center drifts left/right as it
+  climbs toward a goal row is world 2/6/9's own base shape. `mapgen.ts`'s `generateWorldMap` dispatches to the right generator by
+  world number (world 10 additionally by the player's current material type) and then runs the
+  passes common to all ten: forcing the guardian's tile into a real chokepoint (walling off its
+  whole row except a small gap, so every route from the entry point to the goal is provably
+  routed through it -- verified by flood fill with that tile removed, not just placed near the
+  geometric middle of one of several possible routes) and deriving encounter-row
+  sampling/qumatessence placement from the part of the final walkable shape that is actually
+  connected to the entry point, so a branch the chokepoint's row wall severed from the route is
+  terrain the player walks past rather than ground holding a pickup they can see across the gap
+  and never reach. Every generator's own walkable segments stay at least 2 tiles wide
+  throughout, so a wild encounter spawned on the path can never fully block it: a map with a
+  tile that every route has to cross, outside the passes and the guardian's own, does not pass.
+  A shape that says something about its tiles (world 6's sea, world 3's domains) says it last,
+  on the finished grid, and world 10 gets that step together with the shape it borrows. A
+  generator whose output fails a check is retried with fresh randomness (up to 10 times) before
+  falling back to a plain wide corridor, logged rather than thrown -- generation is randomized
+  and runs on every world entry, so a bad roll shouldn't crash the scene. Five to eight
+  qumatessence pickups are scattered across each map (preferring an actual dead-end tile when
+  that generator's shape has one), each drawn from a ten-tier value ladder
+  (`src/data/tokens.ts`), 1 at the bottom up to 50 at the top, each tier with its own distinct
+  color so a pickup's rough size reads before the player even reaches it. Which tiers a map can
+  roll is a window of tiers centered on the current world -- World 1 only ever rolls the
+  ladder's two lowest tiers, World 10 only its two highest, and worlds in between roll a
+  three-tier window that slides up the ladder as the player advances (World 5 rolls tiers 4-6)
+  -- weighted toward the window's lower tier so a high roll stays a treat rather than the norm.
+  Both pickups and wild crystals then refill themselves as the world is walked (§2's
+  "Respawning"), out of sight in both directions, without limit over time and capped only on
+  how many a map carries at once. The walkable/impassable boundary is traced off the tile grid
+  and redrawn as a smooth curve, so a path edge that turns reads as an organic shoreline rather
+  than a stair-step. The road stands a step above what lies beside it: the side of that step,
+  the rim light along the curve and each biome's own floor/off-path color break mark where the
+  player may walk. Off-path tiles carry terrain you can plainly see is impassable (per-biome
+  `wallTheme`, see `STYLE.md`): forest, columns, boulders, flood water, melt water, sea, a
+  canyon, lakes or lava. A tile can additionally carry its own `regionColor` tint (world 3's
+  Voronoi domains): the tint colors that tile's ground and the biome's `wallTheme` material
+  still draws its accent over it -- the tint supplies the color, the material the texture.
+  World 1's two symmetry-broken branches are tinted the same way, on the walkable lanes
+  themselves rather than on off-path ground. A tile can also carry a `biomeOverride` (world 9's
+  patches, each independently borrowing one of worlds 1-8's whole biome look) that swaps which
+  world's `art/biomes.ts` entry it renders with. The layout is regenerated (fresh `Math.random`
+  calls) on first load and whenever the player switches worlds -- the Hub door, Bloch's
+  teleport, a pass (§5), a debug warp, or (World 10 only) transmuting/fusing into a new form,
+  either while already standing there or in the Lab with a World 10 map in progress, in which
+  case the trip back out lays out the new shape; World 10's shape is keyed off the player's own
+  current type. A round trip through battle instead restores the exact layout and player
+  position it started from (`OverworldScene.saveMapState`/`restoreMap`, via the Phaser
+  registry). The pre-battle encounter dialogue itself never leaves the overworld scene.
+  Per-world visuals (sky/ceiling, off-path vs. path color, decoration style) live in
+  `src/art/biomes.ts`, keyed by world number, independent of the per-world shape generators.
 - **Hosting:** static site (GitHub Pages / Netlify) — client-side only, no backend
   needed unless cross-device save sync or trading is added later. `npm run build`
   in `game/` produces the deployable static output.
@@ -2401,7 +2392,7 @@ lost, so the music darkens with it.
 Worlds 1–6 all sit on a **C tonic** while the mode drains out of it, which is
 what makes the first half read as one light going out rather than six
 unrelated keys. Worlds 7–10 move a **tritone to F#** and stay there, because
-after World 7 the sun never returns and a tritone is the one interval with no
+the sun that sets over World 7 is the last one and a tritone is the one interval with no
 pull back home. F# is planted twice before it takes over — as World 2's raised
 fourth and World 6's aurora drone — so the move sounds inevitable in
 retrospect rather than arbitrary; C then returns as World 10's own raised
@@ -2422,8 +2413,8 @@ fourth, the dead sun seen in the mirror.
 
 Three deliberate exceptions to a smooth ramp, all of them the story's:
 **World 6 brightens** (the mood relaxes, the danger does not), **World 7
-breaks rather than darkens** (the light rule's discontinuity is a
-discontinuity in the arrangement, not another step down), and **World 8 is
+breaks rather than darkens** (the last sun stands there, and what ends with it is
+marked by a break in the arrangement, not another step down), and **World 8 is
 the only world that quotes another** — a quote earns its place there because
 World 8 is where the arc's loss beat lands (`WORLDS.md` §5), and a melody
 coming back wrong is the cheapest way to make a loss audible.
@@ -2440,7 +2431,7 @@ over an engine that keeps running, never from taking voices away: a battle
 theme repeats dozens of times in a session, so a gesture that calls attention
 to itself wears badly, and synthesized voices have no performance nuance to
 sell a dropout — subtraction reads as the music faltering rather than as a
-band leaning in. The sparse cold worlds (5 and 8) are the deliberate
+band leaning in. The sparse worlds (5 and 8) are the deliberate
 exception: their held-note vamp and stab-then-silence lead are that decline
 made audible, and their silence is the world's own character rather than an
 articulation applied on top of it.
@@ -2455,7 +2446,8 @@ configuration; see `dev_notes/DEVELOPMENT.md`.
 - Tools: none — the game ships and loads no image assets at all. Every crystal, tile,
   effect and guardian portrait is drawn procedurally with Phaser `Graphics` from the
   builders in `game/src/art/` (crystals, biomes, trees, attack effects, one avatar
-  builder file per guardian) plus `game/src/scenes/overworld/terrain/materials/` for
+  builder file per guardian; the skies and far lands of `skyPainting.ts` are canvas paintings
+  made the same way) plus `game/src/scenes/overworld/terrain/materials/` for
   off-path terrain accents, and each world's map is generated at runtime by
   `game/src/world/mapgen.ts` rather than authored in a map editor.
 - Materialdex entries and post-battle explanations can be adapted from

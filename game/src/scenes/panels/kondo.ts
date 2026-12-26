@@ -1,3 +1,4 @@
+import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -199,7 +200,7 @@ function buyKondoMove(scene: GuardianPanelHost, id: string, cost: number) {
   if ((scene.game.registry.get('qumatessence') as number) < cost) return;
   scene.qumatessence -= cost;
   scene.game.registry.set('qumatessence', scene.qumatessence);
-  scene.tokenText.setText(String(scene.qumatessence));
+  setQumatessence(scene.tokenText, scene.qumatessence);
   scene.game.registry.set('unlockedMoves', [...scene.getUnlockedMoves(), id]);
   // The very first Kondo move ever bought becomes active automatically --
   // "picked for the first time" happens right here, in this same

@@ -1,47 +1,50 @@
-import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, jitter, wash } from './brush';
+import { CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { LAKE_BLUE, glint, islet, lava, reeds, volcano } from './scenery';
 
-// The Screened Swamp: fog and no sun, black pools, reeds, and a narrow path
-// of peat. Its own earths are the sickly pale of the mist, the green of the
-// reeds, and the green-black of the water. The water of a pool never shows a
-// likeness: a pool is a plain dark oval, and the only things painted in one
-// are the lone spin that burns there and the carriers around it.
-const MIST = 0xb9c4a0;
-const REED_GREEN = 0x6b7446;
-const BOG_WATER = 0x1f2d29;
+// The Screened Lakes: still water after sunset, islets of spruce standing in
+// it, reeds, and a narrow way of turf between the lakes. Its own earths are
+// the blue of the water, the rose of the last light on it, and a pale green
+// for the turf and for the carriers in the water. The water never shows a
+// likeness: the only things painted in it are the lone spin that burns there
+// and the carriers around it.
+const PALE_GREEN = 0xb9c4a0;
+const TURF = 0x8a9870;
+const BODY = 0x271d17;
 
 interface P {
   x: number;
   y: number;
 }
 
+// Open water over a stretch of the plate.
+function lake(g: G, rnd: Rnd, x1: number, x2: number, top: number, bottom: number) {
+  wash(
+    g,
+    rnd,
+    [
+      { x: x1, y: top + 2 },
+      { x: (x1 + x2) / 2, y: top },
+      { x: x2, y: top + 2 },
+      { x: x2 - 2, y: bottom - 2 },
+      { x: (x1 + x2) / 2, y: bottom },
+      { x: x1 + 2, y: bottom - 2 },
+    ],
+    LAKE_BLUE,
+    0.36
+  );
+}
+
+// A small lake of its own: an oval of the same water with its shore drawn.
 function pool(g: G, rnd: Rnd, x: number, y: number, rx: number, ry: number) {
-  g.fillStyle(BOG_WATER, 0.95);
-  g.fillEllipse(x, y, rx * 2, ry * 2);
   const rim: P[] = [];
-  for (let k = 0; k < 20; k++) {
-    const a = (k / 20) * Math.PI * 2;
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
     rim.push({ x: x + Math.cos(a) * rx, y: y + Math.sin(a) * ry });
   }
-  handPath(g, rnd, rim, 1.3, MIST, 0.4, true);
-}
-
-// Mist lying flat on the water: one long stroke and a shorter one under it.
-function mist(g: G, rnd: Rnd, x: number, y: number, len: number) {
-  handLine(g, rnd, x, y, x + len, y + jitter(rnd, 0.6), 1.6, MIST, 0.5);
-  handLine(g, rnd, x + len * 0.25, y + 3, x + len * 0.8, y + 3, 1.3, MIST, 0.3);
-}
-
-// A clump of reeds standing up from `base`, each with its head.
-function reeds(g: G, rnd: Rnd, x: number, base: number, count = 3) {
-  for (let k = 0; k < count; k++) {
-    const rx = x + k * 3.4;
-    const tall = 10 + jitter(rnd, 2.5);
-    const lean = jitter(rnd, 1.6);
-    handLine(g, rnd, rx, base, rx + lean, base - tall, 1.4, REED_GREEN, 0.95);
-    g.lineStyle(2.4, REED_GREEN, 0.95);
-    g.lineBetween(rx + lean, base - tall, rx + lean * 0.8, base - tall + 3.2);
-  }
+  g.fillStyle(LAKE_BLUE, 0.72);
+  g.fillPoints(rim, true);
+  handPath(g, rnd, rim, 1.8, TURF, 0.75, true);
 }
 
 // The sign for a spin flip, and for its halves. The whole sign is an arrow
@@ -82,21 +85,21 @@ function trail(g: G, rnd: Rnd, pts: P[], alpha = 0.6) {
   }
 }
 
-// A band of peat along a run of points, `half` wide to each side: red ochre
-// under yellow, which on this rock is the brown of the path.
-function peat(g: G, rnd: Rnd, pts: P[], half: number) {
+// A way of turf along a run of points, `half` wide to each side, on the bare
+// rock so that the water does not show through it.
+function turf(g: G, rnd: Rnd, pts: P[], half: number) {
   const outline = [...pts.map((p) => ({ x: p.x, y: p.y - half })), ...[...pts].reverse().map((p) => ({ x: p.x, y: p.y + half }))];
-  wash(g, rnd, outline, RED_OCHRE, 0.17);
-  wash(g, rnd, outline, YELLOW_OCHRE, 0.09);
+  g.fillStyle(TURF, 0.97);
+  g.fillPoints(outline.map((p) => ({ x: p.x + jitter(rnd, 0.6), y: p.y + jitter(rnd, 0.6) })), true);
 }
 
-// The Screened Swamp's first chapter: the bog, and the rule it breaks. Pools
-// under flat mist, reeds, and the path of peat crossing the plate. A whole
-// spin flip enters on the path from the left. Where the path parts into two
-// banks around a pool, the flip parts too: one half on each bank, each
-// carrying half, drifting apart with the water between them. The two banks
-// join again past the pool, and the halves do not.
-const paintBog: PlatePainter = (g, r, rnd) => {
+// The Screened Lakes' first chapter: the lakes, and the rule they break. Water
+// at dusk with islets of spruce, reeds and lights under the surface, and the
+// way of turf crossing the plate. A whole spin flip enters on the way from the left. Where the way
+// parts into two banks around a lake, the flip parts too: one half on each
+// bank, each carrying half, drifting apart with the water between them. The
+// two banks join again past the lake, and the halves do not.
+const paintLakes: PlatePainter = (g, r, rnd) => {
   const mid = r.y + r.h / 2;
   const right = r.x + r.w;
   const fork = r.x + 190;
@@ -104,15 +107,21 @@ const paintBog: PlatePainter = (g, r, rnd) => {
   const bank = 20;
   const poolX = (fork + join) / 2;
 
-  pool(g, rnd, r.x + 44, r.y + 15, 27, 8);
-  pool(g, rnd, r.x + 142, r.y + 71, 31, 9);
-  pool(g, rnd, r.x + 392, r.y + 14, 22, 7);
-  pool(g, rnd, r.x + 388, r.y + 73, 24, 7);
-  pool(g, rnd, poolX, mid, 50, 12);
+  lake(g, rnd, r.x + 2, right - 2, r.y + 8, r.y + r.h - 1);
+  for (const [x, rx, trees] of [
+    [r.x + 34, 27, 6],
+    [r.x + 104, 21, 4],
+    [r.x + 166, 16, 3],
+    [r.x + 318, 20, 4],
+    [r.x + 388, 28, 6],
+  ]) islet(g, rnd, x, r.y + 13, rx, trees, 12);
+  islet(g, rnd, r.x + 74, r.y + 73, 19, 3, 15);
+  islet(g, rnd, r.x + 380, r.y + 74, 21, 4, 14);
+  islet(g, rnd, poolX + 12, mid + 3, 13, 2, 12);
 
-  peat(g, rnd, [{ x: r.x + 3, y: mid }, { x: r.x + 60, y: mid + 1 }, { x: r.x + 130, y: mid - 1 }, { x: fork, y: mid }], 5);
+  turf(g, rnd, [{ x: r.x + 3, y: mid }, { x: r.x + 60, y: mid + 1 }, { x: r.x + 130, y: mid - 1 }, { x: fork, y: mid }], 5.5);
   for (const side of [-1, 1]) {
-    peat(
+    turf(
       g,
       rnd,
       [
@@ -123,25 +132,29 @@ const paintBog: PlatePainter = (g, r, rnd) => {
         { x: join - 26, y: mid + side * (bank - 3) },
         { x: join + 4, y: mid + side * 2 },
       ],
-      3
+      4
     );
   }
-  peat(g, rnd, [{ x: join, y: mid }, { x: join + 34, y: mid + 1 }, { x: right - 3, y: mid }], 5);
+  turf(g, rnd, [{ x: join, y: mid }, { x: join + 34, y: mid + 1 }, { x: right - 3, y: mid }], 5.5);
 
-  mist(g, rnd, r.x + 22, r.y + 8, 56);
-  mist(g, rnd, r.x + 112, r.y + 63, 60);
-  mist(g, rnd, r.x + 96, r.y + 20, 50);
-  mist(g, rnd, poolX - 34, mid - 4, 70);
-  mist(g, rnd, r.x + 366, r.y + 8, 46);
-  mist(g, rnd, r.x + 356, r.y + 66, 54);
-  mist(g, rnd, r.x + 214, r.y + 80, 48);
+  glint(g, rnd, r.x + 22, r.y + 25, 46);
+  glint(g, rnd, r.x + 116, r.y + 28, 40);
+  glint(g, rnd, r.x + 118, r.y + 62, 52);
+  glint(g, rnd, r.x + 14, r.y + 60, 34);
+  glint(g, rnd, poolX - 46, mid - 4, 38);
+  glint(g, rnd, r.x + 370, r.y + 27, 44);
+  glint(g, rnd, r.x + 226, r.y + 81, 62);
+  reeds(g, rnd, r.x + 8, r.y + 80);
+  reeds(g, rnd, r.x + 172, r.y + 78);
+  reeds(g, rnd, r.x + 330, r.y + 82, 2);
+  reeds(g, rnd, r.x + 236, mid + 9, 2);
 
-  reeds(g, rnd, r.x + 76, r.y + 24);
-  reeds(g, rnd, r.x + 8, r.y + 78);
-  reeds(g, rnd, r.x + 178, r.y + 80);
-  reeds(g, rnd, r.x + 166, r.y + 22, 2);
-  reeds(g, rnd, r.x + 322, r.y + 20);
-  reeds(g, rnd, r.x + 330, r.y + 84, 2);
+  // Lights under the surface.
+  for (const [x, y] of [[r.x + 106, r.y + 70], [r.x + 146, r.y + 22], [r.x + 296, r.y + 80], [r.x + 352, r.y + 80], [r.x + 262, r.y + 10]]) {
+    g.fillStyle(PALE_GREEN, 0.3);
+    g.fillCircle(x, y, 3.8);
+    dab(g, rnd, x, y, 1.5, CHALK, 0.95);
+  }
 
   // The flip, whole, and its way to the fork; then one half on each bank.
   const whole = r.x + 84;
@@ -206,16 +219,16 @@ function looseBond(g: G, rnd: Rnd, a: P, b: P, bow: number, color: number, alpha
   handPath(g, rnd, pts, 1.5, color, alpha);
 }
 
-// The Screened Swamp's second chapter. Left, the spins pair into couples and
+// The Screened Lakes' second chapter. Left, the spins pair into couples and
 // no pairing is chosen: three coverings of the same grid lie on each other in
 // three pigments, so every spin shows more than one partner. Middle, the
 // Decoherence has picked one: the same grid with the rows alone, in the
 // pigment the rows had, each bond now a straight hard bar, and every spin
 // has exactly one partner. Right,
-// the lights in the pools. In the first pool a lone spin still burns. In the
+// the lights in the lakes. In the first lake a lone spin still burns. In the
 // second the carriers of the water have crowded around it, one of them is
 // closed in a ring with it, a singlet, and the spin has gone dark: an empty
-// circle where the first pool has a full point.
+// circle where the first lake has a full point.
 const paintPairings: PlatePainter = (g, r, rnd) => {
   const mid = r.y + r.h / 2;
   const looseX = r.x + 48;
@@ -223,7 +236,7 @@ const paintPairings: PlatePainter = (g, r, rnd) => {
 
   const loose: [Pair[], number, number, number][] = [
     [PAIRS_ROWS, 2.4, RED_OCHRE, 0.9],
-    [PAIRS_COLUMNS, 2.4, MIST, 0.8],
+    [PAIRS_COLUMNS, 2.4, PALE_GREEN, 0.8],
     [PAIRS_RING, -2.4, YELLOW_OCHRE, 0.8],
   ];
   for (const [pairs, bow, color, alpha] of loose) {
@@ -238,32 +251,32 @@ const paintPairings: PlatePainter = (g, r, rnd) => {
   }
   gridDots(g, rnd, rigidX, mid);
 
-  // The pool where the spin still burns: one full point of chalk, alone,
+  // The lake where the spin still burns: one full point of chalk, alone,
   // with three short flicks above it for its flame. It sits off the middle
-  // of the pool, with mist across the rest, so the water shows no eye.
+  // of the water, with a glint across the rest, so the lake shows no eye.
   const litPool = r.x + 268;
   const litX = litPool - 9;
   const litY = mid + 4;
   pool(g, rnd, litPool, mid, 31, 19);
   for (const k of [-1, 0, 1]) handLine(g, rnd, litX + k * 2.6, litY - 4.4, litX + k * 5, litY - 8.6 + Math.abs(k) * 1.2, 1.4, CHALK, 0.95);
   dab(g, rnd, litX, litY, 2.7, CHALK, 1);
-  mist(g, rnd, litPool - 2, mid - 9, 26);
+  glint(g, rnd, litPool + 2, mid - 8, 18);
 
-  // The pool where it is screened: the spin an empty circle, its light out,
+  // The lake where it is screened: the spin an empty circle, its light out,
   // the carriers around it, and the ring that closes it with one of them.
   const darkPool = r.x + 366;
   const darkX = darkPool + 7;
   pool(g, rnd, darkPool, mid, 38, 23);
-  mist(g, rnd, darkPool - 30, mid + 15, 34);
+  glint(g, rnd, darkPool - 28, mid - 6, 16);
   const boundAngle = -0.5;
   const darkY = mid - 2;
   const bound = { x: darkX + Math.cos(boundAngle) * 6.4, y: darkY + Math.sin(boundAngle) * 6.4 };
   for (let k = 0; k < 9; k++) {
     const a = boundAngle + 0.75 + (k / 9) * (Math.PI * 2 - 1.5) + jitter(rnd, 0.12);
     const far = 12 + jitter(rnd, 1.6);
-    dab(g, rnd, darkX + Math.cos(a) * far * 1.2, darkY + Math.sin(a) * far * 0.85, 1.5, MIST, 0.9);
+    dab(g, rnd, darkX + Math.cos(a) * far * 1.2, darkY + Math.sin(a) * far * 0.85, 1.5, PALE_GREEN, 0.9);
   }
-  dab(g, rnd, bound.x, bound.y, 2.1, MIST, 0.95);
+  dab(g, rnd, bound.x, bound.y, 2.1, PALE_GREEN, 0.95);
   g.lineStyle(1.3, CHALK, 0.8);
   g.strokeCircle(darkX, darkY, 2.3);
   const ring: P[] = [];
@@ -276,13 +289,13 @@ const paintPairings: PlatePainter = (g, r, rnd) => {
       y: (darkY + bound.y) / 2 + ex * Math.sin(boundAngle) + ey * Math.cos(boundAngle),
     });
   }
-  handPath(g, rnd, ring, 1.4, MIST, 0.95, true);
+  handPath(g, rnd, ring, 1.4, PALE_GREEN, 0.95, true);
 
-  mist(g, rnd, litPool - 40, mid - 27, 58);
-  mist(g, rnd, darkPool - 30, mid + 30, 62);
-  mist(g, rnd, litPool + 12, mid + 28, 40);
-  reeds(g, rnd, litPool - 44, mid + 26);
-  reeds(g, rnd, darkPool + 40, mid - 16, 2);
+  islet(g, rnd, litPool - 22, mid - 25, 15, 3, 12);
+  islet(g, rnd, litPool + 48, mid + 32, 15, 3, 13);
+  islet(g, rnd, darkPool + 14, mid - 30, 20, 4, 10);
+  reeds(g, rnd, litPool - 42, mid + 28);
+  reeds(g, rnd, darkPool + 42, mid + 26, 2);
 };
 
 // A piece of honeycomb. The lattice has two sites per cell, A and B, and
@@ -293,7 +306,7 @@ const paintPairings: PlatePainter = (g, r, rnd) => {
 // where a site's partner is missing, the bond is drawn as a half stub, so
 // that an edge site still shows all three of its bonds and a seam shows what
 // it has cut.
-const BOND_PIGMENTS = [MIST, RED_OCHRE, YELLOW_OCHRE];
+const BOND_PIGMENTS = [PALE_GREEN, RED_OCHRE, YELLOW_OCHRE];
 
 function honeycomb(g: G, rnd: Rnd, b: number, ox: number, oy: number, keep: (x: number, y: number) => boolean, alpha = 0.9) {
   const w = Math.sqrt(3) * b;
@@ -351,8 +364,8 @@ function layer(g: G, rnd: Rnd, b: number, x1: number, x2: number, top: number, r
   honeycomb(g, rnd, b, x1 + shift, top + b / 2, (x, y) => x >= x1 - 0.5 && x <= x2 + 0.5 && y >= top - 0.5 && y <= top + depth + 0.5, alpha);
 }
 
-// The Screened Swamp's pass: the Polycrystalline Ruthenium Trichloride
-// Golem, rising out of a pool. It is a stack of brown-black layers, a head, a
+// The Screened Lakes' pass: the Polycrystalline Ruthenium Trichloride
+// Golem, rising out of the lake. It is a stack of brown-black layers, a head, a
 // deep trunk and a base, each a strip of honeycomb with its three bond
 // directions in three pigments, and each slid sideways against the next
 // along a stacking fault: the stubs of one layer miss the stubs of the next.
@@ -371,25 +384,37 @@ const paintTrichlorideGolem: PlatePainter = (g, r, rnd) => {
   const trunkLeft = cx - 3 * w;
   const trunkMid = trunkTop + trunkDepth / 2;
 
-  pool(g, rnd, r.x + 52, r.y + 68, 30, 8);
-  pool(g, rnd, r.x + 388, r.y + 30, 25, 8);
-  pool(g, rnd, r.x + 378, r.y + 74, 22, 6);
-  mist(g, rnd, r.x + 26, r.y + 60, 60);
-  mist(g, rnd, r.x + 18, r.y + 12, 52);
-  mist(g, rnd, r.x + 358, r.y + 22, 56);
-  mist(g, rnd, r.x + 350, r.y + 68, 50);
-  reeds(g, rnd, r.x + 94, r.y + 78);
-  reeds(g, rnd, r.x + 6, r.y + 80, 2);
-  reeds(g, rnd, r.x + 346, r.y + 46);
-  reeds(g, rnd, r.x + 406, r.y + 82, 2);
+  const surface = r.y + 25;
+  lake(g, rnd, r.x + 2, r.x + r.w - 2, surface, r.y + r.h - 1);
+  for (const [x, rx, trees] of [
+    [r.x + 36, 28, 6],
+    [r.x + 112, 24, 5],
+    [r.x + 178, 16, 3],
+    [r.x + 386, 30, 6],
+  ]) islet(g, rnd, x, surface + 3, rx, trees, 13);
+  islet(g, rnd, r.x + 92, r.y + 70, 22, 4, 17);
+  islet(g, rnd, r.x + 392, r.y + 68, 19, 3, 16);
+  glint(g, rnd, r.x + 20, r.y + 45, 48);
+  glint(g, rnd, r.x + 132, r.y + 74, 40);
+  glint(g, rnd, r.x + 350, r.y + 48, 52);
+  reeds(g, rnd, r.x + 14, r.y + 76);
+  reeds(g, rnd, r.x + 346, r.y + 80);
 
+  // Its body shuts out the lake behind it.
+  g.fillStyle(BODY, 1);
+  for (const [x1, x2, y1, y2] of [
+    [cx - 1.5 * w - 1, cx + 1.5 * w + 5, headTop - 1, trunkTop],
+    [trunkLeft - 3, cx + 3 * w + 3, trunkTop - 1, trunkEnd + 1],
+    [cx - 2.5 * w - 8, cx + 2.5 * w - 2, trunkEnd, baseTop + 2 * b + 1],
+  ]) g.fillRect(x1, y1, x2 - x1, y2 - y1);
   layer(g, rnd, b, cx - 1.5 * w + 2, cx + 1.5 * w + 2, headTop, 1, 4.4, 0.7);
   layer(g, rnd, b, trunkLeft, cx + 3 * w, trunkTop, 3, 0, 0.7);
   layer(g, rnd, b, cx - 2.5 * w - 5, cx + 2.5 * w - 5, baseTop, 1, 4.6, 0.7);
 
   // The water it rises out of, over the foot of the base.
-  pool(g, rnd, cx - 3, baseTop + 2 * b + 2.5, 46, 5);
-  mist(g, rnd, cx - 40, baseTop + 2 * b + 1, 72);
+  g.fillStyle(LAKE_BLUE, 0.8);
+  g.fillEllipse(cx - 3, baseTop + 2 * b + 2.5, 94, 9);
+  glint(g, rnd, cx - 38, baseTop + 2 * b + 0.5, 70, 0.8);
 
   // The blow, whole, with the strokes of its flight behind it.
   const blowX = trunkLeft - 18;
@@ -411,25 +436,13 @@ const paintTrichlorideGolem: PlatePainter = (g, r, rnd) => {
   }
 };
 
-// A jagged line for a crack in the crust.
-function jagged(rnd: Rnd, x1: number, y1: number, x2: number, y2: number, amount: number): P[] {
-  const steps = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 7));
-  const pts: P[] = [];
-  for (let k = 0; k <= steps; k++) {
-    const t = k / steps;
-    const off = k === 0 || k === steps ? 0 : (k % 2 === 0 ? 1 : -1) * (amount * 0.5 + rnd() * amount);
-    pts.push({ x: x1 + (x2 - x1) * t - ((y2 - y1) / steps / 7) * off, y: y1 + (y2 - y1) * t + ((x2 - x1) / steps / 7) * off });
-  }
-  return pts;
-}
-
-// The Screened Swamp's last chapter. Left, the layers as the golem held
+// The Screened Lakes' last chapter. Left, the layers as the golem held
 // them, slid against each other, the stubs of one missing the stubs of the
 // next. Middle, the stacking faults healed: the same layers in register, the
 // stubs joined into bonds, one honeycomb from top to bottom. What comes
 // apart in it now travels: two halves cross the whole crystal and stand at
-// its far side. The right third is the ground ahead: scorched crust, and
-// cracks in it that are still open and molten.
+// its far side. The right third is the land ahead: a sea of lava with rafts of
+// cooled rock in it, and a volcano over it.
 const paintFaultsHealed: PlatePainter = (g, r, rnd) => {
   const b = 7;
   const w = Math.sqrt(3) * b;
@@ -465,45 +478,38 @@ const paintFaultsHealed: PlatePainter = (g, r, rnd) => {
   flipSign(g, rnd, far, upperY, 16, -1);
   flipSign(g, rnd, far, lowerY, 16, 1);
 
-  // The Defect Scars ahead: scorched crust, two old burns that have closed,
-  // and three cracks still open, molten in the middle.
-  const crustX = r.x + 300;
+  // The Defect Scars ahead.
+  const crustX = r.x + 304;
   const crustEnd = r.x + r.w - 3;
-  wash(
+  const shore = r.y + 46;
+  volcano(g, rnd, crustX + 44, shore + 1, 40, 34);
+  volcano(g, rnd, crustX + 97, shore + 1, 17, 14);
+  lava(
     g,
     rnd,
     [
-      { x: crustX + 8, y: r.y + 12 },
-      { x: crustX + 60, y: r.y + 7 },
-      { x: crustEnd, y: r.y + 14 },
-      { x: crustEnd, y: r.y + 74 },
-      { x: crustX + 70, y: r.y + 80 },
-      { x: crustX + 4, y: r.y + 70 },
-      { x: crustX - 4, y: r.y + 40 },
+      { x: crustX, y: shore },
+      { x: crustEnd, y: shore },
+      { x: crustEnd - 2, y: r.y + 80 },
+      { x: crustX + 4, y: r.y + 81 },
     ],
-    RED_OCHRE,
-    0.3
+    [
+      [crustX + 34, r.y + 56, 24],
+      [crustX + 86, r.y + 66, 26],
+      [crustX + 30, r.y + 74, 18],
+    ],
+    [
+      [crustX + 62, r.y + 53, 9],
+      [crustX + 100, r.y + 55, 7],
+      [crustX + 52, r.y + 68, 11],
+      [crustX + 14, r.y + 65, 7],
+      [crustX + 96, r.y + 75, 9],
+    ]
   );
-  handPath(g, rnd, jagged(rnd, crustX + 12, r.y + 58, crustX + 44, r.y + 66, 1.6), 1.4, CHARCOAL, 0.8);
-  handPath(g, rnd, jagged(rnd, crustX + 78, r.y + 14, crustX + 108, r.y + 20, 1.6), 1.4, CHARCOAL, 0.8);
-  const cracks: [number, number, number, number][] = [
-    [crustX + 14, r.y + 22, crustX + 58, r.y + 40],
-    [crustX + 62, r.y + 62, crustX + 110, r.y + 44],
-    [crustX + 52, r.y + 74, crustX + 30, r.y + 46],
-  ];
-  for (const [x1, y1, x2, y2] of cracks) {
-    const line = jagged(rnd, x1, y1, x2, y2, 2.6);
-    g.lineStyle(5, CHARCOAL, 0.95);
-    g.strokePoints(line, false);
-    g.lineStyle(2.8, RED_OCHRE, 1);
-    g.strokePoints(line, false);
-    g.lineStyle(1.4, YELLOW_OCHRE, 0.95);
-    g.strokePoints(line, false);
-  }
 };
 
 export const PLATES: Record<string, PlatePainter> = {
-  '8-history': paintBog,
+  '8-history': paintLakes,
   '8-decoherence': paintPairings,
   '8-pass': paintTrichlorideGolem,
   '8-release': paintFaultsHealed,

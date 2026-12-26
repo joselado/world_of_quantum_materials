@@ -1,36 +1,23 @@
 import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
+import { drawArenaPool } from './pools';
 import { CANVAS_W } from '../../../../art/perspective';
 import { fillOval } from '../../../../art/shapes';
 import { DRAW_DISTANCE_TILES, gridW, projectTile } from '../../projection';
 import type { AccentTile, TerrainPlan, TerrainView } from '../types';
 
-// 'charged' (the Storm Flats, world 4): the ground the storm strikes. Fourth
-// on the escalation spine, and the first impassable terrain in the game that
-// would actively kill rather than merely block -- which the world says in one
-// image, by hitting it while the player watches from the road.
+// 'charged' (the Storm Flats, world 4): the flooded plain the storm strikes.
+// Fourth on the escalation spine, and the first impassable terrain in the game
+// that would actively kill rather than merely block -- which the world says in
+// one image, by hitting it while the player watches from the road.
 //
-// The storm is one event seen along its whole length: a bolt cracking down
-// out of the dusk, the ground lighting where it lands, and the scorch it
-// leaves behind. The tile accent below is the scorch; drawStormStrikes is the
-// strike. Neither is decoration on the other.
+// The storm is one event seen along its whole length: a bolt cracking down out
+// of the clouds and the water lighting where it lands (drawStormStrikes).
 
-// The scar a strike leaves: a short forked burn, its shape fixed per tile so
-// the field reads as ground that has been hit many times rather than as a
-// field of random sparks. Static -- everything that moves in this world is a
-// strike.
-export function drawChargedAccent(g: Phaser.GameObjects.Graphics, { cx, cy, s, gx, gy, depth, haze, detail }: AccentTile) {
-  if (detail <= 0) return;
-
-  const air = depth * 0.7;
-  const lean = ((gx * 3 + gy * 5) % 5) / 4 - 0.5;
-  g.lineStyle(1, blend(0x6f86c8, haze, air), 0.4 * detail);
-  g.beginPath();
-  g.moveTo(cx - 2.6 * s, cy + 1.4 * s);
-  g.lineTo(cx + lean * 2 * s, cy);
-  g.lineTo(cx + 0.6 * s, cy - 0.6 * s);
-  g.lineTo(cx + 2.8 * s, cy - 1.6 * s);
-  g.strokePath();
+// The rain water beside the battle arena's floor. In the overworld the flood
+// is the ground's own colour, with the heath standing out of it (pools.ts).
+export function drawChargedAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
+  if (tile.ahead === null) drawArenaPool(g, tile, 'flood');
 }
 
 // The two strike slots, on deliberately incommensurate cycles so the storm
@@ -150,9 +137,7 @@ function drawStrike(
   cycle: number
 ) {
   // The ground the strike is standing on, lit from above for as long as the
-  // bolt lasts. World 4 still has a sky and light still arrives from it, so a
-  // struck tile brightening is honest here in a way it would not be past
-  // World 7. Three nested pools rather than one: light falling on a plane has
+  // bolt lasts. Three nested pools rather than one: light falling on a plane has
   // no edge, and a single ellipse is a spotlight decal.
   const r = LIGHT_PX * scale;
   [

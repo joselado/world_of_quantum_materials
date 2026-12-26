@@ -32,14 +32,32 @@ export function addQumatessenceIcon(label: Phaser.GameObjects.Text, size = 1.15)
   return label;
 }
 
-// The balance in the corner of the Lab and of every world.
-export function addQumatessenceCounter(scene: Phaser.Scene, x: number, y: number, amount: number | string): Phaser.GameObjects.Text {
-  const counter = scene.add.text(x, y, String(amount), {
+// The balance in the top left corner of the Lab and of every world, with the
+// word beside the icon so that a new player knows what the number counts.
+export function addQumatessenceCounter(scene: Phaser.Scene, x: number, y: number, amount: number): Phaser.GameObjects.Text {
+  const counter = scene.add.text(x, y, '', {
     fontSize: fontPx(scene, 14),
     fontFamily: DISPLAY_FONT_FAMILY,
     color: GOLD_ACCENT_HEX,
     backgroundColor: HUD_PLATE,
     padding: { x: 9, y: 3 },
   });
+  setQumatessence(counter, amount);
   return addQumatessenceIcon(counter);
+}
+
+const AMOUNT = 'amount';
+const BRIEF = 'brief';
+
+export function setQumatessence(counter: Phaser.GameObjects.Text, amount: number) {
+  counter.setData(AMOUNT, amount);
+  counter.setText(counter.getData(BRIEF) ? String(amount) : `Qumatessence ${amount}`);
+}
+
+// Only the icon and the number, for as long as the counter rides on a panel
+// (scenes/panels/scrim.ts), where room is short and the prices beside it say
+// what it counts.
+export function setQumatessenceBrief(counter: Phaser.GameObjects.Text, brief: boolean) {
+  counter.setData(BRIEF, brief);
+  setQumatessence(counter, counter.getData(AMOUNT) as number);
 }

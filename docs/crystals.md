@@ -10,7 +10,7 @@ exception: alongside its own defect compounds listed below, every
 non-hybrid crystal from Worlds 1-8 turns up there too, so any type can
 appear.
 
-<img src="../screenshots/docs-crystals-encounter.png" width="300" alt="A wild Yttrium Iron Garnet asks a magnon physics question mid-encounter">
+<img src="../screenshots/docs-crystals-encounter.png" width="300" alt="A wild Yttrium Iron Garnet asks a physics question mid-encounter">
 
 <!-- GENERATED:WORLDS START -->
 ### World 1: Second quantization, mean-field, symmetry breaking

@@ -3,13 +3,14 @@ import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import { fillConvex } from '../../../../art/shapes';
 import { invariantOfTint } from '../../../../world/generators/world3';
+import { CANVAS_W } from '../../../../config/screen';
 import { TILE_SCALE } from '../../projection';
 import { outOfFrame, standingPoint } from '../standing';
 import type { AccentTile } from '../types';
 
 // 'deadFloor' (the Winding Borders, world 3): the bulk either side of the lit
-// seam the player walks -- fields of loose broken rock, dead, jammed and
-// motionless, one storey down.
+// seam the player walks -- fields of loose boulders, dead, jammed and
+// motionless, a step below it.
 //
 // **This surround exists to be unmistakably unwalkable**, and that is a
 // measured requirement rather than a stylistic one. Drawn as a flat wash with
@@ -20,14 +21,14 @@ import type { AccentTile } from '../types';
 // terrain a human body refuses before the mind is consulted.
 //
 // What actually delivers the contrast is the **cast shadow**, not the rock.
-// Every piece is drawn twice -- a lit upper face pulled toward the light end
-// of its domain's own tint, and a hard-edged shadow pulled toward black,
-// thrown consistently down-right from a fixed afternoon sun. It is the hard
-// boundary between those two that the eye reads as relief.
+// Every piece has a lit top pulled toward the light end of its domain's own
+// tint, a side turned away, and a hard-edged shadow pulled toward black,
+// thrown consistently to the right from a fixed afternoon sun. It is the hard
+// boundary between those that the eye reads as relief.
 //
 // Three rules this must keep:
 //
-//  - **Obtuse quads only, and no specular.** Sharp facets and glints are the
+//  - **Obtuse corners only, and no specular.** Sharp facets and glints are the
 //    visual language of the crystals -- the player and every wild encounter is
 //    one -- and of World 10's self-recutting terrain. Rock here is blunt.
 //  - **Nothing animates.** Wind races across this world's sky while the ground
@@ -49,8 +50,8 @@ const TILE_PX = TILE_SCALE * LANE_PX;
 // The sun is high and from the upper left all through this world, so every
 // shadow falls the same way. One light direction is what stops a field of
 // broken rock from reading as noise.
-const SHADOW_DX = 0.16;
-const SHADOW_DY = 0.1;
+// How far it reaches past a stone's foot, over the stone's height.
+const SHADOW_REACH = 0.55;
 const FALLBACK_TINT = 0x4a5550;
 
 // Deterministic per-tile noise. The rubble must be the same rubble every frame
@@ -61,21 +62,36 @@ function hash(gx: number, gy: number, salt: number): number {
   return v - Math.floor(v);
 }
 
-// One blunt piece of rock, as its outline. A broken block with a flat-ish top
-// and one shoulder higher than the other, skewed by its own lean. `tall` is
-// its height over its width: low for the rubble, upright for the slabs that
-// count the invariant. Every corner is obtuse -- points and facets are the crystals'
-// own language, since the player and every wild encounter is one, so a rock
-// here never comes to a tip -- but the top stays flat rather than domed, or
-// the field reads as cobbles. Every turn goes the same way at every lean, so
-// the outline is convex and is filled as one (art/shapes.ts's fillConvex).
-function rockOutline(cx: number, cy: number, u: number, size: number, tall: number, lean: number): { x: number; y: number }[] {
+// One blunt piece of broken rock, seated in the ground: a top that catches the
+// sun, the side under it that faces the camera, and the side turned away. The
+// top is a flat-ish facet with one shoulder higher than the other, skewed by
+// its own lean. `tall` is its height over its width: low for the rubble,
+// upright for the slabs that count the invariant. Every corner of the outline
+// is obtuse -- points are the crystals' own language, since the player and
+// every wild encounter is one -- and every face is convex and is filled as one
+// (art/shapes.ts's fillConvex).
+type Face = { x: number; y: number }[];
+interface Faces {
+  top: Face;
+  front: Face;
+  away: Face;
+}
+function rockFaces(cx: number, cy: number, u: number, size: number, tall: number, lean: number): Faces {
   const w = size * u;
   const h = w * tall;
-  const tilt = (lean - 0.5) * w * 0.28;
-  const px = [cx - w * 0.5, cx - w * 0.34 + tilt, cx + w * 0.1 + tilt, cx + w * 0.44, cx + w * 0.5];
-  const py = [cy + h * 0.34, cy - h * 0.28, cy - h * 0.36, cy - h * 0.05, cy + h * 0.36];
-  return px.map((x, i) => ({ x, y: py[i] }));
+  const tilt = (lean - 0.5) * w * 0.3;
+  const k = 0.1 + 0.16 * lean;
+  const at = (x: number, y: number) => ({ x: cx + x * w, y: cy + y * h });
+  const back = { x: cx - 0.2 * w + tilt, y: cy - 0.62 * h };
+  const ridge = { x: cx + 0.2 * w + tilt, y: cy - 0.54 * h };
+  const left = at(-0.44, -0.2 - k);
+  const brow = { x: cx + 0.04 * w + tilt * 0.6, y: cy - 0.1 * h - k * 0.4 * h };
+  const right = at(0.42, -0.24);
+  return {
+    top: [left, back, ridge, right, brow],
+    front: [left, brow, at(0.12, 0.42), at(-0.3, 0.4), at(-0.52, 0.2)],
+    away: [brow, right, at(0.52, 0.16), at(0.12, 0.42)],
+  };
 }
 
 // How far a piece is thrown off its tile's centre along the tile, in tiles on
@@ -95,10 +111,31 @@ const SLAB_WIDTH = 0.24;
 const SLAB_SPACING = 0.27;
 
 interface Rock {
-  pts: { x: number; y: number }[];
-  // The tile's width on screen at the rock's own distance, which sizes the
-  // rock and the reach of its shadow.
-  u: number;
+  faces: Faces;
+  // Where its foot is on screen, and how large it stands there.
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+// Under this tile width a tile shows one stone.
+const FAR_ROCK_PX = 40;
+
+// A stone too far off to show more than a lit face and the shadow beside it.
+function drawFarRock(g: Phaser.GameObjects.Graphics, tile: AccentTile, tint: number, air: number) {
+  const { gx, gy, haze, detail } = tile;
+  const size = 0.22 + hash(gx, gy, 13) * 0.34;
+  const at = standingPoint(tile, (hash(gx, gy, 0) - 0.5) * 0.92, (hash(gx, gy, 7) - 0.5) * ROCK_THROW_NEAR, 0, 0, 0.5 * size);
+  const w = size * TILE_PX * at.scale;
+  if (at.x + w < 0 || at.x - w > CANVAS_W) return;
+  const top = at.y - 0.17 * w;
+  const foot = at.y + 0.17 * w;
+  g.fillStyle(blend(blend(tint, 0x000000, 0.55), haze, air), detail);
+  g.fillTriangle(at.x, foot + 0.12 * w, at.x + 0.3 * w, top + 0.1 * w, at.x + 0.86 * w, foot + 0.14 * w);
+  g.fillStyle(blend(blend(tint, 0xffffff, 0.34), haze, air), detail);
+  g.fillTriangle(at.x - 0.5 * w, foot, at.x - 0.32 * w, top, at.x + 0.5 * w, foot);
+  g.fillTriangle(at.x - 0.32 * w, top, at.x + 0.2 * w, top, at.x + 0.5 * w, foot);
 }
 
 export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
@@ -117,8 +154,14 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
   // where the cost of the material actually lives, and a rubble field two
   // tiles further off carries its legibility on its silhouette rather than on
   // how many rocks are countable in it.
+  // The stones after the first grow in with the tile's size on screen.
+  const grown = tile.ahead === null ? 1 : Math.min(1, (TILE_PX * tile.s - FAR_ROCK_PX) / 14);
+  if (grown <= 0 || (tile.ahead !== null && detail <= 0.45)) {
+    drawFarRock(g, tile, tint, air);
+    return;
+  }
   const pieces = 1 + Math.floor(hash(gx, gy, 3) * 1.99);
-  const drawn = detail > 0.75 ? pieces : detail > 0.45 ? Math.min(pieces, 2) : 1;
+  const drawn = detail > 0.75 ? pieces : Math.min(pieces, 2);
 
   // Each piece lies on one ground point of its own and is sized by that
   // point's distance, so the bed moves on screen as the ground under it does.
@@ -129,10 +172,10 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
     const u = TILE_PX * at.scale;
     const y = at.y - lift * u;
     if (outOfFrame(tile, at.x, 0.5 * size * u, y - 0.36 * size * tall * u)) return;
-    rocks.push({ pts: rockOutline(at.x, y, u, size, tall, lean), u });
+    rocks.push({ faces: rockFaces(at.x, y, u, size, tall, lean), x: at.x, y, w: size * u, h: size * u * tall });
   };
   for (let i = 0; i < drawn; i++) {
-    const size = 0.22 + hash(gx, gy, i + 13) * 0.34;
+    const size = (0.22 + hash(gx, gy, i + 13) * 0.34) * (i ? grown : 1);
     place((hash(gx, gy, i) - 0.5) * 0.92, hash(gx, gy, i + 7) - 0.5, ROCK_THROW_NEAR, ROCK_THROW_ARENA, 0, size, ROCK_TALL, hash(gx, gy, i + 21));
   }
 
@@ -148,19 +191,35 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
     const invariant = invariantOfTint(tint);
     for (let n = 0; n < invariant; n++) {
       const across = (n - (invariant - 1) / 2) * SLAB_SPACING;
-      place(across, hash(gx, gy, 41) - 0.5, SLAB_THROW_NEAR, SLAB_THROW_ARENA, 0.1, SLAB_WIDTH, SLAB_TALL, hash(gx, gy, n + 51));
+      place(across, hash(gx, gy, 41) - 0.5, SLAB_THROW_NEAR, SLAB_THROW_ARENA, 0.1, SLAB_WIDTH * grown, SLAB_TALL, hash(gx, gy, n + 51));
     }
   }
 
-  // Both passes batch by colour: every shadow, then every lit face. A rubble
-  // field is several pieces to a tile and a whole frame of them, so alternating
-  // the two fill styles per piece would spend as much of the frame's draw
-  // budget switching colour as drawing rock.
+  // The passes batch by colour: every shadow, then the faces of one light. A
+  // rubble field is several pieces to a tile and a whole frame of them, so
+  // alternating the fill styles per piece would spend as much of the frame's
+  // draw budget switching colour as drawing rock.
   //
-  // Both faces come off the domain's own tint, so the rubble states which phase
-  // it belongs to at the same time as it states that it cannot be walked on.
-  g.fillStyle(blend(blend(tint, 0x000000, 0.55), haze, air), detail);
-  for (const rock of rocks) fillConvex(g, rock.pts.map((pt) => ({ x: pt.x + SHADOW_DX * rock.u, y: pt.y + SHADOW_DY * rock.u })));
-  g.fillStyle(blend(blend(tint, 0xffffff, 0.34), haze, air), detail);
-  for (const rock of rocks) fillConvex(g, rock.pts);
+  // Every face comes off the domain's own tint, so the rubble states which
+  // phase it belongs to at the same time as it states that it cannot be walked
+  // on.
+  g.fillStyle(blend(blend(tint, 0x000000, 0.62), haze, air), detail * 0.8);
+  for (const { x, y, w, h } of rocks) {
+    fillConvex(g, [
+      { x: x - 0.4 * w, y: y + 0.3 * h },
+      { x: x + 0.3 * w, y: y - 0.1 * h },
+      { x: x + (0.6 + SHADOW_REACH * (h / w)) * w, y: y + 0.12 * h },
+      { x: x + (0.5 + SHADOW_REACH * (h / w)) * w, y: y + 0.36 * h },
+      { x: x + 0.12 * w, y: y + 0.52 * h },
+    ]);
+  }
+  const lights: [keyof Faces, number, number][] = [
+    ['away', 0x000000, 0.36],
+    ['front', 0xffffff, 0.12],
+    ['top', 0xfff4e0, 0.46],
+  ];
+  for (const [face, toward, share] of lights) {
+    g.fillStyle(blend(blend(tint, toward, share), haze, air), detail);
+    for (const rock of rocks) fillConvex(g, rock.faces[face]);
+  }
 }

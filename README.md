@@ -75,18 +75,19 @@ them close back into one in the mean-field world, an open cloister you cross
 between rows of columns in the tight-binding world, a network of colored
 domains you trace the boundary of in the topological world, an ice sheet you
 have to wind around a vortex pit to cross in the superconductivity world, a
-real ladder of linked lanes in the entanglement world. Reaching the far end
-means reading that shape, not just holding one direction. Pickups of
+canyon you cross on ridges joined by bridges of rock in the entanglement world.
+Reaching the far end means reading that shape, not just holding one direction. Pickups of
 qumatessence (the in-game currency) are tucked along the way, often at a dead
 end worth the detour, and a world you have picked clean quietly refills as you
 walk it, always out of sight.
 
-The ten worlds are one road. The ground on either side of the path is never
-somewhere you can walk, and it looks less survivable with every world: summer
-forest, then stone, a drop, ground the storm strikes, ice and vortex pits,
-broken rock and open sea, open void, water that takes you, molten crust, and at
-the end terrain that reshapes itself around you. From each world's far end you
-can see the next one on the horizon.
+The ten worlds are one road through one landscape. The path stands a step above
+the land around it, and that land looks less survivable with every world: summer
+forest, rows of stone columns, sunken plains of broken rock, a flood under a
+storm, black water between ice floes, broken rock and open sea, a canyon, lakes
+at dusk, a sea of lava, and at the end terrain that reshapes itself around you.
+As you walk, the next world rises on the horizon ahead, a little clearer with
+every step.
 
 <table>
 <tr>
@@ -94,7 +95,7 @@ can see the next one on the horizon.
 <td><img src="screenshots/biome-landau.png" width="300" alt="World 4, the Storm Flats"></td>
 </tr>
 <tr>
-<td><img src="screenshots/biome-network.png" width="300" alt="World 7, the Entangled Web"></td>
+<td><img src="screenshots/biome-network.png" width="300" alt="World 7, the Entangled Canyon"></td>
 <td><img src="screenshots/biome-cracked.png" width="300" alt="World 9, the Defect Scars"></td>
 </tr>
 </table>
@@ -116,7 +117,7 @@ to the Nickel Oxide beside it.
 </tr>
 <tr>
 <td><img src="screenshots/encounter-supercon.png" width="300" alt="A wild Aluminum asks a superconductivity question"></td>
-<td><img src="screenshots/encounter-tensornet.png" width="300" alt="A wild Herbertsmithite asks a quantum magnetism question"></td>
+<td><img src="screenshots/encounter-tensornet.png" width="300" alt="A wild Herbertsmithite asks a physics question"></td>
 </tr>
 </table>
 
@@ -225,8 +226,8 @@ and a rival standing between you and the next.
 | 4 | The Storm Flats | Integer and fractional quantum Hall effect |
 | 5 | The Vortex Glacier | Superconductivity, Nambu representation, Majoranas |
 | 6 | The Broken Coast | Classical magnetism and magnons |
-| 7 | The Entangled Web | Quantum entanglement and tensor networks |
-| 8 | The Screened Swamp | Quantum magnetism, spinons, Kondo physics |
+| 7 | The Entangled Canyon | Quantum entanglement and tensor networks |
+| 8 | The Screened Lakes | Quantum magnetism, spinons, Kondo physics |
 | 9 | The Defect Scars | Excitations and defects |
 | 10 | The Devouring Mirror | Machine learning for quantum materials |
 

@@ -16,6 +16,7 @@
 // when it is a touchscreen's only one (PanelChrome's `tapTarget`).
 import Phaser from 'phaser';
 import { CANVAS_W, CANVAS_H } from '../../config/screen';
+import { setQumatessenceBrief } from '../../ui/qumatessence';
 
 // Directly under every panel container, which all sit at depth 100.
 export const SCRIM_DEPTH = 99;
@@ -82,8 +83,8 @@ export class PanelChrome {
   // Left, top, right, bottom of every measurable piece of the open panel.
   private boxes: number[] = [];
 
-  // `counter` is anchored by its top-right corner (origin 1, 0) in the
-  // canvas's top-right; `labels` are the HUD texts that stand on screen
+  // `counter` is anchored by its top-left corner in the HUD column at the
+  // canvas's top left; `labels` are the HUD texts that stand on screen
   // whenever no panel is open. `tapTarget` is a label that is also the only
   // way to do what it says (the overworld's "Tap here for the Lab" with the
   // touch controls up, where no Enter key exists): it stays where it is,
@@ -136,6 +137,7 @@ export class PanelChrome {
     this.counter.setVisible(false);
     this.tapTarget?.setVisible(false);
     if (covered) return;
+    setQumatessenceBrief(this.counter, true);
     this.counter.setDepth(RIDER_DEPTH).setBackgroundColor(RIDER_PLATE);
     this.tapTarget?.setDepth(RIDER_DEPTH).setBackgroundColor(RIDER_PLATE);
     // After the scene's own update and before the frame is drawn: a panel is
@@ -149,6 +151,7 @@ export class PanelChrome {
     this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.place, this);
     this.setScrim(false);
     this.labels.forEach((label) => label.setVisible(true));
+    setQumatessenceBrief(this.counter, false);
     this.counter
       .setVisible(true)
       .setDepth(this.homeDepth)
@@ -165,7 +168,7 @@ export class PanelChrome {
     this.scrim = undefined;
   }
 
-  // Inside the panel first, then home, then the two bottom corners, which the
+  // Inside the panel first, then the canvas's top-right corner, then the two bottom corners, which the
   // hidden HUD leaves empty: at the counter's own margin from the canvas floor, and failing
   // that flush against it, which is what the tallest panels leave. The
   // top-left corner is not a candidate: a guardian's portrait stands there,
@@ -200,18 +203,18 @@ export class PanelChrome {
       const inY = this.boxes[backdrop + 1] + PANEL_CORNER_Y;
       if (this.isClear(inX - w, inY, w, h, backdrop)) {
         if (this.counter.style.backgroundColor !== IN_PANEL_PLATE) this.counter.setBackgroundColor(IN_PANEL_PLATE);
-        this.counter.setPosition(inX, inY).setVisible(true);
+        this.counter.setPosition(inX - w, inY).setVisible(true);
         return;
       }
     }
     if (this.counter.style.backgroundColor !== RIDER_PLATE) this.counter.setBackgroundColor(RIDER_PLATE);
-    const margin = CANVAS_W - this.homeX;
+    const margin = this.homeX;
+    const right = CANVAS_W - margin - w;
     const low = CANVAS_H - margin - h;
     const floor = CANVAS_H - h;
-    const left = margin + w;
-    const spots = [this.homeX, this.homeY, this.homeX, low, left, low, this.homeX, floor, left, floor];
+    const spots = [right, margin, right, low, margin, low, right, floor, margin, floor];
     for (let i = 0; i < spots.length; i += 2) {
-      if (this.isClear(spots[i] - w, spots[i + 1], w, h, backdrop)) {
+      if (this.isClear(spots[i], spots[i + 1], w, h, backdrop)) {
         this.counter.setPosition(spots[i], spots[i + 1]).setVisible(true);
         return;
       }
