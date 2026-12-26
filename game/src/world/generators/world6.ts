@@ -27,7 +27,6 @@
 import {
   GeneratedMap,
   GridPoint,
-  PASS_HALF_WIDTH,
   WanderBand,
   WorldScale,
   bandWindow,
@@ -76,20 +75,6 @@ export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint
 
   const walkable = makeGrid(gridW, gridH);
   paintBands(walkable, gridW, bands);
-
-  // The way back. The rows behind the entrance are inside the grid but
-  // below the start tile, and left blocked they end the beach in a point
-  // between rock and water the moment the player turns round. Carrying the
-  // pass's own throat through them to the grid's near edge is the entry
-  // mouth's counterpart to the road that runs on past the far edge: the
-  // coast visibly continues toward the world before it. Nothing spawns on
-  // these rows (shared.ts's passZoneRows counts every row behind the start
-  // as pass), so the stub is a view, not ground the world uses.
-  for (let y = start.y + 1; y < gridH; y++) {
-    for (let x = start.x - PASS_HALF_WIDTH; x <= start.x + PASS_HALF_WIDTH; x++) {
-      if (x >= 0 && x < gridW) walkable[y][x] = true;
-    }
-  }
 
   // The shoreline on every row of the grid, the rows beyond the band's own
   // run included, so the sea is continuous from the bottom edge to the top.

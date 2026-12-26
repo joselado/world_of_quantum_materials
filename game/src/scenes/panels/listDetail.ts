@@ -727,7 +727,8 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
     const confirmBtn = makePrimary(scene.addDialogueButtonAt(container, centerX, ny, confirm.label, onClick, colW, `${fullPx}px`));
     const overruns = () => confirmBtn.getWrappedText().length > 1 || (maxBottom !== undefined && ny + confirmBtn.height > maxBottom);
     for (let px = fullPx - 1; px >= floorPx && overruns(); px -= 1) {
-      confirmBtn.setFontSize(`${px}px`);
+      // A label that gave up its second line gave up height with it.
+      forFinger(confirmBtn.setFontSize(`${px}px`));
     }
     if (confirm.dimmed) confirmBtn.setAlpha(0.5);
     ny += confirmBtn.height;

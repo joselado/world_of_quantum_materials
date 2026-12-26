@@ -752,6 +752,16 @@ whether it can be walked. While a gate is shut the road runs on under the
 guard standing in it; it is the guard, not the ground, that says passage is
 forbidden.
 
+**The worlds are joined, and look it.** Locked by the owner on 2026-12-26: "make sure
+worlds look connected, some of those images seem they are disconnected (lock this)".
+Wherever a player stands at an end of a world, the road runs on out of the picture: past
+the pass into the land of the next world, and behind the start out of the bottom of the
+frame toward the world before. No world ends in a cliff at the player's back or stands in
+its surround like an island. Two ends are bare on purpose, World 1's start, since the Lab
+is not a place, and World 10's cliff. `npm run mapgen:check` holds the road back in every
+map, and a picture of both ends is looked at after any change to a world's shape, its
+ground or its surround.
+
 **The land changes in a border country, not on a line.** Over the last rows before a
 pass the next world's ground, and the things that stand on it, come in little by
 little, half and half at the pass itself, and the first rows of the next world start

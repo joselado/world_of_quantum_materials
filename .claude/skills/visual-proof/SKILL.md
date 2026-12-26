@@ -91,7 +91,7 @@ For anything drawn behind gameplay — battle backdrops especially. Screenshot t
 scene, shrink it, drain the colour: **the crystals and the HP bars must be the
 first things a squint finds, in every world.**
 
-`npm run greyscale-check` from `game/` (~2.5 min) is that check, run over all
+`npm run greyscale-check` from `game/` (about a minute) is that check, run over all
 ten arenas with a number per element per world and its own positive and
 negative controls on every run — see `dev_notes/DEVELOPMENT.md`'s "Checking
 arena legibility" for the metric, the thresholds and what it deliberately does

@@ -9,12 +9,12 @@ import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale, fontPx } from '../../ui/text';
-import { fingerHeight, notePx } from '../../ui/touch';
+import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { worldName, BLOCH_DESTINATION_COST } from '../../data/materials';
 import { worldFlavorFor } from '../../data/worldFlavor';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
-import { storyLength } from '../../data/settings';
+import { isHandheldDevice, storyLength } from '../../data/settings';
 import { persistFromRegistry } from '../../data/save';
 import { getEpoch, getEpochUnlocked, epochProgressOf, switchEpoch } from '../../data/epochs';
 import type { Epoch } from '../../data/balance';
@@ -170,7 +170,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
   if (epochsUnlocked > 1) {
     const tabPx = fontPx(scene, 12);
     const label = scene.add.text(columns.leftX, columnsTop, 'Epoch', { fontSize: tabPx, color: REFERENCE_BLUE_GREY_HEX, padding: { x: 0, y: 4 } });
-    container.add(label);
+    container.add(forFinger(label));
     let tabX = columns.leftX + label.width + 8;
     let tabBottom = columnsTop + label.height;
     for (let epoch = 1; epoch <= epochsUnlocked; epoch++) {
@@ -180,7 +180,8 @@ export function showBlochHub(scene: GuardianPanelHost) {
           fontSize: tabPx,
           color: shown ? ON_CHOSEN : '#cfd8ff',
           backgroundColor: shown ? PLATE_CHOSEN : PLATE_IDLE,
-          padding: { x: 8, y: 4 },
+          // As wide as a finger needs, since the next one stands beside it.
+          padding: { x: isHandheldDevice() ? 15 : 8, y: 4 },
         })
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', () => {
@@ -191,7 +192,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
           destroyPanel(scene);
           showBlochHub(scene);
         });
-      container.add(tab);
+      container.add(forFinger(tab));
       tabX += tab.width + 4;
       tabBottom = Math.max(tabBottom, columnsTop + tab.height);
     }

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { bloom, css, glowLine, mind, orb, ring, segment, type Ctx, type Pt } from './guardians/light';
-import { breathe, floating, paintedLayer } from './guardians/figure';
+import { breathe, floating, paintedLayer, run } from './guardians/figure';
 
 // Landau's avatar -- world 4's guardian (Landau quantization: in a
 // perpendicular field a two-dimensional electron gas keeps only the levels
@@ -75,20 +75,15 @@ export function makeLandauAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObj
   inner.add(paintedLayer(scene, 'landau-near', scale, levels(true), { body: { edge: DEEP } }));
 
   // Round its level, then on the next one at once.
-  const electron = paintedLayer(scene, 'landau-electron', scale, (ctx) => orb(ctx, 0, 0, 2.4, 0xffffff));
+  const electron = paintedLayer(scene, 'landau-electron', scale, (ctx) => orb(ctx, 0, 0, 2.4, 0xffffff), { spot: { x: 0, y: 0 } });
   inner.add(electron);
-  const clock = { u: 0 };
-  const place = () => {
-    if (!electron.active) return;
+  run(scene, electron, 1, 11000, (u) => {
     const steps = 2 * LEVELS - 2;
-    const at = Math.min(steps - 1e-6, clock.u * steps);
+    const at = Math.min(steps - 1e-6, u * steps);
     const k = Math.floor(at);
     const n = k < LEVELS ? k : steps - k;
     const a = 2 * Math.PI * at;
     electron.setPosition(levelR(n) * Math.cos(a) * scale, (levelY(n) + levelR(n) * FLAT * Math.sin(a)) * scale).setAlpha(Math.sin(a) > 0 ? 1 : 0.6);
-  };
-  place();
-  const tween = scene.tweens.add({ targets: clock, u: 1, duration: 11000, repeat: -1, ease: 'Linear', onUpdate: place });
-  electron.once('destroy', () => tween.remove());
+  });
   return outer;
 }

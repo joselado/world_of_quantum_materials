@@ -11,15 +11,19 @@ import { css, type Ctx, type Pt } from './light';
 // scale. The reach the portrait column is sized by (scenes/panels/
 // guardianHeader.ts) lies inside it.
 const BOX = { x: -40, y: -45, size: 80 };
+// The box of a small thing that is carried about, centred on the point it is
+// painted around: a quarter of BOX across, so that its texels are the ones a
+// whole layer has, and a sixteenth of the pixels to blend on every frame.
+const SPOT = BOX.size / 4;
 // The dark edge under a body's lines, in units, and how dark.
 const EDGE = 0.6;
 const EDGE_ALPHA = 0.8;
 
 // Paints with one unit as one unit, on a canvas of `px` pixels a side.
-function onUnits(ctx: Ctx, px: number, paint: (ctx: Ctx) => void) {
+function onUnits(ctx: Ctx, px: number, box: typeof BOX, paint: (ctx: Ctx) => void) {
   ctx.save();
-  ctx.scale(px / BOX.size, px / BOX.size);
-  ctx.translate(-BOX.x, -BOX.y);
+  ctx.scale(px / box.size, px / box.size);
+  ctx.translate(-box.x, -box.y);
   paint(ctx);
   ctx.restore();
 }
@@ -29,17 +33,21 @@ export interface LayerOptions {
   // lines get the thin dark edge that keeps them readable on a pale ground.
   body?: { fade?: [number, number]; edge: number };
   additive?: boolean;
+  // A small thing painted around this point, within SPOT / 2 of it. Multiples
+  // of 5 units fall on whole texels at every size.
+  spot?: Pt;
 }
 
 // One painted layer, as an image whose own (0, 0) is the figure's. Painted
 // once for a size and kept: the Lab, the panel and the road each show a
 // guardian at their own scale, and a texture close to that size is both the
 // sharpest and the cheapest.
-export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, paint: (ctx: Ctx) => void, { body, additive }: LayerOptions = {}): Phaser.GameObjects.Image {
+export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, paint: (ctx: Ctx) => void, { body, additive, spot }: LayerOptions = {}): Phaser.GameObjects.Image {
+  const box = spot ? { x: spot.x - SPOT / 2, y: spot.y - SPOT / 2, size: SPOT } : BOX;
   const image = scene.add.image(0, 0, '__DEFAULT');
   const show = () => {
     const wanted = BOX.size * scale * Math.max(1, displayScale());
-    const px = Math.min(512, Math.max(64, 2 ** Math.ceil(Math.log2(wanted * 0.9))));
+    const px = (Math.min(512, Math.max(64, 2 ** Math.ceil(Math.log2(wanted * 0.9)))) * box.size) / BOX.size;
     const key = `guardian-${name}-${px}`;
     if (!scene.textures.exists(key)) {
       addPaintedTexture(
@@ -48,11 +56,11 @@ export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, p
         px,
         px,
         (ctx) => {
-          if (!body) return onUnits(ctx, px, paint);
+          if (!body) return onUnits(ctx, px, box, paint);
           const figure = document.createElement('canvas');
           figure.width = figure.height = px;
           const on = figure.getContext('2d')!;
-          onUnits(on, px, paint);
+          onUnits(on, px, box, paint);
           // The edge follows the lines and not the soft light around them, which
           // it would turn into a dark one: the faint parts of the figure are
           // taken out of what it is made from.
@@ -62,7 +70,7 @@ export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, p
           strong.drawImage(figure, 0, 0);
           strong.globalCompositeOperation = 'destination-in';
           for (let i = 0; i < 3; i++) strong.drawImage(figure, 0, 0);
-          const r = Math.max(0.7, (EDGE * px) / BOX.size);
+          const r = Math.max(0.7, (EDGE * px) / box.size);
           for (let i = 0; i < 12; i++) ctx.drawImage(lines, r * Math.cos((i * Math.PI) / 6), r * Math.sin((i * Math.PI) / 6));
           ctx.globalCompositeOperation = 'source-in';
           ctx.fillStyle = css(body.edge, EDGE_ALPHA);
@@ -70,18 +78,18 @@ export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, p
           ctx.globalCompositeOperation = 'source-over';
           ctx.drawImage(figure, 0, 0);
           const fade = body.fade;
-          if (fade) onUnits(ctx, px, (c) => {
+          if (fade) onUnits(ctx, px, box, (c) => {
             const g = c.createLinearGradient(0, fade[0], 0, fade[1]);
             for (const [t, a] of [[0, 0], [0.45, 0.35], [0.8, 0.86], [1, 1]]) g.addColorStop(t, `rgba(0,0,0,${a})`);
             c.globalCompositeOperation = 'destination-out';
             c.fillStyle = g;
-            c.fillRect(BOX.x, fade[0], BOX.size, BOX.size);
+            c.fillRect(box.x, fade[0], box.size, box.size);
           });
         },
         { mips: true }
       );
     }
-    image.setTexture(key).setOrigin(-BOX.x / BOX.size, -BOX.y / BOX.size).setScale((BOX.size * scale) / px);
+    image.setTexture(key).setOrigin(-box.x / box.size, -box.y / box.size).setScale((box.size * scale) / px);
   };
   show();
   repaintWhenSharper(image, show);
@@ -104,20 +112,28 @@ export const turn = (scene: Phaser.Scene, target: Phaser.GameObjects.GameObject,
 export const breathe = (scene: Phaser.Scene, target: Phaser.GameObjects.GameObject, props: Record<string, { from: number; to: number }>, duration: number, delay = 0) =>
   scene.tweens.add({ targets: target, ...props, duration, delay, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
+// Something that runs from 0 to `end` again and again and is drawn from where
+// it stands. The value is kept on the object it moves and the tween targets
+// that object, so whatever parks or kills the tweens of an avatar out of sight
+// (crystals.ts's setTweensPausedDeep, killTweensDeep) finds this one too.
+export function run(scene: Phaser.Scene, owner: Phaser.GameObjects.GameObject, end: number, duration: number, show: (at: number) => void) {
+  const clock = Object.assign(owner, { way: 0 });
+  show(0);
+  const tween = scene.tweens.add({ targets: clock, way: end, duration, repeat: -1, ease: 'Linear', onUpdate: () => clock.active && show(clock.way) });
+  owner.once('destroy', () => tween.remove());
+}
+
 // Images carried along a path of the figure for ever, evenly spaced on it: `at`
 // gives the place, and if wanted the light, at 0..1 of the way.
 export function carry(scene: Phaser.Scene, images: Phaser.GameObjects.Image[], scale: number, duration: number, at: (u: number) => Pt & { alpha?: number }) {
-  const clock = { u: 0 };
-  const place = () =>
+  run(scene, images[0], 1, duration, (way) =>
     images.forEach((image, i) => {
       if (!image.active) return;
-      const p = at((clock.u + i / images.length) % 1);
+      const p = at((way + i / images.length) % 1);
       image.setPosition(p.x * scale, p.y * scale);
       if (p.alpha !== undefined) image.setAlpha(p.alpha);
-    });
-  place();
-  const tween = scene.tweens.add({ targets: clock, u: 1, duration, repeat: -1, ease: 'Linear', onUpdate: place });
-  images[0].once('destroy', () => tween.remove());
+    })
+  );
 }
 
 // The two containers every avatar is made of: the outer one the caller moves,

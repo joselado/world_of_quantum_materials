@@ -34,6 +34,7 @@
 // panel is the player-facing toggle, backed by data/settings.ts's
 // MUSIC_STYLE_PRESETS.
 
+import { isHandheldDevice } from '../data/settings';
 import type { MusicStyle } from '../data/settings';
 
 type Wave = OscillatorType;
@@ -1941,6 +1942,10 @@ class MusicEngine {
     if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
   }
 
+  suspend() {
+    if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {});
+  }
+
   // Starts the score the game last asked for again, after a stop().
   replay() {
     if (this.wanted) this.play(this.wanted);
@@ -2190,6 +2195,15 @@ for (const gesture of ['keydown', 'pointerdown', 'pointerup', 'touchend']) {
 // that silences the score on teardown. pagehide covers tab close, reload,
 // and navigating away (including cases the page survives in bfcache).
 window.addEventListener('pagehide', () => music.stop());
+// A phone whose player went to another app or put the screen off keeps the page
+// alive without a pagehide, and a score that plays on in a pocket is a fault.
+// The clock of a suspended context stands still, so the loop goes on where it
+// stopped. A desktop tab in the background plays on.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (isHandheldDevice()) music.suspend();
+  } else music.resume();
+});
 // A page restored from the back-forward cache is still in the scene it was
 // left in, and no scene starts to ask for its score again.
 window.addEventListener('pageshow', (event) => {

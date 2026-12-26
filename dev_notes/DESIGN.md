@@ -143,9 +143,9 @@ qumatessence. The taper stops short of the guardian's row, since it runs after t
 chokepoint pass and would otherwise overwrite the gap that forces every route through the
 guardian. World 1's backward exit stays a door rather than a pass: it leads to the Lab,
 which is not a place, and that is the game's one non-geographic boundary. The rows behind
-the start tile count as pass rows too (`passZoneRows`): World 6 carries its entry throat on
-through them to the grid's near edge so the way back is visible from the beach, and nothing
-spawns there either.
+the start tile count as pass rows too (`passZoneRows`): every world after the first carries
+its entry throat on through them to the grid's near edge, so the road to the world before
+is there to be seen, nothing spawns on it, and the way back is offered anywhere along it.
 
 Every shape still obeys the same two rules regardless of its own motif: no walkable segment
 is ever narrower than 2 tiles (so a wild encounter spawned on the path can never fully block

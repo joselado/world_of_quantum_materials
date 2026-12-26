@@ -85,7 +85,7 @@ export function makeKondoAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObje
   breathe(scene, moment, { alpha: { from: 0.72, to: 1 } }, 1200);
 
   // The spins that answer it go round with the cloud and always point down.
-  const screening = Array.from({ length: 6 }, () => paintedLayer(scene, 'kondo-spin-down', scale, (ctx) => spin(ctx, { x: 0, y: 0 }, 7, false, 0.75), { body: { edge: DEEP } }));
+  const screening = Array.from({ length: 6 }, () => paintedLayer(scene, 'kondo-spin-down', scale, (ctx) => spin(ctx, { x: 0, y: 0 }, 7, false, 0.75), { body: { edge: DEEP }, spot: { x: 0, y: 0 } }));
   inner.add(screening);
   carry(scene, screening, scale, 17000, (u) => ({ x: C.x + 23.5 * Math.cos(2 * Math.PI * u), y: C.y + 23.5 * Math.sin(2 * Math.PI * u) }));
   return outer;

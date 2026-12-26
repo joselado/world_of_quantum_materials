@@ -16,6 +16,12 @@
 //   QM_MUSIC_CAPTURE_MS     per-score capture window (default 45000)
 //   QM_MUSIC_JSON=path.json also write the raw table as JSON, so two runs can
 //                           be diffed against each other
+//   QM_MUSIC_WORKERS=7      scores captured at a time, each in a Chrome of its
+//                           own, so that no score shares an audio thread with
+//                           another. The capture runs in real time, so this is
+//                           what the run's length depends on; 1 on a small
+//                           machine
+//   QM_MUSIC_KEYS=battle:3,overworld:7   measure these scores only
 // CHROME_BIN and QM_URL name another Chrome or a server that is already up;
 // otherwise the run finds Puppeteer's cached Chrome and serves this checkout
 // itself on a free port (lib/harness.mjs).
@@ -38,21 +44,25 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
+import { launchChrome, sleep, startGameServer } from './lib/harness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
 // The server this run is pointed at (lib/harness.mjs).
 const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
 const URL = gameServer.url;
-// The game is loaded with ?renderer=webgl: headless Chrome's WebGL is a
-// software one, which the game would otherwise pass over for its Canvas
-// renderer (src/main.ts's chooseRenderer), and this script measures the
-// WebGL path players with a GPU get.
+// The WebGL path, which players with a GPU get. The browsers draw on this
+// machine's GPU where there is one (lib/harness.mjs), which leaves the CPU to
+// the audio threads.
 const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
 const STYLE = process.env.QM_MUSIC_STYLE === 'modern' ? 'modern' : 'classic';
 const CAPTURE_MS = Number(process.env.QM_MUSIC_CAPTURE_MS || 45000);
 const JSON_OUT = process.env.QM_MUSIC_JSON || '';
+const WORKERS = Math.max(1, Number(process.env.QM_MUSIC_WORKERS || 7));
+const ALL_KEYS = ['overworld', 'battle'].flatMap((kind) => Array.from({ length: 10 }, (_, i) => `${kind}:${i + 1}`));
+const KEYS = process.env.QM_MUSIC_KEYS ? process.env.QM_MUSIC_KEYS.split(',').map((k) => k.trim()) : ALL_KEYS;
+const unknown = KEYS.filter((k) => !ALL_KEYS.includes(k));
+if (unknown.length) throw new Error(`QM_MUSIC_KEYS names no such score: ${unknown.join(', ')}`);
 
 // --- The in-page measurement -------------------------------------------
 //
@@ -242,27 +252,15 @@ async function main() {
     logLines.push(line);
   };
 
-  const CHROME_BIN = detectChromeBin();
-
-  const browser = await puppeteer.launch({
-    executablePath: CHROME_BIN,
+  const browsers = [];
+  const consoleErrors = [];
+  const openPage = async () => {
     // no-user-gesture-required is load-bearing: without it Chrome leaves the
     // AudioContext suspended in headless and every capture reads silence.
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--autoplay-policy=no-user-gesture-required',
-      '--mute-audio',
-    ],
-    headless: true,
-  });
-
-  let failures = 0;
-  try {
+    const { browser } = await launchChrome(puppeteer, { args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+    browsers.push(browser);
     const page = await browser.newPage();
     await page.setViewport({ width: 854, height: 480 });
-
-    const consoleErrors = [];
     page.on('console', (msg) => {
       const text = msg.text();
       // A score whose track note-lengths don't sum to its loopBeats is
@@ -275,23 +273,33 @@ async function main() {
       }
     });
     page.on('pageerror', (err) => consoleErrors.push(String(err)));
+    return page;
+  };
 
-    const keys = [];
-    for (let w = 1; w <= 10; w++) keys.push(`overworld:${w}`);
-    for (let w = 1; w <= 10; w++) keys.push(`battle:${w}`);
+  let failures = 0;
+  try {
+    const workers = Math.min(WORKERS, KEYS.length);
+    const totalMin = ((Math.ceil(KEYS.length / workers) * (CAPTURE_MS + 5000)) / 60000).toFixed(1);
+    log(`Measuring ${KEYS.length} ${STYLE} scores at ${CAPTURE_MS}ms each, ${workers} at a time (~${totalMin} min)...`);
 
-    const totalMin = ((keys.length * (CAPTURE_MS + 5000)) / 60000).toFixed(1);
-    log(`Measuring ${keys.length} ${STYLE} scores at ${CAPTURE_MS}ms each (~${totalMin} min)...`);
-
-    const rows = [];
-    for (const key of keys) {
-      await page.goto(GAME_URL, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('canvas', { timeout: 20000 });
-      await sleep(1500);
-      const row = await measureInPage(page, key, CAPTURE_MS, STYLE);
-      log(`  ${key.padEnd(13)} rms=${row.rms.toFixed(5)} centroid=${row.centroid.toFixed(0)}Hz`);
-      rows.push(row);
-    }
+    const waiting = [...KEYS];
+    const measured = new Map();
+    const pages = await Promise.all(Array.from({ length: workers }, openPage));
+    await Promise.all(
+      pages.map(async (page) => {
+        while (waiting.length) {
+          const key = waiting.shift();
+          await page.goto(GAME_URL, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('canvas', { timeout: 20000 });
+          await sleep(1500);
+          const row = await measureInPage(page, key, CAPTURE_MS, STYLE);
+          log(`  ${key.padEnd(13)} rms=${row.rms.toFixed(5)} centroid=${row.centroid.toFixed(0)}Hz`);
+          measured.set(key, row);
+        }
+      })
+    );
+    const rows = KEYS.map((key) => measured.get(key));
+    const page = pages[0];
 
     await page.goto(GAME_URL, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('canvas', { timeout: 20000 });
@@ -355,7 +363,7 @@ async function main() {
       log(`Wrote ${JSON_OUT}`);
     }
   } finally {
-    await browser.close();
+    await Promise.all(browsers.map((b) => b.close()));
     await gameServer.close();
   }
 

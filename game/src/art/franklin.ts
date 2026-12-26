@@ -17,7 +17,7 @@ const DEEP = 0x150a28;
 const FILM = { x: 0, y: -22, half: 21 };
 const SAMPLE: Pt = { x: 0, y: 13 };
 const RINGS = [8.4, 13, 18];
-const SOURCE = 33;
+const SOURCE = 31.5;
 
 function paintFilm(ctx: Ctx) {
   const { x, y, half } = FILM;
@@ -113,7 +113,7 @@ export function makeFranklinAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameO
     ctx.restore();
     paintSample(ctx);
   }, { body: { edge: DEEP } }));
-  const photons = [0, 1, 2].map(() => paintedLayer(scene, 'franklin-photon', scale, (ctx) => orb(ctx, 0, 0, 1.6, VIOLET)));
+  const photons = [0, 1, 2].map(() => paintedLayer(scene, 'franklin-photon', scale, (ctx) => orb(ctx, 0, 0, 1.6, VIOLET), { spot: { x: 0, y: 0 } }));
   inner.add(photons);
   // Up the beam, and from the sample out along one of the cones.
   carry(scene, photons, scale, 3000, (u) => {

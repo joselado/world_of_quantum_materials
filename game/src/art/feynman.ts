@@ -115,7 +115,7 @@ export function makeFeynmanAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameOb
   breathe(scene, paths, { alpha: { from: 0.5, to: 1 } }, 1300);
   inner.add(paintedLayer(scene, 'feynman-body', scale, paintBody, { body: { fade: [20, 33], edge: DEEP } }));
 
-  const particle = paintedLayer(scene, 'feynman-particle', scale, (ctx) => orb(ctx, 0, 0, 2.1, AMBER));
+  const particle = paintedLayer(scene, 'feynman-particle', scale, (ctx) => orb(ctx, 0, 0, 2.1, AMBER), { spot: { x: 0, y: 0 } });
   inner.add(particle);
   const route = Array.from({ length: 13 }, (_, i) => CLASSICAL(i / 12));
   carry(scene, [particle], scale, 1900, (u) => ({ ...along(route, u), alpha: Math.min(1, 6 * Math.min(u, 1 - u)) }));

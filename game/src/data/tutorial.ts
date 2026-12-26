@@ -201,7 +201,7 @@ export const TUTORIAL_TIP_BRIEF: Partial<Record<TutorialTipId, string>> = {
     'Higher Momentum swings first, sometimes more than once. Pick a move per swing: a defender that cannot host its quasiparticle takes double damage.',
   qumatessence: 'Wins and shiny clouds earn qumatessence, spent with guardians on moves and stats.',
   guardian: "Each world's guardian sells a service for qumatessence. Once met, they wait in the Lab.",
-  goal: "A boss holds the pass at each world's far end. Press Space at the mouth of the pass to challenge it; once it falls, press Space there again to cross.",
+  goal: "A boss holds the pass at each world's far end. At the mouth of the pass, press Space or tap the prompt to challenge it; once it falls, do the same to cross.",
 };
 
 // The body a popup shows, picked by the Text Length setting, falling back to

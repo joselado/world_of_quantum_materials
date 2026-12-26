@@ -87,6 +87,9 @@ const config: Phaser.Types.Core.GameConfig = {
   // the Lab hint, and Phaser tracks only one touch pointer unless asked for
   // more.
   input: { activePointers: 3 },
+  // Every sound is audio/music.ts's and audio/sfx.ts's, on a context of their
+  // own. Phaser's would be a second one that plays silence.
+  audio: { noAudio: true },
   scene: [TitleScene, HubScene, OverworldScene, BattleScene],
 };
 

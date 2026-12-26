@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { bloom, curve, glowLine, mind, orb, ring, segment, type Ctx, type Pt } from './guardians/light';
-import { breathe, floating, paintedLayer } from './guardians/figure';
+import { breathe, floating, paintedLayer, run } from './guardians/figure';
 
 // Bloch's avatar -- world 2's guardian (Bloch's theorem: in a periodic
 // potential the states are psi_k(r) = e^(ikr) u_k(r), a travelling wave times
@@ -94,9 +94,6 @@ export function makeBlochAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObje
     line(Math.max(1.3, 1.7 * scale), TEAL, 0.45, phase);
     line(Math.max(0.8, 0.75 * scale), 0xffffff, 1, phase);
   };
-  draw(0);
-  const clock = { phase: 0 };
-  const tween = scene.tweens.add({ targets: clock, phase: 2 * Math.PI, duration: 1500, repeat: -1, ease: 'Linear', onUpdate: () => wave.active && draw(clock.phase) });
-  wave.once('destroy', () => tween.remove());
+  run(scene, wave, 2 * Math.PI, 1500, draw);
   return outer;
 }

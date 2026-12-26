@@ -137,11 +137,10 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
       showLandauPanel(scene);
     });
     if (!open) return;
-    // Never undefined: a move whose picker was never opened is carrying phonon,
-  // which is what the fight has always played it as (data/materials.ts's
-  // tunedClassOf), so the panel says so rather than offering an "untuned"
-  // state the battle side does not have.
-  const assigned = tunedClassOf(scene.game.registry, id);
+    // The class the move fights with is phonon until its picker is opened
+    // (data/materials.ts's tunedClassOf). A move not bought yet carries
+    // nothing, so none of its rows is marked.
+    const assigned = scene.getUnlockedMoves().includes(id) ? tunedClassOf(scene.game.registry, id) : undefined;
     const listResult = renderListColumn({
       scene,
       container,

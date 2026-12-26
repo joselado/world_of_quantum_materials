@@ -699,6 +699,20 @@ export function openStartMouth(walkable: boolean[][], gridW: number, gridH: numb
   taperPass(walkable, gridW, gridH, start, -1, passDepth(start, mid, scale), scale);
 }
 
+// The road to the world before this one: the entry throat carried on through
+// the rows behind the start to the grid's near edge, so that the ground runs out
+// of the bottom of the picture. Left blocked, those rows end it in a cliff at the
+// player's back, and a world reached on foot looks like an island. The road that
+// runs on past the goal is the same thing at the other end. Nothing spawns here
+// (passZoneRows counts every row behind the start as pass).
+export function carryEntryRoad(walkable: boolean[][], gridW: number, gridH: number, start: GridPoint) {
+  for (let y = start.y + 1; y < gridH; y++) {
+    for (let x = start.x - PASS_HALF_WIDTH; x <= start.x + PASS_HALF_WIDTH; x++) {
+      if (inBounds(x, y, gridW, gridH)) walkable[y][x] = true;
+    }
+  }
+}
+
 // `inward` points from the throat toward the world's interior: +1 at the
 // goal (which sits at the grid's north edge, so the interior is south), -1 at
 // the start.
@@ -746,9 +760,8 @@ function nearestWalkableOnRow(walkable: boolean[][], gridW: number, y: number, n
 // safe if the narrowed rows are kept clear of everything that spawns on a
 // tile: wild encounters and qumatessence alike. Both ends are covered, since
 // a throat at the entry is exactly as narrow as one at the goal. Every row
-// behind the start tile counts as pass as well: a world that carries its
-// entry throat on through those rows to the grid's near edge (world6.ts)
-// is showing the way back, not offering ground.
+// behind the start tile counts as pass as well: the road carried on through
+// them (carryEntryRoad) shows the way back and offers no ground.
 export function passZoneRows(start: GridPoint, goal: GridPoint, mid: GridPoint, scale: WorldScale, gridH: number): Set<number> {
   const rows = new Set<number>();
   for (let i = 0; i < passDepth(goal, mid, scale); i++) rows.add(goal.y + i);

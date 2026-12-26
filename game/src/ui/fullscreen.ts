@@ -22,6 +22,11 @@ export function isFullscreen(scene: Phaser.Scene): boolean {
   return scene.scale.isFullscreen;
 }
 
+function holdLandscape() {
+  const orientation = screen.orientation as (ScreenOrientation & { lock?: (to: string) => Promise<void> }) | undefined;
+  orientation?.lock?.('landscape').catch(() => {});
+}
+
 // Both entry points come through here. Phaser handles a DOM input event in the
 // native handler rather than queueing it to the next frame, so a keypress or a
 // Settings chip still carries the user gesture the API requires -- as long as
@@ -38,10 +43,10 @@ export function toggleFullscreen(scene: Phaser.Scene) {
   // A phone that fills its screen with the game is held to landscape, where the
   // browser can do it; one that cannot says so by rejecting, and nothing else
   // depends on it.
-  scene.scale.once(Phaser.Scale.Events.ENTER_FULLSCREEN, () => {
-    const orientation = screen.orientation as (ScreenOrientation & { lock?: (to: string) => Promise<void> }) | undefined;
-    if (isHandheldDevice()) orientation?.lock?.('landscape').catch(() => {});
-  });
+  if (isHandheldDevice() && !isFullscreen(scene)) {
+    scene.scale.off(Phaser.Scale.Events.ENTER_FULLSCREEN, holdLandscape);
+    scene.scale.once(Phaser.Scale.Events.ENTER_FULLSCREEN, holdLandscape);
+  }
   scene.scale.toggleFullscreen();
 }
 

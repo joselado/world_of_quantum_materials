@@ -18,6 +18,8 @@
 // Usage (from game/): npm run greyscale-check
 //   QM_GREY_WORLDS=1,5,9   measure a subset instead of all ten
 //   QM_GREY_JSON=path.json also write the raw table, so two runs can be diffed
+//   QM_GREY_WORKERS=4      worlds measured at a time, each group in a run of
+//                          this script of its own (1 on a small machine)
 //   QM_GREY_SEED=12345     PRNG seed pinned into the page (default 20250814)
 // CHROME_BIN and QM_URL name another Chrome or a server that is already up;
 // otherwise the run finds Puppeteer's cached Chrome and serves this checkout
@@ -89,11 +91,12 @@
 // is a worse result than a legibility failure and is reported as such.
 
 import puppeteer from 'puppeteer-core';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
+import { launchChrome, sleep, startGameServer } from './lib/harness.mjs';
 import * as game from './lib/game-page.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -101,10 +104,9 @@ const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
 // The server this run is pointed at (lib/harness.mjs).
 const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
 const URL = gameServer.url;
-// The game is loaded with ?renderer=webgl: headless Chrome's WebGL is a
-// software one, which the game would otherwise pass over for its Canvas
-// renderer (src/main.ts's chooseRenderer), and this script measures the
-// WebGL path players with a GPU get.
+// The WebGL path, which players with a GPU get. It is asked for by name, since
+// on a machine without a GPU the game would pass Chrome's software WebGL over
+// for its Canvas renderer (src/main.ts's chooseRenderer).
 const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
 const SEED = Number(process.env.QM_GREY_SEED || 20250814);
 const JSON_OUT = process.env.QM_GREY_JSON || '';
@@ -112,6 +114,8 @@ const WORLDS = (process.env.QM_GREY_WORLDS || '1,2,3,4,5,6,7,8,9,10')
   .split(',')
   .map((s) => Number(s.trim()))
   .filter((n) => n >= 1 && n <= 10);
+
+const WORKERS = Math.min(WORLDS.length, Math.max(1, Number(process.env.QM_GREY_WORKERS || 4)));
 
 const SHOT_DIR = path.join(GAME_DIR, '.check-artifacts', 'greyscale');
 fs.mkdirSync(SHOT_DIR, { recursive: true });
@@ -590,13 +594,8 @@ async function main() {
     logLines.push(line);
   };
 
-  const CHROME_BIN = detectChromeBin();
-
-  const browser = await puppeteer.launch({
-    executablePath: CHROME_BIN,
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    headless: true,
-  });
+  const { browser, drawnBy } = await launchChrome(puppeteer);
+  log(`Drawn by ${drawnBy}`);
   const page = await browser.newPage();
   await page.setViewport({ width: 854, height: 480 });
 
@@ -1113,11 +1112,46 @@ async function main() {
   return problems.length === 0 && rows.length === WORLDS.length;
 }
 
+// The worlds dealt out to WORKERS runs of this script, all on this run's
+// server. Each arena is seeded by its world's number and waits on frames, so
+// what it measures does not depend on who else is running.
+async function inParts() {
+  const wallStart = Date.now();
+  const parts = Array.from({ length: WORKERS }, (_, i) => WORLDS.filter((_, j) => j % WORKERS === i));
+  console.log(`Measuring ${WORLDS.length} worlds, ${WORKERS} at a time...`);
+  const done = await Promise.all(
+    parts.map(async (worlds) => {
+      const json = path.join(SHOT_DIR, `part-${worlds.join('-')}.json`);
+      fs.rmSync(json, { force: true });
+      const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], {
+        env: { ...process.env, QM_URL: URL, QM_GREY_WORKERS: '1', QM_GREY_WORLDS: worlds.join(','), QM_GREY_JSON: json },
+        stdio: ['ignore', 'pipe', 'inherit'],
+      });
+      let out = '';
+      child.stdout.on('data', (d) => (out += d));
+      const code = await new Promise((resolve, reject) => {
+        child.on('error', reject);
+        child.on('close', resolve);
+      });
+      console.log(`\n######## world ${worlds.join(', ')} -- ${code === 0 ? 'clean' : `exit ${code}`}\n${out.trimEnd()}`);
+      return { code, json };
+    })
+  );
+  const tables = done.filter((d) => fs.existsSync(d.json)).map((d) => JSON.parse(fs.readFileSync(d.json, 'utf8')));
+  const rows = tables.flatMap((t) => t.rows).sort((a, b) => a.world - b.world);
+  for (const d of done) fs.rmSync(d.json, { force: true });
+  if (JSON_OUT && tables.length) fs.writeFileSync(JSON_OUT, JSON.stringify({ ...tables[0], rows }, null, 2));
+  const ok = done.every((d) => d.code === 0) && rows.length === WORLDS.length;
+  console.log(`\n=== ALL PARTS: ${rows.filter((r) => r.verdict === 'PASS').length}/${WORLDS.length} arenas legible, ${ok ? 'PASS' : 'FAIL'}. Wall time: ${((Date.now() - wallStart) / 1000).toFixed(1)}s.`);
+  await gameServer.close();
+  return ok;
+}
+
 const short = (k) =>
   ({ playerCrystal: 'plyCry', opponentCrystal: 'oppCry', playerHpBar: 'plyBar', opponentHpBar: 'oppBar' })[k];
 const fmt = (e) => (e ? `${e.salience.toFixed(1)}(x${e.margin.toFixed(2)})` : 'n/a');
 
-main()
+(WORKERS > 1 ? inParts() : main())
   .then((ok) => process.exit(ok ? 0 : 1))
   .catch((e) => {
     console.error('FATAL:', e);

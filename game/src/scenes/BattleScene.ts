@@ -682,6 +682,8 @@ export class BattleScene extends Phaser.Scene {
   private logFrame!: PanelFrame;
   private logBasePx = 14;
   private turnPreviewRow?: Phaser.GameObjects.Container;
+  // What the row on screen was drawn from (drawTurnPreview).
+  private turnPreviewOf = '';
   // The dark layer under whichever read-me panel is up (setScrim).
   private scrim?: Phaser.GameObjects.Rectangle;
   private moveMenu?: Phaser.GameObjects.Container;
@@ -911,6 +913,7 @@ export class BattleScene extends Phaser.Scene {
     this.arenaZoom = 1;
     this.playerPlate = undefined;
     this.turnPreviewRow = undefined;
+    this.turnPreviewOf = '';
     this.moveMenu = undefined;
     this.scrim = undefined;
     this.sampledName = '';
@@ -3092,7 +3095,9 @@ export class BattleScene extends Phaser.Scene {
         .setOrigin(0.5, 0);
       c.add(bodyText);
       y += bodyText.height + 14;
-      const btn = this.addAnswerButton(c, y, buttonLabel, scale, contentWidth, finish);
+      const btn = this.addAnswerButton(c, y, buttonLabel, scale, contentWidth, () => {
+        if (!inPressGrace()) finish();
+      });
       y += btn.height + 8;
       return { container: c, panelHeight: y - top + 10 };
     };
@@ -3107,6 +3112,8 @@ export class BattleScene extends Phaser.Scene {
     container = built.container;
     const panel = addPanelFrame(this, FIELD_W / 2, top + built.panelHeight / 2, panelWidth, built.panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
+    // A tap meant for the fight can land where the button appears.
+    armPressGrace();
 
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       if (done) return;
@@ -3159,11 +3166,9 @@ export class BattleScene extends Phaser.Scene {
   // of its own, so it needs no special handling here -- killTweensOf on it
   // is just a harmless no-op, and `destroy(true)` still reclaims it along
   // with everything else in the row.
+  // A row that would come out the same is left standing: a pick asks for it
+  // again on the very frame its attack starts.
   private drawTurnPreview() {
-    if (this.turnPreviewRow) {
-      killTweensDeep(this, this.turnPreviewRow);
-      this.turnPreviewRow.destroy(true);
-    }
     const { fasterIsPlayer, fasterHits } = this.currentHitOrder();
     const roundPattern: boolean[] = [];
     for (let i = 0; i < fasterHits; i++) roundPattern.push(fasterIsPlayer);
@@ -3172,15 +3177,16 @@ export class BattleScene extends Phaser.Scene {
     const sequence = Array.from({ length: TURN_PREVIEW_LENGTH }, (_, i) =>
       i < remaining.length ? remaining[i] : roundPattern[(i - remaining.length) % roundPattern.length]
     );
-    this.turnPreviewRow = drawTurnPreview(
-      this,
-      sequence,
-      this.playerMaterial,
-      this.opponentView(),
-      this.opponentIconKind(),
-      getPlayerDopantLook(this.game.registry),
-      this.learned()
-    );
+    const opponent = this.opponentView();
+    const dopant = getPlayerDopantLook(this.game.registry);
+    const of = JSON.stringify([sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned()]);
+    if (this.turnPreviewRow && of === this.turnPreviewOf) return;
+    this.turnPreviewOf = of;
+    if (this.turnPreviewRow) {
+      killTweensDeep(this, this.turnPreviewRow);
+      this.turnPreviewRow.destroy(true);
+    }
+    this.turnPreviewRow = drawTurnPreview(this, sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned());
   }
 
   // What the opponent throws on one of its own slots, rolled fresh each time.
@@ -3345,7 +3351,7 @@ export class BattleScene extends Phaser.Scene {
   // bottom-anchored LOG_Y, but a message that wraps to two lines (e.g. a
   // quasiparticle-mismatch hit's "No natural defense against this!" suffix)
   // would otherwise run its second line off the bottom of the canvas at a
-  // fixed y. `wrapWidth` keeps it clear of the move menu, which shares
+  // fixed y. LOG_WRAP_WIDTH keeps it clear of the move menu, which shares
   // this row's vertical band.
   // Every combat-log update goes through here, clamped into the band the
   // frame leaves free at the bottom-left (LOG_MIN_TOP..BOTTOM_RAIL) rather
@@ -3358,20 +3364,20 @@ export class BattleScene extends Phaser.Scene {
   // size when a clause is added while it is being read.
   private setLogText(
     text: string,
-    { minTop = LOG_MIN_TOP, wrapWidth = LOG_WRAP_WIDTH, room = '', maxPx = this.logBasePx } = {}
+    { room = '', maxPx = this.logBasePx } = {}
   ) {
-    this.logText.setWordWrapWidth(wrapWidth - 2 * LOG_PAD_X);
+    this.logText.setWordWrapWidth(LOG_WRAP_WIDTH - 2 * LOG_PAD_X);
     let px = maxPx;
     this.logText.setFontSize(`${px}px`);
     this.logText.setText(text + room);
-    while (px > 10 && this.logText.height > BOTTOM_RAIL - minTop) {
+    while (px > 10 && this.logText.height > BOTTOM_RAIL - LOG_MIN_TOP) {
       px -= 1;
       this.logText.setFontSize(`${px}px`);
     }
     if (room) this.logText.setText(text);
-    const y = Math.max(minTop, BOTTOM_RAIL - this.logText.height);
+    const y = Math.max(LOG_MIN_TOP, BOTTOM_RAIL - this.logText.height);
     this.logText.setPosition(LOG_X, y);
-    this.logFrame.setPosition(LOG_X, y).setSize(wrapWidth, this.logText.height);
+    this.logFrame.setPosition(LOG_X, y).setSize(LOG_WRAP_WIDTH, this.logText.height);
   }
 
   private addToLog(clause: string) {

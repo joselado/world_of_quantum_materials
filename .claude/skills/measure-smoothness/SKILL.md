@@ -36,7 +36,7 @@ says what a draw call costs. This skill is the procedure around them.
 
 ## The instruments
 
-Both are in this skill's `scripts/` folder. They serve the game themselves;
+All are in this skill's `scripts/` folder. They serve the game themselves;
 `QM_URL` names a server that is already up.
 
 ```
@@ -49,6 +49,8 @@ OBJECTS=1 node walk-gaps.mjs ow10goal                   # which object costs the
 node frozen-ab.mjs title hub ow1 ow2mid ow10goal ow1panel bt1 bt6r
 node arc-proof.mjs /tmp/arcs.png                        # the arc rule against Phaser's count
 node ground-sweep.mjs ow1 ow3 ow3mid ow3goal ow4goal    # ground that nothing covers, and pops
+THROTTLE=6 node work-per-frame.mjs title hub ow2mid      # ms of JavaScript a frame
+THROTTLE=6 FIRST=1 node work-per-frame.mjs              # first entry to the Lab, first panels
 ```
 
 `walk-gaps.mjs` holds the up arrow in an overworld (`ow<N>`) and stands still
@@ -120,6 +122,13 @@ before optimizing: the three have different causes.
 
 ## Reading the numbers
 
+- Look at what was measured once, with a screenshot. The title screen loads the
+  empty save over whatever a script has seeded, so a Lab measured after it had
+  no guardian in it and read 0.3 ms a frame (`common.mjs` seeds again at every
+  scene now).
+- `scene.start` called from outside the game loop builds the scene on the spot,
+  not in a frame, so a build has to be timed around the call.
+
 - A gap is what a player sees. A "busy stretch" in a CPU profile is not: at a
   slowdown every frame runs into the next, and the profile shows 300 ms of
   work where the screen shows steady 33 ms frames. This was read as a stall
@@ -128,9 +137,8 @@ before optimizing: the three have different causes.
 - An unmet guardian opens its panel when the player reaches the middle of a
   world. The scripts mark every guardian as met; a script of your own must do
   the same or it measures a panel being built.
-- When every scene holds 60 fps at x6, gaps rank nothing. Wrap
-  `__game.loop.callback` and sum the milliseconds of work per frame instead,
-  and profile the longest frame by name: a single stall is what is left to find.
+- When every scene holds 60 fps at x6, gaps rank nothing. Read
+  `work-per-frame.mjs` instead, and profile the longest frame by name: a single stall is what is left to find.
 - A slow stretch that is equally slow with `vectors=phaser` is not caused by
   the vector layers.
 

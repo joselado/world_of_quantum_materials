@@ -122,7 +122,7 @@ export function makeDresselhausAvatar(scene: Phaser.Scene, scale = 1): Phaser.Ga
   inner.add(loose);
   breathe(scene, loose, { y: { from: -0.7 * scale, to: 1.6 * scale }, alpha: { from: 1, to: 0.6 } }, 2100);
   // Electrons on their way down the tube, round and round.
-  const electrons = [0, 1, 2].map(() => paintedLayer(scene, 'dresselhaus-electron', scale, (ctx) => orb(ctx, 0, 0, 1.7, 0xffffff)));
+  const electrons = [0, 1, 2].map(() => paintedLayer(scene, 'dresselhaus-electron', scale, (ctx) => orb(ctx, 0, 0, 1.7, 0xffffff), { spot: { x: 0, y: 0 } }));
   inner.add(electrons);
   carry(scene, electrons, scale, 7000, (u) => {
     const p = onTube(6 * Math.PI * u, TOP + 2 + (FOOT - TOP - 5) * u);

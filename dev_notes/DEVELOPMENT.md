@@ -712,7 +712,9 @@ size that fits.
 `phone: a world, a battle and a finger` open the game on an emulated phone, 844x390, and look at
 every panel: each target at least 41 canvas pixels tall, no line below 14, nothing past the edge. The
 second also touches a button beside its edge, which has to press it, and well away from it, which
-must not.
+must not. It repeats that in the last stage of World 10's fight, where the arena is drawn by a second
+camera and a place on the screen is another one in the arena. The first test also opens the panels in
+the states that are hardest on a finger: Bloch with three epochs, and a crystal with the longest name.
 
 **The resize test holds the pictures to the window.** `screen: pictures after the window grows`
 doubles the window with the Lab open and asks that every crystal and guardian is painted again at
@@ -843,7 +845,7 @@ nothing about the game.
 
 ## Measuring the music arc
 
-**`npm run music-arc-check`** (`scripts/music-arc-check.mjs`, ~17 minutes)
+**`npm run music-arc-check`** (`scripts/music-arc-check.mjs`, ~3 minutes)
 makes the soundtrack's per-world arc checkable without listening to it. The
 ten worlds darken as the player advances (`dev_notes/WORLDS.md`'s light
 rule) and the score carries that; "it sounds darker" is not something a
@@ -857,8 +859,13 @@ roughness proxy for sensory dissonance, and a detected-onset rate standing in
 for note density x tempo. It measures the audio that actually comes out and
 never imports the score tables, so it can't restate the intent it exists to
 check. `QM_MUSIC_STYLE=modern` measures the Modern arrangement instead,
-`QM_MUSIC_CAPTURE_MS` sets the per-score window, and `QM_MUSIC_JSON=path`
-dumps the raw table for diffing two runs.
+`QM_MUSIC_CAPTURE_MS` sets the per-score window, `QM_MUSIC_KEYS=battle:3`
+measures the scores it names, and `QM_MUSIC_JSON=path` dumps the raw table for
+diffing two runs.
+
+The capture runs in real time, 45 seconds a score, so the scores are dealt out
+to seven browsers (`QM_MUSIC_WORKERS`). Each has an audio thread of its own, and
+the numbers of a score are those of a run with one browser to about one percent.
 
 It is also where `music.ts`'s own module-load `assertLoopBeats` assertion
 gets caught: a track whose note lengths don't sum to its score's `loopBeats`
@@ -1269,8 +1276,11 @@ stands still in each scene; the walking measurement is
 `.claude/skills/measure-smoothness/scripts/walk-gaps.mjs`, which holds the up
 arrow through the measured window on the machine's real GPU and prints the
 gaps between shown frames (`THROTTLE=6` for the slowed CPU, `OBJECTS=1` to
-list what each object's own render call costs). The `measure-smoothness` skill
-is the procedure around both.
+list what each object's own render call costs). Where every scene holds the
+display's refresh the gaps rank nothing, and `work-per-frame.mjs` beside it prints
+the milliseconds of JavaScript a frame takes instead (`FIRST=1` for the first
+opening of the Lab and of each guardian's panel). The `measure-smoothness` skill
+is the procedure around them.
 
 ## Checking the vector layers
 
@@ -1389,7 +1399,7 @@ column, 26 at the base world size).
 
 ## Checking arena legibility
 
-**`npm run greyscale-check`** (`scripts/greyscale-check.mjs`, ~4 minutes)
+**`npm run greyscale-check`** (`scripts/greyscale-check.mjs`, about a minute)
 answers the question a backdrop change can quietly break: do the two crystals
 and the two HP bars still read against whatever is drawn behind them, in all
 ten worlds? It is the squint test made mechanical -- shrink the frame, drain
@@ -1413,8 +1423,8 @@ they are measured part-drained rather than in the one frame where they are
 guaranteed full. `Math.random` is stubbed with a seeded stream and every tween
 is rewound to phase zero and paused before capture, so two runs render the
 same ten arenas: a world both runs reach agrees to the last decimal on every
-number below. All ten take about four minutes in one run, and `QM_GREY_WORLDS`
-splits them over several runs at once. It is not part of `npm run gate`: run it
+number below. The worlds are dealt out to four runs of the script at a time
+(`QM_GREY_WORKERS`), and `QM_GREY_WORLDS` measures only the ones it names. It is not part of `npm run gate`: run it
 after a change to an arena, a crystal's colour or a health bar.
 
 Three frames are captured per arena: the full frame, the backdrop alone, and

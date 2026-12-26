@@ -4,6 +4,7 @@ import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
 import { music } from '../audio/music';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
+import { addFastGraphics } from '../art/fastGraphics';
 import { bakeLayers } from '../art/bake';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { buildQumatuomiMap, drawQumatuomiPlate, QUMATUOMI_NATIVE_W } from '../art/qumatuomiMap';
@@ -167,7 +168,7 @@ export class TitleScene extends Phaser.Scene {
     // The star network at the top -- the machine already lurking over the
     // title, before the game has said a word about it. update() below
     // redraws it each frame for the twinkle.
-    this.starsG = this.add.graphics();
+    this.starsG = addFastGraphics(this);
     this.redrawContent(registry);
 
     // Once, so a held or repeated SPACE can't queue the Hub twice; a press

@@ -254,6 +254,10 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
 
           const unlockedHosts = (scene.game.registry.get('andersonUnlockedHosts') as string[]) ?? [];
           const hostUnlocked = superposition || unlockedHosts.includes(previewMaterial.name);
+          // Moves of its own can have come from another guardian, and then the
+          // next step sells nothing.
+          const known = scene.getUnlockedMoves();
+          const nothingToLearn = previewMaterial.moves.every((id) => known.includes(id));
 
           rightY = renderStatusAndConfirm({
             scene,
@@ -267,6 +271,10 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
             statusCap: 1.1,
             status: hostUnlocked
               ? 'Already unlocked, free to learn its moves.'
+              : nothingToLearn
+              ? hostDoping(scene, previewMaterial, hostUnlocked)
+                ? 'You already know its moves, so doping it in is free.'
+                : 'You already know its moves.'
               : `Costs ${ANDERSON_DOPE_COST} qumatessence to learn its moves (one-time, host-wide).`,
             // Picking a host to browse its moveset is always free -- only
             // learning one of its actual moves at the second step

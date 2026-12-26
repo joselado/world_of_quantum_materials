@@ -48,7 +48,7 @@ function paintDecay(ctx: Ctx) {
   // The curve itself, and smaller samples of the same stuff inside it, which
   // halve in the same time.
   for (const [inward, width, alpha] of [[1, 1, 1], [0.72, 0.45, 0.7], [0.46, 0.4, 0.55], [0.22, 0.35, 0.45]]) {
-    for (const s of [-1, 1]) runningLine(ctx, edge(s, inward), width, RADIUM, inward === 1 ? PALE : RADIUM, (u) => alpha * (1 - 0.4 * u), 48);
+    for (const s of [-1, 1]) runningLine(ctx, edge(s, inward), width, RADIUM, inward === 1 ? PALE : RADIUM, (u) => alpha * (1 - 0.4 * u) * Math.min(1, 9 * (1 - u)), 48);
   }
   // A bar at the start and after each half-life.
   for (let n = 0; n < 5; n++) {
@@ -90,7 +90,7 @@ export function makeSklodowskaCurieAvatar(scene: Phaser.Scene, scale = 1): Phase
 
   for (const e of EMITTED) {
     e.angles.forEach((angle, i) => {
-      const dot = paintedLayer(scene, `curie-${e.name}`, scale, (ctx) => orb(ctx, 0, 0, e.size, e.color));
+      const dot = paintedLayer(scene, `curie-${e.name}`, scale, (ctx) => orb(ctx, 0, 0, e.size, e.color), { spot: { x: 0, y: 0 } });
       inner.add(dot);
       carry(scene, [dot], scale, e.duration * (1 + 0.15 * i), (u) => ({ ...track(angle, e.bend, 6 + (e.reach - 6) * u), alpha: 1 - u ** 3 }));
     });

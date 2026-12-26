@@ -57,10 +57,16 @@ export async function openGame({ width, height, query = '', throttle = 1 }) {
     // which is half a second of building text, not a frame of walking), and
     // no wild crystal to walk into.
     const tut = await import('/src/data/tutorial.ts');
-    g.registry.set('tutorialTipsSeen', Object.keys(tut.TUTORIAL_TIPS));
-    g.registry.set('worldLoreSeen', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    g.registry.set('metGuardians', ['noether', 'bloch', 'dresselhaus', 'landau', 'kondo', 'majorana', 'anderson', 'franklin', 'feynman', 'sklodowskaCurie']);
-    g.registry.set('encounterDensity', 0);
+    // Kept as a function, because the title screen loads the empty save over
+    // all of it: startScene seeds again for every scene, or a Lab measured
+    // after the title is a Lab with nobody in it.
+    window.__seed = () => {
+      g.registry.set('tutorialTipsSeen', Object.keys(tut.TUTORIAL_TIPS));
+      g.registry.set('worldLoreSeen', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      g.registry.set('metGuardians', ['noether', 'bloch', 'dresselhaus', 'landau', 'kondo', 'majorana', 'anderson', 'franklin', 'feynman', 'sklodowskaCurie']);
+      g.registry.set('encounterDensity', 0);
+    };
+    window.__seed();
     const gl = g.renderer.gl;
     const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
     return {
@@ -90,6 +96,7 @@ export async function startScene(page, id) {
     g.loop.wake();
     if (window.__vectorCache) window.__vectorCache(true);
     for (const k of ['Title', 'Hub', 'Overworld', 'Battle']) if (g.scene.isActive(k) || g.scene.isSleeping(k)) g.scene.stop(k);
+    window.__seed();
     g.scene.start(key, data);
   }, start);
   await sleep(id.startsWith('bt') ? 5500 : 3000);

@@ -52,6 +52,7 @@ const SLOP = 8;
 const box = new Phaser.Geom.Rectangle();
 const matrix = new Phaser.GameObjects.Components.TransformMatrix();
 const parents = new Phaser.GameObjects.Components.TransformMatrix();
+const point = new Phaser.Math.Vector2();
 
 type Target = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.ComputedSize & Phaser.GameObjects.Components.Origin;
 
@@ -82,6 +83,10 @@ export function installFingerReach(): void {
     const inside = this as unknown as { _list: Target[]; manager: { inputCandidate(o: unknown, c: unknown): boolean } };
     const camera = pointer.camera;
     if (!camera) return hit;
+    // The touch as this camera sees it. `pointer.worldX` is of the last camera
+    // Phaser tried, which is another one where a scene has two (BattleScene's
+    // settleArenaZoom).
+    const at = camera.getWorldPoint(pointer.x, pointer.y, point);
     // Canvas pixels per CSS pixel.
     const unit = this.scene.scale.gameSize.width / Math.max(1, this.scene.scale.displaySize.width);
     let nearest: Target | undefined;
@@ -90,8 +95,8 @@ export function installFingerReach(): void {
       if (!inside.manager.inputCandidate(target, camera) || standsBehindPanel(target)) continue;
       const b = hitBox(target);
       if (!b) continue;
-      const dx = Math.max(b.left - pointer.worldX, 0, pointer.worldX - b.right);
-      const dy = Math.max(b.top - pointer.worldY, 0, pointer.worldY - b.bottom);
+      const dx = Math.max(b.left - at.x, 0, at.x - b.right);
+      const dy = Math.max(b.top - at.y, 0, at.y - b.bottom);
       const reach = (size: number) => Math.max(SLOP * unit, HALF_FINGER * unit - size / 2);
       if (dx > reach(b.width) || dy > reach(b.height)) continue;
       const away = Math.hypot(dx, dy);

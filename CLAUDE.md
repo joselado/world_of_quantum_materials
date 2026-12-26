@@ -162,6 +162,13 @@ well as for a desktop: plates go through `game/src/ui/touch.ts` (`forFinger`, `f
 `notePx`), nothing needs a key or a hover, and `npm run component-check -- --only phone`
 measures it. `dev_notes/STYLE.md`'s "On a phone" has the numbers.
 
+## The worlds are joined
+Consecutive worlds have to look connected. Locked by the owner on 2026-12-26: "make sure worlds
+look connected, some of those images seem they are disconnected (lock this)". At both ends of a
+world the road runs on out of the picture, toward the next world and toward the one before. The
+rule and its two exceptions are in `dev_notes/WORLDS.md` ("The worlds are joined"), and
+`npm run mapgen:check` holds the road back.
+
 ## Enemies in short
 ### Ordinary wild encounters
 Worlds 1-8 each draw their wild encounters primarily from a curated, dedicated set of types

@@ -179,9 +179,8 @@ const BOSS_HP_SHINE = 0xff6b6b;
 // sides (LOG_MIN_TOP..BOTTOM_RAIL) and its text shrinks to fit that band
 // (BattleScene.setLogText) rather than climbing into the player's crystal,
 // which is what a long line at the largest text-size preset would otherwise
-// do. The end-of-battle summary runs several lines longer and passes its own
-// wider wrap/higher ceiling instead -- the move menu is already destroyed by
-// then, so there is no panel left for it to stay clear of.
+// do. The end-of-battle summary stands on a panel of its own
+// (BattleScene.showSummary).
 export const LOG_X = 20;
 export const LOG_Y = BOTTOM_RAIL - 24;
 export const LOG_MIN_TOP = PLAYER_POS.y + SHADOW_DROP + 19;

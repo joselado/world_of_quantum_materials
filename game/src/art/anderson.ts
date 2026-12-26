@@ -114,7 +114,7 @@ export function makeAndersonAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameO
   for (let i = 0; i < 5; i++) {
     const angle = 0.4 + i * 1.27;
     const reach = [19, 14, 22, 16, 20][i] * scale;
-    const spark = paintedLayer(scene, 'anderson-spark', scale, (ctx) => orb(ctx, HEART.x, HEART.y, 1.6, COPPER));
+    const spark = paintedLayer(scene, 'anderson-spark', scale, (ctx) => orb(ctx, HEART.x, HEART.y, 1.6, COPPER), { spot: { x: 0, y: -5 } });
     inner.add(spark);
     scene.tweens.add({ targets: spark, x: { from: 0, to: reach * Math.cos(angle) }, y: { from: 0, to: reach * Math.sin(angle) }, alpha: { from: 1, to: 0.1 }, duration: 1500 + 240 * i, delay: 310 * i, yoyo: true, repeat: -1, ease: 'Sine.easeOut' });
   }

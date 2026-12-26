@@ -2999,7 +2999,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private gateAtPlayer(): 'forward' | 'backward' | null {
     const { x, y } = this.playerTile;
     if ((y === this.goalTile.y || y === this.goalTile.y + 1) && Math.abs(x - this.goalTile.x) <= PASS_HALF_WIDTH) return 'forward';
+    // The way back is offered on the start tile and all along the road that
+    // runs on behind it (world/generators/shared.ts's carryEntryRoad).
     if (y === this.startTile.y && x === this.startTile.x) return 'backward';
+    if (y > this.startTile.y) return 'backward';
     return null;
   }
 
@@ -3056,10 +3059,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Either one reaches confirmGate, so only the wording changes.
   private gatePromptLabel(gate: 'forward' | 'backward'): string {
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    if (gate === 'backward') return `${press} to go back to ${this.world === 1 ? 'the Lab' : worldName(this.world - 1)}`;
+    // A world's name goes to the next line whole.
+    const whole = (name: string) => name.replace(/ /g, '\u00a0');
+    if (gate === 'backward') return `${press} to go back to ${this.world === 1 ? 'the Lab' : whole(worldName(this.world - 1))}`;
     if (!this.isRivalDefeated()) return `${press} to challenge ${this.getWorldRival()?.name ?? 'the rival'}`;
     if (this.world >= FINAL_WORLD) return `${press} to look out over the worlds`;
-    return `${press} to cross into ${worldName(this.world + 1)}`;
+    return `${press} to cross into ${whole(worldName(this.world + 1))}`;
   }
 
   // This world's guardian when the player is standing with them: on the

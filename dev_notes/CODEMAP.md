@@ -473,8 +473,10 @@ game/src/
     sklodowskaCurie.ts            makeSklodowskaCurieAvatar() -- radium star over a decay curve, world 10
     guardians/                   What the ten avatar builders above share: light.ts (the brush: glowLine,
                                   curve, orb, ring, bloom, mind, runningLine) and figure.ts (paintedLayer,
-                                  a figure's layer as a texture at the display's scale; pivot, turn,
-                                  breathe, carry, floating for the slow motion)
+                                  a figure's layer as a texture at the display's scale, on a small box
+                                  of its own with `spot`; pivot, turn, breathe, run, carry, floating for
+                                  the slow motion. Every tween targets an object of the avatar, `run`'s
+                                  counter included, so setTweensPausedDeep parks a figure out of sight)
     modelOfYou.ts                makeModelOfYou(scene, size, form, at, opts) -- The Model of You, World 10's
                                   second finale stage: consuming.ts's drawNetDisc network in the player's
                                   colour behind a geometry mask cut by crystals.ts's drawCrystalSilhouette
@@ -2286,10 +2288,13 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
   goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
-  touch that meets nothing the nearest target within reach. `component-check`'s `phone:` tests
+  touch that meets nothing the nearest target within reach, both measured through the camera
+  Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
   measure all three on every panel.
 - `index.html`'s `#turn` overlay for an upright phone, the canvas's `100dvh` (a phone's address bar
   comes and goes), and `ui/fullscreen.ts`'s landscape lock.
+- `audio/music.ts`'s `visibilitychange` listener, which holds the score while a handheld shows
+  another app or a dark screen. On a desktop a tab in the background plays on.
 - `scenes/overworld/touchControls.ts`'s `createTouchPad(scene, depth)` -- the four walking
   arrows in the world's bottom-left corner. A handle (`held()`/`setVisible()`/`destroy()`)
   rather than one of `scenes/overworld/`'s per-frame render functions, since the pad holds the
@@ -2336,7 +2341,11 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
 - `gateAtPlayer()` -- which pass the player is standing at, if any: the mouth row or the throat
   row itself (the throat becomes walkable the moment its rival falls, and the offer to cross has
   to survive the player stepping into the gap they are being offered), within `PASS_HALF_WIDTH`
-  of the forward throat; or exactly on `startTile` for the backward one.
+  of the forward throat; or on `startTile` or any row behind it for the backward one.
+  The road on those rows is `generators/shared.ts`'s `carryEntryRoad`, called by `mapgen.ts` for
+  every world after the first: the entry throat carried to the grid's near edge. They are pass rows
+  (`passZoneRows`), so nothing spawns there, and `scripts/mapgen-check.mjs` requires the road and
+  allows no ground behind the start wider than it.
 - `updateGatePrompt()` -- called every frame from `update()`. Shows/hides `gatePrompt`, the HUD
   prompt (`fontPx`, so it obeys every text-size preset), and sets it interactive exactly while it
   is visible, so clicking it and pressing the key are the same action on the same object.
@@ -2923,11 +2932,7 @@ The arena draws no event horizon -- that belongs to the walk up to the pass. The
 tint: `world/generators/world6.ts` writes `SEA_TINT` on every tile seaward of the beach (its
 `isSeaTint` reads it back) and nothing on the rock, and its `finishWorld6Map`, the shape's `finish`,
 settles that against the finished grid so whatever the shared chokepoint and pass tapers block on
-the sea side is water, and whatever tile of a tide pool they open to walk on is beach. The same
-generator carries the entry throat on behind the start tile to the grid's near edge as the visible
-way back; those rows are pass rows (`generators/shared.ts`'s `passZoneRows`, which takes the grid
-height for it), so nothing spawns on them, and `scripts/mapgen-check.mjs`'s band rule allows
-walkable ground behind the start only inside the throat's own width. The rock is a boulder per tile
+the sea side is water, and whatever tile of a tide pool they open to walk on is beach. The rock is a boulder per tile
 (`boulder`: the tile's outline pulled in toward its centre by a per-corner amount, lifted by its own
 height with front faces dropped to the ground), shaded by `sublattice`, with the domain wall a crack
 along the tile edge where `domainParity` changes; the sea's tiles are washed in one blue with

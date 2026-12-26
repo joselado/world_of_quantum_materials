@@ -305,11 +305,25 @@ function outOfBandTile(walkable, gridW, gridH, goalY, start) {
     if (y >= goalY && y <= start.y) continue;
     for (let x = 0; x < gridW; x++) {
       if (!walkable[y][x]) continue;
-      // Behind the start row the entry throat itself may run on to the
-      // grid's edge (world6.ts's way back); anything wider than the throat
+      // Behind the start row the entry throat itself runs on to the grid's
+      // edge (roadBackFault); anything wider than the throat
       // is ground the world is offering where nothing should stand.
       if (y > start.y && Math.abs(x - start.x) <= PASS_HALF_WIDTH) continue;
       return key(x, y);
+    }
+  }
+  return null;
+}
+
+// Every world a player walks into is joined to the one before it: the road
+// runs on behind the start, as wide as the throat, to the grid's near edge
+// (WORLDS.md, "The worlds are joined"). World 1 is entered from the Lab, which
+// is no place, and has nothing behind it.
+function roadBackFault(walkable, gridH, world, start) {
+  if (gridH - 1 <= start.y) return 'no row lies behind the start';
+  for (let y = start.y + 1; y < gridH; y++) {
+    for (let x = start.x - PASS_HALF_WIDTH; x <= start.x + PASS_HALF_WIDTH; x++) {
+      if (walkable[y][x] !== world > 1) return world > 1 ? `the road back is broken at ${key(x, y)}` : `World 1 has ground behind its start at ${key(x, y)}`;
     }
   }
   return null;
@@ -365,10 +379,12 @@ function checkWorld(size, world, playerType) {
     // is the view past the exit pass (plan.ts and OverworldScene read that
     // row as the world's far edge), south of the start row is behind the
     // entry pass, and wilds, tokens and respawns would land on either. The
-    // one exception is the entry throat's own width behind the start,
-    // which a world may carry to the grid's edge as the way back: those
-    // rows are pass rows (passZoneRows), so nothing spawns on them.
+    // one exception is the entry throat's own width behind the start, the
+    // road to the world before: those rows are pass rows (passZoneRows), so
+    // nothing spawns on them.
     const outside = outOfBandTile(map.walkable, GRID_W, GRID_H, map.goal.y, map.start);
+    const road = roadBackFault(map.walkable, GRID_H, world, map.start);
+    if (road) fail(road);
     if (outside) fail(`walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
 
     // Nothing spawns on a pass row or on the guardian's own tile; anywhere
@@ -464,5 +480,5 @@ if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
   process.exit(1);
 }
-console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, tints, invariants of neighbouring domains, vacancies.');
+console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, tints, invariants of neighbouring domains, vacancies.');
 }

@@ -42,6 +42,7 @@ import {
   forceChokepoint,
   narrowGoalPass,
   openStartMouth,
+  carryEntryRoad,
   passZoneRows,
   reachable,
   reachableGround,
@@ -142,6 +143,8 @@ export function generateWorldMap(
     // another.
     narrowGoalPass(candidate.walkable, gridW, gridH, candidate.goal, candidate.mid, scale);
     openStartMouth(candidate.walkable, gridW, gridH, candidate.start, candidate.mid, scale);
+    // World 1 is entered from the Lab, which is no place, so nothing lies behind it.
+    if (world > 1) carryEntryRoad(candidate.walkable, gridW, gridH, candidate.start);
     if (!reachable(candidate.walkable, gridW, gridH, candidate.start, candidate.goal)) continue;
     if (!verifyChokepoint(candidate.walkable, gridW, gridH, candidate.start, candidate.goal, candidate.mid)) continue;
     if (hasSingleTileCrossing(candidate, gridW, gridH, scale)) continue;
@@ -155,6 +158,7 @@ export function generateWorldMap(
     forceChokepoint(result.walkable, gridW, result.mid);
     narrowGoalPass(result.walkable, gridW, gridH, result.goal, result.mid, scale);
     openStartMouth(result.walkable, gridW, gridH, result.start, result.mid, scale);
+    if (world > 1) carryEntryRoad(result.walkable, gridW, gridH, result.start);
   }
 
   // Nothing spawns inside either pass. Encounters are sampled per corridor

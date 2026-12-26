@@ -93,7 +93,7 @@ export function makeNoetherAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameOb
   breathe(scene, wings, { alpha: { from: 0.82, to: 1 } }, 1800);
 
   for (const [i, wing] of WINGS.entries()) for (const side of [-1, 1]) {
-    const charges = Array.from({ length: wing.charges }, () => paintedLayer(scene, 'noether-charge', scale, (ctx) => orb(ctx, 0, 0, 1.9, GOLD), { body: { edge: DEEP } }));
+    const charges = Array.from({ length: wing.charges }, () => paintedLayer(scene, 'noether-charge', scale, (ctx) => orb(ctx, 0, 0, 1.9, GOLD), { body: { edge: DEEP }, spot: { x: 0, y: 0 } }));
     inner.add(charges);
     carry(scene, charges, scale, wing.duration, (u) => wayRound(wing, side)((u + i * 0.17) % 1));
   }

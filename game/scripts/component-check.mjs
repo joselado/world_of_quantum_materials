@@ -3068,9 +3068,98 @@ async function runSuite(url, { list = false, names = null } = {}) {
         problems.push(...(await phoneFaults(name)), ...(await game.panelOverflow(page)).map((o) => `${name}: ${o}`));
       }
       if (names.length < 20) problems.push(`only ${names.length} panels, expected twenty`);
+      // Two states a panel does not open in: Bloch once there are epochs to
+      // choose from, and the crystal whose name makes the longest button.
+      for (const [name, state] of Object.entries({
+        'bloch with three epochs': { panel: 'bloch', registry: { epochUnlocked: 3 }, hub: { blochEpoch: 2 }, shows: '3' },
+        'dresselhaus on a long name': { panel: 'dresselhaus', hub: { dresselhausPreview: 'Potassium Dihydrogen Phosphate' }, shows: 'Become Potassium Dihydrogen Phosphate' },
+        'anderson on a long name': { panel: 'anderson', hub: { andersonHostPreview: 'Potassium Dihydrogen Phosphate' }, shows: 'Dope in Potassium Dihydrogen Phosphate' },
+      })) {
+        const shown = await page.evaluate(({ panel, registry, hub: fields, shows }) => {
+          const hub = window.__game.scene.getScene('Hub');
+          hub.closeDialogue();
+          for (const [k, v] of Object.entries(registry ?? {})) window.__game.registry.set(k, v);
+          Object.assign(hub, fields);
+          window.__qmPanels[panel]();
+          const texts = [];
+          const walk = (list) => list.forEach((o) => (o.list ? walk(o.list) : o.text !== undefined && o.input && texts.push(o.text)));
+          walk(hub.dialogueContainer.list);
+          return texts.includes(shows) ? null : texts;
+        }, state);
+        if (shown) problems.push(`${name}: no "${state.shows}" among ${shown.join(', ')}`);
+        await settle(1);
+        problems.push(...(await phoneFaults(name)), ...(await game.panelOverflow(page)).map((o) => `${name}: ${o}`));
+      }
       if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
       return { pass: true, detail: `the title, the Lab and ${names.length} panels hold for a finger` };
     });
+  }
+
+  // The last boss is fought with the arena pulled back under a second camera,
+  // so the arena's own coordinates are not the menu's: a touch on open ground
+  // must not press the button that stands where the arena's camera puts it.
+  async function touchesInTheLastStage() {
+    const rival = await page.evaluate(async () => (await import('/src/data/materials.ts')).getRival(10));
+    await jumpToScene('Battle', { world: 10, attackMultiplier: 1, isRival: true, wild: rival });
+    if (!(await waitScene('Battle'))) return ['the last battle never opened'];
+    await settle(30);
+    await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Battle');
+      s['turnLock'] = true;
+      s['standFinaleForm'](3);
+    });
+    const live = () => {
+      const s = window.__game.scene.getScene('Battle');
+      return !s['turnLock'] && Math.abs(s.cameras.main.zoom - s['arenaZoom']) < 1e-3;
+    };
+    if (!(await until(live, null, 20000))) return ['the last stage never went live'];
+    await settle(4);
+    const spots = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Battle');
+      const c = window.__game.canvas.getBoundingClientRect();
+      const { width: W, height: H } = window.__game.scale.gameSize;
+      const k = c.width / W;
+      const boxes = [];
+      const walk = (list) => {
+        for (const o of list) {
+          if (o.list) walk(o.list);
+          else if (o.visible && o.input?.enabled && o.input.hitArea instanceof Phaser.Geom.Rectangle) {
+            const m = o.getWorldTransformMatrix();
+            const a = o.input.hitArea;
+            const x = m.tx - o.displayOriginX + a.x;
+            const y = m.ty - o.displayOriginY + a.y;
+            boxes.push({ l: x, r: x + a.width, t: y, b: y + a.height, text: o.text });
+          }
+        }
+      };
+      walk(s.children.list);
+      const away = (b, x, y) => Math.hypot(Math.max(b.l - x, 0, x - b.r), Math.max(b.t - y, 0, y - b.b));
+      const z = s.cameras.main.zoom;
+      // The moves, which are what a press casts; the page arrows are narrower.
+      const rows = boxes.filter((b) => b.r - b.l > 150);
+      let open = null;
+      for (let y = 10; y < H - 10 && !open; y += 5)
+        for (let x = 10; x < W - 10 && !open; x += 5) {
+          // A finger reaches about 10 past a row this tall.
+          if (boxes.some((b) => away(b, x, y) < 16)) continue;
+          const [ax, ay] = [W / 2 + (x - W / 2) / z, H / 2 + (y - H / 2) / z];
+          if (rows.some((b) => away(b, ax, ay) === 0)) open = { x: c.left + x * k, y: c.top + y * k };
+        }
+      const row = rows[0];
+      return { open, beside: row && { x: c.left + row.l * k - 5, y: c.top + ((row.t + row.b) / 2) * k, text: row.text }, zoom: z };
+    });
+    if (!spots.open || !spots.beside) return [`the last stage gave no place to touch: ${JSON.stringify(spots)}`];
+    const taken = () => page.evaluate(() => window.__game.scene.getScene('Battle')['turnLock']);
+    await page.touchscreen.tap(spots.open.x, spots.open.y);
+    await settle(3);
+    const out = [];
+    if (await taken()) out.push('last stage: a touch on open ground cast a move');
+    else {
+      await page.touchscreen.tap(spots.beside.x, spots.beside.y);
+      await settle(3);
+      if (!(await taken())) out.push(`last stage: a touch 5 px beside "${spots.beside.text}" did not press it`);
+    }
+    return out;
   }
 
   async function testPhonePlay() {
@@ -3138,6 +3227,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         window.__game.scene.getScene('Battle')['showAnalyticQuestion'](MOVES.skyfallBeam, () => {});
       });
       await look('a question', false);
+      problems.push(...(await touchesInTheLastStage()));
       if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
       return { pass: true, detail: 'a world, its panels and a battle hold for a finger' };
     });

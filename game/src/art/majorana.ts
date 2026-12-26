@@ -75,13 +75,15 @@ export function makeMajoranaAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameO
     for (let i = 1; i < SITES - 1; i += 2) glowLine(ctx, segment(ctx, site(i), site(i + 1)), 1, GREEN, 0xffffff);
     for (let i = 1; i < SITES - 1; i++) orb(ctx, site(i).x, site(i).y, 1.6, GREEN);
   }, { body: { edge: DEEP } }));
-  const ends = paintedLayer(scene, 'majorana-ends', scale, (ctx) => {
-    for (const p of [site(0), site(SITES - 1)]) {
-      bloom(ctx, p.x, p.y, 6.5, GREEN, 0.8);
-      orb(ctx, p.x, p.y, 3.6, GREEN);
-    }
-  });
-  inner.add(ends);
-  breathe(scene, ends, { alpha: { from: 0.4, to: 1 } }, 1100);
+  // The two ends are one state, so they shine as one. Each has a box of its
+  // own, since their light reaches past the figure's.
+  for (const p of [site(0), site(SITES - 1)]) {
+    const end = paintedLayer(scene, 'majorana-end', scale, (ctx) => {
+      bloom(ctx, 0, 0, 6.5, GREEN, 0.8);
+      orb(ctx, 0, 0, 3.6, GREEN);
+    }, { spot: { x: 0, y: 0 } }).setPosition(p.x * scale, p.y * scale);
+    inner.add(end);
+    breathe(scene, end, { alpha: { from: 0.4, to: 1 } }, 1100);
+  }
   return outer;
 }

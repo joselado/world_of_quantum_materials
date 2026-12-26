@@ -1934,8 +1934,8 @@ station motifs are deliberately not tunnels with a visible far end.
   player's *current* form, shared by both callers so "which quasiparticle should this carry" stays
   grounded in what the crystal can actually host right now rather than a free pick from every
   class in the game. Entries read as the class's own bare name (`quasiparticleLabel`, e.g.
-  "Magnon" for `'magnon'`) plus " (current)" on one of them: on Landau's panel the class the move
-  is tuned to, on Skłodowska-Curie's the one it fights with in the form worn now (Phonon, when
+  "Magnon" for `'magnon'`) plus " (current)" on one of them: on Landau's panel the class a bought move
+  is tuned to (none before it is bought), on Skłodowska-Curie's the one it fights with in the form worn now (Phonon, when
   that form cannot host the tuned class); the
   cost lives in the pane's status line, not on the row, like every other list+detail panel.
 - **Picking never spends.** The row only sets that panel's own preview field
@@ -3043,7 +3043,8 @@ world are shaped, since world N's start is world N-1's exit.
   disclaimer text.
 - Built whole (label included) by `scenes/battle/hud.ts`'s `drawTurnPreview` -- once in
   `create()` and again on every slot (`BattleScene.runNextSlot`), so the leftmost icon is
-  always whoever acts next; the previous row is destroyed each time.
+  always whoever acts next. A row that would come out the same is left standing; any other is
+  destroyed for the new one.
 
 ## Battle move menu (`BattleScene.drawMoveMenu`)
 
