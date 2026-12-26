@@ -4311,7 +4311,7 @@ export class BattleScene extends Phaser.Scene {
     const leave = () => {
       if (left) return;
       left = true;
-      changeScene(this, 'Overworld', { world: this.world });
+      changeScene(this, 'Overworld', { world: this.world, afterBattle: true });
     };
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       onKeyPress(this, 'SPACE', leave);

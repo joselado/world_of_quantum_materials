@@ -31,6 +31,7 @@ import {
   destroyPanel,
   insertColumnDivider,
   renderListColumnFooter,
+  PAGE_OF_SELECTED,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
 } from './listDetail';
@@ -151,7 +152,9 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         0,
         y,
         'Remove',
-        () => removeImpurity(scene),
+        () => {
+          if (!inPressGrace()) removeImpurity(scene);
+        },
         200,
         `${headlinePx}px`
       );
@@ -285,9 +288,9 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
               label: `Dope in ${previewMaterial.name}`,
               onClick: () => {
                 scene.andersonSelection = previewMaterial.name;
-                scene.andersonPage = 0;
                 scene.andersonMovePage = 0;
-                scene.andersonHostPreview = null;
+                // Coming back to this step finds the same row.
+                scene.andersonHostPreview = previewMaterial.name;
                 destroyPanel(scene);
                 showAndersonPanel(scene);
                 // Its rows and its way out stand where this button does.
@@ -388,7 +391,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
     y =
       scene.renderCancelFarewellFooter(container, y, 'Never mind', () => {
         scene.andersonSelection = null;
-        scene.andersonPage = 0;
+        scene.andersonPage = PAGE_OF_SELECTED;
         scene.andersonMovePage = 0;
         destroyPanel(scene);
         showAndersonPanel(scene);
@@ -453,10 +456,12 @@ function dopeInSelected(scene: GuardianPanelHost) {
   // dope is only visible after the scene is rebuilt.
   scene.refreshPlayerCrystal();
   scene.andersonSelection = null;
-  scene.andersonPage = 0;
+  scene.andersonPage = PAGE_OF_SELECTED;
   scene.andersonMovePage = 0;
   destroyPanel(scene);
   showAndersonPanel(scene);
+  // "Remove" can stand where the pressed row was.
+  armPressGrace();
 }
 
 // Takes the impurity back out: the slot goes back to empty, the state a
@@ -469,6 +474,7 @@ function removeImpurity(scene: GuardianPanelHost) {
   scene.game.registry.set('andersonDopant', null);
   persistFromRegistry(scene.game.registry);
   scene.refreshPlayerCrystal();
+  scene.andersonPage = PAGE_OF_SELECTED;
   destroyPanel(scene);
   showAndersonPanel(scene);
 }

@@ -221,6 +221,11 @@ function addColumnButton(
   return btn;
 }
 
+// Given as the `page` of a list, opens the page that holds the selected row,
+// for a panel that comes back after its list was reordered or has another
+// number of rows on a page.
+export const PAGE_OF_SELECTED = -1;
+
 export interface RenderListColumnParams<T> {
   scene: Phaser.Scene;
   container: Phaser.GameObjects.Container;
@@ -319,7 +324,8 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const fitWhole = Math.max(1, Math.floor(available / rowH));
   const fitPerPage = items.length <= fitWhole ? fitWhole : Math.max(1, Math.floor((available - reservedControls) / rowH));
   const totalPages = Math.max(1, Math.ceil(items.length / fitPerPage));
-  const clampedPage = Phaser.Math.Clamp(page, 0, totalPages - 1);
+  const wantedPage = page === PAGE_OF_SELECTED ? Math.floor(items.findIndex((item) => idFor(item) === selectedId) / fitPerPage) : page;
+  const clampedPage = Phaser.Math.Clamp(wantedPage, 0, totalPages - 1);
   const pageItems = items.slice(clampedPage * fitPerPage, clampedPage * fitPerPage + fitPerPage);
 
   const signSize = Math.min(20, Math.round(14 * fontScale(scene)));
@@ -496,7 +502,10 @@ export function renderListColumnFooter(
     columns.leftX + columns.leftColW / 2,
     y,
     label,
-    onClick,
+    // It can stand where the button that opened the panel was.
+    () => {
+      if (!inPressGrace()) onClick();
+    },
     columns.leftColW
   );
   return y + btn.height;

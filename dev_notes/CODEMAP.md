@@ -2271,11 +2271,13 @@ one is ever in front: what takes the place calls `armPressGrace()` once it is up
 that spend, decide or leave return early while `inPressGrace()` holds. A panel arms the quarter
 second (`PRESS_GRACE_MS`), a scene the longer `SCENE_GRACE_MS` at the end of its `create()`; a
 shorter one never cuts a longer one off. Armed by: the encounter panel, the pages of the lore and of
-the rival's taunt, the release beat, Franklin's four commits, Kondo's Learn, Feynman's streak, a
-battle's questions, the title screen's erase popup as it opens and as it closes,
-`HubScene.closeDialogue`, and the `create()` of `OverworldScene`, `BattleScene` and `HubScene`. Asked by those
-panels' own buttons and by `renderStatusAndConfirm`'s, by the move menu, by the three things that
-can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt) and Space, by the
+the rival's taunt, the release beat, Franklin's four commits, Kondo's Learn, Anderson's doping, a value picked in
+Settings, a station of the Lab as it opens, Feynman's streak, a battle's questions, the title screen's erase popup as it opens and as it closes,
+`HubScene.closeDialogue` and `OverworldScene.closeDialogue`, and the `create()` of
+`OverworldScene`, `BattleScene` and `HubScene`. Asked by those panels' own buttons, by
+`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by the move menu, by the four things that
+can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt, the land below the
+cliff) and Space, by the
 Lab's stations, and by "[ Erase ]" and the title screen's main button (a click only: SPACE there is
 no second click). It is never put into `addDialogueButtonAt` itself, because buttons meant to be
 pressed in quick succession (Noether's stat points) go through it. A script presses sooner than any
@@ -2739,7 +2741,8 @@ it:
   non-null, shut gate or open, and reads neither `open` nor `reveal`.
 
 **The Qumatuomi map below the cliff.** World 10 has no next world, so once its rival is beaten
-its road stops: `OverworldScene.endsAtCliff()` is the one predicate for that state, and it feeds
+its road stops: `OverworldScene.endsAtCliff()` is the one predicate for that state, settled in
+`init()` for the whole visit, and it feeds
 three places. `overlookView()` turns it into the cliff lip -- the far edge of the goal row, which
 is the last row the terrain sweep draws -- as a depth from the camera, the screen y that projects
 to, and the goal column's lane, carried on `AtmosphereView.overlook`;
@@ -3639,7 +3642,9 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   cost/status line and a "Learn `<name>`" confirm button that
   deducts `shopCost` and appends to `unlockedMoves` directly, and points
   `scene.noetherMovePreview` at the move just bought, so the pane stays on it when no row had
-  been picked (it otherwise falls back to the first move still for sale). `ANALYTIC_MOVE_IDS`/
+  been picked (it otherwise falls back to the first move still for sale). Its page is
+  `listDetail.ts`'s `PAGE_OF_SELECTED`, which opens the page the marked row is on, since the
+  bought move goes over to the carried half; Anderson's host list comes back the same way. `ANALYTIC_MOVE_IDS`/
   `ULTIMATE_MOVE_IDS` (below) are deliberately excluded from `SHOP_MOVE_IDS` so Noether never
   also offers Landau's/Skłodowska-Curie's own moves.
 - **Noether's Stats section** (`renderShopStats`/`renderStatDetail` in the same file) is the same layout over the three
@@ -3840,7 +3845,9 @@ token, both handled earlier in the same move-completion, and either leaves a pan
 the auto-open a no-op. `openGuardian` is the only writer of `metGuardians` in the game, so a
 skipped introduction would leave that guardian unmeetable for the rest of the map -- the retries
 pass `onlyIfUnmet`, which is what keeps them from reopening an already-met guardian's panel every
-time the player crosses the row. It is the mid-corridor counterpart to `maybeReachGoal()`/
+time the player crosses the row. A return to the world asks the same way, except from a battle
+(`afterBattle` in the scene's data): a fight on the row comes back to the open panel, the Lab door
+to the prompt. It is the mid-corridor counterpart to `maybeReachGoal()`/
 `maybeReachGoal`, both still used for the goal tile's own panel. `'start'`/`'goal'` remain valid
 `tile` values (and `spawnGuardianSprite`'s tile-lookup still branches on all three) purely so a
 future guardian could choose them; nothing currently does.

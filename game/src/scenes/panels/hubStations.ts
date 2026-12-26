@@ -4,6 +4,7 @@ import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget } from '../../ui/text';
+import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { forFinger, notePx } from '../../ui/touch';
 import { fullscreenAvailable, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
@@ -1116,12 +1117,15 @@ export function showSettingsPanel(scene: HubScene) {
   container.add(stripRule);
 
   // Every row is written the same way: pick a value, write it to the
-  // registry, save, and rebuild the panel so the highlight follows.
+  // registry, save, and rebuild the panel so the highlight follows. A new
+  // text size lays the plates out anew under the pointer.
   const choose = (key: string, value: unknown, after?: () => void) => () => {
+    if (inPressGrace()) return;
     registry.set(key, value);
     persistFromRegistry(registry);
     after?.();
     showSettingsPanel(scene);
+    armPressGrace();
   };
 
   const density = DENSITY_PRESETS[encounterDensityIndex(registry)].value;

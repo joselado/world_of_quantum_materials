@@ -1169,6 +1169,63 @@ async function runSuite(url, { list = false, names = null } = {}) {
     };
   }
 
+  // Back in a world on the row of a guardian already met: from the Lab the
+  // player finds the prompt to talk, from a fight on that row the panel.
+  async function testReturnToGuardianRow() {
+    await resetRegistryOnly();
+    await page.evaluate(async () => {
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      const r = window.__game.registry;
+      r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+      r.set('worldLoreSeen', [1, 2]);
+      r.set('visitedWorlds', [1, 2]);
+      r.set('metGuardians', ['bloch']);
+    });
+    await jumpToScene('Overworld', { world: 2, regenerate: true });
+    if (!(await waitOverworldActive(2))) return { pass: false, detail: 'Overworld never active' };
+    await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Overworld');
+      const { x, y } = s['midTile'];
+      s['playerTile'] = { x, y };
+      s['camPos'] = { x, y };
+      s['reachedMiddle'] = true;
+      s['returnToHub']();
+    });
+    if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+    await game.arrived(page);
+    await settle(6);
+    await page.keyboard.press('Enter');
+    if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the Lab door did not lead back' };
+    await game.arrived(page);
+    await settle(6);
+    const at = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Overworld');
+      return { row: s['playerTile'].y === s['midTile'].y, open: s['dialogueActive'] };
+    });
+    if (!at.row) return { pass: false, detail: "the Lab door did not lead back to the guardian's row" };
+    if (at.open) return { pass: false, detail: "a met guardian's panel opened unasked on the way back from the Lab" };
+
+    // The way out of a real fight, taken from its summary.
+    await page.evaluate(async () => {
+      const { getWildPool } = await import('/src/data/materials.ts');
+      const s = window.__game.scene.getScene('Overworld');
+      s['saveMapState']();
+      s['leaveTo']('Battle', { wild: getWildPool(2)[0], world: 2 });
+    });
+    if (!(await waitScene('Battle'))) return { pass: false, detail: 'the fight never opened' };
+    await game.arrived(page);
+    await page.evaluate(() => window.__game.scene.getScene('Battle')['endBattle'](true));
+    for (let i = 0; i < 20 && !(await getActiveScenes()).includes('Overworld'); i++) {
+      await page.keyboard.press('Space');
+      await settle(6);
+    }
+    if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the fight did not lead back' };
+    if (!(await until(() => window.__game.scene.getScene('Overworld')['dialogueActive'], null, 3000))) {
+      return { pass: false, detail: "a fight on the guardian's row did not come back to the panel" };
+    }
+    return { pass: true, detail: 'the Lab door comes back to the prompt, a fight on the row to the panel' };
+  }
+
   // A scene runs on under the cover that closes over it (ui/sceneChange.ts).
   // In that time it opens nothing of its own: a guardian owed an introduction
   // is not met by it. And the scene that comes back takes keys again.
@@ -1477,6 +1534,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
     };
     const defeated = () => page.evaluate(() => ({ ...(window.__game.registry.get('rivalDefeated') || {}) }));
 
+    // The second press of a double click on the finale's 'Farewell' falls on
+    // the land it stood over, and leaves the player at the edge.
+    await pressAtPass();
+    await settle();
+    await game.pressable(page);
+    const twice = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Overworld');
+      const farewell = s.dialogueContainer?.list.find((o) => o.input?.enabled && o.text === 'Farewell');
+      if (!farewell) return 'the finale panel has no Farewell';
+      farewell.emit('pointerdown', s.input.activePointer);
+      if (s['dialogueActive']) return 'Farewell did not close the finale panel';
+      s['overlookZone'].emit('pointerdown', s.input.activePointer);
+      return s['dialogueActive'] ? 'a double click on Farewell opened the map menu' : null;
+    });
+    if (twice) return fail('farewell', twice);
+    await game.pressable(page);
+    await settle();
+
     // Way in #1: the finale panel's own button.
     await pressAtPass();
     const study = await clickText(['Study the map']);
@@ -1497,6 +1572,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (!back.clicked || (await readOverworldDialogueActive())) return fail('stepback', 'map menu did not close on Step back');
 
     // Way in #2: the land itself, live only at the edge.
+    await game.pressable(page);
     const tap = await page.evaluate(() => {
       const s = window.__game.scene.getScene('Overworld');
       s['updateOverlookZone']();
@@ -2273,6 +2349,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     await settle();
     now = await state();
     if (!/to talk with/.test(now.guardian ?? '')) return { pass: false, detail: `no prompt to talk with a guardian already met: ${JSON.stringify(now)}` };
+    await game.pressable(page);
     await page.keyboard.press('Space');
     if (!(await until(() => window.__game.scene.getScene('Overworld')['dialogueActive'], null, 5000))) return { pass: false, detail: 'Space beside a met guardian opened nothing' };
     await clickText(['Farewell', 'Close']);
@@ -3095,6 +3172,90 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
   }
 
+  // Panels that rebuild under the pressing finger: the second press of a
+  // double tap changes nothing, and the row acted on stays the marked one.
+  async function testPanelsUnderTheFinger() {
+    return onPhone(async () => {
+      if (!(await openRichLab(1.5))) return { pass: false, detail: 'the Lab never opened' };
+      const got = await page.evaluate(async () => {
+        const { armPressGrace, inPressGrace } = await import('/src/ui/pressGrace.ts');
+        const { PLATE_CHOSEN } = await import('/src/ui/theme.ts');
+        const { MOVES, findMaterialByName } = await import('/src/data/materials.ts');
+        const r = window.__game.registry;
+        const hub = window.__game.scene.getScene('Hub');
+        const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
+        const open = (id) => (hub.closeDialogue(), guardians.find((g) => g.id === id).open(hub));
+        const texts = () => {
+          const out = [];
+          const walk = (list) => list.forEach((o) => (o.list ? walk(o.list) : typeof o.text === 'string' && out.push(o)));
+          walk([...(hub.dialogueContainer?.list ?? []), ...hub.children.list.filter((o) => typeof o.text === 'string')]);
+          return out;
+        };
+        const press = (label) => {
+          const btn = texts().find((o) => o.input?.enabled && o.text.startsWith(label));
+          if (!btn) throw new Error(`no "${label}" to press`);
+          btn.emit('pointerdown', hub.input.activePointer);
+        };
+        const calm = async () => {
+          while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+        };
+        // A list row is trimmed to its column, so it is matched by its start.
+        const marked = (name) => texts().some((o) => o.input && o.style.backgroundColor === PLATE_CHOSEN && name.startsWith(o.text.replace(/[.…]+$/, '')));
+        const problems = [];
+
+        hub.closeDialogue();
+        await calm();
+        press('Qumatex');
+        press('Close');
+        if (!hub.dialogueContainer) problems.push('a double tap on Qumatex closed it again');
+
+        hub.closeDialogue();
+        hub.settingsCategory = 'presentation';
+        await calm();
+        press('Settings');
+        await calm();
+        press('Large');
+        press('Normal');
+        if (r.get('fontScale') !== 2) problems.push(`a double tap on Large set the text size to ${r.get('fontScale')}`);
+        r.set('fontScale', 1.5);
+
+        const host = 'Barium Titanate';
+        const move = findMaterialByName(host).moves[0];
+        r.set('andersonDopant', null);
+        r.set('andersonUnlockedHosts', []);
+        r.set('defeatedMaterials', ['Aluminum', host, 'Graphene', 'Iron'].map((name) => findMaterialByName(name)));
+        r.set('unlockedMoves', r.get('unlockedMoves').filter((id) => id !== move));
+        open('anderson');
+        hub.andersonHostPreview = host;
+        hub.dialogueContainer.destroy(true);
+        guardians.find((g) => g.id === 'anderson').open(hub);
+        await calm();
+        press(`Dope in ${host}`);
+        await calm();
+        press(MOVES[move].name);
+        press('Remove');
+        if (r.get('andersonDopant') !== host) problems.push('a double tap on a move took the impurity out again');
+        if (!marked(host)) problems.push(`${host} was doped in and is not the marked row`);
+
+        const graphene = findMaterialByName('Graphene');
+        r.set('playerForm', graphene);
+        hub.playerMaterial = graphene;
+        r.set('unlockedMoves', ['thermalFluctuation']);
+        open('noether');
+        await calm();
+        const learn = texts().find((o) => o.input?.enabled && o.text.startsWith('Learn ')).text.slice(6);
+        press('Learn ');
+        if (r.get('unlockedMoves').length !== 2) problems.push(`${learn} was not learned`);
+        if (!marked(learn)) problems.push(`${learn} was learned and is not the marked row`);
+        hub.closeDialogue();
+        armPressGrace(0);
+        return problems;
+      });
+      if (got.length) return { pass: false, detail: got.join(' | ') };
+      return { pass: true, detail: 'Qumatex, Settings, Anderson and Noether keep their state and their row' };
+    });
+  }
+
   // The last boss is fought with the arena pulled back under a second camera,
   // so the arena's own coordinates are not the menu's: a touch on open ground
   // must not press the button that stands where the arena's camera puts it.
@@ -3260,6 +3421,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('layout: move names at the largest text', testMoveRowsAtLarge);
   add('phone: the title, the Lab and its panels', testPhoneLab);
   add('phone: a world, a battle and a finger', testPhonePlay);
+  add('phone: panels that rebuild under the finger', testPanelsUnderTheFinger);
   add('screen: pictures after the window grows', testSharpAfterResize);
   add('screen: a golem at a fine scale', testGolemAtFineScale);
   add('webgl context loss/restore', testContextLossRecovery);
@@ -3273,6 +3435,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('rival gate (actual win) w3', () => testRivalGateActualWin(3));
   add('story: a release is told once', testReleaseToldOnce);
   add('cover: what a scene does while it is left', testLeavingScene);
+  add('guardian row: back from the Lab and from a fight', testReturnToGuardianRow);
   add('overlook map: reset rivals', () => testOverlookReset());
   add('overlook map: begin the next epoch', () => testBeginEpoch());
 

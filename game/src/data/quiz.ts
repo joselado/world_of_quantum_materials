@@ -163,7 +163,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Time-reversal symmetry: the sites acquire a magnetic moment',
     },
     {
-      prompt: 'As V grows on the spinless interacting chain, what happens to the single-particle spectrum?',
+      prompt: 'As V grows on the half-filled spinless interacting chain, what happens to the single-particle spectrum?',
       correct: 'A gap opens and widens as the charge imbalance grows',
       incorrect: 'It stays gapless: the chain remains a metal at every V',
     },
@@ -278,9 +278,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: '$ε(φ) = tφ²$ (a parabola)',
     },
     {
-      prompt: 'In multi-orbital tight-binding band theory, what object diagonalizes the Hamiltonian at each fixed Bloch phase φ?',
+      prompt: 'In multi-orbital tight-binding band theory, which matrix do we diagonalize at each fixed Bloch phase φ to obtain the bands?',
       correct: 'The Bloch Hamiltonian H(φ)',
-      incorrect: 'The density of states g(ω)',
+      incorrect: 'The overlap matrix between the Bloch states at φ and at −φ',
     },
     {
       prompt: 'Ordinary semiconductors like GaN, near their band edges, are usually described by which dispersion shape?',
@@ -398,7 +398,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: "It requires first computing each state's hopping-amplitude-dependent energy",
     },
     {
-      prompt: "A band's effective mass m* is defined via the curvature of its dispersion. What mass does a real transport or cyclotron-resonance experiment on a semiconductor like HgTe actually measure?",
+      prompt: "A band's effective mass m* is defined via the curvature of its dispersion. What mass does a real transport or cyclotron-resonance experiment on a semiconductor like InAs actually measure?",
       correct: 'That same curvature-defined effective mass, not the bare electron mass',
       incorrect: 'Always the literal bare electron mass, unaffected by the crystal',
     },
@@ -490,7 +490,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Why is hBN specifically the material real graphene devices are stacked on or encapsulated in?',
-      correct: "Its own honeycomb lattice is nearly commensurate with graphene's",
+      correct: 'It is a clean, atomically flat insulator, so it disturbs the graphene very little',
       incorrect: "It's a metal, so it screens unwanted charge noise",
     },
     {
@@ -509,7 +509,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'A plasmon, since a wide gap still permits free carriers',
     },
     {
-      prompt: 'What does "rhombohedral" pentalayer graphene stacking refer to in the hBN-aligned hybrid recipe?',
+      prompt: 'What does "rhombohedral" pentalayer graphene stacking refer to?',
       correct: 'An ABCAB stacking sequence of five graphene sheets, the ABC rhombohedral repeat',
       incorrect: 'A single graphene sheet twisted by exactly 60 degrees',
     },
@@ -630,7 +630,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'A magnetic adatom is placed on a bismuthene edge. What happens to the protected crossing?',
-      correct: 'It gaps: the adatom breaks time reversal, the symmetry doing the protecting',
+      correct: 'It loses its protection: the adatom breaks time reversal and can scatter one edge channel into the other',
       incorrect: 'Nothing at all: a gap that large makes the edge immune to every perturbation',
     },
     {
@@ -947,7 +947,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Why does hydrogen make such an effective phonon-mediated superconductor?',
-      correct: 'Its light mass gives very high-frequency phonons, boosting the electron-phonon coupling',
+      correct: 'Its light mass gives very high-frequency phonons, which raise the energy scale of the pairing',
       incorrect: 'Its heavy mass slows phonons enough to strengthen pairing',
     },
     {
@@ -1214,8 +1214,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Individual magnons decaying into ordinary phonons at low temperature',
     },
     {
-      prompt: "How many chemically distinct magnetic sublattices does YIG's garnet structure carry?",
-      correct: "Two, with unequal magnetic moment that don't cancel",
+      prompt: "How many crystallographically distinct magnetic sublattices does YIG's garnet structure carry?",
+      correct: "Two, with unequal magnetic moments that do not cancel",
       incorrect: 'One, all Fe ions equivalent',
     },
     // Bismuth Ferrite (BiFeO₃) -- off-syllabus, real room-temperature multiferroic.
@@ -1665,7 +1665,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Rayleigh-Schrödinger perturbation theory, as used to build response functions, is valid to first order under which condition?',
-      correct: 'The unperturbed state is analytic in the coupling, away from degeneracies',
+      correct: 'The perturbed state is analytic in the coupling, and the unperturbed level is not degenerate',
       incorrect: 'The unperturbed state must be exactly degenerate with another state',
     },
     {
@@ -1928,7 +1928,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
   Herbertsmithite: [
     {
       prompt: "Why does mean-field theory fail for a quantum spin liquid like herbertsmithite's kagome moments?",
-      correct: 'No order parameter for it to converge on',
+      correct: 'Its ground state is highly entangled and has no local order parameter',
       incorrect: 'The lattice has too much symmetry to break',
     },
     {
@@ -1947,9 +1947,9 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'A honeycomb lattice',
     },
     {
-      prompt: 'For a true quantum spin liquid, what does mean-field self-consistency return, since there is no symmetry-broken order to find?',
+      prompt: 'What is the expectation value $⟨S_i⟩$ of the spin on each site in the exact ground state of a quantum spin liquid?',
       correct: 'Zero',
-      incorrect: 'A small but finite gap',
+      incorrect: 'A finite moment, as in a Néel state',
     },
     {
       prompt: "A quantum spin liquid's ground state is best described as...",
@@ -1969,7 +1969,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'It only occurs within a millikelvin of absolute zero',
     },
     {
-      prompt: 'A nonzero Chern number, like the one realized in this material, requires which symmetry to be broken?',
+      prompt: 'A nonzero Chern number requires which symmetry to be broken?',
       correct: 'Time-reversal symmetry',
       incorrect: 'Inversion symmetry',
     },
@@ -2139,7 +2139,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'Only gauge symmetry: time-reversal must stay intact',
     },
     {
-      prompt: "A trivial s-wave gap and this heterostructure's topological gap can look nearly identical in bulk spectroscopy. What actually tells them apart?",
+      prompt: "A trivial s-wave gap and the topological gap of a CrI₃/NbSe₂ heterostructure can look nearly identical in bulk spectroscopy. What actually tells them apart?",
       correct: 'Only the topological one hosts gapless boundary/edge modes',
       incorrect: 'Nothing: matching bulk spectra means matching topology',
     },
@@ -2261,27 +2261,27 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'It required the strongest magnetic field ever applied in a lab',
     },
     {
-      prompt: "How many graphene layers, stacked in what sequence, make up this hybrid's flat band?",
+      prompt: 'Graphene on hBN shows fractional Hall plateaus with no magnetic field. How many graphene layers does that device have, and in what sequence?',
       correct: 'Five layers in rhombohedral (ABCAB) stacking',
       incorrect: 'Two layers twisted at the magic angle',
     },
     {
-      prompt: "What role does the hBN substrate play in this hybrid's physics?",
-      correct: 'Alignment with hBN opens the moiré superlattice that flattens the graphene bands',
+      prompt: "What role does the hBN substrate play in the physics of pentalayer graphene on hBN?",
+      correct: 'Alignment with hBN creates a moiré superlattice, which folds the flat graphene bands into narrow minibands',
       incorrect: 'hBN dopes free carriers directly into the graphene layers',
     },
     {
-      prompt: "What are this compound's fractionally charged edge excitations called?",
+      prompt: "What are the fractionally charged edge excitations of pentalayer graphene on hBN called?",
       correct: 'Charged anyons, carrying genuine fractional braiding statistics',
       incorrect: 'Ordinary chiral fermions, just like an integer Chern insulator’s edge',
     },
     {
-      prompt: "How does this compound's route to a fractional Chern insulator differ from Twisted Bilayer MoTe₂'s?",
+      prompt: "How does the route of pentalayer graphene on hBN to a fractional Chern insulator differ from Twisted Bilayer MoTe₂'s?",
       correct: 'An aligned heterostructure with a substrate, rather than a twist angle between two identical layers',
       incorrect: 'They reach the exact same physics through the exact same mechanism',
     },
     {
-      prompt: 'Why does flattening the graphene bands with the moiré superlattice matter for reaching a fractional Chern insulator?',
+      prompt: 'In pentalayer graphene on hBN, why does a flat band matter for reaching a fractional Chern insulator?',
       correct: 'A flat band quenches the kinetic energy, so Coulomb interactions set the scale and can stabilize a fractional state',
       incorrect: 'A flat band raises the kinetic energy above the interaction scale, leaving the electrons effectively free',
     },
@@ -2349,7 +2349,7 @@ export const ML_LECTURE_QUESTIONS: MaterialQuestion[] = [
     incorrect: 'So the wavefunction no longer needs to be normalized',
   },
   {
-    prompt: 'Compared to matrix product states and PEPS, an NNQS of a given architecture is...',
+    prompt: 'Compared to matrix product states and PEPS, a large enough NNQS is...',
     correct: 'More expressive: MPS and PEPS sit inside the space of states an NNQS can reach',
     incorrect: 'Less expressive: it can only represent states an MPS can also represent',
   },
@@ -2487,7 +2487,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
     worlds: [6, 9],
   },
   {
-    prompt: 'The energy of the n-th Landau level in a magnetic field B is...',
+    prompt: 'For ordinary parabolic electrons in two dimensions, the energy of the n-th Landau level in a magnetic field B is...',
     correct: '$E_n = ħω_c(n + 1/2)$',
     incorrect: '$E_n = ħω_c·n²$',
     worlds: [4],
@@ -2823,14 +2823,14 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   {
     prompt: 'For the two-band model $H(k) = k_xσ_x + λk_yσ_y + mσ_z$ near a single gapped Dirac cone, the Chern number contributed by that one cone is...',
     correct:
-      '$C_Dirac = (1/2) sgn(m) sgn(λ)$: a half-integer, since a physical lattice always sums an even number of time-reversal-partnered cones to get an integer',
+      '$C_Dirac = (1/2) sgn(m) sgn(λ)$: a half-integer, since a lattice has an even number of such cones and only their sum is an integer',
     incorrect: '$C_Dirac = sgn(m) sgn(λ)$, always an integer ±1 from a single cone alone',
   },
   {
     prompt:
       "Gapping graphene's Dirac points with an ordinary staggered sublattice potential, versus with the Haldane second-neighbor imaginary hopping, gives...",
     correct:
-      "Sublattice potential: same-sign mass at K and K′ so the two points' Chern contributions cancel (C=0, trivial); Haldane coupling: mass flips sign between K and K′ relative to λ, so contributions add (C=±1, a Chern insulator)",
+      "Sublattice potential: the mass has the same sign at K and K′, so the two Chern contributions cancel (C=0, trivial); Haldane coupling: the mass changes sign between K and K′, so they add (C=±1, a Chern insulator)",
     incorrect: 'Sublattice potential: contributions add, giving a Chern insulator C=±1; Haldane coupling: contributions cancel, giving trivial C=0',
   },
   // -- World 4: quantum Hall, Landau levels, FQHE --
@@ -2921,7 +2921,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
     prompt:
       'In the Jordan-Wigner map $S_i⁺=c_i†K_i, S_i⁻=c_{i}K_i, S_i^z=n_i−1/2, K_i=exp(iπΣ_{j<i}n_j)$, the string operator $K_i$ is required because...',
     correct:
-      'Fermionic many-body wavefunctions are antisymmetric under exchange while spin wavefunctions are symmetric, so the string supplies the missing relative sign between sites',
+      'Spin operators on different sites commute while fermion operators anticommute, so the string supplies the missing sign between sites',
     incorrect: 'It enforces the Pauli exclusion principle on the spin operators, which would otherwise allow double occupation of a site',
   },
   {
@@ -2969,7 +2969,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   {
     prompt:
       'In the RPA (Bohm-Pines) treatment of the 3D electron gas, the plasmon dispersion at long wavelength, $ω_pl(q)² = ω_p² + (3/5)v_F²q² + O(q⁴)$...',
-    correct: 'Survives at q=0 with $ω_pl=ω_p$, since the plasmon is a genuinely collective mode of the whole charge density',
+    correct: 'Survives at q=0 with $ω_pl=ω_p$, since the long-range Coulomb force pulls the displaced charge back',
     incorrect: 'Vanishes at q=0, exactly like the particle-hole continuum it is built out of',
   },
   {
@@ -2989,7 +2989,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt:
-      'In the variational hierarchy of many-body ansätze (NNQS, PEPS, matrix product states), a neural-network quantum state (NNQS) of a given architecture is...',
+      'In the variational hierarchy of many-body ansätze (NNQS, PEPS, matrix product states), a large enough neural-network quantum state (NNQS) is...',
     correct: 'The most expressive of the three: PEPS states sit inside the states that NNQS can reach, and MPS inside PEPS in turn',
     incorrect: 'The least expressive of the three: MPS and PEPS can both reach states no NNQS of comparable size can represent',
   },
@@ -3042,7 +3042,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt:
-      'Mean-field theory, the Kohn-Sham construction of DFT, and a variational tensor-network ansatz are all instances of the same underlying strategy:...',
+      'Hartree-Fock mean-field theory and a variational tensor-network ansatz are both instances of the same underlying strategy:...',
     correct: 'Restricting the search for the ground state to a tractable family of trial states and minimizing the energy over that family',
     incorrect: 'Diagonalizing the exact many-body Hamiltonian in the full Hilbert space, just with a faster algorithm',
   },

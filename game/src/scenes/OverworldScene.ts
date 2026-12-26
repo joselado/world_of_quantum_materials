@@ -377,6 +377,9 @@ interface OverworldInitData {
   // caller that sets this, so walking back into an earlier world arrives
   // from its far end (already at the reached goal) rather than its near one.
   enterFrom?: 'start' | 'goal';
+  // Set by BattleScene alone: a fight on a guardian's own row comes back to
+  // that guardian's panel, where the Lab door comes back to the prompt.
+  afterBattle?: boolean;
 }
 
 // One refill's survey of the ground it may place on (`surveyRespawnGround`):
@@ -651,6 +654,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // (returnToPreviousWorld/advanceToWorld) so the player instead lands on
   // goalTile, arriving from that world's far end.
   private enterFrom: 'start' | 'goal' = 'start';
+  private afterBattle = false;
+  // Whether this world stops at its far edge (endsAtCliff), read once per visit.
+  private cliff = false;
   private biome: Biome = getBiome(1);
   // True while a step is under way; stepTarget is the tile the camera is on
   // its way to (playerTile already, since a step moves the tile at once).
@@ -1046,6 +1052,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.world = data?.world ?? 1;
     this.regenerate = data?.regenerate ?? false;
     this.enterFrom = data?.enterFrom ?? 'start';
+    this.afterBattle = data?.afterBattle ?? false;
+    this.cliff = this.world === FINAL_WORLD && this.isRivalDefeated();
   }
 
   create() {
@@ -1336,7 +1344,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // middle row, so this only actually skips in practice if a future change
     // moves the start closer to it.
     const finishEntry = () => {
-      this.maybeAutoOpenMiddleDialogue();
+      this.maybeAutoOpenMiddleDialogue(!this.afterBattle);
       if (!this.dialogueActive) this.showTutorialTip('controls');
     };
     // World lore is the more "establishing" content when both are due on
@@ -1977,10 +1985,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // Whether this world stops at its far edge rather than running on past it.
-  // Deliberately independent of the terrain plan, which asks this question
-  // while it is being built.
+  // Settled on entry (init) for the whole visit: the map below the cliff can
+  // set The Adapted up again or begin an epoch, and the view then stands until
+  // the cover has closed over it. Deliberately independent of the terrain plan,
+  // which asks this question while it is being built.
   private endsAtCliff(): boolean {
-    return this.world === FINAL_WORLD && this.isRivalDefeated();
+    return this.cliff;
   }
 
   private drawWorld() {
@@ -2029,7 +2039,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   private studyOverlook() {
-    if (this.dialogueActive || this.moving || !this.endsAtCliff()) return;
+    if (this.dialogueActive || this.moving || inPressGrace() || !this.endsAtCliff()) return;
     this.hidePrompt(this.gatePrompt);
     showOverlookPanel(this);
   }
@@ -2943,6 +2953,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.franklinPage = 0;
     this.blochPreview = null;
     this.blochEpoch = null;
+    // What the panel stood over can be pressed again, the land below the cliff
+    // among it.
+    armPressGrace();
 
     // An introduction owed from a step that also opened something else (the
     // wild or the token on the same tile, see maybeReachMiddle) is taken now
@@ -3995,8 +4008,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // player arrives there, and again after a battle fought right on that row
   // -- rather than on every battle fought anywhere in the world.
   //
-  // `onlyIfUnmet` is for the retries that chase a *missed* introduction
-  // (maybeReachMiddle, closeDialogue) rather than the ordinary reopen: they
+  // `onlyIfUnmet` is for a return from the Lab and for the retries that chase
+  // a *missed* introduction (maybeReachMiddle, closeDialogue): the retries
   // fire on every step onto the row and every panel close, so without it an
   // already-introduced guardian's panel would pop open again each time the
   // player crossed their row.

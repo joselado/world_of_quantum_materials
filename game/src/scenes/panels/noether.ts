@@ -31,6 +31,7 @@ import {
   destroyPanel,
   insertColumnDivider,
   renderListColumnFooter,
+  PAGE_OF_SELECTED,
   renderMoveDetailHeader,
   renderStatusAndConfirm,
   renderTreeHeading,
@@ -282,6 +283,7 @@ function buyNoetherMove(scene: GuardianPanelHost, id: string, cost: number) {
   // The pane stays on the move just bought. Without a row picked it follows
   // the first move still for sale, which this purchase changes.
   scene.noetherMovePreview = id;
+  scene.noetherMovePage = PAGE_OF_SELECTED;
   persistFromRegistry(scene.game.registry);
   // Rebuild the whole panel so the purchased move crosses from the for-sale
   // half of the list to the carried half and the token total on display stays

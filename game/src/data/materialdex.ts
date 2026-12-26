@@ -83,11 +83,11 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   GeTe:
     'A IV-VI semiconductor whose rhombohedral distortion gives it a robust, switchable polarization well above room temperature. Unlike BaTiO₃, its own strong spin-orbit coupling also locks that polarization to a Rashba-split spin texture.',
   Silver:
-    "Silver's half-filled 5s conduction band gives it the sharpest, most tightly bound free-electron plasmon of any metal, the reason real plasmonic/nanophotonic devices are built on silver (and gold) rather than graphene, even though both share the same ordinary partially-filled-band physics.",
+    "Silver's half-filled 5s conduction band gives it the sharpest free-electron plasmon of any metal, the reason real plasmonic/nanophotonic devices are built on silver (and gold) rather than graphene, even though both share the same ordinary partially-filled-band physics.",
   Diamond:
     "Diamond's ~5.5 eV indirect gap is wide enough that no realistic doping or thermal excitation puts a carrier in the conduction band: the textbook covalent insulator, its own stiff sp³ lattice making it an exceptional phonon conductor even while it blocks charge transport entirely.",
   'Monolayer Boron Nitride':
-    "hBN's own honeycomb lattice is nearly commensurate with graphene's, which is why real graphene devices are built on or encapsulated in it; individually just a wide-gap (~5.9 eV) insulator, but aligning it with graphene at a moiré angle is what opens the exotic flat-band physics of Rhombohedral Pentalayer Graphene/hBN Moiré.",
+    "hBN is a clean, atomically flat insulator with a wide gap (~5.9 eV), which is why real graphene devices are built on or encapsulated in it. Its honeycomb lattice nearly matches graphene's, so aligning the two creates the long moiré superlattice of Rhombohedral Pentalayer Graphene/hBN Moiré.",
   'Yttrium Iron Garnet':
     'YIG is ferrimagnetic, not ferromagnetic (two magnetic sublattices order antiparallel with unequal moment), but its defining feature is having the lowest magnon damping of any known material, which is why nearly every real spin-wave-transport and magnon-BEC experiment is actually done in YIG.',
   'Bismuth Ferrite':
@@ -212,7 +212,7 @@ export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
   Silver: "Silver's half-filled 5s band carries the sharpest plasmon of any metal, so plasmonic devices use it.",
   Diamond: "Diamond's ~5.5 eV gap blocks charge entirely, while its stiff sp³ lattice makes it an exceptional phonon conductor.",
   'Monolayer Boron Nitride':
-    "A wide-gap (~5.9 eV) insulator whose honeycomb lattice nearly matches graphene's, which is why graphene devices are built on it.",
+    "A clean, atomically flat insulator with a wide gap (~5.9 eV), which is why graphene devices are built on it.",
   'Yttrium Iron Garnet': 'A ferrimagnet with the lowest magnon damping known, so most spin-wave experiments are done in it.',
   'Bismuth Ferrite':
     'The flagship room-temperature multiferroic: polarization coexists with antiferromagnetic order, and their coupling yields electromagnons seen in experiment.',

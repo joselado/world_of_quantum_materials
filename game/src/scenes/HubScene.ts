@@ -505,6 +505,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     btn.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       if (this.dialogueContainer || inPressGrace()) return;
       station.onClick();
+      // The panel's own way out can stand where this button does.
+      armPressGrace();
     });
     this.stationObjects.push(btn);
     if (!station.motif) return { button: btn };
