@@ -1374,7 +1374,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         DETAIL_CRYSTAL_SIZE,
         discovered ? material.color : 0x33394a,
         material.variant,
-        discovered ? { seed: material.name, hybrid: material.hybridParents } : undefined
+        discovered ? { seed: material.name, hybrid: material.hybridParents } : { plain: true }
       );
       // Same fixed art block every list+detail detail pane opens with
       // (scenes/panels/listDetail.ts), so this pane and a guardian's read at

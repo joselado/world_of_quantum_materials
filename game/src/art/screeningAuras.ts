@@ -8,7 +8,7 @@ import { killTweensDeep } from './crystals';
 // visibly wrapped around the carrying crystal for as long as the buff is
 // active (BattleScene.syncScreeningAura, driven off setStatus), added inside
 // the crystal's own container so idle bob and hit squash carry it for free,
-// the same free ride addBoostHalo's aura gets. All five stay in Kondo's own
+// the same free ride the answer's fire gets (art/answerAuras.ts). All five stay in Kondo's own
 // rust-orange family (the status pill's one color already carries that
 // contract; the label names the cloud) and are told apart by silhouette,
 // each drawing the physics of what its cloud actually is:

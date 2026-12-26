@@ -295,7 +295,7 @@ function paint(textures: Phaser.Textures.TextureManager, key: string, w: number,
       ctx.restore();
     };
     const paintCells = (ctx: CanvasRenderingContext2D) => cells.forEach((c, i) => paintCell(ctx, c, i));
-    const tex = addPaintedTexture(textures, id, Math.ceil(width * res), Math.ceil(height * res), paintCells, true);
+    const tex = addPaintedTexture(textures, id, Math.ceil(width * res), Math.ceil(height * res), paintCells, { onGpu: true });
     cells.forEach((c, i) => {
       tex.add(c.name, 0, (at[i][0] + 1) * res, (at[i][1] + 1) * res, c.cw * res, c.ch * res);
       entry.pieces.push({ layer: c.layer, key: id, frame: c.name, x: c.x, y: c.y, w: c.cw, h: c.ch });

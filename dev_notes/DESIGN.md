@@ -679,7 +679,7 @@ individual compound's own where it differs (wurtzite GaN among the zinc-blende
 semiconductors, rhombohedral Bi₂Te₃ and BiFeO₃, monolayer CrI₃ among the bulk magnets) —
 a main type groups compounds by their physics, so it doesn't track their symmetry. The one
 habit that is not a lattice claim is `'spire'` (quantumSpinLiquid, kondoHeavyFermion): a body grown tall and terminated in a point is a *growth* habit, and so
-sits over any lattice. See `art/crystals.ts`'s `drawSolidShape` and STYLE.md's "Crystal
+sits over any lattice. See `art/crystalHabits.ts`'s `crystalShape` and STYLE.md's "Crystal
 sprites" for what each one is drawn as.
 
 **Every compound has its own look, not just its type's.** Beyond the `variantOverride`
@@ -1106,9 +1106,8 @@ example, Hamiltonian learning), fitting since World 10's rival ("The Adapted") i
 adaptive AI.
 
 Answering correctly multiplies the player's attack power for that battle (1.5×, shown in
-battle as a glowing golden aura -- pulsing rings, radiant rotating spikes, rising embers --
-around the player's crystal); answering wrong weakens it (0.6×, shown as a small grey
-raincloud); passing skips the battle entirely with no bonus or penalty and no scene change. A
+battle as a gold fire burning upward around the player's crystal); answering wrong weakens it
+(0.6×, shown as a purple fire burning downward); passing skips the battle entirely with no bonus or penalty and no scene change. A
 world whose pool were empty would fall back to a plain "Fight!" / "Let me pass" choice on the
 same greeting screen, though every world currently has a populated pool.
 

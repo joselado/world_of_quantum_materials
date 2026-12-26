@@ -1314,63 +1314,73 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Crystal sprites (player + wild encounters)
 
 - Shared `makeCrystal()` builder (`art/crystals.ts`): one faceted silhouette per material,
-  colored per its main type (`TYPE_LOOK` in `data/materials.ts`), plus a highlight and
-  twinkling sparkles. **`size` means the same thing to every habit**: each solid is drawn in
-  whatever proportions it actually has, which left a quarter's spread between the largest and
-  smallest at the same `size`, so `drawSolidShape` evens the largest dimension out through
-  `HABIT_SCALE` -- measured off rendered pixels, and deliberately small, since past about a
+  colored per its main type (`TYPE_LOOK` in `data/materials.ts`), with sparkles on its
+  corners. **`size` means the same thing to every habit**: each solid is drawn in
+  whatever proportions it actually has, so `art/crystalHabits.ts` evens the largest dimension
+  out with one factor per habit -- deliberately small, since past about a
   tenth it would be redrawing a shape rather than scaling it. Two specimens shown side by
   side should differ in *shape*, never in importance. **The silhouette is the compound's real crystal habit, read off its
-  lattice, never picked for variety** -- `art/crystals.ts`'s `drawSolidShape` is the single
-  place a `CrystalVariant` becomes a shape, so `makeCrystal`'s ordinary render and
-  `drawVariantShape`'s hybrid halves can't disagree about what a variant looks like.
+  lattice, never picked for variety** -- `crystalShape` is the single
+  place a `CrystalVariant` becomes a shape (its facets and its outline), so an ordinary crystal,
+  a fusion's halves, a guest and a silhouette can't disagree about what a variant looks like.
   **Every habit is a single body, without exception** -- extra pieces in a crystal are
   reserved words: two co-equal full-size bodies joined by a bright seam mean a Majorana
   fusion, and a single small guest seated at the host's base means a doped crystal (the
   **Hybrid materials** and **Doped crystals** bullets below), so the player can read a
   composite state straight off the silhouette.
-- **The world lights one edge of a crystal** (`makeCrystal`'s `opts.rim`, drawn by
-  `drawRim`), in the overworld and in battle, in the colour of the world where it stands and
+- **What a facet looks like** (`art/crystalPaint.ts`, shared by the crystals and the grains of a
+  golem). The light comes from the upper left. A facet is flat, so it goes over slowly from one
+  side to the other and has no spot on it: a reflection is a pair of straight bands, cut to the
+  brightest facet, with a breath of it on the next one. A facet turned away from the light glows
+  a little at its far end, where light that went through the body comes out. Shadow is a deeper
+  and slightly violet tone of the crystal's own colour, never black. An edge between two facets is
+  a bevel, a light line with a dark one beside it; the outline is one thin line in a dark tint of
+  the crystal's own colour, 4.5% of its size and between 1.1 and 2 px. The base colour is held
+  between two luminances, so that a white crystal still has lighter facets and a black one still
+  has any, and a dark crystal's lit facets stay dark enough for it to be a dark crystal.
+- **Sparkles sit on the crystal's corners**, two or three of the upper ones: a thin four-pointed
+  flash each, in its own time and dark in between. Never beside the body, and never on the lower
+  corners, which stand over the shadow.
+- **The world lights one edge of a crystal** (`makeCrystal`'s `opts.rim`), in the overworld and in
+  battle, in the colour of the world where it stands and
   from the side its light comes from (`Biome.rim`). Through World 8 that is the sky and the upper
   right edge: pale blue on the Mean Fields, green under the Broken Coast's aurora, gold in the
   Entangled Canyon, rose over the Screened Lakes. From World 9 on it is the ground and the lower
   right edge: orange on the Defect Scars (WORLDS.md's light rule).
   It is light on the body and never a second outline: it lies inside the dark
-  outline, only on the sides that face the light, 5% of the crystal's size wide with a
+  outline, only on the sides that face the light, 3.5% of the crystal's size wide with a
   soft fall-off, and the rest of every facet keeps the type's own colour. It comes from the side
-  opposite the highlight, so it lands on the facets that light leaves dark. A panel, the Lab and
+  opposite the light of the facets, so it lands on the ones that light leaves dark. A panel, the Lab and
   the title show a crystal without it, since there it stands in no world. A guest crystal and
   the golem have none.
 - Ten habits:
-  - **Solids.** `cubic` (`drawCubicShape`, a blocky isometric cube) for the cubic systems --
+  - **Solids.** `cubic` (a blocky isometric cube) for the cubic systems --
     rock salt, bcc/fcc metals, zinc blende, the cubic hydride. `octahedral`
-    (`drawOctahedralShape`, two square pyramids meeting at a girdle) for the tetrahedrally
+    (two square pyramids meeting at a girdle) for the tetrahedrally
     bonded diamond family whose habit is the {111} octahedron. `rhombohedral`
-    (`drawRhombohedralShape`, a leaning block with no right angle in it) for the R-3m/R3c
-    trigonal compounds. `tetragonal` (`drawTetragonalShape`, a square prism under a
+    (a leaning block with no right angle in it) for the R-3m/R3c
+    trigonal compounds. `tetragonal` (a square prism under a
     bipyramidal cap -- the KDP habit) for the four-fold families: ThCr₂Si₂ heavy fermions,
     PbO-type iron chalcogenides, tetragonal perovskite ferroelectrics, layered cuprates.
-    `prism` (`drawPrismShape`, a hexagonal column) for hexagonal/wurtzite/hcp/trigonal-layered
-    compounds. `shard` (`drawShardShape`, a plain faceted gem) is both a habit in its own
+    `prism` (a hexagonal column) for hexagonal/wurtzite/hcp/trigonal-layered
+    compounds. `shard` (a plain faceted gem) is both a habit in its own
     right and the fallback: it is what a compound gets when its structure is low-symmetry
     enough to have no characteristic habit (HfO₂'s ferroelectric orthorhombic phase).
-    Each solid is lit from the upper left, the same direction `addHighlightAndSparkles`
-    puts its specular highlight.
-  - **`spire`** (`drawSpireShape`; quantumSpinLiquid, kondoHeavyFermion)
+  - **`spire`** (quantumSpinLiquid, kondoHeavyFermion)
     is the one entry that states a *growth* habit rather than a lattice symmetry -- a body
     grown tall and brought to a point -- which is why it sits over those two types
     regardless of their members' individual lattices. One prismatic body rises into a
-    pointed termination: the silhouette is filled dark first and the facets painted into
-    it, so the outline stays a single closed shape. It is **one body**, like every other
+    pointed termination. It is **one body**, like every other
     habit here -- extra pieces are reserved words (a fusion's co-equal bodies, a dopant's
     small guest), so a habit spending several pieces on itself takes a word the visual
     language has already given to something more important. What distinguishes it from `prism` is the
     termination: `prism` is a flat-topped column, `spire` comes to a point.
-  - **Monolayers.** `layer` (`drawLayerShape`) is one thin flattened hexagonal sheet with a
+  - **Monolayers.** `layer` is one thin flattened hexagonal sheet with a
     soft *detached* shadow underneath it (not touching the sheet) so it reads as floating
     rather than resting on the ground -- for honeycomb/hexagonal monolayers (Graphene, hBN,
-    the 2H TMDs, CrI₃). `layerTriangle` and `layerSquare` (`drawPlateShape`) are the same
-    plate grammar -- detached shadow, thin rim, lit top face -- cut to a triangular
+    the 2H TMDs, CrI₃). `layerTriangle` and `layerSquare` are the same
+    plate grammar -- detached shadow, thin sides, lit top face with faint lattice points on it,
+    which repeat the cell the sheet is cut to and claim no more than that -- cut to a triangular
     (Monolayer NiI₂) or four-sided (1T′ WTe₂, the HgTe/CdTe quantum well) in-plane cell.
     All three are one plate: a twisted or moiré-stacked compound is a hybrid, and draws as
     its two parents fused rather than as a habit of its own.
@@ -1404,10 +1414,9 @@ station motifs are deliberately not tunnels with a visible far end.
   `opts.seed` (the material's own name);
   `art/crystals.ts`'s `jitterFor` hashes that name into a small deterministic PRNG
   (`hashSeed`/`seededRandom`, `art/colors.ts`) and derives a hue shift (`hueShift`, ±35°), a
-  shape rotation (±18°), a non-uniform x/y stretch (0.76-1.28, applied inside the shape-drawing
-  functions themselves via a `Stretch` param so it survives whatever a caller does to the
-  returned *container* afterward -- world-sprite depth scaling, etc.), and a sparkle
-  glyph/count pick -- all baked into the inner `Graphics` object(s), not the container, and
+  shape rotation (±18°), a non-uniform x/y stretch (0.76-1.28), both applied to the shape before it is painted so that the light stays where it is
+  and the look survives whatever a caller does to the
+  returned *container* afterward -- world-sprite depth scaling, etc. -- and a count of sparkles. All of it is painted into the body and
   stable across reloads since it's re-derived from the same name every time, not re-rolled per
   render. Purely decorative, non-`Material` crystals (background outcrops, the title
   screen's `TYPE_LOOK`-only showcase) omit `seed` and keep their exact
@@ -1421,8 +1430,8 @@ station motifs are deliberately not tunnels with a visible far end.
   each `HYBRID_RECIPES` result carries the same field before any player fuses it, so a wild
   hybrid met in World 10 and a player-made one render identically;
   `makeCrystal()`'s `opts.hybrid` routes to `drawHybridCrystal` instead of the
-  ordinary single-shape path: both parents' own habits (`drawVariantShape`, which is
-  `drawSolidShape` at hybrid scale with 'spire' collapsed to a plain shard so it doesn't crowd
+  ordinary single-shape path: both parents' own habits (`halves`, each a
+  `crystalShape` at hybrid scale with 'spire' collapsed to a plain shard so it doesn't crowd
   a shape already sharing space with a second parent's own) render off-center at a slight opposing tilt, the
   second layered on top at less than full opacity so the overlap region genuinely blends both
   parent colors via normal alpha compositing -- **not** `Phaser.BlendModes.ADD` on the shapes
@@ -1433,11 +1442,11 @@ station motifs are deliberately not tunnels with a visible far end.
   Aura passive every hybrid carries (DESIGN.md §4): a hybrid draws no extra ring or ground halo
   for it in battle, unlike Franklin's passives, since the aura is what the crystal already is.
   Finished with sparkles tinted in both parents' own
-  colors (`hexColor`) instead of the plain-white default. A hybrid `playerForm` restored from a
+  colors instead of the plain-white default. A hybrid `playerForm` restored from a
   save that predates `hybridParents` gets the field back from the roster entry of the same
   name on load (`data/save.ts`), so a hybrid is never drawn as a single shape.
 - **Doped crystals** (Anderson's doping mechanic, World 6's Lab) render as the host drawn
-  exactly as it always is -- same habit, jitter, highlight and sparkles -- with the doped-in
+  exactly as it always is -- same habit, jitter, reflection and sparkles -- with the doped-in
   compound as **one small guest crystal seated into the host's base**: `art/crystals.ts`'s
   `addDopant`, reached via `makeCrystal()`'s `opts.dopant` (`DopantLook`: the guest's own
   `color` + `variant`). The guest is ~0.3x the host's `size`, drawn in front of the host and
@@ -1445,7 +1454,7 @@ station motifs are deliberately not tunnels with a visible far end.
   leans a little, a plate guest tilts steeply enough to read as a wafer wedged diagonally
   into the host's face, and draws a touch larger since an edge-on sheet carries far less
   visual mass than a solid at the same size -- and it carries its identity and nothing else: its own color and habit ('spire' collapses to a
-  plain shard, as in a hybrid's halves), but no seed jitter, no highlight or sparkles of its
+  plain shard, as in a hybrid's halves), but no seed jitter, no reflection or sparkles of its
   own, no glow, no seam, and no motion. A dopant is a single substituted atom -- the host is
   still overwhelmingly itself -- and that asymmetry of size and placement is what separates
   "doped" (one full-size body, one small subordinate guest) from "fused" (two co-equal bodies
@@ -2353,9 +2362,8 @@ station motifs are deliberately not tunnels with a visible far end.
     planted wide, free crystals standing out of the shoulders and the back. **It has no eyes, no
     face and no fingers.** `art/golem/solids.ts` has the habits of `art/crystals.ts` as solids, so
     that a grain can be turned any way and still show the right faces, and `art/golem/cut.ts`
-    paints each one with the crystals' own rules: flat faces lit from the upper left in the same
-    steps, thin edges between them, one dark outline, the world's `rim` light inside it, and a
-    gloss on the largest ones. No two neighbouring grains share their axes, which is what makes
+    paints each one with what paints the crystals (`art/crystalPaint.ts`), the world's `rim` light
+    included, with the reflection bands on the largest ones. No two neighbouring grains share their axes, which is what makes
     the body a polycrystal.
   - **The grains do not touch, and a dark field holds them together** (`art/golem/aura.ts`).
     A golem's own order is broken, so nothing of its own keeps its grains in place; what does is
@@ -2863,14 +2871,16 @@ world are shaped, since world N's start is world N-1's exit.
 
 ## Battle status effects (`scenes/BattleScene.ts`)
 
-- Answering the pre-encounter question correctly wraps the player's crystal in a "super
-  saiyan"-style golden aura: a soft additive-blended glow fill, two pulsing rings, a ring of
-  ten radiant spikes slowly rotating around the crystal, and small embers rising and fading
-  above it. All pieces use `Phaser.BlendModes.ADD` so they actually glow (brighten what's
-  behind them) instead of reading as flat gold shapes. Answering wrong instead droops a
-  small grey raincloud (`addFailCloud`) just above the crystal, bobbing gently. Everything
-  is added directly to the player crystal's container so it moves with the existing
-  idle-bob tween for free.
+- **The answer to the question before a fight sets the crystal on fire for the whole of it**
+  (`art/answerAuras.ts`, `addAnswerAura`). After a right answer the fire is gold and burns
+  upward, after a wrong one it is purple, the Decoherence's own colour, and burns downward. Colour
+  and direction say the same thing twice. The fire is thin: translucent tongues with gaps between
+  them, through which one sees the ground, a faint light around it, and a few sparks that go the
+  way the fire goes. It is painted and not only added light, so that the gold shows on a bright
+  meadow. It lies behind the crystal, which stays what one looks at, and ends about where the
+  nameplate above and the message box below begin; since the middle of it goes behind them, it
+  has tongues at the sides as well. It hangs in the crystal's container and moves with its idle
+  bob.
 - Kondo's five self-buff clouds (DESIGN.md §4) present as two pieces for as long
   as a cloud is active. The bookkeeping is a plain text pill (`playerStatusLabel`/
   `opponentStatusLabel`) sitting as the next row down that side's own floating nameplate,
@@ -2929,8 +2939,8 @@ world are shaped, since world N's start is world N-1's exit.
   `drawFranklinPassiveHalo(scene, container, x, y, passiveId, rx, ry, alpha?)`, once per id in
   `playerActivePassives`, stacked around the one shadow -- never for the opponent, since no
   wild/rival ever has an active passive. Anchored to the shadow's own position rather than
-  wrapped around the crystal body, and deliberately calmer than `addBoostHalo`'s energetic
-  "temporary bonus" aura (no rotating spikes/rising embers) since a passive is an always-on
+  wrapped around the crystal body, and deliberately calmer than the fire of a right
+  answer (`art/answerAuras.ts`), which is a temporary bonus, since a passive is an always-on
   trait, not a per-turn boost. Each of the five keeps to its own band of the ellipse so two
   stack without competing, and reads distinctly, grounded in its own physics: **Diffraction
   Shadow** (`fractionalGuard`) is a static ring of small dim scattered spots just outside the
@@ -2947,8 +2957,8 @@ world are shaped, since world N's start is world N-1's exit.
   along the far rim with a soft additive glow just outside it, a fainter twin along the near
   rim, and a glint at the left where the grazing beam meets the mirror, shimmering on a slow
   pulse. All five stay within Franklin's own
-  lavender/purple family and never gold, so they can't be confused with `addBoostHalo`'s gold
-  aura if both happen to be on screen at once (a passive can be active during a boosted turn).
+  lavender/purple family and never gold, so they can't be confused with the gold
+  fire if both happen to be on screen at once (a passive can be active during a boosted turn).
   The same builder previews each halo in Franklin's own panel (see "Franklin in the overworld"
   above) at reduced alpha unless the passive shown is really active. A Full Reflection that
   fires in battle adds one more beat of its own, `BattleScene.reflectFlash`: a pale-lavender

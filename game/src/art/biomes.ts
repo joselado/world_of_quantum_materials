@@ -43,7 +43,7 @@ export interface Biome {
   // a hue only, never as a value (art/colors.ts's `litBy`), so it cannot move
   // the arena's legibility.
   light: number;
-  // The light on a crystal's edge (art/crystals.ts's drawRim). From above it is
+  // The light on a crystal's edge (art/crystalPaint.ts). From above it is
   // the sky as one sees it over the horizon, at the brightness of a light. From
   // World 9 on there is no sky light to receive (WORLDS.md's light rule), and
   // it is what the ground gives off, from below.

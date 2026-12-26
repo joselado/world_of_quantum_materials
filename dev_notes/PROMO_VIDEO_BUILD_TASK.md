@@ -120,7 +120,7 @@ as `{ text, correct }` pairs, and the script watches that call, so it knows
 which of the panel's first two buttons is the right one and emits
 `pointerdown` on it; the same watch answers Landau's and Skłodowska-Curie's
 panels. The scene then calls `startBattle(material, 1.5)` itself,
-which is the boosted multiplier, and the halo is `addBoostHalo` in the battle.
+which is the boosted multiplier, and the gold fire is `addAnswerAura` in the battle.
 
 ### Battle, 0:31 to 0:52
 

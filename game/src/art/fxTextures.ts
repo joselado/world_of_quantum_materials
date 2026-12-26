@@ -110,7 +110,7 @@ function paint(tm: Phaser.Textures.TextureManager, key: string, w: number, h: nu
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smoothstep = (e0: number, e1: number, v: number) => {
+export const smoothstep = (e0: number, e1: number, v: number) => {
   const x = clamp01((v - e0) / (e1 - e0));
   return x * x * (3 - 2 * x);
 };
@@ -134,7 +134,7 @@ function perPixel(ctx: CanvasRenderingContext2D, w: number, h: number, alphaAt: 
 // Periodic value noise on a `periodX` x `periodY` lattice of seeded random
 // values, smoothly interpolated: sample it at coordinates in lattice units and
 // it wraps at the period, which is what makes a texture tileable.
-function makeNoise(seed: number, periodX: number, periodY: number): (x: number, y: number) => number {
+export function makeNoise(seed: number, periodX: number, periodY: number): (x: number, y: number) => number {
   const rand = seededRandom(seed);
   const grid = new Float32Array(periodX * periodY);
   for (let i = 0; i < grid.length; i++) grid[i] = rand();

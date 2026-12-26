@@ -8,6 +8,7 @@ import { makeBossCrystal, paintBossAhead } from '../art/boss';
 import { makeModelOfYou } from '../art/modelOfYou';
 import { CLOUD_LIFT, HEART_RX, HEART_RY, makeQuantumAdapted, retintQuantumAdapted } from '../art/quantumAdapted';
 import { makeQuantumReach } from '../art/quantumReach';
+import { addAnswerAura } from '../art/answerAuras';
 import { addScreeningAura, removeScreeningAura } from '../art/screeningAuras';
 import { shade, blend, litBy, hashSeed, seededRandom } from '../art/colors';
 import { getBiome } from '../art/biomes';
@@ -869,7 +870,7 @@ export class BattleScene extends Phaser.Scene {
     // itself (create()'s own later section) so they render behind it,
     // anchored to the shadow ellipse's position (drawBackground's own
     // `PLAYER_POS.x, 392`) rather than wrapped around the crystal body the
-    // way addBoostHalo's temporary aura is.
+    // way the answer's fire is (art/answerAuras.ts).
     const franklinPassiveIds = [...this.playerActivePassives].filter((id) => id in PASSIVES);
     if (franklinPassiveIds.length > 0) {
       // Part of the arena (they lie on the floor under the crystal), so they
@@ -947,10 +948,7 @@ export class BattleScene extends Phaser.Scene {
     this.playerCrystal.setPosition(PLAYER_POS.x, PLAYER_POS.y);
     this.bobCrystal(this.playerCrystal, PLAYER_POS.y);
 
-    if (this.attackMultiplier !== 1) {
-      if (this.attackMultiplier > 1) this.addBoostHalo(this.playerCrystal);
-      else this.addFailCloud(this.playerCrystal);
-    }
+    if (this.attackMultiplier !== 1) addAnswerAura(this, this.playerCrystal, this.attackMultiplier > 1);
 
     // Player nameplate, floating above the player's own head exactly the way
     // the opponent's does. Room for the Kondo status pill is reserved only
@@ -2560,80 +2558,6 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  // Correct-answer bonus: a "super saiyan" golden aura -- concentric glow
-  // rings, a rotating ring of radiant spikes (additive-blended so they
-  // actually glow instead of just being solid gold shapes), and rising
-  // embers -- all added behind the crystal's own shapes (index 0) so the
-  // crystal itself stays on top and readable.
-  private addBoostHalo(container: Phaser.GameObjects.Container) {
-    const glow = this.arena(this.add.graphics());
-    glow.setBlendMode(Phaser.BlendModes.ADD);
-    glow.fillStyle(GOLD_ACCENT, 0.18);
-    glow.fillCircle(0, 0, 58);
-    glow.lineStyle(3, GOLD_ACCENT, 0.9);
-    glow.strokeCircle(0, 0, 44);
-    glow.lineStyle(6, 0xffcc33, 0.4);
-    glow.strokeCircle(0, 0, 52);
-    container.addAt(glow, 0);
-    this.tweens.add({
-      targets: glow,
-      alpha: { from: 0.6, to: 1 },
-      scaleX: { from: 0.9, to: 1.18 },
-      scaleY: { from: 0.9, to: 1.18 },
-      duration: 500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    const spikes = this.arena(this.add.graphics());
-    spikes.setBlendMode(Phaser.BlendModes.ADD);
-    const spikeCount = 10;
-    for (let i = 0; i < spikeCount; i++) {
-      const ang = (i / spikeCount) * Math.PI * 2;
-      spikes.lineStyle(2, 0xfff2b0, 0.85);
-      spikes.lineBetween(Math.cos(ang) * 34, Math.sin(ang) * 34, Math.cos(ang) * 72, Math.sin(ang) * 72);
-    }
-    container.addAt(spikes, 0);
-    this.tweens.add({ targets: spikes, angle: 360, duration: 2200, repeat: -1, ease: 'Linear' });
-
-    for (let i = 0; i < 6; i++) {
-      const ember = this.add.circle(Phaser.Math.Between(-22, 22), 34, Phaser.Math.Between(2, 3), GOLD_ACCENT, 0.9);
-      container.add(ember);
-      this.tweens.add({
-        targets: ember,
-        y: -70,
-        alpha: 0,
-        duration: 1000 + Math.random() * 500,
-        delay: i * 180,
-        repeat: -1,
-        ease: 'Sine.easeOut',
-      });
-    }
-  }
-
-  // Wrong-answer penalty: a small grey raincloud drooping above the
-  // player's crystal.
-  private addFailCloud(container: Phaser.GameObjects.Container) {
-    const cloud = this.arena(this.add.graphics());
-    cloud.fillStyle(0x777788, 0.9);
-    cloud.fillEllipse(0, -58, 36, 16);
-    cloud.fillEllipse(-15, -53, 22, 13);
-    cloud.fillEllipse(15, -53, 22, 13);
-    cloud.fillStyle(0x9999aa, 0.7);
-    cloud.fillEllipse(0, -63, 26, 10);
-    container.add(cloud);
-
-    this.tweens.add({
-      targets: cloud,
-      y: '+=5',
-      duration: 850,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-  }
-
   private bobCrystal(container: Phaser.GameObjects.Container, baseY: number) {
     this.tweens.add({
       targets: container,
@@ -3208,7 +3132,7 @@ export class BattleScene extends Phaser.Scene {
   // guess. Redrawn on every slot (`runNextSlot`), so the leftmost icon is
   // always whoever acts next.
   //
-  // Each icon's sparkles (`makeCrystal`/`addHighlightAndSparkles`) carry an
+  // Each icon's sparkles (`makeCrystal`) carry an
   // infinitely-repeating tween -- `Container.destroy(true)` destroys the
   // sparkle Text objects themselves but doesn't stop tweens still targeting
   // them, so a plain destroy-and-rebuild every round would leak a handful of

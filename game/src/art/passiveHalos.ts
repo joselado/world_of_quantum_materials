@@ -15,9 +15,8 @@ import { fillDot } from './shapes';
 // ellipse's own center) sized off `rx`/`ry` (the shadow ellipse's own
 // half-width/half-height) so the halo scales with whatever shadow it's
 // echoing -- BattleScene's full-size ground shadow, or franklin.ts's smaller
-// panel-preview one. Deliberately calmer than BattleScene's addBoostHalo
-// (concentric glow rings + rotating spikes + rising embers, a flashy
-// "temporary bonus" aura) -- a passive is an always-on background trait, not
+// panel-preview one. Deliberately calmer than art/answerAuras.ts's fire
+// (a "temporary bonus" that burns around the whole crystal) -- a passive is an always-on background trait, not
 // a per-turn boost, so each halo here is either fully static or moves with a
 // slow, subtle pulse, and stays in Franklin's own lavender/purple family
 // (never gold) so the two effects can't be confused if both happen to be on
@@ -106,7 +105,7 @@ function drawSatelliteReflectionHalo(
 // diffuse rings (literally called an "amorphous halo" in X-ray diffraction)
 // -- so this is a soft, additive-blended glow with no hard edge, the only
 // one of the three that moves, breathing on a slow (3.2s), subtle pulse far
-// calmer than addBoostHalo's fast 500ms one.
+// calmer than the fire of art/answerAuras.ts.
 function drawAmorphousHalo(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,

@@ -10,22 +10,32 @@ import Phaser from 'phaser';
 // The upload is then a copy within the GPU, several times cheaper for a large
 // canvas, but its pixels can go with a lost graphics context: only for a
 // texture its owner paints again after one (ui/waveFrame.ts).
+//
+// `mips` keeps smaller copies of it for where it is shown much smaller than
+// painted, a crystal far down the road: read from the full one there, its
+// edges would flicker as it comes closer. The canvas is then rounded up to
+// powers of two, which these copies need, and the painting lies at its corner.
 export function addPaintedTexture(
   textures: Phaser.Textures.TextureManager,
   key: string,
   width: number,
   height: number,
   paint: (ctx: CanvasRenderingContext2D) => void,
-  onGpu = false
+  { onGpu = false, mips = false } = {}
 ): Phaser.Textures.Texture {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  const room = (n: number) => (mips ? 2 ** Math.ceil(Math.log2(n)) : n);
+  canvas.width = room(width);
+  canvas.height = room(height);
   const ctx = canvas.getContext('2d', { willReadFrequently: !onGpu });
   if (!ctx) throw new Error(`no canvas to paint the texture ${key} on`);
   paint(ctx);
   // A canvas is a texture source like an image, which the types leave out.
+  const renderer = textures.game.renderer as { mipmapFilter?: number | null; gl?: WebGLRenderingContext };
+  const usual = renderer.mipmapFilter;
+  if (mips && renderer.gl) renderer.mipmapFilter = renderer.gl.LINEAR_MIPMAP_LINEAR;
   const texture = textures.addImage(key, canvas as unknown as HTMLImageElement);
+  if (mips && renderer.gl) renderer.mipmapFilter = usual;
   if (!texture) throw new Error(`the texture ${key} could not be created`);
   return texture;
 }

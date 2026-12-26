@@ -1,13 +1,11 @@
-import type { RimLight } from '../crystals';
+import { paintCrystal } from '../crystalPaint';
 import { BODY, FAN_PIECES, FILL, GOLEM_SOLE, SPLINTERS, type Grain, type Piece } from './body';
 import type { GolemLook } from './looks';
 import { shapeOf, type Pt, type Shape, type Vec3 } from './solids';
 
 // Cuts a golem out of its material: every grain of the body (body.ts) becomes
-// one crystal of that material's habit, turned its own way, and is painted as
-// the game paints a crystal (art/crystals.ts): flat faces lit from the upper
-// left, thin edges between them, one dark outline around it and the world's
-// light inside the outline. A canvas is all it needs.
+// one crystal of that material's habit, turned its own way, and is painted by
+// what paints the game's crystals (art/crystalPaint.ts). A canvas is all it needs.
 
 export interface CutGrain {
   shape: Shape;
@@ -30,7 +28,8 @@ export interface CutPiece {
 
 // In units: a 2 px stroke at the size a golem has in battle.
 const OUTLINE = 0.03;
-const EDGE = 0.018;
+const EDGE = 0.014;
+const RIM_WIDTH = 0.018;
 const SHEET_OUTLINE = 0.02;
 // How far the camera looks down on every grain, as on every crystal.
 const PITCH = 0.36;
@@ -107,11 +106,9 @@ function tone(color: number, amount: number, alpha = 1): string {
   const [r, g, b] = channels(color).map((v) => Math.max(0, Math.min(255, Math.round(v + 2.55 * amount))));
   return `rgba(${r},${g},${b},${alpha})`;
 }
-// The steps of shade() between the faces of a crystal, for a face turned any
-// way: the numbers that art/crystals.ts gives its octahedron by hand.
+// The tones of the facets of a crystal, for a face turned any
+// way: the numbers that art/crystalHabits.ts gives its octahedron by hand.
 const lit = (n: Vec3) => Math.min(40, 1 - 23 * n[0] - 54 * n[1] + 9 * n[2]);
-
-const RIM = { above: [0.6, -0.8], below: [0.6, 0.8] };
 
 // Paints one piece with its box's corner at the context's origin, `texels` to
 // the unit.
@@ -219,50 +216,11 @@ export function trace(ctx: CanvasRenderingContext2D, points: Pt[]) {
 }
 
 function paintGrain(ctx: CanvasRenderingContext2D, { shape, color, grain, stacked, top }: CutGrain, look: GolemLook) {
-  ctx.strokeStyle = tone(color, -44);
-  ctx.lineWidth = EDGE;
-  for (const { points, n } of shape.faces) {
-    ctx.fillStyle = tone(color, lit(n));
-    trace(ctx, points);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.save();
-  trace(ctx, shape.outline);
-  ctx.clip();
-  rim(ctx, shape.outline, look.rim);
-  if (grain.gloss && top) {
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.beginPath();
-    const mid = shape.outline.reduce((s, p) => s + p.x / shape.outline.length, 0);
-    const head = Math.min(...shape.outline.map((p) => p.y));
-    const deep = Math.max(...shape.outline.map((p) => p.y)) - head;
-    ctx.ellipse(mid - grain.w * 0.26, head + deep * 0.3, grain.w * 0.22, grain.w * 0.1, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-  ctx.strokeStyle = tone(color, -58);
-  ctx.lineWidth = stacked || !top ? SHEET_OUTLINE : OUTLINE;
-  trace(ctx, shape.outline);
-  ctx.stroke();
-}
-
-// art/crystals.ts's drawRim: the edges that face the world's light, just
-// inside the outline.
-function rim(ctx: CanvasRenderingContext2D, outline: Pt[], { color, from }: RimLight) {
-  const [r, g, b] = channels(color);
-  outline.forEach((p, i) => {
-    const q = outline[(i + 1) % outline.length];
-    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-    const facing = ((q.y - p.y) * RIM[from][0] - (q.x - p.x) * RIM[from][1]) / len;
-    if (facing <= 0.05) return;
-    for (const [width, alpha] of [[0.13, 0.2], [0.07, 0.6]]) {
-      ctx.strokeStyle = `rgba(${r},${g},${b},${alpha * facing})`;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(q.x, q.y);
-      ctx.stroke();
-    }
+  const facets = shape.faces.map(({ points, n }) => ({ points, tone: lit(n) }));
+  paintCrystal(ctx, { facets, outline: shape.outline }, color, {
+    outline: stacked || !top ? SHEET_OUTLINE : OUTLINE,
+    edge: EDGE,
+    rim: { ...look.rim, width: RIM_WIDTH },
+    gloss: grain.gloss && top,
   });
 }

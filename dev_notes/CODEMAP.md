@@ -425,10 +425,18 @@ game/src/
                                   the seams between two grounds (World 9's patches) --
                                   built once per world-state by OverworldScene's cached terrain
                                   pass and only projected per frame
+    crystalHabits.ts            crystalShape(variant, size, stretch, rotation) -- each habit as
+                                  facets with a tone and an outline, plain geometry: the one place
+                                  a CrystalVariant becomes a shape
+    crystalPaint.ts             paintCrystal(ctx, shape, color, finish) -- how a crystal is painted on
+                                  a canvas: facets, bevels, reflection bands, a sheet's lattice points,
+                                  the world's rim light, the outline. For crystals.ts and golem/cut.ts
+    answerAuras.ts              addAnswerAura(scene, crystal, right) -- the fire around the player's
+                                  crystal after a right or a wrong answer: a film of 32 frames
+                                  painted once per colour (makeHeat, paintFilm), and its sparks
     crystals.ts                 makeCrystal() -- shared crystal sprite builder, opts.rim for
                                   the world's light along the body's upper or lower right edge
-                                  (RimLight, a colour and a side; drawRim, over
-                                  the outline each draw*Shape returns), opts.seed
+                                  (RimLight, a colour and a side), opts.seed
                                   for per-compound jitter (jitterFor), opts.hybrid for a fused
                                   hybrid look (drawHybridCrystal), opts.dopant (DopantLook, a
                                   color+variant) for Anderson's doped look -- one small guest
@@ -438,13 +446,12 @@ game/src/
                                   also be doped; isPlateGuest picks the deeper seat, steeper tilt
                                   and PLATE_DOPANT_SCALE a monolayer guest needs to read as
                                   embedded rather than floating) -- and opts.plain to drop the
-                                  highlight and sparkle glyphs when the crystal is one piece of a
+                                  reflection and the sparkles when the crystal is one piece of a
                                   larger composition; drawCrystalSilhouette() -- the habit's
                                   silhouette alone, filled flat with the same jitter, for a geometry
-                                  mask (the Devouring Mirror's reflection); drawSolidShape() -- the one dispatcher turning a
-                                  CrystalVariant into a habit (a new variant needs a branch here and
-                                  nowhere else), which both makeCrystal and drawVariantShape (the
-                                  hybrid halves) go through; killTweensDeep(scene, obj) --
+                                  mask (the Devouring Mirror's reflection); addBody() -- a body painted once on a
+                                  texture known by all that went into it and shown as an image, the
+                                  last KEPT idle ones kept; killTweensDeep(scene, obj) --
                                   the shared recursive tween-kill every caller about to destroy a
                                   Container runs first, and setTweensPausedDeep(scene, obj, paused) --
                                   its pause/resume counterpart, which OverworldScene.updateWorldSprites
@@ -497,11 +504,11 @@ game/src/
                                   for a golem's pictures before it is put anywhere
     golem/                       how a golem's pictures are made: body.ts (BODY, the pieces and their
                                   grains; LINKS, where the field runs between them; SPLINTERS), solids.ts
-                                  (the habits of crystals.ts as solids, and shapeOf(), the faces one shows
+                                  (the habits of crystalHabits.ts as solids, and shapeOf(), the faces one shows
                                   when turned), looks.ts (SUBSTANCES and golemLook(), what each material
                                   adds: habit, tones, sheets), cut.ts (cutGolem() makes the grains,
-                                  paintPiece() and paintEdgeLight() draw them by the rules of
-                                  crystals.ts), aura.ts (the dark field and its strands), atlas.ts
+                                  paintPiece() and paintEdgeLight() draw them with
+                                  crystalPaint.ts), aura.ts (the dark field and its strands), atlas.ts
                                   (golemAtlas(), the texture and its cache, the last few kept;
                                   paintAhead() paints one a little in every frame). A body is told from
                                   its colour, so a rival's colour must be no other crystal's
@@ -621,10 +628,11 @@ game/src/
                                   emitter the eruption and the meteor's slam both throw:
                                   class-colored, born hot, shrinking through life -- the
                                   `shrinking` op -- spinning, under gravity, dying below the floor)
-    paintedTexture.ts           addPaintedTexture(textures, key, w, h, paint, onGpu?) -- a texture
+    paintedTexture.ts           addPaintedTexture(textures, key, w, h, paint, { onGpu, mips }) -- a texture
                                   painted on a 2D canvas and uploaded once, finished; `onGpu`
                                   for a large one whose owner repaints it after a lost context
-                                  (see "Panel frames" below)
+                                  (see "Panel frames" below), `mips` for one shown much smaller
+                                  than painted, a crystal far down the road
     fxTextures.ts               ensureFxTextures() paints the twelve FX_TEX canvas textures the
                                   spectacle moves draw with (glow, spark, ring, smoke, orb -- a
                                   ball of energy, ORB_PX = 192 so a leveled meteor keeps its skin
@@ -3513,7 +3521,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   abilities)" above) -- at full alpha only, since a passive showing up in battle at all
   already means it's active. `art/passiveHalos.ts` keeps each of the five halos in its own
   band of the shadow so two stack without competing, and all distinct from
-  `BattleScene.addBoostHalo`'s own "temporary bonus" aura: Diffraction Shadow is a static ring
+  the fire of a right answer (`art/answerAuras.ts`): Diffraction Shadow is a static ring
   of small dim scattered spots just outside the rim (a powder/polycrystalline sample's own
   spotty diffraction rings); Satellite Reflection is a static, fainter ring offset to one
   side (a diffraction pattern's own secondary spot beside the main one); Amorphous Halo is a
@@ -3525,8 +3533,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   Reflection is the rim itself drawn as a polished edge -- a bright sheen along the far rim
   with a soft glow outside it, a fainter twin along the near rim, and a glint at the left
   where the beam grazes in, shimmering on a slow pulse. All five stay in Franklin's own
-  lavender/purple family and never gold, so they can't be confused with `addBoostHalo`'s
-  gold aura if both happen to be on screen at once.
+  lavender/purple family and never gold, so they can't be confused with that
+  gold fire if both happen to be on screen at once.
 - **Feynman's move-leveling panel** (`scenes/panels/feynman.ts`'s `showFeynmanPanel`) is a
   different mechanic shape entirely from every other guardian's -- not a purchase catalog, but
   a leveling attempt against a move the player already owns. `renderMoveLevelList` is a
