@@ -212,7 +212,7 @@ export function makeAbilitiesMotif(scene: Phaser.Scene, size: number): Phaser.Ga
 
 export function makeTutorialMotif(scene: Phaser.Scene, size: number): Phaser.GameObjects.Container {
   const container = scene.add.container(0, 0);
-  const color = TUTORIAL_CYAN; // matches the tutorial panels' own cyan stroke
+  const color = TUTORIAL_CYAN; // the tutorial panels' own cyan
 
   // A small open book -- two pages splayed from a center spine.
   const g = scene.add.graphics();
@@ -253,7 +253,7 @@ export function makeTutorialMotif(scene: Phaser.Scene, size: number): Phaser.Gam
 
 export function makeStoryMotif(scene: Phaser.Scene, size: number): Phaser.GameObjects.Container {
   const container = scene.add.container(0, 0);
-  const color = STORY_LAVENDER; // matches the story-beat panels' own lavender stroke
+  const color = STORY_LAVENDER; // the story panels' own lavender
 
   const glow = scene.add.circle(0, 0, size * 0.48, color, 0.12);
   glow.setBlendMode(Phaser.BlendModes.ADD);

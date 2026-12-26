@@ -1,57 +1,62 @@
 import Phaser from 'phaser';
-import { shade } from '../colors';
 import { getBiome } from '../biomes';
 import { displayScale } from '../displayScale';
 import { addPaintedTexture } from '../paintedTexture';
 import { getRival, RIVAL_9_TYPES, WORLD_RIVALS } from '../../data/materials';
 import type { CrystalVariant } from '../../data/types';
-import { ANATOMY, type PartName } from './anatomy';
+import { AURA_BOX, AURA_DARK, AURA_LIGHT, paintAuraDark, paintAuraNetwork, paintAuraStrands } from './aura';
+import { channels, cutGolem, paintEdgeLight, paintNetworkLight, paintPiece, rng, type CutPiece } from './cut';
 import { golemLook, plainSubstance, SUBSTANCES, type GolemLook, type GolemSubstance } from './looks';
-import { sculptGolem, type SculptedPart } from './sculpt';
-import SculptWorker from './worker?worker&inline';
-import type { SculptJob } from './worker';
 
-// One golem's pictures on one texture: every part of the body, the light of
-// every part, the ground under it and the small things that fall off it.
-//
-// Sculpting one at a display's full resolution takes about half a second and
-// a coarse draft a fraction of that, so a worker does both and no frame waits
-// for either: the draft stands up while the scene still opens, and the
-// finished body takes its place. An atlas is kept while anything shows it and
-// the last few are kept after that: a rival is sculpted once and is the same
+// One golem's pictures on one texture: every piece of the body, the light on
+// every piece, the field that holds them, the shadow under it and the small
+// things adrift around it. They are painted when a golem is first shown, and
+// the last few atlases are kept, so a rival is painted once and is the same
 // picture on the map, on the gate panel and in the battle.
 //
 // The canvas is the texture's source, so a lost WebGL context gets it back
 // like any loaded image.
 
-// Texels per unit of size: at a display scale of 1, for a golem of any size it
-// is shown at (64 in battle, 123 on the map and shrunk by the distance); the
-// most a large display is given; and a draft's.
-const TEXELS = 80;
-const MAX_TEXELS = 160;
-const DRAFT_TEXELS = 40;
+// Texels per unit of size at a display scale of 1, for a golem of any size it
+// is shown at (64 in battle, 123 on the map and shrunk by the distance), and
+// the most a large display is given.
+const TEXELS = 110;
+const MAX_TEXELS = 220;
+// The field is a blur, so it is painted this much smaller than the body.
+const AURA_SHRINK = 4;
+const STRANDS_SHRINK = 1.5;
+export const LIGHT_SHRINK = 2;
+// How long a golem painted ahead of its need may keep one frame (ms).
+const AHEAD_MS = 4;
 const KEPT = 4;
 
-export interface GolemFrame {
-  frame: string;
-  // Where its top left corner lies from the golem's centre, in units.
+export interface GolemPiece {
+  name: string;
+  // Its middle, in units from the golem's centre.
   x: number;
   y: number;
 }
 export interface GolemAtlas {
   key: string;
-  texels: number;
+  // Units of size per texel of the body.
+  unit: number;
   look: GolemLook;
-  parts: Record<PartName, { base: GolemFrame; glow: GolemFrame; pivot: [number, number] }>;
+  // Back to front. A piece's light is the frame of its name and '-light', at LIGHT_SHRINK.
+  pieces: GolemPiece[];
+  splinters: GolemPiece[];
 }
 interface Entry extends GolemAtlas {
-  color: number;
-  variant: CrystalVariant;
   users: number;
   used: number;
 }
+// An atlas on its way: what is still to be painted, and what hands it over.
+interface Draft {
+  steps: (() => void)[];
+  finish: () => GolemAtlas;
+}
 
 const kept = new Map<string, Entry>();
+const drafts = new Map<string, Draft>();
 let clock = 0;
 
 // Which material a colour belongs to. A rival's colour is its own and no wild
@@ -68,257 +73,189 @@ const OF_WORLD: Record<number, GolemSubstance> = {
   7: SUBSTANCES.herbertsmithite,
   8: SUBSTANCES.rutheniumChloride,
 };
-function lookOf(color: number, variant: CrystalVariant): GolemLook {
+function lookOf(color: number, variant: CrystalVariant, learned?: number): GolemLook {
   for (const [world, substance] of Object.entries(OF_WORLD)) {
-    if (WORLD_RIVALS[Number(world)]?.color === color) return golemLook(color, substance, getBiome(Number(world)));
+    if (WORLD_RIVALS[Number(world)]?.color === color) return golemLook(color, substance, getBiome(Number(world)).rim);
   }
-  const rolled = RIVAL_9_TYPES.find((type) => getRival(9, type)?.color === color);
-  if (rolled) {
-    // Two of the eight are materials that hold a pass of their own elsewhere.
-    const twin = { quantumSpinHall: SUBSTANCES.bismuthTelluride, chernInsulator: SUBSTANCES.magneticLayers }[rolled as string];
-    return golemLook(color, { ...(twin ?? plainSubstance(variant)), ...SUBSTANCES.defective }, getBiome(9));
-  }
-  const own = WORLD_RIVALS[10]?.color === color;
-  return golemLook(color, own ? SUBSTANCES.adapted : { ...SUBSTANCES.adapted, accent: SUBSTANCES.adapted.stone, stoneMix: 0.5, ...plainSubstance(variant) }, getBiome(10));
+  const rolled = RIVAL_9_TYPES.some((type) => getRival(9, type)?.color === color);
+  if (rolled) return golemLook(color, { ...plainSubstance(variant), ...SUBSTANCES.defective }, getBiome(9).rim);
+  // A form it takes is that compound with the same dark in it.
+  const form = WORLD_RIVALS[10]?.color === color ? {} : { ...plainSubstance(variant), accentMix: 0.4, networkStrength: 0.5 };
+  return golemLook(color, { ...SUBSTANCES.adapted, ...form, network: learned }, getBiome(10).rim);
 }
 
-const finishedTexels = () => Math.min(MAX_TEXELS, TEXELS * Math.max(1, Math.ceil(displayScale() - 1e-6)));
-const keyOf = (color: number, variant: CrystalVariant, texels: number) => `golem-${color.toString(16)}-${variant}-${texels}`;
-const standing = (textures: Phaser.Textures.TextureManager, key: string) => (textures.exists(key) ? kept.get(key) : undefined);
-
-// Hands `show` the atlas of a golem of this colour, held until `owner` is
-// destroyed: at once if it stands, or else a draft and then the finished one,
-// each when the worker has it. A golem shown no larger than a draft is content
-// with that.
-export function golemAtlas(
-  owner: Phaser.GameObjects.GameObject,
-  color: number,
-  variant: CrystalVariant,
-  size: number,
-  show: (atlas: GolemAtlas) => void
-) {
-  const { textures } = owner.scene;
-  const finished = standing(textures, keyOf(color, variant, finishedTexels()));
-  if (finished) {
-    show(hold(owner, finished));
-    return;
-  }
-  const draft = standing(textures, keyOf(color, variant, DRAFT_TEXELS));
-  if (draft) show(hold(owner, draft));
-  const stages = [...(draft ? [] : [DRAFT_TEXELS]), ...(size > DRAFT_TEXELS ? [finishedTexels()] : [])];
-  for (const texels of stages) {
-    void made(textures, color, variant, texels).then((entry) => {
-      // The owner may be gone by now.
-      if (owner.scene) show(hold(owner, entry));
-      letGo(textures);
-    });
-  }
-}
-
-// Has a golem sculpted before it is needed.
-export function sculptAhead(textures: Phaser.Textures.TextureManager, color: number, variant: CrystalVariant) {
-  if (standing(textures, keyOf(color, variant, finishedTexels()))) return;
-  void made(textures, color, variant, DRAFT_TEXELS);
-  void made(textures, color, variant, finishedTexels());
-}
-
-// The atlas, made once however many ask for it.
-const coming = new Map<string, Promise<Entry>>();
-function made(textures: Phaser.Textures.TextureManager, color: number, variant: CrystalVariant, texels: number): Promise<Entry> {
-  const key = keyOf(color, variant, texels);
-  const there = standing(textures, key);
-  if (there) return Promise.resolve(there);
-  const asked = coming.get(key);
-  if (asked) return asked;
-  const look = lookOf(color, variant);
-  const job = sculptAway(look, texels).then((parts) => {
-    coming.delete(key);
-    const entry: Entry = { ...paintAtlas(textures, key, look, texels, parts), color, variant, users: 0, used: ++clock };
-    kept.set(key, entry);
-    return entry;
-  });
-  coming.set(key, job);
-  return job;
-}
-
-// The finest atlas standing for a colour, whatever its habit.
-export function standingAtlas(owner: Phaser.GameObjects.GameObject, color: number): GolemAtlas | undefined {
-  const [best] = [...kept.values()]
-    .filter((e) => e.color === color && owner.scene.textures.exists(e.key))
-    .sort((a, b) => b.texels - a.texels);
-  return best && hold(owner, best);
-}
-
-// The worker answers in the order it is asked. Where a browser gives none, or
-// it breaks, the sculpting is done here.
-let worker: Worker | null | undefined;
-let jobs = 0;
-const waiting = new Map<number, { job: SculptJob; done: (parts: SculptedPart[]) => void }>();
-function sculptAway(look: GolemLook, texels: number): Promise<SculptedPart[]> {
-  if (worker === undefined) {
-    try {
-      worker = new SculptWorker();
-      worker.onmessage = ({ data }: MessageEvent<{ id: number; parts: SculptedPart[] }>) => {
-        waiting.get(data.id)?.done(data.parts);
-        waiting.delete(data.id);
-      };
-      worker.onerror = () => {
-        worker = null;
-        for (const { job, done } of waiting.values()) done(sculptGolem(job.look, job.texels));
-        waiting.clear();
-      };
-    } catch {
-      worker = null;
-    }
-  }
-  if (!worker) return Promise.resolve(sculptGolem(look, texels));
-  const job: SculptJob = { id: jobs++, look, texels };
-  worker.postMessage(job);
-  return new Promise((done) => waiting.set(job.id, { job, done }));
-}
-
-// A draft goes as soon as nothing shows it and the finished one stands; of the
-// rest that nothing shows, the last few stay.
-function letGo(textures: Phaser.Textures.TextureManager) {
-  const drop = (entry: Entry) => {
-    kept.delete(entry.key);
-    if (textures.exists(entry.key)) textures.remove(entry.key);
-  };
-  const idle = () => [...kept.values()].filter((e) => e.users === 0).sort((a, b) => b.used - a.used);
-  for (const e of idle()) {
-    const finished = keyOf(e.color, e.variant, finishedTexels());
-    if (e.key !== finished && kept.has(finished)) drop(e);
-  }
-  idle().slice(KEPT).forEach(drop);
-}
-
-function hold(owner: Phaser.GameObjects.GameObject, entry: Entry): Entry {
+// The atlas of a golem of this colour, held until `owner` is destroyed.
+// `learned` is the colour of what The Adapted is a model of: the player's.
+export function golemAtlas(owner: Phaser.GameObjects.GameObject, color: number, variant: CrystalVariant, learned?: number): GolemAtlas {
+  const entry = made(owner.scene.textures, color, variant, learned);
   entry.users++;
-  entry.used = ++clock;
   owner.once(Phaser.GameObjects.Events.DESTROY, () => entry.users--);
+  letGo(owner.scene.textures);
   return entry;
 }
 
-// The frames that are not parts of the body, in units: the shadow it pools on
-// the ground, the light it throws there, a mote of heat, a puff of dust, a
-// crumb of the stone, and the figure at the size of an icon.
+// Has a golem painted before it is needed, a little in every frame.
+export function paintAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned?: number) {
+  const { key, texels } = nameOf(color, variant, learned);
+  if (scene.textures.exists(key)) return;
+  const draft = drafts.get(key) ?? draftAtlas(scene.textures, key, lookOf(color, variant, learned), texels);
+  drafts.set(key, draft);
+  const paint = () => {
+    const until = performance.now() + AHEAD_MS;
+    while (draft.steps.length && performance.now() < until) draft.steps.shift()!();
+    if (!draft.steps.length) scene.events.off(Phaser.Scenes.Events.UPDATE, paint);
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, paint);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    scene.events.off(Phaser.Scenes.Events.UPDATE, paint);
+    drafts.delete(key);
+  });
+}
+
+function nameOf(color: number, variant: CrystalVariant, learned?: number) {
+  const texels = Math.min(MAX_TEXELS, TEXELS * Math.max(1, displayScale()));
+  return { texels, key: `golem-${color.toString(16)}-${variant}-${learned?.toString(16) ?? ''}-${Math.round(texels)}` };
+}
+
+function made(textures: Phaser.Textures.TextureManager, color: number, variant: CrystalVariant, learned?: number): Entry {
+  const { key, texels } = nameOf(color, variant, learned);
+  let entry = textures.exists(key) ? kept.get(key) : undefined;
+  if (!entry) {
+    // Whatever is left to do of it is done now.
+    const draft = drafts.get(key) ?? draftAtlas(textures, key, lookOf(color, variant, learned), texels);
+    drafts.delete(key);
+    while (draft.steps.length) draft.steps.shift()!();
+    entry = { ...draft.finish(), users: 0, used: 0 };
+    kept.set(key, entry);
+  }
+  entry.used = ++clock;
+  return entry;
+}
+
+// Of the atlases that nothing shows, the last few stay.
+function letGo(textures: Phaser.Textures.TextureManager) {
+  const idle = [...kept.values()].filter((e) => e.users === 0).sort((a, b) => b.used - a.used);
+  for (const { key } of idle.slice(KEPT)) {
+    kept.delete(key);
+    if (textures.exists(key)) textures.remove(key);
+  }
+}
+
+// The frames that are not pieces of the body, in units: the shadow it pools
+// on the ground, a wisp of the dark field and a mote of its light.
 export const SHADOW = { w: 2, h: 0.4 };
-export const POOL = { w: 2, h: 0.5 };
-const MOTE = 0.14;
-const DUST = 0.5;
-const CHIP = 0.12;
-export const CHIPS = 3;
+export const WISP = 0.7;
+const MOTE = 0.12;
+export const STRAND_FRAMES = 2;
+// The figure at the size of an icon, near the size it is shown at, so that it
+// is shrunk once and well.
 export const ICON_W = 2.3;
 const ICON_H = 2.4;
-const ICON_TOP = 1.35;
+const ICON_TOP = 1.32;
 export const ICON_CENTER_Y = ICON_TOP / ICON_H;
-// The icon is stored this much smaller than the body, near the size it is
-// shown at, so that it is shrunk once and well.
-const ICON_SHRINK = 5;
+const ICON_SHRINK = 6;
 
 const GAP = 2;
+const SHEET_W = 5;
 
-function paintAtlas(textures: Phaser.Textures.TextureManager, key: string, look: GolemLook, texels: number, sculpted: SculptedPart[]): GolemAtlas {
-  const px = (u: number) => Math.max(2, Math.ceil(u * texels));
-  const rowW = sculpted.reduce((w, p) => w + p.px + GAP, GAP);
-  const rowH = Math.max(...sculpted.map((p) => p.py)) + GAP;
-  const extrasW = px(POOL.w) + px(DUST) + px(MOTE) + px(ICON_W / ICON_SHRINK) + CHIPS * px(CHIP) + GAP * (CHIPS + 6);
-  const extrasH = Math.max(px(DUST), px(POOL.h) + px(SHADOW.h) + GAP, px(ICON_H / ICON_SHRINK)) + GAP;
+function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look: GolemLook, texels: number): Draft {
+  const { pieces, splinters } = cutGolem(look);
   const cells = new Map<string, { x: number; y: number; w: number; h: number }>();
-  const parts = {} as GolemAtlas['parts'];
+  const px = (u: number) => Math.max(2, Math.ceil(u * texels));
 
-  const texture = addPaintedTexture(textures, key, Math.max(rowW, extrasW), GAP + rowH * 2 + extrasH, (ctx) => {
-    const place = (p: SculptedPart, pixels: Uint8ClampedArray, frame: string, x: number, y: number): GolemFrame => {
-      const data = ctx.createImageData(p.px, p.py);
-      data.data.set(pixels);
-      ctx.putImageData(data, x, y);
-      cells.set(frame, { x, y, w: p.px, h: p.py });
-      return { frame, x: p.x, y: p.y };
-    };
-    let x = GAP;
-    for (const p of sculpted) {
-      parts[p.name] = {
-        base: place(p, p.base, p.name, x, GAP),
-        glow: place(p, p.glow, `${p.name}-glow`, x, GAP + rowH),
-        pivot: ANATOMY[p.name].pivot,
-      };
-      x += p.px + GAP;
-    }
+  // Everything laid out in rows, the tallest first.
+  const wanted: [string, number, number][] = [
+    ...[...pieces, ...splinters].map((p): [string, number, number] => [p.name, p.w, p.h]),
+    ...pieces.map((p): [string, number, number] => [`${p.name}-light`, p.w / LIGHT_SHRINK, p.h / LIGHT_SHRINK]),
+    ['aura', AURA_BOX.w / AURA_SHRINK, AURA_BOX.h / AURA_SHRINK],
+    ...Array.from({ length: STRAND_FRAMES }, (_, i): [string, number, number] => [`strands${i}`, AURA_BOX.w / STRANDS_SHRINK, AURA_BOX.h / STRANDS_SHRINK]),
+    ['shadow', SHADOW.w, SHADOW.h],
+    ['wisp', WISP / 2, WISP / 2],
+    ['mote', MOTE, MOTE],
+    ['icon', ICON_W / ICON_SHRINK, ICON_H / ICON_SHRINK],
+  ];
+  const width = px(SHEET_W);
+  let [x, y, row] = [GAP, GAP, 0];
+  for (const [name, w, h] of wanted.sort((a, b) => b[2] - a[2])) {
+    if (x + px(w) + GAP > width) [x, y, row] = [GAP, y + row + GAP, 0];
+    cells.set(name, { x, y, w: px(w), h: px(h) });
+    x += px(w) + GAP;
+    row = Math.max(row, px(h));
+  }
 
-    const top = GAP + rowH * 2;
-    x = GAP;
-    const cell = (frame: string, w: number, h: number, y = top) => {
-      const at = { x, y, w: px(w), h: px(h) };
-      cells.set(frame, at);
-      return at;
-    };
-    const next = (at: { w: number }) => {
-      x += at.w + GAP;
-    };
-    const rgb = (c: number) => `${(c >> 16) & 255},${(c >> 8) & 255},${c & 255}`;
-    // A soft ellipse, solid to `core` of its radius.
-    const soft = (cx: number, cy: number, rx: number, ry: number, color: string, alpha: number, core = 0) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = y + row + GAP;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const steps: Draft['steps'] = [];
+  const into = (name: string, paint: (w: number, h: number) => void) =>
+    steps.push(() => {
+      const cell = cells.get(name)!;
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(1, ry / rx);
-      const g = ctx.createRadialGradient(0, 0, rx * core, 0, 0, rx);
-      for (const t of [0, 0.25, 0.5, 0.75, 1]) g.addColorStop(t, `rgba(${color},${alpha * (1 - t) ** 1.7})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+      ctx.beginPath();
+      ctx.rect(cell.x, cell.y, cell.w, cell.h);
+      ctx.clip();
+      ctx.translate(cell.x, cell.y);
+      paint(cell.w, cell.h);
       ctx.restore();
-    };
-    const fill = (at: { x: number; y: number; w: number; h: number }, color: string, alpha: number, core = 0) =>
-      soft(at.x + at.w / 2, at.y + at.h / 2, at.w / 2, at.h / 2, color, alpha, core);
+    });
+  for (const p of [...pieces, ...splinters]) into(p.name, () => paintPiece(ctx, p, look, texels));
+  for (const p of pieces) into(`${p.name}-light`, () =>
+    look.network === undefined ? paintEdgeLight(ctx, p, look.edgeLight ?? AURA_LIGHT, texels / LIGHT_SHRINK) : paintNetworkLight(ctx, p, look.network, texels / LIGHT_SHRINK, look.networkStrength ?? 1)
+  );
+  into('aura', () => paintAuraDark(ctx, pieces, texels / AURA_SHRINK));
+  const rand = rng(look.seed);
+  for (let i = 0; i < STRAND_FRAMES; i++) into(`strands${i}`, () =>
+    look.network === undefined ? paintAuraStrands(ctx, texels / STRANDS_SHRINK, rand) : paintAuraNetwork(ctx, texels / STRANDS_SHRINK, rand, look.network, !!look.fan)
+  );
 
-    const pool = cell('pool', POOL.w, POOL.h);
-    fill(pool, rgb(look.seam), 0.5);
-    // Wide and faint under the whole figure, dark under each foot.
-    const shadow = cell('shadow', SHADOW.w, SHADOW.h, top + pool.h + GAP);
-    fill(shadow, '6,5,12', 0.62, 0.1);
-    for (const side of [-0.41, 0.41]) {
-      soft(shadow.x + shadow.w / 2 + side * texels, shadow.y + shadow.h / 2, shadow.w * 0.2, shadow.h * 0.3, '4,3,8', 0.85, 0.3);
-    }
-    next(pool);
-    const dust = cell('dust', DUST, DUST);
-    fill(dust, '206,198,186', 0.55);
-    next(dust);
-    const mote = cell('mote', MOTE, MOTE);
-    fill(mote, rgb(look.seam), 1, 0.12);
-    next(mote);
-    for (let i = 0; i < CHIPS; i++) {
-      const c = cell(`chip${i}`, CHIP, CHIP);
-      const face = (tone: number, points: [number, number][]) => {
-        ctx.fillStyle = `rgb(${rgb(shade(look.color, tone))})`;
-        ctx.beginPath();
-        for (const [u, v] of points) ctx.lineTo(c.x + u * c.w, c.y + v * c.h);
-        ctx.fill();
-      };
-      const apex: [number, number] = [[0.4, 0.62, 0.5][i], 0.05];
-      face(-38, [[0.1, 0.45], apex, [0.92, 0.4], [0.7, 0.95], [0.25, 0.85]]);
-      face(14, [[0.1, 0.45], apex, [0.55, 0.5], [0.25, 0.85]]);
-      face(-10, [apex, [0.92, 0.4], [0.55, 0.5]]);
-      next(c);
-    }
-    // The whole figure once more, light and all, at the size of an icon.
-    const icon = cell('icon', ICON_W / ICON_SHRINK, ICON_H / ICON_SHRINK);
+  // A soft ellipse, solid to `core` of its radius.
+  const soft = (cx: number, cy: number, rx: number, ry: number, color: number, alpha: number, core = 0) => {
+    const rgb = `${(color >> 16) & 255},${(color >> 8) & 255},${color & 255}`;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, rx * core, 0, 0, rx);
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) g.addColorStop(t, `rgba(${rgb},${alpha * (1 - t) ** 1.7})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+    ctx.restore();
+  };
+  // Wide and faint under the whole figure, dark under each foot.
+  into('shadow', (w, h) => {
+    soft(w / 2, h / 2, w / 2, h / 2, 0x06050c, 0.62, 0.1);
+    for (const side of [-0.43, 0.43]) soft(w / 2 + side * texels, h / 2, w * 0.2, h * 0.3, 0x040308, 0.85, 0.3);
+  });
+  into('wisp', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, AURA_DARK, 0.7));
+  into('mote', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, look.network ?? AURA_LIGHT, 1, 0.15));
+
+  // The whole figure once more, as an icon.
+  into('icon', () => {
     const k = 1 / ICON_SHRINK;
     ctx.imageSmoothingQuality = 'high';
-    for (const suffix of ['', '-glow']) {
-      ctx.globalCompositeOperation = suffix ? 'lighter' : 'source-over';
-      for (const p of sculpted) {
-        const f = cells.get(p.name + suffix)!;
-        const left = icon.x + (p.x + ICON_W / 2) * texels * k;
-        ctx.drawImage(ctx.canvas, f.x, f.y, f.w, f.h, left, icon.y + (p.y + ICON_TOP) * texels * k, f.w * k, f.h * k);
-      }
-    }
-    // Brightened as a whole, the darker the stone the more: the row's plates
-    // are near black.
-    const { r, g, b } = Phaser.Display.Color.IntegerToRGB(look.color);
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = `rgba(214,226,255,${Phaser.Math.Clamp(0.42 - (0.35 * (r + g + b)) / 480, 0.04, 0.34)})`;
-    ctx.fillRect(icon.x, icon.y, icon.w, icon.h);
+    const draw = (name: string, left: number, top: number, w: number, h: number) => {
+      const c = cells.get(name)!;
+      ctx.drawImage(ctx.canvas, c.x, c.y, c.w, c.h, (left + ICON_W / 2) * texels * k, (top + ICON_TOP) * texels * k, w * texels * k, h * texels * k);
+    };
+    ctx.globalCompositeOperation = 'lighter';
+    draw('strands0', AURA_BOX.x, AURA_BOX.y, AURA_BOX.w, AURA_BOX.h);
     ctx.globalCompositeOperation = 'source-over';
+    for (const p of pieces) draw(p.name, p.x, p.y, p.w, p.h);
+    // Brightened as a whole, the darker the material the more: the row's
+    // plates are near black.
+    const [r, g, b] = channels(look.color);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = `rgba(214,226,255,${Math.max(0.04, Math.min(0.38, 0.46 - (0.35 * (r + g + b)) / 480))})`;
+    ctx.fillRect(0, 0, ICON_W * texels * k, ICON_H * texels * k);
   });
-  for (const [name, { x, y, w, h }] of cells) texture.add(name, 0, x, y, w, h);
-  return { key, texels, look, parts };
+
+  const placed = ({ name, x: left, y: top, w, h }: CutPiece): GolemPiece => ({ name, x: left + w / 2, y: top + h / 2 });
+  return {
+    steps,
+    finish: () => {
+      const texture = addPaintedTexture(textures, key, canvas.width, canvas.height, (on) => on.drawImage(canvas, 0, 0));
+      for (const [name, { x: left, y: top, w, h }] of cells) texture.add(name, 0, left, top, w, h);
+      return { key, unit: 1 / texels, look, pieces: pieces.map(placed), splinters: splinters.map(placed) };
+    },
+  };
 }

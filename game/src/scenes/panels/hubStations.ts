@@ -5,7 +5,7 @@ import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget } from '../../ui/text';
 import { fullscreenAvailable, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
-import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER, STORY_LAVENDER_HEX, TUTORIAL_CYAN, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
 import { STORY_LOG, storyLogIndex } from '../../data/storyLog';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
@@ -328,7 +328,7 @@ export function showMovesPanel(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -393,7 +393,7 @@ function showInfoPanel(scene: HubScene, title: string, body: string) {
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
-  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 }
 
@@ -638,7 +638,7 @@ export function showAbilitiesPanel(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -775,7 +775,7 @@ export function showTutorialTopics(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -965,7 +965,7 @@ export function showStoryLog(scene: HubScene) {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = columnsBottom + 14 - panelTop;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
@@ -1314,7 +1314,7 @@ export function showSettingsPanel(scene: HubScene) {
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
-  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, REFERENCE_BLUE_GREY);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 
   // The Full Screen row draws Phaser's own state rather than a saved value,
@@ -1393,7 +1393,7 @@ export function showTitleScreenPanel(scene: HubScene) {
   y += stayBtn.height + 14;
 
   const panelHeight = y - top;
-  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 }
 

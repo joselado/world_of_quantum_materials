@@ -10,7 +10,7 @@ import { makeSlotPips, slotMeterStates, slotPipRadius, slotPipsWidth } from '../
 import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontScale } from '../../ui/text';
-import { REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   FRANKLIN_PASSIVE_IDS,
   PASSIVES,
@@ -279,7 +279,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     const panelHeight = columnsBottom + 14 - top;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xa878c9);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();

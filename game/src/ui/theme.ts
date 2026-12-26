@@ -11,6 +11,14 @@
 // The dark the screen fades through at a pass between two worlds.
 export const PANEL_BG = 0x10101c;
 
+// The border of every menu: light blue, with a glint of the polished bronze of
+// InstituteQ's logo where the light lies on it. Both are light, so the edge
+// stands out on the dark fill and over any world. Whose panel it is, its title
+// and picture say in their own colour; the frames that are signals (a rival's
+// red, a nameplate, a turn, a guardian's ring) keep theirs.
+export const MENU_BORDER = 0x8fd3fa;
+export const MENU_GLINT = 0xffdca6;
+
 // Active/highlighted gold accent: Noether's own color, reused system-wide for
 // the in-battle analytic-question panel, world-finale panel, and
 // BattleScene's boost halo/ring.
@@ -31,12 +39,12 @@ export const HUD_PLATE = 'rgba(8,10,28,0.6)';
 export const BOSS_RED = 0xff8f8f;
 export const BOSS_RED_HEX = '#ff8f8f';
 
-// Tutorial panel/icon stroke.
+// The tutorial's icon and titles.
 export const TUTORIAL_CYAN = 0x5ad9ff;
 export const TUTORIAL_CYAN_HEX = '#5ad9ff';
 
-// Story-beat, start-door, and world-transition portal stroke, also the Lab's
-// Story station panel/icon.
+// The story's titles, start door and portal between worlds, also the Lab's
+// Story station icon.
 export const STORY_LAVENDER = 0xd9a5ff;
 export const STORY_LAVENDER_HEX = '#d9a5ff';
 

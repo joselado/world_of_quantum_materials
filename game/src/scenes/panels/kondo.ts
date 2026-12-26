@@ -9,7 +9,7 @@ import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace } from '../../ui/pressGrace';
 import { fontScale } from '../../ui/text';
-import { REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import { MOVES, KONDO_MOVE_IDS, KONDO_CLOUD_BY_MOVE, KONDO_CLOUD_COST, getMoveLevel, moveDisplayName } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
 import {
@@ -190,7 +190,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     const panelHeight = columnsBottom + 14 - top;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xe86a44);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();

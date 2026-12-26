@@ -5,7 +5,7 @@ import type { Biome } from '../../art/biomes';
 import { FOCAL, HORIZON_Y, CANVAS_W, CANVAS_H, LANE_PX } from '../../art/perspective';
 import { drawCloud } from '../../art/clouds';
 import type { CloudShape } from '../../art/clouds';
-import { DISTANT_SELVES, OVERHEAD_SKIES } from '../../art/horizons';
+import { DISTANT_SKIES, OVERHEAD_SKIES } from '../../art/horizons';
 import { drawQumatuomiOverlook, QUMATUOMI_NATIVE_H, QUMATUOMI_NATIVE_W } from '../../art/qumatuomiMap';
 import type { OverlookRow } from '../../art/qumatuomiMap';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../../art/stars';
@@ -210,8 +210,7 @@ export function drawDepthHaze(g: Phaser.GameObjects.Graphics, view: AtmosphereVi
   const mist = view.overlook ? target : skylineAir(view);
   fillVerticalFade(g, () => mist, line - SKY_MIST_H, SKY_MIST_H, (t) => SKY_MIST * smoothstep(t));
   drawPassAperture(g, view, target);
-  const self = DISTANT_SELVES[view.world + 1];
-  if (BIOMES[view.world + 1] && view.ahead > 0.6) self?.sky?.({ g, horizonY: line, target, now: view.now });
+  if (BIOMES[view.world + 1] && view.ahead > 0.6) DISTANT_SKIES[view.world + 1]?.({ g, horizonY: line, target, now: view.now });
   OVERHEAD_SKIES[view.world]?.({ g, horizonY: line, target, now: view.now });
 }
 

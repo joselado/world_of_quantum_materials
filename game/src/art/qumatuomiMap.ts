@@ -1,265 +1,62 @@
 import Phaser from 'phaser';
 import { getBiome } from './biomes';
 import { blend, hashSeed, seededRandom } from './colors';
-import { DISTANT_SELVES, MAX_CREST } from './horizons';
-import { CANVAS_W } from './perspective';
+import { displayScale } from './displayScale';
+import { FINLAND_COAST, FINLAND_COAST_COARSE, FINLAND_ISLANDS, FINLAND_LAKES } from './finland';
+import { addPaintedTexture } from './paintedTexture';
+import { NATIVE_H, NATIVE_W, paintCountry, worldsAt, WORLD_POSITIONS } from './qumatuomiPaint';
 import { fillDot } from './shapes';
 
-// A standalone, hand-drawn Finland-coastline map (a Suomi/"Qumatuomi" pun),
-// built the same way every other art/ builder in this game is -- Graphics
-// shape drawing plus scene.add.container, no image assets. Deliberately has
-// no idea who its caller is: it doesn't read scene.game.registry, doesn't
-// know about Bloch/travel costs/guardian panels, and wires no interactivity
-// of its own. A caller places the returned container wherever it likes and
-// reads the returned marker list to attach its own click handling later.
+// The world map of the game: Finland (a Suomi/"Qumatuomi" pun), with its real
+// coast and lakes (art/finland.ts), lying on its side so that north is the
+// left edge, and every part of it the ground of one of the ten worlds
+// (art/qumatuomiPaint.ts). Deliberately has no idea who its caller is: it
+// doesn't read scene.game.registry, doesn't know about Bloch/travel costs/
+// guardian panels, and wires no interactivity of its own. A caller places the
+// returned container wherever it likes and reads the returned marker list to
+// attach its own click handling later.
 //
-// The same coastline has two builds, and they stay separate. `buildQumatuomiMap`
-// is the panel one: flat, with markers, in a container to click.
+// The same country has two builds, and they stay separate. `buildQumatuomiMap`
+// is the panel one: the painting, with markers, in a container to click.
 // `drawQumatuomiOverlook` is the land below World 10's cliff: the same country
 // drawn straight into a Graphics as a slab standing on the plane down there, in
 // the world's own perspective.
-// Sharing the land is the point, and sharing it *exactly* is what lets a
-// player recognise the country below the cliff as the map they have been
-// reading in Bloch's panel all game. Both builds therefore run through the same
-// geometry *and* the same region partition and texture scatter (`regionRuns`,
-// `drawRegionTextures` below) -- what the two do differently is where each row
-// of the land is put on screen and the ink each colour arrives in, which the
-// overlook carries into the live fog.
-// What is not shared is the markers: those belong to a panel.
+// Sharing the land is the point: it is what lets a player
+// recognise the country below the cliff as the map they have been reading in
+// Bloch's panel all game. The overlook therefore takes its colours from the
+// panel's own painting, and both draw the same landmarks (`drawLandmarks`).
+// What is not shared is the markers and the road between them: those belong to
+// a panel.
 
-// Silhouette authored in a fixed native coordinate space, already in the
-// on-screen orientation the design calls "rotated 90 degrees" -- x=0 (left)
-// reads as north Finland, x=NATIVE_W (right) reads as south Finland.
-// `buildQumatuomiMap` uniformly scales this native space to fit the
-// caller's own width/height budget.
-//
-// Every boundary point below is a real Finnish border/coastline landmark
-// pushed through one affine map from geographic coordinates:
-//   x = (70.1 - lat) * 20.87        (lat 70.1N at x=0, lat 59.8N at x=215)
-//   y = (31.7 - lon) * 9.0          (lon 31.7E at y=0, lon 19.5E at y~110)
-// so smaller y reads further east, larger y further west. The two scale
-// factors approximate equal ground distance per px at Finland's own
-// latitudes (1 deg lon ~ cos(63)*111 km ~ 0.45 * 1 deg lat), so the
-// silhouette keeps the country's real elongated proportions instead of
-// being stretched to fill the box.
-const NATIVE_W = 215;
-const NATIVE_H = 110;
+type Pair = [number, number];
+const pairs = (ring: number[]): Pair[] => Array.from({ length: ring.length / 2 }, (_, i) => [ring[2 * i], ring[2 * i + 1]]);
+const COAST = pairs(FINLAND_COAST);
+const COAST_COARSE = pairs(FINLAND_COAST_COARSE);
+// An island as a disc of its own size, where the land is drawn small or often.
+const SKERRIES = FINLAND_ISLANDS.map((ring) => {
+  const pts = pairs(ring);
+  let area = 0;
+  pts.forEach(([x, y], i) => {
+    const [u, v] = pts[(i + 1) % pts.length];
+    area += (x * v - u * y) / 2;
+  });
+  const mean = (k: 0 | 1) => pts.reduce((sum, p) => sum + p[k], 0) / pts.length;
+  return { x: mean(0), y: mean(1), r: Math.sqrt(Math.abs(area) / Math.PI) };
+});
 
-// Upper and lower coastline boundaries, both listed north(x=0)->south so
-// `topAt`/`bottomAt` below can interpolate either one the same way. The
-// top boundary is the eastern border (the Teno valley bump, then the
-// Russian border with its inward dip at [108, 18], out to its easternmost
-// point at [150, 2], then the southeast border slanting back west to the
-// Gulf of Finland at [200, 36], then the south coast's eastern half down
-// to the capital's longitude at [208, 61]). The bottom boundary is the
-// western side: the northwest border sloping in to the notch corner at
-// [32, 70] where the neighbouring country wedges deep between the main
-// body and the thin northwestern "arm," the arm itself protruding back
-// north-west to its tip at [22, 100], the river border with Sweden, the
-// Gulf of Bothnia coast -- whose bay corner indents the silhouette to
-// [106, 56], the country's visual "waist" -- the westernmost mainland
-// bulge at [146, 91], and the southwest coast curving back east to the
-// south coast's western tip at [215, 79]. The fill polygon walks the top
-// boundary out and the bottom boundary back, closing the loop; the two
-// closing segments are the short north tip (at x=0) and the slanted
-// south coast (top-last to bottom-last), whose slant is real -- the south
-// coast's western end reaches further south than its eastern end.
-//
-// The arm makes BOTTOM_BOUNDARY non-monotonic in x ([32, 70] -> [22, 100]
-// runs backwards): the fill polygon renders that fine, and `interp` scans
-// intervals in list order, so for x under the notch it returns the
-// notch-line value and never reaches into the arm -- exactly the
-// conservative bound `maxSafeRadius` wants there.
-//
-// Because y is calibrated against real longitude everywhere (see the
-// mapping above), the south-coast stretch in particular carries exact
-// east-west meaning: World 10's position (below) is a real value on that
-// scale, not an arbitrary one.
-const TOP_BOUNDARY: [number, number][] = [
-  [0, 35],
-  [9, 28],
-  [22, 25],
-  [34, 30],
-  [52, 27],
-  [69, 23],
-  [86, 14],
-  [108, 18],
-  [123, 10],
-  [150, 2],
-  [165, 10],
-  [186, 26],
-  [200, 36],
-  [208, 61],
-];
-const BOTTOM_BOUNDARY: [number, number][] = [
-  [0, 46],
-  [10, 50],
-  [17, 53],
-  [32, 70],
-  [22, 100],
-  [34, 83],
-  [45, 72],
-  [69, 70],
-  [88, 68],
-  [106, 56],
-  [113, 65],
-  [131, 77],
-  [139, 85],
-  [146, 91],
-  [161, 94],
-  [178, 92],
-  [194, 92],
-  [201, 85],
-  [215, 79],
-];
-
-const SILHOUETTE_POINTS: [number, number][] = [...TOP_BOUNDARY, ...[...BOTTOM_BOUNDARY].reverse()];
-
-// The southwest archipelago, as a trail of small separate skerries -- kept
-// as their own tiny shapes rather than notches carved into the main
-// coastline, so the silhouette polygon itself stays simple to author and
-// read. They sit off the southwest corner, past the mainland's own
-// `BOTTOM_BOUNDARY` edge (i.e. further west on the longitude scale above),
-// thinning from an inner cluster near the coast out to the large main
-// island of the outer island group at [207, 104] -- the same
-// dense-near-shore, big-island-far-out structure the real archipelago has.
-const ARCHIPELAGO_ISLANDS: { x: number; y: number; r: number }[] = [
-  { x: 202, y: 90, r: 1.6 },
-  { x: 205, y: 88, r: 1.2 },
-  { x: 204, y: 94, r: 2.2 },
-  { x: 208, y: 92, r: 1.4 },
-  { x: 207, y: 98, r: 1.9 },
-  { x: 210, y: 96, r: 1.2 },
-  { x: 211, y: 101, r: 1.4 },
-  { x: 207, y: 104, r: 3.2 },
-  { x: 211, y: 106, r: 1.6 },
-  { x: 203, y: 106, r: 1.2 },
-];
-
-// World-marker positions in the same native coordinate space. Worlds 1-9 are
-// a purely aesthetic left-to-right zigzag with no attempt at real-geography
-// meaning. World 10 is the one exception: both coordinates are a specific
-// real south-coast municipality just west of the country's capital, pushed
-// through the same lat/lon mapping the coastline uses --
-// (70.1 - 60.21) * 20.87 = 206.4 -> x 206, (31.7 - 24.66) * 9.0 = 63.4 ->
-// y 63 -- a quiet easter egg. Nothing in this module ever surfaces that
-// real place name to the player; the position alone is the joke.
-const WORLD_POSITIONS: Record<number, { x: number; y: number }> = {
-  1: { x: 14, y: 40 },
-  2: { x: 38, y: 52 },
-  3: { x: 54, y: 36 },
-  4: { x: 74, y: 58 },
-  5: { x: 94, y: 30 },
-  6: { x: 114, y: 50 },
-  7: { x: 136, y: 22 },
-  8: { x: 158, y: 62 },
-  9: { x: 180, y: 34 },
-  10: { x: 206, y: 63 },
-};
-
-const LAND_FILL = 0x37493c;
-const LAND_STROKE = 0x1c2a1f;
+const LAND_STROKE = 0x101a30;
 const UNDISCOVERED_FILL = 0x33394a;
 const UNDISCOVERED_STROKE = 0x565f78;
-const MIST_COLOR = 0xcfd6e6;
+const ROAD = 0xfff3d0;
 
-// How the panel build renders each world's region -- one line to flip:
-//
-//   'a' painted biomes: the landmass is partitioned into ten regions (nearest
-//       world position, clipped to the coastline), each flat-filled with its
-//       world's own terrain colour and scattered with small texture marks
-//       built from that world's surround -- tree crowns, heath islands, flow
-//       streaks, checkered blocks, arches -- so the map reads as ten kinds of
-//       country rather than ten labelled dots.
-//   'b' terrain vignettes: the landmass keeps one shared land colour with a
-//       soft per-world tint, and an authored cluster of that world's own
-//       features (a stand of trees, a colonnade, reeds in a pool) stands at
-//       each world's position like the drawings on an old atlas.
-//   'c' regions + horizon miniatures: painted regions as in 'a', but instead
-//       of texture marks each world carries its own horizon silhouette
-//       (art/horizons.ts's distant self) as a miniature ridge across its
-//       region.
-//
-// All three keep the same coastline, markers and undiscovered shroud.
-// drawQumatuomiOverlook below always paints the 'a' treatment -- regions plus
-// texture marks -- since that is what the country actually looks like from
-// above, and the land past the cliff has to be the land in the panel.
-export type QumatuomiMapStyle = 'a' | 'b' | 'c';
-export const MAP_STYLE: QumatuomiMapStyle = 'a';
-
-// A world's region colour: its own ground carried most of the way, lifted
-// toward its walkable-path colour just enough that a map of it reads as
-// terrain seen from above rather than as the dark impassable surround alone.
-function regionColor(world: number): number {
-  const b = getBiome(world);
-  return blend(b.ground, b.path, 0.35);
-}
-
-// Point-in-polygon against the full silhouette (ray cast), rather than the
-// topAt/bottomAt interpolators: those scan intervals in list order and are
-// deliberately conservative under the northwestern arm, which would leave the
-// arm unpainted in a full-region fill.
-function insideLand(x: number, y: number): boolean {
+function insideRing(pts: Pair[], x: number, y: number): boolean {
   let inside = false;
-  const pts = SILHOUETTE_POINTS;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [xi, yi] = pts[i];
     const [xj, yj] = pts[j];
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
-}
-
-function nearestTwoWorlds(x: number, y: number): { w1: number; d1: number; w2: number; d2: number } {
-  let w1 = 1;
-  let d1 = Infinity;
-  let w2 = 1;
-  let d2 = Infinity;
-  for (let w = 1; w <= 10; w++) {
-    const p = WORLD_POSITIONS[w];
-    const d = Math.hypot(x - p.x, y - p.y);
-    if (d < d1) {
-      w2 = w1;
-      d2 = d1;
-      w1 = w;
-      d1 = d;
-    } else if (d < d2) {
-      w2 = w;
-      d2 = d;
-    }
-  }
-  return { w1, d1, w2, d2 };
-}
-
-function interp(points: [number, number][], x: number): number {
-  if (x <= points[0][0]) return points[0][1];
-  const last = points[points.length - 1];
-  if (x >= last[0]) return last[1];
-  for (let i = 0; i < points.length - 1; i++) {
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    if (x >= x0 && x <= x1) {
-      const t = (x - x0) / (x1 - x0);
-      return y0 + (y1 - y0) * t;
-    }
-  }
-  return last[1];
-}
-
-function topAt(x: number): number {
-  return interp(TOP_BOUNDARY, x);
-}
-function bottomAt(x: number): number {
-  return interp(BOTTOM_BOUNDARY, x);
-}
-
-// Caps a region-tint blob's radius so it stays inside the coastline at that
-// marker's own position, rather than needing a real clip mask -- the
-// silhouette's local vertical margins above/below the marker bound it.
-function maxSafeRadius(x: number, y: number, desired: number): number {
-  const marginTop = y - topAt(x);
-  const marginBottom = bottomAt(x) - y;
-  return Math.max(4, Math.min(desired, marginTop * 0.85, marginBottom * 0.85));
 }
 
 type ToScreen = (nx: number, ny: number) => { x: number; y: number };
@@ -272,434 +69,123 @@ type ToScreen = (nx: number, ny: number) => { x: number; y: number };
 type Tint = (color: number) => number;
 const NO_TINT: Tint = (c) => c;
 
-// --- Painted regions, shared by the panel build and the overlook -----------
+// --- Landmarks -------------------------------------------------------------
 
-// Native-px cell size of the region fill, and how wide the soft blend between
-// two adjacent regions runs. Cells are painted only when all four corners sit
-// inside the coastline, which leaves a thin rim of the shared LAND_FILL along
-// every coast -- read as shoreline, and what keeps the paint from ever
-// spilling past the stroked outline without a clip mask.
-const REGION_CELL = 2;
-const REGION_BORDER_SOFT = 6;
-// How finely a border cell's blend is rounded before neighbouring cells are
-// merged into one run (below). Finer than the cell grid itself resolves, so
-// the soft border is unchanged by the rounding and long interior stretches
-// still collapse to a single rectangle.
-const REGION_MIX_STEPS = 16;
-
-// One horizontal stretch of cells that all take the same colour, in native
-// coordinates. `mix` is how far the fill is carried from world `w1` toward
-// `w2`, which is only ever non-zero along the soft border between two regions.
-interface RegionRun {
-  x: number;
-  y: number;
-  /** Native width of the run -- one or more REGION_CELLs. */
-  w: number;
-  w1: number;
-  w2: number;
-  mix: number;
-}
-
-let regionRunCache: RegionRun[] | null = null;
-
-// The nearest-world partition of the landmass, resolved once for the whole
-// module and reused by both builds. Nothing here depends on the caller's
-// scale, screen position or discovery state, so the point-in-polygon and
-// nearest-world work -- thousands of cells' worth -- is done a single time
-// rather than per build. The overlook is what forces that: it is redrawn on
-// every frame the camera moves, and re-partitioning the country each time
-// would be paid for out of the frame budget of the walk up to the cliff.
-// Cells are merged into horizontal runs for the same reason: an interior
-// stretch of one world's region is a single rectangle instead of fifty.
-function regionRuns(): RegionRun[] {
-  if (regionRunCache) return regionRunCache;
-  const runs: RegionRun[] = [];
-  for (let y = 0; y < NATIVE_H; y += REGION_CELL) {
-    let run: RegionRun | null = null;
-    for (let x = 0; x < NATIVE_W; x += REGION_CELL) {
-      if (
-        !insideLand(x, y) ||
-        !insideLand(x + REGION_CELL, y) ||
-        !insideLand(x, y + REGION_CELL) ||
-        !insideLand(x + REGION_CELL, y + REGION_CELL)
-      ) {
-        run = null;
-        continue;
-      }
-      const { w1, w2, d1, d2 } = nearestTwoWorlds(x + REGION_CELL / 2, y + REGION_CELL / 2);
-      const margin = d2 - d1;
-      const mix =
-        margin < REGION_BORDER_SOFT
-          ? Math.round((0.5 - (margin / REGION_BORDER_SOFT) * 0.5) * REGION_MIX_STEPS) / REGION_MIX_STEPS
-          : 0;
-      if (run && run.w1 === w1 && run.mix === mix && (mix === 0 || run.w2 === w2) && run.x + run.w === x) {
-        run.w += REGION_CELL;
-      } else {
-        run = { x, y, w: REGION_CELL, w1, w2: mix === 0 ? w1 : w2, mix };
-        runs.push(run);
-      }
-    }
-  }
-  regionRunCache = runs;
-  return runs;
-}
-
-interface RegionPaintOptions {
-  discovered: Set<number>;
-  toScreen: ToScreen;
-  /** Screen px per native px. */
-  scale: number;
-}
-
-// The flat fill of the ten regions, as the panel build draws them: every run
-// is an axis-aligned rectangle at one scale. The overlook paints the same runs
-// itself, since there each one is a trapezoid.
-function paintRegions(g: Phaser.GameObjects.Graphics, o: RegionPaintOptions) {
-  // The palette is ten entries and the partition is several hundred runs, so
-  // it is resolved once per call rather than once or twice per run.
-  const palette: number[] = [];
-  for (let w = 1; w <= 10; w++) palette[w] = o.discovered.has(w) ? regionColor(w) : UNDISCOVERED_FILL;
-  const colorOf = (w: number) => palette[w] ?? UNDISCOVERED_FILL;
-  // Half a pixel of overlap on each run, so two neighbours drawn at a
-  // fractional scale meet rather than leaving a hairline of the land fill
-  // between them. Every fill here is opaque, so an overlap costs nothing.
-  const bleed = 0.5;
-  for (const run of regionRuns()) {
-    const col = run.mix > 0 ? blend(colorOf(run.w1), colorOf(run.w2), run.mix) : colorOf(run.w1);
-    const p = o.toScreen(run.x, run.y);
-    g.fillStyle(col, 1);
-    g.fillRect(p.x, p.y, run.w * o.scale + bleed, REGION_CELL * o.scale + bleed);
-  }
-  // The skerries belong to whichever region their nearest world owns -- a rim
-  // of LAND_FILL stays around each, same as the mainland's shoreline.
-  ARCHIPELAGO_ISLANDS.forEach((isl) => {
-    const { w1 } = nearestTwoWorlds(isl.x, isl.y);
-    const p = o.toScreen(isl.x, isl.y);
-    g.fillStyle(colorOf(w1), 1);
-    fillDot(g, p.x, p.y, Math.max(0.5, (isl.r - 0.6) * o.scale));
-  });
-}
-
-// --- Per-world texture marks ------------------------------------------------
-
-// Deterministically scattered marks, each built from its world's own surround
-// (the same identities art/horizons.ts and the wall themes state): crowns for
-// the Mean Fields' forest, stone flecks for the Stone Lattice, rubble, islands
-// of heath under a strike, flow streaks, checkered blocks beside swells, rock
-// pillars and their arches, islets of spruce and reeds, rafts of rock and
-// volcanoes on the lava, pale facets. Marks stay off the soft borders and
-// off undiscovered regions.
-function drawTextureMark(
-  g: Phaser.GameObjects.Graphics,
-  world: number,
-  p: { x: number; y: number },
-  s: number,
-  rand: () => number,
-  tint: Tint
-) {
-  const fill = (color: number, alpha: number) => g.fillStyle(tint(color), alpha);
-  const line = (width: number, color: number, alpha: number) => g.lineStyle(width, tint(color), alpha);
+// What stands up from the ground of a world, drawn on the map the way an old
+// atlas draws a few trees for a forest and a cone for a volcano: crowns in the
+// Mean Fields, columns of the Stone Lattice, a boulder of the Winding Borders,
+// a strike over the Storm Flats, a serac, rocks on the Broken Coast, an arch of
+// the canyon, spruces by the lakes, a volcano, a node of the network.
+function drawLandmark(g: Phaser.GameObjects.Graphics, world: number, p: { x: number; y: number }, s: number, tint: Tint) {
+  const fill = (color: number, alpha = 1) => g.fillStyle(tint(color), alpha);
+  const line = (width: number, color: number, alpha = 1) => g.lineStyle(Math.max(0.6, width * s), tint(color), alpha);
+  const tri = (a: number, b: number, c: number, d: number, e: number, f: number) => g.fillTriangle(p.x + a * s, p.y + b * s, p.x + c * s, p.y + d * s, p.x + e * s, p.y + f * s);
+  const box = (x: number, y: number, w: number, h: number) => g.fillRect(p.x + x * s, p.y + y * s, w * s, h * s);
   switch (world) {
-    case 1: {
-      fill(0x1e4726, 0.9);
-      g.fillCircle(p.x, p.y, (0.8 + rand() * 0.6) * s);
-      break;
-    }
-    case 2: {
-      const w = 1.3 * s;
-      fill(0xdcc9a8, 0.5);
-      g.fillRect(p.x - w / 2, p.y - w / 2, w, w);
-      break;
-    }
-    case 3: {
-      // A piece of rubble: a lit block and its shade.
-      const w = (0.9 + rand() * 0.6) * s;
-      fill(0x2c343a, 0.7);
-      g.fillTriangle(p.x + w * 0.3, p.y - w * 0.5, p.x + w * 1.7, p.y + w * 0.6, p.x - w * 0.6, p.y + w * 0.6);
-      fill(0xb4b1a0, 0.8);
-      g.fillTriangle(p.x - w * 0.9, p.y + w * 0.6, p.x - w * 0.2, p.y - w * 0.8, p.x + w * 0.7, p.y + w * 0.6);
-      break;
-    }
-    case 4: {
-      const pick = rand();
-      if (pick < 0.14) {
-        line(Math.max(0.6, 0.6 * s), 0xd5e4ff, 0.95);
-        g.lineBetween(p.x + 0.9 * s, p.y - 3 * s, p.x - 0.5 * s, p.y - 0.4 * s);
-        g.lineBetween(p.x - 0.5 * s, p.y - 0.4 * s, p.x + 0.7 * s, p.y - 0.7 * s);
-        g.lineBetween(p.x + 0.7 * s, p.y - 0.7 * s, p.x - 0.5 * s, p.y + 2 * s);
-      } else {
-        const w = (1.8 + rand() * 1.6) * s;
-        fill(0x1a2348, 0.8);
-        g.fillEllipse(p.x, p.y + 0.35 * s, w * 1.25, w * 0.6);
-        fill(0x6f8276, 0.9);
-        g.fillEllipse(p.x, p.y, w * 1.2, w * 0.5);
+    case 1:
+      for (const [x, y, r] of [[-1.5, 0.2, 1.2], [1.3, 0.4, 1.1], [0, -0.9, 1.4]]) {
+        fill(0x143a1e);
+        fillDot(g, p.x + x * s, p.y + (y + 0.35) * s, r * s);
+        fill(0x4f9a4c);
+        fillDot(g, p.x + x * s, p.y + y * s, r * 0.85 * s);
       }
-      break;
-    }
-    case 5: {
-      line(Math.max(0.5, 0.6 * s), 0xd8ecf4, 0.55);
-      g.lineBetween(p.x - 1.6 * s, p.y + 0.6 * s, p.x + 1.6 * s, p.y - 0.6 * s);
-      break;
-    }
-    case 6: {
-      // Two swells of the open sea, one light and one dark, or a pair of
-      // squares of the checkered rock.
-      if (rand() < 0.68) {
-        const sea = rand() < 0.5;
-        line(Math.max(0.6, 0.75 * s), sea ? 0x7cbce4 : 0x3a70c4, 0.9);
-        g.lineBetween(p.x - 1.8 * s, p.y + 0.5 * s, p.x, p.y - 0.4 * s);
-        g.lineBetween(p.x, p.y - 0.4 * s, p.x + 1.8 * s, p.y + 0.5 * s);
-      } else {
-        const w = 1.2 * s;
-        fill(0x15191e, 0.9);
-        g.fillRect(p.x - w, p.y - w / 2, w, w);
-        fill(0x8a919a, 0.75);
-        g.fillRect(p.x, p.y - w / 2, w, w);
+      return;
+    case 2:
+      for (const x of [-2, 0, 2]) {
+        fill(0x5a3826);
+        box(x - 0.2, -1.8, 1.2, 3.8);
+        fill(0xf6ead0);
+        box(x - 0.6, -2, 0.9, 3.8);
       }
-      break;
-    }
-    case 7: {
-      // Two pillars and the arch that joins them, or a pillar alone.
-      const joined = rand() < 0.6;
-      const reach = 1.7 * s;
-      fill(0x3d231d, 0.75);
-      for (const dx of joined ? [-reach, reach] : [0]) g.fillRect(p.x + dx, p.y - 0.8 * s, 0.9 * s, 2.3 * s);
-      fill(0xe2b479, 0.95);
-      for (const dx of joined ? [-reach, reach] : [0]) g.fillRect(p.x + dx - 0.5 * s, p.y - 0.9 * s, 0.9 * s, 2.4 * s);
-      if (joined) {
-        line(Math.max(0.6, 0.65 * s), 0xf6e2b0, 0.95);
-        g.lineBetween(p.x - reach, p.y - 0.4 * s, p.x - reach * 0.4, p.y - 1.2 * s);
-        g.lineBetween(p.x - reach * 0.4, p.y - 1.2 * s, p.x + reach * 0.4, p.y - 1.2 * s);
-        g.lineBetween(p.x + reach * 0.4, p.y - 1.2 * s, p.x + reach, p.y - 0.4 * s);
-      }
-      break;
-    }
-    case 8: {
-      const pick = rand();
-      if (pick < 0.5) {
-        // An islet with its spruces.
-        fill(0x7f8d62, 0.9);
-        g.fillEllipse(p.x, p.y + 0.9 * s, 4 * s, 1.1 * s);
-        fill(0x18202e, 0.95);
-        for (const [dx, h] of [
-          [-1, 2.1],
-          [0.1, 2.9],
-          [1.1, 1.9],
-        ]) g.fillTriangle(p.x + (dx - 0.6) * s, p.y + 0.9 * s, p.x + (dx + 0.6) * s, p.y + 0.9 * s, p.x + dx * s, p.y + (0.9 - h) * s);
-      } else if (pick < 0.8) {
-        line(Math.max(0.5, 0.5 * s), 0xd2938e, 0.7);
-        g.lineBetween(p.x - 1.7 * s, p.y, p.x + 1.7 * s, p.y);
-      } else {
-        // A moment burning in the water.
-        fill(0xd9e6d0, 0.25);
-        g.fillCircle(p.x, p.y, 1.1 * s);
-        fill(0xf1f6e4, 0.95);
-        g.fillCircle(p.x, p.y, 0.45 * s);
-      }
-      break;
-    }
-    case 9: {
-      if (rand() < 0.2) {
-        // A volcano: its mouth lit, and a stream down each side of it.
-        fill(0x3a1a14, 0.95);
-        g.fillTriangle(p.x - 2.6 * s, p.y + 1.4 * s, p.x + 0.5 * s, p.y + 1.4 * s, p.x - 0.5 * s, p.y - 1.6 * s);
-        g.fillTriangle(p.x - 0.5 * s, p.y + 1.4 * s, p.x + 2.6 * s, p.y + 1.4 * s, p.x + 0.5 * s, p.y - 1.6 * s);
-        g.fillTriangle(p.x - 0.5 * s, p.y - 1.6 * s, p.x + 0.5 * s, p.y - 1.6 * s, p.x, p.y + 1.4 * s);
-        line(Math.max(0.6, 0.6 * s), 0xffa24a, 0.95);
-        g.lineBetween(p.x - 0.6 * s, p.y - 1.6 * s, p.x + 0.6 * s, p.y - 1.6 * s);
-        line(Math.max(0.5, 0.4 * s), 0xff8a3a, 0.9);
-        g.lineBetween(p.x - 0.3 * s, p.y - 1.5 * s, p.x - 1 * s, p.y + 0.6 * s);
-        g.lineBetween(p.x + 0.3 * s, p.y - 1.5 * s, p.x + 0.7 * s, p.y + 0.1 * s);
-      } else {
-        // A raft of cooled rock, with the lava bright along one side.
-        const w = (1.1 + rand() * 0.9) * s;
-        const lean = (rand() - 0.5) * s;
-        line(Math.max(0.5, 0.6 * s), 0xff8a3a, 0.85);
-        g.lineBetween(p.x - w, p.y + 0.9 * s + lean * 0.3, p.x + w, p.y + 0.9 * s - lean * 0.3);
-        fill(0x24100c, 0.9);
-        g.fillTriangle(p.x - w, p.y + 0.3 * s, p.x + w, p.y + 0.2 * s, p.x + lean, p.y - 0.8 * s);
-        g.fillTriangle(p.x - w, p.y + 0.3 * s, p.x + w, p.y + 0.2 * s, p.x - lean, p.y + 0.9 * s);
-      }
-      break;
-    }
-    case 10: {
-      fill(0xd8c8ee, 0.4);
-      g.fillTriangle(p.x, p.y - 1.1 * s, p.x + 1 * s, p.y + 0.7 * s, p.x - 1 * s, p.y + 0.7 * s);
-      break;
-    }
+      return;
+    case 3:
+      fill(0x262e33);
+      tri(-1.9, 1.3, 2.3, 1.3, 0.7, -1.7);
+      fill(0xc9c6b4);
+      tri(-1.9, 1.3, 0.5, 1.3, 0.3, -1.7);
+      return;
+    case 4:
+      line(0.6, 0xe6efff);
+      g.lineBetween(p.x + 0.9 * s, p.y - 3.2 * s, p.x - 0.6 * s, p.y - 0.4 * s);
+      g.lineBetween(p.x - 0.6 * s, p.y - 0.4 * s, p.x + 0.8 * s, p.y - 0.7 * s);
+      g.lineBetween(p.x + 0.8 * s, p.y - 0.7 * s, p.x - 0.5 * s, p.y + 2.2 * s);
+      return;
+    case 5:
+      fill(0x4d7f95);
+      tri(-0.2, -2.4, 2, 1.4, -0.2, 1.4);
+      fill(0xffffff);
+      tri(-0.2, -2.4, -0.2, 1.4, -1.9, 1.4);
+      return;
+    case 6:
+      fill(0x14181c);
+      tri(-2.1, 1.1, 2.2, 1.1, 0.4, -1.4);
+      fill(0xa3aab2);
+      tri(-2.1, 1.1, -0.1, 1.1, 0.4, -1.4);
+      return;
+    case 7:
+      fill(0x43241b);
+      for (const x of [-1.5, 1.1]) box(x, -1, 1, 2.8);
+      box(-1.9, -1.7, 4.4, 1);
+      fill(0xf2c98c);
+      for (const x of [-1.8, 0.8]) box(x, -1, 0.9, 2.7);
+      box(-2.2, -1.9, 4.4, 0.9);
+      return;
+    case 8:
+      fill(0x142019);
+      for (const [x, h] of [[-1.4, 2.8], [0.1, 3.9], [1.5, 2.6]]) tri(x - 0.8, 1.4, x + 0.8, 1.4, x, 1.4 - h);
+      return;
+    case 9:
+      fill(0x1c0b0a);
+      tri(-3, 1.7, 3, 1.7, 0, -2.4);
+      fill(0x5a2a22);
+      tri(-3, 1.7, -0.4, 1.7, 0, -2.4);
+      line(0.6, 0xffb050);
+      g.lineBetween(p.x - 0.5 * s, p.y - 1.7 * s, p.x + 0.5 * s, p.y - 1.7 * s);
+      g.lineBetween(p.x + 0.1 * s, p.y - 1.7 * s, p.x + 0.9 * s, p.y + 0.5 * s);
+      return;
+    case 10:
+      fill(0xcdb8ff, 0.3);
+      fillDot(g, p.x, p.y, 1.9 * s);
+      fill(0xf4ecff);
+      fillDot(g, p.x, p.y, 0.8 * s);
   }
 }
 
-interface RegionTextureOptions {
-  discovered: Set<number>;
-  toScreen: ToScreen;
-  /** Size the marks are drawn at, in screen px per native px. */
-  markScale: number;
-  tint?: Tint;
-  /**
-   * Size and ink for one mark, where they are not the same across the land:
-   * the overlook draws the country in perspective and hazes it by distance, so
-   * both depend on where the mark stands. Overrides `markScale` and `tint`.
-   */
-  markAt?: (nx: number, ny: number) => { scale: number; tint: Tint };
-}
-
-// The surviving scatter, resolved once and replayed after that -- the same
-// reasoning as `regionRuns` above, and for the same caller: the overlook is
-// redrawn on every frame the camera moves, and 560 point-in-polygon tests plus
-// 560 ten-way nearest-world scans is not something to pay for each time. Only
-// the screen transform and the tint change between draws, and both are applied
-// on replay.
-//
-// Each mark also carries the random draws its own shape consumed. The scatter
-// is one deterministic stream, and a mark in an undiscovered region is skipped
-// *before* it draws anything, so which values each surviving mark receives
-// depends on which worlds are discovered -- hence a cache keyed on that, not a
-// single list. A given viewer's discovery state does not change while they
-// stand at the cliff, so the overlook hits one entry on every draw.
-interface TextureMark {
-  world: number;
-  x: number;
-  y: number;
-  draws: number[];
-}
-
-const textureMarkCache = new Map<string, TextureMark[]>();
-
-function drawRegionTextures(g: Phaser.GameObjects.Graphics, o: RegionTextureOptions) {
-  const tint = o.tint ?? NO_TINT;
-  const key = Array.from(o.discovered).sort((a, b) => a - b).join(',');
-  const cached = textureMarkCache.get(key);
-  if (cached) {
-    for (const m of cached) {
-      let i = 0;
-      const at = o.markAt?.(m.x, m.y);
-      drawTextureMark(g, m.world, o.toScreen(m.x, m.y), at?.scale ?? o.markScale, () => m.draws[i++] ?? 0, at?.tint ?? tint);
-    }
-    return;
-  }
-
-  // First pass for this discovery state: draw exactly as before, recording
-  // each surviving mark and the values it took off the stream.
-  const rand = seededRandom(hashSeed('qumatuomi-texture'));
-  const marks: TextureMark[] = [];
-  for (let i = 0; i < 560; i++) {
+// Where they stand: scattered once for good, well inside the ground of their
+// own world, apart from each other, on dry land and clear of the markers.
+const LANDMARK_GAP = 8;
+const LANDMARK_SCALE = 0.85;
+let landmarks: { world: number; x: number; y: number }[] | null = null;
+function landmarkPlaces() {
+  if (landmarks) return landmarks;
+  const lakes = FINLAND_LAKES.map(pairs);
+  const rand = seededRandom(hashSeed('qumatuomi-landmarks'));
+  const placed: { world: number; x: number; y: number }[] = [];
+  for (let i = 0; i < 900; i++) {
     const x = rand() * NATIVE_W;
     const y = rand() * NATIVE_H;
-    if (!insideLand(x, y)) continue;
-    const { w1, d1, d2 } = nearestTwoWorlds(x, y);
-    if (d2 - d1 < 3) continue;
-    if (!o.discovered.has(w1)) continue;
-    const draws: number[] = [];
-    const record = () => {
-      const v = rand();
-      draws.push(v);
-      return v;
-    };
-    const at = o.markAt?.(x, y);
-    drawTextureMark(g, w1, o.toScreen(x, y), at?.scale ?? o.markScale, record, at?.tint ?? tint);
-    marks.push({ world: w1, x, y, draws });
+    if (placed.some((m) => Math.hypot(m.x - x, m.y - y) < LANDMARK_GAP)) continue;
+    if (Object.values(WORLD_POSITIONS).some((m) => Math.hypot(m.x - x, m.y - y) < 6.5)) continue;
+    if (![[-3, -3], [3, -3], [3, 2], [-3, 2]].every(([dx, dy]) => insideRing(COAST, x + dx, y + dy))) continue;
+    if (lakes.some((ring) => insideRing(ring, x, y))) continue;
+    const [most] = worldsAt(x, y);
+    if (most.share < 0.85) continue;
+    placed.push({ world: most.world, x, y });
   }
-  textureMarkCache.set(key, marks);
+  return (landmarks = placed.sort((a, b) => a.y - b.y));
 }
 
-// --- Style 'b': terrain vignettes ------------------------------------------
-
-// A cluster per world, standing at the world's own position the
-// way an old atlas draws a few trees for a forest and a cone for a volcano.
-// Offsets are native px around the marker; every shape is that world's own
-// surround in miniature.
-function drawVignette(g: Phaser.GameObjects.Graphics, world: number, p: { x: number; y: number }, s: number) {
-  switch (world) {
-    case 1: {
-      // A stand of trees: crown circles on short trunks.
-      [
-        { x: -6, y: -3, r: 1.7 },
-        { x: -1, y: -6, r: 2 },
-        { x: 4, y: -2, r: 1.6 },
-        { x: 1, y: 2, r: 1.4 },
-      ].forEach((t) => {
-        g.lineStyle(Math.max(0.6, 0.7 * s), 0x143018, 0.9);
-        g.lineBetween(p.x + t.x * s, p.y + t.y * s, p.x + t.x * s, p.y + (t.y + 2.4) * s);
-        g.fillStyle(0x1e4726, 1);
-        g.fillCircle(p.x + t.x * s, p.y + t.y * s, t.r * s);
-        g.fillStyle(0x3f7a4a, 0.7);
-        g.fillCircle(p.x + (t.x - 0.4) * s, p.y + (t.y - 0.5) * s, t.r * 0.5 * s);
-      });
-      break;
-    }
-    case 2: {
-      // A colonnade: three columns under one lintel.
-      g.fillStyle(0xdcc9a8, 0.95);
-      [-4, 0, 4].forEach((dx) => g.fillRect(p.x + (dx - 0.8) * s, p.y - 4 * s, 1.6 * s, 5 * s));
-      g.fillRect(p.x - 5.4 * s, p.y - 5.2 * s, 10.8 * s, 1.2 * s);
-      g.fillStyle(0x4a3427, 0.8);
-      [-4, 0, 4].forEach((dx) => g.fillRect(p.x + (dx + 0.8) * s, p.y - 4 * s, 0.5 * s, 5 * s));
-      break;
-    }
-    case 5: {
-      // Pressure ridges: pale upright triangles in a row.
-      [
-        { x: -4.5, h: 3 },
-        { x: 0, h: 4.2 },
-        { x: 4.5, h: 2.6 },
-      ].forEach((r) => {
-        g.fillStyle(0xd8ecf4, 0.95);
-        g.fillTriangle(p.x + (r.x - 2) * s, p.y + 2 * s, p.x + r.x * s, p.y + (2 - r.h) * s, p.x + (r.x + 2) * s, p.y + 2 * s);
-        g.lineStyle(Math.max(0.4, 0.5 * s), 0x54707e, 0.8);
-        g.lineBetween(p.x + r.x * s, p.y + (2 - r.h) * s, p.x + (r.x + 2) * s, p.y + 2 * s);
-      });
-      break;
-    }
-    case 10: {
-      // Reconfiguring facets: pale violet shards, one lit.
-      g.fillStyle(0x9a86c8, 0.7);
-      g.fillTriangle(p.x - 4.5 * s, p.y + 2 * s, p.x - 2.5 * s, p.y - 2 * s, p.x - 0.5 * s, p.y + 1.4 * s);
-      g.fillTriangle(p.x + 1 * s, p.y + 2.4 * s, p.x + 3 * s, p.y - 1 * s, p.x + 5 * s, p.y + 1.8 * s);
-      g.fillStyle(0xd8c8ee, 0.95);
-      g.fillTriangle(p.x - 1 * s, p.y - 0.5 * s, p.x + 1 * s, p.y - 4 * s, p.x + 2.6 * s, p.y - 0.2 * s);
-      break;
-    }
-    default: {
-      // The other worlds are drawn by the marks their region is scattered with,
-      // a few of them standing together.
-      const rand = seededRandom(hashSeed(`qumatuomi-vignette-${world}`));
-      for (const [dx, dy] of [
-        [-4.4, -1.6],
-        [0.4, -4.4],
-        [4.6, -1.4],
-        [0, 1.6],
-      ]) {
-        drawTextureMark(g, world, { x: p.x + dx * s, y: p.y + dy * s }, s, rand, NO_TINT);
-      }
-    }
+function drawLandmarks(
+  g: Phaser.GameObjects.Graphics,
+  discovered: Set<number>,
+  toScreen: ToScreen,
+  look: (ny: number) => { scale: number; tint: Tint }
+) {
+  for (const m of landmarkPlaces()) {
+    if (!discovered.has(m.world)) continue;
+    const { scale, tint } = look(m.y);
+    drawLandmark(g, m.world, toScreen(m.x, m.y), scale * LANDMARK_SCALE, tint);
   }
-}
-
-// --- Style 'c': horizon miniatures -----------------------------------------
-
-// Half-width and height budget of a miniature ridge, in native px. Height maps
-// the horizon module's own MAX_CREST so the relative scale between worlds'
-// silhouettes survives the shrink.
-const MINI_HORIZON_HALF_W = 13;
-const MINI_HORIZON_H = 6.5;
-
-function drawMiniHorizon(g: Phaser.GameObjects.Graphics, world: number, toScreen: ToScreen) {
-  const pos = WORLD_POSITIONS[world];
-  const baseY = pos.y + 4;
-  const left = pos.x - MINI_HORIZON_HALF_W;
-  const shade = blend(regionColor(world), 0x000000, 0.45);
-  // The Devouring Mirror has no distant self (WORLDS.md section 4) and draws
-  // nothing here.
-  const self = DISTANT_SELVES[world];
-  if (!self || self.points.length === 0) return;
-  const pts = [
-    toScreen(left, baseY),
-    ...self.points.map((pt) => toScreen(left + (pt.x / CANVAS_W) * MINI_HORIZON_HALF_W * 2, baseY - (pt.h / MAX_CREST) * MINI_HORIZON_H)),
-    toScreen(pos.x + MINI_HORIZON_HALF_W, baseY),
-  ];
-  g.fillStyle(shade, 0.85);
-  g.fillPoints(pts, true);
 }
 
 export interface QumatuomiWorldMarker {
@@ -727,16 +213,15 @@ export interface QumatuomiMapOptions {
 }
 
 /**
- * Builds the Qumatuomi map -- a hand-drawn, simplified Finland coastline
- * with one small circle marker per world (1-10), each tinted with that
- * world's own biome palette once discovered, or rendered shrouded in mist
- * otherwise. Returns a container (positioned with its own local origin at
- * the silhouette's center, so the caller can `setPosition` it anywhere), the
- * actual rendered width/height (uniform scale-to-fit means these are often
- * smaller than the requested budget on one axis), and the individual marker
- * shapes, each tagged with `setData('world', n)`, so a future caller can
- * attach its own click handling/tooltips/travel logic -- this module wires
- * none of that itself.
+ * Builds the Qumatuomi map -- the painted country with one small circle marker
+ * per world (1-10) in that world's own colour and the road between the ones
+ * met, everything else lying under mist. Returns a container (positioned with
+ * its own local origin at the middle of the map, so the caller can
+ * `setPosition` it anywhere), the actual rendered width/height (uniform
+ * scale-to-fit means these are often smaller than the requested budget on one
+ * axis), and the individual marker shapes, each tagged with
+ * `setData('world', n)`, so a caller can attach its own click handling/
+ * tooltips/travel logic -- this module wires none of that itself.
  */
 export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions): QumatuomiMapBuild {
   const discovered = opts.discoveredWorlds instanceof Set ? opts.discoveredWorlds : new Set(opts.discoveredWorlds);
@@ -749,81 +234,50 @@ export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions
     y: (ny - NATIVE_H / 2) * scale,
   });
 
-  // Base landmass -- one flat fill plus a stroked coastline, same "flat
-  // fill, no per-shape faceted shading" treatment the overworld's own ground
-  // tiles use, since this is map terrain, not a crystal facet.
-  const land = scene.add.graphics();
-  const silhouettePts = SILHOUETTE_POINTS.map(([x, y]) => toScreen(x, y));
-  land.fillStyle(LAND_FILL, 1);
-  land.fillPoints(silhouettePts, true);
-  land.lineStyle(Math.max(1, 1.5 * scale), LAND_STROKE, 1);
-  land.strokePoints(silhouettePts, true);
-  ARCHIPELAGO_ISLANDS.forEach((isl) => {
-    const p = toScreen(isl.x, isl.y);
-    land.fillStyle(LAND_FILL, 1);
-    land.fillCircle(p.x, p.y, isl.r * scale);
-    land.lineStyle(Math.max(1, scale), LAND_STROKE, 1);
-    land.strokeCircle(p.x, p.y, isl.r * scale);
-  });
-  container.add(land);
-
-  // Per-world region treatment (MAP_STYLE above), drawn beneath the markers
-  // themselves. Styles 'a'/'c' paint the whole landmass as ten regions first;
-  // style 'b' keeps the shared land colour and works per marker below.
-  const regions = scene.add.graphics();
-  container.add(regions);
-
-  if (MAP_STYLE === 'a' || MAP_STYLE === 'c') {
-    paintRegions(regions, { discovered, toScreen, scale });
-    if (MAP_STYLE === 'a') drawRegionTextures(regions, { discovered, toScreen, markScale: scale });
-    else for (let world = 1; world <= 10; world++) if (discovered.has(world)) drawMiniHorizon(regions, world, toScreen);
+  // The painting, kept for each size and set of worlds it was asked for in.
+  const fine = scale * Math.max(1, Math.ceil(displayScale() - 1e-6));
+  const known = Array.from({ length: 10 }, (_, i) => (discovered.has(i + 1) ? 1 : 0)).join('');
+  const key = `qumatuomi-${known}-${fine.toFixed(3)}`;
+  if (!scene.textures.exists(key)) {
+    addPaintedTexture(scene.textures, key, Math.ceil(NATIVE_W * fine), Math.ceil(NATIVE_H * fine), (ctx) => paintCountry(ctx, fine, discovered));
   }
+  container.add(scene.add.image(0, 0, key).setDisplaySize(NATIVE_W * scale, NATIVE_H * scale));
+
+  const over = scene.add.graphics();
+  container.add(over);
+  drawLandmarks(over, discovered, toScreen, () => ({ scale, tint: NO_TINT }));
 
   const markers: QumatuomiWorldMarker[] = [];
+  if (!opts.unmarked) {
+    // The road walked so far, as a row of dots from world to world.
+    for (let world = 1; world < 10; world++) {
+      if (!discovered.has(world) || !discovered.has(world + 1)) continue;
+      const [a, b] = [WORLD_POSITIONS[world], WORLD_POSITIONS[world + 1]];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const bend = (world % 2 ? 1 : -1) * 0.12;
+      for (let d = 5; d <= length - 5; d += 2.4) {
+        const t = d / length;
+        const off = 4 * t * (1 - t) * bend;
+        const p = toScreen(a.x + (b.x - a.x) * t - (b.y - a.y) * off, a.y + (b.y - a.y) * t + (b.x - a.x) * off);
+        over.fillStyle(LAND_STROKE, 0.55);
+        fillDot(over, p.x, p.y, 0.85 * scale);
+        over.fillStyle(ROAD, 0.95);
+        fillDot(over, p.x, p.y, 0.5 * scale);
+      }
+    }
+  }
 
   for (let world = 1; world <= 10 && !opts.unmarked; world++) {
     const pos = WORLD_POSITIONS[world];
     const isDiscovered = discovered.has(world);
-    const radiusNative = maxSafeRadius(pos.x, pos.y, 16);
     const p = toScreen(pos.x, pos.y);
-    const radius = radiusNative * scale;
-
-    if (MAP_STYLE === 'b' && isDiscovered) {
-      const biome = getBiome(world);
-      [1, 0.66, 0.36].forEach((f, i) => {
-        const col = blend(biome.hillColor, biome.path, 1 - f);
-        regions.fillStyle(col, 0.16 + i * 0.14);
-        regions.fillCircle(p.x, p.y, radius * f);
-      });
-      // The cluster stands above the marker (which stays at the world's
-      // exact position for Bloch's click handling) the way an atlas icon
-      // stands above its label, and is drawn a step larger than the marker
-      // so it, not the circle, is what the eye reads as the place.
-      drawVignette(regions, world, { x: p.x, y: p.y - 3 * scale }, scale * 1.35);
-    } else if (!isDiscovered) {
-      // Shrouded: a flat dim patch (same undiscovered grey the Materialdex
-      // uses for an unmet compound; styles 'a'/'c' have already painted the
-      // whole region that grey) plus a few soft, deterministically jittered
-      // mist puffs so it reads as fog rather than just "off."
-      if (MAP_STYLE === 'b') {
-        regions.fillStyle(UNDISCOVERED_FILL, 0.55);
-        regions.fillCircle(p.x, p.y, radius);
-      }
-      const rand = seededRandom(hashSeed(`qumatuomi-mist-${world}`));
-      for (let i = 0; i < 3; i++) {
-        const ang = rand() * Math.PI * 2;
-        const dist = rand() * radius * 0.5;
-        const puffR = radius * (0.45 + rand() * 0.35);
-        regions.fillStyle(MIST_COLOR, 0.12 + rand() * 0.1);
-        regions.fillCircle(p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist, puffR);
-      }
-    }
-
-    const markerRadius = Math.max(2.5, 3.6 * scale);
-    const fillColor = isDiscovered ? getBiome(world).path : UNDISCOVERED_FILL;
-    const strokeColor = isDiscovered ? LAND_STROKE : UNDISCOVERED_STROKE;
-    const marker = scene.add.circle(p.x, p.y, markerRadius, fillColor, 1);
-    marker.setStrokeStyle(Math.max(1, scale), strokeColor, 1);
+    const markerRadius = Math.max(2.5, 3.2 * scale);
+    // A dark ring round a light one, so that a marker stands out on every
+    // ground.
+    over.fillStyle(LAND_STROKE, isDiscovered ? 0.9 : 0.5);
+    fillDot(over, p.x, p.y, markerRadius + 1.4 * scale);
+    const marker = scene.add.circle(p.x, p.y, markerRadius, isDiscovered ? getBiome(world).path : UNDISCOVERED_FILL, 1);
+    marker.setStrokeStyle(Math.max(1, 0.8 * scale), isDiscovered ? 0xffffff : UNDISCOVERED_STROKE, 1);
     marker.setData('world', world);
     container.add(marker);
     markers.push({ world, marker });
@@ -863,91 +317,96 @@ export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions
 // over the map's own container, in the same coordinates as its children, and
 // `places` are where the ten worlds stand on it.
 export interface QumatuomiPlate {
-  below: Phaser.GameObjects.Graphics;
-  above: Phaser.GameObjects.Graphics;
+  below: Phaser.GameObjects.Image;
+  above: Phaser.GameObjects.Image;
   places: { x: number; y: number }[];
   /** A flat fill of the land's own shape, to veil the map with. */
   veil(color: number): Phaser.GameObjects.Graphics;
 }
 
-const PLATE_GLOW = 0x3fc3ee;
-const PLATE_EDGE = 0xbff3ff;
-const PLATE_BASE = 0x4a86b8;
-const PLATE_LIT = 0xd6f8ff;
-const PLATE_DARK = 0x0c1740;
-const PLATE_SHADOW = 0x0a1034;
-const PLATE_SIDE = [0x2c6f9c, 0x10204e];
-// The bevel's width, the slab's height, in screen pixels.
-const PLATE_BEVEL = 6;
+const PLATE_GLOW = '#3fc3ee';
+const PLATE_EDGE = 'rgba(191,243,255,0.85)';
+const PLATE_LIT = '214,248,255';
+const PLATE_DARK = '8,16,52';
+const PLATE_SHADOW = 'rgba(8,12,40,0.8)';
+const PLATE_SIDE = ['#2c6f9c', '#10204e'];
+// The bevel's width, the slab's height and the room left for its glow, in
+// screen pixels.
+const PLATE_BEVEL = 4;
 const PLATE_HEIGHT = 8;
+const PLATE_ROOM = 30;
 
 export function drawQumatuomiPlate(scene: Phaser.Scene, scale: number): QumatuomiPlate {
-  const at = (x: number, y: number) => new Phaser.Math.Vector2((x - NATIVE_W / 2) * scale, (y - NATIVE_H / 2) * scale);
-  const coast = SILHOUETTE_POINTS.map(([x, y]) => at(x, y));
-  const n = coast.length;
-  let area = 0;
-  coast.forEach((a, i) => {
-    const b = coast[(i + 1) % n];
-    area += a.x * b.y - b.x * a.y;
-  });
-  const turn = Math.sign(area);
-  // Each edge's inward normal, and each corner moved inward along the two
-  // edges that meet there.
-  const normal = (i: number) => {
-    const a = coast[(i + n) % n];
-    const b = coast[(i + 1 + n) % n];
-    const l = Math.hypot(b.x - a.x, b.y - a.y);
-    return { x: (-turn * (b.y - a.y)) / l, y: (turn * (b.x - a.x)) / l };
+  const place = (x: number, y: number) => ({ x: (x - NATIVE_W / 2) * scale, y: (y - NATIVE_H / 2) * scale });
+  const res = Math.max(1, Math.ceil(displayScale() - 1e-6));
+  const [w, h] = [NATIVE_W * scale + 2 * PLATE_ROOM, NATIVE_H * scale + 2 * PLATE_ROOM];
+  const rings = [FINLAND_COAST, ...FINLAND_ISLANDS].map((ring) => pairs(ring).map(([x, y]): Pair => [x * scale + PLATE_ROOM, y * scale + PLATE_ROOM]));
+  const layer = (name: string, paint: (ctx: CanvasRenderingContext2D, land: Path2D) => void) => {
+    const key = `qumatuomi-plate-${name}-${scale.toFixed(3)}-${res}`;
+    if (!scene.textures.exists(key)) {
+      addPaintedTexture(scene.textures, key, Math.ceil(w * res), Math.ceil(h * res), (ctx) => {
+        ctx.scale(res, res);
+        ctx.lineJoin = 'round';
+        const land = new Path2D();
+        for (const ring of rings) {
+          ring.forEach(([x, y], i) => (i ? land.lineTo(x, y) : land.moveTo(x, y)));
+          land.closePath();
+        }
+        paint(ctx, land);
+      });
+    }
+    return scene.add.image(0, 0, key).setDisplaySize(w, h);
   };
-  const inset = (by: number) =>
-    coast.map((p, i) => {
-      const u = normal(i - 1);
-      const v = normal(i);
-      const d = Math.max(0.6, 1 + u.x * v.x + u.y * v.y);
-      return new Phaser.Math.Vector2(p.x + ((u.x + v.x) * by) / d, p.y + ((u.y + v.y) * by) / d);
-    });
-  const inner = inset(PLATE_BEVEL);
 
-  const below = scene.add.graphics();
-  for (let reach = 13; reach >= 1; reach -= 1.5) {
-    below.fillStyle(PLATE_GLOW, 0.045);
-    below.fillPoints(inset(-reach), true);
-  }
-  below.fillStyle(PLATE_SHADOW, 0.8);
-  below.fillPoints(coast.map((p) => new Phaser.Math.Vector2(p.x + 3, p.y + PLATE_HEIGHT + 5)), true);
-  coast.forEach((a, i) => {
-    const b = coast[(i + 1) % n];
-    // Only the edges that face the reader show a side.
-    if (normal(i).y >= 0) return;
-    const steep = Math.min(1, Math.abs(b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y) + 0.15);
-    below.fillStyle(blend(PLATE_SIDE[0], PLATE_SIDE[1], steep), 1);
-    below.fillPoints([a, b, new Phaser.Math.Vector2(b.x + 2, b.y + PLATE_HEIGHT), new Phaser.Math.Vector2(a.x + 2, a.y + PLATE_HEIGHT)], true);
+  const below = layer('below', (ctx, land) => {
+    ctx.save();
+    ctx.shadowColor = PLATE_GLOW;
+    ctx.shadowBlur = 20 * res;
+    ctx.fillStyle = PLATE_SIDE[1];
+    ctx.fill(land);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(3, PLATE_HEIGHT + 5);
+    ctx.fillStyle = PLATE_SHADOW;
+    ctx.fill(land);
+    ctx.restore();
+    // The side of the slab, from its foot up.
+    for (let d = PLATE_HEIGHT; d >= 0; d--) {
+      ctx.save();
+      ctx.translate((2 * d) / PLATE_HEIGHT, d);
+      ctx.fillStyle = d > PLATE_HEIGHT / 2 ? PLATE_SIDE[1] : PLATE_SIDE[0];
+      ctx.fill(land);
+      ctx.restore();
+    }
   });
-
-  // Lit from the upper left.
-  const above = scene.add.graphics();
-  coast.forEach((a, i) => {
-    const j = (i + 1) % n;
-    const m = normal(i);
-    const light = m.x * 0.5 + m.y * 0.85;
-    above.fillStyle(light > 0 ? blend(PLATE_BASE, PLATE_LIT, light) : blend(PLATE_BASE, PLATE_DARK, -light), 0.5 + 0.4 * Math.min(1, Math.abs(light)));
-    above.fillPoints([a, coast[j], inner[j], inner[i]], true);
-  });
-  above.lineStyle(1.3, PLATE_EDGE, 0.85);
-  above.strokePoints(coast, true, true);
-  ARCHIPELAGO_ISLANDS.forEach((isl) => {
-    const p = at(isl.x, isl.y);
-    above.lineStyle(1, PLATE_EDGE, 0.7);
-    above.strokeCircle(p.x, p.y, isl.r * scale);
+  // The bevel, lit from the upper left: the light and the dark are the land's
+  // own outline moved a little each way and cut to the land.
+  const above = layer('above', (ctx, land) => {
+    ctx.save();
+    ctx.clip(land);
+    for (const [ink, by] of [[PLATE_LIT, 1], [PLATE_DARK, -1]] as const) {
+      for (let d = PLATE_BEVEL; d >= 1; d--) {
+        ctx.save();
+        ctx.translate(by * d * 0.5, by * d * 0.85);
+        ctx.strokeStyle = `rgba(${ink},0.16)`;
+        ctx.lineWidth = 2;
+        ctx.stroke(land);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = PLATE_EDGE;
+    ctx.lineWidth = 1.2;
+    ctx.stroke(land);
   });
 
   const veil = (color: number) => {
     const g = scene.add.graphics();
     g.fillStyle(color, 1);
-    g.fillPoints(coast, true);
+    for (const ring of rings) g.fillPoints(ring.map(([x, y]) => new Phaser.Math.Vector2(x - w / 2, y - h / 2)), true);
     return g;
   };
-  return { below, above, veil, places: Array.from({ length: 10 }, (_, i) => at(WORLD_POSITIONS[i + 1].x, WORLD_POSITIONS[i + 1].y)) };
+  return { below, above, veil, places: Array.from({ length: 10 }, (_, i) => place(WORLD_POSITIONS[i + 1].x, WORLD_POSITIONS[i + 1].y)) };
 }
 
 export const QUMATUOMI_NATIVE_W = NATIVE_W;
@@ -967,11 +426,13 @@ const OVERLOOK_SHORE = 0xe8f2e0;
 // than the near one -- an edge as crisp at the back as at the front is a decal.
 const OVERLOOK_DROWN = 0.08;
 const OVERLOOK_FAR_DROWN = 0.46;
-// The painted regions, lifted toward the record's own self-lit green so ten
-// terrain colours still read as one country glowing in the dark rather than as
-// ten saturated swatches. The texture marks take the same transform, since
-// they are the most saturated ink on the map.
-const OVERLOOK_REGION_LIFT = 0.3;
+// The painted country, lifted a little toward the record's own self-lit green,
+// so that ten kinds of ground read as one country glowing in the dark. The
+// landmarks take the same transform.
+const OVERLOOK_REGION_LIFT = 0.14;
+// The smallest island drawn down there, in native pixels: a smaller one is all
+// wall and no top from that height.
+const SKERRY_LEAST = 0.9;
 // How far the land stands proud of the plane it lies on, in native map px. The
 // wall is what gives the coast a side.
 const OVERLOOK_RELIEF = 3.2;
@@ -1068,6 +529,69 @@ function strokeReceding(g: Phaser.GameObjects.Graphics, pts: OverlookPoint[], co
   }
 }
 
+// The painting as the overlook lays it down: read off once in cells of
+// REGION_CELL native pixels, and neighbours of nearly the same colour joined
+// into one stretch, since the land is drawn again on every frame the camera
+// moves. Only cells wholly on land are kept, which leaves a thin rim of the
+// base land along every coast as its shore.
+const REGION_CELL = 2;
+const SAME_COLOR = 14;
+interface CountryRun {
+  x: number;
+  y: number;
+  /** Native width of the run -- one or more REGION_CELLs. */
+  w: number;
+  color: number;
+}
+let countryRunCache: CountryRun[] | null = null;
+function countryRuns(): CountryRun[] {
+  if (countryRunCache) return countryRunCache;
+  // Painted at four pixels a cell and averaged over the cell and half of each
+  // neighbour, so that one cell goes over into the next.
+  const per = 4;
+  const [cols, rowsN] = [Math.floor(NATIVE_W / REGION_CELL), Math.floor(NATIVE_H / REGION_CELL)];
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [cols * per, rowsN * per];
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  paintCountry(ctx, per / REGION_CELL, ALL_WORLDS);
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const runs: CountryRun[] = [];
+  for (let j = 0; j < rowsN; j++) {
+    let run: (CountryRun & { sum: number[] }) | null = null;
+    for (let i = 0; i < cols; i++) {
+      const [x, y] = [i * REGION_CELL, j * REGION_CELL];
+      const on = [0, 1].every((u) => [0, 1].every((v) => insideRing(COAST_COARSE, x + u * REGION_CELL, y + v * REGION_CELL) && insideRing(COAST, x + u * REGION_CELL, y + v * REGION_CELL)));
+      if (!on) {
+        run = null;
+        continue;
+      }
+      const c = [0, 0, 0];
+      let n = 0;
+      for (let v = -per / 2; v < 1.5 * per; v++) {
+        for (let u = -per / 2; u < 1.5 * per; u++) {
+          const [px, py] = [i * per + u, j * per + v];
+          if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) continue;
+          const at = 4 * (py * canvas.width + px);
+          if (data[at + 3] < 255) continue;
+          n++;
+          for (let k = 0; k < 3; k++) c[k] += data[at + k];
+        }
+      }
+      for (let k = 0; k < 3; k++) c[k] /= Math.max(1, n);
+      if (run && Math.max(...c.map((v, k) => Math.abs(v - run!.sum[k]))) < SAME_COLOR) {
+        run.w += REGION_CELL;
+      } else {
+        run = { x, y, w: REGION_CELL, color: (Math.round(c[0]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[2]), sum: c };
+        runs.push(run);
+      }
+    }
+  }
+  return (countryRunCache = runs);
+}
+
+// A world's ground as one colour: its own carried toward its road's.
+const regionColor = (world: number) => blend(getBiome(world).ground, getBiome(world).path, 0.35);
+
 // Every world at once is what the view is of, so nothing here is shrouded:
 // the mist over an unvisited region is a state of the player's knowledge, and
 // the country below the cliff is not.
@@ -1078,19 +602,19 @@ const ALL_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
  * in screen px -- the shape a caller hit-tests a pointer against.
  */
 export function drawQumatuomiOverlook(g: Phaser.GameObjects.Graphics, o: QumatuomiOverlookOptions): { x: number; y: number }[] {
-  const top = SILHOUETTE_POINTS.map(([x, y]) => overlookPoint(o, x, y, OVERLOOK_RELIEF));
-  const base = SILHOUETTE_POINTS.map(([x, y]) => overlookPoint(o, x, y, 0));
-  const n = SILHOUETTE_POINTS.length;
+  const top = COAST_COARSE.map(([x, y]) => overlookPoint(o, x, y, OVERLOOK_RELIEF));
+  const base = COAST_COARSE.map(([x, y]) => overlookPoint(o, x, y, 0));
+  const n = COAST_COARSE.length;
   const landAt = (ny: number) => blend(OVERLOOK_LAND, o.target, overlookDrown(ny));
 
   // Laid down first, so the wall and the land cover every part of the glow
   // that is not actually out in the open.
   for (let layer = OVERLOOK_GLOW_LAYERS; layer >= 1; layer--) {
     const reach = (OVERLOOK_GLOW_REACH * layer) / OVERLOOK_GLOW_LAYERS;
-    const mirror = SILHOUETTE_POINTS.map(([x, y]) => overlookPoint(o, x, y, -reach));
+    const mirror = COAST_COARSE.map(([x, y]) => overlookPoint(o, x, y, -reach));
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      const ny = (SILHOUETTE_POINTS[i][1] + SILHOUETTE_POINTS[j][1]) / 2;
+      const ny = (COAST_COARSE[i][1] + COAST_COARSE[j][1]) / 2;
       g.fillStyle(landAt(ny), OVERLOOK_GLOW_ALPHA * (0.45 + 0.55 * (ny / NATIVE_H)));
       fillQuad(g, base[i], base[j], mirror[j], mirror[i]);
     }
@@ -1100,7 +624,7 @@ export function drawQumatuomiOverlook(g: Phaser.GameObjects.Graphics, o: Qumatuo
   // top goes over them next and hides the ones on its far side.
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    const ny = (SILHOUETTE_POINTS[i][1] + SILHOUETTE_POINTS[j][1]) / 2;
+    const ny = (COAST_COARSE[i][1] + COAST_COARSE[j][1]) / 2;
     g.fillStyle(blend(landAt(ny), 0x000000, OVERLOOK_WALL_SHADE), 1);
     fillQuad(g, top[i], top[j], base[j], base[i]);
   }
@@ -1108,7 +632,7 @@ export function drawQumatuomiOverlook(g: Phaser.GameObjects.Graphics, o: Qumatuo
   // A skerry is a disc lying on the same plane, so it is seen as an ellipse:
   // as wide as the land's scale at its row makes it and as tall as that row's
   // own foreshortening leaves it.
-  const skerries = ARCHIPELAGO_ISLANDS.map((isl) => {
+  const skerries = SKERRIES.filter((isl) => isl.r > SKERRY_LEAST).map((isl) => {
     const c = overlookPoint(o, isl.x, isl.y, OVERLOOK_RELIEF);
     const squash = Math.abs(o.row(isl.y + 1, OVERLOOK_RELIEF).y - c.y) / c.s;
     return { isl, c, squash, foot: overlookPoint(o, isl.x, isl.y, 0) };
@@ -1122,23 +646,19 @@ export function drawQumatuomiOverlook(g: Phaser.GameObjects.Graphics, o: Qumatuo
   g.fillStyle(landAt(NATIVE_H * 0.6), 1);
   g.fillPoints(top, true);
 
-  // The same ten painted regions the panel build draws, over the base land and
-  // under the coastline, each row of them at its own place in the perspective.
-  // Every colour is lifted into the record's own light and carried into the
-  // live fog by how far away its row lies.
-  const lifted: number[] = [];
-  for (let w = 1; w <= 10; w++) lifted[w] = blend(regionColor(w), OVERLOOK_LAND, OVERLOOK_REGION_LIFT);
+  // The panel's own painting over the base land and under the coastline, each
+  // row of it at its own place in the perspective, lifted into the record's own
+  // light and carried into the live fog by how far away it lies.
   const rows: OverlookRow[] = [];
   for (let ny = 0; ny <= NATIVE_H; ny += REGION_CELL) rows.push(o.row(ny, OVERLOOK_RELIEF));
   // Half a pixel of overlap on each run, so two neighbours meet rather than
   // leaving a hairline of the land fill between them.
   const bleed = 0.5;
-  for (const run of regionRuns()) {
+  for (const run of countryRuns()) {
     const a = rows[run.y / REGION_CELL];
     const b = rows[run.y / REGION_CELL + 1];
     const drown = overlookDrown(run.y);
-    const c1 = blend(lifted[run.w1], o.target, drown);
-    g.fillStyle(run.mix > 0 ? blend(c1, blend(lifted[run.w2], o.target, drown), run.mix) : c1, 1);
+    g.fillStyle(blend(blend(run.color, OVERLOOK_LAND, OVERLOOK_REGION_LIFT), o.target, drown), 1);
     g.beginPath();
     g.moveTo(a.x0 + run.x * a.sx, a.y);
     g.lineTo(a.x0 + (run.x + run.w) * a.sx + bleed, a.y);
@@ -1150,19 +670,19 @@ export function drawQumatuomiOverlook(g: Phaser.GameObjects.Graphics, o: Qumatuo
   skerries.forEach(({ isl, c, squash }) => {
     g.fillStyle(landAt(isl.y), 1);
     g.fillEllipse(c.x, c.y, isl.r * 2 * c.s, isl.r * 2 * c.s * squash);
-    const { w1 } = nearestTwoWorlds(isl.x, isl.y);
-    g.fillStyle(blend(lifted[w1], o.target, overlookDrown(isl.y)), 1);
+    const own = regionColor(worldsAt(isl.x, isl.y)[0].world);
+    g.fillStyle(blend(blend(own, OVERLOOK_LAND, OVERLOOK_REGION_LIFT), o.target, overlookDrown(isl.y)), 1);
     g.fillEllipse(c.x, c.y, Math.max(1, (isl.r - 0.6) * 2 * c.s), Math.max(1, (isl.r - 0.6) * 2 * c.s * squash));
   });
-  drawRegionTextures(g, {
-    discovered: ALL_WORLDS,
-    toScreen: (nx, ny) => overlookPoint(o, nx, ny, OVERLOOK_RELIEF),
-    markScale: 1,
-    markAt: (_nx, ny) => {
+  drawLandmarks(
+    g,
+    ALL_WORLDS,
+    (nx, ny) => overlookPoint(o, nx, ny, OVERLOOK_RELIEF),
+    (ny) => {
       const drown = overlookDrown(ny);
       return { scale: o.row(ny, OVERLOOK_RELIEF).sx, tint: (c) => blend(blend(c, OVERLOOK_LAND, OVERLOOK_REGION_LIFT), o.target, drown) };
-    },
-  });
+    }
+  );
 
   // The coastline, self-luminous per the light rule: the record glows,
   // nothing shines on it. It is the rim of the slab's top face, and the line

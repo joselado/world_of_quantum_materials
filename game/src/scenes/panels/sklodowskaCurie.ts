@@ -1,5 +1,6 @@
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
+import { MENU_BORDER } from '../../ui/theme';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -113,7 +114,7 @@ export function showSklodowskaCuriePanel(scene: GuardianPanelHost) {
   y += 8;
 
   const panelHeight = y - top;
-  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xc9d84a);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 }
 

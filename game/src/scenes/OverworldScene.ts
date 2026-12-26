@@ -95,7 +95,7 @@ import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { HUD_PLATE, PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, TUTORIAL_CYAN, STORY_LAVENDER, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, HUD_PLATE, PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
@@ -1503,7 +1503,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const frameTop = top - PANEL_TITLE_PAD;
     const panelHeight = y - frameTop;
-    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, TUTORIAL_CYAN);
+    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
     armPressGrace();
   }
@@ -2393,7 +2393,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const boss = this.getWorldRival();
     if (!boss) return;
 
-    const avatar = makeBossCrystal(this, BOSS_CRYSTAL_SIZE, boss.color, boss.variant);
+    const avatar = makeBossCrystal(this, BOSS_CRYSTAL_SIZE, boss.color, boss.variant, { learned: this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined });
     avatar.setDepth(20);
 
     // Wrapped and centered (not just single-line) since a polycrystalline-
@@ -2782,7 +2782,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       y += top;
       const frameTop = top - PANEL_TITLE_PAD;
       const panelHeight = y - frameTop;
-      const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, 0x444466);
+      const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
       container.addAt(panel, 0);
       return { container, bottom: y };
     };
@@ -3306,7 +3306,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const frameTop = top - PANEL_TITLE_PAD;
     const panelHeight = y - frameTop;
-    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, STORY_LAVENDER);
+    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
     // The next page's button stands about where this one's does, and the last
     // one's marks the whole history as read.
@@ -3391,7 +3391,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     text.setY(top + padding + plateBlock);
     btn.setY(top + padding + plateBlock + text.height + 18);
 
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, STORY_LAVENDER);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
     armPressGrace();
   }
@@ -3518,7 +3518,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += farewell.height + bottomPad;
 
     const panelHeight = y - top;
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, GOLD_ACCENT);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
   }
 
@@ -3649,7 +3649,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // border, and the contact shadow under its feet clears the first line of
     // text.
     const crystalY = y + crystalSize * BOSS_SILHOUETTE_TOP + HEAD_ROOM;
-    const crystal = makeBossCrystal(this, crystalSize, rival.color, rival.variant);
+    const crystal = makeBossCrystal(this, crystalSize, rival.color, rival.variant, { learned: this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined });
     crystal.setPosition(CANVAS_W / 2, crystalY);
     container.add(crystal);
     y = crystalY + crystalSize * BOSS_SILHOUETTE_BOTTOM + CRYSTAL_TO_TEXT;
@@ -3973,7 +3973,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     y += 12;
 
     const panelHeight = y - top;
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, guardian.strokeColor);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
   }
 

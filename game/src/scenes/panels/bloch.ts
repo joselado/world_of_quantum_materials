@@ -9,7 +9,7 @@ import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale, fontPx } from '../../ui/text';
-import { GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { MENU_BORDER, GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { worldName, BLOCH_DESTINATION_COST } from '../../data/materials';
 import { worldFlavorFor } from '../../data/worldFlavor';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
@@ -367,7 +367,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelHeight = columnsBottom + 14 - top;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x4adde0);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();

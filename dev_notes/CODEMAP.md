@@ -347,10 +347,9 @@ game/src/
                                   the skyline; for the overworld (farLand.ts) and the arena
     clouds.ts                  drawCloud(g, x, y, shape, scale, sky) -- five cloud shapes, for the
                                   Winding Borders' drifting sky
-    horizons.ts                What is animated on a skyline: DISTANT_SELVES[w].sky, the
-                                  neighbour's motif near the pass, and OVERHEAD_SKIES, the motif of
-                                  the world stood in; and DISTANT_SELVES[w].points, the ridge
-                                  profiles of the Qumatuomi map's miniatures
+    horizons.ts                What is animated on a skyline: DISTANT_SKIES[w], the
+                                  neighbour's motif near the pass, and OVERHEAD_SKIES[w], the motif
+                                  of the world stood in
     trees.ts                   The Mean Fields' tree sprite (world 1's `forest` material)
     shapes.ts                  ellipseSteps(w, h) -- how many points to draw an ellipse with,
                                  bucketed by its on-screen size; fillOval(g, x, y, w, h) and
@@ -469,34 +468,43 @@ game/src/
                                   second finale stage: consuming.ts's drawNetDisc network in the player's
                                   colour behind a geometry mask cut by crystals.ts's drawCrystalSilhouette
                                   (the mask source lives in world space, placed from `at`, reclaimed on
-                                  DESTROY), over a near-black fill and a contact shadow, redrawn on
+                                  DESTROY), over the darkened crystal, a dark cloud and a contact
+                                  shadow, redrawn on
                                   SPARK_SLICE_MS; makeModelIcon() for the turn row. One file per finale
                                   form, the guardian-avatar rule applied to the boss's forms.
     quantumAdapted.ts            makeQuantumAdapted(scene, size, tint, playerColor, opts) -- The Quantum
-                                  Adapted, the third stage: a lit floor pool, an ADD core, the player-
-                                  coloured drawNetDisc network, then (last in the container, see STYLE.md's
-                                  boss section) two smoke emitters and a spark emitter, all drifting as
-                                  one group; retintQuantumAdapted() recolours it per round through the
-                                  container's 'retint' data; makeQuantumIcon() for the turn row.
+                                  Adapted, the third stage: a dark cloud, a wide network dense at its
+                                  heart and without an edge (cloudNetwork), then (last in the
+                                  container, see STYLE.md's boss section) a gas and a spark
+                                  emitter; retintQuantumAdapted() recolours it, or its reach, per round
+                                  through the 'retint' data; makeQuantumIcon() for the turn row.
+    quantumReach.ts              makeQuantumReach(scene, body, tint, playerColor, place) -- what the
+                                  third stage does to the arena around it: World 10's stars at full
+                                  light, a network on the floor in perspective, ties to the heart,
+                                  lights running into it, dark corners. Follows the body's alpha and
+                                  visibility and is destroyed with it
+    darkCloud.ts                 makeDarkCloud(scene, opts) -- the golems' dark field with no body in it,
+                                  as smoke made of plain images turned over by one update listener
+                                  (removed on DESTROY); the finale's second and third forms stand in it
     boss.ts                      makeBossCrystal() -- the golem of a world's pass, on the map, on the
                                   gate panel and in battle: puts the pictures of golem/atlas.ts together
-                                  and moves them (weight, breath, arms, head, heartbeat, crumbs, dust,
-                                  heat), plus the BOSS_SILHOUETTE_TOP/BOTTOM/HALF_WIDTH extents its
-                                  callers lay out around and BOSS_FOOT, the default for its own
-                                  `footDrop` option (where its feet and contact shadow land below the
-                                  container origin); makeBossIcon() -- the same figure as one still
-                                  image (battle/hud.ts's turn-order row); sculptBossAhead() -- asks for a
-                                  golem's pictures before it is put anywhere
-    golem/                       how a golem's pictures are made, without a frame of the game paying
-                                  for it: anatomy.ts (ANATOMY, the five parts and their masses),
-                                  looks.ts (SUBSTANCES and golemLook(), what each material adds: habit,
-                                  relief, seams, heart), sculpt.ts (sculptGolem(), a small renderer in
-                                  plain arithmetic that breaks each mass into grains and lights them per
-                                  pixel; no Phaser, so a worker can run it), worker.ts (runs it off the
-                                  frame loop, inlined so the single file has it too), atlas.ts
-                                  (golemAtlas(), the texture and its cache: the worker's coarse draft, then
-                                  the finished one, the last few kept; sculptAhead() asks early). A body is
-                                  told from its colour, so a rival's colour must be no other crystal's
+                                  and moves them (the drift of each piece, the dark field, its strands,
+                                  wisps, splinters and motes), plus the BOSS_SILHOUETTE_TOP/BOTTOM/
+                                  HALF_WIDTH extents its callers lay out around and BOSS_FOOT, the default
+                                  for its own `footDrop` option (where its feet and contact shadow land
+                                  below the container origin); makeBossIcon() -- the same figure as one
+                                  still image (battle/hud.ts's turn-order row); paintBossAhead() -- asks
+                                  for a golem's pictures before it is put anywhere
+    golem/                       how a golem's pictures are made: body.ts (BODY, the pieces and their
+                                  grains; LINKS, where the field runs between them; SPLINTERS), solids.ts
+                                  (the habits of crystals.ts as solids, and shapeOf(), the faces one shows
+                                  when turned), looks.ts (SUBSTANCES and golemLook(), what each material
+                                  adds: habit, tones, sheets), cut.ts (cutGolem() makes the grains,
+                                  paintPiece() and paintEdgeLight() draw them by the rules of
+                                  crystals.ts), aura.ts (the dark field and its strands), atlas.ts
+                                  (golemAtlas(), the texture and its cache, the last few kept;
+                                  paintAhead() paints one a little in every frame). A body is told from
+                                  its colour, so a rival's colour must be no other crystal's
     screeningAuras.ts           addScreeningAura()/removeScreeningAura() -- the persistent
                                   per-cloud aura a Kondo buff wraps around the carrying
                                   crystal in battle for the buff's whole duration
@@ -765,15 +773,20 @@ game/src/
     colors.ts                   shade(), darken(), blend(), hueShift(), litBy() (a colour under a
                                   coloured light, at its own luminance), hashSeed()/seededRandom() --
                                   the deterministic per-compound PRNG jitterFor() (crystals.ts) is built from
-    qumatuomiMap.ts              buildQumatuomiMap(scene, { width, height, discoveredWorlds }) -- a
-                                  standalone, hand-drawn Finland-coastline map (a Suomi/"Qumatuomi"
-                                  pun) with one circle marker per world (1-10). The landmass is
-                                  painted as ten nearest-world regions, each discovered world's
-                                  region flat-filled with its own art/biomes.ts terrain colour and
-                                  scattered with per-world texture marks, undiscovered regions
-                                  shrouded in flat grey and mist (STYLE.md's "Qumatuomi map";
-                                  MAP_STYLE in the module picks the region treatment); scales its
-                                  silhouette uniformly to fit the given width/height. Returns
+    finland.ts                   FINLAND_COAST (and _COARSE), FINLAND_ISLANDS, FINLAND_LAKES -- the real
+                                  outlines from Natural Earth 1:10m in the map's native px, flat
+                                  x, y lists. Data only, generated once
+    qumatuomiPaint.ts            The country as a painting: WORLD_POSITIONS, worldsAt(x, y) (which
+                                  worlds share the ground at a point, and how much), LAND[w] (the
+                                  colour of world w's ground at a point) and paintCountry(ctx,
+                                  scale, discovered), which mixes them, lays mist over the rest
+                                  and cuts coast and lakes. The ground of all ten worlds is worked
+                                  out once and kept (`groundImage`)
+    qumatuomiMap.ts              buildQumatuomiMap(scene, { width, height, discoveredWorlds,
+                                  unmarked }) -- the painted country as a texture (kept per size and
+                                  set of worlds) with landmarks, the dotted road and one circle marker
+                                  per world (STYLE.md's "Qumatuomi map"), scaled uniformly to fit
+                                  the given width/height. Returns
                                   { container, markers, width, height } -- markers is a { world,
                                   marker: Phaser.GameObjects.Shape }[] (each also carries
                                   setData('world', n)) so a caller can attach its own click
@@ -782,7 +795,8 @@ game/src/
                                   on one axis). Knows nothing about scene.game.registry, travel
                                   costs, or any panel -- scenes/panels/bloch.ts and overlook.ts
                                   each wire their own setInteractive/pointerdown handling onto
-                                  the returned markers, and TitleScene shows it as a backdrop.
+                                  the returned markers, and TitleScene shows it as a backdrop, on
+                                  the slab drawQumatuomiPlate(scene, scale) paints under and over it.
                                   drawQumatuomiOverlook(g, { row, target, route }) is the second
                                   build of the same land: the slab below World 10's cliff, drawn
                                   into a Graphics in the world's own perspective from a caller-
@@ -1313,22 +1327,11 @@ everything else by absence, so only two things in it carry meaning.
 
 **Panel/dialogue UI.** Every overlay (wild encounter, guardian panels, rival gate, Hub's
   Qumatex panel, the Lab's own stations) is the same `addPanelFrame`
-  ("Panel frames" below), with the color of its light signaling the panel's kind: blue-grey `0x444466` = wild
-  encounter (`OverworldScene.showEncounter`) and the Lab's Moves/Stats/Abilities/Settings
-  stations (`0x8fa0c9`, a distinct blue-grey so it doesn't collide), gold `0xffe066` = Noether, teal `0x4adde0` =
-  Bloch, teal-green `0x4ad9a0` = Dresselhaus's transmutation panel, blue-violet `0x6a7fff` =
-  Landau's Analytic shop, green `0x4fd97a` = Majorana's hybrid panel, rust `0xc9884a` = Anderson's
-  impurity-doping panel, amber `0xffa64a` = Feynman's move-leveling panel (and its own
-  question-streak sub-panel), red `0xe86a44` = Kondo's
-  self-buff shop, purple `0xa878c9` = Franklin's passive panel, olive `0xc9d84a` =
-  Skłodowska-Curie's Ultimate shop, red `0xff6666` = rival gate (`showRivalEncounter`'s
-  two-part taunt), purple `0x9a6ad9` = Hub's
-  `showPanel`/Qumatex, lavender `0xd9a5ff` = `OverworldScene.showStoryBeat`'s
-  between-worlds panel and `showWorldLore`'s once-per-save world-entry lore screen, and
-  (in `BattleScene`, the one place dialogue-style overlays live outside
-  `OverworldScene`) gold `0xffe066` again for `showAnalyticQuestion`'s in-battle question panel
-  (matching the move menu's own border) and magenta `0xff66ff` for `showUltimateQuestions`'s.
-  A new panel should pick a stroke color that doesn't collide with these.
+  ("Panel frames" below), with the light blue of `ui/theme.ts`'s `MENU_BORDER`: a new panel passes that to
+  `addPanelFrame`, and says whose it is by its title and picture. Only what is a signal and not a menu
+  has a colour of its own: red `0xff6666` = rival gate (`showRivalEncounter`'s
+  two-part taunt), `0xff5a7a` = the title's erase confirmation, the battle's nameplates, boss banner
+  and turn rings, and the guardians' rings in the Lab.
 - **What an open panel does to the screen is decided in one place per scene**
   (`scenes/panels/scrim.ts`), not by the panel. `dialogueContainer` is a getter/setter pair on both
   `OverworldScene` and `HubScene`, and every write to it goes to that scene's `PanelChrome.sync`: a
@@ -2482,9 +2485,7 @@ without ever merging the cameras back. `hudPoint(x, y)` maps an arena point to w
 on the HUD at the rest zoom (the camera zooms about the field's centre), and every HUD
 element anchored to an arena object -- the player's nameplate -- is placed through it; the
 rival's boss banner sits on the top rail and stays put at any zoom. The stage
-also lays its own sky: `art/stars.ts`'s `drawStarCanopy` over the whole painted sky
-(`ARENA_X0..ARENA_X0 + ARENA_W`, `-OVERSCAN_Y..R_HORIZON_Y`), drowned toward `arenaAir`
-(the air `drawRealisticBackdrop` keeps for it) and moved to the display-list slot directly
+also lays `makeQuantumReach` into the arena, moved to the display-list slot directly
 after `backdropImage` (the baked backdrop, kept for exactly this), so it renders under
 everything the arena adds after the bake. `pullBack`
 pulls back to `ARENA_ZOOM_OUT * arenaZoom` clamped at `ARENA_ZOOM_FLOOR` (where the painted
@@ -2685,7 +2686,7 @@ follow it. None of them reads the gate: the guard closes the road and not the vi
   small per-biome memo are recomputed once per frame before the view is assembled (World 9's defect
   patches put several biomes on screen at once).
 - `AtmosphereView.ahead` itself, for the stars of World 7 and the next world's sky motif
-  (`DISTANT_SELVES[world + 1].sky`, past 0.6).
+  (`DISTANT_SKIES[world + 1]`, past 0.6).
 
 **The gate's own drawing.** One record carries the forward pass to every pass that draws it:
 `sky.ts`'s `GateView` (throat row, throat lane relative to the camera, half-width in tiles,
@@ -2740,15 +2741,16 @@ while the lip still hides its far coast.
 **`art/qumatuomiMap.ts`'s `drawQumatuomiOverlook`** builds the slab from that callback and nothing
 else: the glow in the plane (the base outline swept down `OVERLOOK_GLOW_REACH` in layers), the wall
 (one quad per coastline edge between the base and the top face `OVERLOOK_RELIEF` above it; every
-edge is drawn and the top face then covers the far-side ones), the top face, the ten regions (the
-panel build's own `regionRuns`, each run a trapezoid between two cached rows), the skerries as
-ellipses, the texture marks (`drawRegionTextures` with its per-mark `markAt` hook supplying each
-mark's scale and ink), the coastline and the route trace. Every colour goes through
+edge is drawn and the top face then covers the far-side ones), the top face, the country
+(`countryRuns`: the panel's painting averaged into cells and joined into stretches of nearly one colour,
+once, since the land is drawn on every frame the camera moves; each run a trapezoid between two cached
+rows), the skerries as ellipses, the landmarks (`drawLandmarks` with its `look` hook supplying each
+one's scale and tint), the coastline and the route trace. Every colour goes through
 `overlookDrown(ny)` into the live fog target by its row's distance. No discovery shroud: a shroud
 is a state of the player's knowledge rather than a fact about the land. It returns the top face's
 outline in screen px.
 
-The route trace is a polyline through `WORLD_POSITIONS` for the worlds in `AtmosphereView.route`
+The route trace is a polyline through `qumatuomiPaint.ts`'s `WORLD_POSITIONS` for the worlds in `AtmosphereView.route`
 -- `getVisitedWorlds()`, which is append-ordered, so it is the order the player actually walked
 them -- sampled along each leg and stroked segment by segment (`strokeReceding`) so it thins and
 dims with the land under it.
@@ -2782,15 +2784,15 @@ them (WORLDS.md section 1's "The stars"). `drawStarNetwork` is called from `draw
 `BattleScene.drawRealisticBackdrop`, for the arena's sky at the same stage, frozen at
 `R_FROZEN_NOW`) directly rather than through `OVERHEAD_SKIES`, because it has to be painted *under*
 the mist on the skyline: a star low in the frame is seen through more air than one high up, which is
-what lets the field use the whole sky. `NODES`/`FIRST_LINKS` /`NETWORK_LINKS` are authored tables,
-never rolled -- the World 10 sky has to be the World 7 sky finished -- and the stage is read
+what lets the field use the whole sky. The points are a scattered triangular lattice (`COLS`, `ROWS`,
+`SCATTER`, `nodeAt`) that repeats beyond the frame, so `StarSky.x0/x1/top` can ask for any larger
+sky (the arena's overscan). `FIRST_LINKS` is a table of lattice sites, the finished links are the
+neighbours but for a hashed `LEFT_OUT` share, and nothing is ever rolled -- the World 10 sky has
+to be the World 7 sky finished -- and the stage is read
 straight off the world number: in World 7 the points come out with the dusk (`StarSky.out`, from
 0.45 of the route on, and none in its arena), links from World 8, occluding cloud in World 9 only,
-the full set plus haloed nodes in World 10. `drawStarCanopy` is the one sky in the game that is not
-the authored figure: a hashed, hole-punched triangular lattice in the finished network's look, laid
-over the whole painted arena sky for World 10's third finale stage alone
-(`BattleScene.standFinaleForm`), where the pulled-back camera would otherwise look up at a strip of
-stars under a bare zenith.
+the full set plus haloed nodes in World 10. The third finale stage draws it a second time over the baked one at full
+light (`art/quantumReach.ts`).
 
 **The painted sky and the far land** (`art/skyPainting.ts`). `paintSky(ctx, frame)` and
 `paintFarLand(ctx, frame)` paint one world into a canvas 2D context, at any skyline and width: the
@@ -2803,13 +2805,11 @@ in. They run once per scene entry, so they may use soft gradients and as many st
 and they draw from seeded generators so a world has one sky. A texture is made at up to two texels
 per game pixel and freed with its image.
 
-**What moves on a skyline** lives in `art/horizons.ts`. `DISTANT_SELVES[w].sky` is drawn over the
-mist for the *neighbour's* horizon near the pass (the Storm Flats' arc-flashes, the Broken Coast's
-glints, the Defect Scars' glow), and `DISTANT_SELVES[w].points` is a ridge profile that the
-Qumatuomi map's miniatures read. `OVERHEAD_SKIES[w]` is the separate table read from the world the
+**What moves on a skyline** lives in `art/horizons.ts`. `DISTANT_SKIES[w]` is drawn over the
+mist for the *neighbour's* horizon near the pass (the Storm Flats' arc-flashes). `OVERHEAD_SKIES[w]` is the separate table read from the world the
 player is **standing in** rather than from its neighbour -- the Broken Coast's aurora. The two
 tables answer different questions and must not be merged. The Storm Flats is deliberately absent
-from both: its storm is an event that lands rather than a sky motif, so it is drawn with the terrain
+from the second: overhead its storm is an event that lands rather than a sky motif, so it is drawn with the terrain
 it strikes (`drawStormStrikes` in `terrain/materials/charged.ts`, called from `drawTerrain` after
 `drawDepthHaze` -- a bolt has to be painted over the atmosphere it crosses, and it reads the terrain
 plan so it can only ever land on an impassable tile, the far edge row standing in for the repeated
@@ -4050,7 +4050,7 @@ background) re-render, tracked by `HubScene`'s own `tutorialSelectedIndex` (whic
 index into the currently listed set) and `tutorialPage` (which page of the list), both reset in
 `closeDialogue()` the same way `materialdexSelectedName` is. A page flip still
 tears the panel down (`destroyPanel`) and rebuilds, since that changes which rows the list
-itself shows. Panel stroked cyan `0x5ad9ff` like the station always has been. Only reachable
+itself shows. Only reachable
 from the Lab's Tutorial station, not auto-triggered.
 
 **Which topics that panel lists, and in what order** (`data/tutorial.ts`'s `TutorialPage.unlock`/
@@ -4074,8 +4074,7 @@ generically.
 
 **Story station** (`data/storyLog.ts`'s `STORY_LOG`/`storyLogIndex(registry)` --
 `scenes/panels/hubStations.ts`'s `showStoryLog`): the Decoherence arc, re-readable in the order
-a playthrough delivers it, as the same list+detail panel the tutorial recap uses, stroked story
-lavender `0xd9a5ff`. `STORY_LOG`'s declaration order is the chronology -- the premise, each
+a playthrough delivers it, as the same list+detail panel the tutorial recap uses. `STORY_LOG`'s declaration order is the chronology -- the premise, each
 world's four chapters (`worldChapters`: entry history, the Decoherence's attack on it, its pass:
 goal line and two-part rival taunt, and its release: the beat that follows the win; World 10
 carries six, `world10Chapters`: its history, its reveal split in two at the middle seam of its

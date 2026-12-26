@@ -1760,7 +1760,7 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
     0,
     undefined,
     undefined,
-    shade(0x5a7ca6, 32)
+    shade(0x5a7ca6, 20)
   ),
   // Polycrystalline silica -- quartz in grains, each grain its own small
   // perfect lattice, with a film of amorphous glass at every boundary
@@ -1768,9 +1768,8 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
   // the solid and here it stops at the edge of a grain, which makes it this
   // world's own 'insulator'-type answer to "what a band structure needs to
   // exist at all". Color: the type's pale grey-blue darkened to clouded
-  // stone. Kept shy of true black (rather than a stronger `darken()`) so
-  // the shaded side of the sculpted
-  // body (art/golem/sculpt.ts) stays a visibly dark grey.
+  // stone, and no darker, so the faces that art/golem/cut.ts shades down from
+  // it stay a visibly dark grey.
   2: crystal(
     'Polycrystalline Silica Golem',
     'insulator',
@@ -1778,7 +1777,7 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
     0,
     'prism',
     undefined,
-    darken(0xb8c4cc, 48)
+    darken(0xb8c4cc, 24)
   ),
   // Bi₂Te₃ (world 3's own Bi₂Te₃ wild) is engineered polycrystalline on
   // purpose in real thermoelectric devices -- grain boundaries scatter
@@ -1815,8 +1814,8 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
   // junctions that cap its critical current -- the textbook example of
   // polycrystallinity mattering physically for a superconductor, not just
   // cosmetically. Color: darkened toward black ceramic with a teal cast --
-  // as dark as the base color goes while the shaded side of the sculpted body
-  // stays short of true black (see World 2's comment above).
+  // as dark as the base color goes while its shaded faces
+  // stay short of true black (see World 2's comment above).
   5: crystal(
     'Polycrystalline YBCO Golem',
     'superconductor',
@@ -1893,7 +1892,7 @@ export const WORLD_RIVALS: Partial<Record<number, Material>> = {
   // color is the one fully unsaturated grey in the whole roster: every other
   // crystal's hue names its phase, and this thing has none of its own until
   // it takes the player's. Dark, but lifted off near-black so the shaded
-  // side of its sculpted body stays readable (the same floor Worlds 2 and 5
+  // faces of its body stay readable (the same floor Worlds 2 and 5
   // above stop at). Excluded from gen-docs.mjs's
   // generated rivals table the same way World 9's rival already is (see
   // docs/crystals.md).

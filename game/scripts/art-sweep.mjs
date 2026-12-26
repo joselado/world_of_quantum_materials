@@ -242,8 +242,6 @@ async function sweepCrystals(page, batchSize) {
           }
         }
         await S.raf();
-        // A golem stands once its worker has answered.
-        for (let t = 0; t < 400 && objects.some((o) => o.list && !o.list.length); t++) await new Promise((r) => setTimeout(r, 50));
         for (const obj of objects) {
           S.crystals.killTweensDeep(S.scene, obj);
           obj.destroy(true);

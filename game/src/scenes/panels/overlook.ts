@@ -6,7 +6,7 @@ import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale } from '../../ui/text';
-import { GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX } from '../../ui/theme';
+import { MENU_BORDER, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX } from '../../ui/theme';
 import { WORLD_RIVALS, worldName } from '../../data/materials';
 import { getEpoch, getEpochUnlocked, allRivalsFallen, canBeginNextEpoch, beginNextEpoch } from '../../data/epochs';
 import {
@@ -61,8 +61,7 @@ import {
 // other passes still held. The epoch being left stays as it is, and Bloch
 // folds the player back to it; what begins here is only ever the next one.
 const EPOCH_ROW = 0;
-const MAP_H = 146;
-const PANEL_STROKE = GOLD_ACCENT;
+const MAP_H = 180;
 
 function rivalDefeatedMap(scene: GuardianPanelHost): Record<number, boolean> {
   return (scene.game.registry.get('rivalDefeated') as Record<number, boolean>) ?? {};
@@ -297,7 +296,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelHeight = columnsBottom + 14 - top;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, PANEL_STROKE);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();

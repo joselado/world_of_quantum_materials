@@ -174,12 +174,12 @@ one click away. See [Guardians](docs/guardians.md) for what each one does.
 </table>
 
 **Face the boss.** Every world narrows into a pass at its far end, and you
-will see what stands in it long before you get there: a gigantic golem, built
-from many crystal shards fused into one mass, standing on the road that runs
+will see what stands in it long before you get there: a gigantic golem of many
+crystals, held together by a dark aura, standing on the road that runs
 on behind it and filling the gap so completely that nothing of the next world
 shows past it. The road is always there; the golem is what keeps you off it.
 Through World 9 its name is always a real compound in *polycrystalline* form
-(many grains fused into one, the same idea the golem's own body literalizes),
+(a solid of many small crystals, which is just what the golem's body is),
 and each one has something to say before you fight it. The last world breaks
 the pattern: what waits in its pass is the source of the Decoherence itself.
 Step to

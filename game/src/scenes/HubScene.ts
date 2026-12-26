@@ -20,7 +20,7 @@ import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { hasMath, makeFormulaButton } from '../ui/mathtext';
-import { GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
 import type { GuardianPanelHost, GuardianRosterEntry } from './OverworldScene';
 import { LAB_TITLE_COLOR, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
@@ -460,7 +460,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const top = CONSOLE_BOTTOM - total;
     const left = Math.round((CANVAS_W - CONSOLE_W) / 2);
 
-    this.stationObjects.push(addPanelFrame(this, CANVAS_W / 2, top + total / 2, CONSOLE_W, total, REFERENCE_BLUE_GREY));
+    this.stationObjects.push(addPanelFrame(this, CANVAS_W / 2, top + total / 2, CONSOLE_W, total, MENU_BORDER));
     const doorRow = this.addStation(CANVAS_W / 2, top + CONSOLE_PAD_Y, 0, button, door, px, 0);
     makePrimary(doorRow.button);
     this.doorMotif = doorRow.motif;
@@ -664,7 +664,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const centerX = Phaser.Math.Clamp(slot.x, width / 2 + 4, CANVAS_W - width / 2 - 4);
     const top = slot.y + GUARDIAN_LABEL_DROP + 18;
 
-    const bg = addPanelFrame(this, centerX, top + height / 2, width, height, 0x8fa0c9);
+    const bg = addPanelFrame(this, centerX, top + height / 2, width, height, MENU_BORDER);
     name.setPosition(centerX, top + padding);
     blurb.setPosition(centerX, top + padding + name.height + 3);
     container.add([bg, name, blurb]);
@@ -1439,7 +1439,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // everything once renderMaterialdexPanel above knows the real content
   // height.
   private insertMaterialdexPanelBg(container: Phaser.GameObjects.Container, panelW: number, top: number, height: number) {
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + height / 2, panelW, height, 0x9a6ad9);
+    const panel = addPanelFrame(this, CANVAS_W / 2, top + height / 2, panelW, height, MENU_BORDER);
     container.addAt(panel, 0);
   }
 
@@ -1492,7 +1492,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = y - panelTop;
-    const panel = addPanelFrame(this, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, 0x9a6ad9);
+    const panel = addPanelFrame(this, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
   }
 

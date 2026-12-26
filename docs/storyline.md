@@ -49,10 +49,11 @@ can. At the far end the road narrows into a pass, and something enormous is
 standing in it.
 
 These are the golems. Each is a real material in *polycrystalline* form, a
-thousand grains fused into one giant. Each one boasts, right before you
-fight it, and each one is proud, dangerous and entirely sincere. Listen to
-what they boast about. It is always the very thing that their grains have
-taken from them, and not one of them knows it.
+thousand grains standing as one giant, with something dark in the gaps that
+holds them together. Each one boasts, right before you fight it, and each
+one is proud, dangerous and entirely sincere. Listen to what they boast
+about. It is always the very thing that their grains have taken from them,
+and not one of them knows it.
 
 None of them was always like this. Each was its own world's material, the
 one that held out longest against the unraveling, and holding out is what

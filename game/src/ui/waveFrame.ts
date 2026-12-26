@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { displayScale } from '../art/displayScale';
 import { addPaintedTexture } from '../art/paintedTexture';
+import { MENU_BORDER, MENU_GLINT } from './theme';
 
 // The frame around every panel, and the light on every chosen button.
 //
@@ -31,6 +32,9 @@ export interface WaveStyle {
   fill?: [string, string];
   // Panels carry a wider light and a longer wave than buttons do.
   big?: boolean;
+  // The colour the polished rim takes where light lies on it, white where not
+  // said.
+  glint?: number;
   // Painted without its wave: a plain rim with its tail.
   calm?: boolean;
 }
@@ -116,13 +120,22 @@ function paintBase(ctx: CanvasRenderingContext2D, w: number, h: number, style: W
     roundedPath(ctx, 0, 0, w, h, r);
     ctx.fill();
   }
-  ctx.globalAlpha = 0.9;
-  ctx.lineWidth = 1.3;
-  ctx.strokeStyle = style.calm ? mixCss(color, 0xffffff, 0.2) : css(color);
-  roundedPath(ctx, 0.65, 0.65, w - 1.3, h - 1.3, r);
+  // The rim is polished: light lies across it in bands, and between them it is
+  // never darker than the frame's own colour.
+  const sheen = ctx.createLinearGradient(0, 0, w, h);
+  SHEEN.forEach(([at, lit]) => sheen.addColorStop(at, mixCss(color, style.glint ?? 0xffffff, lit + (style.calm ? 0.2 : 0))));
+  const rim = style.big ? 2 : 1.5;
+  ctx.globalAlpha = 0.95;
+  ctx.lineWidth = rim;
+  ctx.strokeStyle = sheen;
+  roundedPath(ctx, rim / 2, rim / 2, w - rim, h - rim, r);
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
+
+// Where the light lies on the rim, corner to corner, and how much of the glint
+// is there.
+const SHEEN: [number, number][] = [[0, 0.7], [0.16, 0], [0.46, 0], [0.62, 0.8], [0.78, 0], [1, 0.5]];
 
 // How wide and how strong the strokes are that make the light, soft to sharp.
 const passesOf = (style: WaveStyle) => (style.big ? [[13, 0.07], [8, 0.14], [4.4, 0.3], [2.2, 1]] : [[8, 0.09], [4.6, 0.24], [1.8, 1]]);
@@ -224,7 +237,7 @@ function watchContext(renderer: Phaser.Renderer.Canvas.CanvasRenderer | Phaser.R
 
 function acquire(textures: Phaser.Textures.TextureManager, w: number, h: number, style: WaveStyle): Painted {
   const res = Math.max(1, Math.ceil(displayScale() - 1e-6));
-  const key = [w, h, style.color, style.radius, style.fill?.join() ?? '', style.big ? 1 : 0, style.calm ? 1 : 0, res, context].join('|');
+  const key = [w, h, style.color, style.radius, style.fill?.join() ?? '', style.glint ?? '', style.big ? 1 : 0, style.calm ? 1 : 0, res, context].join('|');
   watchContext(textures.game.renderer);
   let entry = painted.get(key);
   if (!entry) entry = paint(textures, key, w, h, style, res);
@@ -427,7 +440,7 @@ export class PanelFrame extends Phaser.GameObjects.Rectangle {
     super(scene, x, y, width, height, 0x0f1433, 1);
     this.light = new WaveLight(this);
     const small = height < 64;
-    this.style = { color, radius: small ? 10 : PANEL_RADIUS, fill: PANEL_FILL, big: !small, ...style };
+    this.style = { color, radius: small ? 10 : PANEL_RADIUS, fill: PANEL_FILL, big: !small, glint: color === MENU_BORDER ? MENU_GLINT : undefined, ...style };
   }
 
   setLight(color: number): this {

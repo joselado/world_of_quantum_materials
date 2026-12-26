@@ -15,7 +15,7 @@ import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
 import { fontPx, fontScale } from '../../ui/text';
 import { inPressGrace } from '../../ui/pressGrace';
-import { REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { makePrimary } from '../../ui/plates';
 import { addPanelFrame } from '../../ui/waveFrame';
 
@@ -157,7 +157,7 @@ function drawPreviewStage(
   // little above it.
   const height = stageH - STAGE_GAP;
   const rect = { x: centerX - width / 2, y, width, height };
-  const frame = addPanelFrame(scene, centerX, y + height / 2, width, height, REFERENCE_BLUE_GREY, { fill: STAGE_FILL, radius: 10 });
+  const frame = addPanelFrame(scene, centerX, y + height / 2, width, height, MENU_BORDER, { fill: STAGE_FILL, radius: 10 });
   container.add(frame);
   return rect;
 }

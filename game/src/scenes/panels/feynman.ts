@@ -10,7 +10,7 @@ import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontPx, fontScale } from '../../ui/text';
 import { makeQuestionText } from '../../ui/mathtext';
-import { REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   MOVES,
   KONDO_MOVE_IDS,
@@ -80,7 +80,7 @@ export function showFeynmanPanel(scene: GuardianPanelHost, outcome?: string) {
   y += 8;
 
   const panelHeight = y - top;
-  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xffa64a);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 }
 
@@ -463,7 +463,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
 
     const frameTop = top - PANEL_TITLE_PAD;
     const panelHeight = y - frameTop;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, 0xffa64a);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
     armPressGrace();
   };

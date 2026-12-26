@@ -128,7 +128,12 @@ been looking at a picture of World 10's boss for three worlds.
 | **9** The Defect Scars | **occluded** | Cloud drifts across and hides part of the pattern, so what is being assembled cannot be seen whole. |
 | **10** The Devouring Mirror | **the network** | Every point joined. The thing that has been assembling itself is finished, and it is what the player is about to fight — and it has come down: the ground of this world carries the same network, switched on (§2). |
 
-Three rules hold it together.
+Four rules hold it together.
+
+**It covers the sky evenly.** The points stand over the whole of it at one density,
+scattered enough that no row shows, and the strange links of World 8 are spread the
+same way. What is being built is an environment and not a figure in one corner of
+the sky, so wherever the player looks up, it is there.
 
 **The stages only ever add.** A link drawn in World 8 is still there in World 10.
 The player is watching one thing being built across four worlds, not four
@@ -595,8 +600,9 @@ converged model is the fight; and almost-you is more frightening than
 exactly-you, because exactness reads as a mirror while a near-miss reads as
 something *trying*. The Adapted that stands in front of it does not look like
 the player either: it is a golem's shape of dark grey shards, the one colour in
-the roster that names no phase, carrying the player's type and quasiparticle
-inside, and its taunt says so. The converged copy is met only in the fight, as its second
+the roster that names no phase, and the network runs over them in the player's
+colour, since it carries the player's type and quasiparticle inside, and its
+taunt says so. The converged copy is met only in the fight, as its second
 stage: The Model of You is this same figure -- the network in the player's
 own silhouette, in their colour, sparking on the same clock -- righted and
 standing where the golem stood (`art/modelOfYou.ts`), the one place the
@@ -654,7 +660,9 @@ everything it consumed,
 genuinely quantum where the record could not be. Its type each round is one
 sample of that mixed state, any compound in these worlds, and what it throws is
 whatever the player's own lattice cannot carry, because it knows them. The
-smoke is the bath; the network burning inside it is the record it keeps. The
+smoke is the bath; the network burning inside it is the record it keeps. It has
+no edge: its network runs on over the sky and the floor and to the player, because
+an environment is what is around you, and the world stays in view through it. The
 stage's own screen carries the bridging line (*to learn you, something had to
 measure you; a measurement is not kept by the record but by the thing that did
 the measuring*), so the name "Quantum" is honest rather than a boast.
@@ -965,8 +973,8 @@ entrance. An arrival with no *behind* is honest for a place you were teleported 
 ### The Qumatuomi map below
 
 The Devouring Mirror's road does not run on. It ends at a cliff, and what lies
-below the edge is the Qumatuomi map — the game's own world map, a
-geographically traced silhouette on which World 10 sits at Espoo's real
+below the edge is the Qumatuomi map — the game's own world map, the
+real coast and lakes of Finland, on which World 10 sits at Espoo's real
 coordinates — seen from above.
 
 It is the only world-end that is not the next world, because instead it is
@@ -997,8 +1005,8 @@ The same atmosphere that fogs everything else hazes it, more heavily toward its
 far coast. Self-luminous, per the light rule: the record glows, nothing shines
 on it.
 
-**The shape is still the point.** It is the same coastline, in the same land
-colours and the same ten painted regions, as the map Bloch's panel shows, and
+**The shape is still the point.** It is the same coastline, with the same ten
+kinds of ground on it, as the map Bloch's panel shows, and
 the player has to *recognise* it — that recognition is the whole reveal. So the
 land lies close under the edge, where the view of it is steepest, and is sized
 so that perspective narrows its far coast without flattening the country into a
@@ -1174,7 +1182,15 @@ that answers the attack named on that world's second lore page, and it is always
 the precise property the golem has lost. Both readings must survive in the same
 words.
 
-Four rules hold that shape together.
+Five rules hold that shape together.
+
+**What broke a golem is what holds it up.** Its grains no longer share an
+order, so nothing of its own ties them to one another: they stand a little
+apart, and a dark field with violet light in it, the Decoherence that ground
+them, keeps them in the shape of a body (`STYLE.md`'s "Boss avatars"). The
+picture shows a captive and not a servant, and the golem says nothing about it,
+since it does not know. When it falls the field has nothing left to hold, and the
+grains anneal.
 
 **The golem never learns what it is.** The boasts stay proud, and the fights
 stay dangerous. A rival that pitied itself would drain every victory in the

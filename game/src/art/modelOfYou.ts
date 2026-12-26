@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { drawCrystalSilhouette, makeCrystal } from './crystals';
 import { blend } from './colors';
+import { makeDarkCloud } from './darkCloud';
+import { ensureFxTextures, FX_TEX } from './fxTextures';
 import { drawNetDisc, SPARK_SLICE_MS } from '../scenes/overworld/terrain/materials/consuming';
 import type { Material } from '../data/types';
 
@@ -50,12 +52,10 @@ export function makeModelOfYou(
 
   // A dark contact shadow first, under everything: the record stands where
   // the golem stood, and the darkest pixel is still the point it touches.
-  const shadow = scene.add.graphics();
-  shadow.fillStyle(0x000000, 0.2);
-  shadow.fillEllipse(0, footY, S * 1.3, S * 0.26);
-  shadow.fillStyle(0x000000, 0.42);
-  shadow.fillEllipse(0, footY, S * 0.8, S * 0.15);
-  container.add(shadow);
+  ensureFxTextures(scene);
+  for (const [across, alpha] of [[1.7, 0.7], [0.9, 0.9]]) {
+    container.add(scene.add.image(0, footY, FX_TEX.glow).setDisplaySize(S * across, S * across * 0.19).setTint(0x000000).setAlpha(alpha));
+  }
 
   // The silhouette, off the display list, in world space.
   const silhouette = scene.make.graphics({ x: at.x, y: at.y + centreY }, false);
@@ -66,9 +66,23 @@ export function makeModelOfYou(
   silhouette.setRotation(rotation);
   const mask = silhouette.createGeometryMask();
 
-  // The body: a near-black fill the silhouette cuts to shape, so the outline
-  // reads where the lattice is sparse, then the network over it. One
-  // Graphics, redrawn on the spark clock.
+  // What stands around it: the dark field that held the golem's shards, and in
+  // it a breath of the record's own light. The field moves; the record does
+  // not.
+  const field = makeDarkCloud(scene, { rx: S * 0.84, ry: S * 0.62, puff: S * 0.8, count: 24, inner: 0.7 });
+  container.add(field.parts.setPosition(0, centreY - S * 0.14));
+  const light = scene.add.image(0, centreY, FX_TEX.glow).setDisplaySize(S * 2.3, S * 2.3).setTint(color).setBlendMode(Phaser.BlendModes.ADD);
+  container.add(light);
+  scene.tweens.add({ targets: light, alpha: { from: 0.3, to: 0.5 }, duration: 2100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+  // The body: the player's own crystal, facets and all, with its light gone
+  // out under a dark fill that the silhouette cuts to shape. A fusion's two
+  // bodies have no one set of facets, so theirs is the fill alone.
+  if (!form.hybridParents) {
+    const body = makeCrystal(scene, S, blend(color, DARK, 0.9), form.variant, { seed: form.name, plain: true, rim: { color: blend(color, 0xffffff, 0.35), from: 'below' } });
+    container.add(body.setPosition(0, centreY));
+  }
+  // The network over it, redrawn on the spark clock.
   const net = scene.add.graphics();
   net.setMask(mask);
   container.add(net);
@@ -76,23 +90,12 @@ export function makeModelOfYou(
   const draw = () => {
     if (!net.active) return;
     net.clear();
-    net.fillStyle(blend(color, DARK, 0.85), 0.9);
+    net.fillStyle(blend(color, DARK, 0.85), form.hybridParents ? 0.9 : 0.45);
     net.fillCircle(0, centreY, R * 1.4);
-    drawNetDisc(net, 0, centreY, R, 0.95, color, scene.time.now);
+    drawNetDisc(net, 0, centreY, R, 1, color, scene.time.now);
   };
   draw();
   const clock = scene.time.addEvent({ delay: SPARK_SLICE_MS, loop: true, callback: draw });
-
-  // A faint lit rim outside the mask -- the only thing drawn past the
-  // silhouette's edge -- so the figure has an edge against the arena the way
-  // the horizon's disc gives the reflection one. Additive and dim: the
-  // player's own crystal keeps the highest contrast on screen.
-  const rim = scene.add.graphics();
-  rim.setBlendMode(Phaser.BlendModes.ADD);
-  rim.fillStyle(blend(color, 0xffffff, 0.3), 0.08);
-  rim.fillCircle(0, centreY, R * 1.05);
-  container.addAt(rim, 1);
-  scene.tweens.add({ targets: rim, alpha: { from: 0.7, to: 1 }, duration: 2100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
   container.once(Phaser.GameObjects.Events.DESTROY, () => {
     clock.remove(false);

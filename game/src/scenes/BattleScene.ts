@@ -4,9 +4,10 @@ import { addPanelFrame, type PanelFrame } from '../ui/waveFrame';
 import { makeMoveIcon } from '../art/moveIcons';
 import { PLATE_LABEL_DROP } from '../ui/gameFont';
 import { killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
-import { makeBossCrystal, sculptBossAhead } from '../art/boss';
+import { makeBossCrystal, paintBossAhead } from '../art/boss';
 import { makeModelOfYou } from '../art/modelOfYou';
-import { makeQuantumAdapted, retintQuantumAdapted } from '../art/quantumAdapted';
+import { CLOUD_LIFT, HEART_RX, HEART_RY, makeQuantumAdapted, retintQuantumAdapted } from '../art/quantumAdapted';
+import { makeQuantumReach } from '../art/quantumReach';
 import { addScreeningAura, removeScreeningAura } from '../art/screeningAuras';
 import { shade, blend, litBy, hashSeed, seededRandom } from '../art/colors';
 import { getBiome } from '../art/biomes';
@@ -17,7 +18,7 @@ import { drawConsumingStandRow } from './overworld/terrain/materials/consuming';
 import { drawSeaStandRow } from './overworld/terrain/materials/coast';
 import { isSeaTint } from '../world/generators/world6';
 import type { AccentTile, BattleLocale, OffPathKind } from './overworld/terrain/types';
-import { STARS_FROM_WORLD, drawStarNetwork, drawStarCanopy } from '../art/stars';
+import { STARS_FROM_WORLD, drawStarNetwork } from '../art/stars';
 import type { ProjectedPoint } from '../art/perspective';
 import { playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
 import { isArena, markArena } from '../art/attackFx';
@@ -33,7 +34,7 @@ import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
-import { HUD_PLATE, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, HUD_PLATE, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import {
   MOVES,
   canHost,
@@ -196,6 +197,8 @@ const ARENA_X0 = -OVERSCAN_X;
 // first point of light stands (ultimateStage).
 const ULTIMATE_FAR_CLEARANCE = 4;
 const ARENA_W = FIELD_W + OVERSCAN_X * 2;
+// The sky painted over it, which the star network covers.
+const ARENA_SKY = { x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, top: -OVERSCAN_Y };
 // How long the camera takes to pull back at an Ultimate's cast, and to ease
 // back in from its strike.
 const ULTIMATE_PULL_BACK_MS = 1200;
@@ -629,11 +632,9 @@ export class BattleScene extends Phaser.Scene {
   // rest zoom changes under it (settleArenaZoom).
   private playerPlate?: Nameplate;
   private opponentPos: { x: number; y: number } = OPPONENT_POS;
-  // The baked backdrop and the air its painted stars are drowned toward
-  // (drawRealisticBackdrop), for the finale's third stage to lay its own sky
-  // directly over the one and in the other (standFinaleForm).
+  // The baked backdrop, for the finale's third stage to lay the environment
+  // directly over it (standFinaleForm).
   private backdropImage?: Phaser.GameObjects.GameObject;
-  private arenaAir = 0x000000;
   // World 10's rival ("The Adapted") has no fixed type/look of its own
   // -- see data/materials.ts's WORLD_RIVALS[10] comment. Set in create()
   // (mirroring the player's own current type) only for that one fight, then
@@ -922,7 +923,7 @@ export class BattleScene extends Phaser.Scene {
     // makeCrystal() every ordinary wild encounter uses.
     this.opponentCrystal = this.arena(
       this.isRival
-        ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP })
+        ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP, learned: this.learned() })
         : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents, rim })
     );
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
@@ -960,7 +961,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawPlayerPlate();
 
     const openingLine = this.isRival ? `${this.wild.name} blocks the way onward!` : `A wild ${this.wild.name} appeared!`;
-    this.logFrame = addPanelFrame(this, LOG_X, LOG_Y, LOG_WRAP_WIDTH, 32, REFERENCE_BLUE_GREY, { radius: 12, big: false }).setOrigin(0, 0);
+    this.logFrame = addPanelFrame(this, LOG_X, LOG_Y, LOG_WRAP_WIDTH, 32, MENU_BORDER, { radius: 12, big: false }).setOrigin(0, 0);
     this.logText = this.add.text(LOG_X, LOG_Y, '', {
       fontSize: fontPx(this, 14),
       color: '#ffffff',
@@ -1144,7 +1145,7 @@ export class BattleScene extends Phaser.Scene {
         .text(MENU_X + MENU_WIDTH / 2, menuTop + height - 8, MENU_LEGEND, { ...legendStyle, color: REFERENCE_BLUE_GREY_HEX, align: 'center' })
         .setOrigin(0.5, 1);
       container.add(legend);
-      const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, GOLD_ACCENT).setOrigin(0, 0);
+      const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, MENU_BORDER).setOrigin(0, 0);
       container.addAt(bg, 0);
       return;
     }
@@ -1247,7 +1248,7 @@ export class BattleScene extends Phaser.Scene {
     // --- Render pass: identical layout math to the measurement pass above,
     // now building the real, permanent, absolutely-positioned elements at
     // the now-known menuTop.
-    const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, GOLD_ACCENT).setOrigin(0, 0);
+    const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, MENU_BORDER).setOrigin(0, 0);
     container.addAt(bg, 0);
 
     const legend = this.add
@@ -1409,7 +1410,6 @@ export class BattleScene extends Phaser.Scene {
     this.renderQuestionPanel({
       title: moveDisplayName(this.game.registry, move.id),
       titleColor: GOLD_ACCENT_HEX,
-      strokeColor: GOLD_ACCENT,
       prompt: question.prompt,
       options: [
         { text: question.correct, correct: true },
@@ -1444,12 +1444,11 @@ export class BattleScene extends Phaser.Scene {
   private renderQuestionPanel(params: {
     title: string;
     titleColor: string;
-    strokeColor: number;
     prompt: string;
     options: { text: string; correct: boolean }[];
     onPick: (correct: boolean) => void;
   }) {
-    const { title, titleColor, strokeColor, prompt, options, onPick } = params;
+    const { title, titleColor, prompt, options, onPick } = params;
     const panelWidth = QUESTION_PANEL_W;
     const contentWidth = panelWidth - 60;
     const shuffled = Phaser.Utils.Array.Shuffle(options.slice());
@@ -1509,7 +1508,7 @@ export class BattleScene extends Phaser.Scene {
     const top = Math.max(QUESTION_PANEL_MARGIN, Math.round((FIELD_H - panelHeight) / 2));
     container.setY(top);
 
-    const panel = addPanelFrame(this, FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, strokeColor);
+    const panel = addPanelFrame(this, FIELD_W / 2, panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
     // An Ultimate's next question opens inside the click that answered the
     // last one, with its buttons about where the last ones stood: the second
@@ -1603,7 +1602,6 @@ export class BattleScene extends Phaser.Scene {
       this.renderQuestionPanel({
         title: `${moveDisplayName(this.game.registry, move.id)} (question ${index}/${questions.length})`,
         titleColor: '#ff66ff',
-        strokeColor: 0xff66ff,
         prompt: question.prompt,
         options: [
           { text: question.correct, correct: true },
@@ -1918,7 +1916,6 @@ export class BattleScene extends Phaser.Scene {
     const air = blend(biome.fogTarget, skyFoot(this.world), 0.9);
     // Kept for the finale's third stage, whose own sky (standFinaleForm's
     // canopy) is drowned toward the same air the painted stars are.
-    this.arenaAir = air;
     // Where the painted-once layers begin: everything added from here to the
     // horizon veil is flattened into one texture below (art/bake.ts).
     const paintedFrom = this.children.length;
@@ -1937,16 +1934,9 @@ export class BattleScene extends Phaser.Scene {
     // the overworld assembles overhead from World 7 and finishes in World 10,
     // in the arena's sky at the same stage, under the mist as the overworld
     // draws it, and frozen at R_FROZEN_NOW with everything else painted once.
-    drawStarNetwork({ g, world: this.world, horizonY: R_HORIZON_Y, target: air, now: R_FROZEN_NOW, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
-    // The same network again a field's width to either side, so the
-    // overscan's sky carries stars out to the edge of what a pulled-back
-    // camera sees rather than ending at the field's own.
-    for (const shift of [-FIELD_W, FIELD_W]) {
-      g.save();
-      g.translateCanvas(shift, 0);
-      drawStarNetwork({ g, world: this.world, horizonY: R_HORIZON_Y, target: air, now: R_FROZEN_NOW, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
-      g.restore();
-    }
+    // It runs on over the whole overscan, out to the edge of what a
+    // pulled-back camera sees.
+    drawStarNetwork({ g, world: this.world, horizonY: R_HORIZON_Y, now: R_FROZEN_NOW, ...ARENA_SKY, target: air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
 
     // The impassable ground beyond the floor, as a plane rather than a band:
     // all air where it meets the horizon, its own colour by the time it
@@ -2788,7 +2778,7 @@ export class BattleScene extends Phaser.Scene {
     const others = hosts.filter((m) => m.name !== this.adaptedAs);
     const picked = Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts);
     const newForm: Material = { ...picked, name: this.wild.name };
-    sculptBossAhead(this, newForm.color, newForm.variant);
+    paintBossAhead(this, newForm.color, newForm.variant, this.learned());
 
     this.playTransmuteGlow(() => {
       this.adaptedForm = newForm;
@@ -2800,7 +2790,7 @@ export class BattleScene extends Phaser.Scene {
       this.opponentScreeningAura = null;
       killTweensDeep(this, this.opponentCrystal);
       this.opponentCrystal.destroy(true);
-      this.opponentCrystal = this.arena(makeBossCrystal(this, BOSS_CRYSTAL_SIZE, newForm.color, newForm.variant, { footDrop: SHADOW_DROP }));
+      this.opponentCrystal = this.arena(makeBossCrystal(this, BOSS_CRYSTAL_SIZE, newForm.color, newForm.variant, { footDrop: SHADOW_DROP, learned: this.learned() }));
       this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
       this.flashHit(this.opponentCrystal);
 
@@ -2951,6 +2941,12 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  // The colour of what The Adapted is a model of, which runs through its body
+  // (art/boss.ts); no other rival has one.
+  private learned() {
+    return this.world === 10 ? this.playerMaterial.color : undefined;
+  }
+
   // The next stage takes the field. Stage 2, The Model of You, is the
   // player's bare form -- type, habit and colour, nothing doped in -- and
   // throws only the player's own basic moves (ORDINARY_MOVE_IDS) that this
@@ -2993,25 +2989,30 @@ export class BattleScene extends Phaser.Scene {
     // held pulled back for the whole stage to keep it and the player in one
     // frame (QUANTUM_ARENA_ZOOM); set before the plates below are drawn, so
     // they are laid out over the heads' pulled-back positions from the start
-    // and the camera eases the arena to them. The stage's own sky goes in
-    // with it: a second star network over the whole painted sky, up through
-    // the overscan the pulled-back camera looks at (art/stars.ts's
-    // drawStarCanopy), slotted into the display list directly above the
-    // baked backdrop so it lies under the haze, the floor shadows and both
-    // crystals like the painted stars do.
+    // and the camera eases the arena to them. The rest of the environment
+    // closes around the whole scene (art/quantumReach.ts), slotted into the
+    // display list directly above the baked backdrop so it lies under the
+    // haze, the floor shadows and both crystals.
     if (stage === 3) {
       this.arenaZoom = QUANTUM_ARENA_ZOOM;
-      const sky = this.arena(this.add.graphics());
-      drawStarCanopy({
-        g: sky,
-        x0: ARENA_X0,
-        x1: ARENA_X0 + ARENA_W,
-        top: -OVERSCAN_Y,
-        horizonY: R_HORIZON_Y,
-        target: this.arenaAir,
-        now: R_FROZEN_NOW,
-      });
-      if (this.backdropImage) this.children.moveTo(sky, this.children.getIndex(this.backdropImage) + 1);
+      const size = BOSS_CRYSTAL_SIZE * QUANTUM_SIZE_SCALE;
+      const reach = this.arena(
+        makeQuantumReach(this, this.opponentCrystal, view.color, this.playerMaterial.color, {
+          x0: ARENA_X0,
+          x1: ARENA_X0 + ARENA_W,
+          top: -OVERSCAN_Y,
+          bottom: FIELD_H + OVERSCAN_Y,
+          heart: { x: this.opponentPos.x, y: this.opponentPos.y + SHADOW_DROP - size * CLOUD_LIFT },
+          heartRx: size * HEART_RX,
+          heartRy: size * HEART_RY,
+          horizonY: R_HORIZON_Y,
+          floorK: R_FLOOR_K,
+          stars: { world: this.world, horizonY: R_HORIZON_Y, now: R_FROZEN_NOW, target: 0, ...ARENA_SKY },
+          player: { x: PLAYER_POS.x, y: PLAYER_POS.y + SHADOW_DROP },
+        })
+      );
+      this.quantumReach = reach;
+      if (this.backdropImage) this.children.moveTo(reach, this.children.getIndex(this.backdropImage) + 1);
     }
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
     this.flashHit(this.opponentCrystal);
@@ -3049,6 +3050,10 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  // What of The Quantum Adapted lies around the fight (art/quantumReach.ts);
+  // it goes with the opponent's crystal.
+  private quantumReach?: Phaser.GameObjects.Container;
+
   // The compound the environment is answering as, for the log: the sample
   // itself is folded into adaptedForm under the stage's own name.
   private sampledName = '';
@@ -3078,6 +3083,7 @@ export class BattleScene extends Phaser.Scene {
     const picked = this.sampleEnvironment();
     this.adaptedForm = { ...picked, name: FINALE_STAGES[3].title, moves: this.finalePool };
     retintQuantumAdapted(this.opponentCrystal, picked.color);
+    if (this.quantumReach) retintQuantumAdapted(this.quantumReach, picked.color);
     this.drawMoveMenu(this.currentMoveIds);
     this.drawTurnPreview();
     // After the round's last hit, whose result landed only TURN_GAP_MS ago.
@@ -3159,7 +3165,7 @@ export class BattleScene extends Phaser.Scene {
       built = attempt(scale);
     }
     container = built.container;
-    const panel = addPanelFrame(this, FIELD_W / 2, top + built.panelHeight / 2, panelWidth, built.panelHeight, GOLD_ACCENT);
+    const panel = addPanelFrame(this, FIELD_W / 2, top + built.panelHeight / 2, panelWidth, built.panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
 
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
@@ -3232,7 +3238,8 @@ export class BattleScene extends Phaser.Scene {
       this.playerMaterial,
       this.opponentView(),
       this.opponentIconKind(),
-      getPlayerDopantLook(this.game.registry)
+      getPlayerDopantLook(this.game.registry),
+      this.learned()
     );
   }
 
@@ -3461,7 +3468,7 @@ export class BattleScene extends Phaser.Scene {
   // takes the same panel every other block of read-me text in this scene gets
   // (renderQuestionPanel) -- opaque, bordered, and above everything left on
   // the field.
-  private raiseLogToPanel(won: boolean) {
+  private raiseLogToPanel() {
     const pad = 14;
     const b = this.logText.getBounds();
     // Centred on the field rather than left-anchored where the log sat: with
@@ -3476,8 +3483,7 @@ export class BattleScene extends Phaser.Scene {
     this.logText.setDepth(101);
     this.setScrim(true);
 
-    addPanelFrame(this, cx, cy, panelW, panelH, won ? GOLD_ACCENT : REFERENCE_BLUE_GREY)
-      .setDepth(100);
+    addPanelFrame(this, cx, cy, panelW, panelH, MENU_BORDER).setDepth(100);
   }
 
   // Shared by both the player's and the opponent's swings -- the only
@@ -4348,7 +4354,7 @@ export class BattleScene extends Phaser.Scene {
     const touchOn = touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
     const returnHint = touchOn ? 'Tap the screen, or press SPACE, to return.' : 'Press SPACE to return.';
     this.setLogText(`${flavor}\n${tokenText}${blurb}\n\n${returnHint}`, { minTop: 150, wrapWidth: LOG_WRAP_WIDTH_VICTORY });
-    this.raiseLogToPanel(won);
+    this.raiseLogToPanel();
 
     // Both ways out are armed only after a short grace period, which absorbs
     // a stray double-click on the move button that just ended the fight: it

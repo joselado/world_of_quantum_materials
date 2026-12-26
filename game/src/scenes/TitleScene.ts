@@ -23,18 +23,17 @@ import { addScrim } from './panels/scrim';
 type ShowcaseEntry = { type: MaterialType; size: number; dx: number; dy: number; duration: number; delay: number };
 
 // How the two framing elements sit around the showcase/title/buttons stack:
-// the finished star network (art/stars.ts's World 10 form) as a tight, bright
-// figure at the top, and the Qumatuomi map lying behind the whole stack as one
+// the finished star network (art/stars.ts's World 10 form) across the top of
+// the sky, and the Qumatuomi map lying behind the whole stack as one
 // cut plate, a land the title and the buttons float over. The network is
 // meaningless as anything but a constellation until the player has walked
 // Worlds 7-10, and a recognition afterwards. The map always shows all ten
 // worlds, each with a spark on it: like the showcase, this is a "world full of
 // places" branding image, not a reflection of the player's own save.
 //
-// `horizonY` feeds drawStarNetwork's band math, `scale` shrinks the figure
-// toward the top centre, and `topReserve` is the band it claims, which the
-// content stack centres below rather than through.
-const TITLE_STARS = { horizonY: 164, scale: 0.6, topReserve: 40 };
+// `horizonY` is where drawStarNetwork lets the network end, and `topReserve`
+// the part of it that the content stack centres below.
+const TITLE_STARS = { horizonY: 126, topReserve: 40 };
 const TITLE_MAP_W = 640;
 const TITLE_MAP_Y = 310;
 // The land is veiled toward the sky so that the words over it stay the
@@ -165,8 +164,6 @@ export class TitleScene extends Phaser.Scene {
     // title, before the game has said a word about it. update() below
     // redraws it each frame for the twinkle.
     this.starsG = this.add.graphics();
-    this.starsG.setScale(TITLE_STARS.scale);
-    this.starsG.setX((CANVAS_W * (1 - TITLE_STARS.scale)) / 2);
     this.redrawContent(registry);
 
     // Once, so a held or repeated SPACE can't queue the Hub twice; a press
@@ -182,7 +179,7 @@ export class TitleScene extends Phaser.Scene {
   update(time: number) {
     if (!this.starsG) return;
     this.starsG.clear();
-    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: TITLE_SKY, now: time, drown: 0, weight: 2.2 });
+    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: TITLE_SKY, now: time, drown: 0.35 });
   }
 
   // Everything behind the content that stands still, bottom layer first: the

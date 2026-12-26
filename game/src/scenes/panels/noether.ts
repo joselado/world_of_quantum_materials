@@ -5,7 +5,7 @@ import type { GuardianPanelHost } from '../OverworldScene';
 import { makeNoetherAvatar } from '../../art/noether';
 import { CANVAS_W } from '../../art/perspective';
 import { fontPx, fontScale } from '../../ui/text';
-import { GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   MOVES,
   ORDINARY_MOVE_IDS,
@@ -85,7 +85,7 @@ export function showNoetherShop(scene: GuardianPanelHost) {
   y = renderShopBody(scene, container, y, panelWidth) + 8;
 
   const panelHeight = y - top;
-  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, GOLD_ACCENT);
+  const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 }
 

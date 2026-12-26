@@ -175,8 +175,9 @@ lit smoke that answers as a different real compound every round, named in
 the log before you pick, and throws whichever basic move your own crystal
 cannot host. Your HP refills between the three, and losing at any of them
 starts the next attempt from the first. Every other rival is named
-for a real compound's *polycrystalline* form: many crystal grains fused into
-one mass, rendered as an actual golem built from fused shards.
+for a real compound's *polycrystalline* form, a solid made of many crystal
+grains. The golem is built from those grains, each one a crystal of that
+compound, and a dark aura holds them together.
 
 <!-- GENERATED:RIVALS_TABLE START -->
 | World | Rival | Type |

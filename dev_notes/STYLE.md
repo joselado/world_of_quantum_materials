@@ -213,8 +213,8 @@ accident:
   of hovering. The golem is excluded from the overworld's wander/bob
   (`WorldSprite.still`), from `BattleScene.bobCrystal`, and from any idle tween
   on the taunt page for this reason. Idle life comes from *inside* instead:
-  `makeBossCrystal`'s rig is pivoted at the feet, so it breathes, leans and
-  shifts its weight without the contact point ever moving.
+  `makeBossCrystal`'s pieces drift above feet that are never tweened, so the
+  body is alive without the contact point ever moving.
 - **The darkest pixel must be the contact point.** A contact shadow drawn
   *under* an additive glow gets washed into a bright disc, and a bright disc
   beneath a figure reads as the pad it is hovering over. Ground glow first,
@@ -249,8 +249,15 @@ under one figure reads as floating even when neither is wrong on its own.
 - **A frame is a wave on a closed loop** (`addPanelFrame`). The edge of a panel is the loop, a
   whole number of half waves fits around it, and what is drawn is where the wave is large: light
   standing in the edge, with a tail that falls off outside it. The pattern swings slowly between
-  two phases a quarter wave apart. Every panel, the battle's chips and the move menu carry it, in
-  the panel's own colour, over a dark fill lit from above.
+  two phases a quarter wave apart. Every panel, the battle's chips and the move menu carry it,
+  over a dark fill lit from above.
+- **The border of every menu is light blue** (`theme.ts`'s `MENU_BORDER`, `0x8fd3fa`), with a warm
+  glint (`MENU_GLINT`, the polished bronze of InstituteQ's logo) where the light lies on its two
+  lit corners and once along the diagonal (`waveFrame.ts`'s `SHEEN`). Both are light, so the edge
+  stands out against the dark fill and over all ten worlds. Whose panel it is, its title and
+  picture say in their own colour. Colour in a frame is kept for what is a signal and not a menu:
+  a rival's red (its gate, its banner), the erase confirmation, the nameplates, the turn row's
+  rings, and the guardians' rings in the Lab.
 - **Calm and excited.** A control at rest is calm: a rounded plate lit from above with a thin
   rim. Only what is chosen, or what a panel is there for, is excited and carries the wave. So
   the light always answers "where am I" or "what do I press", and a panel has at most one
@@ -284,15 +291,15 @@ under one figure reads as floating even when neither is wrong on its own.
 - **The sky** runs from near-black blue to violet (`TITLE_SKY`, `TITLE_SKY_MID`,
   `TITLE_SKY_LOW`) with small still stars and a cyan glow behind the network. Sky, glow, map and
   the shade under the buttons are painted once and baked into one texture (the cost rule).
-- **The finished star network** (`art/stars.ts`'s `drawStarNetwork` with `world: 10`) stands as
-  one tight figure at the top, bright and with heavy links (`drown: 0`, `weight: 2.2`), and
+- **The finished star network** (`art/stars.ts`'s `drawStarNetwork` with `world: 10`) stands
+  across the whole width at the top, a little under the light of the crystals (`drown: 0.35`), and
   twinkles live. Deliberately the *finished* network: to a new player it reads as a
   constellation; to anyone who has walked Worlds 7-10 it is the Devouring Mirror's model,
   already lurking over the title. That showing it here is not the reveal it would be inside a
   world is what the title screen's position buys: it sits outside the four-world progression the
   star arc runs across (`WORLDS.md` section 1), so "the stages only ever add" is untouched.
 - **The Qumatuomi map** (`TITLE_MAP_W` wide) lies behind the lower half as one cut plate of land
-  with a lit edge and a visible thickness (`drawQumatuomiPlate`), a land the name and the buttons
+  with a lit edge, a bevel and a visible thickness (`drawQumatuomiPlate`), a land the name and the buttons
   float over. A veil in the sky's own blue keeps the words the brightest thing there. A spark
   stands on each of the ten worlds and glows up and down in turn. It always shows all ten: like
   the showcase it is a "world full of places" branding image, not a reflection of the player's
@@ -418,7 +425,7 @@ under one figure reads as floating even when neither is wrong on its own.
   ones the player has found -- an undiscovered entry still gets a slot, masked to a "???" name
   in both columns, a generic "Not yet discovered" blurb, and a flat dim-grey (`0x33394a`)
   silhouette in place of the compound's own rendered look, rather than the index only ever
-  growing as the player finds things. Panel (`720` wide) stroked purple (`0x9a6ad9`). Its title
+  growing as the player finds things. Panel (`720` wide). Its title
   line carries a small purple prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`)
   since its two-column list/detail layout has no room for a full left-side motif column and its
   right-column crystal render (below) already reads as a themed motif in its own right. The
@@ -506,7 +513,7 @@ under one figure reads as floating even when neither is wrong on its own.
   persistent aura, "Kondo in the overworld" below) and in Franklin's panel and the Lab's
   Abilities station (`renderPassiveDetailHeader`, a passive's ground halo). **A move preview
   plays inside its own stage and nowhere else.** The art block those two blocks reserve is drawn
-  as a recessed pane (`drawPreviewStage`: a panel frame in `REFERENCE_BLUE_GREY` with the darker
+  as a recessed pane (`drawPreviewStage`: a panel frame with the darker
   `STAGE_FILL`, inset `8`px from the column so two stages side by side
   keep a visible gap), and the effect is clipped to exactly that rectangle. It has to be: the
   preview is the *real* battle effect, composed against a whole arena, so a beam falls in from
@@ -553,7 +560,7 @@ under one figure reads as floating even when neither is wrong on its own.
   that the moves themselves never paginate, while the classes under one of them do at the larger
   text-size presets; see their own entries below for their layout and its own
   "Retune"/per-class-unlock buttons.
-- **Tutorial** (`scenes/panels/hubStations.ts`'s `showTutorialTopics`, stroked cyan `0x5ad9ff`,
+- **Tutorial** (`scenes/panels/hubStations.ts`'s `showTutorialTopics`,
   `LIST_DETAIL_PANEL_W` wide) is a list+detail panel ("List+detail panels" below) over
   `data/tutorial.ts`'s `visibleTutorialPages` -- the same two-column shape a guardian's own
   browsed panel uses, just with no crystal/move art to preview. The left column names each topic
@@ -918,7 +925,7 @@ the world would carry and how much of the route would show it (behind `GROUND_MO
 by default -- see "Overworld path" above), fog blend target, the colour of the light that falls on
 its ground (`light`, read by the battle arena) and the colour and side of the light it throws on a
 crystal's edge (`rim`, "Crystal sprites" below), whether clouds render and how fast they drift, the
-dim tone the Qumatuomi map paints it in (`hillColor`), and (see "Overworld path" above) what the
+dim tone of its land from afar (`hillColor`), and (see "Overworld path" above) what the
 off-path terrain actually *is* -- `wallTheme`. The painted sky and the far land of each world are
 `art/skyPainting.ts`'s ("The horizon" below).
 
@@ -1064,45 +1071,46 @@ Three rules govern how a far land is painted:
   pass, whose outline has to be the strongest thing in the upper half of the frame.
 
 An animated extra may stand on the skyline where a painting cannot say it (`art/horizons.ts`): the
-next world's (`sky` on its entry, near the pass: the Storm Flats' arc-flashes) and the one of the
+next world's (`DISTANT_SKIES`, near the pass: the Storm Flats' arc-flashes) and the one of the
 world the player *stands in* (`OVERHEAD_SKIES`: the Broken Coast's aurora). The Storm Flats' own
 storm is in neither table, because it is an event that lands, drawn with the terrain it strikes.
 
-## Qumatuomi map (`art/qumatuomiMap.ts`)
+## Qumatuomi map (`art/qumatuomiMap.ts`, `art/qumatuomiPaint.ts`, `art/finland.ts`)
 
-A standalone map-art module drawing a simplified Finland coastline -- a flat-filled polygon whose
-every vertex is a real border/coastline landmark pushed through one affine lat/lon-to-native
-mapping (documented in the module; the two axis scales approximate equal ground distance per px at
-Finland's latitudes), rotated so north is the left edge and south is the right. That construction
-carries the landmarks that make the silhouette read as "Finland" at a glance: the northwestern
-"arm" protruding past a deep border notch, the Gulf of Bothnia bay corner indenting a waist, the
-wide southern half with the easternmost bulge, the slanted southeast border and south coast, and a
-trail of separate skerry circles off the southwest corner thinning out to the archipelago's large
-main island. `buildQumatuomiMap` places one small circle marker per world (1-10) along a purely
-aesthetic left-to-right zigzag, with one deliberate exception: World 10's marker is a real
-south-coast place's actual coordinates through that same mapping rather than placed by eye --
-never labeled or surfaced to the player, the position alone is the reference.
-The landmass is painted as ten regions -- a nearest-world partition of the coastline's interior
-(point-in-polygon clipped, with soft blended borders where two regions meet) -- so the map reads
-as ten kinds of country rather than ten labelled dots. Each discovered world's region is
-flat-filled with that world's own terrain colour (its `art/biomes.ts` `ground` lifted toward its
-`path`, via `colors.ts`'s `blend()`) and scattered with small deterministic texture marks built
-from the world's own surround: tree crowns for the Mean Fields, sandstone flecks for the Stone
-Lattice, rubble, islands of heath under a strike, flow streaks, checkered blocks beside swells, rock
-pillars and their arches, islets with spruce and reeds, rafts of rock and volcanoes on the lava,
-pale facets. Region cells are painted only fully inside the
-silhouette, leaving a thin rim of the shared land colour along every coast that reads as
-shoreline. An undiscovered world's whole region is instead the flat dim grey (the same `0x33394a`
-the Materialdex's own undiscovered-crystal treatment uses) plus a few soft,
-deterministically-jittered light-grey mist puffs, so it reads as shrouded rather than merely a
-different color. Every fill stays flat -- no per-tile diagonal shading -- matching every other
-ground/floor fill in the game (`MAP_STYLE` in the module is the one line that picks this region
-treatment). The partition itself is resolved once for the whole module and shared by both builds
-(`regionRuns`), as horizontal runs of same-coloured cells rather than cell-by-cell: the overlook
-below is redrawn on every frame the camera moves, so classifying the country cannot be per-draw
-work.
-The module wires no
-interactivity of its own. Two panels put this build on screen as something to click, each
+The world map is Finland, lying on its side: north is the left edge and south the right.
+`art/finland.ts` holds its real coast, islands and large lakes (Natural Earth 1:10m, public
+domain) pushed through one affine lat/lon-to-native mapping, whose two scales give roughly equal
+ground distance per px at Finland's latitudes. So the arm in the northwest, the bays of the
+Gulf of Bothnia, the eastern bulge, the jagged south coast, the archipelago and the lakes are where they are.
+
+- **The worlds lie along one road** (`WORLD_POSITIONS`): from the far north to the south coast,
+  one gentle bend after another, with uneven stretches, and always going on. A step across the country
+  counts less than one along it in telling whose ground a point is (`ACROSS`), so a world reaches
+  from one side of the country to the other and the next one is reached only through it. World 10
+  stands at a real south-coast place's coordinates through the same mapping. It is never labeled
+  or surfaced to the player, the position alone is the reference.
+- **Every area is the ground of its own world from high above** (`qumatuomiPaint.ts`'s `LAND`),
+  made of its road and of what lies beside the road (`WORLDS.md` section 2): fields and forest;
+  sandstone with its field of columns; lit ledges between dead domains; dark water with heath
+  islands; ice with melt leads and a triangular lattice of vortices; checkered rock, shingle and
+  sea; banded rock stepping down into the canyon; evening lakes between grass and spruce; crust
+  on lava and scorched clay; the pale floor and the network. A large lake has the water of the
+  world it lies in, which in the Defect Scars is lava. One low relief, lit from the upper left,
+  runs under all of it.
+- **Two areas go over into each other** over about `BORDER` native px. The distances to the
+  worlds are bent by noise at three sizes (`worldsAt`), so no border is straight, and the
+  colours are mixed by share, so none is a line.
+- **Where the player has not been lies mist**, which ends as softly as the ground does. The coast
+  and the lakes show through it, the ground and the name do not.
+- **Landmarks** (`drawLandmark`) stand up from the ground, as in an old atlas: crowns, columns, a
+  boulder, a strike, a serac, a rock, an arch, spruces, a volcano, a node. They are scattered once
+  for good, well inside their own world and clear of lakes and markers.
+- **Markers and road.** A panel has one round marker per world in that world's `path` colour,
+  with a white ring and a dark one around it so that it stands out on every ground, and a
+  dotted road between consecutive worlds the player has met. The title's map has neither.
+
+The painting is made once per size and set of worlds met and kept as a texture. The module wires
+no interactivity of its own. Two panels put this build on screen as something to click, each
 attaching its own `setInteractive`/`pointerdown` handling to the returned markers and reading back
 the module's actual rendered `width`/`height` (uniform scale-to-fit can make either one smaller
 than the caller's requested budget) for its own layout math: Bloch's ("Bloch in the overworld"
@@ -1142,13 +1150,15 @@ data.
   close up toward the horizon are what say the plane is a floor and how far down
   it is; a plane of one flat colour has no distance in it. Parallels fade out as
   they close up rather than merging into a tone.
-- **The same land as the panel build.** The panel's own coastline, land colours,
-  ten painted regions and texture marks, so the country below is recognisably the
+- **The same land as the panel build.** The same coast with its small jags left out, the
+  panel's own painting averaged into cells of `2` native px (`countryRuns`), and the same
+  landmarks, so the country below is recognisably the
   map Bloch's panel shows. Recognition is what the view is for: the land lies
   close under the edge, where the view of it is steepest, and is sized so the
   perspective narrows its far coast without flattening the coastline out of
-  recognition. Every region colour is lifted toward the record's own light, the
-  texture marks included.
+  recognition. Every colour is lifted toward the record's own light, the
+  landmarks included. Islands too small to have a top from that height are left out
+  (`SKERRY_LEAST`).
 - **The haze is by distance.** Every colour on the land is carried into the live
   fog target by how far away its row lies, the far coast most and the near one
   almost not at all, and the atmosphere pass that closes the terrain layer washes
@@ -1175,7 +1185,7 @@ data.
 ### The map menu (World 10's cliff)
 
 What the land opens (`scenes/panels/overlook.ts`): a list+detail panel in Bloch's
-layout, gold-stroked like the finale panel it is reached from. A gold title and one
+layout. A gold title and one
 muted line stand where a guardian's avatar and quote would; the left column lists
 the ten worlds, with a world whose rival still stands dimmed; the right column is the
 panel map with a pulsing gold ring on the selected world's marker, then that world's
@@ -1207,8 +1217,13 @@ One network assembling itself across the last four worlds (`art/stars.ts`,
 strange links in World 8, drifting cloud occluding part of the pattern in World
 9, every point joined in World 10.
 
-- **Authored, never rolled.** Positions and links are a fixed table, so the sky
-  a player looks up at in World 10 is the one they saw in World 7, finished.
+- **Even over the whole sky.** The points are the sites of a triangular lattice
+  (`COLS` across the frame, `ROWS` down to the skyline), each scattered off its place
+  by up to `SCATTER` of a step, so the density is the same everywhere and no row
+  shows. The lattice repeats beyond every edge of the frame, so a wider or taller sky
+  carries on with the same network and has no seam.
+- **Fixed, never rolled.** A point and a link follow from their place in the lattice,
+  so the sky a player looks up at in World 10 is the one they saw in World 7, finished.
 - **The stages only add.** A link drawn in World 8 is still there in World 10;
   World 9 hides part of the pattern by covering it, never by unbuilding it.
 - **It comes out at dusk.** In World 7 the points appear on the way to the pass, as
@@ -1219,9 +1234,9 @@ strange links in World 8, drifting cloud occluding part of the pattern in World
   the world the fight is in and frozen with the rest of the once-painted
   backdrop, so a fight in World 10 is fought under the finished network.
 - **The finished network carries visibly more light** — brighter nodes, haloed,
-  with heavier links — because the reveal has to land at a glance.
-- **The title screen carries the finished form faint** (see "Title screen"
-  above): the same authored pattern, present before the player has met any of
+  with links of unequal weight — because the reveal has to land at a glance.
+- **The title screen carries the finished form** (see "Title screen"
+  above): the same pattern, present before the player has met any of
   it, readable as an ordinary constellation until Worlds 7-10 teach them
   otherwise.
 
@@ -1494,7 +1509,7 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Wild encounter dialogue (`OverworldScene.showEncounter`)
 
 - Appears as an overlay panel inside the overworld itself (a panel frame, `600`
-  wide with its height sized to the content laid out inside it, lit in `0x444466`)
+  wide with its height sized to the content laid out inside it)
   rather than switching to a separate scene --
   asking a question or offering a fight shouldn't feel like leaving the map. Movement is
   frozen (`dialogueActive`) while it's open.
@@ -1624,8 +1639,7 @@ station motifs are deliberately not tunnels with a visible far end.
 
 ## Noether's shop (`OverworldScene.showNoetherShop`)
 
-- Same panel treatment as a wild encounter, but stroked in gold (`0xffe066`) instead of
-  blue-grey, and fronted by Noether's own avatar (`art/noether.ts`'s `makeNoetherAvatar`)
+- Same panel treatment as a wild encounter, but fronted by Noether's own avatar (`art/noether.ts`'s `makeNoetherAvatar`)
   instead of a crystal -- not a figure at all but the conserved current her theorem is
   about, made visible: two offset circulation cells, each a nested family of closed
   streamlines around a hot vortex core, the two turning in opposite senses the way two
@@ -1746,7 +1760,7 @@ station motifs are deliberately not tunnels with a visible far end.
   directly below the top row's, one lattice constant apart in both directions, dimming
   with depth, the taper cutting the lattice off the way a crystal ends at its surface.
   Silhouette: a broad wave band over a tapered open lattice body.
-- His panel (`showBlochHub`) is stroked teal (`0x4adde0`), `LIST_DETAIL_PANEL_W` (`720`) wide,
+- His panel (`showBlochHub`) is `LIST_DETAIL_PANEL_W` (`720`) wide,
   and is a table+map layout -- the most content-dense guardian panel in the game (avatar/intro, a
   10-row destination table, the Qumatuomi map, a physics blurb, a status/confirm block, and the
   Farewell footer, all in one). The **left column** is a list+detail table
@@ -1803,7 +1817,7 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 3 only, standing at the middle tile like every other guardian, and her panel
   auto-opens on reaching that row (`maybeAutoOpenMiddleDialogue`), same as every
-  other guardian. Teal-green (`#6ee8ba` label / `0x4ad9a0` stroke and avatar accents) name
+  other guardian. Teal-green (`#6ee8ba` label / `0x4ad9a0` avatar accents) name
   label; her avatar (`art/dresselhaus.ts`'s `makeDresselhausAvatar`) is a figure caught
   mid-transmutation -- Mildred Dresselhaus's own science made visual: from the waist down
   she *is* a point-down faceted crystal, shaded facet by facet in the same vocabulary as
@@ -1847,7 +1861,7 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Landau in the overworld (`OverworldScene.showLandauPanel`)
 
 - World 4 only, standing at the middle tile like every other guardian. Blue-violet
-  (`#8fa0ff` label / `0x6a7fff` stroke and avatar accents) name label; his avatar
+  (`#8fa0ff` label / `0x6a7fff` avatar accents) name label; his avatar
   (`art/landau.ts`'s `makeLandauAvatar`) is not a robed figure at all: the whole body
   is the Landau-quantized spectrum itself, drawn as five equal-length horizontal rungs at
   even spacing (a Landau level is flat, and the oscillator ladder puts every gap at the
@@ -1946,7 +1960,7 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Majorana in the overworld (`OverworldScene.showMajoranaPanel`)
 
 - World 5 only, standing at the middle tile like every other guardian. Green (`0x4fd97a`)
-  name label and panel stroke; his avatar (`art/majorana.ts`'s `makeMajoranaAvatar`) is a
+  name label; his avatar (`art/majorana.ts`'s `makeMajoranaAvatar`) is a
   figure split clean down the middle -- two mirrored half-cloaks and half-heads with a gap
   of dark between them, held together only by a thread of pulsing motes down the seam (one
   fermion carried as two spatially separated Majorana halves, the shared nonlocal state the
@@ -1988,7 +2002,7 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Anderson in the overworld (`OverworldScene.showAndersonPanel`)
 
 - World 6 only, standing at the middle tile like every other guardian. Rust/amber
-  (`0xc9884a`) name label and panel stroke; his avatar (`art/anderson.ts`'s
+  (`0xc9884a`) name label; his avatar (`art/anderson.ts`'s
   `makeAndersonAvatar`) has no outline at all: the figure is a loose scatter of chunky
   disconnected fragments -- densest through the torso, thinning toward the edges like a
   localized wave's decaying envelope -- with one bright site pulsing at the heart where the
@@ -2030,8 +2044,7 @@ station motifs are deliberately not tunnels with a visible far end.
 
 ## Feynman in the overworld (`OverworldScene.showFeynmanPanel`)
 
-- World 7 only, standing at the middle tile like every other guardian. Amber (`#ffa64a`
-  label / `0xffa64a` stroke) name label -- the same amber the world's earlier guardian
+- World 7 only, standing at the middle tile like every other guardian. Amber (`#ffa64a`) name label -- the same amber the world's earlier guardian
   used, free to reuse once nothing else in the roster claims it. His avatar
   (`art/feynman.ts`'s `makeFeynmanAvatar`) has no cloak/robe fill at all: a loose
   humanoid lattice of bright vertex points connected by straight propagator lines, two
@@ -2077,7 +2090,7 @@ station motifs are deliberately not tunnels with a visible far end.
   ground shadow with the ring looping around it, the same opener Kondo's own panel uses.
 - Confirming deducts `feynmanLevelCost` immediately (the qumatessence is
   spent the instant the attempt starts, not on a successful outcome) and opens the
-  question streak in its own sub-panel -- same amber stroke as the main panel, one
+  question streak in its own sub-panel, one
   question at a time (`data/quiz.ts`'s `getQuestions`), two shuffled answer
   buttons per question, the same shape `OverworldScene.showEncounter`'s pre-battle quiz
   and BattleScene's own Analytic/Ultimate question panels use. Answering the whole
@@ -2090,7 +2103,7 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Kondo in the overworld (`OverworldScene.showKondoPanel`)
 
 - World 8 only, standing at the middle tile like every other guardian. Rust-orange
-  (`0xe86a44`) name label and panel stroke -- distinct from Anderson's own rust/amber
+  (`0xe86a44`) name label -- distinct from Anderson's own rust/amber
   (`0xc9884a`) above; his avatar (`art/kondo.ts`'s `makeKondoAvatar`) is the Kondo effect
   drawn whole: a deliberately small dark figure (the local moment) carrying one bold
   pulsing spin arrow, wrapped inside a much larger screening cloud of open
@@ -2131,7 +2144,7 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Franklin in the overworld (`OverworldScene.showFranklinPanel`)
 
 - World 9 only, standing at the middle tile like every other guardian. Lavender
-  (`#c9a8e0` label / `0xa878c9` stroke and avatar accents) name label; her avatar
+  (`#c9a8e0` label / `0xa878c9` avatar accents) name label; her avatar
   (`art/franklin.ts`'s `makeFranklinAvatar`) is a slim experimenter holding her detector
   plate out in front of her like a shield -- which is what her always-on defensive
   passives are. The plate is a dark upright sheet of film -- the rectangular format these
@@ -2194,7 +2207,7 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Skłodowska-Curie in the overworld (`OverworldScene.showSklodowskaCuriePanel`)
 
 - World 10 only, standing at the middle tile like every other guardian -- the last one the
-  player reaches. Olive (`0xc9d84a`) name label and panel stroke, carried over from the
+  player reaches. Olive (`0xc9d84a`) name label, carried over from the
   Curie identity's own palette; her avatar (`art/sklodowskaCurie.ts`'s
   `makeSklodowskaCurieAvatar`) is a radiant source: the tallest, narrowest figure in the
   roster, a spire-like gown tapering to a single point below every other guardian's hem,
@@ -2325,72 +2338,78 @@ station motifs are deliberately not tunnels with a visible far end.
   opening -- a figure filling a narrow notch reads larger than a giant in an
   open field, and the narrowing carries the menace. Since
   the silhouette reaches `BOSS_SILHOUETTE_TOP`/`BOSS_SILHOUETTE_BOTTOM`
-  (`1.4`/`1.16`, exported from `art/boss.ts`) multiples of that above and below
+  (`1.6`/`1.16`, exported from `art/boss.ts`) multiples of that above and below
   its own center, the rendered golem stands over 2.5x that tall, dwarfing both a
   wild crystal (`22`) and the player's own on-map size (`34`) -- and
   rendered by `makeBossCrystal` rather than the shared `makeCrystal` every
   wild/rival crystal otherwise uses: a golem silhouette that literalizes each
   rival's own name (rivals 1-8 and World 9's per-type lookup, `WORLD_RIVALS`/
   `RIVAL_9_NAMES` in `data/materials.ts`, each name a real compound's
-  *polycrystalline* form -- "many grains fused into one mass"). Its build,
+  *polycrystalline* form -- many grains in one body). Its build,
   bottom to top:
-  - **One body, sculpted once.** `art/golem/anatomy.ts` holds the giant every rival shares: a
-    small head sunk between the shoulders under a heavy brow, a slab of a chest open over a
-    burning heart, arms hanging past the knees to fists larger than the head, short legs
-    planted wide with one a little forward. `art/golem/sculpt.ts` breaks every mass of it
-    into grains (the cells between points spread through the mass, each closed on the outside
-    by faces of the material's own habit in that grain's own orientation), and lights it per
-    pixel: one key light from the upper left with its cast shadow, occlusion in the creases,
-    worn edges that catch the light, and a rim in the world's own `rim` colour from the side
-    `biomes.ts` gives it. There is no outline. What separates the figure from the land behind
-    it is its light and shade, and `greyscale-check` is what holds that.
-  - **Grain boundaries are gaps with light behind them.** The cells stand a little apart and
-    the core of the mass shows between them, hot in stretches and dead dark in others, so the
-    light runs through the body and never draws its outline. Seams, heart and eyes are the
-    only things on a golem that glow.
-  - **What the material is shows in the stone** (`art/golem/looks.ts`). The colour is the
-    `Material`'s own; the substance adds the rest: silicon's mosaic of bright and dull grains;
-    clouded quartz, columns on its shoulders and cold glass in its seams; tarnished bismuth
-    telluride in books of layers; septuple layers alternating in tone, one magnetization and
-    the other; YBCO as a black porous ceramic whose seams are lit only in places, its weak
-    links; grey iron with its domains etched out; green Herbertsmithite with the kagome net
-    on its faces; brown-black ruthenium trichloride in thin loose sheets; World 9's roll as a
-    paler stone in its compound's own habit (`RIVAL_9_VARIANTS`) with a lattice of sites on it, a few
-    of them missing and lit; The Adapted in dark grey shards with violet seams. A form The
-    Adapted takes has the compound's habit and its colour, half sunk in that dark stone, and
-    keeps the violet seams. A rival is
-    recognized by its colour (`art/golem/atlas.ts`'s `lookOf`), which no other crystal has.
-  - **Ground staging**: a dark contact shadow under each foot inside a wide faint one, over a
-    low additive ellipse of the seams' own light. The shadow goes **over** that glow and
-    under the legs: the darkest point on screen has to be the point the golem touches, and
-    an additive glow painted on top of the contact patch turns it into the lit disc a
-    hovering thing stands on. A halo big enough to surround the whole body is the visual
-    language of a benevolent guardian, and an additive one washes out to near-white over a
-    daylight biome, erasing the silhouette's own edge.
-  - **Motion is slow and heavy**: a lean from one foot to the other (3700ms), a breath from
-    the waist up (2300ms) with the arms swinging a little after it, a head that turns, waits
-    and turns back, and a heartbeat (1700ms) whose light runs out from the chest into the
-    arms and then the legs. Now and then a crumb falls off and dust is pressed out from under
-    a foot; four motes of heat rise. All of it lives on inner containers pivoted at the feet
-    and the waist, never on the returned container -- all three call sites already own the
-    outer transform.
-  - **Cost**: five parts and their light on one texture, about twenty images and a handful of
-    draw calls a frame (`addRig` lists all the stone before all the light, so the blend mode
-    changes once). The sculpting itself is about half a second of arithmetic at a display's
-    full resolution, so a worker does it (`art/golem/worker.ts`), a coarse draft first and the
-    finished body after it. The last few atlases are kept, so the map, the gate panel and the
-    battle show the same picture, and a form of The Adapted is asked for when its glow begins
-    to rise (`sculptBossAhead`). Nothing about the look may move into the frame loop.
+  - **One body of whole crystals.** `art/golem/body.ts` holds the giant every rival shares, and
+    every part of it is a crystal as the rest of the game draws one: one crystal for a head, two
+    big ones for the chest, arms hanging past the knees to fists larger than the head, short legs
+    planted wide, free crystals standing out of the shoulders and the back. **It has no eyes, no
+    face and no fingers.** `art/golem/solids.ts` has the habits of `art/crystals.ts` as solids, so
+    that a grain can be turned any way and still show the right faces, and `art/golem/cut.ts`
+    paints each one with the crystals' own rules: flat faces lit from the upper left in the same
+    steps, thin edges between them, one dark outline, the world's `rim` light inside it, and a
+    gloss on the largest ones. No two neighbouring grains share their axes, which is what makes
+    the body a polycrystal.
+  - **The grains do not touch, and a dark field holds them together** (`art/golem/aura.ts`).
+    A golem's own order is broken, so nothing of its own keeps its grains in place; what does is
+    the Decoherence that broke it. The field is a near-black violet mass around the body with
+    tongues going up from it, strands of violet light from piece to piece through the gaps, and
+    violet light on the edges of the grains. It is the same for every material, since it is not
+    the material's. It is dark and painted NORMAL, behind the body, with only a thin violet edge
+    of light: a bright halo around a whole figure is the visual language of a benevolent
+    guardian, and an additive one washes out over a daylight biome. It fades out above the
+    ground, so that the contact shadow stays the darkest thing under the feet.
+  - **What the material is shows in the crystals** (`art/golem/looks.ts`). The colour is the
+    `Material`'s own; the substance adds the habit and how one grain differs from the next:
+    silicon in octahedra, bright and dull; clouded quartz in flat columns, pointed where they
+    grew free; bismuth telluride in rhombohedra, with a pale light of its own on every edge that
+    never moves; manganese bismuth telluride in stacks of thick sheets, alternating in tone, one
+    magnetization and the other; YBCO in black tetragonal blocks; iron in cubes of two tones,
+    its domains; Herbertsmithite in green columns closed by a roof of triangles; ruthenium
+    trichloride in brown stacks of loose sheets; World 9's roll in its compound's own habit
+    (`RIVAL_9_VARIANTS`), put together roughly and with some of the small grains missing; The
+    Adapted in dark grey shards. A form The Adapted takes has the compound's habit and its
+    colour, with the same dark in it. A rival is recognized by its colour
+    (`art/golem/atlas.ts`'s `lookOf`), which no other crystal has.
+  - **The Adapted carries what it has learned.** The network of World 10 runs through its body in
+    the player's own colour (`learned`): every edge of its crystals is a link and every corner a
+    node, and in the gaps straight links by way of a few nodes stand where the other golems have
+    strands (`paintNetworkLight`, `paintAuraNetwork`). Over a compound's form it is half as
+    strong, so that the compound still shows. A fan of eight shards stands at its back, which no
+    other golem has, so its outline alone says which fight this is.
+  - **Ground staging**: a dark contact shadow under each foot inside a wide faint one. The
+    darkest point on screen has to be the point the golem touches.
+  - **Motion**: every piece drifts about its own place on its own clock, a little more the
+    higher it is, and the feet never move. The dark swells slowly (2600ms) and wisps of it come
+    loose and go up; two drawings of the strands take turns (900ms), so they never hold still;
+    the light on the grains rises and falls for the whole body at once (1500ms), and on The
+    Adapted it never goes low, since the network has to stay readable. Splinters hang
+    in the field and four motes of light rise. All of it lives inside the returned container and
+    never on it -- all three call sites already own the outer transform.
+  - **Cost**: some fifty images on one texture, and a handful of draw calls a frame
+    (`makeBossCrystal` lists what blends normally and what adds in as few runs as it can). The
+    painting takes about a tenth of a second at a display scale of 2 and happens when a scene is
+    built. The one golem that appears in the middle of a fight, a form of The Adapted, is asked
+    for when its glow begins to rise and painted a few milliseconds a frame (`paintBossAhead`).
+    The last few atlases are kept, so the map, the gate panel and the battle show the same
+    picture. Nothing about the look may move into the frame loop.
   Name label in
   a bold, warning-toned pink-red (`#ff8f8f`), distinct from any guardian's own
   label color, and offset by `BOSS_SILHOUETTE_TOP` multiples of the size rather
-  than a bare one, so it clears the head. Reuses the
+  than a bare one, so it clears the head and the dark above it. Reuses the
   `WorldSprite` projection machinery, so it scrolls and fades with
   distance like everything else standing on the map -- it doesn't add its own
   click handler, the fight is still only reached by pressing at the pass mouth.
   It sets `WorldSprite.still` to opt out of that machinery's wander and bob:
-  the golem stands on its own two feet, and its life comes from the rig inside
-  it ("The contact rule" above). `makeBossCrystal`'s color and variant
+  the golem stands on its own two feet, and its life comes from the pieces drifting
+  inside it ("The contact rule" above). `makeBossCrystal`'s color and variant
   come from the boss `Material`'s own `color`/`variant`, and the color says which
   substance the body is made of, so
   World 9's boss -- the one rival with no fixed type, DESIGN.md §2 -- looks
@@ -2486,9 +2505,9 @@ world are shaped, since world N's start is world N-1's exit.
   ("Settings station" below), falls straight through. `560` wide, height sized to the content (20px padding,
   the `440x104` plate, a 12px gap, the beat wrapped to 500px, an 18px gap, the "Onward" button,
   20px padding) and centered on the canvas with the top clamped to a 16px margin, rather than a
-  fixed box the text is trusted to fit. Stroked lavender (`0xd9a5ff`), the color shared with
-  the world-entry lore screen and with the boards and door out in the worlds for "connective
-  tissue between worlds." Body and button font are capped at `Math.min(fontScale(this), 1.5)`,
+  fixed box the text is trusted to fit. Its title is
+  lavender (`0xd9a5ff`), the color shared with the world-entry lore screen and with the boards and
+  door out in the worlds for "connective tissue between worlds." Body and button font are capped at `Math.min(fontScale(this), 1.5)`,
   the same cap the lore screen's prose uses, which gives a `20`px body at "Normal" and "Large";
   the longest beat then fills the canvas from `y = 28` to `452`. The body also runs through the
   shrink-only `fitProseToBudget`, so a beat written longer gives up font size before the panel
@@ -2505,9 +2524,7 @@ world are shaped, since world N's start is world N-1's exit.
   off ("Settings station" below), that entry point marks `worldLoreSeen` and hands straight
   to whatever it was gating, so the Lab's Story station unmasks this world's chapters on the
   same schedule and keeps the text. Same panel frame
-  as every other overworld dialogue, near-full-canvas width (`CANVAS_W - 40`),
-  stroked lavender (`0xd9a5ff`) to match `showStoryBeat`'s own "connective tissue between
-  worlds" convention. Heading is the world's name (`WORLD_NAMES`); each screen is laid out
+  as every other overworld dialogue, near-full-canvas width (`CANVAS_W - 40`). Heading is the world's name (`WORLD_NAMES`); each screen is laid out
   top-down (title, then the chapter's picture, then body, then a button) with
   the panel's background sized to the real content height afterward, the same idiom
   `renderTutorialTipPopup` uses. The title and body font sizes are capped at
@@ -2556,7 +2573,7 @@ world are shaped, since world N's start is world N-1's exit.
   open. Both the headroom above the crystal and the gap down to the taunt text come off
   `art/boss.ts`'s exported `BOSS_SILHOUETTE_TOP`/`BOSS_SILHOUETTE_BOTTOM` rather than a bare
   `BOSS_CRYSTAL_SIZE`, since the golem is taller than it is wide and asymmetric about its own
-  center -- so its head clears the panel's top border and the contact shadow under its feet
+  center -- so the dark over its head clears the panel's top border and the contact shadow under its feet
   clears the first line of text. It stands still on the page, as it does everywhere else
   ("The contact rule"). The taunt text's own font size is capped the same way
   the world-entry lore screen's is, for the same reason (worlds 9/10's longer taunts would
@@ -2682,8 +2699,7 @@ world are shaped, since world N's start is world N-1's exit.
   surround and floor rather than the canvas edge: the sky and the far land are painted that wide,
   every veil and ground-plane fill spans the wider width, the floor carries on below
   the field as a plane of its own, the floor's far edge runs on level past the field at the
-  height it reached its side, the star network is drawn again a field's width to either
-  side, and
+  height it reached its side, the star network runs on over all of it, and
   the surround stand and the floor's stones get extra columns past the field drawn from RNGs
   of their own. Everything the field itself shows is pixel-for-pixel what it would be
   without the overscan (the seeded draws the field's tiles and stones take are untouched, and
@@ -2712,16 +2728,17 @@ world are shaped, since world N's start is world N-1's exit.
   a golem stands.
 - Every layout bound that has to clear the golem is **derived from measured
   offsets rather than hand-tuned literals** (`scenes/battle/hud.ts`'s
-  `BOSS_HEAD_RISE = 108`/`BOSS_FOOT_DROP = 57`, and `WILD_HEAD_RISE = 45`/
+  `BOSS_HEAD_RISE = 113`/`BOSS_FOOT_DROP = 57`, and `WILD_HEAD_RISE = 45`/
   `PLAYER_HEAD_RISE = 57` for the other two crystals): how far each crystal's
   actually-painted art reaches above and below its own anchor point, measured
   from a live headless-Chromium render by hiding every other object in the
   scene, putting a flat mid-grey behind it (so a dark contact shadow counts as
   painted as much as a bright rim does) and scanning several seconds of frames
-  for any pixel that differs from it, so the full idle extent is included. At
-  its current anchor the golem paints 76-241 vertically and 570-717
-  horizontally, below the boss banner on the top rail ("Battle HUD frame and
-  nameplates" below), and the move menu's own ceiling (`MENU_MIN_TOP`, below) is
+  for any pixel that differs from it, so the full idle extent is included. The
+  golem's pair is that of its crystals and its shadow; the dark field goes some
+  12 px further up, behind the banner. At its current anchor the crystals reach
+  71-241 vertically and 567-721 horizontally (the fan of The Adapted 555-733), below the boss banner on the top rail ("Battle
+  HUD frame and nameplates" below), and the move menu's own ceiling (`MENU_MIN_TOP`, below) is
   `BOSS_OPPONENT_POS.y + BOSS_FOOT_DROP + 7`, so moving the boss can never
   silently leave the menu overlapping it.
 - **The finale's two later forms** stand at the same anchor with the same
@@ -2730,41 +2747,42 @@ world are shaped, since world N's start is world N-1's exit.
   `art/modelOfYou.ts`'s `makeModelOfYou` (`MODEL_HEAD_RISE = 97`/`MODEL_FOOT_DROP
   = 60`) is the Devouring Mirror's reflection righted -- the network drawn by
   `consuming.ts`'s `drawNetDisc`, clipped by a geometry mask to the player's own
-  habit from `drawCrystalSilhouette`, over a near-black fill and a dark contact
-  shadow, still and unbobbed like the golem (a record does not move). The mask
+  habit from `drawCrystalSilhouette`, over that crystal itself with its light gone
+  out (its facets under a dark fill; a fusion has the fill alone) and a dark contact
+  shadow, still and unbobbed (a record does not move). The dark field that held the
+  golem's shards stands around it (`art/darkCloud.ts`'s `makeDarkCloud`), above the
+  ground, so that the contact shadow stays the darkest thing under it. The mask
   source is never on the display list, so it is placed in world space from the
   anchor the caller passes and reclaimed on the container's DESTROY.
   `art/quantumAdapted.ts`'s `makeQuantumAdapted` is built at three times the
-  golem's size (`BattleScene`'s `QUANTUM_SIZE_SCALE`, so `SMOKE_HEAD_RISE = 230`/
-  `SMOKE_FOOT_DROP = 75` in arena units -- its thin crown reaches up under the boss
-  banner, which is drawn over it) and the arena is held pulled back to
+  golem's size (`BattleScene`'s `QUANTUM_SIZE_SCALE`) and the arena is held pulled back to
   `QUANTUM_ARENA_ZOOM = 0.7` for the whole stage -- just above
   `ARENA_ZOOM_FLOOR`, the zoom at which the painted overscan still covers the
-  viewport -- so the cloud fills the field's upper right with the player's own
-  crystal small beneath it, the David-and-Goliath frame the last stage wants.
+  viewport -- with the player's own crystal small beneath it, the David-and-Goliath
+  frame the last stage wants. It is a network and not a body: dense and bright at its heart
+  (`HEART_RX`/`HEART_RY`, which is what `SMOKE_HEAD_RISE = 180`/`SMOKE_FOOT_DROP = 56`
+  measure), thinner outward, with no edge anywhere. A dark cloud in the round's compound
+  (`makeDarkCloud`) stands behind the heart, with thin lit gas and sparse sparks (ADD) in front.
+- **The last form blends into the world and the world stays.** `art/quantumReach.ts`'s
+  `makeQuantumReach` carries the network on into the arena: World 10's own stars at full
+  light, a network lying on the floor in the floor's perspective with a dark bed under each
+  link, ties from the heart to both, and lights that run from around the player into the heart.
+  It lies directly above the baked backdrop, so the haze, the floor shadows and both crystals
+  are over it. Nothing veils the arena: only the corners are darker and a few puffs of smoke
+  stand at the edges, and the sky, the horizon and the floor of the Devouring Mirror are seen
+  through all of it.
   The HUD camera is split off as for an Ultimate and kept; the player's nameplate is
   laid out through `BattleScene.hudPoint` (the arena point's place on the HUD
   at the rest zoom, since the main camera zooms about the field's centre), the
   boss banner stays on the top rail at any zoom, and
-  an Ultimate cast in that stage pulls back no further than the floor. The stage
-  brings its own sky with it: a second star network (`art/stars.ts`'s
-  `drawStarCanopy`, a jittered triangular lattice with holes and hash-thinned
-  links in the finished network's node-and-halo look) laid over the whole painted
-  sky, edge to edge and up through the overscan, slotted into the display list
-  directly above the baked backdrop so it lies under the haze, the floor shadows
-  and both crystals as the painted stars do -- the environment that consumed
-  everything has nothing left unconnected in its sky. It
-  hovers, so it has no contact shadow, only a lit pool
-  on the floor: two smoke layers (a NORMAL dark body for mass against the pale
-  floor, an ADD lit gas over it), a small ADD core, the player-coloured network
-  (ADD) and sparse ADD sparks, all drifting as one group and retinted per round
-  through `retintQuantumAdapted` (new smoke in the new colour, the old fading on
-  its own lifespan). Particle counts are capped (`BODY_ALIVE`/`GAS_ALIVE`/
+  an Ultimate cast in that stage pulls back no further than the floor. It
+  hovers, so it has no contact shadow. Cloud, gas, sparks and reach are retinted together per
+  round through `retintQuantumAdapted`. Counts are capped (the cloud's `count`, `GAS_ALIVE`,
   `SPARKS_ALIVE`), and the additive layers stay dim so the player's own crystal
   keeps the highest contrast on screen. **Emitters go last in the container:**
   under Phaser 3.90's WebGL renderer a particle emitter inside a container draws
-  only when nothing follows it in that container's list, so the smoke is drawn
-  over the network rather than behind it and the body layer is kept thin.
+  only when nothing follows it in that container's list, so what stands behind the
+  network, the dark smoke, is made of plain images instead of an emitter.
 - Same look the boss already has standing at its world's goal tile in the
   overworld (`OverworldScene.spawnBossSprite`), carried into the fight itself
   rather than switching to the plain crystal look every wild battle uses.
@@ -2859,7 +2877,7 @@ world are shaped, since world N's start is world N-1's exit.
   or at the left under a rival's boss banner (see "Battle HUD frame and nameplates"
   above), reading `"<Cloud> (<turns left>)"`
   (e.g. `"Spin Screening (3)"`) in Kondo's own rust-orange
-  (`#ff8f6a`, matching his guardian label/panel stroke and the `'screening'` attack-effect
+  (`#ff8f6a`, matching his guardian label and the `'screening'` attack-effect
   color below) over the
   readout plate (`HUD_PLATE`). Empty (no active buff) by default on both sides -- the pill only ever
   reads as chrome that appears when relevant, not a permanent fixture of the HP-bar area.
@@ -2995,9 +3013,9 @@ world are shaped, since world N's start is world N-1's exit.
   the crystal colors themselves are identical. In a rival fight the opponent's icons instead
   carry `art/boss.ts`'s `makeBossIcon` -- the same humanoid golem outline the on-field
   opponent has (see "Boss opponent in battle" below), cut down to what survives at this size: the
-  whole figure with its light, painted once more on its own atlas near an icon's size (so its
-  widest span matches an ordinary icon's) and brightened a little against the dark plate, the
-  darker the stone the more, with no shadow, motes or idle tweens. The outline against a faceted gem is the whole distinction at that size, so the
+  whole figure with the strands of light in it, painted once more on its own atlas near an
+  icon's size (so its widest span matches an ordinary icon's) and brightened a little against
+  the dark plate, the darker the material the more, with no shadow, dark field or idle tweens. The outline against a faceted gem is the whole distinction at that size, so the
   row shows the same two fighters the arena does. The finale's later forms carry their own
   icons the same way (`hud.ts`'s `OpponentIcon`, picked by `BattleScene.opponentIconKind`):
   The Model of You's is the player's own habit shaded near-black under a few lit nodes and
@@ -3020,8 +3038,7 @@ world are shaped, since world N's start is world N-1's exit.
 ## Battle move menu (`BattleScene.drawMoveMenu`)
 
 - A docked panel on the frame's bottom-right rails (`width = MENU_WIDTH = 320`, `x = MENU_X =
-  RIGHT_RAIL - MENU_WIDTH`), in the same frame as every other panel, gold (`0xffe066`) to match
-  Noether's own panel color.
+  RIGHT_RAIL - MENU_WIDTH`), in the same frame as every other panel.
   The section header itself is the panel's title (bold gold, below) -- there is no separate
   "MOVES" line above it, since the header already names what the panel holds and a fourth
   chrome line would come straight out of the row budget. Its bottom edge is fixed
@@ -3070,7 +3087,7 @@ world are shaped, since world N's start is world N-1's exit.
   defense (2x)`) only ever has the one mismatch symbol to explain, kept deliberately terse
   since its wrapped height eats directly into the space every row gets.
 - **Pager**: when more than one page exists, a bold gold `◀` and `▶` (`Text`, hand cursor,
-  same `#ffe066` as the panel stroke/title, `MENU_ARROW_PX = 20` at `headerScale`) flank the
+  same `#ffe066` as the title, `MENU_ARROW_PX = 20` at `headerScale`) flank the
   header at the panel's left/right inner edges (`x = MENU_X + 18` / `MENU_X + MENU_WIDTH - 18`).
   Each one's hit area is its glyph's frame grown by `MENU_ARROW_HIT_PAD = 10` on every side
   (about 38x46 at the Normal preset), so the target is thumb-sized while the glyph stays a
@@ -3131,9 +3148,7 @@ world are shaped, since world N's start is world N-1's exit.
 - The one dialogue-style overlay that lives in `BattleScene` rather than `OverworldScene` --
   opened by clicking an analytic move's button, before that move resolves. Same
   panel frame as every overworld panel (`QUESTION_PANEL_W`, 720 wide,
-  the width of a guardian's list+detail panel; height grown to fit and centred in the field),
-  stroked gold (`0xffe066`, matching the move menu's own border and the `★` tag rather
-  than Landau's own blue-violet shop stroke). Move name in
+  the width of a guardian's list+detail panel; height grown to fit and centred in the field). Move name in
   bold gold above the question prompt (white, center-aligned, matching the wild-encounter
   quiz's tone), then two shuffled answer buttons in the same `PLATE_BUTTON`
   treatment every other button uses. No "let me pass" -- picking an analytic move already
@@ -3149,16 +3164,13 @@ world are shaped, since world N's start is world N-1's exit.
   a question that still will not fit between `QUESTION_PANEL_MARGIN` and the field's bottom
   edge shrinks in steps (floor 0.75 of the base size).
 - Skłodowska-Curie's Ultimate moves reuse this same panel shape via
-  `BattleScene.showUltimateQuestions`, stroked magenta (`0xff66ff`) instead of gold to read
-  as its own distinct tier, and titled with a `question <i>/3` counter -- up to three of
+  `BattleScene.showUltimateQuestions`, titled with a `question <i>/3` counter -- up to three of
   these appear in sequence, stopping at the first wrong answer since a miss already decides
   the outcome (a whiff).
 
 ## The Lab's Moves/Stats/Abilities stations (`scenes/panels/hubStations.ts`'s `showMovesPanel`/`showStatsPanel`/`showAbilitiesPanel`)
 
-- All three use the same panel frame as everywhere else,
-  lit blue-grey (`0x8fa0c9`, distinct from every guardian/encounter panel's own stroke
-  color). Each is its own station button on the Lab floor (see
+- All three use the same panel frame as everywhere else. Each is its own station button on the Lab floor (see
   "The Hub" above), not a row in a shared menu -- clicking one is a no-op while another panel
   is already open.
 - Every station's frame, and Qumatex's, stands `LAB_TITLE_PAD` (`8`px) above its title (Title
@@ -3176,12 +3188,12 @@ world are shaped, since world N's start is world N-1's exit.
   in physics. A screening cloud is demonstrated on the player's own crystal rather than thrown
   across the stage, and states its own effect line, at its carried tier, in place of the carrier line. The panel's
   one button is the left column's "Close".
-- "Stats" keeps the generic info panel (`showInfoPanel`, `560` wide, same blue-grey stroke):
+- "Stats" keeps the generic info panel (`showInfoPanel`, `560` wide):
   Energy/Momentum/Lifetime plus qumatessence and current form name, then where to raise them
   (Noether's shop), or that all three are at their maximum once they are, ending in a single
   "Close" button.
 - **"Abilities" is a list+detail browse** (`showAbilitiesPanel`, `LIST_DETAIL_PANEL_W`, the
-  same scaffolding and blue-grey stroke as the Moves station above): the left column lists the
+  same scaffolding as the Moves station above): the left column lists the
   passives the crystal runs right now -- first, only while the current form is a hybrid, its
   built-in Hybrid Aura (`data/passives.ts`'s `BUILT_IN_PASSIVES`, no slot diamonds since it
   takes no slot), then each owner's active passives (`PASSIVE_OWNERS`, currently just
@@ -3238,7 +3250,7 @@ world are shaped, since world N's start is world N-1's exit.
   skipped by hit-testing too. Clicking is a no-op while another panel is open, the same
   one-panel-at-a-time guard every station uses.
 - Opening a guardian this way renders that guardian's own bespoke panel (shop/teleport hub/
-  transmutation, in that guardian's own stroke color per CODEMAP.md's panel-color list) right
+  transmutation) right
   there in the Lab -- the same panel the player would see by walking up to them mid-world (see
   "Guardians, economy, and story arc" in DESIGN.md §5). The player's world/scene/position never
   changes just from opening a guardian's panel this way; Bloch's own panel is the one guardian
@@ -3247,7 +3259,7 @@ world are shaped, since world N's start is world N-1's exit.
 
 ## Settings station (`scenes/panels/hubStations.ts`'s `showSettingsPanel`)
 
-- Same blue-grey (`0x8fa0c9`) stroke as the Lab's other reference stations, sized
+- Same frame as the Lab's other reference stations, sized
   `(CANVAS_W - 60)` wide with height grown to fit. A table: one row per setting, the setting's
   name and a muted blue-grey line saying when a change to it lands ("On the next map.",
   "Immediately.", "On your next battle.", "On the next world.") in a `220`-wide left column,
@@ -3295,8 +3307,7 @@ world are shaped, since world N's start is world N-1's exit.
 ## Contextual tutorial tips (`OverworldScene.showTutorialTip`/`renderTutorialTipPopup`, `HubScene.maybeShowLabTip`)
 
 - Same panel frame as everywhere else (`520` wide, height
-  grown to fit), stroked the same cyan (`0x5ad9ff`) the full tutorial recap panel below also
-  uses -- title (bold white) above body text (muted blue-grey `#cfd8ff`, center-aligned, matching the
+  grown to fit) -- title (bold white) above body text (muted blue-grey `#cfd8ff`, center-aligned, matching the
   wild-encounter greeting's tone), a single "Got it" button beneath. No page counter or
   Back/Next -- each popup is one tip, not a sequence, so paging chrome would be pure noise.
   Title, body and button are all capped at `Math.min(fontScale(this), 1.5)`, the same cap the
@@ -3309,8 +3320,8 @@ world are shaped, since world N's start is world N-1's exit.
   The body is `data/tutorial.ts`'s `tipBodyFor(id, length)`: the Brief body from
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body
   on Detailed. The Tutorial station's own pane always shows the full body.
-  The Lab's version (`HubScene.maybeShowLabTip`) reuses `HubScene.showPanel` instead (purple
-  `0x9a6ad9` stroke, the same gold-title/measured-top-down-layout convention "The Hub" above
+  The Lab's version (`HubScene.maybeShowLabTip`) reuses `HubScene.showPanel` instead (the
+  same gold-title/measured-top-down-layout convention "The Hub" above
   describes for the Lab's other seven panels, just without a left motif of its own -- it's a
   one-off popup, not one of those stations) rather than duplicating this one, since it's a
   single one-off popup there too.
@@ -3331,7 +3342,7 @@ world are shaped, since world N's start is world N-1's exit.
 ## Full tutorial recap (`scenes/panels/hubStations.ts`'s `showTutorialTopics`)
 
 - A list+detail panel ("List+detail panels" above), not a linear pager: `LIST_DETAIL_PANEL_W`
-  wide, same cyan `0x5ad9ff` stroke the station has always used, with a "Pick a topic to read
+  wide, with a "Pick a topic to read
   it" hint above the two columns. The left column lists each topic `data/tutorial.ts`'s
   `visibleTutorialPages` returns as its own row (`renderListColumn`, paginated once the set
   outgrows one page -- routine at the eighteen topics a finished Story save or any
@@ -3365,8 +3376,7 @@ world are shaped, since world N's start is world N-1's exit.
 - The Decoherence arc, re-readable in the order a playthrough delivers it. Same list+detail
   panel shape as the full tutorial recap above (`LIST_DETAIL_PANEL_W` wide, a "Pick a chapter to
   read it" hint over two columns, the selected chapter in the right column, a single `Close` in
-  the left column's footer), stroked the story lavender `0xd9a5ff` the between-worlds story beat
-  already uses. The right column is laid out top-down: the chapter's full title, its picture
+  the left column's footer). The right column is laid out top-down: the chapter's full title, its picture
   ("Story plates" below), then its text.
 - **The right column gives every chapter exactly the same room.** The chapter title is always
   one line: a title too long for the column ("The Devouring Mirror: The Quantum Adapted") is set

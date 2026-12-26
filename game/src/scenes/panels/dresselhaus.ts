@@ -1,5 +1,6 @@
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
+import { MENU_BORDER } from '../../ui/theme';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -74,7 +75,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
 
   const finishPanel = (yEnd: number, target: Phaser.GameObjects.Container) => {
     const panelHeight = yEnd - top;
-    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0x4ad9a0);
+    const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     target.addAt(panel, 0);
   };
 

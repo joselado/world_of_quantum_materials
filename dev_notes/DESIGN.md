@@ -1720,11 +1720,13 @@ for a real compound's *polycrystalline* form (e.g. World 1's Polycrystalline Sil
 Golem) rather than a generic RPG monster name, and, while still undefeated, stands
 visibly at the goal tile as a gigantic landmark (`OverworldScene.spawnBossSprite`,
 `art/boss.ts`'s `makeBossCrystal`) that literalizes that name -- a towering,
-top-heavy humanoid silhouette (small sunken head, shoulders peaking above it, arms
-hanging to oversized fists, planted legs) built from many grain shards fused around
-an oversized torso core, its grain boundaries lit from inside, a heavy contact shadow
-and a low danger glow pooled at its feet, so "many grains fused into one
-mass" reads at a glance, unmistakably more dangerous than an ordinary wild crystal
+top-heavy humanoid silhouette (one crystal for a head, big shoulders, arms
+hanging to oversized fists, planted legs, no face) put together from whole crystals
+of the material's own habit, drawn as every other crystal of the game is. The
+crystals do not touch: a dark field with strands of violet light in it holds them in
+the shape of a body, since their own order is what the Decoherence broke
+(`WORLDS.md` §6). World 10's has a fan of shards at its back and the network running
+through it in the player's own colour. It reads at a glance as unmistakably more dangerous than an ordinary wild crystal
 from a distance, long before the player reaches it. It's a pure visual
 landmark: the fight itself is only reached by pressing at the pass
 panel. The same `makeBossCrystal` look carries through every later view of that same
@@ -2052,8 +2054,8 @@ Two of the ten answer to something other than a fixed row in `WORLD_RIVALS`:
     throws, uniformly, one whose class the player's bare type cannot host, so every hit it
     lands takes the mismatch bonus: the last stage is the one opponent that never rolls
     blind. It stands at three times the golem's size with the arena held pulled back for
-    the whole stage, the player's own crystal small beneath it, under a sky of its own -- a
-    second star network filling the whole painted sky (STYLE.md's boss section).
+    the whole stage, the player's own crystal small beneath it, and its network runs on
+    over the sky and the floor of the arena, which stays in view (STYLE.md's boss section).
     Its bar is `rivalHpForWorld(10)`, and `QUANTUM_STAGE_HP_MULTIPLIER` (8) times that in
     Epoch 3 (below); its fall ends the chain with its own closing line
     (`FINALE_VICTORY_LINE`) in place of a compound's greeting and blurb.

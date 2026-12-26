@@ -90,24 +90,26 @@ export const BOSS_GROUND_LIFT = BOSS_FOOT * BOSS_CRYSTAL_SIZE - GROUND_DROP;
 // that differs from it, so the idle motion is included in the reach rather
 // than only the pose one frame happened to catch. Not computed from the
 // art's nominal size (every one of these silhouettes reaches well past it,
-// the boss golem most of all). A nameplate floats off the head offset; the move menu's own ceiling
+// the boss golem most of all). The golem's pair is that of its crystals and
+// its shadow: the dark field around it goes some 12 px further up, behind the
+// banner. A nameplate floats off the head offset; the move menu's own ceiling
 // is derived from the boss's foot offset. The boss's pair is measured from
 // its own anchor, so both already carry BOSS_GROUND_LIFT: its head sits
 // further above that ground point than a body-centred offset would suggest,
 // and its foot drop is the contact shadow's own reach past GROUND_DROP.
 export const PLAYER_HEAD_RISE = 57;
 export const WILD_HEAD_RISE = 45;
-export const BOSS_HEAD_RISE = 108;
+export const BOSS_HEAD_RISE = 113;
 export const BOSS_FOOT_DROP = 57;
 // The finale's two later forms (art/modelOfYou.ts, art/quantumAdapted.ts),
 // measured the same way at BOSS_CRYSTAL_SIZE with the golem's own footDrop:
-// the record stands on the golem's contact line, the cloud hangs over it
-// with a lit pool on the floor. BattleScene.opponentExtent picks the pair
-// for whichever form stands.
+// the record stands on the golem's contact line. The cloud has no edge, and its
+// pair is that of the network's dense heart. BattleScene.opponentExtent picks
+// the pair for whichever form stands.
 export const MODEL_HEAD_RISE = 97;
 export const MODEL_FOOT_DROP = 60;
-export const SMOKE_HEAD_RISE = 230;
-export const SMOKE_FOOT_DROP = 75;
+export const SMOKE_HEAD_RISE = 180;
+export const SMOKE_FOOT_DROP = 56;
 
 // Which figure the opponent's icons in the turn row carry: an ordinary
 // crystal, the rival golem, the finale's record in the player's own shape,
@@ -499,7 +501,9 @@ export function drawTurnPreview(
   playerMaterial: Material,
   opponentMaterial: Material,
   opponentIcon: OpponentIcon,
-  playerDopant?: DopantLook
+  playerDopant?: DopantLook,
+  // The colour The Adapted has learned (art/boss.ts).
+  learned?: number
 ): Phaser.GameObjects.Container {
   const container = scene.add.container(TURN_PREVIEW_X, TURN_PREVIEW_Y).setDepth(5);
   const label = scene.add
@@ -526,7 +530,7 @@ export function drawTurnPreview(
     const kind = isPlayer ? 'crystal' : opponentIcon;
     const icon =
       kind === 'golem'
-        ? makeBossIcon(scene, TURN_PREVIEW_ICON_SIZE, material.color, material.variant)
+        ? makeBossIcon(scene, TURN_PREVIEW_ICON_SIZE, material.color, material.variant, learned)
         : kind === 'model'
           ? makeModelIcon(scene, TURN_PREVIEW_ICON_SIZE, playerMaterial)
           : kind === 'quantum'
