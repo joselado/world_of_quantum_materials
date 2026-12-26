@@ -372,7 +372,7 @@ async function main() {
 
   const PRIORITY = [
     'Battle!',
-    'Next ->',
+    'Next ▶',
     'Onward',
     'Got it',
     'Fight!',
@@ -423,7 +423,7 @@ async function main() {
   // Resolves whatever panel is currently open by clicking through it one
   // button at a time. `clicked` is the full history this call has produced
   // so far; the last two entries being identical means the previous click
-  // was a no-op (e.g. "Next ->" already on a list's last page) -- a real
+  // was a no-op (e.g. "Next ▶" already on a list's last page) -- a real
   // player would notice and try something else, so once that happens this
   // excludes the repeated button and prefers an exit-shaped one instead of
   // blindly re-clicking it. Only truly gives up (stuck-repeating) if even

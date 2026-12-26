@@ -461,16 +461,20 @@ game/src/
                                   opponent-crystal swap and turn-preview redraw), since Phaser's own
                                   destroy() leaves tweens targeting a dead object running and the
                                   sparkle/glow tweens handed out here repeat forever
-    noether.ts                    makeNoetherAvatar() -- two counter-rotating gold circulation cells, world 1
-    bloch.ts                    makeBlochAvatar() -- plane wave crossing a lattice, over an open lattice body, world 2
-    dresselhaus.ts               makeDresselhausAvatar() -- half-crystal transmutation figure, carbon-hexagon head, world 3
-    landau.ts                  makeLandauAvatar() -- evenly spaced flat-level ladder + climbing electron, world 4
-    majorana.ts                  makeMajoranaAvatar() -- figure split into two breathing halves, world 5
-    anderson.ts                   makeAndersonAvatar() -- disconnected-fragment scatter, bright localized core, world 6
-    feynman.ts                   makeFeynmanAvatar() -- vertex/propagator diagram-construct motif, world 7
-    kondo.ts                     makeKondoAvatar() -- small moment figure inside a screening-cloud arc shell, world 8
-    franklin.ts                   makeFranklinAvatar() -- figure holding a diffraction-ring detector plate, world 9
-    sklodowskaCurie.ts            makeSklodowskaCurieAvatar() -- radiant ray-crowned spire, world 10
+    noether.ts                    makeNoetherAvatar() -- a conserved current: a fan of closed wings of light through two counter-turning wheels, world 1
+    bloch.ts                    makeBlochAvatar() -- lattice body under an arch of envelope and travelling wave, world 2
+    dresselhaus.ts               makeDresselhausAvatar() -- fullerene head on a rolled honeycomb tube, world 3
+    landau.ts                  makeLandauAvatar() -- stack of cyclotron rings, one electron jumping between them, world 4
+    majorana.ts                  makeMajoranaAvatar() -- figure cut into two mirrored halves over a Kitaev chain, world 5
+    anderson.ts                   makeAndersonAvatar() -- scatter of splinters around a localized heart, world 6
+    feynman.ts                   makeFeynmanAvatar() -- vertex/propagator diagram crossed by a bundle of paths, world 7
+    kondo.ts                     makeKondoAvatar() -- one spin inside a round cloud of opposite spins, world 8
+    franklin.ts                   makeFranklinAvatar() -- beam, porous sample and a square film with soft rings, world 9
+    sklodowskaCurie.ts            makeSklodowskaCurieAvatar() -- radium star over a decay curve, world 10
+    guardians/                   What the ten avatar builders above share: light.ts (the brush: glowLine,
+                                  curve, orb, ring, bloom, mind, runningLine) and figure.ts (paintedLayer,
+                                  a figure's layer as a texture at the display's scale; pivot, turn,
+                                  breathe, carry, floating for the slow motion)
     modelOfYou.ts                makeModelOfYou(scene, size, form, at, opts) -- The Model of You, World 10's
                                   second finale stage: consuming.ts's drawNetDisc network in the player's
                                   colour behind a geometry mask cut by crystals.ts's drawCrystalSilhouette
@@ -1176,10 +1180,12 @@ described in DEVELOPMENT.md's "Full-playthrough and component checks".
 
 `game/scripts/promo.mjs` (`npm run promo`, see DEVELOPMENT.md's "Capturing the promotional
 video") drives the dev build the way `shots.mjs` does, on a hand-stepped loop, and reaches
-into `src/` for two hooks: `music.renderScore` for the cues, and the Phaser module the game
-loaded (found by its URL) for the question shuffle. Its raster above the canvas's size is the
+into `src/` for three hooks: `music.renderScore` for the scores, `music.getSfxBus` for the
+sounds of what it records, and the Phaser module the game loaded (found by its URL) for the
+question shuffle. Its raster above the canvas's size is the
 game's own display scale, pinned with `?scale=N` (`art/displayScale.ts`).
-Its cards and captions are `game/scripts/promo-cards.html`.
+Its cut and wording are the `CUT` and `SHORT_CUT` tables, and its lettering is drawn by
+`game/scripts/promo-cards.html`.
 
 `game/scripts/art-sweep.mjs` (`npm run art-sweep`, see DEVELOPMENT.md's "Art-builder input
 sweep") is the one script that imports `src/` modules for real rather than parsing them:
@@ -1379,7 +1385,7 @@ everything else by absence, so only two things in it carry meaning.
   is a panel over the pass crossing's own full-canvas fade (`OverworldScene.passFade`, the
   between-worlds story beat): the fade already covers the world, so `sync` is told `covered`, and
   the counter goes with the rest of the HUD. `BattleScene` has no `dialogueContainer`; its three
-  read-me panels (`renderQuestionPanel`, `renderStagePanel`, `raiseLogToPanel`) call `setScrim`
+  read-me panels (`renderQuestionPanel`, `renderStagePanel`, `showSummary`) call `setScrim`
   themselves, outside the shrink-to-fit loops that build and discard trial containers.
 - **Guardian panels live in `scenes/panels/<guardian>.ts`, one file per guardian, not as
   methods on `OverworldScene`.** Each exports a `show<Guardian>Panel(scene: GuardianPanelHost)`
@@ -1477,7 +1483,7 @@ everything else by absence, so only two things in it carry meaning.
 - **Guardian avatars.** One builder per guardian in its own file: `art/noether.ts`'s
   `makeNoetherAvatar()`, `art/bloch.ts`'s `makeBlochAvatar()`, `art/dresselhaus.ts`'s
   `makeDresselhausAvatar()`. Never a shared parameterized builder -- each guardian needs to read as
-  visually distinct. Distinct from the guardian *panel* files above (`scenes/panels/`, the
+  visually distinct. What they share is the brush and the layers (`art/guardians/`), not the design. Distinct from the guardian *panel* files above (`scenes/panels/`, the
   shop/dialogue UI) -- the avatar builder only draws the little floating figure, used by
   the panel (for its header portrait), by `OverworldScene.spawnGuardianSprite` (the
   wandering overworld landmark), and by `HubScene.spawnGuardianAvatars` (the clickable figure
@@ -1588,7 +1594,7 @@ everything else by absence, so only two things in it carry meaning.
   down where rounding up would leave it more than two texels per drawn pixel at that zoom. It follows the display only under WebGL on a
   real GPU. The Canvas renderer and a software WebGL stay at 1, where a frame's cost grows
   with its pixel count; `?scale=N` pins a scale under WebGL whatever the hardware (how
-  `scripts/promo.mjs` renders at 2x and 4x in a headless browser) and `?scale=auto` follows
+  `scripts/promo.mjs` renders at full HD) and `?scale=auto` follows
   the display on a software WebGL too. A machine whose frames run slow is
   first tried at scale 1 for a few seconds: if they are quick there, the scale was the cost,
   and its ceiling drops to the whole scale below the slow one for the session (and can drop
@@ -1598,7 +1604,8 @@ everything else by absence, so only two things in it carry meaning.
   again (each change of scale re-rasterizes every `Text`), and a trial the player leaves for
   another scene is dropped without a verdict. Anything new that paints its own
   raster (a canvas texture, a render texture) reads `displayScale()` for how many texels a
-  game pixel needs; `art/fxTextures.ts`'s soft particle textures are the one deliberate
+  game pixel needs, and gives `repaintWhenSharper(object, repaint)` the way to paint it again,
+  since the window can grow while the object stands (crystals, golems, guardians and the map do); `art/fxTextures.ts`'s soft particle textures are the one deliberate
   exception, having no edge to sharpen. None of the check scripts reaches a scale above 1
   (they run at the canvas's own size), so a change to this module is verified by hand: a
   capture at `?scale=2` and at `?scale=auto` on a larger viewport, and a resize and a lost
@@ -2093,7 +2100,7 @@ sub-line), **Buffs** (Kondo's currently-active self-buff move, at most one, own 
 damage, 3 turns" legend sub-line -- `moveButtonContent` special-cases `KONDO_MOVE_IDS` to skip
 the mismatch check and `Pwr <n>` label entirely, showing "`<n>` turns" instead).
 `moveMenuPages(moveIds)`
-further splits any section larger than the fixed `MOVE_MENU_MAX_ROWS` (3) into several
+further splits any section larger than `MOVE_MENU_MAX_ROWS` (3, one fewer on a handheld) into several
 same-label pages (e.g. a `chernSuperconductor`-type form's full **Attacks** list -- the
 broadest single main type's own `MOVE_COMPATIBILITY` list, 5 classes -- becomes "ATTACKS (1/2)"
 then "ATTACKS (2/2)", 3 moves plus 2) rather than measuring available field space to decide how
@@ -2273,9 +2280,16 @@ pressed in quick succession (Noether's stat points) go through it. A script pres
 player, so `scripts/lib/game-page.mjs`'s `clickText` waits the grace out (`pressable`).
 
 **Touch, and what makes the game playable on a phone.** Every action except walking already had
-a click target, so a pointer-only device needs exactly three things, all of them additive to the
-keyboard paths rather than replacing them:
+a click target, so a pointer-only device needs the following, all of them additive to the
+keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On a phone":
 
+- `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
+  `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
+  goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
+  touch that meets nothing the nearest target within reach. `component-check`'s `phone:` tests
+  measure all three on every panel.
+- `index.html`'s `#turn` overlay for an upright phone, the canvas's `100dvh` (a phone's address bar
+  comes and goes), and `ui/fullscreen.ts`'s landscape lock.
 - `scenes/overworld/touchControls.ts`'s `createTouchPad(scene, depth)` -- the four walking
   arrows in the world's bottom-left corner. A handle (`held()`/`setVisible()`/`destroy()`)
   rather than one of `scenes/overworld/`'s per-frame render functions, since the pad holds the
@@ -3212,7 +3226,7 @@ it stays a real floor at every `FONT_SCALE_PRESETS` setting.
 
 Three panels call it, each measuring its own title/button rather than estimating them:
 `OverworldScene.renderWorldLorePage` and `renderTutorialTipPopup` pass a paragraph list and
-recurse on the leftover onto a "Next ->" screen, and `showTutorialTopics`' detail pane passes
+recurse on the leftover onto a "Next ▶" screen, and `showTutorialTopics`' detail pane passes
 the whole body as one entry to get shrink-only behavior, since its only button is the list
 column's shared "Close" and it has no second screen to continue onto. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
@@ -3430,20 +3444,11 @@ rival name is easy to miss if only `WORLD_NAMES` is updated.
 ## Guardians
 
 Every guardian has its own avatar builder in its own file, each with its own silhouette --
-distinguishable from the others by outline alone even at the Lab's small `0.55` scale, in
-greyscale (see STYLE.md's per-guardian overworld sections for each design and the physics it
-states): `art/noether.ts`'s `makeNoetherAvatar` (two counter-rotating cells of closed gold
-streamlines, no figure at all), `art/bloch.ts`'s `makeBlochAvatar` (a travelling plane
-wave crossing a lattice-periodic envelope over a tapered open lattice body, teal),
-`art/dresselhaus.ts`'s `makeDresselhausAvatar` (half-crystal transmutation figure with a
-carbon-hexagon head, teal-green), `art/landau.ts` (ladder of evenly spaced flat levels
-with an electron jumping between them), `art/majorana.ts` (figure split into two breathing halves
-joined by a mote seam), `art/anderson.ts` (disconnected-fragment scatter around a bright
-localized core, world 6), `art/feynman.ts` (vertex/propagator diagram construct, no
-robe/cloak fill, amber, world 7), `art/kondo.ts` (small local-moment figure inside two
-counter-rotating screening-cloud arc shells), `art/franklin.ts` (figure holding a
-diffraction-ring detector plate, world 9), and `art/sklodowskaCurie.ts` (radiant
-ray-crowned spire, world 10). Every guardian spawns through one
+distinguishable from the others by outline alone even at the Lab's small `0.72` scale, in
+greyscale (see STYLE.md's "Guardian panel headers" for what the ten have in common and its
+per-guardian overworld sections for each design and the physics it states). The builders paint
+their still layers once into textures (`art/guardians/figure.ts`'s `paintedLayer`) and move those,
+so a figure costs a frame a few images and one small `Graphics` for what runs along it. Every guardian spawns through one
 unified `OverworldScene.spawnGuardianSprite` (looked up from the `WORLD_GUARDIANS` table), not a
 bespoke `spawnXSprite` per guardian, and all share one chime, `playGuardianChime()` in
 `audio/sfx.ts`, played once as a panel opens.
@@ -3938,8 +3943,8 @@ smaller fixed size (`STATION_MOTIF_SIZE = 22`) than a motif drawn inside a full 
 use. A panel whose own row list can grow long caps its row font scale
 (`Math.min(fontScale(scene), 1.3)`) rather than
 adding a shrink-to-fit loop, the tradeoff `showAbilitiesPanel`
-make; `showInfoPanel`/`HubScene.showPanel` keep their own shrink-to-fit loops (floor `9`px)
-since their body length varies more per instance, and `showTutorialTopics`' own detail-pane
+make; `HubScene.showPanel` keeps its own shrink-to-fit loop (floor `9`px)
+since its body length varies more per instance, and `showTutorialTopics`' own detail-pane
 render gets the same behavior from the shared `fitProseToBudget` (see "Long authored prose is
 fitted to the canvas" above).
 
@@ -4161,7 +4166,7 @@ planted beside the Qumatex button out in the room itself) the title line gets a 
 prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`) planted just to its left.
 Panel height is computed top-down from each
 element's actual measured height (`renderMaterialdexPanel`'s running `y`, same pattern as
-`hubStations.ts`'s `showInfoPanel`), taking the taller of the two columns before placing the
+`hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before placing the
 shared "Close" footer, with the blurb's own font shrinking in whole-px steps (floor `9`) if a
 long entry would otherwise overflow.
 
@@ -4182,8 +4187,8 @@ row count risks overflowing the canvas at the *default* text-size preset (1.5x, 
 Superposition Mode makes a long candidate list the common case, and a uniform single-line
 estimate under-counts a page's real
 height once a long, multi-word label (a crystal name, or a guardian-shop row with a cost
-suffix) word-wraps to two lines rather than staying on one. The trailing `<- Prev`/
-`Next ->`/`Page N/M` row (only rendered once the list needs more than one page) is a single
+suffix) word-wraps to two lines rather than staying on one. The trailing `◀ Prev`/
+`Next ▶`/`Page N/M` row (only rendered once the list needs more than one page) is a single
 shared row, not a button row with the page label stacked underneath it -- reclaiming that
 row's worth of height is what keeps a guardian whose avatar/intro text already leaves little
 slack (Anderson) inside the canvas at the largest text-size preset. Each caller owns

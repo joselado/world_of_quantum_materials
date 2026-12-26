@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getBiome } from './biomes';
 import { blend, hashSeed, seededRandom } from './colors';
-import { displayScale } from './displayScale';
+import { displayScale, repaintWhenSharper } from './displayScale';
 import { FINLAND_COAST, FINLAND_COAST_COARSE, FINLAND_ISLANDS, FINLAND_LAKES } from './finland';
 import { addPaintedTexture } from './paintedTexture';
 import { NATIVE_H, NATIVE_W, paintCountry, worldsAt, WORLD_POSITIONS } from './qumatuomiPaint';
@@ -212,6 +212,41 @@ export interface QumatuomiMapOptions {
   unmarked?: boolean;
 }
 
+// A picture painted for the display's scale (`res` texels to a pixel) and
+// shown at `w` by `h`. Of those nothing shows any more the last few are kept,
+// so that a panel opened again finds its map painted.
+const KEPT = 6;
+const paintings = new Map<string, { users: number; used: number }>();
+let clock = 0;
+
+function picture(scene: Phaser.Scene, name: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D, res: number) => void): Phaser.GameObjects.Image {
+  const { textures } = scene;
+  const image = scene.add.image(0, 0, '__DEFAULT');
+  let shown: { users: number; used: number } | undefined;
+  const show = () => {
+    const res = Math.max(1, Math.ceil(displayScale() - 1e-6));
+    const key = `${name}-${res}`;
+    if (!textures.exists(key)) {
+      addPaintedTexture(textures, key, Math.ceil(w * res), Math.ceil(h * res), (ctx) => paint(ctx, res));
+      paintings.set(key, { users: 0, used: 0 });
+    }
+    if (shown) shown.users--;
+    shown = paintings.get(key)!;
+    shown.users++;
+    shown.used = ++clock;
+    image.setTexture(key).setDisplaySize(w, h);
+    const idle = [...paintings].filter(([, p]) => p.users === 0).sort((a, b) => b[1].used - a[1].used);
+    for (const [old] of idle.slice(KEPT)) {
+      paintings.delete(old);
+      textures.remove(old);
+    }
+  };
+  show();
+  repaintWhenSharper(image, show);
+  image.once(Phaser.GameObjects.Events.DESTROY, () => shown!.users--);
+  return image;
+}
+
 /**
  * Builds the Qumatuomi map -- the painted country with one small circle marker
  * per world (1-10) in that world's own colour and the road between the ones
@@ -235,13 +270,10 @@ export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions
   });
 
   // The painting, kept for each size and set of worlds it was asked for in.
-  const fine = scale * Math.max(1, Math.ceil(displayScale() - 1e-6));
   const known = Array.from({ length: 10 }, (_, i) => (discovered.has(i + 1) ? 1 : 0)).join('');
-  const key = `qumatuomi-${known}-${fine.toFixed(3)}`;
-  if (!scene.textures.exists(key)) {
-    addPaintedTexture(scene.textures, key, Math.ceil(NATIVE_W * fine), Math.ceil(NATIVE_H * fine), (ctx) => paintCountry(ctx, fine, discovered));
-  }
-  container.add(scene.add.image(0, 0, key).setDisplaySize(NATIVE_W * scale, NATIVE_H * scale));
+  container.add(
+    picture(scene, `qumatuomi-${known}-${scale.toFixed(3)}`, NATIVE_W * scale, NATIVE_H * scale, (ctx, res) => paintCountry(ctx, scale * res, discovered))
+  );
 
   const over = scene.add.graphics();
   container.add(over);
@@ -338,27 +370,21 @@ const PLATE_ROOM = 30;
 
 export function drawQumatuomiPlate(scene: Phaser.Scene, scale: number): QumatuomiPlate {
   const place = (x: number, y: number) => ({ x: (x - NATIVE_W / 2) * scale, y: (y - NATIVE_H / 2) * scale });
-  const res = Math.max(1, Math.ceil(displayScale() - 1e-6));
   const [w, h] = [NATIVE_W * scale + 2 * PLATE_ROOM, NATIVE_H * scale + 2 * PLATE_ROOM];
   const rings = [FINLAND_COAST, ...FINLAND_ISLANDS].map((ring) => pairs(ring).map(([x, y]): Pair => [x * scale + PLATE_ROOM, y * scale + PLATE_ROOM]));
-  const layer = (name: string, paint: (ctx: CanvasRenderingContext2D, land: Path2D) => void) => {
-    const key = `qumatuomi-plate-${name}-${scale.toFixed(3)}-${res}`;
-    if (!scene.textures.exists(key)) {
-      addPaintedTexture(scene.textures, key, Math.ceil(w * res), Math.ceil(h * res), (ctx) => {
-        ctx.scale(res, res);
-        ctx.lineJoin = 'round';
-        const land = new Path2D();
-        for (const ring of rings) {
-          ring.forEach(([x, y], i) => (i ? land.lineTo(x, y) : land.moveTo(x, y)));
-          land.closePath();
-        }
-        paint(ctx, land);
-      });
-    }
-    return scene.add.image(0, 0, key).setDisplaySize(w, h);
-  };
+  const layer = (name: string, paint: (ctx: CanvasRenderingContext2D, land: Path2D, res: number) => void) =>
+    picture(scene, `qumatuomi-plate-${name}-${scale.toFixed(3)}`, w, h, (ctx, res) => {
+      ctx.scale(res, res);
+      ctx.lineJoin = 'round';
+      const land = new Path2D();
+      for (const ring of rings) {
+        ring.forEach(([x, y], i) => (i ? land.lineTo(x, y) : land.moveTo(x, y)));
+        land.closePath();
+      }
+      paint(ctx, land, res);
+    });
 
-  const below = layer('below', (ctx, land) => {
+  const below = layer('below', (ctx, land, res) => {
     ctx.save();
     ctx.shadowColor = PLATE_GLOW;
     ctx.shadowBlur = 20 * res;

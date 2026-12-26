@@ -24,9 +24,8 @@ station and on your crystal's pill in battle like any other passive. The
 glow a hybrid wears is the aura; there is nothing extra to look for.
 
 The wild hybrids of World 10 carry it too, so they hit harder and hold out
-longer than their stats alone say. The Adapted, World 10's rival, never
-carries it, even when it reshapes into a hybrid compound: it is a model of
-a material, not a fused one.
+longer than their stats alone say. World 10's rival never carries it,
+whatever it looks like: it is not a fused material.
 
 ## Fusion recipes (Majorana)
 

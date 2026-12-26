@@ -16,6 +16,8 @@ import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { TYPE_LOOK } from '../data/materials';
 import type { MaterialType } from '../data/types';
 import { fontPx, fontScale } from '../ui/text';
+import { forFinger } from '../ui/touch';
+import { isHandheldDevice } from '../data/settings';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { addScrim } from './panels/scrim';
@@ -49,6 +51,8 @@ const TITLE_SKY_LOW = 0x4b3a86;
 const TITLE_GLOW = 0x8fe6ff;
 const TITLE_SHADE = 0x080c28;
 const TITLE_WORDS = '#dfe7ff';
+// They stand on the map, whatever its colour is there.
+const TITLE_WORDS_SHADE = { offsetX: 0, offsetY: 0, color: '#060a24', blur: 7, fill: true };
 // The game's name is a drawn thing and not reading text, so its size does not
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
@@ -364,7 +368,7 @@ export class TitleScene extends Phaser.Scene {
       .on('pointerdown', () => {
         if (!inPressGrace()) this.start();
       });
-    root.add(startButton);
+    root.add(forFinger(startButton));
     y += startButton.height + 8;
 
     // A save already exists for the currently selected mode, so "Continue"
@@ -380,7 +384,7 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0.5, 0)
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', () => this.confirmNewGame());
-      root.add(erase);
+      root.add(forFinger(erase));
       y += erase.height + 6;
     }
 
@@ -389,16 +393,9 @@ export class TitleScene extends Phaser.Scene {
     // stay on-screen if a big text-size setting plus the extra "erase save"
     // line (a returning player only) leaves no room for both above the fold.
     y = this.addModeSelector(root, registry, y);
-    y += 12;
-
-    const hint = this.add
-      .text(CANVAS_W / 2, y, `Press SPACE or click ${label} to begin`, {
-        fontSize: fontPx(this, 12),
-        color: TITLE_WORDS,
-      })
-      .setOrigin(0.5, 0);
-    root.add(hint);
-    y += hint.height;
+    // A finger needs no telling which key begins, so where a handheld's taller
+    // buttons leave no room for the line it is left out.
+    if (!isHandheldDevice() || !existingSave) y = this.addBeginHint(root, y + 12, label);
 
     // Centered in the space left between what the constellation claims at the
     // top and the bottom of the canvas; the map it is allowed to overlap. Clamped so a tall
@@ -476,7 +473,7 @@ export class TitleScene extends Phaser.Scene {
         this.loadIntoRegistry(superposition);
         this.redrawContent(registry);
       });
-    container.add(yes);
+    container.add(forFinger(yes));
     const no = this.add
       .text(0, y, 'Cancel', {
         fontSize: fontPx(this, 14),
@@ -487,7 +484,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', close);
-    container.add(no);
+    container.add(forFinger(no));
     const buttonGap = 16;
     const buttonsTotalW = yes.width + no.width + buttonGap;
     yes.setX(CANVAS_W / 2 - buttonsTotalW / 2 + yes.width / 2);
@@ -501,6 +498,18 @@ export class TitleScene extends Phaser.Scene {
     container.y = Math.max(0, Math.round((CANVAS_H - panelHeight) / 2)) - top;
     // At the largest text size "Erase" reaches the link that opened this.
     armPressGrace();
+  }
+
+  private addBeginHint(root: Phaser.GameObjects.Container, y: number, label: string): number {
+    const hint = this.add
+      .text(CANVAS_W / 2, y, isHandheldDevice() ? `Tap ${label} to begin` : `Press SPACE or click ${label} to begin`, {
+        fontSize: fontPx(this, 12),
+        color: TITLE_WORDS,
+        shadow: TITLE_WORDS_SHADE,
+      })
+      .setOrigin(0.5, 0);
+    root.add(hint);
+    return y + hint.height;
   }
 
   // Two mutually exclusive starting modes, both backed by the same
@@ -523,6 +532,7 @@ export class TitleScene extends Phaser.Scene {
       .text(CANVAS_W / 2, y, 'Choose your mode:', {
         fontSize: fontPx(this, 12),
         color: TITLE_WORDS,
+        shadow: TITLE_WORDS_SHADE,
       })
       .setOrigin(0.5, 0);
     root.add(heading);
@@ -546,8 +556,8 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true });
-    root.add(storyBtn);
-    root.add(superBtn);
+    root.add(forFinger(storyBtn));
+    root.add(forFinger(superBtn));
 
     const refresh = () => {
       const superposition = isSuperposition();
@@ -601,6 +611,7 @@ export class TitleScene extends Phaser.Scene {
       .text(storyBtn.x, y, 'Trace the Decoherence.', {
         fontSize: `${Math.round(10 * captionScale)}px`,
         color: TITLE_WORDS,
+        shadow: TITLE_WORDS_SHADE,
         align: 'center',
         wordWrap: { width: captionWrap },
       })
@@ -609,6 +620,7 @@ export class TitleScene extends Phaser.Scene {
       .text(superBtn.x, y, 'Everything, unlocked.', {
         fontSize: `${Math.round(10 * captionScale)}px`,
         color: TITLE_WORDS,
+        shadow: TITLE_WORDS_SHADE,
         align: 'center',
         wordWrap: { width: captionWrap },
       })

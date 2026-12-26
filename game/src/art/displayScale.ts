@@ -89,6 +89,17 @@ export function displayScale(): number {
   return scaleY;
 }
 
+// Pictures painted for the scale in force when they were made. One still on
+// screen when the scale rises past that (a window enlarged, fullscreen) is
+// painted again by its own `repaint`; one made for a finer display than the
+// present one is fine as it is.
+const pictures = new Set<{ painted: number; repaint: () => void }>();
+export function repaintWhenSharper(owner: Phaser.GameObjects.GameObject, repaint: () => void): void {
+  const picture = { painted: scaleY, repaint };
+  pictures.add(picture);
+  owner.once(Phaser.GameObjects.Events.DESTROY, () => pictures.delete(picture));
+}
+
 // Before any Text exists: a Text reads its resolution in updateText, on
 // creation and on every change, so that is where it is held to the display's.
 export function installDisplayScale(): void {
@@ -239,6 +250,11 @@ function applyBuffer(game: Phaser.Game, w: number, h: number): void {
   textResolution = wholeScale();
   for (const scene of game.scene.scenes) eachText(scene.children.list, (text) => text.setResolution(textResolution));
   setBakeOutputScale(scaleY);
+  for (const picture of [...pictures]) {
+    if (scaleY <= picture.painted + 1e-6) continue;
+    picture.painted = scaleY;
+    picture.repaint();
+  }
 }
 
 // The scale rounded up to a whole number: what a Text and a bake are

@@ -5,6 +5,7 @@ import type { GuardianPanelHost } from '../OverworldScene';
 import { makeNoetherAvatar } from '../../art/noether';
 import { CANVAS_W } from '../../art/perspective';
 import { fontPx, fontScale } from '../../ui/text';
+import { notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   MOVES,
@@ -382,10 +383,9 @@ function renderStatDetail(
   container.add(nameText);
   rightY += nameText.height + 6;
 
-  const effectScale = Math.min(fontScale(scene), 1.2);
   const effectText = scene.add
     .text(columns.rightColCenterX, rightY, selected.effect, {
-      fontSize: `${Math.round(11 * effectScale)}px`,
+      fontSize: `${notePx(scene, 11, 1.2)}px`,
       color: GOLD_ACCENT_HEX,
       align: 'center',
       wordWrap: { width: columns.rightColW },
@@ -397,10 +397,9 @@ function renderStatDetail(
   // Capped tighter than the effect line above it: this is the longest text in
   // the panel, and left uncapped it walks the confirm button off the bottom of
   // the canvas at the largest text-size preset.
-  const loreScale = Math.min(fontScale(scene), 1.15);
   const loreText = scene.add
     .text(columns.rightColCenterX, rightY, statLoreFor(selected.key, storyLength(scene.game.registry)), {
-      fontSize: `${Math.round(10 * loreScale)}px`,
+      fontSize: `${notePx(scene, 10, 1.15)}px`,
       color: REFERENCE_BLUE_GREY_HEX,
       align: 'left',
       wordWrap: { width: columns.rightColW },

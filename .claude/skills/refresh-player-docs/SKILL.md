@@ -20,9 +20,9 @@ change in flight, `docs-sync-check` is the right tool.
 ```
 cd game
 npm run docs     # tables  <- game data
-npm run shots    # images  <- running game        (~3.5 min, 65 files)
+npm run shots    # images  <- running game        (~2 min, 65 files)
 # ...prose audit (below)...
-npm run guide    # PDF     <- README + docs/      (needs pandoc + xelatex)
+npm run guide    # PDF     <- README + docs/ + running game
 ```
 
 `guide.pdf` is an assembly of the other three, so it goes last. Rebuilding it
@@ -95,12 +95,26 @@ the next agent reads first.
 
 ## 4. The guide
 
-`npm run guide` assembles `guide.pdf` from `README.md` + `docs/`. It is
-committed, and `README.md` links to it.
+`npm run guide` builds `guide.pdf`, the illustrated book `README.md` links to. It
+takes its text from `README.md` and `docs/`, its tables from the game data and its
+art and screenshots from the running game, lays it all out in HTML and prints it
+with the headless Chrome (`dev_notes/DEVELOPMENT.md`, "Building the player's
+guide"). Nothing else has to be installed.
 
-It needs `pandoc` and `xelatex` on PATH. Confirm the page count and spot-check
-a page with a wide table and a page with images — those are where a markdown
-change breaks typesetting rather than content.
+It fails by itself on text that leaves its box or its page, on a missing picture, on
+a dead page reference, on a fallback face and on a doc section that no page prints.
+What it cannot judge is how a page looks, so look at all of them:
+
+```
+pdftoppm -r 50 -png ../guide.pdf <scratch>/p && montage <scratch>/p-*.png -tile 10x -geometry +4+4 <scratch>/guide.png
+```
+
+Look for a half-empty last page (the build notes the large ones), a heading or a
+picture torn from its text, and a wild-crystal page that a new compound has filled up.
+After a change to the text or the css alone, `npm run guide -- --layout` reuses the art.
+
+A paragraph that gives away the ending goes between `<!-- SPOILER START -->` and
+`<!-- SPOILER END -->` in the docs, which moves it to the sealed part.
 
 ## 5. Verify and commit
 
@@ -125,9 +139,8 @@ reference; this is the order that worked.
 
 ```
 cd game
-npm run promo                        # every segment at 2x, about 30 minutes
-npm run promo -- --cards
-npm run promo -- --audio
+npm run promo                        # every segment, about ten minutes on the GPU
+npm run promo -- --cards --audio
 npm run promo -- --assemble          # promo/preview.mp4
 npm run promo -- --assemble --short  # promo/short.mp4
 ```
@@ -135,8 +148,8 @@ npm run promo -- --assemble --short  # promo/short.mp4
 - Run the capture in the background and do not edit `game/src` while it runs.
 - Before assembling, check that every `promo/segments/*.mp4` is newer than the
   start of the capture. A mix of old and new segments assembles silently.
-- Read every contact sheet in `promo/sheets/`, not a sample, and a dozen
-  frames across each assembled cut. Compare anything odd with the published
+- Read every contact sheet in `promo/sheets/`, not a sample, and the two sheets
+  of the assembled cuts (`cut-preview.png`, `cut-short.png`). Compare anything odd with the published
   cut before calling it a regression.
 - Keep the published files before anything else: `promo/trailer.mp4` and
   `promo/trailer-30s.mp4` are the local copies of the release assets (compare

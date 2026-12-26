@@ -1,120 +1,87 @@
-import Phaser from 'phaser';
-import { shade } from './colors';
+import type Phaser from 'phaser';
+import { along, bloom, css, curve, glowLine, orb, ring, segment, type Ctx, type Pt } from './guardians/light';
+import { breathe, floating, paintedLayer } from './guardians/figure';
 
-// Majorana's avatar -- world 5's guardian (superconductivity/Majorana
-// pairs, and the fusion mechanic that joins two crystals into one). The
-// figure is split clean down the middle: two mirrored half-cloaks and two
-// half-heads with a gap of dark between them, held together only by a thin
-// thread of pulsing motes running down the seam -- one fermion carried as
-// two spatially separated Majorana halves, the shared nonlocal state the
-// visible link. The halves breathe apart and back together, never quite
-// separating. Orbit glyphs read 'γ', the Majorana operator.
-//
-// Drawn in local space centered on the chest/torso (0,0), same convention
-// as every other avatar builder: an internal sway tween is baked in, so
-// callers are free to layer their own position/bob tween on top.
-export function makeMajoranaAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObjects.Container {
-  const S = 30 * scale;
-  const green = 0x9fffb0;
-  const cloakColor = 0x123322;
-  const skin = 0xe0d0c0;
-  const headY = -S * 0.55;
+// Majorana's avatar -- world 5's guardian (one fermion carried as two Majorana
+// halves far apart, gamma = gamma^dagger). The figure is cut in two from the
+// head down, and its halves, each the mirror of the other, breathe apart and
+// together without ever closing. Under them hangs a Kitaev chain: neighbouring
+// sites are bound in pairs, and at each end one is left without a partner.
+// Those two are the bright ones, and since together they are a single state,
+// they pulse as one.
+const GREEN = 0x74f594;
+const PALE = 0xe8fff0;
+const DEEP = 0x06230f;
+const HEAD: Pt = { x: 0, y: -27 };
 
-  const outer = scene.add.container(0, 0);
+// The right half's outer line, from the top of the shoulder to the foot.
+const SIDE: Pt[] = [{ x: 0.6, y: -18 }, { x: 8, y: -17.4 }, { x: 14.6, y: -12 }, { x: 13, y: 0 }, { x: 8, y: 12 }, { x: 3.6, y: 23 }, { x: 0.6, y: 33 }];
+const SHELLS = 5;
 
-  const glow = scene.add.graphics();
-  glow.setBlendMode(Phaser.BlendModes.ADD);
-  glow.fillStyle(green, 0.16);
-  glow.fillCircle(0, -S * 0.15, S * 0.85);
-  outer.add(glow);
-  scene.tweens.add({
-    targets: glow,
-    alpha: { from: 0.55, to: 1 },
-    scaleX: { from: 0.9, to: 1.1 },
-    scaleY: { from: 0.9, to: 1.1 },
-    duration: 2000,
-    yoyo: true,
-    repeat: -1,
-    ease: 'Sine.easeInOut',
-  });
-
-  const sway = scene.add.container(0, 0);
-  outer.add(sway);
-  scene.tweens.add({ targets: sway, angle: { from: -2.4, to: 2.4 }, duration: 2700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-  // One half of the figure: a half-cloak with a straight inner edge at the
-  // seam, and a half-head above it. Built once and mirrored, so the two
-  // halves can never drift out of shape with each other.
-  const buildHalf = (flip: number) => {
-    const half = scene.add.container(0, 0);
-    const g = scene.add.graphics();
-    const inner = flip * S * 0.09;
-    g.fillStyle(cloakColor, 1);
-    g.fillPoints(
-      [
-        { x: inner, y: -S * 0.3 },
-        { x: flip * S * 0.48, y: -S * 0.26 },
-        { x: flip * S * 0.3, y: S * 0.56 },
-        { x: inner, y: S * 0.82 },
-      ],
-      true
-    );
-    g.lineStyle(1.5, shade(green, -30), 0.7);
-    g.strokePoints(
-      [
-        { x: inner, y: -S * 0.3 },
-        { x: flip * S * 0.48, y: -S * 0.26 },
-        { x: flip * S * 0.3, y: S * 0.56 },
-        { x: inner, y: S * 0.82 },
-      ],
-      true
-    );
-    g.fillStyle(shade(skin, 4), 1);
-    g.beginPath();
-    g.arc(inner, headY, S * 0.28, Phaser.Math.DegToRad(flip > 0 ? -90 : 90), Phaser.Math.DegToRad(flip > 0 ? 90 : 270), false);
-    g.fillPath();
-    half.add(g);
-    return half;
-  };
-  const halfL = buildHalf(-1);
-  const halfR = buildHalf(1);
-  sway.add(halfL);
-  sway.add(halfR);
-  const drift = S * 0.05;
-  scene.tweens.add({ targets: halfL, x: { from: 0, to: -drift }, duration: 2100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  scene.tweens.add({ targets: halfR, x: { from: 0, to: drift }, duration: 2100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-  // The seam: three motes of the shared state, strung down the gap -- the
-  // one whole fermion the two halves still add up to.
-  const thread = scene.add.graphics();
-  thread.setBlendMode(Phaser.BlendModes.ADD);
-  [headY, 0, S * 0.45].forEach((y) => {
-    thread.fillStyle(green, 0.9);
-    thread.fillCircle(0, y, S * 0.045);
-  });
-  sway.add(thread);
-  scene.tweens.add({
-    targets: thread,
-    alpha: { from: 0.35, to: 1 },
-    duration: 1400,
-    yoyo: true,
-    repeat: -1,
-    ease: 'Sine.easeInOut',
-  });
-
-  const orbit = scene.add.container(0, 0);
-  for (let i = 0; i < 4; i++) {
-    const ang = (i * Math.PI) / 2;
-    const spark = scene.add
-      .text(Math.cos(ang) * S * 0.95, Math.sin(ang) * S * 0.95 - S * 0.1, 'γ', {
-        fontSize: `${Math.round(S * 0.3)}px`,
-        color: '#9fffb0',
-      })
-      .setOrigin(0.5);
-    orbit.add(spark);
+const halfFigure = (s: 1 | -1) => (ctx: Ctx) => {
+  ctx.save();
+  ctx.scale(s, 1);
+  ctx.beginPath();
+  ctx.rect(0, -50, 45, 100);
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, -18, 0, 32);
+  g.addColorStop(0, css(0x1f6b38, 0.85));
+  g.addColorStop(0.5, css(DEEP, 0.8));
+  g.addColorStop(1, css(DEEP, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  curve(ctx, (u) => along(SIDE, u))();
+  ctx.closePath();
+  ctx.fill();
+  // The outer line and its echoes inward, like the decay of a state that
+  // lives on the edge.
+  for (let k = 0; k < SHELLS; k++) {
+    const shrink = 1 - k * 0.2;
+    glowLine(ctx, curve(ctx, (u) => { const p = along(SIDE, u); return { x: 0.6 + (p.x - 0.6) * shrink, y: p.y + k * 1.1 * (1 - u) }; }), 0.95 * Math.exp(-0.32 * k), GREEN, k ? GREEN : 0xffffff, Math.exp(-0.42 * k));
   }
-  sway.add(orbit);
-  scene.tweens.add({ targets: orbit, angle: -360, duration: 5400, repeat: -1, ease: 'Linear' });
+  glowLine(ctx, segment(ctx, { x: 0.6, y: -18 }, { x: 0.6, y: 33 }), 0.6, GREEN, PALE);
+  // Half a head and half a halo.
+  bloom(ctx, 1.5, HEAD.y, 10, GREEN, 0.4);
+  const light = ctx.createRadialGradient(1.2, HEAD.y - 1, 0, 0.6, HEAD.y, 6);
+  light.addColorStop(0, '#ffffff');
+  light.addColorStop(0.5, '#ffffff');
+  light.addColorStop(0.85, css(GREEN));
+  light.addColorStop(1, css(0x2a8a48));
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.ellipse(0.6, HEAD.y, 4.4, 5.8, 0, -Math.PI / 2, Math.PI / 2);
+  ctx.closePath();
+  ctx.fill();
+  for (const [r, w] of [[13.4, 0.95], [10.6, 0.4]]) glowLine(ctx, ring(ctx, 0.6, HEAD.y, r, r, -Math.PI / 2 + 0.04, Math.PI / 2 - 0.35), w, GREEN, PALE);
+  ctx.restore();
+};
 
+// The chain's sites, evenly spaced along the curve it hangs in.
+const SITES = 12;
+const site = (i: number): Pt => {
+  const u = (2 * i) / (SITES - 1) - 1;
+  return { x: 33 * u, y: -6 + 19 * (1 - u * u) };
+};
+
+export function makeMajoranaAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObjects.Container {
+  const { outer, inner } = floating(scene, 1.1, 2900);
+  inner.add(paintedLayer(scene, 'majorana-glow', scale, (ctx) => bloom(ctx, 0, -8, 34, GREEN, 0.28)));
+  for (const s of [-1, 1] as const) {
+    const side = paintedLayer(scene, `majorana-half${s}`, scale, halfFigure(s), { body: { fade: [16, 34], edge: DEEP } });
+    inner.add(side);
+    breathe(scene, side, { x: { from: s * 0.5 * scale, to: s * 2.6 * scale } }, 2200);
+  }
+  inner.add(paintedLayer(scene, 'majorana-chain', scale, (ctx) => {
+    for (let i = 1; i < SITES - 1; i += 2) glowLine(ctx, segment(ctx, site(i), site(i + 1)), 1, GREEN, 0xffffff);
+    for (let i = 1; i < SITES - 1; i++) orb(ctx, site(i).x, site(i).y, 1.6, GREEN);
+  }, { body: { edge: DEEP } }));
+  const ends = paintedLayer(scene, 'majorana-ends', scale, (ctx) => {
+    for (const p of [site(0), site(SITES - 1)]) {
+      bloom(ctx, p.x, p.y, 6.5, GREEN, 0.8);
+      orb(ctx, p.x, p.y, 3.6, GREEN);
+    }
+  });
+  inner.add(ends);
+  breathe(scene, ends, { alpha: { from: 0.4, to: 1 } }, 1100);
   return outer;
 }

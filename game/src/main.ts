@@ -13,6 +13,7 @@ import { installCrispText } from './ui/crispText';
 import { installDisplayScale, followDisplayScale, displayScaleFromUrl } from './art/displayScale';
 import { installGameFont, loadGameFont } from './ui/gameFont';
 import { installTextPlates } from './ui/plates';
+import { installFingerReach } from './ui/touch';
 
 // Dev-only: catches a renamed/removed move id or a built world missing its
 // biome before the game even boots, rather than a specific save/player
@@ -42,6 +43,8 @@ installDisplayScale();
 installGameFont();
 // Every label's background plate drawn with rounded corners (ui/plates.ts).
 installTextPlates();
+// A finger that lands beside a button presses it (ui/touch.ts).
+installFingerReach();
 
 // Which renderer draws the game. WebGL on a real GPU is the cheapest by far;
 // but WebGL offered by a software rasterizer (a machine with no usable GPU)

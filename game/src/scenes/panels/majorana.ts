@@ -6,7 +6,9 @@ import { makeMajoranaAvatar } from '../../art/majorana';
 import { killTweensDeep, makeCrystal } from '../../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale } from '../../ui/text';
+import { fingerHeight, notePx } from '../../ui/touch';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
+import { isLeaving } from '../../ui/sceneChange';
 import { allCrystals, combineMaterials, combinableHybridResults, MAJORANA_FUSE_COST, type HybridCombo } from '../../data/materials';
 import { HYBRID_FUSION_LORE } from '../../data/materialdex';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
@@ -157,7 +159,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
 
     const combo = combos.find((c) => c.result.name === preview)!;
     let rightY = renderParentCrystalsRow(scene, detailBlock, combo.parentA, combo.parentB, columns.rightColCenterX, columnsTop, columns.rightColW);
-    rightY = renderDetailCrystalHeader(scene, detailBlock, combo.result, columns.rightColCenterX, rightY, columns.rightColW);
+    rightY = renderDetailCrystalHeader(scene, detailBlock, combo.result, columns.rightColCenterX, rightY, columns.rightColW, { stageH: 92 });
 
     const unlockedResults = (scene.game.registry.get('majoranaUnlockedResults') as string[]) ?? [];
     const isUnlocked = (resultName: string) => superposition || unlockedResults.includes(resultName);
@@ -180,11 +182,11 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     // reservedBelow covers everything still to come below the description
     // (status line, confirm button, footer) rather than just one button,
     // unlike Qumatex's single-button pane.
-    const descScale = Math.min(fontScale(scene), 1.2);
-    let descBase = 11;
+    let descPx = notePx(scene, 11, 1.2);
+    const floorPx = Math.round(9 * Math.min(fontScale(scene), 1.2));
     const descText = scene.add
       .text(columns.rightColCenterX, rightY, HYBRID_FUSION_LORE[combo.result.name], {
-        fontSize: `${Math.round(descBase * descScale)}px`,
+        fontSize: `${descPx}px`,
         color: '#cfd8ff',
         align: 'left',
         wordWrap: { width: columns.rightColW },
@@ -192,10 +194,10 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
       })
       .setOrigin(0.5, 0);
     detailBlock.add(descText);
-    const reservedBelow = 100;
-    while (rightY + descText.height + reservedBelow > CANVAS_H - 10 && descBase > 9) {
-      descBase -= 1;
-      descText.setFontSize(`${Math.round(descBase * descScale)}px`);
+    const reservedBelow = fingerHeight(38) + 38;
+    while (rightY + descText.height + reservedBelow > CANVAS_H - 10 && descPx > floorPx) {
+      descPx -= 1;
+      descText.setFontSize(`${descPx}px`);
     }
     rightY += descText.height + 6;
 
@@ -267,11 +269,10 @@ function renderParentCrystalsRow(
   // Capped the same way the description below is -- a secondary caption,
   // not worth costing this already-tight panel extra height at the largest
   // text-size preset.
-  const captionScale = Math.min(fontScale(scene), 1.2);
   const caption = parentA.name === parentB.name ? `${parentA.name} ×2` : `${parentA.name} + ${parentB.name}`;
   const captionText = scene.add
     .text(centerX, ny, caption, {
-      fontSize: `${Math.round(10 * captionScale)}px`,
+      fontSize: `${notePx(scene, 10, 1.2)}px`,
       color: '#cfd8ff',
       align: 'center',
       wordWrap: { width: colW },
@@ -284,6 +285,8 @@ function renderParentCrystalsRow(
 
 function becomeHybrid(scene: GuardianPanelHost, hybrid: Material) {
   scene.applyPlayerForm(hybrid);
+  // The Devouring Mirror is entered afresh with a new form.
+  if (isLeaving(scene)) return;
   destroyPanel(scene);
   showMajoranaPanel(scene);
 }

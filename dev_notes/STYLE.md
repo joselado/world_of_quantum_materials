@@ -122,8 +122,8 @@ What this means in practice:
     sweep.** `fillCircle`, `strokeCircle`, each corner of its
     `fillRoundedRect`/`strokeRoundedRect`, a `circle` shape and every `arc`
     call are that hundred. A two-pixel dot then costs what a screen-filling
-    disc does, and Noether's avatar, rings broken into a hundred and twenty
-    dashes a cell, is a quarter of a million vertices. Under WebGL the game
+    disc does, and a figure made of a few hundred of them is a quarter of a
+    million vertices. Under WebGL the game
     replaces the count everywhere with one rule (`art/arcs.ts`): the fewest
     segments that keep the polygon within `0.05` px of the true circle,
     between eight and Phaser's hundred for a full turn and the same share of
@@ -432,7 +432,7 @@ under one figure reads as floating even when neither is wrong on its own.
   **left column** (`scenes/panels/listDetail.ts`'s `renderListColumn`, see "List+detail panels"
   below) lists every (filtered) entry's own name as its own clickable row -- as many as fit on
   one screen at the current text-size preset, a selected row on the chosen plate, with
-  `<- Prev`/`Next ->` and a `Page N/M` label appearing only once the full list outgrows one
+  one row of `◀`, `N/M` and `▶` appearing only once the full list outgrows one
   page. A row whose own label would run past the column's width is trimmed to an ellipsis
   (`fitListLabel`, measured against the text's actual rendered width at the current font-scale
   preset) rather than wrapped, since wrapping would make row heights uneven and break the
@@ -447,7 +447,7 @@ under one figure reads as floating even when neither is wrong on its own.
   single "Close" button sits in the left column beneath its rows ("List+detail panels" below).
   Every element is laid out top-down with its
   own measured height advancing a running `y` (same pattern as `hubStations.ts`'s
-  `showInfoPanel`), the panel's own background rectangle sized and inserted behind everything
+  `showStatsPanel`), the panel's own background rectangle sized and inserted behind everything
   only once the taller of the two columns' real height is known.
 - **List+detail panels** (`scenes/panels/listDetail.ts`) are the shared two-column scaffolding
   Qumatex above, seven guardian panels' own browse steps, and the Lab's own Tutorial station build
@@ -1553,8 +1553,8 @@ station motifs are deliberately not tunnels with a visible far end.
   for a question too long to share a page with the answers at all, question on page 1 and the
   answers alone on page 2. Shrinking is the last resort behind all three: when even the bare
   split's prompt page overflows the canvas, the greeting and question shrink stepwise (floor
-  0.7 of the preset size) until the page fits. The pages are joined by the same `'<- Prev'` / `'Page N/M'` /
-  `'Next ->'` row at +/-170 from centre that every paginated list uses
+  0.7 of the preset size) until the page fits. The pages are joined by the same `◀ Prev` / `Page N/M` /
+  `Next ▶` row at +/-170 from centre that every paginated list uses
   (`renderPagedButtons`), with the unavailable arrow dimmed to `0.35`. The question and the
   shuffled answer order are drawn once when the encounter opens, so paging back and forth
   re-shows the same question with the answers in the same places.
@@ -1609,9 +1609,17 @@ station motifs are deliberately not tunnels with a visible far end.
   panel that opens when the player walks up to a guardian mid-corridor and the
   one that opens when they click that guardian's avatar in the Lab are the same
   function (`GuardianDef.open`), so both get this by construction.
-- **Portrait beside the line, not stacked above it.** The avatar *is* the
-  guardian -- the roster is deliberately ten figures of light rather than ten
-  faces -- and standing it in its own column with the quote taking the room next
+- **A guardian is a faceless presence made of light, and of its own physics.**
+  The ten are drawn as lines and points of light over a thin dark edge, with no
+  face, no hands and no clothes: what they share with a body is a bright oval
+  where a head would be and a shape that narrows below two shoulders. The rest is
+  the guardian's own physics, drawn so that a colleague can name it, and no two
+  outlines may be alike, since the ten stand small and side by side in the Lab. An
+  outline is judged alone, at that size: no closed oval round a figure, which reads as an egg.
+  What moves in a figure moves for a physical reason (a current, a phase, a
+  decay). `art/guardians/light.ts` holds the brush and `art/guardians/figure.ts`
+  the painted layers and the slow float; the design is each builder's own.
+- **Portrait beside the line, not stacked above it.** Standing the avatar in its own column with the quote taking the room next
   to it buys the portrait roughly twice the size while costing the panel *less*
   height than stacking did, because the tall portrait and the tall quote now
   overlap instead of adding. These are the densest panels in the game (a list, a
@@ -1649,25 +1657,14 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Noether's shop (`OverworldScene.showNoetherShop`)
 
 - Same panel treatment as a wild encounter, but fronted by Noether's own avatar (`art/noether.ts`'s `makeNoetherAvatar`)
-  instead of a crystal -- not a figure at all but the conserved current her theorem is
-  about, made visible: two offset circulation cells, each a nested family of closed
-  streamlines around a hot vortex core, the two turning in opposite senses the way two
-  adjacent cells of a divergence-free flow must. Each streamline is a ring of fine arc
-  segments whose brightness ramps into a leading edge (each bright arc riding a slightly
-  wider dark under-arc, so the flow stays legible over world 1's pale daytime terrain as
-  well as over dark panel backdrops), so its spin reads as luminous flow sweeping round
-  rather than a rotating dashed ring. Every streamline closes on itself, the flow runs at
-  the same speed on all of them (so an outer one takes longer to come round), and a fixed
-  set of brighter motes rides the middle streamline of each cell forever -- an unchanging
-  count is the conservation law itself. The two cores are the brightest points in the
-  figure and pulse on different timings (1500ms/1700ms, 300ms offset) so the pair never
-  beats in unison.
-  Silhouette: two hollow rings of running gold, no head, face or robe, deliberately neither
-  a person nor another faceted crystal. An inner container sways gently on its own
-  (independent of the panel's own bob tween on the outer container) so the flow reads as
-  adrift rather than fixed in place; a soft additive glow behind it -- concentric fills
-  fading outward, never a hard-edged disc -- pulses slowly for a
-  "presence" that thin streamlines wouldn't give on their own. A short layered-bell chime (`audio/sfx.ts`'s `playGuardianChime`,
+  instead of a crystal: two cells of one flow, a small one about the head and a large one for
+  the body, each a nest of circles. A turn takes the circles into themselves, which is the
+  symmetry, and the current that runs along them is what it conserves. The two cells turn in
+  opposite senses, as neighbouring cells of such a flow do, the charges carried on each line
+  are always the same in number, and fine closed lines lead up through both cells and back
+  down outside them. Each cell stands on a dark ground, so the lines also read over world 1's
+  pale daytime terrain.
+  Silhouette: two round cells, one over the other, inside a pair of tall loops. A short layered-bell chime (`audio/sfx.ts`'s `playGuardianChime`,
   shared by every guardian panel) plays once as the shop opens, and stays silent when the open
   panel rebuilds itself (a tab, a page, a purchase). Content is laid out top-down
   from a running `y` starting at `top = 20`, opening with the shared guardian header
@@ -1754,21 +1751,13 @@ station motifs are deliberately not tunnels with a visible far end.
 - World 2 only, standing at the middle tile like every other guardian -- same
   landmark/wander/re-open pattern as Noether (see above), just with `art/bloch.ts`'s
   `makeBlochAvatar` and a cyan
-  (`0x8fe8ff`) name label. In place of a head he carries a
-  **Bloch state** -- world 2's own band-structure subject, psi_k(r) = e^(ik.r) u_k(r),
-  drawn as its two factors at once: a fixed row of five haloed ion sites one lattice
-  constant apart, a faint teal envelope whose corrugation repeats exactly with that
-  spacing and piles amplitude onto the sites, and inside it the bright state itself,
-  redrawn every frame off a phase a `repeat: -1` tween advances, with its crests marching
-  steadily through the array, each crest carrying a bead of light along the curve. Only
-  the carrier moves; the envelope stays pinned to the lattice. The
-  carrier's wavelength is deliberately not a multiple of the lattice constant, so the phase
-  really does advance by e^(ik.a) from one cell to the next instead of the two periods
-  collapsing into one. Below the wave there is no solid body at all: the torso is the
-  crystal itself, a tapered open outline holding the lattice's deeper rows -- sites
-  directly below the top row's, one lattice constant apart in both directions, dimming
-  with depth, the taper cutting the lattice off the way a crystal ends at its surface.
-  Silhouette: a broad wave band over a tapered open lattice body.
+  (`0x8fe8ff`) name label. His body is a crystal, columns of ions at one spacing with the bonds
+  between them, tapering downward. Over the shoulders and the head goes the state itself,
+  psi_k(r) = e^(ik.r) u_k(r), with both of its factors in sight: an envelope that repeats
+  exactly with the ions beneath it, and inside it the wave, whose crests travel. The
+  wavelength is deliberately not a multiple of the lattice constant, so the phase really does
+  advance by e^(ik.a) from one cell to the next.
+  Silhouette: a wide wavy arch over a tapered lattice.
 - His panel (`showBlochHub`) is `LIST_DETAIL_PANEL_W` (`720`) wide,
   and is a table+map layout -- the most content-dense guardian panel in the game (avatar/intro, a
   10-row destination table, the Qumatuomi map, a physics blurb, a status/confirm block, and the
@@ -1827,19 +1816,12 @@ station motifs are deliberately not tunnels with a visible far end.
 - World 3 only, standing at the middle tile like every other guardian, and her panel
   auto-opens on reaching that row (`maybeAutoOpenMiddleDialogue`), same as every
   other guardian. Teal-green (`#6ee8ba` label / `0x4ad9a0` avatar accents) name
-  label; her avatar (`art/dresselhaus.ts`'s `makeDresselhausAvatar`) is a figure caught
-  mid-transmutation -- Mildred Dresselhaus's own science made visual: from the waist down
-  she *is* a point-down faceted crystal, shaded facet by facet in the same vocabulary as
-  the game's wild-crystal shards (`art/crystals.ts`), its facet edges lit from a hot core
-  and a few sparkle points twinkling on their own timings, with a dark bust above it that
-  the crystallization is still climbing -- small hexagonal bond fragments growing up from
-  the waist and thinning out as they rise -- and, in place of a face, a slowly rotating
-  hexagonal carbon ring of haloed sites -- the unit every
-  nanostructure she mapped (graphite, graphene, nanotube, fullerene) is assembled from --
-  with a single bright mote riding the ring itself: the delocalized pi electron such a
-  ring shares among all six bonds.
-  Silhouette: a wide angular diamond under a narrow bust, the roster's only bottom-heavy
-  angular outline.
+  label; her avatar (`art/dresselhaus.ts`'s `makeDresselhausAvatar`) is three ways of
+  joining the same carbon atoms, which is her own gift of becoming another crystal: the head
+  is a fullerene, the body one sheet of the honeycomb rolled into a tube, wide at the
+  shoulder, and at its foot the roll comes open into the flat sheet, loose rings drifting off
+  it.
+  Silhouette: a ball over a waisted tube of hexagons.
 - Her panel is a list+detail layout (`scenes/panels/listDetail.ts`, "List+detail panels"
   above), not the tab-content/footer shop shape -- every defeated wild material
   (`defeatedMaterials`, or in Superposition Mode every crystal in the game --
@@ -1871,14 +1853,14 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 4 only, standing at the middle tile like every other guardian. Blue-violet
   (`#8fa0ff` label / `0x6a7fff` avatar accents) name label; his avatar
-  (`art/landau.ts`'s `makeLandauAvatar`) is not a robed figure at all: the whole body
-  is the Landau-quantized spectrum itself, drawn as five equal-length horizontal rungs at
-  even spacing (a Landau level is flat, and the oscillator ladder puts every gap at the
-  same `ħω_c`), brightest at the bottom and dimming upward, over a single faint parabola
-  standing for the free band the field quantizes. One bright electron jumps rung to rung
-  on a stepped tween -- never a slide, since there is no energy between two levels -- and
-  the orbit glyphs read 'ħω'. Silhouette: a stack of horizontal bars, the roster's only
-  rung ladder.
+  (`art/landau.ts`'s `makeLandauAvatar`) is the Landau-quantized
+  spectrum, seen as the orbits it stands for: each level is a flat ring, all of them one
+  spacing apart in height (the ladder puts every gap at the same `ħω_c`), and the ring of
+  level n is as wide as its cyclotron orbit, which grows as `sqrt(2n + 1)`. That is what gives
+  him his shoulders. The lower levels are filled and the upper ones empty, the field goes
+  straight up through him and on both sides, and one electron runs round its level and then
+  jumps to the next, never a slide, since there is no energy between two levels. Silhouette: a
+  stack of flat rings between upright arrows.
 - **List+detail layout** (`scenes/panels/landau.ts`, "List+detail panels" above, at the shared
   `LIST_DETAIL_PANEL_W`): his two quiz-gated Analytic moves (`data/materials.ts`'s
   `ANALYTIC_MOVE_IDS`, a hardcoded pair, `skyfallBeam`/`groundEruption`) are two rows in the left
@@ -1970,11 +1952,11 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 5 only, standing at the middle tile like every other guardian. Green (`0x4fd97a`)
   name label; his avatar (`art/majorana.ts`'s `makeMajoranaAvatar`) is a
-  figure split clean down the middle -- two mirrored half-cloaks and half-heads with a gap
-  of dark between them, held together only by a thread of pulsing motes down the seam (one
-  fermion carried as two spatially separated Majorana halves, the shared nonlocal state the
-  visible link), the halves breathing apart and back together without ever separating, with
-  'γ' orbit glyphs. Silhouette: the roster's only bisected outline.
+  figure cut in two from the head down, its halves the mirror of one another, breathing apart
+  and together without ever closing (one fermion carried as two separated Majorana halves).
+  Under them hangs a Kitaev chain: neighbouring sites are bound in pairs, and at each end one
+  is left without a partner. Those two are the bright ones, and since together they are a
+  single state, they pulse as one. Silhouette: the roster's only bisected outline.
 - His panel is a single list+detail step (`scenes/panels/listDetail.ts`, "List+detail panels"
   above), browsed by *hybrid result* rather than by ingredient: the left column lists every
   named `data/materials.ts` `HYBRID_RECIPES` result reachable from the player's defeated wild
@@ -2012,12 +1994,13 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 6 only, standing at the middle tile like every other guardian. Rust/amber
   (`0xc9884a`) name label; his avatar (`art/anderson.ts`'s
-  `makeAndersonAvatar`) has no outline at all: the figure is a loose scatter of chunky
-  disconnected fragments -- densest through the torso, thinning toward the edges like a
-  localized wave's decaying envelope -- with one bright site pulsing at the heart where the
-  amplitude is trapped, plus four orbiting `×` impurity glyphs. Nothing connects the
-  fragments (deliberately unlike Feynman's propagator lattice beside him in the Lab):
-  disorder has no bonds, only sites. Silhouette: the roster's only fragmented outline.
+  `makeAndersonAvatar`) has no outline at all: the figure is a scatter of splinters, no two alike, that
+  only the eye puts together into a head and a pair of shoulders. The light on each is the
+  amplitude of a localized state there, random from one to the next and, taken together,
+  falling off exponentially from the heart. The broken lines around it are its contours, and
+  sparks leave the heart and turn back: a wave in there does not spread. Nothing connects the
+  splinters (deliberately unlike Feynman's propagators beside him in the Lab). Silhouette: the
+  roster's only fragmented outline.
 - The panel is a two-step flow, but only the first step (picking which host to dope in) is a
   list+detail layout (`scenes/panels/listDetail.ts`, "List+detail panels" above) -- the second
   step (which specific move to learn) stays a plain paginated
@@ -2055,13 +2038,12 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 7 only, standing at the middle tile like every other guardian. Amber (`#ffa64a`) name label -- the same amber the world's earlier guardian
   used, free to reuse once nothing else in the roster claims it. His avatar
-  (`art/feynman.ts`'s `makeFeynmanAvatar`) has no cloak/robe fill at all: a loose
-  humanoid lattice of bright vertex points connected by straight propagator lines, two
-  small pulsing loop-insertion circles along the torso/hip lines (the diagrammatic mark
-  of a higher-order correction), and four small vertex dots orbiting in place of another
-  guardian's orbiting glyphs. Silhouette: the roster's only connected line-lattice
-  outline -- Anderson beside him in the Lab is the scatter with no connecting lines at
-  all, this is the construct that is nothing but connections.
+  (`art/feynman.ts`'s `makeFeynmanAvatar`) is a diagram: vertices joined by straight
+  propagators, each with the arrow that says which way it runs, wavy lines exchanged between
+  them, and round the head a closed loop, the mark of a correction of the next order. From one
+  side to the other a particle goes by every path at once, faint where neighbouring paths
+  cancel and bright along the one where they agree. Silhouette: the roster's only angular line
+  figure, crossed by a bundle of paths.
 - A list+detail panel (`LIST_DETAIL_PANEL_W`, "List+detail panels" above). The left column
   lists every unlocked move the player's present form can host (`getUnlockedMoves` filtered
   through `compatibleMoves`), plus every unlocked one of Kondo's screenings whatever form is
@@ -2114,12 +2096,12 @@ station motifs are deliberately not tunnels with a visible far end.
 - World 8 only, standing at the middle tile like every other guardian. Rust-orange
   (`0xe86a44`) name label -- distinct from Anderson's own rust/amber
   (`0xc9884a`) above; his avatar (`art/kondo.ts`'s `makeKondoAvatar`) is the Kondo effect
-  drawn whole: a deliberately small dark figure (the local moment) carrying one bold
-  pulsing spin arrow, wrapped inside a much larger screening cloud of open
-  conduction-electron arcs in two counter-rotating shells -- the same enclosing shape,
-  and the same arc-shell vocabulary, as the persistent aura his self-buff moves wrap
-  around a crystal in battle (`art/screeningAuras.ts`). The arcs are the avatar's outer
-  edge; there is no robe under them. Silhouette: the roster's only round, enclosing outline.
+  drawn whole: the slender figure in the middle is the moment, still, one spin up from head to
+  foot, and around it turns the cloud of conduction electrons that screens it. Their spins
+  point down, against his, so that from outside the two together carry no moment. The cloud is
+  densest close to him and thins outward, the same enclosing shape as the aura his self-buff
+  moves wrap around a crystal in battle (`art/screeningAuras.ts`). Silhouette: the roster's
+  only round, enclosing outline.
 - List+detail layout (`scenes/panels/listDetail.ts`, "List+detail panels" above), the same shape
   Noether's Moves tab and Feynman's own move-leveling list use: the left column names all
   five of `data/materials.ts`'s `KONDO_MOVE_IDS` (Spin Screening, Charge Screening, Symmetry
@@ -2154,18 +2136,14 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 9 only, standing at the middle tile like every other guardian. Lavender
   (`#c9a8e0` label / `0xa878c9` avatar accents) name label; her avatar
-  (`art/franklin.ts`'s `makeFranklinAvatar`) is a slim experimenter holding her detector
-  plate out in front of her like a shield -- which is what her always-on defensive
-  passives are. The plate is a dark upright sheet of film -- the rectangular format these
-  images are exposed on -- gripped by two hands at its edges and printed
-  with the diffuse Debye-Scherrer ring pattern porous/amorphous carbon scatters an X-ray
-  beam into: concentric rings pulsing on offset timings around a dim central beam spot,
-  with scattered pore sites between them -- a dusty amethyst/lavender palette distinct
-  from Anderson's rust/amber despite the shared defect/disorder theme. Silhouette: a head
-  and narrow shoulders over one hard-edged upright slab. The rectangle is load-bearing at
-  Lab scale, where the guardians stand small and side by side: Kondo's screening shells
-  are a disc by necessity, since an enclosing cloud is that physics, so a round plate here
-  would leave the two sharing one outline and separable only by colour.
+  (`art/franklin.ts`'s `makeFranklinAvatar`) is an experiment. A thin beam
+  comes up from below into the sample at the heart, a grain of carbon full of pores, and
+  leaves it as cones, one inside the other; where a cone meets the film it leaves a ring. The
+  rings are soft, where a perfect crystal would leave sharp spots, and that softness is what
+  tells of the disorder. In the middle of the rings the beam itself arrives, which is her
+  head. Silhouette: a square film over a cone that narrows to a line. The square is
+  load-bearing at Lab scale: Kondo's cloud is a disc by necessity, so a round film here would
+  leave the two sharing one outline and separable only by colour.
 - List+detail layout (`scenes/panels/franklin.ts`, `LIST_DETAIL_PANEL_W`, the same shape
   and column geometry as Kondo's panel above): the left column lists the five passives (`data/passives.ts`'s
   `FRANKLIN_PASSIVE_IDS` -- Diffraction Shadow, Satellite Reflection, Amorphous Halo, Last
@@ -2218,14 +2196,13 @@ station motifs are deliberately not tunnels with a visible far end.
 - World 10 only, standing at the middle tile like every other guardian -- the last one the
   player reaches. Olive (`0xc9d84a`) name label, carried over from the
   Curie identity's own palette; her avatar (`art/sklodowskaCurie.ts`'s
-  `makeSklodowskaCurieAvatar`) is a radiant source: the tallest, narrowest figure in the
-  roster, a spire-like gown tapering to a single point below every other guardian's hem,
-  crowned by a pulsing fan of seven straight rays streaming off the head -- emission from
-  a radioactive source, and the shape of the Nova/Meteor ultimates she teaches -- with a
-  small crystal shard inside a pulsing ring at her chest (a Curie-temperature transition,
-  order turning on and off). The finale-only outer halo ring and the eight-point starburst
-  orbit (double the usual four) mark her as the guardians' capstone rather than a mid-game
-  stop. Silhouette: the roster's only tall spike-with-ray-crown outline.
+  `makeSklodowskaCurieAvatar`) is a radioactive source and the
+  law of its decay. The head is a grain of radium that throws rays in every direction, and out
+  of it come the three that a magnetic field tells apart: the heavy alpha, bent a little one
+  way, the light beta, bent strongly the other, and the gamma, which goes straight. The body
+  is the number of atoms left as time runs down the figure: wide at the shoulders and down to
+  half its width after every half-life, each marked by a bar. Silhouette: a star over a
+  funnel that thins out for ever.
 - **List+detail layout** (`scenes/panels/sklodowskaCurie.ts`, the same shape Landau's
   own panel above uses): her two Ultimate moves
   (`data/materials.ts`'s `ULTIMATE_MOVE_IDS` -- `ultimateMeteor`/`ultimateNova`) are two rows in
@@ -2305,10 +2282,10 @@ station motifs are deliberately not tunnels with a visible far end.
   own left column paginates the same candidate-pool-can-outgrow-one-screen way, just via
   `renderListColumn` rather than this function.
 - One button per row, same treatment as every other dialogue button, followed -- only
-  once the list is longer than one page -- by a single shared row holding `<- Prev`
+  once the list is longer than one page -- by a single shared row holding `◀ Prev`
   (left), a small blue-grey `Page N/M` label (centered, vertically centered against the
-  buttons' own height), and `Next ->` (right), rather than a button row with the page
-  label on a separate line beneath it: `<- Prev`/`Next ->` each dim to 35% alpha and go
+  buttons' own height), and `Next ▶` (right), rather than a button row with the page
+  label on a separate line beneath it: the two arrows each dim to 35% alpha and go
   inert at the start/end of the list.
 - The actual row count per page isn't a fixed number: each candidate's own label is
   measured for real at the current Settings-panel text-size preset (`ui/text.ts`'s
@@ -2503,6 +2480,28 @@ world are shaped, since world N's start is world N-1's exit.
 - The plate under the thumb is the one that is held: a thumb that slides from one arrow onto
   another turns the walk, and one that slides off all four stops it.
 
+## On a phone
+
+- **The whole game works well on a smartphone, menus included.** Locked by the owner on
+  2026-12-26: "manus should also work well in a smartphobe (the whole game should, lock it)".
+  The reference is a phone held sideways, `844x390` CSS pixels, where the canvas is shown at
+  about `0.8` of its size and the text starts at Large. It holds for every new screen, panel
+  and prompt, and `npm run component-check`'s two `phone:` tests are its measure.
+- **What is pressed is as tall as a finger needs.** On a handheld (`isHandheldDevice()`) a
+  button, a row, a tab or a value plate is at least `TAP` (`42`) canvas pixels tall, about 34 on the
+  phone's own scale (`ui/touch.ts`'s `fingerHeight`/`forFinger`). A list then shows fewer rows a
+  page, and a page of battle moves holds two instead of three.
+- **A touch beside a button takes it.** On any touchscreen a touch that meets nothing takes the
+  nearest target within a finger's reach (`installFingerReach`), never one behind the open
+  panel.
+- **No line is set below `NOTE_PX` (`15`) in a panel there**, whatever cap its panel gives it
+  (`notePx`), and never above the size the player's own preset asks for.
+- **Nothing asks for a key or a hover.** A hint that names a key names the tap instead, and what
+  a hover shows is also written where a tap leads.
+- **The game is played sideways.** An upright phone shows only "Turn your phone sideways to
+  play." (`index.html`'s `#turn`), and full screen locks the landscape where the browser allows
+  it.
+
 ## The between-worlds story beat (`OverworldScene.showStoryBeat`)
 
 - One paragraph of `data/story.ts`'s `STORY_BEATS` on a single panel, under the picture of that
@@ -2545,7 +2544,7 @@ world are shaped, since world N's start is world N-1's exit.
   10's second page is two chapters and plays as two screens, split at the middle of its
   paragraphs, the reveal under `10-decoherence` and the record under `10-record`. They are the
   same chapters, texts and pictures the Lab's Story station lists ("Story plates" below). Every
-  screen but the last reads "Next ->"; the last reads "Onward," which marks the world seen,
+  screen but the last reads "Next ▶"; the last reads "Onward," which marks the world seen,
   persists, and closes the dialogue.
 - A screen is still never trusted to fit. `renderWorldLorePage` takes a paragraph list and the
   plate's id, measures its own continue button first so the fit budget uses the button's real
@@ -2566,7 +2565,7 @@ world are shaped, since world N's start is world N-1's exit.
   crystal, italic line beneath), but stroked in red (`0xff6666`) instead of blue-grey or
   gold. The taunt is two pages, chained the same destroy-and-rebuild way the world-entry
   lore screen above is: `data/worldLore.ts`'s `RIVAL_TAUNTS` supplies `part1` (rendered with
-  a "Next ->" button) and `part2` (rendered with the mandatory "Battle!" button -- no "let me
+  a "Next ▶" button) and `part2` (rendered with the mandatory "Battle!" button -- no "let me
   pass," since a gate that can be skipped isn't a gate); a world with no `RIVAL_TAUNTS` entry
   falls back to a single generic line instead. With Story Screens off the confirm goes
   straight into the fight: the taunt pages carry only forward buttons, so they are pacing
@@ -2978,11 +2977,12 @@ world are shaped, since world N's start is world N-1's exit.
   shrink-to-fit every other fixed-budget text block in the game uses) rather than climbing
   up into the player's crystal and nameplate, so a one-line per-turn message renders at
   the full text-size preset and only a genuinely long wrapped one trades size for lines.
-  The end-of-battle summary reuses the same helper with a much higher ceiling (`150`) and a
-  wider wrap, since it runs several lines longer once the physics blurb
-  (`data/materialdex.ts`'s `materialBlurbFor`, the Brief blurb while the Settings station's
-  Text Length row is on Brief and the full one on Detailed) is appended after the flavor/token lines, and
-  the move menu it would otherwise have to stay clear of is already destroyed by then.
+- **The end-of-battle summary is a panel of its own** (`BattleScene.showSummary`, up to `720`
+  wide, centred over the scrim): how the fight ended in bold gold, or rose after a loss; what it
+  paid, in the display face beside the qumatessence icon; the physics blurb of what was fought
+  (`data/materialdex.ts`'s `materialBlurbFor`, the Brief one while the Settings station's Text
+  Length row is on Brief); and the way out, small and blue-grey. Where the four do not fit under
+  one another at the text size, all of them are set smaller together.
 - Per-turn log text appends "No natural defense against this!" when the quasiparticle
   mismatch multiplier fires (`BattleScene.resolveHit`, the sole type-interaction rule in
   battle -- see DESIGN.md §3/§4), then "A coherent critical hit!" for a crit, then the
@@ -3073,7 +3073,7 @@ world are shaped, since world N's start is world N-1's exit.
   that has no usable move in it never becomes a page at
   all (a player with no analytic/ultimate moves bought, or no Kondo move active, never sees an
   empty
-  one). Every page holds at most `MOVE_MENU_MAX_ROWS` (3) moves -- a section with more than
+  one). Every page holds at most `MOVE_MENU_MAX_ROWS` (3) moves, two on a handheld -- a section with more than
   that (`BattleScene.moveMenuPages`) splits into several same-label pages instead of
   cramming more rows onto one page, so every page's row budget (and so its font size) stays
   close to identical regardless of how many moves a section has in total. `ATTACKS` for a
@@ -3198,10 +3198,11 @@ world are shaped, since world N's start is world N-1's exit.
   in physics. A screening cloud is demonstrated on the player's own crystal rather than thrown
   across the stage, and states its own effect line, at its carried tier, in place of the carrier line. The panel's
   one button is the left column's "Close".
-- "Stats" keeps the generic info panel (`showInfoPanel`, `560` wide):
-  Energy/Momentum/Lifetime plus qumatessence and current form name, then where to raise them
-  (Noether's shop), or that all three are at their maximum once they are, ending in a single
-  "Close" button.
+- **"Stats" is a table** (`showStatsPanel`, `600` wide): one row each for Energy, Momentum and
+  Lifetime with its value in gold and what it does in blue-grey, a row with the crystal and the
+  name of the current form, hairline rules between them, the balance in the corner, and a line
+  on where to raise the three (Noether), or that all are at their maximum. A single "Close"
+  button ends it.
 - **"Abilities" is a list+detail browse** (`showAbilitiesPanel`, `LIST_DETAIL_PANEL_W`, the
   same scaffolding as the Moves station above): the left column lists the
   passives the crystal runs right now -- first, only while the current form is a hybrid, its
@@ -3226,8 +3227,8 @@ world are shaped, since world N's start is world N-1's exit.
 
 - **Every guardian the player has met stands in the Lab as their own avatar, and clicking one
   opens that guardian's panel directly.** The avatar is the same `art/<guardian>.ts` builder
-  their overworld sprite and their panel's own header portrait use, drawn at scale `0.5` inside a
-  ring in the guardian's own colour (`GUARDIAN_RING`) -- small enough to sit in an `88x72` slot, still distinct enough that ten of them read as ten
+  their overworld sprite and their panel's own header portrait use, floating free in the room
+  with no ring or plate around it (`GUARDIAN_AVATAR_SCALE` `0.72`, a `3`px float) -- small enough to sit in an `88x72` slot, still distinct enough that ten of them read as ten
   different figures. Registry `metGuardians` decides who is present; Superposition Mode stands
   all ten regardless.
 - **Ten fixed slots, five per cluster, in the two upper corners.** Each cluster is stacked one
@@ -3272,7 +3273,7 @@ world are shaped, since world N's start is world N-1's exit.
 - Same frame as the Lab's other reference stations, sized
   `(CANVAS_W - 60)` wide with height grown to fit. A table: one row per setting, the setting's
   name and a muted blue-grey line saying when a change to it lands ("On the next map.",
-  "Immediately.", "On your next battle.", "On the next world.") in a `220`-wide left column,
+  "Immediately.", "On your next battle.", "On the next world.") in a `300`-wide left column,
   and every value that setting can take as its own small plate along the row. The current
   value is a chosen plate, the others idle ones --
   the same pair a list+detail panel's rows use. Clicking a value picks it
@@ -3300,14 +3301,8 @@ world are shaped, since world N's start is world N-1's exit.
   is dropped entirely where the API is unavailable (an iPhone browser).
 - The category strip, the name column and its "when" line are capped at the 1.5x text preset
   (the same cap tutorial popups use); the value plates themselves, the part that is clicked,
-  keep the player's full chosen size. A value plate is ~43px tall at the Large preset, so no
-  row is shorter than ~55px there, and the whole roster on one screenful does not fit the
-  canvas -- which is what the categories buy. Measured at Large, the tallest category is
-  Story, whose three rows (Text Length carrying a five-line "when") reach 457 of the canvas's
-  480 pixels, and Presentation's four rows (Full Screen carrying a four-line "when", Touch
-  Controls a three-line one) reach 448. That is the practical ceiling: a row costs roughly
-  100px there, so a fifth Presentation row or a fourth Story row would not fit, and a longer
-  "when" on the Text Length row would not either. Re-measure before adding one anywhere rather
+  keep the player's full chosen size. At Large the whole roster on one screenful does not fit
+  the canvas, which is what the categories buy. Re-measure before adding a row anywhere rather
   than reasoning from the row count alone.
 - Turning the music off lives here as the `MUSIC_STYLE_PRESETS` "Mute" value rather than as
   a key: it is a preference a player sets once, so it belongs with the other preferences and
@@ -3325,7 +3320,7 @@ world are shaped, since world N's start is world N-1's exit.
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
   measured from the popup's own title and button plus a 16px bottom margin. Every current tip
   is a single paragraph, so that fitting only ever shrinks; a tip written with a paragraph
-  break would instead continue on a further screen whose button reads "Next ->", and `onClose`
+  break would instead continue on a further screen whose button reads "Next ▶", and `onClose`
   fires only once the last screen is dismissed.
   The body is `data/tutorial.ts`'s `tipBodyFor(id, length)`: the Brief body from
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body

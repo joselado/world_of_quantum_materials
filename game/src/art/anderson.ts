@@ -1,121 +1,122 @@
-import Phaser from 'phaser';
-import { shade } from './colors';
+import type Phaser from 'phaser';
+import { bloom, css, curve, glowLine, orb, type Ctx, type Pt } from './guardians/light';
+import { breathe, floating, paintedLayer } from './guardians/figure';
+import { seededRandom } from './colors';
 
-// Anderson's avatar -- world 6's guardian (disorder and localization, and
-// the doping mechanic that embeds an impurity's move in the player). The
-// figure has no outline at all: it is a loose scatter of chunky disordered
-// fragments -- densest through the torso, thinning toward the edges like a
-// localized wave's decaying envelope -- with one bright site pulsing at the
-// heart where the amplitude is trapped. Nothing connects the fragments
-// (unlike Feynman's propagator lattice next to him in the Lab): disorder
-// has no bonds, only sites. Orbit glyphs read '×', the impurity marks.
-//
-// Drawn in local space centered on the chest/torso (0,0), same convention
-// as every other avatar builder: an internal sway tween is baked in, so
-// callers are free to layer their own position/bob tween on top.
-export function makeAndersonAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObjects.Container {
-  const S = 30 * scale;
-  const rust = 0xc9884a;
+// Anderson's avatar -- world 6's guardian (disorder and localization, and the
+// doping that puts an impurity into the player's crystal). Nothing in him is
+// connected: he is a scatter of splinters, no two alike, that only the eye
+// puts together into a head and a pair of shoulders. The light on each is the
+// amplitude of a localized state there, random from one to the next and, taken
+// together, falling off exponentially from the heart. The broken lines around
+// it are its contours, one factor of the amplitude apart. Sparks leave the
+// heart and turn back: a wave in there does not spread.
+const COPPER = 0xffa35c;
+const PALE = 0xfff0e0;
+const DEEP = 0x26110a;
+const HEART: Pt = { x: 0, y: -4 };
+const HEAD: Pt = { x: 0, y: -28 };
 
-  const outer = scene.add.container(0, 0);
+// Half the width of the body at a height, and nothing outside it.
+const bodyHalf = (y: number) => (y < -17 || y > 33 ? 0 : 20 * Math.min(1, ((y + 17.5) / 4) ** 0.6) * (1 - ((y + 17) / 51) ** 1.25));
 
-  const glow = scene.add.graphics();
-  glow.setBlendMode(Phaser.BlendModes.ADD);
-  glow.fillStyle(rust, 0.16);
-  glow.fillCircle(0, -S * 0.15, S * 0.85);
-  outer.add(glow);
-  scene.tweens.add({
-    targets: glow,
-    alpha: { from: 0.55, to: 1 },
-    scaleX: { from: 0.9, to: 1.1 },
-    scaleY: { from: 0.9, to: 1.1 },
-    duration: 1600,
-    yoyo: true,
-    repeat: -1,
-    ease: 'Sine.easeInOut',
-  });
-
-  const sway = scene.add.container(0, 0);
-  outer.add(sway);
-  scene.tweens.add({ targets: sway, angle: { from: -2.7, to: 2.7 }, duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-  // The fragments: each a small rotated quad, hand-placed so the scatter
-  // still suggests a standing figure -- a head-cluster, shoulders, a dense
-  // torso, a flaring hem -- while every piece stays disconnected. `spread`
-  // is the fragment's half-size; pieces stay chunky (>= 0.07*S) so the
-  // scatter survives the Lab's 0.55 scale instead of dissolving into dust.
-  const fragments: { x: number; y: number; r: number; rot: number; tint: number; alpha: number }[] = [
-    // head cluster
-    { x: -0.08, y: -0.62, r: 0.13, rot: 0.4, tint: 10, alpha: 0.95 },
-    { x: 0.12, y: -0.52, r: 0.1, rot: 1.1, tint: -5, alpha: 0.9 },
-    { x: -0.02, y: -0.4, r: 0.09, rot: 2.0, tint: 0, alpha: 0.85 },
-    // shoulders
-    { x: -0.32, y: -0.22, r: 0.12, rot: 0.9, tint: -10, alpha: 0.9 },
-    { x: 0.3, y: -0.26, r: 0.11, rot: 2.4, tint: -10, alpha: 0.9 },
-    // torso, dense around the localized core
-    { x: -0.14, y: -0.06, r: 0.11, rot: 1.6, tint: 5, alpha: 0.95 },
-    { x: 0.16, y: 0.02, r: 0.12, rot: 0.2, tint: 5, alpha: 0.95 },
-    { x: 0.0, y: 0.18, r: 0.1, rot: 2.8, tint: 0, alpha: 0.9 },
-    { x: -0.24, y: 0.16, r: 0.09, rot: 1.2, tint: -15, alpha: 0.85 },
-    // hem, flaring wider and fading
-    { x: -0.36, y: 0.48, r: 0.12, rot: 0.7, tint: -20, alpha: 0.75 },
-    { x: -0.1, y: 0.6, r: 0.13, rot: 1.9, tint: -15, alpha: 0.8 },
-    { x: 0.18, y: 0.54, r: 0.11, rot: 2.6, tint: -20, alpha: 0.75 },
-    { x: 0.4, y: 0.42, r: 0.09, rot: 0.3, tint: -25, alpha: 0.65 },
-    // stray far sites -- the envelope's decaying tail
-    { x: -0.56, y: 0.06, r: 0.07, rot: 1.4, tint: -30, alpha: 0.5 },
-    { x: 0.54, y: 0.2, r: 0.07, rot: 2.2, tint: -30, alpha: 0.5 },
-  ];
-  const body = scene.add.graphics();
-  fragments.forEach((f) => {
-    const cx = f.x * S;
-    const cy = f.y * S;
-    const r = f.r * S;
-    body.fillStyle(shade(rust, f.tint), f.alpha);
-    body.fillPoints(
-      [
-        { x: cx + Math.cos(f.rot) * r, y: cy + Math.sin(f.rot) * r },
-        { x: cx + Math.cos(f.rot + 1.8) * r * 0.8, y: cy + Math.sin(f.rot + 1.8) * r * 0.8 },
-        { x: cx + Math.cos(f.rot + Math.PI) * r * 1.1, y: cy + Math.sin(f.rot + Math.PI) * r * 1.1 },
-        { x: cx + Math.cos(f.rot + 4.6) * r * 0.9, y: cy + Math.sin(f.rot + 4.6) * r * 0.9 },
-      ],
-      true
-    );
-  });
-  sway.add(body);
-
-  // The localized site: one bright point at the heart of the scatter, with
-  // an additive halo, pulsing in place -- amplitude trapped by disorder
-  // rather than spreading. The only bright thing in the whole figure.
-  const core = scene.add.graphics();
-  core.setBlendMode(Phaser.BlendModes.ADD);
-  core.fillStyle(rust, 0.35);
-  core.fillCircle(0, S * 0.02, S * 0.2);
-  core.fillStyle(0xffffff, 0.95);
-  core.fillCircle(0, S * 0.02, S * 0.085);
-  sway.add(core);
-  scene.tweens.add({
-    targets: core,
-    alpha: { from: 0.6, to: 1 },
-    duration: 900,
-    yoyo: true,
-    repeat: -1,
-    ease: 'Sine.easeInOut',
-  });
-
-  const orbit = scene.add.container(0, 0);
-  for (let i = 0; i < 4; i++) {
-    const ang = (i * Math.PI) / 2;
-    const spark = scene.add
-      .text(Math.cos(ang) * S * 0.95, Math.sin(ang) * S * 0.95 - S * 0.1, '×', {
-        fontSize: `${Math.round(S * 0.34)}px`,
-        color: '#c9884a',
-      })
-      .setOrigin(0.5);
-    orbit.add(spark);
+function splinter(ctx: Ctx, x: number, y: number, size: number, lean: number, light: number, random: () => number) {
+  // A sliver with a ridge down it: one side lit and one not.
+  const long = size * (0.9 + 0.8 * random());
+  const wide = size * (0.45 + 0.3 * random());
+  const ridge = (random() - 0.5) * wide * 0.7;
+  const tone = (t: number) => {
+    const [a, b] = t < 0.5 ? [[74, 34, 18], [214, 116, 58]] : [[214, 116, 58], [255, 240, 222]];
+    const f = Math.min(1, t < 0.5 ? 2 * t : 2 * t - 1);
+    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`;
+  };
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(lean);
+  for (const [side, t] of [[-1, 0.25 + 0.75 * light], [1, 0.08 + 0.5 * light]]) {
+    ctx.fillStyle = tone(Math.min(1, t));
+    ctx.beginPath();
+    for (const [px, py] of [[ridge, -long], [side * wide, -long * 0.15], [side * wide * 0.55, long * 0.75], [ridge * 0.5, long]]) ctx.lineTo(px, py);
+    ctx.closePath();
+    ctx.fill();
   }
-  sway.add(orbit);
-  scene.tweens.add({ targets: orbit, angle: 360, duration: 4600, repeat: -1, ease: 'Linear' });
+  ctx.restore();
+}
 
+function paintSplinters(ctx: Ctx) {
+  const random = seededRandom(1958);
+  const placed: (Pt & { r: number })[] = [];
+  // Room for each is found by trying: large ones near the heart, small ones
+  // everywhere, never one on another.
+  for (let tries = 0; tries < 2600; tries++) {
+    const y = -17 + 50 * random();
+    const x = (2 * random() - 1) * 24;
+    const over = Math.abs(x) - bodyHalf(y);
+    // A few stand outside the figure, further apart the further out.
+    if (over > 0 && random() > 0.1 * Math.exp(-over / 4)) continue;
+    const far = Math.hypot(x - HEART.x, y - HEART.y);
+    const r = (0.9 + 2.5 * Math.exp(-far / 17) * (0.45 + 0.9 * random())) * (over > 0 ? 0.65 : 1);
+    if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < 0.92 * (p.r + r))) continue;
+    placed.push({ x, y, r });
+    const light = Math.exp(-far / 19) * (0.55 + 0.75 * random());
+    splinter(ctx, x, y, r, (random() - 0.5) * 2.2, light, random);
+  }
+  // The head, in pieces as well, round its own light.
+  bloom(ctx, HEAD.x, HEAD.y, 13, COPPER, 0.5);
+  for (let i = 0; i < 9; i++) {
+    const a = (i * 2 * Math.PI) / 9 + 0.3 * random();
+    splinter(ctx, HEAD.x + 4.3 * Math.cos(a), HEAD.y + 5.7 * Math.sin(a), 2 + 0.6 * random(), a + 1.2 + random(), 0.55 + 0.4 * random(), random);
+  }
+  ctx.save();
+  ctx.translate(HEAD.x, HEAD.y);
+  ctx.scale(1, 1.4);
+  orb(ctx, 0, 0, 3.5, COPPER);
+  ctx.restore();
+}
+
+// Where the amplitude has fallen by one factor more, on a random ground: a
+// line that wanders, and is broken where a splinter stands in its way.
+function paintContours(ctx: Ctx) {
+  bloom(ctx, HEART.x, HEART.y, 34, COPPER, 0.3);
+  const random = seededRandom(33);
+  for (let k = 0; k < 4; k++) {
+    const r = 13 + 6.6 * k;
+    const waves = Array.from({ length: 7 }, (_, m) => ({ m: m + 2, a: (random() * 0.17) / Math.sqrt(m + 1), p: random() * 2 * Math.PI }));
+    const at = (u: number): Pt => {
+      const a = 2 * Math.PI * u;
+      const rr = r * (1 + waves.reduce((sum, w) => sum + w.a * Math.cos(w.m * a + w.p), 0));
+      return { x: HEART.x + rr * Math.cos(a) * 1.02, y: HEART.y + rr * Math.sin(a) };
+    };
+    const alpha = 0.95 * Math.exp(-0.5 * k);
+    for (let u = 0; u < 1; ) {
+      const run = 0.03 + 0.1 * random();
+      const from = u;
+      const to = Math.min(1, u + run);
+      glowLine(ctx, curve(ctx, (t) => at(from + (to - from) * t), 16), 0.42, COPPER, PALE, alpha);
+      u = to + 0.012 + 0.035 * random();
+    }
+  }
+}
+
+export function makeAndersonAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObjects.Container {
+  const { outer, inner } = floating(scene, 1.2, 2700);
+  const contours = paintedLayer(scene, 'anderson-contours', scale, paintContours, { body: { edge: DEEP } });
+  inner.add(contours);
+  breathe(scene, contours, { alpha: { from: 0.65, to: 1 } }, 2300);
+  inner.add(paintedLayer(scene, 'anderson-body', scale, paintSplinters, { body: { edge: DEEP } }));
+  const heart = paintedLayer(scene, 'anderson-heart', scale, (ctx) => {
+    bloom(ctx, HEART.x, HEART.y, 14, COPPER, 0.85);
+    ctx.fillStyle = css(0xffffff, 0.25);
+    orb(ctx, HEART.x, HEART.y, 4.2, COPPER);
+  });
+  inner.add(heart);
+  breathe(scene, heart, { alpha: { from: 0.6, to: 1 } }, 1300);
+  for (let i = 0; i < 5; i++) {
+    const angle = 0.4 + i * 1.27;
+    const reach = [19, 14, 22, 16, 20][i] * scale;
+    const spark = paintedLayer(scene, 'anderson-spark', scale, (ctx) => orb(ctx, HEART.x, HEART.y, 1.6, COPPER));
+    inner.add(spark);
+    scene.tweens.add({ targets: spark, x: { from: 0, to: reach * Math.cos(angle) }, y: { from: 0, to: reach * Math.sin(angle) }, alpha: { from: 1, to: 0.1 }, duration: 1500 + 240 * i, delay: 310 * i, yoyo: true, repeat: -1, ease: 'Sine.easeOut' });
+  }
   return outer;
 }

@@ -151,7 +151,10 @@ Each world's rival is the one encounter that actually gates progress: beat
 it, and the way to the next world opens.
 
 World 9 and World 10's rivals are both missing from the table below, because neither
-has a fixed type.
+has a fixed type. Every other rival is named for a real compound's
+*polycrystalline* form, a solid made of many crystal grains. The golem is built
+from those grains, each one a crystal of that compound, and a dark aura holds
+them together.
 
 World 9's rival is a golem like the others, but the Defect Scars are patched
 together from every world before them, so which compound it is, and with it
@@ -160,6 +163,7 @@ only for that visit. It fights with that compound's own signature
 quasiparticle, decohered like every golem's, plus Phonon Beam.
 Check the boss preview on the goal tile before you commit to a form.
 
+<!-- SPOILER START -->
 World 10's rival, The Adapted, is "a model of you": it starts the fight
 mirroring whichever type you're currently wearing, then reshapes itself
 every time you land a hit, always taking on the type and look of a real
@@ -174,10 +178,8 @@ on a bar the size of your own; and when that falls, The Quantum Adapted, a
 lit smoke that answers as a different real compound every round, named in
 the log before you pick, and throws whichever basic move your own crystal
 cannot host. Your HP refills between the three, and losing at any of them
-starts the next attempt from the first. Every other rival is named
-for a real compound's *polycrystalline* form, a solid made of many crystal
-grains. The golem is built from those grains, each one a crystal of that
-compound, and a dark aura holds them together.
+starts the next attempt from the first.
+<!-- SPOILER END -->
 
 <!-- GENERATED:RIVALS_TABLE START -->
 | World | Rival | Type |

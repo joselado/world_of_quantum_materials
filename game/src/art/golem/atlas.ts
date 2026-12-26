@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { getBiome } from '../biomes';
-import { displayScale } from '../displayScale';
+import { displayScale, repaintWhenSharper } from '../displayScale';
 import { addPaintedTexture } from '../paintedTexture';
 import { getRival, RIVAL_9_TYPES, WORLD_RIVALS } from '../../data/materials';
 import type { CrystalVariant } from '../../data/types';
@@ -38,7 +38,7 @@ export interface GolemPiece {
 }
 export interface GolemAtlas {
   key: string;
-  // Units of size per texel of the body.
+  // Units of size per pixel of an image of the body.
   unit: number;
   look: GolemLook;
   // Back to front. A piece's light is the frame of its name and '-light', at LIGHT_SHRINK.
@@ -87,11 +87,28 @@ function lookOf(color: number, variant: CrystalVariant, learned?: number): Golem
 // The atlas of a golem of this colour, held until `owner` is destroyed.
 // `learned` is the colour of what The Adapted is a model of: the player's.
 export function golemAtlas(owner: Phaser.GameObjects.GameObject, color: number, variant: CrystalVariant, learned?: number): GolemAtlas {
-  const entry = made(owner.scene.textures, color, variant, learned);
+  const { textures } = owner.scene;
+  let entry = made(textures, color, variant, learned);
+  const first = entry;
   entry.users++;
   owner.once(Phaser.GameObjects.Events.DESTROY, () => entry.users--);
-  letGo(owner.scene.textures);
-  return entry;
+  // A frame has the same name and the same nominal size at every scale, so
+  // the standing figure takes the finer pictures without its motion noticing.
+  repaintWhenSharper(owner, () => {
+    const finer = made(textures, color, variant, learned);
+    if (finer === entry) return;
+    const swap = (o: Phaser.GameObjects.GameObject) => {
+      if (o instanceof Phaser.GameObjects.Container) o.list.forEach(swap);
+      else if (o instanceof Phaser.GameObjects.Image && o.texture.key === entry.key) o.setTexture(finer.key, o.frame.name);
+    };
+    swap(owner);
+    entry.users--;
+    finer.users++;
+    entry = finer;
+    letGo(textures);
+  });
+  letGo(textures);
+  return first;
 }
 
 // Has a golem painted before it is needed, a little in every frame.
@@ -254,8 +271,19 @@ function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look:
     steps,
     finish: () => {
       const texture = addPaintedTexture(textures, key, canvas.width, canvas.height, (on) => on.drawImage(canvas, 0, 0));
-      for (const [name, { x: left, y: top, w, h }] of cells) texture.add(name, 0, left, top, w, h);
-      return { key, unit: 1 / texels, look, pieces: pieces.map(placed), splinters: splinters.map(placed) };
+      // An image of a frame is as large as the frame would be at a display
+      // scale of 1, however many texels it holds: the size it is laid out at
+      // (width) and the size WebGL draws it at (cutWidth). Where it lies on
+      // the sheet is settled by then. The Canvas renderer reads cutWidth as
+      // the size on the sheet, and stays at a scale of 1, where they agree.
+      const finer = texels / TEXELS;
+      for (const [name, { x: left, y: top, w, h }] of cells) {
+        const frame = texture.add(name, 0, left, top, w, h)!;
+        frame.width = frame.cutWidth = w / finer;
+        frame.height = frame.cutHeight = h / finer;
+        (frame as unknown as { data: { sourceSize: { w: number; h: number } } }).data.sourceSize = { w: w / finer, h: h / finer };
+      }
+      return { key, unit: 1 / TEXELS, look, pieces: pieces.map(placed), splinters: splinters.map(placed) };
     },
   };
 }

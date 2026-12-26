@@ -10,6 +10,7 @@ import { makeSlotPips, slotMeterStates, slotPipRadius, slotPipsWidth } from '../
 import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontScale } from '../../ui/text';
+import { notePx } from '../../ui/touch';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   FRANKLIN_PASSIVE_IDS,
@@ -119,7 +120,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
   const columns = listDetailColumns(panelLeft);
   const columnsTop = y;
-  const slotButtonPx = `${Math.round(12 * Math.min(fontScale(scene), SLOT_BUTTON_CAP))}px`;
+  const slotButtonPx = `${notePx(scene, 12, SLOT_BUTTON_CAP)}px`;
 
   // The slot button sits between the rows and Farewell, so the list is told
   // to keep that much room free (measured off a throwaway sample, the same
@@ -231,10 +232,9 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
       columns.rightColW
     );
 
-    const descScale = Math.min(fontScale(scene), 1.2);
     const descText = scene.add
       .text(columns.rightColCenterX, rightY, passive.description, {
-        fontSize: `${Math.round(11 * descScale)}px`,
+        fontSize: `${notePx(scene, 11, 1.2)}px`,
         color: REFERENCE_BLUE_GREY_HEX,
         align: 'center',
         wordWrap: { width: columns.rightColW },

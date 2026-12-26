@@ -194,17 +194,24 @@ no menu required; you'll land back in that earlier world right at its own far
 end, ready to walk forward through it again whenever you like.
 
 **Return to the Lab.** World 0, the Lab, is your home base, one room with a
-station for every job: Qumatex, a filterable index of every crystal in the game
-listed by name alongside a note on the real physics behind it, each with a
-"???" placeholder name and silhouette for anything you haven't found yet; a
-door back out to whichever world you were last walking; a Moves station where
-you can watch any move you carry play on its own stage and read what the
-quasiparticle it throws actually is; and stations to check your stats, look
-over the passive abilities your crystal runs, replay the tutorial, re-read the
-story so far, adjust settings, and step back out to the title screen. Every
-guardian you've met stands in the room itself, so you can click one to reopen
-their panel without leaving. The game saves as you play, so there is no save
-button.
+console of stations at its foot. Every guardian you have met floats in the room
+itself, so you can click one to reopen their panel without leaving. The game
+saves as you play, so there is no save button.
+
+- **The door**: back out to whichever world you were last walking.
+- **Qumatex**: an index of every crystal in the game, sorted by type if you
+  like, with a note on the real physics behind each one. What you have not found
+  yet shows as "???".
+- **Moves**: watch any move you carry play on its own stage, and read what the
+  quasiparticle it throws actually is.
+- **Stats**: your Energy, Momentum and Lifetime, what each one does, and the
+  form you are wearing.
+- **Abilities**: the passive abilities your crystal runs. It joins the console
+  once you have one.
+- **Tutorial**: every tip you have met, to read again.
+- **Story**: every chapter of the story so far, each with its own painting.
+- **Settings**: difficulty, text, music and the rest.
+- **Title Screen**: leave for the title screen.
 
 <table>
 <tr>
@@ -247,24 +254,39 @@ their bearings more than the surprise.
 
 ## Battle basics
 
+What you see in a fight:
+
+- **Turns**: who swings next, in order, and so how many swings you have left
+  before the other side acts.
+- **Opponent**: its name over its health. A golem carries its bar across the top
+  of the screen.
+- **You**: your own name and health, with a label for every passive and cloud
+  at work.
+- **Moves**: your attacks and their power. The mark `!!2x` says that this
+  opponent cannot host the quasiparticle, so the hit lands at double damage.
+- **Message line**: what just happened, in words.
+
 Turn order runs on Momentum: the faster side swings first, and swings again
 (up to 5 times a round) the more its Momentum outpaces the other side's, while
 the slower side always still gets its own hit. Each of your swings is a
-separate choice from the move menu, and the "Turns" row in the top-left corner
-counts down how many you have left before the other side acts. That applies to
-the quiz-gated moves too: every swing you spend on one asks its question
-again. Energy multiplies the damage every blow you land deals, and Lifetime
-divides down the damage you take: exact mirrors of each other, worth the same
-per point. Momentum is worth about as much, but it pays differently, in whole
-extra swings rather than smoothly, and it stops paying once you are five times
-faster than whatever you are fighting. Every stat runs from 1 to a cap of 100,
-raised one point at a time at Noether's shop. A fifth of all hits land as a
-coherent hit for half again the damage, whoever throws them. HP is fully
-healed after each battle, so what you risk from one fight to the next is
-qumatessence, not HP. The move menu shows one kind
-of move at a time (ordinary attacks, the quiz-gated ones, and the clouds you
-cast on yourself), with the Left/Right keys or the on-screen arrows
-to page between kinds.
+separate choice from the move menu. That applies to the quiz-gated moves too:
+every swing you spend on one asks its question again. Energy multiplies the
+damage every blow you land deals, and Lifetime divides down the damage you
+take: exact mirrors of each other, worth the same per point. Momentum is worth
+about as much, but it pays differently, in whole extra swings rather than
+smoothly, and it stops paying once you are five times faster than whatever you
+are fighting.
+
+Every stat runs from 1 to a cap of 100, raised one point at a time at
+Noether's shop. A fifth of all hits land as a coherent hit for half again the
+damage, whoever throws them. HP is fully healed after each battle, so what you
+risk from one fight to the next is qumatessence, not HP. When a battle ends, a
+panel says how it went, what you won or lost, and one piece of real physics
+about the compound you just fought.
+
+The move menu shows one kind of move at a time (ordinary attacks, the
+quiz-gated ones, and the clouds you cast on yourself), with the Left/Right
+keys or the on-screen arrows to page between kinds.
 
 For the full mechanics, meaning every move and which crystals can use it,
 hybrid materials, and what each guardian teaches, see:
@@ -275,9 +297,11 @@ hybrid materials, and what each guardian teaches, see:
 - [Guardians](docs/guardians.md)
 - [The story](docs/storyline.md): spoils the whole plot, including the ending
 
-All of it is also collected in **[the player's guide](guide.pdf)**, a single
-printable document: this page, the story, and every reference table in one
-place.
+All of it is also collected in **[the player's guide](guide.pdf)**, an
+illustrated book you can print: the controls and the rules, a chapter for each
+world with its wild crystals and its golem, a profile of every guardian, the
+full lists of moves, crystals and hybrids, and the ending in a sealed part at the
+back.
 
 ## Controls
 
@@ -311,10 +335,10 @@ panel.
 hold one and you walk, exactly as if you were holding the matching key, and slide
 your thumb onto another one to turn. Tap the line in the bottom right corner to
 return to the Lab, and tap anywhere to leave the summary after a battle.
-Everything else was already a tap. The arrows appear on their own when you open
-the game on a phone or a tablet, and the Settings station can turn them on or off
-by hand. The game is built for a screen wider than it is tall, so turn the phone
-sideways.
+Everything else is a tap, and a touch just beside a button counts too. The arrows
+appear on their own when you open the game on a phone or a tablet, and the
+Settings station can turn them on or off by hand. The game is played with the
+phone held sideways, and asks you to turn it otherwise.
 
 The Lab is where everything else lives: your moves and stats, tutorial replays,
 the story so far, and settings, each its own station in the room (see "Return
@@ -376,15 +400,15 @@ plate is the one you are playing with.
   game does not remember between sessions, because a browser only gives a page
   the whole screen when you ask for it yourself. A few browsers, an iPhone
   among them, offer no full screen at all, and there the row is not shown.
-- **Music**: Classic or Modern, two renditions of every world's soundtrack.
+- **Music Style**: Classic or Modern, two renditions of every world's soundtrack.
   Classic is the original chiptune style; Modern plays the same tunes with
   softer, smoother tones. Or Mute for no music at all. Sound effects keep
   playing either way. Applies immediately, and is remembered between
   sessions.
 - **Touch Controls**: Auto, On, or Off, the walking arrows in the corner of the
   world. Auto puts them there when you are playing on a touchscreen and leaves
-  them off otherwise. The keyboard keeps working whichever way it is set. Takes effect the next time you
-  enter a world.
+  them off otherwise. The keyboard keeps working whichever way it is set. Takes
+  effect the next time you enter a world.
 
 ![Settings panel](screenshots/settings.png)
 

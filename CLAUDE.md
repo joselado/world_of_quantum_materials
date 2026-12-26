@@ -153,6 +153,15 @@ checkout; that's gone now that this repo *is* the standalone checkout). Commit a
   the narration of the change itself.
 
 
+## The game on a smartphone
+
+The whole game has to work well on a smartphone, menus included. Locked by the owner on
+2026-12-26: "manus should also work well in a smartphobe (the whole game should, lock it)".
+Any new or changed screen, panel, button or prompt is laid out for a phone held sideways as
+well as for a desktop: plates go through `game/src/ui/touch.ts` (`forFinger`, `fingerHeight`,
+`notePx`), nothing needs a key or a hover, and `npm run component-check -- --only phone`
+measures it. `dev_notes/STYLE.md`'s "On a phone" has the numbers.
+
 ## Enemies in short
 ### Ordinary wild encounters
 Worlds 1-8 each draw their wild encounters primarily from a curated, dedicated set of types

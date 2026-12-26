@@ -14,11 +14,16 @@
 // Groups: title, hub, worlds, guardians, battle, encounters. No argument runs
 // all of them.
 //
+// `--scale N` draws N pixels to a game pixel, `--jpeg` writes JPEGs and
+// `--out DIR` writes elsewhere, which is how scripts/guide.mjs takes the finer
+// set it prints.
+//
 // Every shot is taken at the game's own 854x480 canvas, so the images match what
-// a player actually sees rather than a scaled-up capture. The one exception is
+// a player actually sees rather than a scaled-up capture. The guardians'
+// portraits are drawn on a plate of their own (lib/game-art.mjs), and
 // `title.png`, the image at the head of the README, which is taken at four
 // drawn pixels per game pixel (TITLE_SCALE below): the game draws at any whole
-// scale it is asked for (`?scale=N`, src/art/displayScale.ts), so this is the
+// scale it is asked for (`?scale=N`, src/art/displayScale.ts), so that is the
 // frame a 4K display shows, not an enlargement. Each is driven into
 // its state through the scene's own methods -- the same approach
 // component-check.mjs takes -- rather than by clicking through the UI, so a shot
@@ -49,13 +54,24 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { detectChromeBin, sleep, startGameServer } from './lib/harness.mjs';
+import { launchChrome, sleep, startGameServer } from './lib/harness.mjs';
 import { arrived } from './lib/game-page.mjs';
+import { openStudio, PORTRAIT, PORTRAIT_SIZE } from './lib/game-art.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
 const REPO_DIR = path.resolve(GAME_DIR, '..');
-const SHOT_DIR = path.join(REPO_DIR, 'screenshots');
+const option = (name, fallback) => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at < 0 ? fallback : process.argv[at + 1];
+};
+const SHOT_DIR = path.resolve(option('out', path.join(REPO_DIR, 'screenshots')));
+// Drawn pixels per game pixel. The docs' pictures are the game's own 854x480;
+// the guide takes its own set finer than that, for print.
+const SCALE = Number(option('scale', 1));
+const JPEG = process.argv.includes('--jpeg');
+const EXT = JPEG ? 'jpg' : 'png';
+const AS = JPEG ? { type: 'jpeg', quality: 76 } : { type: 'png' };
 // The server this run is pointed at (lib/harness.mjs).
 const gameServer = await startGameServer({ gameDir: GAME_DIR, log: console.log });
 const URL = gameServer.url;
@@ -63,7 +79,7 @@ const URL = gameServer.url;
 // software one, which the game would otherwise pass over for its Canvas
 // renderer (src/main.ts's chooseRenderer), and this script measures the
 // WebGL path players with a GPU get.
-const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
+const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl&scale=${SCALE}`;
 const CANVAS_W = 854;
 const CANVAS_H = 480;
 
@@ -112,7 +128,7 @@ const ENCOUNTERS = [
 ];
 
 // Drawn pixels per game pixel in `title.png`: 3416x1920.
-const TITLE_SCALE = 4;
+const TITLE_SCALE = JPEG ? SCALE : 4;
 
 const SHOT_GROUPS = ['title', 'hub', 'worlds', 'guardians', 'battle', 'encounters'];
 
@@ -125,17 +141,13 @@ async function main() {
   log(`Groups: ${groups.join(', ')}`);
 
   fs.mkdirSync(SHOT_DIR, { recursive: true });
-  const CHROME_BIN = detectChromeBin();
-  const browser = await puppeteer.launch({
-    executablePath: CHROME_BIN,
-    headless: 'new',
-    args: ['--no-sandbox', '--disable-gpu', `--window-size=${CANVAS_W},${CANVAS_H}`],
-  });
+  const { browser, drawnBy } = await launchChrome(puppeteer);
+  log(`Drawn by: ${drawnBy}`);
 
   const written = [];
   try {
     const page = await browser.newPage();
-    await page.setViewport({ width: CANVAS_W, height: CANVAS_H });
+    await page.setViewport({ width: CANVAS_W, height: CANVAS_H, deviceScaleFactor: SCALE });
     await page.goto(GAME_URL, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__game && window.__game.scene.getScenes(true).length, {
       timeout: 30000,
@@ -144,16 +156,24 @@ async function main() {
     // A crop of the canvas rather than the whole frame, for the doc images that
     // show one element (a guardian's avatar) rather than a whole screen.
     const shootClip = async (name, clip) => {
-      const file = path.join(SHOT_DIR, `${name}.png`);
-      await page.screenshot({ path: file, clip });
+      const file = path.join(SHOT_DIR, `${name}.${EXT}`);
+      await page.screenshot({ path: file, clip, ...AS });
       const kb = (fs.statSync(file).size / 1024).toFixed(0);
       written.push({ name, kb: Number(kb), min: 1 });
       log(`  wrote ${name}.png (${kb} kB, cropped)`);
     };
 
+    const write = (name, picture) => {
+      const file = path.join(SHOT_DIR, `${name}.${EXT}`);
+      fs.writeFileSync(file, picture);
+      const kb = (picture.length / 1024).toFixed(0);
+      written.push({ name, kb: Number(kb) });
+      log(`  wrote ${name}.png (${kb} kB)`);
+    };
+
     const shoot = async (name) => {
-      const file = path.join(SHOT_DIR, `${name}.png`);
-      await page.screenshot({ path: file });
+      const file = path.join(SHOT_DIR, `${name}.${EXT}`);
+      await page.screenshot({ path: file, ...AS });
       const kb = (fs.statSync(file).size / 1024).toFixed(0);
       written.push({ name, kb: Number(kb) });
       log(`  wrote ${name}.png (${kb} kB)`);
@@ -164,45 +184,27 @@ async function main() {
     // real battle effect on a recessed stage, and the visible part of a play
     // is a brief window inside a couple-of-seconds loop -- a capture at any
     // fixed moment lands in the quiet stretch as often as not and shows an
-    // empty stage. So: watch the stage region itself from inside the page
-    // (Phaser's own snapshotArea; the encoded size of the region jumps while
-    // an effect is drawn on it, and the region is small enough that nothing
-    // else moves there) and freeze the game loop (game.loop.sleep()) the
-    // moment a play is on stage, so the caller can screenshot the frozen
-    // frame and then wake the loop. The effect is clipped to its stage
-    // (art/moveEffectPreview.ts), so a mid-play frame is clean everywhere
-    // else. If no play shows within a few loops (Noether's electron zap is a
-    // couple of frames long), the caller shoots the panel as-is.
+    // empty stage. So the stage region is watched from inside the page
+    // (Phaser's own snapshotArea; the encoded size of the region grows with
+    // what is drawn on it, and nothing else moves there): one loop to learn
+    // how small it gets when empty and how large at the height of a play,
+    // then the game loop is put to sleep at the next frame that comes close to
+    // that height, so the caller can screenshot the frozen frame and wake the
+    // loop. The effect is clipped to its stage (art/moveEffectPreview.ts), so
+    // a mid-play frame is clean everywhere else.
     //
-    // `trigger` is how large a jump, relative to the empty stage's own
-    // encoded size, counts as "the effect is on stage now", and it is
-    // per-panel: Skłodowska-Curie's meteor builds from a faint summoning ring
-    // to a whiteout impact, so a low threshold would freeze on the faint
-    // ring; the briefer plays are never huge, so a high threshold would miss
-    // them entirely. Calibrated against the min/max sizes this logs.
-    // Thresholds sit just above the background's own flicker through the
-    // translucent panel (the stage is not opaque) -- a false trigger costs
-    // nothing, since a frame frozen on background flicker looks the same as
-    // the settled panel.
-    //
-    // The four spectacle moves (Landau's beam/eruption, Skłodowska-Curie's
-    // meteor/nova) are caught another way: they throw particles
-    // (art/attackFx.ts's fxEmitter), and a stage carrying at least
-    // `particleTrigger` live ones is mid-play by definition -- the meteor's
-    // fire trail, the beam's ember spray -- with no readback lag at all. Their
-    // panels pass a size trigger high enough never to fire, so the particle
-    // count alone decides the frame. A preview's objects sit in the
+    // Skłodowska-Curie's meteor and nova are caught another way, since the
+    // height of a meteor by that measure is its summoning rune: they throw
+    // particles (art/attackFx.ts's fxEmitter), and `particles` live ones on
+    // the stage decide the frame. A preview's objects sit in the
     // PREVIEW_DEPTH_OFFSET band (art/moveEffectPreview.ts), which is how the
-    // count is scoped to the stage. The count is per panel: a beam's ember
-    // spray peaks around thirty, a meteor's summon-rune motes sit just under
+    // count is scoped to the stage. A meteor's rune motes sit just under
     // thirty, its trail passes forty early in the approach and runs past a
-    // hundred and fifty as it closes, and its slam and aftermath carry more
-    // still -- so a trigger of forty catches the meteor on its way in and one
-    // of a hundred and fifty catches it about to strike or striking, rather
-    // than a frame of the rune being drawn or of the last embers.
-    const freezeOnStagePlay = async (sceneKey, trigger, label, intervalMs = 70, particleTrigger = 30) => {
+    // hundred and fifty as it closes, so a hundred and ten catches it on its
+    // way in and a hundred and fifty about to strike.
+    const freezeOnStagePlay = async (sceneKey, label, particles = 0) => {
       const result = await page.evaluate(
-        async ({ sceneKey, trigger, intervalMs, particleTrigger }) => {
+        async ({ sceneKey, particles }) => {
           const g = window.__game;
           const sc = g.scene.getScene(sceneKey);
           const findStage = (list) => {
@@ -217,53 +219,46 @@ async function main() {
           };
           const rect = findStage(sc['dialogueContainer']?.list ?? []);
           if (!rect) return null;
+          const k = g.renderer.width / 854;
           const snap = () =>
             new Promise((res) =>
               g.renderer.snapshotArea(
-                Math.round(rect.x) + 2,
-                Math.round(rect.y) + 2,
-                Math.round(rect.width) - 4,
-                Math.round(rect.height) - 4,
+                Math.round((rect.x + 2) * k),
+                Math.round((rect.y + 2) * k),
+                Math.round((rect.width - 4) * k),
+                Math.round((rect.height - 4) * k),
                 (img) => res(img.src.length)
               )
             );
-          // Running minimum as the "empty stage" baseline rather than the
-          // first few samples -- the panel may open mid-play, in which case
-          // the early samples ARE the effect and the quiet stretch after them
-          // is what establishes empty.
+          const live = () => sc.children.list.reduce((n, o) => n + (o.depth >= 150 && Array.isArray(o.alive) ? o.alive.length : 0), 0);
+          // Bounded in game time, with a wall-clock guard: a heavy world's
+          // scene clock can run slower than the wall's.
+          const watch = async (gameMs, stop) => {
+            const [t0, g0] = [Date.now(), sc.time.now];
+            while (sc.time.now - g0 < gameMs && Date.now() - t0 < 60000) {
+              const found = stop(particles ? 0 : await snap());
+              if (found) return found;
+              await new Promise((r) => requestAnimationFrame(r));
+            }
+            return null;
+          };
+          const freeze = (what) => {
+            g.loop.sleep();
+            return { frozen: true, ...what };
+          };
+          if (particles) return (await watch(12000, () => live() >= particles && freeze({ particles: live() }))) ?? { frozen: false };
           let min = Infinity;
           let max = 0;
-          let samples = 0;
-          let maxParticles = 0;
-          // Bounded in game time, not wall time: under software WebGL a heavy
-          // world's scene clock runs several times slower than the wall
-          // clock, and a meteor's charge is over two seconds of game time
-          // into its play. The wall cap is a runaway guard.
-          const t0 = Date.now();
-          const g0 = sc.time.now;
-          while (sc.time.now - g0 < 12000 && Date.now() - t0 < 60000) {
-            const s = await snap();
-            samples += 1;
-            min = Math.min(min, s);
-            max = Math.max(max, s);
-            const particles = sc.children.list.reduce((n, o) => n + (o.depth >= 150 && Array.isArray(o.alive) ? o.alive.length : 0), 0);
-            maxParticles = Math.max(maxParticles, particles);
-            if (particles >= particleTrigger) {
-              g.loop.sleep();
-              return { frozen: true, min, max, particles };
-            }
-            if (samples > 3 && s > min * trigger) {
-              g.loop.sleep();
-              return { frozen: true, min, max, particles };
-            }
-            await new Promise((r) => setTimeout(r, intervalMs));
-          }
-          return { frozen: false, min, max, maxParticles, samples, gameMs: Math.round(sc.time.now - g0), wallMs: Date.now() - t0 };
+          await watch(5000, (size) => {
+            min = Math.min(min, size);
+            max = Math.max(max, size);
+          });
+          return (await watch(12000, (size) => size >= min + 0.8 * (max - min) && freeze({ min, max, size }))) ?? { frozen: false, min, max };
         },
-        { sceneKey, trigger, intervalMs, particleTrigger }
+        { sceneKey, particles }
       );
       if (!result) return false;
-      log(`  stage sizes for ${label}: min ${result.min}, max ${result.max}${result.particles ? `, ${result.particles} particles live` : ''}${result.frozen ? '' : ` -- no play caught (peak ${result.maxParticles} particles over ${result.samples} samples, ${result.gameMs}ms game / ${result.wallMs}ms wall), shooting the settled panel`}`);
+      log(`  stage of ${label}: ${JSON.stringify(result)}${result.frozen ? '' : ' -- no play caught, shooting the settled panel'}`);
       return result.frozen;
     };
 
@@ -350,14 +345,14 @@ async function main() {
       log('=== title ===');
       const titlePage = await browser.newPage();
       await titlePage.setViewport({ width: CANVAS_W, height: CANVAS_H, deviceScaleFactor: TITLE_SCALE });
-      await titlePage.goto(`${GAME_URL}&scale=${TITLE_SCALE}`, { waitUntil: 'domcontentloaded' });
+      await titlePage.goto(`${URL}?renderer=webgl&scale=${TITLE_SCALE}`, { waitUntil: 'domcontentloaded' });
       await titlePage.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), {
         timeout: 30000,
       });
       await titlePage.evaluate(() => document.fonts.ready);
       await sleep(1500);
-      const file = path.join(SHOT_DIR, 'title.png');
-      await titlePage.screenshot({ path: file });
+      const file = path.join(SHOT_DIR, `title.${EXT}`);
+      await titlePage.screenshot({ path: file, ...AS });
       await titlePage.close();
       const kb = (fs.statSync(file).size / 1024).toFixed(0);
       written.push({ name: 'title', kb: Number(kb) });
@@ -433,7 +428,7 @@ async function main() {
       });
       await sleep(700);
       if (movesOpened) {
-        const frozenMoves = await freezeOnStagePlay('Hub', 9, 'lab moves', 70, 150);
+        const frozenMoves = await freezeOnStagePlay('Hub', 'the Moves station', 150);
         await shoot('docs-quasiparticles-moves');
         if (frozenMoves) await page.evaluate(() => window.__game.loop.wake());
         await page.evaluate(() => window.__game.scene.getScene('Hub')['closeDialogue']?.());
@@ -591,43 +586,32 @@ async function main() {
         // illustration.
         const targets = [`docs-guardians-${id}-panel`, `mentor-${id}`];
         if (id === 'majorana') targets.push('docs-hybrids-majorana');
-        // Per-panel trigger for freezeOnStagePlay above; Landau's and
-        // Skłodowska-Curie's panels are caught on live particles instead.
-        const STAGE_TRIGGER = { noether: 1.03, feynman: 1.5, kondo: 1.05, landau: 9, curie: 9 };
-        const PARTICLE_TRIGGER = { landau: 20, curie: 40 };
-        const frozen = id in STAGE_TRIGGER ? await freezeOnStagePlay('Overworld', STAGE_TRIGGER[id], id, 70, PARTICLE_TRIGGER[id] ?? 30) : false;
-        const chosen = await page.screenshot();
+        // The panels with a stage, and how many particles decide the frame.
+        const STAGE = { noether: 0, feynman: 0, kondo: 0, landau: 0, curie: 110 };
+        const frozen = id in STAGE ? await freezeOnStagePlay('Overworld', id, STAGE[id]) : false;
+        const chosen = await page.screenshot(AS);
         for (const t of targets) {
-          const file = path.join(SHOT_DIR, `${t}.png`);
+          const file = path.join(SHOT_DIR, `${t}.${EXT}`);
           fs.writeFileSync(file, chosen);
           const kb = (fs.statSync(file).size / 1024).toFixed(0);
           written.push({ name: t, kb: Number(kb) });
           log(`  wrote ${t}.png (${kb} kB${frozen ? ', mid-play' : ''})`);
         }
-        // The avatar alone, cropped from the panel it heads: docs/guardians.md
-        // shows each guardian's own art beside their section, and a full-panel
-        // shot at that width reduces the avatar to a few pixels. The portrait
-        // stands in its own column at the panel's left edge, and the panels are
-        // not all the same width, so the crop is taken off the panel's own
-        // measured left edge rather than a fixed x.
-        // Off the panel's own background rectangle (always child 0, inserted
-        // with addAt after the content is laid out) rather than the container's
-        // bounds: a Phaser Container takes no bounds from Graphics children,
-        // and every guardian's avatar is pure Graphics, so the container would
-        // report a left edge of 0.
-        const panelLeft = await page.evaluate(() => {
-          const sc = window.__game.scene.getScene('Overworld');
-          return Math.round(sc['dialogueContainer'].list[0].getBounds().left);
-        });
-        // Starts a few px below the panel's own top edge: the panel
-        // background is slightly translucent, and the world-name headline
-        // behind it would otherwise show through as a text sliver along the
-        // crop's top row.
-        await shootClip(`docs-guardians-${id}-avatar`, { x: panelLeft + 22, y: 28, width: 166, height: 152 });
         // Wake the loop a freeze above put to sleep, so the next guardian's
         // world can actually start.
         if (frozen) await page.evaluate(() => window.__game.loop.wake());
       }
+
+      // Each guardian alone, beside their section of docs/guardians.md, where a
+      // full panel would leave them a few pixels.
+      const studio = await openStudio(browser, `${URL}?renderer=webgl`, { scale: 2 });
+      for (const [, id] of GUARDIANS) {
+        const png = await studio.figure('guardian', { id: id === 'curie' ? 'sklodowskaCurie' : id, px: PORTRAIT_SIZE }, PORTRAIT);
+        write(`docs-guardians-${id}-avatar`, await studio.plate([{ png }], { width: PORTRAIT.w, height: PORTRAIT.h, ground: ['#0d1334', '#0d1334'], type: JPEG ? 'image/jpeg' : 'image/png' }));
+      }
+      await studio.close();
+      // A page behind another one is given no frames.
+      await page.bringToFront();
 
       // Bloch's panel is the one that looks materially different in
       // Superposition Mode -- every world named, every trip free, his intro
@@ -764,6 +748,13 @@ async function main() {
     if (groups.includes('battle')) {
       log('=== battle ===');
       await seedProgress();
+      // The battle opens under the cover between two scenes, and its fighters
+      // come in from the sides.
+      const inBattle = async () => {
+        await page.waitForFunction(() => window.__game.scene.isActive('Battle'), { timeout: 15000 });
+        await arrived(page);
+        await sleep(1200);
+      };
       const ok = await page.evaluate(async () => {
         const g = window.__game;
         g.scene.start('Overworld', { world: 1 });
@@ -779,7 +770,7 @@ async function main() {
         s['startBattle'](pool[0], 1, false);
         return true;
       });
-      await sleep(1800);
+      if (ok) await inBattle();
       if (ok) await shoot('battle');
       else log('  (skipped battle -- no wild available to start one)');
 
@@ -798,7 +789,7 @@ async function main() {
         s['startBattle'](rival, 1, true);
         return true;
       });
-      await sleep(1900);
+      if (boss) await inBattle();
       if (boss) await shoot('battle-boss');
       else log('  (skipped battle-boss -- no rival resolved)');
 
@@ -903,9 +894,7 @@ async function main() {
           s['startBattle'](wild, 1, false);
           return true;
         }, !!preferMismatch).then(async (started) => {
-          // The battle opens under the cover between two scenes.
-          if (started) await page.waitForFunction(() => window.__game.scene.isActive('Battle'), { timeout: 15000 });
-          if (started) await arrived(page);
+          if (started) await inBattle();
           return started;
         });
       };
@@ -931,6 +920,7 @@ async function main() {
         (await page
           .waitForFunction(() => window.__game.scene.getScene('Battle')?.['logText']?.text.includes('No natural defense'), { timeout: 15000 })
           .catch(() => null));
+      if (landed) await sleep(250);
       if (landed) await shoot('battle-mismatch');
       else log('  (skipped battle-mismatch -- could not drive an attack)');
 

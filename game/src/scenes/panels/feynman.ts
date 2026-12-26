@@ -9,6 +9,7 @@ import { makeFeynmanAvatar } from '../../art/feynman';
 import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontPx, fontScale } from '../../ui/text';
+import { notePx } from '../../ui/touch';
 import { makeQuestionText } from '../../ui/mathtext';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
@@ -221,7 +222,7 @@ function renderMoveLevelList(
   if (outcome) {
     const outcomeText = scene.add
       .text(columns.rightColCenterX, rightY, outcome, {
-        fontSize: `${Math.round(11 * Math.min(fontScale(scene), 1.2))}px`,
+        fontSize: `${notePx(scene, 11, 1.2)}px`,
         color: '#ffa64a',
         align: 'center',
         wordWrap: { width: columns.rightColW },
@@ -292,32 +293,28 @@ function renderCarriedLevelRow(
 ): number {
   if (unlocked <= 0) return y;
 
-  const captionScale = Math.min(fontScale(scene), 1.15);
   const caption = scene.add
-    .text(centerX, y, 'Swing it at:', {
-      fontSize: `${Math.round(11 * captionScale)}px`,
+    .text(centerX - colW / 2, y, 'Swing it at:', {
+      fontSize: `${notePx(scene, 11, 1.15)}px`,
       color: REFERENCE_BLUE_GREY_HEX,
-      align: 'center',
     })
-    .setOrigin(0.5, 0);
+    .setOrigin(0, 0.5);
   container.add(caption);
-  let rowY = y + caption.height + 4;
 
-  // One button per tier, laid across the pane's full width -- four at the
-  // most (base plus three corrections), which is why they can be a plain
-  // fixed row rather than the paged list every longer set of options in the
-  // game uses.
+  // One button per tier, one after the other behind the caption -- four at
+  // the most (base plus three corrections), which is why they can be a plain
+  // row rather than the paged list every longer set of options uses.
   const levels = Array.from({ length: unlocked + 1 }, (_, i) => i as MoveLevel);
   const gap = 6;
-  const buttonW = (colW - gap * (levels.length - 1)) / levels.length;
-  const buttonPx = `${Math.round(12 * Math.min(fontScale(scene), 1.15))}px`;
-  let bottom = rowY;
-  levels.forEach((lvl, i) => {
-    const x = centerX - colW / 2 + buttonW / 2 + i * (buttonW + gap);
+  let left = centerX - colW / 2 + caption.width + 12;
+  const buttonW = (centerX + colW / 2 - left - gap * (levels.length - 1)) / levels.length;
+  const buttonPx = `${notePx(scene, 12, 1.15)}px`;
+  let bottom = y;
+  levels.forEach((lvl) => {
     const btn = scene.addDialogueButtonAt(
       container,
-      x,
-      rowY,
+      left,
+      y,
       CARRIED_LEVEL_LABELS[lvl],
       () => {
         if (lvl === carried) return;
@@ -326,9 +323,12 @@ function renderCarriedLevelRow(
       buttonW,
       buttonPx
     );
+    btn.setX(left + btn.width / 2);
+    left += btn.width + gap;
     if (lvl === carried) btn.setAlpha(0.5);
-    bottom = Math.max(bottom, rowY + btn.height);
+    bottom = Math.max(bottom, y + btn.height);
   });
+  caption.setY((y + bottom) / 2);
   return bottom + 6;
 }
 

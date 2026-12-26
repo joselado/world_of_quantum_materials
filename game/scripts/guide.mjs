@@ -1,245 +1,114 @@
-// Builds `guide.pdf`, the player's guide, out of the docs that already exist.
+// Builds `guide.pdf`, the player's guide: an illustrated book, laid out in
+// HTML with the game's own faces and printed to PDF by the headless Chrome the
+// other scripts use.
 //
-// The guide is not a separate document with its own copy of the facts -- it is
-// `README.md` and everything in `docs/` assembled and typeset. That matters
-// because half of those files are themselves generated: the move, crystal and
-// hybrid tables come out of `materials.ts`/`passives.ts` via `npm run docs`, and
-// every screenshot comes out of the running game via `npm run shots`. Building
-// the guide from them means a move's power cannot be right in the game and
-// wrong in the guide. Nothing here is hand-maintained prose, so nothing here
-// can drift.
+// The guide holds no facts of its own. Its text is the text of README.md and
+// docs/*.md (guide/markdown.mjs reads them section by section), its lists and
+// prices are the game's data tables, and its art is drawn by the running game
+// (guide/art.mjs), so a move's power cannot be right in the game and wrong in
+// the guide. guide/pages.mjs says what stands on which page, guide/guide.css
+// how it looks, and guide/layout.js breaks the text into sheets inside the
+// page and checks the result.
 //
-// Usage (from game/): npm run guide
+// The build stops when a section of the docs is printed nowhere, when a
+// picture is missing, when a text leaves its box or its page, when a page
+// reference points at nothing, or when a character is drawn in a face that is
+// not the guide's own.
+//
+// Usage (from game/):
+//   npm run guide                 art and screenshots fresh from the game, then the PDF
+//   npm run guide -- --layout     the PDF alone, from the art of the last run
 // The full refresh, in order:  npm run docs && npm run shots && npm run guide
 //
-// Needs pandoc and a LaTeX engine (xelatex) on PATH. Both are assumed rather
-// than installed; if either is missing this says so and stops.
-//
-// The guide keeps the storyline chapter, spoilers and all, and it repeats
-// itself: README summarises what the reference chapters then explain in full.
-// That is deliberate -- the guide is meant to hold the same information the
-// docs hold, in one artifact a player can read front to back.
-//
-// Two markdown-to-PDF hazards this handles, both of which silently drop content
-// rather than failing:
-//   - The docs lay images out with raw `<img>` tags, and README wraps some in
-//     `<table>` grids. Pandoc drops raw HTML when targeting LaTeX, so every
-//     image would vanish from the PDF without the rewriting below.
-//   - Image paths differ by source (README says `screenshots/x.png`, docs say
-//     `../screenshots/x.png`), so both are resolved against the repo root.
+// The art and the page itself (index.html, to open in a browser) stay in
+// game/.check-artifacts/guide/.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { execFileSync, execSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import puppeteer from 'puppeteer-core';
+import { GAME_DIR, launchChrome } from './lib/harness.mjs';
+import { exportArt } from './guide/art.mjs';
+import { buildGuide, CHAPTERS } from './guide/pages.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
-const REPO_DIR = path.resolve(GAME_DIR, '..');
-const OUT_PDF = path.join(REPO_DIR, 'guide.pdf');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(GAME_DIR, '..');
+const WORK = path.join(GAME_DIR, '.check-artifacts', 'guide');
+const OUT = path.join(REPO, 'guide.pdf');
+const MAX_MB = 15;
+// Landscapes for the sheets that stand before a chapter on the wrong side.
+const PLATES = [6, 9, 3, 5].map((w) => `art/land-${w}.jpg`);
 
-// Reading order: what the game is, then the road through it, then the
-// reference chapters a player looks things up in.
-const SOURCES = [
-  { file: 'README.md', title: 'The Game' },
-  { file: 'docs/storyline.md', title: 'The Ten Worlds' },
-  { file: 'docs/quasiparticles.md', title: 'Quasiparticles and Moves' },
-  { file: 'docs/crystals.md', title: 'Crystals' },
-  { file: 'docs/hybrids.md', title: 'Hybrid Materials' },
-  { file: 'docs/guardians.md', title: 'Guardians' },
-];
+const log = (msg) => console.log(`[${new Date().toTimeString().slice(0, 8)}] ${msg}`);
 
-const TITLE = 'World of Quantum Materials';
-const SUBTITLE = "A player's guide";
-
-function need(binary) {
-  try {
-    execSync(`command -v ${binary}`, { shell: '/bin/bash', stdio: 'ignore' });
-  } catch (e) {
-    throw new Error(`${binary} is not on PATH -- the guide needs pandoc and xelatex to build.`);
-  }
+function takeShots() {
+  const dir = path.join(WORK, 'shots');
+  fs.rmSync(dir, { recursive: true, force: true });
+  const run = spawnSync(process.execPath, [path.join(HERE, 'shots.mjs'), '--scale', '2', '--jpeg', '--out', dir], { stdio: 'inherit' });
+  if (run.status) throw new Error('the screenshots failed');
 }
 
-// Raw HTML that pandoc would drop, turned into markdown it keeps. The width
-// attribute is carried across so the images stay the size the docs chose for
-// them rather than filling the text column.
-function htmlImagesToMarkdown(md) {
-  const imgToMd = (tag, widthAttr) => {
-    const src = /src="([^"]+)"/.exec(tag)?.[1];
-    if (!src) return '';
-    const alt = /alt="([^"]*)"/.exec(tag)?.[1] ?? '';
-    return `![${alt}](${src})${widthAttr}`;
-  };
+async function main() {
+  fs.mkdirSync(WORK, { recursive: true });
+  if (!process.argv.includes('--layout')) {
+    log('=== art ===');
+    await exportArt(path.join(WORK, 'art'), { log });
+    log('=== screenshots ===');
+    takeShots();
+  }
+  if (!fs.existsSync(path.join(WORK, 'art', 'data.json'))) throw new Error('no art yet: run npm run guide without --layout');
 
-  return (
-    md
-      // A row of README's screenshot grids becomes one line of images rather
-      // than one figure per image. Stacking a 2x2 grid vertically is what
-      // turned a compact comparison into two pages of figures with holes
-      // between them, so a row's images are kept beside each other and share
-      // the measure.
-      .replace(/<tr[^>]*>([\s\S]*?)<\/tr>/g, (_row, inner) => {
-        const tags = inner.match(/<img\s+[^>]*>/g) ?? [];
-        if (!tags.length) return '\n';
-        const each = tags.length > 1 ? `{width=${Math.floor(94 / tags.length)}%}` : '{width=62%}';
-        return `\n\n${tags.map((t) => imgToMd(t, each)).join(' ')}\n\n`;
-      })
-      // Any image not inside a grid.
-      .replace(/<img\s+[^>]*>/g, (tag) => {
-        const width = /width="?(\d+)"?/.exec(tag)?.[1];
-        const size = width ? `{width=${Math.min(Number(width), 330)}px}` : '';
-        return `\n\n${imgToMd(tag, size)}\n\n`;
-      })
-      .replace(/<\/?(table|thead|tbody|td|th)[^>]*>/g, '\n')
-      .replace(/<\/?(p|div|span|br)[^>]*>/g, '\n')
+  log('=== pages ===');
+  const data = JSON.parse(fs.readFileSync(path.join(WORK, 'art', 'data.json'), 'utf8'));
+  for (const file of ['guide.css', 'layout.js']) fs.copyFileSync(path.join(HERE, 'guide', file), path.join(WORK, file));
+  for (const dir of [path.join(HERE, 'guide', 'fonts'), path.join(GAME_DIR, 'src', 'ui', 'fonts')]) fs.cpSync(dir, path.join(WORK, 'fonts'), { recursive: true });
+  const json = (id, value) => `<script type="application/json" id="${id}">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`;
+  fs.writeFileSync(
+    path.join(WORK, 'index.html'),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>World of Quantum Materials: the player’s guide</title><link rel="stylesheet" href="guide.css"></head><body>${buildGuide({ repo: REPO, data })}${json('chapters', CHAPTERS)}${json('plates', PLATES)}<script src="layout.js"></script></body></html>`
   );
-}
 
-// Every image path resolved against the repo root, whichever file it came from.
-function resolveImagePaths(md, sourceFile) {
-  const dir = path.dirname(path.join(REPO_DIR, sourceFile));
-  return md.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (whole, alt, src) => {
-    if (/^https?:/.test(src)) return whole;
-    const abs = path.resolve(dir, src);
-    return `![${alt}](${abs})`;
-  });
-}
+  const { browser } = await launchChrome(puppeteer, { args: ['--allow-file-access-from-files'] });
+  try {
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(path.join(WORK, 'index.html')).href, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__guide, { timeout: 120000 });
+    const { pages, errors, notes } = await page.evaluate(() => window.__guide);
 
-// A heading inside a blockquote -- the spoiler callouts use one -- becomes a
-// sectioning command inside a quote environment, which LaTeX will not typeset.
-// The callout keeps its emphasis as bold instead of a heading, and stays a
-// quote.
-function unheadBlockquotes(md) {
-  return md.replace(/^(>\s*)#{1,6}\s+(.*)$/gm, '$1**$2**');
-}
-
-// Symbols the docs use for emphasis on screen that no print font here carries.
-// Dropping them silently would leave a gap mid-sentence, so they are spelled.
-const UNPRINTABLE = [[/\u26A0\uFE0F?\s*/g, '']];
-
-function spellSymbols(md) {
-  return UNPRINTABLE.reduce((acc, [re, text]) => acc.replace(re, text), md);
-}
-
-// Links between the docs ("see docs/crystals.md") mean nothing in a single
-// PDF that already contains those chapters, so they are flattened to their
-// own text rather than left as dead paths.
-function flattenInternalLinks(md) {
-  return md.replace(/\[([^\]]+)\]\((?!https?:)[^)]*\.md[^)]*\)/g, '$1');
-}
-
-// Each source becomes one chapter: its own `#` title is replaced by the
-// chapter name, and everything below it drops a level so the hierarchy is
-// chapter > section > subsection rather than every file starting at the top.
-function asChapter(md, title) {
-  const body = md
-    .split('\n')
-    .filter((line) => !/^#\s+/.test(line))
-    .map((line) => (/^#{2,5}\s/.test(line) ? '#' + line : line))
-    .join('\n');
-  return `\n\n# ${title}\n\n${body}\n`;
-}
-
-// Compaction pandoc exposes no variable for. Two-column was the obvious idea
-// and does not work here: pandoc emits `longtable` for the generated move and
-// crystal tables, longtable cannot be used in LaTeX's twocolumn mode, and the
-// widest of those tables wants the full measure anyway. Tightening a single
-// column recovers more than columns would have.
-const HEADER_TEX = path.join(GAME_DIR, '.check-artifacts', 'guide-header.tex');
-
-const HEADER = String.raw`
-\usepackage{titlesec}
-\titlespacing*{\section}{0pt}{1.1ex plus .2ex}{0.6ex}
-\titlespacing*{\subsection}{0pt}{0.9ex plus .2ex}{0.4ex}
-\titlespacing*{\subsubsection}{0pt}{0.7ex plus .2ex}{0.3ex}
-\titleformat{\section}{\Large\bfseries}{\thesection}{0.6em}{}
-\setlength{\parskip}{0.45ex plus .1ex}
-\setlength{\emergencystretch}{3em}
-% Figures sit where they are written rather than drifting to their own page,
-% which is where most of the white space came from.
-\usepackage{float}
-\floatplacement{figure}{H}
-\setlength{\textfloatsep}{0.6ex}
-\setlength{\intextsep}{0.8ex}
-\setlength{\abovecaptionskip}{0.3ex}
-\setlength{\belowcaptionskip}{0.6ex}
-% Tables breathe less between rows than the default.
-\renewcommand{\arraystretch}{0.98}
-\usepackage{enumitem}
-\setlist{nosep,topsep=0.3ex,itemsep=0.2ex,parsep=0pt}
-`;
-
-function main() {
-  need('pandoc');
-  need('xelatex');
-
-  const parts = [];
-  for (const { file, title } of SOURCES) {
-    const full = path.join(REPO_DIR, file);
-    if (!fs.existsSync(full)) {
-      console.log(`  (skipping ${file} -- not found)`);
-      continue;
+    // Which faces the text was really drawn in.
+    const cdp = await page.createCDPSession();
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: 1 });
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '.page *' });
+    const foreign = new Map();
+    for (const nodeId of nodeIds) {
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+      for (const f of fonts) if (!f.isCustomFont && !foreign.has(f.familyName)) foreign.set(f.familyName, nodeId);
     }
-    let md = fs.readFileSync(full, 'utf8');
-    md = htmlImagesToMarkdown(md);
-    md = resolveImagePaths(md, file);
-    md = flattenInternalLinks(md);
-    md = unheadBlockquotes(md);
-    md = spellSymbols(md);
-    parts.push(asChapter(md, title));
-    console.log(`  + ${file}`);
+    for (const [face, nodeId] of foreign) {
+      const { outerHTML } = await cdp.send('DOM.getOuterHTML', { nodeId });
+      errors.push(`text drawn in ${face}, which is not a face of the guide: ${outerHTML.replace(/<[^>]+>/g, '').slice(0, 80)}`);
+    }
+
+    await page.pdf({ path: OUT, width: '794px', height: '1123px', printBackground: true, outline: true, tagged: true, timeout: 180000 });
+    const mb = fs.statSync(OUT).size / 1e6;
+    for (const n of notes) log(`  note: ${n}`);
+    if (mb > MAX_MB) errors.push(`guide.pdf is ${mb.toFixed(1)} MB, more than ${MAX_MB}`);
+    const printed = (fs.readFileSync(OUT, 'latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+    if (printed && printed !== pages) errors.push(`${pages} sheets were laid out and ${printed} printed`);
+    log(`guide: ${pages} pages, ${mb.toFixed(1)} MB, ${path.relative(REPO, OUT)}`);
+    if (errors.length) {
+      for (const e of errors) console.error(`  FAIL ${e}`);
+      process.exitCode = 1;
+    }
+  } finally {
+    await browser.close();
   }
-
-  const assembled = path.join(GAME_DIR, '.check-artifacts', 'guide.md');
-  fs.mkdirSync(path.dirname(assembled), { recursive: true });
-  fs.writeFileSync(HEADER_TEX, HEADER);
-  fs.writeFileSync(assembled, parts.join('\n'));
-
-  const args = [
-    assembled,
-    '-o',
-    OUT_PDF,
-    '--pdf-engine=xelatex',
-    '--toc',
-    '--toc-depth=2',
-    '-V',
-    `title=${TITLE}`,
-    '-V',
-    `subtitle=${SUBTITLE}`,
-    '-V',
-    'geometry:margin=1.7cm',
-    '-V',
-    'documentclass=article',
-    '-V',
-    'fontsize=10pt',
-    '-V',
-    'classoption=twoside',
-    '-V',
-    'colorlinks=true',
-    '-V',
-    'linkcolor=RoyalBlue',
-    '-V',
-    'toccolor=black',
-    // The game's text is full of physics notation -- subscripts, Greek, hbar --
-    // and the default Latin Modern has holes in it. A font with real coverage
-    // is what keeps those from coming out as blanks.
-    '-V',
-    'mainfont=DejaVu Serif',
-    '-V',
-    'monofont=DejaVu Sans Mono',
-    '-V',
-    'linestretch=1.0',
-    '-V',
-    'indent=false',
-    '-H',
-    HEADER_TEX,
-  ];
-
-  console.log('  running pandoc...');
-  execFileSync('pandoc', args, { cwd: REPO_DIR, stdio: 'inherit' });
-
-  const kb = (fs.statSync(OUT_PDF).size / 1024).toFixed(0);
-  console.log(`guide: wrote ${path.relative(REPO_DIR, OUT_PDF)} (${kb} kB)`);
 }
 
-main();
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

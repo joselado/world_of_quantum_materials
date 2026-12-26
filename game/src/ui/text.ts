@@ -62,3 +62,12 @@ export function fitProseToBudget(
 
   return paragraphs.slice(shown);
 }
+
+// How a page is turned, the same words and signs in every panel. The signs
+// are in the game's own face (ui/fonts/), so a phone does not put its coloured
+// emoji of them there.
+export const TURN_BACK = '◀';
+export const TURN_ON = '▶';
+export const LIST_OPEN = '▼';
+export const PREV_LABEL = `${TURN_BACK} Prev`;
+export const NEXT_LABEL = `Next ${TURN_ON}`;

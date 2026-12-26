@@ -9,7 +9,9 @@ import { storyLength } from '../../data/settings';
 import { makeAndersonAvatar } from '../../art/anderson';
 import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_W } from '../../art/perspective';
-import { fontPx, fontScale } from '../../ui/text';
+import { fontPx } from '../../ui/text';
+import { notePx } from '../../ui/touch';
+import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import {
   MOVES,
   allCrystals,
@@ -125,12 +127,12 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
   // it the fixed-height right column below) down; an uncapped or lightly
   // capped size at the largest text-size preset was enough on its own to
   // overflow the canvas.
-  const headlineScale = Math.min(fontScale(scene), 1.05);
+  const headlinePx = notePx(scene, 12, 1.05);
   const currentDopant = (scene.game.registry.get('andersonDopant') as string | null) ?? null;
   if (currentDopant) {
     const dopedText = scene.add
       .text(CANVAS_W / 2, y, `Currently doped with: ${currentDopant}`, {
-        fontSize: `${Math.round(12 * headlineScale)}px`,
+        fontSize: `${headlinePx}px`,
         color: '#8fd6a0',
         align: 'center',
       })
@@ -151,7 +153,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         'Remove',
         () => removeImpurity(scene),
         200,
-        `${Math.round(12 * headlineScale)}px`
+        `${headlinePx}px`
       );
       const rowWidth = dopedText.width + gap + removeBtn.width;
       const rowLeft = CANVAS_W / 2 - rowWidth / 2;
@@ -190,7 +192,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
     } else {
       const label = scene.add
         .text(CANVAS_W / 2, y, 'Dope in which material?', {
-          fontSize: `${Math.round(12 * headlineScale)}px`,
+          fontSize: `${headlinePx}px`,
           color: '#e8b27a',
           align: 'center',
         })
@@ -280,6 +282,8 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
                 scene.andersonHostPreview = null;
                 destroyPanel(scene);
                 showAndersonPanel(scene);
+                // Its rows and its way out stand where this button does.
+                armPressGrace();
               },
             },
           });
@@ -354,7 +358,11 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         scene.andersonMovePage,
         4,
         (row) => row.name,
-        (row) => (row.moveId ? learnImpurityMove(scene, row.moveId, hostUnlocked, unlockedHosts) : dopeInSelected(scene)),
+        (row) => {
+          if (inPressGrace()) return;
+          if (row.moveId) learnImpurityMove(scene, row.moveId, hostUnlocked, unlockedHosts);
+          else dopeInSelected(scene);
+        },
         (page) => {
           scene.andersonMovePage = page;
           destroyPanel(scene);

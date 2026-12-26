@@ -30,7 +30,8 @@ import { addAirMotes, addFrameShade, addPainting } from './overworld/farLand';
 import { drawCloud } from '../art/clouds';
 import type { UltimateStage } from '../art/attackUltimates';
 import { drawFranklinPassiveHalo } from '../art/passiveHalos';
-import { fontPx, fontScale } from '../ui/text';
+import { fontPx, fontScale, TURN_BACK, TURN_ON } from '../ui/text';
+import { forFinger, TAP } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -102,7 +103,7 @@ import {
 import type { Epoch } from '../data/balance';
 import { everVisitedWorlds } from '../data/epochs';
 import type { KondoCloud, ScreeningChannel } from '../data/materials';
-import { DEFAULT_DIFFICULTY_TIER, DEFAULT_TOUCH_CONTROLS, touchControlsActive, storyLength, storyScreensEnabled } from '../data/settings';
+import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, DEFAULT_TOUCH_CONTROLS, touchControlsActive, storyLength, storyScreensEnabled } from '../data/settings';
 import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFor } from '../data/story';
 import { hasStoryPlate, makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import type { DifficultyTier, TouchControlsMode } from '../data/settings';
@@ -146,7 +147,6 @@ import {
   LOG_Y,
   LOG_MIN_TOP,
   LOG_WRAP_WIDTH,
-  LOG_WRAP_WIDTH_VICTORY,
   STATUS_PILL_COLOR,
   drawNameplate,
   drawBossBar,
@@ -155,7 +155,8 @@ import {
   type OpponentIcon,
 } from './battle/hud';
 import { addScrim } from './panels/scrim';
-import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
+import { addQumatessenceIcon } from '../ui/qumatessence';
 
 // Which backdrop the arena draws. 'realistic' is the one the game ships
 // (drawRealisticBackdrop: the world's painted sky and far land, a projected
@@ -510,7 +511,7 @@ const MOVE_ROW_GAP = 4;
 // is what is seen, the padded frame is what is clicked, so the target is
 // thumb-sized without the header row growing to match.
 const MENU_ARROW_PX = 20;
-const MENU_ARROW_HIT_PAD = 10;
+const MENU_ARROW_HIT_PAD = 12;
 // The buttons and arrows while turnLock is held and a press on them does
 // nothing (update).
 const MENU_LOCKED_ALPHA = 0.45;
@@ -1046,11 +1047,13 @@ export class BattleScene extends Phaser.Scene {
   // The header's own "(i/N)" page count already disambiguates "ATTACKS" page
   // 1 from page 2, the same way a paginated candidate list elsewhere in the
   // game numbers its pages, rather than needing a second label scheme of its
-  // own.
+  // own. On a handheld a page holds one move fewer, so that every row can be
+  // as tall as a finger needs (ui/touch.ts).
   private moveMenuPages(moveIds: string[]): MoveSection[] {
+    const most = isHandheldDevice() ? MOVE_MENU_MAX_ROWS - 1 : MOVE_MENU_MAX_ROWS;
     return this.moveSections(moveIds).flatMap((section) => {
-      if (section.ids.length <= MOVE_MENU_MAX_ROWS) return [section];
-      const pageCount = Math.ceil(section.ids.length / MOVE_MENU_MAX_ROWS);
+      if (section.ids.length <= most) return [section];
+      const pageCount = Math.ceil(section.ids.length / most);
       const perPage = Math.ceil(section.ids.length / pageCount);
       const pages: MoveSection[] = [];
       for (let i = 0; i < section.ids.length; i += perPage) {
@@ -1172,7 +1175,7 @@ export class BattleScene extends Phaser.Scene {
     const rowsTop = 10;
 
     const measureHeader = this.add.text(0, 0, headerLabelText, headerStyle);
-    const measureArrow = showPager ? this.add.text(0, 0, '◀', arrowStyle) : null;
+    const measureArrow = showPager ? this.add.text(0, 0, TURN_BACK, arrowStyle) : null;
     const measureSectionLegend = section.legend ? this.add.text(0, 0, section.legend, sectionLegendStyle) : null;
     let headerTotalH = Math.max(measureHeader.height, measureArrow?.height ?? 0) + HEADER_ROWS_GAP;
     if (measureSectionLegend) headerTotalH += measureSectionLegend.height + HEADER_LEGEND_GAP;
@@ -1206,7 +1209,7 @@ export class BattleScene extends Phaser.Scene {
     const chromeH = rowsTop + headerTotalH + legendH + 8; // +8 matches the panel's own trailing bottom pad below
     const avail = budget - chromeH;
 
-    const padY = 5;
+    let padY = 5;
     const desiredPx = Math.round(MOVE_BUTTON_PX * scale);
     let btnPx = desiredPx;
     const layoutRows = () => {
@@ -1240,6 +1243,18 @@ export class BattleScene extends Phaser.Scene {
       rows = layoutRows();
     }
 
+    // What is left of the budget goes to the rows on a handheld, up to the
+    // height a finger needs.
+    while (isHandheldDevice() && Math.min(...rows.heights) < TAP) {
+      padY += 1;
+      const roomier = layoutRows();
+      if (roomier.total > avail) {
+        padY -= 1;
+        break;
+      }
+      rows = roomier;
+    }
+
     const height = chromeH + rows.total;
     const menuTop = MENU_BOTTOM - height;
 
@@ -1262,16 +1277,17 @@ export class BattleScene extends Phaser.Scene {
     let pagerRowH = 0;
     if (showPager) {
       // The glyph is drawn at arrowStyle's size; what is clicked is its frame
-      // grown by MENU_ARROW_HIT_PAD on every side (a hit area in the Text's
+      // grown by MENU_ARROW_HIT_PAD above and below and twice that to
+      // the sides (a hit area in the Text's
       // own local space, which Phaser measures from its top-left whatever
       // its origin), so the target is far larger than the glyph without the
       // header row growing to hold it.
       const arrow = (x: number, glyph: string, delta: number) => {
         const t = this.add.text(x, rowY, glyph, { ...arrowStyle, color: GOLD_ACCENT_HEX }).setOrigin(0.5, 0);
         const hit = new Phaser.Geom.Rectangle(
+          -2 * MENU_ARROW_HIT_PAD,
           -MENU_ARROW_HIT_PAD,
-          -MENU_ARROW_HIT_PAD,
-          t.width + 2 * MENU_ARROW_HIT_PAD,
+          t.width + 4 * MENU_ARROW_HIT_PAD,
           t.height + 2 * MENU_ARROW_HIT_PAD
         );
         t.setInteractive({ hitArea: hit, hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true }).on('pointerdown', () =>
@@ -1280,8 +1296,8 @@ export class BattleScene extends Phaser.Scene {
         container.add(t);
         return t;
       };
-      const leftArrow = arrow(MENU_X + 18, '◀', -1);
-      const rightArrow = arrow(MENU_X + MENU_WIDTH - 18, '▶', 1);
+      const leftArrow = arrow(MENU_X + 18, TURN_BACK, -1);
+      const rightArrow = arrow(MENU_X + MENU_WIDTH - 18, TURN_ON, 1);
       pagerRowH = Math.max(leftArrow.height, rightArrow.height);
     }
     const headerLabel = this.add
@@ -1551,7 +1567,7 @@ export class BattleScene extends Phaser.Scene {
           wrapWidth: width,
           backgroundColor: PLATE_BUTTON,
           padX: 10,
-          padY: 5,
+          padY: isHandheldDevice() ? 9 : 5,
         },
         onClick
       );
@@ -1571,7 +1587,7 @@ export class BattleScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', onClick);
-    container.add(btn);
+    container.add(forFinger(btn));
     return btn;
   }
 
@@ -3329,22 +3345,14 @@ export class BattleScene extends Phaser.Scene {
   // bottom-anchored LOG_Y, but a message that wraps to two lines (e.g. a
   // quasiparticle-mismatch hit's "No natural defense against this!" suffix)
   // would otherwise run its second line off the bottom of the canvas at a
-  // fixed y -- `restY` lets endBattle's much longer summary reuse the same
-  // clamp with a higher ceiling instead of duplicating it. `wrapWidth`
-  // defaults to the ordinary in-battle width (kept clear of the move menu,
-  // which shares this row's vertical band while a battle is still in
-  // progress) -- endBattle passes the much wider LOG_WRAP_WIDTH_VICTORY
-  // instead, since it destroys the move menu before ever calling this, so
-  // there's no panel left to stay clear of.
+  // fixed y. `wrapWidth` keeps it clear of the move menu, which shares
+  // this row's vertical band.
   // Every combat-log update goes through here, clamped into the band the
   // frame leaves free at the bottom-left (LOG_MIN_TOP..BOTTOM_RAIL) rather
   // than sitting at a fixed y regardless of how many lines it wraps to. A
   // line too tall for that band shrinks in whole-px steps (floor 10, the
   // same shrink-to-fit every other fixed-budget text block in the game uses)
-  // instead of climbing up into the player's own crystal and nameplate. The
-  // end-of-battle summary passes its own much higher ceiling and wider wrap,
-  // since it runs several lines longer and the move menu it would otherwise
-  // have to stay clear of is already destroyed by then. `room` is a clause
+  // instead of climbing up into the player's own crystal and nameplate. `room` is a clause
   // still to come (followUpRoom), fitted with the line but not shown, and
   // addToLog starts from the size the line already has, so a line keeps its
   // size when a clause is added while it is being read.
@@ -3381,33 +3389,47 @@ export class BattleScene extends Phaser.Scene {
     return '';
   }
 
-  // Lifts the log out of the field and onto a panel of its own, once the
-  // fight is over. During combat the log is a caption on the action -- one
-  // line at a time, deliberately not covering the crystals it is describing
-  // -- and a strip along the bottom is the right weight for that. The
-  // closing summary is a different thing: several lines of flavour, payout
-  // and the physics the fight was actually teaching, which is the one text in
-  // a battle the player is meant to stop and read. Over an arena of lit
-  // crystals, a shaded strip is not enough to read a paragraph off, so it
-  // takes the same panel every other block of read-me text in this scene gets
-  // (renderQuestionPanel) -- opaque, bordered, and above everything left on
-  // the field.
-  private raiseLogToPanel() {
-    const pad = 14;
-    const b = this.logText.getBounds();
-    // Centred on the field rather than left-anchored where the log sat: with
-    // the move menu gone there is nothing to dodge, and a paragraph reads
-    // from the middle of the frame.
-    const panelW = Math.min(FIELD_W - 24, b.width + pad * 2);
-    const panelH = b.height + pad * 2;
-    const cx = FIELD_W / 2;
-    const cy = Math.min(b.centerY, FIELD_H - panelH / 2 - 10);
-    this.logText.setPosition(cx - b.width / 2, cy - b.height / 2);
+  // What the fight ends on. During combat the log is a caption on the action,
+  // one line at a time along the bottom. The closing summary is the one text
+  // in a battle the player is meant to stop and read, so it stands on a panel
+  // of its own, over the scrim, like every other block of read-me text here
+  // (renderQuestionPanel): how it ended, what it paid, the physics of what
+  // was fought and the way out, each set as what it is. At a text size where
+  // the four do not fit under one another, all of them are set smaller.
+  private showSummary(flavor: string, payout: string, won: boolean, blurb: string, hint: string) {
     this.logFrame.setVisible(false);
-    this.logText.setDepth(101);
+    this.logText.setVisible(false);
     this.setScrim(true);
-
-    addPanelFrame(this, cx, cy, panelW, panelH, MENU_BORDER).setDepth(100);
+    const pad = 22;
+    const width = Math.min(FIELD_W - 60, 720);
+    const container = this.add.container(0, 0).setDepth(101);
+    const build = (scale: number) => {
+      let y = 0;
+      const line = (text: string, px: number, color: string, gap: number, style: Phaser.Types.GameObjects.Text.TextStyle = {}) => {
+        const t = this.add
+          .text(FIELD_W / 2, y, text, { fontSize: `${Math.round(px * scale)}px`, color, align: 'center', wordWrap: { width: width - 2 * pad }, lineSpacing: 3, ...style })
+          .setOrigin(0.5, 0);
+        container.add(t);
+        y += t.height + gap;
+        return t;
+      };
+      line(flavor, 13, won ? GOLD_ACCENT_HEX : '#ff9aa8', 12, { fontStyle: 'bold' });
+      addQumatessenceIcon(line(payout, 14, '#ffffff', 14, { fontFamily: DISPLAY_FONT_FAMILY }));
+      if (blurb) line(blurb, 12, '#cfd8ff', 16);
+      line(hint, 10, REFERENCE_BLUE_GREY_HEX, 0);
+      return y;
+    };
+    let scale = fontScale(this);
+    let height = build(scale);
+    while (height > FIELD_H - 2 * pad - 24 && scale > 0.8) {
+      container.removeAll(true);
+      scale -= 0.1;
+      height = build(scale);
+    }
+    const panelH = height + 2 * pad;
+    const top = Math.round((FIELD_H - panelH) / 2);
+    container.setY(top + pad);
+    addPanelFrame(this, FIELD_W / 2, top + panelH / 2, width, panelH, MENU_BORDER).setDepth(100);
   }
 
   // Shared by both the player's and the opponent's swings -- the only
@@ -4262,23 +4284,14 @@ export class BattleScene extends Phaser.Scene {
     // not carry (transmuteAdapted).
     const fought = this.opponentView();
     const blurbOf = { name: this.adaptedAs ?? fought.name, type: fought.type };
-    const blurb = finaleWon || finaleLost ? '' : `\n\n${materialBlurbFor(blurbOf, storyLength(this.game.registry))}`;
-    // The end-of-battle summary runs several lines longer than an in-combat
-    // log line (flavor + token delta + the physics blurb), so it needs a
-    // much higher clamp ceiling than setLogText's default LOG_Y -- a big
-    // text size or a long blurb still can't push the bottom off-canvas. It
-    // also spreads across nearly the full field width (LOG_WRAP_WIDTH_VICTORY)
-    // rather than the narrower in-battle width -- the move menu (destroyed
-    // above, at the top of this method) is gone by now, so there's nothing
-    // left to dodge.
+    const blurb = finaleWon || finaleLost ? '' : materialBlurbFor(blurbOf, storyLength(this.game.registry));
     // The way out of the summary is a key and a tap alike, and it says
     // whichever one the player is holding the game by: on a touchscreen this
     // is the one screen in the game with no button of its own, so without the
     // tap there would be no way off it at all.
     const touchOn = touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
     const returnHint = touchOn ? 'Tap the screen, or press SPACE, to return.' : 'Press SPACE to return.';
-    this.setLogText(`${flavor}\n${tokenText}${blurb}\n\n${returnHint}`, { minTop: 150, wrapWidth: LOG_WRAP_WIDTH_VICTORY });
-    this.raiseLogToPanel();
+    this.showSummary(flavor, tokenText, won, blurb, returnHint);
 
     // Both ways out are armed only after a short grace period, which absorbs
     // a stray double-click on the move button that just ended the fight: it

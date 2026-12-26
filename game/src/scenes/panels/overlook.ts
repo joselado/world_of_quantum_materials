@@ -6,6 +6,7 @@ import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale } from '../../ui/text';
+import { notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX } from '../../ui/theme';
 import { WORLD_RIVALS, worldName } from '../../data/materials';
 import { getEpoch, getEpochUnlocked, allRivalsFallen, canBeginNextEpoch, beginNextEpoch } from '../../data/epochs';
@@ -124,7 +125,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
   y += title.height + 4;
   const intro = scene.add
     .text(CANVAS_W / 2, y, 'Every pass you opened is on the record. Choose a world to stand its rival up again.', {
-      fontSize: `${Math.round(11 * Math.min(fontScale(scene), 1.2))}px`,
+      fontSize: `${notePx(scene, 11, 1.2)}px`,
       color: REFERENCE_BLUE_GREY_HEX,
       align: 'center',
       wordWrap: { width: panelWidth - 60 },

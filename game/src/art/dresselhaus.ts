@@ -1,208 +1,132 @@
-import Phaser from 'phaser';
-import { shade } from './colors';
+import type Phaser from 'phaser';
+import { bloom, glowLine, mind, orb, segment, type Ctx, type Pt } from './guardians/light';
+import { breathe, carry, floating, paintedLayer } from './guardians/figure';
 
-// Dresselhaus's avatar -- world 3's guardian: Mildred Dresselhaus, the
-// experimentalist of nanostructured carbon. Her science is the guardian's
-// own gift made literal: the same atoms, built into a different
-// nanostructure, are a different material entirely (graphite, graphene, a
-// nanotube, a fullerene -- all just carbon, rearranged), so understanding a
-// defeated crystal's structure closely enough lets the player rebuild
-// themselves into it. The avatar is a figure caught mid-transmutation: from
-// the waist down she *is* a faceted crystal -- point-down, shaded facet by
-// facet in the same vocabulary as the game's wild-crystal shards
-// (art/crystals.ts), its facet edges catching light and a few sparkle
-// points twinkling on their own timings -- with a dark bust above it that
-// the crystallization is still climbing, small hexagonal bond fragments
-// growing up from the waist and thinning out as they rise. In place of a
-// face, a slowly rotating hexagonal carbon ring, six haloed bonded
-// sites -- the one motif every carbon nanostructure she mapped is built
-// from -- with a single bright mote riding the ring itself: the
-// delocalized pi electron such a ring shares among all six bonds.
-// Silhouette: a wide angular diamond under a narrow bust, unlike any robed
-// taper.
-export function makeDresselhausAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObjects.Container {
-  const S = 30 * scale;
-  const teal = 0x4ad9a0;
-  const crystalColor = 0x1e8a66;
-  const cloakColor = 0x123028;
-  const hot = 0xeafff4;
+// Dresselhaus's avatar -- world 3's guardian (nanostructured carbon: the same
+// atoms, joined another way, are another material, which is her own gift of
+// becoming a crystal one understands). She is three of those ways at once. The
+// head is a fullerene, sixty atoms closed into a ball; the body is one sheet
+// of the honeycomb rolled up into a tube, wide at the shoulder; and at its foot
+// the roll comes open into the flat sheet, loose rings drifting off it.
+const GREEN = 0x3fe0a2;
+const PALE = 0xdcfff0;
+const DEEP = 0x04231a;
+const HEAD: Pt = { x: 0, y: -28 };
+const BALL = 11.5;
 
-  const outer = scene.add.container(0, 0);
+type Pt3 = Pt & { z: number };
 
-  // Ambient radiance -- concentric additive fills whose alpha falls off
-  // outward, fading into the backdrop instead of ending at a disc edge.
-  const glow = scene.add.graphics();
-  glow.setBlendMode(Phaser.BlendModes.ADD);
-  for (let i = 0; i < 6; i++) {
-    const t = i / 5;
-    glow.fillStyle(teal, 0.018 + 0.02 * t);
-    glow.fillCircle(0, -S * 0.15, S * (0.9 - 0.55 * t));
-  }
-  outer.add(glow);
-  scene.tweens.add({
-    targets: glow,
-    alpha: { from: 0.55, to: 1 },
-    scaleX: { from: 0.9, to: 1.1 },
-    scaleY: { from: 0.9, to: 1.1 },
-    duration: 1950,
-    yoyo: true,
-    repeat: -1,
-    ease: 'Sine.easeInOut',
-  });
-
-  const sway = scene.add.container(0, 0);
-  outer.add(sway);
-  scene.tweens.add({ targets: sway, angle: { from: -2.3, to: 2.3 }, duration: 2800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-  // The crystal she is becoming, from the waist down: a point-down faceted
-  // shard, its four faces shaded off the same base color the way
-  // drawShardShape shades a wild crystal's, with bright facet edges running
-  // from the core so the faces read as catching light rather than flat.
-  const tip = { x: 0, y: S * 0.92 };
-  const left = { x: -S * 0.5, y: S * 0.28 };
-  const right = { x: S * 0.5, y: S * 0.28 };
-  const waistL = { x: -S * 0.28, y: -S * 0.05 };
-  const waistR = { x: S * 0.28, y: -S * 0.05 };
-  const core = { x: 0, y: S * 0.32 };
-  const crystal = scene.add.graphics();
-  crystal.fillStyle(shade(crystalColor, 55), 1);
-  crystal.fillTriangle(waistL.x, waistL.y, left.x, left.y, core.x, core.y);
-  crystal.fillStyle(shade(crystalColor, 20), 1);
-  crystal.fillTriangle(waistL.x, waistL.y, core.x, core.y, waistR.x, waistR.y);
-  crystal.fillStyle(shade(crystalColor, -12), 1);
-  crystal.fillTriangle(core.x, core.y, left.x, left.y, tip.x, tip.y);
-  crystal.fillStyle(shade(crystalColor, -35), 1);
-  crystal.fillPoints([core, tip, right, waistR], true);
-  crystal.lineStyle(1.5, shade(crystalColor, -55), 1);
-  crystal.strokePoints([waistL, left, tip, right, waistR], true);
-  sway.add(crystal);
-
-  // The light inside the crystal: bright edges out of the core, and a hot
-  // core point, drawn additively over the facet fills.
-  const facets = scene.add.graphics();
-  facets.setBlendMode(Phaser.BlendModes.ADD);
-  facets.lineStyle(1.2, shade(crystalColor, 85), 0.55);
-  [left, right, tip, waistL, waistR].forEach((p) => facets.lineBetween(core.x, core.y, p.x, p.y));
-  facets.fillStyle(hot, 0.35);
-  facets.fillCircle(core.x, core.y, S * 0.1);
-  facets.fillStyle(hot, 0.9);
-  facets.fillCircle(core.x, core.y, S * 0.045);
-  sway.add(facets);
-
-  // Sparkle points on the lit facets, each a small additive four-ray star
-  // pulsing on its own timing -- the same twinkle the wild-crystal shards
-  // carry, so she visibly shares their vocabulary.
-  const sparkleSpecs = [
-    { x: -S * 0.26, y: S * 0.18, r: S * 0.07, duration: 1400, delay: 0 },
-    { x: S * 0.16, y: S * 0.52, r: S * 0.055, duration: 1750, delay: 500 },
-    { x: -S * 0.06, y: S * 0.72, r: S * 0.05, duration: 1550, delay: 900 },
-  ];
-  sparkleSpecs.forEach((spec) => {
-    const star = scene.add.graphics();
-    star.setBlendMode(Phaser.BlendModes.ADD);
-    star.lineStyle(1, hot, 0.9);
-    star.lineBetween(spec.x - spec.r, spec.y, spec.x + spec.r, spec.y);
-    star.lineBetween(spec.x, spec.y - spec.r, spec.x, spec.y + spec.r);
-    star.fillStyle(hot, 1);
-    star.fillCircle(spec.x, spec.y, Math.max(0.8, spec.r * 0.3));
-    sway.add(star);
-    scene.tweens.add({
-      targets: star,
-      alpha: { from: 0.15, to: 1 },
-      duration: spec.duration,
-      delay: spec.delay,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-  });
-
-  // The bust the crystallization is still climbing -- dark, narrow against
-  // the crystal's width, edged in teal.
-  const bustPts = [
-    { x: -S * 0.28, y: -S * 0.05 },
-    { x: S * 0.28, y: -S * 0.05 },
-    { x: S * 0.2, y: -S * 0.42 },
-    { x: -S * 0.2, y: -S * 0.42 },
-  ];
-  const bust = scene.add.graphics();
-  bust.fillStyle(cloakColor, 1);
-  bust.fillPoints(bustPts, true);
-  bust.lineStyle(1.5, teal, 0.7);
-  bust.strokePoints(bustPts, true);
-  sway.add(bust);
-
-  // The crystallization front: partial hexagonal bond rings growing up the
-  // bust from the waist, dense and bright where they meet the crystal and
-  // thinning out as they rise, shimmering gently as the front advances.
-  const front = scene.add.graphics();
-  front.setBlendMode(Phaser.BlendModes.ADD);
-  const partialHex = (cx: number, cy: number, r: number, edges: number, alpha: number) => {
-    front.lineStyle(1, teal, alpha);
-    for (let i = 0; i < edges; i++) {
-      const a0 = (i * Math.PI * 2) / 6 + Math.PI / 6;
-      const a1 = ((i + 1) * Math.PI * 2) / 6 + Math.PI / 6;
-      front.lineBetween(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
+// The sixty atoms, on a ball of radius 1, turned a little so that a hexagon
+// faces the front.
+const PHI = (1 + Math.sqrt(5)) / 2;
+const ATOMS: Pt3[] = (() => {
+  const out: Pt3[] = [];
+  const signs = [-1, 1];
+  const seeds = [[0, 1, 3 * PHI], [1, 2 + PHI, 2 * PHI], [PHI, 2, 2 * PHI + 1]];
+  for (const [a, b, c] of seeds) {
+    for (const sa of a ? signs : [1]) for (const sb of signs) for (const sc of signs) {
+      const v = [a * sa, b * sb, c * sc];
+      for (let k = 0; k < 3; k++) out.push({ x: v[k], y: v[(k + 1) % 3], z: v[(k + 2) % 3] });
     }
-  };
-  partialHex(-S * 0.16, -S * 0.1, S * 0.08, 6, 0.8);
-  partialHex(S * 0.05, -S * 0.09, S * 0.08, 6, 0.8);
-  partialHex(S * 0.19, -S * 0.14, S * 0.07, 4, 0.6);
-  partialHex(-S * 0.05, -S * 0.22, S * 0.07, 4, 0.45);
-  partialHex(S * 0.1, -S * 0.28, S * 0.06, 3, 0.3);
-  partialHex(-S * 0.13, -S * 0.33, S * 0.06, 2, 0.2);
-  sway.add(front);
-  scene.tweens.add({ targets: front, alpha: { from: 0.7, to: 1 }, duration: 2250, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-  // The hexagonal carbon ring in place of a face: six bonded sites, the
-  // unit every nanostructure she mapped -- graphite sheet, nanotube,
-  // fullerene -- is assembled from, slowly rotating, each site haloed. No
-  // head behind it -- the ring alone is the head.
-  const headY = -S * 0.68;
-  const texture = scene.add.container(0, headY);
-  const ringR = S * 0.26;
-  const hex = scene.add.graphics();
-  hex.lineStyle(1.6, teal, 0.95);
-  hex.beginPath();
-  for (let i = 0; i <= 6; i++) {
-    const ang = (i * Math.PI * 2) / 6;
-    const x = Math.cos(ang) * ringR;
-    const y = Math.sin(ang) * ringR;
-    if (i === 0) hex.moveTo(x, y);
-    else hex.lineTo(x, y);
   }
-  hex.strokePath();
-  const halos = scene.add.graphics();
-  halos.setBlendMode(Phaser.BlendModes.ADD);
-  for (let i = 0; i < 6; i++) {
-    const ang = (i * Math.PI * 2) / 6;
-    const x = Math.cos(ang) * ringR;
-    const y = Math.sin(ang) * ringR;
-    halos.fillStyle(teal, 0.3);
-    halos.fillCircle(x, y, S * 0.1);
-    hex.fillStyle(teal, 0.95);
-    hex.fillCircle(x, y, S * 0.055);
+  const r = Math.hypot(1, 3 * PHI);
+  const [ca, sa, cb, sb] = [Math.cos(0.36), Math.sin(0.36), Math.cos(0.2), Math.sin(0.2)];
+  return out.map(({ x, y, z }) => {
+    const [y1, z1] = [y * ca - z * sa, y * sa + z * ca];
+    return { x: (x * cb + z1 * sb) / r, y: y1 / r, z: (z1 * cb - x * sb) / r };
+  });
+})();
+const BOND = 2 / Math.hypot(1, 3 * PHI);
+
+function paintBall(ctx: Ctx, front: boolean) {
+  const place = (p: Pt3): Pt => ({ x: HEAD.x + BALL * p.x, y: HEAD.y + BALL * p.y });
+  for (let i = 0; i < ATOMS.length; i++) {
+    for (let j = i + 1; j < ATOMS.length; j++) {
+      const [p, q] = [ATOMS[i], ATOMS[j]];
+      if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > BOND * 1.05) continue;
+      if (p.z + q.z > 0 !== front) continue;
+      glowLine(ctx, segment(ctx, place(p), place(q)), front ? 0.5 : 0.32, GREEN, front ? PALE : GREEN, front ? 0.95 : 0.35);
+    }
   }
-  texture.add(halos);
-  texture.add(hex);
-  sway.add(texture);
-  scene.tweens.add({ targets: texture, angle: 360, duration: 6400, repeat: -1, ease: 'Linear' });
+  if (front) for (const p of ATOMS) if (p.z > 0) orb(ctx, place(p).x, place(p).y, 1.05, GREEN);
+}
 
-  // The delocalized pi electron: one bright mote riding the ring itself
-  // (radius exactly the ring's), circling against the ring's own slow turn
-  // -- carbon's shared electron, belonging to every bond at once.
-  const pi = scene.add.container(0, headY);
-  const halo = scene.add.graphics();
-  halo.setBlendMode(Phaser.BlendModes.ADD);
-  halo.fillStyle(teal, 0.35);
-  halo.fillCircle(ringR, 0, S * 0.09);
-  pi.add(halo);
-  const electron = scene.add.graphics();
-  electron.fillStyle(hot, 1);
-  electron.fillCircle(ringR, 0, S * 0.045);
-  pi.add(electron);
-  sway.add(pi);
-  scene.tweens.add({ targets: pi, angle: -360, duration: 2600, repeat: -1, ease: 'Linear' });
+// The tube: a place on the rolled sheet, `a` round it (radians, 0 in front)
+// and `y` down it.
+const TOP = -13.5;
+const FOOT = 24;
+const radius = (y: number) => {
+  const t = (y - TOP) / (FOOT - TOP);
+  return 7.2 + 8.6 * Math.exp(-((t - 0.06) ** 2) / 0.05) + 6.5 * Math.max(0, t - 0.62) ** 1.2;
+};
+const onTube = (a: number, y: number): Pt3 => ({ x: radius(y) * Math.sin(a), y: y + 2.2 * Math.cos(a), z: Math.cos(a) });
+const AROUND = 9;
 
+function paintTube(ctx: Ctx, front: boolean) {
+  // Hexagons with a corner up, `AROUND` of them in a ring, each next ring half
+  // a cell on.
+  const wide = (2 * Math.PI) / AROUND;
+  const side = 3.7;
+  const rows = Math.floor((FOOT - TOP) / (1.5 * side));
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < AROUND; i++) {
+      const [a, y] = [(i + (j % 2) / 2) * wide, TOP + side + 1.5 * side * j];
+      const corner = (k: number) => onTube(a + (wide / 2) * [0, 1, 1, 0, -1, -1][k], y + side * [-1, -0.5, 0.5, 1, 0.5, -0.5][k]);
+      const fade = 1 - 0.55 * (j / rows) ** 2;
+      // Three sides of each: the neighbours bring the others.
+      for (const k of j === rows - 1 ? [0, 1, 2, 5, 3] : [0, 1, 5]) {
+        const [p, q] = [corner(k), corner((k + 1) % 6)];
+        const near = (p.z + q.z) / 2;
+        if (near > 0 !== front) continue;
+        glowLine(ctx, segment(ctx, p, q), front ? 0.62 : 0.36, GREEN, front ? PALE : GREEN, fade * (front ? 0.5 + 0.5 * near : 0.3));
+      }
+      if (front) for (const k of [0, 1]) if (corner(k).z > 0) orb(ctx, corner(k).x, corner(k).y, 1.25, GREEN, fade);
+    }
+  }
+}
+
+const LOOSE: [number, number, number, number][] = [
+  [-15, 28, 3, 0.8],
+  [14.5, 29.5, 2.6, 0.6],
+  [-22, 22, 2, 0.4],
+  [21.5, 21.5, 2.2, 0.45],
+  [1, 31, 2.4, 0.5],
+];
+function paintLoose(ctx: Ctx) {
+  for (const [x, y, r, alpha] of LOOSE) {
+    const at = (i: number): Pt => ({ x: x + r * Math.sin((i * Math.PI) / 3 + 0.2), y: y - r * Math.cos((i * Math.PI) / 3 + 0.2) });
+    for (let i = 0; i < 6; i++) glowLine(ctx, segment(ctx, at(i), at(i + 1)), 0.4, GREEN, PALE, alpha);
+    for (let i = 0; i < 6; i++) orb(ctx, at(i).x, at(i).y, 0.8, GREEN, alpha);
+  }
+}
+
+export function makeDresselhausAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObjects.Container {
+  const { outer, inner } = floating(scene, 1.6, 2700);
+  inner.add(paintedLayer(scene, 'dresselhaus-back', scale, (ctx) => {
+    bloom(ctx, 0, 2, 32, GREEN, 0.26);
+    bloom(ctx, HEAD.x, HEAD.y, 17, GREEN, 0.35);
+    paintBall(ctx, false);
+    paintTube(ctx, false);
+  }));
+  const core = paintedLayer(scene, 'dresselhaus-core', scale, (ctx) => {
+    mind(ctx, GREEN, 0x0f6b4a, { ...HEAD, rx: 3.7, ry: 5 });
+    bloom(ctx, 0, -5, 12, GREEN, 0.55);
+  });
+  inner.add(core);
+  breathe(scene, core, { alpha: { from: 0.75, to: 1 } }, 1700);
+  inner.add(paintedLayer(scene, 'dresselhaus-front', scale, (ctx) => {
+    paintTube(ctx, true);
+    paintBall(ctx, true);
+  }, { body: { edge: DEEP } }));
+  const loose = paintedLayer(scene, 'dresselhaus-loose', scale, paintLoose, { body: { edge: DEEP } });
+  inner.add(loose);
+  breathe(scene, loose, { y: { from: -0.7 * scale, to: 1.6 * scale }, alpha: { from: 1, to: 0.6 } }, 2100);
+  // Electrons on their way down the tube, round and round.
+  const electrons = [0, 1, 2].map(() => paintedLayer(scene, 'dresselhaus-electron', scale, (ctx) => orb(ctx, 0, 0, 1.7, 0xffffff)));
+  inner.add(electrons);
+  carry(scene, electrons, scale, 7000, (u) => {
+    const p = onTube(6 * Math.PI * u, TOP + 2 + (FOOT - TOP - 5) * u);
+    return { x: p.x, y: p.y, alpha: (p.z > 0 ? 1 : 0.15) * Math.min(1, 12 * Math.min(u, 1 - u)) };
+  });
   return outer;
 }

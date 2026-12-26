@@ -13,7 +13,8 @@ import { MOVES, materialDisplayName, getPlayerDopantLook, tunedMoveDisplayName }
 import type { KondoCloud, MoveLevel } from '../../data/materials';
 import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
-import { fontPx, fontScale } from '../../ui/text';
+import { fontPx, fontScale, LIST_OPEN, TURN_BACK, TURN_ON } from '../../ui/text';
+import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { inPressGrace } from '../../ui/pressGrace';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { makePrimary } from '../../ui/plates';
@@ -298,20 +299,22 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   } = params;
 
   const sampleRow = scene.add.text(-1000, -1000, 'Sample', { fontSize: fontPx(scene, 12), padding: { x: 8, y: 4 } });
-  const rowH = sampleRow.height + 4;
+  const rowH = fingerHeight(sampleRow.height) + 4;
+  // What the row is higher than its label asks for, half of it on each side.
+  const slack = rowH - 4 - sampleRow.height;
   sampleRow.destroy();
   // What the escape button beneath the rows actually occupies: one button row
   // plus the gap every caller leaves above it. Reserving two full rows for it
   // costs a visible row of candidates at the largest text-size preset, which
   // is exactly where rows are scarcest.
   const reservedTail = rowH + 24;
-  const reservedControls = rowH * 2;
+  const reservedControls = rowH + 4;
   const available = CANVAS_H - columnsTop - reservedTail - (reserveBelow ?? 0);
-  // The Prev/Next/Page-N-of-M controls only exist once the list actually
-  // outgrows one page, so the room for them is only taken out of the budget
-  // when they are going to be there. Reserving it unconditionally is
-  // self-fulfilling: a list that would fit whole in the space the controls
-  // occupy gets paginated *into* needing them, which is how three stats ended
+  // The row that turns the page only exists once the list actually
+  // outgrows one page, so its room is only taken out of the budget
+  // when it is going to be there. Reserving it unconditionally is
+  // self-fulfilling: a list that would fit whole in the space the row
+  // takes gets paginated *into* needing it, which is how three stats ended
   // up spread over two pages at the largest text-size preset.
   const fitWhole = Math.max(1, Math.floor(available / rowH));
   const fitPerPage = items.length <= fitWhole ? fitWhole : Math.max(1, Math.floor((available - reservedControls) / rowH));
@@ -336,7 +339,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     }
     probe.destroy();
   }
-  const padTop = 4 + Math.round(0.47 * (presetPx - rowPx));
+  const padTop = 4 + Math.floor(slack / 2) + Math.round(0.47 * (presetPx - rowPx));
   const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string }[] = [];
   let rowY = columnsTop;
   if (pageItems.length === 0) {
@@ -379,21 +382,25 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     rowY += rowH;
   }
   if (totalPages > 1) {
-    const centerX = x + width / 2;
-    const prev = addColumnButton(scene, container, centerX - width / 4, rowY, '<- Prev', () => {
-      if (clampedPage > 0) onPageChange(clampedPage - 1);
-    });
-    if (clampedPage === 0) prev.setAlpha(0.35);
-    const next = addColumnButton(scene, container, centerX + width / 4, rowY, 'Next ->', () => {
-      if (clampedPage < totalPages - 1) onPageChange(clampedPage + 1);
-    });
-    if (clampedPage === totalPages - 1) next.setAlpha(0.35);
-    rowY += Math.max(prev.height, next.height) + 6;
+    // One row: back, where one is, and on. The two arrows are plates as wide
+    // as the column spares them, since their signs are small.
+    const turnW = Math.round(width * 0.31);
+    const turn = (sign: string, cx: number, to: number) => {
+      const btn = addColumnButton(scene, container, cx, rowY, sign, () => {
+        if (to >= 0 && to < totalPages) onPageChange(to);
+      });
+      const above = 4 + Math.round((rowH - 4 - btn.height) / 2);
+      btn.setPadding(8, above, 8, 0).setFixedSize(turnW, rowH - 4);
+      (btn.input!.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, turnW, rowH - 4);
+      if (to < 0 || to >= totalPages) btn.setAlpha(0.35);
+    };
+    turn(TURN_BACK, x + turnW / 2, clampedPage - 1);
+    turn(TURN_ON, x + width - turnW / 2, clampedPage + 1);
     const pageLabel = scene.add
-      .text(centerX, rowY, `Page ${clampedPage + 1}/${totalPages}`, { fontSize: fontPx(scene, 10), color: REFERENCE_BLUE_GREY_HEX })
-      .setOrigin(0.5, 0);
+      .text(x + width / 2, rowY + (rowH - 4) / 2, `${clampedPage + 1}/${totalPages}`, { fontSize: fontPx(scene, 10), color: REFERENCE_BLUE_GREY_HEX })
+      .setOrigin(0.5, 0.5);
     container.add(pageLabel);
-    rowY += pageLabel.height + 4;
+    rowY += rowH;
   }
   const setSelectedId = (id: string | null) => {
     for (const row of rows) {
@@ -439,7 +446,7 @@ export function renderTreeHeading(
   open: boolean,
   onOpen: () => void
 ): number {
-  const marker = open ? 'v' : '>';
+  const marker = open ? LIST_OPEN : TURN_ON;
   const row = scene.add
     .text(columns.leftX, y, `${marker} ${label.toUpperCase()}`, {
       fontSize: fontPx(scene, 12),
@@ -455,7 +462,7 @@ export function renderTreeHeading(
   // the game) would otherwise run out past the chip at the largest text-size
   // preset.
   fitListLabel(row, `${marker} ${label.toUpperCase()}`, columns.leftColW - 16);
-  row.setFixedSize(columns.leftColW, 0);
+  forFinger(row).setFixedSize(columns.leftColW, 0);
   row
     .setInteractive({ useHandCursor: true })
     .on('pointerdown', () => {
@@ -470,8 +477,8 @@ export function renderTreeHeading(
 // renderListColumn sizes its own rows, so the room reserved for a closed
 // heading tracks the text-size preset.
 export function treeHeadingHeight(scene: GuardianPanelHost): number {
-  const sample = scene.add.text(-1000, -1000, '> SAMPLE', { fontSize: fontPx(scene, 12), fontStyle: 'bold', padding: { x: 8, y: 4 } });
-  const h = sample.height + 6;
+  const sample = scene.add.text(-1000, -1000, `${TURN_ON} SAMPLE`, { fontSize: fontPx(scene, 12), fontStyle: 'bold', padding: { x: 8, y: 4 } });
+  const h = fingerHeight(sample.height) + 6;
   sample.destroy();
   return h;
 }
@@ -539,7 +546,7 @@ export function renderDetailCrystalHeader(
   centerX: number,
   y: number,
   rightColW: number,
-  opts?: { drawAs?: Material; dopant?: DopantLook }
+  opts?: { drawAs?: Material; dopant?: DopantLook; stageH?: number }
 ): number {
   const drawn = opts?.drawAs ?? material;
   const crystal = makeCrystal(scene, DETAIL_CRYSTAL_SIZE, drawn.color, drawn.variant, {
@@ -547,7 +554,7 @@ export function renderDetailCrystalHeader(
     hybrid: drawn.hybridParents,
     dopant: opts?.dopant,
   });
-  const crystalBlockH = DETAIL_STAGE_H;
+  const crystalBlockH = opts?.stageH ?? DETAIL_STAGE_H;
   crystal.setPosition(centerX, y + crystalBlockH / 2);
   container.add(crystal);
   let ny = y + crystalBlockH;
@@ -688,10 +695,9 @@ const PRICE = /^Costs (\d+) qumatessence(\.$)?/;
 export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
   const { scene, container, centerX, y, colW, status, confirm, statusCap = 1.2, gapAfterStatus = 6, maxBottom } = params;
 
-  const statusScale = Math.min(fontScale(scene), statusCap);
   const statusText = scene.add
     .text(centerX, y, status.replace(PRICE, '$1'), {
-      fontSize: `${Math.round(11 * statusScale)}px`,
+      fontSize: `${notePx(scene, 11, statusCap)}px`,
       color: REFERENCE_BLUE_GREY_HEX,
       align: 'center',
       wordWrap: { width: colW },

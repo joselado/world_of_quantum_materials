@@ -186,7 +186,6 @@ export const LOG_X = 20;
 export const LOG_Y = BOTTOM_RAIL - 24;
 export const LOG_MIN_TOP = PLAYER_POS.y + SHADOW_DROP + 19;
 export const LOG_WRAP_WIDTH = MENU_X - LOG_X - 16;
-export const LOG_WRAP_WIDTH_VICTORY = FIELD_W - 40;
 
 export interface Nameplate {
   hpFill: Phaser.GameObjects.Rectangle;

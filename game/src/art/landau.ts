@@ -1,116 +1,94 @@
-import Phaser from 'phaser';
-import { shade } from './colors';
-import { fillRoundedRect } from './shapes';
+import type Phaser from 'phaser';
+import { bloom, css, glowLine, mind, orb, ring, segment, type Ctx, type Pt } from './guardians/light';
+import { breathe, floating, paintedLayer } from './guardians/figure';
 
-// Landau's avatar -- world 4's guardian (Landau quantization: a perpendicular
-// magnetic field turns a two-dimensional electron gas into a shifted harmonic
-// oscillator, so its continuous band collapses into discrete, equally spaced,
-// completely flat levels E_n = hbar*omega_c*(n + 1/2), world 4's own topic).
-// Not a robed figure at all: the body is that spectrum itself. Five equal-length
-// horizontal rungs, evenly spaced -- equal length because a Landau level is
-// dispersionless, the energy independent of momentum; evenly spaced because the
-// oscillator ladder puts every gap at the same hbar*omega_c. The lowest rung is
-// brightest and they dim upward, the filled levels sitting below the empty
-// ones. Behind them a single faint parabola is the free p^2/2m band the field
-// quantizes, so the silhouette reads as a continuum caught mid-collapse into
-// rungs. One bright electron climbs the ladder in discrete jumps (a stepped
-// tween, never a slide -- there is no energy between two levels to slide
-// through). Orbit glyphs read 'hbar*omega', the level spacing.
-//
-// Drawn in local space centered on the chest/torso (0,0), same convention
-// as every other avatar builder: an internal sway tween is baked in, so
-// callers are free to layer their own position/bob tween on top.
+// Landau's avatar -- world 4's guardian (Landau quantization: in a
+// perpendicular field a two-dimensional electron gas keeps only the levels
+// E_n = hbar*omega_c*(n + 1/2)). The body is that spectrum, seen as the orbits
+// it stands for: each level a flat ring, all of them one spacing apart in
+// height, and the ring of level n as wide as its cyclotron orbit, which grows
+// as sqrt(2n + 1). That is what gives him his shoulders. The lower levels are
+// filled and the upper ones empty. The field goes straight up through him and
+// on both sides, and one electron runs round its level and then jumps to the
+// next, never through the gap between.
+const BLUE = 0x7288ff;
+const PALE = 0xe6eaff;
+const DEEP = 0x0a0d30;
+const HEAD: Pt = { x: 0, y: -27 };
+const LEVELS = 6;
+const FILLED = 3;
+const SPACING = 7.4;
+const FOOT = 27;
+const levelY = (n: number) => FOOT - n * SPACING;
+const levelR = (n: number) => 7.4 * Math.sqrt(2 * n + 1);
+const FLAT = 0.24;
+
+function paintField(ctx: Ctx) {
+  bloom(ctx, 0, -4, 36, BLUE, 0.28);
+  bloom(ctx, HEAD.x, HEAD.y, 16, PALE, 0.4);
+  for (const [x, alpha] of [[-32, 0.45], [-22, 0.6], [-11, 0.75], [11, 0.75], [22, 0.6], [32, 0.45]]) {
+    const top = -40 + Math.abs(x) * 0.5;
+    glowLine(ctx, segment(ctx, { x, y: 31 }, { x, y: top }), 0.4, BLUE, PALE, alpha);
+    glowLine(ctx, () => { ctx.moveTo(x - 1.6, top + 2.4); ctx.lineTo(x, top); ctx.lineTo(x + 1.6, top + 2.4); }, 0.4, BLUE, PALE, alpha);
+  }
+}
+
+// One half of every ring: the far one goes behind the axis, the near one over it.
+const levels = (near: boolean) => (ctx: Ctx) => {
+  for (let n = 0; n < LEVELS; n++) {
+    const [y, r] = [levelY(n), levelR(n)];
+    const full = n < FILLED;
+    if (!near) {
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, css(full ? PALE : BLUE, full ? 0.5 : 0.1));
+      g.addColorStop(1, css(BLUE, full ? 0.4 : 0.16));
+      ctx.save();
+      ctx.translate(0, y);
+      ctx.scale(r, r * FLAT);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.restore();
+    }
+    const [from, to] = near ? [0, Math.PI] : [Math.PI, 2 * Math.PI];
+    glowLine(ctx, ring(ctx, 0, y, r, r * FLAT, from, to), full ? 0.95 : 0.6, BLUE, full ? 0xffffff : PALE, near ? 1 : 0.5);
+    // As many states in one level as in the next.
+    if (full) for (let i = 0; i < 6; i++) {
+      const a = ((i + 0.5) * Math.PI) / 3;
+      if (Math.sin(a) > 0 === near) orb(ctx, r * Math.cos(a), y + r * FLAT * Math.sin(a), 1.35, BLUE);
+    }
+  }
+};
+
 export function makeLandauAvatar(scene: Phaser.Scene, scale = 1): Phaser.GameObjects.Container {
-  const S = 30 * scale;
-  const navy = 0x6a7fff;
-  const rungColor = 0x9fb0ff;
+  const { outer, inner } = floating(scene, 0.9, 3100);
+  const field = paintedLayer(scene, 'landau-field', scale, paintField, { body: { edge: DEEP } });
+  inner.add(field);
+  breathe(scene, field, { alpha: { from: 0.7, to: 1 } }, 2300);
+  inner.add(paintedLayer(scene, 'landau-far', scale, levels(false), { body: { edge: DEEP } }));
+  inner.add(paintedLayer(scene, 'landau-axis', scale, (ctx) => {
+    glowLine(ctx, segment(ctx, { x: 0, y: 33 }, { x: 0, y: HEAD.y }), 0.9, BLUE, PALE, 0.9);
+    glowLine(ctx, ring(ctx, HEAD.x, HEAD.y, 11, 11 * FLAT * 1.3), 0.65, BLUE, PALE);
+    mind(ctx, BLUE, 0x2a3390, HEAD);
+  }, { body: { edge: DEEP } }));
+  inner.add(paintedLayer(scene, 'landau-near', scale, levels(true), { body: { edge: DEEP } }));
 
-  const outer = scene.add.container(0, 0);
-
-  const glow = scene.add.graphics();
-  glow.setBlendMode(Phaser.BlendModes.ADD);
-  glow.fillStyle(navy, 0.16);
-  glow.fillCircle(0, -S * 0.05, S * 0.85);
-  outer.add(glow);
-  scene.tweens.add({
-    targets: glow,
-    alpha: { from: 0.6, to: 1 },
-    scaleX: { from: 0.92, to: 1.08 },
-    scaleY: { from: 0.92, to: 1.08 },
-    duration: 1900,
-    yoyo: true,
-    repeat: -1,
-    ease: 'Sine.easeInOut',
-  });
-
-  const sway = scene.add.container(0, 0);
-  outer.add(sway);
-  scene.tweens.add({ targets: sway, angle: { from: -2.2, to: 2.2 }, duration: 2800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-  // The zero-field band, drawn first so the rungs sit over it: one thin
-  // parabola through the same span the ladder occupies.
-  const band = scene.add.graphics();
-  band.lineStyle(1, rungColor, 0.22);
-  band.beginPath();
-  for (let i = 0; i <= 24; i++) {
-    const t = -1 + (2 * i) / 24;
-    const bx = t * S * 0.82;
-    const by = S * 0.68 - t * t * S * 1.4;
-    if (i === 0) band.moveTo(bx, by);
-    else band.lineTo(bx, by);
-  }
-  band.strokePath();
-  sway.add(band);
-
-  // The ladder itself. Half-width and gap are constant across rungs -- the
-  // step edges are the silhouette, so they stay coarse enough to survive the
-  // Lab's 0.55 scale.
-  const rungCount = 5;
-  const halfW = S * 0.62;
-  const gap = S * 0.31;
-  const rungH = S * 0.13;
-  const rungY = (n: number) => (n - (rungCount - 1) / 2) * -gap;
-  const ladder = scene.add.graphics();
-  for (let n = 0; n < rungCount; n++) {
-    ladder.fillStyle(shade(rungColor, -n * 9), 1);
-    fillRoundedRect(ladder, -halfW, rungY(n) - rungH / 2, halfW * 2, rungH, rungH / 2);
-  }
-  sway.add(ladder);
-
-  // The electron, jumping rung to rung rather than sliding between them.
-  const electron = scene.add.graphics();
-  electron.fillStyle(0xffffff, 0.95);
-  electron.fillCircle(0, 0, S * 0.1);
-  electron.lineStyle(1.2, rungColor, 0.8);
-  electron.strokeCircle(0, 0, S * 0.16);
-  electron.setPosition(0, rungY(0));
-  sway.add(electron);
-  scene.tweens.add({
-    targets: electron,
-    y: { from: rungY(0), to: rungY(rungCount - 1) },
-    duration: 2600,
-    yoyo: true,
-    repeat: -1,
-    ease: 'Stepped',
-    easeParams: [rungCount - 1],
-  });
-
-  // Orbit glyphs read the level spacing rather than a generic '±' -- one
-  // fixed quantum of energy between any two rungs is the whole of Landau
-  // quantization.
-  const orbit = scene.add.container(0, 0);
-  for (let i = 0; i < 4; i++) {
-    const ang = (i * Math.PI) / 2;
-    const spark = scene.add
-      .text(Math.cos(ang) * S * 0.98, Math.sin(ang) * S * 0.98, 'ħω', {
-        fontSize: `${Math.round(S * 0.3)}px`,
-        color: '#8fa0ff',
-      })
-      .setOrigin(0.5);
-    orbit.add(spark);
-  }
-  sway.add(orbit);
-  scene.tweens.add({ targets: orbit, angle: 360, duration: 5200, repeat: -1, ease: 'Linear' });
-
+  // Round its level, then on the next one at once.
+  const electron = paintedLayer(scene, 'landau-electron', scale, (ctx) => orb(ctx, 0, 0, 2.4, 0xffffff));
+  inner.add(electron);
+  const clock = { u: 0 };
+  const place = () => {
+    if (!electron.active) return;
+    const steps = 2 * LEVELS - 2;
+    const at = Math.min(steps - 1e-6, clock.u * steps);
+    const k = Math.floor(at);
+    const n = k < LEVELS ? k : steps - k;
+    const a = 2 * Math.PI * at;
+    electron.setPosition(levelR(n) * Math.cos(a) * scale, (levelY(n) + levelR(n) * FLAT * Math.sin(a)) * scale).setAlpha(Math.sin(a) > 0 ? 1 : 0.6);
+  };
+  place();
+  const tween = scene.tweens.add({ targets: clock, u: 1, duration: 11000, repeat: -1, ease: 'Linear', onUpdate: place });
+  electron.once('destroy', () => tween.remove());
   return outer;
 }

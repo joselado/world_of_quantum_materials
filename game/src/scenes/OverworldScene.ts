@@ -80,6 +80,7 @@ import {
   storyScreensEnabled,
   storyLength,
   worldSizeFactor,
+  isHandheldDevice,
 } from '../data/settings';
 import type { TouchControlsMode, WorldSizeId } from '../data/settings';
 import { createTouchPad } from './overworld/touchControls';
@@ -91,7 +92,8 @@ import { generateWorldMap } from '../world/mapgen';
 import type { FeatureCore, GridPoint } from '../world/mapgen';
 import { PASS_HALF_WIDTH, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
-import { fontPx, fontScale, fitProseToBudget } from '../ui/text';
+import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL } from '../ui/text';
+import { fingerHeight, forFinger } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -797,6 +799,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private guardianPrompt!: Phaser.GameObjects.Text;
   // The canvas y both prompts stand on, just above the Lab hint.
   private promptBottom = 0;
+  private labHint?: Phaser.GameObjects.Text;
   dialogueActive = false;
   // The open panel, and the one place the screen learns that a panel has
   // opened or closed: every panel in the game assigns its container here
@@ -1244,6 +1247,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // offset: both grow with the text-size preset, and at the largest one a
     // guessed gap puts the two plates through each other. Where exactly is
     // showPrompt's to decide, since it depends on how the offer wraps.
+    this.labHint = labHint;
     this.promptBottom = labHint.y - labHint.height - 6;
     const promptStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontSize: fontPx(this, 14),
@@ -1490,7 +1494,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     gotIt.setY(y);
     if (rest.length) {
-      gotIt.setText('Next ->');
+      gotIt.setText(NEXT_LABEL);
       onContinue = () => this.renderTutorialTipPopup(title, rest, onClose);
     } else {
       onContinue = () => {
@@ -2631,7 +2635,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   //
   // At the larger text-size presets a long question and two long answers
   // together outgrow the canvas, so the panel splits across pages joined by
-  // the same '<- Prev'/'Next ->' row every paginated list in the game uses
+  // the same Prev/Next row every paginated list in the game uses
   // (renderPagedButtons). Three layouts are measured in order and the first
   // one whose every page fits the canvas wins, so a short encounter keeps
   // the single uninterrupted screen and only a long one pays for the split:
@@ -2752,7 +2756,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           container,
           CANVAS_W / 2 - 170,
           y,
-          '<- Prev',
+          PREV_LABEL,
           () => {
             if (shownPage > 0) this.renderEncounterPage(material, question, options, shownPage - 1);
           },
@@ -2763,7 +2767,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           container,
           CANVAS_W / 2 + 170,
           y,
-          'Next ->',
+          NEXT_LABEL,
           () => {
             if (shownPage < 1) this.renderEncounterPage(material, question, options, shownPage + 1);
           },
@@ -2810,7 +2814,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const shownPage = layout === 'single' ? 0 : Phaser.Math.Clamp(page, 0, 1);
 
     this.dialogueContainer = build(layout, shownPage, true, shrink).container;
-    // The button of the tip shown before this panel, or the "Next ->" of its
+    // The button of the tip shown before this panel, or the "Next" of its
     // first page, can lie where an answer does. Neither reaches down to "Let me
     // pass", which is taken at once.
     armPressGrace();
@@ -2838,7 +2842,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         wrapWidth: 480,
         backgroundColor: PLATE_BUTTON,
         padX: 10,
-        padY: 5,
+        padY: isHandheldDevice() ? 9 : 5,
       },
       onClick
     );
@@ -2871,7 +2875,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', onClick);
-    container.add(btn);
+    container.add(forFinger(btn));
     return btn;
   }
 
@@ -3006,6 +3010,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // offer, and the keypress is what accepts it.
   private updateGatePrompt() {
     const gate = this.dialogueActive || this.moving || this.leaving ? null : this.gateAtPlayer();
+    // Where World 1 begins the pass is itself the way to the Lab, so there the
+    // corner does not say it a second time.
+    this.labHint?.setAlpha(gate === 'backward' && this.world === 1 ? 0 : 1);
     if (!gate) {
       this.hidePrompt(this.gatePrompt);
       return;
@@ -3210,14 +3217,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     };
     const show = (index: number) => {
       const last = index === screens.length - 1;
-      this.renderWorldLorePage(screens[index].paragraphs, last ? 'Onward' : 'Next ->', last ? finish : () => show(index + 1), screens[index].plate);
+      this.renderWorldLorePage(screens[index].paragraphs, last ? 'Onward' : NEXT_LABEL, last ? finish : () => show(index + 1), screens[index].plate);
     };
     show(0);
   }
 
   // Renders as many of `paragraphs` as fit the canvas, then continues with
   // whatever is left over on a further screen; `lastLabel` is the button on
-  // the screen that exhausts the list, intermediate screens read "Next ->".
+  // the screen that exhausts the list, intermediate screens read "Next".
   private renderWorldLorePage(paragraphs: string[], lastLabel: string, onDone: () => void, plateId?: string) {
     this.dialogueContainer?.destroy(true);
     this.dialogueActive = true;
@@ -3297,7 +3304,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     btn.setY(y);
     if (rest.length) {
-      btn.setText('Next ->');
+      btn.setText(NEXT_LABEL);
       onContinue = () => this.renderWorldLorePage(rest, lastLabel, onDone, plateId);
     } else {
       onContinue = onDone;
@@ -3550,7 +3557,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const taunt = rivalTauntFor(this.world, storyLength(this.game.registry));
     if (taunt) {
-      this.renderRivalTauntPage(rival, taunt.part1, 'Next ->', () =>
+      this.renderRivalTauntPage(rival, taunt.part1, NEXT_LABEL, () =>
         this.renderRivalTauntPage(rival, taunt.part2, 'Battle!', () => this.startBattle(rival, 1, true))
       );
     } else {
@@ -3664,7 +3671,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const panelHeight = y - top;
     const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, 0xff6666);
     container.addAt(panel, 0);
-    // "Battle!" stands where the first page's "Next ->" does.
+    // "Battle!" stands where the first page's "Next" does.
     armPressGrace();
   }
 
@@ -3688,8 +3695,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     cancelLabel: string,
     onCancel: () => void
   ): number {
-    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, onCancel, 210);
-    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => this.closeDialogue(), 210);
+    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
+    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }, 210);
     return footerY + Math.max(a.height, b.height);
   }
 
@@ -3792,7 +3799,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     isDim?: (item: T) => boolean
   ): number {
     const sample = this.add.text(-1000, -1000, 'Sample', { fontSize: fontPx(this, 13), padding: { x: 10, y: 5 } });
-    const rowH = sample.height + 6;
+    const rowH = fingerHeight(sample.height) + 6;
     sample.destroy();
     const reservedTail = rowH * 2; // caller's own footer button + margin below this function's return
     const reservedControls = rowH; // this function's own Prev/Next-and-page-label row (a single shared row, see below), reserved only once a second pass confirms it's actually needed
@@ -3806,7 +3813,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         align: 'center',
         wordWrap: { width: 480 },
       });
-      const h = t.height + 6;
+      const h = fingerHeight(t.height) + 6;
       t.destroy();
       return h;
     };
@@ -3851,7 +3858,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         container,
         CANVAS_W / 2 - 170,
         y,
-        '<- Prev',
+        PREV_LABEL,
         () => {
           if (clampedPage > 0) onPageChange(clampedPage - 1);
         },
@@ -3862,7 +3869,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         container,
         CANVAS_W / 2 + 170,
         y,
-        'Next ->',
+        NEXT_LABEL,
         () => {
           if (clampedPage < totalPages - 1) onPageChange(clampedPage + 1);
         },

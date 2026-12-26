@@ -707,7 +707,7 @@ async function main() {
   async function resolveOverworldDialogue(maxClicks = 15) {
     let active = await readOverworldDialogueActive();
     for (let i = 0; i < maxClicks && active; i++) {
-      const r = await clickText(['Next ->', 'Onward', 'Got it', 'Farewell']);
+      const r = await clickText(['Next ▶', 'Onward', 'Got it', 'Farewell']);
       if (!r.clicked) {
         const alt = (r.available || []).filter((t) => t !== 'Let me pass' && t.trim().length > 0);
         if (!alt.length) return false;
@@ -784,7 +784,7 @@ async function main() {
 
     for (let i = 0; i < 8; i++) {
       if ((await getActiveScenes()).includes('Battle')) break;
-      const r = await clickText(['Got it', 'Next ->', 'Battle!']);
+      const r = await clickText(['Got it', 'Next ▶', 'Battle!']);
       if (!r.clicked) throw new Error(`world ${world}: stuck before the battle started`);
       await game.frames(page, 3);
       await game.arrived(page);

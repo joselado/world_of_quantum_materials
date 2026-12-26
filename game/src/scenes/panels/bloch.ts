@@ -9,6 +9,7 @@ import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale, fontPx } from '../../ui/text';
+import { fingerHeight, notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { worldName, BLOCH_DESTINATION_COST } from '../../data/materials';
 import { worldFlavorFor } from '../../data/worldFlavor';
@@ -291,11 +292,11 @@ export function showBlochHub(scene: GuardianPanelHost) {
     // Majorana's own hybrid-fusion-lore description uses) -- reservedBelow
     // covers everything still to come below it (status line, confirm
     // button, footer) the same way Majorana's own reservedBelow does.
-    const descScale = Math.min(fontScale(scene), 1.1);
-    let descBase = 11;
+    let descPx = notePx(scene, 11, 1.1);
+    const floorPx = Math.round(9 * Math.min(fontScale(scene), 1.1));
     const descText = scene.add
       .text(columns.rightColCenterX, detailTop, discovered ? worldFlavorFor(preview, storyLength(scene.game.registry)) : 'Mist covers this land. You have not walked it yet.', {
-        fontSize: `${Math.round(descBase * descScale)}px`,
+        fontSize: `${descPx}px`,
         color: '#cfd8ff',
         align: 'left',
         wordWrap: { width: columns.rightColW },
@@ -307,10 +308,10 @@ export function showBlochHub(scene: GuardianPanelHost) {
     // dialogue-button size (renderStatusAndConfirm), and the panel's own
     // bottom margin: what the longest Detailed blurb has to leave room for
     // with every world listed (Superposition Mode) at the Large preset.
-    const reservedBelow = 120;
-    while (detailTop + descText.height + reservedBelow > CANVAS_H - 10 && descBase > 9) {
-      descBase -= 1;
-      descText.setFontSize(`${Math.round(descBase * descScale)}px`);
+    const reservedBelow = fingerHeight(38) + 40;
+    while (detailTop + descText.height + reservedBelow > CANVAS_H - 10 && descPx > floorPx) {
+      descPx -= 1;
+      descText.setFontSize(`${descPx}px`);
     }
 
     const unlocked = isUnlocked(preview);

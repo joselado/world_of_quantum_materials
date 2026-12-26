@@ -1,6 +1,7 @@
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import { MENU_BORDER } from '../../ui/theme';
+import { isLeaving } from '../../ui/sceneChange';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
@@ -200,6 +201,8 @@ function transmuteInto(scene: GuardianPanelHost, name: string, isUnlocked: boole
     persistFromRegistry(scene.game.registry);
   }
   scene.applyPlayerForm(material);
+  // The Devouring Mirror is entered afresh with a new form.
+  if (isLeaving(scene)) return;
   // The pane stays on the form just taken, also when no row was picked first.
   scene.dresselhausPreview = name;
 

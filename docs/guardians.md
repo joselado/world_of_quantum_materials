@@ -7,8 +7,8 @@ press Space to talk again. Every guardian you've met
 also stands in the Lab, five along each upper corner, running anticlockwise
 around the room from Noether at the top left to Skłodowska-Curie at the top
 right, with their slot staying empty until you've met them. Clicking one opens
-their shop or panel right there, no travel required. Hover a figure to see their
-full name and what they teach. Bloch's own panel is the
+their shop or panel right there, no travel required. With a mouse, hover over a
+figure to see their full name and what they teach. Bloch's own panel is the
 exception with a purpose: fast travel is literally what he offers, so his
 destination list is where a warp actually happens.
 
@@ -29,15 +29,17 @@ destination list is where a warp actually happens.
 
 ## Noether's Currents
 
-<img src="../screenshots/docs-guardians-noether-avatar.png" width="300" alt="Noether: two circling cells of golden current, motes carried round and round and never lost">
+<img src="../screenshots/docs-guardians-noether-avatar.png" width="220" alt="Noether: a fan of slender golden wings, each a closed line of light, with charges running out from the heart and back and never lost">
 
 Sells every ordinary attack move and stat upgrade in the game, priced by raw
-power. Her shop only shows what your *current* crystal form can actually
-use, as a semiconductor-type player (Silicon, by default), you'll only see
-Electron Pulse until you transmute into a form whose physics supports more
-(see [Quasiparticles & moves](quasiparticles.md)).
+power. Her list has two headings, Moves and Stats, and a click on one opens
+it. Moves only shows what your *current* crystal form can actually use: as
+Silicon, a semiconductor, you will only see Electron Pulse until you transmute
+into a form whose physics supports more (see
+[Quasiparticles & moves](quasiparticles.md)). Stats raises Energy, Momentum or
+Lifetime one point at a time, and each point costs more than the one before.
 
-The same list names the ordinary attacks you already carry below the ones
+Moves also names the ordinary attacks you already carry, below the ones
 still for sale. Picking one costs nothing and plays it on her stage in its
 plain base form, so you can watch a move before you buy it and look at it
 again long after you have. Her list stays her own: Landau's Analytic moves,
@@ -48,7 +50,7 @@ guardian who teaches them.
 
 ## Bloch's States
 
-<img src="../screenshots/docs-guardians-bloch-avatar.png" width="300" alt="Bloch: a crystal-lattice figure carrying a wave whose crests march through a row of evenly spaced atoms">
+<img src="../screenshots/docs-guardians-bloch-avatar.png" width="220" alt="Bloch: a tapered crystal lattice under an arch where a wave travels inside its periodic envelope">
 
 Fast travel between worlds: Bloch teleports you to any world you've already
 visited, so backtracking never means re-walking a whole corridor.
@@ -57,16 +59,18 @@ visited, so backtracking never means re-walking a whole corridor.
 - Every later trip to that same world: free
 - Each world you haven't unlocked yet is priced separately, there's no
   single purchase that opens every destination at once
+<!-- SPOILER START -->
 - After the ending, once you have begun a second epoch, his panel has a tab
   for each epoch you have unlocked: pick the epoch, then a world you have
   reached in it, and he folds you there. A world paid for once is free in
   every epoch
+<!-- SPOILER END -->
 
 <img src="../screenshots/docs-guardians-bloch-panel.png" width="300" alt="Bloch's destination list: visited worlds named, unvisited ones masked, the chosen one ringed on the Qumatuomi map above its 15-qumatessence first trip">
 
 ## Dresselhaus's Nanostructures
 
-<img src="../screenshots/docs-guardians-dresselhaus-avatar.png" width="300" alt="Dresselhaus: a half-lit crystal figure with a carbon-hexagon ring for a head">
+<img src="../screenshots/docs-guardians-dresselhaus-avatar.png" width="220" alt="Dresselhaus: a carbon ball for a head on a tube of rolled honeycomb, loose hexagons drifting at its foot">
 
 Lets you *transmute* into any crystal you've already defeated, your look
 and which of your moves are usable both switch over, your stats stay yours,
@@ -91,7 +95,7 @@ costs anything.
 
 ## Landau's Formulas
 
-<img src="../screenshots/docs-guardians-landau-avatar.png" width="300" alt="Landau: a ladder of flat, evenly spaced levels with one electron jumping between them, drawn over the faint parabola of the band they came from">
+<img src="../screenshots/docs-guardians-landau-avatar.png" width="220" alt="Landau: a stack of flat glowing rings, wider with each level, between the upright lines of a magnetic field">
 
 Sells two quiz-gated Analytic moves. Each one asks a physics-equation
 question before it lands: answer right and it hits for double damage, answer
@@ -118,7 +122,7 @@ free and without retuning.
 
 ## Majorana's Fusion
 
-<img src="../screenshots/docs-guardians-majorana-avatar.png" width="300" alt="Majorana: one figure split down the middle, its two halves joined by a seam of motes, gamma symbols drifting around it">
+<img src="../screenshots/docs-guardians-majorana-avatar.png" width="220" alt="Majorana: a figure of light cut down the middle, over a chain whose two end sites are left alone and bright">
 
 Lets you fuse two crystals you've already defeated into a brand-new hybrid
 state and become it, if the pairing matches one of the game's named recipes
@@ -140,7 +144,7 @@ the Lab's Abilities station above whatever you have learned from Franklin.
 
 ## Anderson's Impurities
 
-<img src="../screenshots/docs-guardians-anderson-avatar.png" width="300" alt="Anderson: a scatter of disconnected fragments with no outline at all, drifting around one bright localized core">
+<img src="../screenshots/docs-guardians-anderson-avatar.png" width="220" alt="Anderson: a scatter of glowing splinters with no outline, brightest at the heart">
 
 Lets you "dope in" a crystal you've defeated as an impurity and learn one
 specific move from it if you want one, borrowing a single excitation channel
@@ -175,7 +179,7 @@ crystal carrying whichever impurity you are looking at.
 
 ## Feynman's Diagrammatics
 
-<img src="../screenshots/docs-guardians-feynman-avatar.png" width="300" alt="Feynman: a figure drawn as a diagram, vertices joined by propagator lines with loop corrections hanging off them">
+<img src="../screenshots/docs-guardians-feynman-avatar.png" width="220" alt="Feynman: a diagram in the shape of a figure, vertices joined by arrows and wavy lines, crossed by a bundle of paths">
 
 Lets you level up any move you've learned that your current crystal can
 use (its own form's moves, plus any an Anderson impurity opens), no matter
@@ -217,7 +221,7 @@ real escalating cascade rather than just a stronger single hit.
 
 ## Kondo's Clouds
 
-<img src="../screenshots/docs-guardians-kondo-avatar.png" width="300" alt="Kondo: a small local moment drawn as an arrow, sitting inside two counter-rotating screening shells">
+<img src="../screenshots/docs-guardians-kondo-avatar.png" width="220" alt="Kondo: one spin pointing up inside a round cloud of electrons whose spins point down">
 
 Sells five self-buff moves, cast on yourself rather than the opponent, dealing no
 damage. Each raises a cloud around you that works from the moment you cast it
@@ -278,7 +282,7 @@ damage range, and with Full Reflection every hit you take goes back.
 
 ## Franklin's Scatterings
 
-<img src="../screenshots/docs-guardians-franklin-avatar.png" width="300" alt="Franklin: a figure holding up a sheet of film carrying diffraction rings and their scattered spots">
+<img src="../screenshots/docs-guardians-franklin-avatar.png" width="220" alt="Franklin: a beam scattered from a porous grain into soft rings on a square film">
 
 Teaches five passive abilities, always-on effects for the whole battle,
 not moves you pick each turn. You can learn all five, but a passive only
@@ -320,7 +324,7 @@ the attacker for their full damage, and you take nothing from them.
 
 ## Skłodowska-Curie's Experiments
 
-<img src="../screenshots/docs-guardians-curie-avatar.png" width="300" alt="Skłodowska-Curie: a ray-crowned spire figure with a glowing core, ringed by radiating sparks">
+<img src="../screenshots/docs-guardians-curie-avatar.png" width="220" alt="Skłodowska-Curie: a radiant star with three bent rays, over a funnel that halves in width at every bar">
 
 Guards World 10 and is regarded as the leader of the guardians' circle.
 Sells two quiz-gated Ultimate moves, "[Quasiparticle] Meteor" and

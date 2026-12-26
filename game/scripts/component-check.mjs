@@ -282,7 +282,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     // 'Farewell' is included ahead of the generic fallback so a guardian
     // panel opened mid-chain closes out rather than the fallback's "click
     // whatever's first" logic wandering into a purchase.
-    const priority = ['Next ->', 'Onward', 'Got it', 'Farewell'];
+    const priority = ['Next ▶', 'Onward', 'Got it', 'Farewell'];
     const r = await clickText(priority, { wait: 1500 });
     if (r.clicked) return r.clicked;
     const alt = (r.available || []).filter((t) => t !== 'Let me pass' && t.trim().length > 0);
@@ -458,7 +458,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // A row of a paged list, turning its pages until the row is on one.
   async function clickListed(label, pages = 6) {
     for (let i = 0; i < pages && !(await offers([label])); i++) {
-      if (!(await clickText(['Next ->'], { wait: 1000 })).clicked) break;
+      if (!(await clickText(['▶', 'Next ▶'], { wait: 1000 })).clicked) break;
     }
     return clickText([label], { wait: 1000 });
   }
@@ -1004,7 +1004,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
     await pressAtPass();
 
-    // Click through the two-part taunt ('Next ->' then 'Battle!') the confirm
+    // Click through the two-part taunt ('Next ▶' then 'Battle!') the confirm
     // keypress opens, plus the one-time 'battle' tutorial tip that fires on
     // the way into the fight itself.
     const clicks = [];
@@ -1015,7 +1015,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         reachedBattle = true;
         break;
       }
-      const r = await clickText(['Next ->', 'Battle!', 'Got it']);
+      const r = await clickText(['Next ▶', 'Battle!', 'Got it']);
       if (!r.clicked) {
         const dump = await dumpOverworldDialogue();
         await page.screenshot({ path: `${SHOT_DIR}/fail-rivalgate-w${world}-preBattle.png` });
@@ -1399,14 +1399,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
     await jumpToScene('Overworld', { world: 1, regenerate: true });
     if (!(await waitOverworldActive(1))) return { pass: false, detail: 'Overworld never active' };
 
-    let wrong = await twice('Overworld', 'Next ->', 'Onward');
+    let wrong = await twice('Overworld', 'Next ▶', 'Onward');
     if (wrong) problems.push(`lore: ${wrong}`);
     else if ((await page.evaluate(() => window.__game.registry.get('worldLoreSeen'))).length) problems.push('a double click closed the lore with its second page unread');
     else if (!(await clickText(['Onward'])).clicked || !(await dialogueClosed())) problems.push("the lore's 'Onward' did not take a press of its own");
 
     await standAtPassMouth();
     await pressAtPass();
-    wrong = await twice('Overworld', 'Next ->', 'Battle!');
+    wrong = await twice('Overworld', 'Next ▶', 'Battle!');
     await settle();
     if (wrong) problems.push(`taunt: ${wrong}`);
     else if ((await getActiveScenes()).includes('Battle')) problems.push('a double click started the fight with half the taunt unread');
@@ -1650,7 +1650,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     for (let i = 0; i < 3 && (await offers(['Got it'])); i++) await clickText(['Got it']);
     // World 10 would be on the last page of the table.
     let listed = await offers(['The Devour']);
-    for (let i = 0; i < 6 && !listed && (await clickText(['Next ->'], { wait: 300 })).clicked; i++) listed = await offers(['The Devour']);
+    for (let i = 0; i < 6 && !listed && (await clickText(['▶'], { wait: 300 })).clicked; i++) listed = await offers(['The Devour']);
     if (listed) return fail('bloch-fresh', 'Epoch 2 listed World 10 as reached before it was walked to');
     const tab = await clickText(['1']);
     if (tab.clicked !== '1') return fail('bloch-tab', `Bloch's panel offered no Epoch 1 tab. ${why(tab)}`);
@@ -1727,7 +1727,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         reachedBattle = true;
         break;
       }
-      const r = await clickText(['Next ->', 'Battle!', 'Got it']);
+      const r = await clickText(['Next ▶', 'Battle!', 'Got it']);
       if (!r.clicked) return { pass: false, detail: `world ${world}: stuck before Battle. clicks=${JSON.stringify(clicks)}` };
       clicks.push(r.clicked);
       await settle();
@@ -2296,9 +2296,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (bad) return { pass: false, detail: bad };
     const key = await holdWalkingKey();
     if (!key) return { pass: false, detail: 'no arrow key moved the player' };
-    await page.keyboard.up(key);
-    const before = await page.evaluate(() => ({ moving: window.__game.scene.getScene('Overworld')['moving'], n: window.__arrived.length }));
+    // The key is still held, so a step is under way whenever Enter comes.
+    const before = await page.evaluate(() => ({ moving: window.__game.scene.getScene('Overworld')['moving'] }));
     await page.keyboard.down('Enter');
+    await page.keyboard.up(key);
     let reached = false;
     for (let i = 0; i < 12; i++) {
       await settle(2);
@@ -2514,6 +2515,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // and what spends or changes something sits in the pane on the right.
   async function testEveryRow(fontScale) {
     if (!(await openRichLab(fontScale))) return { pass: false, detail: 'the Lab never opened' };
+    await game.installDrawnBounds(page);
     const r = await page.evaluate(async ({ W, H }) => {
       const hub = window.__game.scene.getScene('Hub');
       const { LAB_STATIONS } = await import('/src/scenes/panels/hubStations.ts');
@@ -2528,7 +2530,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // the categories are walked.
       const settings = LAB_STATIONS.find((st) => st.label === 'Settings');
       const LEAVES = /^(Close|Farewell|Cancel)/;
-      const TURNS = /^(Next ->|<- Prev)/;
+      const TURNS = /^(◀|▶|◀ Prev|Next ▶)$/;
       const all = (list, out = []) => {
         for (const o of list) {
           if (!o.visible || o.alpha === 0) continue;
@@ -2544,7 +2546,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const measure = (where) => {
         seen++;
         for (const o of drawn()) {
-          const b = o.getBounds();
+          const b = window.__drawnBounds(o);
           if (b.left < -0.5 || b.top < -0.5 || b.right > W + 0.5 || b.bottom > H + 0.5) {
             problems.push(`${where}: ${o.text ? `"${String(o.text).slice(0, 30)}"` : o.type} reaches ${[b.left, b.top, b.right, b.bottom].map(Math.round)}`);
             return;
@@ -2576,7 +2578,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
             }
             measure(`${name}, "${label}"`);
           }
-          const next = drawn().find((o) => o.input && o.input.enabled && /^Next ->/.test(o.text ?? ''));
+          const next = drawn().find((o) => o.input && o.input.enabled && /^(▶|Next ▶)$/.test(o.text ?? ''));
           if (!next) break;
           next.emit('pointerdown', { id: 0 });
         }
@@ -2620,7 +2622,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const before = await read();
     if (!(await offers(['Raise ']))) {
       // The moves and the stats are two folding sections of one panel.
-      await clickText(['> STATS'], { wait: 2000 });
+      await clickText(['▶ STATS'], { wait: 2000 });
     }
     const buy = await clickText(['Raise '], { wait: 3000 });
     if (!buy.clicked) return { pass: false, detail: `no stat to raise at Noether's: ${why(buy)}` };
@@ -2888,6 +2890,259 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'the canvas fits after each of 6 turns' };
   }
 
+  // A window made larger: the crystals and the map on screen are painted again
+  // for the finer display, and nothing is left at the old scale.
+  async function testSharpAfterResize() {
+    if (!(await openRichLab(1))) return { pass: false, detail: 'the Lab never opened' };
+    // Texels per canvas pixel of the least finely painted crystal body.
+    const least = () =>
+      page.evaluate(() => {
+        let low = Infinity;
+        const walk = (list) => {
+          for (const o of list) {
+            if (o.texture && /^(crystal|guardian)-/.test(o.texture.key)) low = Math.min(low, o.frame.source.width / Math.max(1, o.displayWidth));
+            if (o.list) walk(o.list);
+          }
+        };
+        walk(window.__game.scene.getScene('Hub').children.list);
+        return low;
+      });
+    const before = await least();
+    try {
+      await page.setViewport({ width: CANVAS_W * 2, height: CANVAS_H * 2 });
+      const grew = await until(async () => (await import('/src/art/displayScale.ts')).displayScale() > 1.9, null, 6000);
+      if (!grew) return { pass: false, detail: 'the game did not take the larger window' };
+      await settle(4);
+      const after = await least();
+      if (!(after > before * 1.4)) return { pass: false, detail: `a picture kept ${after.toFixed(2)} texels per pixel in a window twice as large, ${before.toFixed(2)} before` };
+      return { pass: true, detail: `${before.toFixed(2)} texels per pixel, ${after.toFixed(2)} after the window doubled` };
+    } finally {
+      await page.setViewport({ width: CANVAS_W, height: CANVAS_H });
+      await settle(4);
+    }
+  }
+
+  // A golem is put together from many frames of one sheet, which a finer
+  // display paints larger, so the same golem has to stand there after the
+  // window has grown, and when it is made in a large window to begin with.
+  async function testGolemAtFineScale() {
+    if (!(await openRichLab(1))) return { pass: false, detail: 'the Lab never opened' };
+    const show = async () => {
+      await jumpToScene('Overworld', { world: 3, regenerate: true });
+      if (!(await waitScene('Overworld'))) throw new Error('World 3 never opened');
+      await settle(4);
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        s.closeDialogue();
+        s['showRivalEncounter']();
+      });
+      await settle(8);
+    };
+    // The panel's middle, small enough that a sharper line is no difference.
+    const look = async () => {
+      const png = await page.screenshot({ encoding: 'base64' });
+      return page.evaluate(async (png) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${png}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        [c.width, c.height] = [60, 40];
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, img.width * 0.2, img.height * 0.05, img.width * 0.6, img.height * 0.7, 0, 0, 60, 40);
+        const { data } = ctx.getImageData(0, 0, 60, 40);
+        return Array.from({ length: 2400 }, (_, i) => (data[4 * i] + data[4 * i + 1] + data[4 * i + 2]) / 3);
+      }, png);
+    };
+    const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+    try {
+      await show();
+      const before = await look();
+      await settle(20);
+      const idle = apart(before, await look());
+      await page.setViewport({ width: CANVAS_W * 2, height: CANVAS_H * 2 });
+      if (!(await until(async () => (await import('/src/art/displayScale.ts')).displayScale() > 1.9, null, 6000))) return { pass: false, detail: 'the game did not take the larger window' };
+      await settle(6);
+      const grown = apart(before, await look());
+      await show();
+      const fresh = apart(before, await look());
+      const detail = `mean difference ${idle.toFixed(1)} as it stands, ${grown.toFixed(1)} after the window grew, ${fresh.toFixed(1)} made anew`;
+      return { pass: grown < 8 && fresh < 8, detail: grown < 8 && fresh < 8 ? detail : `the golem is another picture at a fine scale: ${detail}` };
+    } finally {
+      await page.setViewport({ width: CANVAS_W, height: CANVAS_H });
+      await settle(4);
+    }
+  }
+
+  // The game on a phone held sideways, with the text size a phone starts at.
+  // On every screen: what can be pressed is as tall as a finger needs, no line
+  // is too small to read, nothing leaves the canvas. The numbers are canvas
+  // pixels, which this phone shows at 0.81 of a CSS pixel.
+  const PHONE = { width: 844, height: 390, deviceScaleFactor: 2, hasTouch: true, isMobile: true, isLandscape: true };
+  const LEAST_TARGET = 41;
+  const LEAST_TEXT = 14;
+  // Runs `fn` with `page` standing for a phone, which every helper then drives.
+  async function onPhone(fn) {
+    const desk = page;
+    await wirePage();
+    const phone = page;
+    try {
+      await phone.setViewport(PHONE);
+      await phone.goto(GAME_URL);
+      if (!(await until(() => window.__game && window.__game.scene.isActive('Title'), null, 60000))) return { pass: false, detail: 'the game never opened on the phone' };
+      return await fn();
+    } finally {
+      page = desk;
+      await phone.close().catch(() => {});
+      await desk.bringToFront().catch(() => {});
+    }
+  }
+  // What is wrong for a finger or an eye in the open panel, or in the whole
+  // scene when none is open. The pins of the map are left out: each repeats a
+  // row of the list beside it.
+  const phoneFaults = (where) =>
+    page.evaluate(
+      ({ where, target, text, H }) => {
+        const out = [];
+        const say = (o, what) => out.push(`${where}: "${String(o.text ?? o.type).slice(0, 26)}" ${what}`);
+        const walk = (list) => {
+          for (const o of list) {
+            if (!o.visible || o.alpha === 0) continue;
+            if (o.input && o.input.enabled && o.input.hitArea && o.type !== 'Arc') {
+              const h = (o.input.hitArea.height ?? 2 * o.input.hitArea.radius) * o.getWorldTransformMatrix().scaleY;
+              if (h < target) say(o, `is ${h.toFixed(0)} tall`);
+            }
+            if (typeof o.text === 'string' && o.text.trim() && o.style) {
+              // A label scaled down stands far off in the world, not in a menu.
+              const px = parseFloat(o.style.fontSize);
+              if (o.getWorldTransformMatrix().scaleY > 0.95) {
+                if (px < text) say(o, `is set at ${px.toFixed(1)} px`);
+                const b = o.getBounds();
+                if (b.top < -0.5 || b.bottom > H + 0.5) say(o, `reaches ${b.top.toFixed(0)} to ${b.bottom.toFixed(0)}`);
+              }
+            }
+            if (o.list) walk(o.list);
+          }
+        };
+        for (const s of window.__game.scene.getScenes(true)) walk(s.dialogueContainer ? s.dialogueContainer.list : s.children.list);
+        return out;
+      },
+      { where, target: LEAST_TARGET, text: LEAST_TEXT, H: CANVAS_H }
+    );
+
+  async function testPhoneLab() {
+    return onPhone(async () => {
+      // The title with nothing saved, and with a run to continue.
+      const title = async (where, saved) => {
+        await page.evaluate(async (saved) => {
+          const { defaultSave, persistFromRegistry } = await import('/src/data/save.ts');
+          const r = window.__game.registry;
+          localStorage.clear();
+          for (const [k, v] of Object.entries(defaultSave(false))) r.set(k, v);
+          if (saved) persistFromRegistry(r);
+          window.__game.scene.getScene('Title').scene.restart();
+        }, saved);
+        await settle(6);
+        return phoneFaults(where);
+      };
+      const problems = [...(await title('Title', false)), ...(await title('Title with a save', true))];
+      if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+      problems.push(...(await phoneFaults('Lab')));
+      const names = await page.evaluate(async () => {
+        const { LAB_STATIONS } = await import('/src/scenes/panels/hubStations.ts');
+        const { SETTINGS_CATEGORIES } = await import('/src/data/settings.ts');
+        const hub = window.__game.scene.getScene('Hub');
+        const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
+        const settings = LAB_STATIONS.find((st) => st.label === 'Settings');
+        window.__qmPanels = {
+          Qumatex: () => hub['showMaterialdex'](),
+          ...Object.fromEntries(LAB_STATIONS.filter((st) => st !== settings).map((st) => [st.label, () => st.onClick(hub)])),
+          ...Object.fromEntries(SETTINGS_CATEGORIES.map(({ id }) => [`Settings ${id}`, () => ((hub.settingsCategory = id), settings.onClick(hub))])),
+          ...Object.fromEntries(guardians.map((g) => [g.id, () => g.open(hub)])),
+        };
+        return Object.keys(window.__qmPanels);
+      });
+      for (const name of names) {
+        await page.evaluate((name) => (window.__game.scene.getScene('Hub').closeDialogue(), window.__qmPanels[name]()), name);
+        await settle(1);
+        problems.push(...(await phoneFaults(name)), ...(await game.panelOverflow(page)).map((o) => `${name}: ${o}`));
+      }
+      if (names.length < 20) problems.push(`only ${names.length} panels, expected twenty`);
+      if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
+      return { pass: true, detail: `the title, the Lab and ${names.length} panels hold for a finger` };
+    });
+  }
+
+  async function testPhonePlay() {
+    return onPhone(async () => {
+      const problems = [];
+      const look = async (where, panel = true) => {
+        await settle(2);
+        problems.push(...(await phoneFaults(where)), ...(panel ? (await game.panelOverflow(page)).map((o) => `${where}: ${o}`) : []));
+      };
+      if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+
+      // A press beside a button takes it, one on open ground takes nothing.
+      const tap = async (dy) => {
+        const at = await page.evaluate((dy) => {
+          const s = window.__game.scene.getScene('Hub');
+          s.closeDialogue();
+          return import('/src/scenes/panels/hubStations.ts').then(({ LAB_STATIONS }) => {
+            LAB_STATIONS.find((st) => st.label === 'Title Screen').onClick(s);
+            const b = s.dialogueContainer.list.find((o) => o.text === 'Stay in the Lab').getBounds();
+            const c = window.__game.canvas.getBoundingClientRect();
+            const k = c.width / window.__game.scale.gameSize.width;
+            return { x: c.left + b.centerX * k, y: c.top + b.bottom * k + dy };
+          });
+        }, dy);
+        await settle(2);
+        await game.pressable(page);
+        await page.touchscreen.tap(at.x, at.y);
+        await settle(2);
+        return page.evaluate(() => !window.__game.scene.getScene('Hub').dialogueContainer);
+      };
+      if (!(await tap(-10))) problems.push('a touch on "Stay in the Lab" did not press it');
+      if (!(await tap(5))) problems.push('a touch 5 px below "Stay in the Lab" did not press it');
+      if (await tap(40)) problems.push('a touch 40 px below "Stay in the Lab" pressed it');
+
+      await jumpToScene('Overworld', { world: 1, regenerate: true });
+      if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 1 never opened' };
+      await settle(4);
+      await look('World 1', false);
+      const open = (code) =>
+        page.evaluate(async (code) => {
+          const s = window.__game.scene.getScene('Overworld');
+          s.closeDialogue();
+          const m = await import('/src/data/materials.ts');
+          const t = await import('/src/data/tutorial.ts');
+          if (code === 'a wild crystal') s['showEncounter'](m.findMaterialByName('Nickel Oxide'));
+          else if (code === 'the rival') s['showRivalEncounter']();
+          else if (code === 'a story beat') s['showStoryBeat'](1, () => {});
+          else {
+            window.__game.registry.set('tutorialTipsSeen', []);
+            s['showTutorialTip'](Object.keys(t.TUTORIAL_TIPS)[0]);
+          }
+        }, code);
+      for (const panel of ['a wild crystal', 'a tip', 'the rival', 'a story beat']) {
+        await open(panel);
+        await look(panel);
+      }
+
+      const wild = await page.evaluate(async () => (await import('/src/data/materials.ts')).findMaterialByName('Nickel Oxide'));
+      await jumpToScene('Battle', { world: 1, attackMultiplier: 1, isRival: false, wild });
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the battle never opened' };
+      await settle(30);
+      await look('the battle', false);
+      await page.evaluate(async () => {
+        const { MOVES } = await import('/src/data/materials.ts');
+        window.__game.scene.getScene('Battle')['showAnalyticQuestion'](MOVES.skyfallBeam, () => {});
+      });
+      await look('a question', false);
+      if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
+      return { pass: true, detail: 'a world, its panels and a battle hold for a finger' };
+    });
+  }
+
   // =====================================================================
   // The plan
   // =====================================================================
@@ -2913,6 +3168,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   for (const i of Object.keys(ROUND_TRIPS)) add(`battle round-trip: ${i}`, () => testBattleRoundTrip(i));
   add('layout: move names at the largest text', testMoveRowsAtLarge);
+  add('phone: the title, the Lab and its panels', testPhoneLab);
+  add('phone: a world, a battle and a finger', testPhonePlay);
+  add('screen: pictures after the window grows', testSharpAfterResize);
+  add('screen: a golem at a fine scale', testGolemAtFineScale);
   add('webgl context loss/restore', testContextLossRecovery);
   add('canvas renderer parity', testCanvasRenderer);
 

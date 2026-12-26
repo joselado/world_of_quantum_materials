@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { blend, hashSeed, hueShift, seededRandom } from './colors';
 import { crystalShape, NO_STRETCH, type Pt, type Stretch } from './crystalHabits';
 import { paintCrystal } from './crystalPaint';
-import { displayScale } from './displayScale';
+import { displayScale, repaintWhenSharper } from './displayScale';
 import { addPaintedTexture } from './paintedTexture';
 import type { CrystalVariant } from '../data/types';
 
@@ -116,29 +116,38 @@ function addBody(scene: Phaser.Scene, container: Phaser.GameObjects.Container, l
   const { size, color, variant, stretch = NO_STRETCH, rotation = 0, rim, gloss = false } = look;
   const shape = crystalShape(variant, size, stretch, rotation);
   const shadow = !!look.shadow && !!shape.sheet;
-  const res = displayScale() * SPARE;
   const xs = shape.outline.map((p) => p.x);
   const ys = shape.outline.map((p) => p.y);
   const [left, top] = [Math.min(...xs) - MARGIN, Math.min(...ys) - MARGIN];
   const [w, h] = [Math.max(...xs) + MARGIN - left, Math.max(...ys) + MARGIN + (shadow ? size * 0.5 : 0) - top];
-  const [tw, th] = [Math.ceil(w * res), Math.ceil(h * res)];
-  const key = ['crystal', variant, color.toString(16), size.toFixed(1), stretch.x.toFixed(3), stretch.y.toFixed(3), rotation.toFixed(3), rim ? `${rim.color.toString(16)}${rim.from}` : '', gloss ? 1 : 0, shadow ? 1 : 0, res.toFixed(2)].join('-');
-  if (!scene.textures.exists(key)) {
-    const paint = (ctx: CanvasRenderingContext2D) => {
-      ctx.scale(res, res);
-      ctx.translate(-left, -top);
-      if (shadow) paintHoverShadow(ctx, size, stretch);
-      const width = strokes(size);
-      paintCrystal(ctx, shape, color, { ...width, gloss, rim: rim && { ...rim, width: Phaser.Math.Clamp(size * RIM_WIDTH, RIM_WIDTH_PX[0], RIM_WIDTH_PX[1]) } });
-    };
-    addPaintedTexture(scene.textures, key, tw, th, paint, { mips: true }).add('body', 0, 0, 0, tw, th);
-    bodies.set(key, { users: 0, used: 0 });
-  }
-  const entry = bodies.get(key)!;
-  entry.users++;
-  entry.used = ++clock;
-  const image = scene.add.image(left + w / 2, top + h / 2, key, 'body').setDisplaySize(tw / res, th / res);
-  image.once(Phaser.GameObjects.Events.DESTROY, () => entry.users--);
+  const name = ['crystal', variant, color.toString(16), size.toFixed(1), stretch.x.toFixed(3), stretch.y.toFixed(3), rotation.toFixed(3), rim ? `${rim.color.toString(16)}${rim.from}` : '', gloss ? 1 : 0, shadow ? 1 : 0].join('-');
+  const image = scene.add.image(left + w / 2, top + h / 2, '__DEFAULT');
+  let shown: { users: number; used: number } | undefined;
+  // The body at the display's present scale, painted if it is not there yet.
+  const show = () => {
+    const res = displayScale() * SPARE;
+    const [tw, th] = [Math.ceil(w * res), Math.ceil(h * res)];
+    const key = `${name}-${res.toFixed(2)}`;
+    if (!scene.textures.exists(key)) {
+      const paint = (ctx: CanvasRenderingContext2D) => {
+        ctx.scale(res, res);
+        ctx.translate(-left, -top);
+        if (shadow) paintHoverShadow(ctx, size, stretch);
+        const width = strokes(size);
+        paintCrystal(ctx, shape, color, { ...width, gloss, rim: rim && { ...rim, width: Phaser.Math.Clamp(size * RIM_WIDTH, RIM_WIDTH_PX[0], RIM_WIDTH_PX[1]) } });
+      };
+      addPaintedTexture(scene.textures, key, tw, th, paint, { mips: true }).add('body', 0, 0, 0, tw, th);
+      bodies.set(key, { users: 0, used: 0 });
+    }
+    if (shown) shown.users--;
+    shown = bodies.get(key)!;
+    shown.users++;
+    shown.used = ++clock;
+    image.setTexture(key, 'body').setDisplaySize(tw / res, th / res);
+  };
+  show();
+  repaintWhenSharper(image, show);
+  image.once(Phaser.GameObjects.Events.DESTROY, () => shown!.users--);
   letGo(scene.textures);
   container.add(image);
   return { image, outline: shape.outline };

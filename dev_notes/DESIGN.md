@@ -1036,7 +1036,7 @@ stacked. A section only counts as a page at all if it has at least one usable mo
 player with no Landau/Skłodowska-Curie moves bought or no Kondo move active never sees an
 empty page, and the pager (◀/▶ buttons plus the Left/Right keys, `switchMovePage`) is hidden
 entirely once there's only one page to switch between. A section with more moves than one
-page can hold (`moveMenuPages`, capped at `MOVE_MENU_MAX_ROWS` -- 3 moves per page, always)
+page can hold (`moveMenuPages`, capped at `MOVE_MENU_MAX_ROWS` -- 3 moves per page, 2 on a phone or tablet)
 splits into several same-label pages instead -- `chernSuperconductor` (`electron`/`phonon`/
 `higgs`/`chiral`/`majorana`, the broadest single main type's own `MOVE_COMPATIBILITY` list)
 is the one form whose **Attacks** section needs this today, once every matching move is
@@ -1857,6 +1857,10 @@ every setting and the draw distance is unchanged, so a bigger world is a longer 
 down a wider corridor rather than the same walk seen from further away. Like the
 density above it, this is read at map-generation time, so it applies to the next
 world entered.
+
+**On a phone.** The whole game, menus included, has to work well on a smartphone held sideways
+(STYLE.md's "On a phone" has the rule and its numbers). Every button is as tall as a finger
+needs, a touch beside a button takes it, and an upright phone is asked to turn.
 
 **Touch controls.** The same Settings station offers Auto/On/Off
 (`data/settings.ts`'s `TOUCH_CONTROLS_PRESETS`) for the four on-screen walking

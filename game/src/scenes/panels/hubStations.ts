@@ -4,6 +4,7 @@ import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget } from '../../ui/text';
+import { forFinger, notePx } from '../../ui/touch';
 import { fullscreenAvailable, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
@@ -24,7 +25,7 @@ import {
 } from './listDetail';
 import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../../art/attackEffects';
 import { stopMoveEffectPreview } from '../../art/moveEffectPreview';
-import { killTweensDeep } from '../../art/crystals';
+import { killTweensDeep, makeCrystal } from '../../art/crystals';
 import { makeSlotPips, slotMeterStates, slotPipRadius, slotPipsWidth } from '../../art/slotIcons';
 import type { SlotPipState } from '../../art/slotIcons';
 import { moveClassLoreFor } from '../../data/moveLore';
@@ -59,6 +60,7 @@ import {
   storyScreensEnabled,
   storyLength,
   STORY_LENGTH_PRESETS,
+  isHandheldDevice,
   isTouchDevice,
 } from '../../data/settings';
 import type { WorldSizeId, TouchControlsMode, SettingsCategoryId } from '../../data/settings';
@@ -71,6 +73,7 @@ import {
   moveDisplayName,
   getPlayerStats,
   getPlayerMaterial,
+  materialDisplayName,
   getMoveLevel,
   getTunedMoveClass,
   quasiparticleLabel,
@@ -88,6 +91,7 @@ import {
   makeTitleScreenMotif,
 } from '../../art/labMotifs';
 import { makePrimary } from '../../ui/plates';
+import { showBalanceOver } from './scrim';
 
 // Every panel below (and HubScene's own Qumatex) shares this gold for its
 // fixed "panel name" heading. Tutorial's own page heading is content-specific
@@ -295,7 +299,7 @@ export function showMovesPanel(scene: HubScene) {
           : `${quasiparticleLabel(moveClass)} carrier. Power ${Math.round(effectiveMovePower(scene.game.registry, selected))}.`;
       const factText = scene.add
         .text(columns.rightColCenterX, rightY, factLine, {
-          fontSize: `${Math.round(11 * Math.min(fontScale(scene), 1.2))}px`,
+          fontSize: `${notePx(scene, 11, 1.2)}px`,
           color: GOLD_ACCENT_HEX,
           align: 'center',
           wordWrap: { width: columns.rightColW },
@@ -335,66 +339,75 @@ export function showMovesPanel(scene: HubScene) {
 }
 
 export function showStatsPanel(scene: HubScene) {
-  const stats = getPlayerStats(scene.game.registry);
-  const qumatessence = (scene.game.registry.get('qumatessence') as number) || 0;
-  const playerMaterial = getPlayerMaterial(scene.game.registry);
+  const { registry } = scene.game;
+  const stats = getPlayerStats(registry);
+  const material = getPlayerMaterial(registry);
   const maxed = [stats.quantumness, stats.velocity, stats.correlation].every((value) => value >= MAX_STAT);
-  const body =
-    `${STAT_LABELS.quantumness}: ${stats.quantumness} (higher deals more damage)\n` +
-    `${STAT_LABELS.velocity}: ${stats.velocity} (higher goes first each round)\n` +
-    `${STAT_LABELS.correlation}: ${stats.correlation} (higher takes less damage)\n\n` +
-    `Qumatessence: ${qumatessence}\nCurrent form: ${playerMaterial.name}\n\n` +
-    (maxed ? 'All three are at their maximum.' : "Raise any of these with qumatessence at Noether's shop.");
-  showInfoPanel(scene, 'Your Stats', body);
-}
-
-// Shared body for View Moves/View Stats -- a title, a wrapped/shrink-to-fit
-// text block, and a Close button, same shrink-to-fit pattern the Qumatex's
-// blurb pane uses.
-function showInfoPanel(scene: HubScene, title: string, body: string) {
   scene.dialogueContainer?.destroy(true);
 
-  const panelWidth = 560;
-  const top = 20;
+  const panelWidth = 600;
+  const top = 30;
   const container = scene.add.container(0, 0).setDepth(100);
   scene.dialogueContainer = container;
+  showBalanceOver(container);
+  const left = CANVAS_W / 2 - panelWidth / 2 + CONTENT_MARGIN;
+  const right = CANVAS_W / 2 + panelWidth / 2 - CONTENT_MARGIN;
 
   let y = top;
-
-  const titleText = scene.add
-    .text(CANVAS_W / 2, y, title, { fontSize: fontPx(scene, 15), color: LAB_TITLE_COLOR, fontStyle: 'bold' })
+  const title = scene.add
+    .text(CANVAS_W / 2, y, 'Your Stats', { fontSize: fontPx(scene, 15), color: LAB_TITLE_COLOR, fontStyle: 'bold' })
     .setOrigin(0.5, 0);
-  container.add(titleText);
-  y += titleText.height + 14;
+  container.add(title);
+  y += title.height + 14;
 
-  const columns = labPanelColumns(panelWidth);
+  const rule = scene.add.graphics();
+  container.add(rule);
+  // One row of the table: what it is, how much of it, and what that does.
+  const row = (name: string, value: string, note: string, icon?: (x: number, cy: number) => void) => {
+    const label = scene.add.text(left + (icon ? 30 : 0), y, name, { fontSize: fontPx(scene, 13), color: '#ffffff', fontStyle: 'bold' });
+    const cy = y + label.height / 2;
+    const amount = scene.add
+      .text(note ? left + panelWidth * 0.36 : right, cy, value, { fontSize: fontPx(scene, 14), color: GOLD_ACCENT_HEX, fontStyle: 'bold' })
+      .setOrigin(1, 0.5);
+    container.add([label, amount]);
+    if (note) {
+      const what = scene.add
+        .text(right, cy, note, { fontSize: fontPx(scene, 11), color: REFERENCE_BLUE_GREY_HEX })
+        .setOrigin(1, 0.5);
+      container.add(what);
+    }
+    icon?.(left + 11, cy);
+    y += label.height + 9;
+    rule.lineStyle(1, 0x4a4a70, 0.85);
+    rule.lineBetween(left, y - 5, right, y - 5);
+    y += 4;
+  };
+  row(STAT_LABELS.quantumness, String(stats.quantumness), 'more damage dealt');
+  row(STAT_LABELS.velocity, String(stats.velocity), 'first to act each round');
+  row(STAT_LABELS.correlation, String(stats.correlation), 'less damage taken');
+  row('Current form', materialDisplayName(material), '', (x, cy) => {
+    const crystal = makeCrystal(scene, 15, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents });
+    container.add(crystal.setPosition(x, cy));
+  });
 
-  const scale = fontScale(scene);
-  let bodyBase = 13;
-  const bodyText = scene.add
-    .text(columns.contentCenterX, y, body, {
-      fontSize: `${Math.round(bodyBase * scale)}px`,
+  y += 6;
+  const hint = scene.add
+    .text(CANVAS_W / 2, y, maxed ? 'All three are at their maximum.' : 'Noether raises them for qumatessence.', {
+      fontSize: fontPx(scene, 11),
       color: '#cfd8ff',
       align: 'center',
-      wordWrap: { width: columns.contentWrapW },
-      lineSpacing: 6,
+      wordWrap: { width: right - left },
     })
     .setOrigin(0.5, 0);
-  container.add(bodyText);
-  const reservedBelow = 18 + 46 + 12; // gap + close-button estimate + bottom margin
-  while (y + bodyText.height + reservedBelow > CANVAS_H - 10 && bodyBase > 9) {
-    bodyBase -= 1;
-    bodyText.setFontSize(`${Math.round(bodyBase * scale)}px`);
-  }
-  y += bodyText.height + 18;
+  container.add(hint);
+  y += hint.height + 16;
 
   const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
-  y += closeBtn.height + 12;
+  y += closeBtn.height + 14;
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
-  const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
-  container.addAt(panel, 0);
+  container.addAt(addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER), 0);
 }
 
 // The Abilities station: every passive the player's crystal runs right now
@@ -469,7 +482,7 @@ export function showAbilitiesPanel(scene: HubScene) {
   let selected = ids.includes(scene.abilitiesSelectedId ?? '') ? (scene.abilitiesSelectedId as string) : ids[0] ?? null;
 
   const pipR = slotPipRadius(fontScale(scene));
-  const meterPx = `${Math.round(11 * Math.min(fontScale(scene), 1.3))}px`;
+  const meterPx = `${notePx(scene, 11, 1.3)}px`;
   const meterSample = scene.add.text(-1000, -1000, 'Slots', { fontSize: meterPx });
   const meterH = Math.max(meterSample.height, 2 * pipR) + 4;
   meterSample.destroy();
@@ -561,7 +574,6 @@ export function showAbilitiesPanel(scene: HubScene) {
         columns.rightColW
       );
 
-      const textScale = Math.min(fontScale(scene), 1.2);
       if (passive) {
         rightY = addPipRow(
           detailBlock,
@@ -570,12 +582,12 @@ export function showAbilitiesPanel(scene: HubScene) {
           `Takes ${passive.slots} ${passive.slots === 1 ? 'slot' : 'slots'}`,
           Array(passive.slots).fill('filled'),
           false,
-          { fontSize: `${Math.round(11 * textScale)}px`, color: GOLD_ACCENT_HEX }
+          { fontSize: `${notePx(scene, 11, 1.2)}px`, color: GOLD_ACCENT_HEX }
         );
       } else {
         const builtInLine = scene.add
           .text(columns.rightColCenterX, rightY, 'Built into your form: takes no slot.', {
-            fontSize: `${Math.round(11 * textScale)}px`,
+            fontSize: `${notePx(scene, 11, 1.2)}px`,
             color: GOLD_ACCENT_HEX,
             align: 'center',
             wordWrap: { width: columns.rightColW },
@@ -589,7 +601,7 @@ export function showAbilitiesPanel(scene: HubScene) {
       const description = passive?.description ?? BUILT_IN_PASSIVES[selected]?.description ?? '';
       const descText = scene.add
         .text(columns.rightColCenterX, rightY, description, {
-          fontSize: `${Math.round(11 * textScale)}px`,
+          fontSize: `${notePx(scene, 11, 1.2)}px`,
           color: '#cfd8ff',
           align: 'center',
           wordWrap: { width: columns.rightColW },
@@ -606,7 +618,7 @@ export function showAbilitiesPanel(scene: HubScene) {
             ? `Switch which ones are active by revisiting ${PASSIVE_OWNER_LABELS[passive.owner]}.`
             : 'Carried for as long as you wear this form.',
           {
-            fontSize: `${Math.round(10 * textScale)}px`,
+            fontSize: `${notePx(scene, 10, 1.2)}px`,
             color: REFERENCE_BLUE_GREY_HEX,
             align: 'center',
             wordWrap: { width: columns.rightColW },
@@ -854,11 +866,15 @@ export function showStoryLog(scene: HubScene) {
   container.add(title);
   y += title.height + 6;
 
-  const hint = scene.add
-    .text(CANVAS_W / 2, y, 'Pick a chapter to read it.', { fontSize: `${Math.round(11 * chromeScale)}px`, color: REFERENCE_BLUE_GREY_HEX })
-    .setOrigin(0.5, 0);
-  container.add(hint);
-  y += hint.height + 10;
+  // On a handheld the line's room goes to the chapter's text.
+  if (isHandheldDevice()) y += 4;
+  else {
+    const hint = scene.add
+      .text(CANVAS_W / 2, y, 'Pick a chapter to read it.', { fontSize: `${Math.round(11 * chromeScale)}px`, color: REFERENCE_BLUE_GREY_HEX })
+      .setOrigin(0.5, 0);
+    container.add(hint);
+    y += hint.height + 10;
+  }
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
   const columns = listDetailColumns(panelLeft);
@@ -1035,7 +1051,7 @@ interface SettingsRow {
   options: SettingsOption[];
 }
 
-const SETTINGS_NAME_COL_W = 220;
+const SETTINGS_NAME_COL_W = 300;
 const SETTINGS_COL_GAP = 16;
 const SETTINGS_OPTION_GAP = 6;
 const SETTINGS_TAB_GAP = 8;
@@ -1081,6 +1097,7 @@ export function showSettingsPanel(scene: HubScene) {
       })
       .setOrigin(0, 0)
   );
+  tabs.forEach(forFinger);
   const tabsWidth = tabs.reduce((sum, tab) => sum + tab.width, 0) + SETTINGS_TAB_GAP * (tabs.length - 1);
   let tabX = CANVAS_W / 2 - tabsWidth / 2;
   tabs.forEach((tab, index) => {
@@ -1160,7 +1177,7 @@ export function showSettingsPanel(scene: HubScene) {
           {
             category: 'presentation' as const,
             label: 'Full Screen',
-            when: 'The game fills the screen. Press F anywhere. Immediately.',
+            when: isHandheldDevice() ? 'The game fills the screen. Immediately.' : 'The game fills the screen. Press F anywhere. Immediately.',
             options: ON_OFF_PRESETS.map((p) => ({
               label: p.label,
               selected: p.value === fullscreen,
@@ -1283,6 +1300,7 @@ export function showSettingsPanel(scene: HubScene) {
           padding: { x: 10, y: 5 },
         })
         .setOrigin(0, 0);
+      forFinger(chip);
       if (cx > optionsLeft && cx + chip.width > contentRight) {
         cx = optionsLeft;
         cy += lineHeight + SETTINGS_OPTION_GAP;

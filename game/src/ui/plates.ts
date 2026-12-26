@@ -123,7 +123,7 @@ const followed = new WeakSet<Phaser.GameObjects.Text>();
 
 // While a panel is open the controls of the screen behind it do nothing, so
 // they do not light up either.
-function standsBehindPanel(text: Phaser.GameObjects.GameObject): boolean {
+export function standsBehindPanel(text: Phaser.GameObjects.GameObject): boolean {
   const scene = text.scene as unknown as { dialogueContainer?: Phaser.GameObjects.Container; eraseConfirm?: Phaser.GameObjects.Container };
   // The title's one panel goes by a name of its own.
   const panel = scene.dialogueContainer ?? scene.eraseConfirm;

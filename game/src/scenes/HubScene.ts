@@ -15,7 +15,8 @@ import { tutorialTipsEnabled, storyLength, DEFAULT_SETTINGS_CATEGORY } from '../
 import type { SettingsCategoryId } from '../data/settings';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
-import { fontPx, fontScale } from '../ui/text';
+import { fontPx, fontScale, NEXT_LABEL, PREV_LABEL, TURN_ON } from '../ui/text';
+import { fingerHeight, forFinger } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
@@ -86,7 +87,7 @@ const LAMP_LIGHT = 0x9fc0ff;
 const LAMP_REACH = 300;
 const CONSOLE_W = 668;
 const CONSOLE_BOTTOM = CANVAS_H - 10;
-const CONSOLE_TOP_MIN = 302;
+const CONSOLE_TOP_MIN = 300;
 const CONSOLE_PAD_X = 16;
 const CONSOLE_PAD_Y = 12;
 const CONSOLE_GAP = 8;
@@ -107,9 +108,11 @@ const GUARDIAN_SLOT_H = 72;
 const GUARDIAN_ROW_PITCH = 78;
 const GUARDIAN_ROW_TOP = 96;
 const GUARDIAN_CLUSTER_CX = 96;
-const GUARDIAN_AVATAR_SCALE = 0.5;
-// The ring each guardian stands in, in the guardian's own colour.
-const GUARDIAN_RING = 50;
+const GUARDIAN_AVATAR_SCALE = 0.72;
+// How far a guardian rises and sinks in the air of the room, with nothing
+// around them. Each on their own time, so that the ten never move as one.
+const GUARDIAN_FLOAT = 3;
+const GUARDIAN_FLOAT_MS = 2300;
 // Where the short name sits relative to the avatar's own origin (its chest),
 // and where the slot's click plate is centered between the two.
 const GUARDIAN_LABEL_DROP = 28;
@@ -444,7 +447,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const rows = Math.ceil(rest.length / CONSOLE_COLUMNS);
     const cellW = Math.floor((CONSOLE_W - 2 * CONSOLE_PAD_X - (CONSOLE_COLUMNS - 1) * CONSOLE_GAP) / CONSOLE_COLUMNS);
     const heights = (px: number) => {
-      const button = Math.ceil(px * 0.93) + 2 * STATION_PAD_Y;
+      const button = fingerHeight(Math.ceil(px * 0.93) + 2 * STATION_PAD_Y);
       return { button, total: 2 * CONSOLE_PAD_Y + button + rows * (button + CONSOLE_GAP) };
     };
     let px = Math.round(13 * fontScale(this));
@@ -492,7 +495,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         fontSize: `${px}px`,
         color: ON_BUTTON,
         backgroundColor: PLATE_BUTTON,
-        padding: { left: padX + STATION_MOTIF_SIZE + STATION_MOTIF_GAP, right: padX, top: STATION_PAD_Y, bottom: STATION_PAD_Y },
+        padding: { left: padX + STATION_MOTIF_SIZE + STATION_MOTIF_GAP, right: padX, top: (height - Math.ceil(px * 0.93)) / 2, bottom: STATION_PAD_Y },
       })
       .setOrigin(0, 0);
     // The longest world name on the door, at the largest text size.
@@ -575,12 +578,17 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         .rectangle(slot.x, slot.y + GUARDIAN_PLATE_DROP, GUARDIAN_SLOT_W - 4, GUARDIAN_SLOT_H, 0x8fa0ff, GUARDIAN_PLATE_REST_ALPHA)
         .setInteractive({ useHandCursor: true });
 
-      addPanelFrame(this, slot.x, slot.y, GUARDIAN_RING, GUARDIAN_RING, Phaser.Display.Color.HexStringToColor(guardian.labelColor).color, {
-        radius: GUARDIAN_RING / 2,
-        fill: ['#141a3a', '#0a0d20'],
-      });
       const avatar = guardian.avatar(this, GUARDIAN_AVATAR_SCALE);
-      avatar.setPosition(slot.x, slot.y);
+      avatar.setPosition(slot.x, slot.y + GUARDIAN_FLOAT / 2);
+      this.tweens.add({
+        targets: avatar,
+        y: slot.y - GUARDIAN_FLOAT / 2,
+        duration: GUARDIAN_FLOAT_MS + 170 * guardian.world,
+        delay: (guardian.world * 730) % GUARDIAN_FLOAT_MS,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
 
       const label = this.add
         .text(slot.x, slot.y + GUARDIAN_LABEL_DROP, guardian.shortName, {
@@ -1056,8 +1064,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     cancelLabel: string,
     onCancel: () => void
   ): number {
-    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, onCancel, 210);
-    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => this.closeDialogue(), 210);
+    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
+    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }, 210);
     return footerY + Math.max(a.height, b.height);
   }
 
@@ -1107,7 +1115,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     isDim?: (item: T) => boolean
   ): number {
     const sample = this.add.text(-1000, -1000, 'Sample', { fontSize: fontPx(this, 13), padding: { x: 10, y: 5 } });
-    const rowH = sample.height + 6;
+    const rowH = fingerHeight(sample.height) + 6;
     sample.destroy();
     const reservedTail = rowH * 2;
     const reservedControls = rowH;
@@ -1119,7 +1127,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         align: 'center',
         wordWrap: { width: 480 },
       });
-      const h = t.height + 6;
+      const h = fingerHeight(t.height) + 6;
       t.destroy();
       return h;
     };
@@ -1157,7 +1165,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         container,
         CANVAS_W / 2 - 170,
         y,
-        '<- Prev',
+        PREV_LABEL,
         () => {
           if (clampedPage > 0) onPageChange(clampedPage - 1);
         },
@@ -1168,7 +1176,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         container,
         CANVAS_W / 2 + 170,
         y,
-        'Next ->',
+        NEXT_LABEL,
         () => {
           if (clampedPage < totalPages - 1) onPageChange(clampedPage + 1);
         },
@@ -1187,7 +1195,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   private addButton(x: number, y: number, label: string, onClick: () => void, fontSizePxOverride?: string): Phaser.GameObjects.Text {
-    return this.add
+    const btn = this.add
       .text(x, y, label, {
         fontSize: fontSizePxOverride ?? fontPx(this, 14),
         color: ON_BUTTON,
@@ -1199,6 +1207,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', onClick);
+    return forFinger(btn);
   }
 
   // Same button look as addButton above, but taking an explicit container
@@ -1229,7 +1238,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', onClick);
-    container.add(btn);
+    container.add(forFinger(btn));
     return btn;
   }
 
@@ -1311,7 +1320,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const filterBtn = this.addButton(
       CANVAS_W / 2,
       y,
-      `Type: ${this.materialdexTypeFilter === 'all' ? 'All' : materialTypeLabel(this.materialdexTypeFilter)} ▸`,
+      `Type: ${this.materialdexTypeFilter === 'all' ? 'All' : materialTypeLabel(this.materialdexTypeFilter)} ${TURN_ON}`,
       () => {
         const types = Object.keys(TYPE_LOOK) as MaterialType[];
         const options: (MaterialType | 'all')[] = ['all', ...types];
@@ -1399,8 +1408,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       // Blurb length varies a lot (one line for a short entry, half a dozen
       // for a longer one) -- shrink the font in whole-px steps, floor 9,
       // rather than letting a long blurb push the panel's shared footer off
-      // the bottom of the canvas (hubStations.ts's showInfoPanel's own body
-      // uses this same loop).
+      // the bottom of the canvas.
       const blurb = discovered
         ? materialBlurb(material)
         : 'Not yet discovered. Find and battle this quantum material out in the field to catalogue it.';

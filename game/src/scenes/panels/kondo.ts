@@ -8,7 +8,7 @@ import { makeKondoAvatar } from '../../art/kondo';
 import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_W } from '../../art/perspective';
 import { armPressGrace } from '../../ui/pressGrace';
-import { fontScale } from '../../ui/text';
+import { notePx } from '../../ui/touch';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import { MOVES, KONDO_MOVE_IDS, KONDO_CLOUD_BY_MOVE, KONDO_CLOUD_COST, getMoveLevel, moveDisplayName } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
@@ -144,10 +144,9 @@ export function showKondoPanel(scene: GuardianPanelHost) {
       columns.rightColW
     );
 
-    const descScale = Math.min(fontScale(scene), 1.2);
     const descText = scene.add
       .text(columns.rightColCenterX, rightY, cloudDescription(id, getMoveLevel(scene.game.registry, id)), {
-        fontSize: `${Math.round(11 * descScale)}px`,
+        fontSize: `${notePx(scene, 11, 1.2)}px`,
         color: REFERENCE_BLUE_GREY_HEX,
         align: 'center',
         wordWrap: { width: columns.rightColW },

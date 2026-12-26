@@ -145,10 +145,51 @@ export async function clickText(page, wanted, { wait = 8000 } = {}) {
   return { clicked: null, blocked, available: list.map((b) => b.text) };
 }
 
+// Puts `__drawnBounds(object)` into the page: the box an object really fills on
+// the canvas. For most it is getBounds(). A layer of a guardian's portrait is a
+// square picture, turning, whose corners are empty, so it is measured on what
+// is painted in it.
+export const installDrawnBounds = (page) =>
+  page.evaluate(() => {
+    if (window.__drawnBounds) return;
+    const N = 48;
+    const painted = new Map();
+    const points = (o) => {
+      const key = o.texture.key;
+      if (!painted.has(key)) {
+        const c = document.createElement('canvas');
+        c.width = c.height = N;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(o.frame.source.image, 0, 0, N, N);
+        const { data } = ctx.getImageData(0, 0, N, N);
+        const list = [];
+        for (let i = 0; i < N * N; i++) if (data[4 * i + 3] > 50) list.push([((i % N) + 0.5) / N, (Math.floor(i / N) + 0.5) / N]);
+        painted.set(key, list);
+      }
+      return painted.get(key);
+    };
+    window.__drawnBounds = (o) => {
+      if (!o.texture || !String(o.texture.key).startsWith('guardian-')) return o.getBounds();
+      const m = o.getWorldTransformMatrix();
+      const b = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+      for (const [u, v] of points(o)) {
+        const x = u * o.width - o.displayOriginX;
+        const y = v * o.height - o.displayOriginY;
+        const [px, py] = [m.a * x + m.c * y + m.tx, m.b * x + m.d * y + m.ty];
+        b.left = Math.min(b.left, px);
+        b.right = Math.max(b.right, px);
+        b.top = Math.min(b.top, py);
+        b.bottom = Math.max(b.bottom, py);
+      }
+      return b;
+    };
+  });
+
 // The open panel's drawn extent in canvas pixels, null when none is open.
 // Text measured by what it holds, so an empty label counts for nothing.
-export const panelBounds = (page) =>
-  page.evaluate(() => {
+export const panelBounds = async (page) => {
+  await installDrawnBounds(page);
+  return page.evaluate(() => {
     const s = window.__game.scene.getScenes(true).find((sc) => sc.dialogueContainer && sc.dialogueContainer.active);
     if (!s) return null;
     const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
@@ -161,7 +202,7 @@ export const panelBounds = (page) =>
           continue;
         }
         if (typeof o.getBounds !== 'function' || o.type === 'Graphics' || (o.text !== undefined && !String(o.text).trim())) continue;
-        const b = o.getBounds();
+        const b = window.__drawnBounds(o);
         for (const [side, v, less] of [['left', b.left, 1], ['top', b.top, 1], ['right', b.right, 0], ['bottom', b.bottom, 0]]) {
           if (less ? v < box[side] : v > box[side]) {
             box[side] = v;
@@ -173,6 +214,7 @@ export const panelBounds = (page) =>
     walk(s.dialogueContainer.list);
     return { ...box, culprit };
   });
+};
 
 // The sides of the open panel that leave the canvas, as readable text; empty
 // when it fits.

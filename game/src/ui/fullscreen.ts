@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { onKeyPress } from './keys';
+import { isHandheldDevice } from '../data/settings';
 
 // The one place the browser's Fullscreen API is reached from, so the Lab's
 // Settings station (scenes/panels/hubStations.ts's showSettingsPanel) and the
@@ -34,6 +35,13 @@ export function isFullscreen(scene: Phaser.Scene): boolean {
 // current state listens for those events instead of assuming the toggle took.
 export function toggleFullscreen(scene: Phaser.Scene) {
   if (!fullscreenAvailable(scene)) return;
+  // A phone that fills its screen with the game is held to landscape, where the
+  // browser can do it; one that cannot says so by rejecting, and nothing else
+  // depends on it.
+  scene.scale.once(Phaser.Scale.Events.ENTER_FULLSCREEN, () => {
+    const orientation = screen.orientation as (ScreenOrientation & { lock?: (to: string) => Promise<void> }) | undefined;
+    if (isHandheldDevice()) orientation?.lock?.('landscape').catch(() => {});
+  });
   scene.scale.toggleFullscreen();
 }
 

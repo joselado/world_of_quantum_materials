@@ -579,7 +579,7 @@ failure among the first ones ends the run there. `-- --all` runs everything
 regardless. It always checks this checkout in full: `QM_URL`, `GAME_DIR` and the
 `QM_*` variables that narrow a check are not passed on.
 
-The scripts that need a browser share two modules in `game/scripts/lib/`:
+The scripts that need a browser share modules in `game/scripts/lib/`:
 
 - `harness.mjs` finds the Chrome-for-Testing binary Puppeteer caches
   (`CHROME_BIN` names another), serves this checkout from inside the script on a
@@ -591,6 +591,8 @@ The scripts that need a browser share two modules in `game/scripts/lib/`:
 - `game-page.mjs` drives a page of the dev build through `window.__game`: jump to
   a scene with the others stopped, press a button with a real mouse press, wait
   for frames or for a condition, measure a panel against the canvas.
+- `game-art.mjs` draws the game's figures as pictures with transparency
+  ("Building the player's guide" below).
 
 **The browser draws on the machine's GPU when it can.** `launchChrome` tries the
 GPU flags first and falls back to software WebGL (SwiftShader). The game runs at
@@ -706,6 +708,17 @@ all twenty.
 turns an emulated phone six times and asks each time that the canvas ends at the
 size that fits.
 
+**The phone tests hold the menus to a finger.** `phone: the title, the Lab and its panels` and
+`phone: a world, a battle and a finger` open the game on an emulated phone, 844x390, and look at
+every panel: each target at least 41 canvas pixels tall, no line below 14, nothing past the edge. The
+second also touches a button beside its edge, which has to press it, and well away from it, which
+must not.
+
+**The resize test holds the pictures to the window.** `screen: pictures after the window grows`
+doubles the window with the Lab open and asks that every crystal and guardian is painted again at
+the finer scale. `screen: a golem at a fine scale` compares the picture of a golem before and after,
+and of one made in the large window.
+
 **The suite is dealt out to a few browsers.** `--shards` says how many (4 on a
 GPU, 2 in software), balanced by the times of the last full run. `--only
 <pattern>` runs the tests whose name matches. `Math.random` is seeded at the
@@ -800,8 +813,8 @@ software renderer.
 that blindly prefers a fixed button-label priority list can get stuck
 clicking a real, harmless no-op forever and misreport it as a stuck panel --
 this happened for real with the Lab's Qumatex/Materialdex list, whose
-"Next ->" pagination button stays present (just visually dimmed) on the last
-page, and a naive script that always prefers "Next ->" over the "\[ Close \]"
+"Next ▶" pagination button stays present (just visually dimmed) on the last
+page, and a naive script that always prefers "Next ▶" over the "\[ Close \]"
 button sitting right next to it will loop. Both scripts detect a click that
 produces no state change and switch to an exit-shaped button (`Close`,
 `Farewell`, ...) instead of re-clicking the same no-op -- a genuinely stuck
@@ -874,51 +887,63 @@ absolute loudness.
 
 ## Building the player's guide
 
-**`npm run guide`** (`scripts/guide.mjs`) assembles `guide.pdf` at the repo root
-out of `README.md` and every file in `docs/`, typeset through pandoc and
-xelatex (both are assumed to be on PATH; the script stops with a clear message
-if either is missing). The PDF is committed, and `README.md` links to it.
+**`npm run guide`** (`scripts/guide.mjs`, a few minutes) builds `guide.pdf` at the repo
+root: an illustrated A4 book of some sixty pages, laid out in HTML with the game's own faces
+and printed to PDF by the headless Chrome the other scripts use. The PDF is
+committed, and `README.md` links to it.
 
-It is an assembly, not a rewrite. Half the sources are themselves generated —
-the move/crystal/hybrid tables from `materials.ts`/`passives.ts`, the
-screenshots from the running game — so the guide inherits their correctness and
-cannot state a different move power than the game has. Nothing in it is
-hand-maintained prose. The full refresh, in order:
+The guide holds no facts of its own, so nothing in it can drift from the game:
+
+- **Text** is the text of `README.md` and `docs/*.md`, read section by section
+  (`guide/markdown.mjs`). A section that no page prints stops the build, so a section
+  added to a doc has to be given a place in the guide (or listed in `NOT_PRINTED`
+  in `guide/pages.mjs`).
+- **Lists, prices and compatibilities** are the data tables, read in the running
+  game (`readTables` in `guide/art.mjs`).
+- **Art** is drawn by the running game: every crystal, golem and guardian, the signs
+  of the moves, the map, a landscape and the golem in its pass for each world, the
+  Lab and a fight with the places the numbered captions point at.
+- **Screenshots** are `shots.mjs`'s own, taken again at two pixels to a game pixel.
+
+`guide/pages.mjs` says what stands on which page, `guide/guide.css` how it looks,
+and `guide/layout.js` runs inside the page: it breaks a flow of text into sheets,
+puts world openers on a left-hand page, writes the tabs, page numbers, contents and
+page references, and then checks the result. The build fails when a text leaves its
+box or its page, when a picture is missing, when a reference points at nothing, when
+a character is drawn in a face that is not the guide's own, or when the file grows past
+15 MB. It also notes a last page that stays half open.
+
+The art and the page itself stay in `game/.check-artifacts/guide/`; open its
+`index.html` in Chrome to look at the layout. `npm run guide -- --layout` lays the
+guide out again from that art in half a minute, which is the way to work on
+the text, the pages or the css. The full refresh, in order:
 
 ```
 npm run docs && npm run shots && npm run guide
 ```
 
-The guide keeps the storyline chapter, spoilers and all, and it deliberately
-repeats itself: README summarises what the reference chapters then explain in
-full, and the guide is meant to hold the same information the docs hold, in one
-artifact a player can read front to back.
+What gives away the ending stands between `<!-- SPOILER START -->` and
+`<!-- SPOILER END -->` in the docs. The guide leaves it out of its chapters and
+prints it in the sealed part at the back, with World 10's story and the ending.
 
-The layout is a dense single column: `article` class at 10pt, tight margins,
-compact heading spacing, figures pinned where they are written rather than
-floating to pages of their own, and README's screenshot grids kept as
-side-by-side rows instead of one figure per image. **Two columns were tried and
-rejected** — pandoc emits `longtable` for the generated move and crystal tables,
-`longtable` cannot be used in LaTeX's twocolumn mode, and the widest of those
-tables wants the full measure anyway. Tightening one column recovered more than
-columns would have.
+Exo 2 is set at three weights: the game's own `display.woff2`, and a reading weight, its
+italic and a heavy cut that only the guide uses, in `scripts/guide/fonts/`. They are made as "The
+game's typefaces" says, at `wght=420` and `wght=850`, with `U+2080-2089` added to the subset
+for the formulas; the italic is the static `Exo2-Italic.otf` of the same family. Its
+outlines are converted to TrueType ones (fontTools' `Cu2QuPen`), since Chrome embeds a
+font with CFF outlines as Type 3, whose letters a PDF viewer sets on whole pixels, with
+uneven gaps. What Exo 2
+lacks falls to the game's monospace face.
 
-Three markdown-to-PDF hazards the script handles, each of which drops or breaks
-content rather than failing loudly:
-
-- The docs lay images out with raw `<img>` tags and README wraps some in
-  `<table>` grids. Pandoc discards raw HTML when targeting LaTeX, so every
-  image would silently vanish; they are rewritten to markdown images first,
-  carrying their width across.
-- Image paths differ by source (`screenshots/x.png` in README,
-  `../screenshots/x.png` in docs), so both are resolved against the repo root.
-- A heading inside a blockquote — the spoiler callouts use one — becomes a
-  sectioning command inside a quote environment, which LaTeX refuses to
-  typeset. Those keep their emphasis as bold instead.
+**The art of the game as pictures.** `scripts/lib/game-art.mjs` draws figures in an
+empty scene of the running game, on black and on white, and works
+the transparency out of the difference, additive light included. Its page has a clock
+and dice of its own, so two runs give the same picture. `shots.mjs` takes the
+guardians' portraits with it and `guide/art.mjs` everything else.
 
 ## Regenerating the doc screenshots
 
-**`npm run shots`** (`scripts/shots.mjs`, ~4 minutes) rewrites the PNGs in the
+**`npm run shots`** (`scripts/shots.mjs`, about two minutes on a GPU) rewrites the PNGs in the
 repo's top-level `screenshots/` that `README.md` and `docs/` embed — every one
 of them; nothing in that directory is hand-captured. Run it after
 any change that alters what the game looks like, the same way `npm run docs` is
@@ -927,7 +952,9 @@ docs that cannot be kept true by reading it.
 
 Run a subset with `npm run shots -- worlds guardians`. The groups are `title`,
 `hub`, `worlds`, `guardians`, `battle` and `encounters`; no argument runs all
-of them.
+of them. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs
+and somewhere else, which is how the guide gets its own. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs and
+somewhere else, which is how the guide gets its own.
 
 Every shot is taken at the game's own 854x480 canvas and driven through the
 scene's own methods rather than by clicking, so it is reproducible. The one
@@ -964,27 +991,25 @@ from the last rows before its pass, where the event horizon is in view. A panel 
 preview stage (Noether, Feynman, Kondo, Landau and Skłodowska-Curie's panels,
 and the Lab's own Moves station) is shot **with its looping move preview
 mid-play**: `freezeOnStagePlay` watches the stage region from inside the page
-(Phaser's `snapshotArea`), freezes the game loop (`game.loop.sleep()`) the
-moment the encoded size of that region jumps — the effect arriving on stage —
-so the caller can screenshot the frozen frame and wake the loop again. The
-per-guardian trigger thresholds live in `STAGE_TRIGGER`, calibrated against the
-min/max region sizes the run logs; if no play is caught within a few loops the
-settled panel is shot instead (and the run says so). The four spectacle moves
-(Landau's beam/eruption, Skłodowska-Curie's meteor/nova) are caught on their
-own particles instead: a stage carrying at least a per-panel `particleTrigger`
-of live particles from the preview's emitters is mid-play by definition, with
-no readback lag, so those panels (and the Moves station) pass a size trigger
-that never fires and let the particle count pick the frame -- set above the
-meteor's summon motes so its rock is caught in the air. The watch is bounded in
-game time rather than wall time, since a heavy world's scene clock runs several
-times slower than the wall clock under software WebGL. Only an effect that lives
+(Phaser's `snapshotArea`) for one loop, to learn the encoded size of the empty
+stage and of the height of a play, and then freezes the game loop
+(`game.loop.sleep()`) at the next frame that comes close to that height, so the
+caller can screenshot the frozen frame and wake the loop again. If no play is
+caught the settled panel is shot instead (and the run says so).
+Skłodowska-Curie's panel and the Moves station show a meteor, whose summoning rune is as
+large as its strike by that measure, so there the number of live particles on the
+stage decides the frame (`STAGE` in the script), set above the rune's own motes
+so that the rock is caught in the air. The watch is bounded in
+game time rather than wall time, since a heavy world's scene clock can run
+slower than the wall clock. Only an effect that lives
 for a good fraction of a second can be caught this way, since the region
 readback lags the frame it measures, which is why the Moves-station shot
 previews an Ultimate meteor rather than an ordinary strike. The shots
 that depend on a battle reaching a particular moment — a mismatch hit landing
 (driven as Magnon Wave into Barium Titanate, a ferroelectric with no magnetic
 order to host it), a victory banner, an analytic question mid-flight — are
-each driven straight from the scene.
+each driven straight from the scene. A guardian's portrait is no crop of a panel: it is
+drawn alone on a plate (`lib/game-art.mjs`).
 
 A PNG under 5 kB fails the run: that is an empty or black frame, a shot that
 "worked" but captured nothing, which the docs would otherwise embed silently.
@@ -1052,56 +1077,67 @@ content by those metrics.
 
 ## Capturing the promotional video
 
-**`npm run promo`** (`scripts/promo.mjs`) captures the three-minute trailer
-planned in `PROMO_VIDEO_BUILD_TASK.md`, segment by segment, from the running
-game, and assembles it. Everything it writes goes to the repo's top-level
-`promo/`, which is gitignored; the video itself is hosted, never committed.
+**`npm run promo`** (`scripts/promo.mjs`) captures the trailer described in
+`PROMO_VIDEO_BUILD_TASK.md`, segment by segment, from the running game, and
+assembles it. Everything it writes goes to the repo's top-level `promo/`, which
+is gitignored; the video itself is hosted, never committed.
 
 ```
-npm run promo                       # every segment, at 2x
-npm run promo -- road finale        # named segments only (--list prints them)
-npm run promo -- --scale=4          # the final raster
-npm run promo -- --audio            # the music cues, promo/audio/*.wav
-npm run promo -- --cards            # cards and captions, promo/cards/*.png
-npm run promo -- --assemble         # promo/preview.mp4 (promo/world_of_quantum_materials.mp4 with --scale=4)
+npm run promo                       # every segment, about ten minutes on the GPU
+npm run promo -- worlds finale      # named segments only (--list prints them)
+npm run promo -- --cards --audio    # the lettering and the scores
+npm run promo -- --assemble         # promo/preview.mp4, the trailer
 npm run promo -- --assemble --short # promo/short.mp4, the thirty-second cut
 ```
 
+Segments do not depend on each other, so they can be captured by two or three
+processes at once, each given its own names.
+
 Each segment is driven like a `shots.mjs` shot, registry seeded and scene
-methods called, and is written as frames, a 1920x1080 clip in
-`promo/segments/`, and a contact sheet in `promo/sheets/` (every fifteenth
-frame, eight across), which is how a segment is checked by eye before the cut
-is assembled. A segment that comes out wrong is recaptured alone.
+methods called, and gives a 1920x1080 clip and a sound track in
+`promo/segments/` and a contact sheet in `promo/sheets/` (every fifteenth frame,
+eight across), which is how a segment is checked by eye. A segment that comes out
+wrong is recaptured alone. Each cut also leaves a sheet of its own,
+`promo/sheets/cut-preview.png` and `cut-short.png`, two frames a second.
 
 What makes the frames trustworthy is worth knowing before editing the script.
 The game's loop is put to sleep and stepped by hand, a thirtieth of a second
 of game time per frame, so a segment runs at exactly 30 fps of game time
-however slowly headless Chrome renders it. Phaser's tweens read `Date.now()`
+however slowly the browser draws it. Phaser's tweens read `Date.now()`
 rather than the loop's clock, so the page's `Date.now()` is replaced by a
 virtual clock that moves with the steps, and `Math.random()` is replaced by a
 generator seeded from the segment's name, so a recaptured segment draws the
-same map, wilds and questions. The high-resolution raster is the game's own
-display scale (`src/art/displayScale.ts`), pinned by loading the page with
-`?scale=N` at `deviceScaleFactor` N: the drawing buffer, every fill, every
-`Text` and every bake come out at N times the canvas's size, by the same path
-a player's GPU takes at the size of their window. A two-answer question is answered right by watching Phaser's
+same map, wilds and questions. The raster is the game's own display scale
+(`src/art/displayScale.ts`), pinned with `?scale=2.25`, at which the canvas is
+full HD: every fill, `Text` and bake comes out at that size, by the same path a
+player's GPU takes. A two-answer question is answered right by watching Phaser's
 `Utils.Array.Shuffle`, through which every question panel shuffles its
-`{ text, correct }` pairs.
+`{ text, correct }` pairs. The one thing that runs on real time is the moment
+after a panel opens in which the game takes no press (`ui/pressGrace.ts`), so
+`rec.press` and `rec.answer` wait it out.
 
-At 2x a frame costs about a quarter of a second, so the whole cut captures in
-roughly 25 minutes (`--scale=4` works, at 0.5 to 0.9 s a frame, but the 2x cut
-is the one published); the cut itself (which piece, which caption, which music cue
-starts where) is the `CUT` and `MUSIC` tables at the bottom of the script, and
-the card and caption wording is `scripts/promo-cards.html`. The thirty-second cut is
-the `SHORT_CUT` and `SHORT_MUSIC` tables beside them, built from the same
-segments and cards, so it needs no capture of its own: the walk into the
-ambush, the battle, the title as the logo sting, the ten worlds of `road` at
-two thirds of a second apiece (one piece of ten `slices`, so its caption does
-not re-fade at every cut), and the close. The ffmpeg used is
-the static one `imageio_ffmpeg` ships (override with `FFMPEG=`), which has no
-`drawtext` and no `ffprobe`, which is why the cards are rendered in the browser.
+`rec.shoot({ clean, push })` sets how the camera sees what follows. `clean` leaves
+the interface out: in a battle everything that is not part of the arena
+(`art/attackFx.ts`'s `isArena`), in a world the labels and prompts. `push` moves
+the camera slowly in or out on a point.
 
-The published trailer is the 2x preview, and the published short cut is
+The sounds are the game's own. Every effect asks `music.getSfxBus()` for its
+context and starts at that context's `currentTime`, so while a segment records
+the bus is an offline context whose time is that of the frame being recorded, and
+closing the segment renders it.
+
+The cut is the `CUT` table of the script, and the thirty-second one is `SHORT_CUT`
+beside it. A `cue` names a score and its tempo, and every piece after it lasts a
+number of its beats; the timeline, the lettering and the seams of the music all
+follow from that, so moving a shot is an edit of one line. A cue's `level` is
+how loud its score is, and a piece's `hush` is what is left of the music in its
+last second. The wording is in the
+same tables; how a line looks and moves is `scripts/promo-cards.html`. The ffmpeg
+used is the static one `imageio_ffmpeg` ships (override with `FFMPEG=`), which has
+no `drawtext` and no `ffprobe`, which is why the lettering is drawn in the
+browser.
+
+The published trailer is `preview.mp4`, and the published short cut is
 `short.mp4`. They live as the assets `trailer.mp4` and `trailer-30s.mp4` of the
 GitHub release tagged `trailer`, which the Pages deploy copies into the site;
 they are never committed. A new cut replaces its asset in place and is then

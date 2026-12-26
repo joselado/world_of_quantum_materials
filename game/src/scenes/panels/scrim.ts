@@ -88,7 +88,7 @@ export class PanelChrome {
   // whenever no panel is open. `tapTarget` is a label that is also the only
   // way to do what it says (the overworld's "Tap here for the Lab" with the
   // touch controls up, where no Enter key exists): it stays where it is,
-  // above the panel, for as long as nothing the panel lays out reaches it,
+  // above the scrim, for as long as the panel does not reach it,
   // and goes with the other labels otherwise.
   constructor(
     private readonly scene: Phaser.Scene,
@@ -186,7 +186,7 @@ export class PanelChrome {
     const backdrop = this.largestBox();
     if (this.tapTarget) {
       const b = this.tapTarget.getBounds(this.measured);
-      const stays = this.isClear(b.x, b.y, b.width, b.height, backdrop);
+      const stays = this.isClear(b.x, b.y, b.width, b.height, -1);
       this.tapTarget.setVisible(stays);
       if (stays) this.boxes.push(b.x, b.y, b.right, b.bottom);
     }

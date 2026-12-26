@@ -18,11 +18,26 @@
   <style>
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111; font-family: sans-serif; }
     body { display: block; }
-    #game { width: 100vw; height: 100vh; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    #game { width: 100vw; height: 100vh; height: 100dvh; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    /* The game is wider than it is tall. A phone held upright would show it a
+       third of its size, so there it asks to be turned instead. */
+    #turn { display: none; }
+    @media (orientation: portrait) and (pointer: coarse) and (hover: none) and (max-width: 600px) {
+      #turn { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #0b0d1e; color: #cfd8ff; font-size: 20px; text-align: center; }
+      #turn svg { width: 96px; animation: turn 2.8s ease-in-out infinite; }
+      @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+    }
   </style>
 </head>
 <body>
   <div id="game"></div>
+  <div id="turn">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#7fd8ff" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">
+      <rect x="13" y="3" width="22" height="42" rx="4" />
+      <path d="M24 14l7 10-7 10-7-10z" fill="#7fd8ff" fill-opacity="0.3" />
+    </svg>
+    <span>Turn your phone sideways to play.</span>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
