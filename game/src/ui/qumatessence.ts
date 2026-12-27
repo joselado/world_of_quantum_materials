@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { say } from '../i18n';
 import { QumatessenceIcon } from '../art/tokens';
 import { DISPLAY_FONT_FAMILY } from './gameFont';
 import { decorateText } from './plates';
@@ -51,7 +52,7 @@ const BRIEF = 'brief';
 
 export function setQumatessence(counter: Phaser.GameObjects.Text, amount: number) {
   counter.setData(AMOUNT, amount);
-  counter.setText(counter.getData(BRIEF) ? String(amount) : `Qumatessence ${amount}`);
+  counter.setText(counter.getData(BRIEF) ? String(amount) : say('Qumatessence {n}', { n: amount }));
 }
 
 // Only the icon and the number, for as long as the counter rides on a panel

@@ -1,3 +1,4 @@
+import { say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type Phaser from 'phaser';
@@ -253,7 +254,7 @@ function renderMoveDetail(
       centerX: columns.rightColCenterX,
       y: rightY,
       colW: columns.rightColW,
-      status: `You already carry ${move.name}.`,
+      status: say('You already carry {move}.', { move: move.name }),
     });
   }
 
@@ -265,9 +266,9 @@ function renderMoveDetail(
     centerX: columns.rightColCenterX,
     y: rightY,
     colW: columns.rightColW,
-    status: `Costs ${cost} qumatessence.`,
+    status: say('Costs {cost} qumatessence.', { cost }),
     confirm: {
-      label: `Learn ${move.name}`,
+      label: say('Learn {name}', { name: move.name }),
       onClick: () => buyNoetherMove(scene, move.id, cost),
       dimmed: tokens < cost,
     },
@@ -421,12 +422,12 @@ function renderStatDetail(
     y: rightY,
     colW: columns.rightColW,
     status: maxed
-      ? `Already at ${MAX_STAT}, as high as I can raise it.`
-      : `Now at ${value}. Raising it to ${value + 1} costs ${cost} qumatessence.`,
+      ? say('Already at {value}, as high as I can raise it.', { value: MAX_STAT })
+      : say('Now at {value}. Raising it to {next} costs {cost} qumatessence.', { value, next: value + 1, cost }),
     confirm: maxed
       ? undefined
       : {
-          label: `Raise ${STAT_LABELS[selected.key]}`,
+          label: say('Raise {stat}', { stat: STAT_LABELS[selected.key] }),
           onClick: () => buyStatPoint(scene, selected.key, value, cost),
           dimmed: tokens < cost,
         },

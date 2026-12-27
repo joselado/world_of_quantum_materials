@@ -102,7 +102,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'By rotating every spin continuously, through any angle',
     },
     {
-      prompt: 'Switching on a repulsive U across a finite honeycomb island of the Hubbard model does what to its spectrum?',
+      prompt: 'In mean-field theory, what does a large repulsive U do to the single-particle spectrum of the half-filled Hubbard model on an infinite honeycomb lattice?',
       correct: 'A Mott gap opens and grows with U',
       incorrect: 'The spectrum stays gapless however large U becomes',
     },
@@ -118,7 +118,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'In the mean-field Hubbard model, which direction does the spontaneous exchange field point?',
-      correct: 'Any direction in spin space: not fixed to z',
+      correct: 'Any direction in spin space, not fixed to z',
       incorrect: 'Always along the z axis, fixed by the Hamiltonian',
     },
     // Second quantization, the session's other named half and the language
@@ -152,20 +152,20 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'How honest is mean-field theory about its own status as an approximation?',
-      correct: 'It is uncontrolled: nothing bounds the error it makes',
+      correct: 'It is uncontrolled, since nothing bounds the error it makes',
       incorrect: 'It is exact for any Hamiltonian with only two-body interactions',
     },
     // Worked example 1: the charge density wave, this session's broken
     // translational symmetry.
     {
       prompt: 'A charge density wave forms on a spinless chain with nearest-neighbor repulsion V. Which symmetry of the original Hamiltonian does it break?',
-      correct: 'Translational symmetry: the sites stop being equivalent',
-      incorrect: 'Time-reversal symmetry: the sites acquire a magnetic moment',
+      correct: 'Translational symmetry, since the sites stop being equivalent',
+      incorrect: 'Time-reversal symmetry, since the sites acquire a magnetic moment',
     },
     {
-      prompt: 'As V grows on the half-filled spinless interacting chain, what happens to the single-particle spectrum?',
+      prompt: 'In mean-field theory, what happens to the single-particle spectrum of a half-filled spinless chain as the nearest-neighbor repulsion V grows?',
       correct: 'A gap opens and widens as the charge imbalance grows',
-      incorrect: 'It stays gapless: the chain remains a metal at every V',
+      incorrect: 'It stays gapless, and the chain remains a metal at every V',
     },
     // Worked example 3: superconductivity and broken gauge symmetry, the
     // third leg of the session's three-way split.
@@ -176,8 +176,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'The superconducting mean-field term $Δ = ⟨c_i c_j⟩$ is unusual because it pairs two annihilation operators. Which symmetry does that cost it?',
-      correct: 'Gauge symmetry: the two phases no longer cancel',
-      incorrect: 'Translational symmetry: the pairing has to pick a site',
+      correct: 'Gauge symmetry, since the two phases no longer cancel',
+      incorrect: 'Translational symmetry, since the pairing has to pick a site',
     },
     // Magnesium Oxide, Sodium Chloride, Lithium Fluoride -- the trivial band
     // insulators session 1 names as its baseline: gapped with no interaction
@@ -187,22 +187,22 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // which is session 2's.
     {
       prompt: 'Magnesium oxide (MgO) and nickel oxide (NiO) share the same rock-salt lattice. Drop the electron-electron Coulomb repulsion from a model Hamiltonian of each. Which one still has a gap that keeps electrons from propagating?',
-      correct: 'MgO: a conventional insulator, gapped with no repulsion at all',
-      incorrect: 'NiO: its Mott gap survives without the repulsion',
+      correct: 'MgO, since a conventional insulator is gapped with no repulsion at all',
+      incorrect: 'NiO, since its Mott gap survives without the repulsion',
     },
     {
-      prompt: "In sodium chloride (NaCl), every Na site and every Cl site has its own on-site energy. Is that difference spontaneous symmetry breaking, like the charge density wave's?",
-      correct: 'No: the Hamiltonian itself is not symmetric between Na and Cl sites',
-      incorrect: 'Yes: a symmetric Hamiltonian picks which sublattice holds more charge',
+      prompt: "In sodium chloride (NaCl), the Na sites and the Cl sites have different on-site energies. Is that difference spontaneous symmetry breaking, like the charge density wave's?",
+      correct: 'No, the Hamiltonian itself is not symmetric between Na and Cl sites',
+      incorrect: 'Yes, a symmetric Hamiltonian picks which sublattice holds more charge',
     },
     {
       prompt: "Setting V to zero on the spinless chain makes the charge density wave's imbalance between even and odd sites vanish. Drop the electron-electron Coulomb repulsion from a model Hamiltonian of sodium chloride (NaCl). What happens to its charge imbalance between Na and Cl sites?",
-      correct: 'It stays: the Na and Cl on-site energies differ with no repulsion at all',
+      correct: 'It stays, since the Na and Cl on-site energies differ with no repulsion at all',
       incorrect: "It vanishes, just as the charge density wave's does at V = 0",
     },
     {
       prompt: 'Lithium fluoride (LiF) has a band gap of about 14 eV. Drop the electron-electron Coulomb repulsion from a model Hamiltonian of it. What happens to the gap?',
-      correct: "It stays open: a conventional insulator's gap needs no repulsion",
+      correct: "It stays open, since a conventional insulator's gap needs no repulsion",
       incorrect: 'It closes, the way a Mott gap does once U is switched off',
     },
     {
@@ -228,17 +228,17 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "How many orbitals does graphene's honeycomb lattice carry per unit cell?",
-      correct: 'Two: one per sublattice (A, B)',
+      correct: 'Two, one per sublattice (A, B)',
       incorrect: 'One, shared by the whole cell',
     },
     {
       prompt: "What is an electron's effective mass exactly at the tip of graphene's Dirac cone?",
-      correct: 'Formally zero: massless',
+      correct: 'Formally zero, so it is massless',
       incorrect: 'Equal to the bare electron mass',
     },
     {
       prompt: "At how many inequivalent points of graphene's Brillouin zone do the bands touch at zero energy?",
-      correct: 'Two: K and K′',
+      correct: 'Two, K and K′',
       incorrect: 'One, at the zone center Γ',
     },
     {
@@ -289,8 +289,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'A symmetry operator S can share a common eigenbasis with the Hamiltonian H only if the two satisfy which condition?',
-      correct: 'They commute: [H, S] = 0',
-      incorrect: 'They anticommute: {H, S} = 0',
+      correct: 'They commute, so [H, S] = 0',
+      incorrect: 'They anticommute, so {H, S} = 0',
     },
     // Magnesium Oxide -- ordinary wide-gap ionic insulator.
     {
@@ -305,7 +305,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'A large or divergent density of states right at the Fermi level means a material is...',
-      correct: 'Sensitive: even weak interactions can drive an instability',
+      correct: 'Sensitive, so even weak interactions can drive an instability',
       incorrect: 'Essentially immune to interaction effects',
     },
     {
@@ -326,7 +326,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Indium Arsenide -- narrow-gap dopable semiconductor, symmetry operators/Bloch phase.
     {
       prompt: 'A unitary symmetry operator in quantum mechanics always has eigenvalues with...',
-      correct: 'Unit modulus: a pure phase $e^{iφ}$',
+      correct: 'Unit modulus, a pure phase $e^{iφ}$',
       incorrect: 'An arbitrary, unconstrained real magnitude',
     },
     {
@@ -425,7 +425,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Applying a 90° rotation to a $p_x$ orbital produces a $p_y$ orbital. What does that tell you about whether $p_x$ is an eigenstate of that rotation?',
-      correct: 'It is not an eigenstate: the rotation maps it to a genuinely different state',
+      correct: 'It is not an eigenstate, since the rotation maps it to a genuinely different state',
       incorrect: 'It is automatically an eigenstate, since orbitals are eigenstates of every symmetry',
     },
     {
@@ -474,7 +474,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Electrical conductivity, carried by free electrons',
     },
     {
-      prompt: "Why can't an insulator like Diamond carry Electron Pulse?",
+      prompt: 'Why does an insulator like diamond carry almost no current at room temperature?',
       correct: 'Its gap is too wide for heat to lift a band electron across it',
       incorrect: 'It has no electrons in its valence band at all',
     },
@@ -494,9 +494,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: "It's a metal, so it screens unwanted charge noise",
     },
     {
-      prompt: "hBN's own ~5.9 eV gap rules out which move?",
-      correct: 'Electron Pulse: too wide a gap for an ordinary band electron',
-      incorrect: 'Phonon Beam: lattice vibrations need a narrower gap',
+      prompt: 'hBN has a gap of about 5.9 eV. What does such a wide gap rule out at room temperature?',
+      correct: 'Free band electrons, since heat cannot lift them across the gap',
+      incorrect: 'Phonons, since lattice vibrations need a narrower gap',
     },
     {
       prompt: 'hBN and graphite share the same layered honeycomb structure. What is the key electronic difference?',
@@ -540,7 +540,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: 'Phosphorene and graphene are built the same way in a tight-binding model. What actually differs?',
       correct: 'The lattice geometry and the hopping amplitudes on it',
-      incorrect: 'Graphene needs a lattice; phosphorene is treated as a free electron gas',
+      incorrect: 'Graphene needs a lattice, but phosphorene is treated as a free electron gas',
     },
   ],
 
@@ -597,11 +597,11 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: 'What happens if time-reversal-symmetry-breaking disorder (e.g. magnetic impurities) is added at a topological-insulator surface like Bi₂Te₃\'s?',
       correct: 'It opens a genuine gap in the surface spectrum, destroying the protection',
-      incorrect: 'Nothing: the Kramers protection survives any perturbation whatsoever',
+      incorrect: 'Nothing, since the Kramers protection survives any perturbation whatsoever',
     },
     {
       prompt: "Kramers' theorem forces two time-reversed partner states at the same time-reversal-invariant momentum to be linearly independent. Why?",
-      correct: 'Assuming they were proportional leads to $|c|² = -1$, impossible since $T² = -1$',
+      correct: 'If they were proportional, $T² = -1$ would give $|c|² = -1$, which is impossible',
       incorrect: 'Because the Pauli exclusion principle forbids two electrons at the same momentum',
     },
     {
@@ -630,8 +630,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'A magnetic adatom is placed on a bismuthene edge. What happens to the protected crossing?',
-      correct: 'It loses its protection: the adatom breaks time reversal and can scatter one edge channel into the other',
-      incorrect: 'Nothing at all: a gap that large makes the edge immune to every perturbation',
+      correct: 'It loses its protection, since the adatom breaks time reversal and can scatter one edge channel into the other',
+      incorrect: 'Nothing at all, since a gap that large makes the edge immune to every perturbation',
     },
     {
       prompt: 'What kind of state does bismuthene carry along its edge?',
@@ -644,17 +644,17 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // these questions asks about outright rather than glossing over.
     {
       prompt: 'Which minimal model does monolayer jacutingaite realize?',
-      correct: 'The Kane-Mele model: a honeycomb lattice gapped by intrinsic spin-orbit coupling',
+      correct: 'The Kane-Mele model, a honeycomb lattice gapped by intrinsic spin-orbit coupling',
       incorrect: 'The Su-Schrieffer-Heeger chain, a one-dimensional dimerized model',
     },
     {
-      prompt: 'The Kane-Mele construction gaps a honeycomb lattice without breaking time-reversal symmetry. What does that force the total Chern number to be?',
+      prompt: 'The Kane-Mele construction gaps a honeycomb lattice without breaking time-reversal symmetry. What does that force the total Chern number of the occupied bands to be?',
       correct: 'Zero, while the spin Chern number stays nonzero',
       incorrect: 'One, exactly as for a Chern insulator',
     },
     {
       prompt: 'The Kane-Mele model was first written down for graphene. What does monolayer jacutingaite change about it?',
-      correct: 'Nothing structural: it supplies the same honeycomb, with spin-orbit coupling strong enough to open a usable gap',
+      correct: 'Nothing structural, since it supplies the same honeycomb, with spin-orbit coupling strong enough to open a usable gap',
       incorrect: 'It replaces the ℤ₂ classification with a Chern-number one',
     },
     {
@@ -675,8 +675,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Graphene under a strong field -- Dirac Landau levels.
     {
       prompt: "In a strong magnetic field, graphene's Landau level energies scale as...",
-      correct: '$E_n ∝ √(nB)$: square root of both level index and field',
-      incorrect: '$E_n ∝ nB$: linear in level index and field',
+      correct: '$E_n ∝ √(nB)$, the square root of both level index and field',
+      incorrect: '$E_n ∝ nB$, linear in level index and field',
     },
     {
       prompt: "Graphene's n = 0 Landau level, unlike every other level in the ladder, sits at...",
@@ -710,14 +710,14 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Induced only by an externally applied magnetic field',
     },
     {
-      prompt: 'In a Haldane-type zero-field Chern insulator, what physically stands in for a magnetic field when the field is literally zero everywhere in the sample?',
+      prompt: 'A Haldane-type Chern insulator needs no external magnetic field. What plays the role of the field in it?',
       correct: 'A staggered flux pattern that averages to zero in space',
       incorrect: 'A weak but genuinely nonzero uniform field',
     },
     {
       prompt: "In the Haldane model, why does the imaginary second-neighbor (Haldane) hopping term open a topologically nontrivial gap while a simple staggered sublattice potential alone does not?",
-      correct: "The Haldane term's Berry-curvature contributions from the two valleys add; the staggered potential's cancel",
-      incorrect: "Both terms' valley contributions add the same way: the staggered potential is topological too",
+      correct: "The Haldane term's Berry-curvature contributions from the two valleys add, while the staggered potential's cancel",
+      incorrect: "Both terms' valley contributions add the same way, so the staggered potential is topological too",
     },
     {
       prompt: 'If a Chern-3 material borders ordinary vacuum (C=0), how many protected chiral edge modes appear at that interface?',
@@ -759,8 +759,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'As the square root of B, with levels crowding together at high n',
     },
     {
-      prompt: 'For laboratory-accessible fields, roughly how large is the Landau level spacing in a GaAs quantum well?',
-      correct: 'About one millielectronvolt',
+      prompt: 'In a magnetic field of 1 tesla, roughly how large is the Landau level spacing in a GaAs quantum well?',
+      correct: 'About 1.7 millielectronvolts',
       incorrect: 'About one electronvolt, comparable to a semiconductor band gap',
     },
     {
@@ -854,7 +854,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: "Because its gap has nodes, YBCO's Fermi surface ends up...",
       correct: 'Gapped almost everywhere, gapless only at the nodes',
-      incorrect: 'Fully gapped everywhere, like a plain s-wave metal',
+      incorrect: 'Fully gapped everywhere, like a plain s-wave superconductor',
     },
     {
       prompt: 'In the angular-momentum classification of pairing, d-wave order like YBCO\'s corresponds to...',
@@ -879,8 +879,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Niobium -- conventional s-wave superconductor, type-II vortices.
     {
       prompt: 'An s-wave superconductor like niobium has quasiparticle energies $√(ξ² + Δ²)$. Add an exchange field $−J(n↑ − n↓)$ and keep Δ fixed. At which J does the gap close?',
-      correct: '$J = Δ$: each spin shifts by J, and the lowest energy is Δ',
-      incorrect: '$J = 2Δ$: the field has to supply the energy of a whole broken pair',
+      correct: '$J = Δ$, since each spin shifts by J and the lowest energy is Δ',
+      incorrect: '$J = 2Δ$, since the field has to supply the energy of a whole broken pair',
     },
     {
       prompt: "How does niobium's resistance behave right at $T_c$, compared to an ordinary metal cooling down?",
@@ -899,7 +899,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "In niobium's superconducting state, what's the energy cost to add or remove one whole Cooper pair, versus one lone unpaired electron?",
-      correct: 'Zero for a pair; at least Δ for a lone electron',
+      correct: 'Zero for a pair, and at least Δ for a lone electron',
       incorrect: 'The same cost, set by Δ, either way',
     },
     // Tantalum Disulfide (1H) -- standalone metallic/superconducting TMD, nodal pairing.
@@ -915,13 +915,13 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Extended s-wave order is still L = 0, same symmetry as plain s-wave, but differs how?',
-      correct: "It's nodal radially: positive near Γ, negative farther out",
+      correct: "It's nodal radially, positive near Γ and negative farther out",
       incorrect: "It's nodal angularly, alternating sign around the Fermi surface",
     },
     {
       prompt: 'Does a uniform pairing Δ still fully gap the Fermi surface on a triangular lattice, whatever the chemical potential?',
-      correct: 'Yes: a constant Δ gaps it at any chemical potential',
-      incorrect: 'No: uniform gapping only works on the square lattice',
+      correct: 'Yes, a constant Δ gaps it at any chemical potential',
+      incorrect: 'No, uniform gapping only works on the square lattice',
     },
     {
       prompt: 'The superconducting gap Δ(k) can be expanded in an angular-momentum basis on the Fermi surface, directly analogous to...',
@@ -942,8 +942,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Is LaH₁₀'s superconducting mechanism conventional or unconventional?",
-      correct: 'Conventional: ordinary phonon-mediated BCS (Migdal-Eliashberg) pairing',
-      incorrect: 'Unconventional: d-wave pairing mediated by spin fluctuations',
+      correct: 'Conventional, with ordinary phonon-mediated BCS (Migdal-Eliashberg) pairing',
+      incorrect: 'Unconventional, with d-wave pairing mediated by spin fluctuations',
     },
     {
       prompt: 'Why does hydrogen make such an effective phonon-mediated superconductor?',
@@ -957,7 +957,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Does LaH₁₀ host a Majorana zero mode the way a Chern Superconductor does?',
-      correct: 'No: its pairing is ordinary and non-topological, so it stays a plain superconductor',
+      correct: 'No, its pairing is ordinary and non-topological, so it stays a plain superconductor',
       incorrect: 'Yes, its extreme Tc implies topological pairing',
     },
     {
@@ -988,13 +988,13 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Is UTe₂'s topological/chiral nature experimentally settled?",
-      correct: 'No: newer high-quality crystals have complicated the earlier time-reversal-breaking evidence',
+      correct: 'No, newer high-quality crystals have complicated the earlier time-reversal-breaking evidence',
       incorrect: 'Yes, it has been unambiguously confirmed by multiple independent groups',
     },
     {
-      prompt: 'Which move class does only the Chern Superconductor type host?',
-      correct: 'Majorana Split, requiring genuine topological pairing',
-      incorrect: 'Higgs Oscillation, since only a Chern Superconductor hosts a condensate amplitude mode',
+      prompt: 'What can a topological superconductor host that an ordinary s-wave superconductor cannot?',
+      correct: 'Majorana zero modes, in its vortices or at its ends',
+      incorrect: 'Higgs modes, oscillations of the size of its gap',
     },
   ],
 
@@ -1009,8 +1009,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // criterion for magnetism.
     {
       prompt: "Near k=0, a ferromagnet's magnon dispersion behaves as...",
-      correct: '$E(k) ∝ k²$: quadratic',
-      incorrect: '$E(k) ∝ |k|$: linear',
+      correct: '$E(k) ∝ k²$, quadratic',
+      incorrect: '$E(k) ∝ |k|$, linear',
     },
     {
       prompt: 'A magnon propagating through a ferromagnetic conductor like iron carries...',
@@ -1029,7 +1029,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Iron's ferromagnetism is best described, in the itinerant/localized language, as...",
-      correct: 'Itinerant magnetism: delocalized electrons near a Stoner instability',
+      correct: 'Itinerant magnetism, with delocalized electrons near a Stoner instability',
       incorrect: 'Localized-moment magnetism from fully frozen charge',
     },
     // Cobalt -- Stoner criterion, superexchange, and the magnon Goldstone mode.
@@ -1113,7 +1113,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: 'On a ribbon geometry, a topologically nontrivial magnon band structure hosts...',
       correct: 'Chiral edge magnon modes crossing the gap',
-      incorrect: 'No edge states: topology only shows up in the bulk',
+      incorrect: 'No edge states, since topology only shows up in the bulk',
     },
     {
       prompt: 'Dzyaloshinskii-Moriya exchange on a bond between two spins requires the absence of what?',
@@ -1128,8 +1128,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Chromium Tribromide (CrBr₃) -- van der Waals ferromagnet.
     {
       prompt: 'A magnet like CrBr₃ that breaks time-reversal symmetry hosts which emergent excitation, as opposed to a quantum spin liquid?',
-      correct: 'Magnons: spin-1, charge-neutral excitations',
-      incorrect: 'Spinons: spin-1/2, charge-neutral excitations',
+      correct: 'Magnons, which are spin-1, charge-neutral excitations',
+      incorrect: 'Spinons, which are spin-1/2, charge-neutral excitations',
     },
     {
       prompt: 'What two quantities does the Stoner criterion multiply together to test for spontaneous magnetism?',
@@ -1138,13 +1138,13 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'At half filling, as U→∞ in a strongly-correlated self-consistent Hubbard chain, the magnetic moment per site saturates at...',
-      correct: 'Exactly one Bohr magneton: a full localized spin-1/2',
+      correct: 'Exactly one Bohr magneton, a full localized spin-1/2',
       incorrect: 'It grows without bound as U increases',
     },
     {
       prompt: "Near k=0, how does an antiferromagnet's magnon dispersion behave, in contrast to a ferromagnet's quadratic $E(k)∝k²$?",
-      correct: '$E(k) ∝ |k|$: linear, Dirac-cone-like',
-      incorrect: '$E(k) ∝ k²$: also quadratic, same as the ferromagnet',
+      correct: '$E(k) ∝ |k|$, linear and Dirac-cone-like',
+      incorrect: '$E(k) ∝ k²$, also quadratic, same as the ferromagnet',
     },
     {
       prompt: 'The direct superexchange mechanism ($J=4t²/U$, from a single-orbital Hubbard model) always produces coupling that is...',
@@ -1169,12 +1169,12 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Real-world, monolayer NiI₂ is classified as a...',
-      correct: "Type-II multiferroic: its ferroelectricity is magnetically induced",
-      incorrect: 'Type-I multiferroic: independent magnetic and electric order',
+      correct: 'Type-II multiferroic, with magnetically induced ferroelectricity',
+      incorrect: 'Type-I multiferroic, with independent magnetic and electric order',
     },
     {
       prompt: 'The J1-J2 spiral mechanism behind NiI₂-type noncollinear order can occur even on a lattice that is...',
-      correct: 'Perfectly bipartite, such as a simple chain: no geometric frustration needed',
+      correct: 'Perfectly bipartite, such as a simple chain, with no geometric frustration needed',
       incorrect: 'Only a non-bipartite lattice like triangular or kagome',
     },
     {
@@ -1190,8 +1190,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Yttrium Iron Garnet -- off-syllabus (magnonics workhorse), real physics.
     {
       prompt: "Is YIG's magnetic order ferromagnetic or ferrimagnetic?",
-      correct: 'Ferrimagnetic: two sublattices order antiparallel with unequal moment',
-      incorrect: 'Ferromagnetic: all moments align exactly parallel',
+      correct: 'Ferrimagnetic, since two sublattices order antiparallel with unequal moment',
+      incorrect: 'Ferromagnetic, since all moments align exactly parallel',
     },
     {
       prompt: 'What property makes YIG the material of choice for real magnon-transport experiments?',
@@ -1276,14 +1276,14 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: 'Fe₃GeTe₂ orders ferromagnetically and FePS₃ antiferromagnetically. In the isotropic Heisenberg limit, how do their magnon dispersions differ near k = 0?',
       correct: 'Quadratic for the ferromagnet, linear for the antiferromagnet',
-      incorrect: 'Both linear: the ordering pattern makes no difference',
+      incorrect: 'Both linear, since the ordering pattern makes no difference',
     },
     // FePS₃ -- the Ising member of the MPS₃ family, which is what makes it a
     // question about anisotropic exchange rather than another Heisenberg
     // magnet.
     {
-      prompt: 'FePS₃ is the Ising member of the MPS₃ family. What does an Ising-like exchange term Λ SᶻᵢSᶻⱼ do?',
-      correct: 'Promotes an easy axis: the system magnetizes more readily along one direction than another',
+      prompt: 'An exchange term Λ SᶻᵢSᶻⱼ is added to the isotropic exchange J, with the same sign as J, as in the Ising-like FePS₃. What does it do?',
+      correct: 'Promotes an easy axis, so the moments prefer to point along z, up or down',
       incorrect: 'Promotes noncollinear spiral order, the way a Dzyaloshinskii-Moriya term does',
     },
     {
@@ -1294,7 +1294,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: "An isotropic Heisenberg antiferromagnet's magnon dispersion is gapless and linear near k = 0. What does FePS₃'s Ising anisotropy do to that?",
       correct: 'Tilting a spin off the easy axis now costs energy, so the mode is no longer gapless',
-      incorrect: 'Nothing: anisotropy never touches a magnon spectrum',
+      incorrect: 'Nothing, since anisotropy never touches a magnon spectrum',
     },
     {
       prompt: 'Diagonalizing the magnon Hamiltonian of an antiferromagnet like FePS₃ needs a step a ferromagnet’s does not. Which?',
@@ -1303,8 +1303,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'FePS₃ carries no net magnetization at all. Can it still host magnons?',
-      correct: 'Yes: its two sublattices cancel, but the ordered pattern still supports spin waves',
-      incorrect: 'No: a magnon needs a net moment to precess around',
+      correct: 'Yes, its two sublattices cancel, but the ordered pattern still supports spin waves',
+      incorrect: 'No, a magnon needs a net moment to precess around',
     },
   ],
 
@@ -1320,12 +1320,12 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: "For the antiferromagnetic Heisenberg dimer's singlet ground state, what is the entanglement entropy between its two sites?",
       correct: 'log 2, the maximum a single spin-1/2 can carry',
-      incorrect: 'Zero: singlets are unentangled',
+      incorrect: 'Zero, since singlets are unentangled',
     },
     {
-      prompt: 'In the antiferromagnetic Heisenberg chain dimerized into decoupled pairs, why does the entanglement entropy stay fixed no matter how large subsystem A grows?',
-      correct: 'Only the two bonds at the boundary are ever cut',
-      incorrect: 'Entanglement decays exponentially with distance',
+      prompt: 'An antiferromagnetic Heisenberg chain is dimerized into decoupled pairs. Why does the entanglement entropy of a block of neighboring sites not grow with the length of the block?',
+      correct: 'Only singlets cut by the ends of the block contribute',
+      incorrect: 'Singlets inside the block contribute with opposite signs and cancel',
     },
     {
       prompt: 'In the antiferromagnetic Heisenberg chain dimerized into decoupled pairs, the entanglement entropy of subsystem A stops growing as A gets larger. Which general rule for gapped ground states does that show?',
@@ -1350,8 +1350,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Storing a general L-site spin-1/2 wave function exactly requires how many coefficients?',
-      correct: '$2^L$: exponential in system size',
-      incorrect: '$L²$: polynomial in system size',
+      correct: '$2^L$, exponential in system size',
+      incorrect: '$L²$, polynomial in system size',
     },
     {
       prompt: 'An exact L-site spin-1/2 wavefunction needs $2^L$ coefficients. A matrix product state of bond dimension M replaces them with a number of parameters that scales as...',
@@ -1360,7 +1360,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'DMRG optimizes a matrix product state by minimizing the energy how many tensors at a time?',
-      correct: 'One tensor at a time, sweeping through the chain',
+      correct: 'One or two tensors at a time, sweeping through the chain',
       incorrect: 'All tensors at once, in one global solve',
     },
     {
@@ -1416,7 +1416,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'ΔS = 1, same as a magnon',
     },
     {
-      prompt: 'Which two lattice geometries, built entirely out of triangles, are the standard hunting ground for frustration-driven quantum spin liquid physics?',
+      prompt: 'On which two lattices is an antiferromagnet with only nearest-neighbor coupling geometrically frustrated, making them the standard hunting ground for quantum spin liquids?',
       correct: 'Triangular and kagome lattices',
       incorrect: 'Square and honeycomb lattices',
     },
@@ -1474,7 +1474,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Tantalum Disulfide (1T) -- CDW Mott/spin-liquid candidate phase.
     {
       prompt: 'Classical magnets (ferro-, antiferromagnets) break time-reversal symmetry and yield to mean-field theory. What makes a quantum spin liquid categorically different?',
-      correct: 'No mean-field description in terms of the original spins exists; the ground state carries long-range entanglement',
+      correct: 'No mean-field description in terms of the original spins exists, and the ground state carries long-range entanglement',
       incorrect: 'It just orders at a lower critical temperature',
     },
     {
@@ -1488,9 +1488,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'A polaron and a magnon',
     },
     {
-      prompt: 'A valence bond solid (a fixed, static covering of the lattice by singlets) is not yet a genuine quantum spin liquid. Why not?',
-      correct: 'Its excitations (triplons) are still spin-1, structurally the same as an ordinary magnon',
-      incorrect: "It doesn't have a time-reversal-symmetric ground state",
+      prompt: 'A valence bond solid (a fixed, static covering of a two-dimensional lattice by singlets) is not yet a genuine quantum spin liquid. Why not?',
+      correct: 'Its singlets are frozen in place, so a broken one cannot split into two free spinons',
+      incorrect: 'Its ground state breaks time-reversal symmetry, as in an ordered magnet',
     },
     {
       prompt: 'The RVB variational wavefunction is motivated by treating singlets on a frustrated lattice as analogous to which other well-known paired state?',
@@ -1520,7 +1520,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Growing the Kondo hybridization $γ_K$ in the mean-field lattice Hamiltonian does what to the gap at the anti-crossing?',
-      correct: 'Opens/grows it monotonically: the larger $γ_K$, the larger the gap',
+      correct: 'Opens/grows it monotonically, so the larger $γ_K$, the larger the gap',
       incorrect: 'Shrinks it, since stronger coupling favors a gapless metal',
     },
     {
@@ -1529,7 +1529,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'A superconducting phase and an ordinary band-insulating phase',
     },
     {
-      prompt: 'YbRh₂Si₂ sits at the Doniach balance point: it orders antiferromagnetically only below about 70 mK, and a small in-plane magnetic field pushes even that ordering temperature to zero. What does the field reach?',
+      prompt: 'YbRh₂Si₂ sits at the Doniach balance point. It orders antiferromagnetically only below about 70 mK, and a small in-plane magnetic field pushes even that ordering temperature to zero. What does the field reach?',
       correct: 'A quantum critical point, with Kondo screening and RKKY exchange balanced right down to zero temperature',
       incorrect: 'A classical critical point, where thermal fluctuations still drive the magnetic transition',
     },
@@ -1560,9 +1560,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'A structural (crystallographic) phase transition',
     },
     {
-      prompt: 'Which quasiparticle, unique to the Kondo Heavy Fermion type, does CeCoIn₅ carry?',
-      correct: 'A heavy fermion, the mass-renormalized conduction-electron/local-moment composite',
-      incorrect: "A Higgs mode, the condensate's own amplitude oscillation",
+      prompt: 'What kind of quasiparticle carries the current in CeCoIn₅ just above its superconducting transition?',
+      correct: 'A heavy fermion, a conduction electron dressed by the local moments',
+      incorrect: 'A spinon, half of a spin flip with no charge',
     },
     // Cerium Zirconate Pyrochlore -- off-syllabus, quantum-spin-ice candidate.
     {
@@ -1591,9 +1591,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Simple classical Ising spins',
     },
     {
-      prompt: 'What move does a frustrated, never-ordering compound like Ce₂Zr₂O₇ carry that an ordinary ordered magnet cannot?',
-      correct: 'Spinon Swap, a fractionalized spin excitation',
-      incorrect: 'Magnon Wave, an ordinary collective spin wave',
+      prompt: 'Ce₂Zr₂O₇ is a quantum spin ice candidate that shows no magnetic order. What excitation is it expected to carry that an ordinary ordered magnet cannot?',
+      correct: 'A spinon, a fraction of a whole spin flip',
+      incorrect: 'A magnon, a collective spin wave',
     },
   ],
 
@@ -1607,24 +1607,24 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'A non-magnetic impurity',
     },
     {
-      prompt: "The Yu-Shiba-Rusinov bound-state energy depends on the impurity's exchange coupling J only through α = πν₀JS. What does that say about the sign of J?",
-      correct: 'It is irrelevant: only $J²$ and the spin S matter',
-      incorrect: 'Only an antiferromagnetic (negative) J can break Cooper pairs',
+      prompt: "With α = πν₀JS, the Yu-Shiba-Rusinov bound-state energy depends on the impurity's exchange coupling J only through α². What does that say about the sign of J?",
+      correct: 'It is irrelevant, since J and −J give the same energy',
+      incorrect: 'Only an antiferromagnetic J can break Cooper pairs',
     },
     {
       prompt: "As a magnetic impurity's coupling in an s-wave superconductor is tuned past α = πν₀JS = 1, what happens to its in-gap bound state?",
-      correct: 'Its energy crosses zero: a genuine quantum phase transition',
+      correct: 'Its energy crosses zero, which is a genuine quantum phase transition',
       incorrect: 'It vanishes abruptly back into the gap edge',
     },
     {
       prompt: "Past $α = πν₀JS = 1$, once a spin-½ impurity's Yu-Shiba-Rusinov level has crossed below zero energy, the superconductor-plus-impurity ground state has total spin $S_tot = 0$. What does that describe?",
-      correct: 'One Cooper pair broken: the quasiparticle now bound to the impurity screens its spin',
+      correct: 'One Cooper pair broken, and the impurity spin screened by the quasiparticle now bound to it',
       incorrect: 'Every Cooper pair intact, and the impurity spin left free',
     },
     {
       prompt: "Anderson's theorem protects the s-wave gap from non-magnetic disorder. Why does that protection not apply to a chiral (p-wave) topological superconductor?",
-      correct: 'Its pairing already breaks time-reversal symmetry on its own',
-      incorrect: 'Its gap is too small for the theorem to apply',
+      correct: 'The phase of its gap winds around the Fermi surface, so scattering averages the gap out',
+      incorrect: 'The gap of a p-wave superconductor is always too small for the theorem to apply',
     },
     {
       prompt: 'Inserting a single vacancy into a chiral topological superconductor (but not into a trivial s-wave one) produces what new feature?',
@@ -1640,7 +1640,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'The spatial wavelength of Friedel oscillations around a 1D metallic impurity is set by...',
-      correct: '$π/k_F$: half the Fermi wavelength',
+      correct: '$π/k_F$, half the Fermi wavelength',
       incorrect: 'The lattice constant, regardless of filling',
     },
     {
@@ -1650,8 +1650,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'Raising the chemical potential (and hence $k_F$) of a metal does what to the Friedel-oscillation wavelength around an impurity?',
-      correct: 'Shortens it: the oscillations speed up',
-      incorrect: 'Lengthens it: the oscillations slow down',
+      correct: 'Shortens it, so the oscillations speed up',
+      incorrect: 'Lengthens it, so the oscillations slow down',
     },
     {
       prompt: 'The static Lindhard function $χ₀(q)$ develops a genuine singularity at the wavevector spanning occupied to empty states of equal energy across the Fermi surface. In 1D, this wavevector is...',
@@ -1696,12 +1696,12 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Manganese -- itinerant local-moment magnet, RPA read of the Stoner instability.
     {
       prompt: "In mean-field theory, a ferromagnet's uniform susceptibility goes as $1/(T−T_c)$ above its transition. How does an antiferromagnet's uniform susceptibility go above its own?",
-      correct: '$1/(T+T_c)$: an apparent divergence at a negative temperature',
+      correct: '$1/(T+T_c)$, with an apparent divergence at a negative temperature',
       incorrect: '$1/(T−T_c)$, identical to the ferromagnetic case',
     },
     {
       prompt: 'What does a diverging susceptibility actually tell you about a system?',
-      correct: 'That an instability is coming, and which direction to push: not the full ordered state',
+      correct: 'That an instability is coming, and which direction to push, but not the full ordered state',
       incorrect: 'The complete microscopic structure of the ordered state that will form',
     },
     {
@@ -1711,8 +1711,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: 'In the RPA response $χ(q,ω) = χ₀/(1 − Uχ₀)$, what condition marks the actual magnetic instability?',
-      correct: '$Uχ₀(q,0) = 1$: the denominator vanishing',
-      incorrect: '$χ₀(q,0) = 0$: the numerator vanishing',
+      correct: '$Uχ₀(q,0) = 1$, where the denominator vanishes',
+      incorrect: '$χ₀(q,0) = 0$, where the numerator vanishes',
     },
     {
       prompt: 'For a Fermi surface with strong nesting, where does the bare spin response $χ₀(q,0)$ actually peak, shifting the instability away from simple ferromagnetism?',
@@ -1759,13 +1759,13 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: "Their band gap happens to match visible-light photon energies",
     },
     {
-      prompt: 'Which move class does a plasmon correspond to?',
-      correct: 'Plasmon Resonance, hosted by the Metal and Metallic Magnet types',
-      incorrect: 'Electron Pulse, hosted by every conducting type',
+      prompt: 'What is a plasmon?',
+      correct: 'A collective oscillation of the whole electron gas against the ions',
+      incorrect: 'A single electron lifted from a filled state into an empty one',
     },
     {
       prompt: 'Above its own bulk plasma frequency, how does a metal like silver behave toward light?',
-      correct: 'It becomes transparent: the free-electron gas can no longer screen the field',
+      correct: 'It becomes transparent, since the free-electron gas can no longer screen the field',
       incorrect: 'It becomes a perfect reflector',
     },
     {
@@ -1791,8 +1791,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Reversing GeTe's ferroelectric polarization direction does what to its Rashba-split spin texture?",
-      correct: 'Reverses it too: the two are locked together',
-      incorrect: 'Nothing: the spin texture is fixed independent of polarization',
+      correct: 'Reverses it too, since the two are locked together',
+      incorrect: 'Nothing, since the spin texture is fixed independent of polarization',
     },
     {
       prompt: "GeTe's Rashba spin splitting runs through its whole bulk rather than living only at a surface. What makes that possible?",
@@ -1800,14 +1800,14 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'An external electric field has to be held across the sample at all times',
     },
     {
-      prompt: 'What move can GeTe carry that a non-ferroelectric compound like HgTe cannot?',
-      correct: 'Ferron Switch, tied to its switchable polarization order',
-      incorrect: 'Plasmon Resonance, tied to a free electron gas',
+      prompt: 'What excitations can GeTe carry that a non-ferroelectric compound like HgTe cannot?',
+      correct: 'Ferrons, the quantized excitations of its switchable polarization',
+      incorrect: 'Phonons, the quanta of its lattice vibrations',
     },
     // Hafnium Oxide -- off-syllabus, CMOS-compatible thin-film ferroelectric.
     {
       prompt: 'Is bulk, unstrained HfO₂ ferroelectric?',
-      correct: 'No: its ordinary monoclinic phase is centrosymmetric and not ferroelectric',
+      correct: 'No, its ordinary monoclinic phase is centrosymmetric and not ferroelectric',
       incorrect: 'Yes, ferroelectricity is intrinsic to HfO₂ in any form',
     },
     {
@@ -1827,7 +1827,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Does HfO₂'s ferroelectric phase require any magnetic order to be present?",
-      correct: 'No: ferroelectric order is an electric polarization order, carrying no magnetic order with it',
+      correct: 'No, ferroelectric order is an electric polarization order, carrying no magnetic order with it',
       incorrect: 'Yes, magnetism is what couples to and stabilizes the polarization',
     },
     {
@@ -1853,14 +1853,9 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'By cooling it below a superconducting transition',
     },
     {
-      prompt: 'SnTe and GeTe are both rocksalt-derived IV-VI ferroelectrics. What is distinctive about the monolayer SnTe entry?',
+      prompt: 'SnTe and GeTe are both rocksalt-derived IV-VI ferroelectrics. What is distinctive about a single layer of SnTe?',
       correct: 'Its polarization lies in-plane and survives at the two-dimensional limit',
       incorrect: 'It is the only one of the two that is also magnetic',
-    },
-    {
-      prompt: 'What move can monolayer SnTe carry that an ordinary band semiconductor cannot?',
-      correct: 'Ferron Switch, the quantum of its polarization order',
-      incorrect: 'Magnon Wave, which needs magnetic order',
     },
   ],
 };
@@ -1903,7 +1898,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     },
     {
       prompt: 'A magnet breaks time-reversal symmetry when its magnetization turns on. Which symmetry does BaTiO₃ lose instead, when its spontaneous polarization turns on?',
-      correct: 'Inversion symmetry: a polarization points one way, and the cubic phase had no preferred direction',
+      correct: 'Inversion symmetry, since a polarization points one way and the cubic phase had no preferred direction',
       incorrect: 'Time-reversal symmetry, exactly as a magnetization does',
     },
     {
@@ -2018,7 +2013,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     },
     {
       prompt: 'A Haldane-type zero-field Chern insulator and the ordinary field-driven quantum Hall state are...',
-      correct: 'Adiabatically connected: the same topological phase',
+      correct: 'Adiabatically connected and in the same topological phase',
       incorrect: 'Fundamentally distinct phases separated by a phase transition',
     },
     {
@@ -2031,7 +2026,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
   'Fe/Pb Majorana Chain': [
     {
       prompt: 'A Majorana fermion is algebraically defined by which condition on its operator γ?',
-      correct: '$γ† = γ$: it is its own antiparticle',
+      correct: '$γ† = γ$, so it is its own antiparticle',
       incorrect: '$γ† = −γ$',
     },
     {
@@ -2047,12 +2042,12 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     {
       prompt: 'Braiding one Majorana zero mode around another acts on the ground-state manifold as...',
       correct: 'A non-commuting (non-Abelian) unitary',
-      incorrect: 'A simple commuting phase: order never matters',
+      incorrect: 'A simple commuting phase, so order never matters',
     },
     {
       prompt: 'Why must Kitaev-chain pairing sit on a bond rather than on-site?',
       correct: 'On-site pairing vanishes for spinless fermions (Pauli)',
-      incorrect: 'On-site pairing would violate gauge symmetry',
+      incorrect: 'On-site pairing would violate fermion parity',
     },
     {
       prompt: 'Engineering a Majorana-hosting topological superconductor from an ordinary s-wave one typically needs s-wave pairing plus...',
@@ -2070,12 +2065,12 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     {
       prompt: 'For most unconventional superconductors, including twisted graphene, which quasiparticle mediates the pairing is...',
       correct: 'Still often an open research question',
-      incorrect: 'Fully settled: it is always magnons',
+      incorrect: 'Fully settled, and it is always magnons',
     },
     {
-      prompt: 'Twisted graphene trilayers have been observed to realize which two flavors of unconventional pairing, in different regimes?',
+      prompt: 'Twisted graphene trilayers show signs of which two kinds of unconventional pairing, in different regimes?',
       correct: 'Field-induced spin-triplet order and nodal order',
-      incorrect: 'Conventional s-wave and d-wave order, only',
+      incorrect: 'Two s-wave orders, both spin-singlet and fully gapped',
     },
     {
       prompt: "Twisted graphene's field-induced triplet superconducting state requires simultaneously breaking...",
@@ -2090,7 +2085,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     {
       prompt: "In twisted graphene's nodal superconducting regime, where does the spectrum stay gapless?",
       correct: 'Wherever the Fermi surface crosses the nodal lines of the gap',
-      incorrect: 'Nowhere: nodal order is still fully gapped',
+      incorrect: 'Nowhere, since nodal order is still fully gapped',
     },
   ],
 
@@ -2117,8 +2112,8 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     },
     {
       prompt: 'Four well-separated Majorana zero modes recombine into how many ordinary fermionic modes, and what ground-state degeneracy?',
-      correct: 'Two fermionic modes; a four-fold degenerate manifold',
-      incorrect: 'Four fermionic modes; a sixteen-fold degenerate manifold',
+      correct: 'Two fermionic modes and a four-fold degenerate manifold',
+      incorrect: 'Four fermionic modes and a sixteen-fold degenerate manifold',
     },
     {
       prompt: 'A Majorana-based qubit resists local decoherence because the encoded information is...',
@@ -2130,18 +2125,18 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
   'CrI₃/NbSe₂ Topological-SC Heterostructure': [
     {
       prompt: 'In the CrI₃/NbSe₂ heterostructure, which layer supplies the s-wave pairing, and which supplies the exchange field?',
-      correct: 'NbSe₂ pairs; CrI₃ (van der Waals magnet) supplies the exchange field',
-      incorrect: 'CrI₃ pairs; NbSe₂ supplies the exchange field',
+      correct: 'NbSe₂ pairs, and CrI₃ (van der Waals magnet) supplies the exchange field',
+      incorrect: 'CrI₃ pairs, and NbSe₂ supplies the exchange field',
     },
     {
       prompt: 'Engineering a topological superconductor from a CrI₃ layer on NbSe₂ requires breaking which two symmetries at once?',
       correct: 'Time-reversal symmetry (magnetism) and gauge symmetry (superconductivity)',
-      incorrect: 'Only gauge symmetry: time-reversal must stay intact',
+      incorrect: 'Only gauge symmetry, since time-reversal must stay intact',
     },
     {
       prompt: "A trivial s-wave gap and the topological gap of a CrI₃/NbSe₂ heterostructure can look nearly identical in bulk spectroscopy. What actually tells them apart?",
       correct: 'Only the topological one hosts gapless boundary/edge modes',
-      incorrect: 'Nothing: matching bulk spectra means matching topology',
+      incorrect: 'Nothing, since matching bulk spectra means matching topology',
     },
     {
       prompt: 'Chiral and p-wave superconductors needed for Majorana physics are rare in naturally occurring crystals, so platforms like CrI₃ on NbSe₂ are...',
@@ -2229,18 +2224,18 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     },
     {
       prompt: 'At zero Kondo hybridization $(γ_K = 0)$, what does the auxiliary f-fermion band in the Kondo-lattice model look like?',
-      correct: 'Perfectly flat at zero energy: these auxiliary fermions carry no hopping of their own',
+      correct: 'Perfectly flat at zero energy, since these auxiliary fermions carry no hopping of their own',
       incorrect: 'Dispersive, with the same bandwidth as the conduction band',
     },
     {
       prompt: 'Turning on the Kondo hybridization $γ_K$ where the flat localized-moment band would otherwise cross the dispersive conduction band produces...',
-      correct: 'An anti-crossing: a gap that grows larger as the hybridization strength increases',
+      correct: 'An anti-crossing, with a gap that grows larger as the hybridization strength increases',
       incorrect: 'A sharper crossing point that stays exactly gapless',
     },
     {
       prompt: 'Beyond bulk SmB₆, the Kondo-insulator mechanism has been observed in an engineered two-dimensional van der Waals heterostructure stacking which two TaS₂ polytypes together?',
       correct: '1T-TaS₂ on 1H-TaS₂',
-      incorrect: '1T-TaS₂ on 2H-MoS₂',
+      incorrect: '2H-TaS₂ on 3R-TaS₂',
     },
     {
       prompt: 'In the Doniach picture, the Kondo coupling $J_K$ favors a locally screened singlet. What does the competing direct exchange J between local moments favor instead?',
@@ -2306,7 +2301,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
     {
       prompt: 'Bulk CdTe is an ordinary gapped semiconductor, but bulk HgTe is a zero-gap semimetal with inverted band ordering. What does quantum-well confinement add that neither bulk parent has alone?',
       correct: "Above a critical thickness, confinement opens a gap while keeping HgTe's inverted band ordering",
-      incorrect: 'Nothing changes electronically: the well is topological simply because it is thin',
+      incorrect: 'Nothing changes electronically, and the well is topological simply because it is thin',
     },
     {
       prompt: "What symmetry protects the HgTe/CdTe quantum well's helical edge states from backscattering off ordinary, non-magnetic disorder?",
@@ -2346,12 +2341,12 @@ export const ML_LECTURE_QUESTIONS: MaterialQuestion[] = [
   {
     prompt: "Why is an NNQS's energy rewritten as a Monte Carlo average over configurations sampled from $|C_θ(s)|²$, rather than evaluated directly as the exact ratio $⟨ψ_θ|H|ψ_θ⟩/⟨ψ_θ|ψ_θ⟩$ in the spin-configuration basis?",
     correct: 'So it never requires summing over all $2^L$ configurations explicitly',
-    incorrect: 'So the wavefunction no longer needs to be normalized',
+    incorrect: 'So the energy no longer depends on the parameters θ',
   },
   {
     prompt: 'Compared to matrix product states and PEPS, a large enough NNQS is...',
-    correct: 'More expressive: MPS and PEPS sit inside the space of states an NNQS can reach',
-    incorrect: 'Less expressive: it can only represent states an MPS can also represent',
+    correct: 'More expressive, since MPS and PEPS sit inside the space of states an NNQS can reach',
+    incorrect: 'Less expressive, since it can only represent states an MPS can also represent',
   },
   {
     prompt: 'In quantum state tomography with a neural-network ansatz, what is the network trained to do?',
@@ -2366,7 +2361,7 @@ export const ML_LECTURE_QUESTIONS: MaterialQuestion[] = [
   {
     prompt: 'The tensor-network classifier applied to the Fashion-MNIST clothing dataset reaches roughly what test accuracy?',
     correct: 'About 89%, competitive with conventional neural networks',
-    incorrect: 'About 50%, no better than random guessing',
+    incorrect: 'About 10%, no better than random guessing',
   },
   {
     prompt: "The Hohenberg-Kohn theorem guarantees that a system's ground-state density n(r) uniquely determines...",
@@ -2380,7 +2375,7 @@ export const ML_LECTURE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'One way machine learning enters the Kohn-Sham self-consistency loop is by...',
-    correct: 'Learning or augmenting the exchange-correlation functional $v_xc$',
+    correct: 'Learning or augmenting the exchange-correlation functional $E_xc$',
     incorrect: 'Replacing the nuclear charge density with a fixed constant',
   },
   {
@@ -2395,8 +2390,8 @@ export const ML_LECTURE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'The two-dimensional Ising gauge theory has a spin on each bond of a square lattice, and its energy is lowest when the product of the four spins around every square is +1. Why does the average spin not tell low temperature from high temperature?',
-    correct: 'It is zero at every temperature: flipping the four spins that meet at a vertex costs no energy',
-    incorrect: 'It is one at every temperature: all the spins stay aligned',
+    correct: 'It is zero at every temperature, since flipping the four spins that meet at a vertex costs no energy',
+    incorrect: 'It is one at every temperature, since all the spins stay aligned',
   },
   {
     prompt: "The Ising gauge theory's ground-state constraint (every plaquette product equal to +1) is satisfied by...",
@@ -2524,8 +2519,8 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'The Kondo temperature $T_K$ depends on the exchange coupling J roughly as...',
-    correct: '$T_K ∝ exp(-1/(J·D(E_F)))$: exponentially small',
-    incorrect: '$T_K ∝ J²$: a simple power law',
+    correct: '$T_K ∝ exp(-1/(J·D(E_F)))$, exponentially small',
+    incorrect: '$T_K ∝ J²$, a simple power law',
     worlds: [8],
   },
   {
@@ -2596,8 +2591,8 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: "The Hubbard model's interaction term is...",
-    correct: '$U Σ_i n_{i↑} n_{i↓}$: an energy cost per doubly occupied site',
-    incorrect: '$U Σ_i (n_{i↑} + n_{i↓})$: an energy cost per electron',
+    correct: '$U Σ_i n_{i↑} n_{i↓}$, an energy cost per doubly occupied site',
+    incorrect: '$U Σ_i (n_{i↑} + n_{i↓})$, an energy cost per electron',
     worlds: [1],
   },
   {
@@ -2608,14 +2603,14 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'The total bandwidth of a 1D nearest-neighbor tight-binding chain with hopping t is...',
-    correct: '4t: the band runs from −2t to +2t',
-    incorrect: '2t: the band runs from −t to +t',
+    correct: '4t, since the band runs from −2t to +2t',
+    incorrect: '2t, since the band runs from −t to +t',
     worlds: [2],
   },
   {
     prompt: "A band's Chern number can take values...",
-    correct: 'Any integer: it is a topological invariant',
-    incorrect: 'Any real number: it varies continuously',
+    correct: 'Any integer, since it is a topological invariant',
+    incorrect: 'Any real number, since it varies continuously',
     worlds: [3],
   },
   {
@@ -2626,7 +2621,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'The degeneracy of a Landau level per unit area is...',
-    correct: '$n_B = eB/h$: one state per flux quantum h/e',
+    correct: '$n_B = eB/h$, one state per flux quantum h/e',
     incorrect: 'Independent of the magnetic field B',
     worlds: [4],
   },
@@ -2644,7 +2639,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'A Majorana operator γ is defined by the property...',
-    correct: '$γ† = γ$: it is its own antiparticle',
+    correct: '$γ† = γ$, so it is its own antiparticle',
     incorrect: '$γ† = −γ$',
     worlds: [5],
   },
@@ -2662,8 +2657,8 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'The ground state of a gapped 1D Hamiltonian has entanglement entropy that...',
-    correct: 'Saturates to a constant: an area law',
-    incorrect: 'Grows linearly with subsystem size: a volume law',
+    correct: 'Saturates to a constant, which is an area law',
+    incorrect: 'Grows linearly with subsystem size, which is a volume law',
     worlds: [7],
   },
   {
@@ -2680,7 +2675,7 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'Dilute magnetic impurities in a metal make the low-temperature resistivity...',
-    correct: 'Rise logarithmically as T decreases: the Kondo effect',
+    correct: 'Rise logarithmically as T decreases (the Kondo effect)',
     incorrect: 'Keep dropping monotonically toward zero',
     worlds: [8],
   },
@@ -2763,12 +2758,12 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: "Spontaneously breaking a continuous symmetry guarantees, by Goldstone's theorem...",
-    correct: 'A gapless mode: zero energy as k → 0',
+    correct: 'A gapless mode, with zero energy as k → 0',
     incorrect: 'A gapped mode, with gap set by the order parameter',
   },
   {
     prompt: "The two-site half-filled Hubbard dimer's mean-field antiferromagnetic order parameter m turns on...",
-    correct: 'Only above a critical interaction $U_c = 2t$: $m=0$ below it, then $m=√(1−4t²/U²)$ above',
+    correct: 'Only above a critical interaction $U_c = 2t$, with $m=0$ below it and $m=√(1−4t²/U²)$ above',
     incorrect: 'Immediately at any U>0, growing smoothly from zero with no threshold',
   },
   {
@@ -2781,8 +2776,8 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   // -- World 2: symmetries, tight binding, Bloch, Dirac cones --
   {
     prompt: 'The total bandwidth of the 2D square-lattice nearest-neighbor tight-binding band, with hopping t, is...',
-    correct: '8t: the band runs from −4t to +4t',
-    incorrect: '4t: the band runs from −2t to +2t',
+    correct: '8t, since the band runs from −4t to +4t',
+    incorrect: '4t, since the band runs from −2t to +2t',
   },
   {
     prompt: 'Adding a staggered sublattice potential ±m to graphene...',
@@ -2791,8 +2786,8 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: "Kramers' theorem guarantees every level is doubly degenerate when the time-reversal operator satisfies...",
-    correct: '$T² = −1$: half-integer spin',
-    incorrect: '$T² = +1$: integer spin',
+    correct: '$T² = −1$, as for half-integer spin',
+    incorrect: '$T² = +1$, as for integer spin',
   },
   {
     prompt: 'The 1D nearest-neighbor tight-binding chain $H = −t Σ_n (c_n†c_{n+1} + h.c.)$ has Bloch dispersion...',
@@ -2801,7 +2796,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'The effective mass tensor $(1/m*)ᵢⱼ = (1/ħ²) ∂²E/∂kᵢ∂kⱼ$, built from the curvature of the dispersion, matters because...',
-    correct: 'It is the mass actually measured in transport and cyclotron-resonance experiments; the bare electron mass is not directly observable inside a solid',
+    correct: 'It is the mass actually measured in transport and cyclotron-resonance experiments, while the bare electron mass is not directly observable inside a solid',
     incorrect: 'It equals the bare electron mass measured directly by cyclotron resonance, since band curvature only renormalizes the group velocity, not the mass',
   },
   // -- World 3: topological band theory --
@@ -2823,15 +2818,15 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   {
     prompt: 'For the two-band model $H(k) = k_xσ_x + λk_yσ_y + mσ_z$ near a single gapped Dirac cone, the Chern number contributed by that one cone is...',
     correct:
-      '$C_Dirac = (1/2) sgn(m) sgn(λ)$: a half-integer, since a lattice has an even number of such cones and only their sum is an integer',
+      '$C_Dirac = (1/2) sgn(m) sgn(λ)$, a half-integer, since a lattice has an even number of such cones and only their sum is an integer',
     incorrect: '$C_Dirac = sgn(m) sgn(λ)$, always an integer ±1 from a single cone alone',
   },
   {
     prompt:
       "Gapping graphene's Dirac points with an ordinary staggered sublattice potential, versus with the Haldane second-neighbor imaginary hopping, gives...",
     correct:
-      "Sublattice potential: the mass has the same sign at K and K′, so the two Chern contributions cancel (C=0, trivial); Haldane coupling: the mass changes sign between K and K′, so they add (C=±1, a Chern insulator)",
-    incorrect: 'Sublattice potential: contributions add, giving a Chern insulator C=±1; Haldane coupling: contributions cancel, giving trivial C=0',
+      'The same mass sign at K and K′ for the sublattice potential, so the two Chern contributions cancel (C=0, trivial), and opposite mass signs for the Haldane coupling, so they add (C=±1, a Chern insulator)',
+    incorrect: 'Contributions that add for the sublattice potential, giving a Chern insulator C=±1, and contributions that cancel for the Haldane coupling, giving trivial C=0',
   },
   // -- World 4: quantum Hall, Landau levels, FQHE --
   {
@@ -2851,19 +2846,19 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'Compared to an ordinary parabolic (Schrödinger) 2D electron gas, the Landau levels of Dirac (graphene-like) electrons in field B are...',
-    correct: '$E_n = sgn(n)·v_F√(2eħB|n|), n=0,±1,±2$,…: unequally spaced, growing as $√B$, with a genuine zero-energy level pinned at n=0',
-    incorrect: '$E_n = ħω_c(n+1/2)$, just as in the parabolic case: equally spaced and growing linearly in B',
+    correct: '$E_n = sgn(n)·v_F√(2eħB|n|), n=0,±1,±2$,… with unequal spacing, growing as $√B$, and with a genuine zero-energy level pinned at n=0',
+    incorrect: '$E_n = ħω_c(n+1/2)$ with equal spacing, growing linearly in B, just as in the parabolic case',
   },
   // -- World 5: BCS, Nambu, Majoranas --
   {
     prompt: 'BCS theory gives the critical temperature, in terms of the Debye frequency $ω_D$ and coupling $N₀V$, as...',
-    correct: '$k_B T_c ≈ 1.13 ħω_D exp(−1/(N₀V))$: non-perturbative in V',
-    incorrect: '$k_B T_c ∝ ħω_D (N₀V)²$: second-order perturbation theory',
+    correct: '$k_B T_c ≈ 1.13 ħω_D exp(−1/(N₀V))$, non-perturbative in V',
+    incorrect: '$k_B T_c ∝ ħω_D (N₀V)²$, second-order perturbation theory',
   },
   {
     prompt: 'The BCS ground state pairs electrons in the states...',
-    correct: '(k↑, −k↓): zero total momentum, opposite spins',
-    incorrect: '(k↑, k↓): equal momenta, opposite spins',
+    correct: '(k↑, −k↓), with zero total momentum and opposite spins',
+    incorrect: '(k↑, k↓), with equal momenta and opposite spins',
   },
   {
     prompt: "The two Majorana end modes of a topological Kitaev chain together encode...",
@@ -2878,7 +2873,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   // -- World 6: classical magnetism, magnons, DM --
   {
     prompt: "Thermal magnons deplete a 3D ferromagnet's magnetization at low T as...",
-    correct: '$M(T=0) − M(T) ∝ T^(3/2)$: the Bloch law',
+    correct: '$M(T=0) − M(T) ∝ T^(3/2)$ (the Bloch law)',
     incorrect: '$M(T=0) − M(T) ∝ T²$',
   },
   {
@@ -2893,8 +2888,8 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'By the Stoner criterion for the Hubbard model, a mean-field magnetic solution with m≠0 first appears once...',
-    correct: '$U·D(E_F) ≥ 1$: the interaction times the density of states at the Fermi level clears one',
-    incorrect: 'U > t: the interaction strength exceeds the bare hopping amplitude',
+    correct: '$U·D(E_F) ≥ 1$, so the interaction times the density of states at the Fermi level clears one',
+    incorrect: 'U > t, so the interaction strength exceeds the bare hopping amplitude',
   },
   {
     prompt: 'The superexchange coupling derived from a single-orbital Hubbard model at $U≫t, J_ij = 4t_ij²/U$...',
@@ -2904,18 +2899,18 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   // -- World 7: entanglement, tensor networks, MPS --
   {
     prompt: 'A block of length ℓ in an infinite critical (gapless) 1D chain has entanglement entropy...',
-    correct: 'S = (c/3) log ℓ: logarithmic, with c the central charge',
-    incorrect: 'S ∝ ℓ: a volume law',
+    correct: 'S = (c/3) log ℓ, a logarithmic law with c the central charge',
+    incorrect: 'S ∝ ℓ, a volume law',
   },
   {
     prompt: 'The number of parameters in a matrix product state of N sites, local dimension d, bond dimension M, scales...',
-    correct: 'Linearly in N: roughly $N·d·M²$',
+    correct: 'Linearly in N, roughly as $N·d·M²$',
     incorrect: 'Exponentially in N, like the full $d^N$ Hilbert space',
   },
   {
     prompt: 'Tracing out half of an entangled pure state leaves a reduced density matrix that is...',
-    correct: 'Mixed: $Tr ρ² < 1$',
-    incorrect: 'Still pure: $Tr ρ² = 1$',
+    correct: 'Mixed, with $Tr ρ² < 1$',
+    incorrect: 'Still pure, with $Tr ρ² = 1$',
   },
   {
     prompt:
@@ -2926,8 +2921,8 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'Given a large enough bond dimension, a matrix product state can represent...',
-    correct: 'Any L-site state exactly: successive SVDs with no truncation need at most $M = d^(L/2)$ at the central cut',
-    incorrect: 'Only area-law states: a volume-law state escapes the ansatz at any finite bond dimension',
+    correct: 'Any L-site state exactly, since successive SVDs with no truncation need at most $M = d^(L/2)$ at the central cut',
+    incorrect: 'Only area-law states, since a volume-law state escapes the ansatz at any finite bond dimension',
   },
   // -- World 8: quantum magnetism, spinons, Kondo, heavy fermions --
   {
@@ -2942,23 +2937,23 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt: 'Neutron scattering on a spin-1/2 Heisenberg chain sees, instead of one sharp magnon...',
-    correct: 'A broad two-spinon continuum: each spin flip fractionalizes',
+    correct: 'A broad two-spinon continuum, since each spin flip fractionalizes',
     incorrect: 'A single sharp mode at twice the magnon energy',
   },
   {
     prompt: "A heavy-fermion metal's enormous quasiparticle mass shows up in the specific heat C = γT as...",
     correct: 'A Sommerfeld coefficient γ hundreds of times larger than in ordinary metals',
-    incorrect: 'A vanishing Sommerfeld coefficient γ: the heavy carriers cannot respond',
+    incorrect: 'A vanishing Sommerfeld coefficient γ, since the heavy carriers cannot respond',
   },
   // -- World 9: disorder, localization, impurities --
   {
     prompt: 'By the scaling theory of localization, a 3D disordered metal...',
-    correct: 'Has a mobility edge: a genuine metal-insulator transition at finite disorder',
+    correct: 'Has a mobility edge, with a genuine metal-insulator transition at finite disorder',
     incorrect: 'Localizes at arbitrarily weak disorder, like 1D and 2D',
   },
   {
     prompt: 'Friedel oscillations of the electron density around an impurity in a metal have wavevector...',
-    correct: '$2k_F$: set by the sharp Fermi surface',
+    correct: '$2k_F$, set by the sharp Fermi surface',
     incorrect: '$k_F$',
   },
   {
@@ -2968,9 +2963,9 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt:
-      'In the RPA (Bohm-Pines) treatment of the 3D electron gas, the plasmon dispersion at long wavelength, $ω_pl(q)² = ω_p² + (3/5)v_F²q² + O(q⁴)$...',
-    correct: 'Survives at q=0 with $ω_pl=ω_p$, since the long-range Coulomb force pulls the displaced charge back',
-    incorrect: 'Vanishes at q=0, exactly like the particle-hole continuum it is built out of',
+      'In the RPA (Bohm-Pines) treatment of the 3D electron gas, what happens to the plasmon frequency $ω_pl(q)$ as q goes to zero?',
+    correct: 'It stays finite, $ω_pl=ω_p$, since the long-range Coulomb force pulls the displaced charge back',
+    incorrect: 'It vanishes, exactly like the particle-hole continuum it is built out of',
   },
   {
     prompt: 'For the 2D square-lattice dispersion $ε(k) = −2t(cos k_x + cos k_y)$ at half filling, the static Lindhard function $χ₀(q,0)$...',
@@ -2990,24 +2985,24 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   {
     prompt:
       'In the variational hierarchy of many-body ansätze (NNQS, PEPS, matrix product states), a large enough neural-network quantum state (NNQS) is...',
-    correct: 'The most expressive of the three: PEPS states sit inside the states that NNQS can reach, and MPS inside PEPS in turn',
-    incorrect: 'The least expressive of the three: MPS and PEPS can both reach states no NNQS of comparable size can represent',
+    correct: 'The most expressive of the three, since PEPS states sit inside the states that NNQS can reach, and MPS inside PEPS in turn',
+    incorrect: 'The least expressive of the three, since MPS and PEPS can both reach states no NNQS of comparable size can represent',
   },
   {
     prompt:
       'The two-dimensional classical Ising gauge theory has a spin on each bond of a square lattice, and its energy is lowest when the product of the four spins around every square is +1. Telling its low-T from its high-T configurations by the average spin...',
-    correct: 'Fails: the average spin is zero at every temperature. A trained CNN succeeds by learning the products of four spins',
+    correct: 'Fails, since the average spin is zero at every temperature. A trained CNN succeeds by learning the products of four spins',
     incorrect: 'Works as well as it does for the ordinary Ising model',
   },
   {
     prompt:
       'Hamiltonian learning trains a neural network on synthetic (Hamiltonian → observable) pairs from many known models, then applies the trained network to...',
     correct: 'A real experimental observable, to infer the physical Hamiltonian parameters λ that produced it',
-    incorrect: 'A known Hamiltonian, to predict the observable it would produce: the ordinary forward direction of the same calculation',
+    incorrect: 'A known Hamiltonian, to predict the observable it would produce, which is the ordinary forward direction of the same calculation',
   },
   {
-    prompt: 'Replacing the exchange-correlation functional in the Kohn-Sham loop with a machine-learned $v_xc$...',
-    correct: "Still requires diagonalizing $H_KS$ self-consistently at every iteration: learning $v_xc$ doesn't remove the self-consistency loop",
+    prompt: 'Replacing the exchange-correlation potential in the Kohn-Sham loop with a machine-learned $v_xc$...',
+    correct: 'Still requires diagonalizing $H_KS$ at every iteration until the density converges',
     incorrect: 'Removes the need for the self-consistency loop entirely, since the learned $v_xc$ is now exact',
   },
   // -- Methods & experimental probes: exact diagonalization, mean-field/DFT
@@ -3017,8 +3012,8 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   {
     prompt:
       'The dimension of the many-body Hilbert space for a chain of L spin-1/2 sites (and hence the number of coefficients needed to store its ground state exactly) grows as...',
-    correct: '$d = 2^L$: exponentially with system size',
-    incorrect: '$d = L^2$: only quadratically with system size',
+    correct: '$d = 2^L$, exponentially with system size',
+    incorrect: '$d = L^2$, only quadratically with system size',
   },
   {
     prompt: 'A mean-field or Kohn-Sham calculation is solved self-consistently by...',
@@ -3042,7 +3037,7 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt:
-      'Hartree-Fock mean-field theory and a variational tensor-network ansatz are both instances of the same underlying strategy:...',
+      'Hartree-Fock mean-field theory and a variational tensor-network ansatz are both instances of the same underlying strategy...',
     correct: 'Restricting the search for the ground state to a tractable family of trial states and minimizing the energy over that family',
     incorrect: 'Diagonalizing the exact many-body Hamiltonian in the full Hilbert space, just with a faster algorithm',
   },

@@ -39,7 +39,7 @@ export const STAT_LORE_BRIEF: Partial<Record<keyof Stats, string>> = {
   velocity:
     "How fast news travels through you. Momentum is the second number, and how steeply energy climbs with momentum is an excitation's speed. The faster crystal strikes first, and fast enough, strikes again before the slower one answers.",
   correlation:
-    'How long an excitation survives before it scatters. Lifetime is the third number, set by how strongly your electrons act together: a collective state soaks up a blow as a whole, so raising Lifetime divides incoming damage down.',
+    'How long an excitation survives before it scatters. Lifetime is the third number, set by how strongly your electrons act together. A collective state soaks up a blow as a whole, so raising Lifetime divides incoming damage down.',
 };
 
 // The paragraph the pane shows, picked by the Text Length setting, falling

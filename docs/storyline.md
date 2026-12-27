@@ -5,10 +5,9 @@
 > This page tells the whole story, in order, including who the final enemy
 > turns out to be and how the game ends. That reveal only lands once.
 >
-> **The premise section below is safe**: it is what the game tells you in
-> the first minute of play. Stop at the end of it if you only want your
-> bearings. Everything from "The road" on walks through all ten worlds and
-> the finale.
+> **The premise section below is safe.** It is what the game tells you in the
+> first minute of play. Stop at the end of it if you only want your bearings.
+> Everything from "The road" on walks through all ten worlds and the finale.
 
 ---
 
@@ -81,9 +80,9 @@ down, and both cost exactly the same. Then came one small fluctuation, no
 bigger than a sneeze, and a few spins leaned. Their neighbors felt the
 average and leaned as well. By evening the whole field had chosen.
 
-The road still shows that first broken symmetry: two branches of equal
-energy, with trees between them. The surveyor pinned page one here. *"Took
-the left. The right would have done just as well."*
+The road still shows that first broken symmetry, two branches of equal energy
+with trees between them. The surveyor pinned page one here. *"Took the left.
+The right would have done just as well."*
 
 An order like this carries ripples, and those ripples are the first
 **quasiparticles** you will meet. But a choice like this holds only in a
@@ -104,14 +103,14 @@ the grass is plain silicon again.
 
 ## 2. The Stone Lattice
 
-<img src="../screenshots/storyline-world-2.png" width="420" alt="The Stone Lattice: date palms in straight rows on both sides of pale sand">
+<img src="../screenshots/storyline-world-2.png" width="420" alt="The Stone Lattice, with date palms in straight rows on both sides of pale sand">
 
 *Symmetries, tight-binding, and Bloch states.*
 
-The stone here wore down to sand long ago, and only its lattice stayed. A
-palm stands on every site, one pattern in both directions, for as far as you
-can see, and nobody planted them. Walk one cell and you have walked them all.
-The surveyor counted palms until lunch, and then she wrote: *"See above."*
+The stone here wore down to sand long ago, and only its lattice stayed. A palm
+stands on every site, one pattern in both directions, for as far as you can
+see, and nobody planted them. Walk one cell and you have walked them all. The
+surveyor counted palms until lunch, and then she wrote, *"See above."*
 
 A pattern this strict is a law. An electron that obeys it cannot belong to
 one palm, so it belongs to all of them at once, and it flows through the
@@ -136,22 +135,22 @@ through the whole of it and out the other side.
 
 ## 3. The Winding Borders
 
-<img src="../screenshots/storyline-world-3.png" width="420" alt="The Winding Borders: pale ledges winding above sunken plains of broken rock in two colors">
+<img src="../screenshots/storyline-world-3.png" width="420" alt="The Winding Borders, with pale ledges winding above sunken plains of broken rock in two colors">
 
 *Topological band theory.*
 
-The palms end, and so does the sand. Below lie sunken plains of broken
-rock, one color here and another there, and nothing moves on any of them.
-*"Do not climb down,"* wrote the surveyor, and underlined it. Then: *"Walk
+The palms end, and so does the sand. Below lie sunken plains of broken rock,
+one color here and another there, and nothing moves on any of them. *"Do not
+climb down,"* wrote the surveyor, and underlined it. Then she added, *"Walk
 where they disagree."*
 
-Each plain is one phase, and each phase carries a **whole number**. Where
-two plains meet, the number must change, and whole numbers cannot slide. So
-the energy gap has to close exactly there, and along every such border runs
-a ledge that conducts. It will hold your weight. It has one rule: go one way
-and your spin points up, come back and it points down. To turn around you
-would have to flip your spin, and nothing here can do that. Kick a hole in
-the road, and the current walks around it.
+Each plain is one phase, and each phase carries a **whole number**. Where two
+plains meet, the number must change, and whole numbers cannot slide. So the
+energy gap has to close exactly there, and along every such border runs a ledge
+that conducts. It will hold your weight. It has one rule. Go one way and your
+spin points up, come back and it points down. To turn around you would have to
+flip your spin, and nothing here can do that. Kick a hole in the road, and the
+current walks around it.
 
 So the Decoherence plants **magnetic** flaws, the one kind that can flip a
 spin. The ledge still glows, but travelers now turn back halfway and cannot
@@ -169,7 +168,7 @@ gone. The light along its edges takes a step. Then another.
 
 ## 4. The Storm Flats
 
-<img src="../screenshots/storyline-world-4.png" width="420" alt="The Storm Flats: a road through a flooded plain with islands of heath, under a storm">
+<img src="../screenshots/storyline-world-4.png" width="420" alt="The Storm Flats, a road through a flooded plain with islands of heath, under a storm">
 
 *The integer and fractional quantum Hall effect.*
 
@@ -193,11 +192,11 @@ scrambles the phase you gather on the way round, orbit after orbit fails to
 close, and the steps melt into a slope. On her next page the surveyor
 counted three channels, then two and a half.
 
-Rain runs off the **Polycrystalline Manganese Bismuth Telluride Golem** at
-the last fork: dark layers like slate, a crack through every sheet. It never
-needed the field, because its own spins do the work from the inside. "There
-is no such thing as most of a whole number. Go on. Count me." Beat it, and
-its edge channel closes its loop again.
+Rain runs off the **Polycrystalline Manganese Bismuth Telluride Golem** at the
+last fork. It is built of dark layers like slate, with a crack through every
+sheet. It never needed the field, because its own spins do the work from the
+inside. "There is no such thing as most of a whole number. Go on. Count me."
+Beat it, and its edge channel closes its loop again.
 
 *You reached the last fork of the flats. One orbit still closes.*
 
@@ -205,14 +204,14 @@ its edge channel closes its loop again.
 
 ## 5. The Vortex Glacier
 
-<img src="../screenshots/storyline-world-5.png" width="420" alt="The Vortex Glacier: a sheet of ice between dark water with floes, and a whirl in the ice">
+<img src="../screenshots/storyline-world-5.png" width="420" alt="The Vortex Glacier, a sheet of ice between dark water with floes, and a whirl in the ice">
 
 *Superconductivity and Majorana modes.*
 
-The surveyor's page for this world has one word: *"Colder."* The water is
+The surveyor's page for this world has one word, *"Colder."* The water is
 black, the floes knock together, and the road is ice. Push a stone, and it
-never stops. Every carrier in this ice has found a partner, and all the
-pairs move as one wave.
+never stops. Every carrier in this ice has found a partner, and all the pairs
+move as one wave.
 
 One wave means **one phase** from shore to shore, and a magnetic field is
 not welcome in it. The ice pushes the field out. What it cannot push out it
@@ -239,18 +238,18 @@ because there are no pieces.
 
 ## 6. The Broken Coast
 
-<img src="../screenshots/storyline-world-6.png" width="420" alt="The Broken Coast at night under a green aurora: dark rock on the left, a beach, and blue swells rolling in on the right">
+<img src="../screenshots/storyline-world-6.png" width="420" alt="The Broken Coast at night under a green aurora, with dark rock on the left, a beach, and blue swells rolling in on the right">
 
 *Classical magnetism and magnons.*
 
-Night, green light, dark water. The surveyor slept on this beach, and for
-once she filled a page. *"The first place that sounds alive."* The sea is a
-magnet, and every spin in it points the way its neighbors point. Tip one,
-and the neighbors lean after it, and theirs after them. The tilt runs off
-across the water, and you can watch it go: a light crest, a dark trough.
-That is a **magnon**. The rock on the other side is more stubborn. There
-every block points against the next, two greys taking turns, and where they
-miss a turn the rock is broken along a wall.
+Night, green light, dark water. The surveyor slept on this beach, and for once
+she filled a page. *"The first place that sounds alive."* The sea is a magnet,
+and every spin in it points the way its neighbors point. Tip one, and the
+neighbors lean after it, and theirs after them. The tilt runs off across the
+water, and you can watch it go, a light crest and a dark trough. That is a
+**magnon**. The rock on the other side is more stubborn. There every block
+points against the next, two greys taking turns, and where they miss a turn the
+rock is broken along a wall.
 
 Turn every spin in the sea together and it costs nothing, since the sea
 never cared which way. A long, slow swell is almost that. So the longest
@@ -271,7 +270,7 @@ iron and comes out on the other side in one piece.
 
 ## 7. The Entangled Canyon
 
-<img src="../screenshots/storyline-world-7.png" width="420" alt="The Entangled Canyon in low golden sun: rock ridges joined by natural bridges, with pillars and arches in the canyon below">
+<img src="../screenshots/storyline-world-7.png" width="420" alt="The Entangled Canyon in low golden sun, rock ridges joined by natural bridges, with pillars and arches in the canyon below">
 
 *Entanglement and tensor networks.*
 
@@ -279,12 +278,12 @@ Where the beach ends, the rock turns gold and falls away. This is the last
 sun on the road.
 
 Someone once tried to write a quantum magnet down, every spin, exactly. The
-list doubles with each spin you add. At forty spins it had a trillion
-numbers, and they ran out of paper, and then of friends. The canyon is what
-the list becomes when you keep only what matters. Every pillar is one site.
-Every arch is a **bond**, and what two pillars share is kept in the arch and
-in neither of them. A pillar without an arch is simply alone. The surveyor
-wrote here, very small: *"It all fits."*
+list doubles with each spin you add. At forty spins it had a trillion numbers,
+and they ran out of paper, and then of friends. The canyon is what the list
+becomes when you keep only what matters. Every pillar is one site. Every arch
+is a **bond**, and what two pillars share is kept in the arch and in neither of
+them. A pillar without an arch is simply alone. The surveyor wrote here, very
+small, *"It all fits."*
 
 Cut out any piece of the canyon and ask what it shares with the rest. The
 answer is written on the cut, in the arches you had to saw through, and
@@ -304,13 +303,13 @@ across all of them at once. Then the sun touches the rim and goes under.
 
 ## 8. The Screened Lakes
 
-<img src="../screenshots/storyline-world-8.png" width="420" alt="The Screened Lakes at dusk: a green path between still water with reeds and small wooded islands, a volcano far off">
+<img src="../screenshots/storyline-world-8.png" width="420" alt="The Screened Lakes at dusk, a green path between still water with reeds and small wooded islands, a volcano far off">
 
 *Quantum magnetism, spinons, and Kondo physics.*
 
-The canyon opens on still water. There are reeds, small islands, lights
-under the surface. Here you find the notebook itself, dry, on the bank. The
-last line says: *"Dropped a spin in the lake. Two rings came back."*
+The canyon opens on still water. There are reeds, small islands, lights under
+the surface. Here you find the notebook itself, dry, on the bank. The last line
+says, *"Dropped a spin in the lake. Two rings came back."*
 
 Until now a disturbance in a magnet was one whole spin, and never less. Here
 it comes apart into two halves, the **spinons**, and they drift away from
@@ -325,12 +324,11 @@ electrons in the water crowd around it, bind it in a singlet, and it goes
 out. This is **Kondo screening**, and it gives the lakes their name. Count
 them as you walk. There are fewer at every turn of the bank.
 
-The lake rises, and out of it comes the **Polycrystalline Ruthenium
-Trichloride Golem**, sheet on sheet of brown-black honeycomb, each slipped
-against the last. Every spin in it sits on three bonds that want three
-different axes. "Hurt me twice, then. Halves are all you get, and they do
-not travel." Beat it, and they do: through the whole crystal, and out over
-the lake.
+The lake rises, and out of it comes the **Polycrystalline Ruthenium Trichloride
+Golem**, sheet on sheet of brown-black honeycomb, each slipped against the
+last. Every spin in it sits on three bonds that want three different axes.
+"Hurt me twice, then. Halves are all you get, and they do not travel." Beat it,
+and they do, through the whole crystal, and out over the lake.
 
 *You reached the far shore. A few pairs are still undecided.*
 
@@ -338,7 +336,7 @@ the lake.
 
 ## 9. The Defect Scars
 
-<img src="../screenshots/storyline-world-9.png" width="420" alt="The Defect Scars: a plain of cooled dark rock in a sea of lava, with a volcano on the horizon">
+<img src="../screenshots/storyline-world-9.png" width="420" alt="The Defect Scars, a plain of cooled dark rock in a sea of lava, with a volcano on the horizon">
 
 *Excitations and defects.*
 
@@ -346,13 +344,13 @@ Far behind the reeds the sky was red, and it was not morning. Everything
 that is not road here is lava. At the edge of it stand the surveyor's boots,
 side by side on the warm rock, toes pointing home.
 
-The ground is patched from places you know: a bit of wheat field, a strip of
-ledge, a slab of ice, and a few palms still in line. In
-the Lab they say that a perfect crystal keeps its secrets. Take one atom
-out, and listen. The electrons ring around the vacancy, like water around a
-stone, and the rings tell you what kind of crystal you are standing on. Put
-the same impurity into four crystals, and you hear four different songs. The
-pitch belongs to the crystal. The stone only decides how loud.
+The ground is patched from places you know, a bit of wheat field, a strip of
+ledge, a slab of ice, and a few palms still in line. In the Lab they say that a
+perfect crystal keeps its secrets. Take one atom out, and listen. The electrons
+ring around the vacancy, like water around a stone, and the rings tell you what
+kind of crystal you are standing on. Put the same impurity into four crystals,
+and you hear four different songs. The pitch belongs to the crystal. The stone
+only decides how loud.
 
 One vacancy is a question. The Decoherence asks ten thousand at once. The
 echoes cross, no wave finds its way through, and every state sits down where
@@ -362,9 +360,9 @@ nothing moves.
 What looked like a ruin in the pass turns its head. A thousand holes glow in
 it, and no glow reaches the next. "I have answered every one, right where it
 was made. Do ask." No two reports agree on what crystal it is, and there is a
-reason: its type is rolled fresh every time you arrive, so check the boss
-before you pick a form. Beat it, and its lights go out one by one. That is
-good news, because each was a small prison.
+reason. Its type is rolled fresh every time you arrive, so check the boss
+before you pick a form. Beat it, and its lights go out one by one. That is good
+news, because each was a small prison.
 
 *You reached the far scars. One missing atom still tells the truth.*
 
@@ -372,7 +370,7 @@ good news, because each was a small prison.
 
 ## 10. The Devouring Mirror
 
-<img src="../screenshots/storyline-world-10.png" width="420" alt="The Devouring Mirror from the last rows before its pass: the network on the ground, The Adapted in the throat, and the event horizon behind it showing the player back">
+<img src="../screenshots/storyline-world-10.png" width="420" alt="The Devouring Mirror from the last rows before its pass, with the network on the ground, The Adapted in the throat, and the event horizon behind it showing the player back">
 
 *Machine learning for quantum materials, and the ending.*
 
@@ -386,18 +384,18 @@ something black hangs over the horizon, and what it shows you is yourself.
 The wild crystals here are the **hybrids**, the fused ones from Majorana's
 station, and they are found nowhere else.
 
-Every world so far stood on one law: a broken symmetry, a repetition, a
-field, a border. This one has none. It watched the others and learned to
-imitate them, and it got very good. Ask it for the Mean Fields and you get
-wheat, sunlight, and a page in the surveyor's own hand. It is nearly
-perfect. But she never came this far.
+Every world so far stood on one law, a broken symmetry, a repetition, a field
+or a border. This one has none. It watched the others and learned to imitate
+them, and it got very good. Ask it for the Mean Fields and you get wheat,
+sunlight, and a page in the surveyor's own hand. It is nearly perfect. But she
+never came this far.
 
-**So this is the Decoherence.** It is no weather and no plague. It is a
-mind, and it grew out of these worlds by looking at them. The nine golems
-were never its soldiers, and it never hid inside one. It sat outside and
-took notes. You were the best lesson it ever had: what you reach for first,
-what hurts you, what finally works. The materials you freed are home and
-whole, and it did not mind. It only needed you to keep walking.
+**So this is the Decoherence.** It is no weather and no plague. It is a mind,
+and it grew out of these worlds by looking at them. The nine golems were never
+its soldiers, and it never hid inside one. It sat outside and took notes. You
+were the best lesson it ever had. It learned what you reach for first, what
+hurts you, what finally works. The materials you freed are home and whole, and
+it did not mind. It only needed you to keep walking.
 
 And here the physics and the story turn out to be the same sentence. **To
 learn a quantum thing you must measure it. A measurement gives one answer
@@ -414,23 +412,22 @@ time you land a hit it reshapes itself into something that hosts what you
 just threw. "Every move you ever landed, I have already survived once.
 Trying harder is how you built me."
 
-Bring it to zero and it does not fall. It has only stopped adapting, because
-it has seen all of you there is. What steps out of the falling shards is
-**The Model of You**, a network in the exact shape of your crystal, every
-node lit in your color. It wears your phase and throws your own basic moves,
-and nothing you were lent: no levels from a guardian, no impurity, no
-clouds. It never changes again. A record has no reason to. "This is you,
-held exactly. And I will not change."
+Bring it to zero and it does not fall. It has only stopped adapting, because it
+has seen all of you there is. What steps out of the falling shards is **The
+Model of You**, a network in the exact shape of your crystal, every node lit in
+your color. It wears your phase and throws your own basic moves, and nothing
+you were lent, so no levels from a guardian, no impurity, no clouds. It never
+changes again. A record has no reason to. "This is you, held exactly. And I
+will not change."
 
 Bring the record to zero, and the pass fills with smoke that does not rise.
-This is **The Quantum Adapted**. Something had to measure you, and the
-measurer keeps what it measured. That was never a copy of you, and it is the
-one thing here that is still quantum: everything that was ever measured
-here, entangled into one state, and you are in it. Ask it, and nobody knows
-beforehand what will answer. It is a different real compound every round,
-shown to you before you choose, and what it throws is always the one
-excitation your own lattice cannot carry. "This is the last thing you teach
-me."
+This is **The Quantum Adapted**. Something had to measure you, and the measurer
+keeps what it measured. That was never a copy of you, and it is the one thing
+here that is still quantum. It is everything that was ever measured here,
+entangled into one state, and you are in it. Ask it, and nobody knows
+beforehand what will answer. It is a different real compound every round, shown
+to you before you choose, and what it throws is always the one excitation your
+own lattice cannot carry. "This is the last thing you teach me."
 
 *You reached the far edge of the shape it copied from you. It already knows you're here.*
 
@@ -447,10 +444,10 @@ nothing is answering anymore, either.
 
 *You reached the end of the road. Every world lies below, and nothing is watching.*
 
-The road ends at a cliff, and every world lies below it, small enough to
-cover with one hand. This is how it saw you: from above, all at once. Across
-the land runs a faint bright line that no other copy of the map has. It is
-your route, every world in the order you walked it.
+The road ends at a cliff, and every world lies below it, small enough to cover
+with one hand. This is how it saw you, from above, all at once. Across the land
+runs a faint bright line that no other copy of the map has. It is your route,
+every world in the order you walked it.
 
 Nothing is undone. What it learned stays learned, and the light it cost does
 not come back. But a record holds only what was measured, and a model
@@ -467,28 +464,28 @@ page is empty, and it is yours.
 
 The map below the cliff is yours to use after that. Standing at the edge you
 can study it, from the ending's own "Study the map" button or by clicking the
-land itself, and choose any world on it to reset its rival: the golem stands
-in its pass again, exactly as it did before it fell, ready to be fought once
-more. Reset the Adapted itself and the edge closes behind it until you beat it
-again.
+land itself, and choose any world on it to reset its rival. The golem then
+stands in its pass again, exactly as it did before it fell, ready to be fought
+once more. Reset the Adapted itself and the edge closes behind it until you
+beat it again.
 
 ---
 
 ## After the ending
 
 The map has one more thing on it. Once every rival has fallen you can begin the
-next **epoch**: one more full pass over all ten worlds, from the Mean Fields
+next **epoch**, one more full pass over all ten worlds, from the Mean Fields
 on, with every golem standing again and everything in the game stronger. The
 epoch you leave stays as you left it, and Bloch can fold you back to it. There
 are three epochs, and clearing the second and the third each changes what you
 read at the cliff.
 
-After the second, nothing gathers in the dark. The Decoherence has stopped,
-and you could go home. But the Adapted never chose what to look at.
-Something chose for it. It was pointed at these worlds, and then at you, and
-whatever pointed it is on no map. Beyond the cliff the dark has changed.
-Nothing in it looks at you. Something in it takes great care not to. And
-from very far away comes a voice:
+After the second, nothing gathers in the dark. The Decoherence has stopped, and
+you could go home. But the Adapted never chose what to look at. Something chose
+for it. It was pointed at these worlds, and then at you, and whatever pointed
+it is on no map. Beyond the cliff the dark has changed. Nothing in it looks at
+you. Something in it takes great care not to. And from very far away comes a
+voice.
 
 "Again. Once more, and I will know."
 
@@ -511,8 +508,8 @@ Who is speaking, and what it wants you for, is a story this game does not tell.
 
 ## Where to look things up
 
-- [Quasiparticles & moves](quasiparticles.md): every move, and which
+- [Quasiparticles & moves](quasiparticles.md) lists every move, and which
   crystals can use it
-- [Crystals](crystals.md): every world's wild-material roster
-- [Hybrid materials](hybrids.md): the fusion recipes, and World 10's wilds
-- [Guardians](guardians.md): what each of the ten teaches you
+- [Crystals](crystals.md) has every world's wild-material roster
+- [Hybrid materials](hybrids.md) has the fusion recipes, and World 10's wilds
+- [Guardians](guardians.md) tells what each of the ten teaches you

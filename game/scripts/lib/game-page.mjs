@@ -53,7 +53,7 @@ export const buttons = (page) =>
         if (!o.visible || o.alpha === 0) continue;
         if (o.input && o.input.enabled && typeof o.text === 'string' && o.text.trim()) {
           const b = o.getBounds();
-          out.push({ text: o.text, x: b.centerX, y: b.centerY });
+          out.push({ text: o.text, shown: o._text, x: b.centerX, y: b.centerY });
         }
         if (o.list) walk(o.list);
       }
@@ -83,7 +83,7 @@ export const arrived = (page) =>
 
 const find = (list, wanted) => {
   for (const w of wanted) {
-    const hit = list.find((b) => b.text === w) ?? list.find((b) => b.text.startsWith(w));
+    const hit = list.find((b) => b.text === w || b.shown === w) ?? list.find((b) => b.text.startsWith(w) || b.shown.startsWith(w));
     if (hit) return hit;
   }
   return null;
@@ -95,7 +95,8 @@ export async function offers(page, wanted) {
   return !!find(await buttons(page), wanted);
 }
 
-// Presses the first of `wanted` (whole label, else its beginning) with the
+// Presses the first of `wanted` (whole label, else its beginning, in English or as
+// it is shown) with the
 // mouse, waiting up to `wait` ms for one to appear. The press has to reach the
 // button: one that lies under something else, or off the canvas, comes back as
 // `clicked: null` with `blocked` naming it, as it would be dead to a player.

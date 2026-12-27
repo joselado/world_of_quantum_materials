@@ -14,7 +14,8 @@ mechanics/content decisions see `DESIGN.md`, for visual conventions see
   status, scope of this version), `WORLDS.md` (binding: the Decoherence premise, the identity
   of the ten worlds, and the naming/light/escalation rules that hold them
   together), `STYLE.md` (visual/style decisions), `CODEMAP.md` (where
-  things live in the code), and `DEVELOPMENT.md` (this file), plus one-off
+  things live in the code), `LANGUAGES.md` (translations: how they work, the rules and the
+  glossary), and `DEVELOPMENT.md` (this file), plus one-off
   `*_BUILD_TASK.md` task briefs. Edit these
   directly as the game evolves rather than starting new docs.
 - `game/` -- **active development happens here.** A Vite + TypeScript +
@@ -135,6 +136,13 @@ The gate and the deploy both run it.
 Never hand-edit the text between a `<!-- GENERATED -->` marker pair -- the
 next run overwrites it. Anything outside those markers is ordinary prose,
 maintained the same way as any other doc.
+
+## Languages
+
+`npm run i18n` compares the translations in `src/i18n/` with the English in the source: what each
+language lacks, and what is wrong with a pair it has. `npm run component-check -- --lang fi` runs
+the whole component suite in a language. `LANGUAGES.md` says how a text gets translated and how a
+language is added.
 
 ## Balance simulator
 
@@ -281,8 +289,13 @@ assigned from other files (panels under `scenes/panels/` write
 orphan elsewhere is the failure direction worth having -- a hit here always
 means something, which is the only way a check like this stays enabled.
 
-**What a player reads** (check 20): no em dash, no ` -- `, and no citation of a
-paper, in the string literals under `src/`, in `README.md` and in `docs/*.md`.
+**What a player reads** (check 20): no em dash, no ` -- `, no colon, no
+semicolon and no citation of a paper, in the string literals under `src/`, in
+`README.md` and in `docs/*.md`. Ids, shaders and media queries are full of
+colons, so in `src/` that one is looked for in the texts `scripts/i18n.mjs`
+reads out of the source and in what is handed to `say`, `sayCount` and `tr`. In
+the docs, web addresses, link targets and code are left out.
+`npm run i18n -- --check` holds the translations to the same rule.
 Developer messages (`console.*`, a thrown `Error`, `data/integrity.ts`) are left
 out, and comments and `dev_notes/` keep their dashes.
 
@@ -493,7 +506,7 @@ Tips, either of which can be turned off without losing content, since the Lab's
 Story and Tutorial stations still hold it, and Text Length, Brief (the default)
 or Detailed story screens, tip popups and guardian-panel prose. Presentation: a Text Size preset
 applied via `ui/text.ts`'s `fontPx`/`fontScale` helpers (defaulting to Large on
-a phone or tablet, Normal elsewhere), a Full Screen row built only where
+a phone or tablet, Normal elsewhere), the Language, a Full Screen row built only where
 `fullscreenAvailable(scene)` is true, and Touch Controls for the on-screen walking
 arrows. Sound: a Music Style (Classic/Modern/Mute) and a volume each for the music
 and the effects.
@@ -585,7 +598,7 @@ containers layered at once.
 
 **`npm run gate`** (`scripts/gate.mjs`, under three minutes on a GPU) is the one
 command to run before a push. It runs `tsc`, `content-lint`, `docs:check`,
-`quiz-topic-check` and `boot-check` at once, with `mapgen:check` beside them when
+`quiz-topic-check`, `i18n --check` and `boot-check` at once, with `mapgen:check` beside them when
 what generates a map differs from the remote, and then `component-check`. A
 failure among the first ones ends the run there. `-- --all` runs everything
 regardless. It always checks this checkout in full: `QM_URL`, `GAME_DIR` and the
@@ -1099,8 +1112,21 @@ pyftsubset exo600.ttf --flavor=woff2 --output-file=display.woff2 \
   --unicodes='U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-203A,U+2212'
 ```
 
-The logo is the same with `wght=800` and only the letters of the game's name (`--text='WORLD OF
-QUANTUM MATERIALS'`). A character the display face lacks is drawn by the monospace one behind it.
+`fonts/glyphs.json` lists the characters that a sentence can be drawn with: those of all three cuts
+of the first face, and those of the symbols face. `npm run i18n` holds every translation to it, so
+it is written anew whenever a subset changes:
+
+```bash
+python3 -c "
+import json; from fontTools.ttLib import TTFont
+g = lambda f: set(TTFont(f'src/ui/fonts/{f}.woff2').getBestCmap())
+have = (g('game-regular') & g('game-bold') & g('game-italic')) | (g('symbols-regular') & g('symbols-bold'))
+open('src/ui/fonts/glyphs.json', 'w').write(json.dumps(''.join(map(chr, sorted(have))), ensure_ascii=False) + '\n')"
+```
+
+The logo is the same with `wght=800` and only capitals
+(`--unicodes='U+0020,U+0041-005A,U+00C0-00D6,U+00D8-00DE,U+0100-017F'`), since the name of the game is
+translated too. A character the display face lacks is drawn by the monospace one behind it.
 
 `gameFont.ts` holds three numbers that belong to the face and have to be re-derived if the
 face changes: `SIZE_ADJUST` (how much smaller than a style's nominal size it is drawn, since

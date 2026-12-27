@@ -10,7 +10,8 @@
 // hybrid recipe whose result was never actually added to World 10's pool --
 // and source-level assertions the compiler is deliberately told not to make
 // (check 17, orphan definite-assignment fields). Check 20 reads what a player
-// reads, the game's own strings and the docs, for the dashes STYLE.md bans.
+// reads, the game's own strings and the docs, for the dashes, colons and
+// semicolons STYLE.md bans.
 // This project has shipped exactly these kinds of bug before (a move name
 // collision, "fix Beam/Beam name collision"; a never-assigned `!` field that
 // froze World 10) -- this script exists so the next one gets caught before a
@@ -30,6 +31,7 @@ import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { englishTexts } from './i18n.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(__dirname, '..');
@@ -1022,13 +1024,19 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
 }
 
-// 20. No dash punctuation and no paper citation in anything a player reads
-// (STYLE.md): no em or en dash, no spaced `--`, no "et al.", arXiv number, DOI
+// 20. No dash punctuation, no colon or semicolon, and no paper citation in
+// anything a player reads (STYLE.md): no em or en dash, no spaced `--`, no "et al.", arXiv number, DOI
 // or journal, in any string literal of src/, in README.md or in
 // docs/. A string handed to `console` or to an Error is for whoever is
 // developing the game and is left alone, as is data/integrity.ts, whose
-// strings are all of that kind.
+// strings are all of that kind. A colon is common in an id or a shader, so it
+// is looked for in the texts scripts/i18n.mjs reads out of the source and in
+// what is handed to `say`, `sayCount` and `tr`.
 {
+  const COLON = /[:;]/;
+  for (const text of englishTexts().keys()) {
+    if (COLON.test(text)) flag(`has a colon or a semicolon in text a player reads: ${JSON.stringify(text.slice(0, 90))}`);
+  }
   const DASH = /[\u2013\u2014]|(^|\s)--(\s|$)/;
   const CITATION = /\bet al\b|\barxiv\b|\bdoi\b|\bPhys\. ?Rev|\bNat\. (Phys|Mater|Commun)|\bPRL\b|\bPRB\b/i;
   const wrongIn = (text) => (DASH.test(text) ? 'a dash' : CITATION.test(text) ? 'a paper citation' : null);
@@ -1050,7 +1058,8 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
     const sf = parseFile(rel);
     const visit = (node) => {
       const literal = ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node);
-      const wrong = literal && wrongIn(node.text);
+      const said = literal && ts.isCallExpression(node.parent) && /^(say|sayCount|tr)$/.test(node.parent.expression.getText());
+      const wrong = literal && (wrongIn(node.text) ?? (said && COLON.test(node.text) ? 'a colon or a semicolon' : null));
       if (wrong && !forDevelopers(node)) {
         const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
         flag(`${rel}:${line} has ${wrong} in text a player reads: ${JSON.stringify(node.text.slice(0, 90))}`);
@@ -1068,7 +1077,15 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
     text.split('\n').forEach((line, i) => {
       if (/^\s*```/.test(line)) fenced = !fenced;
       else if (!fenced) {
-        const wrong = wrongIn(line.replace(/`[^`]*`/g, ''));
+        const read = line.replace(/`[^`]*`/g, '');
+        // What is left of a line once addresses, tags and table rules are out;
+        // the alternative text of a picture is read aloud, so it stays.
+        const prose = read
+          .replace(/\]\([^)]*\)/g, ']')
+          .replace(/<[^>]*>/g, (tag) => /alt="([^"]*)"/.exec(tag)?.[1] ?? '')
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/&\w+;/g, '');
+        const wrong = wrongIn(read) ?? (COLON.test(prose) && !/^[\s|:-]+$/.test(prose) ? 'a colon or a semicolon' : null);
         if (wrong) flag(`${page}:${i + 1} has ${wrong} in text a player reads: ${JSON.stringify(line.trim().slice(0, 90))}`);
       }
     });

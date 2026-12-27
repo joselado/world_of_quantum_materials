@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { say, tr } from '../i18n';
 import { changeScene } from '../ui/sceneChange';
 import { addPanelFrame, PANEL_TITLE_PAD } from '../ui/waveFrame';
 import { BIOMES, getBiome } from '../art/biomes';
@@ -964,7 +965,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       shortName: 'Dresselhaus',
       labelColor: '#6ee8ba',
       strokeColor: 0x4ad9a0,
-      quote: 'Structure decides everything: the same carbon atoms, built as graphite, a nanotube or a single sheet, make different materials entirely.',
+      quote: 'Structure decides everything. The same carbon atoms, built as graphite, a nanotube or a single sheet, make different materials entirely.',
       blurb: 'Lets you transmute into a defeated material.',
       avatar: makeDresselhausAvatar,
       tile: 'middle',
@@ -1013,7 +1014,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       shortName: 'Feynman',
       labelColor: '#ffa64a',
       strokeColor: 0xffa64a,
-      quote: 'A tensor network and a Feynman diagram draw the same trick two ways: a vertex for every point, a line for every leg.',
+      quote: 'A tensor network and a Feynman diagram draw the same trick two ways, with a vertex for every point and a line for every leg.',
       blurb: 'Lets you level up a move you already know.',
       avatar: makeFeynmanAvatar,
       tile: 'middle',
@@ -1038,7 +1039,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       labelColor: '#c9a8e0',
       strokeColor: 0xa878c9,
       quote:
-        'Fire X-rays through a crystal full of defects and the sharp spots blur into rings. Every pore and dislocation leaves its own mark in how the beam scatters. I can teach your crystal to scatter a blow the same way.',
+        'Fire X-rays through a crystal full of defects and the sharp spots blur into a diffuse halo. Every pore and dislocation leaves its own mark in how the beam scatters. I can teach your crystal to scatter a blow the same way.',
       blurb: 'Teaches always-on passive abilities.',
       avatar: makeFranklinAvatar,
       tile: 'middle',
@@ -1216,7 +1217,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // one-time tip/replayable recap alone.
     const name = worldName(this.world);
     const worldLabel = this.add
-      .text(8, 8, `World ${this.world}: ${name}`, {
+      .text(8, 8, say('World {n}, {world}', { n: this.world, world: name }), {
         fontSize: fontPx(this, 16),
         fontStyle: 'bold',
         color: '#ffffff',
@@ -1232,7 +1233,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const hudLabels = [worldLabel];
     if (getEpochUnlocked(this.game.registry) > DEFAULT_EPOCH) {
       const epochLabel = this.add
-        .text(8, 8 + worldLabel.height + 2, `Epoch ${getEpoch(this.game.registry)} of ${MAX_EPOCH}`, {
+        .text(8, 8 + worldLabel.height + 2, say('Epoch {n} of {of}', { n: getEpoch(this.game.registry), of: MAX_EPOCH }), {
           fontSize: fontPx(this, 12),
           color: GOLD_ACCENT_HEX,
           backgroundColor: HUD_PLATE,
@@ -2868,7 +2869,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         if (shownPage === 1) next.setAlpha(0.35);
         const controlsRowH = Math.max(prev.height, next.height);
         const pageLabel = this.add
-          .text(CANVAS_W / 2, y, `Page ${shownPage + 1}/2`, { fontSize: fontPx(this, 11), color: REFERENCE_BLUE_GREY_HEX })
+          .text(CANVAS_W / 2, y, say('Page {n}/{of}', { n: shownPage + 1, of: 2 }), { fontSize: fontPx(this, 11), color: REFERENCE_BLUE_GREY_HEX })
           .setOrigin(0.5, 0);
         pageLabel.setY(y + (controlsRowH - pageLabel.height) / 2);
         container.add(pageLabel);
@@ -3159,11 +3160,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private gatePromptLabel(gate: 'forward' | 'backward'): string {
     const press = this.touchPad ? 'Tap here' : 'Press Space';
     // A world's name goes to the next line whole.
-    const whole = (name: string) => name.replace(/ /g, '\u00a0');
-    if (gate === 'backward') return `${press} to go back to ${this.world === 1 ? 'the Lab' : whole(worldName(this.world - 1))}`;
-    if (!this.isRivalDefeated()) return `${press} to challenge ${this.getWorldRival()?.name ?? 'the rival'}`;
-    if (this.world >= FINAL_WORLD) return `${press} to look out over the worlds`;
-    return `${press} to cross into ${whole(worldName(this.world + 1))}`;
+    const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
+    if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
+    if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(worldName(this.world - 1)) });
+    if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: this.getWorldRival()?.name ?? 'the rival' });
+    if (this.world >= FINAL_WORLD) return say('{press} to look out over the worlds', { press });
+    return say('{press} to cross into {world}', { press, world: whole(worldName(this.world + 1)) });
   }
 
   // This world's guardian when the player is standing with them: on the
@@ -3193,7 +3195,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    this.showPrompt(this.guardianPrompt, `${press} to talk with ${guardian.name}`);
+    this.showPrompt(this.guardianPrompt, say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
   }
 
   // Opening a met guardian's own panel from the world, the deliberate way in
@@ -3667,7 +3669,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     } else {
       this.renderRivalTauntPage(
         rival,
-        `${rival.name} blocks the path onward. "You don't get past me that easily."`,
+        say('{name} blocks the path onward. "You don\'t get past me that easily."', { name: rival.name }),
         'Battle!',
         () => this.startBattle(rival, 1, true)
       );
@@ -3982,7 +3984,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       if (clampedPage === totalPages - 1) next.setAlpha(0.35);
       const controlsRowH = Math.max(prev.height, next.height);
       const pageLabel = this.add
-        .text(CANVAS_W / 2, y, `Page ${clampedPage + 1}/${totalPages}`, { fontSize: fontPx(this, 11), color: REFERENCE_BLUE_GREY_HEX })
+        .text(CANVAS_W / 2, y, say('Page {n}/{of}', { n: clampedPage + 1, of: totalPages }), { fontSize: fontPx(this, 11), color: REFERENCE_BLUE_GREY_HEX })
         .setOrigin(0.5, 0);
       pageLabel.setY(y + (controlsRowH - pageLabel.height) / 2);
       container.add(pageLabel);
@@ -4080,12 +4082,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       y,
       panelWidth,
       avatar: guardian.avatar,
-      quote: `"${guardian.quote}"`,
+      quote: `"${tr(guardian.quote)}"`,
       trades: false,
     });
 
     const note = this.add
-      .text(CANVAS_W / 2, y, `${guardian.name} has nothing to teach you yet. More to come.`, {
+      .text(CANVAS_W / 2, y, say('{guardian} has nothing to teach you yet. More to come.', { guardian: guardian.name }), {
         fontSize: fontPx(this, 11),
         color: REFERENCE_BLUE_GREY_HEX,
         align: 'center',

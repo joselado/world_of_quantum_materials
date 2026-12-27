@@ -235,7 +235,7 @@ hybrid's Hybrid Aura, §4) -- rather than on a fresh save with nothing yet to sh
 Superposition Mode (below) treats it as unlocked from the start, matching how its own
 guardian/passive grants already work. Alongside the stations, every guardian the player has
 met stands in the room as their own clickable avatar (§5) rather than being listed in a
-menu, so reopening one is a single click. `TitleScene` boots the game and loads the currently selected mode's own
+menu, so reopening one is a single click. `TitleScene` boots the game, asks for the language on the very first visit, and loads the currently selected mode's own
 localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` from any Overworld
 scene returns to it, resuming that world's own map and player position exactly rather than
 generating a fresh one. Pressing `Enter` again in the Lab is the exact reverse of that same
@@ -1767,7 +1767,7 @@ worlds always lays out a new corridor" rule §7 describes for every other transi
 **The Settings station** (`scenes/panels/hubStations.ts`'s `showSettingsPanel`) holds twelve
 settings in four categories the player switches between at the top of the panel: Gameplay
 (difficulty tier -- §3, wild-encounter density, world size), Story (story screens, story length,
-tutorial tips), Presentation (text size, full screen, touch controls) and Sound (music style, music
+tutorial tips), Presentation (text size, language, full screen, touch controls) and Sound (music style, music
 volume, effects volume). Every one of them
 but full screen is its own preset list in `data/settings.ts` and its own save field; full
 screen has neither, being read live from the browser (below).

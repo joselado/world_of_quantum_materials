@@ -4,6 +4,7 @@
 // magnet and a superconductor don't say the same thing. `{name}` is
 // replaced with the wild material's display name.
 
+import { tr } from '../i18n';
 import type { Material, MaterialType } from './types';
 
 const ENCOUNTER_GREETINGS: Record<MaterialType, string> = {
@@ -59,9 +60,11 @@ const DEFEAT_LINES: Record<MaterialType, string> = {
 
 // A name that carries its own article ("The Adapted") stands in for the
 // template's "The {name}" whole, so it never reads "The The Adapted".
+// Only in English: a translation puts the name in without an article.
 function fill(template: string, name: string): string {
-  const own = name.startsWith('The ') ? template.replace('The {name}', '{name}') : template;
-  return own.replace('{name}', name);
+  const shown = tr(template);
+  const own = shown === template && name.startsWith('The ') ? template.replace('The {name}', '{name}') : shown;
+  return own.replace('{name}', tr(name));
 }
 
 export function encounterGreeting(material: Material): string {

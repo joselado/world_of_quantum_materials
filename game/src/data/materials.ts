@@ -1,3 +1,4 @@
+import { say, tr } from '../i18n';
 import { shade, darken, blend, hueShift } from '../art/colors';
 import type { DopantLook } from '../art/crystals';
 import type { Material, Move, MoveClass, MaterialType, CrystalVariant, Stats } from './types';
@@ -226,35 +227,35 @@ export const MOVES: Record<string, Move> = {
     name: 'Spin Screening',
     class: 'screening',
     power: 7,
-    description: 'Wraps you in a cloud of screening spins: halves the damage of incoming attacks whose quasiparticle carries spin, for 3 turns.',
+    description: 'Wraps you in a cloud of screening spins and halves the damage of incoming attacks whose quasiparticle carries spin, for 3 turns.',
   },
   chargeScreening: {
     id: 'chargeScreening',
     name: 'Charge Screening',
     class: 'screening',
     power: 7,
-    description: 'Draws mobile charge around you: halves the damage of incoming attacks whose quasiparticle carries charge, for 3 turns.',
+    description: 'Draws mobile charge around you and halves the damage of incoming attacks whose quasiparticle carries charge, for 3 turns.',
   },
   symmetryCloud: {
     id: 'symmetryCloud',
     name: 'Symmetry Cloud',
     class: 'screening',
     power: 7,
-    description: 'Restores the symmetry a broken-symmetry state gave up: halves the damage of incoming attacks carried by an order parameter\'s own mode, for 3 turns.',
+    description: "Restores the symmetry a broken-symmetry state gave up and halves the damage of incoming attacks carried by an order parameter's own mode, for 3 turns.",
   },
   restoringCloud: {
     id: 'restoringCloud',
     name: 'Restoring Cloud',
     class: 'screening',
     power: 7,
-    description: 'Binds the moment into a singlet and lets the electron sea settle back around you: restores 5% of your max HP on cast and each of its 3 turns.',
+    description: 'Binds the moment into a singlet, lets the electron sea settle back around you and restores 5% of your max HP on cast and each of its 3 turns.',
   },
   anomalousCloud: {
     id: 'anomalousCloud',
     name: 'Anomalous Cloud',
     class: 'screening',
     power: 7,
-    description: 'Holds the cloud at a quantum critical point, where fluctuations run to extremes: your crit chance, damage rolls and Franklin reflections lean toward their best outcome, for 3 turns.',
+    description: 'Holds the cloud at a quantum critical point, where fluctuations run to extremes. Your crit chance, damage rolls and Franklin reflections lean toward their best outcome, for 3 turns.',
   },
 };
 
@@ -844,9 +845,10 @@ export function tunedMoveDisplayName(registry: RegistryLike, moveId: string): st
 export function moveShapeName(moveId: string): string {
   const move = MOVES[moveId];
   const ownLabel = `${quasiparticleLabel(move.class)} `;
-  return move.name.startsWith(ownLabel)
-    ? move.name.slice(ownLabel.length)
-    : move.name.split(' ').slice(1).join(' ');
+  const name = move.name.replace(/^Decohered /, '');
+  return name.startsWith(ownLabel)
+    ? name.slice(ownLabel.length)
+    : name.split(' ').slice(1).join(' ');
 }
 
 // Feynman's move-leveling ("Feynman Diagrammatics," §5, World 7) -- three
@@ -932,14 +934,14 @@ export function effectiveMovePower(registry: RegistryLike, moveId: string): numb
 // bought or committed, so the caption and the effect above it agree with the
 // status line's "carried by <class>" rather than with the saved tuning.
 export function moveDisplayName(registry: RegistryLike, moveId: string, carrying?: MoveClass): string {
-  const base =
+  const move =
     MOVES[moveId].class === 'screening'
       ? MOVES[moveId].name
       : carrying
         ? `${quasiparticleLabel(carrying)} ${moveShapeName(moveId)}`
         : tunedMoveDisplayName(registry, moveId);
-  const prefix = MOVE_LEVEL_NAMES[getMoveLevel(registry, moveId)];
-  return prefix ? `${prefix} ${base}` : base;
+  const level = MOVE_LEVEL_NAMES[getMoveLevel(registry, moveId)];
+  return level ? say('{level} {move}', { level, move }) : tr(move);
 }
 
 // The player is a crystal too -- just one entry out of this same roster, not a
@@ -1112,7 +1114,7 @@ function crystal(
 // majority of compounds that don't carry one (types.ts's own comment on the
 // field explains why not every entry has one).
 export function materialDisplayName(material: Material): string {
-  return material.shortName ? `${material.name} (${material.shortName})` : material.name;
+  return material.shortName ? `${tr(material.name)} (${material.shortName})` : material.name;
 }
 
 // Per-world (course-topic) wild-crystal pools, keyed by world number --

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { LANGUAGES, byShownName, chooseLanguage, language, say, sayCount } from '../../i18n';
 import { changeScene } from '../../ui/sceneChange';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
@@ -9,7 +10,7 @@ import { forFinger, notePx } from '../../ui/touch';
 import { fullscreenAvailable, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
-import { STORY_LOG, storyLogIndex } from '../../data/storyLog';
+import { storyLog, storyLogIndex } from '../../data/storyLog';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
 import { cloudDescription } from './cloudDescription';
 import {
@@ -153,7 +154,7 @@ function browsableBattleMoves(scene: HubScene): string[] {
     return 0;
   };
   return [...getBattleMoves(scene.game.registry)].sort(
-    (a, b) => rank(a) - rank(b) || MOVES[a].power - MOVES[b].power || MOVES[a].name.localeCompare(MOVES[b].name)
+    (a, b) => rank(a) - rank(b) || MOVES[a].power - MOVES[b].power || byShownName(MOVES[a].name, MOVES[b].name)
   );
 }
 
@@ -301,7 +302,10 @@ export function showMovesPanel(scene: HubScene) {
       const factLine =
         move.class === 'screening'
           ? cloudDescription(selected, level)
-          : `${quasiparticleLabel(moveClass)} carrier. Power ${Math.round(effectiveMovePower(scene.game.registry, selected))}.`;
+          : say('{particle} carrier. Power {power}.', {
+              particle: quasiparticleLabel(moveClass),
+              power: Math.round(effectiveMovePower(scene.game.registry, selected)),
+            });
       const factText = scene.add
         .text(columns.rightColCenterX, rightY, factLine, {
           fontSize: `${notePx(scene, 11, 1.2)}px`,
@@ -587,14 +591,14 @@ export function showAbilitiesPanel(scene: HubScene) {
           detailBlock,
           columns.rightColCenterX,
           rightY,
-          `Takes ${passive.slots} ${passive.slots === 1 ? 'slot' : 'slots'}`,
+          sayCount(passive.slots, 'Takes {n} slot', 'Takes {n} slots'),
           Array(passive.slots).fill('filled'),
           false,
           { fontSize: `${notePx(scene, 11, 1.2)}px`, color: GOLD_ACCENT_HEX }
         );
       } else {
         const builtInLine = scene.add
-          .text(columns.rightColCenterX, rightY, 'Built into your form: takes no slot.', {
+          .text(columns.rightColCenterX, rightY, 'Built into your form, takes no slot.', {
             fontSize: `${notePx(scene, 11, 1.2)}px`,
             color: GOLD_ACCENT_HEX,
             align: 'center',
@@ -623,7 +627,7 @@ export function showAbilitiesPanel(scene: HubScene) {
           columns.rightColCenterX,
           rightY,
           passive
-            ? `Switch which ones are active by revisiting ${PASSIVE_OWNER_LABELS[passive.owner]}.`
+            ? say('Switch which ones are active by revisiting {guardian}.', { guardian: PASSIVE_OWNER_LABELS[passive.owner] })
             : 'Carried for as long as you wear this form.',
           {
             fontSize: `${notePx(scene, 10, 1.2)}px`,
@@ -644,7 +648,7 @@ export function showAbilitiesPanel(scene: HubScene) {
         chromeBlock,
         columns.leftX + columns.leftColW / 2,
         meterY,
-        `${PASSIVE_OWNER_LABELS[owner]} slots`,
+        say('{guardian} slots', { guardian: PASSIVE_OWNER_LABELS[owner] }),
         slotMeterStates(passiveSlotsUsed(activeIds), slots, PASSIVE_MAX_SLOTS),
         false,
         { fontSize: meterPx, color: REFERENCE_BLUE_GREY_HEX }
@@ -806,20 +810,20 @@ const STORY_BODY_LINE_SPACING = 5;
 // The one size every Story station chapter is set in: the player's own text
 // size, brought down until every chapter of the arc fits in `budget`, the
 // height the pane has under a chapter's title and picture. Measured over the
-// whole of STORY_LOG, reached or not, so the size is the same from the first
+// whole of storyLog(), reached or not, so the size is the same from the first
 // chapter a save can read to the last, and cached for the pane it was measured
-// for: the texts never change while the game runs.
+// for and the language it is in: nothing else changes the texts.
 const storyBodyPxCache = new Map<string, number>();
 function storyBodyPx(scene: Phaser.Scene, width: number, budget: number): number {
   const nominal = Math.round(12 * fontScale(scene));
-  const key = `${nominal}:${width}:${budget}`;
+  const key = `${language()}:${nominal}:${width}:${budget}`;
   const cached = storyBodyPxCache.get(key);
   if (cached !== undefined) return cached;
   const probe = scene.add
     .text(0, 0, '', { fontSize: `${nominal}px`, align: 'center', wordWrap: { width }, lineSpacing: STORY_BODY_LINE_SPACING })
     .setVisible(false);
   let px = nominal;
-  for (const entry of STORY_LOG) {
+  for (const entry of storyLog()) {
     probe.setFontSize(`${px}px`);
     fitProseToBudget(probe, [entry.body], budget);
     px = Math.min(px, parseInt(String(probe.style.fontSize), 10));
@@ -842,7 +846,7 @@ function storyBodyPx(scene: Phaser.Scene, width: number, budget: number): number
 // row in place and only `detailBlock`/`chromeBlock` re-render. A page flip
 // still tears the panel down via `destroyPanel` and rebuilds, since that
 // changes which rows the list itself shows. Identifies a chapter by its own
-// index into STORY_LOG (stringified for `idFor`/`selectedId`), which is
+// index into storyLog() (stringified for `idFor`/`selectedId`), which is
 // stable: the list is the whole arc at every point in a playthrough, so a
 // row never moves as chapters are reached.
 export function showStoryLog(scene: HubScene) {
@@ -1184,6 +1188,23 @@ export function showSettingsPanel(scene: HubScene) {
         onPick: choose('fontScale', p.value),
       })),
     },
+    // Each language under its own name. What stands on screen was drawn in the
+    // old one, so the room is entered anew with this panel open.
+    {
+      category: 'presentation',
+      label: 'Language',
+      when: 'The whole game. Immediately.',
+      options: LANGUAGES.map((l) => ({
+        label: l.name,
+        selected: l.id === language(),
+        onPick: () => {
+          if (inPressGrace() || l.id === language()) return;
+          void chooseLanguage(l.id).then((changed) => {
+            if (changed && scene.dialogueContainer === container) scene.scene.restart({ settings: true });
+          });
+        },
+      })),
+    },
     // Offered only where the browser has the API at all -- an iPhone browser
     // has no fullscreen to give, and a row whose values do nothing is worse
     // than a row that isn't there.
@@ -1222,7 +1243,9 @@ export function showSettingsPanel(scene: HubScene) {
       label: 'Touch Controls',
       // Auto says what it resolved to on this machine, so the row is never
       // just a word whose effect the player has to guess.
-      when: `Walking arrows on screen. Auto is ${isTouchDevice() ? 'on' : 'off'} here. On the next world.`,
+      when: isTouchDevice()
+        ? 'Walking arrows on screen. Auto is on here. On the next world.'
+        : 'Walking arrows on screen. Auto is off here. On the next world.',
       options: TOUCH_CONTROLS_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === touch,
@@ -1279,7 +1302,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'story',
       label: 'Text Length',
-      when: 'Story, tips, guardians, blurbs and moves: Brief a third as long. Immediately.',
+      when: 'Story, tips, guardians, blurbs and moves. Brief is a third as long. Immediately.',
       options: STORY_LENGTH_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === length,

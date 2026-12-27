@@ -29,6 +29,7 @@
 //   npm run component-check -- --list            the names, nothing run
 //   npm run component-check -- --shards 1        one browser instead of several
 //   npm run component-check -- --seed 12345      the random draws of that run
+//   npm run component-check -- --lang fi         the game in another language
 // CHROME_BIN and QM_URL name another Chrome or a server that is already up;
 // otherwise the run finds Puppeteer's cached Chrome and serves this checkout
 // itself on a free port (lib/harness.mjs).
@@ -39,6 +40,11 @@
 // run's seed and the test's name, so a map or a roll that breaks something
 // comes back with the command a failure prints.
 
+// With `--lang` every test runs as it stands, since a label gives back its
+// English to a script (src/ui/translatedText.ts), while what is measured is
+// what is drawn. At the end the run names every text that was drawn and had no
+// translation, and fails on it.
+
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,6 +52,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { GAME_DIR, launchChrome, sleep, startGameServer } from './lib/harness.mjs';
 import * as game from './lib/game-page.mjs';
+import { KINDS, englishTexts, readPack } from './i18n.mjs';
 
 const { CANVAS_W, CANVAS_H } = game;
 
@@ -57,6 +64,7 @@ const ONLY = option('only') ? new RegExp(option('only'), 'i') : null;
 const LIST = process.argv.includes('--list');
 const SHARDS = option('shards') ? Math.max(1, Number(option('shards'))) : null;
 const SEED = Number(option('seed') ?? process.env.QM_SEED ?? Math.floor(Math.random() * 1e6));
+const LANG = option('lang');
 // "i/n" in a child process that runs one shard, unset in the parent.
 const SHARD = process.env.QM_SHARD ? process.env.QM_SHARD.split('/').map(Number) : null;
 
@@ -74,7 +82,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // software one, which the game would otherwise pass over for its Canvas
   // renderer (src/main.ts's chooseRenderer), and this script measures the
   // WebGL path players with a GPU get.
-  const GAME_URL = `${url}${url.includes('?') ? '&' : '?'}renderer=webgl`;
+  const GAME_URL = `${url}${url.includes('?') ? '&' : '?'}renderer=webgl${LANG ? `&lang=${LANG}` : ''}`;
   const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}]${SHARD ? ` ${SHARD[0]}|` : ''} ${msg}`);
 
   // Reassignable, not const: headless Chrome here renders through software
@@ -321,6 +329,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   // ---- test-result bookkeeping ----
   const results = [];
+  const untranslated = new Set();
   const seedFor = (name) => [...name].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, (SEED ^ 2166136261) >>> 0);
   // Errors are counted from the end of the previous test, so one thrown while
   // booting or between two tests belongs to the test it precedes.
@@ -396,6 +405,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       }
       break;
     }
+    if (LANG) for (const text of await page.evaluate(() => window.__untranslated?.() ?? []).catch(() => [])) untranslated.add(text);
     const t1 = Date.now();
     const errs = errorsInWindow(errorsFrom, t1);
     errorsFrom = t1 + 1;
@@ -1343,15 +1353,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
         for (const tagged of [false, true]) {
           s['moveButtonContent'] = (moveId) => {
             const c = content(moveId);
-            return tagged && !c.value.startsWith('!!') && /Pwr/.test(c.value) ? { ...c, value: `!!2x  ${c.value}` } : c;
+            return tagged && !c.value.startsWith('!!') && /\d/.test(c.value) ? { ...c, value: `!!2x  ${c.value}` } : c;
           };
           s['drawMoveMenu']([id]);
           const { text, value } = s['moveButtonContent'](id);
           const texts = [];
           const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o));
           s.children.list.forEach(walk);
-          const name = texts.filter((t) => t.text === text).pop();
-          const power = texts.filter((t) => t.text === value).pop();
+          const name = texts.filter((t) => t.text === text || t._text === text).pop();
+          const power = texts.filter((t) => t.text === value || t._text === value).pop();
           if (!name || !power) {
             over.push(`${id}: no row found`);
             continue;
@@ -1448,7 +1458,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const s = window.__game.scene.getScene(scene);
           const find = (label) => {
             const all = [...(s.dialogueContainer?.list ?? []), ...s.children.list];
-            return all.find((o) => o.input?.enabled && typeof o.text === 'string' && o.text.startsWith(label));
+            return all.find((o) => o.input?.enabled && typeof o.text === 'string' && (o.text.startsWith(label) || o._text.startsWith(label)));
           };
           for (const label of [first, second]) {
             const btn = find(label);
@@ -2143,6 +2153,75 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${label}: booted to Title then Hub cleanly` };
   }
 
+  // The first visit asks for the language before the title says a word, by
+  // finger and by keys. The pick is there after a reload and in the Lab, is
+  // not asked again, is not named on the title, leaves the save in English, and
+  // English comes back from the Settings. What is read is what is drawn (`_text`).
+  async function testLanguage() {
+    const drawn = (scene, english) =>
+      page.evaluate(
+        ({ scene, english }) => {
+          const seen = [];
+          const walk = (list) => {
+            for (const o of list) {
+              if (o._text !== undefined && (o.text === english || o._text === english)) seen.push(o._text);
+              if (o.list) walk(o.list);
+            }
+          };
+          walk(window.__game.scene.getScene(scene).children.list);
+          return seen[0] ?? null;
+        },
+        { scene, english }
+      );
+    const pick = (label) => clickText([label], { wait: 4000 });
+    const finnish = (scene, english) =>
+      until(
+        ({ scene, english }) => {
+          const has = (list) => list.some((o) => (o.text === english && o._text !== english) || (o.list && has(o.list)));
+          return window.__game.scene.isActive(scene) && has(window.__game.scene.getScene(scene).children.list);
+        },
+        { scene, english },
+        8000
+      );
+    const visit = async (query) => {
+      await page.goto(`${GAME_URL}${query}`);
+      return waitScene('Title', 60000);
+    };
+    const named = async () => (await drawn('Title', 'English')) ?? (await drawn('Title', 'Suomi'));
+    for (const keys of [true, false]) {
+      await page.evaluate(() => localStorage.clear());
+      if (!(await visit('&lang=ask'))) return { pass: false, detail: 'no title' };
+      await settle(6);
+      if (!(await named())) return { pass: false, detail: 'a first visit is not asked for its language' };
+      const early = await drawn('Title', 'New Game');
+      if (early) return { pass: false, detail: `"${early}" stands on the screen that asks for the language` };
+      if (keys) {
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+      } else {
+        const r = await pick('Suomi');
+        if (!r.clicked) return { pass: false, detail: `"Suomi" on the first screen: ${why(r)}` };
+      }
+      if (!(await finnish('Title', 'New Game'))) return { pass: false, detail: `the title is not in Finnish after Suomi was picked ${keys ? 'with the keys' : 'by hand'}` };
+    }
+    await visit('');
+    if (!(await finnish('Title', 'New Game'))) return { pass: false, detail: 'the choice is gone after a reload' };
+    if (await named()) return { pass: false, detail: 'the title names a language' };
+    await page.keyboard.press('Space');
+    if (!(await waitScene('Hub')) || !(await finnish('Hub', 'The Lab'))) return { pass: false, detail: 'the Lab is not in the language of the title' };
+    if (/Pii|kumatessenssi/.test(await page.evaluate(() => JSON.stringify(localStorage)))) return { pass: false, detail: 'a translated name got into the save' };
+    const back = await page.evaluate(async () => {
+      const { chooseLanguage, language } = await import('/src/i18n/index.ts');
+      await chooseLanguage('en');
+      window.__game.scene.getScene('Hub').scene.restart({ settings: true });
+      return language();
+    });
+    await settle(6);
+    const lab = await drawn('Hub', 'The Lab');
+    if (back !== 'en' || lab !== 'The Lab') return { pass: false, detail: `back in English the Lab is called "${lab}"` };
+    return { pass: true, detail: 'asked once, by keys and by hand; Suomi after a reload and in the Lab; the save in English; English again' };
+  }
+
   // Writes a current-shape save carrying real progress, mangles it the way an
   // update would, and checks the progress is still there after a boot --
   // reading it back off the registry, which is what every scene actually uses.
@@ -2577,7 +2656,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         if (!o.input || !o.input.enabled || !o.visible) continue;
         const b = o.getBounds();
         if (typeof o.text === 'string') {
-          if (o.text !== door) out.push({ name: o.text, x: b.centerX, y: b.centerY });
+          if (o.text !== door && o._text !== door) out.push({ name: o.text, x: b.centerX, y: b.centerY });
         } else if (o.type === 'Rectangle') out.push({ name: `guardian at ${Math.round(b.centerX)},${Math.round(b.centerY)}`, x: b.centerX, y: b.centerY });
       }
       return out;
@@ -3371,6 +3450,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return phoneFaults(where);
       };
       const problems = [...(await title('Title', false)), ...(await title('Title with a save', true))];
+      await page.evaluate(() => {
+        const t = window.__game.scene.getScene('Title');
+        t.root.destroy();
+        t.root = undefined;
+        t.askLanguage(() => {});
+      });
+      await settle(6);
+      problems.push(...(await phoneFaults('the language menu')));
       if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
       problems.push(...(await phoneFaults('Lab')));
       const names = await page.evaluate(async () => {
@@ -3698,6 +3785,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('screen: names in a world can be read', testNamesCanBeRead);
   add('screen: abilities show in a world', testHalosInAWorld);
   add('screen: turning a phone', testScreenTurns);
+  if (!LANG) add('language: asked on the first visit, kept, and given back', testLanguage);
   add('boot: fresh save', () =>
     testBootScenario('fresh', async () => {
       await page.evaluate(() => localStorage.clear());
@@ -3748,7 +3836,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   } finally {
     await browser.close().catch(() => {});
   }
-  return { results, browserRelaunches };
+  return { results, browserRelaunches, untranslated: [...untranslated] };
 }
 
 // Deals the tests out: the slowest first, each to the shard with the least to
@@ -3770,6 +3858,24 @@ function deal(names, n) {
     least.names.push(name);
   }
   return shares.map((s) => s.names).filter((s) => s.length);
+}
+
+// Of the texts drawn without an entry of their own, the ones that have English
+// in them: a label trimmed to its column or put together from translated pieces
+// has no entry and needs none.
+function inEnglish(texts) {
+  const keys = [...englishTexts().keys()];
+  const pairs = Object.assign({}, ...KINDS.map((kind) => readPack(LANG, kind)));
+  const known = new Set(keys);
+  const words = keys.filter((k) => k.length > 3 && pairs[k] !== k);
+  const letter = (c) => c !== undefined && /\p{L}/u.test(c);
+  return texts.filter((text) => {
+    if (known.has(text)) return true;
+    return words.some((k) => {
+      const at = text.indexOf(k);
+      return at !== -1 && !letter(text[at - 1]) && !letter(text[at + k.length]);
+    });
+  });
 }
 
 // One child process per shard, each with its own browser, all against the one
@@ -3830,6 +3936,7 @@ async function main() {
   const results = parts.flatMap((p) => p.results);
   const relaunches = parts.reduce((sum, p) => sum + p.browserRelaunches, 0);
   const failures = results.filter((r) => !r.pass);
+  const untranslated = LANG ? inEnglish([...new Set(parts.flatMap((p) => p.untranslated ?? []))].sort()) : [];
   const wallMs = Date.now() - wallStart;
   console.log(
     `=== ${results.length - failures.length}/${results.length} passed, ${failures.length} failed. Wall time: ${(wallMs / 1000).toFixed(1)}s` +
@@ -3838,9 +3945,13 @@ async function main() {
   for (const f of failures) {
     console.log(`  - ${f.name}: ${f.detail}`);
     const pattern = f.name.replace(/[^\w ]+/g, '.*').replace(/'/g, '.');
-    console.log(`    again: npm run component-check -- --shards 1 --seed ${SEED} --only '${pattern}'`);
+    console.log(`    again: npm run component-check -- --shards 1 --seed ${SEED}${LANG ? ` --lang ${LANG}` : ''} --only '${pattern}'`);
   }
-  if (!ONLY) {
+  if (untranslated.length) {
+    console.log(`${untranslated.length} texts were drawn without a translation:`);
+    for (const text of untranslated) console.log(`  ${JSON.stringify(text.slice(0, 160))}`);
+  }
+  if (!ONLY && !LANG) {
     const half = `${SUMMARY}.${process.pid}`;
     fs.writeFileSync(
       half,
@@ -3848,7 +3959,7 @@ async function main() {
     );
     fs.renameSync(half, SUMMARY);
   }
-  return results.length > 0 && failures.length === 0;
+  return results.length > 0 && failures.length === 0 && !untranslated.length;
 }
 
 main()

@@ -1,3 +1,4 @@
+import { say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import { MENU_BORDER } from '../../ui/theme';
@@ -164,7 +165,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
       width: columns.leftColW - TREE_ENTRY_INDENT,
       items: classes,
       idFor: (cls) => cls,
-      labelFor: (cls) => `${quasiparticleLabel(cls)}${cls === current ? ' (current)' : ''}`,
+      labelFor: (cls) => (cls === current ? say('{particle} (current)', { particle: quasiparticleLabel(cls) }) : quasiparticleLabel(cls)),
       signFor: (cls) => cls,
       selectedId: previewClass,
       page: scene.curieClassPage,
@@ -237,14 +238,17 @@ function renderUltimateColumn(
   const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
 
   const statusLabel = !isUnlocked
-    ? `Not yet unlocked. ${quasiparticleLabel(previewClass)} costs ${ULTIMATE_CLASS_UNLOCK_COST} qumatessence.`
+    ? say('Not yet unlocked. {particle} costs {cost} qumatessence.', { particle: quasiparticleLabel(previewClass), cost: ULTIMATE_CLASS_UNLOCK_COST })
     : previewClass === assigned
-    ? `Already carrying ${quasiparticleLabel(previewClass)}.`
+    ? say('Already carrying {particle}.', { particle: quasiparticleLabel(previewClass) })
     : reverted && previewClass === activeClass
-    ? `Carrying ${quasiparticleLabel(assigned)}, reverted to ${quasiparticleLabel(activeClass)} (this form can't host it).`
+    ? say("Carrying {particle}, reverted to {fallback} (this form can't host it).", {
+        particle: quasiparticleLabel(assigned),
+        fallback: quasiparticleLabel(activeClass),
+      })
     : classUnlocked
-    ? `${quasiparticleLabel(previewClass)} is already yours. Carrying it again is free.`
-    : `${quasiparticleLabel(previewClass)} costs ${ULTIMATE_CLASS_UNLOCK_COST} qumatessence to unlock.`;
+    ? say('{particle} is already yours. Carrying it again is free.', { particle: quasiparticleLabel(previewClass) })
+    : say('{particle} costs {cost} qumatessence to unlock.', { particle: quasiparticleLabel(previewClass), cost: ULTIMATE_CLASS_UNLOCK_COST });
 
   // Nothing to sell either where the move has reverted to the previewed class:
   // it already fights with it for free, so an unlock would buy nothing.
@@ -252,7 +256,7 @@ function renderUltimateColumn(
     isUnlocked && (previewClass === assigned || (reverted && previewClass === activeClass && !classUnlocked))
       ? undefined
       : {
-          label: classUnlocked ? `Carry ${quasiparticleLabel(previewClass)}` : `Unlock ${quasiparticleLabel(previewClass)}`,
+          label: say(classUnlocked ? 'Carry {particle}' : 'Unlock {particle}', { particle: quasiparticleLabel(previewClass) }),
           onClick: () => pickUltimateClass(scene, id, previewClass),
           dimmed: !classUnlocked && tokens < ULTIMATE_CLASS_UNLOCK_COST,
         };

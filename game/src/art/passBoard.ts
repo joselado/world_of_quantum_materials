@@ -1,3 +1,4 @@
+import { say } from '../i18n';
 import Phaser from 'phaser';
 import { STORY_LAVENDER } from '../ui/theme';
 
@@ -31,7 +32,7 @@ export function makePassBoard(scene: Phaser.Scene, size: number, destination: st
   // plank: world names run from "Qumatex" to "The Devouring Mirror", and a
   // board whose text overflows its own board is worse than a wide board.
   const label = scene.add
-    .text(0, 0, `To ${destination}`, {
+    .text(0, 0, say('To {place}', { place: destination }), {
       fontSize: `${Math.round(size * 0.3)}px`,
       color: '#efe6ff',
       fontStyle: 'bold',

@@ -1,3 +1,4 @@
+import { say, sayCount, tr } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -188,7 +189,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     const onClick = () => {
       if (!full && !inPressGrace()) buySlot(scene);
     };
-    const labels = full ? ['All slots owned', 'All owned'] : [`Buy slot ${slots + 1} (${cost})`, `Buy (${cost})`];
+    const labels = full ? ['All slots owned', 'All owned'] : [say('Buy slot {n} ({cost})', { n: slots + 1, cost }), say('Buy ({cost})', { cost })];
     let btn = scene.addDialogueButtonAt(chromeBlock, 0, atY, labels[0], onClick, columns.leftColW, slotButtonPx);
     if (btn.width > room) {
       btn.destroy();
@@ -243,18 +244,24 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     detailBlock.add(descText);
     rightY += descText.height + 6;
 
-    const slotWord = passive.slots === 1 ? 'slot' : 'slots';
     const free = slots - passiveSlotsUsed(active);
     const tooFewSlots = passive.slots > slots;
     const displaced = displacedBy(id, active, slots).map((a) => PASSIVES[a].name);
     let status: string;
-    if (!isLearned) status = `Costs ${passive.cost} qumatessence to learn. Takes ${passive.slots} ${slotWord}.`;
-    else if (isActive) status = `${name} is active, taking ${passive.slots} of your ${slots} ${slots === 1 ? 'slot' : 'slots'}.`;
-    else if (tooFewSlots) status = `Learned, but not active: it takes ${passive.slots} ${slotWord} and your crystal owns ${slots}.`;
-    else if (displaced.length === 0) status = `Learned, but not currently active. Takes ${passive.slots} ${slotWord}; ${free} free.`;
+    if (!isLearned) status = sayCount(passive.slots, 'Costs {cost} qumatessence to learn. Takes {n} slot.', 'Costs {cost} qumatessence to learn. Takes {n} slots.', { cost: passive.cost });
+    else if (isActive) status = sayCount(slots, '{name} is active, taking {taken} of your {n} slot.', '{name} is active, taking {taken} of your {n} slots.', { name, taken: passive.slots });
+    else if (tooFewSlots) status = sayCount(passive.slots, 'Learned, but not active. It takes {n} slot and your crystal owns {slots}.', 'Learned, but not active. It takes {n} slots and your crystal owns {slots}.', { slots });
+    else if (displaced.length === 0) status = sayCount(passive.slots, 'Learned, but not currently active. Takes {n} slot, {free} free.', 'Learned, but not currently active. Takes {n} slots, {free} free.', { free });
     else {
-      const names = displaced.length > 1 ? `${displaced.slice(0, -1).join(', ')} and ${displaced[displaced.length - 1]}` : displaced[0];
-      status = `Learned, but not currently active. Takes ${passive.slots} ${slotWord}; making it active sets ${names} aside.`;
+      const shown = displaced.map(tr);
+      const last = shown[shown.length - 1];
+      const names = shown.length > 1 ? say('{names} and {last}', { names: shown.slice(0, -1).join(', '), last }) : last;
+      status = sayCount(
+        passive.slots,
+        'Learned, but not currently active. Takes {n} slot. Making it active sets {names} aside.',
+        'Learned, but not currently active. Takes {n} slots. Making it active sets {names} aside.',
+        { names }
+      );
     }
     rightY = renderStatusAndConfirm({
       scene,
@@ -264,7 +271,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
       colW: columns.rightColW,
       status,
       confirm: {
-        label: !isLearned ? `Learn ${name}` : isActive ? `Set ${name} aside` : `Make ${name} active`,
+        label: say(!isLearned ? 'Learn {name}' : isActive ? 'Set {name} aside' : 'Make {name} active', { name }),
         onClick: () => {
           if (!isLearned) buyPassive(scene, id, passive.cost);
           else if (isActive) deactivatePassive(scene, id);

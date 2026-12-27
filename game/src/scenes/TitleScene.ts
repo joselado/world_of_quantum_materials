@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { LANGUAGES, capitals, chooseLanguage, deviceLanguage, languageChosen, say } from '../i18n';
 import { changeScene } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
@@ -11,11 +12,10 @@ import { buildQumatuomiMap, drawQumatuomiPlate, QUMATUOMI_NATIVE_W } from '../ar
 import { hashSeed, seededRandom } from '../art/colors';
 import { makeHalo } from '../art/tokens';
 import { LOGO_FONT_FAMILY } from '../ui/gameFont';
-import { ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
+import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
 import { drawStarNetwork } from '../art/stars';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
-import { TYPE_LOOK } from '../data/materials';
-import type { MaterialType } from '../data/types';
+import { PLAYER_MATERIAL, findMaterialByName } from '../data/materials';
 import { fontPx, fontScale } from '../ui/text';
 import { forFinger } from '../ui/touch';
 import { isHandheldDevice } from '../data/settings';
@@ -23,7 +23,7 @@ import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { addScrim } from './panels/scrim';
 
-type ShowcaseEntry = { type: MaterialType; size: number; dx: number; dy: number; duration: number; delay: number };
+type ShowcaseEntry = { name: string; size: number; dx: number; dy: number; duration: number; delay: number };
 
 // How the two framing elements sit around the showcase/title/buttons stack:
 // the finished star network (art/stars.ts's World 10 form) across the top of
@@ -57,14 +57,18 @@ const TITLE_WORDS_SHADE = { offsetX: 0, offsetY: 0, color: '#060a24', blur: 7, f
 // The game's name is a drawn thing and not reading text, so its size does not
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
+const TITLE_LOGO_MAX_W = CANVAS_W - 40;
 
-// A "character-select roster" branding image -- every one of data/materials.ts's
-// TYPE_LOOK entries shown at once (purely a "world full of different
-// materials" image, independent of the player's own save/current form; the
-// Hub is where the player's own crystal gets its own moment), arranged as
-// two rows rather than one big cluster so the whole thing stays a shallow
-// band instead of eating vertical space the title/buttons below need. `dx`/
-// `dy` are offsets from drawShowcaseCrystals's own `(centerX, topY)`
+// A "character-select roster" branding image: fourteen compounds of the game as
+// they are met in it, chosen so that no two look alike: all ten habits a
+// crystal can have are here, and two that share one differ in colour. It says "a world full of different materials", whatever the
+// player's own save holds; the Hub is where the player's own crystal gets its
+// own moment. No fusion stands among them: a fusion is something the player
+// makes, and it is drawn as two bodies in one.
+//
+// They stand in two rows rather than one big cluster so the whole thing stays a
+// shallow band instead of eating vertical space the title/buttons below need.
+// `dx`/`dy` are offsets from drawShowcaseCrystals's own `(centerX, topY)`
 // origin, not absolute canvas coordinates.
 //
 // Every entry in a row is the same size. A roster image is a comparison, and
@@ -76,26 +80,26 @@ const TITLE_LOGO_PX = 48;
 // Back row: smaller, more numerous, spread across most of the canvas width
 // -- reads as a shelf of specimens rather than a decorative cluster.
 const FAR_SHOWCASE: ShowcaseEntry[] = [
-  { type: 'metal', size: 15, dx: -360, dy: 14, duration: 1300, delay: 0 },
-  { type: 'insulator', size: 15, dx: -270, dy: 20, duration: 1400, delay: 140 },
-  { type: 'semiconductor', size: 15, dx: -180, dy: 10, duration: 1250, delay: 260 },
-  { type: 'insulatingMagnet', size: 15, dx: -90, dy: 16, duration: 1350, delay: 320 },
-  { type: 'quantumSpinLiquid', size: 15, dx: 0, dy: 18, duration: 1500, delay: 60 },
-  { type: 'kondoHeavyFermion', size: 15, dx: 90, dy: 12, duration: 1350, delay: 200 },
-  { type: 'chernInsulator', size: 15, dx: 180, dy: 20, duration: 1200, delay: 100 },
-  { type: 'ferroelectric', size: 15, dx: 270, dy: 10, duration: 1450, delay: 40 },
-  { type: 'multiferroic', size: 15, dx: 360, dy: 16, duration: 1300, delay: 220 },
+  { name: 'Graphene', size: 15, dx: -360, dy: 14, duration: 1300, delay: 0 },
+  { name: 'Strontium Copper Borate', size: 15, dx: -270, dy: 20, duration: 1400, delay: 140 },
+  { name: 'Monolayer NiI₂', size: 15, dx: -180, dy: 10, duration: 1250, delay: 260 },
+  { name: 'Diamond', size: 15, dx: -90, dy: 16, duration: 1350, delay: 320 },
+  { name: 'Monolayer SnTe', size: 15, dx: 0, dy: 18, duration: 1500, delay: 60 },
+  { name: 'Fe(Te,Se)', size: 15, dx: 90, dy: 12, duration: 1350, delay: 200 },
+  { name: 'Cerium Cobalt Indide', size: 15, dx: 180, dy: 20, duration: 1200, delay: 100 },
+  { name: 'Europium Oxide', size: 15, dx: 270, dy: 10, duration: 1450, delay: 40 },
+  { name: 'Gallium Nitride', size: 15, dx: 360, dy: 16, duration: 1300, delay: 220 },
 ];
 // Front row: fewer and nearer, so bigger than the back row -- and uniform
 // within itself, for the reason above. The centre entry is still drawn last,
 // so where the row's own bobbing brings two together the middle one passes in
 // front.
 const NEAR_SHOWCASE: ShowcaseEntry[] = [
-  { type: 'metallicMagnet', size: 32, dx: -280, dy: 58, duration: 1150, delay: 260 },
-  { type: 'superconductor', size: 32, dx: -140, dy: 54, duration: 1250, delay: 60 },
-  { type: 'quantumSpinHall', size: 32, dx: 0, dy: 58, duration: 1100, delay: 0 },
-  { type: 'chernSuperconductor', size: 32, dx: 140, dy: 54, duration: 1300, delay: 120 },
-  { type: 'fractionalChern', size: 32, dx: 280, dy: 58, duration: 1400, delay: 180 },
+  { name: 'Iron', size: 32, dx: -280, dy: 58, duration: 1150, delay: 260 },
+  { name: 'Silicon', size: 32, dx: -140, dy: 54, duration: 1250, delay: 60 },
+  { name: 'Bi₂Te₃', size: 32, dx: 0, dy: 58, duration: 1100, delay: 0 },
+  { name: 'MnBi₂Te₄', size: 32, dx: 140, dy: 54, duration: 1300, delay: 120 },
+  { name: 'Hafnium Oxide', size: 32, dx: 280, dy: 58, duration: 1400, delay: 180 },
 ];
 
 // The game's actual boot scene (main.ts lists this first) -- also where one
@@ -121,7 +125,7 @@ export class TitleScene extends Phaser.Scene {
   // dialogueContainer: the popup draws over the screen but does not stop
   // clicks reaching what is under it, and a mode switch made under an open
   // "erase your save?" would change which save it is about.
-  private eraseConfirm: Phaser.GameObjects.Container | null = null;
+  private popup: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('Title');
@@ -134,7 +138,7 @@ export class TitleScene extends Phaser.Scene {
     const registry = this.game.registry;
     // Phaser reuses the scene instance, so a popup left open when the player
     // last started from here was destroyed with that visit's display list.
-    this.eraseConfirm = null;
+    this.popup = null;
 
     // Which mode is preselected when the title screen loads. A player who
     // came back here from the Lab's own Title Screen station mid-session
@@ -169,16 +173,23 @@ export class TitleScene extends Phaser.Scene {
     // title, before the game has said a word about it. update() below
     // redraws it each frame for the twinkle.
     this.starsG = addFastGraphics(this);
-    this.redrawContent(registry);
+    installFullscreenKey(this);
+    if (languageChosen()) this.openTitle();
+    else this.askLanguage(() => this.openTitle());
+  }
+
+  // The name, the buttons and the key that begins.
+  private openTitle() {
+    this.redrawContent(this.game.registry);
 
     // Once, so a held or repeated SPACE can't queue the Hub twice; a press
-    // the open erase confirm refuses re-arms it for the next one.
-    const onSpace = () => {
-      if (this.eraseConfirm) this.input.keyboard!.once('keydown-SPACE', onSpace);
+    // an open popup refuses re-arms it for the next one, and so does the key
+    // still held down from picking a language.
+    const onSpace = (event: KeyboardEvent) => {
+      if (this.popup || event.repeat) this.input.keyboard!.once('keydown-SPACE', onSpace);
       else this.start();
     };
     this.input.keyboard!.once('keydown-SPACE', onSpace);
-    installFullscreenKey(this);
   }
 
   update(time: number) {
@@ -339,7 +350,7 @@ export class TitleScene extends Phaser.Scene {
     let y = this.drawShowcaseCrystals(root, 8);
 
     const title = this.add
-      .text(CANVAS_W / 2, y, 'WORLD OF QUANTUM MATERIALS', {
+      .text(CANVAS_W / 2, y, capitals('World of Quantum Materials'), {
         fontFamily: LOGO_FONT_FAMILY,
         fontSize: `${TITLE_LOGO_PX}px`,
         color: '#ffffff',
@@ -347,6 +358,8 @@ export class TitleScene extends Phaser.Scene {
         strokeThickness: 9,
       })
       .setOrigin(0.5, 0);
+    // One line in every language: a longer name is set smaller.
+    if (title.width > TITLE_LOGO_MAX_W) title.setFontSize(Math.floor((TITLE_LOGO_PX * TITLE_LOGO_MAX_W) / title.width));
     // Lit from above like every plate, with the horizon of the light through
     // the middle of the letters.
     const shine = title.context.createLinearGradient(0, title.height * 0.2, 0, title.height * 0.84);
@@ -420,21 +433,21 @@ export class TitleScene extends Phaser.Scene {
   // pattern every other panel in the game uses, so the confirm text fits its
   // frame at every Text Size preset.
   private confirmNewGame() {
-    if (this.eraseConfirm) return;
+    if (this.popup) return;
     // The slot this popup asks about, fixed when it opens: the question on
     // screen is about the save the player was looking at when they asked.
     const superposition = !!this.game.registry.get('superpositionMode');
     const panelWidth = 420;
     const top = 20;
     const container = this.add.container(0, 0).setDepth(200);
-    this.eraseConfirm = container;
+    this.popup = container;
     // The same dark layer every other panel in the game stands on
     // (scenes/panels/scrim.ts), directly under this one.
     const scrim = addScrim(this).setDepth(199);
     const close = () => {
       scrim.destroy();
       container.destroy();
-      this.eraseConfirm = null;
+      this.popup = null;
       // The main button lies under the two of this popup.
       armPressGrace();
     };
@@ -506,9 +519,71 @@ export class TitleScene extends Phaser.Scene {
     armPressGrace();
   }
 
+  // The question of the very first visit, before the title says a word: every
+  // language under its own name, in columns of six, over the sky and the map.
+  // The plate it starts on is the language of the device. A finger or the
+  // mouse picks one, and so do the arrow keys with Space or Enter. Once
+  // answered it is not asked again, and Settings changes it.
+  private askLanguage(answered: () => void) {
+    const container = this.add.container(0, 0).setDepth(200);
+    let at = LANGUAGES.findIndex((l) => l.id === deviceLanguage());
+    let picking = false;
+    const pick = (i: number) => {
+      if (picking || inPressGrace()) return;
+      picking = true;
+      void chooseLanguage(LANGUAGES[i].id).then((changed) => {
+        picking = false;
+        if (!changed) return;
+        this.input.keyboard!.off('keydown', onKey);
+        container.destroy();
+        armPressGrace();
+        answered();
+      });
+    };
+    const plates = LANGUAGES.map((l, i) => {
+      const plate = this.add
+        .text(0, 0, l.name, { fontSize: fontPx(this, 16), backgroundColor: PLATE_BUTTON, padding: { x: 24, y: 8 } })
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => pick(i));
+      container.add(plate);
+      return plate;
+    });
+    const light = () =>
+      plates.forEach((plate, i) => plate.setColor(i === at ? ON_CHOSEN : ON_BUTTON).setBackgroundColor(i === at ? PLATE_CHOSEN : PLATE_BUTTON));
+    light();
+    plates.forEach((plate) => forFinger(plate).setOrigin(0.5, 0));
+
+    const perColumn = 6;
+    const steps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -perColumn, ArrowRight: perColumn };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      if (event.key === ' ' || event.key === 'Enter') return pick(at);
+      const next = at + (steps[event.key] ?? 0);
+      if (next === at || !LANGUAGES[next]) return;
+      at = next;
+      light();
+    };
+    this.input.keyboard!.on('keydown', onKey);
+
+    const gap = 12;
+    const pad = 24;
+    const columnW = Math.max(...plates.map((p) => p.width)) + 2 * gap;
+    const rowH = plates[0].height + gap;
+    const columns = Math.ceil(plates.length / perColumn);
+    const rows = Math.min(perColumn, plates.length);
+    const width = columns * columnW + 2 * pad;
+    const height = rows * rowH - gap + 2 * pad;
+    const left = CANVAS_W / 2 - width / 2 + pad;
+    const top = Math.round((CANVAS_H - height) / 2);
+    plates.forEach((plate, i) =>
+      plate.setPosition(left + (Math.floor(i / perColumn) + 0.5) * columnW, top + pad + (i % perColumn) * rowH)
+    );
+    container.addAt(addPanelFrame(this, CANVAS_W / 2, top + height / 2, width, height, MENU_BORDER), 0);
+  }
+
   private addBeginHint(root: Phaser.GameObjects.Container, y: number, label: string): number {
     const hint = this.add
-      .text(CANVAS_W / 2, y, isHandheldDevice() ? `Tap ${label} to begin` : `Press SPACE or click ${label} to begin`, {
+      .text(CANVAS_W / 2, y, say(isHandheldDevice() ? 'Tap {label} to begin' : 'Press SPACE or click {label} to begin', { label }), {
         fontSize: fontPx(this, 12),
         color: TITLE_WORDS,
         shadow: TITLE_WORDS_SHADE,
@@ -535,7 +610,7 @@ export class TitleScene extends Phaser.Scene {
   // running `y`.
   private addModeSelector(root: Phaser.GameObjects.Container, registry: Phaser.Data.DataManager, y: number): number {
     const heading = this.add
-      .text(CANVAS_W / 2, y, 'Choose your mode:', {
+      .text(CANVAS_W / 2, y, 'Choose your mode', {
         fontSize: fontPx(this, 12),
         color: TITLE_WORDS,
         shadow: TITLE_WORDS_SHADE,
@@ -597,13 +672,13 @@ export class TitleScene extends Phaser.Scene {
     // The grace is for the second press of a double one: the screen is laid out
     // anew, and the erase link may now lie where the button was.
     storyBtn.on('pointerdown', () => {
-      if (this.eraseConfirm || !isSuperposition()) return;
+      if (this.popup || !isSuperposition()) return;
       this.loadIntoRegistry(false);
       this.redrawContent(registry);
       armPressGrace();
     });
     superBtn.on('pointerdown', () => {
-      if (this.eraseConfirm || isSuperposition()) return;
+      if (this.popup || isSuperposition()) return;
       this.loadIntoRegistry(true);
       this.redrawContent(registry);
       armPressGrace();
@@ -651,8 +726,8 @@ export class TitleScene extends Phaser.Scene {
     const centerX = CANVAS_W / 2;
     let maxBottom = topY;
     [...FAR_SHOWCASE, ...NEAR_SHOWCASE].forEach((entry) => {
-      const look = TYPE_LOOK[entry.type];
-      const crystal = makeCrystal(this, entry.size, look.color, look.variant);
+      const look = findMaterialByName(entry.name) ?? PLAYER_MATERIAL;
+      const crystal = makeCrystal(this, entry.size, look.color, look.variant, { seed: look.name });
       crystal.addAt(makeHalo(this, entry.size * 3.1, look.color, entry.delay * 9), 0);
       const entryY = topY + entry.dy;
       crystal.setPosition(centerX + entry.dx, entryY);
@@ -675,7 +750,7 @@ export class TitleScene extends Phaser.Scene {
   // another tab may have played on: everything from here on writes the whole
   // slot back.
   private start() {
-    if (this.eraseConfirm) return;
+    if (this.popup) return;
     this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
     changeScene(this, 'Hub');
   }

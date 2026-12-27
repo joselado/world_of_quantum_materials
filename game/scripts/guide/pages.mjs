@@ -60,12 +60,12 @@ export function buildGuide({ repo, data }) {
   const table = (t, cls = '') => `<table class="${cls}"><thead><tr>${t.head.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const list = (items, cls = '') => `<ul class="${cls}">${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
   // A list that names a price in every line is a price list.
-  const isPrices = (b) => b.kind === 'list' && b.raw.some((i) => /qumatessence|: (always )?free/.test(i)) && b.raw.every((i) => i.length < 200);
+  const isPrices = (b) => b.kind === 'list' && b.raw.some((i) => / costs .*qumatessence|is (always )?free/s.test(i)) && b.raw.every((i) => i.length < 200);
   const prices = (items) =>
     `<div class="prices"><h4>Prices</h4><ul>${items
       .map((i) => {
-        const [what, ...price] = i.split(/: (?=[^:]*$)/);
-        return price.length ? `<li><span>${what}</span><b>${price.join(': ').replace(/ qumatessence/, '<em></em>')}</b></li>` : `<li><span>${i}</span></li>`;
+        const [, what, price, rest] = /^(.*?) (?:costs|is) (\d+\s+qumatessence(?: each)?|(?:always )?free)(.*)$/s.exec(i) ?? [];
+        return price ? `<li><span>${what}${rest}</span><b>${price.replace(/\s+qumatessence/, '<em></em>')}</b></li>` : `<li><span>${i}</span></li>`;
       })
       .join('')}</ul></div>`;
   const blocks = (list_, { pictures = true, top = 2 } = {}) =>
@@ -135,7 +135,7 @@ export function buildGuide({ repo, data }) {
       `<h1 class="wide">How it plays</h1>${part('Explore')}${shot('overworld.png', 'The road, with qumatessence and a wild crystal on it')}${part('Get ambushed')}${shot('encounter.png', 'A wild crystal asks before it fights')}${shot('encounter-supercon.png', 'Every world asks about its own physics')}${part('Grow')}${shot('mentor-dresselhaus.png', 'A guardian and what they offer')}${part('Face the boss')}${shot('battle-boss.png', 'A golem holds the pass')}${part('Walk back anytime')}`,
       { toc: 'How it plays', head: 'How it plays', fill: ['art/land-6.jpg'] }
     ),
-    flow('start', `<h1 class="wide">Two ways to play</h1>${blocks(readme('Story Mode vs. Superposition Mode'), { pictures: false })}${shot('superposition-bloch.png', 'Superposition Mode: every world is open at once')}<h2>Tutorial</h2>${blocks(readme('Tutorial'))}`, { toc: 'The two modes', head: 'The two modes', fill: ['art/land-8.jpg'] })
+    flow('start', `<h1 class="wide">Two ways to play</h1>${blocks(readme('Story Mode vs. Superposition Mode'), { pictures: false })}${shot('superposition-bloch.png', 'In Superposition Mode every world is open at once')}<h2>Tutorial</h2>${blocks(readme('Tutorial'))}`, { toc: 'The two modes', head: 'The two modes', fill: ['art/land-8.jpg'] })
   );
 
   // A picture with numbered places on it, and the README list that says what
@@ -175,7 +175,7 @@ export function buildGuide({ repo, data }) {
   out.push(
     flow(
       'battle',
-      `<h1 class="wide">How a battle works</h1>${part('Battle').replace(/^<h2>[^<]*<\/h2>/, '')}${callouts('art/battle.jpg', screen, (name) => places[name])}${blocks(basics.slice(0, cut).filter((b) => b !== screen && !b.text?.startsWith('What you see')))}${statBox}${shot('battle-mismatch.png', 'No natural defense: the magnon lands at double damage')}${shot('battle-victory.png', 'The end of a battle: the reward, and the physics')}${shot('battle-boss.png', 'A golem has its bar across the top')}${shot('battle-analytic-move.png', 'Some moves ask a question before they land')}`,
+      `<h1 class="wide">How a battle works</h1>${part('Battle').replace(/^<h2>[^<]*<\/h2>/, '')}${callouts('art/battle.jpg', screen, (name) => places[name])}${blocks(basics.slice(0, cut).filter((b) => b !== screen && !b.text?.startsWith('What you see')))}${statBox}${shot('battle-mismatch.png', 'No natural defense, so the magnon lands at double damage')}${shot('battle-victory.png', 'The end of a battle, with the reward and the physics')}${shot('battle-boss.png', 'A golem has its bar across the top')}${shot('battle-analytic-move.png', 'Some moves ask a question before they land')}`,
       { toc: 'How a battle works', level: 1, id: 'battle', head: 'How a battle works', fill: ['art/pass-5.jpg'] }
     )
   );
@@ -202,7 +202,7 @@ export function buildGuide({ repo, data }) {
     const color = ink(mix(x.colors.path, x.colors.skyTop, 0.35));
     const paper = hex(mix(0xffffff, x.colors.path, 0.16));
     const style = `--accent:${color};--paper:${paper};`;
-    docs.section('crystals.md', `World ${w}: ${topicOf(w).replace(/<[^>]+>/g, '')}`);
+    docs.section('crystals.md', `World ${w}, ${topicOf(w).replace(/<[^>]+>/g, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`);
     const story = w < 10 ? docs.section('storyline.md', `${w}. ${x.name}`) : [];
     const [topic, ...told] = story.filter((b) => b.kind === 'text');
     const lore = w < 10 ? blocks(told) : `${blocks([x.lore.page1, x.lore.page2].join('\n\n').split('\n\n').map((t) => ({ kind: 'text', html: escape(t).replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’') })))}${blocks(topics.filter((b) => b.kind === 'text' && b.text.startsWith('The wild crystals of the last world')))}<p class="closing"><a class="ref" href="#sealed" data-ref="sealed">The rest of this world is in the sealed part</a></p>`;
@@ -223,7 +223,7 @@ export function buildGuide({ repo, data }) {
     out.push(
       page(
         'worlds',
-        `<div class="body stack"><h2>Wild crystals</h2><div class="cards ${size}${list_.length > 12 ? ' five' : ''}">${list_.map(card).join('')}</div>${w === 9 ? `<p class="note">${docs.section('crystals.md', 'Crystals', { deep: false }).filter((b) => b.kind === 'text')[0].html.replace(/^.*?World 9 is the exception:/s, 'Not only these:')}</p>` : ''}<div class="picture">${img(w === 10 ? 'art/land-10.jpg' : `art/pass-${w}.jpg`)}</div><div class="pair"><div class="plate guard" style="--c:${ink(parseInt(guardian.color.slice(1), 16))}">${img(`art/guardian-${guardian.id}-small.jpg`)}<div><small>Guardian</small><h3>${guardian.name}</h3><p>${escape(guardian.blurb)}</p><p><a class="ref" href="#guardian-${guardian.id}" data-ref="guardian-${guardian.id}">Profile</a></p></div></div><div class="plate golem">${img(w === 10 ? 'art/world-10.jpg' : `art/golem-${w}.jpg`)}<div><small>${w === 10 ? 'At the end' : 'Golem'}</small>${golemText}</div></div></div></div>`,
+        `<div class="body stack"><h2>Wild crystals</h2><div class="cards ${size}${list_.length > 12 ? ' five' : ''}">${list_.map(card).join('')}</div>${w === 9 ? `<p class="note">${docs.section('crystals.md', 'Crystals', { deep: false }).filter((b) => b.kind === 'text')[0].html.replace(/^.*?World 9 is the exception\./s, 'Not only these.')}</p>` : ''}<div class="picture">${img(w === 10 ? 'art/land-10.jpg' : `art/pass-${w}.jpg`)}</div><div class="pair"><div class="plate guard" style="--c:${ink(parseInt(guardian.color.slice(1), 16))}">${img(`art/guardian-${guardian.id}-small.jpg`)}<div><small>Guardian</small><h3>${guardian.name}</h3><p>${escape(guardian.blurb)}</p><p><a class="ref" href="#guardian-${guardian.id}" data-ref="guardian-${guardian.id}">Profile</a></p></div></div><div class="plate golem">${img(w === 10 ? 'art/world-10.jpg' : `art/golem-${w}.jpg`)}<div><small>${w === 10 ? 'At the end' : 'Golem'}</small>${golemText}</div></div></div></div>`,
         { cls: 'world', side: 'right', style, head: x.name }
       )
     );
@@ -250,7 +250,7 @@ export function buildGuide({ repo, data }) {
     out.push(
       flow(
         'guardians',
-        `<div class="wide profile" style="--c:${c}">${img(`art/guardian-${g.id}.jpg`)}<div><small>World ${g.world}: ${data.worlds[g.world].name}</small><h1>${g.name}</h1><p class="teach">${escape(g.blurb)}</p><blockquote>“${escape(g.quote.replace(/^"|"$/g, '')).replace(/'/g, '’')}”</blockquote></div></div>${blocks(own.filter((b) => b.kind !== 'pictures' && b.kind !== 'table'))}${shop}${passives ? table(passives, 'wide') : ''}${shot(panel.src, panel.alt)}`,
+        `<div class="wide profile" style="--c:${c}">${img(`art/guardian-${g.id}.jpg`)}<div><small>World ${g.world}, ${data.worlds[g.world].name}</small><h1>${g.name}</h1><p class="teach">${escape(g.blurb)}</p><blockquote>“${escape(g.quote.replace(/^"|"$/g, '')).replace(/'/g, '’')}”</blockquote></div></div>${blocks(own.filter((b) => b.kind !== 'pictures' && b.kind !== 'table'))}${shop}${passives ? table(passives, 'wide') : ''}${shot(panel.src, panel.alt)}`,
         { cls: 'guardian', toc: g.name, id: `guardian-${g.id}`, head: g.name, style: `--accent:${c};`, fill: [`art/away-${g.world}.jpg`] }
       )
     );
@@ -293,11 +293,11 @@ export function buildGuide({ repo, data }) {
   const storyBlocks = last.filter((b) => b.kind !== 'quote');
   const forms = [['golem-10', 'The Adapted'], ['golem-model', 'The Model of You'], ['golem-quantum', 'The Quantum Adapted']];
   out.push(
-    page('sealed', `${img('art/pass-10.jpg', 'bleed mirror')}<div class="shade"></div><div class="seal"><b>Sealed</b><h1>Stop here</h1><p>The pages behind this one tell what waits at the end of the road, and how the story ends. That reveal only lands once.</p><p>Come back when you have beaten the last world.</p></div>`, { cls: 'full dark nofoot', side: 'right', toc: 'The sealed part: how it ends', level: 1, id: 'sealed' }),
+    page('sealed', `${img('art/pass-10.jpg', 'bleed mirror')}<div class="shade"></div><div class="seal"><b>Sealed</b><h1>Stop here</h1><p>The pages behind this one tell what waits at the end of the road, and how the story ends. That reveal only lands once.</p><p>Come back when you have beaten the last world.</p></div>`, { cls: 'full dark nofoot', side: 'right', toc: 'The sealed part, how it ends', level: 1, id: 'sealed' }),
     flow(
       'sealed',
       `<h1 class="wide">The Devouring Mirror</h1>${blocks(storyBlocks)}<div class="wide forms">${forms.map(([f, name]) => `<figure>${img(`art/${f}.jpg`)}<figcaption>${name}</figcaption></figure>`).join('')}</div><h2>How the last fight works</h2>${blocks(docs.spoilers('crystals.md'))}<h2>Bloch and the epochs</h2>${blocks(docs.spoilers('guardians.md').map((b) => (b.kind === 'list' ? { kind: 'text', html: b.items[0] } : b)))}<h1 class="wide">The ending</h1>${blocks(docs.section('storyline.md', 'The ending'))}<h1 class="wide">After the ending</h1>${blocks(docs.section('storyline.md', 'After the ending'))}`,
-      { cls: 'dark night', head: 'Sealed: how it ends', side: '', fill: ['art/world-10.jpg'] }
+      { cls: 'dark night', head: 'Sealed, how it ends', side: '', fill: ['art/world-10.jpg'] }
     ),
     page('', `${img('art/world-1.jpg', 'bleed')}<div class="back">${logo}<p>${blocksText(docs)}</p><p class="url"><a href="${PLAY}">${PLAY.replace('https://', '')}</a></p><p class="url small"><a href="${REPO}">${REPO.replace('https://', '')}</a></p></div>`, { cls: 'full dark nofoot', side: 'left' })
   );

@@ -1,3 +1,4 @@
+import { say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import Phaser from 'phaser';
 import { addPanelFrame, PANEL_TITLE_PAD } from '../../ui/waveFrame';
@@ -240,7 +241,7 @@ function renderMoveLevelList(
       centerX: columns.rightColCenterX,
       y: rightY,
       colW: columns.rightColW,
-      status: `Already at "${MOVE_LEVEL_NAMES[3]}", the highest correction I can draw.`,
+      status: say('Already at "{level}", the highest correction I can draw.', { level: MOVE_LEVEL_NAMES[3] }),
     });
   } else {
     const nextLevel = (unlocked + 1) as 1 | 2 | 3;
@@ -252,9 +253,13 @@ function renderMoveLevelList(
       centerX: columns.rightColCenterX,
       y: rightY,
       colW: columns.rightColW,
-      status: `Level to "${MOVE_LEVEL_NAMES[nextLevel]}": ${streak} questions in a row, ${cost} qumatessence paid whether it lands or not.`,
+      status: say('Level to "{level}" takes {streak} questions in a row, and {cost} qumatessence is paid whether it lands or not.', {
+        level: MOVE_LEVEL_NAMES[nextLevel],
+        streak,
+        cost,
+      }),
       confirm: {
-        label: `Level to "${MOVE_LEVEL_NAMES[nextLevel]}"`,
+        label: say('Level to "{level}"', { level: MOVE_LEVEL_NAMES[nextLevel] }),
         onClick: () => startLevelUp(scene, move, nextLevel, cost),
         dimmed: tokens < cost,
       },
@@ -295,7 +300,7 @@ function renderCarriedLevelRow(
   if (unlocked <= 0) return y;
 
   const caption = scene.add
-    .text(centerX - colW / 2, y, 'Swing it at:', {
+    .text(centerX - colW / 2, y, 'Swing it at', {
       fontSize: `${notePx(scene, 11, 1.15)}px`,
       color: REFERENCE_BLUE_GREY_HEX,
     })
@@ -400,8 +405,8 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
     showFeynmanPanel(
       scene,
       success
-        ? `All ${questions.length} right. The move is now at "${tier}".`
-        : `Wrong answer at question ${index + 1} of ${questions.length}: still at "${tier}".`
+        ? say('All {n} right. The move is now at "{level}".', { n: questions.length, level: tier })
+        : say('Wrong answer at question {n} of {of}. Still at "{level}".', { n: index + 1, of: questions.length, level: tier })
     );
     armPressGrace();
   };
@@ -428,7 +433,12 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
       .text(
         CANVAS_W / 2,
         y,
-        `${moveDisplayName(scene.game.registry, moveId)} -> "${MOVE_LEVEL_NAMES[targetLevel]}" (question ${index + 1}/${questions.length})`,
+        say('{move} -> "{level}" (question {n}/{of})', {
+          move: moveDisplayName(scene.game.registry, moveId),
+          level: MOVE_LEVEL_NAMES[targetLevel],
+          n: index + 1,
+          of: questions.length,
+        }),
         { fontSize: fontPx(scene, 13), color: '#ffa64a', fontStyle: 'bold', align: 'center', wordWrap: { width: panelWidth - 60 } }
       )
       .setOrigin(0.5, 0);

@@ -25,6 +25,14 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'the chosen language is not kept',
+    because: /gone after a reload/,
+    file: 'src/i18n/index.ts',
+    find: 'window.localStorage.setItem(STORAGE_KEY, id);',
+    put: 'void STORAGE_KEY;',
+    seenBy: '^language:',
+  },
+  {
     name: 'the halo of an ability is not redrawn when it changes',
     because: /after setting the passive aside: \d/,
     file: 'src/scenes/panels/franklin.ts',

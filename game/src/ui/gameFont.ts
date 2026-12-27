@@ -99,7 +99,7 @@ export const PLATE_LABEL_DROP = DISPLAY_DESCENT - DISPLAY_PLATE_DESCENT;
 export const DISPLAY_FONT_FAMILY = `"${DISPLAY_FACE}", ${GAME_FONT_FAMILY}`;
 
 // The game's own name on the title screen, and nothing else: the display face
-// at weight 800, holding only the letters of the name.
+// at weight 800, holding only capitals, those of every Latin alphabet.
 export const LOGO_FONT_FAMILY = `"WQM Logo", ${DISPLAY_FONT_FAMILY}`;
 
 const BUTTON_PLATES = new Set([PLATE_BUTTON, PLATE_PRIMARY, PLATE_CHOSEN, PLATE_IDLE]);
@@ -190,6 +190,20 @@ export function installGameFont(): void {
       this._gameMetrics = { ascent, descent, fontSize: ascent + descent };
     },
   });
+}
+
+// How far an accented capital reaches above the baseline, in em of the size
+// asked for: the tallest of them, in either face. ASCENT is the height of the
+// plain ones, so that a line is no higher than it has to be.
+const ACCENT_ASCENT = 0.885;
+const ACCENTED = /[\u00c0-\u00d6\u00d8-\u00de\u0100-\u017d\u0386-\u038f]/;
+
+export const hasAccents = (text: string): boolean => ACCENTED.test(text);
+
+// The pixels a line needs above its ascent for the accents in it.
+export function accentRoom(line: string, style: { fontSize: string | number; metrics: FontMetrics }): number {
+  if (!ACCENTED.test(line)) return 0;
+  return Math.max(0, Math.ceil(parseFloat(String(style.fontSize)) * ACCENT_ASCENT) - style.metrics.ascent);
 }
 
 interface FontMetrics {

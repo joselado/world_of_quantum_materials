@@ -1,11 +1,11 @@
 # Quasiparticles & moves
 
-Every move is named after a real quasiparticle or excitation, never a
-generic "attack type." A crystal can only ever learn moves its own physics
-actually supports: a plain band insulator has no magnetic order, so it
-never gets a magnon move. Move power climbs with how exotic the underlying
-physics is: an ordinary lattice vibration sits at the bottom, a topological
-or non-Abelian excitation at the top.
+Every move is named after a real quasiparticle or excitation, never a generic
+"attack type." A crystal can only ever learn moves its own physics actually
+supports. A plain band insulator has no magnetic order, so it never gets a
+magnon move. Move power climbs with how exotic the underlying physics is. An
+ordinary lattice vibration sits at the bottom, a topological or non-Abelian
+excitation at the top.
 
 <img src="../screenshots/docs-quasiparticles-movemenu.png" width="300" alt="The in-battle move menu, paged between ordinary attacks and other move kinds">
 
@@ -33,10 +33,9 @@ or non-Abelian excitation at the top.
 
 ## Which crystal types can host which quasiparticles
 
-This is the game's only type-interaction rule: if the defender's own type
-can't host the attacking move's quasiparticle class at all, the hit lands at
-**double damage**. That's it: no separate strong/weak chart stacked on top
-of it.
+This is the game's only type-interaction rule. If the defender's own type can't
+host the attacking move's quasiparticle class at all, the hit lands at **double
+damage**. That's it, with no separate strong/weak chart stacked on top of it.
 
 <!-- GENERATED:COMPATIBILITY_TABLE START -->
 | Crystal type | Quasiparticles it can host |
@@ -68,7 +67,7 @@ full moveset too, and from World 2 on opponents always do.
 ## Watching your own moves
 
 The Lab's Moves station lists everything you can currently swing and plays it
-for you: pick a move and its real battle effect loops on a small stage, at
+for you. Pick a move and its real battle effect loops on a small stage, at
 whatever level you carry it at, over a line saying which quasiparticle it
 throws and how hard it lands, and a short piece on what that quasiparticle
 actually is in physics (a couple of lines on the Brief Text Length setting, the
@@ -79,10 +78,10 @@ actually used, rising on your own crystal rather than thrown at anyone.
 
 ## Landau's Analytic moves
 
-Landau (World 4) sells two moves that aren't in the table above, since
-they're quiz-gated separately: a lance and an eruption. Using either one asks
-a physics-equation question first: answer right and it hits for double
-damage, answer wrong and it's halved.
+Landau (World 4) sells two moves, a lance and an eruption, that aren't in the
+table above, since they're quiz-gated separately. Using either one asks a
+physics-equation question first. Answer right and it hits for double damage,
+answer wrong and it's halved.
 
 Landau's shop also lets you tune each move to any quasiparticle class your
 *current* form can host, the same choice an ordinary move's fixed class
@@ -94,33 +93,32 @@ picker work.
 
 ## Skłodowska-Curie's Ultimate moves
 
-Skłodowska-Curie (World 10) sells two more moves outside the table above: a
-meteor and a nova. Each is far more powerful than any ordinary move (power
-100, ten times an Analytic move's) and gated to match: landing one takes
-three physics questions in a row, all correct, drawn from a broad pool
-spanning the whole course rather than one world's topic. Miss even one
-question and the move whiffs for zero damage, though the turn is still
-spent.
+Skłodowska-Curie (World 10) sells two more moves outside the table above, a
+meteor and a nova. Each is far more powerful than any ordinary move (power 100,
+ten times an Analytic move's) and gated to match. Landing one takes three
+physics questions in a row, all correct, drawn from a broad pool spanning the
+whole course rather than one world's topic. Miss even one question and the move
+whiffs for zero damage, though the turn is still spent.
 
-Like Landau's Analytic moves, each one can be tuned to any quasiparticle
-class your *current* form can host, and always reads "<quasiparticle>
-Meteor"/"<quasiparticle> Nova." Tuning isn't a flat purchase here, though:
-each quasiparticle class costs 1000 qumatessence to unlock per move, the
-first time you pick it, after that, retuning back to it is free forever.
-See [Guardians](guardians.md#skłodowska-curies-experiments) for how the shop
-and per-class pricing work.
+Like Landau's Analytic moves, each one can be tuned to any quasiparticle class
+your *current* form can host, and always reads "<quasiparticle>
+Meteor"/"<quasiparticle> Nova." Tuning isn't a flat purchase here, though. Each
+quasiparticle class costs 1000 qumatessence to unlock per move, the first time
+you pick it. After that, retuning back to it is free forever. See
+[Guardians](guardians.md#skłodowska-curies-experiments) for how the shop and
+per-class pricing work.
 
 ## Kondo's self-buffs
 
-Kondo's five moves sit outside the roster above entirely: they're
+Kondo's five moves sit outside the roster above entirely, since they're
 self-buffs, not attacks. They deal no damage and never trigger the
-quasiparticle-mismatch rule, so there's no compatibility list to check.
-Casting one wraps you in a cloud from that moment until your third turn after
-it, instead of hitting the opponent. Three of them are screening clouds, and what
-a screening cloud screens is a quantum number: spin, charge, or the order
+quasiparticle-mismatch rule, so there's no compatibility list to check. Casting
+one wraps you in a cloud from that moment until your third turn after it,
+instead of hitting the opponent. Three of them are screening clouds, and what a
+screening cloud screens is a quantum number, namely spin, charge, or the order
 parameter of a broken symmetry. An incoming attack whose quasiparticle carries
 that quantum number lands for half damage, and every other attack lands in
-full. The other two screen nothing: Restoring Cloud heals you, and Anomalous
+full. The other two screen nothing. Restoring Cloud heals you, and Anomalous
 Cloud tips your own chance rolls toward their best outcome. Only one can be
 active at a time. See [Guardians](guardians.md#kondos-clouds) for the list of
 which quasiparticles each screening cloud screens and what the other two do.

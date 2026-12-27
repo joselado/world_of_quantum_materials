@@ -14,10 +14,10 @@ game/src/
   main.ts                    Phaser game config, scene list, boot order; installCanvasRenderer(),
                                the vector installs (graphicsCache, arcs.ts's and shapes.ts's
                                arc steps)
-                               and the Text installs (crispText, displayScale, gameFont, plates)
-                               before the game exists; chooseRenderer() -- Canvas when the only
+                               and the Text installs (crispText, displayScale, gameFont, plates,
+                               translatedText) before the game exists; chooseRenderer() -- Canvas when the only
                                WebGL is a software rasterizer, ?renderer=webgl|canvas to pin one;
-                               the game created once loadGameFont() settles, then
+                               the game created once loadGameFont() and loadStoredLanguage() settle, then
                                followDisplayScale(), ?scale=N|auto to pin it
   config/
     screen.ts                 CANVAS_W/CANVAS_H (854x480, 16:9) -- single source of truth for
@@ -26,7 +26,7 @@ game/src/
                                  art/perspective.ts for every scene/panel that already imports
                                  its canvas size from there
   scenes/
-    TitleScene.ts             Loads save -> registry, paints art/fxTextures.ts's FX textures
+    TitleScene.ts             Asks for the language once (askLanguage). Loads save -> registry, paints art/fxTextures.ts's FX textures
                                  once at boot, title showcase crystals, "Continue"/"New Game" -> Hub,
                                  Story Mode / Superposition Mode picker; framed by the finished
                                  star network (art/stars.ts, drawn faint across the top, redrawn
@@ -1125,7 +1125,7 @@ game/src/
                                     everVisitedWorlds, switchEpoch, canBeginNextEpoch/beginNextEpoch.
                                     rivalDefeated/visitedWorlds stay the current epoch's; the rest wait in
                                     epochProgress -- see "Epochs" under "Rival/boss fights"
-    storyLog.ts                    STORY_LOG/storyLogIndex() -- the whole Decoherence arc in the order a
+    storyLog.ts                    storyLog()/storyLogIndex() -- the whole Decoherence arc in the order a
                                     playthrough delivers it, for the Lab's Story station. Authors no copy
                                     of its own: assembles every chapter from story.ts (PREMISE first) and
                                     worldLore.ts, so a chapter re-read here and met in play can
@@ -1176,6 +1176,9 @@ game/src/
     crispText.ts                  installCrispText() -- every Phaser Text drawn with its top-left
                                    corner on a whole pixel, in both renderers (see "Text on whole
                                    pixels" below)
+    translatedText.ts             installTranslatedText() -- looks up every string a Text is given in
+                                   the language of the game; `.text` gives back the English
+                                   (LANGUAGES.md); drawVerbatim() for the pieces of a formula
     gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
                                    and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
                                    a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
@@ -1224,6 +1227,10 @@ same static tables the same AST way, but transpiles and actually imports
 `data/balance.ts` (Phaser-free, unlike `materials.ts`) to run the real damage/
 economy formulas against three reference player builds across worlds 1-10 and then through
 the two post-game epochs, a difficulty-curve sanity check rather than a docs generator.
+
+`game/src/i18n/` is the languages: `index.ts` (`tr`, `say`, `sayCount`, `chooseLanguage`) and one
+folder per language with its pairs; `game/scripts/i18n.mjs` (`npm run i18n`) compares them with the
+English in the source. Both are described in `LANGUAGES.md`.
 
 `game/scripts/content-lint.mjs` (`npm run content-lint`) parses the data tables the same
 AST way for its consistency checks, and additionally walks every `src/` file's AST for
@@ -1352,6 +1359,12 @@ World 10's Adapted and nowhere else.
   is always drawn fused.
 
 ## Cross-cutting patterns (reuse these, don't reinvent)
+
+- **Text in any language.** Text is written in English where it is used, and a whole sentence, a
+  name or a paragraph needs nothing more: it is looked up when it is drawn. A sentence put together
+  from pieces goes through `say('Learn {name}', { name })` or `sayCount` (`i18n/index.ts`), never
+  through a template string, and a list sorted by name uses `byShownName`. State, saves and
+  comparisons stay in English. `LANGUAGES.md` has the rest.
 
 - **Registry-then-persist.** The Phaser registry (`this.registry`/`game.registry`) is the
   runtime source of truth every scene reads/writes; `data/save.ts`'s `persistFromRegistry()` is
@@ -4204,9 +4217,9 @@ guardian topics follow it and that no topic is unreachable. To add/edit a topic,
 `data/tutorial.ts` needs touching -- the panel and the contextual popups above both read it
 generically.
 
-**Story station** (`data/storyLog.ts`'s `STORY_LOG`/`storyLogIndex(registry)` --
+**Story station** (`data/storyLog.ts`'s `storyLog()`/`storyLogIndex(registry)` --
 `scenes/panels/hubStations.ts`'s `showStoryLog`): the Decoherence arc, re-readable in the order
-a playthrough delivers it, as the same list+detail panel the tutorial recap uses. `STORY_LOG`'s declaration order is the chronology -- the premise, each
+a playthrough delivers it, as the same list+detail panel the tutorial recap uses. `storyLog()`'s declaration order is the chronology -- the premise, each
 world's four chapters (`worldChapters`: entry history, the Decoherence's attack on it, its pass:
 goal line and two-part rival taunt, and its release: the beat that follows the win; World 10
 carries six, `world10Chapters`: its history, its reveal split in two at the middle seam of its
@@ -4229,7 +4242,7 @@ Screens row can be turned off without stranding a chapter: a skipped screen stil
 seen-field on the way past, so every chapter unmasks on exactly the schedule it would have.
 The station always reads the Detailed tables, whatever the Text Length row says, since it is
 where the full text lives. `HubScene`'s own `storySelectedIndex` (an index into
-`STORY_LOG`, stable since the list never changes length) and `storyPage` track the selection and
+`storyLog()`, stable since the list never changes length) and `storyPage` track the selection and
 list page, both reset in `closeDialogue()` beside the tutorial pair. Browsing never writes
 `tutorialTipsSeen`/`worldLoreSeen`, so reading a chapter can't unlock a neighbour or suppress a
 popup. To add or edit a beat, only the data it is assembled from needs touching -- `storyLog.ts`
@@ -4239,7 +4252,7 @@ authors no story copy of its own.
 station's detail pane, between the title and the text (`showStoryLog` calls
 `makeStoryPlate(scene, entry.plate)` and adds `STORY_PLATE_H` plus a gap to its running `y`, so
 the text's fit budget is whatever the plate leaves; `storyBodyPx` in the same file then picks the
-one body size at which every chapter of `STORY_LOG` fits that budget, cached per text size, and
+one body size at which every chapter of `storyLog()` fits that budget, cached per text size, and
 every chapter is set in it). One `PlatePainter` per chapter, keyed by the
 chapter's `plate` id: `<world>-history`, `<world>-decoherence`, `<world>-pass`,
 `<world>-release`, World 10's `10-record`/`10-stage2`/`10-stage3`, and `premise`/`ending`/

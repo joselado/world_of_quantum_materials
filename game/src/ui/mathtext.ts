@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { GAME_FONT_FAMILY } from './gameFont';
+import { tr } from '../i18n';
+import { drawVerbatim } from './translatedText';
+import { accentRoom, GAME_FONT_FAMILY } from './gameFont';
 import { followPointer } from './plates';
 
 // Formula rendering for the physics questions. Quiz prompts and answers
@@ -424,11 +426,13 @@ class Layout {
             // what puts a glyph on the same grid as the radical bar and
             // chevrons drawn beside it, which are Graphics and are not
             // snapped, so a radicand cannot slip a pixel under its own bar.
-            this.container.add(
-              this.scene.add
-                .text(Math.round(x), Math.round(baseline - ascent), node.text, this.textStyle(px, node.italic, node.math))
-                .setOrigin(0, 0)
-            );
+            const run = this.scene.add
+              .text(Math.round(x), Math.round(baseline - ascent), node.text, this.textStyle(px, node.italic, node.math))
+              .setOrigin(0, 0);
+            // Above the box, which stays the height of plain letters.
+            const room = accentRoom(node.text, run.style as unknown as Parameters<typeof accentRoom>[1]);
+            if (room > 0) run.setPadding(0, room, 0, 0).setY(run.y - room);
+            this.container.add(run);
           },
         };
       }
@@ -557,6 +561,17 @@ class Layout {
 // content with `y += element.height` treat it exactly like the Text object
 // it stands in for.
 export function makeMathText(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  source: string,
+  style: MathTextStyle
+): Phaser.GameObjects.Container {
+  // Translated whole; its words and symbols are then drawn as they are.
+  return drawVerbatim(() => layOutMathText(scene, x, y, tr(source), style));
+}
+
+function layOutMathText(
   scene: Phaser.Scene,
   x: number,
   y: number,

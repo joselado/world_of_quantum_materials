@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { capitals, composed, tr } from '../../i18n';
 import { makeMoveIcon } from '../../art/moveIcons';
 import { addQumatessenceIcon } from '../../ui/qumatessence';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -176,6 +177,7 @@ const SIGNED_ROW_MIN = 0.66;
 // keeps its last word: "Tantalum Dis… (1T)" beside "Tantalum Dis… (1H)".
 export function fitListLabel(rowText: Phaser.GameObjects.Text, label: string, maxWidth: number, others: string[] = [], name = label) {
   if (rowText.width <= maxWidth) return;
+  [label, name] = [tr(label), tr(name)];
   let trimmed = label;
   while (trimmed.length > 1 && rowText.width > maxWidth) {
     trimmed = trimmed.slice(0, -1);
@@ -342,6 +344,9 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const clampedPage = Phaser.Math.Clamp(wantedPage, 0, totalPages - 1);
   const pageItems = items.slice(clampedPage * fitPerPage, clampedPage * fitPerPage + fitPerPage);
 
+  // As they are drawn: a row is measured, cut and told apart from its
+  // neighbours by the words on it.
+  const shownLabels = items.map((item) => tr(labelFor(item)));
   const signSize = Math.min(20, Math.round(14 * fontScale(scene)));
   // A sign takes room from the name beside it, so a list with signs is set
   // smaller, all rows alike, before any name is cut (fitListLabel).
@@ -353,7 +358,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     // long name at a time and not on the whole list at every size.
     const probe = scene.add.text(-1000, -1000, '', { fontSize: `${rowPx}px` });
     const room = width - padLeft - 12;
-    for (const label of items.map(labelFor).sort((a, b) => b.length - a.length)) {
+    for (const label of [...shownLabels].sort((a, b) => b.length - a.length)) {
       probe.setText(label);
       while (rowPx > SIGNED_ROW_MIN * presetPx && probe.width > room) probe.setFontSize(`${(rowPx -= 1)}px`);
     }
@@ -361,7 +366,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   }
   const padTop = 4 + Math.floor(slack / 2) + Math.round(0.47 * (presetPx - rowPx));
   const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string }[] = [];
-  const labels = items.map(labelFor);
+  const labels = shownLabels;
   let rowY = columnsTop;
   if (pageItems.length === 0) {
     const empty = scene.add
@@ -468,8 +473,9 @@ export function renderTreeHeading(
   onOpen: () => void
 ): number {
   const marker = open ? LIST_OPEN : TURN_ON;
+  const heading = composed(`${marker} ${capitals(label)}`, `${marker} ${label.toUpperCase()}`);
   const row = scene.add
-    .text(columns.leftX, y, `${marker} ${label.toUpperCase()}`, {
+    .text(columns.leftX, y, heading, {
       fontSize: fontPx(scene, 12),
       fontStyle: 'bold',
       color: open ? ON_CHOSEN : REFERENCE_BLUE_GREY_HEX,
@@ -482,7 +488,7 @@ export function renderTreeHeading(
   // a long move name (Skłodowska-Curie's own two are the longest headings in
   // the game) would otherwise run out past the chip at the largest text-size
   // preset.
-  fitListLabel(row, `${marker} ${label.toUpperCase()}`, columns.leftColW - 16);
+  fitListLabel(row, heading, columns.leftColW - 16);
   forFinger(row).setFixedSize(columns.leftColW, 0);
   row
     .setInteractive({ useHandCursor: true })

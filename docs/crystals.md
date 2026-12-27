@@ -1,19 +1,18 @@
 # Crystals
 
 Every wild encounter is named after a real compound (or, for World 10's
-heterostructures, a credibly engineered one) rather than a generic
-monster. A crystal's type fixes its look and which quasiparticles it can
-host (see [Quasiparticles & moves](quasiparticles.md)). Each world draws
-from its own course topic, though a few compounds show up in more than one
-world when the same real material is relevant to both. World 9 is the
-exception: alongside its own defect compounds listed below, every
-non-hybrid crystal from Worlds 1-8 turns up there too, so any type can
-appear.
+heterostructures, a credibly engineered one) rather than a generic monster. A
+crystal's type fixes its look and which quasiparticles it can host (see
+[Quasiparticles & moves](quasiparticles.md)). Each world draws from its own
+course topic, though a few compounds show up in more than one world when the
+same real material is relevant to both. World 9 is the exception. Alongside its
+own defect compounds listed below, every non-hybrid crystal from Worlds 1-8
+turns up there too, so any type can appear.
 
 <img src="../screenshots/docs-crystals-encounter.png" width="300" alt="A wild Yttrium Iron Garnet asks a physics question mid-encounter">
 
 <!-- GENERATED:WORLDS START -->
-### World 1: Second quantization, mean-field, symmetry breaking
+### World 1, second quantization, mean-field, symmetry breaking
 
 | Crystal | Type |
 | --- | --- |
@@ -32,7 +31,7 @@ appear.
 | Iron | Metallic Magnet |
 | Aluminum | Superconductor |
 
-### World 2: Symmetries, tight-binding band structure
+### World 2, symmetries, tight-binding band structure
 
 | Crystal | Type |
 | --- | --- |
@@ -50,7 +49,7 @@ appear.
 | Monolayer MoTe₂ (2H) | Semiconductor |
 | Phosphorene | Semiconductor |
 
-### World 3: Topological band theory
+### World 3, topological band theory
 
 | Crystal | Type |
 | --- | --- |
@@ -59,7 +58,7 @@ appear.
 | Jacutingaite | Quantum Spin Hall Insulator |
 | Monolayer WTe₂ | Quantum Spin Hall Insulator |
 
-### World 4: Integer and fractional quantum Hall effect
+### World 4, integer and fractional quantum Hall effect
 
 | Crystal | Type |
 | --- | --- |
@@ -67,7 +66,7 @@ appear.
 | Graphene | Metal |
 | Gallium Arsenide | Semiconductor |
 
-### World 5: Superconductivity, Nambu representation, Majoranas
+### World 5, superconductivity, Nambu representation, Majoranas
 
 | Crystal | Type |
 | --- | --- |
@@ -79,7 +78,7 @@ appear.
 | Tantalum Disulfide (1H) | Superconductor |
 | YBCO | Superconductor |
 
-### World 6: Classical magnetism and magnons
+### World 6, classical magnetism and magnons
 
 | Crystal | Type |
 | --- | --- |
@@ -94,7 +93,7 @@ appear.
 | Bismuth Ferrite | Multiferroic |
 | Monolayer NiI₂ | Multiferroic |
 
-### World 7: Quantum entanglement and tensor networks
+### World 7, quantum entanglement and tensor networks
 
 | Crystal | Type |
 | --- | --- |
@@ -103,7 +102,7 @@ appear.
 | Thallium Copper Chloride | Quantum Spin Liquid |
 | Y₂BaNiO₅ | Quantum Spin Liquid |
 
-### World 8: Quantum magnetism, spinons, Kondo physics
+### World 8, quantum magnetism, spinons, Kondo physics
 
 | Crystal | Type |
 | --- | --- |
@@ -115,7 +114,7 @@ appear.
 | YbMgGaO₄ | Quantum Spin Liquid |
 | α-Ruthenium Trichloride | Quantum Spin Liquid |
 
-### World 9: Excitations and defects
+### World 9, excitations and defects
 
 | Crystal | Type |
 | --- | --- |
@@ -128,7 +127,7 @@ appear.
 | Manganese | Metallic Magnet |
 | Niobium Diselenide | Superconductor |
 
-### World 10: Machine learning for quantum materials
+### World 10, machine learning for quantum materials
 
 | Crystal | Type |
 | --- | --- |
@@ -147,8 +146,8 @@ appear.
 
 ## World rivals
 
-Each world's rival is the one encounter that actually gates progress: beat
-it, and the way to the next world opens.
+Each world's rival is the one encounter that actually gates progress. Beat it,
+and the way to the next world opens.
 
 World 9 and World 10's rivals are both missing from the table below, because neither
 has a fixed type. Every other rival is named for a real compound's
@@ -164,21 +163,21 @@ quasiparticle, decohered like every golem's, plus Phonon Beam.
 Check the boss preview on the goal tile before you commit to a form.
 
 <!-- SPOILER START -->
-World 10's rival, The Adapted, is "a model of you": it starts the fight
-mirroring whichever type you're currently wearing, then reshapes itself
-every time you land a hit, always taking on the type and look of a real
-compound that hosts whatever quasiparticle class you just attacked with, so
-repeating the same attack loses its edge, while varying your moves keeps it
-guessing. The battle log names the compound it has just become, but The
-Adapted keeps its own name through every form. Bring its bar to zero and the
-fight goes on: it comes apart into The Model of You, a network in the shape
-of your own crystal that wears your type for good and throws only the basic
-moves you have learned (none of your levels, passives, clouds or doping),
-on a bar the size of your own; and when that falls, The Quantum Adapted, a
-lit smoke that answers as a different real compound every round, named in
-the log before you pick, and throws whichever basic move your own crystal
-cannot host. Your HP refills between the three, and losing at any of them
-starts the next attempt from the first.
+World 10's rival, The Adapted, is "a model of you". It starts the fight
+mirroring whichever type you're currently wearing, then reshapes itself every
+time you land a hit, always taking on the type and look of a real compound that
+hosts whatever quasiparticle class you just attacked with, so repeating the
+same attack loses its edge, while varying your moves keeps it guessing. The
+battle log names the compound it has just become, but The Adapted keeps its own
+name through every form. Bring its bar to zero and the fight goes on. It comes
+apart into The Model of You, a network in the shape of your own crystal that
+wears your type for good and throws only the basic moves you have learned (none
+of your levels, passives, clouds or doping), on a bar the size of your own.
+When that falls comes The Quantum Adapted, a lit smoke that answers as a
+different real compound every round, named in the log before you pick, and
+throws whichever basic move your own crystal cannot host. Your HP refills
+between the three, and losing at any of them starts the next attempt from the
+first.
 <!-- SPOILER END -->
 
 <!-- GENERATED:RIVALS_TABLE START -->

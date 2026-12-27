@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { say, tr } from '../i18n';
 import { changeScene } from '../ui/sceneChange';
 import { addPanelFrame, type PanelFrame } from '../ui/waveFrame';
 import { makeMoveIcon } from '../art/moveIcons';
@@ -269,11 +270,11 @@ const STATUS_INFO: Record<StatusKind, { label: string; raised: string; expired: 
 // "You"/"Your", as in the rest of the line, and only the opponent is named: a
 // fused crystal's name alone is as long as a whole clause.
 const raiseClause = (isPlayer: boolean, name: string, kind: StatusKind) =>
-  ` ${isPlayer ? 'You raise' : `${name} raises`} ${STATUS_INFO[kind].raised}!`;
+  ` ${say(isPlayer ? 'You raise {cloud}!' : '{name} raises {cloud}!', { name, cloud: STATUS_INFO[kind].raised })}`;
 const expireClause = (isPlayer: boolean, name: string, kind: StatusKind) =>
-  ` ${isPlayer ? 'Your' : `${name}'s`} ${STATUS_INFO[kind].expired}.`;
+  ` ${say(isPlayer ? 'Your {expired}.' : "{name}'s {expired}.", { name, expired: STATUS_INFO[kind].expired })}`;
 const restoreClause = (isPlayer: boolean, name: string, hp: number) =>
-  ` ${isPlayer ? 'You recover' : `${name} recovers`} ${hp} HP.`;
+  ` ${say(isPlayer ? 'You recover {hp} HP.' : '{name} recovers {hp} HP.', { name, hp })}`;
 
 // The clause The Adapted's form adds to a line already on screen, a beat
 // after the hit it follows (transmuteAdapted, rollQuantumForm). The line is
@@ -281,9 +282,9 @@ const restoreClause = (isPlayer: boolean, name: string, hp: number) =>
 // as long as FOLLOW_UP_NAME, which nine in ten of the roster are within. The
 // answer names its speaker only after a line of the player's, where "it"
 // would read as the player's own move or cloud.
-const reshapeClause = (who: string, compound: string) => ` ${who} reshapes into ${compound}!`;
+const reshapeClause = (who: string, compound: string) => ` ${say('{who} reshapes into {compound}!', { who, compound })}`;
 const answerClause = (afterPlayer: boolean, compound: string) =>
-  afterPlayer ? ` ${FINALE_STAGES[3].title} answers as ${compound} now.` : ` Now it answers as ${compound}.`;
+  ` ${say(afterPlayer ? '{who} answers as {compound} now.' : 'Now it answers as {compound}.', { who: FINALE_STAGES[3].title, compound })}`;
 const FOLLOW_UP_NAME = 'α-Ruthenium Trichloride';
 // Single status-pill color for all five (Kondo's own rust-orange, matching
 // WORLD_GUARDIANS[8].strokeColor/art/attackEffects.ts's 'screening' entry) --
@@ -623,7 +624,7 @@ export class BattleScene extends Phaser.Scene {
   // way its own opening line ("<name> blocks the way onward!") does.
   private opponentLabel(): string {
     const name = this.opponentView().name;
-    return this.isRival ? name : `Wild ${name}`;
+    return this.isRival ? tr(name) : say('Wild {name}', { name });
   }
 
   init(data: BattleInitData) {
@@ -829,7 +830,7 @@ export class BattleScene extends Phaser.Scene {
     this.currentMoveIds = getBattleMoves(this.game.registry);
     this.drawPlayerPlate();
 
-    const openingLine = this.isRival ? `${this.wild.name} blocks the way onward!` : `A wild ${this.wild.name} appeared!`;
+    const openingLine = say(this.isRival ? '{name} blocks the way onward!' : 'A wild {name} appeared!', { name: this.wild.name });
     this.logFrame = addPanelFrame(this, LOG_X, LOG_Y, LOG_WRAP_WIDTH, 32, MENU_BORDER, { radius: 12, big: false }).setOrigin(0, 0);
     this.logText = this.add.text(LOG_X, LOG_Y, '', {
       fontSize: fontPx(this, 14),
@@ -902,7 +903,7 @@ export class BattleScene extends Phaser.Scene {
       {
         label: 'BUFFS',
         ids: moveIds.filter((id) => MOVES[id].class === 'screening'),
-        legend: `self-buff, no damage, ${STATUS_DURATION} turns`,
+        legend: say('self-buff, no damage, {n} turns', { n: STATUS_DURATION }),
       },
     ].filter((s) => s.ids.length > 0);
   }
@@ -1025,7 +1026,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.movePageIndex >= pages.length) this.movePageIndex = 0;
     const section = pages[this.movePageIndex];
     const showPager = pages.length > 1;
-    const headerLabelText = showPager ? `${section.label} (${this.movePageIndex + 1}/${pages.length})` : section.label;
+    const headerLabelText = showPager ? `${tr(section.label)} (${this.movePageIndex + 1}/${pages.length})` : section.label;
 
     const HEADER_LEGEND_GAP = 1; // between the header's label and its own legend sub-line
     const HEADER_ROWS_GAP = 3; // from the header (or its legend) down to the first move row
@@ -1217,7 +1218,7 @@ export class BattleScene extends Phaser.Scene {
   // isPlayer-gated read, see that method's own comment).
   private moveButtonContent(moveId: string): { text: string; value: string; color: string } {
     if (KONDO_MOVE_IDS.includes(moveId)) {
-      return { text: moveDisplayName(this.game.registry, moveId), value: `${STATUS_DURATION} turns`, color: STATUS_PILL_COLOR };
+      return { text: moveDisplayName(this.game.registry, moveId), value: say('{n} turns', { n: STATUS_DURATION }), color: STATUS_PILL_COLOR };
     }
     const mismatch = !canHost(this.opponentView().type, getTunedMoveClass(this.game.registry, moveId));
     let stars = '';
@@ -1235,7 +1236,7 @@ export class BattleScene extends Phaser.Scene {
     }
     const displayName = moveDisplayName(this.game.registry, moveId);
     const power = Math.round(effectiveMovePower(this.game.registry, moveId));
-    return { text: `${displayName}${stars}`, value: `${mismatch ? '!!2x  ' : ''}Pwr ${power}`, color };
+    return { text: `${displayName}${stars}`, value: `${mismatch ? '!!2x  ' : ''}${say('Pwr {power}', { power })}`, color };
   }
 
   // One move button -- factored out of drawMoveMenu so the per-section loop
@@ -1485,7 +1486,7 @@ export class BattleScene extends Phaser.Scene {
       const question = questions[index];
       index += 1;
       this.renderQuestionPanel({
-        title: `${moveDisplayName(this.game.registry, move.id)} (question ${index}/${questions.length})`,
+        title: say('{move} (question {n}/{of})', { move: moveDisplayName(this.game.registry, move.id), n: index, of: questions.length }),
         titleColor: '#ff66ff',
         prompt: question.prompt,
         options: [
@@ -1857,7 +1858,7 @@ export class BattleScene extends Phaser.Scene {
     const next = (this.finaleStage + 1) as 2 | 3;
     const stage = finaleStageFor(next, storyLength(this.game.registry));
     const fallen = this.opponentView().name;
-    this.setLogText(next === 2 ? `${fallen} goes still and comes apart. Nothing anneals.` : `${fallen} breaks along no grain, and the pass is not empty.`);
+    this.setLogText(say(next === 2 ? '{name} goes still and comes apart. Nothing anneals.' : '{name} breaks along no grain, and the pass is not empty.', { name: fallen }));
     this.setStatus(false, null);
     this.playTransmuteGlow(() => {
       this.opponentCrystal.setVisible(false);
@@ -1972,8 +1973,8 @@ export class BattleScene extends Phaser.Scene {
     this.drawTurnPreview();
     this.setLogText(
       stage === 2
-        ? `${view.name} stands where the golem stood, in your own shape.`
-        : `${view.name} fills the pass. This round it answers as ${this.sampledName}.`
+        ? say('{name} stands where the golem stood, in your own shape.', { name: view.name })
+        : say('{name} fills the pass. This round it answers as {compound}.', { name: view.name, compound: this.sampledName ?? '' })
     );
     // The screen before this form closes on a tap anywhere, the menu's place
     // included, so the second tap of a double tap must not pick a move.
@@ -2235,7 +2236,7 @@ export class BattleScene extends Phaser.Scene {
       const source = Phaser.Utils.Array.GetRandom(pool);
       const carrying = MOVES[source].class;
       const decohered = GOLEM_MOVE_IDS.includes(source) ? 'Decohered ' : '';
-      return { moveId, bonusMultiplier, carrying, name: `${decohered}${quasiparticleLabel(carrying)} ${moveShapeName(moveId)}` };
+      return { moveId, bonusMultiplier, carrying, name: tr(`${decohered}${quasiparticleLabel(carrying)} ${moveShapeName(moveId)}`) };
     };
 
     let action: OpponentAction;
@@ -2589,7 +2590,7 @@ export class BattleScene extends Phaser.Scene {
     // method), so the HP bar and the log line land in sync with what is on
     // screen rather than ahead of the silhouette that is still travelling.
     const applyResult = () => {
-      const who = isPlayer ? 'You' : this.opponentLabel();
+      const who = this.opponentLabel();
       // Feynman's level prefix (§5) and Landau's class tuning are both the
       // player's own save state -- an opponent's own use of a move id never
       // carries either, so its side of the log reads the move's static name
@@ -2615,7 +2616,7 @@ export class BattleScene extends Phaser.Scene {
       this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
       if (strong && !whiff) this.holdTheHit();
 
-      const mismatchText = mismatch ? ' No natural defense against this!' : '';
+      const mismatchText = mismatch ? ` ${tr('No natural defense against this!')}` : '';
       // Which of an Analytic move's two strengths this hit took. The question
       // panel closes on the pick without marking it, so for the player this
       // clause is what says whether the answer was right; a rival is asked
@@ -2625,12 +2626,12 @@ export class BattleScene extends Phaser.Scene {
         ? ''
         : isPlayer
           ? fullPower
-            ? ' Right answer: full power!'
-            : ' Wrong answer: half power.'
+            ? ` ${tr('Right answer, full power!')}`
+            : ` ${tr('Wrong answer, half power.')}`
           : fullPower
-            ? ' It lands at full power!'
-            : ' It lands scattered, at half power.';
-      const critText = crit ? ' A coherent critical hit!' : '';
+            ? ` ${tr('It lands at full power!')}`
+            : ` ${tr('It lands scattered, at half power.')}`;
+      const critText = crit ? ` ${tr('A coherent critical hit!')}` : '';
 
       // Franklin's Satellite Reflection (§5): a crit from a side with it
       // active (and its holder crits twice as often, see critChanceMult
@@ -2647,19 +2648,18 @@ export class BattleScene extends Phaser.Scene {
           held = this.applyDamage(defenderIsPlayer, echoDmg, floor) || held;
           this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', NUMBER_ECHO);
           this.impactPunch(targetCrystal());
-          echoText = ` ${PASSIVES.anyonEcho.name} strikes again for ${echoDmg}!`;
+          echoText = ` ${say('{passive} strikes again for {dmg}!', { passive: PASSIVES.anyonEcho.name, dmg: echoDmg })}`;
         }
       }
-      const heldText = held ? ` ${PASSIVES.lastScattering.name} holds one point of life!` : '';
+      const heldText = held ? ` ${say('{passive} holds one point of life!', { passive: PASSIVES.lastScattering.name })}` : '';
 
-      // The possessive: "Your" for the player, "<name>'s" for the opponent.
-      const whose = isPlayer ? 'Your' : `${who}'s`;
+      const used = say(isPlayer ? 'You used {move}!' : '{who} used {move}!', { who, move: displayName });
       this.setLogText(
         whiff
-          ? `${whose} ${displayName} fizzles out. The pattern never locked!${buffText}`
+          ? `${say(isPlayer ? 'Your {move} fizzles out. The pattern never locked!' : "{who}'s {move} fizzles out. The pattern never locked!", { who, move: displayName })}${buffText}`
           : reflected
-          ? `${who} used ${displayName}! ${PASSIVES.fullReflection.name} sends it straight back for ${dmg}!${buffText}${heldText}`
-          : `${who} used ${displayName}! (${dmg} dmg)${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`,
+          ? `${used} ${say('{passive} sends it straight back for {dmg}!', { passive: PASSIVES.fullReflection.name, dmg })}${buffText}${heldText}`
+          : `${used} ${say('({dmg} dmg)', { dmg })}${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`,
         { room: this.followUpRoom(isPlayer, !whiff) }
       );
     };
@@ -2965,7 +2965,6 @@ export class BattleScene extends Phaser.Scene {
   // gets, gated `isPlayer`-only the same way (no wild ever casts a Kondo
   // move, see KONDO_MOVE_IDS' own comment).
   private resolveSelfBuff(isPlayer: boolean, move: Move, onDone: () => void) {
-    const who = isPlayer ? 'You' : this.opponentLabel();
     const pos = isPlayer ? this.playerAnchor : this.opponentAnchor;
     const targetCrystal = isPlayer ? this.playerCrystal : this.opponentCrystal;
     const level = isPlayer ? getMoveLevel(this.game.registry, move.id) : 0;
@@ -2996,7 +2995,8 @@ export class BattleScene extends Phaser.Scene {
     // Feynman's level prefix (§5) is the player's own save state -- see
     // resolveHit's own applyResult for the same isPlayer-gated read.
     const displayName = isPlayer ? moveDisplayName(this.game.registry, move.id) : move.name;
-    this.setLogText(`${who} used ${displayName}!${buffText}`, { room: this.followUpRoom(isPlayer, false) });
+    const used = say(isPlayer ? 'You used {move}!' : '{who} used {move}!', { who: this.opponentLabel(), move: displayName });
+    this.setLogText(`${used}${buffText}`, { room: this.followUpRoom(isPlayer, false) });
   }
 
   // Raises the cloud one of Kondo's five moves raises (KONDO_CLOUD_BY_MOVE),
@@ -3051,7 +3051,7 @@ export class BattleScene extends Phaser.Scene {
   private renderStatusLabel(isPlayer: boolean) {
     const label = isPlayer ? this.playerStatusLabel : this.opponentStatusLabel;
     const status = this.getStatus(isPlayer);
-    label.setText(status ? `${STATUS_INFO[status.kind].label} (${status.turnsLeft})` : '');
+    label.setText(status ? `${tr(STATUS_INFO[status.kind].label)} (${status.turnsLeft})` : '');
     // Phaser fills a Text object's backgroundColor even when its string is
     // empty (nonzero line-height + padding still gives it an area to fill),
     // so the pill's background has to be toggled off explicitly rather than
@@ -3253,7 +3253,7 @@ export class BattleScene extends Phaser.Scene {
     persistFromRegistry(this.game.registry);
 
     const lost = tokens - newTokens;
-    const tokenText = won ? `+${stake} qumatessence!` : lost > 0 ? `-${lost} qumatessence...` : 'No qumatessence to lose.';
+    const tokenText = won ? say('+{n} qumatessence!', { n: stake }) : lost > 0 ? say('-{n} qumatessence...', { n: lost }) : 'No qumatessence to lose.';
     // opponentView() rather than this.wild -- for World 10's rival, this
     // reads the type of whatever real compound it last reshaped into (or the
     // player's own mirrored type, if the fight ended before its first

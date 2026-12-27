@@ -1,3 +1,5 @@
+import { language, say, tr, withoutArticle } from '../i18n';
+import type { LanguageId } from '../i18n';
 import { worldName } from './materials';
 import { getEpochUnlocked, allRivalsFallen, epochProgressOf } from './epochs';
 import type { Epoch } from './balance';
@@ -21,7 +23,7 @@ import type { TutorialTipId } from './tutorial';
 // the full text lives, the same way it keeps what Story Screens Off skips, so
 // a player on Brief loses nothing by it.
 //
-// `STORY_LOG`'s own declaration order is the chronology: the premise, then
+// `storyLog()`'s own declaration order is the chronology: the premise, then
 // each world's chapters in the order that world plays them (four per world;
 // World 10 carries six: its reveal split in two, its pass, and the two
 // screens between its finale's three stages, and no release), then the
@@ -92,19 +94,20 @@ function worldChapters(world: number, titles?: { decoherence?: string; pass?: st
   // The goal line runs on into the taunt's first part: both are the narrator
   // arriving at the pass, and a chapter is two paragraphs like every other.
   const goal = WORLD_GOAL_TEXT[world];
-  const passBody = [goal ? `${goal} ${taunt.part1}` : taunt.part1, taunt.part2];
-  const row = (chapter: string) => `${world}. ${chapter.replace(/^The /, '')}`;
+  const passBody = [goal ? `${tr(goal)} ${tr(taunt.part1)}` : taunt.part1, taunt.part2];
+  const row = (chapter: string) => `${world}. ${withoutArticle(chapter)}`;
+  const titled = (chapter: string) => say('{world}, {chapter}', { world: name, chapter });
   const chapters: StoryEntry[] = [
     { title: name, listLabel: row(name), body: lore.page1, plate: `${world}-history`, unlock: { kind: 'lore', world } },
     {
-      title: `${name}: ${decoherence}`,
+      title: titled(decoherence),
       listLabel: row(decoherence),
       body: lore.page2,
       plate: `${world}-decoherence`,
       unlock: { kind: 'lore', world },
     },
     {
-      title: `${name}: ${pass}`,
+      title: titled(pass),
       listLabel: row(pass),
       body: passBody.join('\n\n'),
       plate: `${world}-pass`,
@@ -113,8 +116,8 @@ function worldChapters(world: number, titles?: { decoherence?: string; pass?: st
   ];
   if (beat) {
     chapters.push({
-      title: `${name}: The Release`,
-      listLabel: row('Release'),
+      title: titled('The Release'),
+      listLabel: row('The Release'),
       body: beat,
       plate: `${world}-release`,
       unlock: { kind: 'rival', world },
@@ -141,8 +144,8 @@ function world10Chapters(): StoryEntry[] {
   const [history, reveal, pass] = worldChapters(10, { decoherence: 'The Reveal', pass: 'The Adapted' });
   const [, revealScreen, recordScreen] = worldLoreScreens(10, WORLD_LORE[10]!);
   const stage = (n: 2 | 3): StoryEntry => ({
-    title: `${worldName(10)}: ${FINALE_STAGES[n].title}`,
-    listLabel: `10. ${FINALE_STAGES[n].title.replace(/^The /, '')}`,
+    title: say('{world}, {chapter}', { world: worldName(10), chapter: FINALE_STAGES[n].title }),
+    listLabel: `10. ${withoutArticle(FINALE_STAGES[n].title)}`,
     body: FINALE_STAGES[n].body,
     plate: `10-stage${n}`,
     unlock: { kind: 'rival', world: 10 },
@@ -152,8 +155,8 @@ function world10Chapters(): StoryEntry[] {
     { ...reveal, body: revealScreen.paragraphs.join('\n\n'), plate: revealScreen.plate },
     {
       ...reveal,
-      title: `${worldName(10)}: The Record`,
-      listLabel: '10. Record',
+      title: say('{world}, {chapter}', { world: worldName(10), chapter: 'The Record' }),
+      listLabel: `10. ${withoutArticle('The Record')}`,
       body: recordScreen.paragraphs.join('\n\n'),
       plate: recordScreen.plate,
     },
@@ -163,7 +166,7 @@ function world10Chapters(): StoryEntry[] {
   ];
 }
 
-export const STORY_LOG: StoryEntry[] = [
+const buildStoryLog = (): StoryEntry[] => [
   {
     title: 'A Decoherence Is Spreading',
     listLabel: 'The Premise',
@@ -209,6 +212,14 @@ export const STORY_LOG: StoryEntry[] = [
   },
 ];
 
+// The titles are put together from a world's name and a chapter's, so the list
+// is made for the language it is read in, once for each.
+let built: { language: LanguageId; log: StoryEntry[] } | undefined;
+export function storyLog(): StoryEntry[] {
+  if (built?.language !== language()) built = { language: language(), log: buildStoryLog() };
+  return built.log;
+}
+
 // Minimal structural type (mirrors data/tutorial.ts's RegistryLike) so this
 // stays a plain data module.
 interface RegistryLike {
@@ -220,7 +231,7 @@ export interface StoryLogRow {
   reached: boolean;
 }
 
-// Every entry in STORY_LOG, each paired with whether the save has actually
+// Every entry in storyLog(), each paired with whether the save has actually
 // reached it. The whole arc is always listed, in chronological order -- an
 // unreached chapter keeps its slot and is masked to "???" by the panel, the
 // same checklist treatment Qumatex gives an undiscovered crystal, so the
@@ -241,7 +252,7 @@ export function storyLogIndex(registry: RegistryLike): StoryLogRow[] {
   const defeated: Record<number, boolean>[] = [];
   for (let epoch = 1; epoch <= epochUnlocked; epoch++) defeated.push(epochProgressOf(registry, epoch as Epoch).rivalDefeated);
   const fallen = (world: number) => defeated.some((record) => !!record[world]);
-  return STORY_LOG.map((entry) => {
+  return storyLog().map((entry) => {
     const unlock = entry.unlock;
     let reached: boolean;
     switch (unlock.kind) {

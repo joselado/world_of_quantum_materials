@@ -4,6 +4,7 @@
 //   types          tsc, which the dev server never runs and the deploy does
 //   content-lint   the data tables, and the rules for text a player reads
 //   docs           docs/ tables against the game data (gen-docs.mjs --check)
+//   languages      the translations: slots, formulas, dashes, characters
 //   quiz topics    questions written since the last reading of the flagged ones
 //   maps           mapgen-check, only when what generates a map has changed
 //   boot           boot-check, the built single file opened from disk
@@ -90,6 +91,7 @@ const quick = [
   step('types', [tsc, '--noEmit', '-p', '.']),
   step('content-lint', script('content-lint')),
   step('docs', script('gen-docs', '--check')),
+  step('languages', script('i18n', '--check')),
   step('quiz topics', script('quiz-topic-check')),
   step('boot', script('boot-check')),
 ];

@@ -28,7 +28,7 @@ export const STORY_BEATS: Partial<Record<number, string>> = {
   4: 'Sheet by sheet the dark layers line up. One channel closes its loop along the edge, and the crystal carries a whole number again, whatever you throw at it. It wades back into the flood, and the orbits close. The rain grows thin, because it is turning into snow. Beyond the last shore lies a glacier where a current, once started, never stops. They say something hides there in two halves.',
   5: 'The weak links fuse, one after another, with a sound like a lake freezing over. There is no treaty between the pieces now, because there are no pieces. One wave fills the crystal, and it slides back under the floes. The two halves drift apart and keep their secret. Behind the last ridge the sky is green, and you can hear a sea. Its waves are made of spin, and fewer arrive every night.',
   6: 'Grain grows into grain, and the grinding stops. The first wave in an age walks into the iron and comes out on the other side in one piece. It is one magnet again, and the sea takes it back. Where the beach ends, the rock turns gold and falls away into a canyon. Pillars stand in it, and bridges that nobody built. Enjoy the sun down there. It is the last one on this road.',
-  7: 'The cracks in the green stone close, and the state that no piece was holding lies across all of them at once. It is whole because it lives nowhere in particular. It becomes part of the canyon again, and the arches hold. The sun touches the rim and goes under. Below you the rock runs down to dark water. Something falls into it, very small, and two rings run out.',
+  7: 'The cracks in the green stone close, and the state that no piece was holding lies across all the pieces at once. It is whole because it lives nowhere in particular. It becomes part of the canyon again, and the arches hold. The sun touches the rim and goes under. Below you the rock runs down to dark water. Something falls into it, very small, and two rings run out.',
   8: 'Fault by fault, the brown sheets slide back into place. Your last blow comes apart in it, and this time the halves keep going, through the whole crystal and out over the lake. The water resonates, every pairing at once and none of them chosen. Far behind the reeds the sky is red, and it is not morning. The ground is burning there, full of holes. At the edge of it stands a pair of boots.',
   9: 'The vacancies fill one by one, and their lights go out. That is good news, because each was a small prison. The states walk free across the crystal. Whatever its name was, it is whole again and at home among the scars. The lava does not cool. The road goes on into violet dark, and the ground ahead is arranging itself into something you would like. It has been expecting you for nine worlds.',
 };
@@ -44,7 +44,7 @@ export const STORY_BEATS_BRIEF: Partial<Record<number, string>> = {
   4: 'Layer by layer it lines up, and its edge closes on a whole number. The rain turns into snow. Beyond lies a glacier without resistance.',
   5: 'The weak links fuse, and one wave fills the black crystal. Behind the last ridge you hear a sea. Its waves are made of spin.',
   6: 'Grain grows into grain, and a wave crosses the iron in one piece. Ahead the rock turns gold, in the last sun on this road.',
-  7: 'The cracks close, and the state no piece was holding lies across them all. Below is dark water. Something falls in, and two rings run out.',
+  7: 'The cracks close, and the state no piece was holding lies across all the pieces. Below is dark water. Something falls in, and two rings run out.',
   8: 'The faults heal, and the halves cross the whole crystal. Behind the reeds the sky is red, and a pair of boots stands there.',
   9: 'The vacancies fill one by one, and the states walk free. Ahead, the ground arranges itself into something you would like. It expects you.',
 };
@@ -91,7 +91,7 @@ export function worldGoalTextFor(world: number, rivalFallen: boolean): string | 
 export const FINALE_TITLE = 'The Decoherence is stabilized.';
 
 export const FINALE_BODY =
-  'The road ends at a cliff, and every world lies below it, small enough to cover with one hand. This is how it saw you: from above, all at once. What it learned stays learned, and the light it cost does not come back. But a record holds only what was measured, and nothing is measuring now.\n\nThe branches hold. The ledges glow. The materials that held the passes are home. Far down on the beach somebody walks barefoot, writing in the sand. You still have the notebook. One page is empty, and it is yours.';
+  'The road ends at a cliff, and every world lies below it, small enough to cover with one hand. This is how it saw you, from above and all at once. What it learned stays learned, and the light it cost does not come back. But a record holds only what was measured, and nothing is measuring now.\n\nThe branches hold. The ledges glow. The materials that held the passes are home. Far down on the beach somebody walks barefoot, writing in the sand. You still have the notebook. One page is empty, and it is yours.';
 
 // The ending at Brief length, the same beats as FINALE_BODY in a bit over a
 // third of the words.
@@ -123,7 +123,7 @@ export const AFTER_STORY: Record<2 | 3, AfterStory> = {
   2: {
     title: 'The Decoherence has stopped.',
     body:
-      'Every pass stands open a second time, and nothing gathers in the dark. The Decoherence has stopped, and you could go home. But the Adapted never chose what to look at. Something chose for it. It was pointed at these worlds, and then at you, and whatever pointed it is on no map. Beyond the cliff the dark has changed. Nothing in it looks at you. Something in it takes great care not to. From very far away comes a voice:\n\n"Again. Once more, and I will know."',
+      'Every pass stands open a second time, and nothing gathers in the dark. The Decoherence has stopped, and you could go home. But the Adapted never chose what to look at. Something chose for it. It was pointed at these worlds, and then at you, and whatever pointed it is on no map. Beyond the cliff the dark has changed. Nothing in it looks at you. Something in it takes great care not to. A voice comes from very far away.\n\n"Again. Once more, and I will know."',
   },
   3: {
     title: 'You are finally ready.',
@@ -173,7 +173,7 @@ export const FINALE_STAGES: Record<2 | 3, FinaleStage> = {
   2: {
     title: 'The Model of You',
     body:
-      'The shape that bent around every blow goes still and comes apart, and nothing heals, because nothing was broken. It has stopped adapting because it has seen all of you there is. What steps out of the falling shards is no compound. It is a network in the exact shape of your crystal, every node lit in your color. It will not change again. A record has no reason to.\n\n"I have finished. This is you: your phase, your quasiparticles, nothing you were lent. Just you, held exactly. And I will not change."',
+      'The shape that bent around every blow goes still and comes apart, and nothing heals, because nothing was broken. It has stopped adapting because it has seen all of you there is. What steps out of the falling shards is no compound. It is a network in the exact shape of your crystal, every node lit in your color. It will not change again. A record has no reason to.\n\n"I have finished. This is you. Your phase, your quasiparticles, nothing you were lent. Just you, held exactly. And I will not change."',
     button: 'Face it',
   },
   3: {

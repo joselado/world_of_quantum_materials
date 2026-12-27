@@ -105,7 +105,7 @@ export const PASSIVES: Record<string, Passive> = {
     id: 'anyonEcho',
     name: 'Satellite Reflection',
     owner: 'franklin',
-    description: 'Coherent hits come twice as often, and each one throws off a secondary diffraction peak: a bonus follow-up damage tick.',
+    description: 'Coherent hits come twice as often, and each one throws off a secondary diffraction peak, a bonus follow-up damage tick.',
     cost: 225,
     slots: 1,
   },
@@ -126,7 +126,7 @@ export const PASSIVES: Record<string, Passive> = {
     id: 'lastScattering',
     name: 'Last Scattering',
     owner: 'franklin',
-    description: 'An attenuated beam never drops to nothing: a blow that would finish you leaves one point of life, as long as you had more than one.',
+    description: 'An attenuated beam never drops to nothing. A blow that would finish you leaves one point of life, as long as you had more than one.',
     cost: 2750,
     slots: 3,
   },
@@ -138,7 +138,7 @@ export const PASSIVES: Record<string, Passive> = {
     id: 'fullReflection',
     name: 'Full Reflection',
     owner: 'franklin',
-    description: 'Below the critical angle a beam reflects entirely off the surface: three incoming attacks in ten bounce back at the attacker, and you take nothing.',
+    description: 'Below the critical angle a beam reflects entirely off the surface. Three incoming attacks in ten bounce back at the attacker, and you take nothing.',
     cost: 2500,
     slots: 3,
   },
@@ -178,7 +178,7 @@ export const BUILT_IN_PASSIVES: Record<string, BuiltInPassive> = {
   hybridAura: {
     id: 'hybridAura',
     name: 'Hybrid Aura',
-    description: 'Two phases coupled across one interface lend each other what neither has alone: your hits land 30% harder and every hit you take is softened by 30%.',
+    description: 'Two phases coupled across one interface lend each other what neither has alone. Your hits land 30% harder and every hit you take is softened by 30%.',
   },
 };
 

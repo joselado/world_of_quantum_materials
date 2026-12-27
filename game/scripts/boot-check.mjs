@@ -6,7 +6,9 @@
 // it from disk, and goes from the title into the Lab with a real Space. A
 // build has no `window.__game`, so what is asked is what can be seen: no error
 // anywhere, a canvas with a picture on it, and a different picture after the
-// key.
+// key. An empty browser is asked for its language first, and a Space answers
+// that too. Then it is opened once more in Finnish, which on the site is fetched and in
+// the file has to be inside it.
 //
 // Usage (from game/): npm run boot-check
 
@@ -61,15 +63,25 @@ try {
     return null;
   };
 
-  const title = await waitFor((f) => spread(f) > 30, 20000);
-  if (!title) problems.push('the canvas stayed blank');
+  const first = await waitFor((f) => spread(f) > 30, 20000);
+  if (!first) problems.push('the canvas stayed blank');
   else {
-    await sleep(1000);
-    const settled = await look();
-    const still = apart(settled, await look());
-    await page.keyboard.press('Space');
-    if (!(await waitFor((f) => apart(f, settled) > Math.max(6, 4 * still) && spread(f) > 30, 15000))) problems.push('Space on the title screen led to no other picture');
+    for (const where of ['the language menu', 'the title screen']) {
+      await sleep(1000);
+      const settled = await look();
+      const still = apart(settled, await look());
+      await page.keyboard.press('Space');
+      if (!(await waitFor((f) => apart(f, settled) > Math.max(6, 4 * still) && spread(f) > 30, 15000))) {
+        problems.push(`Space on ${where} led to no other picture`);
+        break;
+      }
+    }
   }
+
+  await page.goto(`file://${file}?renderer=webgl&lang=fi`);
+  await page.waitForSelector('canvas', { timeout: 20000 });
+  const shown = await page.evaluate(() => [document.documentElement.lang, document.getElementById('turn-text')?.textContent]);
+  if (shown[0] !== 'fi' || /^Turn/.test(shown[1])) problems.push(`in Finnish the page says ${JSON.stringify(shown)}`);
 } finally {
   await browser.close();
 }

@@ -1,3 +1,4 @@
+import { byShownName, say, tr } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import { MENU_BORDER } from '../../ui/theme';
@@ -132,7 +133,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
   const currentDopant = (scene.game.registry.get('andersonDopant') as string | null) ?? null;
   if (currentDopant) {
     const dopedText = scene.add
-      .text(CANVAS_W / 2, y, `Currently doped with: ${currentDopant}`, {
+      .text(CANVAS_W / 2, y, say('Currently doped with {name}', { name: currentDopant }), {
         fontSize: `${headlinePx}px`,
         color: '#8fd6a0',
         align: 'center',
@@ -203,7 +204,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
       container.add(label);
       y += label.height + 4;
 
-      const sorted = pool.slice().sort((a, b) => a.name.localeCompare(b.name));
+      const sorted = pool.slice().sort((a, b) => byShownName(a.name, b.name));
       const panelLeft = CANVAS_W / 2 - panelWidth / 2;
       const columns = listDetailColumns(panelLeft);
       const columnsTop = y;
@@ -278,14 +279,14 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
               ? hostDoping(scene, previewMaterial, hostUnlocked)
                 ? 'You already know its moves, so doping it in is free.'
                 : 'You already know its moves.'
-              : `Costs ${ANDERSON_DOPE_COST} qumatessence to learn its moves (one-time, host-wide).`,
+              : say('Costs {cost} qumatessence to learn its moves (one-time, for all of them).', { cost: ANDERSON_DOPE_COST }),
             // Picking a host to browse its moveset is always free -- only
             // learning one of its actual moves at the second step
             // (learnImpurityMove) can spend ANDERSON_DOPE_COST -- so this
             // confirm button just advances to that step, and never dims on
             // affordability the way every other guardian's buy button does.
             confirm: {
-              label: `Dope in ${previewMaterial.name}`,
+              label: say('Dope in {name}', { name: previewMaterial.name }),
               onClick: () => {
                 scene.andersonSelection = previewMaterial.name;
                 scene.andersonMovePage = 0;
@@ -320,8 +321,8 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         CANVAS_W / 2,
         y,
         learnable.length > 0 || !doping
-          ? `Learn which move from ${scene.andersonSelection}?`
-          : `Dope in ${scene.andersonSelection}?`,
+          ? say('Learn which move from {name}?', { name: scene.andersonSelection })
+          : say('Dope in {name}?', { name: scene.andersonSelection }),
         {
           fontSize: fontPx(scene, 12),
           color: '#e8b27a',
@@ -335,7 +336,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
 
     if (learnable.length === 0 && !doping) {
       const text = scene.add
-        .text(CANVAS_W / 2, y, `You already carry every move ${scene.andersonSelection} has to offer.`, {
+        .text(CANVAS_W / 2, y, say('You already carry every move {name} has to offer.', { name: scene.andersonSelection }), {
           fontSize: fontPx(scene, 13),
           color: '#ffffff',
           align: 'center',
@@ -355,12 +356,17 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
       // rather than the list+detail layout the host-pick step above uses --
       // a move has no crystal art of its own to preview.
       const rows: { name: string; moveId: string | null }[] = learnable.map((id) => ({
-        name: `${MOVES[id].name} (Pwr ${MOVES[id].power})${hostUnlocked ? '' : `: ${ANDERSON_DOPE_COST} qumatessence`}`,
+        name: say(hostUnlocked ? '{move} (Pwr {power})' : '{move} (Pwr {power}), {cost} qumatessence', {
+          move: MOVES[id].name,
+          power: MOVES[id].power,
+          cost: ANDERSON_DOPE_COST,
+        }),
         moveId: id,
       }));
       if (doping) {
-        const opens = doping.opens.length > 0 ? `: opens ${doping.opens.map((id) => MOVES[id].name).join(', ')}` : '';
-        rows.push({ name: `Dope in ${scene.andersonSelection} (free)${opens}`, moveId: null });
+        const moves = doping.opens.map((id) => tr(MOVES[id].name)).join(', ');
+        const name = say(moves ? 'Dope in {name} (free), opens {moves}' : 'Dope in {name} (free)', { name: scene.andersonSelection, moves });
+        rows.push({ name, moveId: null });
       }
       y = scene.renderPagedButtons(
         container,

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { say, sayCount, tr } from '../../i18n';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { BUILT_WORLDS } from '../OverworldScene';
@@ -85,10 +86,15 @@ function epochSummary(epoch: Epoch, superposition: boolean): string {
   const analytic =
     chance >= 1
       ? "rivals' Analytic moves always land at full power"
-      : `rivals throw Analytic moves, at full power ${Math.round(chance * 100)}% of the time`;
-  const ultimate = epoch >= QUANTUM_ULTIMATE_EPOCH ? ', and The Quantum Adapted casts Ultimates' : '';
-  const stats = superposition ? "every opponent's stats level with yours" : `every opponent's stats x${epochStatMultiplier(epoch)}`;
-  return `${stats} and HP x${epochHpMultiplier(epoch)}, stakes x${epochStakeMultiplier(epoch)}, ${analytic}${ultimate}.`;
+      : say('rivals throw Analytic moves, at full power {percent}% of the time', { percent: Math.round(chance * 100) });
+  const ultimate = epoch >= QUANTUM_ULTIMATE_EPOCH;
+  const stats = superposition ? "every opponent's stats level with yours" : say("every opponent's stats x{times}", { times: epochStatMultiplier(epoch) });
+  return say(
+    ultimate
+      ? 'It brings {stats} and HP x{hp}, stakes x{stakes}, {analytic}, and The Quantum Adapted casts Ultimates.'
+      : 'It brings {stats} and HP x{hp}, stakes x{stakes}, {analytic}.',
+    { stats, hp: epochHpMultiplier(epoch), stakes: epochStakeMultiplier(epoch), analytic }
+  );
 }
 
 export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, page = 0) {
@@ -156,7 +162,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
     width: columns.leftColW,
     items,
     idFor: (w) => String(w),
-    labelFor: (w) => (w === EPOCH_ROW ? `Epoch ${epoch} of ${MAX_EPOCH}` : discoveredWorlds.has(w) ? worldName(w) : '???'),
+    labelFor: (w) => (w === EPOCH_ROW ? say('Epoch {n} of {of}', { n: epoch, of: MAX_EPOCH }) : discoveredWorlds.has(w) ? worldName(w) : '???'),
     // A world whose rival stands is dimmed: there is nothing here to do to it.
     colorFor: (w) => (w === EPOCH_ROW ? GOLD_ACCENT_HEX : discoveredWorlds.has(w) && defeated[w] ? '#cfd8ff' : '#6a7396'),
     selectedId: String(preview),
@@ -226,10 +232,10 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
     const status = !discovered
       ? 'Mist covers this land. You have not walked it yet.'
       : !fallen
-      ? `It stands in the pass of ${worldName(preview)}, unbeaten. There is nothing to reset.`
+      ? say('It stands in the pass of {world}, unbeaten. There is nothing to reset.', { world: worldName(preview) })
       : preview === scene.world
-      ? `Fallen. Reset it and it stands in the pass again: the edge closes, and this view with it, until you beat it once more.`
-      : `Fallen. Reset it and it stands in the pass of ${worldName(preview)} again: the way on is shut until you beat it once more.`;
+      ? 'Fallen. Reset it and it stands in the pass again. The edge closes, and this view with it, until you beat it once more.'
+      : say('Fallen. Reset it and it stands in the pass of {world} again. The way on is shut until you beat it once more.', { world: worldName(preview) });
 
     const rightY = renderStatusAndConfirm({
       scene,
@@ -249,7 +255,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
   // begins the next.
   const renderEpochDetail = () => {
     const nameText = scene.add
-      .text(columns.rightColCenterX, detailTop, `Epoch ${epoch} of ${MAX_EPOCH}`, {
+      .text(columns.rightColCenterX, detailTop, say('Epoch {n} of {of}', { n: epoch, of: MAX_EPOCH }), {
         fontSize: `${Math.round(13 * Math.min(fontScale(scene), DETAIL_NAME_CAP))}px`,
         color: GOLD_ACCENT_HEX,
         fontStyle: 'bold',
@@ -262,19 +268,23 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
     const fallenCount = BUILT_WORLDS.filter((w) => defeated[w]).length;
     const cleared = allRivalsFallen(scene.game.registry);
     const next = (epoch + 1) as Epoch;
-    const fallenLine = `${fallenCount} of ${BUILT_WORLDS.length} rivals ${fallenCount === 1 ? 'has' : 'have'} fallen.`;
+    const fallenLine = sayCount(fallenCount, '{n} of {of} rivals has fallen.', '{n} of {of} rivals have fallen.', { of: BUILT_WORLDS.length });
     // An epoch already begun is Bloch's to fold the player to, not this
     // row's to begin again.
     const status =
       epoch >= MAX_EPOCH
         ? cleared
           ? 'The last epoch, and every rival of it has fallen.'
-          : `The last epoch. ${fallenLine}`
+          : `${tr('The last epoch.')} ${fallenLine}`
         : epoch < getEpochUnlocked(scene.game.registry)
-        ? `${fallenLine} Epoch ${next} is already begun: Bloch folds you to it.`
+        ? `${fallenLine} ${say('Epoch {n} is already begun. Bloch folds you to it.', { n: next })}`
         : cleared
-        ? `All ten have fallen. Epoch ${next} starts again from ${worldName(1)}, every pass shut: ${epochSummary(next, superposition)}`
-        : `${fallenLine} All ten open Epoch ${next}: ${epochSummary(next, superposition)}`;
+        ? say('All ten have fallen. Epoch {n} starts again from {world}, every pass shut. {summary}', {
+            n: next,
+            world: worldName(1),
+            summary: epochSummary(next, superposition),
+          })
+        : `${fallenLine} ${say('All ten open Epoch {n}. {summary}', { n: next, summary: epochSummary(next, superposition) })}`;
 
     const rightY = renderStatusAndConfirm({
       scene,
@@ -284,7 +294,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
       colW: columns.rightColW,
       maxBottom: CANVAS_H - 16,
       status,
-      confirm: canBeginNextEpoch(scene.game.registry) ? { label: `Begin Epoch ${next}`, onClick: () => beginEpoch(scene) } : undefined,
+      confirm: canBeginNextEpoch(scene.game.registry) ? { label: say('Begin Epoch {n}', { n: next }), onClick: () => beginEpoch(scene) } : undefined,
     });
     closePanel(rightY);
   };

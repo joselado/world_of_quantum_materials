@@ -1,3 +1,4 @@
+import { say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import { MENU_BORDER } from '../../ui/theme';
@@ -149,7 +150,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
       width: columns.leftColW - TREE_ENTRY_INDENT,
       items: classes,
       idFor: (cls) => cls,
-      labelFor: (cls) => `${quasiparticleLabel(cls)}${cls === assigned ? ' (current)' : ''}`,
+      labelFor: (cls) => (cls === assigned ? say('{particle} (current)', { particle: quasiparticleLabel(cls) }) : quasiparticleLabel(cls)),
       signFor: (cls) => cls,
       selectedId: previewClass,
       page: scene.landauClassPage,
@@ -221,12 +222,15 @@ function renderAnalyticColumn(
   const assigned = tunedClassOf(scene.game.registry, id);
 
   const statusLabel = !isLearned
-    ? `Costs ${cost} qumatessence to learn, carried by ${quasiparticleLabel(previewClass)}.`
+    ? say('Costs {cost} qumatessence to learn, carried by {particle}.', { cost, particle: quasiparticleLabel(previewClass) })
     : previewClass === assigned
-    ? `Already tuned to ${quasiparticleLabel(assigned)}.`
+    ? say('Already tuned to {particle}.', { particle: quasiparticleLabel(assigned) })
     : activeClass === assigned
-    ? `Tuned to ${quasiparticleLabel(assigned)}. Retuning is free.`
-    : `Tuned to ${quasiparticleLabel(assigned)}, reverted to ${quasiparticleLabel(activeClass)} (this form can't host it).`;
+    ? say('Tuned to {particle}. Retuning is free.', { particle: quasiparticleLabel(assigned) })
+    : say("Tuned to {particle}, reverted to {fallback} (this form can't host it).", {
+        particle: quasiparticleLabel(assigned),
+        fallback: quasiparticleLabel(activeClass),
+      });
 
   const commit =
     isLearned && previewClass === assigned
@@ -236,8 +240,8 @@ function renderAnalyticColumn(
           // (always phonon before it is learned): the click buys it tuned to
           // previewClass.
           label: isLearned
-            ? `Tune to ${quasiparticleLabel(previewClass)}`
-            : `Learn ${quasiparticleLabel(previewClass)} ${moveShapeName(id)}`,
+            ? say('Tune to {particle}', { particle: quasiparticleLabel(previewClass) })
+            : say('Learn {name}', { name: `${quasiparticleLabel(previewClass)} ${moveShapeName(id)}` }),
           onClick: () => (isLearned ? retuneLandauMove(scene, id, previewClass) : buyLandauMove(scene, id, cost, previewClass)),
           dimmed: !isLearned && tokens < cost,
         };

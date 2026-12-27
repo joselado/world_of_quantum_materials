@@ -14,6 +14,8 @@ import { installDisplayScale, followDisplayScale, displayScaleFromUrl } from './
 import { installGameFont, loadGameFont } from './ui/gameFont';
 import { installTextPlates } from './ui/plates';
 import { installFingerReach } from './ui/touch';
+import { installTranslatedText } from './ui/translatedText';
+import { loadStoredLanguage, untranslated } from './i18n';
 
 // Dev-only: catches a renamed/removed move id or a built world missing its
 // biome before the game even boots, rather than a specific save/player
@@ -43,6 +45,8 @@ installDisplayScale();
 installGameFont();
 // Every label's background plate drawn with rounded corners (ui/plates.ts).
 installTextPlates();
+// Every Text drawn in the language of the game (ui/translatedText.ts).
+installTranslatedText();
 // A finger that lands beside a button presses it (ui/touch.ts).
 installFingerReach();
 
@@ -96,8 +100,9 @@ const config: Phaser.Types.Core.GameConfig = {
 // The game is created once its typeface can be drawn with: a Text made
 // before its font is ready is measured and rasterized in the fallback face
 // and stays that way (ui/gameFont.ts). A font that never arrives does not
-// hold the game back -- loadGameFont settles either way.
-void loadGameFont().then(() => {
+// hold the game back -- loadGameFont settles either way. The language is
+// waited for likewise, and one that does not come leaves the game in English.
+void Promise.all([loadGameFont(), loadStoredLanguage()]).then(() => {
   const game = new Phaser.Game(config);
 
   // The frame is drawn with the display's own pixels rather than stretched up
@@ -122,6 +127,7 @@ void loadGameFont().then(() => {
   // UI to reach it -- see DEVELOPMENT.md's "Verifying UI changes".
   if (import.meta.env.DEV) {
     (window as unknown as { __game: Phaser.Game }).__game = game;
+    (window as unknown as { __untranslated: () => string[] }).__untranslated = untranslated;
     (window as unknown as { __vectorCache: (on: boolean) => void }).__vectorCache = setGraphicsCacheEnabled;
     (window as unknown as { __sizedArcs: (on: boolean) => void }).__sizedArcs = setSizedArcs;
   }

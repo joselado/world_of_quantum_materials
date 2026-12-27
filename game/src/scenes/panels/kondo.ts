@@ -1,3 +1,4 @@
+import { say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -170,12 +171,12 @@ export function showKondoPanel(scene: GuardianPanelHost) {
       y: rightY,
       colW: columns.rightColW,
       status: !isLearned
-        ? `Costs ${cost} qumatessence to learn.`
+        ? say('Costs {cost} qumatessence to learn.', { cost })
         : isActive
-        ? `${displayName} is your active technique.`
+        ? say('{move} is your active technique.', { move: displayName })
         : 'Learned, but not currently active.',
       confirm: {
-        label: !isLearned ? `Learn ${displayName}` : isActive ? `${displayName} (active)` : `Make ${displayName} active`,
+        label: say(!isLearned ? 'Learn {name}' : isActive ? '{name} (active)' : 'Make {name} active', { name: displayName }),
         onClick: () => {
           if (isActive) return;
           if (isLearned) activateKondoMove(scene, id);

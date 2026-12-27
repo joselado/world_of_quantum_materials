@@ -1,3 +1,4 @@
+import { byShownName, say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import { MENU_BORDER } from '../../ui/theme';
@@ -99,7 +100,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
   // fused state is Majorana's mechanic, not this one, even for the ones
   // that are also ordinary wild encounters.
   const candidates: { name: string }[] = superposition
-    ? [PLAYER_MATERIAL, ...allCrystals().filter((m) => !isHybridMaterial(m.name))].sort((a, b) => a.name.localeCompare(b.name))
+    ? [PLAYER_MATERIAL, ...allCrystals().filter((m) => !isHybridMaterial(m.name))].sort((a, b) => byShownName(a.name, b.name))
     : [PLAYER_MATERIAL, ...scene.getDefeatedMaterials().filter((m) => !isHybridMaterial(m.name))];
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
@@ -170,11 +171,11 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
           ? 'Your starting form, always free to become.'
           : isUnlocked
           ? 'Already unlocked, free to become.'
-          : `Costs ${DRESSELHAUS_TRANSMUTE_COST} qumatessence to unlock (one-time; free after).`,
+          : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: DRESSELHAUS_TRANSMUTE_COST }),
         confirm: isCurrent
           ? undefined
           : {
-              label: `Become ${previewMaterial.name}`,
+              label: say('Become {name}', { name: previewMaterial.name }),
               onClick: () => transmuteInto(scene, previewMaterial.name, isUnlocked, unlockedCrystals),
               dimmed: !affordable,
             },

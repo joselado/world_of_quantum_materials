@@ -12,10 +12,20 @@ than appending a changelog, so this always reflects current reality.
 **No em dashes, and no `--` dash punctuation, in anything a player reads.** That is
 `README.md`, `docs/*.md`, the built `guide.pdf`, and every string a player sees on screen:
 materialdex blurbs, quiz prompts and explanations, guardian dialogue, world lore, story
-beats, tutorial pages, settings labels, battle log lines. Use a comma, a colon,
+beats, tutorial pages, settings labels, battle log lines. Use a comma,
 parentheses, bold/italic, or a sentence split instead, whichever reads best in that line.
 Rewrite the sentence rather than swapping the character: a blind replacement leaves comma
 splices behind.
+
+**No colon and no semicolon in anything a player reads.** Locked by the owner on 2026-12-27:
+"do not use : or ; in the text for the player (lock this)". The scope is the one of the
+dashes, in every language, down to a label, a quiz option and a line of the battle log. A
+sentence that had a colon becomes two sentences, or one with "and", "so", "since" or a comma
+("No, its phase has a center of inversion"). A label and its value stand side by side or are
+joined by a comma ("World 3, The Winding Borders", "Type All"). A list is led in by a sentence
+that ends with a full stop. What is not punctuation stays: a web address, Markdown and code,
+and in Finnish the colon inside a word that joins an ending to a formula or an abbreviation
+("NiO:n", "HP:stä"), which is spelling.
 
 The line is drawn by audience, not by file. A string literal in `game/src/` is player-facing
 and in scope; the comment above it is not. Code comments, `dev_notes/**` (this file
@@ -56,6 +66,11 @@ the course it teaches.
 finale and the after-story are written in short sentences of common words, with the physics
 terms kept as the course uses them, and each is cut to the length of one Story station chapter.
 `WORLDS.md` section 6 holds both rules and the word counts.
+
+**Every text has to live in another language.** It is written in English, and other languages keep
+their own under that sentence (`LANGUAGES.md`). So a label leaves room: Finnish needs up to a third
+more width for a short one, and a panel is laid out from what its texts measure and not from a
+number that fits the English. A name put into a sentence stands where it needs no ending.
 
 ## The cost rule
 
@@ -311,12 +326,17 @@ under one figure reads as floating even when neither is wrong on its own.
   stands on each of the ten worlds and glows up and down in turn. It always shows all ten: like
   the showcase it is a "world full of places" branding image, not a reflection of the player's
   own save, and it carries no names and no road.
-- **The name** reads "WORLD OF QUANTUM MATERIALS" at a fixed `48px`, since it is a drawn thing
-  and not reading text: white at the top, with the horizon of the light through the middle of
+- **The name** reads "WORLD OF QUANTUM MATERIALS", or the same in the language of the game
+  ("KVANTTIMATERIAALIEN MAAILMA"), at a fixed `48px`, since it is a drawn thing and not reading
+  text. A name wider than the canvas less a margin is set smaller, never on two lines. It is white
+  at the top, with the horizon of the light through the middle of
   the letters, and a dark outline that holds it off the map.
 - Above the name stands a "character-select roster" (`drawShowcaseCrystals`, `FAR_SHOWCASE`/
-  `NEAR_SHOWCASE`) of every `TYPE_LOOK` entry, not tied to the player's save: a back row of smaller
-  crystals and a front row of bigger ones, all of one size within a row. Each bobs on its own
+  `NEAR_SHOWCASE`) of fourteen compounds, not tied to the player's save: a back row of nine smaller
+  crystals and a front row of five bigger ones, all of one size within a row. They are real compounds
+  drawn as they are met in the game, chosen to be as different as possible: every crystal habit is
+  there, and two of one habit, or two that stand close, never share a colour. No fusion is among
+  them. Each bobs on its own
   duration and delay and stands in a breathing halo of its own colour (`art/tokens.ts`'s
   `makeHalo`).
 - **The start button** is the screen's one primary plate. It reads "Continue" if a save exists
@@ -329,6 +349,12 @@ under one figure reads as floating even when neither is wrong on its own.
   whose wrap width follows from how far apart the two buttons actually came out, so the captions
   never meet at any text size, and whose own size is capped at the 1.5x preset. The choice is
   made here, before a run, and not mid-run.
+- **The language** is asked for on the very first visit (`askLanguage`), before the title says a
+  word: a panel over the sky and the map with one plate per language, each under its own name
+  ("English", "Suomi"), in columns of six and with no other text, since nobody knows yet what the
+  player reads. The language of the device is the chosen plate. A finger, the mouse, or the arrow
+  keys with Space or Enter pick one, and then the name and the buttons come up. The title screen
+  itself names no language (the owner, 2026-12-27); Settings, Presentation changes it later.
 
 ## The Hub (`scenes/HubScene.ts`, world 0)
 
@@ -452,7 +478,7 @@ under one figure reads as floating even when neither is wrong on its own.
   panel to panel): whichever row is currently selected, shown as the compound's own crystal
   render (`makeCrystal` at the shared `DETAIL_CRYSTAL_SIZE`, `44`), name, and physics blurb
   (`materialdex.ts`'s `materialBlurb`) -- the blurb's font shrinks in whole-px steps (floor `9`) if a long entry
-  would otherwise push the panel's footer off the canvas. A **type filter** button (`Type:
+  would otherwise push the panel's footer off the canvas. A **type filter** button (`Type
   <MaterialType | All> ▸`) cycles through every `MaterialType` plus "All," narrowing which rows
   appear in the left column and resetting the list to its first page and first matching row. A
   single "Close" button sits in the left column beneath its rows ("List+detail panels" below).
@@ -2086,7 +2112,7 @@ station motifs are deliberately not tunnels with a visible far end.
   text-size preset. Selecting a row previews that move in the right pane at the tier it is
   currently *carried* at, over a status line reading `Level to "<next tier>": <N> questions in
   a row, <cost> qumatessence paid whether it lands or not` and a confirm button. Between the
-  preview and that status line sits the tier picker: a "Swing it at:" caption over one small
+  preview and that status line sits the tier picker: a "Swing it at" caption over one small
   button per tier the move has already unlocked (Base / Double / Triple / Infinite), laid
   across the pane's full width as a plain fixed row rather than a paged list, since there are
   never more than four. The carried tier is the dimmed no-op, the same "already the active
@@ -2210,8 +2236,8 @@ station motifs are deliberately not tunnels with a visible far end.
   slot size: "Costs `<cost>` qumatessence to learn. Takes N slots." / "Learn `<name>`" for a
   still-unbought passive; "`<name>` is active, taking N of your M slots." / "Set `<name>`
   aside" for an active one; for a bought inactive one, "Learned, but not currently active.
-  Takes N slots; F free." / "Make `<name>` active", or "...; making it active sets `<A>` and
-  `<B>` aside." when the free slots are not enough, or "Learned, but not active: it takes N
+  Takes N slots, F free." / "Make `<name>` active", or "... Making it active sets `<A>` and
+  `<B>` aside." when the free slots are not enough, or "Learned, but not active. It takes N
   slots and your crystal owns M." with the button dimmed and inert when the crystal owns
   fewer slots than the passive needs. Buying a passive that fits the free slots activates it in
   the same click, same reasoning as Kondo's first move; buying with every slot full doesn't,
@@ -3235,17 +3261,18 @@ world are shaped, since world N's start is world N-1's exit.
   their own column, so the two never read as one longer row of values. The open category is
   `HubScene.settingsCategory`, panel state rather than a preference: not persisted, and reset
   to the first category whenever the Lab is entered.
-- Twelve rows, all but one backed by its own preset list in `data/settings.ts`. Gameplay:
+- Thirteen rows, all but two backed by their own preset list in `data/settings.ts`. Gameplay:
   Difficulty (`DIFFICULTY_TIER_PRESETS`, B.Sc./M.Sc./Ph.D.), Enemy Density (`DENSITY_PRESETS`,
   Low/Normal/High/Very High), World Size (`WORLD_SIZE_PRESETS`, Nano/Meso/Macro). Story: Story
   Screens and Tutorial Tips (`ON_OFF_PRESETS`), Text Length (`STORY_LENGTH_PRESETS`,
   Brief/Detailed). Presentation: Text Size (`FONT_SCALE_PRESETS`,
-  Compact/Normal/Large), Full Screen (`ON_OFF_PRESETS` over Phaser's own scale-manager state,
+  Compact/Normal/Large), Language (`i18n/index.ts`'s `LANGUAGES`, each under its own name; kept
+  for the device and not in the save), Full Screen (`ON_OFF_PRESETS` over Phaser's own scale-manager state,
   `ui/fullscreen.ts`), Touch Controls (`TOUCH_CONTROLS_PRESETS`, Auto/On/Off). Sound: Music Style
   (`MUSIC_STYLE_PRESETS`, Classic/Modern/Mute), Music Volume (`MUSIC_VOLUME_PRESETS`,
   Low/Medium/Full), Effects Volume (`SFX_VOLUME_PRESETS`, Off/Low/Medium/Full; picking one plays
-  a sound at that volume). Full Screen is the one row with no save
-  field: a browser grants fullscreen only inside a user gesture, so the row reads the live
+  a sound at that volume). Full Screen has no save
+  field either: a browser grants fullscreen only inside a user gesture, so the row reads the live
   state and redraws on the browser's own `ENTER_FULLSCREEN`/`LEAVE_FULLSCREEN` events, and it
   is dropped entirely where the API is unavailable (an iPhone browser).
 - The category strip, the name column and its "when" line are capped at the 1.5x text preset

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { byShownName, say } from '../i18n';
 import { changeScene } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
@@ -25,7 +26,7 @@ import { hasMath, makeFormulaButton } from '../ui/mathtext';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
 import type { GuardianPanelHost, GuardianRosterEntry } from './OverworldScene';
-import { LAB_TITLE_COLOR, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
+import { showSettingsPanel, LAB_TITLE_COLOR, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
 import {
   DETAIL_CRYSTAL_SIZE,
   DETAIL_STAGE_H,
@@ -200,7 +201,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   abilitiesSelectedId: string | null = null;
   // The same pair for the Story station's own list+detail panel
   // (scenes/panels/hubStations.ts's showStoryLog). `storySelectedIndex` is an
-  // index into data/storyLog.ts's STORY_LOG, which lists the whole arc at
+  // index into data/storyLog.ts's storyLog(), which lists the whole arc at
   // every point in a playthrough, so it points at the same chapter across a
   // page flip and as chapters are reached.
   storyPage = 0;
@@ -299,7 +300,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     super('Hub');
   }
 
-  create() {
+  // `settings` opens the Settings panel at once: a change of language draws the
+  // whole room anew and comes back to where it was made.
+  create(data?: { settings?: boolean }) {
     // Applied before `playerMaterial` is read a few lines down (and before
     // any guardian panel can open from this scene) -- Superposition Mode
     // stands every guardian's avatar in the room regardless of
@@ -386,7 +389,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     // The stations stand where a world's own way into the Lab was pressed.
     armPressGrace(SCENE_GRACE_MS);
-    this.maybeShowLabTip();
+    if (data?.settings) showSettingsPanel(this);
+    else this.maybeShowLabTip();
   }
 
   // Every station in the room -- Qumatex and the door (which always exist),
@@ -763,7 +767,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // the player remembers walking rather than an index into a list.
   private doorLabel(): string {
     const { world, resume } = this.doorTarget();
-    return resume ? `Back to ${worldName(world)}` : `Enter ${worldName(world)}`;
+    return say(resume ? 'Back to {world}' : 'Enter {world}', { world: worldName(world) });
   }
 
   // Where the door station leads, and whether that trip resumes a map in
@@ -1057,7 +1061,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       if (clampedPage === totalPages - 1) next.setAlpha(0.35);
       const controlsRowH = Math.max(prev.height, next.height);
       const pageLabel = this.add
-        .text(CANVAS_W / 2, y, `Page ${clampedPage + 1}/${totalPages}`, { fontSize: fontPx(this, 11), color: REFERENCE_BLUE_GREY_HEX })
+        .text(CANVAS_W / 2, y, say('Page {n}/{of}', { n: clampedPage + 1, of: totalPages }), { fontSize: fontPx(this, 11), color: REFERENCE_BLUE_GREY_HEX })
         .setOrigin(0.5, 0);
       pageLabel.setY(y + (controlsRowH - pageLabel.height) / 2);
       container.add(pageLabel);
@@ -1129,7 +1133,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     );
     return allCrystals()
       .map((material) => ({ material, discovered: discoveredNames.has(material.name) }))
-      .sort((a, b) => a.material.name.localeCompare(b.material.name));
+      .sort((a, b) => byShownName(a.material.name, b.material.name));
   }
 
   // materialdexIndex() narrowed by the current type filter.
@@ -1168,7 +1172,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     let y = top;
 
     const titleText = this.add
-      .text(CANVAS_W / 2, y, `Qumatex: ${discoveredAll}/${totalAll} discovered`, {
+      .text(CANVAS_W / 2, y, say('Qumatex, {n}/{of} discovered', { n: discoveredAll, of: totalAll }), {
         fontSize: fontPx(this, 14),
         color: GOLD_ACCENT_HEX,
         fontStyle: 'bold',
@@ -1192,7 +1196,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const filterBtn = this.addButton(
       CANVAS_W / 2,
       y,
-      `Type: ${this.materialdexTypeFilter === 'all' ? 'All' : materialTypeLabel(this.materialdexTypeFilter)} ${TURN_ON}`,
+      `${say('Type {type}', { type: this.materialdexTypeFilter === 'all' ? 'All' : materialTypeLabel(this.materialdexTypeFilter) })} ${TURN_ON}`,
       () => {
         const types = Object.keys(TYPE_LOOK) as MaterialType[];
         const options: (MaterialType | 'all')[] = ['all', ...types];
@@ -1305,6 +1309,15 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       // The longest blurbs at the Large text size still pass the bottom of the
       // canvas at that floor; closing the lines up is what is left to give.
       if (rightY + blurbText.height + 8 + bottomMargin > CANVAS_H - 4) blurbText.setLineSpacing(2);
+      // In a language that takes more words the crystal gives up the rest: it
+      // stands smaller, and what is under it moves up.
+      const over = Math.min(rightY + blurbText.height + 8 + bottomMargin - (CANVAS_H - 4), DETAIL_STAGE_H * 0.4);
+      if (over > 0) {
+        crystal.setScale(1 - over / DETAIL_STAGE_H).setY(crystal.y - over / 2);
+        nameText.y -= over;
+        blurbText.y -= over;
+        rightY -= over;
+      }
       rightY += blurbText.height + 8;
     }
 

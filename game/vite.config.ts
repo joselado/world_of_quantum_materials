@@ -6,9 +6,9 @@ import { defineConfig } from 'vite';
 // and a plain static host serves it from the root. Vite's default absolute
 // base ("/assets/...") is correct for none of those but the last.
 //
-// Safe here specifically because the bundle has no dynamic import() in it --
-// it builds to a single chunk, so there is no lazily-fetched chunk whose path
-// could resolve against the wrong directory at runtime.
+// Safe for the one kind of chunk that is fetched later too, the languages
+// (src/i18n/index.ts): Vite resolves a dynamic import() with a relative base
+// against the script that asks for it, not against the page.
 export default defineConfig({
   base: './',
 });

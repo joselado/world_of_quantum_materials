@@ -1,3 +1,4 @@
+import { say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import Phaser from 'phaser';
 import { addPanelFrame } from '../../ui/waveFrame';
@@ -339,18 +340,18 @@ export function showBlochHub(scene: GuardianPanelHost) {
       // Detailed blurb and the Large preset all at once.
       maxBottom: CANVAS_H - 16,
       status: isCurrent
-        ? `You are standing in World ${preview}: ${name}.`
+        ? say('You are standing in World {n}, {world}.', { n: preview, world: name })
         : !discovered
         ? viewEpoch === currentEpoch
           ? 'You have never walked this land. I cannot fold you where you have not been.'
-          : `You have not walked this land in Epoch ${viewEpoch}. I cannot fold you where you have not been.`
+          : say('You have not walked this land in Epoch {n}. I cannot fold you where you have not been.', { n: viewEpoch })
         : crossing
         ? unlocked
-          ? `Epoch ${viewEpoch}: already unlocked, free to travel.`
-          : `Epoch ${viewEpoch}: costs ${BLOCH_DESTINATION_COST} qumatessence to unlock (one-time).`
+          ? say('Epoch {n} is already unlocked, free to travel.', { n: viewEpoch })
+          : say('Epoch {n} costs {cost} qumatessence to unlock (one-time).', { n: viewEpoch, cost: BLOCH_DESTINATION_COST })
         : unlocked
         ? 'Already unlocked, free to travel.'
-        : `Costs ${BLOCH_DESTINATION_COST} qumatessence to unlock (one-time; free after).`,
+        : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: BLOCH_DESTINATION_COST }),
       // No confirm button for the world the player is already standing in,
       // or for one they have not discovered yet -- neither is a destination
       // Bloch can fold them to.
@@ -358,7 +359,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
         isCurrent || !discovered
           ? undefined
           : {
-              label: `Travel to ${name}`,
+              label: say('Travel to {world}', { world: name }),
               onClick: () => travelTo(scene, preview, viewEpoch, unlocked, unlockedWorlds),
               dimmed: !unlocked && tokens < BLOCH_DESTINATION_COST,
             },

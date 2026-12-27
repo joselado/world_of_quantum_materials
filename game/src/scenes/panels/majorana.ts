@@ -1,3 +1,4 @@
+import { byShownName, say, tr } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -95,7 +96,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
   });
 
   const pool: { name: string; type: MaterialType }[] = superposition ? allCrystals() : scene.getDefeatedMaterials();
-  const combos = combinableHybridResults(pool).sort((a, b) => a.result.name.localeCompare(b.result.name));
+  const combos = combinableHybridResults(pool).sort((a, b) => byShownName(a.result.name, b.result.name));
 
   if (combos.length === 0) {
     const text = scene.add
@@ -217,7 +218,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
         ? 'This is your current form.'
         : resultUnlocked
         ? 'Already unlocked, free to fuse.'
-        : `Costs ${MAJORANA_FUSE_COST} qumatessence to unlock (one-time; free after).`,
+        : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: MAJORANA_FUSE_COST }),
       confirm: isCurrent
         ? undefined
         : {
@@ -269,7 +270,7 @@ function renderParentCrystalsRow(
   // Capped the same way the description below is -- a secondary caption,
   // not worth costing this already-tight panel extra height at the largest
   // text-size preset.
-  const caption = parentA.name === parentB.name ? `${parentA.name} ×2` : `${parentA.name} + ${parentB.name}`;
+  const caption = parentA.name === parentB.name ? `${tr(parentA.name)} ×2` : `${tr(parentA.name)} + ${tr(parentB.name)}`;
   const captionText = scene.add
     .text(centerX, ny, caption, {
       fontSize: `${notePx(scene, 10, 1.2)}px`,

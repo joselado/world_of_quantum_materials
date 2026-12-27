@@ -3,7 +3,7 @@
 **You are a quantum material.** A browser-based role-playing game that teaches
 Aalto University's [*Advanced Quantum
 Materials*](https://github.com/joselado/Advanced_Quantum_Materials_2027) course
-from the inside: you start as Silicon, walk ten worlds (one per course topic),
+from the inside. You start as Silicon, walk ten worlds (one per course topic),
 and battle the real compounds that ambush you, using only the quasiparticles
 your own lattice can host. Every attack is a genuine excitation (magnons,
 phonons, spinons, Majorana modes), and it lands at **double damage** on a
@@ -16,11 +16,11 @@ into shape.
 
 ## Play it
 
-**In your browser**, nothing to install:
+**In your browser**, with nothing to install.
 
 **https://joselado.github.io/world_of_quantum_materials/**
 
-Watch the trailer:
+Watch the trailer,
 [trailer.mp4](https://joselado.github.io/world_of_quantum_materials/trailer.mp4),
 or its thirty-second cut,
 [trailer-30s.mp4](https://joselado.github.io/world_of_quantum_materials/trailer-30s.mp4).
@@ -31,7 +31,7 @@ as happily as your own laptop. You only need to be online to open it. No
 graphics card? The game notices and draws with the browser's own canvas
 instead, and if it ever guesses wrong, add `?renderer=canvas` or
 `?renderer=webgl` to the address. With a graphics card the picture is drawn
-sharp at your screen's own resolution; if that ever feels slow, add `?scale=1`
+sharp at your screen's own resolution. If that ever feels slow, add `?scale=1`
 to the address for the lightest picture.
 
 **As an app.** On a phone, open the link and choose "Add to Home Screen" (or
@@ -48,7 +48,7 @@ lives in that one file, and once it is on your machine it never touches the
 network again.
 
 **From the source**, if you want to read or change the game. Install
-[Node.js](https://nodejs.org) 18+, then from the repo root:
+[Node.js](https://nodejs.org) 18+, then run this from the repo root.
 
 ```
 npm run play
@@ -74,27 +74,27 @@ the road.
 ## How it plays
 
 **Explore.** You walk each world over the shoulder, in pseudo-3D, the camera
-following close behind.
-Every world's layout echoes its own physics, not just its scenery: an open
-field a hedgerow splits into two differently colored halves before letting
-them close back into one in the mean-field world, open sand you cross
-between rows of palms in the tight-binding world, a network of colored
-domains you trace the boundary of in the topological world, an ice sheet you
-have to wind around a vortex pit to cross in the superconductivity world, a
-canyon you cross on ridges joined by bridges of rock in the entanglement world.
-Reaching the far end means reading that shape, not just holding one direction. Pickups of
-qumatessence (the in-game currency) are tucked along the way, often off the
-road and worth the detour, and a world you have picked clean quietly refills as you
-walk it, always out of sight.
+following close behind. Every world's layout echoes its own physics, not just
+its scenery. There is an open field a hedgerow splits into two differently
+colored halves before letting them close back into one in the mean-field world,
+open sand you cross between rows of palms in the tight-binding world, a network
+of colored domains you trace the boundary of in the topological world, an ice
+sheet you have to wind around a vortex pit to cross in the superconductivity
+world, and a canyon you cross on ridges joined by bridges of rock in the
+entanglement world. Reaching the far end means reading that shape, not just
+holding one direction. Pickups of qumatessence (the in-game currency) are
+tucked along the way, often off the road and worth the detour, and a world you
+have picked clean quietly refills as you walk it, always out of sight.
 
-The ten worlds are one road through one landscape. The road climbs low rises and
-dips into hollows, hills close in on it at both ends of a world, and it stands a
-step above the land beside it. That land looks less survivable with every world: summer
-forest, a desert of palms in straight rows, sunken plains of broken rock, a flood under a
-storm, black water between ice floes, broken rock and open sea, a canyon, lakes
-at dusk, a sea of lava, and at the end terrain that reshapes itself around you.
-The next world already stands on the horizon ahead, pale in the mist, and you
-walk toward it until you are in it.
+The ten worlds are one road through one landscape. The road climbs low rises
+and dips into hollows, hills close in on it at both ends of a world, and it
+stands a step above the land beside it. That land looks less survivable with
+every world. First comes summer forest, then a desert of palms in straight
+rows, sunken plains of broken rock, a flood under a storm, black water between
+ice floes, broken rock and open sea, a canyon, lakes at dusk, a sea of lava,
+and at the end terrain that reshapes itself around you. The next world already
+stands on the horizon ahead, pale in the mist, and you walk toward it until you
+are in it.
 
 <table>
 <tr>
@@ -109,7 +109,7 @@ walk toward it until you are in it.
 
 **Get ambushed.** Bump into a wild crystal and it starts a conversation, not
 just a fight. Most ask a short physics question pulled straight from the course
-material: answer correctly and you go into battle with a power boost, answer
+material. Answer correctly and you go into battle with a power boost, answer
 wrong and you're weakened, or just say "let me pass" and walk on with no
 consequence either way. Every compound has its own look too, drawn in the
 crystal habit its real lattice grows in (a cubic compound is a blocky cube, a
@@ -129,16 +129,15 @@ to the Nickel Oxide beside it.
 </table>
 
 **Battle.** A fight takes place right where you met, with the same trees, water
-or rock around you. It is turn-based, speed-ordered by your crystal's Momentum stat, and the
-faster side doesn't just go first, it swings more than once a round if it's
-fast enough. Every swing is its own pick, so a fast crystal chooses a fresh
-move for each one. Every attack is a real quasiparticle, and every material
-can only ever learn the attacks its actual physics supports: a plain band
-insulator never gets a magnon move, since it has no magnetic order to carry
-one. If a defender's
-own physics can't host your move's quasiparticle at all, it lands at
-**double damage**, the one type-interaction rule in battle. See
-[Quasiparticles & moves](docs/quasiparticles.md) for the full move list and
+or rock around you. It is turn-based, speed-ordered by your crystal's Momentum
+stat, and the faster side doesn't just go first, it swings more than once a
+round if it's fast enough. Every swing is its own pick, so a fast crystal
+chooses a fresh move for each one. Every attack is a real quasiparticle, and
+every material can only ever learn the attacks its actual physics supports. A
+plain band insulator never gets a magnon move, since it has no magnetic order
+to carry one. If a defender's own physics can't host your move's quasiparticle
+at all, it lands at **double damage**, the one type-interaction rule in battle.
+See [Quasiparticles & moves](docs/quasiparticles.md) for the full move list and
 which crystal types can use each one.
 
 <table>
@@ -181,45 +180,45 @@ one click away. See [Guardians](docs/guardians.md) for what each one does.
 </tr>
 </table>
 
-**Face the boss.** Every world narrows into a pass at its far end, and you
-will see what stands in it long before you get there: a gigantic golem of many
-crystals, held together by a dark aura, standing on the road that runs
-on behind it and filling the gap so completely that nothing of the next world
-shows past it. The road is always there; the golem is what keeps you off it.
-Through World 9 its name is always a real compound in *polycrystalline* form
-(a solid of many small crystals, which is just what the golem's body is),
+**Face the boss.** Every world narrows into a pass at its far end, and you will
+see what stands in it long before you get there. It is a gigantic golem of many
+crystals, held together by a dark aura, standing on the road that runs on
+behind it and filling the gap so completely that nothing of the next world
+shows past it. The road is always there, and the golem is what keeps you off
+it. Through World 9 its name is always a real compound in *polycrystalline*
+form (a solid of many small crystals, which is just what the golem's body is),
 and each one has something to say before you fight it. The last world breaks
-the pattern: what waits in its pass is the source of the Decoherence itself.
-Step to
-the mouth of the pass and press Space to challenge a rival. Beat it and the
-pass clears: the next world's colors show through the gap, a board names it,
-and pressing Space again crosses over.
+the pattern, since what waits in its pass is the source of the Decoherence
+itself. Step to the mouth of the pass and press Space to challenge a rival.
+Beat it and the pass clears. The next world's colors show through the gap, a
+board names it, and pressing Space again crosses over.
 
 **Walk back anytime.** The near end of every world, right where you first
 walked in, is a pass too, with nobody guarding it, leading back to the world
 before it (or, from World 1, a door back to the Lab). Walk up and press Space,
-no menu required; you'll land back in that earlier world right at its own far
-end, ready to walk forward through it again whenever you like.
+no menu required, and you'll land back in that earlier world right at its own
+far end, ready to walk forward through it again whenever you like.
 
 **Return to the Lab.** World 0, the Lab, is your home base, one room with a
 console of stations at its foot. Every guardian you have met floats in the room
 itself, so you can click one to reopen their panel without leaving. The game
 saves as you play, so there is no save button.
 
-- **The door**: back out to whichever world you were last walking.
-- **Qumatex**: an index of every crystal in the game, sorted by type if you
-  like, with a note on the real physics behind each one. What you have not found
-  yet shows as "???".
-- **Moves**: watch any move you carry play on its own stage, and read what the
-  quasiparticle it throws actually is.
-- **Stats**: your Energy, Momentum and Lifetime, what each one does, and the
-  form you are wearing.
-- **Abilities**: the passive abilities your crystal runs. It joins the console
-  once you have one.
-- **Tutorial**: every tip you have met, to read again.
-- **Story**: every chapter of the story so far, each with its own painting.
-- **Settings**: difficulty, text, music and the rest.
-- **Title Screen**: leave for the title screen.
+- **The door** leads back out to whichever world you were last walking.
+- **Qumatex** is an index of every crystal in the game, sorted by type if you
+  like, with a note on the real physics behind each one. What you have not
+  found yet shows as "???".
+- **Moves** lets you watch any move you carry play on its own stage, and read
+  what the quasiparticle it throws actually is.
+- **Stats** shows your Energy, Momentum and Lifetime, what each one does, and
+  the form you are wearing.
+- **Abilities** lists the passive abilities your crystal runs. It joins the
+  console once you have one.
+- **Tutorial** keeps every tip you have met, to read again.
+- **Story** keeps every chapter of the story so far, each with its own
+  painting.
+- **Settings** holds difficulty, text, music and the rest.
+- **Title Screen** takes you back to the title screen.
 
 <table>
 <tr>
@@ -246,11 +245,11 @@ and a rival standing between you and the next.
 | 9 | The Defect Scars | Excitations and defects |
 | 10 | The Devouring Mirror | Machine learning for quantum materials |
 
-The wild crystals of the last world are the hybrids: real compounds in their
+The wild crystals of the last world are the hybrids, real compounds in their
 own right, reached by fusing two parents at Majorana's station and found wild
-nowhere else (see [Hybrids](docs/hybrids.md)). At its far end you face
-the source of the Decoherence. It is not like the nine rivals before it, and
-what it is, and what it wants from you, is for you to find out. See
+nowhere else (see [Hybrids](docs/hybrids.md)). At its far end you face the
+source of the Decoherence. It is not like the nine rivals before it, and what
+it is, and what it wants from you, is for you to find out. See
 [Crystals](docs/crystals.md) for every world's full wild-material list.
 
 Each world has its own history, its own way the Decoherence comes for it,
@@ -262,26 +261,26 @@ their bearings more than the surprise.
 
 ## Battle basics
 
-What you see in a fight:
+What you see in a fight is the following.
 
-- **Turns**: who swings next, in order, and so how many swings you have left
-  before the other side acts.
-- **Opponent**: its name over its health. A golem carries its bar across the top
-  of the screen.
-- **You**: your own name and health, with a label for every passive and cloud
-  at work.
-- **Moves**: your attacks and their power. The mark `!!2x` says that this
+- **Turns** shows who swings next, in order, and so how many swings you have
+  left before the other side acts.
+- **Opponent** has its name over its health. A golem carries its bar across the
+  top of the screen.
+- **You** have your own name and health, with a label for every passive and
+  cloud at work.
+- **Moves** lists your attacks and their power. The mark `!!2x` says that this
   opponent cannot host the quasiparticle, so the hit lands at double damage.
-- **Message line**: what just happened, in words.
+- **Message line** says what just happened, in words.
 
-Turn order runs on Momentum: the faster side swings first, and swings again
-(up to 5 times a round) the more its Momentum outpaces the other side's, while
-the slower side always still gets its own hit. Each of your swings is a
-separate choice from the move menu. That applies to the quiz-gated moves too:
-every swing you spend on one asks its question again. Energy multiplies the
-damage every blow you land deals, and Lifetime divides down the damage you
-take: exact mirrors of each other, worth the same per point. Momentum is worth
-about as much, but it pays differently, in whole extra swings rather than
+Turn order runs on Momentum. The faster side swings first, and swings again (up
+to 5 times a round) the more its Momentum outpaces the other side's, while the
+slower side always still gets its own hit. Each of your swings is a separate
+choice from the move menu. That applies to the quiz-gated moves too, so every
+swing you spend on one asks its question again. Energy multiplies the damage
+every blow you land deals, and Lifetime divides down the damage you take. The
+two are exact mirrors of each other, worth the same per point. Momentum is
+worth about as much, but it pays differently, in whole extra swings rather than
 smoothly, and it stops paying once you are five times faster than whatever you
 are fighting.
 
@@ -297,173 +296,178 @@ quiz-gated ones, and the clouds you cast on yourself), with the Left/Right
 keys or the on-screen arrows to page between kinds.
 
 For the full mechanics, meaning every move and which crystals can use it,
-hybrid materials, and what each guardian teaches, see:
+hybrid materials, and what each guardian teaches, see these pages.
 
 - [Quasiparticles & moves](docs/quasiparticles.md)
 - [Crystals](docs/crystals.md)
 - [Hybrid materials](docs/hybrids.md)
 - [Guardians](docs/guardians.md)
-- [The story](docs/storyline.md): spoils the whole plot, including the ending
+- [The story](docs/storyline.md), which spoils the whole plot, including the
+  ending
 
 All of it is also collected in **[the player's guide](guide.pdf)**, an
-illustrated book you can print: the controls and the rules, a chapter for each
-world with its wild crystals and its golem, a profile of every guardian, the
-full lists of moves, crystals and hybrids, and the ending in a sealed part at the
-back.
+illustrated book you can print. It has the controls and the rules, a chapter
+for each world with its wild crystals and its golem, a profile of every
+guardian, the full lists of moves, crystals and hybrids, and the ending in a
+sealed part at the back.
 
 ## Controls
 
-Play uses both: the mouse chooses, the keyboard walks. On a phone or a tablet,
-a finger does both.
+Play uses both the mouse and the keyboard. The mouse chooses, and the keyboard
+walks. On a phone or a tablet, a finger does both.
 
-**With the mouse.** Everything on screen that offers something is clickable:
-the Lab's stations and the guardians standing in the room, every panel button,
-the prompt that appears at a pass, the answers to a wild crystal's question,
-your moves in battle, the arrows that page a long list or a question too long
-for one screen, and the line in the bottom right corner of a world that takes
-you back to the Lab.
+**With the mouse.** Everything on screen that offers something is clickable.
+That means the Lab's stations and the guardians standing in the room, every
+panel button, the prompt that appears at a pass, the answers to a wild
+crystal's question, your moves in battle, the arrows that page a long list or a
+question too long for one screen, and the line in the bottom right corner of a
+world that takes you back to the Lab.
 
 **With the keyboard.**
 
 | Key | Action |
 |---|---|
 | Arrow keys | Walk (Up/Down forward and back, Left/Right sideways) |
-| Space | Take whatever is offered where you stand: talk with a guardian you have met, challenge a rival, cross a pass, carry on after a battle. On the title screen, begin |
+| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On the title screen, begin |
 | Enter | Return to the Lab (World 0) |
 | Enter, while in the Lab | Head back out to whichever world you're in the middle of (once you've entered one) |
 | Left / Right, in battle | Page between kinds of move |
 | F | Fill the screen with the game, or leave it again |
 
 The keyboard walks and accepts what is offered where you stand. Choosing
-between things on screen is the pointer's job: a move in battle, an answer to
-a wild crystal's question, a station in the Lab, a button in a guardian's
-panel.
+between things on screen is the pointer's job, whether it is a move in battle,
+an answer to a wild crystal's question, a station in the Lab or a button in a
+guardian's panel.
 
-**On a touchscreen.** Four arrows sit in the bottom left corner of every world:
-hold one and you walk, exactly as if you were holding the matching key, and slide
-your thumb onto another one to turn. Tap the line in the bottom right corner to
-return to the Lab, and tap anywhere to leave the summary after a battle.
-Everything else is a tap, and a touch just beside a button counts too. The arrows
-appear on their own when you open the game on a phone or a tablet, and the
-Settings station can turn them on or off by hand. The game is played with the
-phone held sideways, and asks you to turn it otherwise.
+**On a touchscreen.** Four arrows sit in the bottom left corner of every world.
+Hold one and you walk, exactly as if you were holding the matching key, and
+slide your thumb onto another one to turn. Tap the line in the bottom right
+corner to return to the Lab, and tap anywhere to leave the summary after a
+battle. Everything else is a tap, and a touch just beside a button counts too.
+The arrows appear on their own when you open the game on a phone or a tablet,
+and the Settings station can turn them on or off by hand. The game is played
+with the phone held sideways, and asks you to turn it otherwise.
 
-The Lab is where everything else lives: your moves and stats, tutorial replays,
-the story so far, and settings, each its own station in the room (see "Return
-to the Lab" above).
+The Lab is where everything else lives, meaning your moves and stats, tutorial
+replays, the story so far, and settings, each its own station in the room (see
+"Return to the Lab" above).
 
 ## Settings
 
 In the Lab, click the **Settings** station. The settings come in four groups,
 Gameplay, Story, Presentation and Sound, and you switch between them at the top
-of the panel. Within a group each setting is a row, with every value it can take laid
-out beside its name; click a value to pick it, and the one on the lit violet
-plate is the one you are playing with.
+of the panel. Within a group each setting is a row, with every value it can
+take laid out beside its name. Click a value to pick it, and the one on the lit
+violet plate is the one you are playing with.
 
 **Gameplay.**
 
-- **Difficulty**: B.Sc., M.Sc., or Ph.D., how hard every world's opponents
-  hit. Meant to be changed mid playthrough rather than picked once, and it
-  applies to your very next battle.
-- **Enemy Density**: Low, Normal, High, or Very High, if wild crystals feel
-  too sparse (or too frequent) along the path. Sets how many crystals a world
-  holds at once, so it also governs how many drift back in after you have
-  fought them. Takes effect the next time you enter or re-enter a world.
-- **World Size**: Nano, Meso, or Macro. Every world keeps its own shape and
-  changes how big it is: Macro corridors run three times as wide and three
-  times as far, Nano ones are a brisk run through the same place. Crystals and
-  qumatessence are spread through it at the same rate either way, so a bigger
-  world holds proportionally more of both. Takes effect the next time you enter
-  a world.
+- **Difficulty.** B.Sc., M.Sc., or Ph.D., how hard every world's opponents hit.
+  Meant to be changed mid playthrough rather than picked once, and it applies
+  to your very next battle.
+- **Enemy Density.** Low, Normal, High, or Very High, if wild crystals feel too
+  sparse (or too frequent) along the path. Sets how many crystals a world holds
+  at once, so it also governs how many drift back in after you have fought
+  them. Takes effect the next time you enter or re-enter a world.
+- **World Size.** Nano, Meso, or Macro. Every world keeps its own shape and
+  changes how big it is. Macro corridors run three times as wide and three
+  times as far, and Nano ones are a brisk run through the same place. Crystals
+  and qumatessence are spread through it at the same rate either way, so a
+  bigger world holds proportionally more of both. Takes effect the next time
+  you enter a world.
 
 **Story.**
 
-- **Story Screens**: On or Off, whether a world's opening lore, a rival's
-  taunt and the beat between worlds stop you as you play. Turning them off
-  loses nothing: everything they would have shown fills into the Lab's Story
+- **Story Screens.** On or Off, whether a world's opening lore, a rival's taunt
+  and the beat between worlds stop you as you play. Turning them off loses
+  nothing, since everything they would have shown fills into the Lab's Story
   station just the same, waiting there whenever you want to read it.
-- **Text Length**: Brief or Detailed, how much the text you meet while playing
-  says: those story screens, the tutorial popups, the guardians' own panels
-  (what a guardian says when you walk up, and the physics under a stat at
-  Noether's or under a destination at Bloch's), the physics note after every
-  battle, and what a quasiparticle is at the Lab's Moves station. Brief, the
-  default, says each one in about a third of the words; Detailed is the full
-  text. Anything already a sentence long reads the same either way. The Lab's
-  Story, Tutorial and Qumatex stations always hold the full text, whichever
-  you pick.
-- **Tutorial Tips**: On or Off, the popups explaining a feature the first time
+- **Text Length.** Brief or Detailed, how much the text you meet while playing
+  says. This covers those story screens, the tutorial popups, the guardians'
+  own panels (what a guardian says when you walk up, and the physics under a
+  stat at Noether's or under a destination at Bloch's), the physics note after
+  every battle, and what a quasiparticle is at the Lab's Moves station. Brief,
+  the default, says each one in about a third of the words, and Detailed is the
+  full text. Anything already a sentence long reads the same either way. The
+  Lab's Story, Tutorial and Qumatex stations always hold the full text,
+  whichever you pick.
+- **Tutorial Tips.** On or Off, the popups explaining a feature the first time
   it comes up. Off, they still fill into the Lab's Tutorial station on exactly
   the same schedule, so you can read any of them at your own pace. Handy on a
   second playthrough, or any time you would rather not be stopped.
 
 **Presentation.**
 
-- **Text Size**: Compact, Normal, or Large. Applies immediately to every
-  menu and dialogue in the game. On a phone or a tablet it starts at Large,
-  where the screen is smallest, and on anything else at Normal. Once you pick
-  a size yourself, that is the one the game keeps.
-- **Full Screen**: On or Off, whether the game fills the whole screen instead
+- **Text Size.** Compact, Normal, or Large. Applies immediately to every menu
+  and dialogue in the game. On a phone or a tablet it starts at Large, where
+  the screen is smallest, and on anything else at Normal. Once you pick a size
+  yourself, that is the one the game keeps.
+- **Language.** English or Suomi (Finnish), for every text in the game. Applies
+  immediately. The game asks for it the first time you open it, and this is
+  where you change it later. The language belongs to your browser and not to a
+  save, so you can change it in the middle of a run. This page and the
+  documents it links to are in English.
+- **Full Screen.** On or Off, whether the game fills the whole screen instead
   of sitting inside a browser tab. Press **F** anywhere in the game to switch
   it, and Esc leaves it again. Applies immediately. It is the one setting the
   game does not remember between sessions, because a browser only gives a page
   the whole screen when you ask for it yourself. A few browsers, an iPhone
   among them, offer no full screen at all, and there the row is not shown.
-- **Touch Controls**: Auto, On, or Off, the walking arrows in the corner of the
+- **Touch Controls.** Auto, On, or Off, the walking arrows in the corner of the
   world. Auto puts them there when you are playing on a touchscreen and leaves
   them off otherwise. The keyboard keeps working whichever way it is set. Takes
   effect the next time you enter a world.
 
 **Sound.**
 
-- **Music Style**: Classic or Modern, two soundtracks for the same road.
+- **Music Style.** Classic or Modern, two soundtracks for the same road.
   Classic is the original chiptune style. Modern has its own music for every
   world and every battle, played by an orchestra, a choir and a rock band. Or
   Mute for no music at all. Applies immediately, and is remembered between
   sessions.
-- **Music Volume**: Low, Medium, or Full, how loud that music plays.
-- **Effects Volume**: Off, Low, Medium, or Full, how loud the game itself is:
-  attacks, right and wrong answers, pickups, victories and the buttons. It
-  leaves the music alone, and Mute leaves these sounds alone, so you can keep
-  either one without the other.
+- **Music Volume.** Low, Medium, or Full, how loud that music plays.
+- **Effects Volume.** Off, Low, Medium, or Full, how loud the game itself is.
+  That means attacks, right and wrong answers, pickups, victories and the
+  buttons. It leaves the music alone, and Mute leaves these sounds alone, so
+  you can keep either one without the other.
 
 ![Settings panel](screenshots/settings.png)
 
 ## Tutorial
 
-Short tips appear one at a time, right as each feature first comes up:
-entering the Lab, your first steps, your first encounter, your first battle,
-your first guardian. In the Lab, click **Tutorial** to reread any of them,
-alongside a topic for every guardian's ability, the Settings station, and Story
-Mode vs. Superposition Mode. In Story Mode the list fills in as you play; in
-Superposition Mode every topic is listed from the start. If you would rather
-not be stopped by the popups at all, the Settings station turns them off, and
-the list still fills in as you reach each one.
+Short tips appear one at a time, right as each feature first comes up. You get
+one on entering the Lab, at your first steps, your first encounter, your first
+battle and your first guardian. In the Lab, click **Tutorial** to reread any of
+them, alongside a topic for every guardian's ability, the Settings station, and
+Story Mode vs. Superposition Mode. In Story Mode the list fills in as you play,
+and in Superposition Mode every topic is listed from the start. If you would
+rather not be stopped by the popups at all, the Settings station turns them
+off, and the list still fills in as you reach each one.
 
 ![A tutorial tip introducing the guardians](screenshots/tutorial-tip.png)
 
 ## Story Mode vs. Superposition Mode
 
-Before you start, the title screen asks you to pick a mode:
+Before you start, the title screen asks you to pick a mode.
 
-- **Story Mode** is the normal playthrough: start at World 1, defeat each
-  world's rival to open the next one, meet each guardian in turn.
+- **Story Mode** is the normal playthrough. You start at World 1, defeat each
+  world's rival to open the next one, and meet each guardian in turn.
 - **Superposition Mode** is for players who want the whole game open from the
   first minute, with no story to work through first. Every guardian is already
   met and everything they teach is unlocked from the moment you start. Every
   stat starts at its cap of 100, every move is unlocked and leveled to its
-  ceiling, HP is set to whatever world you are standing in,
-  Bloch's teleport hub offers every world immediately, and Dresselhaus,
-  Majorana and Anderson offer every crystal in the game. Several starting picks
-  are randomized, so a fresh Superposition save rarely looks the same twice.
-  The story screens start switched off here, since there is no road to walk
-  through: the whole arc still sits in the Lab's Story station, and the
-  Settings station switches the screens back on if you want them.
+  ceiling, HP is set to whatever world you are standing in, Bloch's teleport
+  hub offers every world immediately, and Dresselhaus, Majorana and Anderson
+  offer every crystal in the game. Several starting picks are randomized, so a
+  fresh Superposition save rarely looks the same twice. The story screens start
+  switched off here, since there is no road to walk through. The whole arc
+  still sits in the Lab's Story station, and the Settings station switches the
+  screens back on if you want them.
 
 ![Title screen's Story Mode / Superposition Mode picker](screenshots/title.png)
 ![Bloch's teleport hub with every world unlocked in Superposition Mode](screenshots/superposition-bloch.png)
 
-Pick Superposition Mode when you would rather browse than progress: to look at
+Pick Superposition Mode when you would rather browse than progress, to look at
 a later world, try a guardian's ability, or see what a hybrid plays like,
-without walking the road to it first. The two modes keep separate saves, so
-you can keep a story run going and still go exploring whenever you feel like
-it.
+without walking the road to it first. The two modes keep separate saves, so you
+can keep a story run going and still go exploring whenever you feel like it.

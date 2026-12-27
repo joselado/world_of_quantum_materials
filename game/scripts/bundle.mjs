@@ -68,7 +68,10 @@ const js = fs.readFileSync(path.join(tmpDir, 'game.js'), 'utf8');
 const escaped = js.replace(/<\/script>/gi, '<\\/script>');
 const inlined = html.replace(/<script[^>]*src="[^"]*game\.js"[^>]*><\/script>/, () => `<script>${escaped}</script>`);
 
-if (inlined.includes('game.js')) {
+// The tag, and not the name anywhere: the languages are import()s inlined into
+// this same script, and Vite leaves the script's name in the helper it calls
+// them through, where nothing is fetched by it.
+if (/<script[^>]*\ssrc=/.test(inlined.slice(0, inlined.indexOf('<script>'))) || !inlined.includes('<script>')) {
   console.error('bundle: the script tag was not replaced -- the built HTML still references game.js.');
   process.exit(1);
 }
