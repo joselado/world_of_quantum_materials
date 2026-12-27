@@ -12,7 +12,7 @@ export type DecorationKind = 'flowers' | 'mosaic' | 'edgeFlow' | 'crystalGlints'
 // terrain/plan.ts's offPathKindOf resolves this to the TerrainKind whose
 // module under terrain/materials/ draws it, so each world's impassable surround
 // reads as its own substance: 'forest' the Mean Fields' summer canopy,
-// 'columns' the Stone Lattice's colonnade, 'deadFloor' the Winding Borders'
+// 'palms' the Stone Lattice's date palms, 'deadFloor' the Winding Borders'
 // boulders on the gapped bulk, 'charged' the Storm Flats' flood with its
 // heath islands, 'ice' the Vortex Glacier's melt water and its vortex pits,
 // 'coast' the Broken Coast's checkered rock and its sea, 'canyon' the
@@ -24,7 +24,7 @@ export type DecorationKind = 'flowers' | 'mosaic' | 'edgeFlow' | 'crystalGlints'
 // The ground plane stays flat under all of them: a theme changes the color,
 // what is laid over it and what stands on it, never the height of the floor.
 // The road stands a step above it (terrain/bank.ts), which is painted.
-export type WallTheme = 'rock' | 'forest' | 'columns' | 'deadFloor' | 'charged' | 'ice' | 'coast' | 'canyon' | 'lakes' | 'lava' | 'consuming';
+export type WallTheme = 'rock' | 'forest' | 'palms' | 'deadFloor' | 'charged' | 'ice' | 'coast' | 'canyon' | 'lakes' | 'lava' | 'consuming';
 
 export interface Biome {
   name: string;
@@ -86,11 +86,11 @@ const MEAN_FIELDS: Biome = {
 };
 
 // World 2, the Stone Lattice (symmetries, tight-binding, effective models):
-// an open-air stone cloister in hard midday sun, and the only architecture in
-// the game. Every contrast axis flips against the Mean Fields at once --
-// organic against geometric, green against sandstone, soft irregular edges
-// against hard straight ones -- which is what stops two consecutive daylight
-// worlds from reading as one place.
+// a desert of sandstone and sand in hard midday sun, where date palms stand on a
+// strict lattice. The contrast against the Mean Fields is a dense wood against
+// open sand, green against ochre, and trees strewn anywhere against trees in
+// line, which is what stops two consecutive daylight worlds from reading as one
+// place.
 //
 // Cloudless, deliberately: the Mean Fields carry morning cloud and the
 // Winding Borders carry racing cloud, so a hard empty midday sky is this
@@ -99,11 +99,10 @@ const STONE_LATTICE: Biome = {
   name: 'stoneLattice',
   skyTop: 0x5aa6e0,
   skyBottom: 0xd6e6f0,
-  // Sandstone: the colonnade seen from a world away.
+  // The dunes seen from a world away.
   hillColor: 0xb99a72,
-  // The deep cast shadow *between* the columns, which is what the off-path
-  // fill actually is here -- the lit stone is the accent standing in it.
-  ground: 0x4a3427,
+  // The deep sand of the grove, well darker than the pale floor beside it.
+  ground: 0x9c6a3e,
   path: 0xdcc9a8,
   fogTarget: 0xe0d3ba,
   light: 0xffdca8,
@@ -111,10 +110,10 @@ const STONE_LATTICE: Biome = {
   clouds: false,
   cloudDrift: 0,
   decoration: 'mosaic',
-  // A tiled aisle is a wallpaper group, so it covers the whole floor. A
+  // A repeating pattern is a wallpaper group, so it covers the whole floor. A
   // wallpaper group with holes in it is not one.
   decorationChance: 1,
-  wallTheme: 'columns',
+  wallTheme: 'palms',
 };
 
 // World 3, the Winding Borders (topological band theory): a network of lit

@@ -1,4 +1,4 @@
-import { dab, handLine, handPath, jitter, wash } from './brush';
+import { CHARCOAL, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, Rnd } from './brush';
 
 // The land of the worlds that more than one file paints: a world's own
@@ -293,4 +293,31 @@ export function cooledPlain(g: G, rnd: Rnd, outline: P[], lip: P[]) {
   g.fillStyle(0x3d2a24, 0.97);
   g.fillPoints(outline, true);
   handPath(g, rnd, lip, 1.5, MOLTEN_ORANGE, 0.85);
+}
+
+// The Stone Lattice's palm: a bent stroke of trunk with rings, and seven fronds that
+// arch out and hang, each a stroke with short leaflets under it. Its foot is at
+// `x`, and `tall` is the height to the crown.
+export const PALM_GREEN = 0x6f8a45;
+export const PALM_BARK = 0xb98a5a;
+export function palmTree(g: G, rnd: Rnd, x: number, base: number, tall: number) {
+  const lean = tall * 0.04;
+  const [cx, cy] = [x + lean, base - tall];
+  const w = Math.max(1.6, tall * 0.075);
+  handPath(g, rnd, [{ x, y: base }, { x: x + lean * 0.2, y: base - tall * 0.5 }, { x: cx, y: cy }], w, PALM_BARK, 0.95);
+  if (tall > 30) {
+    g.lineStyle(0.8, CHARCOAL, 0.55);
+    for (let y = base - 5; y > cy + 6; y -= 5) g.lineBetween(x - w / 2, y, x + w / 2 + lean * 0.4, y + 0.8);
+  }
+  const len = tall * 0.42;
+  for (const side of [-1, 1, -0.72, 0.72, -0.36, 0.36, 0]) {
+    const at = (t: number) => ({ x: cx + side * len * t, y: cy - len * (0.75 - 0.3 * Math.abs(side)) * t + len * (0.35 + 0.65 * Math.abs(side)) * t * t });
+    handPath(g, rnd, [0, 0.35, 0.7, 1].map(at), Math.max(1.1, tall * 0.03), PALM_GREEN, 0.95);
+    if (tall < 30) continue;
+    g.lineStyle(1, PALM_GREEN, 0.85);
+    for (const t of [0.3, 0.46, 0.62, 0.78, 0.92]) {
+      const p = at(t);
+      g.lineBetween(p.x, p.y, p.x + (side < 0 ? -1 : 1) * 1.6, p.y + len * 0.26 * (1.15 - t));
+    }
+  }
 }

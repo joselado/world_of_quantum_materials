@@ -6,7 +6,7 @@ import { killTweensDeep, makeCrystal } from '../../art/crystals';
 import type { DopantLook } from '../../art/crystals';
 import { CANVAS_H } from '../../art/perspective';
 import { startMoveEffectPreview, type PreviewClipRect } from '../../art/moveEffectPreview';
-import { drawFranklinPassiveHalo } from '../../art/passiveHalos';
+import { addPassiveHalos } from '../../art/passiveHalos';
 import { addScreeningAura } from '../../art/screeningAuras';
 import { PLAYER_CRYSTAL_SIZE, PLAYER_HEAD_RISE } from '../battle/hud';
 import { MOVES, materialDisplayName, getPlayerDopantLook, tunedMoveDisplayName } from '../../data/materials';
@@ -913,8 +913,7 @@ export function renderCloudDetailHeader(
 // active, reduced for a passive only being looked at -- the same
 // preview-vs-active split BattleScene never needs, since anything it draws
 // is active by definition), then the same name-text tail. The crystal is a
-// little smaller than DETAIL_CRYSTAL_SIZE so the widest halo (Amorphous
-// Halo's diffuse glow, 2.8x the shadow's half-height below its center) stays
+// little smaller than DETAIL_CRYSTAL_SIZE so the widest halo stays
 // inside the stage rather than spilling past its frame.
 export function renderPassiveDetailHeader(
   scene: Phaser.Scene,
@@ -937,9 +936,7 @@ export function renderPassiveDetailHeader(
   drawPreviewStage(scene, container, centerX, y, rightColW, stageH);
 
   container.add(scene.add.ellipse(centerX, shadowY, shadowRx * 2, shadowRy * 2, 0x000000, 0.3));
-  for (const id of haloIds) {
-    drawFranklinPassiveHalo(scene, container, centerX, shadowY, id, shadowRx, shadowRy, haloAlpha);
-  }
+  addPassiveHalos(scene, container, centerX, shadowY, haloIds, shadowRx, shadowRy, { alpha: haloAlpha });
 
   const crystal = makeCrystal(scene, crystalSize, material.color, material.variant, {
     seed: material.name,

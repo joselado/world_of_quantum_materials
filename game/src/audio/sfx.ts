@@ -2,8 +2,8 @@
 // mirroring music.ts's synthesis style. Shares its AudioContext/noise
 // buffer/drive curve via music.getSfxBus() rather than opening a second
 // context, so these effects land on the same output graph -- downstream of
-// music.duck(), and on the master bus rather than inside a score's own
-// session gain, so muting the music from Settings leaves these audible.
+// music.duck(), and on a bus of their own beside the score's, so muting the
+// music from Settings leaves these audible and they have a volume of their own.
 
 import { music } from './music';
 
@@ -433,5 +433,132 @@ export function playGuardianChime() {
     g.connect(dest);
     osc.start(start);
     osc.stop(start + 1.15);
+  });
+}
+
+// One enveloped oscillator, the grain the short cues below are made of: up in
+// `attack` seconds, down to nothing at `length`, gliding from `from` Hz to `to`.
+interface Tone {
+  at: number;
+  from: number;
+  to?: number;
+  length: number;
+  gain: number;
+  type?: OscillatorType;
+  attack?: number;
+}
+
+function playTone(ctx: AudioContext, dest: AudioNode, { at, from, to = from, length, gain, type = 'sine', attack = 0.006 }: Tone) {
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, at);
+  if (to !== from) osc.frequency.exponentialRampToValueAtTime(to, at + length);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(g);
+  g.connect(dest);
+  osc.start(at);
+  osc.stop(at + length + 0.02);
+}
+
+// A button going down, which every plate in the game plays by itself
+// (ui/plates.ts). It is heard thousands of times in a run, so it is short and
+// quiet; the bright button a panel is there for answers a fifth higher.
+export function playPressSfx(primary = false) {
+  const { ctx, dest } = music.getSfxBus();
+  const at = ctx.currentTime;
+  playTone(ctx, dest, { at, from: 740, to: 560, length: 0.08, gain: 0.26, type: 'triangle', attack: 0.003 });
+  if (primary) playTone(ctx, dest, { at: at + 0.03, from: 1110, length: 0.18, gain: 0.17 });
+}
+
+// A question answered: two clear notes a fifth apart going up, or two dull ones
+// a semitone apart going down. It goes with the fire the answer lights on the
+// player's crystal (art/answerAuras.ts), up in gold or down in purple. `delay`
+// is in seconds, for a cue that waits for its screen to be uncovered.
+export function playAnswerSfx(correct: boolean, delay = 0) {
+  const { ctx, dest } = music.getSfxBus();
+  const at = ctx.currentTime + delay;
+  if (correct) {
+    [659.3, 987.8].forEach((from, i) => {
+      playTone(ctx, dest, { at: at + i * 0.09, from, length: 0.42, gain: 0.17, type: 'triangle' });
+      playTone(ctx, dest, { at: at + i * 0.09, from: from * 2, length: 0.3, gain: 0.05 });
+    });
+    return;
+  }
+  const lowpass = ctx.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = 900;
+  lowpass.connect(dest);
+  [233.1, 220].forEach((from, i) => {
+    playTone(ctx, lowpass, { at: at + i * 0.13, from, to: from * 0.94, length: 0.34, gain: 0.26, type: 'triangle', attack: 0.012 });
+  });
+}
+
+// A cloud of qumatessence taken in: three glassy notes running up, each half
+// as long as the ear needs to count them.
+export function playPickupSfx() {
+  const { ctx, dest } = music.getSfxBus();
+  const at = ctx.currentTime;
+  [784, 1174.7, 1568].forEach((from, i) => {
+    playTone(ctx, dest, { at: at + i * 0.05, from, length: 0.3, gain: 0.2 });
+  });
+}
+
+// A battle breaking in, under the front of facets that sweeps the screen
+// (ui/sceneChange.ts): a rush of air that rises with the sweep, and a hard
+// open fifth where the front arrives.
+export function playEncounterSfx() {
+  const { ctx, dest, noiseBuffer } = music.getSfxBus();
+  const at = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer;
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = 'bandpass';
+  bandpass.Q.value = 1.4;
+  bandpass.frequency.setValueAtTime(300, at);
+  bandpass.frequency.exponentialRampToValueAtTime(4200, at + 0.28);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.34, at + 0.24);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+  src.connect(bandpass);
+  bandpass.connect(g);
+  g.connect(dest);
+  src.start(at);
+  src.stop(at + 0.52);
+  for (const from of [146.8, 220, 440]) {
+    playTone(ctx, dest, { at: at + 0.24, from, length: 0.5, gain: 0.11, type: 'sawtooth', attack: 0.01 });
+  }
+}
+
+// How a fight ended, over a score that steps back for it. Won: a major chord
+// built from below, its last note held. Lost: a falling line of three soft low
+// notes, each beside a slightly detuned copy that beats against it, as a phase
+// that slips away.
+const RESULT_MS = 1700;
+export function playVictorySfx() {
+  music.duck(RESULT_MS, 0.12);
+  const { ctx, dest } = music.getSfxBus();
+  const at = ctx.currentTime + 0.05;
+  [392, 493.9, 587.3, 784].forEach((from, i, all) => {
+    const last = i === all.length - 1;
+    const t = at + i * 0.12;
+    playTone(ctx, dest, { at: t, from, length: last ? 1.2 : 0.5, gain: 0.18, type: 'triangle' });
+    playTone(ctx, dest, { at: t, from: from * 2, length: last ? 0.9 : 0.3, gain: 0.05 });
+  });
+  for (const from of [196, 293.7]) playTone(ctx, dest, { at: at + 0.36, from, length: 1.2, gain: 0.12, type: 'triangle', attack: 0.03 });
+}
+
+export function playDefeatSfx() {
+  music.duck(RESULT_MS, 0.12);
+  const { ctx, dest } = music.getSfxBus();
+  const at = ctx.currentTime + 0.05;
+  [293.7, 233.1, 196].forEach((from, i, all) => {
+    const length = i === all.length - 1 ? 1.1 : 0.55;
+    for (const pitch of [from, from * 1.012]) {
+      playTone(ctx, dest, { at: at + i * 0.26, from: pitch, to: pitch * 0.985, length, gain: 0.15, type: 'triangle', attack: 0.03 });
+    }
   });
 }

@@ -11,7 +11,7 @@
 //
 // Usage (from game/): npm run shots
 // Or a subset:        npm run shots -- worlds guardians
-// Groups: title, hub, worlds, guardians, battle, encounters. No argument runs
+// Groups: title, site, hub, worlds, guardians, battle, encounters. No argument runs
 // all of them.
 //
 // `--scale N` draws N pixels to a game pixel, `--jpeg` writes JPEGs and
@@ -43,6 +43,10 @@
 // CHROME_BIN and QM_URL name another Chrome or a server that is already up;
 // otherwise the run finds Puppeteer's cached Chrome and serves this checkout
 // itself on a free port (lib/harness.mjs).
+//
+// The `site` group writes to `game/public/` instead: the picture a shared link
+// to the game shows and the icons it is installed under (index.html,
+// public/manifest.webmanifest). It stays out of a run with `--out`.
 //
 // Every file in `screenshots/` is written by this script -- nothing there is
 // hand-captured, including the shots that depend on a battle reaching a
@@ -130,7 +134,7 @@ const ENCOUNTERS = [
 // Drawn pixels per game pixel in `title.png`: 3416x1920.
 const TITLE_SCALE = JPEG ? SCALE : 4;
 
-const SHOT_GROUPS = ['title', 'hub', 'worlds', 'guardians', 'battle', 'encounters'];
+const SHOT_GROUPS = ['title', 'site', 'hub', 'worlds', 'guardians', 'battle', 'encounters'];
 
 async function main() {
   const started = Date.now();
@@ -357,6 +361,36 @@ async function main() {
       const kb = (fs.statSync(file).size / 1024).toFixed(0);
       written.push({ name: 'title', kb: Number(kb) });
       log(`  wrote title.png (${kb} kB, ${CANVAS_W * TITLE_SCALE}x${CANVAS_H * TITLE_SCALE})`);
+    }
+
+    if (groups.includes('site') && !process.argv.includes('--out')) {
+      log('=== site ===');
+      const dir = path.join(GAME_DIR, 'public');
+      fs.mkdirSync(dir, { recursive: true });
+      const save = (name, picture) => {
+        fs.writeFileSync(path.join(dir, name), picture);
+        const kb = Number((picture.length / 1024).toFixed(0));
+        written.push({ name, kb, min: 1 });
+        log(`  wrote game/public/${name} (${kb} kB)`);
+      };
+      const front = await browser.newPage();
+      await front.setViewport({ width: CANVAS_W, height: CANVAS_H, deviceScaleFactor: 2 });
+      await front.goto(`${URL}?renderer=webgl&scale=2`, { waitUntil: 'domcontentloaded' });
+      await front.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), { timeout: 30000 });
+      await front.evaluate(() => document.fonts.ready);
+      await sleep(1500);
+      const title = Buffer.from(await front.screenshot({ type: 'png' }));
+      await front.close();
+      const studio = await openStudio(browser, `${URL}?renderer=webgl`, { scale: 4 });
+      save('preview.jpg', await studio.plate([{ png: title }], { width: 1200, height: 675, ground: ['#0b0d1e', '#0b0d1e'], quality: 0.86 }));
+      // The player's crystal on the panels' navy, small enough in its square for
+      // a system that cuts icons round.
+      const png = await studio.figure('crystal', { name: 'Silicon', px: 50 }, { w: 128, h: 128, y: -3 });
+      for (const size of [180, 192, 512]) {
+        save(`icon-${size}.png`, await studio.plate([{ png }], { width: size, height: size, ground: ['#2a3a7c', '#0b0d1e'], type: 'image/png' }));
+      }
+      await studio.close();
+      await page.bringToFront();
     }
 
     if (groups.includes('hub')) {

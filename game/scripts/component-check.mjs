@@ -2329,7 +2329,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
       for (const [key, [dx, dy]] of Object.entries(ARROWS)) {
         if (!(await standBeside(dx, dy, { x: to.x - dx, y: to.y - dy }))) continue;
         const got = await step(key);
-        return got === `${to.x},${to.y}` ? null : `${key} toward ${to.x},${to.y} arrived at ${got}`;
+        if (got === `${to.x},${to.y}`) return null;
+        const held = await page.evaluate(() => {
+          const s = window.__game.scene.getScene('Overworld');
+          const texts = (o) => [o, ...(o.list ?? []).flatMap(texts)];
+          return { scenes: window.__game.scene.getScenes(true).map((q) => q.scene.key), open: s['dialogueActive'], moving: s['moving'], at: s['playerTile'], focus: document.hasFocus(), says: s['dialogueActive'] ? s.children.list.flatMap(texts).filter((o) => o.text && o.visible).map((o) => o.text.slice(0, 40)).slice(-6) : [] };
+        });
+        return `${key} toward ${to.x},${to.y} arrived at ${got}: ${JSON.stringify(held)}`;
       }
       return `no open ground beside ${to.x},${to.y}`;
     };
@@ -2352,13 +2358,21 @@ async function runSuite(url, { list = false, names = null } = {}) {
     now = await state();
     if (now.tokens !== before + 25) return { pass: false, detail: `a step onto a cloud of 25 took qumatessence from ${before} to ${now.tokens}` };
 
+    // Nobody gets past a guardian unmet: their row is open only on the clearing,
+    // and its two outermost tiles open the talk like the guardian's own.
     const mid = await page.evaluate(() => ({ ...window.__game.scene.getScene('Overworld')['midTile'] }));
-    const toGuardian = await walkOnto(mid);
-    if (toGuardian) return { pass: false, detail: `the guardian: ${toGuardian}` };
-    now = await state();
-    if (!now.open || now.met.length !== 1) return { pass: false, detail: `a step onto the guardian's row introduced nobody: ${JSON.stringify(now)}` };
-    const bye = await clickText(['Farewell', 'Close']);
-    if (!bye.clicked || !(await dialogueClosed())) return { pass: false, detail: `the guardian's panel did not close: ${why(bye)}` };
+    const open = await page.evaluate((y) => window.__game.scene.getScene('Overworld')['walkable'][y].flatMap((free, x) => (free ? [x] : [])), mid.y);
+    for (const x of [open[0], open[open.length - 1], mid.x]) {
+      // Off the row first: closing a panel looks once more for an introduction owed there.
+      await standBeside(0, -1);
+      await page.evaluate(() => window.__game.registry.set('metGuardians', []));
+      const toGuardian = await walkOnto({ x, y: mid.y });
+      if (toGuardian) return { pass: false, detail: `the guardian: ${toGuardian}` };
+      now = await state();
+      if (!now.open || now.met.length !== 1) return { pass: false, detail: `a step onto the guardian's row at ${x - mid.x} tiles from them introduced nobody: ${JSON.stringify(now)}` };
+      const bye = await clickText(['Farewell', 'Close']);
+      if (!bye.clicked || !(await dialogueClosed())) return { pass: false, detail: `the guardian's panel did not close: ${why(bye)}` };
+    }
     await settle();
     now = await state();
     if (!/to talk with/.test(now.guardian ?? '')) return { pass: false, detail: `no prompt to talk with a guardian already met: ${JSON.stringify(now)}` };
@@ -2785,6 +2799,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
         encounterDensity: other(settings.DENSITY_PRESETS, base.encounterDensity),
         fontScale: other(settings.FONT_SCALE_PRESETS, base.fontScale),
         musicStyle: other(settings.MUSIC_STYLE_PRESETS, base.musicStyle),
+        musicVolume: other(settings.MUSIC_VOLUME_PRESETS, base.musicVolume),
+        sfxVolume: other(settings.SFX_VOLUME_PRESETS, base.sfxVolume),
         difficultyTier: other(settings.DIFFICULTY_TIER_PRESETS, base.difficultyTier),
         worldSize: other(settings.WORLD_SIZE_PRESETS, base.worldSize),
         touchControls: other(settings.TOUCH_CONTROLS_PRESETS, base.touchControls),
@@ -2946,7 +2962,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         for (const key of [`overworld:${world}`, `battle:${world}`]) if (!modernScore(key)?.tracks.length) problems.push(`${key} has no Modern score`);
       }
       const before = { style: music['style'], wanted: music['wanted'] };
-      const { ctx, dest } = music.getSfxBus();
+      const { ctx, master: dest } = music.getSfxBus();
       const analyser = ctx.createAnalyser();
       dest.connect(analyser);
       const wave = new Float32Array(analyser.fftSize);
@@ -2975,6 +2991,201 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
     if (problems.length) return { pass: false, detail: problems.join(' | ') };
     return { pass: true, detail: '20 scores arranged, the last battle played' };
+  }
+
+  // The short sounds of the interface: each one is heard, none is louder than the
+  // mix can hold, the moments they belong to play them, and each volume setting
+  // reaches its own sounds and leaves the others alone. The sounds are rendered
+  // offline, since a headless browser may not let its own audio clock run.
+  async function testSounds() {
+    if (!(await openRichLab(1))) return { pass: false, detail: 'the Lab never opened' };
+    const problems = await page.evaluate(async () => {
+      const { music } = await import('/src/audio/music.ts');
+      const sfx = await import('/src/audio/sfx.ts');
+      const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+      const problems = [];
+      const bus = music.getSfxBus;
+      const duck = music.duck;
+      const calm = async () => {
+        while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+      };
+      try {
+        music.duck = () => {};
+        const cues = {
+          press: () => sfx.playPressSfx(),
+          'the main button': () => sfx.playPressSfx(true),
+          'a right answer': () => sfx.playAnswerSfx(true),
+          'a wrong answer': () => sfx.playAnswerSfx(false),
+          pickup: () => sfx.playPickupSfx(),
+          encounter: () => sfx.playEncounterSfx(),
+          victory: () => sfx.playVictorySfx(),
+          defeat: () => sfx.playDefeatSfx(),
+        };
+        for (const [name, play] of Object.entries(cues)) {
+          const ctx = new OfflineAudioContext(1, 44100 * 2.5, 44100);
+          const master = music.buildMasterBus(ctx);
+          music.getSfxBus = () => ({ ctx, dest: master, master, noiseBuffer: music.getNoiseBuffer(ctx), driveCurve: music.getDriveCurve() });
+          play();
+          let peak = 0;
+          for (const v of (await ctx.startRendering()).getChannelData(0)) peak = Math.max(peak, Math.abs(v));
+          if (!(peak > 0.03)) problems.push(`${name} is not heard (peak ${peak.toFixed(3)})`);
+          if (peak > 0.95) problems.push(`${name} is too loud (peak ${peak.toFixed(3)})`);
+        }
+
+        // From here every sound asked for is counted.
+        let asked = 0;
+        music.getSfxBus = function () {
+          asked += 1;
+          return bus.call(music);
+        };
+        const hub = window.__game.scene.getScene('Hub');
+        const button = hub.children.list.find((o) => o.input?.enabled && o.text === 'Stats');
+        await calm();
+        asked = 0;
+        button.emit('pointerdown', hub.input.activePointer);
+        if (!asked) problems.push('a button pressed in the Lab makes no sound');
+        await calm();
+        asked = 0;
+        button.emit('pointerdown', hub.input.activePointer);
+        if (asked) problems.push('a button behind an open panel makes a sound');
+        hub.closeDialogue();
+      } finally {
+        music.getSfxBus = bus;
+        music.duck = duck;
+      }
+
+      music.getSfxBus();
+      const set = music.setVolumes;
+      const heard = {};
+      const real = [music.musicBus.gain, music.sfxBus.gain].map((gain, i) => {
+        const own = gain.setTargetAtTime.bind(gain);
+        gain.setTargetAtTime = (v, ...rest) => ((heard[i ? 'effects' : 'music'] = v), own(v, ...rest));
+        return () => delete gain.setTargetAtTime;
+      });
+      set.call(music, 0.4, 0);
+      real.forEach((undo) => undo());
+      if (heard.music !== 0.4 || heard.effects !== 0) problems.push(`volumes 0.4 and 0 arrived as ${heard.music} and ${heard.effects}`);
+      const { ctx, dest, master } = music.getSfxBus();
+      if (dest === master || dest !== music.sfxBus) problems.push('the effects do not go through their own volume');
+      set.call(music, 1, 1);
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+
+    // The moments of a fight, and a cloud walked onto.
+    const wild = await page.evaluate(async () => (await import('/src/data/materials.ts')).findMaterialByName('Nickel Oxide'));
+    const silent = [];
+    const count = (code) =>
+      page.evaluate(async (code) => {
+        const { music } = await import('/src/audio/music.ts');
+        const bus = music.getSfxBus;
+        let asked = 0;
+        music.getSfxBus = function () {
+          asked += 1;
+          return bus.call(music);
+        };
+        try {
+          new Function('g', code)(window.__game);
+        } finally {
+          music.getSfxBus = bus;
+        }
+        return asked;
+      }, code);
+    await jumpToScene('Overworld', { world: 1, regenerate: true });
+    if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 1 never opened' };
+    if (!(await count("const s = g.scene.getScene('Overworld'); s.tokenTiles[2][2] = 5; s.maybeCollectToken(2, 2);"))) silent.push('a cloud of qumatessence');
+    for (const won of [true, false]) {
+      await jumpToScene('Battle', { world: 1, attackMultiplier: 1, isRival: false, wild });
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the battle never opened' };
+      if (!(await count(`g.scene.getScene('Battle').endBattle(${won});`))) silent.push(won ? 'a victory' : 'a defeat');
+    }
+    if (silent.length) return { pass: false, detail: `no sound for ${silent.join(', ')}` };
+    return { pass: true, detail: 'eight cues heard, played at a press, a pickup, a victory and a defeat; two volumes, each on its own sounds' };
+  }
+
+  // An active passive's halo lies under the player's crystal in a world, from
+  // entering it and as soon as Franklin's panel changes which ones are active.
+  async function testHalosInAWorld() {
+    await resetRegistryOnly();
+    const own = { passiveSlotsByOwner: { franklin: 3 }, passivesUnlocked: ['fractionalGuard', 'edgeCurrent'] };
+    const wear = (ids) => page.evaluate(({ own, ids }) => {
+      const r = window.__game.registry;
+      for (const [k, v] of Object.entries({ ...own, activePassivesByOwner: { franklin: ids } })) r.set(k, v);
+    }, { own, ids });
+    // How many paintings of halos lie on the ground, and whether they are
+    // under the crystal.
+    const drawn = () => page.evaluate(() => {
+      const s = window.__game.scene.getScene('Overworld');
+      const ground = s.playerGround;
+      return { n: ground.list.filter((o) => o.type === 'Image').length, under: s.player.getIndex(ground) < s.player.getIndex(s.playerCrystalGfx) };
+    });
+    await wear(['edgeCurrent']);
+    await jumpToScene('Overworld', { world: 9, regenerate: true });
+    if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 9 never opened' };
+    const entered = await drawn();
+    if (!entered.n) return { pass: false, detail: 'an active passive shows no halo in a world' };
+    if (!entered.under) return { pass: false, detail: 'the halo lies over the crystal' };
+    // The world's own opening text would come up over the panel.
+    const entry = await resolveOverworldDialogue(15);
+    if (!entry.cleared) return { pass: false, detail: `world 9: entry sequence never cleared (${entry.reason})` };
+    const steps = await page.evaluate(async () => {
+      const g = window.__game;
+      const s = g.scene.getScene('Overworld');
+      const { showFranklinPanel } = await import('/src/scenes/panels/franklin.ts');
+      const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+      const all = (o) => [o, ...(o.list ?? []).flatMap(all)];
+      const press = async (label) => {
+        while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+        const button = s.children.list.flatMap(all).find((o) => typeof o.text === 'string' && o.text.replace(/\s+/g, ' ') === label && o.input?.enabled);
+        if (!button) return `no button "${label}"`;
+        button.emit('pointerdown', s.input.activePointer);
+        return s.playerGround.list.filter((o) => o.type === 'Image').length;
+      };
+      s.franklinPreview = 'edgeCurrent';
+      showFranklinPanel(s);
+      const off = await press('Set Amorphous Halo aside');
+      const on = await press('Make Amorphous Halo active');
+      s.closeDialogue();
+      return { off, on };
+    });
+    await wear([]);
+    if (steps.off !== 0) return { pass: false, detail: `after setting the passive aside: ${steps.off}` };
+    if (!(steps.on > 0)) return { pass: false, detail: `after making the passive active: ${steps.on}` };
+    return { pass: true, detail: 'a halo on entering, none once set aside, back once active' };
+  }
+
+  // A name over something in a world is one that can be read: whatever name is
+  // shown is drawn at eleven pixels or more, one at hand is shown, and one far
+  // down the road is not.
+  async function testNamesCanBeRead() {
+    await jumpToScene('Overworld', { world: 1, regenerate: true });
+    if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 1 never opened' };
+    const problems = await page.evaluate(async () => {
+      const { findMaterialByName } = await import('/src/data/materials.ts');
+      const s = window.__game.scene.getScene('Overworld');
+      const problems = [];
+      for (const size of [1, 1.5, 2]) {
+        s.registry.set('fontScale', size);
+        for (const [away, shown] of [[2, true], [4, true], [9, false], [14, false]]) {
+          const before = s.crystalSprites.length;
+          s.addCrystalSprite(Math.round(s.camPos.x), 0, findMaterialByName('Nickel Oxide'));
+          const [sprite] = s.crystalSprites.splice(before, 1);
+          sprite.x = s.camPos.x;
+          sprite.y = s.camPos.y - away;
+          s.updateWorldSprites([sprite]);
+          const { label } = sprite;
+          const drawn = parseFloat(label.style.fontSize) * label.scaleX;
+          const seen = label.visible && label.alpha > 0.5;
+          if (seen !== shown) problems.push(`text ${size}: a name ${away} tiles away is ${seen ? 'shown' : 'not shown'}`);
+          if (seen && drawn < 10.9) problems.push(`text ${size}: a name ${away} tiles away is ${drawn.toFixed(1)} px`);
+          label.destroy();
+          sprite.container.destroy();
+        }
+      }
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.slice(0, 6).join(' | ') };
+    return { pass: true, detail: 'names at 2 and 4 tiles are read at every text size, none stands at 9 or 14' };
   }
 
   // A phone turned from side to side: the canvas has to end at the size that
@@ -3483,6 +3694,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('save: an emptied Superposition loadout', testSuperpositionEmptied);
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
+  add('sound: the interface and its volumes', testSounds);
+  add('screen: names in a world can be read', testNamesCanBeRead);
+  add('screen: abilities show in a world', testHalosInAWorld);
   add('screen: turning a phone', testScreenTurns);
   add('boot: fresh save', () =>
     testBootScenario('fresh', async () => {

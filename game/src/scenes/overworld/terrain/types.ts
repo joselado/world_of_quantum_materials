@@ -9,7 +9,7 @@ import type { AtmosphereView, GroundAir } from '../sky';
 // walkable trail, 'solid' plain bare impassable ground, and every other kind
 // an off-path material laid and stood on that ground (see materials/), one per
 // world's impassable surround.
-export type TerrainKind = 'path' | 'solid' | 'forest' | 'columns' | 'deadFloor' | 'charged' | 'ice' | 'coast' | 'canyon' | 'lakes' | 'lava' | 'consuming';
+export type TerrainKind = 'path' | 'solid' | 'forest' | 'palms' | 'deadFloor' | 'charged' | 'ice' | 'coast' | 'canyon' | 'lakes' | 'lava' | 'consuming';
 
 // The kinds an impassable tile can take -- one per off-path material, each
 // with its own module under materials/.
@@ -39,6 +39,9 @@ export interface TerrainTile {
   // ordinary corridor pinch looks like, so inference puts features where the
   // world has none.
   featureCore: boolean;
+  // Ground of the road with an object standing on it that blocks the way: a palm of
+  // the Stone Lattice. Its `kind` is 'path', since that is what is drawn under it.
+  planted: boolean;
   // Set on every tile of a feature's disc, the core included: where the tile
   // stands relative to the core and how far the feature reaches. The Vortex
   // Glacier's pit tiles carry this so that no floe drifts over the vortex drawn
@@ -70,7 +73,14 @@ export interface TileFeature {
 export interface TerrainPlan {
   tiles: TerrainTile[][];
   farEdgeRow: number;
+  // The guardian's tile, on the top of its hill (relief.ts).
+  mid: GridPoint;
   contours: (TileContour | null)[][];
+  // The row from which the next world's sea comes in on the right, null where
+  // there is none or the sea is this world's own, and where this world's own
+  // ends, with the tiles that the rows past it have (border.ts).
+  seaFrom: number | null;
+  seaEnd: { row: number; tiles: TerrainTile[] } | null;
   // The generator's features as the finished grid still holds them: every
   // core the grid left blocked, with the largest radius around it the grid
   // still has blocked whole. What a material that draws its feature whole
@@ -126,8 +136,6 @@ export interface TerrainView extends AtmosphereView {
   camX: number;
   camY: number;
   midTile: GridPoint;
-  // This world's guardian color, for the chokepoint glow (drawMidHighlight).
-  chokepointColor: number;
   // The player's current crystal color. The Screened Lakes' water shows a
   // wavering reflection of it (materials/bog.ts) -- the first hint that the
   // world contains things like the player, immediately before the last world
@@ -179,6 +187,9 @@ export interface AccentTile {
   // whatever is placed that way drifts over the ground as the player walks.
   lane: number;
   ahead: number;
+  // Whether what stands here stands on the road, a step above the land beside it
+  // (TerrainTile.planted).
+  onRoad?: boolean;
   // Whether this is land that stands out of the liquid of its world (relief.ts).
   dry?: boolean;
   // The tile's traced outline in grid coordinates where it lies on the

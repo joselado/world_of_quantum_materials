@@ -1,6 +1,6 @@
 import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, handRing, jitter, lozenge, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
-import { MOLTEN_ORANGE, SCORCH_RED, cooledPlain, lava, volcano } from './scenery';
+import { MOLTEN_ORANGE, SCORCH_RED, cooledPlain, lava, palmTree, volcano } from './scenery';
 
 // The Defect Scars: firelight and no sun, a plain of cooled dark rock in a sea
 // of lava, with volcanoes on the horizon. Its own earths are a scorched red
@@ -117,7 +117,7 @@ function boot(g: G, rnd: Rnd, x: number, sole: number, s: number) {
 }
 
 // The Defect Scars' first chapter. Left: the ground in patches, each a scrap
-// of a world behind (wheat stalks, three columns, a strip of lit ledge, swept
+// of a world behind (wheat stalks, three palms, a strip of lit ledge, swept
 // ice, checkered rock) set in a plain of cooled rock with lava all round it,
 // and on the rock between them the surveyor's boots, side by side, their toes
 // pointing back. Right: the lesson. A regular lattice with one atom taken out,
@@ -197,15 +197,10 @@ const paintPatchedGround: PlatePainter = (g, r, rnd) => {
     }
   }
 
-  // A few columns: three shafts of stacked drums, each under one wide capital.
-  const hall = { x: r.x + 94, y: r.y + 22 };
-  patch(hall.x, hall.y, 42, 28, ASH, 0.3);
-  for (const dx of [-12, 0, 12]) {
-    const x = hall.x + dx;
-    g.fillStyle(CHALK, 0.92);
-    for (let k = 0; k < 3; k++) g.fillRect(x - 2.4 + jitter(rnd, 0.5), hall.y - 6 + k * 5.6, 4.8, 4.4);
-    g.fillRect(x - 4.6 + jitter(rnd, 0.4), hall.y - 10, 9.2, 2.6);
-  }
+  // A few palms, at one spacing.
+  const grove = { x: r.x + 94, y: r.y + 22 };
+  patch(grove.x, grove.y, 42, 28, ASH, 0.3);
+  for (const dx of [-13, 0, 13]) palmTree(g, rnd, grove.x + dx, grove.y + 11, 17);
 
   // A strip of lit ledge: one bright line between two dull domains.
   const ledge = { x: r.x + 160, y: r.y + 27 };

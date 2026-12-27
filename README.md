@@ -34,6 +34,12 @@ instead, and if it ever guesses wrong, add `?renderer=canvas` or
 sharp at your screen's own resolution; if that ever feels slow, add `?scale=1`
 to the address for the lightest picture.
 
+**As an app.** On a phone, open the link and choose "Add to Home Screen" (or
+"Install") in the browser's menu. The game then has its own icon and opens
+without the browser around it, which is the way to have the whole screen on an
+iPhone. A computer's Chrome or Edge offers the same in the address bar. The
+installed game may start with a save of its own.
+
 **Offline, as a single file.** Download
 [`world_of_quantum_materials.html`](https://joselado.github.io/world_of_quantum_materials/world_of_quantum_materials.html)
 (right-click the link, "Save Link As...") and open it by double-clicking it.
@@ -71,8 +77,8 @@ the road.
 following close behind.
 Every world's layout echoes its own physics, not just its scenery: an open
 field a hedgerow splits into two differently colored halves before letting
-them close back into one in the mean-field world, an open cloister you cross
-between rows of columns in the tight-binding world, a network of colored
+them close back into one in the mean-field world, open sand you cross
+between rows of palms in the tight-binding world, a network of colored
 domains you trace the boundary of in the topological world, an ice sheet you
 have to wind around a vortex pit to cross in the superconductivity world, a
 canyon you cross on ridges joined by bridges of rock in the entanglement world.
@@ -84,7 +90,7 @@ walk it, always out of sight.
 The ten worlds are one road through one landscape. The road climbs low rises and
 dips into hollows, hills close in on it at both ends of a world, and it stands a
 step above the land beside it. That land looks less survivable with every world: summer
-forest, rows of stone columns, sunken plains of broken rock, a flood under a
+forest, a desert of palms in straight rows, sunken plains of broken rock, a flood under a
 storm, black water between ice floes, broken rock and open sea, a canyon, lakes
 at dusk, a sea of lava, and at the end terrain that reshapes itself around you.
 The next world already stands on the horizon ahead, pale in the mist, and you
@@ -348,9 +354,9 @@ to the Lab" above).
 
 ## Settings
 
-In the Lab, click the **Settings** station. The settings come in three groups,
-Gameplay, Story and Presentation, and you switch between them at the top of the
-panel. Within a group each setting is a row, with every value it can take laid
+In the Lab, click the **Settings** station. The settings come in four groups,
+Gameplay, Story, Presentation and Sound, and you switch between them at the top
+of the panel. Within a group each setting is a row, with every value it can take laid
 out beside its name; click a value to pick it, and the one on the lit violet
 plate is the one you are playing with.
 
@@ -402,16 +408,23 @@ plate is the one you are playing with.
   game does not remember between sessions, because a browser only gives a page
   the whole screen when you ask for it yourself. A few browsers, an iPhone
   among them, offer no full screen at all, and there the row is not shown.
-- **Music Style**: Classic or Modern, two soundtracks for the same road.
-  Classic is the original chiptune style. Modern has its own music for every
-  world and every battle, played by an orchestra, a choir and a rock band. Or
-  Mute for no music at all. Sound effects keep
-  playing either way. Applies immediately, and is remembered between
-  sessions.
 - **Touch Controls**: Auto, On, or Off, the walking arrows in the corner of the
   world. Auto puts them there when you are playing on a touchscreen and leaves
   them off otherwise. The keyboard keeps working whichever way it is set. Takes
   effect the next time you enter a world.
+
+**Sound.**
+
+- **Music Style**: Classic or Modern, two soundtracks for the same road.
+  Classic is the original chiptune style. Modern has its own music for every
+  world and every battle, played by an orchestra, a choir and a rock band. Or
+  Mute for no music at all. Applies immediately, and is remembered between
+  sessions.
+- **Music Volume**: Low, Medium, or Full, how loud that music plays.
+- **Effects Volume**: Off, Low, Medium, or Full, how loud the game itself is:
+  attacks, right and wrong answers, pickups, victories and the buttons. It
+  leaves the music alone, and Mute leaves these sounds alone, so you can keep
+  either one without the other.
 
 ![Settings panel](screenshots/settings.png)
 

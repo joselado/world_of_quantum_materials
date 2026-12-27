@@ -103,7 +103,7 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 | World | Map shape |
 |---|---|
 | 1 | An open field with a hedgerow running down the middle of it for a stretch: the hedgerow opens out of nothing, widens, and closes again, and while it stands the field is two distinctly colored fields with no way between them -- the two degenerate symmetry-broken ground states. The hedgerow winds, and so does each shore of the field. The player picks a state by picking a side, and cannot unpick it until the hedgerow ends |
-| 2 | An open, straight-walled cloister floor with the lattice standing in it: impassable columns on a strictly periodic array inside the hall, carrying a two-atom basis across its width (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. What varies per visit is the lattice phase, among those that show both atoms of the basis in the hall -- where in the crystal the player entered |
+| 2 | A broad lane of open sand with the lattice standing in it: impassable palms on a strictly periodic array inside the lane, carrying a two-atom basis across its width (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. The edges of the lane wander by a tile or two, the lattice never. What varies per visit is that edge and the lattice phase, among those that show both atoms of the basis in the lane -- where in the crystal the player entered |
 | 3 | The grid is partitioned into a good many colored Voronoi domains (distinct bulk topological phases); the only walkable ground is the boundary strip between two differently-colored ones, and the two always have different topological invariants, since an edge state exists only where the invariant changes. Where two phases touch with no room to walk, the border is a thin lit line. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the number of seams and the junctions between them, where the player chooses which boundary to follow north, rather than any extra width of walkable bulk. The walls between domains wind |
 | 4 | A wide trunk sprouts mirrored pairs of tapered, bending limbs, each with a smaller pair on it, self-similar over three scales (Hofstadter-butterfly-inspired) |
 | 5 | An open ice sheet with one or two vortex pits punched clean through it, each sitting mid-sheet so the route parts and rejoins around it: the player winds around a vortex because the geometry leaves no way through, not because a spiral was drawn to follow. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit. The pits are round and of one size: each vortex carries one flux quantum and the material sets its size |
@@ -115,7 +115,7 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 
 **A world is ground with things standing in it, not a route drawn on a background.**
 Most of them paint a wide field first and then punch that world's own impassable
-features into it -- columns, a hedgerow, vortex pits, tide pools, lakes, vacancies. The Storm
+features into it -- palms, a hedgerow, vortex pits, tide pools, lakes, vacancies. The Storm
 Flats' branches and the Entangled Canyon's ladder are the walkable ground themselves. What that buys is a player who is somewhere rather
 than on a path: the walkable ground runs about 40-55% of the grid's width in most worlds
 and 35-39% in the canyon, against a corridor's 20-25%, and the features are what the physics is carried by. World 3
@@ -139,11 +139,10 @@ Every shape is then tapered at both ends by a shared pass (`generators/shared.ts
 `narrowGoalPass`/`openStartMouth`): the ground narrows to a three-tile throat at the goal
 and opens out of the same throat at the start, so world N's entry is the same piece of
 geography as world N-1's exit. The throat is three tiles wide for two rows. Beyond it each
-shore opens over its own number of rows and along its own curve. World 2 opens in squared,
-mirrored steps, and World 7 shapes only the throat. The narrowing is permanent terrain, present whatever the
+shore opens over its own number of rows and along its own curve. World 7 shapes only the throat. The narrowing is permanent terrain, present whatever the
 gate's state, and nothing spawns inside either pass -- neither wild encounters nor
 qumatessence. The taper stops short of the guardian's row, since it runs after the
-chokepoint pass and would otherwise overwrite the gap that forces every route through the
+clearing is made and would otherwise overwrite the row that forces every route through the
 guardian. World 1's backward exit stays a door rather than a pass: it leads to the Lab,
 which is not a place, and that is the game's one non-geographic boundary. The rows behind
 the start tile count as pass rows too (`passZoneRows`): every world after the first carries
@@ -157,10 +156,11 @@ it), which is tested as no single tile outside the passes, other than the guardi
 being one that every route has to cross (`generators/shared.ts`'s `unavoidableTiles`); and
 that world's guardian tile is a forced, verified chokepoint -- every route from the
 entry point to the goal is provably routed through it (`generators/shared.ts`'s
-`forceChokepoint`/`verifyChokepoint`), not just placed near the geometric middle of one of
-several possible routes. The wall on the guardian's row is two headlands, thick at the root and
-thin at the gap, and the row opens on the gap alone, which is three tiles wide in every world and
-at every size. No wild stands where it would, together with the wilds already there, split
+`openGlade`/`verifyChokepoint`), not just placed near the geometric middle of one of
+several possible routes. The guardian's row is the crest of two headlands, thick at the root and
+thin at their points, and between them lies a round clearing, the only way across: seven tiles wide in
+every world, five at Nano. It lies near the middle of the world, between about half and two
+thirds of the way, and nothing else is placed or spawns beside the guardian. No wild stands where it would, together with the wilds already there, split
 the open ground in two (`world/wilds.ts`'s `keepsWayOpen`), so wilds can never close a way,
 neither at generation nor on a refill. World 10's shape is keyed off the player's own form, so transmuting
 (Dresselhaus) or fusing (Majorana) into a new one re-rolls it: immediately and without leaving
@@ -1176,8 +1176,9 @@ short form (e.g. "YBCO", "Bi₂Te₃") doesn't carry one.
 Every one of the ten worlds has its own guardian, waiting mid-corridor
 (`OverworldScene`'s `WORLD_GUARDIANS` table, every entry's `tile: 'middle'`) rather than
 at the goal -- the goal tile is occupied by that world's boss (see below), so a guardian
-is someone the player meets partway through the journey, not a gate to it. The first
-walk onto their row is the introduction, and it opens their panel by itself; afterwards
+is someone the player meets partway through the journey, not a gate to it. Nobody
+gets through a world without that meeting: their row is open only on the clearing, and the
+first step onto it, at any of its tiles, is the introduction and opens their panel by itself; afterwards
 their panel is opened deliberately, by standing with them (their tile or any of the eight
 around it) and pressing Space, the same approach-read-press the passes use
 (`OverworldScene.guardianAtPlayer`/`talkToGuardian`, STYLE.md's "Guardians in the
@@ -1658,9 +1659,9 @@ state can mark her met before the player has actually reached her.
 
   **The panel** is a list+detail panel (`scenes/panels/listDetail.ts`, the same shape
   Kondo's uses): the five passives on the left, and on the right the player's own
-  crystal wearing the previewed passive's ground halo (the same halo the battle draws
-  under it; an active passive shows the whole active loadout at full alpha, every active
-  halo stacked, since that is what the crystal wears in battle; an inactive one shows
+  crystal wearing the previewed passive's ground halo (the same halo a battle and a
+  world draw under it; an active passive shows the whole active loadout at full alpha, every active
+  halo stacked, since that is what the crystal wears; an inactive one shows
   its own halo alone, dimmed), its description, a status line and one confirm button --
   "Learn", "Make active", or "Set aside", the status line always naming how many slots
   the passive takes. Slots read as icons (`art/slotIcons.ts`'s diamonds, in Franklin's
@@ -1763,10 +1764,11 @@ Bloch's teleport hub (§5) for jumping to an arbitrary already-visited world. Ev
 crossing regenerates the destination world's map fresh, the same "walking between
 worlds always lays out a new corridor" rule §7 describes for every other transition.
 
-**The Settings station** (`scenes/panels/hubStations.ts`'s `showSettingsPanel`) holds ten
-settings in three categories the player switches between at the top of the panel: Gameplay
+**The Settings station** (`scenes/panels/hubStations.ts`'s `showSettingsPanel`) holds twelve
+settings in four categories the player switches between at the top of the panel: Gameplay
 (difficulty tier -- §3, wild-encounter density, world size), Story (story screens, story length,
-tutorial tips) and Presentation (text size, full screen, music style, touch controls). Every one of them
+tutorial tips), Presentation (text size, full screen, touch controls) and Sound (music style, music
+volume, effects volume). Every one of them
 but full screen is its own preset list in `data/settings.ts` and its own save field; full
 screen has neither, being read live from the browser (below).
 
@@ -1904,16 +1906,14 @@ Three kinds of number deliberately don't scale, and the reasons are worth keepin
   the same at every size.
 - **Periodic motifs** -- World 2's unit cell and World 6's magnon wavelength are
   lengths of the material, not of the map, so a bigger crystal is more unit cells at
-  the same lattice constant rather than stretched ones. World 2's hall
-  consequently gets wider with the world while the column array keeps its own
-  period, so a Macro cloister is more columns across the same aisles.
-- **The two throats** -- the guardian's chokepoint gap and the pass throat
-  (`PASS_HALF_WIDTH`) are three tiles wide in every world at every size. A
-  chokepoint is narrow *relative to the world it interrupts*, and a pass is a
-  doorway between two worlds rather than a feature of either. The chokepoint gap is
-  additionally load-bearing for verification: `verifyChokepoint` proves invariant B
-  by removing `mid` and its four neighbours, which is exactly a one-tile-half-width
-  gap.
+  the same lattice constant rather than stretched ones. World 2's lane
+  consequently gets wider with the world while the lattice of palms keeps its own
+  period, so a Macro grove is more palms across the same aisles.
+- **The two narrow places** -- the guardian's clearing (`gladeHalf`, three tiles to each side, two at
+  Nano) and the pass throat (`PASS_HALF_WIDTH`, three tiles wide) are the same at every larger
+  size. The clearing is one place *relative to the world it interrupts*, and a pass is a
+  doorway between two worlds rather than a feature of either. `verifyChokepoint` proves
+  invariant B by closing the clearing's own tiles on the guardian's row.
 
 **Plot hook:** a "Decoherence" is spreading through the quantum material worlds, causing wild
 materials to lose their protected properties. The player masters each phase of
@@ -2178,11 +2178,11 @@ fight the after-story points at (§5).
 - **Overworld map generation** (`src/world/mapgen.ts`, `src/world/generators/`): each of the 10
   worlds has its own generator (`generators/world1.ts` .. `world10.ts`, see §2's map-shape
   table and CODEMAP.md for the file layout), producing that world's own physics motif rather
-  than one shape shared by all ten. All outlines wind like natural ones but world 2's. `mapgen.ts`'s `generateWorldMap` dispatches to the right generator by
+  than one shape shared by all ten. All outlines wind like natural ones. `mapgen.ts`'s `generateWorldMap` dispatches to the right generator by
   world number (world 10 additionally by the player's current material type) and then runs the
-  passes common to all ten: forcing the guardian's tile into a real chokepoint (walling off its
-  whole row except a small gap, so every route from the entry point to the goal is provably
-  routed through it -- verified by flood fill with that tile removed, not just placed near the
+  passes common to all ten: forcing the guardian's tile into a real chokepoint (closing its
+  whole row except the clearing, so every route from the entry point to the goal is provably
+  routed through it -- verified by flood fill with the clearing's row closed, not just placed near the
   geometric middle of one of several possible routes) and deriving encounter-row
   sampling/qumatessence placement from the part of the final walkable shape that is actually
   connected to the entry point, so a branch the chokepoint's row wall severed from the route is
@@ -2212,7 +2212,7 @@ fight the after-story points at (§5).
   than a stair-step. The road stands a step above what lies beside it: the side of that step,
   the rim light along the curve and each biome's own floor/off-path color break mark where the
   player may walk. Off-path tiles carry terrain you can plainly see is impassable (per-biome
-  `wallTheme`, see `STYLE.md`): forest, columns, boulders, flood water, melt water, sea, a
+  `wallTheme`, see `STYLE.md`): forest, palms, boulders, flood water, melt water, sea, a
   canyon, lakes or lava. A tile can additionally carry its own `regionColor` tint (world 3's
   Voronoi domains): the tint colors that tile's ground and the biome's `wallTheme` material
   still draws its accent over it -- the tint supplies the color, the material the texture.

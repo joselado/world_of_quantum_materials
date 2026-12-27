@@ -7,6 +7,7 @@ import type { FeatureCore, GridPoint } from '../../../world/mapgen';
 import { isDomainTint } from '../../../world/generators/world3';
 import { isSeaTint } from '../../../world/generators/world6';
 import { gridW, gridH } from '../projection';
+import { SEA_END_ROWS, SEA_ROWS, layComingSea, withoutSea } from './border';
 import { buildPhaseBorders } from './borders';
 import type { OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
 
@@ -25,6 +26,8 @@ export interface TerrainSource {
   // decides whether the far edge row is drawn as a continuing road or as a
   // real edge with its own boundary curve, bank and rim light.
   endsAtCliff: boolean;
+  // The world the road runs on into, null for the last.
+  next: Biome | null;
 }
 
 // Terrain rendering splits in two: reading the grid (this, cached by the
@@ -37,13 +40,20 @@ export interface TerrainSource {
 export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
   const features = survivingFeatures(src);
   const tiles = continuedSouth(classifyTiles(src, features));
+  // What is drawn as road: the walkable ground, and the ground a palm stands on.
+  const road = src.walkable.map((row, y) => row.map((open, x) => open || tiles[y][x].planted));
   const farEdgeRow = findFarEdgeRow(src.walkable);
+  const next = src.endsAtCliff ? null : src.next;
+  const seaAhead = next?.wallTheme === 'coast' && src.biome.wallTheme !== 'coast';
+  if (seaAhead) layComingSea(tiles, farEdgeRow, src.walkable.length);
   fillMarginTints(tiles, farEdgeRow);
   const continued = <T>(rows: T[][]) => continuedSouth(src.endsAtCliff ? rows : depthContinued(rows, farEdgeRow));
   const patched = src.biomeOverride.some((row) => row.some((world) => world != null));
-  const contours = buildContourGrid(continued(src.walkable), gridW(), tiles.length, patched ? continued(src.biomeOverride) : undefined);
+  const contours = buildContourGrid(continued(road), gridW(), tiles.length, patched ? continued(src.biomeOverride) : undefined);
   rampTints(tiles, contours);
-  return { tiles, farEdgeRow, contours, features, borders: buildPhaseBorders(tiles, contours, farEdgeRow) };
+  const seaFrom = seaAhead ? farEdgeRow + SEA_ROWS : null;
+  const seaEnd = next && src.biome.wallTheme === 'coast' ? { row: farEdgeRow - SEA_END_ROWS, tiles: withoutSea(tiles[farEdgeRow]) } : null;
+  return { tiles, farEdgeRow, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow) };
 }
 
 // How many rows the plan runs on past the grid's near edge, each one the last
@@ -208,8 +218,9 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
       const biome = overrideWorld != null && !molten ? getBiome(overrideWorld) : src.biome;
       const regionTint = molten ? null : src.regionColor[y]?.[x] ?? null;
       const feature = featureAt.get(`${x},${y}`) ?? null;
+      const planted = !walkable && feature !== null && biome.wallTheme === 'palms';
       row.push({
-        kind: walkable ? 'path' : offPathKindOf(biome),
+        kind: walkable || planted ? 'path' : offPathKindOf(biome),
         biome,
         regionTint,
         marginTint: regionTint,
@@ -217,6 +228,7 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
         tintSteps: null,
         decorate: !!src.flowerMap[y]?.[x],
         featureCore: feature !== null && feature.dx === 0 && feature.dy === 0,
+        planted,
         feature,
       });
     }

@@ -121,7 +121,7 @@ const ground = Array.from({ length: 11 }, (_, w) => (w ? C(getBiome(w).ground) :
 const path = Array.from({ length: 11 }, (_, w) => (w ? C(getBiome(w).path) : C(0)));
 const FOREST = [C(0x1c4a28), C(0x3d7a40)];
 const MEADOW = C(0x86ab54);
-const COLUMN = C(0xf1e4c8);
+const PALM = C(0x5f8a40);
 const TERRACOTTA = C(0x9a6644);
 const DOMAINS = [C(0x50716f), C(0x84764a)];
 const HEATH = C(0x748064);
@@ -147,14 +147,14 @@ const LAND: Record<number, (x: number, y: number) => Rgb> = {
     const open = step(0.44, 0.56, rough(x / 7, y / 7 + 3));
     return lerp(wood, lerp(FOREST[1], field, step(0.03, 0.14, patch.edge)), open);
   },
-  // The sandstone floor and the field of round columns it is cut out of.
+  // The pale sand and the grove in line that it is cut out of.
   2: (x, y) => {
-    const hall = step(0.42, 0.58, rough(x / 8 + 4, y / 8));
+    const grove = step(0.42, 0.58, rough(x / 8 + 4, y / 8));
     const u = Math.abs(((x / 1.9) % 1) - 0.5);
     const v = Math.abs(((y / 1.9) % 1) - 0.5);
-    const shaft = 1 - step(0.2, 0.32, Math.hypot(u, v));
+    const crown = 1 - step(0.2, 0.32, Math.hypot(u, v));
     const floor = lerp(path[2], TERRACOTTA, 0.25 * noise(x, y));
-    return lerp(floor, lerp(lerp(ground[2], TERRACOTTA, 0.55), COLUMN, shaft), hall);
+    return lerp(floor, lerp(lerp(ground[2], TERRACOTTA, 0.3), PALM, crown), grove);
   },
   // Lit ledges along the borders between dead domains.
   3: (x, y) => {

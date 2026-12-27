@@ -11,6 +11,7 @@ import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontPx, fontScale } from '../../ui/text';
 import { notePx } from '../../ui/touch';
 import { makeQuestionText } from '../../ui/mathtext';
+import { playAnswerSfx } from '../../audio/sfx';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   MOVES,
@@ -450,6 +451,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
     options.forEach((opt) => {
       const btn = scene.addQuestionButton(container, y, opt.text, () => {
         if (inPressGrace()) return;
+        playAnswerSfx(opt.correct);
         if (!opt.correct) {
           finishStreak(false);
           return;

@@ -7,6 +7,7 @@ import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, laneClipAt, projectStanding
 import { hazeTarget, skylineAir } from '../../sky';
 import { groundFog } from '../color';
 import { facesCamera, facesOf } from '../bank';
+import { CANYON_END_ROWS, nextOf, openRows } from '../border';
 import type { EdgeFace } from '../bank';
 import { reliefInView, sample } from '../relief';
 import type { TerrainPlan, TerrainView } from '../types';
@@ -137,19 +138,17 @@ interface Canyon {
 }
 
 const canyons = new WeakMap<TerrainPlan, Canyon>();
-// How many rows past the pass the canyon still goes on.
-export const CANYON_END_ROWS = 3;
 const CELL = 2;
 // Out to the widest lane that is in view.
 const MARGIN = 46;
 
-function canyonOf(plan: TerrainPlan): Canyon {
-  let c = canyons.get(plan);
-  if (!c) canyons.set(plan, (c = build(plan)));
+function canyonOf(view: TerrainView): Canyon {
+  let c = canyons.get(view.plan);
+  if (!c) canyons.set(view.plan, (c = build(view.plan, openRows(view)!)));
   return c;
 }
 
-function build(plan: TerrainPlan): Canyon {
+function build(plan: TerrainPlan, [firstOpen, lastOpen]: [number, number]): Canyon {
   const { tiles, farEdgeRow } = plan;
   const cols = tiles[0].length;
   const path = (x: number, y: number) => tiles[y]?.[x]?.kind === 'path';
@@ -190,7 +189,7 @@ function build(plan: TerrainPlan): Canyon {
   for (let cy = Math.floor((farEdgeRow - DRAW_DISTANCE_TILES - 2) / CELL); cy <= tiles.length / CELL; cy++) {
     for (let cx = Math.floor(-MARGIN / CELL); cx <= (cols + MARGIN) / CELL; cx++) {
       if (hash(cx, cy, 1) > 0.62) continue;
-      if ((cy + 0.25) * CELL < farEdgeRow - CANYON_END_ROWS + 1) continue;
+      if ((cy + 0.25) * CELL < firstOpen || (cy + 0.75) * CELL > lastOpen - 0.5) continue;
       const x = (cx + 0.25 + 0.5 * hash(cx, cy, 2)) * CELL;
       const y = (cy + 0.25 + 0.5 * hash(cx, cy, 3)) * CELL;
       const land = reliefInView();
@@ -237,16 +236,21 @@ function farWall(ink: RockInk, plan: TerrainPlan, from: number, to: number, road
 }
 
 // The air at a distance: the world's own near by, the sky's foot far off.
-const airOf = (view: TerrainView, far: number) => blend(hazeTarget(view, view.biome), skylineAir(view), Math.min(1, far * 1.1));
+const airOf = (view: TerrainView, far: number) => blend(hazeTarget(view, canyonBiome(view)), skylineAir(view), Math.min(1, far * 1.1));
+
+// The world whose canyon is in view: this one, or the next one seen from it.
+const canyonBiome = (view: TerrainView) => (view.biome.wallTheme === 'canyon' ? view.biome : nextOf(view)!);
 
 // The canyon's floor, far down in its own haze, behind all of the land.
 export function drawCanyonFloor(view: TerrainView) {
   const g = view.gfx;
   const haze = airOf(view, 0.8);
-  const deep = view.biome.ground;
+  const deep = canyonBiome(view).ground;
   const mid = blend(deep, haze, 0.42);
   g.fillGradientStyle(haze, haze, mid, mid, 1);
   g.fillRect(0, SKYLINE_Y - 2, CANVAS_W, 92);
+  // Under the land from which one looks out over it there is only land.
+  if (view.biome.wallTheme !== 'canyon') return;
   g.fillGradientStyle(mid, mid, deep, deep, 1);
   g.fillRect(0, SKYLINE_Y + 90, CANVAS_W, CANVAS_H - SKYLINE_Y - 90);
 }
@@ -257,20 +261,33 @@ const detailAt = (near: boolean) => (near ? { faces: 8, bands: STRATA.length, st
 
 // The rock of one row, one column after another. `place` is told the column, and
 // which of the row's rock comes next, from the farthest (0) to the way's own (5).
-export function* rockOfRow(ink: RockInk, { plan, gate }: TerrainView, gy: number, near: boolean, from: number, to: number, place: (gx: number, step: number) => void): Generator<void, void, void> {
-  const { rows, spans } = canyonOf(plan);
+export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, near: boolean, from: number, to: number, place: (gx: number, step: number) => void): Generator<void, void, void> {
+  const { plan, gate } = view;
+  const { rows, spans } = canyonOf(view);
   const pillars = rows.get(gy) ?? [];
   const contours = plan.contours[gy];
   const { stride, own } = detailAt(near);
   const roadRunsOn = !gate || gate.next !== null;
-  const wall = gy === plan.farEdgeRow - CANYON_END_ROWS + 1;
+  const wall = view.biome.wallTheme === 'canyon' && gy === plan.farEdgeRow - CANYON_END_ROWS + 1;
+  const road = (x: number) => roadRunsOn && plan.tiles[plan.farEdgeRow][x]?.kind === 'path';
   for (let x = from; x < to; x++) {
     place(x, 0);
-    if (wall) farWall(ink, plan, x - 0.5, x + 0.5, roadRunsOn && plan.tiles[plan.farEdgeRow][x]?.kind === 'path');
+    if (wall) farWall(ink, plan, x - 0.5, x + 0.5, road(x));
     for (const p of pillars) {
       if (Math.round(p.x) !== x) continue;
       place(x, 1 + Math.min(3, Math.max(0, Math.floor((p.y - gy + 0.5) * 4))));
       pillar(ink, p, near);
+    }
+    // Past the grid the way runs straight on, between straight sides.
+    if (gy < plan.farEdgeRow && road(x)) {
+      place(x, 5);
+      for (const d of [-1, 1]) {
+        if (road(x + d)) continue;
+        const f: EdgeFace = { ax: x + d / 2, ay: gy - 0.5, bx: x + d / 2, by: gy + 0.5, nx: d, ny: 0, light: 0.46 - 0.4 * d };
+        face(ink, { x: f.ax, y: f.ay }, { x: f.bx, y: f.by }, f.light, 0, DEPTH, 0, 0, own, f);
+      }
+      yield;
+      continue;
     }
     const contour = contours?.[x];
     if (contour && plan.tiles[gy][x].kind === 'path') {
@@ -311,8 +328,9 @@ export function drawCanyonRock(view: TerrainView) {
       g.fillTriangle(p.x, p.y, q.x, q.y, r.x, r.y);
     },
   };
-  const first = Math.max(Math.floor(camY - DRAW_DISTANCE_TILES), plan.farEdgeRow - CANYON_END_ROWS + 1);
-  for (let y = first; y <= Math.min(plan.tiles.length - 1, Math.floor(camY) + 3); y++) {
+  const [from, to] = openRows(view)!;
+  const first = Math.max(Math.floor(camY - DRAW_DISTANCE_TILES), from);
+  for (let y = first; y <= Math.min(to, plan.tiles.length - 1, Math.floor(camY) + 3); y++) {
     const ahead = camY - y;
     ink.air = Math.min(0.92, groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES))) * 0.75);
     const clip = laneClipAt(Math.max(0, ahead)) + 2;

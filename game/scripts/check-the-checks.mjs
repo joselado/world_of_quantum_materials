@@ -25,6 +25,38 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'the halo of an ability is not redrawn when it changes',
+    because: /after setting the passive aside: \d/,
+    file: 'src/scenes/panels/franklin.ts',
+    find: '  scene.refreshPlayerCrystal();\n}',
+    put: '}',
+    seenBy: '^screen: abilities',
+  },
+  {
+    name: 'a button makes no sound',
+    because: /pressed in the Lab makes no sound/,
+    file: 'src/ui/plates.ts',
+    find: 'playPressSfx(text.style.backgroundColor === PLATE_PRIMARY);',
+    put: 'void playPressSfx;',
+    seenBy: '^sound:',
+  },
+  {
+    name: 'the effects volume turns down the music',
+    because: /arrived as/,
+    file: 'src/audio/music.ts',
+    find: 'this.musicBus!.gain.setTargetAtTime(musicVolume,',
+    put: 'this.musicBus!.gain.setTargetAtTime(sfxVolume,',
+    seenBy: '^sound:',
+  },
+  {
+    name: 'names shrink with distance',
+    because: /tiles away is \d/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'const scale = Math.max(p.scale, Math.min(1, labelMinPx / c.labelPx));',
+    put: 'const scale = Math.max(p.scale, Math.min(0, labelMinPx / c.labelPx));',
+    seenBy: '^screen: names',
+  },
+  {
     name: 'the arrow keys do nothing',
     because: /nothing moved/,
     file: 'src/scenes/OverworldScene.ts',
@@ -225,6 +257,14 @@ const FAULTS = [
     seenBy: '^input: a step meets',
   },
   {
+    name: 'the guardian is met on their own tile only',
+    because: /tiles from them introduced nobody/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '  private maybeReachMiddle(_x: number, y: number) {\n    if (y !== this.midTile.y) return;',
+    put: '  private maybeReachMiddle(_x: number, y: number) {\n    if (y !== this.midTile.y || _x !== this.midTile.x) return;',
+    seenBy: '^input: a step meets',
+  },
+  {
     name: 'the pass shows no prompt',
     because: /at the mouth of the pass|prompt/,
     file: 'src/scenes/OverworldScene.ts',
@@ -420,8 +460,8 @@ const FAULTS = [
     name: 'map: the row of the guardian opens beside its gap',
     because: /guardian's row|not a real chokepoint/,
     file: 'src/world/generators/shared.ts',
-    find: '    const tip = mid.x + side * (GAP_HALF_WIDTH + 1);',
-    put: '    const tip = mid.x + side * (GAP_HALF_WIDTH + 1) + Number(side > 0);',
+    find: '    const tip = mid.x + side * (open + 1);',
+    put: '    const tip = mid.x + side * (open + 1) + Number(side > 0);',
   },
   {
     name: 'map: the throat of the pass is held for one row only',

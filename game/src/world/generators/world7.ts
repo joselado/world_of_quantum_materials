@@ -16,7 +16,7 @@
 // is a single island as well, the guardian's: there the whole network is
 // compressed to one bond, which is this world's own gate flavor (DESIGN.md §2).
 
-import { GAP_WIDTH, GeneratedMap, GridPoint, MIN_SEGMENT_WIDTH, WorldScale, blobIsland, clamp, makeColorGrid, makeGrid } from './shared';
+import { GeneratedMap, GridPoint, MIN_SEGMENT_WIDTH, WorldScale, blobIsland, gladeWidth, clamp, makeColorGrid, makeGrid } from './shared';
 
 const LANE_SPACING_THREE = 7.6;
 const LANE_SPACING_FOUR = 6.2;
@@ -98,8 +98,7 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
       last = row;
       lastRungs = rungs;
     }
-    // As wide as the guardian's gap at least, so the gap is whole.
-    bridge({ x: guardian.x, y: last[guardianLane].y }, guardian, true, scale.tiles(BRIDGE_WIDTH, GAP_WIDTH));
+    bridge({ x: guardian.x, y: last[guardianLane].y }, guardian, true, Math.min(gladeWidth(scale), scale.tiles(BRIDGE_WIDTH, 3)));
   };
 
   // The guardian's lane is any of them, so the way through the network crosses

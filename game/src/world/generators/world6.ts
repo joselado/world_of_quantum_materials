@@ -90,9 +90,10 @@ export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint
 
 // A pool is the sea lying in the beach: its tiles carry the sea's tint, so the
 // same waves run through it. A beach that has room for none is rolled again.
-function leaveTidePools({ walkable, regionColor }: GeneratedMap, scale: WorldScale): boolean {
+function leaveTidePools(map: GeneratedMap, scale: WorldScale): boolean {
+  const { walkable, regionColor } = map;
   const waterline = walkable.map((row) => row.lastIndexOf(true));
-  const room = roomFor(walkable, scale.tiles(1, MIN_SEGMENT_WIDTH));
+  const room = roomFor(map, scale, scale.tiles(1, MIN_SEGMENT_WIDTH));
   let pools = 0;
   const count = POOL_COUNT_MIN + Math.floor(Math.random() * (POOL_COUNT_MAX - POOL_COUNT_MIN + 1));
   for (let i = 0; i < count; i++) {

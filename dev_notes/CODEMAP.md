@@ -91,8 +91,8 @@ game/src/
                                  its own under the terrain
       farLand.ts               The parts of the overworld that are pictures: addSky, addNextSky,
                                  addHorizon (the landmarks of this world and the next, each at its
-                                 own place on the map, and the mist at their feet), addFrameShade,
-                                 addAirMotes. Each painted once into a texture
+                                 own place on the map, and the mist at their feet), addFrameShade.
+                                 Each painted once into a texture
       touchControls.ts         createTouchPad() -- the four on-screen walking arrows in the
                                  world's bottom-left corner. Built only when the Settings station's Touch
                                  Controls row resolves to on (see "Touch, and what makes the
@@ -140,8 +140,8 @@ game/src/
                                  whether the walkable floor draws one at all
         materials/             One module per off-path material behind a dispatcher (see
                                  "Off-path terrain materials" below): rock.ts, forest.ts,
-                                 columns.ts, deadFloor.ts, charged.ts, ice.ts, coast.ts,
-                                 canyon.ts, lakes.ts, lava.ts, consuming.ts; what several share or
+                                 palms.ts, deadFloor.ts, charged.ts, ice.ts, coast.ts,
+                                 canyon.ts, lakes.ts, consuming.ts; what several share or
                                  one is built from: pools.ts (the liquids), sea.ts, crag.ts,
                                  heath.ts, bog.ts (moments, reeds and mist of the lakes); and index.ts's
                                  TERRAIN_MATERIALS table (each material's flat part,
@@ -241,8 +241,8 @@ game/src/
     mapgen.ts                  generateWorldMap(gridW, gridH, start, world, scale?, playerType?) -- dispatches
                                   to generators/world<N>.ts by world number (world 10 additionally by
                                   playerType, see generators/world10.ts), then runs the passes common
-                                  to all ten, in this order: forceChokepoint (two headlands close the
-                                  guardian's row except a small gap, so the returned `mid` is a true
+                                  to all ten, in this order: openGlade (two headlands close the
+                                  guardian's row except a round clearing, so the returned `mid` is a true
                                   articulation point -- invariant B), narrowGoalPass/openStartMouth/
                                   carryEntryRoad (the ground narrows into a pass at the goal, opens out
                                   of the same pass at the start, and runs on behind it), tidyGround
@@ -253,7 +253,7 @@ game/src/
                                   start-connected component (reachableGround) rather than
                                   something each generator handles itself, and kept out of both
                                   passes via passZoneRows -- a network-shaped world can carry
-                                  branches the chokepoint severed from the route, and nothing is
+                                  branches the headlands severed from the route, and nothing is
                                   ever placed on ground the player cannot walk to). A shape that
                                   fails (goal not reached, a way around the guardian, a single tile
                                   outside the pass rows and the guardian's that cuts the route, or
@@ -297,20 +297,21 @@ game/src/
                                     discIsland     -- a filled disc, centre first, for a hole that is
                                                       round by its physics (a vortex pit)
                                     punchIslands   -- a fixed list of candidates, each punched where it
-                                                      fits, for world2.ts's columns on their lattice
+                                                      fits, for world2.ts's palms on their lattice
                                     closeNotches   -- fills the notches in an island's rim, so no gap
                                                       thinner than two tiles is left beside it
                                   Two islands cannot stand closer than their own radii plus the
                                   clearance: asking for a denser scatter yields islands that reject
                                   each other, not more islands. A core goes into `featureCores` as a
                                   FeatureCore, a GridPoint plus the radius it was punched at (0 for a
-                                  single tile such as a column base),
+                                  single tile such as a palm),
                                   landmarkOnRow (picks goal/mid on the widest run of the finished
                                   floor, a little off its middle),
                                   carveRoad/nearestWalkable/nearestWalkableOnRow
                                   (splicing a fixed point into a network-shaped layout that doesn't
                                   already touch it, world3.ts), the invariant-B primitives
-                                  (forceChokepoint/reachable/verifyChokepoint) mapgen.ts runs centrally,
+                                  (openGlade, with gladeHalf/gladeWidth/inGlade
+                                  for the clearing's size, reachable, verifyChokepoint) mapgen.ts runs centrally,
                                   invariant A's (unavoidableTiles: every tile no route can avoid, in one
                                   pass over the grid),
                                   reachableGround (the start-connected walkable component every placer
@@ -324,7 +325,7 @@ game/src/
                                   per-world motif of its own; mapgen.ts's retry-exhausted fallback
       world1.ts .. world10.ts    One file per world's own generator (GeneratedMap: walkable/start/goal/
                                   mid/regionColor/biomeOverride/featureCores, and optionally `domains`,
-                                  `built`, `network`, `punch` and `finish`), each implementing that
+                                  `network`, `punch` and `finish`), each implementing that
                                   world's own
                                   course-topic motif -- see DESIGN.md §2's per-world table for what each
                                   one is. world10.ts dispatches to whichever of world1-8's own generator
@@ -333,10 +334,9 @@ game/src/
                                   whenever the player transmutes/fuses while standing in World 10, and
                                   by HubScene.applyPlayerForm marking a World 10 map in progress stale
                                   (world10NeedsRegenerate) so the trip back out reshapes it.
-                                  `built` (World 2) tells the shared passes to close the ground in with
-                                  squared, mirrored steps of masonry, and `network` (World 7) that its
-                                  ground already leads into the passes. `punch` places the shape's
-                                  features (hedgerow, columns, vortex pits, tide pools, lakes,
+                                  `network` (World 7) tells the shared passes that its
+                                  ground already leads into them. `punch` places the shape's
+                                  features (hedgerow, palms, vortex pits, tide pools, lakes,
                                   vacancies) once the passes have shaped the ground, so a feature keeps
                                   its clearance against the ground as it is walked and no pass cuts into
                                   it; it answers false when a feature the shape cannot be without found
@@ -573,6 +573,9 @@ game/src/
                                   land several plates share: lakes, flood, sea, pillars and arches,
                                   lava) -- see "Story plates" under
                                   "Lab stations and settings" below
+    labRoom.ts                   The Lab's room: LabRoom (its structure and its light, two paintings
+                                  through farLand.ts's addPainting, on the graphics card) and
+                                  LAB_CLEAR_BOTTOM, where the magnet begins
     labMotifs.ts                 One small icon builder per Lab station (Qumatex/Door/
                                   Moves/Stats/Abilities/Tutorial/Settings/Title Screen -- see
                                   "Lab stations and settings" below), planted beside that station's
@@ -848,7 +851,14 @@ game/src/
                                   supplied row placement (see "The Qumatuomi map below the
                                   cliff"); returns the coastline it drew, in screen px.
   audio/
-    sfx.ts                      Procedural sound effects (attack/impact/playGuardianChime)
+    sfx.ts                      Procedural sound effects: attack/impact/fizzle, playGuardianChime, and
+                                  the short cues of the interface -- playPressSfx (every plate, from
+                                  ui/plates.ts), playAnswerSfx (with the answer's fire in battle, and
+                                  at a battle's or Feynman's question), playPickupSfx, playEncounterSfx
+                                  (from ui/sceneChange.ts, under the facets), playVictorySfx and
+                                  playDefeatSfx (endBattle). All of them go through
+                                  music.getSfxBus().dest, the bus the effects volume acts on;
+                                  `master` beside it is where everything heard comes together
     modernScores.ts             The "Modern" soundtrack: twenty scores written in arranger.ts's
                                   notation, one function a score, arranged on first use by
                                   modernScore(key). THEME (World 1's tune, broken in World 8,
@@ -1087,7 +1097,8 @@ game/src/
                                     sibling from, and the ceiling on single-version effect descriptions;
                                     read by content-lint's check 19), and
                                     SETTINGS_CATEGORIES/DEFAULT_SETTINGS_CATEGORY, the Settings panel's own
-                                    Gameplay/Story/Presentation grouping
+                                    Gameplay/Story/Presentation/Sound grouping, and MUSIC_VOLUME_PRESETS/
+                                    SFX_VOLUME_PRESETS/DEFAULT_VOLUME, the gains of its two volume rows
     story.ts                       PREMISE -- the Story station's first chapter --
                                     STORY_BEATS -- per-world Decoherence-arc line shown once per save on
                                     advancing worlds (hasSeenStoryBeat/markStoryBeatSeen over storyBeatsSeen) --
@@ -1382,12 +1393,11 @@ everything else by absence, so only two things in it carry meaning.
   plain field, so `panels/bloch.ts` moving its selection re-points the door in the same gesture,
   with no refresh call for the panel to remember. `closeDialogue()` clears it, which returns the
   door to its own destination.
-- **The accent lighting is the player's crystal.** `HubScene.relightRoom()` paints everything in
-  the room that reads as *light* -- the ceiling panels, the instrument screens, the pool on the
-  floor -- in `playerMaterial.color`, into the `roomGlow` Graphics rather than a fresh one, so
-  `applyPlayerForm` can re-light after a transmutation without lifting the glow above the
-  stations standing in front of it. Structure (wall, counter, bezels, floor tiles) keeps its own
-  colours, so the accent reads as lighting rather than as a repaint.
+- **The accent lighting is the player's crystal.** `art/labRoom.ts`'s `LabRoom` is the room as two
+  paintings: `lab-room`, the structure in its own colours, and `lab-light`, everything that reads
+  as *light*, painted in white, added on top and tinted with `playerMaterial.color`. So
+  `applyPlayerForm` re-lights the room after a transmutation with `LabRoom.relight(color)`, which
+  sets a tint and paints nothing.
 
 **Panel/dialogue UI.** Every overlay (wild encounter, guardian panels, rival gate, Hub's
   Qumatex panel, the Lab's own stations) is the same `addPanelFrame`
@@ -1606,12 +1616,11 @@ everything else by absence, so only two things in it carry meaning.
   layers is still filled again on every frame,
   so art drawn once and then left alone goes through
   `art/bake.ts`'s `bakeLayers` once it is finished: `BattleScene.drawBackground` bakes
-  the sky, the stars and all of the land (`BACKDROP_TEXTURE`),
-  `HubScene.drawRoom` bakes the room's structure (`lab-room`), and `HubScene.addStation`
+  the sky, the stars and all of the land (`BACKDROP_TEXTURE`), `HubScene.addStation`
   bakes each station motif's line art in its own slot in the motif's container
   (`lab-motif-<slot>-<n>`), and `TitleScene.create` bakes the title's sky together with its
   Qumatuomi map (`title-backdrop`). What moves or is repainted stays live on either side of the
-  image: the battle's drifting haze, motes and HUD-side frame shade, the Lab's `roomGlow` and the door
+  image: the battle's drifting haze and HUD-side frame shade, the door
   motif's portal, the title's star network. `bakeLayers` refuses (in dev) a layer that blends
   other than normally -- for a container, any child that does -- or that sits in a translucent
   container, since neither flattens into the same picture (STYLE.md's cost rule says why). A
@@ -2060,8 +2069,8 @@ generic per-side lookup every hook below reads, symmetrically off either side (s
 Franklin passive being the player's alone. **Hybrid Aura** (`hybridAura`, the one built-in)
 is two `resolveHitDamage` terms: `hybridAuraAttackMult` (`HYBRID_AURA_ATTACK_MULT`, keyed off
 the attacker) and `hybridAuraGuardMult` (`HYBRID_AURA_DAMAGE_MULT`, keyed off the defender),
-so a hybrid hitting a hybrid resolves both; it draws no ground halo (`create()`'s halo loop
-filters to `id in PASSIVES`), the hybrid's own additive glow being the aura. All five of
+so a hybrid hitting a hybrid resolves both; it draws no ground halo (`create()`
+filters its halos to `id in PASSIVES`), the hybrid's own additive glow being the aura. All five of
 Franklin's own hook directly into `resolveHit`, identified by id (`data/passives.ts`'s
 `fractionalGuard`/`anyonEcho`/`edgeCurrent` -- ids kept as originally minted from an earlier
 retheme, see "Guardians" below -- plus `lastScattering`/`fullReflection`): **Amorphous Halo**
@@ -2232,7 +2241,7 @@ the road in one colour: `FLOOR_PULL` takes the path a little toward the ground b
 much paler than its land is louder than the crystals and their plates. That is done on a copy of the
 `Biome`, so retuning the arena never shifts the overworld's palette. All of this is drawn once and baked
 into one image. Live above it are two drifting banks of air (`drawArenaHaze`), the overworld's
-`addFrameShade` and `addAirMotes`, and the soft shadow under each crystal. See STYLE.md's "Battle
+`addFrameShade`, and the soft shadow under each crystal. See STYLE.md's "Battle
 backdrop" section for the visual rules.
 
 **`create()` draws the entire backdrop before any combatant exists**, so display-list position
@@ -2595,9 +2604,10 @@ tile into a `TerrainTile`: its kind (one per off-path material, resolved from th
 use), its resolved `Biome`, its region tint, whether it carries decoration, whether it is a
 `featureCore` -- an impassable tile a generator built its shape around and the finished grid still has
 blocked, which the world's own material draws its named feature on: `materials/ice.ts` a vortex pit,
-`materials/bog.ts` a local moment, `materials/columns.ts` one of the hall's own columns (that world's
-two lattices meet here -- a core carries a column wherever the generator put one, and every other
-impassable tile carries the column field's own every-second-tile spacing) -- and, on every tile of a
+`materials/bog.ts` a local moment, `materials/palms.ts` one of the lane's own palms (that world's
+two lattices meet here -- a core carries a palm wherever the generator put one, and every other
+impassable tile asks `isPalmSite`, the grove's own lattice, in the same rows as the lane's (`TerrainMaterial.standsOn`); a core there is also `planted`, drawn as
+road with a palm on it and with no bank around it) -- and, on every tile of a
 feature's disc, the core included, a `feature` (`TileFeature`: its offset from the core in tiles and the
 feature's radius), which is how the melt water of the Vortex Glacier knows to carry no floe over the
 vortex painted whole across those tiles. An impassable tile of the Defect Scars is `molten`: lava
@@ -2608,7 +2618,7 @@ the largest radius around it the grid still has blocked whole (`discBlocked` ove
 That is what a material that draws its feature whole rather than tile by tile walks each frame
 (`materials/ice.ts`'s `drawVortices`). Both come down from the generator rather than being recognised
 from the shape, and deliberately so: a blocked tile ringed by walkable ground is also what an ordinary
-corridor pinch and a forced chokepoint's wall look like, so inference draws pits where the world has
+corridor pinch and the headlands of the guardian's row look like, so inference draws pits where the world has
 none and misses the ones it is named for. A region tint *colors* its biome's material rather than
 replacing it: the Winding Borders' dead domain hues color its boulders and the ground under them. That
 pass is camera-independent, so it covers the whole grid rather than just the visible window -- a shape
@@ -2741,7 +2751,7 @@ up over it on the walk.
 
 None of these modules reaches back into the scene. `OverworldScene.terrainView()` assembles a
 `TerrainView` once per frame -- the three layers (`gfx`, `standing`, `front`), the plan, the camera
-position, the scene's own biome, `midTile`, the chokepoint color, the player's colour, the clock, and
+position, the scene's own biome, `midTile`, the player's colour, the clock, and
 the haze blend/memo -- and every drawing function takes that context as a parameter, the same
 written-against-an-interface split the guardian panels use with `GuardianPanelHost`. It is also what
 lets the battle arena be drawn by the same code (`battle/arenaLand.ts`). `TerrainView` widens `sky.ts`'s
@@ -2767,7 +2777,12 @@ the two grounds and the two roads by that share, with the colour running through
 to its near edge (in the vertices of a kept row, `rampRow` and `fillPolygonRamp` on the level land), and
 `borderKind` draws by a hash of the tile which world's material stands on it. The sea, a world's
 features and World 9's patches are left out. The share is worked out once per row and kept for as long
-as the plan holds.
+as the plan holds. What is one thing for a whole world is carried over the pass by its own functions, each in the
+two directions: `seaShare`, `layComingSea` and `withoutSea` for the sea (`TerrainPlan.seaFrom` and `seaEnd`
+say from which row it lies there and where it ends), `openRows`/`isOpen` for the canyon's depth,
+`liquidsAt(view, gy)` in `pools.ts` for a liquid of either neighbour, `networkInView` in `consuming.ts`
+for the network. `rowAt(plan, gy)` gives the tiles of any row, past the grid as well. `relief.ts` takes the two
+neighbours (`neighboursOf`) and lets the hills of one landform go over into the other's across the pass.
 
 **Reaching the horizon** (`dev_notes/WORLDS.md` §4 is the spec, `STYLE.md`'s "Overworld path" the visual
 rule). The rows past the grid repeat `farEdgeRow`, the northernmost row the corridor reaches, resolved
@@ -3011,7 +3026,7 @@ from geometry worked out once per plan:
   takes these shapes through `eachPool`. On the level land `drawPoolRow` draws a run of tiles covered whole
   as one strip, runs the colour through a row only
   where it is taller than `RAMP_ROW_PX`, and shows the finest levels only on tiles wider than the
-  liquid's `finePx`. `drawAdrift` is what moves on it: crust and floes within `PLATE_ROWS`, rain rings
+  liquid's `finePx`. `drawAdrift` is what moves on it: crust and floes within `PLATE_ROWS` (half of it on a neighbour's liquid), rain rings
   within six rows, both on tiles with the liquid on every side. `isDry(view, gx, gy)` says whether a tile
   is land, an island of the flood or a rise above the water.
 - `sea.ts`, the swells of World 6: one travelling wave for all of the water (`WAVELENGTH`,
@@ -3095,10 +3110,10 @@ draws, and `swaying(share)` before that says how far the wind moves the top. On 
 boundary part of the square is road,
 so `standingPoint` draws a thrown object back toward the middle of the tile's traced outline until
 its foot, and the `reach` the material passes to either side of it, lie on the tile's own ground; an
-object at the tile's centre, a column on its lattice, is never moved. The standing parts are the
-Mean Fields' trees and bushes, the Stone Lattice's columns, the Winding Borders' boulders and slabs
-(each piece on a point of its own), the heath and the crags, the Broken Coast's rock, the lakes'
-islets and reeds and the Defect Scars' fallen drums. A boulder is built on its tile's whole outline
+object at the tile's centre, a palm on its lattice, is never moved. The standing parts are the
+Mean Fields' trees and bushes, the Stone Lattice's palms, the Winding Borders' boulders and slabs
+(each piece on a point of its own), the heath and the crags, the Broken Coast's rock, and the lakes'
+islets and reeds. A boulder is built on its tile's whole outline
 rather than on one point, so on the level land `coast.ts` projects the outline itself
 (`AccentTile.outline` is the traced outline in grid coordinates on a boundary tile, null for a plain
 quad) and lifts each corner of the top by the rock's height at that corner's own scale.
@@ -3111,10 +3126,10 @@ tile's edge. On the kept land this goes row by row, and only for what the graphi
 the flat marks and the objects nearer than `NEAR_TILES`. On the level land it is the whole frame at once,
 every cast shadow and then every object from the farthest
 row to the nearest, and beyond `ALL_STAND_TILES` only a share of the objects is drawn, fewer the farther
-off (`thinned`); the columns are left out of that, since a lattice with holes is no lattice.
+off (`thinned`); the palms are left out of that, since a lattice with holes is no lattice.
 
 The sweep runs `PAST_CAMERA_ROWS` (3) rows behind the player's own. The ground of a level row leaves the
-frame about a row and a half back, but a tree or a column beside the
+frame about a row and a half back, but a tree or a palm beside the
 player has its foot below the frame and its top inside it, and land that stands higher than the player
 stays in view longer. Those rows are projected like all the others and end below the frame. Each standing
 draw drops its object once none of it is in the frame (`outOfFrame`: below the bottom edge or past
@@ -3124,7 +3139,7 @@ material's `standing` part.
 
 **In front of the player's crystal.** A tall object whose foot is nearer the camera than the crystal's
 own ground point stands in front of the crystal. `standing.ts`'s `standingLayer(g, foot, halfWidth,
-top)` is what a tall standing draw asks for its layer (the trees, the columns, the crags, the heath, the
+top)` is what a tall standing draw asks for its layer (the trees, the palms, the crags, the heath, the
 islets, the reeds; boulders and drums are too low to reach the crystal from behind it). It returns the
 standing layer it was handed, or `TerrainView.front` (`OverworldScene.frontGfx`, a second per-frame
 layer one depth over the avatar, cleared with the ground) for an object that is nearer than the crystal
@@ -3245,7 +3260,7 @@ level land, for what stands on the ground. Above them: every `WorldSprite` body 
 wild-encounter crystal, guardian, boss, door) at 30 minus its distance ahead, with its name label half a
 step over it ("Depth sort" above); the player's own crystal container at a fixed 40 (`PLAYER_DEPTH`);
 `frontGfx` at 41 (`FRONT_LAYER_DEPTH`); corner HUD text at 50; and every dialogue/panel container at
-100. The air's motes (44) and the shade at the frame's corners (45) lie over the actors and under the
+100. The shade at the frame's corners (45) lies over the actors and under the
 HUD. Every actor stands over the land and over what a material stands on it, with one exception. The
 player's crystal is always at the same place on screen, so a tall object that stands nearer the camera
 than the crystal and crosses it is drawn into `frontGfx`, over the crystal and see-through ("In front of
@@ -3587,13 +3602,12 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   opens with `listDetail.ts`'s `renderPassiveDetailHeader(scene, container, material,
   displayName, haloIds, haloAlpha, centerX, y, rightColW)` -- the player's own current crystal
   (`makeCrystal`, the same call convention `BattleScene` uses) standing on a ground shadow
-  inside the shared recessed preview stage, wearing `art/passiveHalos.ts`'s
-  `drawFranklinPassiveHalo(scene, container, x, y, passiveId, rx, ry, alpha?)` for each id in
-  `haloIds` -- then the passive's `description`, and `renderStatusAndConfirm`'s status line
+  inside the shared recessed preview stage, wearing the halos of `haloIds`
+  (`art/passiveHalos.ts`'s `addPassiveHalos`) -- then the passive's `description`, and `renderStatusAndConfirm`'s status line
   and one confirm button. An active passive's pane passes the whole active list as `haloIds`
   at full alpha (what the crystal wears in battle); an inactive passive's passes its own id
   alone at `0.45`. The crystal in that header is size `40` rather than `DETAIL_CRYSTAL_SIZE`
-  so Amorphous Halo's `2.8x` glow stays inside the stage. Each row carries its passive's
+  so the widest halo stays inside the stage. Each row carries its passive's
   slot diamonds through `renderListColumn`'s `badgeFor` hook (`art/slotIcons.ts`'s
   `makeSlotPips`, `slotPipsWidth` taken out of the label's fit). Slots are bought from their
   own row in the left column between the rows and Farewell (`renderSlotRow`, rendered into
@@ -3627,27 +3641,20 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   every `fontScale` preset for every row in both the one-slot and two-slot states. See
   "Stats and battle resolution" above for exactly how each of Franklin's five passives hooks
   into `BattleScene`.
-- **Franklin's halos in battle.** `BattleScene.create()` draws `drawFranklinPassiveHalo`
-  once per active id around the player's own ground shadow (`PLAYER_POS.x, PLAYER_POS.y +
-  SHADOW_DROP`, matching `drawBackground`'s own shadow ellipse there), stacked in one
-  arena-tagged container, for everything in `playerActivePassives` (see "Passives (Franklin's
-  abilities)" above) -- at full alpha only, since a passive showing up in battle at all
-  already means it's active. `art/passiveHalos.ts` keeps each of the five halos in its own
-  band of the shadow so two stack without competing, and all distinct from
-  the fire of a right answer (`art/answerAuras.ts`): Diffraction Shadow is a static ring
-  of small dim scattered spots just outside the rim (a powder/polycrystalline sample's own
-  spotty diffraction rings); Satellite Reflection is a static, fainter ring offset to one
-  side (a diffraction pattern's own secondary spot beside the main one); Amorphous Halo is a
-  soft additive-blended glow breathing on a slow 3.2s pulse well outside everything else (an
-  amorphous solid's own diffuse halo, literally that term in X-ray diffraction); Last
-  Scattering is three thin rings stepping outward from the rim and fading with each step
-  (Beer-Lambert attenuation) plus one small bright point at the front of the rim that
-  breathes but never dims below a floor (the last of the beam always getting through); Full
-  Reflection is the rim itself drawn as a polished edge -- a bright sheen along the far rim
-  with a soft glow outside it, a fainter twin along the near rim, and a glint at the left
-  where the beam grazes in, shimmering on a slow pulse. All five stay in Franklin's own
-  lavender/purple family and never gold, so they can't be confused with that
-  gold fire if both happen to be on screen at once.
+- **Franklin's halos in a world.** `OverworldScene.drawPlayerGround()` fills `playerGround`, a
+  container inside `player` under its crystal, with its shadow or, when `allActivePassiveIds` has
+  any, with the one still image of shadow and halos that `addPassiveHalos` paints. It runs in `create()` and at the end of
+  `refreshPlayerCrystal()`, which `franklin.ts`'s `writeActive` calls, so making a passive active or
+  setting it aside shows at once.
+- **Franklin's halos in battle.** `BattleScene.create()` calls `addPassiveHalos` once with
+  everything of `playerActivePassives` that has an entry in `PASSIVES`, around the player's own
+  ground shadow (`PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP`), into an arena-tagged container.
+  `art/passiveHalos.ts` holds one painter per passive id in `HALOS`, each painting in its own band
+  of the ground's ellipse, and splits what it paints into a part that stands still and a part that
+  breathes: two paintings (`farLand.ts`'s `addPainting`), the second with one slow alpha tween, or
+  a single one with `still`. Beside `HALOS` are the strokes they share: `softRing`, `line`, `spot`,
+  `glint` and `through` (a stroke kept only where a gradient lets it). What each halo shows is in
+  STYLE.md's "Battle status effects".
 - **Feynman's move-leveling panel** (`scenes/panels/feynman.ts`'s `showFeynmanPanel`) is a
   different mechanic shape entirely from every other guardian's -- not a purchase catalog, but
   a leveling attempt against a move the player already owns. `renderMoveLevelList` is a
@@ -3933,7 +3940,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
 
 **Every guardian stands mid-corridor, not at the goal or start.** `GuardianDef.tile` is `'goal' |
 'start' | 'middle'`, but every current `WORLD_GUARDIANS` entry uses `'middle'` -- `world/mapgen
-.ts`'s `generateWorldMap` computes a `mid: GridPoint` (a forced, verified chokepoint every route
+.ts`'s `generateWorldMap` computes a `mid: GridPoint` (on the one clearing that every route
 from `start` to `goal` is routed through, not just a point near the geometric middle of one of
 several possible routes -- see the `world/` file-tree entry above and DESIGN.md §2)
 alongside `start`/`goal`, threaded through `OverworldScene.midTile` and `SavedMapState` the same
@@ -4445,7 +4452,9 @@ Mode vs. Superposition Mode" above; also the routing key `saveKeyFor()` uses to 
 to always match the slot actually read rather than trusted from the stored blob),
 `encounterDensity: number` (one of
 `data/settings.ts`'s `DENSITY_PRESETS`, set via the Lab's Settings station),
-`musicStyle: MusicStyle` (same station's third row, one of `data/settings.ts`'s
+`musicVolume: number`/`sfxVolume: number` (same station's Sound category, each the gain of its own
+bus, `MusicEngine.setVolumes`),
+`musicStyle: MusicStyle` (same category, one of `data/settings.ts`'s
 `MUSIC_STYLE_PRESETS` -- which of the two soundtracks, `audio/music.ts`'s `SCORES` or
 `audio/modernScores.ts`, `MusicEngine` draws from, applied immediately via `music.setStyle()`),
 `difficultyTier: DifficultyTier` (same station's Gameplay category, one of `data/settings.ts`'s

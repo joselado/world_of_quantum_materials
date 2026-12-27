@@ -67,13 +67,13 @@ export function generateWorld5Map(gridW: number, gridH: number, start: GridPoint
 // each pit was actually punched at travels with its core: the vortex is drawn
 // across the whole pit (materials/ice.ts).
 function punchVortices(map: GeneratedMap, scale: WorldScale): boolean {
-  const { walkable, start, goal, mid } = map;
+  const { start, goal, mid } = map;
   const halves = [
     [goal.y, mid.y],
     [mid.y, start.y],
   ];
   if (Math.random() < 0.5) halves.splice(Math.random() < 0.5 ? 0 : 1, 1);
-  const room = roomFor(walkable, scale.tiles(1, MIN_SEGMENT_WIDTH));
+  const room = roomFor(map, scale, scale.tiles(1, MIN_SEGMENT_WIDTH));
   for (const [top, bottom] of halves) {
     for (let radius = scale.tiles(VORTEX_RADIUS, 1); radius >= scale.tiles(VORTEX_RADIUS_MIN, 1); radius--) {
       const at = placeIsland(room, discIsland(0, 0, radius), (_, y) => y > top && y < bottom);

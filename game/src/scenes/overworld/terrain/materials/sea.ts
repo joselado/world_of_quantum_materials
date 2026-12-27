@@ -6,7 +6,7 @@ import { DRAW_DISTANCE_TILES, laneClipAt, projectStanding } from '../../projecti
 import { skylineAir } from '../../sky';
 import { facesCamera, facesOf } from '../bank';
 import type { EdgeFace } from '../bank';
-import { borderAt } from '../border';
+import { seaShare } from '../border';
 import { groundFog } from '../color';
 import type { TerrainPlan, TerrainView } from '../types';
 
@@ -51,7 +51,8 @@ function shoreOf(plan: TerrainPlan): Shore {
   let found = shores.get(plan);
   if (found) return found;
   const sea = (x: number, y: number) => {
-    const tile = plan.tiles[y]?.[x];
+    // Past the pass the shore runs on as it is there.
+    const tile = y < plan.tiles.length ? plan.tiles[Math.max(plan.farEdgeRow, y)]?.[x] : undefined;
     return !!tile && tile.kind !== 'path' && isSeaTint(tile.regionTint);
   };
   const from = plan.tiles.map((row, y) => {
@@ -118,6 +119,13 @@ interface Slice {
 // How far out the swells are seen, in tiles.
 const SWELLS_TO = DRAW_DISTANCE_TILES * 0.68;
 
+// Whether there is a sea with swells in view.
+export const seaInView = ({ plan, biome, camY }: TerrainView) => biome.wallTheme === 'coast' || (plan.seaFrom !== null && camY - plan.seaFrom < SWELLS_TO);
+
+// How strong they are at a row: they come up where the sea begins (../border.ts)
+// and run out where it ends.
+const strengthAt = (plan: TerrainPlan, y: number) => seaShare(plan, y) * (plan.seaEnd ? Math.min(1, Math.max(0, (y - plan.seaEnd.row - 0.5) / 3)) : 1);
+
 // Draws the swells and the wash of one row of tiles after another, called with each
 // from the farthest on, so that a beach hides the water behind it. `beside` is
 // called before what lies beside the road of the row, under its edge, and `before`
@@ -133,7 +141,6 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
   for (let ahead = SWELLS_TO; ahead > -2; ahead -= ahead > 7 ? 1.4 : ahead > 3 ? 0.7 : 0.4) {
     const y = camY - ahead;
     const fog = groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES)));
-    const share = borderAt(view, Math.round(y))?.share ?? 0;
     rows.push({
       y,
       ahead,
@@ -141,7 +148,7 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
       light: blend(LIGHT, air, fog * 0.7),
       dark: blend(DARK, air, fog * 0.7),
       foam: blend(FOAM, air, fog * 0.6),
-      fade: (1 - share) * Math.min(1, (SWELLS_TO - ahead) / 4),
+      fade: strengthAt(plan, y) * Math.min(1, (SWELLS_TO - ahead) / 4),
       clip: laneClipAt(ahead) + 1,
     });
   }
@@ -183,7 +190,7 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
 
   return (gy, beside, before) => {
     for (; done < rows.length && Math.round(rows[done].y) <= gy; done++) crests(rows[done]);
-    const strength = 0.8 * Math.min(1, (SWELLS_TO - camY + gy) / 4);
+    const strength = 0.8 * strengthAt(plan, gy) * Math.min(1, (SWELLS_TO - camY + gy) / 4);
     if (strength <= 0) return;
     const foam = blend(FOAM, air, groundFog(Math.min(1, Math.max(0, (camY - gy) / DRAW_DISTANCE_TILES))) * 0.6);
     const wash = (f: EdgeFace) => {

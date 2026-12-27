@@ -28,7 +28,7 @@ function closedLoop(g: G, rnd: Rnd, x: number, y: number, radius: number, width:
 }
 
 // The sign each world behind is kept by, one law each, about ten across:
-// 1 a stalk of wheat (the field that chose), 2 a column (the repetition),
+// 1 a stalk of wheat (the field that chose), 2 a palm (the repetition),
 // 3 a seam between two domains, 4 a closed orbit, 5 a wave (one phase),
 // 6 a tilted spin, 7 two pillars and their arch (a bond of the canyon), 8 an
 // arrow that splits in two (the excitation that comes apart), 9 a vacancy
@@ -46,9 +46,13 @@ function worldSign(g: G, rnd: Rnd, world: number, x: number, y: number, color: n
       }
       break;
     case 2:
-      g.fillStyle(color, alpha);
-      for (let k = 0; k < 3; k++) g.fillRect(x - 2.2 + jitter(rnd, 0.4), y - 3 + k * 3.3, 4.4, 2.5);
-      g.fillRect(x - 4.4, y - 6, 8.8, 2.1);
+      handLine(g, rnd, x, y + 6, x, y - 6 * 0.4, 1.5, color, alpha);
+      g.lineStyle(1.4, color, alpha);
+      for (const side of [-1, 1]) {
+        g.lineBetween(x, y - 6 * 0.4, x + side * 6 * 0.5, y - 6 * 0.95);
+        g.lineBetween(x, y - 6 * 0.4, x + side * 6 * 0.62, y - 6 * 0.6);
+        g.lineBetween(x + side * 6 * 0.62, y - 6 * 0.6, x + side * 6 * 0.9, y - 6 * 0.05);
+      }
       break;
     case 3:
       g.fillStyle(color, alpha * 0.32);

@@ -29,7 +29,7 @@ interface Bank {
 export const BANKS: Record<WallTheme, Bank | null> = {
   rock: { height: 0.25, top: 0x6a6660, foot: 0x24221f },
   forest: { height: 0.16, top: 0x8a7a4a, foot: 0x1c2414 },
-  columns: { height: 0.42, top: 0xb08c64, foot: 0x3a2418 },
+  palms: { height: 0.22, top: 0xc9a273, foot: 0x6d4527 },
   deadFloor: { height: 0.6, top: 0xa8aca6, foot: 0x1c2428 },
   charged: { height: 0.24, top: 0x565a78, foot: 0x10162c },
   ice: { height: 0.4, top: 0xd2ecf6, foot: 0x3c7088 },

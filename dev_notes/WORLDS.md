@@ -226,7 +226,7 @@ where each world's character actually lives.
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
 | 1 | **The Mean Fields** | open wheat / mown grass, a hedgerow dividing it for a stretch | dense summer forest | bright morning |
-| 2 | **The Stone Lattice** | open pale sandstone floor, columns standing in it | the field of round fluted columns the hall is cut out of | hard midday sun |
+| 2 | **The Stone Lattice** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
 | 3 | **The Winding Borders** | a network of lit ledges between domains, meeting at junctions | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
@@ -265,29 +265,30 @@ duplication.
 
 ### 2 — The Stone Lattice *(symmetries, tight-binding, effective models)*
 
-Built rather than grown: an open-air stone cloister in hard midday sun, and the
-only architecture in the game. The floor is wide flat pale stone with columns
-standing in it, and it is cut out of a field of identical sandstone columns, round
-and fluted, each with its base and its capital, evenly spaced, marching off in both directions — so the hall
-is an aisle through a colonnade that continues past it rather than a room with
-sides.
+A desert in hard midday sun, with date palms standing in it on a strict lattice. The
+stone of this country wore down to sand long ago and its lattice stayed: a palm on every
+site, and nobody planted them. The road is a broad lane of pale sand, and it is cut out of a
+grove whose palms stand in line in both directions, so the lane is an opening in a
+lattice that goes on past it.
 
-A colonnade is a lattice, and the player walks *through* it rather than beside a
-picture of it: the columns in the floor are a periodic array of scatterers, with
-a narrow aisle and a wide one alternating across the hall's width — the short
+A grove in line is a lattice, and the player walks *through* it rather than beside a
+picture of it: the palms in the lane are a periodic array of scatterers, with
+a narrow aisle and a wide one alternating across its width — the short
 and long bonds of a two-atom basis, walkable instead of drawn. That is what lets
 this world's ground be open without giving up its physics; the periodicity is
-carried by what stands in the floor, not by the outline of a corridor.
+carried by what stands in the sand, not by the outline of a corridor.
 
-The hall is straight-walled and constant-width, and it is the one ground in the
-game that does not wander. Every contrast axis flips against World 1 at once —
-organic vs. geometric, green vs. sandstone, soft irregular edges vs. hard
-straight ones — which is what stops two consecutive daylight worlds from reading
-as one. A cloister that drifted would be a ruin, and a ruin is a different world.
+The sites are exact and everything else is nature's. No palm is ever moved off its
+site, since that shift is what the Decoherence does here. How tall a palm is and how it leans
+differs from one to the next, and the edge of the lane wanders like any shore. It reads apart
+from World 1 at once: open sand against a dense wood, ochre against green, trees in line
+against trees strewn anywhere.
 
-Civilization is a brief episode: one built world, then never again. World 9's
-lava carries a few toppled column drums, which is what makes that a
-story rather than a set-dressing experiment.
+**Nothing in the game is built.** Every world looks like a place that nature made, asked by the
+owner on 2026-12-27: "features in overworld should look natural (in world 2 something looked
+like a temple)". No walls, steps, columns, pyramids or ruins, on the ground or on the
+horizon; what is regular is regular because it is a crystal. The signboards at the passes are the
+surveyor's, and the only things that hands have made.
 
 ### 3 — The Winding Borders *(topological band theory)*
 
@@ -540,7 +541,7 @@ than a ruin. Patches of worlds 1–8's own looks are embedded along it — borro
 defect "types," the wrong atom on the right site, changing nothing about the
 ground but how it looks. And vacancies: holes punched clean out of the plain with the
 lava in the gap, a site not occupied at all, which the player has to walk around
-rather than over. World 2's toppled column drums lie half-sunk in the crust around it.
+rather than over.
 
 Both need the plain to be mostly *good* crystal to read at all. A defect is a
 local disturbance in something otherwise regular, so the ground is wide and
@@ -563,7 +564,7 @@ toward the pass, so every step the player takes is fed forward; links discharge
 continuously; the last dozen rows before the pass are the output layer, and
 take the player's own colour. That is the training loop drawn as terrain, and
 what the network is computing is the player. A single impassable tile standing
-in the road (the Stone Lattice's columns, when the map takes that shape) is a
+in the road (the Stone Lattice's palms, when the map takes that shape) is a
 node punched through the floor. Nothing stands up: the network lies flat on the
 plane, its nodes foreshortened with the ground.
 
@@ -697,7 +698,7 @@ Every world owns a hue, and unassigned colours are where collisions breed.
 | # | Owns |
 |---|---|
 | 1 | fresh spring green, warm dirt, pale blue sky |
-| 2 | sandstone, terracotta, bleached white, deep cast shadow |
+| 2 | pale sand, ochre and terracotta, the green of the fronds, short cast shadow |
 | 3 | dead teal and dead ochre (the two domains), against a bright sky |
 | 4 | storm indigo, the water darker than the ground |
 | 5 | pale ice-cyan, desaturated, over dark melt water |
@@ -744,13 +745,24 @@ rises and through dips, the land beside it goes up into hills and down into holl
 the two passes the hills close in on it. Each world has its own landform, and it is the
 world's own kind of country: wooded hills round the Mean Fields, stepped scree in the
 Winding Borders, ice ranges past the melt water, rocks above the coast, the tops of the
-pillars in the canyon. The Stone Lattice stands on one broad slow slope, because a lattice
-has to be seen as one. Four rules hold the heights in check. The road is never hidden by a
+pillars in the canyon. The lane of the Stone Lattice lies on one broad slow slope, because a lattice
+has to be seen as one, and dunes rise to both sides of it. Four rules hold the heights in check. The road is never hidden by a
 hill. What is liquid is level. The walkable ground is one flat colour whatever its slope.
 And the rules of the game know nothing of any height, since the grid is flat.
 
-**No outline follows the grid.** Shores, walls and clearings wind the way they do in nature,
-in all worlds but the Stone Lattice, whose regularity is its physics.
+**No outline follows the grid.** Shores, headlands and clearings wind the way they do in nature,
+in every world. The one thing laid out by a grid is the Stone Lattice's palms, whose
+regularity is its physics.
+
+**The guardian stands on a hill, and nobody goes past.** Asked by the owner on 2026-12-27:
+"guardians should be kind of in the middle of the map (make them bigger if needed), and located
+in some naturally looking highlighted spot, like a hill or similar", and locked the same day:
+"it should be unavoidable interacting with them as you go through the world (lock it)". Near the
+middle of every world the land closes in to one round clearing, and under it the ground rises to a hill.
+The guardian floats on its top in a soft shaft of light, so one sees from far off where the
+road leads. The clearing is the only way across, and the first step onto the guardian's row, at any
+place of the clearing, opens the talk. `npm run mapgen:check` holds the clearing in every map, and
+component-check's `input: a step meets` holds the meeting at its edges.
 
 **The walkable ground stands a step above everything else.** In every world the edge
 of the road has a side, lit at its lip and dark at its foot, and the side is in view
@@ -783,7 +795,15 @@ tile.
 pass the next world's ground, and the things that stand on it, come in little by
 little, half and half at the pass itself, and the first rows of the next world start
 from that same half. So the ground one leaves and the ground one arrives on are one
-ground: a few seracs in the heath, the first columns among the trees.
+ground: a few seracs in the heath, the first palms among the trees.
+
+**What is one thing for a whole world is seen from the world before.** A sea, a canyon, a network or a
+lake of lava does not come in tile by tile, so it lies there already, past the pass, while
+the player still stands in the world before it: swells run to the horizon behind the last ice of the
+Vortex Glacier, the canyon opens behind the Broken Coast, lava glows past the Screened Lakes, the
+network lies behind the Defect Scars. At the other end it goes out the same way, behind the player's
+back. A world whose own ground only starts at its pass looks cut off, and fails "The worlds are
+joined".
 
 ### Distant selves
 
@@ -795,7 +815,7 @@ horizon is what one later walks past. No world authors its neighbours' horizons,
 world has two pictures to keep in sync.
 
 **A distant self is that world's impassable surround at the size of a mountain**: wooded
-hills for the Mean Fields, colonnades for the Stone Lattice, ice peaks for the Vortex
+hills for the Mean Fields, dunes with palms at their foot for the Stone Lattice, ice peaks for the Vortex
 Glacier, buttes for the Entangled Canyon, burning ridges and volcanoes for the Defect Scars. A
 generic hill profile in a different colour per world fails this rule: it is the theming
 *not* made visible at distance.
@@ -1083,7 +1103,7 @@ readout.
 The premise (§0) supplies the arc; three beats carry it:
 
 **Indifference (1–9).** The terrain is grandly indifferent to the player — a
-mote walking through fields, cloisters and glaciers that do not know it exists.
+mote walking through fields, deserts and glaciers that do not know it exists.
 That indifference is free, and it exists to be broken exactly once.
 
 **Loss (8).** The emotional beat: something is taken from the player
@@ -1192,7 +1212,7 @@ and no lore page, taunt or beat of Worlds 1 to 9 says that it learns, watches or
 **The Decoherence is never generic.** In every world it attacks one *named
 mechanism*, and always the one that world exists to teach — it doesn't erase the
 Mean Fields' order, it makes the broken symmetry doubt itself; it doesn't break
-the lattice's stone, it puts column after column out of step until a wave
+the lattice's palms, it puts one after the other out of line until a wave
 scatters at every one and no longer has a momentum; it doesn't touch the
 Majorana halves, it brings them closer until they can feel each other. A world
 whose Decoherence page could be pasted into another world's slot has failed this

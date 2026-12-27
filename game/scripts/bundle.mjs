@@ -46,7 +46,14 @@ await build({
   },
 });
 
-const html = fs.readFileSync(path.join(tmpDir, 'index.html'), 'utf8');
+const page = fs.readFileSync(path.join(tmpDir, 'index.html'), 'utf8');
+// The manifest and the icons are files beside the site's page (public/), which
+// a page on its own must not ask for.
+const html = page.replace(/\s*<!-- site only:[\s\S]*?<!-- \/site only -->/, '');
+if (html === page || /manifest\.webmanifest|icon-\d+\.png/.test(html)) {
+  console.error('bundle: the links to files beside the page were not taken out of the HTML.');
+  process.exit(1);
+}
 const js = fs.readFileSync(path.join(tmpDir, 'game.js'), 'utf8');
 
 // The whole tag is replaced, not just its src: Vite writes it as

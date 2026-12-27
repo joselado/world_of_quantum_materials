@@ -16,7 +16,7 @@ const ERROR_RED = 0xcf5a2c;
 const VIOLET = 0xb7a6d9;
 
 // A world, as one small sign for the law it stands on: a stalk of wheat that
-// is a spin (1), a column (2), a lit seam between two domains (3), a closed
+// is a spin (1), a palm (2), a lit seam between two domains (3), a closed
 // orbit (4), a wave with one phase (5), spins leaning in a wave (6), two
 // pillars and the arch that joins them (7), a spin parting in two halves (8), a lattice with
 // one atom out (9), a network (10). `s` is half the sign's height.
@@ -31,10 +31,13 @@ function worldSign(g: G, rnd: Rnd, world: number, x: number, y: number, s: numbe
       }
       break;
     case 2:
-      handLine(g, rnd, x - 2.5, y - s + 2, x - 2.5, y + s - 1, 1.4, color, alpha);
-      handLine(g, rnd, x + 2.5, y - s + 2, x + 2.5, y + s - 1, 1.4, color, alpha);
-      handLine(g, rnd, x - 5, y - s + 1, x + 5, y - s + 1, 1.6, color, alpha);
-      handLine(g, rnd, x - 5, y + s, x + 5, y + s, 1.6, color, alpha);
+      handLine(g, rnd, x, y + s, x, y - s * 0.4, 1.5, color, alpha);
+      g.lineStyle(1.4, color, alpha);
+      for (const side of [-1, 1]) {
+        g.lineBetween(x, y - s * 0.4, x + side * s * 0.5, y - s * 0.95);
+        g.lineBetween(x, y - s * 0.4, x + side * s * 0.62, y - s * 0.6);
+        g.lineBetween(x + side * s * 0.62, y - s * 0.6, x + side * s * 0.9, y - s * 0.05);
+      }
       break;
     case 3:
       dab(g, rnd, x - 4.5, y, s * 0.6, color, alpha * 0.8);

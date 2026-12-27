@@ -454,15 +454,14 @@ for (const [world, rival] of Object.entries(WORLD_RIVALS)) {
   }
 }
 
-// 12b. Every passive has a ground halo: art/passiveHalos.ts's
-// drawFranklinPassiveHalo dispatches on the passive id, and a passive it
-// doesn't name draws nothing in battle or in Franklin's pane -- valid
-// TypeScript, invisible in the game. Checked as a plain text search for the
-// quoted id in that file, since the dispatch is an if-chain of literals.
+// 12b. Every passive has a ground halo: art/passiveHalos.ts's HALOS holds one
+// painter per passive id, and a passive it doesn't name draws nothing in a
+// world, in battle or in Franklin's pane -- valid TypeScript, invisible in the
+// game. Checked as a plain text search for the quoted id in that file.
 {
   const halosSrc = fs.readFileSync(path.join(gameDir, 'src/art/passiveHalos.ts'), 'utf8');
   for (const p of Object.values(PASSIVES)) {
-    if (!halosSrc.includes(`'${p.id}'`)) flag(`PASSIVES['${p.id}'] has no halo branch in art/passiveHalos.ts`);
+    if (!halosSrc.includes(`'${p.id}'`)) flag(`PASSIVES['${p.id}'] has no halo painter in art/passiveHalos.ts`);
   }
 }
 

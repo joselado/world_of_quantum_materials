@@ -4,6 +4,7 @@ import { addPanelFrame } from '../ui/waveFrame';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
+import { LAB_CLEAR_BOTTOM, LabRoom } from '../art/labRoom';
 import { getPlayerMaterial, getPlayerDopantLook, allCrystals, TYPE_LOOK, materialDisplayName, materialTypeLabel, worldName } from '../data/materials';
 import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
@@ -35,7 +36,6 @@ import {
   renderListColumnFooter,
 } from './panels/listDetail';
 import { makeQumatexMotif, makeDoorMotif, setDoorMotifDestination } from '../art/labMotifs';
-import { blend } from '../art/colors';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { PanelChrome } from './panels/scrim';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
@@ -79,12 +79,15 @@ const STATION_MOTIF_SIZE = 22;
 const STATION_MOTIF_GAP = 6;
 const STATION_PAD_X = 10;
 const STATION_PAD_Y = 6;
-// The console: one lit panel along the counter that carries every station, the
+
+// The player's crystal, large enough to fill the bore of the magnet behind it:
+// it is what the room is about, and everything else in it is darker.
+const LAB_CRYSTAL_SIZE = 64;
+
+// The console: one lit panel in front of the room that carries every station, the
 // door in a row of its own on top and the rest in rows of four beneath it.
 // It stands on the canvas floor's margin and grows upward with its content, up
 // to the height the guardian clusters leave free.
-const LAMP_LIGHT = 0x9fc0ff;
-const LAMP_REACH = 300;
 const CONSOLE_W = 668;
 const CONSOLE_BOTTOM = CANVAS_H - 10;
 const CONSOLE_TOP_MIN = 300;
@@ -100,8 +103,8 @@ const CONSOLE_COLUMNS = 4;
 // so a guardian never moves between visits as the roster grows -- an unmet
 // guardian simply leaves their slot empty, and the corners
 // fill in as the player progresses. The corners are the only part of the wall
-// wide enough for this: the room's quote sits between them, the instrument
-// panels and the player's own crystal hold the middle, and the counter below
+// wide enough for this: the room's quote sits between them, the instruments
+// and the player's own crystal hold the middle, and below
 // `GUARDIAN_ROW_TOP + 2 * GUARDIAN_ROW_PITCH` is where the console starts.
 const GUARDIAN_SLOT_W = 88;
 const GUARDIAN_SLOT_H = 72;
@@ -280,9 +283,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // the room the player takes (takeWorld10Reshape), which then lays out a
   // fresh map instead of resuming that one.
   private world10NeedsRegenerate = false;
-  // The room's light layer, repainted in place whenever the player's crystal
-  // changes (relightRoom).
-  private roomGlow?: Phaser.GameObjects.Graphics;
+  // The painted room, whose light takes the colour of the player's crystal and
+  // is lit anew whenever that changes (applyPlayerForm).
+  private room!: LabRoom;
   // The room's one floating crystal preview (STYLE.md's "the only crystal
   // render drawn anywhere in the room itself") -- `playerPreview` is the
   // stable tween target (the continuous bob), `playerCrystalGfx` the
@@ -312,7 +315,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // Read before the room is lit: the Lab's accent lighting is the player's
     // own crystal colour, so the room changes as the player does.
     this.playerMaterial = getPlayerMaterial(this.game.registry);
-    this.drawRoom();
+    this.room = new LabRoom(this, this.playerMaterial.color);
 
     const roomTitle = this.add
       .text(CANVAS_W / 2, 30, 'The Lab', { fontSize: fontPx(this, 18), fontStyle: 'bold', color: '#ffffff' })
@@ -328,6 +331,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#cfd8ff', align: 'center', wordWrap: { width: 420 } }
       )
       .setOrigin(0.5, 0);
+    // At the largest text size the line steps down until it ends above the magnet.
+    for (let px = parseFloat(String(roomLine.style.fontSize)); px > 12 && roomLine.y + roomLine.height > LAB_CLEAR_BOTTOM; px--) roomLine.setFontSize(px - 1);
 
     // Corner readout, top left with the same look as OverworldScene's own
     // qumatessence HUD -- a guardian's shop panel (Noether/Landau/Majorana/
@@ -346,14 +351,14 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.panelChrome = new PanelChrome(this, this.tokenText, [roomTitle, roomLine]);
 
     this.playerMaterial = getPlayerMaterial(this.game.registry);
-    this.playerPreview = this.add.container(CANVAS_W / 2, 230);
-    this.playerCrystalGfx = makeCrystal(this, 46, this.playerMaterial.color, this.playerMaterial.variant, {
+    this.playerPreview = this.add.container(CANVAS_W / 2, 217);
+    this.playerCrystalGfx = makeCrystal(this, LAB_CRYSTAL_SIZE, this.playerMaterial.color, this.playerMaterial.variant, {
       seed: this.playerMaterial.name,
       hybrid: this.playerMaterial.hybridParents,
       dopant: getPlayerDopantLook(this.game.registry),
     });
     this.playerPreview.add(this.playerCrystalGfx);
-    this.tweens.add({ targets: this.playerPreview, y: 220, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: this.playerPreview, y: 207, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     this.spawnGuardianAvatars();
 
@@ -703,141 +708,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.showPanel(TUTORIAL_TIPS.lab.title, tipBodyFor('lab', storyLength(this.game.registry)));
   }
 
-  // Builds the Lab as an actual room -- ceiling, back wall with built-in
-  // furniture/machinery, and a tiled floor -- rather than one undifferentiated
-  // gradient from top to bottom. Static (drawn once here, never redrawn in an
-  // `update()` -- this scene has none), so the extra shape count is free.
-  private drawRoom() {
-    const floorTop = 340; // the console straddles this seam, standing against the counter
-    const g = this.add.graphics();
-    const glow = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    this.roomGlow = glow;
-
-    // Ceiling band, visually distinct from the wall below it (a seam line at
-    // the boundary) so the room reads as having actual architecture instead
-    // of one flat gradient -- a few recessed light panels along it read as
-    // overhead lab lighting.
-    const ceilingH = 46;
-    g.fillStyle(0x0d0d1f, 1);
-    g.fillRect(0, 0, CANVAS_W, ceilingH);
-    // Evenly spaced across the ceiling as a fraction of CANVAS_W, so the
-    // light panels stay symmetric at any canvas width.
-    for (const cx of [CANVAS_W * 0.25, CANVAS_W * 0.5, CANVAS_W * 0.75]) {
-      g.fillStyle(0x2a3a5c, 0.6);
-      g.fillRect(cx - 40, 14, 80, 9);
-    }
-    g.lineStyle(2, 0x3a3a5c, 0.7);
-    g.lineBetween(0, ceilingH, CANVAS_W, ceilingH);
-
-    // Back wall -- the same dark blue-purple gradient the room always had,
-    // now confined between the ceiling seam and the floor instead of running
-    // the full canvas height.
-    g.fillGradientStyle(0x1a1a2e, 0x1a1a2e, 0x242440, 0x242440, 1);
-    g.fillRect(0, ceilingH, CANVAS_W, floorTop - ceilingH);
-
-    // Conduit pipes running the width of the wall, with rivets at regular
-    // intervals -- machinery implied without drawing an actual machine.
-    g.lineStyle(3, 0x2a2a48, 0.6);
-    g.lineBetween(0, 92, CANVAS_W, 92);
-    g.lineBetween(0, 100, CANVAS_W, 100);
-    g.fillStyle(0x1e1e36, 0.85);
-    for (let x = 18; x < CANVAS_W; x += 46) {
-      g.fillCircle(x, 92, 2.4);
-      g.fillCircle(x, 100, 2.4);
-    }
-
-    // Two wall-mounted instrument panels, dark screens with a faint glow and
-    // a couple of scanlines -- readable as lab monitors without drawing an
-    // actual UI on them. Symmetric about the room's center.
-    for (const px of [CANVAS_W / 2 - 145, CANVAS_W / 2 + 145]) {
-      g.fillStyle(0x1c1c34, 1);
-      g.fillRect(px - 45, 176, 90, 56);
-      g.lineStyle(2, 0x3a3a5c, 0.8);
-      g.strokeRect(px - 45, 176, 90, 56);
-      g.lineStyle(1, 0x3a4a6c, 0.5);
-      g.lineBetween(px - 39, 196, px + 39, 196);
-      g.lineBetween(px - 39, 212, px + 39, 212);
-    }
-
-    // The light the ceiling panels throw, each a shaft that widens and fades on
-    // its way down to the counter.
-    for (const cx of [CANVAS_W * 0.25, CANVAS_W * 0.5, CANVAS_W * 0.75]) {
-      const steps = 56;
-      for (let i = 0; i < steps; i++) {
-        const f = i / steps;
-        const y = 23 + f * (LAMP_REACH - 23);
-        const half = 40 + 62 * f;
-        g.fillStyle(LAMP_LIGHT, 0.16 * (1 - f) ** 1.3);
-        g.fillRect(cx - half, y, 2 * half, (LAMP_REACH - 23) / steps);
-      }
-    }
-
-    // Workbench/counter along the base of the wall, with cabinet-door seams
-    // and a lit countertop edge -- the stations (added after this, in
-    // `create()`) stand in front of it rather than floating in empty space.
-    const counterY = 272;
-    g.fillStyle(0x14142a, 1);
-    g.fillRect(0, counterY, CANVAS_W, floorTop - counterY);
-    g.lineStyle(2, 0x4a4a7c, 0.6);
-    g.lineBetween(0, counterY, CANVAS_W, counterY);
-    g.lineStyle(1, 0x2a2a48, 0.7);
-    for (let x = 40; x < CANVAS_W; x += 80) g.lineBetween(x, counterY, x, floorTop);
-
-    // Floor: a tiled/grating look (alternating tile shading plus a grid of
-    // seam lines) rather than a flat fill with only vertical rules -- each
-    // tile is still a single flat color (no per-tile diagonal shading; floors
-    // read better flat, per the overworld's own ground tiles).
-    const tileW = 40;
-    const tileH = 35;
-    for (let ty = floorTop; ty < CANVAS_H; ty += tileH) {
-      for (let tx = 0; tx < CANVAS_W; tx += tileW) {
-        const parity = (Math.round((tx - 0) / tileW) + Math.round((ty - floorTop) / tileH)) % 2;
-        g.fillStyle(parity === 0 ? 0x14142a : 0x18182f, 1);
-        g.fillRect(tx, ty, tileW, tileH);
-      }
-    }
-    g.lineStyle(1, 0x3a3a5c, 0.35);
-    for (let tx = 0; tx <= CANVAS_W; tx += tileW) g.lineBetween(tx, floorTop, tx, CANVAS_H);
-    for (let ty = floorTop; ty <= CANVAS_H; ty += tileH) g.lineBetween(0, ty, CANVAS_W, ty);
-
-    // The structure never changes once drawn, so it is painted into a texture
-    // (art/bake.ts); the lighting above it is repainted when the player
-    // transmutes, and blends additively, so it stays live.
-    bakeLayers(this, 'lab-room', [g], { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
-    this.relightRoom();
-  }
-
-  // Everything in the room that reads as *light* -- the ceiling panels, the
-  // instrument screens, and the pool on the floor beneath where the player's
-  // crystal floats -- painted in the player's own crystal colour. That is one
-  // of the Lab's two signals (the other being its door), and it is what makes
-  // a functional hub reflect the player rather than decorate itself: the room
-  // changes as the player does. Structure -- wall, counter, monitor bezels,
-  // floor tiles -- keeps its own colours, so this reads as lighting rather
-  // than as a repaint.
-  //
-  // Repainted into the same Graphics rather than a fresh one, so a
-  // transmutation re-lights the room without lifting the glow above the
-  // stations standing in front of it.
-  private relightRoom() {
-    const glow = this.roomGlow;
-    if (!glow) return;
-    const accent = this.playerMaterial.color;
-    glow.clear();
-    for (const cx of [CANVAS_W * 0.25, CANVAS_W * 0.5, CANVAS_W * 0.75]) {
-      glow.fillStyle(blend(accent, 0xffffff, 0.5), 0.35);
-      glow.fillRect(cx - 34, 16, 68, 4);
-    }
-    for (const px of [CANVAS_W / 2 - 145, CANVAS_W / 2 + 145]) {
-      glow.fillStyle(accent, 0.14);
-      glow.fillRect(px - 39, 182, 78, 44);
-    }
-    for (let r = 90; r >= 30; r -= 20) {
-      glow.fillStyle(accent, 0.05);
-      glow.fillCircle(CANVAS_W / 2, 250, r);
-    }
-  }
-
   private rivalDefeated(): Record<number, boolean> {
     return (this.game.registry.get('rivalDefeated') as Record<number, boolean>) ?? {};
   }
@@ -1029,7 +899,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // The room's light follows the crystal it is keyed to, so a transmutation
     // re-lights the Lab in the same gesture. A dope leaves the form alone, so
     // refreshPlayerCrystal on its own doesn't re-light anything.
-    this.relightRoom();
+    this.room.relight(this.playerMaterial.color);
     this.refreshPlayerCrystal();
   }
 
@@ -1040,7 +910,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   refreshPlayerCrystal() {
     killTweensDeep(this, this.playerCrystalGfx);
     this.playerCrystalGfx.destroy();
-    this.playerCrystalGfx = makeCrystal(this, 46, this.playerMaterial.color, this.playerMaterial.variant, {
+    this.playerCrystalGfx = makeCrystal(this, LAB_CRYSTAL_SIZE, this.playerMaterial.color, this.playerMaterial.variant, {
       seed: this.playerMaterial.name,
       hybrid: this.playerMaterial.hybridParents,
       dopant: getPlayerDopantLook(this.game.registry),

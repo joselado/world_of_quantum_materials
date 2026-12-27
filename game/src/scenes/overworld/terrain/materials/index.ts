@@ -1,11 +1,11 @@
 import type { Block } from '../landRows';
-import type { AccentDraw, OffPathKind } from '../types';
+import type { AccentDraw, OffPathKind, TerrainView } from '../types';
 import { drawRockAccent } from './rock';
 import { drawForestAccent } from './forest';
-import { castColumnShadow, drawColumnsAccent } from './columns';
+import { castPalmShadow, drawPalm } from '../../../../art/palms';
+import { isPalmSite } from './palms';
 import { castTreeShadow } from '../../../../art/trees';
 import { drawDeadFloorAccent } from './deadFloor';
-import { drawLavaDrum } from './lava';
 import { RIPPLE_SCALE, coastRock, drawCoastAccent, drawCoastBoulder } from './coast';
 import { WATER_LIGHTS_SCALE, drawBogAccent, drawGlint, hasWaterLight } from './bog';
 import { drawIslet, drawLakesStanding } from './lakes';
@@ -25,7 +25,7 @@ import type { CragStyle } from './crag';
 // ground: a crack, a ripple, a light on the water. It is drawn from the tile's
 // outline as the ground fill draws it and about the tile's centre, which is a
 // point of the ground (`cx`/`cy`). `standing` is what rises off the ground: a
-// tree, a column, a boulder, a clump of reeds. It stands on a ground point of
+// tree, a palm, a boulder, a clump of reeds. It stands on a ground point of
 // its own, found from the tile's `lane`/`ahead` with no clamp at the camera's
 // plane (../standing.ts). `cast` is the shadow it throws on the ground.
 //
@@ -55,6 +55,8 @@ export interface TerrainMaterial {
   // is asked for in the same way says so with `uprightCast`.
   upright?: boolean;
   uprightCast?: boolean;
+  // Which tiles have a standing part at all, where that is a rule of the grid.
+  standsOn?: (view: TerrainView, gx: number, gy: number, core: boolean) => boolean;
   // What is cast is a thing of its own colour and not a shadow, like an islet
   // and its mirror image, so it goes into the air instead of fading.
   castInAir?: boolean;
@@ -77,22 +79,13 @@ const SLATE: CragStyle = { rate: 0.1, low: 0.14, high: 0.42, slim: 0.6, lit: 0x5
 export const TERRAIN_MATERIALS: Record<OffPathKind, TerrainMaterial> = {
   solid: { flat: drawRockAccent, standing: null },
   forest: { flat: null, standing: drawForestAccent, cast: castTreeShadow, upright: true, uprightCast: true },
-  columns: { flat: null, standing: drawColumnsAccent, cast: castColumnShadow, upright: true, uprightCast: true },
+  palms: { flat: null, standing: drawPalm, cast: castPalmShadow, upright: true, uprightCast: true, standsOn: isPalmSite },
   deadFloor: { flat: null, standing: drawDeadFloorAccent, upright: true },
   charged: { flat: null, standing: (g, t) => {
       drawCrag(g, t, SLATE);
       drawHeath(g, t);
     }, cast: (g, t) => castCrag(g, t, SLATE), upright: true, uprightCast: true },
-  lava: {
-    flat: null,
-    standing: (g, t) => {
-      drawLavaDrum(g, t);
-      drawCrag(g, t, BASALT);
-    },
-    cast: (g, t) => castCrag(g, t, BASALT),
-    upright: true,
-    uprightCast: true,
-  },
+  lava: { flat: null, standing: (g, t) => drawCrag(g, t, BASALT), cast: (g, t) => castCrag(g, t, BASALT), upright: true, uprightCast: true },
   ice: { flat: null, standing: (g, t) => drawCrag(g, t, PRESSURE_ICE), cast: (g, t) => castCrag(g, t, PRESSURE_ICE), upright: true, uprightCast: true },
   coast: { flat: drawCoastAccent, flatFrom: RIPPLE_SCALE, standing: drawCoastBoulder, solid: coastRock },
   // Drawn whole, before the ground (canyon.ts's drawCanyonRock).

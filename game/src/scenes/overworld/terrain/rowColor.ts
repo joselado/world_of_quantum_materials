@@ -1,7 +1,9 @@
 import type { Biome } from '../../../art/biomes';
 import { blend } from '../../../art/colors';
 import { hazeTarget } from '../sky';
-import { borderAt } from './border';
+import { SEA_TINT, isSeaTint } from '../../../world/generators/world6';
+import { isDomainTint } from '../../../world/generators/world3';
+import { borderAt, seaShare } from './border';
 import type { TerrainTile, TerrainView } from './types';
 
 // What colour the ground of a tile is, before any air or light.
@@ -10,7 +12,7 @@ import type { TerrainTile, TerrainView } from './types';
 const groundOf: [number, number, number] = [0, 0, 0];
 export function groundColors(view: TerrainView, tile: TerrainTile, y: number, path: boolean, tint: number | null, share = tile.tintShare): [number, number, number] {
   const rg = rowGround(view, tile.biome, y);
-  const running = tile.biome === view.biome && borderAt(view, y) !== null;
+  const running = isSeaTint(tint) || (tile.biome === view.biome && borderAt(view, y) !== null);
   if (path) {
     groundOf[1] = floorColor(tile, rg.path, share);
     groundOf[0] = running ? floorColor(tile, rg.pathFar, share) : groundOf[1];
@@ -78,15 +80,18 @@ export function rowGround(view: TerrainView, biome: Biome, gy: number): RowGroun
   // (sky.ts's drawGroundFog), as one ramp with no step from row to row.
   entry.path = biome.path;
   entry.ground = biome.ground;
+  entry.pathFar = entry.pathNear = entry.path;
+  entry.groundFar = entry.groundNear = entry.ground;
   if (biome === view.biome && borderAt(view, gy)) {
-    const { path, ground } = entry;
+    // At the canyon's own rim the land is its stone, not its depth.
+    const landOf = (b: Biome) => (b.wallTheme === 'canyon' ? blend(b.path, b.ground, 0.45) : b.ground);
+    const path = entry.path;
+    const ground = landOf(biome);
     const mixed = (at: number): [number, number] => {
       const border = borderAt(view, at);
       if (!border) return [path, ground];
       const other = border.biome;
-      // At the canyon's own rim the land is its stone, not its depth.
-      const land = other.wallTheme === 'canyon' ? blend(other.path, other.ground, 0.45) : other.ground;
-      return [blend(path, other.path, border.share), blend(ground, land, border.share)];
+      return [blend(path, other.path, border.share), blend(ground, landOf(other), border.share)];
     };
     [entry.path, entry.ground] = mixed(gy);
     [entry.pathFar, entry.groundFar] = mixed(gy - 0.5);
@@ -101,7 +106,11 @@ export function rowGround(view: TerrainView, biome: Biome, gy: number): RowGroun
 export function offPathColor(view: TerrainView, biome: Biome, regionTint: number | null, gy: number, share = 1, edge: -1 | 0 | 1 = 0): number {
   const row = rowGround(view, biome, gy);
   const base = edge < 0 ? row.groundFar : edge > 0 ? row.groundNear : row.ground;
-  return regionTint != null ? blend(base, regionTint, share * 0.6) : base;
+  if (regionTint === null) return base;
+  if (isSeaTint(regionTint)) return blend(base, SEA_TINT, seaShare(view.plan, gy + edge / 2));
+  // A bulk phase ends with its world.
+  const own = isDomainTint(regionTint) ? 1 - (borderAt(view, gy + edge / 2)?.share ?? 0) : 1;
+  return blend(base, regionTint, own * share * 0.6);
 }
 
 // The camera has moved: the colours that hold the air's belong to the last frame.

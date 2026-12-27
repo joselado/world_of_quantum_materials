@@ -11,23 +11,47 @@ import { airPipeline, drawPlain, mixAir } from '../../art/airPipeline';
 import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, projectTile } from './projection';
 
 // The parts of the overworld that are pictures and not geometry: the sky, the
-// landmarks beyond the last row of ground and the mist at their feet, the air's
-// own motes and the shade at the frame's corners. Each is painted once into a texture when the world is entered, so it
+// landmarks beyond the last row of ground and the mist at their feet, and the
+// shade at the frame's corners. The air itself is clear: nothing floats in it that
+// could be taken for dust or for a pickup. Each is painted once into a texture when the world is entered, so it
 // can be as soft and as detailed as a painting and costs one image a frame.
 
 // A painting as an image, with its texture freed together with it. WebGL
 // draws at the size the game is shown at, which can change while a scene runs,
 // so there a painting always has two texture pixels per game pixel. The Canvas
 // renderer stays at one.
-export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+//
+// `onGpu` paints on the graphics card, which makes the upload of a whole frame
+// several times cheaper (art/paintedTexture.ts). Its pixels go with a lost
+// graphics context, so it is then painted again when the context comes back.
+export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void, { onGpu = false } = {}) {
   const k = scene.renderer.type === Phaser.WEBGL ? 2 : 1;
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  addPaintedTexture(scene.textures, key, w * k, h * k, (ctx) => {
-    ctx.scale(k, k);
-    paint(ctx);
-  });
+  const make = () => {
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    addPaintedTexture(
+      scene.textures,
+      key,
+      w * k,
+      h * k,
+      (ctx) => {
+        ctx.scale(k, k);
+        paint(ctx);
+      },
+      { onGpu }
+    );
+  };
+  make();
   const image = scene.add.image(0, 0, key).setOrigin(0, 0).setScale(1 / k);
-  image.once(Phaser.GameObjects.Events.DESTROY, () => scene.textures.exists(key) && scene.textures.remove(key));
+  const { renderer } = scene;
+  const again = () => {
+    make();
+    image.setTexture(key);
+  };
+  if (onGpu && renderer.type === Phaser.WEBGL) renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, again);
+  image.once(Phaser.GameObjects.Events.DESTROY, () => {
+    renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, again);
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+  });
   return image;
 }
 
@@ -260,69 +284,4 @@ export function addFrameShade(scene: Phaser.Scene, tone: number) {
     }
   }
   return scene.add.container(0, 0, strips).setDepth(45);
-}
-
-interface Motes {
-  color: number[];
-  count: number;
-  // Pixels a second across and down the frame.
-  vx: [number, number];
-  vy: [number, number];
-  size: [number, number];
-  alpha: number;
-  life: number;
-  streak?: boolean;
-}
-
-// What floats in each world's air.
-const MOTES: Partial<Record<number, Motes>> = {
-  1: { color: [0xfff6c8, 0xffffff], count: 26, vx: [6, 18], vy: [-6, 5], size: [0.14, 0.34], alpha: 0.7, life: 9000 },
-  2: { color: [0xfff0d0], count: 22, vx: [4, 14], vy: [-4, 3], size: [0.1, 0.26], alpha: 0.6, life: 9000 },
-  3: { color: [0xffffff], count: 16, vx: [150, 260], vy: [-6, 10], size: [0.1, 0.2], alpha: 0.4, life: 5000, streak: true },
-  4: { color: [0xb8c8ff], count: 46, vx: [-90, -60], vy: [420, 560], size: [0.1, 0.16], alpha: 0.32, life: 1500, streak: true },
-  5: { color: [0xffffff], count: 44, vx: [-26, -8], vy: [20, 46], size: [0.12, 0.36], alpha: 0.75, life: 12000 },
-  6: { color: [0x9ff0c8, 0xffffff], count: 18, vx: [-16, -6], vy: [-8, 2], size: [0.1, 0.24], alpha: 0.45, life: 8000 },
-  7: { color: [0xffe6b0, 0xffffff], count: 26, vx: [8, 22], vy: [-10, 2], size: [0.1, 0.3], alpha: 0.6, life: 9000 },
-  8: { color: [0xd8f0b0, 0xa8e0c0], count: 24, vx: [-7, 7], vy: [-9, 3], size: [0.14, 0.4], alpha: 0.65, life: 8000 },
-  9: { color: [0xffb060, 0xff7030], count: 34, vx: [-8, 14], vy: [-44, -16], size: [0.12, 0.34], alpha: 0.85, life: 8000 },
-  10: { color: [0xd8c8ff, 0xffffff], count: 26, vx: [-5, 5], vy: [-26, -10], size: [0.1, 0.28], alpha: 0.7, life: 9000 },
-};
-
-export function addAirMotes(scene: Phaser.Scene, world: number, depth = 44) {
-  const m = MOTES[world];
-  if (!m) return null;
-  const key = m.streak ? 'air-streak' : 'air-mote';
-  if (!scene.textures.exists(key)) {
-    addPaintedTexture(scene.textures, key, 32, 32, (ctx) => {
-      const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.3, 'rgba(255,255,255,0.6)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      if (m.streak) {
-        ctx.translate(0, 13);
-        ctx.scale(1, 0.18);
-      }
-      ctx.fillRect(0, 0, 32, 32);
-    });
-  }
-  const speed = { x: (m.vx[0] + m.vx[1]) / 2, y: (m.vy[0] + m.vy[1]) / 2 };
-  const emitter = scene.add.particles(0, 0, key, {
-    x: { min: -40, max: CANVAS_W + 40 },
-    y: { min: m.vy[0] > 200 ? -160 : 60, max: m.vy[0] > 200 ? 300 : CANVAS_H },
-    speedX: { min: m.vx[0], max: m.vx[1] },
-    speedY: { min: m.vy[0], max: m.vy[1] },
-    scale: m.streak ? undefined : { min: m.size[0], max: m.size[1] },
-    scaleX: m.streak ? { min: 1, max: 1.8 } : undefined,
-    scaleY: m.streak ? 0.5 : undefined,
-    rotate: m.streak ? Phaser.Math.RadToDeg(Math.atan2(speed.y, speed.x)) : 0,
-    tint: m.color,
-    lifespan: m.life,
-    frequency: m.life / m.count,
-    maxAliveParticles: m.count,
-    // A mote is born unseen; without `onEmit` its first frame is at full strength.
-    alpha: { onEmit: () => 0, onUpdate: (_p: unknown, _k: string, t: number) => m.alpha * Math.min(1, 5 * t, 5 * (1 - t)) },
-    advance: m.life,
-  });
-  return emitter.setDepth(depth);
 }

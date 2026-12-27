@@ -3,7 +3,7 @@
 // guardian's own tile, no single tile cuts `start` from `goal`, so a wild can
 // always be walked around; B: `mid` is a true articulation point between
 // `start` and `goal`) rather than trusting mapgen.ts's own internal
-// retry/verify pass -- a bug inside forceChokepoint, verifyChokepoint or
+// retry/verify pass -- a bug inside openGlade, verifyChokepoint or
 // unavoidableTiles itself wouldn't be caught by that pass re-checking its own
 // work. It also holds what a shape says about its tiles to the finished grid:
 // the sea and the domain tints lie on impassable ground only and cover it,
@@ -47,7 +47,7 @@ const built = isMainThread && await esbuild.build({
     contents: [
       "export { generateFallbackWorld, generateWorldMap } from './src/world/mapgen';",
       "export { keepsWayOpen } from './src/world/wilds';",
-      "export { worldScale, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
+      "export { worldScale, gladeHalf, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
       "export { isSeaTint } from './src/world/generators/world6';",
       "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
@@ -63,7 +63,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } =
+const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -298,13 +298,13 @@ function seaFault({ walkable, regionColor, start, goal }, gridW, gridH) {
 
 // What of the ground does not agree with what OverworldScene places by it, or
 // null. The guardian is met on any tile of its row, so the row opens on the
-// gap alone. The boss, the board and the prompt of a pass are placed by a
+// clearing alone. The boss, the board and the prompt of a pass are placed by a
 // throat three tiles wide, on the goal's row and the one before it and on the
 // start's row. A feature is drawn whole across its disc.
-function landmarkFault({ walkable, start, goal, mid, featureCores }) {
-  const opensOn = (y, x) => walkable[y].every((open, i) => open === Math.abs(i - x) <= PASS_HALF_WIDTH);
+function landmarkFault({ walkable, start, goal, mid, featureCores }, scale) {
+  const opensOn = (y, x, half = PASS_HALF_WIDTH) => walkable[y].every((open, i) => open === Math.abs(i - x) <= half);
   const gap = walkable[mid.y].flatMap((open, x) => (open ? [x] : []));
-  if (!opensOn(mid.y, mid.x)) return `the guardian's row ${mid.y} is open on ${gap.join(' ')}, with the guardian at ${mid.x}`;
+  if (!opensOn(mid.y, mid.x, gladeHalf(scale))) return `the guardian's row ${mid.y} is open on ${gap.join(' ')}, not on its clearing about ${mid.x}`;
   for (const [y, x] of [[goal.y, goal.x], [goal.y + 1, goal.x], [start.y, start.x]]) {
     if (!opensOn(y, x)) return `the throat of the pass at row ${y} is not the three tiles at ${x}`;
   }
@@ -361,17 +361,18 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
     }
   }
   if (world === 2) {
-    // The unit cell: two columns to eight tiles across, one row to three along.
+    // The unit cell: two palms to eight tiles across, one row to three along.
     const rows = new Set(featureCores.map((core) => core.y % 3));
     const columns = [...new Set(featureCores.map((core) => core.x % 8))];
-    if (rows.size !== 1) return `the columns stand on ${rows.size} row phases`;
-    if (columns.length !== 2 || ![3, 5].includes(Math.abs(columns[0] - columns[1]))) return `the columns stand on the phases ${columns.join(' ')} of the cell`;
+    if (rows.size !== 1) return `the palms stand on ${rows.size} row phases`;
+    if (columns.length !== 2 || ![3, 5].includes(Math.abs(columns[0] - columns[1]))) return `the palms stand on the phases ${columns.join(' ')} of the cell`;
     // A site with open ground on every side of it is one the lattice left out.
     for (const y of band) {
       for (let x = 2; rows.has(y % 3) && x < gridW - 2; x++) {
         if (!columns.includes(x % 8) || (Math.abs(x - start.x) <= 3 && Math.abs(y - start.y) <= 3)) continue;
+        if (Math.hypot(x - mid.x, y - mid.y) <= gladeHalf(scale) + 1.4) continue;
         const around = [-2, -1, 0, 1, 2];
-        if (around.every((dy) => around.every((dx) => walkable[y + dy]?.[x + dx]))) return `the lattice has no column at ${key(x, y)}`;
+        if (around.every((dy) => around.every((dx) => walkable[y + dy]?.[x + dx]))) return `the lattice has no palm at ${key(x, y)}`;
       }
     }
   }
@@ -503,30 +504,33 @@ function checkWorld(size, world, playerType) {
       continue;
     }
 
+    // The corridor stands in for a whole world, so most of its road is wide. The
+    // rows of the clearing and of the two passes have widths of their own.
+    if (world === FALLBACK) {
+      const widths = map.walkable.map((row) => row.filter(Boolean).length).filter((n) => n > 0).sort((a, b) => a - b);
+      const middle = widths[widths.length >> 1];
+      if (middle < size.scale.tiles(4)) fail(`half of the corridor is ${middle} tiles wide or less`);
+    }
+
     // Not a spec'd invariant, just a quality-of-life sanity check: the
     // guardian shouldn't be standing right on top of (or immediately
     // beside) the goal tile the boss/door occupies. Manhattan distance
     // alone would pass e.g. mid=(x,1)/goal=(x+2,1) -- same row, so
-    // forceChokepoint's row-wall makes goal itself sit inside the
-    // chokepoint gap -- so also fail outright on a shared row/column with
+    // openGlade's headlands make goal itself sit inside the
+    // clearing -- so also fail outright on a shared row/column with
     // start or goal.
     const midToGoal = Math.abs(map.mid.x - map.goal.x) + Math.abs(map.mid.y - map.goal.y);
     if (midToGoal < 2 || map.mid.y === map.goal.y || map.mid.y === map.start.y) {
       fail(`mid too close to goal/start (dist ${midToGoal}, mid.y=${map.mid.y}, goal.y=${map.goal.y}, start.y=${map.start.y})`);
     }
 
-    const blocked = new Set([key(map.mid.x, map.mid.y)]);
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      blocked.add(key(map.mid.x + dx, map.mid.y + dy));
-    }
+    // The guardian's clearing on its row is the only way across.
+    const half = gladeHalf(size.scale);
+    const blocked = new Set();
+    for (let x = map.mid.x - half; x <= map.mid.x + half; x++) blocked.add(key(x, map.mid.y));
     const stillReachable = reachable(map.walkable, GRID_W, GRID_H, map.start, map.goal, blocked);
     if (stillReachable) {
-      fail('goal still reachable with mid removed -- not a real chokepoint');
+      fail('goal still reachable with the clearing of the guardian closed -- not a real chokepoint');
     }
 
     // Nothing walkable outside the goal..start band: north of the goal row
@@ -541,7 +545,7 @@ function checkWorld(size, world, playerType) {
     if (road) fail(road);
     if (outside) fail(`walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
 
-    const landmark = landmarkFault(map);
+    const landmark = landmarkFault(map, size.scale);
     if (landmark) fail(landmark);
 
     // Nothing spawns on a pass row or on the guardian's own tile; anywhere

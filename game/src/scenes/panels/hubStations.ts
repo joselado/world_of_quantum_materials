@@ -48,6 +48,9 @@ import {
   FONT_SCALE_PRESETS,
   defaultFontScale,
   MUSIC_STYLE_PRESETS,
+  MUSIC_VOLUME_PRESETS,
+  SFX_VOLUME_PRESETS,
+  DEFAULT_VOLUME,
   DEFAULT_MUSIC_STYLE,
   DIFFICULTY_TIER_PRESETS,
   DEFAULT_DIFFICULTY_TIER,
@@ -68,6 +71,7 @@ import type { WorldSizeId, TouchControlsMode, SettingsCategoryId } from '../../d
 import { MAX_STAT, STAT_LABELS } from '../../data/balance';
 import { persistFromRegistry } from '../../data/save';
 import { music } from '../../audio/music';
+import { playPickupSfx } from '../../audio/sfx';
 import {
   getBattleMoves,
   effectiveMovePower,
@@ -1005,13 +1009,13 @@ export function showStoryLog(scene: HubScene) {
 // title and the first row. The whole roster does not fit one screenful at the
 // largest text-size preset -- a value plate is ~43px tall there, so no row is
 // shorter than ~55px and one carrying a multi-line "when" runs to ~100px, once
-// the title, the Close button and the margins are paid for; Presentation's
-// four rows reach 448 of the canvas's 480 pixels. Splitting by category buys
+// the title, the Close button and the margins are paid for; Story's three
+// rows reach 457 of the canvas's 480 pixels. Splitting by category buys
 // that room without giving up the direct-click table: a list+detail panel
 // would scale further but would hide every unselected setting's current value
 // behind a row, which is the one thing this panel exists to show.
 //
-// The ten settings (nine where the browser has no fullscreen API) and what
+// The twelve settings (eleven where the browser has no fullscreen API) and what
 // reads them -- Gameplay: difficulty tier (DIFFICULTY_TIER_PRESETS,
 // data/balance.ts's DIFFICULTY_MULTIPLIERS applied to enemyStatsForWorld),
 // wild-encounter density (DENSITY_PRESETS, read by OverworldScene.generateMap
@@ -1022,9 +1026,10 @@ export function showStoryLog(scene: HubScene) {
 // reader data/settings.ts's StoryLength comment lists). Presentation: text size (FONT_SCALE_PRESETS, read
 // live by every fontPx() call), full screen (ON_OFF_PRESETS over ui/
 // fullscreen.ts's live scale-manager state, the one row with no save field
-// behind it), music style (MUSIC_STYLE_PRESETS, which of the two
-// soundtracks MusicEngine draws from), touch controls
-// (TOUCH_CONTROLS_PRESETS, the overworld's on-screen walking arrows).
+// behind it), touch controls (TOUCH_CONTROLS_PRESETS, the overworld's on-screen
+// walking arrows). Sound: music style (MUSIC_STYLE_PRESETS, which of the two
+// soundtracks MusicEngine draws from), and the volumes of the music and of the
+// effects (MUSIC_VOLUME_PRESETS and SFX_VOLUME_PRESETS, MusicEngine.setVolumes).
 //
 // Difficulty is the one meant to be revisited mid-playthrough rather than set
 // once -- Battle/OverworldScene both read it live, so a change here lands on
@@ -1134,6 +1139,9 @@ export function showSettingsPanel(scene: HubScene) {
   const density = DENSITY_PRESETS[encounterDensityIndex(registry)].value;
   const font = FONT_SCALE_PRESETS[fontScaleIndex(registry)].value;
   const style = MUSIC_STYLE_PRESETS[musicStyleIndex(registry)].value;
+  const musicVolume = volumeOf(registry, 'musicVolume');
+  const sfxVolume = volumeOf(registry, 'sfxVolume');
+  const applyVolumes = () => music.setVolumes(volumeOf(registry, 'musicVolume'), volumeOf(registry, 'sfxVolume'));
   const tier = DIFFICULTY_TIER_PRESETS[difficultyTierIndex(registry)].value;
   const size = WORLD_SIZE_PRESETS[worldSizeIndex(registry)].value;
   const touch = TOUCH_CONTROLS_PRESETS[touchControlsIndex(registry)].value;
@@ -1200,16 +1208,6 @@ export function showSettingsPanel(scene: HubScene) {
         ]
       : []),
     {
-      category: 'presentation',
-      label: 'Music Style',
-      when: 'Immediately.',
-      options: MUSIC_STYLE_PRESETS.map((p) => ({
-        label: p.label,
-        selected: p.value === style,
-        onPick: choose('musicStyle', p.value, () => music.setStyle(p.value)),
-      })),
-    },
-    {
       category: 'gameplay',
       label: 'World Size',
       when: 'On the next world.',
@@ -1229,6 +1227,40 @@ export function showSettingsPanel(scene: HubScene) {
         label: p.label,
         selected: p.value === touch,
         onPick: choose('touchControls', p.value),
+      })),
+    },
+    {
+      category: 'sound',
+      label: 'Music Style',
+      when: 'Immediately.',
+      options: MUSIC_STYLE_PRESETS.map((p) => ({
+        label: p.label,
+        selected: p.value === style,
+        onPick: choose('musicStyle', p.value, () => music.setStyle(p.value)),
+      })),
+    },
+    {
+      category: 'sound',
+      label: 'Music Volume',
+      when: 'Immediately.',
+      options: MUSIC_VOLUME_PRESETS.map((p) => ({
+        label: p.label,
+        selected: p.value === musicVolume,
+        onPick: choose('musicVolume', p.value, applyVolumes),
+      })),
+    },
+    {
+      category: 'sound',
+      label: 'Effects Volume',
+      when: 'Attacks, answers, buttons. Immediately.',
+      options: SFX_VOLUME_PRESETS.map((p) => ({
+        label: p.label,
+        selected: p.value === sfxVolume,
+        // An answer to the pick at the loudness picked.
+        onPick: choose('sfxVolume', p.value, () => {
+          applyVolumes();
+          playPickupSfx();
+        }),
       })),
     },
     // Both Story rows suppress a screen, never its text: an Off trigger still
@@ -1441,6 +1473,12 @@ function musicStyleIndex(registry: Phaser.Data.DataManager): number {
   const idx = MUSIC_STYLE_PRESETS.findIndex((p) => p.value === value);
   if (idx !== -1) return idx;
   return MUSIC_STYLE_PRESETS.findIndex((p) => p.value === DEFAULT_MUSIC_STYLE);
+}
+
+function volumeOf(registry: Phaser.Data.DataManager, key: 'musicVolume' | 'sfxVolume'): number {
+  const value = registry.get(key) as number | undefined;
+  const presets = key === 'musicVolume' ? MUSIC_VOLUME_PRESETS : SFX_VOLUME_PRESETS;
+  return presets.some((p) => p.value === value) ? value! : DEFAULT_VOLUME;
 }
 
 function difficultyTierIndex(registry: Phaser.Data.DataManager): number {

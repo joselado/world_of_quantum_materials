@@ -81,7 +81,7 @@ const CANVAS_H = 480;
 // (terrain/paint.ts's DETAIL_LEVEL).
 const BUDGETS = {
   1: { ops: 16000, objects: 500 },
-  // The columns stand on every lattice site in view; the seeded map measures 9.0k.
+  // The palms stand on every lattice site in view; the seeded map measures 9.0k.
   2: { ops: 10500, objects: 500 },
   // World 3 draws more than its siblings by design: its impassable bulk is a
   // rubble field, and it is a rubble field because measured against every

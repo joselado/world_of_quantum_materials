@@ -274,7 +274,8 @@ under one figure reads as floating even when neither is wrong on its own.
   `PLATE_CHOSEN` (violet) for the chosen row or tab, `PLATE_IDLE` for a row not chosen. Any other
   colour is a readout and comes out flat, with `PLATE_RADIUS` corners; `HUD_PLATE` is the one a
   readout over the world uses. A plate brightens under the pointer and darkens while it is
-  pressed, except behind an open panel, where it does nothing and so does not answer.
+  pressed, except behind an open panel, where it does nothing and so does not answer. A press that
+  counts also makes a short, quiet sound, a fuller one for the primary button.
 - Muted text is `REFERENCE_BLUE_GREY_HEX`, which is lighter than the stroke of the same name so
   that small text stays readable on a dark plate.
 
@@ -331,24 +332,27 @@ under one figure reads as floating even when neither is wrong on its own.
 
 ## The Hub (`scenes/HubScene.ts`, world 0)
 
-- A single static room, not a walkable map, built entirely from `drawRoom()`'s one-time
-  Graphics calls and baked into a texture (`art/bake.ts`), so the extra detail below costs one
-  image per frame: a dark band ceiling (`y` 0-46) with three recessed light-panel glows and a seam line
-  marking where it meets the back wall; the wall itself a dark blue-purple gradient
-  (`0x1a1a2e` → `0x242440`) between that ceiling seam and the floor, carrying a pair of conduit pipes with rivets and
-  two dark wall-mounted instrument panels with a faint glow and scanlines (purely decorative --
-  neither is a station); a soft shaft of lamp light falling from each ceiling panel
-  (`LAMP_REACH`); a workbench/counter band along the wall's base (cabinet-door seams, a
-  lit top edge) that the stations stand in front of; and a tiled/grating floor (alternating
-  flat-color tiles plus a full grid of seam lines -- each tile still a single flat color, no
-  per-tile diagonal shading, same "floors read better flat" rule as the overworld's own ground
-  tiles). A soft additive-blended glow pools on the floor beneath where the player's own
-  floating crystal (`makeCrystal`) sits -- the only crystal render drawn anywhere in the room
-  itself, so the room reads as *the player's* space rather than a shelf of specimens. No
-  perspective/camera machinery -- everything is laid out at fixed canvas coordinates. The two
-  upper corners hold the guardian gallery (see "The Lab's guardian gallery" below).
+- A single static room, not a walkable map: a low-temperature laboratory seen straight on
+  (`art/labRoom.ts`), a ceiling with three lamps, two ribbed side walls, a plated back wall and a
+  tiled floor in one-point perspective. In its middle stands a large magnet, a ring of bolted
+  segments, and the player's own crystal (`makeCrystal`) floats in its bore over a round sample
+  stage: the only crystal in the room, so it reads as *the player's* space. It nearly fills the
+  bore (`LAB_CRYSTAL_SIZE`), which is dark behind it, and nothing in the room is as bright or as
+  saturated: the machines are cool steel, with no gold or copper. On its
+  left an open dilution refrigerator hangs from the ceiling, five round steel plates under one
+  another, smaller towards the cold end, with the pulse tube down to the third, coiled lines below
+  it and a sample holder at the bottom. On its right stands a scanning tunneling microscope: in a
+  frame, hung from two springs, a piezo tube with a sharp tip over a flat sample, with no atoms
+  drawn on it. Beside each stands a rack with a screen, and what the two show holds for any
+  crystal the player can be: a mode that rings down on the left, the height of the tip along a
+  line over the lattice on the right.
+- The room is two canvas paintings, its structure and its light, so all of the detail costs two
+  images a frame. It keeps clear of what stands in front of it: the side walls are quiet behind
+  the guardian gallery (see "The Lab's guardian gallery" below), and the room's name and its line
+  end above the magnet (`LAB_CLEAR_BOTTOM`), the line stepping down in size where a large text
+  preset would carry it over.
 - **Up to nine stations on one console, no crystal icons.** All stations stand in one framed
-  panel along the counter (`CONSOLE_W` wide), which rests on the canvas's lower margin and grows
+  panel in front of the room (`CONSOLE_W` wide), which rests on the canvas's lower margin and grows
   upward with its content. Every station is a plate with its own small motif inside its left
   edge (`HubScene.addStation`), not a crystal a player clicks. The door onward has a row of its
   own at the top and is the room's one primary button; Qumatex and the reference stations follow
@@ -630,20 +634,18 @@ under one figure reads as floating even when neither is wrong on its own.
   by its palette and by the impassable surround beside the route (`terrain/materials/`), not by
   what the floor is painted with. The per-world floor motifs stay written behind
   `terrain/decoration.ts`'s default-off `GROUND_MOTIFS_ENABLED`. The one thing that may vary
-  within a row on the floor is a *gameplay signal* rather than texture -- the chokepoint glow
-  immediately below.
-- The guardian's own tile (and its immediate neighbors) gets a soft pulsing glow overlaid on
-  the ordinary path fill, in that world's own guardian color (`WORLD_GUARDIANS`'
-  `strokeColor` -- the same per-guardian color coding panels/pills already use,
-  `terrain/paint.ts`'s `drawMidHighlight`) -- the forced chokepoint reads as a deliberate gate the
-  player is walking through, not an arbitrary narrow spot.
+  within a row on the floor is a *gameplay signal* rather than texture -- the light on the guardian's
+  hill immediately below.
+- The guardian's hill has a painted light on its top, a soft shaft and a pool on the ground
+  (`art/guardianLight.ts`, "Guardians in the overworld" below), so the one way across reads as a
+  place the player is led to and not as an arbitrary narrow spot.
 - **Off-path ground reads as unambiguously "you cannot walk here", in every world.** Two things
   say it. The first is a step: the walkable ground stands above everything else, and the side of
   it is in view wherever it faces the camera (the **bank**, "Smoothed ground" below). The second is
   what lies beyond, which is a real substance and not a colour: a wood, scree, flood water, the
   sea, the depth of a canyon, lava. The grid the player walks on knows of no elevation; heights belong
   to the picture alone ("Smoothed ground" below).
-- **Things stand on the ground.** A tree, a column, a boulder, an ice serac, a clump of reeds is an object on
+- **Things stand on the ground.** A tree, a palm, a boulder, an ice serac, a clump of reeds is an object on
   its tile, the same as a guardian or a door. Each one stands on a fixed point of its own tile's
   ground and is sized by that point's distance, so it moves on screen exactly as the ground under
   it does and leaves the frame by the bottom edge with it. All of the ground is painted first,
@@ -670,14 +672,15 @@ under one figure reads as floating even when neither is wrong on its own.
     density throughout: what recedes is how much shape each far crown is given, never how many
     trees there are. Most trees are the wood's plain green and some a lighter or a bluer one,
     each crown is lit on the sun's side, and bushes in flower fill some of the gaps.
-  - **'columns'** (the Stone Lattice, world 2): rows of identical round columns of sandstone, each
-    with a base, a fluted shaft in drums and a capital, lit from one fixed direction and
-    throwing one shadow each. Two strict lattices, and the
-    regularity is the point in both -- a colonnade is a lattice, and jitter here draws a ruin.
-    The column field the hall is cut out of carries one every second tile in both directions;
-    the columns standing in the hall itself are the generator's own periodic array
-    (`world/generators/world2.ts`), which arrive tagged as feature cores and carry a column
-    wherever it put one.
+  - **'palms'** (the Stone Lattice, world 2): date palms (`art/palms.ts`), each with a ringed trunk that
+    bends a little, a crown of nine fronds that arch out and hang and three young ones over them, and a
+    short star of shade toward the camera. Far palms have fewer pieces and no shade (`LEVELS`), since
+    a grove is some hundreds of them in view. The sun stands ahead and to the right, so the right of
+    everything is lit. Two strict lattices, and the regularity is the point in both: a palm's height, lean and
+    crown vary, its place never does. The grove carries one on every second
+    tile across, in the same rows as the lane's, three tiles apart; the palms of the lane are the generator's own periodic array (`world/generators/world2.ts`),
+    which arrive tagged as feature cores. Those stand in the pale sand of the road itself,
+    with no step around them (`TerrainTile.planted`).
   - **'deadFloor'** (the Winding Borders, world 3): the sunken bulk one storey down, drawn as
     fields of dead boulders -- each with a lit top, a front and a side turned away, and a hard
     cast shadow thrown the same way by a fixed afternoon sun, tinted by the domain they lie in. **The shadow is what
@@ -758,8 +761,7 @@ under one figure reads as floating even when neither is wrong on its own.
   - **'lava'** (the Defect Scars, world 9): everything beside the road is molten. The melt is
     dark red with brighter currents winding through it, and plates of cooled crust drift on it
     near the player, all of it one surface without a tile in it (`terrain/materials/pools.ts`).
-    Crags of basalt stand in it with a glow round the foot, and a rare drum from the Stone
-    Lattice's fallen colonnade lies half-sunk. The value stays under that of the walkable clay
+    Crags of basalt stand in it with a glow round the foot, and nothing floats in it but its own crust. The value stays under that of the walkable clay
     whatever glows, and takes less of the air than the ground does, since it shines.
   - **'consuming'** (the Devouring Mirror, world 10): the network, laid on near-black ground --
     glowing nodes joined by weighted links (three grades of weight), activation sweeping away
@@ -843,7 +845,7 @@ under one figure reads as floating even when neither is wrong on its own.
   - **The land becomes the next world's before the pass does** (`terrain/border.ts`). Over the
     last seven rows the ground, the road and what stands beside it go over to the next world's,
     half and half at the pass, and the next world's first rows start from that half. The colour runs through
-    each row with no step between them, and which of the two worlds a tree or a column belongs to
+    each row with no step between them, and which of the two worlds a tree or a palm belongs to
     is a fixed throw per tile. The sea is one sheet of water and is not broken up.
   - **The air ahead becomes the next world's air.** Over the last part of the route the
     haze target lerps toward the next world's own haze color, reaching four-fifths of the way
@@ -910,10 +912,11 @@ under one figure reads as floating even when neither is wrong on its own.
   stay covered only by the Lab's Tutorial station, so a fixed line for every key wouldn't stack
   up against this corner's overflow risk. While a panel is open none of this is on screen,
   except the counter over a guardian's panel ("Behind an open panel" below).
-- **The frame** has two still touches over the world and under the HUD: its corners are a little
-  darker than its middle, in a dark tone of the sky, and a few motes float in the air, per
-  world -- pollen, stone dust, wind streaks, rain, snow, sea spray, sand, fireflies over the lakes, embers,
-  sparks (`scenes/overworld/farLand.ts`). They are few and faint, and none is ever as bright as a pickup.
+- **The frame** has one still touch over the world and under the HUD: its corners are a little
+  darker than its middle, in a dark tone of the sky (`scenes/overworld/farLand.ts`).
+- **The air is clear.** Nothing floats in front of a world or an arena, no dust, rain, snow or
+  sparks: small points over the picture read as dust on the screen or as pickups. What moves
+  belongs to the sky, the land or a crystal.
 - Map regenerates fresh (new `Math.random` layout, retried internally up to 10 times against
   the two invariants above before falling back to a plain wide corridor) on first load and on
   an explicit world change that's genuinely new ground -- Bloch's teleport, a backward pass, a
@@ -965,7 +968,7 @@ discipline and it is the premise made visible, so it is not negotiable for atmos
 feet. What the impassable terrain *is*, from "you just wouldn't walk there" to "it would kill
 you": forest, stone, scree, a flood the storm strikes, melt water and vortices, broken rock and
 open sea, the depth of a canyon, water that takes you, lava, terrain that consumes. What the
-walkable ground *is*, from ground built for walking (a field path, a tiled aisle) through ground
+walkable ground *is*, from ground built for walking (a field path, a lane of sand) through ground
 that merely happens to be traversable (ice, a shingle beach) to what is left standing (rock
 bridges over a canyon, a shelf the water closes in on, scorched clay between lava, a surface that
 dissolves behind you). A world where neither spine holds will read as placeholder art.
@@ -989,7 +992,7 @@ rather than free style choices:
 | World | Biome | Sky/ceiling | Off-path ground | Path | Decoration | Clouds | Wall theme |
 |---|---|---|---|---|---|---|---|
 | 1 | The Mean Fields | pale morning blue (`0x8fd0ff`→`0xe8f6ff`) | dark canopy `0x16341c` | pale wheat `0xd9d295` | flowers | yes | **forest** |
-| 2 | The Stone Lattice | hard midday blue (`0x5aa6e0`→`0xd6e6f0`) | deep cast shadow `0x4a3427` | sandstone floor `0xdcc9a8` | mosaic (every tile) | no | **columns** |
+| 2 | The Stone Lattice | hard midday blue (`0x5aa6e0`→`0xd6e6f0`) | ochre sand `0x9c6a3e` | pale sand `0xdcc9a8` | mosaic (every tile) | no | **palms** |
 | 3 | The Winding Borders | bright afternoon (`0x4f9fd8`→`0xcfe6f2`) | dim slate `0x394349` under dead teal/ochre domain tints | lit ledge `0xdfe6e2` | edge flow (every tile) | yes, drifting | **deadFloor** |
 | 4 | The Storm Flats | storm (`0x151a3a`→`0x3a4270`) | flood water `0x22305c` under heath islands | bare wet ground `0x8488a4` | orbit rings | no | **charged** |
 | 5 | The Vortex Glacier | overcast twilight (`0x3c4a56`→`0x6e808c`) | melt water `0x26485a` | swept ice `0xa8c8d4` | flow lines (every tile) | no | **ice** |
@@ -1042,7 +1045,7 @@ From the back to the front stand the sky, the landmarks, the banks of mist and t
   It is a painting, made once into a texture when the world is entered (`art/skyPainting.ts`),
   so it can be soft and detailed and costs one image a frame.
 - **The landmarks** (`art/landmarks.ts`, placed by `farLand.ts`'s `addHorizon`) are the world's
-  surround at the size of a mountain: wooded hills, colonnades of one or two storeys, bare rises
+  surround at the size of a mountain: wooded hills, dunes with palms at their foot, broken shelves of rock, bare rises
   with dead trees, ice peaks, basalt prisms with the aurora on their tops, buttes, low
   hills with spruce on their backs, burning ridges and volcanoes, the network grown up into the
   air. Each is a painting of one object standing on its foot, and there are four variants of
@@ -1107,7 +1110,7 @@ Gulf of Bothnia, the eastern bulge, the jagged south coast, the archipelago and 
   or surfaced to the player, the position alone is the reference.
 - **Every area is the ground of its own world from high above** (`qumatuomiPaint.ts`'s `LAND`),
   made of its road and of what lies beside the road (`WORLDS.md` section 2): fields and forest;
-  sandstone with its field of columns; lit ledges between dead domains; dark water with heath
+  pale sand with its grove in line; lit ledges between dead domains; dark water with heath
   islands; ice with melt leads and a triangular lattice of vortices; checkered rock, shingle and
   sea; banded rock stepping down into the canyon; evening lakes between grass and spruce; crust
   on lava and scorched clay; the pale floor and the network. A large lake has the water of the
@@ -1118,7 +1121,7 @@ Gulf of Bothnia, the eastern bulge, the jagged south coast, the archipelago and 
   colours are mixed by share, so none is a line.
 - **Where the player has not been lies mist**, which ends as softly as the ground does. The coast
   and the lakes show through it, the ground and the name do not.
-- **Landmarks** (`drawLandmark`) stand up from the ground, as in an old atlas: crowns, columns, a
+- **Landmarks** (`drawLandmark`) stand up from the ground, as in an old atlas: crowns, palms, a
   boulder, a strike, a serac, a rock, an arch, spruces, a volcano, a node. They are scattered once
   for good, well inside their own world and clear of lakes and markers.
 - **Markers and road.** A panel has one round marker per world in that world's `path` colour,
@@ -1273,10 +1276,11 @@ more**:
   and it teaches itself, because the player has already learned to read
   apertures out in the worlds.
 - **Its accent lighting is the player's current crystal.** Everything in the
-  room that reads as *light* — the ceiling panels, the instrument screens, the
-  pool on the floor under the player's own crystal — takes that crystal's
-  colour and changes with it. Structure (wall, counter, bezels, floor tiles)
-  keeps its own colours, so this reads as lighting rather than as a repaint.
+  room that reads as *light* — the lamps, the bore of the magnet and the stage
+  under the player's own crystal, the instrument screens, the cold end of the
+  refrigerator and the gap under the microscope's tip — takes that crystal's colour and changes with it. Structure
+  (walls, magnet, machines, racks, floor) keeps its own colours, so this
+  reads as lighting rather than as a repaint.
 
 Everything else the room says by **absence**: no window, no sky, nothing implying an outside. Every
 world has a horizon; the Lab has none, and that only reads as deliberate if nothing in the room
@@ -1326,6 +1330,10 @@ station motifs are deliberately not tunnels with a visible far end.
   player the exact payout.
 - Each pickup shows a `+<value>` label underneath, same treatment as wild-encounter name
   labels.
+- **A name in a world is shown when it can be read.** Whatever stands in a world carries its name
+  (or its value) only near the player: it fades in between about six and four tiles away
+  (`LABEL_FROM_SCALE`, `LABEL_FULL_SCALE` in `OverworldScene.ts`). Its size follows the distance but
+  is never below `11` drawn pixels, or `NOTE_PX` on a handheld. Farther off, shape and colour say what it is.
 
 ## Crystal sprites (player + wild encounters)
 
@@ -1588,13 +1596,19 @@ station motifs are deliberately not tunnels with a visible far end.
 
 ## Guardians in the overworld (`OverworldScene.spawnGuardianSprite`)
 
+- **The place is a hill with light on it.** The clearing (`gladeHalf`, seven tiles across, five at
+  Nano) lies on a rise `HILL_HEIGHT` (1.7 tiles) high, steep toward the player over six rows and
+  long on its far side, so the road beyond stays in view; it is left level where the sea,
+  a whirl or the canyon's edge needs it (`terrain/relief.ts`). On its top falls a soft shaft of light in
+  the guardian's own colour (`art/guardianLight.ts`) and its
+  pool on the ground, one painting with the ordinary blend: an additive one costs the graphics card
+  of a laptop two milliseconds more on each frame. The guardian floats about half a tile over the ground.
 - Every guardian (Noether included) stands floating at their world's *middle* tile
   (`WORLD_GUARDIANS`' `tile: 'middle'`, `mid.x`/`mid.y` from `world/mapgen.ts` -- a forced,
   verified chokepoint every route is routed through, not just a point near the geometric
   middle of one of several possible routes; see "Overworld path" above), not the goal -- the goal tile
   belongs to that world's boss avatar (see below). One shared `spawnGuardianSprite`
-  builds all of them from the `WORLD_GUARDIANS` table (avatar builder, scale `1.1`,
-  name label in the guardian's own `labelColor`) rather than a bespoke function per
+  builds all of them from the `WORLD_GUARDIANS` table (avatar builder, `GUARDIAN_SCALE` 2, name label in the guardian's own `labelColor`) rather than a bespoke function per
   guardian. Reuses the crystal/token `WorldSprite` projection/wander/bob machinery
   (`updateWorldSprites`) rather than a bespoke sprite path, so a guardian scrolls,
   fades with distance, and idly wanders exactly like every other world sprite --
@@ -2190,7 +2204,7 @@ station motifs are deliberately not tunnels with a visible far end.
   ground halo around that shadow (`art/passiveHalos.ts`, see "Battle status effects" below
   for what each of the five looks like): an active passive shows the whole active loadout,
   every active halo stacked around the one shadow at full alpha (what the crystal wears in
-  battle); an inactive one shows its own halo alone at `0.45`. Under the stage:
+  battle and in a world); an inactive one shows its own halo alone at `0.45`. Under the stage:
   the passive's name, its one- or two-clause physics description, a status line and one
   confirm button (`renderStatusAndConfirm`), the status line always naming the passive's
   slot size: "Costs `<cost>` qumatessence to learn. Takes N slots." / "Learn `<name>`" for a
@@ -2627,7 +2641,7 @@ world are shaped, since world N's start is world N-1's exit.
   branches, so its whole floor carries one of them: the branch the player stands in, or the nearest
   one (`oneState`). The two colours never meet, since they are the two states one symmetry breaks
   into, and the colour grows out of the field along the road as it does on the map.
-- **The floor is a little darker than the road** (`FLOOR_PULL = 0.16` toward the land beside it).
+- **The floor is a little darker than the road** (`FLOOR_PULL = 0.24` toward the land beside it).
   A road much paler than its land is the loudest thing in the picture, louder than the crystals and
   their plates.
 - Layers, back to front: the world's painted sky, with its sun between the turn row and the
@@ -2635,7 +2649,7 @@ world are shaped, since world N's start is world N-1's exit.
   the landmarks and the mist; at World 10's cliff the plane below it; the land and what stands on
   it. All of it is drawn once per battle and baked into one texture (`art/bake.ts`), so a frame
   pays for one image. Live above it are two wide, faint banks of haze drifting along the horizon
-  (21 s and 26 s), the frame shade, the world's motes, which drift here as they do on the road, and the
+  (21 s and 26 s), the frame shade and the
   soft shadow under each crystal, dark under the point it hovers over and gone at its edge.
 - **Freezing.** Every animated material and the star network are handed one fixed clock
   (`FROZEN_NOW`) rather than whatever millisecond the battle happened to start on.
@@ -2866,33 +2880,30 @@ world are shaped, since world N's start is world N-1's exit.
   preset join into a line wider than the field, and their second line counts toward the
   stack the plate shrinks its name to fit -- and is simply not
   drawn at all when no passive is active.
-- Each active passive also gets a **ground halo** around the player's own ground-shadow
-  ellipse (`BattleScene.drawBackground`'s
-  `this.add.ellipse(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, 130, 30, ...)`),
-  drawn once in `create()` (not per-turn) by `art/passiveHalos.ts`'s
-  `drawFranklinPassiveHalo(scene, container, x, y, passiveId, rx, ry, alpha?)`, once per id in
-  `playerActivePassives`, stacked around the one shadow -- never for the opponent, since no
-  wild/rival ever has an active passive. Anchored to the shadow's own position rather than
-  wrapped around the crystal body, and deliberately calmer than the fire of a right
-  answer (`art/answerAuras.ts`), which is a temporary bonus, since a passive is an always-on
-  trait, not a per-turn boost. Each of the five keeps to its own band of the ellipse so two
-  stack without competing, and reads distinctly, grounded in its own physics: **Diffraction
-  Shadow** (`fractionalGuard`) is a static ring of small dim scattered spots just outside the
-  rim, the spotty rings a powder/polycrystalline sample's own diffraction pattern gives;
-  **Satellite Reflection** (`anyonEcho`) is a static, fainter ring offset to one side, echoing
-  a diffraction pattern's own secondary spot beside the main one; **Amorphous Halo**
-  (`edgeCurrent`) is a soft additive-blended glow well outside everything else, breathing on a
-  slow 3.2s pulse -- an amorphous solid's own diffuse halo, literally that term in X-ray
-  diffraction; **Last Scattering** (`lastScattering`) is three thin rings stepping outward
-  from the rim and fading with each step (Beer-Lambert attenuation falling off and never
-  reaching zero) plus one small bright point at the front of the rim that breathes on a slow
-  pulse but never dims below a floor -- the last of the beam, always getting through; **Full
-  Reflection** (`fullReflection`) is the rim itself drawn as a polished edge: a bright sheen
-  along the far rim with a soft additive glow just outside it, a fainter twin along the near
-  rim, and a glint at the left where the grazing beam meets the mirror, shimmering on a slow
-  pulse. All five stay within Franklin's own
+- Each active passive also gets a **ground halo**, light on the floor round the shadow the
+  player's crystal stands on (`art/passiveHalos.ts`'s `addPassiveHalos(scene, container, x, y, ids,
+  rx, ry, { alpha, still, shadow })`), never for the opponent, since no wild or rival ever has an
+  active passive. It lies on the ground and is not wrapped around the crystal, and it is calmer
+  than the fire of a right answer (`art/answerAuras.ts`), which is a temporary bonus, since a
+  passive is an always-on trait. The halos are painted with soft gradients, foreshortened with the
+  ground, over one violet shade that keeps them visible on the palest floor and on the darkest.
+  What stands still is one painting and what breathes, on a slow 2.8s pulse, is a second one over
+  it. Each of the five shows its own physics: **Diffraction Shadow** (`fractionalGuard`) is three
+  rings made of spots, the pattern of a powder with few grains, a few of them glimmering;
+  **Satellite Reflection** (`anyonEcho`) is a thin main ring with a brighter arc at equal distances
+  on either side, the pair of satellites a modulated crystal shows beside its main peak;
+  **Amorphous Halo** (`edgeCurrent`) is a broad diffuse ring with a fainter one beyond and no
+  sharp line, the diffraction pattern of a solid without long-range order; **Last Scattering**
+  (`lastScattering`) is a bright ring followed by thinner ones that fade by the same factor from
+  each to the next (Beer-Lambert attenuation, which never reaches zero), with a glint at the front
+  for the light that always gets through; **Full Reflection** (`fullReflection`) is a polished
+  floor with a bright rim, on which a beam comes down at a grazing angle and leaves at the same
+  one, with a glint where it meets the mirror. All five stay within Franklin's own
   lavender/purple family and never gold, so they can't be confused with the gold
   fire if both happen to be on screen at once (a passive can be active during a boosted turn).
+  In a world the player's crystal wears the same halos on the ground under it
+  (`OverworldScene.drawPlayerGround`), around an ellipse wider than its shadow (`PLAYER_HALO`).
+  There they stand still, in one image with the shadow, so they cost a walking frame nothing.
   The same builder previews each halo in Franklin's own panel (see "Franklin in the overworld"
   above) at reduced alpha unless the passive shown is really active. A Full Reflection that
   fires in battle adds one more beat of its own, `BattleScene.reflectFlash`: a pale-lavender
@@ -3218,20 +3229,22 @@ world are shaped, since world N's start is world N-1's exit.
   time. A hairline rule (`0x4a4a70`, alpha `0.85`) separates each row from the next, and a
   single "Close" button closes the panel.
 - The table shows one category at a time (`data/settings.ts`'s `SETTINGS_CATEGORIES` --
-  Gameplay, Story, Presentation), picked from a strip of category plates between the title and
+  Gameplay, Story, Presentation, Sound), picked from a strip of category plates between the title and
   the first row, with the same hairline rule under the strip that separates the rows. A
   category plate is bold and the strip is centered, where the value plates are left-aligned in
   their own column, so the two never read as one longer row of values. The open category is
   `HubScene.settingsCategory`, panel state rather than a preference: not persisted, and reset
   to the first category whenever the Lab is entered.
-- Ten rows, all but one backed by its own preset list in `data/settings.ts`. Gameplay:
+- Twelve rows, all but one backed by its own preset list in `data/settings.ts`. Gameplay:
   Difficulty (`DIFFICULTY_TIER_PRESETS`, B.Sc./M.Sc./Ph.D.), Enemy Density (`DENSITY_PRESETS`,
   Low/Normal/High/Very High), World Size (`WORLD_SIZE_PRESETS`, Nano/Meso/Macro). Story: Story
   Screens and Tutorial Tips (`ON_OFF_PRESETS`), Text Length (`STORY_LENGTH_PRESETS`,
   Brief/Detailed). Presentation: Text Size (`FONT_SCALE_PRESETS`,
   Compact/Normal/Large), Full Screen (`ON_OFF_PRESETS` over Phaser's own scale-manager state,
-  `ui/fullscreen.ts`), Music Style (`MUSIC_STYLE_PRESETS`, Classic/Modern/Mute), Touch
-  Controls (`TOUCH_CONTROLS_PRESETS`, Auto/On/Off). Full Screen is the one row with no save
+  `ui/fullscreen.ts`), Touch Controls (`TOUCH_CONTROLS_PRESETS`, Auto/On/Off). Sound: Music Style
+  (`MUSIC_STYLE_PRESETS`, Classic/Modern/Mute), Music Volume (`MUSIC_VOLUME_PRESETS`,
+  Low/Medium/Full), Effects Volume (`SFX_VOLUME_PRESETS`, Off/Low/Medium/Full; picking one plays
+  a sound at that volume). Full Screen is the one row with no save
   field: a browser grants fullscreen only inside a user gesture, so the row reads the live
   state and redraws on the browser's own `ENTER_FULLSCREEN`/`LEAVE_FULLSCREEN` events, and it
   is dropped entirely where the API is unavailable (an iPhone browser).
@@ -3242,8 +3255,8 @@ world are shaped, since world N's start is world N-1's exit.
   than reasoning from the row count alone.
 - Turning the music off lives here as the `MUSIC_STYLE_PRESETS` "Mute" value rather than as
   a key: it is a preference a player sets once, so it belongs with the other preferences and
-  persists with them. It silences the score only. Sound effects sit on the master bus rather
-  than inside a score's session gain (`audio/sfx.ts`) and keep playing.
+  persists with them. It silences the score only. The score and the sound effects each have a bus
+  of their own (`MusicEngine.setVolumes`), so either one is turned down or off without the other.
 
 ## Contextual tutorial tips (`OverworldScene.showTutorialTip`/`renderTutorialTipPopup`, `HubScene.maybeShowLabTip`)
 

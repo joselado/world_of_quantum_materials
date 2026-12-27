@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { BIOMES, getBiome } from '../../art/biomes';
 import type { Biome } from '../../art/biomes';
 import { CANVAS_H, CANVAS_W } from '../../config/screen';
-import { GOLD_ACCENT } from '../../ui/theme';
 import { addFastGraphics } from '../../art/fastGraphics';
 import { blend, hashSeed, seededRandom } from '../../art/colors';
 import { FOCAL, HORIZON_Y, LANE_PX } from '../../art/perspective';
@@ -19,7 +18,7 @@ import { dropOf } from '../overworld/terrain/landRows';
 import { drawTerrain } from '../overworld/terrain/paint';
 import { buildTerrainPlan } from '../overworld/terrain/plan';
 import type { TerrainSource } from '../overworld/terrain/plan';
-import { LEVEL_LAND, buildRelief, reliefSeed, setRelief } from '../overworld/terrain/relief';
+import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, setRelief } from '../overworld/terrain/relief';
 import type { TerrainView } from '../overworld/terrain/types';
 import { FIELD_W, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } from './hud';
 
@@ -70,6 +69,9 @@ const toSegment = (lane: number, ahead: number, a: { lane: number; ahead: number
 // The tiles of the pit in the road that this tile belongs to, or none where it is
 // the open land beside the road, or a pit too large to go.
 const PIT_TILES = 40;
+// How far outside the clearing a pit still goes, in tiles: one that lies just
+// behind a fighter reads as a part of the crystal.
+const PIT_MARGIN = 1.5;
 // The largest rest of a bay that goes with the clearing.
 const REMNANT_TILES = 6;
 function pitAt(walkable: boolean[][], x: number, y: number): GridPoint[] {
@@ -154,10 +156,11 @@ function clear(place: ArenaPlace) {
       const [lane, ahead] = [x - camX, camY - y];
       const off = Math.min(toSegment(lane, ahead, CLEARING[0], CLEARING[1]), toSegment(lane, ahead, CLEARING[1], CLEARING[2]));
       const angle = Math.atan2(ahead - 6, lane - 2);
-      if (off > CLEARING_REACH + waves.reduce((sum, w) => sum + w.high * Math.sin(w.k * angle + w.phase), 0)) continue;
+      const edge = CLEARING_REACH + waves.reduce((sum, w) => sum + w.high * Math.sin(w.k * angle + w.phase), 0);
+      if (off > edge + PIT_MARGIN) continue;
       // A pit that reaches into the clearing goes whole, or a sliver of it stays.
       for (const p of source.walkable[y]?.[x] === false ? pitAt(source.walkable, x, y) : []) open(p.x, p.y);
-      open(x, y);
+      if (off <= edge) open(x, y);
     }
   }
   // A bay the clearing cuts off from its land would stay as a hole in the floor.
@@ -180,7 +183,7 @@ export function somePlace(world: number): ArenaPlace {
   const row = Math.round((map.mid.y + start.y) / 2);
   const lanes = map.walkable[row].flatMap((open, x) => (open ? [x] : []));
   return {
-    source: { ...map, midTile: map.mid, flowerMap: [], biome: getBiome(world), endsAtCliff: false },
+    source: { ...map, midTile: map.mid, flowerMap: [], biome: getBiome(world), endsAtCliff: false, next: BIOMES[world + 1] ?? null },
     at: { x: lanes[lanes.length >> 1] ?? map.mid.x, y: row },
     goal: map.goal,
     entrance: start.y,
@@ -190,7 +193,7 @@ export function somePlace(world: number): ArenaPlace {
 // How far the floor's colour goes toward that of the land beside it. A road much
 // paler than its land is the loudest thing in the picture, louder than the crystals
 // and their plates (scripts/greyscale-check.mjs).
-const FLOOR_PULL = 0.16;
+const FLOOR_PULL = 0.24;
 const arenaBiome = (biome: Biome): Biome => ({ ...biome, path: blend(biome.path, biome.ground, FLOOR_PULL) });
 
 // Draws the land and what stands behind it, everything but the sky, and returns
@@ -213,7 +216,7 @@ export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPla
 
   setActiveGridDims(source.walkable[0].length, source.walkable.length);
   const plan = buildTerrainPlan({ ...source, biome });
-  setRelief(gfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(plan, biome.wallTheme, reliefSeed(place.source.walkable, world), { x: camX, y: camY }) : null, camX, camY);
+  setRelief(gfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(plan, neighboursOf(world, source.endsAtCliff), reliefSeed(place.source.walkable, world), { x: camX, y: camY }) : null, camX, camY);
   const view: TerrainView = {
     gfx,
     standing,
@@ -227,7 +230,6 @@ export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPla
     world,
     // The guardian's light is out of view.
     midTile: { x: 0, y: -DRAW_DISTANCE_TILES },
-    chokepointColor: GOLD_ACCENT,
     playerColor,
     now,
     hazeBlend: forwardHazeBlend(world, ahead),

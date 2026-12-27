@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { nextOf, nextShare } from '../border';
 import { blend } from '../../../../art/colors';
 import { CANVAS_H, CANVAS_W, LANE_PX } from '../../../../art/perspective';
 import { fillDot, fillOval } from '../../../../art/shapes';
@@ -198,10 +199,11 @@ function mirrorAt(y: number, farEdgeRow: number): number {
 // looked up by the plan itself.
 const graphs = new WeakMap<TerrainPlan, NetGraph>();
 
-function graphFor(plan: TerrainPlan): NetGraph {
+function graphFor(view: TerrainView): NetGraph {
+  const { plan } = view;
   const cached = graphs.get(plan);
   if (cached) return cached;
-  const graph = buildGraph(plan);
+  const graph = buildGraph(plan, networkAhead(view));
   graphs.set(plan, graph);
   return graph;
 }
@@ -212,9 +214,15 @@ function graphFor(plan: TerrainPlan): NetGraph {
 // road runs on; rows south of the grid are the plan's own (plan.ts's
 // continuedSouth); lanes past the side edges are always impassable. A tile the
 // generator built its shape around, or one standing alone in the floor (the
-// Stone Lattice's columns, when the map takes that shape), is always a node:
+// Stone Lattice's palms, when the map takes that shape), is always a node:
 // the network has punched through the road there.
-function buildGraph(plan: TerrainPlan): NetGraph {
+//
+// `ahead` is the network of the next world, seen from the one before it: it begins
+// past the pass, thin at first, as it is where one comes into its world.
+// It is thinner than the network one walks through, since it comes on top of all that
+// World 9 draws.
+const AHEAD_SHARE = 0.55;
+function buildGraph(plan: TerrainPlan, ahead: boolean): NetGraph {
   const cols = gridW();
   const rows = plan.tiles.length;
   const farEdgeRow = plan.farEdgeRow;
@@ -242,8 +250,8 @@ function buildGraph(plan: TerrainPlan): NetGraph {
 
   const byKey = new Map<string, NetNode>();
   const rowsMap = new Map<number, NetNode[]>();
-  for (let y = minRow; y < rows; y++) {
-    const density = densityAt(y, farEdgeRow);
+  for (let y = minRow; y < (ahead ? farEdgeRow : rows); y++) {
+    const density = ahead ? AHEAD_SHARE * NODE_DENSITY_NEAR * nextShare(farEdgeRow, y) : densityAt(y, farEdgeRow);
     for (let x = -SIDE_MARGIN; x < cols + SIDE_MARGIN; x++) {
       if (isPath(x, y) || !(isNodeAt(x, y, density) || alwaysNode(x, y))) continue;
       const node: NetNode = {
@@ -368,7 +376,7 @@ export function eventHorizonAt(view: TerrainView): EventHorizon | null {
   if (view.overlook || view.arena) return null;
   const rows = view.camY - view.plan.farEdgeRow;
   if (rows >= HOLE_REVEAL_ROWS) return null;
-  const graph = graphFor(view.plan);
+  const graph = graphFor(view);
   const reveal = Phaser.Math.Clamp((HOLE_REVEAL_ROWS - rows) / (HOLE_REVEAL_ROWS - HOLE_FULL_ROWS), 0, 1);
   const approach = Phaser.Math.Clamp((HOLE_REVEAL_ROWS - rows) / (HOLE_REVEAL_ROWS - 2), 0, 1);
   const mirror = Math.pow(approach, 1.2);
@@ -379,15 +387,20 @@ export function eventHorizonAt(view: TerrainView): EventHorizon | null {
 
 // The pass of this material, drawn after the ground (paint.ts's drawTerrain), so
 // the network lies on it. Each node takes the air at its own distance.
+// Whether the network is the next world's and near enough to be seen from here.
+export const networkAhead = (view: TerrainView) => nextOf(view)?.wallTheme === 'consuming';
+export const networkInView = (view: TerrainView) => view.biome.wallTheme === 'consuming' || (networkAhead(view) && view.camY - view.plan.farEdgeRow < NET_MAX_DEPTH * DRAW_DISTANCE_TILES);
+
 export function drawGroundNetwork(view: TerrainView) {
   const g = view.gfx;
   const plan = view.plan;
-  const graph = graphFor(plan);
+  const graph = graphFor(view);
   const camX = view.camX;
   const camY = view.camY;
   const frame = ++frameCounter;
+  const next = networkAhead(view);
   const haze = hazeTarget(view, view.biome);
-  const drop = reliefInView() ? BANKS.consuming!.height : 0;
+  const drop = reliefInView() ? (BANKS[view.biome.wallTheme]?.height ?? 0) : 0;
   const front = ((view.now % SWEEP_MS) / SWEEP_MS) * SWEEP_SPAN;
   const slice = Math.floor(view.now / SPARK_SLICE_MS);
   trunkNodes.length = 0;
@@ -398,7 +411,7 @@ export function drawGroundNetwork(view: TerrainView) {
   const minRow = Math.max(view.overlook ? plan.farEdgeRow : graph.minRow, Math.floor(camY - DRAW_DISTANCE_TILES));
   const maxRow = Math.min(plan.tiles.length - 1, Math.floor(camY) + ROWS_BEHIND);
   const cols = gridW();
-  const holeInView = eventHorizonAt(view) !== null;
+  const holeInView = !next && eventHorizonAt(view) !== null;
 
   // Project every node in the window first: a link needs both its ends, and
   // its far end may sit in a row this pass has not reached yet. A node stands
@@ -439,7 +452,7 @@ export function drawGroundNetwork(view: TerrainView) {
   // of everything that reaches them -- a network is points joined by
   // weights, not lines with points buried under them.
   for (const a of visible) {
-    const conv = convergence(a.y, plan.farEdgeRow);
+    const conv = next ? 0 : convergence(a.y, plan.farEdgeRow);
     if (a.rollSlice !== slice) rollLinks(a, slice);
     for (let i = 0; i < a.links.length; i++) {
       const b = a.links[i];
@@ -496,7 +509,7 @@ export function drawGroundNetwork(view: TerrainView) {
     // None of its halo is in the frame.
     const reach = HALO_REACH_MAX * TILE_PX * n.scale;
     if (n.sy - reach > CANVAS_H || Math.abs(n.sx - CANVAS_W / 2) - reach > CANVAS_W / 2) continue;
-    drawNode(g, n.sx, n.sy, n.scale, n.depth, haze, n.hash, Math.max(n.glow, n.spark), mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
+    drawNode(g, n.sx, n.sy, n.scale, n.depth, haze, n.hash, Math.max(n.glow, n.spark), next ? 0 : mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
   }
 }
 

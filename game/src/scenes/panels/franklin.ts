@@ -289,6 +289,7 @@ function writeActive(scene: GuardianPanelHost, ids: string[]) {
   const byOwner = { ...((scene.game.registry.get('activePassivesByOwner') as ActivePassivesByOwner) ?? {}) };
   byOwner[OWNER] = ids;
   scene.game.registry.set('activePassivesByOwner', byOwner);
+  scene.refreshPlayerCrystal();
 }
 
 // Every button here that changes something leaves another one in its own place

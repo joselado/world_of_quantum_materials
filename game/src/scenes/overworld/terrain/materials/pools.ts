@@ -1,13 +1,15 @@
 import Phaser from 'phaser';
+import type { WallTheme } from '../../../../art/biomes';
 import { blend } from '../../../../art/colors';
 import { CANVAS_H, CANVAS_W, FOCAL, HORIZON_Y, LANE_PX } from '../../../../art/perspective';
 import { fillPolygonRamp } from '../../../../art/shapes';
 import { skylineAir } from '../../sky';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, TILE_SCALE, laneClipAt, projectStanding } from '../../projection';
-import { borderAt } from '../border';
+import { isSeaTint } from '../../../../world/generators/world6';
+import { borderAt, rowAt } from '../border';
 import { groundFog } from '../color';
 import { offPathKindOf } from '../plan';
-import { DRY, onDryLand, reliefInView, sample } from '../relief';
+import { DRY, isWet, onDryLand, reliefInView, sample } from '../relief';
 import type { OffPathKind, TerrainPlan, TerrainView } from '../types';
 
 // A liquid lying over all of a world's impassable ground: the flood of the
@@ -77,14 +79,14 @@ const onIsland = (gx: number, gy: number) => hollows(gx, gy) > 0.68;
 
 // Whether a tile of a world of liquid is dry: an island, or the land round it.
 export function isDry(view: TerrainView, gx: number, gy: number): boolean {
-  return (view.biome.wallTheme === 'charged' && onIsland(gx, gy)) || onDryLand(gx, gy);
+  return (onIsland(gx, gy) && liquidsAt(view, gy).includes(FLOOD)) || onDryLand(gx, gy);
 }
 
 // How much of the liquid's landscape is left at a point: none of it where the
 // land has risen out of it.
 function underShore(x: number, y: number): number {
   const land = reliefInView();
-  return land?.wet ? Math.min(1, Math.max(0, 1 - sample(land.height, land, x, y) / DRY)) : 1;
+  return land && isWet(land, y) ? Math.min(1, Math.max(0, 1 - sample(land.height, land, x, y) / DRY)) : 1;
 }
 
 type Shape = { x: number; y: number }[];
@@ -108,31 +110,47 @@ const px = new Float64Array(16);
 const py = new Float64Array(16);
 const tint = new Int32Array(16);
 
-function kindAt(plan: TerrainPlan, x: number, y: number): OffPathKind | 'path' {
-  const row = plan.tiles[Math.min(plan.tiles.length - 1, Math.max(plan.farEdgeRow, y))];
-  const tile = row[Math.min(row.length - 1, Math.max(0, x))];
-  return tile.kind === 'path' && (x < 0 || x >= row.length) ? offPathKindOf(tile.biome) : tile.kind;
+// How much of the ground at a row is this liquid's, 0 to 1: all of it in its own
+// world, less toward the neighbouring ones, and what of it comes over the pass
+// into those.
+function shareAt(view: TerrainView, l: Liquid, gy: number): number {
+  const border = borderAt(view, gy);
+  if (offPathKindOf(view.biome) === l.kind) return 1 - (border?.share ?? 0);
+  return border && offPathKindOf(border.biome) === l.kind ? border.share : 0;
 }
+
+// Whether a tile may carry the liquid.
+function carries(view: TerrainView, l: Liquid, x: number, y: number): boolean {
+  const row = rowAt(view.plan, y);
+  const tile = row[Math.min(row.length - 1, Math.max(0, x))];
+  if ((tile.kind === 'path' && x >= 0 && x < row.length) || isSeaTint(tile.marginTint)) return false;
+  // From the neighbouring world it comes over the ground of this one.
+  if (offPathKindOf(view.biome) !== l.kind) return true;
+  return (tile.kind === 'path' ? offPathKindOf(tile.biome) : tile.kind) === l.kind;
+}
+
+// A tile's place in the lists kept per plan, one of them for all the liquids.
+const keyOf = (l: Liquid, gx: number, gy: number) => ((l === LAVA ? 0 : l === FLOOD ? 1 : 2) * 1024 + gy + 64) * 1024 + gx + 256;
 
 // Whether all four tiles that meet in a corner may carry the liquid, `i` and
 // `j` the one to its lower right.
-function openCorner(plan: TerrainPlan, l: Liquid, i: number, j: number): number {
-  for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) if (kindAt(plan, i + dx, j + dy) !== l.kind) return 0;
+function openCorner(view: TerrainView, l: Liquid, i: number, j: number): number {
+  for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) if (!carries(view, l, i + dx, j + dy)) return 0;
   return 1;
 }
 
 function coversOf(view: TerrainView, l: Liquid, gx: number, gy: number, detail: 0 | 1): Cover[] | null {
   let of = covers[detail].get(view.plan);
   if (!of) covers[detail].set(view.plan, (of = new Map()));
-  const key = (gy + 64) * 1024 + gx + 256;
+  const key = keyOf(l, gx, gy);
   let found = of.get(key);
   if (found === undefined) of.set(key, (found = makeCovers(view, l, gx, gy, STEPS[detail])));
   return found;
 }
 
 function makeCovers(view: TerrainView, l: Liquid, gx: number, gy: number, steps: number): Cover[] | null {
-  if (kindAt(view.plan, gx, gy) !== l.kind) return null;
-  const [a, b, c, d] = [openCorner(view.plan, l, gx, gy), openCorner(view.plan, l, gx + 1, gy), openCorner(view.plan, l, gx, gy + 1), openCorner(view.plan, l, gx + 1, gy + 1)];
+  if (!carries(view, l, gx, gy)) return null;
+  const [a, b, c, d] = [openCorner(view, l, gx, gy), openCorner(view, l, gx + 1, gy), openCorner(view, l, gx, gy + 1), openCorner(view, l, gx + 1, gy + 1)];
   // The landscape at the sampled points. It rises to dry land beside another
   // kind of ground, and toward the neighbouring worlds.
   const at: number[][] = [];
@@ -140,7 +158,7 @@ function makeCovers(view: TerrainView, l: Liquid, gx: number, gy: number, steps:
   for (let j = 0; j <= steps; j++) {
     at.push([]);
     const v = j / steps;
-    const border = 1 - 0.8 * (borderAt(view, gy - 0.5 + v)?.share ?? 0);
+    const border = 0.2 + 0.8 * shareAt(view, l, gy - 0.5 + v);
     for (let i = 0; i <= steps; i++) {
       const u = i / steps;
       const open = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
@@ -185,7 +203,17 @@ function makeCovers(view: TerrainView, l: Liquid, gx: number, gy: number, steps:
   });
 }
 
-export const liquidOf = (kind: string): Liquid | null => (kind === 'lava' ? LAVA : kind === 'charged' ? FLOOD : kind === 'ice' ? MELT : null);
+const LIQUIDS: Partial<Record<WallTheme, Liquid>> = { lava: LAVA, charged: FLOOD, ice: MELT };
+const NONE: Liquid[] = [];
+
+// The liquids on a row: this world's own, and in the border country the
+// neighbour's.
+export function liquidsAt(view: TerrainView, gy: number): Liquid[] {
+  const own = LIQUIDS[view.biome.wallTheme];
+  const border = borderAt(view, gy);
+  const other = border && LIQUIDS[border.biome.wallTheme];
+  return own ? (other ? [own, other] : [own]) : other ? [other] : NONE;
+}
 
 // The parts of a liquid's landscape on one row of tiles, for the land that is
 // built once (../landRows.ts): each piece in grid coordinates, with its colour
@@ -302,15 +330,16 @@ function hash(a: number, b: number, salt: number): number {
   return s - Math.floor(s);
 }
 
-function isWide(plan: TerrainPlan, l: Liquid, gx: number, gy: number): boolean {
+function isWide(view: TerrainView, l: Liquid, gx: number, gy: number): boolean {
+  const { plan } = view;
   let of = wide.get(plan);
   if (!of) wide.set(plan, (of = new Map()));
-  const key = (gy + 64) * 1024 + gx + 256;
+  const key = keyOf(l, gx, gy);
   let found = of.get(key);
   if (found === undefined) {
     // A whirl of the Vortex Glacier keeps its water to itself.
     found = !plan.tiles[gy]?.[gx]?.feature || l !== MELT;
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) found = found && !!openCorner(plan, l, gx + i, gy + j) && underShore(gx + i - 0.5, gy + j - 0.5) > 0.8;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) found = found && !!openCorner(view, l, gx + i, gy + j) && underShore(gx + i - 0.5, gy + j - 0.5) > 0.8;
     of.set(key, found);
   }
   return found;
@@ -318,10 +347,13 @@ function isWide(plan: TerrainPlan, l: Liquid, gx: number, gy: number): boolean {
 
 // The tiles of a near row with the liquid on every side of them.
 function eachWide(view: TerrainView, l: Liquid, rows: number, gy: number, draw: (gx: number) => void) {
-  if (view.camY - gy > rows + 1) return;
+  // A neighbour's liquid comes on top of this world's own work, so what drifts on
+  // it shows from half as far.
+  if (view.camY - gy > (LIQUIDS[view.biome.wallTheme] === l ? rows : rows / 2) + 1) return;
   const clip = laneClipAt(view.camY - gy);
+  const share = shareAt(view, l, gy);
   for (let gx = Math.floor(view.camX - clip); gx <= Math.ceil(view.camX + clip); gx++) {
-    if (isWide(view.plan, l, gx, gy)) draw(gx);
+    if ((share === 1 || hash(gx, gy, 9) < share) && isWide(view, l, gx, gy)) draw(gx);
   }
 }
 

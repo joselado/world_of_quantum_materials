@@ -178,6 +178,20 @@ world the road runs on out of the picture, toward the next world and toward the 
 rule and its two exceptions are in `dev_notes/WORLDS.md` ("The worlds are joined"), and
 `npm run mapgen:check` holds the road back.
 
+## Every guardian is met
+Nobody walks through a world without talking with its guardian. Locked by the owner on
+2026-12-27: "it should be unavoidable interacting with them as you go through the world (lock
+it)". The guardian stands near the middle of the map, on a hill in one round clearing that is the
+only way across, and the first step onto its row opens the talk. `npm run mapgen:check` holds the
+clearing and component-check's `input: a step meets` holds the meeting. The rule is in
+`dev_notes/WORLDS.md` ("The guardian stands on a hill, and nobody goes past").
+
+## The worlds look natural
+What stands in a world looks like nature made it, on the ground and on the horizon: no temples,
+columns, walls or ruins. Asked by the owner on 2026-12-27: "features in overworld should look
+natural (in world 2 something looked like a temple)". World 2's lattice is a grove of
+desert palms, each exactly on its site.
+
 ## Enemies in short
 ### Ordinary wild encounters
 Worlds 1-8 each draw their wild encounters primarily from a curated, dedicated set of types

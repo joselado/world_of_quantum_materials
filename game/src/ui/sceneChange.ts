@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
+import { playEncounterSfx } from '../audio/sfx';
 
 // How one screen gives way to the next. The scene being left is covered, the
 // next one starts under the cover, and the cover lifts once its create() is
@@ -36,6 +37,7 @@ export const isLeaving = (scene: Phaser.Scene): boolean => leaving.has(scene);
 export function changeScene(scene: Phaser.Scene, key: string, data?: object, cover: SceneCover = 'fade') {
   if (leaving.has(scene)) return;
   leaving.add(scene);
+  if (cover === 'facets') playEncounterSfx();
   scene.input.enabled = false;
   if (scene.input.keyboard) {
     scene.input.keyboard.resetKeys();

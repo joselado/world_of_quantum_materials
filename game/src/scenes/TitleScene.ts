@@ -283,6 +283,8 @@ export class TitleScene extends Phaser.Scene {
     registry.set('rival9Type', save.rival9Type);
     registry.set('andersonDopant', save.andersonDopant);
     registry.set('musicStyle', save.musicStyle);
+    registry.set('musicVolume', save.musicVolume);
+    registry.set('sfxVolume', save.sfxVolume);
     registry.set('difficultyTier', save.difficultyTier);
     registry.set('worldSize', save.worldSize);
     registry.set('touchControls', save.touchControls);
@@ -295,6 +297,7 @@ export class TitleScene extends Phaser.Scene {
     registry.set('majoranaUnlockedResults', save.majoranaUnlockedResults);
     registry.set('moveLevels', save.moveLevels);
     registry.set('carriedMoveLevels', save.carriedMoveLevels);
+    music.setVolumes(save.musicVolume, save.sfxVolume);
     music.setStyle(save.musicStyle);
   }
 

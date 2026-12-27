@@ -73,7 +73,7 @@ const NO_TINT: Tint = (c) => c;
 
 // What stands up from the ground of a world, drawn on the map the way an old
 // atlas draws a few trees for a forest and a cone for a volcano: crowns in the
-// Mean Fields, columns of the Stone Lattice, a boulder of the Winding Borders,
+// Mean Fields, palms of the Stone Lattice, a boulder of the Winding Borders,
 // a strike over the Storm Flats, a serac, rocks on the Broken Coast, an arch of
 // the canyon, spruces by the lakes, a volcano, a node of the network.
 function drawLandmark(g: Phaser.GameObjects.Graphics, world: number, p: { x: number; y: number }, s: number, tint: Tint) {
@@ -91,11 +91,15 @@ function drawLandmark(g: Phaser.GameObjects.Graphics, world: number, p: { x: num
       }
       return;
     case 2:
-      for (const x of [-2, 0, 2]) {
-        fill(0x5a3826);
-        box(x - 0.2, -1.8, 1.2, 3.8);
-        fill(0xf6ead0);
-        box(x - 0.6, -2, 0.9, 3.8);
+      for (const x of [-1.9, 1.1]) {
+        line(0.45, 0x5a3826);
+        g.lineBetween(p.x + x * s, p.y + 2 * s, p.x + (x + 0.2) * s, p.y - 1.1 * s);
+        for (const side of [-1, 1]) {
+          line(0.5, side < 0 ? 0x3f6b35 : 0x7d9d45);
+          g.lineBetween(p.x + (x + 0.2) * s, p.y - 1.1 * s, p.x + (x + 0.2 + side * 0.9) * s, p.y - 1.9 * s);
+          g.lineBetween(p.x + (x + 0.2 + side * 0.9) * s, p.y - 1.9 * s, p.x + (x + 0.2 + side * 1.5) * s, p.y - 1 * s);
+          g.lineBetween(p.x + (x + 0.2) * s, p.y - 1.1 * s, p.x + (x + 0.2 + side * 1.1) * s, p.y - 0.4 * s);
+        }
       }
       return;
     case 3:

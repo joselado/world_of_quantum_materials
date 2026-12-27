@@ -5,15 +5,15 @@
 // generator hands back its own walkable shape plus a `mid` point roughly on
 // its own spine; this module then runs the same passes on all ten uniformly:
 //
-//  1. forceChokepoint -- two headlands close the guardian's row except a
-//     small gap centered on `mid`, so every route from `start` to `goal` is
+//  1. openGlade -- two headlands close the guardian's row except a
+//     round clearing about `mid`, so every route from `start` to `goal` is
 //     provably forced through it (invariant B, DESIGN.md §2/CODEMAP.md).
 //  2. narrowGoalPass/openStartMouth/carryEntryRoad -- the ground narrows into
 //     a pass at the goal and opens out of one at the start, so world N's entry
 //     is the same piece of geography as world N-1's exit.
 //  3. tidyGround -- closes what the passes above left too thin to walk on.
 //  4. the shape's own `punch`, where it has one -- its features (hedgerow,
-//     columns, vortex pits, pools, vacancies), placed in the ground as the
+//     palms, vortex pits, pools, vacancies), placed in the ground as the
 //     passes have left it.
 //  5. the shape's own `finish`, where it has one -- settles what the shape
 //     says about each tile (the sea of world 6, the domain tints of world 3)
@@ -43,11 +43,9 @@ import {
   NullableNumberGrid,
   WorldScale,
   FeatureCore,
-  GAP_WIDTH,
   deriveRows,
   detourGround,
   flatGround,
-  forceChokepoint,
   narrowGoalPass,
   openStartMouth,
   carryEntryRoad,
@@ -56,6 +54,8 @@ import {
   scatterTokens,
   tidyGround,
   unavoidableTiles,
+  gladeWidth,
+  openGlade,
   verifyChokepoint,
   worldScale,
 } from './generators/shared';
@@ -123,11 +123,11 @@ function tokenCount(scale: WorldScale): number {
 }
 
 // Whether a finished ground keeps the rules every map obeys: the goal can be
-// reached, only by the guardian, whose gap is whole; and no tile the player
+// reached, only by the guardian's clearing, which is whole; and no tile the player
 // cannot walk around lies where a wild may stand, which is anywhere but the
 // pass rows, on which nothing spawns, and the guardian's own tile.
 function isSound({ walkable, start, goal, mid }: GeneratedMap, gridW: number, gridH: number, scale: WorldScale): boolean {
-  if (walkable[mid.y].filter(Boolean).length !== GAP_WIDTH) return false;
+  if (walkable[mid.y].filter(Boolean).length !== gladeWidth(scale)) return false;
   const ground = flatGround(walkable, gridW, gridH);
   if (!verifyChokepoint(walkable, gridW, gridH, start, goal, mid, ground)) return false;
   const forced = unavoidableTiles(walkable, gridW, gridH, start, goal, ground);
@@ -138,7 +138,7 @@ function isSound({ walkable, start, goal, mid }: GeneratedMap, gridW: number, gr
 
 // The passes every shape gets alike, in the order the module comment gives.
 function shapeEnds(map: GeneratedMap, world: number, scale: WorldScale) {
-  forceChokepoint(map, scale);
+  openGlade(map, scale);
   // After the chokepoint, so the pass wins where the two would ever land on
   // the same row; verifyChokepoint then rejects the shape if the taper cost
   // the guardian its forced crossing, and the retry loop rolls another.

@@ -11,7 +11,7 @@ import { APERTURE_DEPTH, drawGroundFog, drawPassAperture, drawSkylineMist, skyli
 import { drawPhaseBorders } from './borders';
 import { groundFog } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
-import { earcut, fillOval, fillPolygon as fillFlat, fillPolygonRamp, triangulate } from '../../../art/shapes';
+import { earcut, fillPolygon as fillFlat, fillPolygonRamp, triangulate } from '../../../art/shapes';
 import type { TriangulatedPoints } from '../../../art/shapes';
 import { TERRAIN_MATERIALS } from './materials';
 import { beginGround, fillRow, layOnLand } from './ground';
@@ -22,13 +22,13 @@ import { onDryLand, reliefInView } from './relief';
 import { setStandingFront, setStandingOnLand, windPhase } from './standing';
 import { FastGraphics } from '../../../art/fastGraphics';
 import { drawStormStrikes } from './materials/charged';
-import { drawEventHorizon, drawGroundNetwork } from './materials/consuming';
-import { CANYON_END_ROWS, drawCanyonFloor, drawCanyonRock } from './materials/canyon';
+import { drawEventHorizon, drawGroundNetwork, networkInView } from './materials/consuming';
+import { drawCanyonFloor, drawCanyonRock } from './materials/canyon';
 import { drawBank } from './bank';
 import { drawVortices } from './materials/ice';
-import { drawAdrift, drawPoolRow, isDry, liquidOf } from './materials/pools';
-import { drawSwells } from './materials/sea';
-import { borderKind } from './border';
+import { drawAdrift, drawPoolRow, isDry, liquidsAt } from './materials/pools';
+import { drawSwells, seaInView } from './materials/sea';
+import { borderKind, isOpen, openRows, rowAt } from './border';
 import { offPathKindOf } from './plan';
 import { VARIETIES, varietyOf, varietyX, varietyY } from './variety';
 import type { AccentDraw, AccentTile, OffPathKind, PhaseBorder, TerrainTile, TerrainView, TileFeature } from './types';
@@ -101,7 +101,7 @@ const lastRow = (view: TerrainView) => Math.min(view.plan.tiles.length - 1, Math
 
 // The row before which the canyon's rock is drawn: the next world's land begins
 // where the canyon ends, and all of the rock stands nearer than that.
-const firstRock = (view: TerrainView, first: number) => Math.max(first, view.plan.farEdgeRow - CANYON_END_ROWS + 1);
+const firstRock = (view: TerrainView, first: number) => Math.max(first, openRows(view)![0]);
 
 // The land kept by the graphics card (landRows.ts), one row after another from
 // the farthest. What lies over what goes by its place in the order (landMesh.ts's
@@ -122,21 +122,19 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
   // shows ground and not the empty frame.
   if (!view.overlook) g.fillStyle(view.biome.ground, 1).fillRect(0, SKYLINE_Y + 8, CANVAS_W, CANVAS_H - SKYLINE_Y - 8);
   drawSkylineMist(g, view);
-  if (wallTheme === 'canyon') drawCanyonFloor(view);
+  if (openRows(view)) drawCanyonFloor(view);
   const lightRow = Math.min(last, Math.max(first, Math.round(camY - APERTURE_DEPTH)));
-  const glowRow = Math.min(last, Math.max(first, view.midTile.y + 2));
-  const liquid = liquidOf(wallTheme);
   // The Devouring Mirror's surround is one connected network and not a tile
   // texture, a link between two tiles being no tile's own, so it is one drawing
   // over all of its land, and one sees through it (consuming.ts).
   const network = wallTheme === 'consuming';
-  const swells = wallTheme === 'coast' ? drawSwells(view) : null;
+  const swells = seaInView(view) ? drawSwells(view) : null;
   const nearTo = Math.max(NEAR_TILES, flatReach(view));
   for (let y = first; y <= last; y++) {
     addGround(view, g, y);
     g.at(y, Layer.Flat);
     layOnLand(g, 'on');
-    if (liquid) drawAdrift(view, liquid, y);
+    for (const liquid of liquidsAt(view, y)) drawAdrift(view, liquid, y);
     swells?.(y, () => g.at(y - 1, Layer.Flat), () => g.at(y, Layer.Flat));
     if (camY - y <= nearTo) holdNear(view, y);
     drawFlats(g, Infinity);
@@ -144,16 +142,15 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
     addStanding(view, g, y);
     g.at(y, Layer.Standing);
     drawStanding(g, drop);
-    if (y !== lightRow && y !== glowRow) continue;
+    if (y !== lightRow) continue;
     g.at(y, Layer.OnRoad, network || wallTheme === 'canyon' ? OVER_ALL : 0);
     layOnLand(g, 'road');
-    if (y === lightRow) drawPassAperture(g, view);
-    if (y === glowRow) drawMidHighlight(g, view);
+    drawPassAperture(g, view);
   }
   // It works out its own heights, one for each node.
   layOnLand(g, 'off');
-  if (network) {
-    g.at(last, Layer.Flat);
+  if (networkInView(view)) {
+    g.at(network ? last : view.plan.farEdgeRow - 1, Layer.Flat);
     drawGroundNetwork(view);
   }
   g.onTop();
@@ -164,10 +161,10 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
 // are seen, and the objects near the player.
 function holdNear(view: TerrainView, y: number) {
   const { plan, camX, camY } = view;
-  if (view.biome.wallTheme === 'canyon' && y > plan.farEdgeRow - CANYON_END_ROWS) return;
+  if (isOpen(view, y)) return;
   const ahead = camY - y;
   const beyond = y < plan.farEdgeRow;
-  const row = plan.tiles[Math.max(plan.farEdgeRow, y)];
+  const row = rowAt(plan, y);
   const cols = gridW();
   const depth = Phaser.Math.Clamp((ahead + 0.5) / DRAW_DISTANCE_TILES, 0, 1);
   const clip = laneClipAt(ahead + 0.5);
@@ -175,7 +172,7 @@ function holdNear(view: TerrainView, y: number) {
   for (let x = Math.floor(camX - clip); x <= Math.ceil(camX + clip); x++) {
     const inside = x >= 0 && x < cols;
     const tile = row[Math.min(cols - 1, Math.max(0, x))];
-    if (inside && tile.kind === 'path' && (!beyond || roadRunsOn)) continue;
+    if (inside && tile.kind === 'path' && !tile.planted && (!beyond || roadRunsOn)) continue;
     const own = tile.kind === 'path' ? offPathKindOf(tile.biome) : tile.kind;
     const contour = inside && !beyond ? (plan.contours[y]?.[x] ?? null) : null;
     drawAccent(borderKind(view, tile, own, x, y), contour, x, y, tile, depth, rowGround(view, tile.biome, y).haze, view, inside && tile.kind !== 'path' ? tile.regionTint : tile.marginTint);
@@ -204,7 +201,7 @@ function drawLevelLand(view: TerrainView) {
   layOnLand(g, 'ground');
   // A canyon lies open under the walkable plane: its rock is painted before the
   // road, and the impassable tiles leave it in view.
-  const canyon = wallTheme === 'canyon';
+  const canyon = openRows(view) !== null;
   if (canyon) drawCanyonFloor(view);
   const first = firstRow(view, MIN_LEVEL_ROW_PX);
   const rockRow = canyon ? firstRock(view, first) : NaN;
@@ -213,12 +210,11 @@ function drawLevelLand(view: TerrainView) {
   // Farthest first, so every nearer row paints over it.
   for (let y = first; y <= last; y++) {
     if (y === rockRow) drawCanyonRock(view);
+    // The canyon ends in the land of the worlds on its two sides.
+    open = isOpen(view, y);
     if (y < farEdgeRow) {
-      // The canyon ends on the next world's land, a little way past the pass.
-      open = canyon && y > farEdgeRow - CANYON_END_ROWS;
       drawRowBeyond(view, y);
     } else {
-      open = canyon;
       if (y === Math.max(first, farEdgeRow)) {
         drawEdgeTucks(view, tiles[y], y, contours[y]);
       }
@@ -227,11 +223,10 @@ function drawLevelLand(view: TerrainView) {
       drawRowBorders(view, view.plan.borders?.rows[y], tiles[y], y, 0);
     }
   }
-  open = canyon;
+  open = false;
   layOnLand(g, 'off');
   // The air over the ground, before anything that lies or stands on it: a flat
   // mark, a shadow and a tree each carry the air at their own distance.
-  drawMidHighlight(g, view);
   if (view.groundAir) {
     view.groundAir.lay(view);
     // What comes after the air goes over it.
@@ -240,14 +235,13 @@ function drawLevelLand(view: TerrainView) {
   } else if (!(g instanceof FastGraphics)) drawGroundFog(g, view);
   drawPassAperture(g, view);
   drawFlats(g, Infinity);
-  const liquid = liquidOf(wallTheme);
-  if (liquid) for (let y = first; y <= last; y++) drawPoolRow(view, liquid, y);
-  if (wallTheme === 'coast') {
+  for (let y = first; y <= last; y++) for (const liquid of liquidsAt(view, y)) drawPoolRow(view, liquid, y);
+  if (seaInView(view)) {
     const swells = drawSwells(view);
     for (let y = first; y <= last; y++) swells(y);
   }
   for (let i = 0; i < edgeCount; i++) drawEdge(view, edges[i]);
-  if (wallTheme === 'consuming') drawGroundNetwork(view);
+  if (networkInView(view)) drawGroundNetwork(view);
   // The Vortex Glacier's pits are each one vortex spanning every tile of
   // their disc -- a swirl assembled tile by tile would break at every seam --
   // so they are drawn whole over the finished ground, from the plan's own
@@ -297,6 +291,7 @@ function drawRow(view: TerrainView, row: TerrainTile[], traced: (TileContour | n
     if (contour && (path || !open)) drawGroundFade(view, contour, y, depth, path);
     if (path) {
       if (contour) holdEdge(contour, tile.biome, y, depth);
+      if (depth <= detailEnd) for (let gx = x; gx <= end; gx++) if (row[gx].planted) drawAccent(offPathKindOf(tile.biome), contour, gx, y, row[gx], depth, rowGround(view, tile.biome, y).haze, view, tile.regionTint);
       if (GROUND_MOTIFS_ENABLED && depth < detailEnd) {
         for (let gx = x; gx <= end; gx++) if (row[gx].decorate) decorateTile(g, view.biome, accentTile(false, null, squareOf(view, gx, y), contour?.outline ?? null, gx, y, depth, rowGround(view, tile.biome, y).haze, view, tile.regionTint));
       }
@@ -367,7 +362,7 @@ const TINT_STEPS_MIN_PX = 8;
 // How many rows behind the player's own the sweep still visits. The ground of
 // a level row leaves the frame about a row and a half back; land that stands
 // higher than the player, and the tallest thing that stands on a row, a Stone
-// Lattice column 2.2 tile-widths high, stay in it until the row is 2.7 back.
+// Lattice palm 2.4 tile-widths high, stay in it until the row is 2.7 back.
 // Nothing on these rows is as far back as the camera's eye, so they are
 // projected like all the others and end below the frame.
 const PAST_CAMERA_ROWS = 3;
@@ -471,7 +466,7 @@ function drawMargin(view: TerrainView, row: TerrainTile[], y: number, reach: num
 // and the map lying below it (sky.ts's drawOverlook).
 function drawRowBeyond(view: TerrainView, gy: number) {
   const { camX, camY, plan } = view;
-  const edge = plan.tiles[plan.farEdgeRow];
+  const edge = rowAt(plan, gy);
   const roadRunsOn = !view.gate || view.gate.next !== null;
   const reach = gy === plan.farEdgeRow - 1 ? MAX_OFFSET : 0;
   const depthFar = camY - gy + 0.5;
@@ -561,27 +556,6 @@ function drawGroundFade(view: TerrainView, contour: TileContour, gy: number, dep
   }
 }
 
-// The guardian chokepoint (invariant B, world/mapgen.ts's forceChokepoint)
-// gets its own floor treatment -- a soft pulsing glow over the same path
-// fill, in that world's own guardian color (the same per-guardian color
-// coding every panel/pill already uses) -- covering `midTile` and its
-// immediate neighbors so the forced pinch reads as a deliberate gate the
-// player is walking through, not an arbitrary narrow spot.
-function drawMidHighlight(g: Phaser.GameObjects.Graphics, view: TerrainView) {
-  const ahead = view.camY - view.midTile.y;
-  if (ahead < -2.5 || ahead > DRAW_DISTANCE_TILES * 0.9) return;
-  const lane = view.midTile.x - view.camX;
-  const strength = 0.06 * (0.55 + 0.45 * Math.sin(view.now / 320)) * (1 - Math.max(0, ahead) / DRAW_DISTANCE_TILES);
-  g.fillStyle(view.chokepointColor, strength);
-  for (let r = 1.45; r > 0.2; r -= 0.18) {
-    const far = projectStanding(lane, ahead + r);
-    const near = projectStanding(lane, ahead - r);
-    const side = projectStanding(lane + r, ahead);
-    const mid = projectStanding(lane, ahead);
-    fillOval(g, mid.x, (far.y + near.y) / 2, 2 * (side.x - mid.x), near.y - far.y);
-  }
-}
-
 // Drawn on every frame, what stands on the land is most of the cost of a picture,
 // and most of it is far away and small. Beyond this many tiles only some of it is
 // drawn, fewer the farther off, about as many at every distance.
@@ -595,22 +569,24 @@ const thinned = (gx: number, gy: number, ahead: number) => ((varietyOf(gx, gy) >
 function drawAccent(kind: OffPathKind, contour: TileContour | null, gx: number, gy: number, of: TerrainTile, depth: number, haze: number, view: TerrainView, regionTint: number | null) {
   const { featureCore, feature } = of;
   const outline = contour?.outline ?? null;
-  const { flat, standing, solid, flatOn, flatFrom = 0 } = TERRAIN_MATERIALS[kind];
+  const { flat, standing, solid, flatOn, standsOn, flatFrom = 0 } = TERRAIN_MATERIALS[kind];
+  if (standsOn && !standsOn(view, gx, gy, featureCore)) return;
   const ahead = view.camY - gy;
   const kept = reliefInView() !== null;
   const lies = flat && projectStanding(0, ahead).scale > flatFrom && !(kept && flatOn && !flatOn(gx, gy, featureCore)) && !onDryLand(gx, gy);
   // What is far, or is a block, the graphics card has.
-  const stands = standing && !(kept ? solid || ahead > NEAR_TILES : ahead > ALL_STAND_TILES && kind !== 'columns' && thinned(gx, gy, ahead));
+  const stands = standing && !(kept ? solid || ahead > NEAR_TILES : ahead > ALL_STAND_TILES && kind !== 'palms' && thinned(gx, gy, ahead));
   if (!lies && !stands) return;
   // Only what lies on the tile reads its shape.
   const fill = !lies ? NO_FILL : contour ? projectContour(contour.outline, view.camX, view.camY).slice() : squareOf(view, gx, gy);
   const tile = accentTile(featureCore, feature, fill, outline, gx, gy, depth, haze, view, regionTint);
+  tile.onRoad = of.planted;
   if (lies) {
     flatDraws[flatCount] = flat;
     flatTiles[flatCount++] = tile;
   }
   if (!stands) return;
-  if (!outline && !feature) {
+  if (!outline && (!feature || of.planted)) {
     const k = varietyOf(gx, gy);
     holdStanding(kind, { ...tile, gx: varietyX(k), gy: varietyY(k) });
   } else holdStanding(kind, tile);

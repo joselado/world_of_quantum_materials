@@ -1,0 +1,17 @@
+{
+  "name": "World of Quantum Materials",
+  "short_name": "Quantum Materials",
+  "description": "You are a quantum material. Walk ten worlds and battle real compounds with the quasiparticles your own lattice can host.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0d1e",
+  "theme_color": "#0b0d1e",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

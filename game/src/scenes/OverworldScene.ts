@@ -7,6 +7,7 @@ import { drawCrystalSilhouette, killTweensDeep, makeCrystal, setTweensPausedDeep
 import { makeToken } from '../art/tokens';
 import { makeNoetherAvatar } from '../art/noether';
 import { BOSS_FOOT, BOSS_SILHOUETTE_BOTTOM, BOSS_SILHOUETTE_HALF_WIDTH, BOSS_SILHOUETTE_TOP, makeBossCrystal } from '../art/boss';
+import { addGuardianLight } from '../art/guardianLight';
 import { BOARD_FOOT, makePassBoard } from '../art/passBoard';
 import { makeBlochAvatar } from '../art/bloch';
 import { makeFeynmanAvatar } from '../art/feynman';
@@ -15,6 +16,7 @@ import { makeLandauAvatar } from '../art/landau';
 import { makeMajoranaAvatar } from '../art/majorana';
 import { makeSklodowskaCurieAvatar } from '../art/sklodowskaCurie';
 import { makeKondoAvatar } from '../art/kondo';
+import { addPassiveHalos } from '../art/passiveHalos';
 import { makeAndersonAvatar } from '../art/anderson';
 import { makeFranklinAvatar } from '../art/franklin';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
@@ -38,9 +40,9 @@ import { buildTerrainPlan } from './overworld/terrain/plan';
 import type { TerrainSource } from './overworld/terrain/plan';
 import type { ArenaPlace } from './battle/arenaLand';
 import { drawTerrain } from './overworld/terrain/paint';
-import { LEVEL_LAND, buildRelief, reliefSeed, riseAt, setRelief } from './overworld/terrain/relief';
+import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, riseAt, setRelief } from './overworld/terrain/relief';
 import type { Relief } from './overworld/terrain/relief';
-import { addAirMotes, addFrameShade, addHorizon } from './overworld/farLand';
+import { addFrameShade, addHorizon } from './overworld/farLand';
 import type { Horizon } from './overworld/farLand';
 import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials/consuming';
 import type { AvatarBox, TerrainPlan, TerrainView } from './overworld/terrain/types';
@@ -60,7 +62,7 @@ import {
 } from '../data/materials';
 import { getEpoch, getEpochUnlocked, allRivalsFallen } from '../data/epochs';
 import { wildHpForWorld, MAX_STAT, DEFAULT_EPOCH, MAX_EPOCH } from '../data/balance';
-import { PASSIVES, PASSIVE_OWNERS, PASSIVE_MAX_SLOTS, passiveSlotsUsed } from '../data/passives';
+import { PASSIVES, PASSIVE_OWNERS, PASSIVE_MAX_SLOTS, allActivePassiveIds, passiveSlotsUsed } from '../data/passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from '../data/passives';
 import { pickTokenValue, tokenColorForValue } from '../data/tokens';
 import { getWorldQuestion } from '../data/quiz';
@@ -101,13 +103,13 @@ import { PASS_HALF_WIDTH, detourGround, passZoneRows, reachableGround, scaleOfGr
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { keepsWayOpen } from '../world/wilds';
 import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL } from '../ui/text';
-import { fingerHeight, forFinger } from '../ui/touch';
+import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { MENU_BORDER, HUD_PLATE, PANEL_BG, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, HUD_PLATE, PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
-import { playGuardianChime } from '../audio/sfx';
+import { playGuardianChime, playPickupSfx } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
 import { showNoetherShop } from './panels/noether';
 import { showSklodowskaCuriePanel } from './panels/sklodowskaCurie';
@@ -177,6 +179,10 @@ const OVERLOOK_ZONE_DEPTH = 5;
 // adrift) uses 0, which hangs it over the tile centre instead.
 const CRYSTAL_FOOT = CRYSTAL_SIZE;
 const PLAYER_FOOT = PLAYER_CRYSTAL_SIZE;
+// Half the width and height of the ellipse on the ground that the halos of the
+// player's active passives are drawn around: wider than the shadow, so that
+// they show around the crystal at its size in a world.
+const PLAYER_HALO = { rx: 27, ry: 9 };
 // Where the player's avatar plants its shadow on screen: the projection of
 // its own tile centre, so the fixed on-screen avatar and the scrolling ground
 // under it always agree about which tile the player is standing on.
@@ -230,8 +236,13 @@ const BOARD_SPRITE_SIZE = 34;
 const QUIZ_CORRECT_MULTIPLIER = 1.5;
 const QUIZ_WRONG_MULTIPLIER = 0.6;
 
-// The depth scale under which a name over a sprite is only a smudge.
-const LABEL_SCALE = 0.22;
+// A name over a sprite belongs to what the player is about to reach. It comes in
+// between these two depth scales, about six and four tiles away, and is drawn at
+// no less than LABEL_MIN_PX there (NOTE_PX on a handheld), so that a name on
+// screen is one that can be read.
+const LABEL_FROM_SCALE = 0.35;
+const LABEL_FULL_SCALE = 0.43;
+const LABEL_MIN_PX = 11;
 
 // --- Respawning ------------------------------------------------------------
 // A world refills itself while the player walks it: wild crystals drift back
@@ -271,6 +282,9 @@ const RESPAWN_MIN_ROWS_BEHIND = Math.ceil(CAMERA_BACK_TILES) + 2;
 // 10 worlds are built as of DESIGN.md's "full build-out" pass. Exported so
 // data/integrity.ts can assert every entry here actually has a biome and a
 // rival.
+// How large a guardian stands in its world, where its avatar's own size is 1.
+const GUARDIAN_SCALE = 2;
+
 export const BUILT_WORLDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 // The last world there is. What makes it the last is visible in it: its road
@@ -416,6 +430,7 @@ interface WorldSprite {
   foot: number;
   container: Phaser.GameObjects.Container;
   label?: Phaser.GameObjects.Text;
+  labelPx?: number; // its text size, read off its style once
   seed: number;
   // A rival's golem is wide enough to stand well inside the frame with its
   // centre past the side of it, so its name stays for as long as the sprite
@@ -497,7 +512,8 @@ export interface GuardianPanelHost extends Phaser.Scene {
   applyPlayerForm(material: Material): void;
   // Rebuild the player's on-screen crystal in place, for a panel that
   // changes how it looks without changing the form itself (Anderson's dope
-  // adds/replaces the small guest at the base). Both hosts draw a persistent
+  // adds/replaces the small guest at the base, Franklin's active passives change
+  // the halos on the ground under it). Both hosts draw a persistent
   // player crystal built once at scene create -- the overworld avatar and the
   // Lab's floating preview -- so neither picks up a registry change on its
   // own.
@@ -802,6 +818,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private overlookZone?: Phaser.GameObjects.Zone;
   private player!: Phaser.GameObjects.Container;
   private playerCrystalGfx!: Phaser.GameObjects.Container;
+  private playerGround!: Phaser.GameObjects.Container;
   // The player's reflection inside the Devouring Mirror's event horizon (see
   // buildMirrorGhost): the network drawn each frame, and the silhouette it
   // is clipped to. Null in every other world.
@@ -1169,7 +1186,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.groundAir = this.worldGfx instanceof LandLayer ? null : addGroundAir(this);
     this.checkTerrainPlan();
     this.standingGfx = addFastGraphics(this);
-    addAirMotes(this, this.world);
     addFrameShade(this, this.biome.skyTop);
     // What stands in front of the player's crystal, over it and under every
     // prompt (terrain/standing.ts's standingLayer). Painted with the ground.
@@ -1311,14 +1327,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // the same way a wild crystal is, floating and bobbing rather than
     // walking.
     this.player = this.add.container(CANVAS_W / 2, PLAYER_GROUND_Y - PLAYER_FOOT);
-    const playerShadow = this.add.ellipse(0, PLAYER_FOOT, 34, 11, 0x000000, 0.28);
     this.playerCrystalGfx = makeCrystal(this, PLAYER_CRYSTAL_SIZE, this.playerMaterial.color, this.playerMaterial.variant, {
       seed: this.playerMaterial.name,
       hybrid: this.playerMaterial.hybridParents,
       dopant: getPlayerDopantLook(this.game.registry),
       rim: this.biome.rim,
     });
-    this.player.add([playerShadow, this.playerCrystalGfx]);
+    this.playerGround = this.add.container(0, 0);
+    this.player.add([this.playerGround, this.playerCrystalGfx]);
+    this.drawPlayerGround();
     this.player.setDepth(PLAYER_DEPTH);
     this.idleBob();
     this.buildMirrorGhost();
@@ -1957,7 +1974,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (!this.terrainPlanCache) {
       this.planSource = this.terrainSource();
       this.terrainPlanCache = buildTerrainPlan(this.planSource);
-      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, this.biome.wallTheme, reliefSeed(this.walkable, this.world)) : null;
+      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, neighboursOf(this.world, this.endsAtCliff()), reliefSeed(this.walkable, this.world)) : null;
     }
     return this.terrainPlanCache;
   }
@@ -1980,6 +1997,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       midTile: this.midTile,
       biome: this.biome,
       endsAtCliff: this.endsAtCliff(),
+      next: BIOMES[this.world + 1] ?? null,
     };
   }
 
@@ -2001,7 +2019,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       biome: this.biome,
       world: this.world,
       midTile: this.midTile,
-      chokepointColor: OverworldScene.WORLD_GUARDIANS[this.world]?.strokeColor ?? GOLD_ACCENT,
       playerColor: this.playerMaterial.color,
       now: this.time.now,
       hazeBlend: this.hazeBlend,
@@ -2405,7 +2422,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const guardian = OverworldScene.WORLD_GUARDIANS[this.world];
     if (!guardian) return;
 
-    const avatar = guardian.avatar(this, 1.1);
+    const tile = guardian.tile === 'start' ? this.startTile : guardian.tile === 'middle' ? this.midTile : this.goalTile;
+    // The light that falls on the top of the hill.
+    const light = addGuardianLight(this, guardian.strokeColor);
+    this.guardianSprites.push({ x: tile.x, y: tile.y, size: 0, foot: 0, container: light, seed: 0, still: true });
+
+    const avatar = guardian.avatar(this, GUARDIAN_SCALE);
     avatar.setDepth(20);
 
     const label = this.add
@@ -2418,11 +2440,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       .setOrigin(0.5, 1)
       .setDepth(22);
 
-    const tile = guardian.tile === 'start' ? this.startTile : guardian.tile === 'middle' ? this.midTile : this.goalTile;
     // A guardian is a figure adrift, not a standing one (see the sway/glow in
     // its avatar builder), so like a qumatessence cloud it hovers over its
     // tile's ground point instead of planting a contact on it.
-    this.guardianSprites.push({ x: tile.x, y: tile.y, size: 42, foot: 0, container: avatar, label, seed: Math.random() * Math.PI * 2 });
+    this.guardianSprites.push({ x: tile.x, y: tile.y, size: GUARDIAN_SCALE * 38, foot: GUARDIAN_SCALE * 24, container: avatar, label, seed: Math.random() * Math.PI * 2 });
   }
 
   // World 9's rival golem has no fixed type --
@@ -2564,6 +2585,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const camX = this.camPos.x;
     const camY = this.camPos.y;
     const t = this.time.now;
+    const labelMinPx = isHandheldDevice() ? NOTE_PX : LABEL_MIN_PX;
 
     for (const c of sprites) {
       const wanderLane = c.still ? 0 : Math.sin(t * 0.0012 + c.seed) * 0.18;
@@ -2622,15 +2644,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // The tile and not the sprite: one drifting across the side of the frame
       // would blink its name at a player standing still.
       if (c.label) {
-        const half = (c.label.width * p.scale) / 2;
+        c.labelPx ??= parseFloat(String(c.label.style.fontSize));
+        const scale = Math.max(p.scale, Math.min(1, labelMinPx / c.labelPx));
+        const half = (c.label.width * scale) / 2;
         const homeX = projectTile(c.x - camX, camY - c.y).x;
-        // And it comes in where it is large enough to be read.
-        const read = Phaser.Math.Clamp((p.scale - LABEL_SCALE) / (0.25 * LABEL_SCALE), 0, 1);
+        const read = Phaser.Math.Clamp((p.scale - LABEL_FROM_SCALE) / (LABEL_FULL_SCALE - LABEL_FROM_SCALE), 0, 1);
         c.label.setVisible(read > 0 && (!!c.keepLabel || (homeX >= 0 && homeX <= CANVAS_W)));
         c.label.setAlpha(read * clear);
         c.label.setPosition(Phaser.Math.Clamp(p.x, half, CANVAS_W - half), originY - c.size * p.scale - 4);
+        c.label.setScale(scale);
       }
-      c.label?.setScale(p.scale);
     }
   }
 
@@ -4001,9 +4024,23 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
   }
 
-  // Rebuilds the overworld avatar from whatever the player's form and
-  // doped-in impurity currently are. Called by applyPlayerForm (a new form)
-  // and by Anderson's dope (a new impurity guest on the same body) -- the
+  // What lies on the ground under the player's crystal: its shadow, and round it
+  // the halos of the active passives (art/passiveHalos.ts), the ones it wears in
+  // battle. With halos the whole is one still image, so a frame pays no more for
+  // them than for the shadow alone.
+  private drawPlayerGround() {
+    const ground = this.playerGround;
+    ground.removeAll(true);
+    const shadow = { rx: 17, ry: 5.5, alpha: 0.28 };
+    const ids = allActivePassiveIds(this.game.registry);
+    if (ids.length > 0) addPassiveHalos(this, ground, 0, PLAYER_FOOT, ids, PLAYER_HALO.rx, PLAYER_HALO.ry, { still: true, shadow });
+    else ground.add(this.add.ellipse(0, PLAYER_FOOT, 2 * shadow.rx, 2 * shadow.ry, 0x000000, shadow.alpha));
+  }
+
+  // Rebuilds the overworld avatar from whatever the player's form, doped-in
+  // impurity and active passives currently are. Called by applyPlayerForm (a new
+  // form), by Anderson's dope (a new impurity guest on the same body) and by
+  // Franklin's panel (a passive made active or set aside) -- the
   // sprite is built once in create(), so anything that changes how the
   // player looks mid-scene has to come back through here.
   refreshPlayerCrystal() {
@@ -4016,6 +4053,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       rim: this.biome.rim,
     });
     this.player.add(this.playerCrystalGfx);
+    this.drawPlayerGround();
     this.buildMirrorGhost();
   }
 
@@ -4101,6 +4139,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       sprite.label?.destroy();
     }
 
+    playPickupSfx();
     this.qumatessence += value;
     this.game.registry.set('qumatessence', this.qumatessence);
     setQumatessence(this.tokenText, this.qumatessence);

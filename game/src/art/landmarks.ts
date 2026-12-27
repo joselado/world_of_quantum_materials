@@ -82,6 +82,29 @@ function spruce(ctx: Ctx, x: number, y: number, tall: number, color: string) {
   }
 }
 
+// A date palm: a bent trunk and fronds that arch out and hang.
+function palm(ctx: Ctx, x: number, y: number, tall: number, rand: () => number) {
+  const lean = 0.5 * (rand() - 0.5);
+  const [cx, cy] = [x + lean, y - tall];
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = css(0x7a573a);
+  ctx.lineWidth = 0.13;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x, y - tall * 0.6, cx, cy);
+  ctx.stroke();
+  for (let k = 0; k < 9; k++) {
+    const side = (k - 4) / 4;
+    const len = tall * (0.42 + 0.08 * rand());
+    ctx.strokeStyle = css(blend(0x35602f, 0x93ad4c, 0.5 + 0.5 * side));
+    ctx.lineWidth = 0.15;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.quadraticCurveTo(cx + side * len * 0.6, cy - len * (0.62 - 0.25 * Math.abs(side)), cx + side * len, cy + len * (0.75 * Math.abs(side) - 0.38));
+    ctx.stroke();
+  }
+}
+
 const LOOKS: Record<WallTheme, Look | null> = {
   // Solid ground with nothing on it has nothing to show from afar.
   rock: null,
@@ -117,79 +140,79 @@ const LOOKS: Record<WallTheme, Look | null> = {
       }
     },
   },
-  // A colonnade on its steps, under its beam: rows of one column at one
-  // distance, like all of this world, and one row of them more on top in some.
-  // Whole, since a ruin would be another world.
-  columns: {
-    w: 24,
-    h: 11,
-    size: [0.75, 1.15],
-    paint(ctx, w, h, _rand, variant) {
-      const [lit, mid, dark, cap] = [0xecd4aa, 0xc2a277, 0x7d6048, 0xf6e6c6];
-      const step = 1.5;
-      const storey = (n: number, foot: number, tall: number) => {
-        const x0 = (w - (n - 1) * step) / 2;
-        const top = foot - tall;
-        // The rows behind, in the shade.
-        for (let i = 0; i < n - 1; i++) {
-          ctx.fillStyle = css(0x8a6d52);
-          ctx.fillRect(x0 + (i + 0.5) * step - 0.2, top, 0.4, tall);
-        }
-        for (let i = 0; i < n; i++) {
-          const x = x0 + i * step;
-          const g = ctx.createLinearGradient(x - 0.34, 0, x + 0.34, 0);
-          for (const [t, c] of [[0, mid], [0.3, lit], [1, dark]]) g.addColorStop(t, css(c));
-          shape(ctx, [[x - 0.28, top], [x + 0.28, top], [x + 0.34, foot], [x - 0.34, foot]], g);
-          ctx.fillStyle = css(cap);
-          ctx.fillRect(x - 0.46, top - 0.02, 0.92, 0.24);
-          ctx.fillRect(x - 0.44, foot - 0.2, 0.88, 0.2);
-        }
-        const [a, wide] = [x0 - 0.6, (n - 1) * step + 1.2];
-        ctx.fillStyle = css(mid);
-        ctx.fillRect(a, top - 0.7, wide, 0.7);
-        ctx.fillStyle = css(cap);
-        ctx.fillRect(a - 0.2, top - 0.95, wide + 0.4, 0.3);
-        ctx.fillStyle = css(dark, 0.6);
-        ctx.fillRect(a, top - 0.14, wide, 0.14);
-        return top - 0.95;
-      };
-      const n = [15, 11, 13, 7][variant];
-      const roof = storey(n, h - 1, 4.6);
-      if (variant !== 1) storey([9, 0, 7, 3][variant], roof, 3.2);
-      const half = ((n - 1) * step) / 2;
-      for (let k = 0; k < 3; k++) {
-        ctx.fillStyle = css([cap, lit, mid][k]);
-        ctx.fillRect(w / 2 - half - 0.8 - 0.4 * k, h - 1 + k * 0.34, 2 * half + 1.6 + 0.8 * k, 0.36);
+  // Dunes, one crest behind the other: the side toward the sun, on the right,
+  // is pale, and the slip face on the left lies in shade. Palms stand at the foot
+  // of some of them.
+  palms: {
+    w: 34,
+    h: 8,
+    size: [0.75, 1.2],
+    paint(ctx, w, h, rand, variant) {
+      const sand: [number, number, number][] = [[0.62, 0.72, 1], [0.34, 0.5, 0.72], [0.74, 0.56, 0.5]];
+      for (const [k, [at, half, size]] of sand.entries()) {
+        const x = w * (at + 0.1 * (rand() - 0.5));
+        const tall = (h - 1.6) * size * (0.85 + 0.15 * rand());
+        const reach = (w * half) / 2;
+        const [x0, x1] = [Math.max(0, x - reach * 0.8), Math.min(w, x + reach * 1.2)];
+        const foot = h;
+        // Windward side, a long slow slope.
+        ctx.beginPath();
+        ctx.moveTo(x0, foot);
+        ctx.bezierCurveTo(x0 + (x - x0) * 0.5, foot, x - (x - x0) * 0.3, foot - tall * 0.95, x, foot - tall);
+        ctx.bezierCurveTo(x + (x1 - x) * 0.3, foot - tall * 0.9, x1 - (x1 - x) * 0.4, foot, x1, foot);
+        ctx.closePath();
+        ctx.fillStyle = fall(ctx, foot - tall, foot, blend(0xf4dcae, 0xdcb57c, 0.3 * k), blend(0xd0a46c, 0xb98a56, 0.3 * k));
+        ctx.fill();
+        // The slip face, under a crest that winds down to the near side.
+        const lip = x + reach * (0.1 + 0.16 * rand());
+        ctx.beginPath();
+        ctx.moveTo(x0, foot);
+        ctx.bezierCurveTo(x0 + (x - x0) * 0.5, foot, x - (x - x0) * 0.3, foot - tall * 0.95, x, foot - tall);
+        ctx.bezierCurveTo(x + 0.6, foot - tall * 0.7, x - reach * 0.24, foot - tall * 0.4, lip, foot);
+        ctx.closePath();
+        ctx.fillStyle = fall(ctx, foot - tall, foot, 0xb98c5e, 0x96683f);
+        ctx.fill();
       }
+      for (let i = 0, n = [5, 0, 8, 3][variant]; i < n; i++) palm(ctx, w * (0.16 + 0.68 * rand()), h - 0.1 - 0.5 * rand(), 1.8 + 0.9 * rand(), rand);
     },
   },
-  // Rock in steps, each one flat on top with the light along its edge.
+  // Broken shelves of rock, each tilted a little, with their scree below them and
+  // no two of a height.
   deadFloor: {
     w: 30,
     h: 8,
     size: [0.7, 1.2],
     paint(ctx, w, h, rand, variant) {
       const tint = variant % 2 ? 0x8a7a5a : 0x5d7a78;
-      let [l, r] = [0, w];
-      const steps = 3 + (variant % 2);
-      let y = h;
-      for (let k = 0; k < steps; k++) {
-        const rise = (h - 0.6) * [0.3, 0.3, 0.22, 0.18][k];
-        const batter = 0.6 + rise * 0.5;
-        const top = y - rise;
-        const c = blend(tint, 0xd8d2c0, 0.12 * k);
-        shape(ctx, [[l, y], [l + batter, top], [r - batter, top], [r, y]], fall(ctx, top, y, c, blend(c, 0x202a2c, 0.5)));
-        // The side toward the sun, on the left.
-        shape(ctx, [[l, y], [l + batter, top], [l + batter + 1.4, top], [l + 1.1, y]], css(0xf0e2c0, 0.3));
-        for (let x = l + batter + 1; x < r - batter; x += 1 + 2.4 * rand()) {
-          ctx.fillStyle = css(0x1a2224, 0.12 + 0.2 * rand());
-          ctx.fillRect(x, top + 0.2, 0.14 + 0.3 * rand(), rise - 0.2);
+      for (let k = 0; k < 3; k++) {
+        const size = [1, 0.66, 0.4][k];
+        const c = blend(tint, [0xd8d2c0, 0xb4b0a4, 0x5c625e][k], [0.24, 0.14, 0.2][k]);
+        const from = w * [0.14 + 0.2 * rand(), 0.1 * rand(), 0.36 + 0.2 * rand()][k];
+        const wide = w * [0.52, 0.5, 0.54][k];
+        const tilt = (rand() - 0.5) * 1.6;
+        // The brow: level for a stretch, then a notch or a step down.
+        const brow: [number, number][] = [];
+        let drop = 0.5 * rand();
+        for (let t = 0; t <= 1.0001; t += 0.07 + 0.06 * rand()) {
+          if (rand() < 0.4) drop = Math.max(0, drop + 1.9 * (rand() - 0.5));
+          const shoulder = Math.max(0, 0.16 - t) * 9 + Math.max(0, t - 0.8) * 12;
+          brow.push([from + wide * t, h - Math.max(0.3, (h - 1) * size - drop - shoulder * size + tilt * (t - 0.5) - 0.16 * rand())]);
         }
-        ctx.fillStyle = css(0xf4eedd, 0.9);
-        ctx.fillRect(l + batter, top, r - l - 2 * batter, 0.16);
-        l += batter + (r - l) * (0.05 + 0.16 * rand());
-        r -= batter + (r - l) * (0.05 + 0.2 * rand());
-        y = top;
+        const [l, r] = [brow[0], brow[brow.length - 1]];
+        const top = Math.min(...brow.map((p) => p[1]));
+        shape(ctx, [[l[0] - 1.6 - 2 * rand(), h], ...brow, [r[0] + 1.6 + 2 * rand(), h]], fall(ctx, top, h, c, blend(c, 0x202a2c, 0.55)));
+        // Clefts in the face, and the light along the brow.
+        for (const [x, y] of brow.slice(1, -1)) {
+          if (rand() < 0.35) continue;
+          const [deep, lean] = [(h - y) * (0.3 + 0.4 * rand()), 0.5 * (rand() - 0.5)];
+          shape(ctx, [[x - 0.12, y + 0.1], [x + 0.18, y + 0.1], [x + lean, y + deep]], css(0x141c1e, 0.3));
+        }
+        ctx.strokeStyle = css(0xf4eedd, 0.75);
+        ctx.lineWidth = 0.13;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        brow.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + 0.06) : ctx.moveTo(x, y + 0.06)));
+        ctx.stroke();
       }
     },
   },
@@ -277,42 +300,89 @@ const LOOKS: Record<WallTheme, Look | null> = {
       }
     },
   },
-  // Buttes: a cap of hard stone over shoulders that step out to the foot, lit
-  // from the left by a low sun.
+  // Buttes as the weather leaves them: a cliff with a broken brow over a long slope
+  // of its own rubble, a lower shoulder on one side only, lit from the left by a low
+  // sun.
   canyon: {
-    w: 14,
+    w: 22,
     h: 13,
     size: [0.6, 1.15],
     paint(ctx, w, h, rand, variant) {
-      const cap = w * [0.44, 0.26, 0.6, 0.16][variant];
-      const top = 0.4 + 2 * rand();
-      const tall = h - top;
-      const x = w / 2 + (rand() - 0.5);
-      const edge = [0, 0.14, 0.17, 0.42, 0.46, 0.74, 0.78, 1].map((t, i) => {
-        const out = cap / 2 + (w * 0.46 - cap / 2) * [0, 0.03, 0.1, 0.14, 0.3, 0.42, 0.62, 1][i];
-        return [top + tall * t, out * (0.95 + 0.1 * rand()), out * (0.95 + 0.1 * rand())];
-      });
-      const split = cap * (0.05 + 0.2 * rand());
-      const side = (k: 1 | 2, s: number, a: number, b: number) =>
-        shape(ctx, [[x + split, top], ...edge.map((e): [number, number] => [x + s * e[k], e[0]]), [x + split * 1.5, h]], fall(ctx, top, h, a, b));
-      side(1, -1, 0xf0c084, 0xb8663e);
-      side(2, 1, 0x94604a, 0x5c3030);
-      ctx.save();
-      ctx.beginPath();
-      edge.forEach((e, i) => (i ? ctx.lineTo(x + e[2], e[0]) : ctx.moveTo(x + e[2], e[0])));
-      for (const e of [...edge].reverse()) ctx.lineTo(x - e[1], e[0]);
-      ctx.clip();
-      for (let y = top + 0.5; y < h; y += 0.35 + 0.8 * rand()) {
-        ctx.fillStyle = css(rand() < 0.6 ? 0x7c3324 : 0xffe0ac, 0.14 + 0.24 * rand());
-        ctx.fillRect(0, y, w, 0.1 + 0.24 * rand());
+      const [cap, tallest] = [[0.3, 0.92], [0.13, 1], [0.42, 0.7], [0.2, 0.82]][variant];
+      const lean = rand() < 0.5 ? -1 : 1;
+      const x = w * (0.5 - 0.05 * lean);
+      const tall = (h - 0.5) * tallest;
+      const rubble = tall * (0.36 + 0.1 * rand());
+      const top = h - tall;
+      // The brow of the main block and of the shoulder, from left to right.
+      const brow = (from: number, to: number, y: number): [number, number][] => {
+        const out: [number, number][] = [];
+        let drop = 0;
+        for (let t = 0; t <= 1.0001; t += 0.13 + 0.08 * rand()) {
+          drop = Math.max(0, Math.min(1.1, drop + 0.9 * (rand() - 0.5)));
+          const round = 0.9 * Math.max(0, Math.abs(2 * t - 1) - 0.62) ** 1.2 * 2.4;
+          out.push([from + (to - from) * t, y + drop + round]);
+        }
+        return out;
+      };
+      // One wall of a cliff, wider at its foot and with a rough edge.
+      const wall = (px: number, py: number, foot: number, out: number): [number, number][] =>
+        [0.25, 0.5, 0.75, 1].map((t) => [px + out * (0.16 * t + 0.5 * t ** 4) + 0.26 * (rand() - 0.5), py + (foot - py) * t]);
+      const block = (left: number, right: number, y: number, foot: number, a: number, b: number) => {
+        const line = brow(left, right, y);
+        const [l, r] = [line[0], line[line.length - 1]];
+        const outline = [...wall(l[0], l[1], foot, -1.5).reverse(), ...line, ...wall(r[0], r[1], foot, 1.5)];
+        shape(ctx, outline, fall(ctx, y, foot, a, b));
+        ctx.save();
+        ctx.beginPath();
+        outline.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+        ctx.closePath();
+        ctx.clip();
+        // The side turned away from the sun, with a ragged line between the two.
+        const split = left + (right - left) * (0.5 + 0.2 * rand());
+        const dark: [number, number][] = [];
+        for (let py = y - 1; py < foot + 1; py += 0.7) dark.push([split + 0.7 * (rand() - 0.5) + (py - y) * 0.06, py]);
+        shape(ctx, [...dark, [w + 9, foot + 1], [w + 9, y - 1]], css(0x54282a, 0.42));
+        // Beds of rock, which wave a little, and the clefts that run down through them.
+        const tilt = 0.05 * (rand() - 0.5);
+        for (let py = y + 0.6; py < foot; py += 0.5 + 0.9 * rand()) {
+          ctx.strokeStyle = css(rand() < 0.6 ? 0x7c3324 : 0xffe0ac, 0.1 + 0.18 * rand());
+          ctx.lineWidth = 0.08 + 0.2 * rand();
+          ctx.beginPath();
+          for (let px = left - 3; px <= right + 3; px += 1) ctx.lineTo(px, py + tilt * (px - left) + 0.12 * Math.sin(px * 1.3 + py));
+          ctx.stroke();
+        }
+        for (const [px, py] of line) {
+          if (rand() < 0.35) continue;
+          const deep = (foot - py) * (0.35 + 0.6 * rand());
+          shape(ctx, [[px - 0.1, py], [px + 0.14, py], [px + 0.3 * (rand() - 0.5), py + deep]], css(0x3c1c1c, 0.34));
+        }
+        ctx.restore();
+        ctx.strokeStyle = css(0xffeec4, 0.75);
+        ctx.lineWidth = 0.13;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        line.forEach(([px, py], i) => (i ? ctx.lineTo(px, py + 0.06) : ctx.moveTo(px, py + 0.06)));
+        ctx.stroke();
+      };
+      const half = (w * cap) / 2;
+      const foot = h - rubble;
+      const low = top + (foot - top) * (0.35 + 0.3 * rand());
+      const [from, to] = [x + lean * half * 0.7, x + lean * (half + 1.6 + 1.6 * rand())];
+      block(Math.min(from, to), Math.max(from, to), low, foot + 0.5, 0xd99c66, 0xa4583a);
+      block(x - half, x + half, top, foot + 0.5, 0xf0c084, 0xb8663e);
+      // The rubble: steep under the cliff and running out flat.
+      const [l0, r0] = [Math.min(x - half, to) - 1.4, Math.max(x + half, to) + 1.4];
+      const slope = (sx: number, end: number): [number, number][] =>
+        [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [sx + (end - sx) * t, foot + rubble * (1 - (1 - t) ** 1.9) - 0.16 * rand() * (1 - t)]);
+      const crown: [number, number][] = [];
+      for (let px = l0; px < r0; px += 0.8 + 0.6 * rand()) crown.push([px, foot - 0.1 - 0.7 * rand()]);
+      shape(ctx, [...slope(l0, 0.2).reverse(), ...crown, ...slope(r0, w - 0.2)], fall(ctx, foot, h, 0xc98654, 0x9c5a3c));
+      for (let i = 0; i < 16; i++) {
+        const px = l0 + (r0 - l0) * rand();
+        const away = (px - x) * (0.25 + 0.3 * rand());
+        shape(ctx, [[px, foot + 0.3], [px + 0.22, foot + 0.3], [px + away + 0.5, h], [px + away - 0.2, h]], css(px < x ? 0xf2c690 : 0x5e2c28, 0.13));
       }
-      for (let i = 0; i < 9; i++) {
-        ctx.fillStyle = css(0x3c1c1c, 0.12 + 0.12 * rand());
-        ctx.fillRect(w * rand(), top + tall * 0.12, 0.08 + 0.2 * rand(), tall);
-      }
-      ctx.fillStyle = css(0xffeec4, 0.9);
-      ctx.fillRect(0, top, w, 0.2);
-      ctx.restore();
     },
   },
   // A low hill with spruce on its back, against the afterglow.

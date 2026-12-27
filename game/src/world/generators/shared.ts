@@ -120,10 +120,6 @@ export interface GeneratedMap {
   // into domains (world 3's): what its finishing step parts into bulk phases
   // and colours.
   domains?: number[][];
-  // Whether the ground was built rather than grown (World 2's cloister): the
-  // shared passes then close it in with squared, mirrored steps of masonry
-  // instead of headlands and shores.
-  built?: boolean;
   // Whether the ground is a network whose own ends already lead into the passes
   // (World 7's islands): the passes then shape their throats and leave the
   // ground behind them whole.
@@ -448,7 +444,8 @@ export interface Room {
   free: Uint8Array;
 }
 
-export function roomFor(walkable: boolean[][], clearance: number = MIN_SEGMENT_WIDTH): Room {
+// Nothing is placed in the guardian's clearing.
+export function roomFor({ walkable, mid }: GeneratedMap, scale: WorldScale, clearance: number = MIN_SEGMENT_WIDTH): Room {
   const gridH = walkable.length;
   const gridW = walkable[0].length;
   const across = 2 * clearance + 1;
@@ -464,6 +461,10 @@ export function roomFor(walkable: boolean[][], clearance: number = MIN_SEGMENT_W
       down[middle] = run >= across ? down[middle] + 1 : 0;
       if (down[middle] >= across) free[(y - clearance) * gridW + middle] = 1;
     }
+  }
+  const reach = gladeHalf(scale) + 1;
+  for (let y = Math.max(0, mid.y - reach); y <= Math.min(gridH - 1, mid.y + reach); y++) {
+    for (let x = Math.max(0, mid.x - reach); x <= Math.min(gridW - 1, mid.x + reach); x++) if (inGlade(mid, scale, x, y, 1)) free[y * gridW + x] = 0;
   }
   return { walkable, clearance, free };
 }
@@ -678,47 +679,46 @@ export function scatterTokens(
   return tokens;
 }
 
-// Forces every route from `start` to `goal` through a small gap centered on
-// `mid` -- invariant B (DESIGN.md §2/CODEMAP.md's mapgen section). Since
+// Makes the guardian's place: a round clearing about `mid`, the only way across
+// its row -- invariant B (DESIGN.md §2/CODEMAP.md's mapgen section). Since
 // `goal.y` sits strictly north of `start.y` for every world and movement is
 // single-step 4-connected (OverworldScene.tryMove), any path between them
 // must cross every row value in between at least once, `mid.y` included;
-// closing that entire row except a three-tile gap centered on `mid.x` (still
-// >= invariant A's own 2-tile floor) leaves the gap as the only crossing,
-// regardless of whatever the rest of that world's shape looks like. Run once,
-// centrally, after every per-world generator returns, rather than proven
-// per-shape -- turns four separate hard geometric proofs (worlds 1/3/7/8's
-// genuine alternate routes) into one shared pass plus the
-// reachability/chokepoint checks below.
+// closing that entire row except the clearing leaves the clearing as the only
+// crossing, regardless of whatever the rest of that world's shape looks like.
+// Run once, centrally, after every per-world generator returns, rather than
+// proven per-shape. The land rises to a hill under it
+// (scenes/overworld/terrain/relief.ts), and the guardian stands on the top.
 //
 // The guardian's row is the crest of two headlands that reach in from the
-// shores: at the gap each is that one row, and toward its root it grows to
+// shores: at the clearing each is that one row, and toward its root it grows to
 // both sides, north and south each by its own amount and with its own bights,
 // so the two never mirror each other and neither is a wall. In the worlds
-// whose surround is water, ice, lava or air it is two bays instead. In a
-// built world it is a wall with a stepped foot, the same on both sides.
+// whose surround is water, ice, lava or air it is two bays instead.
 //
-// The gap is the same three tiles at every world size, like the pass throat:
-// what makes a chokepoint one is that it is narrow next to the world it
-// interrupts, so a bigger world wants the same pinch, not a bigger one.
-// verifyChokepoint below proves invariant B by removing `mid` and its four
-// neighbours, which is exactly a gap of three: past a wider one there would
-// still be a way, and every map would fail.
-const GAP_HALF_WIDTH = 1;
-export const GAP_WIDTH = 2 * GAP_HALF_WIDTH + 1;
+// The clearing is the same at every world size but the smallest, like the pass
+// throat: it is one place, and what makes it one is that it is small next to the
+// world it stands in.
+const GLADE_HALF_WIDTH = 3;
+export const gladeHalf = (scale: WorldScale) => Math.min(GLADE_HALF_WIDTH, scale.tiles(GLADE_HALF_WIDTH));
+export const gladeWidth = (scale: WorldScale) => 2 * gladeHalf(scale) + 1;
+// Whether a tile lies in the clearing, or within `margin` tiles of it.
+export const inGlade = (mid: GridPoint, scale: WorldScale, x: number, y: number, margin = 0) => Math.hypot(x - mid.x, y - mid.y) <= gladeHalf(scale) + 0.4 + margin;
+
 // How far a headland grows to one side of its crest at the root, in tiles at
 // Meso.
 const HEADLAND_MIN = 2;
 const HEADLAND_MAX = 4.4;
-export function forceChokepoint(map: GeneratedMap, scale: WorldScale) {
-  const { walkable, mid, start, goal, built, domains } = map;
+export function openGlade(map: GeneratedMap, scale: WorldScale) {
+  const { walkable, mid, start, goal, domains } = map;
   const gridW = walkable[0].length;
   const f = scale.factor;
-  // Where the ground is a seam between two domains it is only as wide as the
-  // gap, and may run away from it at any angle, so the headlands leave it room.
+  const open = gladeHalf(scale);
+  // Where the ground is a seam between two domains it is only a few
+  // tiles wide, and may run away from it at any angle, so the headlands leave it room.
   const point = domains ? scale.tiles(4) : 0;
   for (const side of [-1, 1]) {
-    const tip = mid.x + side * (GAP_HALF_WIDTH + 1);
+    const tip = mid.x + side * (open + 1);
     const length = side < 0 ? tip + 1 : gridW - tip;
     // The root is where the ground beside the crest ends.
     let root = 1;
@@ -731,11 +731,15 @@ export function forceChokepoint(map: GeneratedMap, scale: WorldScale) {
       const flare = 0.7 + 0.7 * Math.random();
       const bights = meander(length, BIGHT_ROWS * Math.min(f, 1.5));
       for (let d = 0; d < length; d++) {
-        const grown = built ? (d >= root - scale.tiles(2) ? scale.tiles(1, 1) : 0) : d < point ? 0 : size * Math.min(1.2, d / root) ** flare + 0.8 * bights(d) * Math.min(1, d / 3);
+        const grown = d < point ? 0 : size * Math.min(1.2, d / root) ** flare + 0.8 * bights(d) * Math.min(1, d / 3);
         const thick = clamp(Math.round(grown), 0, most);
         for (let t = 0; t <= thick; t++) walkable[mid.y + dir * t][tip + side * d] = false;
       }
     }
+  }
+  for (let y = mid.y - open; y <= mid.y + open; y++) {
+    if (y <= goal.y + THROAT_ROWS || y >= start.y - THROAT_ROWS) continue;
+    for (let x = Math.max(0, mid.x - open); x <= Math.min(gridW - 1, mid.x + open); x++) if (inGlade(mid, scale, x, y)) walkable[y][x] = true;
   }
 }
 
@@ -770,7 +774,7 @@ export function reachable(walkable: boolean[][], gridW: number, gridH: number, f
 // The walkable ground actually connected to `from`, as a grid rather than
 // the yes/no `reachable` above answers. A world whose shape is a network of
 // branches (world 3's domain walls, world 7's braid) can end up with whole
-// branches severed from the route by `forceChokepoint`'s row wall, and
+// branches severed from the route by `openGlade`'s row wall, and
 // anything placed on one of those is scenery the player can see and never
 // walk to. Every placer -- generateWorldMap's own encounter-row/qumatessence
 // scatter, and OverworldScene's respawns -- takes its candidates from this
@@ -918,13 +922,13 @@ function passRows(scale: WorldScale): number {
 // that joins the mouth to the ground behind it (taperPass below) may reach
 // into.
 function passClearance(scale: WorldScale): number {
-  return scale.tiles(2);
+  return Math.max(scale.tiles(2), gladeHalf(scale) + 1);
 }
 
 // How deep a taper may actually cut, which is however much of PASS_ROWS fits
 // between the throat and the guardian's row. The guardian's chokepoint and
 // the pass are two different pieces of geography and must not land on the
-// same row: the taper runs after forceChokepoint and would overwrite its gap,
+// same row: the taper runs after openGlade and would overwrite its row,
 // leaving a world whose every route no longer goes through its guardian.
 // A guardian that stands near one end (world1.ts's, past the hedgerow, on a small
 // map) gets a shorter taper rather than a broken invariant.
@@ -954,13 +958,12 @@ export function openStartMouth(map: GeneratedMap, scale: WorldScale) {
 // runs on past the goal is the same thing at the other end. Nothing spawns here
 // (passZoneRows counts every row behind the start as pass). The road keeps the
 // throat's width and winds by a tile to either side, holding each line for two
-// rows at least and with the start's own column always on it; a built one runs
-// straight.
-export function carryEntryRoad({ walkable, start, built }: GeneratedMap) {
+// rows at least and with the start's own column always on it.
+export function carryEntryRoad({ walkable, start }: GeneratedMap) {
   const wind = meander(walkable.length - start.y, 10);
   let off = 0;
   for (let y = start.y + 1; y < walkable.length; y++) {
-    if (!built && (y - start.y) % 2 === 0 && y < walkable.length - 1) off += clamp(clamp(Math.round(1.4 * wind(y - start.y)), -PASS_HALF_WIDTH, PASS_HALF_WIDTH) - off, -1, 1);
+    if ((y - start.y) % 2 === 0 && y < walkable.length - 1) off += clamp(clamp(Math.round(1.4 * wind(y - start.y)), -PASS_HALF_WIDTH, PASS_HALF_WIDTH) - off, -1, 1);
     for (let dx = -PASS_HALF_WIDTH; dx <= PASS_HALF_WIDTH; dx++) walkable[y][start.x + off + dx] = true;
   }
 }
@@ -976,10 +979,9 @@ export function carryEntryRoad({ walkable, start, built }: GeneratedMap) {
 // produced without knowing anything about that shape. What that cannot
 // guarantee is that ground lies between them: a corridor arriving well off to
 // one side would be severed, so a road from the throat to the nearest ground
-// behind the mouth is opened explicitly. A built mouth opens in squared steps,
-// the same on both sides.
+// behind the mouth is opened explicitly.
 function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: WorldScale) {
-  const { walkable, mid, built, network } = map;
+  const { walkable, mid, network } = map;
   const gridW = walkable[0].length;
   const depth = passDepth(throat, mid, scale);
   if (depth < THROAT_ROWS) return;
@@ -987,7 +989,7 @@ function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: 
   const openHalf = scale.tiles(BASE_PASS_OPEN_HALF_WIDTH);
 
   for (const side of [-1, 1]) {
-    const opensOver = network ? THROAT_ROWS : built ? depth : clamp(depth * (0.8 + 0.7 * Math.random()), THROAT_ROWS, furthest);
+    const opensOver = network ? THROAT_ROWS : clamp(depth * (0.8 + 0.7 * Math.random()), THROAT_ROWS, furthest);
     const curve = 0.6 + 0.9 * Math.random();
     const bights = meander(opensOver, BIGHT_ROWS * Math.min(scale.factor, 1.5));
     for (let i = 0; i < opensOver; i++) {
@@ -996,8 +998,8 @@ function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: 
       for (let half = PASS_HALF_WIDTH; half <= 1.6 * openHalf; half++) if (row[throat.x + side * half]) edge = half;
       if (edge === PASS_HALF_WIDTH) edge = openHalf;
       const t = clamp((i - THROAT_ROWS + 1) / (opensOver - THROAT_ROWS + 1), 0, 1);
-      const open = built ? Math.ceil(t * 3) / 3 : t ** curve;
-      const bight = built ? 0 : 0.9 * Math.min(2, scale.factor) * bights(i) * Math.min(1, 4 * t * (1 - t));
+      const open = t ** curve;
+      const bight = 0.9 * Math.min(2, scale.factor) * bights(i) * Math.min(1, 4 * t * (1 - t));
       const half = i < THROAT_ROWS ? PASS_HALF_WIDTH : Math.max(PASS_HALF_WIDTH, Math.round(PASS_HALF_WIDTH + (edge - PASS_HALF_WIDTH) * open + bight));
       for (let x = throat.x + side * (half + 1); x >= 0 && x < gridW; x += side) row[x] = false;
     }
@@ -1036,17 +1038,20 @@ export function passZoneRows(start: GridPoint, goal: GridPoint, mid: GridPoint, 
   for (let i = 0; i < passDepth(goal, mid, scale); i++) rows.add(goal.y + i);
   for (let i = 0; i < passDepth(start, mid, scale); i++) rows.add(start.y - i);
   for (let y = start.y + 1; y < gridH; y++) rows.add(y);
+  // And the middle of the guardian's clearing, which is the guardian's.
+  for (let y = mid.y - 1; y <= mid.y + 1; y++) rows.add(y);
   return rows;
 }
 
-// Invariant B's own check: with `mid` and its 4 immediate neighbors removed
-// from the walkable set, start must NOT be able to reach goal -- confirming
-// forceChokepoint's gap really is the sole crossing (and catching the rare
+// Invariant B's own check: with the clearing's own tiles on the guardian's row
+// removed from the walkable set, start must NOT be able to reach goal --
+// confirming openGlade's clearing really is the sole crossing (and catching the rare
 // case where the gap itself ended up disconnected from the rest of that
 // world's shape, which the retry loop in mapgen.ts handles).
 export function verifyChokepoint(walkable: boolean[][], gridW: number, gridH: number, start: GridPoint, goal: GridPoint, mid: GridPoint, ground = flatGround(walkable, gridW, gridH)): boolean {
-  const { x, y } = mid;
-  return !reachable(walkable, gridW, gridH, start, goal, [mid, { x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }], ground);
+  const across = [mid];
+  for (const side of [-1, 1]) for (let x = mid.x + side; walkable[mid.y][x]; x += side) across.push({ x, y: mid.y });
+  return !reachable(walkable, gridW, gridH, start, goal, across, ground);
 }
 
 // Every tile strictly between `from` and `to` that no route can avoid: take

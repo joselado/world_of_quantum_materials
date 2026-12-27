@@ -1,51 +1,35 @@
 import { CHARCOAL, CHALK, YELLOW_OCHRE, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { PALM_GREEN, palmTree } from './scenery';
 
-// The Stone Lattice: hard midday sun on an open cloister, identical columns
-// at one spacing with dark shadow between them. Its own earths are the
-// sandstone of the shafts and the terracotta that lines them; the bleached
-// capitals are chalk and the cast shadow is charcoal.
+// The Stone Lattice: hard midday sun on a desert, identical palms at one
+// spacing. Its own earths are the sandstone of the ground, the terracotta of its
+// shade and the green of the fronds; the cast shadow is charcoal.
 const SANDSTONE = 0xc9ad84;
 const TERRACOTTA = 0xb05a36;
-// The dead teal of the sunken domains past the hall, one of the two pigments
+// The dead teal of the sunken domains past the desert, one of the two pigments
 // the next world owns. It is used only for the sign of that world.
 const DEAD_TEAL = 0x44706c;
 
 type Pt = { x: number; y: number };
 
-// One column: a sandstone shaft lined in terracotta on a terracotta plinth,
-// a bleached capital, and the short shadow midday gives it. Every column is
-// the same sign, and a painter places them without any drift, since the
-// spacing is the physics.
-function column(g: G, rnd: Rnd, x: number, base: number, height: number, w = 8) {
-  const top = base - height;
-  g.fillStyle(CHARCOAL, 0.7);
+// One palm and the short shadow midday gives it. Every palm is the same sign, and a
+// painter places them without any drift, since the spacing is the physics.
+function palm(g: G, rnd: Rnd, x: number, base: number, height: number) {
+  g.fillStyle(CHARCOAL, 0.55);
   g.fillPoints(
     [
-      { x: x - w / 2, y: base },
-      { x: x + w / 2 + w * 0.8, y: base + 1 },
-      { x: x + w / 2 + w * 0.9, y: base + 4 },
-      { x: x - w / 2 + 1, y: base + 3.5 },
+      { x: x - 3, y: base },
+      { x: x - 13, y: base + 2 },
+      { x: x - 14, y: base + 4 },
+      { x: x + 3, y: base + 2.4 },
     ],
     true
   );
-  g.fillStyle(SANDSTONE, 0.82);
-  g.fillPoints(
-    [
-      { x: x - w / 2, y: base },
-      { x: x - w / 2 + 0.6, y: top + 2 },
-      { x: x + w / 2 - 0.6, y: top + 2 },
-      { x: x + w / 2, y: base },
-    ],
-    true
-  );
-  handLine(g, rnd, x - w / 2, base, x - w / 2 + 0.6, top + 2, 1.4, TERRACOTTA, 0.9);
-  handLine(g, rnd, x + w / 2, base, x + w / 2 - 0.6, top + 2, 1.4, TERRACOTTA, 0.9);
-  handLine(g, rnd, x - w / 2 - 2, base - 1.2, x + w / 2 + 2, base - 1.2, 3, TERRACOTTA, 0.95);
-  handLine(g, rnd, x - w / 2 - 2.5, top + 1.6, x + w / 2 + 2.5, top + 1.6, 3.6, CHALK, 0.97);
+  palmTree(g, rnd, x, base + 1, height);
 }
 
-// The pale stone floor the columns stand in: one thin strip of sandstone.
+// The pale ground the palms stand in: one thin strip of sandstone.
 function floorStrip(g: G, rnd: Rnd, from: number, to: number, base: number) {
   wash(
     g,
@@ -151,13 +135,13 @@ function quartzGrains(g: G, rnd: Rnd, corners: Pt[], grains: { corners: number[]
   }
 }
 
-// The Stone Lattice's first chapter. A colonnade: the same column at exactly
+// The Stone Lattice's first chapter. A row of palms: the same palm at exactly
 // the same spacing across the whole plate, running off both ends of it. And
 // through it one chalk wave, the Bloch state: it rises by the same amount in
-// every bay and belongs to none of them, and like the columns it does not
+// every bay and belongs to none of them, and like the palms it does not
 // end at the edge of the plate. Shift the picture by one bay and it is the
 // same picture, which is the symmetry the chapter names.
-const paintColonnade: PlatePainter = (g, r, rnd) => {
+const paintPalms: PlatePainter = (g, r, rnd) => {
   const right = r.x + r.w;
   const base = r.y + r.h - 11;
   const height = 66;
@@ -166,16 +150,16 @@ const paintColonnade: PlatePainter = (g, r, rnd) => {
   const level = base - height * 0.52;
 
   floorStrip(g, rnd, r.x, right, base);
-  for (let i = 0; i < 12; i++) column(g, rnd, first + i * bay, base, height);
-  // Crest in the middle of each bay, trough at each column.
+  for (let i = 0; i < 12; i++) palm(g, rnd, first + i * bay, base, height);
+  // Crest in the middle of each bay, trough at each palm.
   chalkCurve(g, rnd, r.x + 1, right - 1, (x) => level + 11 * Math.cos((2 * Math.PI * (x - first)) / bay));
 };
 
-// The Stone Lattice's second chapter. First the floor: tiles of two kinds
-// laid in turn, and a tie over each pair, so the thing that repeats is the
-// pair and not the tile. Then the colonnade with a dot on the floor wherever
-// the repetition asks for a column. One column stands a quarter of a bay off
-// its dot. The wave is gone from every bay but the one that column widened,
+// The Stone Lattice's second chapter. First the cell: small
+// palms seen from above, of two kinds in turn, and a tie over each pair, so the
+// thing that repeats is the pair and not the palm. Then the row with a dot on
+// the ground wherever the repetition asks for a palm. One palm stands a quarter of
+// a bay off its dot. The wave is gone from every bay but the one that palm widened,
 // where a single hump is left that dies out on both sides: a state trapped in
 // one place, which is what a break in the repetition does to a Bloch state.
 const paintOutOfStep: PlatePainter = (g, r, rnd) => {
@@ -186,7 +170,7 @@ const paintOutOfStep: PlatePainter = (g, r, rnd) => {
   const bay = 32;
   const level = base - height * 0.52;
 
-  // Four cells of two tiles. The ties join the first tile to the second, the
+  // Four cells of two crowns. The ties join the first crown to the second, the
   // third to the fourth, and never reach across from one cell to the next.
   const tile = 15;
   const tileTop = mid - 2;
@@ -194,15 +178,11 @@ const paintOutOfStep: PlatePainter = (g, r, rnd) => {
     const x = r.x + 10 + cell * (2 * tile + 5);
     for (let k = 0; k < 2; k++) {
       const tx = x + k * tile;
-      const corners = [
-        { x: tx + 0.8, y: tileTop },
-        { x: tx + tile - 0.8, y: tileTop },
-        { x: tx + tile - 0.8, y: tileTop + tile },
-        { x: tx + 0.8, y: tileTop + tile },
-      ];
-      g.fillStyle(k === 0 ? SANDSTONE : TERRACOTTA, 0.85);
-      g.fillPoints(corners, true);
-      handPath(g, rnd, corners, 1.3, CHARCOAL, 0.8, true);
+      const [px, py] = [tx + tile / 2, tileTop + tile / 2];
+      for (let ray = 0; ray < 8; ray++) {
+        const at = (ray / 8) * Math.PI * 2 + 0.2;
+        handLine(g, rnd, px, py, px + Math.cos(at) * 6, py + Math.sin(at) * 6, 1.7, k === 0 ? PALM_GREEN : TERRACOTTA, 0.95);
+      }
     }
     handPath(
       g,
@@ -225,12 +205,12 @@ const paintOutOfStep: PlatePainter = (g, r, rnd) => {
   floorStrip(g, rnd, first - 16, right, base);
   for (let i = 0; first + i * bay < right - 6; i++) {
     const x = first + i * bay;
-    column(g, rnd, i === moved ? x + shift : x, base, height);
+    palm(g, rnd, i === moved ? x + shift : x, base, height);
     g.fillStyle(CHALK, 0.95);
     g.fillCircle(x, base + 8, 1.5);
   }
 
-  // The trapped state, in the bay the moved column made wider.
+  // The trapped state, in the bay the moved palm made wider.
   const well = first + (moved - 0.5) * bay + shift / 2;
   const hump = (x: number) => level + 9 - 23 * Math.exp(-((x - well) * (x - well)) / (2 * 10.5 * 10.5));
   chalkCurve(g, rnd, well - 27, well + 27, hump);
@@ -288,7 +268,7 @@ const GOLEM_GRAINS: { corners: number[]; degrees: number }[] = [
 ];
 
 // The Stone Lattice's third chapter. The bays narrow: on both sides the
-// columns close in, and where they are closest stands the Polycrystalline
+// palms close in, and where they are closest stands the Polycrystalline
 // Silica Golem. Its body is grains of quartz, each one a small perfect
 // lattice of dots, each turned at its own angle, with pale seams of glass
 // between them that carry no dots. Every grain still repeats; they do not
@@ -302,8 +282,8 @@ const paintSilicaGolem: PlatePainter = (g, r, rnd) => {
   floorStrip(g, rnd, r.x, right, base);
   let x = r.x + 13;
   for (const gap of [36, 28, 22, 17, 0]) {
-    column(g, rnd, x, base, height);
-    column(g, rnd, r.x + right - x, base, height);
+    palm(g, rnd, x, base, height);
+    palm(g, rnd, r.x + right - x, base, height);
     x += gap;
   }
 
@@ -341,7 +321,7 @@ const BLOCK_DEGREES = [8, 38, 68, 52, 82, 22];
 // seams of glass. Then the same block after the glass has crystallized: no
 // seams, one lattice of dots from side to side, and a chalk wave crossing all
 // of it at one height, a state spread over the whole. No figure stands in the
-// narrow bay; past its two columns the floor breaks into the next world's
+// narrow bay; past its two palms the ground breaks into the next world's
 // flat dead domains, one teal and one ochre, with a single lit ledge between.
 const paintOneLattice: PlatePainter = (g, r, rnd) => {
   const right = r.x + r.w;
@@ -380,11 +360,11 @@ const paintOneLattice: PlatePainter = (g, r, rnd) => {
   const waveLevel = blockTop + (rows * ch) / 2;
   chalkCurve(g, rnd, after + 4, after + cols * cw - 4, (x) => waveLevel + 7 * Math.sin((2 * Math.PI * (x - after)) / (4 * SPACING)));
 
-  // The narrow bay of the pass, empty, on the last of the floor.
+  // The narrow bay of the pass, empty, on the last of the sand.
   const pass = r.x + r.w * 0.64;
   floorStrip(g, rnd, pass - 22, pass + 34, base);
-  column(g, rnd, pass, base, 66);
-  column(g, rnd, pass + 18, base, 66);
+  palm(g, rnd, pass, base, 66);
+  palm(g, rnd, pass + 18, base, 66);
 
   // The next world: two flat domains and the ledge between them.
   const left = pass + 46;
@@ -404,7 +384,7 @@ const paintOneLattice: PlatePainter = (g, r, rnd) => {
 };
 
 export const PLATES: Record<string, PlatePainter> = {
-  '2-history': paintColonnade,
+  '2-history': paintPalms,
   '2-decoherence': paintOutOfStep,
   '2-pass': paintSilicaGolem,
   '2-release': paintOneLattice,

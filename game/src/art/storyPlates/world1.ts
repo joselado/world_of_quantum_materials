@@ -1,5 +1,6 @@
 import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { palmTree } from './scenery';
 
 // The Mean Fields: morning, wheat and a hedge, forest on both sides. Its own
 // earths are a spring green for the fields and a darker one for the hedge.
@@ -177,25 +178,6 @@ function standingStones(g: G, rnd: Rnd, x: number, base: number, gap: number, he
   };
   stone(x - gap / 2, height);
   stone(x + gap / 2, height * 0.9);
-}
-
-// A column of the hall that lies past the stones, as the next world paints
-// it: a shaft with a bleached capital.
-function column(g: G, rnd: Rnd, x: number, base: number, height: number, w: number) {
-  const top = base - height;
-  g.fillStyle(YELLOW_OCHRE, 0.75);
-  g.fillPoints(
-    [
-      { x: x - w / 2, y: base },
-      { x: x - w / 2 + 0.4, y: top + 2 },
-      { x: x + w / 2 - 0.4, y: top + 2 },
-      { x: x + w / 2, y: base },
-    ],
-    true
-  );
-  handLine(g, rnd, x - w / 2, base, x - w / 2 + 0.4, top + 2, 1.3, RED_OCHRE, 0.85);
-  handLine(g, rnd, x + w / 2, base, x + w / 2 - 0.4, top + 2, 1.3, RED_OCHRE, 0.85);
-  handLine(g, rnd, x - w / 2 - 2, top + 1, x + w / 2 + 2, top + 1, 3, CHALK, 0.95);
 }
 
 const centre = (poly: Pt[]): Pt => ({
@@ -511,7 +493,7 @@ const AGREED: (-1 | 1)[] = MIXED.map(() => -1);
 // after the boundaries let go: they are only dotted lines, and every stalk
 // points the same way, one choice held everywhere at once. No figure stands
 // between the stones: the ground there is open, and past it is the first
-// sign of the next world, a row of identical columns.
+// sign of the next world, a row of identical palms.
 const paintAnneal: PlatePainter = (g, r, rnd) => {
   const mid = r.y + r.h / 2;
   const right = r.x + r.w;
@@ -525,11 +507,11 @@ const paintAnneal: PlatePainter = (g, r, rnd) => {
   siliconBlock(g, rnd, corners, r.x + 142, blockTop, AGREED, true);
 
   const sx = r.x + r.w * 0.76;
-  // The forest hems the field as far as the stones; past them is the hall.
+  // The forest hems the field as far as the stones; past them is the desert.
   forest(g, rnd, r.x + 5, sx + 24, top, bottom);
   standingStones(g, rnd, sx, mid + 16, 38, 31);
   for (let i = 0; i < 4; i++) {
-    column(g, rnd, right - 53 + i * 15, mid + 16, 22, 6);
+    palmTree(g, rnd, right - 53 + i * 15, mid + 16, 22);
   }
 };
 

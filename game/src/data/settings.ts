@@ -51,7 +51,7 @@ export function defaultFontScale(): number {
   return isHandheldDevice() ? FONT_SCALE_PRESETS[2].value : FONT_SCALE_PRESETS[1].value;
 }
 
-// Same Settings panel, Presentation: which of the two soundtracks
+// Same Settings panel, Sound: which of the two soundtracks
 // (audio/music.ts's SCORES for "Classic", audio/modernScores.ts for "Modern")
 // MusicEngine.play() draws from, plus "Mute" for no score at all. Turning the music off is a setting rather
 // than a key: it is a preference a player makes once and keeps, so it belongs
@@ -76,6 +76,26 @@ export const MUSIC_STYLE_PRESETS: MusicStylePreset[] = [
 ];
 
 export const DEFAULT_MUSIC_STYLE = MUSIC_STYLE_PRESETS[0].value; // Classic -- the original soundtrack stays the default
+
+// Same Settings panel, Sound: how loud the score and the effects are, each as
+// the gain of its own bus (audio/music.ts's setVolumes). Full is the level the
+// two are mixed at. The steps are even to the ear and not in the number: each
+// is about eight decibels under the one above it. The music has no Off here, since Mute among the styles is
+// that, and it stops the score being made at all.
+export interface VolumePreset {
+  label: string;
+  value: number;
+}
+
+export const MUSIC_VOLUME_PRESETS: VolumePreset[] = [
+  { label: 'Low', value: 0.16 },
+  { label: 'Medium', value: 0.4 },
+  { label: 'Full', value: 1 },
+];
+
+export const SFX_VOLUME_PRESETS: VolumePreset[] = [{ label: 'Off', value: 0 }, ...MUSIC_VOLUME_PRESETS];
+
+export const DEFAULT_VOLUME = 1; // Full, for both
 
 // Same Settings panel, Gameplay: how hard the world curve hits, a
 // multiplier applied to every stat data/balance.ts's enemyStatsForWorld
@@ -209,19 +229,19 @@ export function touchControlsActive(mode: TouchControlsMode): boolean {
 
 // The Settings panel's own top-level grouping (scenes/panels/hubStations.ts's
 // showSettingsPanel): the panel shows one category at a time, picked from a
-// strip of category buttons under its title. Ten rows at that panel's own
+// strip of category buttons under its title. Twelve rows at that panel's own
 // row height do not fit the canvas at the largest text-size preset -- a value
 // plate alone is ~43px tall there, so no row is shorter than ~55px, and a row
 // carrying a multi-line "when" runs to ~100px, once the panel's title, its
-// Close button and its margins are paid for. Three categories is what keeps
+// Close button and its margins are paid for. The categories are what keeps
 // every value plate on screen and directly clickable, which is the property
 // this panel is built around: a setting's whole range readable at a glance
 // rather than cycled through one step at a time. The ceiling is measured
 // height, not a row count: Story's three rows already reach 457 of the
 // canvas's 480 pixels at Large (its Text Length row carries a five-line
-// "when") and Presentation's four reach 448, so measure before adding a row
+// "when"), so measure before adding a row
 // anywhere (STYLE.md's Settings panel section carries the current numbers).
-export type SettingsCategoryId = 'gameplay' | 'story' | 'presentation';
+export type SettingsCategoryId = 'gameplay' | 'story' | 'presentation' | 'sound';
 
 export interface SettingsCategory {
   id: SettingsCategoryId;
@@ -232,6 +252,7 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   { id: 'gameplay', label: 'Gameplay' },
   { id: 'story', label: 'Story' },
   { id: 'presentation', label: 'Presentation' },
+  { id: 'sound', label: 'Sound' },
 ];
 
 export const DEFAULT_SETTINGS_CATEGORY: SettingsCategoryId = SETTINGS_CATEGORIES[0].id;

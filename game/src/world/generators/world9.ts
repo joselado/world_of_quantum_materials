@@ -76,7 +76,7 @@ export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint
   // smallest there is gets a last try, and a plain too narrow even for that is
   // rolled again.
   const punch = (map: GeneratedMap): boolean => {
-    const room = roomFor(map.walkable, scale.tiles(1, MIN_SEGMENT_WIDTH));
+    const room = roomFor(map, scale, scale.tiles(1, MIN_SEGMENT_WIDTH));
     const vacate = (tiles: GridPoint[]) => placeIsland(room, tiles, () => true) !== null;
     let vacancies = 0;
     for (let v = count(VACANCY_COUNT_MIN, VACANCY_COUNT_MAX); v > 0; v--) if (vacate(blob(VACANCY_RADIUS_MIN, VACANCY_RADIUS_MAX).tiles)) vacancies++;

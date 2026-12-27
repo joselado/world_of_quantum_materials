@@ -104,25 +104,25 @@ the grass is plain silicon again.
 
 ## 2. The Stone Lattice
 
-<img src="../screenshots/storyline-world-2.png" width="420" alt="The Stone Lattice: rows of fluted sandstone columns on both sides of a pale stone floor">
+<img src="../screenshots/storyline-world-2.png" width="420" alt="The Stone Lattice: date palms in straight rows on both sides of pale sand">
 
 *Symmetries, tight-binding, and Bloch states.*
 
-Somebody built this, and nobody remembers who, or why they could not stop.
-Sandstone columns repeat one pattern in both directions, for as far as you
-can see. Walk one bay and you have walked them all. The surveyor counted
-columns until lunch, and then she wrote: *"See above."*
+The stone here wore down to sand long ago, and only its lattice stayed. A
+palm stands on every site, one pattern in both directions, for as far as you
+can see, and nobody planted them. Walk one cell and you have walked them all.
+The surveyor counted palms until lunch, and then she wrote: *"See above."*
 
 A pattern this strict is a law. An electron that obeys it cannot belong to
-one bay, so it belongs to all of them at once, and it flows through the
-stone, and not one column stops it. This is a **Bloch state**. The aisles
-alternate, narrow and wide, so a cell of the pattern holds two columns. A
+one palm, so it belongs to all of them at once, and it flows through the
+grove, and not one trunk stops it. This is a **Bloch state**. The aisles
+alternate, narrow and wide, so a cell of the pattern holds two palms. A
 wave can be in step on the two or out of step, and an **energy gap** opens
 between.
 
-The Decoherence does not need to break the stone. It nudges one column a
-finger out of step, and then another. The wave loses the beat, scatters from
-column to column, and forgets where it was going.
+The Decoherence does not need to fell a single palm. It nudges one a
+finger out of line, and then another. The wave loses the beat, scatters from
+palm to palm, and forgets where it was going.
 
 At the end leans the **Polycrystalline Silica Golem**, clouded quartz that
 ticks like glass as it cools. "Every grain of me still repeats. Just ask
@@ -130,7 +130,7 @@ them to agree on where." It says that staying where you are put is very
 restful. Beat it, and the glass between its grains crystallizes. A wave runs
 through the whole of it and out the other side.
 
-*You reached the end of the hall. The columns go on without you, and the pattern still repeats.*
+*You reached the end of the grove. The palms go on without you, and the pattern still repeats.*
 
 ---
 
@@ -140,7 +140,7 @@ through the whole of it and out the other side.
 
 *Topological band theory.*
 
-The hall ends, and so does the floor. Below lie sunken plains of broken
+The palms end, and so does the sand. Below lie sunken plains of broken
 rock, one color here and another there, and nothing moves on any of them.
 *"Do not climb down,"* wrote the surveyor, and underlined it. Then: *"Walk
 where they disagree."*
@@ -347,7 +347,7 @@ that is not road here is lava. At the edge of it stand the surveyor's boots,
 side by side on the warm rock, toes pointing home.
 
 The ground is patched from places you know: a bit of wheat field, a strip of
-ledge, a slab of ice, and the drums of a column that did not stay built. In
+ledge, a slab of ice, and a few palms still in line. In
 the Lab they say that a perfect crystal keeps its secrets. Take one atom
 out, and listen. The electrons ring around the vacancy, like water around a
 stone, and the rings tell you what kind of crystal you are standing on. Put

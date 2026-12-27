@@ -22,8 +22,8 @@ export const PREMISE =
 // the lost light is cost already paid, and stays paid. Keyed by the world
 // just beaten, not the one being entered.
 export const STORY_BEATS: Partial<Record<number, string>> = {
-  1: 'A crack runs through the silicon, and it is the good kind. Boundaries dissolve, grain turns to meet grain, and a thousand choices settle into one. What lies down in the grass is plain silicon again, whole and at home, and the two branches keep their choice. Ahead the trees stop in a straight line, and behind them stand columns, all alike. The Decoherence is in there already. The third column does not stand quite straight.',
-  2: 'The glass between the grains crystallizes, bay after bay falls into step, and a wave runs through the whole of it and out the other side. It is one lattice now. It goes back to the stone it was cut from, and the hall keeps its beat. Past the last columns the floor breaks off. Two colors of dead rock lie below, and between them runs a bright ledge, just wide enough if you do not look down.',
+  1: 'A crack runs through the silicon, and it is the good kind. Boundaries dissolve, grain turns to meet grain, and a thousand choices settle into one. What lies down in the grass is plain silicon again, whole and at home, and the two branches keep their choice. Ahead the wood thins out into sand, and on the sand stand palms, all in line. The Decoherence is in there already. The third palm does not stand quite in its place.',
+  2: 'The glass between the grains crystallizes, cell after cell falls into step, and a wave runs through the whole of it and out the other side. It is one lattice now. It goes back to the sand it came from, and the grove keeps its beat. Past the last palms the ground breaks off. Two colors of dead rock lie below, and between them runs a bright ledge, just wide enough if you do not look down.',
   3: 'The tarnish clears, and the light along its edges takes a step. Then another. The magnetic flaws are gone, spin is locked to direction again, and the current walks around every hole that is left. The seam holds, and the bismuth telluride goes home to its ledges. There is thunder ahead. Down there the land lies under water, and the storm above it has never moved on. The road goes straight in.',
   4: 'Sheet by sheet the dark layers line up. One channel closes its loop along the edge, and the crystal carries a whole number again, whatever you throw at it. It wades back into the flood, and the orbits close. The rain grows thin, because it is turning into snow. Beyond the last shore lies a glacier where a current, once started, never stops. They say something hides there in two halves.',
   5: 'The weak links fuse, one after another, with a sound like a lake freezing over. There is no treaty between the pieces now, because there are no pieces. One wave fills the crystal, and it slides back under the floes. The two halves drift apart and keep their secret. Behind the last ridge the sky is green, and you can hear a sea. Its waves are made of spin, and fewer arrive every night.',
@@ -38,8 +38,8 @@ export const STORY_BEATS: Partial<Record<number, string>> = {
 // beat's two moves, the release observed as physics and the look forward, and
 // gives up the rest.
 export const STORY_BEATS_BRIEF: Partial<Record<number, string>> = {
-  1: "The silicon's boundaries dissolve, and a thousand choices settle into one. Ahead stand columns, all alike. The Decoherence is in there already, and one column leans.",
-  2: 'The glass crystallizes, and a wave runs through the whole quartz again. Past the last columns the floor breaks off into dead rock and bright ledges.',
+  1: "The silicon's boundaries dissolve, and a thousand choices settle into one. Ahead stand palms, all in line. The Decoherence is in there already, and one of them is out of place.",
+  2: 'The glass crystallizes, and a wave runs through the whole quartz again. Past the last palms the ground breaks off into dead rock and bright ledges.',
   3: 'The magnetic flaws heal, and the current walks around every hole again. Ahead there is thunder, over land that lies under water. The road goes in.',
   4: 'Layer by layer it lines up, and its edge closes on a whole number. The rain turns into snow. Beyond lies a glacier without resistance.',
   5: 'The weak links fuse, and one wave fills the black crystal. Behind the last ridge you hear a sea. Its waves are made of spin.',
@@ -55,7 +55,7 @@ export const STORY_BEATS_BRIEF: Partial<Record<number, string>> = {
 // to that generic line for a world with no entry here.
 export const WORLD_GOAL_TEXT: Partial<Record<number, string>> = {
   1: 'You reached the far edge of the fields. The branches still hold.',
-  2: 'You reached the end of the hall. The columns go on without you, and the pattern still repeats.',
+  2: 'You reached the end of the grove. The palms go on without you, and the pattern still repeats.',
   3: 'You reached the last ledge. The seam still runs, unbroken.',
   4: 'You reached the last fork of the flats. One orbit still closes.',
   5: 'You reached the far ice. The phase still holds.',

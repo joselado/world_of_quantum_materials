@@ -1554,6 +1554,12 @@ const SCHEDULE_TICK_MS = 250;
 class MusicEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  // What the player's two volumes act on, each between its sounds and the
+  // master: every session of a score hangs on one, every effect on the other.
+  private musicBus: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
+  private musicVolume = 1;
+  private sfxVolume = 1;
   // One second of white noise per context, which a source that sounds for
   // longer loops: the live one's, and an offline render's own (renderScore),
   // since a buffer is built at its context's sample rate.
@@ -1579,6 +1585,12 @@ class MusicEngine {
     if (!this.ctx) {
       this.ctx = new AudioContext();
       this.master = this.buildMasterBus(this.ctx);
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.gain.value = this.musicVolume;
+      this.musicBus.connect(this.master);
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.value = this.sfxVolume;
+      this.sfxBus.connect(this.master);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
     return this.ctx;
@@ -1590,7 +1602,7 @@ class MusicEngine {
   // without clipping. Built once for the live context (ensureCtx) and once
   // per offline render (renderScore), so a render is mixed as the game is.
   // The compressor stays alive by being wired between the two, so only the
-  // master gain, which play() and getSfxBus() hand voices to, is returned.
+  // master gain, which the live engine's two volume buses feed, is returned.
   private buildMasterBus(ctx: BaseAudioContext): GainNode {
     const master = ctx.createGain();
     master.gain.value = 1;
@@ -1818,6 +1830,17 @@ class MusicEngine {
     }
   }
 
+  // The player's two volumes (data/settings.ts's MUSIC_VOLUME_PRESETS and
+  // SFX_VOLUME_PRESETS), as gains from 0 to 1. A short ramp, so a change made
+  // while something sounds does not click.
+  setVolumes(musicVolume: number, sfxVolume: number) {
+    this.musicVolume = musicVolume;
+    this.sfxVolume = sfxVolume;
+    if (!this.ctx) return;
+    this.musicBus!.gain.setTargetAtTime(musicVolume, this.ctx.currentTime, 0.03);
+    this.sfxBus!.gain.setTargetAtTime(sfxVolume, this.ctx.currentTime, 0.03);
+  }
+
   play(which: string) {
     // Tracked whatever the style is, so the engine always knows which score
     // the game is asking for even while muted.
@@ -1887,7 +1910,7 @@ class MusicEngine {
 
     const sessionGain = ctx.createGain();
     sessionGain.gain.value = 0;
-    sessionGain.connect(this.master!);
+    sessionGain.connect(this.musicBus!);
     sessionGain.gain.linearRampToValueAtTime(1, now + 0.15);
     const session = open(sessionGain);
     this.active = session;
@@ -2018,8 +2041,8 @@ class MusicEngine {
     if (this.wanted) this.play(this.wanted);
   }
 
-  // Dips the currently-playing track's volume (its own session gain, not the
-  // master bus the sfx share) and brings it back up, so the score
+  // Dips the currently-playing track's volume (its own session gain, which no
+  // effect goes through) and brings it back up, so the score
   // visibly "gets out of the way" while an attack effect's sound plays.
   // Re-entrant: cancels any duck already in flight and reschedules the full
   // envelope from the current value, so back-to-back attacks (player then
@@ -2037,19 +2060,21 @@ class MusicEngine {
   }
 
   // Shared context/bus for one-shot sound effects (sfx.ts) -- downstream of
-  // duck(), so an effect's own sound isn't swallowed by its own duck. Sfx sit
-  // on the master bus rather than inside a score's session gain, so the
-  // Settings panel's Mute style silences the music without silencing them.
+  // duck(), so an effect's own sound isn't swallowed by its own duck. Sfx have
+  // a bus of their own beside the score's, so the Mute style and the music
+  // volume leave them alone, and the effects volume leaves the music alone.
   // Also hands back the same cached noise buffer/drive curve the music tracks
-  // use, so sfx doesn't need its own copies.
+  // use, so sfx doesn't need its own copies. `master` is where everything the
+  // player hears comes together, for a check that listens to it.
   getSfxBus(): {
     ctx: AudioContext;
     dest: GainNode;
+    master: GainNode;
     noiseBuffer: AudioBuffer;
     driveCurve: Float32Array<ArrayBuffer>;
   } {
     const ctx = this.ensureCtx();
-    return { ctx, dest: this.master!, noiseBuffer: this.getNoiseBuffer(ctx), driveCurve: this.getDriveCurve() };
+    return { ctx, dest: this.sfxBus!, master: this.master!, noiseBuffer: this.getNoiseBuffer(ctx), driveCurve: this.getDriveCurve() };
   }
 
   // Schedules the notes of one pass through `track`, the pass that begins at

@@ -8,9 +8,32 @@
        pan the page instead of walking. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>World of Quantum Materials</title>
-  <!-- The player's own crystal, as a data URI rather than a file: this game
-       ships no image assets (every sprite is drawn at runtime), and the
-       standalone single-file build has nowhere to fetch one from anyway. -->
+  <meta name="description" content="You are a quantum material. A role-playing game in the browser: walk ten worlds of condensed matter physics and battle real compounds with the quasiparticles your own lattice can host." />
+  <!-- What a link to the game shows where it is shared. These readers do not
+       run the page, and need the picture's whole address. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="World of Quantum Materials" />
+  <meta property="og:title" content="World of Quantum Materials" />
+  <meta property="og:description" content="You are a quantum material. Walk ten worlds and battle real compounds with the quasiparticles your own lattice can host. Free, in the browser." />
+  <meta property="og:url" content="https://joselado.github.io/world_of_quantum_materials/" />
+  <meta property="og:image" content="https://joselado.github.io/world_of_quantum_materials/preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="The title screen of the game: crystals floating over a map of the ten worlds." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0b0d1e" />
+  <!-- site only: files beside the page, which the single-file copy has not
+       (scripts/bundle.mjs takes this block out). They let a phone or a computer
+       install the game as an app, full screen and with its own icon. -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Quantum Materials" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- /site only -->
+  <!-- The player's own crystal, as a data URI rather than a file: the game
+       itself loads no image (every sprite is drawn at runtime), and the
+       standalone single-file build has nowhere to fetch one from. -->
   <link
     rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,16 16,30 2,16' fill='%233fb8d8'/%3E%3Cpolygon points='16,2 30,16 16,16' fill='%238fe6f5'/%3E%3Cpolygon points='16,2 2,16 16,16' fill='%2364d2ea'/%3E%3C/svg%3E"

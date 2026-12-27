@@ -29,13 +29,13 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
   },
   2: {
     page1:
-      'Somebody built this. Nobody remembers who, or why they could not stop. The columns repeat one pattern, in both directions, for as far as you can see. Walk one bay and you have walked them all. The surveyor counted columns until lunch, and then she wrote: "See above."\n\nA pattern this strict is a law. An electron that obeys it cannot belong to one bay, so it belongs to all of them at once. It flows through the stone, and not one column stops it. This is a Bloch state.',
+      'The stone here wore down to sand long ago, and only its lattice stayed. A palm stands on every site, one pattern in both directions, for as far as you can see. Nobody planted them. Walk one cell and you have walked them all. The surveyor counted palms until lunch, and then she wrote: "See above."\n\nA pattern this strict is a law. An electron that obeys it cannot belong to one palm, so it belongs to all of them at once. It flows through the grove, and not one trunk stops it. This is a Bloch state.',
     page2:
-      'The aisles alternate, narrow and wide, so a cell holds two columns. A wave can be in step on the two or out of step, and an energy gap opens between.\n\nThe Decoherence does not need to break the stone. It nudges one column a finger out of step, and then another. The wave loses the beat, scatters from column to column, and forgets where it was going. Far ahead waits the last thing that kept the rhythm. It keeps it still, grain by grain, and no two grains keep the same one.',
+      'The aisles alternate, narrow and wide, so a cell holds two palms. A wave can be in step on the two or out of step, and an energy gap opens between.\n\nThe Decoherence does not need to fell a single palm. It nudges one a finger out of line, and then another. The wave loses the beat, scatters from palm to palm, and forgets where it was going. Far ahead waits the last thing that kept the rhythm. It keeps it still, grain by grain, and no two grains keep the same one.',
   },
   3: {
     page1:
-      'The hall ends, and so does the floor. Below lie sunken plains of broken rock, one color here and another there, and nothing moves on any of them. "Do not climb down," wrote the surveyor, and underlined it. Then: "Walk where they disagree."\n\nEach plain is one phase, and each phase carries a whole number. Where two plains meet, the number must change, and whole numbers cannot slide. So the energy gap has to close exactly there. Along every such border runs a ledge that conducts, and it holds your weight.',
+      'The palms end, and so does the sand. Below lie sunken plains of broken rock, one color here and another there, and nothing moves on any of them. "Do not climb down," wrote the surveyor, and underlined it. Then: "Walk where they disagree."\n\nEach plain is one phase, and each phase carries a whole number. Where two plains meet, the number must change, and whole numbers cannot slide. So the energy gap has to close exactly there. Along every such border runs a ledge that conducts, and it holds your weight.',
     page2:
       'The ledge has one rule. Go one way and your spin points up, come back and it points down. To turn around you would have to flip your spin, and nothing here can do that. Kick a hole in the road, and the current walks around it.\n\nSo the Decoherence plants magnetic flaws, the one kind that can flip a spin. The ledge still glows, but travelers now turn back halfway and cannot say why. On the last ledge stands something that never turned back. It never went forward either.',
   },
@@ -98,7 +98,7 @@ export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
   },
   2: {
     part1:
-      'Something clouded and heavy leans between the last columns, ticking like glass as it cools. "Polycrystalline Silica Golem. I kept the pattern when the hall lost it. Every grain of me still repeats. Just ask them to agree on where."',
+      'Something clouded and heavy leans between the last palms, ticking like glass as it cools. "Polycrystalline Silica Golem. I kept the pattern when the grove lost it. Every grain of me still repeats. Just ask them to agree on where."',
     part2:
       '"Your lattice made you a promise: be periodic, and you may be everywhere at once. Mine keeps it one grain at a time, with glass in between. So I stay where I am put. It is very restful."',
   },
@@ -171,9 +171,9 @@ export const WORLD_LORE_BRIEF: Partial<Record<number, WorldLore>> = {
   },
   2: {
     page1:
-      'Walk one bay of this hall and you have walked them all. An electron that obeys such a pattern belongs to every bay at once. That is a Bloch state. The surveyor\'s note says: "See above."',
+      'A palm stands on every site of this desert, and one cell is like all the others. An electron that obeys such a pattern belongs to every cell at once. That is a Bloch state. The surveyor\'s note says: "See above."',
     page2:
-      'The Decoherence nudges column after column out of step, until the wave scatters at every one and forgets where it was going. Something ahead still keeps the rhythm.',
+      'The Decoherence nudges palm after palm out of line, until the wave scatters at every one and forgets where it was going. Something ahead still keeps the rhythm.',
   },
   3: {
     page1:
@@ -234,7 +234,7 @@ export const RIVAL_TAUNTS_BRIEF: Partial<Record<number, RivalTaunt>> = {
   },
   2: {
     part1:
-      'Clouded quartz leans on a column. "Polycrystalline Silica Golem. Every grain repeats. Ask them where."',
+      'Clouded quartz leans on a palm. "Polycrystalline Silica Golem. Every grain repeats. Ask them where."',
     part2:
       '"Glass repeats nothing, so I stay where I am put. Very restful."',
   },

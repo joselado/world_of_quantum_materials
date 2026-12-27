@@ -3,11 +3,10 @@ import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import type { ProjectedPoint } from '../../../../art/perspective';
 import { fillPolygon, fillStar } from '../../../../art/shapes';
-import { SEA_TINT, isSeaTint } from '../../../../world/generators/world6';
+import { isSeaTint } from '../../../../world/generators/world6';
 import { CANVAS_H } from '../../../../config/screen';
 import { TILE_SCALE, projectStanding } from '../../projection';
 import type { Block } from '../landRows';
-import { reliefInView } from '../relief';
 import type { AccentTile } from '../types';
 
 // 'coast' (the Broken Coast, world 6): the two impassable surrounds of a
@@ -66,8 +65,7 @@ const FACE_SHADE = 0.55;
 const ROCK_INSET_MIN = 0.7;
 const ROCK_INSET_MAX = 0.96;
 
-// Open water, and the light of the crests on it.
-const DEEP = SEA_TINT;
+// The light of the crests on the open water.
 const CREST_BLUE = 0x5cb0e6;
 
 function hash(gx: number, gy: number, salt: number): number {
@@ -232,18 +230,13 @@ function drawRock(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
 
 // The depth scale under which there is no ripple to see.
 export const RIPPLE_SCALE = 0.4;
-export { DEEP as SEA_COLOR };
 
-// The water of one tile and the ripples on it. The swells are one wave for the
+// The ripples on the water of one tile, whose colour is the ground's own
+// (../rowColor.ts). The swells are one wave for the
 // whole sea and are laid over it at once (sea.ts).
 function drawSea(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
-  const { fill, gx, gy, cx, cy, depth, haze, detail, now, s } = tile;
+  const { gx, gy, cx, cy, depth, haze, detail, now, s } = tile;
   const air = depth * 0.7;
-  // The land that is built once has the sea in it.
-  if (!reliefInView()) {
-    g.fillStyle(blend(DEEP, haze, air), detail);
-    fillPolygon(g, fill);
-  }
   if (s < RIPPLE_SCALE) return;
   const u = TILE_PX * s;
   for (let k = 0; k < 2; k++) {

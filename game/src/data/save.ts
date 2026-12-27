@@ -6,6 +6,9 @@ import {
   DEFAULT_ENCOUNTER_DENSITY,
   defaultFontScale,
   DEFAULT_MUSIC_STYLE,
+  DEFAULT_VOLUME,
+  MUSIC_VOLUME_PRESETS,
+  SFX_VOLUME_PRESETS,
   MUSIC_STYLE_PRESETS,
   DEFAULT_DIFFICULTY_TIER,
   DIFFICULTY_TIER_PRESETS,
@@ -147,6 +150,11 @@ export interface SaveData {
   // MusicEngine draws from. Applies immediately (MusicEngine.setStyle
   // restarts whatever's currently playing in the new style).
   musicStyle: MusicStyle;
+  // The same panel's two volumes, each one of data/settings.ts's
+  // MUSIC_VOLUME_PRESETS / SFX_VOLUME_PRESETS, a gain from 0 to 1. Applied
+  // immediately (MusicEngine.setVolumes).
+  musicVolume: number;
+  sfxVolume: number;
   // Same Settings panel, fourth row: which of data/settings.ts's
   // DIFFICULTY_TIER_PRESETS scales data/balance.ts's enemyStatsForWorld
   // (DIFFICULTY_MULTIPLIERS). Unlike the three settings above, meant to be
@@ -303,6 +311,8 @@ export function defaultSave(superposition: boolean): SaveData {
     encounterDensity: DEFAULT_ENCOUNTER_DENSITY,
     fontScale: defaultFontScale(),
     musicStyle: DEFAULT_MUSIC_STYLE,
+    musicVolume: DEFAULT_VOLUME,
+    sfxVolume: DEFAULT_VOLUME,
     difficultyTier: DEFAULT_DIFFICULTY_TIER,
     worldSize: DEFAULT_WORLD_SIZE,
     touchControls: DEFAULT_TOUCH_CONTROLS,
@@ -552,6 +562,8 @@ export function loadSave(superposition: boolean): SaveData {
     data.epochUnlocked = Math.max(clampEpoch(data.epochUnlocked), data.epoch) as Epoch;
     if (!data.epochProgress || typeof data.epochProgress !== 'object') data.epochProgress = {};
     if (!MUSIC_STYLE_PRESETS.some((p) => p.value === data.musicStyle)) data.musicStyle = DEFAULT_MUSIC_STYLE;
+    if (!MUSIC_VOLUME_PRESETS.some((p) => p.value === data.musicVolume)) data.musicVolume = DEFAULT_VOLUME;
+    if (!SFX_VOLUME_PRESETS.some((p) => p.value === data.sfxVolume)) data.sfxVolume = DEFAULT_VOLUME;
     if (!DIFFICULTY_TIER_PRESETS.some((p) => p.value === data.difficultyTier)) data.difficultyTier = DEFAULT_DIFFICULTY_TIER;
     if (!WORLD_SIZE_PRESETS.some((p) => p.value === data.worldSize)) data.worldSize = DEFAULT_WORLD_SIZE;
     if (!TOUCH_CONTROLS_PRESETS.some((p) => p.value === data.touchControls)) data.touchControls = DEFAULT_TOUCH_CONTROLS;
@@ -602,6 +614,8 @@ export function persistFromRegistry(registry: RegistryLike) {
     encounterDensity: (registry.get('encounterDensity') as number) ?? DEFAULT_ENCOUNTER_DENSITY,
     fontScale: (registry.get('fontScale') as number) ?? defaultFontScale(),
     musicStyle: (registry.get('musicStyle') as MusicStyle) ?? DEFAULT_MUSIC_STYLE,
+    musicVolume: (registry.get('musicVolume') as number) ?? DEFAULT_VOLUME,
+    sfxVolume: (registry.get('sfxVolume') as number) ?? DEFAULT_VOLUME,
     difficultyTier: (registry.get('difficultyTier') as DifficultyTier) ?? DEFAULT_DIFFICULTY_TIER,
     worldSize: (registry.get('worldSize') as WorldSizeId) ?? DEFAULT_WORLD_SIZE,
     touchControls: (registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS,

@@ -19,9 +19,9 @@ import { isArena, markArena } from '../art/attackFx';
 import { bakeLayers } from '../art/bake';
 import { addPaintedTexture } from '../art/paintedTexture';
 import { paintSky } from '../art/skyPainting';
-import { addAirMotes, addFrameShade, addPainting } from './overworld/farLand';
+import { addFrameShade, addPainting } from './overworld/farLand';
 import type { UltimateStage } from '../art/attackUltimates';
-import { drawFranklinPassiveHalo } from '../art/passiveHalos';
+import { addPassiveHalos } from '../art/passiveHalos';
 import { fontPx, fontScale, TURN_BACK, TURN_ON } from '../ui/text';
 import { forFinger, TAP } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
@@ -107,6 +107,7 @@ import { persistFromRegistry } from '../data/save';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, Move, MoveClass, Stats } from '../data/types';
 import { music } from '../audio/music';
+import { playAnswerSfx, playDefeatSfx, playVictorySfx } from '../audio/sfx';
 import {
   FIELD_W,
   FIELD_H,
@@ -200,6 +201,11 @@ const FROZEN_NOW = 2620;
 // stage screens use it on both sides: before they can be left, and before the
 // move menu under them goes live (standFinaleForm).
 const VICTORY_DISMISS_GRACE_MS = 400;
+
+// How long the sound of the quiz answer waits once the arena is built, so that
+// it falls with the fire it belongs to and not under the cover of facets that
+// is still lifting (ui/sceneChange.ts).
+const ANSWER_CUE_DELAY_S = 0.3;
 
 // Kondo's five self-buff moves (§5, World 8) each deterministically raise
 // one cloud on the *caster's own* side, active from the slot it is cast on
@@ -726,8 +732,8 @@ export class BattleScene extends Phaser.Scene {
     this.opponentActivePassives = new Set(builtInPassiveIds(this.wild));
     // Franklin's ground halos (art/passiveHalos.ts), one per active Franklin
     // passive (`id in PASSIVES` -- a built-in passive has no halo of its own,
-    // a hybrid's additive glow already being its aura) stacked around the
-    // same shadow, drawn once here rather than per-turn -- no Franklin
+    // a hybrid's additive glow already being its aura) painted around the
+    // same shadow, once here rather than per-turn -- no Franklin
     // passive is ever active for the opponent side, so only the player's
     // own ground shadow ever gets them. Drawn before the player crystal
     // itself (create()'s own later section) so they render behind it,
@@ -740,9 +746,7 @@ export class BattleScene extends Phaser.Scene {
       // follow the crystal under a pulled-back camera rather than staying
       // on the HUD.
       const haloLayer = this.arena(this.add.container(0, 0));
-      for (const id of franklinPassiveIds) {
-        drawFranklinPassiveHalo(this, haloLayer, PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, id, 65, 15);
-      }
+      addPassiveHalos(this, haloLayer, PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, franklinPassiveIds, 65, 15);
     }
 
     const savedHp = (this.game.registry.get('playerHp') as number) || this.playerMaxHp;
@@ -812,7 +816,10 @@ export class BattleScene extends Phaser.Scene {
     this.playerCrystal.setPosition(PLAYER_POS.x, PLAYER_POS.y);
     this.bobCrystal(this.playerCrystal, PLAYER_POS.y);
 
-    if (this.attackMultiplier !== 1) addAnswerAura(this, this.playerCrystal, this.attackMultiplier > 1);
+    if (this.attackMultiplier !== 1) {
+      addAnswerAura(this, this.playerCrystal, this.attackMultiplier > 1);
+      playAnswerSfx(this.attackMultiplier > 1, ANSWER_CUE_DELAY_S);
+    }
 
     // Player nameplate, floating above the player's own head exactly the way
     // the opponent's does. Room for the Kondo status pill is reserved only
@@ -1363,6 +1370,7 @@ export class BattleScene extends Phaser.Scene {
         container.destroy(true);
         this.setScrim(false);
         this.moveMenu?.setVisible(true);
+        playAnswerSfx(correct);
         onPick(correct);
       };
 
@@ -1500,7 +1508,7 @@ export class BattleScene extends Phaser.Scene {
   // The arena is the place on the map where the fight started: the overworld's own
   // land, drawn from there into a clearing (battle/arenaLand.ts), under the
   // world's painted sky. It is drawn once per battle and baked into one texture
-  // (art/bake.ts), so a frame pays for one image. The haze, the motes and the
+  // (art/bake.ts), so a frame pays for one image. The haze and the
   // shade at the frame's corners stay live above it.
   private drawBackground() {
     const biome = getBiome(this.world);
@@ -1518,8 +1526,6 @@ export class BattleScene extends Phaser.Scene {
     );
     this.drawArenaHaze(air, horizonY);
     addFrameShade(this, biome.skyTop).setDepth(0);
-    const motes = addAirMotes(this, this.world, 0);
-    if (motes) this.arena(motes);
     this.softShadow(this.opponentPos.x, this.opponentPos.y + SHADOW_DROP, 150, 40);
     this.softShadow(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, 172, 46);
   }
@@ -3206,6 +3212,8 @@ export class BattleScene extends Phaser.Scene {
 
   private endBattle(won: boolean) {
     this.battleOver = true;
+    if (won) playVictorySfx();
+    else playDefeatSfx();
     // Nulled, not just destroyed -- switchMovePage's `!this.moveMenu`
     // guard checks the field itself, and a destroy()ed Container is still a
     // truthy JS reference, so leaving this set would make that guard clause

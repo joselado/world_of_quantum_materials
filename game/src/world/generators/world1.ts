@@ -37,8 +37,8 @@ const HEDGE_FIELD_EXTRA = 3;
 const HEDGE_WIDTH = 6;
 const HALF_FIELD_MIN = 4;
 // Where along the world the hedgerow stands.
-const HEDGE_FROM = 0.23;
-const HEDGE_TO = 0.58;
+const HEDGE_FROM = 0.14;
+const HEDGE_TO = 0.45;
 const LEFT_COLOR = 0x5ad9ff; // cool blue -- one broken-symmetry ground state
 const RIGHT_COLOR = 0xff6a6a; // warm coral -- the other
 
@@ -56,7 +56,7 @@ export function generateWorld1Map(gridW: number, gridH: number, start: GridPoint
   // Comfortably past the hedgerow and comfortably before the goal: the
   // guardian belongs in whole field, and its headlands must not land on the
   // rows the pass wants.
-  const midY = start.y - Math.round((start.y - goalY) * (0.75 + 0.04 * Math.random()));
+  const midY = start.y - Math.round((start.y - goalY) * (0.6 + 0.03 * Math.random()));
   return {
     walkable,
     start,

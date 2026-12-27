@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, PLATE_PRIMARY } from './theme';
 import { WaveLight, type LightHost } from './waveFrame';
+import { inPressGrace } from './pressGrace';
+import { playPressSfx } from '../audio/sfx';
 
 // The plate behind a label. A Text with a `backgroundColor` is how the game
 // draws a button, a HUD readout, a list row and a prompt: Phaser fills the
@@ -13,8 +15,8 @@ import { WaveLight, type LightHost } from './waveFrame';
 // rounded plate, lit from above, with a thin rim. The button a panel is there
 // for, and the row or tab that is chosen, are excited: a wave stands on their
 // rim (ui/waveFrame.ts). Any other colour is a readout, a flat plate with
-// rounded corners. An interactive plate brightens under the pointer and
-// darkens while it is pressed.
+// rounded corners. An interactive plate brightens under the pointer,
+// darkens while it is pressed, and sounds as it goes down.
 //
 // Done where Phaser draws it rather than at each call site, so every plate in
 // the game follows one rule and a new label gets it without asking: the fill
@@ -150,7 +152,13 @@ export function followPointer(text: Phaser.GameObjects.Text, target: Phaser.Game
     text.updateText();
   };
   target.on('pointerover', () => !standsBehindPanel(text) && show('over'));
-  target.on('pointerdown', () => !standsBehindPanel(text) && show('down'));
+  target.on('pointerdown', () => {
+    if (standsBehindPanel(text)) return;
+    // Before the button's own handler, which can take the button away. A press
+    // that the grace swallows does nothing, so it says nothing.
+    if (text.active && text.style.backgroundColor && !inPressGrace()) playPressSfx(text.style.backgroundColor === PLATE_PRIMARY);
+    show('down');
+  });
   target.on('pointerup', () => show(pointed.has(text) ? 'over' : undefined));
   target.on('pointerout', () => show(undefined));
 }

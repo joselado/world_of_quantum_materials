@@ -81,7 +81,14 @@ inlined into the HTML, leaving a page that
 fetches nothing at all. That is only possible because the game loads no asset
 files either -- every sprite and note is generated at runtime -- so one script
 really is the whole game. It writes into `dist/` alongside the ordinary build,
-so both ship from one artifact. (If you ever edit that inlining step: the code
+so both ship from one artifact.
+
+`game/public/` holds the few files that stand beside the site's page and that the
+game itself never loads: the preview picture, the icons and `manifest.webmanifest`,
+which lets a phone or a computer install the game as an app. `index.html` links them in a
+block marked `site only`, which `bundle.mjs` takes out of the standalone copy, and
+`boot-check` fails if that copy asks for any file. The preview's address in
+`index.html` is absolute, since what reads it does not run the page. (If you ever edit that inlining step: the code
 must be passed to `String.replace` through a *function*, since a replacement
 string expands `$&`/`` $` ``/`$'` and minified JS is full of `$` -- a plain
 string silently corrupts the bundle into something that throws at parse time.)
@@ -219,7 +226,7 @@ per-type `RIVAL_9_NAMES`/`RIVAL_9_MOVES` tables are held to covering exactly
 `RIVAL_9_TYPES` in its place), every
 `HYBRID_RECIPES` result actually lives in `WORLD_CRYSTALS[10]` and vice versa
 (DESIGN.md §5's "hosts exactly the hybrid-recipe results, and nothing else"),
-every passive has a halo branch in `art/passiveHalos.ts` (check 12b -- a passive
+every passive has a halo painter in `art/passiveHalos.ts` (check 12b -- a passive
 the halo dispatch doesn't name is valid TypeScript and simply invisible in the game),
 every built-in passive (`BUILT_IN_PASSIVES`, a hybrid's Hybrid Aura) is keyed by its own
 id, collides with no `PASSIVES` id, and is actually read by `BattleScene` as a
@@ -331,15 +338,15 @@ It generates every world hundreds of times at every world size the Settings
 station offers and independently re-verifies DESIGN.md §2's two invariants:
 that `start` can reach `goal` with no single tile outside the pass rows, other
 than the guardian's own, cutting the two apart, and that `mid` is a genuine
-articulation point between them (removing it and its four neighbours must
+articulation point between them (closing the clearing on its row must
 disconnect the two). It re-derives both itself rather than trusting
 `generateWorldMap`'s own retry and verify pass, since a bug inside
-`forceChokepoint`/`verifyChokepoint`/`unavoidableTiles` would not be caught by
+`openGlade`/`verifyChokepoint`/`unavoidableTiles` would not be caught by
 that pass re-checking its own work. Single-file ground (a tile in no walkable
 two-by-two block) is a failure, and so is a map in which wilds at the densest
 scatter close the way. It holds the shape of the guardian's row and of the two throats,
 the winding road back, each feature's own ground, the sea flooded from the
-right-hand edge, and the motif each world is named for: the hedgerow, the pair of columns, the
+right-hand edge, and the motif each world is named for: the hedgerow, the pair of palms, the
 limbs, the pits, the tide pools, the several lanes, the narrowing shelf, the
 vacancies. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
@@ -460,7 +467,7 @@ game/
 
 See `CODEMAP.md` for the full tree with every file annotated.
 
-No external image/audio assets -- all visuals (crystals, tiles, guardian
+The game loads no image or audio files -- all visuals (crystals, tiles, guardian
 avatars) are drawn procedurally with Phaser's Graphics API and all sound is
 generated with the Web Audio API, so there's nothing to load/bundle besides
 code. See `DESIGN.md` §8 for the art pipeline if real sprites are ever
@@ -477,7 +484,7 @@ visual landmark. Contextual tutorial tips guide new players, a Story Mode /
 Superposition Mode title-screen picker lets you choose between them
 (Superposition Mode auto-levels the player and pre-marks every world visited
 so Bloch's teleport hub gives instant access to any world/guardian, for testing
-without grinding), and the Lab's Settings station offers ten rows in the three categories
+without grinding), and the Lab's Settings station offers twelve rows in the four categories
 `SETTINGS_CATEGORIES` declares, switched between at the top of the panel.
 Gameplay: a difficulty tier (B.Sc./M.Sc./Ph.D.) feeding `data/balance.ts`'s
 `DIFFICULTY_MULTIPLIERS`, wild-encounter density, and a world size
@@ -487,8 +494,9 @@ Story and Tutorial stations still hold it, and Text Length, Brief (the default)
 or Detailed story screens, tip popups and guardian-panel prose. Presentation: a Text Size preset
 applied via `ui/text.ts`'s `fontPx`/`fontScale` helpers (defaulting to Large on
 a phone or tablet, Normal elsewhere), a Full Screen row built only where
-`fullscreenAvailable(scene)` is true, a Music Style (Classic/Modern/Mute)
-arrangement switch, and Touch Controls for the on-screen walking arrows.
+`fullscreenAvailable(scene)` is true, and Touch Controls for the on-screen walking
+arrows. Sound: a Music Style (Classic/Modern/Mute) and a volume each for the music
+and the effects.
 `game/` is the only build.
 
 ## Verifying UI changes
@@ -710,6 +718,18 @@ so `music: every Modern score` asks for all twenty. It then plays the largest,
 waits for its samples to come from the workers, and listens that something
 sounds.
 
+**The sound test renders every cue offline.** `sound: the interface and its volumes`
+fails when a cue is silent or clips, when a button, a pickup, a victory or a defeat asks for
+no sound, and when one volume setting acts on the other's sounds. It says nothing about
+how a cue sounds, which needs an ear.
+
+**The names test holds names to a readable size.** `screen: names in a world can be read`
+puts a crystal at four distances and at every text size.
+
+**The abilities test looks under the player's crystal.** `screen: abilities show in a world`
+enters a world with a passive active, then sets it aside and makes it active again in
+Franklin's panel, and wants its halo to follow.
+
 **The turning test holds the canvas to the window.** `screen: turning a phone`
 turns an emulated phone six times and asks each time that the canvas ends at the
 size that fits.
@@ -857,7 +877,7 @@ ten worlds darken as the player advances (`dev_notes/WORLDS.md`'s light
 rule) and the score carries that; "it sounds darker" is not something a
 reviewer can verify, so this script turns it into numbers. It drives the real
 game in headless Chrome, hangs an `AnalyserNode` off the live music bus
-(`MusicEngine.getSfxBus()`'s master node -- fanning off it is
+(`MusicEngine.getSfxBus()`'s `master`, where the music and the effects meet -- fanning off it is
 non-destructive, so the game plays exactly as it normally would), plays all
 20 scores, and prints a per-score row: RMS, spectral centroid, the share of
 energy above 4 kHz and below 120 Hz, spectral flatness, a Plomp-Levelt
@@ -964,10 +984,13 @@ run after a change to the content tables — a screenshot is the one part of the
 docs that cannot be kept true by reading it.
 
 Run a subset with `npm run shots -- worlds guardians`. The groups are `title`,
-`hub`, `worlds`, `guardians`, `battle` and `encounters`; no argument runs all
-of them. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs
-and somewhere else, which is how the guide gets its own. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs and
+`site`, `hub`, `worlds`, `guardians`, `battle` and `encounters`; no argument runs all
+of them. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs and
 somewhere else, which is how the guide gets its own.
+
+The `site` group writes to `game/public/` and not to `screenshots/`: `preview.jpg`,
+the picture a shared link to the game shows, and the icons the game is installed
+under. It is left out of a run with `--out`.
 
 Every shot is taken at the game's own 854x480 canvas and driven through the
 scene's own methods rather than by clicking, so it is reproducible. The one

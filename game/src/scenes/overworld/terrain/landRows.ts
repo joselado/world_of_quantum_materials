@@ -9,15 +9,15 @@ import { isSeaTint } from '../../../world/generators/world6';
 import { DRAW_DISTANCE_TILES, TILE_SCALE, gridW, laneClipAt, projectStanding } from '../projection';
 import { BANKS, facesOf } from './bank';
 import type { EdgeFace } from './bank';
-import { borderAt, borderKind } from './border';
+import { borderAt, borderKind, isOpen, openRows, rowAt, seaShare } from './border';
 import { GLOW_ALPHA, GLOW_HALF_WIDTH, LINE_HALF_WIDTH } from './borders';
 import { LandWriter, Layer, Look, OVER_ALL, orderAt } from './landMesh';
 import type { LandLayer, Piece } from './landMesh';
 import { TERRAIN_MATERIALS } from './materials';
-import { CANYON_END_ROWS, rockOfRow } from './materials/canyon';
+import { networkAhead } from './materials/consuming';
+import { rockOfRow } from './materials/canyon';
 import type { RockInk } from './materials/canyon';
-import { SEA_COLOR } from './materials/coast';
-import { eachPool, isDry, liquidOf } from './materials/pools';
+import { eachPool, isDry, liquidsAt } from './materials/pools';
 import { offPathKindOf } from './plan';
 import { highGroundOf, reliefInView, sample } from './relief';
 import type { Relief } from './relief';
@@ -102,10 +102,6 @@ export function beginLand(view: TerrainView, layer: LandLayer) {
   layer.dropLand();
   for (const piece of [...grounds.values(), ...stands.values()]) piece.at = -1;
 }
-
-// Where the canyon is open: there is rock and no land.
-const hidden = (view: TerrainView, gy: number) => view.biome.wallTheme === 'canyon' && gy > view.plan.farEdgeRow - CANYON_END_ROWS;
-const rowOf = (plan: TerrainPlan, gy: number) => plan.tiles[Math.max(plan.farEdgeRow, gy)];
 
 // A row is built column by column, so that the work can rest between two of them.
 type Build<T> = Generator<void, T, void>;
@@ -263,7 +259,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
   const { wallTheme } = view.biome;
   const cols = gridW();
   const beyond = gy < plan.farEdgeRow;
-  const row = rowOf(plan, gy);
+  const row = rowAt(plan, gy);
   const traced = beyond ? undefined : plan.contours[gy];
   const roadRunsOn = !view.gate || view.gate.next !== null;
   const drop = dropOf(wallTheme);
@@ -280,8 +276,6 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
     ink.vertex(x, y, h - drop, lit(risen(color, h), sample(relief.light, relief, x, y)), Look.Ground);
   };
   const colors = (tile: TerrainTile, tint: number | null): [number, number] => {
-    // The sea is its own colour from the beach to the skyline.
-    if (wallTheme === 'coast' && isSeaTint(tint)) return [SEA_COLOR, SEA_COLOR];
     const [far, , near] = groundColors(view, tile, gy, false, tint, beyond ? 1 : tile.tintShare);
     return [far, near];
   };
@@ -320,7 +314,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
   // The nearest of the rows past the grid lies a little under the far edge
   // row, whose traced corners can draw back from the line between them.
   const past = gy === plan.farEdgeRow - 1 ? MAX_OFFSET : 0;
-  if (!hidden(view, gy)) {
+  if (!isOpen(view, gy)) {
     if (!beyond) tucks(view, plan, gy + 1, land);
     if (gy === plan.farEdgeRow) tucks(view, plan, gy, land);
     const [west, east] = [row[0], row[cols - 1]];
@@ -344,18 +338,19 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
     }
     squares(cols, cols + reach, ...colors(east, east.marginTint), false, past);
     yield;
-    const liquid = liquidOf(wallTheme);
-    if (liquid) {
+    for (const liquid of liquidsAt(view, gy)) {
       eachPool(view, liquid, gy, -reach, cols + reach, (pts, color, air) => {
         for (let i = 2; i < pts.length; i++) for (const p of [pts[0], pts[i - 1], pts[i]]) ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, solid(color), Look.Object, air);
       });
     }
-    borders((beyond ? (roadRunsOn ? plan.borders?.besideRoad : plan.borders?.pastRoad) : plan.borders?.rows[gy]) ?? [], rowGround(view, row[0].biome, gy).path, beyond ? gy : 0, drop);
+    borders((beyond ? (roadRunsOn ? plan.borders?.besideRoad : plan.borders?.pastRoad) : plan.borders?.rows[gy]) ?? [], rowGround(view, row[0].biome, gy).path, beyond ? gy : 0, drop, 1 - (border?.share ?? 0));
+    ends(view, gy, reach, row, land);
   }
 
-  ink.order = orderAt(gy, Layer.Road) + (wallTheme === 'consuming' || hidden(view, gy) ? OVER_ALL : 0);
+  ink.order = roadOrder(view, gy);
   for (let x = 0; x < cols; x++) {
     if (!isRoad(row[x])) continue;
+    if (beyond && isOpen(view, gy)) continue;
     if (traced?.[x]) side(facesOf(traced[x]!, 1), wallTheme);
     // Past the grid the road runs straight on between straight sides.
     else if (beyond) side([-1, 1].filter((d) => !row[x + d] || !isRoad(row[x + d])).map((d) => ({ ax: x + d / 2, ay: gy - 0.5, bx: x + d / 2, by: gy + 0.5 + past, nx: d, ny: 0, light: 0.46 - 0.5 * d })), wallTheme);
@@ -387,6 +382,46 @@ function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
   for (const i of tris) use(outline[i]);
 }
 
+// Where the road of a row lies in the order. Where the land beside it is open or is
+// one drawing, the road lies over all of that. A canyon or a network seen from the
+// world before lies behind the land of this one all the same, and so does its road.
+function roadOrder(view: TerrainView, gy: number): number {
+  const { wallTheme } = view.biome;
+  const own = orderAt(gy, Layer.Road);
+  if (wallTheme === 'consuming' || (wallTheme === 'canyon' && isOpen(view, gy))) return own + OVER_ALL;
+  if (isOpen(view, gy)) return orderAt(openRows(view)![1] + 1, Layer.Land) - 2;
+  return networkAhead(view) && gy < view.plan.farEdgeRow ? orderAt(view.plan.farEdgeRow - 1, Layer.Standing) : own;
+}
+
+// The edges that run across the view and are no tile's: the rim from which one looks
+// out over the canyon, and the shore where the sea ends. Each winds a little into the
+// row beyond it.
+const wind = (x: number, seed: number) => 0.34 + 0.2 * Math.sin(x * 0.62 + seed) + 0.1 * Math.sin(x * 1.7 + 2 * seed) + 0.05 * Math.sin(x * 4.3);
+const FOAM = 0xe6f6fc;
+function ends(view: TerrainView, gy: number, reach: number, row: TerrainTile[], land: (x: number, y: number, color: number) => void) {
+  const { plan } = view;
+  const rim = !isOpen(view, gy) && isOpen(view, gy - 1);
+  const shore = plan.seaEnd?.row === gy;
+  if (!rim && !shore) return;
+  const cols = gridW();
+  const y = gy - 0.5;
+  // The shore is drawn over the sea of its own row, the rim over the open depth.
+  const [side, tiles] = shore ? [1, rowAt(plan, gy - 1)] : [-1, row];
+  for (let x = -reach; x < cols + reach; x += 0.5) {
+    const at = Math.min(cols - 1, Math.max(0, Math.round(x + 0.25)));
+    const tile = tiles[at];
+    if (Math.round(x + 0.25) === at && tile.kind === 'path') continue;
+    if (shore && !isSeaTint(row[at].marginTint)) continue;
+    const color = offPathColor(view, tile.biome, tile.marginTint, gy - (shore ? 1 : 0), 1);
+    const [a, b] = [y + side * wind(x, 1), y + side * wind(x + 0.5, 1)];
+    const strip = (y0: number, y1: number, y2: number, y3: number, tint: (px: number, py: number) => void) => {
+      for (const [px, py] of [[x, y0], [x, y1], [x + 0.5, y2], [x, y0], [x + 0.5, y2], [x + 0.5, y3]]) tint(px, py);
+    };
+    strip(y, a, b, y, (px, py) => land(px, py, color));
+    if (shore) strip(a, a + 0.12, b + 0.12, b, (px, py) => ink.vertex(px, py, heightAt(px, py) - dropOf(view.biome.wallTheme), clear(FOAM, 0.7 * seaShare(plan, gy)), Look.Object));
+  }
+}
+
 // The ground that shows where a traced outline draws in from the grid's edge.
 // It belongs to the row before, whose own outlines curve over it.
 function tucks(view: TerrainView, plan: TerrainPlan, gy: number, land: (x: number, y: number, color: number) => void) {
@@ -396,7 +431,7 @@ function tucks(view: TerrainView, plan: TerrainPlan, gy: number, land: (x: numbe
   for (const x of [0, last]) {
     if (!plan.contours[gy]?.[x]) continue;
     const tint = row[x].marginTint;
-    const color = view.biome.wallTheme === 'coast' && isSeaTint(tint) ? SEA_COLOR : offPathColor(view, row[x].biome, tint, gy, row[x].tintShare);
+    const color = offPathColor(view, row[x].biome, tint, gy, row[x].tintShare);
     const l = x === 0 ? -0.5 : last + 0.5 - MAX_OFFSET;
     fill([{ x: l, y: gy - 0.5 }, { x: l + MAX_OFFSET, y: gy - 0.5 }, { x: l + MAX_OFFSET, y: gy + 0.5 }, { x: l, y: gy + 0.5 }], (p) => land(p.x, p.y, color));
   }
@@ -446,7 +481,8 @@ function fades(view: TerrainView, contour: TileContour, gy: number, dh: number, 
   }
 }
 
-function borders(list: PhaseBorder[], color: number, shift: number, drop: number) {
+function borders(list: PhaseBorder[], color: number, shift: number, drop: number, strength: number) {
+  if (strength <= 0) return;
   for (const [half, alpha] of [[GLOW_HALF_WIDTH, GLOW_ALPHA], [LINE_HALF_WIDTH, 1]]) {
     for (const { a, b, across } of list) {
       // A long one follows the land in steps of a tile.
@@ -457,7 +493,7 @@ function borders(list: PhaseBorder[], color: number, shift: number, drop: number
         const y = a.y + (b.y - a.y) * t + shift;
         return [across ? x : x + s * half, across ? y + s * half * 1.3 : y, heightAt(x, y) - drop];
       };
-      for (let i = 0; i < steps; i++) for (const v of [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, -1), at(i + 1, 1), at(i, 1)]) ink.vertex(...v, clear(color, alpha), Look.Object);
+      for (let i = 0; i < steps; i++) for (const v of [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, -1), at(i + 1, 1), at(i, 1)]) ink.vertex(...v, clear(color, alpha * strength), Look.Object);
     }
   }
 }
@@ -503,12 +539,12 @@ function* buildRock(view: TerrainView, gy: number, size: number): Build<Stand> {
 }
 
 function* buildStand(view: TerrainView, gy: number, size: number): Build<Stand> {
-  if (hidden(view, gy)) return yield* buildRock(view, gy, size);
+  if (isOpen(view, gy)) return yield* buildRock(view, gy, size);
   forgetRowColors();
   const { plan } = view;
   const cols = gridW();
   const beyond = gy < plan.farEdgeRow;
-  const row = rowOf(plan, gy);
+  const row = rowAt(plan, gy);
   const traced = beyond ? undefined : plan.contours[gy];
   const roadRunsOn = !view.gate || view.gate.next !== null;
   const reach = Math.ceil(laneClipAt(SIZES[size].to)) + 1;
@@ -521,10 +557,12 @@ function* buildStand(view: TerrainView, gy: number, size: number): Build<Stand> 
     const gx = from + i;
     const inside = gx >= 0 && gx < cols;
     const tile = row[Math.min(cols - 1, Math.max(0, gx))];
-    if (inside && tile.kind === 'path' && (!beyond || roadRunsOn)) return null;
+    if (inside && tile.kind === 'path' && !tile.planted && (!beyond || roadRunsOn)) return null;
     const own = tile.kind === 'path' ? offPathKindOf(tile.biome) : tile.kind;
+    const material = TERRAIN_MATERIALS[borderKind(view, tile, own, gx, gy)];
+    if (material.standsOn && !material.standsOn(view, gx, gy, inside && tile.featureCore)) return null;
     return {
-      material: TERRAIN_MATERIALS[borderKind(view, tile, own, gx, gy)],
+      material,
       tile,
       tint: inside && tile.kind !== 'path' ? tile.regionTint : tile.marginTint,
       gx,
@@ -580,10 +618,11 @@ const NO_TINT = 0x1000000;
 // number of different objects (variety.ts), each drawn by its material once for
 // each size and after that only copied. One on the edge of the road fits its own
 // tile and is drawn for it.
-function record(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, drop: number, look: Look, draw: AccentDraw) {
+function record(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, bank: number, look: Look, draw: AccentDraw) {
+  const drop = of.planted ? 0 : bank;
   const dry = isDry(view, gx, gy);
   let made: Recording | undefined;
-  if (contour || of.feature) made = drawOnce(view, size, of, tint, gx, gy, contour, dry, look, draw);
+  if (contour || (of.feature && !of.planted)) made = drawOnce(view, size, of, tint, gx, gy, contour, dry, look, draw);
   else {
     let known = recordings.get(draw);
     if (!known) recordings.set(draw, (known = new Map()));

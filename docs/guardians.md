@@ -297,7 +297,8 @@ own slots show filled when in use, hollow when free and faint when not yet
 bought. The Lab's Abilities station shows the same diamonds for your active
 passives. Talk to Franklin again to switch which ones are active: making a passive active
 uses your free slots, or sets aside the ones you equipped longest ago until
-it fits, and you can set any active one aside yourself. Themed around X-ray diffraction of a defect-riddled or porous
+it fits, and you can set any active one aside yourself. Each active passive shows as
+its own halo on the ground under your crystal, in battle and while you walk. Themed around X-ray diffraction of a defect-riddled or porous
 crystal, the way a real diffraction pattern blurs from sharp spots into
 diffuse rings as a sample gets more disordered.
 

@@ -67,7 +67,7 @@ if (unknown.length) throw new Error(`QM_MUSIC_KEYS names no such score: ${unknow
 // --- The in-page measurement -------------------------------------------
 //
 // Runs inside the browser against the game's own MusicEngine singleton.
-// getSfxBus() hands back the live master GainNode; fanning an AnalyserNode
+// getSfxBus() hands back the live master GainNode as `master`; fanning an AnalyserNode
 // off it is non-destructive, so the game plays exactly as it normally would
 // while we watch.
 //
@@ -85,7 +85,7 @@ async function measureInPage(page, key, captureMs, style) {
     async (key, captureMs, style) => {
       const mod = await import('/src/audio/music.ts');
       const music = mod.music;
-      const { ctx, dest } = music.getSfxBus();
+      const { ctx, master: dest } = music.getSfxBus();
       await ctx.resume();
 
       const analyser = ctx.createAnalyser();
@@ -323,7 +323,7 @@ async function main() {
     // producing audio rather than dropping into silence.
     const toggle = await page.evaluate(async () => {
       const { music } = await import('/src/audio/music.ts');
-      const { ctx, dest } = music.getSfxBus();
+      const { ctx, master: dest } = music.getSfxBus();
       const an = ctx.createAnalyser();
       an.fftSize = 2048;
       dest.connect(an);

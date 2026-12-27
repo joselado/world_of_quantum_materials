@@ -25,7 +25,7 @@ import type { AccentTile, AvatarBox } from './types';
 // object thrown off the centre there is drawn back toward the middle of the
 // tile's traced outline until its foot, and `reach` tiles to either side of
 // it, are on the tile's own ground, so nothing stands on the road. An object
-// at the centre itself (a column, on its lattice) is never moved: the boundary
+// at the centre itself (a palm, on its lattice) is never moved: the boundary
 // stays under half a tile from the tile's edge.
 //
 // While an object is being recorded (landRows.ts) every point asked for is told
@@ -62,9 +62,9 @@ export function setStandingOnLand(on: boolean, drop = 0) {
   landDrop = drop;
 }
 
-function groundPoint(lane: number, ahead: number): ProjectedPoint {
+function groundPoint(tile: AccentTile, lane: number, ahead: number): ProjectedPoint {
   const p = projectStanding(lane, ahead);
-  if (onLand && !told) p.y -= riseAt(lane, ahead, p.scale, landDrop);
+  if (onLand && !told) p.y -= riseAt(lane, ahead, p.scale, tile.onRoad ? 0 : landDrop);
   return p;
 }
 
@@ -72,10 +72,10 @@ export function standingPoint(tile: AccentTile, dLane: number, dNear: number, re
   if (tile.outline && (dLane !== 0 || dNear !== 0)) {
     holdOnTile(tile.outline, tile.gx, tile.gy, dLane, dNear, reach);
     told?.(heldLane, heldNear);
-    return groundPoint(tile.lane + heldLane, tile.ahead - heldNear);
+    return groundPoint(tile, tile.lane + heldLane, tile.ahead - heldNear);
   }
   told?.(dLane, dNear);
-  return groundPoint(tile.lane + dLane, tile.ahead - dNear);
+  return groundPoint(tile, tile.lane + dLane, tile.ahead - dNear);
 }
 
 // The throw holdOnTile settled on, relative to the tile's centre. Module
@@ -161,7 +161,7 @@ const SEE_THROUGH_BELOW_PX = 48;
 // falls to SEE_THROUGH as it comes squarely in front: the depth reads right
 // and the crystal stays in view. Everything else stays on the layer it was
 // handed, under every actor. Only what is tall enough to reach the crystal from
-// behind it needs this: a column, a tree, a clump of reeds.
+// behind it needs this: a palm, a tree, a clump of reeds.
 export function standingLayer(g: Phaser.GameObjects.Graphics, foot: ProjectedPoint, halfWidth: number, top: number): Phaser.GameObjects.Graphics | null {
   standingAlpha = 1;
   if (outOfFrame(foot.x, halfWidth, top)) return null;

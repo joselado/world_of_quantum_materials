@@ -104,9 +104,9 @@ function narrows({ walkable, start, goal, mid }: GeneratedMap, scale: WorldScale
 // closes again more than once, and then the ponds. A core's radius is that of
 // the largest disc the pool holds around its centre.
 function sinkPools(map: GeneratedMap, scale: WorldScale): boolean {
-  const { walkable, start, goal } = map;
+  const { start, goal } = map;
   if (!narrows(map, scale)) return false;
-  const room = roomFor(walkable, scale.tiles(1, MIN_SEGMENT_WIDTH));
+  const room = roomFor(map, scale, scale.tiles(1, MIN_SEGMENT_WIDTH));
   const sink = (radius: number, from: number, to: number): boolean => {
     const { tiles, core } = blobIsland(radius, 1 + (STRETCH_MAX - 1) * Math.random(), Math.PI * Math.random());
     const at = placeIsland(room, tiles, (_, y) => y >= from && y <= to);
