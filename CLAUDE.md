@@ -162,6 +162,15 @@ well as for a desktop: plates go through `game/src/ui/touch.ts` (`forFinger`, `f
 `notePx`), nothing needs a key or a hover, and `npm run component-check -- --only phone`
 measures it. `dev_notes/STYLE.md`'s "On a phone" has the numbers.
 
+## No colon and no semicolon in what the player reads
+No text for the player has a colon or a semicolon. Locked by the owner on 2026-12-27: "do not
+use : or ; in the text for the player (lock this)". It holds for every text on the screen, in
+every language, labels and quiz options included, and for `README.md`, `docs/*.md` and the
+guide. The sentence is rewritten, with a full stop, a comma or "and"; the character is not
+just swapped. Dashes are banned there too, so they are no way out. `npm run content-lint` holds
+the English and `npm run i18n -- --check` the translations. `dev_notes/STYLE.md`
+("Player-facing writing") says what is not punctuation and stays, such as a web address.
+
 ## The game runs smoothly
 A smooth game comes first, on a computer and on a smartphone. Locked by the owner on
 2026-12-27: "in terms of cost, the game should run smoothly both here and in smartphones" and
