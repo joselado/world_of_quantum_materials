@@ -84,8 +84,10 @@ export const MATERIAL_BLURBS: Record<string, string> = {
     'A IV-VI semiconductor whose rhombohedral distortion gives it a robust, switchable polarization well above room temperature. Unlike BaTiO₃, its own strong spin-orbit coupling also locks that polarization to a Rashba-split spin texture.',
   Silver:
     "Silver's half-filled 5s conduction band gives it the sharpest free-electron plasmon of any metal, the reason real plasmonic/nanophotonic devices are built on silver (and gold) rather than graphene, even though both share the same ordinary partially-filled-band physics.",
+  HgTe:
+    "HgTe's bands are inverted: the s-like band, a conduction band in CdTe, lies below the p-like ones. Two of those p-like bands touch at a single point, so the crystal has zero gap. It is a semimetal, and not yet a topological insulator, since that also needs a gap.",
   Diamond:
-    "Diamond's ~5.5 eV indirect gap is wide enough that no realistic doping or thermal excitation puts a carrier in the conduction band: the textbook covalent insulator, its own stiff sp³ lattice making it an exceptional phonon conductor even while it blocks charge transport entirely.",
+    "Diamond's ~5.5 eV indirect gap is far too wide for heat to lift a carrier across it at room temperature, so a pure crystal is the textbook covalent insulator. Its stiff sp³ lattice still makes it an exceptional phonon conductor.",
   'Monolayer Boron Nitride':
     "hBN is a clean, atomically flat insulator with a wide gap (~5.9 eV), which is why real graphene devices are built on or encapsulated in it. Its honeycomb lattice nearly matches graphene's, so aligning the two creates the long moiré superlattice of Rhombohedral Pentalayer Graphene/hBN Moiré.",
   'Yttrium Iron Garnet':
@@ -140,7 +142,7 @@ const TYPE_FALLBACK_BLURBS: Record<MaterialType, string> = {
   insulatingMagnet:
     'A magnet with a gap: its local moments order (ferro- or antiferromagnetically) through superexchange or a Hubbard-U picture, with no carriers underneath them, so its spin waves, its magnons, are the only excitation it has beyond the lattice itself.',
   quantumSpinLiquid:
-    'Frustration keeps its spins from ever ordering, even at zero temperature; it stays in a highly entangled, fractionalized state instead, carrying spinons and (in a Z2 liquid) visons.',
+    'Frustration is thought to keep its spins from ever ordering, even at zero temperature: a candidate for a highly entangled, fractionalized state that would carry spinons and (in a Z2 liquid) visons.',
   kondoHeavyFermion:
     'A conduction electron hybridizes with a local moment and comes out the other side mass-renormalized: a heavy-fermion quasiparticle, the Kondo-lattice compound the physics is named for.',
   superconductor:
@@ -210,7 +212,8 @@ export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
   'Barium Titanate': "Below ~120°C BaTiO₃'s Ti⁴⁺ sits off-center, giving a switchable polarization: the textbook ferroelectric.",
   GeTe: 'A ferroelectric semiconductor: spin-orbit coupling locks its polarization to a Rashba spin texture.',
   Silver: "Silver's half-filled 5s band carries the sharpest plasmon of any metal, so plasmonic devices use it.",
-  Diamond: "Diamond's ~5.5 eV gap blocks charge entirely, while its stiff sp³ lattice makes it an exceptional phonon conductor.",
+  HgTe: "HgTe's bands are inverted and touch at one point: a zero-gap semimetal, not yet a topological insulator.",
+  Diamond: "Pure diamond's ~5.5 eV gap blocks charge, while its stiff sp³ lattice conducts phonons exceptionally well.",
   'Monolayer Boron Nitride':
     "A clean, atomically flat insulator with a wide gap (~5.9 eV), which is why graphene devices are built on it.",
   'Yttrium Iron Garnet': 'A ferrimagnet with the lowest magnon damping known, so most spin-wave experiments are done in it.',
@@ -252,6 +255,7 @@ export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
 };
 
 const TYPE_FALLBACK_BLURBS_BRIEF: Partial<Record<MaterialType, string>> = {
+  quantumSpinLiquid: 'A spin-liquid candidate, whose spins are thought never to order.',
   metal: 'An ordinary conductor: a partially filled band that can carry a plasmon.',
   metallicMagnet: 'A magnet that also conducts: its moments order on the band that carries its current.',
   insulatingMagnet: 'A gapped magnet: local moments order with no carriers beneath, leaving only magnons and phonons.',
@@ -295,7 +299,7 @@ export function materialBlurbFor(material: { name: string; type: MaterialType },
 // with no years or paper citations).
 export const HYBRID_FUSION_LORE: Record<string, string> = {
   'InAs/Al Majorana Wire':
-    'Cooper pairs meet spin-orbit coupling: each wire end splits a fermion clean in two.',
+    'Cooper pairs meet spin-orbit coupling: one fermion splits, half at each end of the wire.',
   'Twisted Bilayer Graphene':
     'Twist graphene against its own twin at the magic angle: flat bands birth superconductivity.',
   'CrI₃/NbSe₂ Topological-SC Heterostructure':

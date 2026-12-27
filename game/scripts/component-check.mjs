@@ -959,6 +959,16 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // is waited for. The scene ignores a Space for a moment after it opens
   // (ui/pressGrace.ts), so the key is pressed again until it is taken.
   async function pressAtPass() {
+    // The prompt comes back a moment after a panel is closed, and a press before
+    // that is lost, while a prompt gone from view reads below as one taken.
+    await until(
+      () => {
+        const s = window.__game.scene.getScene('Overworld');
+        return s['dialogueActive'] || s['gatePrompt'].visible;
+      },
+      null,
+      5000
+    );
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press('Space');
       const taken = await until(

@@ -241,8 +241,8 @@ and a rival standing between you and the next.
 | 10 | The Devouring Mirror | Machine learning for quantum materials |
 
 The wild crystals of the last world are the hybrids: real compounds in their
-own right, reached by fusing two parents at Majorana's station and found
-unmixed nowhere else (see [Hybrids](docs/hybrids.md)). At its far end you face
+own right, reached by fusing two parents at Majorana's station and found wild
+nowhere else (see [Hybrids](docs/hybrids.md)). At its far end you face
 the source of the Decoherence. It is not like the nine rivals before it, and
 what it is, and what it wants from you, is for you to find out. See
 [Crystals](docs/crystals.md) for every world's full wild-material list.

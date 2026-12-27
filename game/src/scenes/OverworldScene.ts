@@ -1324,6 +1324,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.buildMirrorGhost();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
+    // macOS sends no keyup for a key let go while Cmd is down, which would
+    // leave the player walking on: every key counts as up once Cmd is.
+    this.input.keyboard!.on('keyup', (event: KeyboardEvent) => {
+      if (event.key === 'Meta') this.input.keyboard!.resetKeys();
+    });
     // Below the dialogue panels' depth 100: a panel covers the arrows while
     // it is open, and update() hides them outright for as long as it is.
     this.touchPad = touchOn ? createTouchPad(this, 60) : null;

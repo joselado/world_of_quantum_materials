@@ -171,14 +171,24 @@ const SIGNED_ROW_MIN = 0.66;
 // uneven, breaking the uniform-row-height page-fit math renderListColumn
 // relies on. Checked against the text object's own measured `.width` (so it
 // accounts for the current font-scale preset) rather than a fixed character
-// count.
-export function fitListLabel(rowText: Phaser.GameObjects.Text, label: string, maxWidth: number) {
+// count. Where the start that is left is also the start of one of the `others`,
+// the two would read the same, so the row is cut in the middle of `name` and
+// keeps its last word: "Tantalum Dis… (1T)" beside "Tantalum Dis… (1H)".
+export function fitListLabel(rowText: Phaser.GameObjects.Text, label: string, maxWidth: number, others: string[] = [], name = label) {
   if (rowText.width <= maxWidth) return;
   let trimmed = label;
   while (trimmed.length > 1 && rowText.width > maxWidth) {
     trimmed = trimmed.slice(0, -1);
     rowText.setText(`${trimmed}…`);
   }
+  if (!others.some((other) => other !== label && other.startsWith(trimmed))) return;
+  const ending = rowText.text;
+  const last = name.slice(name.lastIndexOf(' '));
+  for (let start = name.slice(0, -last.length); start.length > 3; start = start.slice(0, -1)) {
+    rowText.setText(`${start.trimEnd()}…${last}`);
+    if (rowText.width <= maxWidth) return;
+  }
+  rowText.setText(ending);
 }
 
 // The label of a row that names a move the player carries (Feynman's list, the
@@ -235,6 +245,9 @@ export interface RenderListColumnParams<T> {
   items: T[];
   idFor: (item: T) => string;
   labelFor: (item: T) => string;
+  // The name in the label where it holds more than one, for a row that has to
+  // be cut in the middle (fitListLabel).
+  nameFor?: (item: T) => string;
   // Unselected-row text color -- defaults to the ordinary list blue-grey;
   // Qumatex's own undiscovered rows dim further via this hook.
   colorFor?: (item: T) => string;
@@ -292,6 +305,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     items,
     idFor,
     labelFor,
+    nameFor,
     colorFor,
     selectedId,
     page,
@@ -347,6 +361,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   }
   const padTop = 4 + Math.floor(slack / 2) + Math.round(0.47 * (presetPx - rowPx));
   const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string }[] = [];
+  const labels = items.map(labelFor);
   let rowY = columnsTop;
   if (pageItems.length === 0) {
     const empty = scene.add
@@ -377,7 +392,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     // Trim against the text's own natural (unfixed) width first --
     // setFixedSize below pins .width to the row's uniform box size, which
     // would make every row (even a short one) read as overflowing.
-    fitListLabel(rowText, label, width - 4 - (badge ? badge.width + 6 : 0));
+    fitListLabel(rowText, label, width - 4 - (badge ? badge.width + 6 : 0), labels, nameFor?.(item));
     rowText
       .setFixedSize(width, rowH - 4)
       .setInteractive({ useHandCursor: true })

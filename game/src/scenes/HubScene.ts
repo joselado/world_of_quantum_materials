@@ -1356,6 +1356,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       items: entries,
       idFor: (e) => e.material.name,
       labelFor: (e) => (e.discovered ? materialDisplayName(e.material) : '???'),
+      nameFor: (e) => e.material.name,
       colorFor: (e) => (e.discovered ? '#cfd8ff' : '#6a7396'),
       selectedId: this.materialdexSelectedName,
       page: this.materialdexListPage,

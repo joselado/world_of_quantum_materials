@@ -4,7 +4,7 @@ import { blend } from '../../../../art/colors';
 import type { ProjectedPoint } from '../../../../art/perspective';
 import { DRAW_DISTANCE_TILES, laneClipAt, projectStanding } from '../../projection';
 import { skylineAir } from '../../sky';
-import { facesOf } from '../bank';
+import { facesCamera, facesOf } from '../bank';
 import type { EdgeFace } from '../bank';
 import { borderAt } from '../border';
 import { groundFog } from '../color';
@@ -199,7 +199,8 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
     };
     const faces = shore.wash[gy]?.[camY - gy > 5 ? 1 : 0];
     if (!faces?.length) return;
-    const inFront = (f: EdgeFace) => f.ny > 0.6 * Math.abs(f.nx);
+    // A side turned away from the camera goes under the road of its row.
+    const inFront = (f: EdgeFace) => f.ny > 0.6 * Math.abs(f.nx) && facesCamera(f, camX, camY);
     beside?.();
     for (const f of faces) if (!inFront(f)) wash(f);
     before?.();

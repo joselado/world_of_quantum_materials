@@ -1254,9 +1254,9 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // on-site energies rather than by hopping -- the ionic limit of a
     // two-orbital tight-binding model.
     crystal('Sodium Chloride', 'insulator', ['thermalFluctuation'], 3, undefined, 'NaCl'),
-    // Diamond's ~5.5 eV indirect gap is far too wide for doping or thermal
-    // excitation to put a carrier in the conduction band -- the textbook
-    // wide-gap covalent insulator, pristine (no nitrogen-vacancy or other
+    // Diamond's ~5.5 eV indirect gap is far too wide for heat to put a carrier in
+    // the conduction band at room temperature -- the textbook wide-gap
+    // covalent insulator, pristine (no dopants, no nitrogen-vacancy or other
     // defect dressing).
     crystal('Diamond', 'insulator', ['thermalFluctuation'], 1, 'octahedral', 'C'),
     // ~5.9 eV gap, the other half (with Graphene) of the HYBRID_RECIPES
@@ -1280,9 +1280,9 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // hoppings within and between the two puckered sublayers. 'layerSquare'
     // for its rectangular in-plane cell, unlike the honeycomb sheets above.
     crystal('Phosphorene', 'semiconductor', ['tunnelStrike', 'thermalFluctuation'], 4, 'layerSquare'),
-    // HgTe's own bulk band structure is inverted -- Γ8/Γ6 touch at zero gap,
-    // the same gapless character Graphene's own 'metal' entry above already
-    // uses this type for, not an "ordinary gapped semiconductor" the way
+    // HgTe's own bulk band structure is inverted: Γ6 lies below Γ8, whose
+    // two branches touch at zero gap, the same gapless character Graphene's
+    // own 'metal' entry above already uses this type for, not an "ordinary gapped semiconductor" the way
     // CdTe genuinely is. That inversion is exactly why sandwiching HgTe
     // between CdTe barriers into a thin quantum well produces a protected
     // edge state (see World 10's HgTe/CdTe Quantum Well, the HYBRID_RECIPES

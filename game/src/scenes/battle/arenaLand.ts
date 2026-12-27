@@ -70,6 +70,8 @@ const toSegment = (lane: number, ahead: number, a: { lane: number; ahead: number
 // The tiles of the pit in the road that this tile belongs to, or none where it is
 // the open land beside the road, or a pit too large to go.
 const PIT_TILES = 40;
+// The largest rest of a bay that goes with the clearing.
+const REMNANT_TILES = 6;
 function pitAt(walkable: boolean[][], x: number, y: number): GridPoint[] {
   const found = [{ x, y }];
   const seen = new Set([y * 1024 + x]);
@@ -126,6 +128,17 @@ function clear(place: ArenaPlace) {
   const walkable = wider(source.walkable, () => false);
   const regionColor = wider(source.regionColor, (row) => row[cols - 1]);
   const biomeOverride = wider(source.biomeOverride, () => null);
+  // Where the road runs along the border of the Winding Borders, the land beyond
+  // it belongs to the phase nearest along the border: no ground lies between two.
+  for (let y = 0; more && y < regionColor.length; y++) {
+    if (source.regionColor[y][cols - 1] !== null) continue;
+    for (let d = 1; d < regionColor.length; d++) {
+      const tint = [y - d, y + d].map((row) => source.regionColor[row]?.[cols - 1] ?? null).find(isDomainTint);
+      if (tint === undefined) continue;
+      regionColor[y].fill(tint, cols);
+      break;
+    }
+  }
   const waves = Array.from({ length: 3 }, (_, i) => ({ k: 2 + i, phase: 2 * Math.PI * rand(), high: 0.5 / (1 + i) }));
   const from = { x: Math.min(cols - 1, Math.max(0, at.x)), y: Math.min(walkable.length - 1, Math.max(0, at.y)) };
   const cleared: GridPoint[] = [];
@@ -145,6 +158,14 @@ function clear(place: ArenaPlace) {
       // A pit that reaches into the clearing goes whole, or a sliver of it stays.
       for (const p of source.walkable[y]?.[x] === false ? pitAt(source.walkable, x, y) : []) open(p.x, p.y);
       open(x, y);
+    }
+  }
+  // A bay the clearing cuts off from its land would stay as a hole in the floor.
+  for (const { x, y } of [...cleared]) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (walkable[y + dy]?.[x + dx] !== false) continue;
+      const rest = pitAt(walkable, x + dx, y + dy);
+      if (rest.length <= REMNANT_TILES) for (const p of rest) open(p.x, p.y);
     }
   }
   oneState(source, walkable, regionColor, cleared, from);

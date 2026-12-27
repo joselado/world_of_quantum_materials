@@ -384,7 +384,9 @@ export class TitleScene extends Phaser.Scene {
         })
         .setOrigin(0.5, 0)
         .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.confirmNewGame());
+        .on('pointerdown', () => {
+          if (!inPressGrace()) this.confirmNewGame();
+        });
       root.add(forFinger(erase));
       y += erase.height + 6;
     }
@@ -589,15 +591,19 @@ export class TitleScene extends Phaser.Scene {
     // Real progress in the newly-selected mode persists itself the moment
     // it happens, via the same ~40 persistFromRegistry() call sites every
     // other scene already uses.
+    // The grace is for the second press of a double one: the screen is laid out
+    // anew, and the erase link may now lie where the button was.
     storyBtn.on('pointerdown', () => {
       if (this.eraseConfirm || !isSuperposition()) return;
       this.loadIntoRegistry(false);
       this.redrawContent(registry);
+      armPressGrace();
     });
     superBtn.on('pointerdown', () => {
       if (this.eraseConfirm || isSuperposition()) return;
       this.loadIntoRegistry(true);
       this.redrawContent(registry);
+      armPressGrace();
     });
     y += Math.max(storyBtn.height, superBtn.height) + 4;
 

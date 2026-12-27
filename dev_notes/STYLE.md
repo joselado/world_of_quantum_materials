@@ -441,7 +441,8 @@ under one figure reads as floating even when neither is wrong on its own.
   one row of `◀`, `N/M` and `▶` appearing only once the full list outgrows one
   page. A row whose own label would run past the column's width is trimmed to an ellipsis
   (`fitListLabel`, measured against the text's actual rendered width at the current font-scale
-  preset) rather than wrapped, since wrapping would make row heights uneven and break the
+  preset; where two rows would then read the same, both are cut in the middle and keep their last
+  word, so "Tantalum Disulfide" still says which of its two phases it is) rather than wrapped, since wrapping would make row heights uneven and break the
   page-fit math. The **right column** stays this panel's own render (list+detail's shared
   scaffolding covers the left column only, since a detail pane's content genuinely differs
   panel to panel): whichever row is currently selected, shown as the compound's own crystal
@@ -2619,7 +2620,7 @@ world are shaped, since world N's start is world N-1's exit.
   that the pulled-back camera sees.
 - **A clearing holds the two crystals.** The road is widened from in front of the frame past the
   player's ground to the opponent's, with an outline that winds and is the same each time at one
-  place. A small pit that reaches into it is closed whole. So both crystals stand on walkable ground
+  place. A small pit that reaches into it is closed whole, and so is the tip of a bay it cuts off. So both crystals stand on walkable ground
   wherever the fight is, and a crystal's shadow lies on the floor it hovers over. Beside a pass the
   opponent stands in the pass, with the next world behind it.
 - **One fight, one state.** In the Mean Fields the clearing takes away the wood between the two
@@ -3585,12 +3586,12 @@ world are shaped, since world N's start is world N-1's exit.
   `ARENA_ZOOM_OUT` (0.72) over `ULTIMATE_PULL_BACK_MS` at the cast and back in over
   `ULTIMATE_PULL_IN_MS` from the strike, both on a Sine rather than a cut, so the meteor is first
   seen far out past the field's corner and the nova gathers from a floor wider than the field. The
-  HUD does not move: for the duration a second camera renders the HUD alone at zoom 1 over the arena
+  HUD does not move: from the cast until the blast is over a second camera renders the HUD alone at zoom 1 over the arena
   camera, the two splitting the display list by the arena tag (`art/attackFx.ts`'s `markArena` --
   the backdrop, the crystals, their shadows and every effect object carry it; everything else is
   HUD), re-split every frame so a log line or an HP bar redrawn mid-cast lands on the right camera,
-  and merged back into one camera once the zoom is at 1 (so the check scripts that walk the display
-  list always see it whole). What the pulled-back camera looks at past the field is the backdrop's
+  and merged back into one camera when the effect ends (`resolveHit`), so the blast never lies on
+  the plates, and the check scripts that walk the display list see it whole between casts. What the pulled-back camera looks at past the field is the backdrop's
   overscan ("Battle backdrop" above), whose bake the zoom resamples: slightly softer in its finest
   lines than at zoom 1, and steady through the zoom. The frame shade carries no arena tag: it frames
   the screen rather than the field, so while the camera is pulled back the HUD camera draws it at

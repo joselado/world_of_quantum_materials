@@ -2706,7 +2706,8 @@ export class BattleScene extends Phaser.Scene {
     if (isUltimate) {
       // The camera pulls back for the cast and eases in again from the
       // strike (pullBack), so it is at 1 before onComplete can end the
-      // battle or swap the boss's form.
+      // battle or swap the boss's form. The HUD keeps its own camera until the
+      // blast is over, or the blast would come to lie on the plates.
       this.pullBack(true, ULTIMATE_PULL_BACK_MS);
       playAttackEffect(
         this,
@@ -2726,7 +2727,10 @@ export class BattleScene extends Phaser.Scene {
         },
         mismatchMult * bonusMultiplier,
         shapeOverride,
-        () => checkEndOrContinue(),
+        () => {
+          if (this.arenaZoom === 1) this.mergeCameras();
+          checkEndOrContinue();
+        },
         whiff,
         0,
         level,
@@ -2818,7 +2822,8 @@ export class BattleScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setAngle(-6)
-        .setDepth(58)
+        // Over the fire of an Ultimate (art/attackUltimates.ts).
+        .setDepth(62)
         .setAlpha(0)
     );
     this.tweens.add({ targets: number, alpha: { from: 0, to: 1 }, scale: { from: 1.7, to: 1 }, delay, duration: 130, ease: 'Back.easeOut' });
@@ -3089,14 +3094,14 @@ export class BattleScene extends Phaser.Scene {
   // ARENA_ZOOM_OUT -- the meteor is first seen far out at the top-left of
   // what the camera can now see, the nova draws energy up out of the whole
   // visible floor -- and eases back in from the strike, both ways on a Sine
-  // rather than a cut. The HUD does not move: while the camera is pulled
-  // back a second camera renders the HUD alone at zoom 1 over the arena
+  // rather than a cut. The HUD does not move: from the cast until
+  // the blast is over a second camera renders the HUD alone at zoom 1 over the arena
   // camera, and the two split the display list by the arena tag
   // (art/attackFx.ts's markArena -- the backdrop, the crystals, their
   // shadows and every effect object carry it; everything else is HUD). The
-  // split is re-run every frame while the pull-back lasts (update), so a
+  // split is re-run every frame while it lasts (update), so a
   // log line or an HP bar redrawn mid-cast lands on the right camera, and
-  // it is undone once the zoom is back at 1, so between casts there is one
+  // it is undone when the effect ends (resolveHit), so between casts there is one
   // camera as ever and the scripts that walk the display list see it whole.
   // The overscan the backdrop paints (OVERSCAN_X/Y) is what the pulled-back
   // camera looks at past the field's edges; the shade at the frame's corners is
@@ -3110,9 +3115,7 @@ export class BattleScene extends Phaser.Scene {
       this.splitCameras();
     }
     const target = out ? Math.max(ARENA_ZOOM_OUT * this.arenaZoom, ARENA_ZOOM_FLOOR) : this.arenaZoom;
-    main.zoomTo(target, ms, 'Sine.easeInOut', true, (_cam, progress) => {
-      if (!out && progress >= 1 && this.arenaZoom === 1 && this.scene.isActive()) this.mergeCameras();
-    });
+    main.zoomTo(target, ms, 'Sine.easeInOut', true);
   }
 
   private splitCameras() {

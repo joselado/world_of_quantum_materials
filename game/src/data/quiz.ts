@@ -330,7 +330,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'An arbitrary, unconstrained real magnitude',
     },
     {
-      prompt: "The Bloch phase φ, the translation operator's eigenvalue, is directly identified with...",
+      prompt: "The Bloch phase φ, the phase of the translation operator's eigenvalue $e^{iφ}$, is directly identified with...",
       correct: 'The crystal momentum k times the lattice constant a',
       incorrect: "The electron's total energy divided by ħ",
     },
@@ -459,7 +459,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'A metal simply has a wider band gap than a semiconductor',
     },
     {
-      prompt: "Diamond's ~5.5 eV gap is too wide for doping or thermal excitation to cross practically. Which type does that make it?",
+      prompt: "Pure diamond's ~5.5 eV gap is too wide for thermal excitation to cross at room temperature. Which type does that make it?",
       correct: 'Insulator',
       incorrect: 'Semiconductor',
     },
@@ -475,7 +475,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Why can't an insulator like Diamond carry Electron Pulse?",
-      correct: 'Its gap is too wide for a band electron to be thermally or dopant-excited across',
+      correct: 'Its gap is too wide for heat to lift a band electron across it',
       incorrect: 'It has no electrons in its valence band at all',
     },
     {
@@ -1313,7 +1313,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
   7: [
     // Strontium Copper Borate -- Shastry-Sutherland dimerized spin liquid.
     {
-      prompt: "The exactly solvable dimerized Heisenberg chain's ground state is a tensor product of what, one per bond?",
+      prompt: "An antiferromagnetic Heisenberg chain is dimerized into decoupled pairs of spin-1/2. Its exact ground state is a tensor product of what, one per pair?",
       correct: 'Singlets',
       incorrect: 'Triplets',
     },
@@ -1323,12 +1323,12 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Zero: singlets are unentangled',
     },
     {
-      prompt: 'In the dimerized chain, why does the entanglement entropy stay fixed no matter how large subsystem A grows?',
+      prompt: 'In the antiferromagnetic Heisenberg chain dimerized into decoupled pairs, why does the entanglement entropy stay fixed no matter how large subsystem A grows?',
       correct: 'Only the two bonds at the boundary are ever cut',
       incorrect: 'Entanglement decays exponentially with distance',
     },
     {
-      prompt: 'In the dimerized Heisenberg chain, the entanglement entropy of subsystem A stops growing as A gets larger. Which general rule for gapped ground states does that show?',
+      prompt: 'In the antiferromagnetic Heisenberg chain dimerized into decoupled pairs, the entanglement entropy of subsystem A stops growing as A gets larger. Which general rule for gapped ground states does that show?',
       correct: 'The area law',
       incorrect: 'The volume law',
     },
@@ -2394,9 +2394,9 @@ export const ML_LECTURE_QUESTIONS: MaterialQuestion[] = [
     incorrect: 'The two phases always look visibly different in every snapshot',
   },
   {
-    prompt: 'The Ising gauge theory is the "hard" phase-classification example because its two phases are distinguished by...',
-    correct: 'No local order parameter at all: only a nonlocal, topological distinction',
-    incorrect: 'A local order parameter that is simply harder to compute',
+    prompt: 'The two-dimensional Ising gauge theory has a spin on each bond of a square lattice, and its energy is lowest when the product of the four spins around every square is +1. Why does the average spin not tell low temperature from high temperature?',
+    correct: 'It is zero at every temperature: flipping the four spins that meet at a vertex costs no energy',
+    incorrect: 'It is one at every temperature: all the spins stay aligned',
   },
   {
     prompt: "The Ising gauge theory's ground-state constraint (every plaquette product equal to +1) is satisfied by...",
@@ -2995,9 +2995,9 @@ export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   },
   {
     prompt:
-      "Classifying the classical Ising gauge theory's low-T and high-T configurations by summing the spins (an ordinary magnetization order parameter)...",
-    correct: 'Fails: the phases are topologically distinct with no local order parameter, whereas a CNN trained on labeled low-T/high-T configurations succeeds',
-    incorrect: 'Works exactly as well as it does for the ordinary Ising model, since both are classical spin models on the same lattice',
+      'The two-dimensional classical Ising gauge theory has a spin on each bond of a square lattice, and its energy is lowest when the product of the four spins around every square is +1. Telling its low-T from its high-T configurations by the average spin...',
+    correct: 'Fails: the average spin is zero at every temperature. A trained CNN succeeds by learning the products of four spins',
+    incorrect: 'Works as well as it does for the ordinary Ising model',
   },
   {
     prompt:

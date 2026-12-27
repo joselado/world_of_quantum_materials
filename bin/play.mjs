@@ -9,7 +9,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const REQUIRED_NODE_MAJOR = 18;
-const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+// What to hand to spawn for an npm command. On Windows npm is a .cmd file, which
+// Node only starts through a shell, and then as one string.
+const npm = (...args) => {
+  const options = { cwd: gameDir, stdio: 'inherit' };
+  return process.platform === 'win32' ? [['npm', ...args].join(' '), { ...options, shell: true }] : ['npm', args, options];
+};
 const gameDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'game');
 
 function fail(message) {
@@ -37,7 +42,7 @@ const needsInstall =
 
 if (needsInstall) {
   console.log('world_of_quantum_materials: installing dependencies (first run or lockfile changed)...');
-  const install = spawnSync(npmCmd, ['install'], { cwd: gameDir, stdio: 'inherit' });
+  const install = spawnSync(...npm('install'));
   if (install.status !== 0) {
     fail('"npm install" failed -- see the output above.');
   }
@@ -47,5 +52,5 @@ console.log('world_of_quantum_materials: starting the dev server...');
 // --open is passed only here (not baked into game/package.json's "dev"
 // script) so headless tooling that runs "npm run dev" directly -- the
 // run-game/verify-ui skills, CI -- doesn't get a browser-launch attempt.
-const dev = spawn(npmCmd, ['run', 'dev', '--', '--open'], { cwd: gameDir, stdio: 'inherit' });
+const dev = spawn(...npm('run', 'dev', '--', '--open'));
 dev.on('exit', (code) => process.exit(code === null ? 0 : code));

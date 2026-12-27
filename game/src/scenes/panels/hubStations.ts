@@ -371,6 +371,9 @@ export function showStatsPanel(scene: HubScene) {
       .text(note ? left + panelWidth * 0.36 : right, cy, value, { fontSize: fontPx(scene, 14), color: GOLD_ACCENT_HEX, fontStyle: 'bold' })
       .setOrigin(1, 0.5);
     container.add([label, amount]);
+    // A long value, the name of a hybrid, is set smaller beside its label.
+    const room = right - (label.x + label.width) - 12;
+    if (!note) for (let px = parseFloat(fontPx(scene, 14)); amount.width > room && px > 9; ) amount.setFontSize(`${(px -= 1)}px`);
     if (note) {
       const what = scene.add
         .text(right, cy, note, { fontSize: fontPx(scene, 11), color: REFERENCE_BLUE_GREY_HEX })

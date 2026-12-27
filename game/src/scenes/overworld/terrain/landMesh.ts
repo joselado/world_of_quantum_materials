@@ -490,7 +490,9 @@ export class LandLayer extends FastGraphics {
     if (!this.space) return;
     const n = piece.data.length / WORDS;
     if (!this.place(piece, n)) {
+      // A row built ahead lies past its reach and is let go with the others.
       this.letGo();
+      this.pieces.add(piece);
       if (!this.place(piece, n)) {
         // Too small for what is in view: made anew when the frame is drawn.
         this.space = 0;
