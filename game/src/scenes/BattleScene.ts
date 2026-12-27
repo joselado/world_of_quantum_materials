@@ -10,24 +10,16 @@ import { CLOUD_LIFT, HEART_RX, HEART_RY, makeQuantumAdapted, retintQuantumAdapte
 import { makeQuantumReach } from '../art/quantumReach';
 import { addAnswerAura } from '../art/answerAuras';
 import { addScreeningAura, removeScreeningAura } from '../art/screeningAuras';
-import { shade, blend, litBy, hashSeed, seededRandom } from '../art/colors';
 import { getBiome } from '../art/biomes';
-import type { Biome, WallTheme } from '../art/biomes';
-import { wallThemeOf } from './overworld/terrain/plan';
-import { TERRAIN_ACCENTS } from './overworld/terrain/materials';
-import { drawConsumingStandRow } from './overworld/terrain/materials/consuming';
-import { drawSeaStandRow } from './overworld/terrain/materials/coast';
-import { isSeaTint } from '../world/generators/world6';
-import type { AccentTile, BattleLocale, OffPathKind } from './overworld/terrain/types';
+import { ARENA_HORIZON_Y, addArenaLand, somePlace } from './battle/arenaLand';
+import type { ArenaPlace } from './battle/arenaLand';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../art/stars';
-import type { ProjectedPoint } from '../art/perspective';
 import { playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
 import { isArena, markArena } from '../art/attackFx';
 import { bakeLayers } from '../art/bake';
 import { addPaintedTexture } from '../art/paintedTexture';
-import { paintFarLand, paintSky, skyFoot } from '../art/skyPainting';
+import { paintSky } from '../art/skyPainting';
 import { addAirMotes, addFrameShade, addPainting } from './overworld/farLand';
-import { drawCloud } from '../art/clouds';
 import type { UltimateStage } from '../art/attackUltimates';
 import { drawFranklinPassiveHalo } from '../art/passiveHalos';
 import { fontPx, fontScale, TURN_BACK, TURN_ON } from '../ui/text';
@@ -118,8 +110,6 @@ import { music } from '../audio/music';
 import {
   FIELD_W,
   FIELD_H,
-  FLOOR_EDGE_Y,
-  HORIZON_Y,
   BOTTOM_RAIL,
   PLAYER_POS,
   OPPONENT_POS,
@@ -158,21 +148,11 @@ import { addScrim } from './panels/scrim';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { addQumatessenceIcon } from '../ui/qumatessence';
 
-// Which backdrop the arena draws. 'realistic' is the one the game ships
-// (drawRealisticBackdrop: the world's painted sky and far land, a projected
-// ground plane, the world's own surround standing in it and depth-interleaved
-// mist). 'layered' (sky wash, seeded ridgelines, two flat ground bands) and
-// 'bands' (four gradient bands) are two simpler treatments, kept switchable so
-// the three can be compared on the same encounter rather than from memory.
-const BACKDROP_MODE: 'layered' | 'bands' | 'realistic' = 'realistic';
-
 // The arena is painted this far past the field on every side, so a camera
 // pulled back for an Ultimate (pullBack, ARENA_ZOOM_OUT) looks at painted
 // sky, surround and floor rather than the canvas edge: at ARENA_ZOOM_OUT
 // the camera sees FIELD_W / ARENA_ZOOM_OUT by FIELD_H / ARENA_ZOOM_OUT of
-// the world (1186 x 667 -- 166 past each side, 93 above and below). Only
-// the realistic backdrop, the mode in use, paints the overscan; the layered
-// and band modes paint the field alone.
+// the world (1186 x 667 -- 166 past each side, 93 above and below).
 const OVERSCAN_X = 190;
 const OVERSCAN_Y = 110;
 const ARENA_ZOOM_OUT = 0.72;
@@ -190,8 +170,8 @@ const ARENA_ZOOM_FLOOR = FIELD_W / (FIELD_W + OVERSCAN_X * 2);
 const QUANTUM_ARENA_ZOOM = 0.7;
 const QUANTUM_SIZE_SCALE = 3;
 const QUANTUM_SETTLE_MS = 900;
-// The texture the realistic backdrop's painted-once layers are baked into
-// at the start of every battle (drawRealisticBackdrop).
+// The texture the painted-once arena is baked into at the start of every
+// battle (drawBackground).
 const BACKDROP_TEXTURE = 'battle-backdrop';
 // The painted arena's horizontal extent.
 const ARENA_X0 = -OVERSCAN_X;
@@ -206,131 +186,12 @@ const ARENA_SKY = { x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, top: -OVERSCAN_Y };
 const ULTIMATE_PULL_BACK_MS = 1200;
 const ULTIMATE_PULL_IN_MS = 900;
 
-// The four-band backdrop's own geometry, top down. The floor takes whatever is
-// left, which is most of the lower half -- it is where the fight happens.
-const BAND_SKY_H = 96;
-// Above the opponent's own feet (OPPONENT_POS.y 162, BOSS_OPPONENT_POS.y 184),
-// which is what puts both fighters on the walkable ground instead of leaving
-// one of them hovering over the surround.
-const BAND_FLOOR_EDGE_Y = 172;
-// The mist's reach above and below the horizon, and how dense it gets. Alpha,
-// never a fill: mist with an edge is a wall.
-const BAND_MIST_RISE = 34;
-const BAND_MIST_FALL = 46;
-const BAND_MIST_ALPHA = 0.5;
-
-// ---------------------------------------------------------------------------
-// The realistic backdrop (drawRealisticBackdrop), top down.
-// ---------------------------------------------------------------------------
-// Where the furthest ground meets the sky. Everything below it is one ground
-// plane seen in perspective; everything above it is air.
-const R_HORIZON_Y = 124;
 // Where the sun stands across the arena's sky: between the turn row and the
 // opponent's plate, as a share of the frame's width.
 const ARENA_SUN_X = 0.5;
-// The near edge of the impassable surround, which is the far edge of the
-// walkable floor the fight stands on. Above both fighters' ground contact
-// (a crystal's shadow sits at its own y + SHADOW_DROP, the wild opponent's
-// lowest at 208), so both of them stand on walkable ground.
-const R_FLOOR_EDGE_Y = 172;
-// How that plane is projected: screen y = R_HORIZON_Y + R_FLOOR_K / d, so
-// distance 1 lands on the bottom edge of the frame and the floor's far edge
-// falls at d ≈ 5. One-over-distance is the whole of perspective on a flat
-// plane, and every size, spacing and density drawn on the floor is derived
-// from it rather than picked per row -- which is what makes the texture
-// gradient (marks growing and thinning out as they come forward) read as
-// distance instead of as decoration.
-const R_FLOOR_K = FIELD_H - R_HORIZON_Y;
-// Lane width at unit distance, in pixels. Sets how fast the ground's own
-// texture converges toward the vanishing point.
-const R_LANE_K = 118;
-// The impassable surround stands beyond the floor's far edge, in rows at these
-// fractions of the way from the horizon down to that edge. Spaced like
-// one-over-distance rather than evenly: the far rows crowd toward the horizon
-// the way real ground does.
-const R_SURROUND_ROWS = [0.14, 0.22, 0.34, 0.5, 0.72, 1] as const;
-// How much ground one tile of the surround covers at the row standing on the
-// floor's own far edge, in pixels. Further rows divide it by their own
-// perspective scale, so the stand thickens toward the horizon by itself.
-const R_STAND_TILE = 74;
-// How much of the air a surface has behind it at the horizon, and at the
-// floor's far edge. Aerial perspective is the backdrop's main depth cue and
-// its main legibility control at once: everything distant converges on one
-// colour, so nothing far away can carry enough local contrast to compete with
-// the crystals in front of it.
-const R_DROWN_FAR = 0.88;
-const R_DROWN_NEAR = 0.16;
-// How much of the world's light (art/biomes.ts's `light`) lies on the walkable
-// floor and on the impassable ground. It moves their hue and leaves their
-// value (art/colors.ts's `litBy`), which is what lets the ground be rich in
-// colour while the crystals keep the contrast they are found by.
-const R_LIGHT_FLOOR = 0.58;
-const R_LIGHT_GROUND = 0.35;
-// The share of its air that the surround standing beyond the floor keeps in the
-// worlds with a clear bright sky (`Biome.clouds`). Their air is the palest
-// there is, and a wood or a bed of rubble a few tiles off, drowned in all of
-// it, comes out as grey as the sky.
-const R_STAND_CLEAR = 0.6;
-// The clock the once-drawn backdrop freezes its animated materials and stars
-// at. A backdrop painted at scene creation would otherwise sample whatever
-// millisecond the battle happened to start on, so a moment in the lakes could
-// be caught mid-blink and the sea between two swells. Fixed instead, and
-// chosen so the pulses land bright.
-const R_FROZEN_NOW = 2620;
-// What each off-path material needs to be drawn at arena scale rather than
-// overworld scale. A material sizes its feature off `AccentTile.s` (most of
-// them as u = 90·s pixels, the Vortex Glacier's cleavage lines in raw `s`
-// pixels), and those two conventions
-// are three orders of magnitude apart, so the arena converts its own
-// per-row perspective scale into each material's own units here. `core` is
-// how often a tile is offered as the material's named feature (a vortex pit,
-// a burning moment); `coreScale` overrides the scale for those, since the
-// Vortex Glacier's pit is sized in u while the ice around it is not.
-interface ArenaMaterial {
-  scale: number;
-  coreScale?: number;
-  core: number;
-  // How wide a tile is on the ground, relative to the row's own perspective
-  // width -- a colonnade stands further apart than a wood.
-  spacing: number;
-  // The scale of what stands on a tile, where `scale` is in raw pixels.
-  stand?: number;
-}
-
-// How much of the air stands between the camera and a point at distance `d`
-// on the ground plane. One curve answers for the whole picture -- the floor
-// underfoot, the surround beyond it, the stand growing out of it -- which is
-// what makes them read as one continuous space rather than as three layers
-// that happen to share a palette. Rooted at R_DROWN_NEAR rather than zero
-// because even the ground at the player's feet is being seen through the
-// world's own air.
-function drownAt(d: number): number {
-  return R_DROWN_NEAR + (R_DROWN_FAR - R_DROWN_NEAR) * Math.pow(Phaser.Math.Clamp((d - 1) / 29, 0, 1), 0.45);
-}
-
-const R_MATERIALS: Record<OffPathKind, ArenaMaterial | null> = {
-  // Bare ground draws nothing.
-  solid: null,
-  forest: { scale: 0.8, core: 0, spacing: 0.62 },
-  // 2.2 tiles of shaft per column, so a quarter of the others' scale still
-  // stands the tallest thing in the frame.
-  columns: { scale: 0.5, core: 0.12, spacing: 1.4 },
-  deadFloor: { scale: 0.9, core: 0, spacing: 1 },
-  // The flood's pools, with slate and heath standing in them.
-  charged: { scale: 0.8, core: 0, spacing: 1 },
-  // The cleavage lines are in raw pixels, so arena scale is in the tens; what
-  // stands on the ice is sized in u.
-  ice: { scale: 9, coreScale: 0.5, core: 0.3, spacing: 1.1, stand: 0.6 },
-  // The boulders of the rock; the sea is drawn row by row (drawSeaStandRow).
-  coast: { scale: 0.62, core: 0, spacing: 1 },
-  // Its pillars are part of the painted far land (art/skyPainting.ts).
-  canyon: null,
-  lakes: { scale: 0.62, core: 0.1, spacing: 1 },
-  lava: { scale: 0.8, core: 0, spacing: 1 },
-  // Nodes are sized in u, but a network is many small points
-  // rather than one feature per tile, so the scale sits well under one.
-  consuming: { scale: 0.55, core: 0, spacing: 0.7 },
-};
+// The moment the arena is drawn at. It is drawn once, so what moves in the world
+// holds still in it, and the pulses are bright at this one.
+const FROZEN_NOW = 2620;
 
 // How long the end-of-battle summary stays un-dismissable, so that the input
 // which ended the fight cannot also be the input that leaves the screen (see
@@ -559,10 +420,10 @@ interface BattleInitData {
   world?: number;
   attackMultiplier?: number;
   isRival?: boolean;
-  // Where on that world's map the fight started (scenes/overworld/terrain/
-  // plan.ts's sampleBattleLocale). Optional: without it the arena falls back
-  // to the world's own default biome.
-  locale?: BattleLocale;
+  // Where on that world's map the fight started. A caller that does not know gets
+  // a place on a map of the world made for the fight (battle/arenaLand.ts's
+  // somePlace).
+  place?: ArenaPlace;
 }
 
 // What the opponent does with one of its slots (opponentAction). An ordinary
@@ -587,10 +448,9 @@ export class BattleScene extends Phaser.Scene {
   private wild!: Material;
   private world = 1;
   // Where this fight started, when the caller knows (drawBackground). Assigned
-  // unconditionally in init() -- Phaser reuses the scene instance across
-  // scene.start(), so a battle entered without one has to clear the previous
-  // battle's locale rather than inherit it.
-  private locale?: BattleLocale;
+  // in every init(), since Phaser reuses the scene instance and a battle without
+  // one must not inherit the place of the last.
+  private place?: ArenaPlace;
   private attackMultiplier = 1;
   private isRival = false;
   // Which pass over the worlds this run is on (data/balance.ts's Epoch),
@@ -763,7 +623,7 @@ export class BattleScene extends Phaser.Scene {
   init(data: BattleInitData) {
     this.wild = data.wild;
     this.world = data.world ?? 1;
-    this.locale = data.locale;
+    this.place = data.place;
     this.attackMultiplier = data.attackMultiplier ?? 1;
     this.isRival = data.isRival ?? false;
   }
@@ -776,8 +636,8 @@ export class BattleScene extends Phaser.Scene {
     // world's boss, rendered bigger and at a different position than an
     // ordinary wild encounter (see BOSS_OPPONENT_POS/BOSS_CRYSTAL_SIZE).
     this.opponentPos = this.isRival ? BOSS_OPPONENT_POS : OPPONENT_POS;
-    // Also before drawBackground(): the surround's accent tiles take the
-    // player's own colour (arenaAccentTile's `playerColor`), and Phaser
+    // Also before drawBackground(): the land of the late worlds takes the
+    // player's own colour, and Phaser
     // reuses this scene instance, so reading it any later would paint the
     // previous battle's form -- or none at all, in a session's first fight.
     this.playerMaterial = getPlayerMaterial(this.game.registry);
@@ -1637,420 +1497,29 @@ export class BattleScene extends Phaser.Scene {
     askNext();
   }
 
-  // The whole battle backdrop, colored from where on the map the fight
-  // started (`locale`, scenes/overworld/terrain/plan.ts's sampleBattleLocale)
-  // rather than from the world alone. The world supplies the palette, and the
-  // encounter tile the colour of the floor, which on a patch of the Defect
-  // Scars is another world's. The tile's surroundings say what material stands
-  // beyond the floor, and its coordinates seed the scatter. Without a locale the world's own
-  // biome answers, which is the arena a caller that doesn't know where it
-  // stands gets.
-  //
-  // Drawn once per battle entry (not per frame), which is what affords the
-  // layers of drawRealisticBackdrop. The two other modes are drawn from here
-  // down: 'layered' as an eased sky wash with four curved parallax ridgelines,
-  // drifting haze and a corner vignette, 'bands' by drawBandBackdrop.
+  // The arena is the place on the map where the fight started: the overworld's own
+  // land, drawn from there into a clearing (battle/arenaLand.ts), under the
+  // world's painted sky. It is drawn once per battle and baked into one texture
+  // (art/bake.ts), so a frame pays for one image. The haze, the motes and the
+  // shade at the frame's corners stay live above it.
   private drawBackground() {
-    const own = getBiome(this.world);
-    const base: Biome = this.locale ? { ...own, path: this.locale.biome.path } : own;
-    const tint = this.locale?.regionTint ?? null;
-    // A domain tint from the ground around the tile (the colored regions of
-    // worlds 1 and 3, and world 6's sea) pulled into the arena's own ground at a fraction, so two
-    // domains of one world are distinguishable underfoot without the arena
-    // reading as a different world.
-    const biome: Biome = tint == null ? base : { ...base, ground: blend(base.ground, tint, 0.3 * this.locale!.tintShare) };
-
-    if (BACKDROP_MODE === 'realistic') {
-      this.drawRealisticBackdrop(biome);
-      return;
-    }
-    if (BACKDROP_MODE === 'bands') {
-      this.drawBandBackdrop(biome);
-      return;
-    }
-
-    const g = this.arena(this.add.graphics());
-
-    // Sky as an eased two-segment vertical wash (dark zenith easing into a
-    // brighter horizon) rather than one linear gradient -- the mid-stop sits
-    // above the geometric middle so the brightening accelerates toward the
-    // horizon the way real atmospheric scattering does.
-    const skyMid = blend(biome.skyTop, biome.skyBottom, 0.45);
-    const skyMidY = Math.round(HORIZON_Y * 0.52);
-    g.fillGradientStyle(biome.skyTop, biome.skyTop, skyMid, skyMid, 1);
-    g.fillRect(0, 0, FIELD_W, skyMidY);
-    g.fillGradientStyle(skyMid, skyMid, biome.skyBottom, biome.skyBottom, 1);
-    g.fillRect(0, skyMidY, FIELD_W, HORIZON_Y - skyMidY);
-    // A soft glow hugging the horizon, tinted off the biome's own fog color,
-    // so the sky melts into the ridgelines instead of meeting them at a
-    // clean band boundary.
-    const horizonGlow = blend(biome.skyBottom, shade(biome.fogTarget, 20), 0.7);
-    g.fillGradientStyle(horizonGlow, horizonGlow, horizonGlow, horizonGlow, 0, 0, 0.5, 0.5);
-    g.fillRect(0, HORIZON_Y - 70, FIELD_W, 70);
-
-    if (biome.clouds) {
-      this.drawSun(560, 55);
-      this.drawClouds(biome);
-    }
-
-    // Four stacked ridgeline layers behind the field, each further layer
-    // flatter and blended harder toward the sky/fog color (aerial
-    // perspective), the nearer ones darker and more sculpted. Silhouettes
-    // are Catmull-Rom curves through seeded peak heights, seeded off the
-    // encounter tile as well as the world, so every place in a world has its
-    // own rolling skyline -- the same spot always the same one -- and the
-    // value range stays compressed relative to the crystals fighting in
-    // front of it.
-    const ridgeLayers: {
-      baseY: number;
-      count: number;
-      minH: number;
-      maxH: number;
-      color: number;
-      alpha: number;
-      rim: boolean;
-    }[] = [
-      // Each layer's color takes an explicit brighten/darken step on top of
-      // the sky/fog blend -- in dark biomes the raw blend endpoints sit so
-      // close together that the layers would otherwise merge into one lump.
-      // The alphas are the backdrop's own; `hillColor` is borrowed as a
-      // per-world ridge tone.
-      { baseY: HORIZON_Y - 26, count: 6, minH: 46, maxH: 122, color: shade(blend(biome.hillColor, biome.skyBottom, 0.58), 11), alpha: 0.95, rim: false },
-      { baseY: HORIZON_Y - 16, count: 7, minH: 26, maxH: 84, color: shade(blend(biome.hillColor, biome.skyBottom, 0.34), 4), alpha: 0.95, rim: false },
-      { baseY: HORIZON_Y - 4, count: 8, minH: 12, maxH: 46, color: shade(blend(biome.hillColor, biome.fogTarget, 0.15), -5), alpha: 0.85, rim: true },
-      { baseY: HORIZON_Y + 6, count: 9, minH: 5, maxH: 24, color: blend(shade(biome.ground, 20), biome.fogTarget, 0.1), alpha: 1, rim: true },
-    ];
-    const spot = this.locale ? `${this.locale.x},${this.locale.y}-` : '';
-    ridgeLayers.forEach((layer, i) => {
-      const rand = seededRandom(hashSeed(`battle-ridge-${this.world}-${spot}${i}`));
-      const heights = Array.from({ length: layer.count }, () => layer.minH + rand() * (layer.maxH - layer.minH));
-      this.drawRidge(g, layer.baseY, layer.color, layer.alpha, heights, layer.rim);
-    });
-
-    // The near ground is the corridor seen from where the player was standing:
-    // a band of the impassable ground that hems the route in, and in front of
-    // it the walkable floor they are actually fighting on. Both colours come
-    // from the same `art/biomes.ts` entry the overworld draws that world from,
-    // so the arena states which of the two grounds this fight started on --
-    // the one thing the backdrop could not say before, and the reason a fight
-    // beside a seam looked like a fight in an open field.
-    //
-    // This is still palette rather than a re-render of the corridor
-    // (`STYLE.md`'s battle backdrop rule): two flat bands and an edge, no
-    // projection and nothing from `terrain/materials/`, and the walkable band
-    // is pulled well down toward the surround's own value rather than drawn at
-    // the floor's full brightness, since the backdrop's whole value range is
-    // compressed so the crystals and the UI stay in front of it.
-    const groundFar = blend(shade(biome.ground, 20), biome.fogTarget, 0.3);
-    const groundNear = shade(biome.ground, -18);
-    g.fillGradientStyle(groundFar, groundFar, groundNear, groundNear, 1);
-    g.fillRect(0, HORIZON_Y, FIELD_W, FIELD_H - HORIZON_Y);
-
-    // The floor's far edge meanders a few pixels around FLOOR_EDGE_Y -- a
-    // Catmull-Rom polyline seeded like the ridges (same spot, same edge) --
-    // because a terrain boundary drawn ruler-straight across the whole frame
-    // reads as stagecraft rather than ground.
-    const waver = 5;
-    const edgeRand = seededRandom(hashSeed(`battle-floor-${this.world}-${spot}edge`));
-    const edgeMargin = 40;
-    const edgeCount = 9;
-    const edgeStep = (FIELD_W + edgeMargin * 2) / (edgeCount - 1);
-    const edgeControls = Array.from(
-      { length: edgeCount },
-      (_, i) => new Phaser.Math.Vector2(-edgeMargin + i * edgeStep, FLOOR_EDGE_Y + (edgeRand() * 2 - 1) * waver)
-    );
-    const edgePts = new Phaser.Curves.Spline(edgeControls).getPoints(80);
-
-    // Walkable floor, overdrawn on top of the surround gradient: a solid
-    // strip hugging the wavering edge, then the vertical gradient from just
-    // below the deepest waver (against a 150px gradient the seam between the
-    // two is far too small to see).
-    const floorFar = shade(blend(biome.path, biome.ground, 0.34), -4);
-    const floorNear = shade(blend(biome.path, biome.ground, 0.26), -14);
-    const floorFlatBottom = FLOOR_EDGE_Y + waver + 2;
-    g.fillStyle(floorFar, 1);
-    g.beginPath();
-    g.moveTo(edgePts[0].x, edgePts[0].y);
-    edgePts.forEach((p) => g.lineTo(p.x, p.y));
-    g.lineTo(FIELD_W + edgeMargin, floorFlatBottom);
-    g.lineTo(-edgeMargin, floorFlatBottom);
-    g.closePath();
-    g.fillPath();
-    g.fillGradientStyle(floorFar, floorFar, floorNear, floorNear, 1);
-    g.fillRect(0, floorFlatBottom, FIELD_W, FIELD_H - floorFlatBottom);
-
-    // The far edge of the walkable ground, quoting the overworld's own
-    // boundary: the impassable side darkens into the join, and a thin lit lip
-    // runs along the walkable side of it. Without the lip the two bands read
-    // as one gradient; with it, the floor has an edge and the player is
-    // standing on something. The shadow is stacked thin translucent bands
-    // hugging the curve (a gradient fill can't follow a path), each step
-    // small enough not to read as a stripe of its own.
-    const edgeShadow = shade(biome.ground, -38);
-    [18, 13, 9, 6, 3.5, 1.5].forEach((off) => {
-      g.fillStyle(edgeShadow, 0.1);
-      g.beginPath();
-      g.moveTo(edgePts[0].x, edgePts[0].y - off);
-      edgePts.forEach((p) => g.lineTo(p.x, p.y - off));
-      for (let i = edgePts.length - 1; i >= 0; i--) g.lineTo(edgePts[i].x, edgePts[i].y);
-      g.closePath();
-      g.fillPath();
-    });
-    g.lineStyle(2, blend(floorFar, 0xffffff, 0.45), 0.6);
-    g.beginPath();
-    g.moveTo(edgePts[0].x, edgePts[0].y + 1);
-    edgePts.forEach((p) => g.lineTo(p.x, p.y + 1));
-    g.strokePath();
-    // Mist pooling just below the horizon, fading out down the field.
-    const mist = shade(biome.fogTarget, 25);
-    g.fillGradientStyle(mist, mist, mist, mist, 0.32, 0.32, 0, 0);
-    g.fillRect(0, HORIZON_Y, FIELD_W, 64);
-
-    this.drawColorGrade(g, biome);
-    this.drawHazeBands(biome);
-
-    this.drawBackgroundCrystals(biome);
-    this.drawGroundDetail(biome);
-
-    // Corner-only vignette, in a near-black derived from the biome's own
-    // sky, pulling the eye toward center-frame. Drawn before the crystals/
-    // UI are added so only the backdrop is dimmed, never the foreground.
-    this.drawVignette(biome);
-
-    const shadowColor = shade(biome.ground, -40);
-    // Anchored to the live this.opponentPos (set before drawBackground() is
-    // called, see create()'s own comment) rather than the plain OPPONENT_POS
-    // constant, so the shadow still sits under the crystal in a rival fight,
-    // where the opponent actually renders at BOSS_OPPONENT_POS instead.
-    this.arena(this.add.ellipse(this.opponentPos.x, this.opponentPos.y + SHADOW_DROP, 120, 28, shadowColor, 0.35));
-    this.arena(this.add.ellipse(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, 130, 30, shadowColor, 0.35));
-  }
-
-  // The four-band backdrop: walkable, impassable, mist, sky, bottom to top,
-  // every colour taken from the encounter's own biome so one function serves
-  // all ten worlds and each one arrives in its own palette without a line of
-  // per-world code.
-  //
-  // The bands are not equal and their edges are not lines. This is the same
-  // depth model the overworld draws with, restated without projection: the
-  // floor the fight is on fills the near half of the frame, and everything
-  // beyond it -- the impassable ground, the mist, the sky -- compresses toward
-  // the horizon the way distance actually compresses. Both fighters stand on
-  // the floor, since a corridor seen from inside it puts what is further along
-  // it higher up the frame rather than on different ground.
-  //
-  // What sells it is the air rather than the bands. Every surface fades toward
-  // `fogTarget` as it recedes, so the floor's far end, the surround above it
-  // and the sky all meet in the same haze instead of butting against each
-  // other; the mist itself is drawn as a band whose *alpha* rises and falls,
-  // never a stripe with edges of its own. A hard edge across the full width of
-  // the frame is the highest-contrast thing that can be in it -- higher than
-  // any crystal or HP bar -- which is why the flat version of this backdrop
-  // failed the arena's legibility gate in seven worlds out of ten.
-  private drawBandBackdrop(biome: Biome) {
-    const g = this.arena(this.add.graphics());
-
-    // Everything distant converges on one air colour, so the bands have
-    // somewhere to meet. Held between the fog and the sky's own bottom, which
-    // is what stops the horizon reading as a line drawn across the frame.
-    const air = blend(biome.fogTarget, biome.skyBottom, 0.45);
-    const skyLow = blend(biome.skyBottom, air, 0.55);
-
-    g.fillGradientStyle(biome.skyTop, biome.skyTop, skyLow, skyLow, 1);
-    g.fillRect(0, 0, FIELD_W, BAND_SKY_H);
-
-    // The impassable ground beyond the floor's far edge: almost entirely air
-    // where it meets the sky, resolving into its own colour as it comes
-    // forward to the edge.
-    const surroundFar = blend(biome.ground, air, 0.85);
-    const surroundNear = blend(biome.ground, air, 0.12);
-    g.fillGradientStyle(surroundFar, surroundFar, surroundNear, surroundNear, 1);
-    g.fillRect(0, BAND_SKY_H, FIELD_W, BAND_FLOOR_EDGE_Y - BAND_SKY_H);
-
-    // The floor, from a far end deep in the same air to full colour underfoot.
-    const floorFar = blend(biome.path, air, 0.45);
-    const floorNear = shade(biome.path, -6);
-    g.fillGradientStyle(floorFar, floorFar, floorNear, floorNear, 1);
-    g.fillRect(0, BAND_FLOOR_EDGE_Y, FIELD_W, FIELD_H - BAND_FLOOR_EDGE_Y);
-
-    // The mist, as a rise and fall of alpha rather than a band with edges --
-    // it is air gathering at distance, and air has no boundary.
-    const mist = shade(biome.fogTarget, 18);
-    g.fillGradientStyle(mist, mist, mist, mist, 0, 0, BAND_MIST_ALPHA, BAND_MIST_ALPHA);
-    g.fillRect(0, BAND_SKY_H - BAND_MIST_RISE, FIELD_W, BAND_MIST_RISE);
-    g.fillGradientStyle(mist, mist, mist, mist, BAND_MIST_ALPHA, BAND_MIST_ALPHA, 0, 0);
-    g.fillRect(0, BAND_SKY_H, FIELD_W, BAND_MIST_FALL);
-
-    // The floor's far edge, marked but never ruled: a few pixels of light on
-    // the walkable side, faint enough that it reads as the ground catching the
-    // sky rather than as a line drawn between two fills. Without it the two
-    // grounds dissolve into each other at this much haze and the backdrop
-    // stops saying which one the fight is on, which is the only thing it is
-    // here to say.
-    g.fillStyle(blend(floorFar, 0xffffff, 0.3), 0.28);
-    g.fillRect(0, BAND_FLOOR_EDGE_Y, FIELD_W, 3);
-
-    const shadowColor = shade(biome.ground, -40);
-    this.arena(this.add.ellipse(this.opponentPos.x, this.opponentPos.y + SHADOW_DROP, 120, 28, shadowColor, 0.35));
-    this.arena(this.add.ellipse(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, 130, 30, shadowColor, 0.35));
-  }
-
-  // The arena as the place the fight started in, built from one ground plane
-  // in perspective rather than from stacked bands:
-  //
-  //   the painted sky and far land  ->  the world's own impassable surround
-  //   standing beyond the floor, in receding rows with mist between  ->
-  //   the walkable floor, textured on the same projection, coming forward
-  //   to the bottom of the frame.
-  //
-  // Two things do the work. The first is **one projection for everything
-  // below the horizon**: screen y = R_HORIZON_Y + R_FLOOR_K / d, so a mark's
-  // size, the spacing between marks and how many of them fall in a row are
-  // all one over the same distance. That is what a texture gradient is, and
-  // it is the depth cue a stack of gradients cannot fake. The second is
-  // **air between the layers**: every surface is blended toward one air
-  // colour by how far away it is, and the mist is drawn as veils *between*
-  // the rows rather than as a coat over them, so what is behind a veil is
-  // dimmer than what is in front of it and distance reads as volume.
-  //
-  // The place itself comes from `terrain/materials/` -- the same modules the
-  // overworld draws that world's impassable ground with, so the Mean Fields
-  // stand a wood beyond the floor, the Stone Lattice a colonnade, the Broken
-  // Coast its checkered rock or its sea -- and from `art/skyPainting.ts`, whose
-  // far land stands on the skyline as more of the same world further off.
-  // Both arrive already drowned in the arena's air, which is what keeps a
-  // loud local material from becoming a loud arena.
-  private drawRealisticBackdrop(unlit: Biome) {
-    // The impassable ground under the world's own light. The floor takes the
-    // same light below, more of it, since it is the nearer and the paler.
-    const biome: Biome = { ...unlit, ground: litBy(unlit.ground, unlit.light, R_LIGHT_GROUND) };
-    const spot = this.locale ? `${this.locale.x},${this.locale.y}` : 'default';
-    const seed = `battle-real-${this.world}-${spot}`;
-    // Everything distant converges here. Held between the biome's own fog and
-    // the bottom of its sky, so the ground arrives at the same colour from
-    // below that the sky arrives at from above and the horizon is a place
-    // inside one atmosphere rather than a seam between two.
-    const air = blend(biome.fogTarget, skyFoot(this.world), 0.9);
-    // Kept for the finale's third stage, whose own sky (standFinaleForm's
-    // canopy) is drowned toward the same air the painted stars are.
-    // Where the painted-once layers begin: everything added from here to the
-    // horizon veil is flattened into one texture below (art/bake.ts).
+    const biome = getBiome(this.world);
     const paintedFrom = this.children.length;
-    const g = this.arena(this.add.graphics());
-
-    // The sky and the far land, the same paintings the overworld stands under
-    // (art/skyPainting.ts), at the arena's own skyline and out to the edges of
-    // what a pulled-back camera sees.
-    const frame = { world: this.world, biome, x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, horizonY: R_HORIZON_Y, near: true, sunX: ARENA_SUN_X };
-    const sky = this.arenaPainting('arena-sky', -OVERSCAN_Y, OVERSCAN_Y + R_HORIZON_Y + 14, (ctx) =>
-      paintSky(ctx, { ...frame, top: -OVERSCAN_Y })
-    );
-    this.children.moveBelow(sky, g);
-
-    // The starfield the last four worlds carry (art/stars.ts): the network
-    // the overworld assembles overhead from World 7 and finishes in World 10,
-    // in the arena's sky at the same stage, under the mist as the overworld
-    // draws it, and frozen at R_FROZEN_NOW with everything else painted once.
-    // It runs on over the whole overscan, out to the edge of what a
-    // pulled-back camera sees.
-    drawStarNetwork({ g, world: this.world, horizonY: R_HORIZON_Y, now: R_FROZEN_NOW, ...ARENA_SKY, target: air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
-
-    // The impassable ground beyond the floor, as a plane rather than a band:
-    // all air where it meets the horizon, its own colour by the time it
-    // reaches the floor's edge.
-    this.drawGroundPlane(g, biome.ground, air, R_HORIZON_Y, R_FLOOR_EDGE_Y + 2);
-    this.arenaPainting('arena-far', R_HORIZON_Y - 60, 110, (ctx) => paintFarLand(ctx, frame));
-
-    this.drawSurroundStand(biome, air, seed);
-
-    // The floor. Its far edge meanders a few pixels rather than ruling a line
-    // across the frame, and it is drawn over the stand so the near row of the
-    // surround stands behind the lip instead of on top of it.
-    const edgeRand = seededRandom(hashSeed(`${seed}-edge`));
-    const edgeCount = 11;
-    const edgeMargin = 40;
-    const edgeStep = (FIELD_W + edgeMargin * 2) / (edgeCount - 1);
-    const edgeControls = Array.from(
-      { length: edgeCount },
-      (_, i) => new Phaser.Math.Vector2(-edgeMargin + i * edgeStep, R_FLOOR_EDGE_Y + (edgeRand() * 2 - 1) * 4)
-    );
-    // Past the field the edge runs on level into the overscan at the height
-    // it reached the field's side.
-    edgeControls.unshift(new Phaser.Math.Vector2(ARENA_X0 - 10, edgeControls[0].y));
-    edgeControls.push(new Phaser.Math.Vector2(ARENA_X0 + ARENA_W + 10, edgeControls[edgeControls.length - 1].y));
-    const edgePts = new Phaser.Curves.Spline(edgeControls).getPoints(120);
-
-    // The walkable colour is pulled toward the surround's own before anything
-    // else happens to it: several worlds paint their route far brighter than
-    // the ground around it (the Entangled Canyon's gold road over its depth),
-    // and a value break that wide across the whole frame is the loudest thing
-    // in the picture -- louder than either crystal standing on it.
-    // Lava lends the rock beside it only a little of its colour and light, or
-    // the two crystals would stand on the melt.
-    const share = biome.wallTheme === 'lava' ? 0.2 : 1;
-    const floorBase = litBy(blend(biome.path, biome.ground, 0.3 * share), biome.light, R_LIGHT_FLOOR * share);
-    const floorFar = blend(floorBase, air, drownAt(R_FLOOR_K / (R_FLOOR_EDGE_Y - R_HORIZON_Y)));
-    g.fillStyle(floorFar, 1);
-    g.beginPath();
-    g.moveTo(edgePts[0].x, edgePts[0].y);
-    edgePts.forEach((p) => g.lineTo(p.x, p.y));
-    g.lineTo(ARENA_X0 + ARENA_W + 10, R_FLOOR_EDGE_Y + 6);
-    g.lineTo(ARENA_X0 - 10, R_FLOOR_EDGE_Y + 6);
-    g.closePath();
-    g.fillPath();
-    this.drawGroundPlane(g, floorBase, air, R_FLOOR_EDGE_Y + 6, FIELD_H);
-    // The floor carries on below the field's bottom edge for the
-    // pulled-back camera, as a plane of its own so the field's own strips
-    // stay exactly where they are.
-    this.drawGroundPlane(g, floorBase, air, FIELD_H, FIELD_H + OVERSCAN_Y);
-
-    // What the stand casts onto the ground in front of it, and the lit lip of
-    // the walkable side under it. A contact shadow is what stops the surround
-    // reading as a picture hung behind the floor.
-    const contact = shade(biome.ground, -34);
-    [11, 8, 5.5, 3.5, 2].forEach((off) => {
-      g.fillStyle(contact, 0.09);
-      g.beginPath();
-      g.moveTo(edgePts[0].x, edgePts[0].y);
-      edgePts.forEach((p) => g.lineTo(p.x, p.y));
-      for (let i = edgePts.length - 1; i >= 0; i--) g.lineTo(edgePts[i].x, edgePts[i].y + off);
-      g.closePath();
-      g.fillPath();
-    });
-    g.lineStyle(1.5, blend(floorFar, 0xffffff, 0.35), 0.3);
-    g.beginPath();
-    g.moveTo(edgePts[0].x, edgePts[0].y + 1);
-    edgePts.forEach((p) => g.lineTo(p.x, p.y + 1));
-    g.strokePath();
-
-    this.drawFloorTexture(biome, air, floorBase, seed);
-
-    // A last thin veil along the horizon over everything, so the far stand
-    // and the sky share the same air after all the detail has been laid in.
-    this.drawArenaVeil(this.arena(this.add.graphics()), air, 0.16, 40, 30);
-    // Every layer above is still -- frozen at R_FROZEN_NOW where anything in
-    // it could move -- so it is painted into one texture here, and the frame
-    // pays for one image instead of re-tessellating tens of thousands of
-    // fills. The haze banks drift and the shade at the frame's corners
-    // belongs to the HUD camera, so both stay live above it.
-    const painted = this.children.list.slice(paintedFrom);
+    const frame = { world: this.world, biome, x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, horizonY: ARENA_HORIZON_Y, sunX: ARENA_SUN_X };
+    this.arenaPainting('arena-sky', -OVERSCAN_Y, OVERSCAN_Y + ARENA_HORIZON_Y + 14, (ctx) => paintSky(ctx, { ...frame, top: -OVERSCAN_Y }));
+    const stars = this.arena(this.add.graphics());
+    const { layers, air, horizonY } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, (this.game.registry.get('visitedWorlds') as number[]) ?? [], FROZEN_NOW);
+    for (const layer of layers) this.arena(layer);
+    // The star network that the last four worlds carry (art/stars.ts), out to the
+    // edge of what a pulled-back camera sees.
+    drawStarNetwork({ g: stars, world: this.world, horizonY, now: FROZEN_NOW, ...ARENA_SKY, target: air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
     this.backdropImage = this.arena(
-      bakeLayers(this, BACKDROP_TEXTURE, painted, { x: ARENA_X0, y: -OVERSCAN_Y, w: ARENA_W, h: FIELD_H + OVERSCAN_Y * 2 }, ARENA_ZOOM_OUT)
+      bakeLayers(this, BACKDROP_TEXTURE, this.children.list.slice(paintedFrom), { x: ARENA_X0, y: -OVERSCAN_Y, w: ARENA_W, h: FIELD_H + OVERSCAN_Y * 2 }, ARENA_ZOOM_OUT)
     );
-    this.drawArenaHaze(air);
-    // The air over the line where the floor ends, so the floor runs out into the
-    // land behind it.
-    this.arenaPainting('arena-mist', R_FLOOR_EDGE_Y - 46, 116, (ctx) => {
-      const mist = ctx.createLinearGradient(0, R_FLOOR_EDGE_Y - 46, 0, R_FLOOR_EDGE_Y + 70);
-      const [r, gr, b] = [(air >> 16) & 255, (air >> 8) & 255, air & 255];
-      for (const [t, al] of [[0, 0], [0.2, 0.1], [0.4, 0.5], [0.55, 0.36], [0.78, 0.1], [1, 0]]) mist.addColorStop(t, `rgba(${r},${gr},${b},${al})`);
-      ctx.fillStyle = mist;
-      ctx.fillRect(ARENA_X0, R_FLOOR_EDGE_Y - 46, ARENA_W, 116);
-    });
+    this.drawArenaHaze(air, horizonY);
     addFrameShade(this, biome.skyTop).setDepth(0);
     const motes = addAirMotes(this, this.world, 0);
     if (motes) this.arena(motes);
-
     this.softShadow(this.opponentPos.x, this.opponentPos.y + SHADOW_DROP, 150, 40);
     this.softShadow(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, 172, 46);
   }
@@ -2082,499 +1551,13 @@ export class BattleScene extends Phaser.Scene {
     return this.arena(image.setPosition(ARENA_X0, y));
   }
 
-  // One layer of air, peaking on the horizon line and falling away above and
-  // below it. Never a fill with an edge: mist with a boundary is a wall, and
-  // a hard horizontal edge is the highest-contrast thing that can be in the
-  // frame -- higher than either crystal in front of it.
-  private drawArenaVeil(g: Phaser.GameObjects.Graphics, air: number, alpha: number, rise: number, fall: number) {
-    g.fillGradientStyle(air, air, air, air, 0, 0, alpha, alpha);
-    g.fillRect(ARENA_X0, R_HORIZON_Y - rise, ARENA_W, rise);
-    g.fillGradientStyle(air, air, air, air, alpha, alpha, 0, 0);
-    g.fillRect(ARENA_X0, R_HORIZON_Y, ARENA_W, fall);
-  }
-
-  // Two slow banks of air drifting along the horizon. The only thing in the
-  // backdrop that moves: still air over a still landscape reads as a
-  // painting of one.
-  private drawArenaHaze(air: number) {
-    const bank1 = this.arena(this.add.ellipse(FIELD_W * 0.28, R_HORIZON_Y - 12, 520, 46, air, 0.11));
-    const bank2 = this.arena(this.add.ellipse(FIELD_W * 0.74, R_HORIZON_Y + 4, 600, 34, air, 0.13));
+  // Two slow banks of air drifting along the horizon, since still air over a still
+  // landscape reads as a painting of one.
+  private drawArenaHaze(air: number, horizonY: number) {
+    const bank1 = this.arena(this.add.ellipse(FIELD_W * 0.28, horizonY - 12, 520, 46, air, 0.11));
+    const bank2 = this.arena(this.add.ellipse(FIELD_W * 0.74, horizonY + 4, 600, 34, air, 0.13));
     this.tweens.add({ targets: bank1, x: bank1.x + 54, duration: 21000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.tweens.add({ targets: bank2, x: bank2.x - 44, duration: 26000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-  }
-
-  // The world's own impassable surround, standing beyond the floor's far edge
-  // in rows that recede: each row further back is smaller, more densely
-  // packed across the frame, deeper in the air, and separated from the row in
-  // front of it by a veil of that air. The tiles handed to the material are
-  // synthesised for a flat near view -- the arena has no projection of its
-  // own -- but their grid coordinates come from the encounter's own tile, so
-  // everything a material anchors to the map (which sublattice a Broken
-  // Coast square is on, where the Screened Lakes' moments burn) is what it was at
-  // the spot the fight started.
-  private drawSurroundStand(biome: Biome, air: number, seed: string) {
-    const kind: OffPathKind = this.locale?.surround ?? (biome.wallTheme === 'rock' ? 'solid' : biome.wallTheme);
-    const spec = R_MATERIALS[kind];
-    const draw = TERRAIN_ACCENTS[kind];
-    if (!spec || !draw) return;
-
-    const rand = seededRandom(hashSeed(`${seed}-stand-${kind}`));
-    // The overscan's columns draw from an RNG of their own, so the field's
-    // tiles take exactly the draws they take without them.
-    const randOver = seededRandom(hashSeed(`${seed}-stand-${kind}-over`));
-    const baseGx = this.locale?.x ?? 13;
-    const baseGy = this.locale?.y ?? 40;
-    const span = R_FLOOR_EDGE_Y - R_HORIZON_Y;
-
-    // The Devouring Mirror's stand is one network rather than a scatter of
-    // features, so its rows are handed whole to the material with the row
-    // behind each (drawConsumingStandRow), and it links them itself.
-    const network = kind === 'consuming';
-    // The Broken Coast's sea is one body of water: a fight started beside it
-    // faces out to sea, so each row of the stand is one swell receding rather
-    // than a row of separate cells (drawSeaStandRow). Beside the rock the
-    // per-tile boulders stand as they do everywhere else.
-    const sea = kind === 'coast' && isSeaTint(this.locale?.regionTint ?? null);
-    let farNodes: AccentTile[] | null = null;
-    const approach = { rowsToPass: this.locale?.rowsToPass ?? 40, convergence: this.locale?.convergence ?? 0 };
-
-    // Back to front, so nearer rows overlap further ones -- occlusion is the
-    // depth cue that costs nothing and cannot be argued with.
-    for (let row = R_SURROUND_ROWS.length - 1; row >= 0; row--) {
-      const f = R_SURROUND_ROWS[row];
-      const rowY = R_HORIZON_Y + span * f;
-      const tileW = R_STAND_TILE * f * spec.spacing;
-      const cols = Math.ceil((FIELD_W + tileW * 2) / tileW);
-      const drown = drownAt(R_FLOOR_K / (rowY - R_HORIZON_Y)) * (biome.clouds ? R_STAND_CLEAR : 1);
-      // Rows behind the front one are drawn into their own layer at reduced
-      // opacity, which holds every row behind the one in front of it whatever
-      // its material takes of the air by itself.
-      const layer = this.arena(this.add.graphics());
-      layer.setAlpha(0.3 + 0.7 * f);
-
-      // The cell the tile occupies on the ground, which is what a material
-      // that washes its whole tile (the Screened Lakes' mist) is handed. Taken from the column index with
-      // no jitter in it and stretched to meet the rows either side, so those
-      // washes tile the receding plane instead of showing their own quads.
-      const rowTop = row === R_SURROUND_ROWS.length - 1 ? R_HORIZON_Y : R_HORIZON_Y + span * ((f + R_SURROUND_ROWS[row + 1]) / 2);
-      const rowBot = row === 0 ? R_FLOOR_EDGE_Y + 4 : R_HORIZON_Y + span * ((f + R_SURROUND_ROWS[row - 1]) / 2);
-
-      if (sea) {
-        drawSeaStandRow(layer, { top: rowTop, bot: rowBot, left: ARENA_X0 - tileW, right: ARENA_X0 + ARENA_W + tileW }, row, air, drown, Math.min(1, 0.3 + f * 0.8), R_FROZEN_NOW);
-        if (row > 0) this.drawArenaVeil(layer, air, 0.1 + 0.1 * (1 - f), 46, span);
-        continue;
-      }
-
-      const rowTiles: AccentTile[] = [];
-      const placeTile = (col: number, cellX: number, r: () => number) => {
-        const cx = cellX + (r() - 0.5) * tileW * 0.5;
-        const cy = rowY + (r() - 0.5) * span * f * 0.22;
-        const core = r() < spec.core;
-        const s = (core && spec.coreScale != null ? spec.coreScale : spec.scale) * f;
-        const tile = this.arenaAccentTile(biome, air, cx, cy, s, drown, f, core, baseGx + col, baseGy - row * 2, {
-          x: cellX,
-          w: tileW,
-          top: rowTop,
-          bot: rowBot,
-        });
-        if (spec.stand) tile.standS = spec.stand * f;
-        if (network) rowTiles.push(tile);
-        else draw(layer, tile);
-      };
-      for (let col = 0; col < cols; col++) placeTile(col, -tileW + (col + 0.5) * tileW, rand);
-      // The overscan's columns either side.
-      const extra = Math.ceil(OVERSCAN_X / tileW) + 1;
-      for (let k = 0; k < extra; k++) {
-        placeTile(-1 - k, -tileW - (k + 0.5) * tileW, randOver);
-        placeTile(cols + k, -tileW + (cols + k + 0.5) * tileW, randOver);
-      }
-      if (network) farNodes = drawConsumingStandRow(layer, rowTiles, farNodes, approach, row * 2 + 2);
-
-      // The air standing between this row and the next one forward. Applied
-      // per row rather than once at the end: what is behind a veil has to be
-      // dimmer than what is in front of it, or the mist is a coat of paint
-      // over a flat picture instead of a depth in it.
-      if (row > 0) this.drawArenaVeil(layer, air, 0.1 + 0.1 * (1 - f), 46, span);
-    }
-  }
-
-  // One synthesised tile for a material that expects the overworld's
-  // projection. The polygon is a proper ground-plane trapezoid (narrower at
-  // its far edge) rather than a rectangle, since a material may wash
-  // the whole tile (the Screened Lakes' mist), and a rectangle would tile the
-  // receding ground with squares.
-  private arenaAccentTile(
-    biome: Biome,
-    air: number,
-    cx: number,
-    cy: number,
-    s: number,
-    drown: number,
-    perspective: number,
-    core: boolean,
-    gx: number,
-    gy: number,
-    cell: { x: number; w: number; top: number; bot: number }
-  ): AccentTile {
-    // Narrower at its far edge, wider at its near one, and exactly as wide as
-    // the row's own cell: a ground quad in perspective, so a wash laid over
-    // the whole of it meets its neighbours without a seam or an overlap.
-    const halfFar = (cell.w * 0.5 * (cell.top - R_HORIZON_Y)) / Math.max(1, cell.bot - R_HORIZON_Y);
-    const at = (x: number, y: number): ProjectedPoint => ({ x, y, scale: s });
-    return {
-      fill: [
-        at(cell.x - halfFar, cell.top),
-        at(cell.x + halfFar, cell.top),
-        at(cell.x + cell.w * 0.5, cell.bot),
-        at(cell.x - cell.w * 0.5, cell.bot),
-      ],
-      featureCore: core,
-      // The arena's stand has no generator behind it, so no feature reaches
-      // across its tiles; the one material that draws its feature whole (the
-      // Vortex Glacier's pits) has nothing to draw here either way.
-      feature: null,
-      cx,
-      cy,
-      s,
-      gx,
-      gy,
-      lane: null,
-      ahead: null,
-      outline: null,
-      depth: drown,
-      haze: air,
-      // Full detail only on the row standing at the floor's edge: `detail` is
-      // a level-of-detail tier as well as an alpha in several materials, and
-      // a far row drawn at the near row's fidelity is what makes a wood look
-      // like wallpaper.
-      detail: Math.min(1, 0.3 + perspective * 0.8),
-      playerColor: this.playerMaterial?.color ?? biome.path,
-      now: R_FROZEN_NOW,
-      regionTint: this.locale?.regionTint ?? null,
-    };
-  }
-
-  // One stretch of the ground plane, painted as strips at constant world
-  // spacing rather than as a vertical gradient. Each strip is drowned in the
-  // air by its own distance, so the plane arrives at the horizon in the same
-  // colour the sky does.
-  private drawGroundPlane(
-    g: Phaser.GameObjects.Graphics,
-    base: number,
-    air: number,
-    topY: number,
-    botY: number
-  ) {
-    const strips = 72;
-    // Capped rather than run to the vanishing point: the plane compresses
-    // without limit toward the horizon, and beyond this the strips are thinner
-    // than a pixel. What lies past it is the mist and the far land.
-    const dTop = Math.min(26, R_FLOOR_K / Math.max(1, topY - R_HORIZON_Y));
-    const dBot = R_FLOOR_K / Math.max(1, botY - R_HORIZON_Y);
-    let prevY = topY;
-    for (let i = 1; i <= strips; i++) {
-      const d = dTop * Math.pow(dBot / dTop, i / strips);
-      const y = Math.min(botY, R_HORIZON_Y + R_FLOOR_K / d);
-      const drown = drownAt(d);
-      g.fillStyle(blend(base, air, drown), 1);
-      // Half a pixel of overlap: adjacent strips must not leave a seam of the
-      // layer beneath showing between them.
-      g.fillRect(ARENA_X0, prevY - 0.5, ARENA_W, y - prevY + 1);
-      prevY = y;
-    }
-  }
-
-  // The walkable floor's own surface, drawn on the same one-over-distance
-  // projection as everything else: rows at constant world spacing, marks
-  // whose size and lateral spacing are both one over their distance, so they
-  // grow and thin out as they come forward. Nothing here is a shape the eye
-  // is meant to find -- it is grain, held a few values off the floor it lies
-  // on. The depth is in the *gradient* of it, and a texture gradient is what
-  // separates a receding plane from a painted one.
-  private drawFloorTexture(biome: Biome, air: number, floorBase: number, seed: string) {
-    const g = this.arena(this.add.graphics());
-    const rand = seededRandom(hashSeed(`${seed}-floor`));
-    // Stones past the field's sides draw from an RNG of their own, so the
-    // field's pattern is the same with or without the overscan.
-    const randOver = seededRandom(hashSeed(`${seed}-floor-over`));
-    const overscanOnly = (x: number, size: number) => x < -size || x > FIELD_W + size;
-    const cx0 = FIELD_W * 0.5;
-    const dNear = R_FLOOR_K / (FIELD_H - R_HORIZON_Y);
-    const dFar = R_FLOOR_K / (R_FLOOR_EDGE_Y - R_HORIZON_Y);
-
-    // The route itself, running away from the player: a few scuffed lanes
-    // converging on the vanishing point. Straight lines on the ground stay
-    // straight on screen, so this costs two points each and is the single
-    // clearest statement that the floor is a floor going somewhere.
-    const lanePale = shade(floorBase, 18);
-    [-3.1, -1.4, 1.5, 3.2].forEach((lane) => {
-      g.lineStyle(1.5, lanePale, 0.06);
-      g.lineBetween(cx0 + (lane * R_LANE_K) / dNear, FIELD_H, cx0 + (lane * R_LANE_K) / dFar, R_FLOOR_EDGE_Y);
-    });
-
-    const light = blend(shade(floorBase, 16), 0xffffff, 0.1);
-    const dark = shade(floorBase, -18);
-    const rows = 46;
-    for (let i = 0; i < rows; i++) {
-      const d = dNear * Math.pow(dFar / dNear, i / (rows - 1));
-      const y = R_HORIZON_Y + R_FLOOR_K / d;
-      const lane = R_LANE_K / d;
-      const size = 26 / d;
-      // Grain fades into the same air everything else does, so the floor's
-      // far end dissolves rather than stopping.
-      const fade = Phaser.Math.Clamp((y - R_FLOOR_EDGE_Y) / 90, 0, 1);
-      for (let l = -26; l <= 26; l++) {
-        if (rand() > 0.42) continue;
-        const x = cx0 + (l + (rand() - 0.5) * 0.85) * lane;
-        if (x < ARENA_X0 - size || x > ARENA_X0 + ARENA_W + size) continue;
-        const r = overscanOnly(x, size) ? randOver : rand;
-        const pale = r() < 0.45;
-        g.fillStyle(pale ? light : dark, (pale ? 0.13 : 0.17) * fade);
-        g.fillEllipse(x, y + (r() - 0.5) * size * 0.4, size * (0.5 + r() * 0.7), size * (0.2 + r() * 0.2));
-      }
-    }
-
-    // Clutter standing on the near floor: a scatter of small clumps, each
-    // with the bit of shadow that puts it *on* the ground rather than in
-    // front of it. Sized and spaced one over their own distance like
-    // everything else, and thinned out to nothing before the floor's far end,
-    // so the near ground has something the eye can measure the far ground
-    // against. Held a few values off the floor it stands on -- ground clutter
-    // that can be picked out individually is a field of objects, and the only
-    // objects in the arena are the two fighting on it.
-    for (let i = 0; i < rows; i++) {
-      const d = dNear * Math.pow(dFar / dNear, i / (rows - 1));
-      if (d > 3.4) break;
-      const y = R_HORIZON_Y + R_FLOOR_K / d;
-      const lane = R_LANE_K / d;
-      const size = 15 / d;
-      for (let l = -14; l <= 14; l++) {
-        if (rand() > 0.09) continue;
-        const x = cx0 + (l + (rand() - 0.5) * 0.9) * lane;
-        if (x < ARENA_X0 - size || x > ARENA_X0 + ARENA_W + size) continue;
-        const r = overscanOnly(x, size) ? randOver : rand;
-        g.fillStyle(shade(floorBase, -26), 0.16);
-        g.fillEllipse(x + size * 0.2, y + size * 0.22, size * 1.1, size * 0.34);
-        g.fillStyle(r() < 0.5 ? shade(floorBase, 22) : shade(floorBase, -14), 0.22);
-        g.fillEllipse(x, y, size * (0.5 + r() * 0.4), size * (0.4 + r() * 0.3));
-      }
-    }
-
-    // A broad soft pool of the world's light across the floor, strongest at the
-    // far right, under the sun where there is one, so the ground is lit rather
-    // than merely coloured.
-    const lit = blend(shade(floorBase, 10), biome.light, 0.5);
-    const poolTop = R_FLOOR_EDGE_Y + 2;
-    const poolY = R_FLOOR_EDGE_Y + 62;
-    // It comes on over the floor's far end, so it has no edge there, and is
-    // carried into the overscan at the values it has on the field's own edges
-    // (nothing on the left, where it is zero).
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0, 0, 0.3);
-    g.fillRect(0, poolTop, FIELD_W, poolY - poolTop);
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.3, 0, 0.04);
-    g.fillRect(0, poolY, FIELD_W, FIELD_H - poolY);
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0, 0.3, 0.3);
-    g.fillRect(FIELD_W, poolTop, OVERSCAN_X, poolY - poolTop);
-    g.fillGradientStyle(lit, lit, lit, lit, 0.3, 0.3, 0.04, 0.04);
-    g.fillRect(FIELD_W, poolY, OVERSCAN_X, FIELD_H - poolY);
-    g.fillGradientStyle(lit, lit, lit, lit, 0, 0.04, 0, 0.04);
-    g.fillRect(0, FIELD_H, FIELD_W, OVERSCAN_Y);
-    g.fillGradientStyle(lit, lit, lit, lit, 0.04, 0.04, 0.04, 0.04);
-    g.fillRect(FIELD_W, FIELD_H, OVERSCAN_X, OVERSCAN_Y);
-    // and the air itself lying over the ground's far reach.
-    g.fillGradientStyle(air, air, air, air, 0.26, 0.26, 0, 0);
-    g.fillRect(ARENA_X0, R_FLOOR_EDGE_Y, ARENA_W, 96);
-  }
-
-  // One rolling ridge silhouette spanning the field width: a Catmull-Rom
-  // spline through the given peak heights (sampled densely, so the fill is
-  // a smooth curve rather than straight segments), filled down to its
-  // baseline. `rim` adds a thin lighter stroke along just the top edge --
-  // directional skylight on the nearer ridges, without any per-shape
-  // internal shading.
-  private drawRidge(
-    g: Phaser.GameObjects.Graphics,
-    baseY: number,
-    color: number,
-    alpha: number,
-    peaks: number[],
-    rim = false
-  ) {
-    // Control points overshoot both edges so the visible curve never sags
-    // toward an endpoint inside the frame.
-    const margin = 60;
-    const stepX = (FIELD_W + margin * 2) / (peaks.length - 1);
-    const controls = peaks.map((h, i) => new Phaser.Math.Vector2(-margin + i * stepX, baseY - h));
-    const curvePts = new Phaser.Curves.Spline(controls).getPoints(80);
-
-    g.fillStyle(color, alpha);
-    g.beginPath();
-    g.moveTo(-margin, baseY + 4);
-    curvePts.forEach((p) => g.lineTo(p.x, p.y));
-    g.lineTo(FIELD_W + margin, baseY + 4);
-    g.closePath();
-    g.fillPath();
-
-    if (rim) {
-      g.lineStyle(1.5, blend(color, 0xffffff, 0.38), 0.32);
-      g.beginPath();
-      g.moveTo(curvePts[0].x, curvePts[0].y);
-      curvePts.forEach((p) => g.lineTo(p.x, p.y));
-      g.strokePath();
-    }
-  }
-
-  // Whole-scene translucent color-grade keyed off what the ground around the
-  // encounter tile is actually made of (the locale's sampled surround,
-  // falling back to the biome's own terrain theme) -- zone-level tinting (a
-  // cool wash over a frozen field, embers glowing at a scorched horizon),
-  // never per-shape shading. Every tint here is held at or below 0.14 alpha:
-  // the grade says what kind of place this is and then gets out of the way.
-  private drawColorGrade(g: Phaser.GameObjects.Graphics, biome: Biome) {
-    const theme: WallTheme = this.locale ? wallThemeOf(this.locale.surround) : biome.wallTheme;
-    switch (theme) {
-      case 'ice': {
-        // Cool cyan wash deepening down the field, as if lit through ice.
-        const cool = 0x3a8ab8;
-        g.fillGradientStyle(cool, cool, cool, cool, 0, 0, 0.1, 0.1);
-        g.fillRect(0, HORIZON_Y, FIELD_W, FIELD_H - HORIZON_Y);
-        break;
-      }
-      case 'lava': {
-        // Warm ember glow straddling the horizon, strongest at the ridge
-        // bases, as if lit from molten ground beyond them.
-        const ember = 0xff5a22;
-        g.fillGradientStyle(ember, ember, ember, ember, 0, 0, 0.14, 0.14);
-        g.fillRect(0, HORIZON_Y - 60, FIELD_W, 60);
-        g.fillGradientStyle(ember, ember, ember, ember, 0.1, 0.1, 0, 0);
-        g.fillRect(0, HORIZON_Y, FIELD_W, 70);
-        break;
-      }
-      case 'coast': {
-        // Aurora green pooled along the horizon, the only light this world
-        // has left and emitted rather than received.
-        const aurora = 0x3fd97a;
-        g.fillGradientStyle(aurora, aurora, aurora, aurora, 0, 0, 0.1, 0.1);
-        g.fillRect(0, HORIZON_Y - 70, FIELD_W, 70);
-        break;
-      }
-      default: {
-        // Open-sky daylight worlds get a faint warm sunlight wash from
-        // above; enclosed rock worlds stay untinted.
-        if (biome.clouds) {
-          const sun = 0xfff0c0;
-          g.fillGradientStyle(sun, sun, sun, sun, 0.08, 0.08, 0, 0);
-          g.fillRect(0, 0, FIELD_W, HORIZON_Y);
-        }
-      }
-    }
-  }
-
-  // Two wide, faint fog bands drifting slowly across the horizon --
-  // just enough ambient motion that the arena reads as a place with air in
-  // it, kept far too translucent and slow to compete with move effects or
-  // UI. Cheap: two ellipses on infinite yoyo tweens, no per-frame redraw.
-  private drawHazeBands(biome: Biome) {
-    const hazeColor = shade(biome.fogTarget, 35);
-    const haze1 = this.arena(this.add.ellipse(FIELD_W * 0.3, HORIZON_Y - 26, 460, 44, hazeColor, 0.08));
-    const haze2 = this.arena(this.add.ellipse(FIELD_W * 0.72, HORIZON_Y - 6, 540, 36, hazeColor, 0.1));
-    this.tweens.add({ targets: haze1, x: haze1.x + 46, duration: 17000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.tweens.add({ targets: haze2, x: haze2.x - 54, duration: 21000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-  }
-
-  // Corner-only translucent vignette: four gradient rects whose alpha peaks
-  // at the frame corner and falls to zero toward center-frame, leaving the
-  // middle of the arena (where both crystals live) untouched.
-  // The vignette frames the screen, not the field: it carries no arena tag,
-  // so while the camera is pulled back (pullBack) the HUD camera draws it
-  // over the arena at screen size, and the field's corners are as bright as
-  // the overscan around them. Drawn here, before any HUD element, so on
-  // either camera it sits under the plates and the log.
-  private drawVignette(biome: Biome) {
-    const g = this.add.graphics();
-    const c = blend(biome.skyTop, 0x000000, 0.75);
-    const w = 300;
-    const h = 200;
-    const a = 0.2;
-    // top-left / top-right
-    g.fillGradientStyle(c, c, c, c, a, 0, 0, 0);
-    g.fillRect(0, 0, w, h);
-    g.fillGradientStyle(c, c, c, c, 0, a, 0, 0);
-    g.fillRect(FIELD_W - w, 0, w, h);
-    // bottom-left / bottom-right
-    g.fillGradientStyle(c, c, c, c, 0, 0, a, 0);
-    g.fillRect(0, FIELD_H - h, w, h);
-    g.fillGradientStyle(c, c, c, c, 0, 0, 0, a);
-    g.fillRect(FIELD_W - w, FIELD_H - h, w, h);
-  }
-
-  private drawSun(x: number, y: number) {
-    const g = this.arena(this.add.graphics());
-    g.fillStyle(0xfff6c9, 0.35);
-    g.fillCircle(x, y, 34);
-    g.fillStyle(0xfff9e0, 0.9);
-    g.fillCircle(x, y, 18);
-  }
-
-  private drawClouds(biome: Biome) {
-    const g = this.arena(this.add.graphics());
-    drawCloud(g, 128, 30, 'bank', 0.95, biome.skyTop);
-    drawCloud(g, 300, 50, 'puff', 0.8, biome.skyTop);
-    drawCloud(g, 384, 24, 'wisp', 0.9, biome.skyTop);
-    drawCloud(g, 488, 34, 'heap', 0.95, biome.skyTop);
-  }
-
-  // A couple of small crystal outcrops jutting from the field itself --
-  // purely decorative (no gameplay meaning), giving the arena a "quantum
-  // materials" identity instead of a generic pastoral RPG field. Tinted off
-  // the biome's own path color so they still read as an accent rather than
-  // clashing with a world whose palette isn't blue/green.
-  private drawBackgroundCrystals(biome: Biome) {
-    const outcrop = this.arena(makeCrystal(this, 16, shade(biome.path, 10), 'prism'));
-    outcrop.setPosition(70, 250);
-    outcrop.setAlpha(0.8);
-
-    const outcrop2 = this.arena(makeCrystal(this, 11, shade(biome.path, -10), 'shard'));
-    outcrop2.setPosition(95, 258);
-    outcrop2.setAlpha(0.75);
-
-    // Sits just inside the move menu's left edge (MENU_X).
-    const outcrop3 = this.arena(makeCrystal(this, 13, shade(biome.hillColor, 25), 'shard'));
-    outcrop3.setPosition(MENU_X - 40, 252);
-    outcrop3.setAlpha(0.8);
-  }
-
-  // Scattered pebbles and ground tufts across the field so the ground
-  // reads as textured, not a flat gradient fill -- tufts tint off the
-  // biome's path color (pale wheat in the Mean Fields, swept ice on the
-  // Vortex Glacier, ...) rather than a hardcoded grass green everywhere.
-  private drawGroundDetail(biome: Biome) {
-    const g = this.arena(this.add.graphics());
-    // Spread across the field's visible width, staying just inside the
-    // move menu's left edge (MENU_X).
-    const spots: [number, number][] = [
-      [36, 300], [590, 290], [549, 340], [111, 380], [25, 420],
-      [MENU_X - 25, 400], [356, 300], [271, 440], [453, 420], [527, 460],
-      [153, 300], [MENU_X - 44, 286],
-    ];
-    spots.forEach(([x, y], i) => {
-      // Tufts above the floor's far edge stand in the impassable surround and
-      // tint from its ground colour; tufts below it stand on the walkable
-      // floor and tint from the path colour -- each band's detail speaks that
-      // band's own ground.
-      const tuftColor = shade(y < FLOOR_EDGE_Y ? biome.ground : biome.path, -10 - (y - HORIZON_Y) * 0.15);
-      if (i % 3 === 0) {
-        g.fillStyle(shade(biome.ground, -30), 0.55);
-        g.fillEllipse(x, y, 10, 4);
-        g.fillEllipse(x + 5, y + 2, 6, 3);
-      } else {
-        g.fillStyle(tuftColor, 0.6);
-        [0, 1, 2].forEach((j) => {
-          const ang = -Math.PI / 2 + (j - 1) * 0.5;
-          g.fillTriangle(x, y, x + Math.cos(ang) * 3, y + Math.sin(ang) * 9, x + 3, y);
-        });
-      }
-    });
   }
 
   private bobCrystal(container: Phaser.GameObjects.Container, baseY: number) {
@@ -2948,9 +1931,9 @@ export class BattleScene extends Phaser.Scene {
           heart: { x: this.opponentPos.x, y: this.opponentPos.y + SHADOW_DROP - size * CLOUD_LIFT },
           heartRx: size * HEART_RX,
           heartRy: size * HEART_RY,
-          horizonY: R_HORIZON_Y,
-          floorK: R_FLOOR_K,
-          stars: { world: this.world, horizonY: R_HORIZON_Y, now: R_FROZEN_NOW, target: 0, ...ARENA_SKY },
+          horizonY: ARENA_HORIZON_Y,
+          floorK: FIELD_H - ARENA_HORIZON_Y,
+          stars: { world: this.world, horizonY: ARENA_HORIZON_Y, now: FROZEN_NOW, target: 0, ...ARENA_SKY },
           player: { x: PLAYER_POS.x, y: PLAYER_POS.y + SHADOW_DROP },
         })
       );

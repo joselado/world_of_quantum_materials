@@ -4,7 +4,9 @@ import { CANVAS_H, CANVAS_W, LANE_PX } from '../../../../art/perspective';
 import { fillDot, fillOval } from '../../../../art/shapes';
 import { DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE, SKYLINE_Y } from '../../projection';
 import { hazeTarget } from '../../sky';
-import type { AccentTile, TerrainPlan, TerrainView } from '../types';
+import { BANKS } from '../bank';
+import { reliefInView, riseAt } from '../relief';
+import type { TerrainPlan, TerrainView } from '../types';
 
 // 'consuming' (the Devouring Mirror, world 10): the surround is the model
 // itself, laid on the ground, and the thing it feeds stands behind the pass.
@@ -28,10 +30,9 @@ import type { AccentTile, TerrainPlan, TerrainView } from '../types';
 // past the edge is the map of everything it consumed (sky.ts's overlook).
 //
 // The network is one connected object rather than a tile texture, so the
-// overworld draws it in its own pass (drawGroundNetwork) from a graph built
+// terrain draws it in its own pass (drawGroundNetwork) from a graph built
 // once per terrain plan -- a link between two tiles cannot be drawn by either
-// tile alone. The battle arena's stand has no grid to link across and draws the
-// network row by row (drawConsumingStandRow).
+// tile alone.
 //
 // Everything on the ground lies flat: nodes are foreshortened discs and links
 // are lines on the plane. Nothing stands up -- the Mirror's surround is a
@@ -94,7 +95,7 @@ const TRUNK_FADE_PX = 90;
 
 // Depth past which the network stops being drawn, and the stretch before it
 // over which it fades.
-const NET_MAX_DEPTH = 0.75;
+const NET_MAX_DEPTH = 13 / DRAW_DISTANCE_TILES;
 const NET_FADE_FROM = NET_MAX_DEPTH * 0.62;
 // Lanes past the grid's side edges that still carry nodes: as many as the
 // frame shows at the network's last row from the grid's own edge column, so
@@ -109,10 +110,10 @@ const ROWS_BEHIND = 3;
 // THIN_FROM_DEPTH a node is drawn only if its hash falls under a share that
 // runs down to THIN_TO_SHARE at the cutoff, and a link only if both its ends
 // are -- the world's draw budget (scripts/perf-check.mjs) is the reason.
-const THIN_FROM_DEPTH = 0.42;
+const THIN_FROM_DEPTH = 5.5 / DRAW_DISTANCE_TILES;
 const THIN_TO_SHARE = 0.3;
 // A halo is a second fill per node; the far ones are too small to show one.
-const HALO_MAX_DEPTH = 0.55;
+const HALO_MAX_DEPTH = 8 / DRAW_DISTANCE_TILES;
 // The farthest any halo reaches from its node, in tile-widths (drawNode).
 const HALO_REACH_MAX = 0.65;
 
@@ -207,7 +208,7 @@ function graphFor(plan: TerrainPlan): NetGraph {
 
 // Nodes go on impassable ground only. Rows past the far edge repeat the far
 // edge row's walkability, the way the depth margin draws them (paint.ts's
-// drawMarginRows), so the pass throat stays clear of nodes whether or not the
+// drawRowBeyond), so the pass throat stays clear of nodes whether or not the
 // road runs on; rows south of the grid are the plan's own (plan.ts's
 // continuedSouth); lanes past the side edges are always impassable. A tile the
 // generator built its shape around, or one standing alone in the floor (the
@@ -361,9 +362,10 @@ function quantGlow(glow: number): number {
 }
 
 // Where the event horizon hangs this frame, or null once The Adapted has
-// fallen and the world ends at its cliff instead.
+// fallen and the world ends at its cliff instead. A battle has none: it belongs
+// to the walk up to the pass, and half of it would lie behind the plates.
 export function eventHorizonAt(view: TerrainView): EventHorizon | null {
-  if (view.overlook) return null;
+  if (view.overlook || view.arena) return null;
   const rows = view.camY - view.plan.farEdgeRow;
   if (rows >= HOLE_REVEAL_ROWS) return null;
   const graph = graphFor(view.plan);
@@ -375,9 +377,8 @@ export function eventHorizonAt(view: TerrainView): EventHorizon | null {
   return { x: p.x, y: SKYLINE_Y - HOLE_LIFT * r, r, mirror, reveal };
 }
 
-// The overworld's own pass for this material, drawn after the ground sweep
-// and before the atmosphere (paint.ts's drawTerrain), so the network lies on
-// the ground and the far reach of it hazes out with the ground it lies on.
+// The pass of this material, drawn after the ground (paint.ts's drawTerrain), so
+// the network lies on it. Each node takes the air at its own distance.
 export function drawGroundNetwork(view: TerrainView) {
   const g = view.gfx;
   const plan = view.plan;
@@ -386,6 +387,7 @@ export function drawGroundNetwork(view: TerrainView) {
   const camY = view.camY;
   const frame = ++frameCounter;
   const haze = hazeTarget(view, view.biome);
+  const drop = reliefInView() ? BANKS.consuming!.height : 0;
   const front = ((view.now % SWEEP_MS) / SWEEP_MS) * SWEEP_SPAN;
   const slice = Math.floor(view.now / SPARK_SLICE_MS);
   trunkNodes.length = 0;
@@ -421,7 +423,7 @@ export function drawGroundNetwork(view: TerrainView) {
       if (!inWindow && !trunk) continue;
       const p = projectStanding(lane, camY - n.y);
       n.sx = p.x;
-      n.sy = p.y;
+      n.sy = p.y - riseAt(lane, camY - n.y, p.scale, drop);
       n.scale = p.scale;
       n.depth = depthRatio;
       if (trunk) trunkNodes.push(n);
@@ -630,8 +632,7 @@ export function drawEventHorizon(view: TerrainView) {
   drawHorizonDisc(g, hole, player, now);
 }
 
-// The disc itself. The arena does not draw one: its stand carries the
-// network, and the horizon belongs to the walk up to the pass.
+// The disc itself.
 function drawHorizonDisc(g: Phaser.GameObjects.Graphics, hole: EventHorizon, player: number, now: number) {
   const { x, y, r, mirror, reveal } = hole;
   const glowC = blend(HOLE_GLOW, player, 0.5 * mirror);
@@ -824,76 +825,4 @@ function reflectLattice() {
   }
   reflect = { sites: [...byKey.values()], links, slice: NaN };
   return reflect;
-}
-
-// The arena's stand of this material (BattleScene.drawSurroundStand): the
-// network across the synthesised rows, one row per call, back to front. A
-// row is handed with the nodes of the row behind it, so a link between rows
-// is drawn in the nearer row's layer, over the veil of air between them.
-// `rowAhead` is how many tiles beyond the floor's edge the row stands, which
-// is what the frozen activation front is measured against. Returns the nodes
-// this row placed, for the next row's call.
-export interface ArenaApproach {
-  rowsToPass: number;
-  convergence: number;
-}
-
-export function drawConsumingStandRow(
-  g: Phaser.GameObjects.Graphics,
-  tiles: AccentTile[],
-  far: AccentTile[] | null,
-  approach: ArenaApproach,
-  rowAhead: number
-): AccentTile[] {
-  resetStyles();
-  const density = NODE_DENSITY_NEAR + (NODE_DENSITY_FAR - NODE_DENSITY_NEAR) * approach.convergence;
-  const nodes = tiles.filter((t) => isNodeAt(t.gx, t.gy, density)).sort((a, b) => a.cx - b.cx);
-  if (nodes.length === 0) return nodes;
-  const now = nodes[0].now;
-  const front = ((now % SWEEP_MS) / SWEEP_MS) * SWEEP_SPAN;
-  const slice = Math.floor(now / SPARK_SLICE_MS);
-  const mirror = Phaser.Math.Clamp(1 - approach.rowsToPass / MIRROR_ROWS, 0, 1);
-  // The arena's `depth` is its own drown, which runs past the overworld's
-  // fade-out on the far rows; the rows' own layer alpha already carries that
-  // distance, so the network's fade is scaled back to keep the far rows lit.
-  const fadeDepth = (t: AccentTile) => t.depth * 0.6;
-  const cellW = (t: AccentTile) => Math.abs(t.fill[2].x - t.fill[3].x);
-  const hashOf = (t: AccentTile) => hash01(t.gx * 3 + 1, t.gy * 7 + 2);
-  const glowOf = (t: AccentTile) => quantGlow(activation(rowAhead + (hashOf(t) - 0.5) * FRONT_JITTER, front));
-
-  const links: [AccentTile, AccentTile][] = [];
-  nodes.forEach((a, i) => {
-    const b = nodes[i + 1];
-    if (b && b.cx - a.cx < 2.6 * cellW(a)) links.push([a, b]);
-    if (!far) return;
-    const near = far
-      .map((f) => ({ f, dx: Math.abs(f.cx - a.cx) }))
-      .filter(({ dx }) => dx < 2.2 * cellW(a))
-      .sort((p, q) => p.dx - q.dx);
-    if (near[0]) links.push([a, near[0].f]);
-    if (near[1] && hash01(a.gx * 5 + 3, a.gy * 11 + 4) < 0.5) links.push([a, near[1].f]);
-  });
-
-  const sparked = new Set<AccentTile>();
-  for (const [a, b] of links) {
-    const w = hash01(a.gx * 7 + b.gx * 13 + 5, a.gy * 17 + b.gy * 19 + 6);
-    const weight = w < 0.55 ? 0.65 : w < 0.85 ? 1.1 : 2.1;
-    const lit = Math.max(glowOf(a), glowOf(b));
-    const fade = netFade(fadeDepth(a));
-    // Brighter than the overworld's links: the rows' own layer alpha and the
-    // veils between them take the distance, so the material need not.
-    const color = blend(blend(LINK_LIGHT, NODE_LIGHT, lit * 0.6), a.haze, a.depth * 0.4);
-    line(g, Math.max(0.8, weight * 2.2 * a.s), color, (0.42 + 0.2 * (weight - 0.6)) * (0.5 + 0.5 * lit) * fade * a.detail);
-    g.lineBetween(a.cx, a.cy, b.cx, b.cy);
-    const roll = hash01(a.gx * 31 + b.gx * 7 + slice * 0.618, a.gy * 13 + b.gy * 3 + slice * 0.382);
-    if (roll < SPARK_BASE * (0.35 + 1.4 * lit + 0.8 * approach.convergence)) {
-      drawSparkBetween(g, a.cx, a.cy, b.cx, b.cy, a.s * 0.6, roll + a.gx, fade * a.detail);
-      sparked.add(a);
-      sparked.add(b);
-    }
-  }
-  for (const n of nodes) {
-    drawNode(g, n.cx, n.cy, n.s, fadeDepth(n), n.haze, hashOf(n), sparked.has(n) ? 1 : glowOf(n), mirror, n.playerColor);
-  }
-  return nodes;
 }

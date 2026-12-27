@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
-import { drawArenaPool } from './pools';
 import { CANVAS_W } from '../../../../art/perspective';
 import { fillOval } from '../../../../art/shapes';
 import { DRAW_DISTANCE_TILES, gridW, projectTile } from '../../projection';
-import type { AccentTile, TerrainPlan, TerrainView } from '../types';
+import type { TerrainPlan, TerrainView } from '../types';
 
 // 'charged' (the Storm Flats, world 4): the flooded plain the storm strikes.
 // Fourth on the escalation spine, and the first impassable terrain in the game
@@ -13,12 +12,6 @@ import type { AccentTile, TerrainPlan, TerrainView } from '../types';
 //
 // The storm is one event seen along its whole length: a bolt cracking down out
 // of the clouds and the water lighting where it lands (drawStormStrikes).
-
-// The rain water beside the battle arena's floor. In the overworld the flood
-// is the ground's own colour, with the heath standing out of it (pools.ts).
-export function drawChargedAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
-  if (tile.ahead === null) drawArenaPool(g, tile, 'flood');
-}
 
 // The two strike slots, on deliberately incommensurate cycles so the storm
 // never settles into a rhythm the player can predict. A strike is alive for a
@@ -113,7 +106,7 @@ export function drawStormStrikes(g: Phaser.GameObjects.Graphics, view: TerrainVi
 // it; searching keeps the cadence while keeping the constraint absolute.
 //
 // Past the far edge row the ground is that row repeated (paint.ts's
-// drawMarginRows), so a strike aimed there reads it for its tile: the storm
+// drawRowBeyond), so a strike aimed there reads it for its tile: the storm
 // goes on up to the pass, and keeps off the repeated road.
 function strikeColumn(plan: TerrainPlan, gy: number, seed: number): number {
   const row = plan.tiles[Math.max(plan.farEdgeRow, gy)];

@@ -17,99 +17,116 @@
 import {
   GeneratedMap,
   GridPoint,
-  NullableNumberGrid,
+  MIN_SEGMENT_WIDTH,
   WorldScale,
-  WanderBand,
   clamp,
+  closeNotches,
+  groundBands,
+  landmarkOnRow,
   makeColorGrid,
   makeGrid,
+  meander,
   paintBands,
-  punchIslands,
-  wanderBands,
-  widestRunCenter,
 } from './shared';
 
 const FIELD_WIDTH = 15;
-// The hedgerow at its thickest. What is left either side of it is a half-field
-// the player walks the length of, so this is bounded by the field's own width
-// rather than chosen freely.
+// How much wider the field is where the hedgerow stands, so that what is left
+// on either side of it is a half-field and not a lane.
+const HEDGE_FIELD_EXTRA = 3;
+// The hedgerow at its thickest, and the least a half-field beside it keeps.
 const HEDGE_WIDTH = 6;
-const HEDGE_RAMP_ROWS = 3;
+const HALF_FIELD_MIN = 4;
+// Where along the world the hedgerow stands.
+const HEDGE_FROM = 0.23;
+const HEDGE_TO = 0.58;
 const LEFT_COLOR = 0x5ad9ff; // cool blue -- one broken-symmetry ground state
 const RIGHT_COLOR = 0xff6a6a; // warm coral -- the other
 
 export function generateWorld1Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
   const goalY = 1;
-  const bands = wanderBands(gridW, start.x, start.y, goalY, { width: scale.tiles(FIELD_WIDTH), scale });
+  const besideHedge = (depth: number) => clamp(1.6 - Math.abs(depth - (HEDGE_FROM + HEDGE_TO) / 2) * 5, 0, 1);
+  const bands = groundBands(gridW, start, goalY, {
+    width: (depth) => scale.tiles(FIELD_WIDTH) + HEDGE_FIELD_EXTRA * scale.factor * besideHedge(depth),
+    scale,
+  });
 
   const walkable = makeGrid(gridW, gridH);
-  paintBands(walkable, gridW, bands);
-
-  const regionColor = makeColorGrid(gridW, gridH);
-  const hedgeStart = Math.round(bands.length * 0.24);
-  const hedgeEnd = Math.min(bands.length - 1, Math.round(bands.length * 0.56));
-  const hedge = hedgeTiles(bands, hedgeStart, hedgeEnd, scale, regionColor);
-  punchIslands(walkable, gridW, gridH, [hedge]);
-
-  const goalBand = bands[bands.length - 1];
-  const goal = { x: widestRunCenter(walkable, gridW, goalBand.y) ?? Math.round(goalBand.center), y: goalBand.y };
+  paintBands(walkable, bands);
 
   // Comfortably past the hedgerow and comfortably before the goal: the
-  // guardian belongs in whole field, and its chokepoint must not land on a row
-  // the pass taper also wants.
-  const midIdx = clamp(Math.round((hedgeEnd + bands.length) / 2), hedgeEnd + 1, bands.length - 1 - scale.tiles(3));
-  const midBand = bands[midIdx] ?? goalBand;
-  const mid = { x: widestRunCenter(walkable, gridW, midBand.y) ?? Math.round(midBand.center), y: midBand.y };
-
-  return { walkable, start, goal, mid, regionColor, biomeOverride: makeColorGrid(gridW, gridH), featureCores: [] };
+  // guardian belongs in whole field, and its headlands must not land on the
+  // rows the pass wants.
+  const midY = start.y - Math.round((start.y - goalY) * (0.75 + 0.04 * Math.random()));
+  return {
+    walkable,
+    start,
+    goal: { x: landmarkOnRow(walkable, gridW, goalY)!, y: goalY },
+    mid: { x: landmarkOnRow(walkable, gridW, midY)!, y: midY },
+    regionColor: makeColorGrid(gridW, gridH),
+    biomeOverride: makeColorGrid(gridW, gridH),
+    featureCores: [],
+    punch: plantHedgerow,
+  };
 }
 
-// The hedgerow's own tiles, and the tint either side of it. Both come off the
-// same centre line, so the colour boundary and the thing causing it can never
-// disagree: a tile is tinted for the state it is on the side of.
+// The hedgerow, and the tint either side of it. Both come off the same tiles,
+// so the colour boundary and the thing causing it can never disagree: a tile is
+// tinted for the state it is on the side of.
 //
-// The hedgerow is punched as a single island, all of it or none -- a gap in it
-// would be a way across, and a way across is the player unpicking a choice the
-// world has already made them make. So it is placed against the ground the
-// field is guaranteed to hold for a few rows either side rather than against
-// the row it sits on: the field wanders, and a hedgerow centred row by row on
-// a drifting field can reach past what the neighbouring rows actually cover.
-function hedgeTiles(
-  bands: WanderBand[],
-  from: number,
-  to: number,
-  scale: WorldScale,
-  regionColor: NullableNumberGrid
-): GridPoint[] {
-  const tiles: GridPoint[] = [];
-  const ramp = scale.tiles(HEDGE_RAMP_ROWS, 1);
-  const reach = 2; // the clearance punchIslands will ask for on every side
+// The hedgerow is one unbroken island -- a gap in it would be a way across, and
+// a way across is the player unpicking a choice the world has already made them
+// make. So each row of it is held against the field the rows around it have in
+// common, and against the row of hedge before it: it stands on every row
+// between its two ends, always touching the last. It winds and thickens on its
+// two sides separately, as a hedge that grew.
+function plantHedgerow({ walkable, start, goal, regionColor }: GeneratedMap, scale: WorldScale): boolean {
+  const rows = start.y - goal.y;
+  const from = Math.round(rows * (HEDGE_FROM + 0.03 * Math.random()));
+  const to = Math.round(rows * (HEDGE_TO - 0.03 * Math.random()));
+  const length = to - from;
+  const sway = meander(length, 15 * scale.factor);
+  const sides = [meander(length, 7 * scale.factor), meander(length, 7 * scale.factor)];
+  // Where along it the hedge is thickest, so one end closes later than the other.
+  const swell = 0.38 + 0.24 * Math.random();
+  const hedge: { y: number; left: number; right: number }[] = [];
 
-  for (let i = from; i <= to; i++) {
-    const band = bands[i];
-    let windowLeft = band.left;
-    let windowRight = band.right;
-    for (let j = Math.max(0, i - reach); j <= Math.min(bands.length - 1, i + reach); j++) {
-      windowLeft = Math.max(windowLeft, bands[j].left);
-      windowRight = Math.min(windowRight, bands[j].right);
+  for (let i = 0; i <= length; i++) {
+    const y = start.y - from - i;
+    // The field between its shores on this row and the rows beside it.
+    let left = 0;
+    let right = walkable[0].length - 1;
+    for (let dy = -MIN_SEGMENT_WIDTH; dy <= MIN_SEGMENT_WIDTH; dy++) {
+      left = Math.max(left, walkable[y + dy].indexOf(true));
+      right = Math.min(right, walkable[y + dy].lastIndexOf(true));
     }
+    const keep = Math.max(MIN_SEGMENT_WIDTH, Math.min(scale.tiles(HALF_FIELD_MIN), Math.floor((right - left) / 2 - 1)));
+    const lo = left + keep;
+    const hi = right - keep;
+    if (hi < lo) return false;
 
-    const t = clamp(Math.min(i - from, to - i) / ramp, 0, 1);
-    const room = windowRight - windowLeft + 1 - 2 * reach;
-    const width = Math.min(Math.round(t * scale.tiles(HEDGE_WIDTH)), Math.max(0, room));
-    if (width <= 0) continue;
-
-    const center = Math.round((windowLeft + windowRight) / 2);
-    const left = center - Math.floor(width / 2);
-    const right = left + width - 1;
-    for (let x = left; x <= right; x++) tiles.push({ x, y: band.y });
-
-    // The two states, and only while there are two: the ramp rows at either
-    // end carry no hedgerow, so the field there is one field and takes no
-    // colour.
-    for (let x = band.left; x < left; x++) regionColor[band.y][x] = LEFT_COLOR;
-    for (let x = right + 1; x <= band.right; x++) regionColor[band.y][x] = RIGHT_COLOR;
+    const t = i / length;
+    const half = (scale.tiles(HEDGE_WIDTH) / 2) * Math.sin((Math.PI / 2) * (t < swell ? t / swell : (1 - t) / (1 - swell))) ** 0.7;
+    const middle = (left + right) / 2 + 1.6 * scale.factor * sway(i);
+    let a = clamp(Math.round(middle - half * (1 + 0.35 * sides[0](i))), lo, hi);
+    let b = clamp(Math.round(middle + half * (1 + 0.35 * sides[1](i))), a, hi);
+    const before = hedge[hedge.length - 1];
+    if (before) {
+      a = Math.min(a, before.right);
+      b = Math.max(b, before.left);
+      if (a < lo || b > hi) return false;
+    }
+    hedge.push({ y, left: a, right: b });
   }
 
-  return tiles;
+  const gridW = walkable[0].length;
+  const held = new Uint8Array(gridW * walkable.length);
+  for (const { y, left, right } of hedge) held.fill(1, y * gridW + left, y * gridW + right + 1);
+  closeNotches(held, gridW);
+  held.forEach((on, i) => on && (walkable[Math.floor(i / gridW)][i % gridW] = false));
+  for (const { y, left } of hedge) {
+    walkable[y].forEach((open, x) => {
+      if (open) regionColor[y][x] = x < left ? LEFT_COLOR : RIGHT_COLOR;
+    });
+  }
+  return true;
 }

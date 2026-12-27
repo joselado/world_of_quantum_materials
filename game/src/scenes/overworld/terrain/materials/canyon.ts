@@ -1,13 +1,14 @@
-import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
-import type { ProjectedPoint } from '../../../../art/perspective';
+import type { ContourPoint } from '../../../../art/contours';
 import { BASE_GRID_W } from '../../../../data/settings';
 import { CANVAS_H, CANVAS_W } from '../../../../config/screen';
 import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, laneClipAt, projectStanding } from '../../projection';
 import { hazeTarget, skylineAir } from '../../sky';
 import { groundFog } from '../color';
 import { facesCamera, facesOf } from '../bank';
+import type { EdgeFace } from '../bank';
+import { reliefInView, sample } from '../relief';
 import type { TerrainPlan, TerrainView } from '../types';
 
 // 'canyon' (the Entangled Canyon, world 7): a tensor network built of rock. The
@@ -16,10 +17,10 @@ import type { TerrainPlan, TerrainView } from '../types';
 // join them, which are the bonds. Free pillars stand around the route, some of them joined to a
 // neighbour and some alone, a product state.
 //
-// All of the rock lies under the plane one walks on, and the camera is above
-// that plane, so nothing of it ever stands in front of the walkable ground: it
-// is painted whole, farthest first, before the ground sweep, and the sweep
-// leaves the impassable tiles open (paint.ts).
+// The rock beside the way lies under the plane one walks on, and what stands
+// higher farther off stays under the line from the camera to the way
+// (../relief.ts), so nothing of it is ever in front of the walkable ground: all of
+// the road lies over all of the rock, and the impassable tiles are open (paint.ts).
 const TILE_PX = TILE_SCALE * LANE_PX;
 
 const LIT = 0xf0bd7c;
@@ -41,7 +42,30 @@ function hash(a: number, b: number, salt: number): number {
   return s - Math.floor(s);
 }
 
-const drop = (p: ProjectedPoint, d: number) => p.y + d * TILE_PX * p.scale;
+// A point of the rock: where it lies on the plane one walks on, how far under
+// it, in tiles, and its alpha.
+interface RockPoint {
+  x: number;
+  y: number;
+  d: number;
+  a: number;
+}
+
+// What the rock is drawn with. The graphics card keeps it (landRows.ts), and
+// without the card it is drawn on every frame (`drawCanyonRock`).
+export interface RockInk {
+  // The air that is mixed into the colours, none where the card does it.
+  haze: number;
+  air: number;
+  // A triangle. A face of the way's own rock has the direction it looks in.
+  tri(a: RockPoint, b: RockPoint, c: RockPoint, color: number, facing: EdgeFace | null): void;
+}
+
+const point = (x: number, y: number, d: number, a = 1): RockPoint => ({ x, y, d, a });
+function quad(ink: RockInk, a: RockPoint, b: RockPoint, c: RockPoint, d: RockPoint, color: number, facing: EdgeFace | null = null) {
+  ink.tri(a, b, c, color, facing);
+  ink.tri(a, c, d, color, facing);
+}
 
 // The colours of the strata on a face of a given light, worked out once for all
 // the rock at one distance.
@@ -49,7 +73,7 @@ const LIGHTS = 24;
 const table: (number[] | null)[] = [];
 let tableHaze = -1;
 let tableAir = -1;
-function strataAt(light: number, haze: number, air: number): number[] {
+function strataAt(light: number, { haze, air }: RockInk): number[] {
   if (haze !== tableHaze || air !== tableAir) {
     tableHaze = haze;
     tableAir = air;
@@ -65,28 +89,20 @@ function strataAt(light: number, haze: number, air: number): number[] {
   return c;
 }
 
+const DEPTH = 2.6;
+// Solid down to where the haze begins.
+const clear = (t: number) => (t < 0.49 ? 1 : (1 - t) * 1.9);
+
 // One face of rock between two points of its upper edge, going down through
 // the strata and out into the canyon's haze. `spread` moves its foot outward.
-function face(g: Phaser.GameObjects.Graphics, a: ProjectedPoint, b: ProjectedPoint, light: number, haze: number, air: number, from: number, depth: number, spreadA = 0, spreadB = 0, bands = STRATA.length) {
-  const colors = strataAt(light, haze, air);
-  const at = (p: ProjectedPoint, t: number, spread: number) => ({ x: p.x + spread * t * TILE_PX * p.scale, y: drop(p, from + t * depth) });
+function face(ink: RockInk, a: ContourPoint, b: ContourPoint, light: number, from: number, depth: number, spreadA: number, spreadB: number, bands: number, facing: EdgeFace | null = null) {
+  const colors = strataAt(light, ink);
   let t0 = 0;
   for (let i = STRATA.length - bands; i < STRATA.length; i++) {
-    const end = STRATA[i][0];
-    const t1 = end / 2.6;
-    const c = colors[i];
-    const alpha = (t: number) => Math.min(1, (1 - t) * 1.9);
-    const [a0, a1] = [alpha(t0), alpha(t1)];
-    const p = at(a, t0, spreadA);
-    const q = at(b, t0, spreadB);
-    const r = at(b, t1, spreadB);
-    const s = at(a, t1, spreadA);
-    // Solid down to where the haze begins.
-    if (a1 >= 1) g.fillStyle(c, 1);
-    else g.fillGradientStyle(c, c, c, c, a0, a0, a1, a1);
-    g.fillTriangle(p.x, p.y, q.x, q.y, r.x, r.y);
-    if (a1 < 1) g.fillGradientStyle(c, c, c, c, a0, a1, a1, a1);
-    g.fillTriangle(p.x, p.y, r.x, r.y, s.x, s.y);
+    const t1 = STRATA[i][0] / DEPTH;
+    const [d0, d1] = [from + t0 * depth, from + t1 * depth];
+    const [a0, a1] = [clear(t0), clear(t1)];
+    quad(ink, point(a.x + spreadA * t0, a.y, d0, a0), point(b.x + spreadB * t0, b.y, d0, a0), point(b.x + spreadB * t1, b.y, d1, a1), point(a.x + spreadA * t1, a.y, d1, a1), colors[i], facing);
     t0 = t1;
   }
 }
@@ -95,12 +111,13 @@ interface Pillar {
   x: number;
   y: number;
   r: number;
-  // How far under the walkable plane its top lies.
+  // How far under the walkable plane its top lies, less than zero for one that
+  // stands above it.
   sunk: number;
   seed: number;
   links: Pillar[];
   // Per number of faces it is drawn with.
-  rings: { x: number; y: number }[][];
+  rings: ContourPoint[][];
   light: number[][];
 }
 
@@ -123,7 +140,8 @@ const canyons = new WeakMap<TerrainPlan, Canyon>();
 // How many rows past the pass the canyon still goes on.
 export const CANYON_END_ROWS = 3;
 const CELL = 2;
-const MARGIN = 16;
+// Out to the widest lane that is in view.
+const MARGIN = 46;
 
 function canyonOf(plan: TerrainPlan): Canyon {
   let c = canyons.get(plan);
@@ -175,7 +193,9 @@ function build(plan: TerrainPlan): Canyon {
       if ((cy + 0.25) * CELL < farEdgeRow - CANYON_END_ROWS + 1) continue;
       const x = (cx + 0.25 + 0.5 * hash(cx, cy, 2)) * CELL;
       const y = (cy + 0.25 + 0.5 * hash(cx, cy, 3)) * CELL;
-      const r = 0.34 + 0.42 * hash(cx, cy, 4) ** 1.5;
+      const land = reliefInView();
+      const tall = land?.rocks ? Math.max(0, sample(land.rocks, land, x, y)) : 0;
+      const r = (0.34 + 0.42 * hash(cx, cy, 4) ** 1.5) * (1 + 0.16 * tall);
       let free = true;
       for (let yy = Math.floor(y - r - 0.6); yy <= Math.ceil(y + r + 0.6); yy++) {
         for (let xx = Math.floor(x - r - 0.6); xx <= Math.ceil(x + r + 0.6); xx++) {
@@ -183,13 +203,14 @@ function build(plan: TerrainPlan): Canyon {
         }
       }
       if (!free) continue;
-      const p: Pillar = { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5), seed: hash(cx, cy, 6) * 100, links: [], rings: [], light: [] };
+      const p: Pillar = { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], rings: [], light: [] };
       for (const [dx, dy, salt] of [[-1, 0, 7], [0, -1, 8]]) {
         const other = byCell.get(`${cx + dx},${cy + dy}`);
         if (other && hash(cx, cy, salt) < 0.45) p.links.push(other);
       }
       byCell.set(`${cx},${cy}`, p);
-      const key = Math.round(y);
+      // The rock past the last row belongs to it.
+      const key = Math.min(tiles.length - 1, Math.round(y));
       if (!rows.has(key)) rows.set(key, []);
       rows.get(key)!.push(p);
     }
@@ -197,120 +218,135 @@ function build(plan: TerrainPlan): Canyon {
   return { rows, spans };
 }
 
-// The strip of stone between the canyon's far rim and the next world's land,
-// over the straight edge of that land.
-export function drawFarShore(view: TerrainView) {
-  const { gfx: g, camX, camY } = view;
-  const ahead = camY - (view.plan.farEdgeRow - CANYON_END_ROWS + 0.5);
-  if (ahead > DRAW_DISTANCE_TILES) return;
-  const far = groundFog(Math.max(0, ahead) / DRAW_DISTANCE_TILES);
-  g.fillStyle(blend(TOP, airOf(view, far), far * 0.75), 1);
-  const clip = laneClipAt(Math.max(0, ahead));
+// The far wall and the strip of stone between its rim and the next world's land,
+// over the straight edge of that land, from one column to another. A road that runs
+// on into that land is not covered.
+function farWall(ink: RockInk, plan: TerrainPlan, from: number, to: number, road: boolean) {
+  const end = plan.farEdgeRow - CANYON_END_ROWS + 0.5;
+  // The rim winds, and each stretch of the wall takes the light by its turn.
+  const rimAt = (x: number) => 0.7 + 0.42 * Math.sin(x * 0.55) + 0.2 * Math.sin(x * 1.45 + 1) + 0.08 * Math.sin(x * 4.1);
+  const shore = (x: number) => (road ? 0 : 0.55 + 0.35 * Math.sin(x * 0.7 + 2) + 0.18 * Math.sin(x * 1.9));
   const step = 0.5;
-  const shore = (x: number) => 0.55 + 0.35 * Math.sin(x * 0.7 + 2) + 0.18 * Math.sin(x * 1.9);
-  for (let k = Math.floor((camX - clip) / step); k <= (camX + clip) / step; k++) {
-    const [x0, x1] = [k * step - camX, (k + 1) * step - camX];
-    const [a, b] = [projectStanding(x0, Math.max(-3, ahead + shore(k * step))), projectStanding(x1, Math.max(-3, ahead + shore((k + 1) * step)))];
-    const [c, d] = [projectStanding(x1, Math.max(-3, ahead - 0.05)), projectStanding(x0, Math.max(-3, ahead - 0.05))];
-    g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-    g.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
+  const top = blend(TOP, ink.haze, ink.air);
+  for (let x0 = from; x0 < to; x0 += step) {
+    const x1 = x0 + step;
+    const [r0, r1] = [rimAt(x0), rimAt(x1)];
+    face(ink, { x: x0, y: end + r0 }, { x: x1, y: end + r1 }, Math.min(0.95, Math.max(0.05, 0.44 + 0.55 * ((r1 - r0) / step))), 0, DEPTH, 0, 0, STRATA.length);
+    quad(ink, point(x0, end - shore(x0), 0), point(x1, end - shore(x1), 0), point(x1, end + r1, 0), point(x0, end + r0, 0), top);
   }
 }
 
 // The air at a distance: the world's own near by, the sky's foot far off.
 const airOf = (view: TerrainView, far: number) => blend(hazeTarget(view, view.biome), skylineAir(view), Math.min(1, far * 1.1));
 
-// The canyon's floor, far down in its own haze, and all of the rock.
-export function drawCanyon(view: TerrainView) {
+// The canyon's floor, far down in its own haze, behind all of the land.
+export function drawCanyonFloor(view: TerrainView) {
   const g = view.gfx;
-  const { plan, camX, camY } = view;
   const haze = airOf(view, 0.8);
-  const { rows, spans } = canyonOf(plan);
   const deep = view.biome.ground;
   const mid = blend(deep, haze, 0.42);
   g.fillGradientStyle(haze, haze, mid, mid, 1);
   g.fillRect(0, SKYLINE_Y - 2, CANVAS_W, 92);
   g.fillGradientStyle(mid, mid, deep, deep, 1);
   g.fillRect(0, SKYLINE_Y + 90, CANVAS_W, CANVAS_H - SKYLINE_Y - 90);
+}
 
-  // The far wall, under the edge of the next world's land.
-  const end = plan.farEdgeRow - CANYON_END_ROWS + 0.5;
-  if (camY - end < DRAW_DISTANCE_TILES) {
-    const ahead = camY - end;
-    const air = Math.min(0.92, groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES))) * 0.75);
-    const clip = laneClipAt(ahead);
-    // The rim winds, and each stretch of the wall takes the light by its turn.
-    const rimAt = (x: number) => 0.7 + 0.42 * Math.sin(x * 0.55) + 0.2 * Math.sin(x * 1.45 + 1) + 0.08 * Math.sin(x * 4.1);
-    const step = 0.4;
-    const ledge = blend(TOP, haze, air);
-    for (let k = Math.floor((camX - clip) / step); k <= (camX + clip) / step; k++) {
-      const [x0, x1] = [k * step, (k + 1) * step];
-      const [r0, r1] = [rimAt(x0), rimAt(x1)];
-      const a = projectStanding(x0 - camX, Math.max(-3, ahead - r0));
-      const b = projectStanding(x1 - camX, Math.max(-3, ahead - r1));
-      face(g, a, b, Math.min(0.95, Math.max(0.05, 0.44 + 0.55 * ((r1 - r0) / step))), haze, air, 0, 2.6);
-      const c = projectStanding(x1 - camX, ahead);
-      const d = projectStanding(x0 - camX, ahead);
-      g.fillStyle(ledge, 1);
-      g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-      g.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
+// How much of the rock is drawn: all of it near the camera, and fewer faces and
+// strata where they are only a few pixels.
+const detailAt = (near: boolean) => (near ? { faces: 8, bands: STRATA.length, steps: 10, stride: 1 as const, own: STRATA.length } : { faces: 3, bands: 2, steps: 4, stride: 2 as const, own: 3 });
+
+// The rock of one row, one column after another. `place` is told the column, and
+// which of the row's rock comes next, from the farthest (0) to the way's own (5).
+export function* rockOfRow(ink: RockInk, { plan, gate }: TerrainView, gy: number, near: boolean, from: number, to: number, place: (gx: number, step: number) => void): Generator<void, void, void> {
+  const { rows, spans } = canyonOf(plan);
+  const pillars = rows.get(gy) ?? [];
+  const contours = plan.contours[gy];
+  const { stride, own } = detailAt(near);
+  const roadRunsOn = !gate || gate.next !== null;
+  const wall = gy === plan.farEdgeRow - CANYON_END_ROWS + 1;
+  for (let x = from; x < to; x++) {
+    place(x, 0);
+    if (wall) farWall(ink, plan, x - 0.5, x + 0.5, roadRunsOn && plan.tiles[plan.farEdgeRow][x]?.kind === 'path');
+    for (const p of pillars) {
+      if (Math.round(p.x) !== x) continue;
+      place(x, 1 + Math.min(3, Math.max(0, Math.floor((p.y - gy + 0.5) * 4))));
+      pillar(ink, p, near);
     }
-  }
-
-  for (let y = Math.floor(camY - DRAW_DISTANCE_TILES); y <= Math.floor(camY) + 3; y++) {
-    const ahead = camY - y;
-    const air = Math.min(0.92, groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES))) * 0.75);
-    const clip = laneClipAt(Math.max(0, ahead)) + 1;
-    for (const p of rows.get(y) ?? []) if (Math.abs(p.x - camX) < clip) drawPillar(g, p, camX, camY, haze, air);
-    const contours = plan.contours[y];
-    if (!contours) continue;
-    for (let x = 0; x < contours.length; x++) {
-      const contour = contours[x];
-      if (!contour || plan.tiles[y][x].kind !== 'path' || Math.abs(x - camX) > clip) continue;
-      // Longer faces where a step of the outline is a few pixels.
-      const span = spans[y][x];
-      for (const f of facesOf(contour, ahead > 6 ? 2 : 1)) {
-        if (!facesCamera(f, camX, camY)) continue;
-        const pa = projectStanding(f.ax - camX, Math.max(-3, camY - f.ay));
-        const pb = projectStanding(f.bx - camX, Math.max(-3, camY - f.by));
-        if (span) archFace(g, pa, pb, archDepth(span, { x: f.ax, y: f.ay }), archDepth(span, { x: f.bx, y: f.by }), f.light, haze, air);
-        else face(g, pa, pb, f.light, haze, air, 0, 2.6, 0, 0, pa.scale > 0.34 ? 6 : 3);
+    const contour = contours?.[x];
+    if (contour && plan.tiles[gy][x].kind === 'path') {
+      place(x, 5);
+      const span = spans[gy][x];
+      for (const f of facesOf(contour, stride)) {
+        const [a, b] = [{ x: f.ax, y: f.ay }, { x: f.bx, y: f.by }];
+        if (span) archFace(ink, a, b, 0, 0, archDepth(span, a), archDepth(span, b), f.light, f);
+        else face(ink, a, b, f.light, 0, DEPTH, 0, 0, own, f);
       }
     }
+    yield;
   }
 }
 
+// All of the rock, for a renderer that does not keep it. It stands nearer than
+// the next world's land, which begins where the canyon ends, so it is drawn over
+// that.
+export function drawCanyonRock(view: TerrainView) {
+  const { plan, camX, camY, gfx: g } = view;
+  const at = (p: RockPoint) => {
+    const q = projectStanding(p.x - camX, Math.max(-3, camY - p.y));
+    q.y += p.d * TILE_PX * q.scale;
+    return q;
+  };
+  let last = -1;
+  const ink: RockInk = {
+    haze: airOf(view, 0.8),
+    air: 0,
+    tri(a, b, c, color, facing) {
+      if (facing && !facesCamera(facing, camX, camY)) return;
+      const [p, q, r] = [at(a), at(b), at(c)];
+      if (Math.min(p.y, q.y, r.y) > CANVAS_H || Math.min(p.x, q.x, r.x) > CANVAS_W || Math.max(p.x, q.x, r.x) < 0) return;
+      const solid = a.a + b.a + c.a > 2.99;
+      if (!solid) g.fillGradientStyle(color, color, color, color, a.a, b.a, c.a, c.a);
+      else if (color !== last) g.fillStyle(color, 1);
+      last = solid ? color : -1;
+      g.fillTriangle(p.x, p.y, q.x, q.y, r.x, r.y);
+    },
+  };
+  const first = Math.max(Math.floor(camY - DRAW_DISTANCE_TILES), plan.farEdgeRow - CANYON_END_ROWS + 1);
+  for (let y = first; y <= Math.min(plan.tiles.length - 1, Math.floor(camY) + 3); y++) {
+    const ahead = camY - y;
+    ink.air = Math.min(0.92, groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES))) * 0.75);
+    const clip = laneClipAt(Math.max(0, ahead)) + 2;
+    const row = rockOfRow(ink, view, y, ahead < NEAR_ROCK, Math.floor(camX - clip), Math.ceil(camX + clip), () => {});
+    while (!row.next().done);
+  }
+}
+// Up to how far ahead it is drawn with all of its detail, in tiles.
+const NEAR_ROCK = 4.8;
+
 // The outline of a pillar's top in tiles from its middle, from the right round
 // by the front, and the light on each face of its front half.
-function ringOf(p: Pillar, faces: number): { x: number; y: number }[] {
+function ringOf(p: Pillar, faces: number): ContourPoint[] {
   p.light[faces] = Array.from({ length: faces + 1 }, (_, i) => Math.min(1, Math.max(0, 0.44 - 0.5 * Math.cos((Math.PI * (i - 0.5)) / faces) + 0.14 * (hash(p.seed, i, 3) - 0.5))));
   return Array.from({ length: faces * 2 }, (_, i) => {
     const th = (Math.PI * i) / faces;
     const r = p.r * (1 + 0.09 * Math.sin(th * 3 + p.seed) + 0.04 * Math.sin(th * 5 + p.seed * 2));
-    return { x: r * Math.cos(th), y: r * Math.sin(th) };
+    return { x: p.x + r * Math.cos(th), y: p.y + r * Math.sin(th) };
   });
 }
 
-function drawPillar(g: Phaser.GameObjects.Graphics, p: Pillar, camX: number, camY: number, haze: number, air: number) {
-  const ahead = camY - p.y;
-  if (ahead < -3) return;
-  const centre = projectStanding(p.x - camX, ahead);
-  if (drop(centre, p.sunk) > CANVAS_H + TILE_PX) return;
-  // Fewer faces and strata where they are only a few pixels.
-  const near = centre.scale > 0.4;
-  const faces = centre.scale > 0.6 ? 8 : near ? 6 : 3;
-  if (centre.x + 2 * TILE_PX * centre.scale < 0 || centre.x - 2 * TILE_PX * centre.scale > CANVAS_W) return;
-  const ring = (p.rings[faces] ??= ringOf(p, faces)).map((q) => projectStanding(p.x + q.x - camX, ahead - q.y));
+function pillar(ink: RockInk, p: Pillar, near: boolean) {
+  const { faces, bands, steps } = detailAt(near);
+  const ring = (p.rings[faces] ??= ringOf(p, faces));
   // The arches to its neighbours, behind it.
-  for (const o of p.links) drawArch(g, p, o, camX, camY, haze, air, near);
+  for (const o of p.links) arch(ink, p, o, steps);
   // The front half of its side, from the right round to the left.
   for (let i = 1; i <= faces; i++) {
     const th = (Math.PI * i) / faces;
-    face(g, ring[i - 1], ring[i], p.light[faces][i], haze, air, p.sunk, 2.4, 0.3 * Math.cos(th - Math.PI / faces), 0.3 * Math.cos(th), near ? 6 : 2);
+    face(ink, ring[i - 1], ring[i], p.light[faces][i], p.sunk, 2.4 + Math.max(0, 0.5 - p.sunk), 0.3 * Math.cos(th - Math.PI / faces), 0.3 * Math.cos(th), bands);
   }
-  g.fillStyle(blend(TOP, haze, air), 1);
-  for (const q of ring) q.y = drop(q, p.sunk);
-  for (let i = 2; i < ring.length; i++) g.fillTriangle(ring[0].x, ring[0].y, ring[i - 1].x, ring[i - 1].y, ring[i].x, ring[i].y);
+  const top = blend(TOP, ink.haze, ink.air);
+  const lid = ring.map((q) => point(q.x, q.y, p.sunk));
+  for (let i = 2; i < lid.length; i++) ink.tri(lid[0], lid[i - 1], lid[i], top, null);
 }
 
 // How far the rock of a natural arch hangs under its top: thin at the crown
@@ -319,36 +355,33 @@ const CROWN = 0.24;
 const SPRING = 1.5;
 const archAt = (t: number) => CROWN + SPRING * Math.abs(2 * t - 1) ** 2.4;
 
-function archDepth(b: Bridge, p: { x: number; y: number }): number {
+function archDepth(b: Bridge, p: ContourPoint): number {
   const t = b.along ? (p.y - b.y0) / (b.y1 - b.y0) : (p.x - b.x0) / (b.x1 - b.x0);
   return archAt(Math.min(1, Math.max(0, t)));
 }
 
-// The side of an arch between two points of its upper edge: the canyon's own
-// strata, cut off along the arch's underside, which is in shade.
-function archFace(g: Phaser.GameObjects.Graphics, a: ProjectedPoint, b: ProjectedPoint, da: number, db: number, light: number, haze: number, air: number) {
-  const colors = strataAt(light, haze, air);
+// The side of an arch between two points of its upper edge, `fromA` and `fromB`
+// under the plane: the canyon's own strata, cut off along the arch's underside,
+// which is in shade.
+function archFace(ink: RockInk, a: ContourPoint, b: ContourPoint, fromA: number, fromB: number, da: number, db: number, light: number, facing: EdgeFace | null) {
+  const colors = strataAt(light, ink);
+  const [atA, atB] = [(d: number) => point(a.x, a.y, fromA + d), (d: number) => point(b.x, b.y, fromB + d)];
+  // The rock is seen down to here, and under that its shade.
+  const [sa, sb] = [da * 0.82, db * 0.82];
   let t0 = 0;
   for (let i = 0; i < STRATA.length; i++) {
     const end = STRATA[i][0];
-    const c = colors[i];
-    const [ya0, yb0, ya1, yb1] = [Math.min(t0, da), Math.min(t0, db), Math.min(end, da), Math.min(end, db)];
+    const [ya0, yb0, ya1, yb1] = [Math.min(t0, sa), Math.min(t0, sb), Math.min(end, sa), Math.min(end, sb)];
     if (ya0 === ya1 && yb0 === yb1) break;
-    g.fillStyle(c, 1);
-    g.fillTriangle(a.x, drop(a, ya0), b.x, drop(b, yb0), b.x, drop(b, yb1));
-    g.fillTriangle(a.x, drop(a, ya0), b.x, drop(b, yb1), a.x, drop(a, ya1));
+    quad(ink, atA(ya0), atB(yb0), atB(yb1), atA(ya1), colors[i], facing);
     t0 = end;
   }
-  const under = blend(blend(DARK, 0x000000, 0.25), haze, air);
-  g.fillStyle(under, 0.8);
-  g.fillTriangle(a.x, drop(a, da * 0.82), b.x, drop(b, db * 0.82), b.x, drop(b, db));
-  g.fillTriangle(a.x, drop(a, da * 0.82), b.x, drop(b, db), a.x, drop(a, da));
+  quad(ink, atA(sa), atB(sb), atB(db), atA(da), blend(blend(DARK, 0x000000, 0.2), ink.haze, ink.air), facing);
 }
 
 // A natural arch from a pillar to its neighbour, its top narrower in the
 // middle than where it leaves the rock.
-function drawArch(g: Phaser.GameObjects.Graphics, p: Pillar, o: Pillar, camX: number, camY: number, haze: number, air: number, near: boolean) {
-  const steps = near ? 10 : 4;
+function arch(ink: RockInk, p: Pillar, o: Pillar, steps: number) {
   const len = Math.hypot(o.x - p.x, o.y - p.y);
   // From rim to rim, a little inside the rock of both.
   const from = (0.8 * p.r) / len;
@@ -359,16 +392,13 @@ function drawArch(g: Phaser.GameObjects.Graphics, p: Pillar, o: Pillar, camX: nu
   const side = (v: number, s: number) => {
     const w = (0.09 + 0.13 * Math.abs(2 * v - 1) ** 2 + 0.02 * Math.sin(v * 17 + p.seed)) * s;
     const t = from + (to - from) * v;
-    const q = projectStanding(p.x + (o.x - p.x) * t + sx * w - camX, Math.max(-3, camY - (p.y + (o.y - p.y) * t + sy * w)));
-    return { x: q.x, y: drop(q, p.sunk + (o.sunk - p.sunk) * t + 0.12 * Math.sin(Math.PI * v)), scale: q.scale };
+    return point(p.x + (o.x - p.x) * t + sx * w, p.y + (o.y - p.y) * t + sy * w, p.sunk + (o.sunk - p.sunk) * t + 0.12 * Math.sin(Math.PI * v));
   };
-  const top = blend(TOP, haze, air);
+  const top = blend(TOP, ink.haze, ink.air);
   for (let i = 1; i <= steps; i++) {
     const [t0, t1] = [(i - 1) / steps, i / steps];
-    const [a, b, c, d] = [side(t0, 1), side(t1, 1), side(t1, -1), side(t0, -1)];
-    archFace(g, a, b, archAt(t0) * 0.75, archAt(t1) * 0.75, 0.42, haze, air);
-    g.fillStyle(top, 1);
-    g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-    g.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
+    const [a, b] = [side(t0, 1), side(t1, 1)];
+    archFace(ink, a, b, a.d, b.d, archAt(t0) * 0.75, archAt(t1) * 0.75, 0.42, null);
+    quad(ink, a, b, side(t1, -1), side(t0, -1), top);
   }
 }

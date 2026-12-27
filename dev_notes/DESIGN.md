@@ -102,42 +102,45 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 
 | World | Map shape |
 |---|---|
-| 1 | An open field with a hedgerow running down the middle of it for a stretch: the hedgerow opens out of nothing, widens, and closes again, and while it stands the field is two distinctly colored fields with no way between them -- the two degenerate symmetry-broken ground states. The player picks a state by picking a side, and cannot unpick it until the hedgerow ends |
-| 2 | An open, straight-walled cloister floor with the lattice standing in it: impassable columns on a strictly periodic array inside the hall, carrying a two-atom basis across its width (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. What varies per visit is the lattice phase alone -- where in the crystal the player entered |
-| 3 | The grid is partitioned into a good many colored Voronoi domains (distinct bulk topological phases); the only walkable ground is the boundary strip between two differently-colored ones, and the two always have different topological invariants, since an edge state exists only where the invariant changes. Where two phases touch with no room to walk, the border is a thin lit line. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the number of seams and the junctions between them, where the player chooses which boundary to follow north, rather than any extra width of walkable bulk |
-| 4 | A wide trunk sprouts a mirrored pair of branches at intervals, each sprouting a smaller mirrored pair perpendicular to it, self-similar across a few scales (Hofstadter-butterfly-inspired) |
-| 5 | An open ice sheet with one or two vortex pits punched clean through it, each sitting mid-sheet so the route parts and rejoins around it: the player winds around a vortex because the geometry leaves no way through, not because a spiral was drawn to follow. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit |
-| 6 | A coast walked north along its beach: a wandering strand of shingle between checkered rock on the left and open sea on the right, with tide pools of the same sea lying in the beach near the water. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
-| 7 | 3-4 parallel lanes, each a chain of rock islands (a tensor network's sites), linked by periodic rungs that are bridges of rock (bonds) over a canyon -- a real ladder, not one path with spurs |
-| 8 | A grassy shelf between lakes, with more lakes punched into it. The shelf enters wide and closes steadily to a narrow bank by the goal, which is the world's escalation written into its floor; the shelf parts around the wider lakes and rejoins past them (fractionalization), and every such lake's centre is returned as a feature core, where the surround burns a local moment |
-| 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with lava in the gap where the lattice is missing. Around the plain there is lava as well. The plain always holds at least one vacancy, at every world size. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
+| 1 | An open field with a hedgerow running down the middle of it for a stretch: the hedgerow opens out of nothing, widens, and closes again, and while it stands the field is two distinctly colored fields with no way between them -- the two degenerate symmetry-broken ground states. The hedgerow winds, and so does each shore of the field. The player picks a state by picking a side, and cannot unpick it until the hedgerow ends |
+| 2 | An open, straight-walled cloister floor with the lattice standing in it: impassable columns on a strictly periodic array inside the hall, carrying a two-atom basis across its width (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. What varies per visit is the lattice phase, among those that show both atoms of the basis in the hall -- where in the crystal the player entered |
+| 3 | The grid is partitioned into a good many colored Voronoi domains (distinct bulk topological phases); the only walkable ground is the boundary strip between two differently-colored ones, and the two always have different topological invariants, since an edge state exists only where the invariant changes. Where two phases touch with no room to walk, the border is a thin lit line. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the number of seams and the junctions between them, where the player chooses which boundary to follow north, rather than any extra width of walkable bulk. The walls between domains wind |
+| 4 | A wide trunk sprouts mirrored pairs of tapered, bending limbs, each with a smaller pair on it, self-similar over three scales (Hofstadter-butterfly-inspired) |
+| 5 | An open ice sheet with one or two vortex pits punched clean through it, each sitting mid-sheet so the route parts and rejoins around it: the player winds around a vortex because the geometry leaves no way through, not because a spiral was drawn to follow. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit. The pits are round and of one size: each vortex carries one flux quantum and the material sets its size |
+| 6 | A coast walked north along its beach: a wandering strand of shingle between checkered rock on the left and open sea on the right, with tide pools of the same sea lying in the beach near the water, always at least one. The sea side has wide coves, the rock side short points, and the pools are drawn out along the water. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
+| 7 | 3-4 parallel lanes, each a chain of rock islands (a tensor network's sites), linked by periodic rungs that are bridges of rock (bonds) over a canyon -- a real ladder, not one path with spurs. The islands are irregular, the bridges straight, and the guardian stands on the one island that joins the two halves |
+| 8 | A grassy shelf between lakes, with more lakes punched into it. The shelf enters wide and closes as a trend, with both shores winding, to a narrow bank by the goal, which is the world's escalation written into its floor (a shelf that does not narrow is rolled again); the lakes are irregular; the shelf parts around the wider lakes and rejoins past them (fractionalization), and every such lake's centre is returned as a feature core, where the surround burns a local moment |
+| 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with lava in the gap where the lattice is missing. Around the plain there is lava as well. The plain always holds at least one vacancy, at every world size, and patches and vacancies are irregular. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
 | 10 | Reuses whichever of worlds 1-8's own generator matches the player's *current* material's main type (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet); a player whose type doesn't resolve to one of the eight falls back to a fresh random pick among all eight every visit |
 
 **A world is ground with things standing in it, not a route drawn on a background.**
-Nine of the ten paint a wide field first and then punch that world's own impassable
-features into it (`generators/shared.ts`'s `punchIslands`) -- columns, a hedgerow, vortex
-pits, tide pools, lakes, vacancies. What that buys is a player who is somewhere rather
-than on a path: the walkable ground runs about 40-53% of the grid's width in every world,
-against a corridor's 20-25%, and the features are what the physics is carried by. World 3
+Most of them paint a wide field first and then punch that world's own impassable
+features into it -- columns, a hedgerow, vortex pits, tide pools, lakes, vacancies. The Storm
+Flats' branches and the Entangled Canyon's ladder are the walkable ground themselves. What that buys is a player who is somewhere rather
+than on a path: the walkable ground runs about 40-55% of the grid's width in most worlds
+and 35-39% in the canyon, against a corridor's 20-25%, and the features are what the physics is carried by. World 3
 is the deliberate exception and stays narrow, because a walkable bulk would contradict the
 one thing bulk-boundary correspondence says; it gets its freedom from the number of seams
 and the junctions between them instead. `MAPSHAPE_BUILD_TASK.md` holds the per-world
 design and the band each is measured against (`npm run mapshape:measure`).
 
-Punching features into ground has one rule that is not negotiable, and `punchIslands`
-owns it: a **clearance** of at least invariant A's two tiles survives on every side of
+Punching features into ground has one rule that is not negotiable, and `placeIsland`
+(`generators/shared.ts`) owns it: a **clearance** of at least invariant A's two tiles survives on every side of
 every feature, checked against the grid as it stands, so one pass keeps a feature off the
-field's edge, off its neighbours and off the grid boundary at once. Two consequences worth
-knowing before adding a feature to a world: a feature the world is *named* for is placed
-with `punchFirst` (offer the shape you want, then humbler ones, so a Vortex Glacier can
-never roll a map with no vortex in it), and two features cannot stand closer than their
+field's edge, off its neighbours and off the grid boundary at once. Features go in after the
+shared passes, by the shape's own `punch`, so their clearance is measured against the finished
+ground. Two consequences worth
+knowing before adding a feature to a world: a shape that cannot place the feature it is
+*named* for is rolled again, so a Vortex Glacier can never be a map with no vortex in it, and two features cannot stand closer than their
 own radii plus that clearance -- asking for a denser scatter than that does not produce
 more features, it produces features that reject each other.
 
 Every shape is then tapered at both ends by a shared pass (`generators/shared.ts`'s
-`narrowGoalPass`/`openStartMouth`): the corridor narrows to a three-tile throat at the goal
+`narrowGoalPass`/`openStartMouth`): the ground narrows to a three-tile throat at the goal
 and opens out of the same throat at the start, so world N's entry is the same piece of
-geography as world N-1's exit. The narrowing is permanent terrain, present whatever the
+geography as world N-1's exit. The throat is three tiles wide for two rows. Beyond it each
+shore opens over its own number of rows and along its own curve. World 2 opens in squared,
+mirrored steps, and World 7 shapes only the throat. The narrowing is permanent terrain, present whatever the
 gate's state, and nothing spawns inside either pass -- neither wild encounters nor
 qumatessence. The taper stops short of the guardian's row, since it runs after the
 chokepoint pass and would otherwise overwrite the gap that forces every route through the
@@ -145,7 +148,8 @@ guardian. World 1's backward exit stays a door rather than a pass: it leads to t
 which is not a place, and that is the game's one non-geographic boundary. The rows behind
 the start tile count as pass rows too (`passZoneRows`): every world after the first carries
 its entry throat on through them to the grid's near edge, so the road to the world before
-is there to be seen, nothing spawns on it, and the way back is offered anywhere along it.
+is there to be seen, nothing spawns on it, and the way back is offered anywhere along it. It
+may wind by a tile.
 
 Every shape still obeys the same two rules regardless of its own motif: no walkable segment
 is ever narrower than 2 tiles (so a wild encounter spawned on the path can never fully block
@@ -154,7 +158,11 @@ being one that every route has to cross (`generators/shared.ts`'s `unavoidableTi
 that world's guardian tile is a forced, verified chokepoint -- every route from the
 entry point to the goal is provably routed through it (`generators/shared.ts`'s
 `forceChokepoint`/`verifyChokepoint`), not just placed near the geometric middle of one of
-several possible routes. World 10's shape is keyed off the player's own form, so transmuting
+several possible routes. The wall on the guardian's row is two headlands, thick at the root and
+thin at the gap, and the row opens on the gap alone, which is three tiles wide in every world and
+at every size. No wild stands where it would, together with the wilds already there, split
+the open ground in two (`world/wilds.ts`'s `keepsWayOpen`), so wilds can never close a way,
+neither at generation nor on a refill. World 10's shape is keyed off the player's own form, so transmuting
 (Dresselhaus) or fusing (Majorana) into a new one re-rolls it: immediately and without leaving
 the world when it happens while standing there, and on the next trip out of the Lab when it
 happens in the Lab with a World 10 map still in progress.
@@ -172,7 +180,8 @@ player walk a corridor back and forth and always find more; a rule that only rea
 would leave the stretch already walked permanently bare and stop refilling at all near the
 north end of a map. A respawn obeys every rule the original scatter does: never in a pass,
 never on the start/goal/guardian tile, never on ground cut off from the route, one wild per
-row at most and never in a walkable run narrower than 2 tiles, and drawn from the same
+row at most, never in a walkable run narrower than 2 tiles and never where the wilds together
+would close a way, and drawn from the same
 `getWildPool(world)` the generator drew from --
 so World 10 keeps respawning hybrid-recipe results only, and World 9 the whole non-hybrid
 roster.
@@ -1053,20 +1062,15 @@ bottom-of-panel legend spelling out that symbol; a button's label (move name plu
 with the whole page's font size shrunk uniformly, if needed, to keep every label on the
 page within that same 2-line limit rather than a 3rd.
 
-**Battle background per place.** `BattleScene.drawBackground` colors the arena from
-where on the map the fight started, not just from which world it is: the encounter
-tile is sampled off the same terrain plan the corridor is drawn from
-(`scenes/overworld/terrain/plan.ts`'s `sampleBattleLocale`, passed through the
-battle's own init data) and supplies the palette (that tile's own `art/biomes.ts`
-entry — which on a World 9 defect patch is the borrowed world's, not the Defect
-Scars'), the surround (whatever off-path material dominates the ground around
-it) and the ground tint (the domain hue of the region it stands in, in Worlds 1 and 3).
-The sky and the far land are the world's own paintings (`art/skyPainting.ts`), as on the map,
-and before them stands that world's terrain, drawn by the same materials the corridor uses, so a
-fight on the glacier or in the lava looks like it, not like every other world's battle. The
-arena is still a backdrop: the terrain keeps to the far ground, and mist, drifting haze and a
-shade at the frame's corners keep it behind the crystals — STYLE.md's "Battle
-backdrop" section has the visual rules.
+**Battle background per place.** A fight takes place where it started. The arena is the
+real spot on the map, drawn from there by the overworld's own renderer
+(`scenes/battle/arenaLand.ts`): its ground, its heights, what stands around it, a World 9
+defect patch in the borrowed world's look, the landmarks on the horizon, and the next
+world's land near a pass. The road is widened into a clearing that holds the two crystals,
+so both always stand on walkable ground. A fight that did not start on a map gets a place in
+the middle of one of the world's own. The arena is still a backdrop: it is drawn once and
+baked, and the air keeps the contrast with the crystals. STYLE.md's "Battle backdrop" section
+has the visual rules.
 
 **Wild encounter dialogue.** Bumping into a wild crystal opens an in-map dialogue
 screen (`OverworldScene.showEncounter`, not a separate scene): a greeting line tied to
@@ -2165,17 +2169,16 @@ fight the after-story points at (§5).
   of it. Movement/encounter logic runs on a plain 2D grid; only the tile
   rendering is projected (lane offset, depth) → screen point, with distance
   fog blending tiles toward a biome-specific haze color near the horizon. The
-  ground plane always reaches the skyline and both frame edges, and beyond it stand a
-  painted far land and a painted sky (`art/skyPainting.ts`) that end in the same air, so
-  a world recedes into its own distance rather than visibly terminating. Along the route the next
-  world's land and sky come up in place of this world's
+  picture gives the land heights (`scenes/overworld/terrain/relief.ts`) that no rule knows of. The
+  ground always reaches the skyline and both frame edges, and beyond it stand landmarks at
+  fixed places on the map (`art/landmarks.ts`), mist and a painted sky (`art/skyPainting.ts`), all in
+  the same air, so a world goes on past the end of sight and the next one is walked toward
   (`dev_notes/WORLDS.md` §4 for the spec, `STYLE.md`'s "Overworld path" and
   "The horizon" for the visual rules).
 - **Overworld map generation** (`src/world/mapgen.ts`, `src/world/generators/`): each of the 10
   worlds has its own generator (`generators/world1.ts` .. `world10.ts`, see §2's map-shape
   table and CODEMAP.md for the file layout), producing that world's own physics motif rather
-  than one shape shared by all ten -- a wandering corridor whose center drifts left/right as it
-  climbs toward a goal row is world 2/6/9's own base shape. `mapgen.ts`'s `generateWorldMap` dispatches to the right generator by
+  than one shape shared by all ten. All outlines wind like natural ones but world 2's. `mapgen.ts`'s `generateWorldMap` dispatches to the right generator by
   world number (world 10 additionally by the player's current material type) and then runs the
   passes common to all ten: forcing the guardian's tile into a real chokepoint (walling off its
   whole row except a small gap, so every route from the entry point to the goal is provably
@@ -2190,10 +2193,12 @@ fight the after-story points at (§5).
   A shape that says something about its tiles (world 6's sea, world 3's domains) says it last,
   on the finished grid, and world 10 gets that step together with the shape it borrows. A
   generator whose output fails a check is retried with fresh randomness (up to 10 times) before
-  falling back to a plain wide corridor, logged rather than thrown -- generation is randomized
+  falling back to a plain wide corridor, logged rather than thrown, which is held to the same
+  rules and made straighter until it passes -- generation is randomized
   and runs on every world entry, so a bad roll shouldn't crash the scene. Five to eight
-  qumatessence pickups are scattered across each map (preferring an actual dead-end tile when
-  that generator's shape has one), each drawn from a ten-tier value ladder
+  qumatessence pickups are scattered across each map (preferring ground that is a detour,
+  meaning that the way from start to goal by that tile is at least 8 steps longer than the shortest
+  one at Meso), each drawn from a ten-tier value ladder
   (`src/data/tokens.ts`), 1 at the bottom up to 50 at the top, each tier with its own distinct
   color so a pickup's rough size reads before the player even reaches it. Which tiers a map can
   roll is a window of tiers centered on the current world -- World 1 only ever rolls the

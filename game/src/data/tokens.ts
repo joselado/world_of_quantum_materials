@@ -7,8 +7,9 @@
 // in between (World 5 -> tiers 4-6). Within a window the lower tier is
 // weighted more common and the upper tier rarer, mirroring the shape of a
 // simple common/uncommon/rare split, sized to however many tiers are
-// actually in the window -- rewarding the longer/deeper dead-end branches
-// without guaranteeing a big payout on every one.
+// actually in the window, so that no pickup is a sure big payout. Where a pickup
+// lies is another matter: off the way, where the shape has a detour to offer
+// (world/generators/shared.ts's detourGround).
 //
 // Every tier's value is unique across the whole ladder, so a pickup's
 // color is a flat, world-independent lookup from its value alone --

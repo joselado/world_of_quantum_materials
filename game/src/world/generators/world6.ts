@@ -1,25 +1,26 @@
 // World 6 (classical magnetism, magnons): a coast walked north, with the two
 // halves of the topic standing either side of the beach. To the right, the
 // sea: the ordered medium, with spin waves running down it as swells whose
-// crests and troughs carry the two signs of the transverse spin, red and blue
+// crests and troughs carry the two signs of the transverse spin, light and dark blue
 // (scenes/overworld/terrain/materials/coast.ts). To the left, the rock: an
 // antiferromagnet drawn as a checkerboard of two greys, one per sublattice,
 // broken every so often by a domain wall where the checkerboard slips by one
 // square.
 //
-// The beach is the only footing. The strand wanders as one band, so its
-// shoreline and the foot of the rock drift together and the beach keeps its
-// width; tide pools of the same sea lie in it near the water, punched with
-// the shared island toolkit so the ground around each holds the two-tile
-// clearance every feature keeps.
+// The beach is the only footing. The sea and the rock each have a shore of
+// their own: the water comes in and goes out in wide coves, and the foot of the
+// rock is broken into short points and gullies. Tide pools of the same sea lie
+// in the beach near the water, drawn out along it as the ebb leaves them, no two
+// alike and none evenly spaced from the next, with the two-tile clearance every
+// feature keeps.
 //
 // Which side is which is written into `regionColor`: every tile seaward of
 // the beach carries SEA_TINT, every tile landward of it carries none, and
 // materials/coast.ts reads that back to decide what to draw on the tile. The
 // rule is settled against the *finished* grid (finishWorld6Map, this shape's
-// `finish`, run by mapgen.ts after the shared chokepoint and pass tapers), so
+// `finish`, run by mapgen.ts after the shared headlands and passes), so
 // whatever those passes block on the sea side of the beach -- the pass's own
-// flank, the guardian row's wall -- is water rather than rock: right of the
+// flank, the cove at the guardian's row -- is water rather than rock: right of the
 // walkable ground there is only the sea. The lateral margins repeat each row's
 // outermost tile, so the sea runs to the right-hand horizon and the rock to
 // the left-hand one.
@@ -27,17 +28,18 @@
 import {
   GeneratedMap,
   GridPoint,
-  WanderBand,
+  MIN_SEGMENT_WIDTH,
   WorldScale,
-  bandWindow,
+  blobIsland,
   clamp,
-  discIsland,
+  flatGround,
+  groundBands,
+  landmarkOnRow,
   makeColorGrid,
   makeGrid,
   paintBands,
-  punchIslands,
-  wanderBands,
-  widestRunCenter,
+  placeIsland,
+  roomFor,
 } from './shared';
 
 // The tint every sea tile carries. Blended into the tile's own fill by the
@@ -50,118 +52,94 @@ export function isSeaTint(tint: number | null): boolean {
   return tint === SEA_TINT;
 }
 
-const BEACH_WIDTH = 13;
-// The beach drifts gently: a pool needs the same ground held across every
-// row it touches plus its clearance, and hard swings leave no window wide
-// enough to put one in.
-const BEACH_DRIFT_CHANCE = 0.3;
-const BEACH_MAX_STEP = 1;
-// Rows between successive pools, a length of the map that scales with the
-// world.
-const POOL_SPACING = 8;
-// How far up from the shoreline a pool is centred.
-const POOL_INSET = 3;
-const POOL_RADIUS = 1;
-const CLEARANCE = 2;
+const BEACH_WIDTH = 16.5;
+// Tide pools: how many the beach is offered, how large they are and how far
+// they are drawn out along the water.
+const POOL_COUNT_MIN = 3;
+const POOL_COUNT_MAX = 6;
+const POOL_RADIUS_MIN = 1;
+const POOL_RADIUS_MAX = 1.9;
+const POOL_STRETCH_MAX = 2.4;
+// The furthest up from the shoreline a pool is centred.
+const POOL_INSET = 6;
 
 export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
   const goalY = 1;
-  const bands = wanderBands(gridW, start.x, start.y, goalY, {
-    width: scale.tiles(BEACH_WIDTH),
-    driftChance: BEACH_DRIFT_CHANCE,
-    maxStep: BEACH_MAX_STEP,
+  const bands = groundBands(gridW, start, goalY, {
+    width: () => BEACH_WIDTH * scale.factor,
     scale,
+    left: { bends: 0.7, bights: 1.3 },
+    right: { bends: 1.3, bights: 0.8 },
   });
-
   const walkable = makeGrid(gridW, gridH);
-  paintBands(walkable, gridW, bands);
+  paintBands(walkable, bands);
+  const midY = Math.round(start.y - (start.y - goalY) * (0.46 + 0.08 * Math.random()));
 
-  // The shoreline on every row of the grid, the rows beyond the band's own
-  // run included, so the sea is continuous from the bottom edge to the top.
-  const bandAt = (y: number): WanderBand => bands[clamp(start.y - y, 0, bands.length - 1)];
-  const regionColor = makeColorGrid(gridW, gridH);
-  for (let y = 0; y < gridH; y++) {
-    const shore = bandAt(y).right;
-    for (let x = shore + 1; x < gridW; x++) regionColor[y][x] = SEA_TINT;
-  }
-
-  // Settled before anything is punched: the guardian's row is wiped to a
-  // three-tile gap by the chokepoint pass, and a pool beside that gap would
-  // close the doorway.
-  const midBand = bands[Math.floor(bands.length / 2)];
-  const radius = scale.tiles(POOL_RADIUS, 1);
-  const reach = radius + CLEARANCE;
-
-  // Where a pool may lie on this row, against the ground every row it
-  // touches holds in common, a few tiles up from the shoreline.
-  const poolAt = (y: number): GridPoint[] | null => {
-    const index = start.y - y;
-    if (index < 0 || index >= bands.length) return null;
-    if (y <= goalY || Math.abs(y - midBand.y) <= reach) return null;
-    const window = bandWindow(bands, index, reach);
-    const lo = window.left + reach;
-    const hi = window.right - reach;
-    if (hi < lo) return null;
-    const cx = clamp(window.right - scale.tiles(POOL_INSET, 1), lo, hi);
-    return discIsland(cx, y, radius);
+  return {
+    walkable,
+    start,
+    goal: { x: landmarkOnRow(walkable, gridW, goalY)!, y: goalY },
+    mid: { x: landmarkOnRow(walkable, gridW, midY)!, y: midY },
+    regionColor: makeColorGrid(gridW, gridH),
+    biomeOverride: makeColorGrid(gridW, gridH),
+    featureCores: [],
+    punch: leaveTidePools,
+    finish: finishWorld6Map,
   };
-
-  const pools: GridPoint[][] = [];
-  const poolStep = scale.tiles(POOL_SPACING);
-  for (let y = start.y - Math.floor(poolStep / 2); y > goalY; y -= poolStep) {
-    const pool = poolAt(y);
-    if (pool) pools.push(pool);
-  }
-  // A pool is the sea lying in the beach: its tiles carry the sea's tint, so
-  // the same waves run through it.
-  for (const core of punchIslands(walkable, gridW, gridH, pools, CLEARANCE)) {
-    for (const tile of discIsland(core.x, core.y, radius)) regionColor[tile.y][tile.x] = SEA_TINT;
-  }
-
-  const goalBand = bands[bands.length - 1];
-  const goal = { x: widestRunCenter(walkable, gridW, goalBand.y) ?? Math.round(goalBand.center), y: goalBand.y };
-  const mid = { x: widestRunCenter(walkable, gridW, midBand.y) ?? Math.round(midBand.center), y: midBand.y };
-
-  return { walkable, start, goal, mid, regionColor, biomeOverride: makeColorGrid(gridW, gridH), featureCores: [], finish: finishWorld6Map };
 }
 
-// Settles the sea against the finished grid: on every row, everything right
-// of the rightmost walkable tile is sea and everything left of the leftmost
-// is rock, whatever the shared passes blocked after the beach was laid; the
-// pools inside the beach keep the tint they were punched with, except where a
-// shared pass has opened one of their tiles to walk on: that is beach. A row with no
-// footing at all (the grid's few rows beyond the pass and behind the
-// entrance) takes the nearest footed row's edges, so the coast runs unbroken
-// to the grid's ends.
-function finishWorld6Map(map: GeneratedMap): boolean {
-  const gridH = map.walkable.length;
-  const gridW = map.walkable[0].length;
-  const edges: ({ left: number; right: number } | null)[] = [];
-  for (let y = 0; y < gridH; y++) {
-    let left = -1;
-    let right = -1;
-    for (let x = 0; x < gridW; x++) {
-      if (!map.walkable[y][x]) continue;
-      if (left < 0) left = x;
-      right = x;
-    }
-    edges.push(left < 0 ? null : { left, right });
+// A pool is the sea lying in the beach: its tiles carry the sea's tint, so the
+// same waves run through it. A beach that has room for none is rolled again.
+function leaveTidePools({ walkable, regionColor }: GeneratedMap, scale: WorldScale): boolean {
+  const waterline = walkable.map((row) => row.lastIndexOf(true));
+  const room = roomFor(walkable, scale.tiles(1, MIN_SEGMENT_WIDTH));
+  let pools = 0;
+  const count = POOL_COUNT_MIN + Math.floor(Math.random() * (POOL_COUNT_MAX - POOL_COUNT_MIN + 1));
+  for (let i = 0; i < count; i++) {
+    const radius = Math.max(1, (POOL_RADIUS_MIN + (POOL_RADIUS_MAX - POOL_RADIUS_MIN) * Math.random()) * scale.factor);
+    // Lengthwise along the water, give or take a slant.
+    const { tiles } = blobIsland(radius, 1 + (POOL_STRETCH_MAX - 1) * Math.random(), Math.PI / 2 + 0.7 * (Math.random() - 0.5));
+    const nearWater = (x: number, y: number) => waterline[y] - x <= POOL_INSET * scale.factor;
+    const at = placeIsland(room, tiles, nearWater);
+    if (!at) continue;
+    pools++;
+    for (const t of tiles) regionColor[at.y + t.y][at.x + t.x] = SEA_TINT;
   }
-  const nearest = (y: number) => {
-    for (let d = 0; d < gridH; d++) {
-      const below = edges[y + d];
-      if (below) return below;
-      const above = edges[y - d];
-      if (above) return above;
-    }
-    return null;
+  return pools > 0;
+}
+
+// Settles the sea against the finished grid. The ground from the start to the
+// goal parts the impassable tiles beside it in two, so the sea is all of them
+// that can be reached from the right-hand edge without crossing it, coves and
+// all, and the rest is rock; the pools inside the beach keep the tint they were
+// punched with. The rows beyond the goal and behind the start, where the two
+// would meet around the end of the ground, take the nearest row's edges, so the
+// coast runs unbroken to the grid's ends.
+function finishWorld6Map({ walkable, regionColor, start, goal }: GeneratedMap): boolean {
+  const gridH = walkable.length;
+  const gridW = walkable[0].length;
+  const { tiles, w, at } = flatGround(walkable, gridW, gridH);
+  const [first, last] = [at(0, goal.y), at(gridW, start.y)];
+  const sea = new Uint8Array(tiles.length);
+  const stack: number[] = [];
+  const reach = (i: number) => {
+    if (i < first || i >= last || tiles[i] !== 0 || sea[i]) return;
+    sea[i] = 1;
+    stack.push(i);
   };
+  for (let y = goal.y; y <= start.y; y++) reach(at(gridW - 1, y));
+  while (stack.length) {
+    const i = stack.pop()!;
+    for (let k = -1; k <= 1; k++) {
+      reach(i - w + k);
+      reach(i + k);
+      reach(i + w + k);
+    }
+  }
   for (let y = 0; y < gridH; y++) {
-    const edge = nearest(y);
-    if (!edge) continue;
-    for (let x = 0; x < edge.left; x++) map.regionColor[y][x] = null;
-    for (let x = edge.left; x <= edge.right; x++) if (map.walkable[y][x]) map.regionColor[y][x] = null;
-    for (let x = edge.right + 1; x < gridW; x++) map.regionColor[y][x] = SEA_TINT;
+    const shore = walkable[y].includes(true) ? walkable[y] : walkable[clamp(y, goal.y, start.y)];
+    const edge = shore.lastIndexOf(true);
+    for (let x = 0; x < gridW; x++) if (sea[at(x, y)] || x > edge) regionColor[y][x] = SEA_TINT;
   }
   return true;
 }

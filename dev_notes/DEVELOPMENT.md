@@ -335,9 +335,13 @@ articulation point between them (removing it and its four neighbours must
 disconnect the two). It re-derives both itself rather than trusting
 `generateWorldMap`'s own retry and verify pass, since a bug inside
 `forceChokepoint`/`verifyChokepoint`/`unavoidableTiles` would not be caught by
-that pass re-checking its own work. It also reports how much of the ground is
-single-file (tiles in no walkable two-by-two block) as a rate rather than a
-pass/fail, since a spur may be one tile wide, and fails the run on
+that pass re-checking its own work. Single-file ground (a tile in no walkable
+two-by-two block) is a failure, and so is a map in which wilds at the densest
+scatter close the way. It holds the shape of the guardian's row and of the two throats,
+the winding road back, each feature's own ground, the sea flooded from the
+right-hand edge, and the motif each world is named for: the hedgerow, the pair of columns, the
+limbs, the pits, the tide pools, the several lanes, the narrowing shelf, the
+vacancies. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
 `generateWorldMap`'s plain fallback corridor (a world whose own shape never comes
 out valid), or on any walkable tile outside the
@@ -445,7 +449,7 @@ game/
       TitleScene.ts       loads the save, Story Mode / Superposition Mode picker, "Continue"/"New Game"
       HubScene.ts          World 0, static room, up to 8 stations (Abilities appears once a passive is learned or the current form is a hybrid; the door leads back to the world you left, falling back to the furthest unlocked world, or a fresh World 1 in Superposition Mode, when there is nothing to resume)
       OverworldScene.ts    per-world walkable map, encounters, shop, rival gate; Enter warps to the Hub
-      overworld/            the corridor's ground plane, air and far land: sky.ts, farLand.ts,
+      overworld/            the land, its air and its horizon: sky.ts, farLand.ts,
                               terrain/ (one module per off-path material under terrain/materials/)
       panels/               guardian panel UIs plus hubStations.ts's Lab stations
       BattleScene.ts        turn-based battle loop
@@ -837,11 +841,11 @@ temporary folder, opens it from disk, and goes from the title into the Lab with 
 real Space: no error, nothing fetched, a picture on the canvas and another one
 after the key.
 
-**`npm run check-the-checks`** (`scripts/check-the-checks.mjs`, ~2 minutes) asks
-whether `component-check` can fail. It plants one fault at a time in a temporary
+**`npm run check-the-checks`** (`scripts/check-the-checks.mjs`, ~10 minutes) asks
+whether `component-check` and `mapgen:check` can fail. It plants one fault at a time in a temporary
 copy of the game (the arrow keys do nothing, a save field is not written, a panel
-is laid out past the edge) and runs the tests meant to see it, which have to go
-red for the reason the entry names. Run it after changing `component-check` or the modules in `lib/`, and add a
+is laid out past the edge, a field without its hedgerow) and runs the tests meant to see it, which have to go
+red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone), and add a
 fault together with any new test. It is not part of the gate, since it says
 nothing about the game.
 

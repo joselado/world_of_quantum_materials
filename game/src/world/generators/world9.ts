@@ -19,136 +19,78 @@
 // rather than a decoration sprinkled per tile.
 
 import {
-  bandWindow,
   GeneratedMap,
   GridPoint,
+  MIN_SEGMENT_WIDTH,
   WorldScale,
-  clamp,
-  discIsland,
-  inBounds,
+  blobIsland,
+  groundBands,
+  landmarkOnRow,
   makeColorGrid,
   makeGrid,
   paintBands,
-  passZoneRows,
-  punchFirst,
-  punchIslands,
-  shuffled,
-  wanderBands,
-  widestRunCenter,
+  placeIsland,
+  roomFor,
 } from './shared';
 
-const FIELD_WIDTH = 14;
-// The plain drifts gently. A vacancy needs the same ground held across every
-// row it touches plus the way around it, and a corridor that swings hard
-// leaves no window wide enough to take one -- which would quietly leave the
-// Defect Scars with no vacancies in it.
-const FIELD_DRIFT_CHANCE = 0.25;
-const FIELD_MAX_STEP = 1;
-const PASSAGE_MIN = 2;
+const FIELD_WIDTH = 17.6;
+// The plain's edge is a torn one: more short bights than other shores have.
+const EDGE = { bends: 0.9, bights: 1.4 };
 const PATCH_COUNT_MIN = 3;
 const PATCH_COUNT_MAX = 6;
 const PATCH_RADIUS_MIN = 2;
 const PATCH_RADIUS_MAX = 4;
 const VACANCY_COUNT_MIN = 3;
 const VACANCY_COUNT_MAX = 5;
-const VACANCY_RADIUS_MIN = 2;
-const VACANCY_RADIUS_MAX = 3;
+const VACANCY_RADIUS_MIN = 1.7;
+const VACANCY_RADIUS_MAX = 3.2;
+const STRETCH_MAX = 1.7;
 const SOURCE_WORLDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
   const goalY = 1;
-  const bands = wanderBands(gridW, start.x, start.y, goalY, {
-    width: scale.tiles(FIELD_WIDTH),
-    driftChance: FIELD_DRIFT_CHANCE,
-    maxStep: FIELD_MAX_STEP,
-    scale,
-  });
-
+  const bands = groundBands(gridW, start, goalY, { width: () => FIELD_WIDTH * scale.factor, scale, left: EDGE, right: EDGE });
   const walkable = makeGrid(gridW, gridH);
-  paintBands(walkable, gridW, bands);
-
-  const endClearance = scale.tiles(3);
-  const interior = () => bands[endClearance + Math.floor(Math.random() * Math.max(1, bands.length - 2 * endClearance))];
-
-  // The guardian's row is settled before anything is punched, and kept clear
-  // of vacancies: the chokepoint pass wipes that row down to a three-tile gap,
-  // and a hole beside the gap is what turns the guardian's doorway into a
-  // dead end.
-  const midBand = bands[Math.floor(bands.length / 2)];
-
-  // A vacancy of this size on this row, centred on ground every row it touches
-  // holds in common -- the plain drifts, so the row's own span is not enough to
-  // place against, and a hole offered past what its neighbours cover is a hole
-  // the shared pass refuses.
-  const vacancyAt = (y: number, radius: number): GridPoint[] | null => {
-    const index = start.y - y;
-    if (index < 0 || index >= bands.length) return null;
-    if (Math.abs(y - midBand.y) <= radius + PASSAGE_MIN) return null;
-    const reach = radius + PASSAGE_MIN;
-    const window = bandWindow(bands, index, reach);
-    const lo = window.left + reach;
-    const hi = window.right - reach;
-    if (hi < lo) return null;
-    const cx = clamp(lo + Math.floor(Math.random() * (hi - lo + 1)), radius, gridW - radius - 1);
-    return discIsland(cx, y, radius);
-  };
-
-  // Spaced along the plain rather than scattered: two holes closer than their
-  // own radii plus the way between them cannot both exist, so offering them at
-  // random rows mostly offers pairs that refuse each other.
-  const vacancies: GridPoint[][] = [];
-  const vacancyCount = VACANCY_COUNT_MIN + Math.floor(Math.random() * (VACANCY_COUNT_MAX - VACANCY_COUNT_MIN + 1));
-  for (let v = 1; v <= vacancyCount; v++) {
-    const targetY = start.y - Math.round((bands.length * v) / (vacancyCount + 1));
-    const radius = scale.tiles(VACANCY_RADIUS_MIN + Math.floor(Math.random() * (VACANCY_RADIUS_MAX - VACANCY_RADIUS_MIN + 1)), 1);
-    const jitter = Math.floor(Math.random() * 5) - 2;
-    const vacancy = vacancyAt(targetY + jitter, radius);
-    if (vacancy) vacancies.push(vacancy);
-  }
-  const cores = punchIslands(walkable, gridW, gridH, vacancies, PASSAGE_MIN);
-
-  // The plain always carries at least one vacancy. A short plain can refuse
-  // all of them, and one that touches a pass does not count, since the taper
-  // may cut it open to the crust outside and it is then a bay rather than a
-  // hole. So a plain left without one is offered the smallest there is on
-  // every row clear of the passes, in random order, until one fits.
-  const landmark = (y: number): GridPoint => ({ x: start.x, y });
-  const passRows = [...passZoneRows(start, landmark(goalY), landmark(midBand.y), scale, gridH)];
-  const clearOfPasses = (y: number, radius: number) => passRows.every((row) => Math.abs(row - y) > radius + PASSAGE_MIN);
-  const largest = scale.tiles(VACANCY_RADIUS_MAX, 1);
-  if (!cores.some((core) => clearOfPasses(core.y, largest))) {
-    const smallest = scale.tiles(VACANCY_RADIUS_MIN, 1);
-    const rows = shuffled(bands.map((band) => band.y)).filter((y) => clearOfPasses(y, smallest));
-    const candidates = rows.map((y) => vacancyAt(y, smallest)).filter((v): v is GridPoint[] => v !== null);
-    punchFirst(walkable, gridW, gridH, candidates, PASSAGE_MIN);
-  }
+  paintBands(walkable, bands);
+  const midY = Math.round(start.y - (start.y - goalY) * (0.46 + 0.08 * Math.random()));
 
   const biomeOverride = makeColorGrid(gridW, gridH);
-  const patchCount = PATCH_COUNT_MIN + Math.floor(Math.random() * (PATCH_COUNT_MAX - PATCH_COUNT_MIN + 1));
-  for (let p = 0; p < patchCount; p++) {
-    const radius = scale.tiles(PATCH_RADIUS_MIN + Math.floor(Math.random() * (PATCH_RADIUS_MAX - PATCH_RADIUS_MIN + 1)), 1);
+  const count = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
+  const blob = (min: number, max: number) => blobIsland(Math.max(1, (min + (max - min) * Math.random()) * scale.factor), 1 + (STRETCH_MAX - 1) * Math.random(), Math.PI * Math.random());
+
+  for (let p = count(PATCH_COUNT_MIN, PATCH_COUNT_MAX); p > 0; p--) {
+    const { tiles } = blob(PATCH_RADIUS_MIN, PATCH_RADIUS_MAX);
     // Held whole on the near side of the goal row, which the ground past the
     // map's end repeats: a patch on it would run on to the horizon as a strip.
-    const drawn = interior();
-    const band = drawn && bands[Math.min(start.y - drawn.y, start.y - goalY - radius - 1)];
-    if (!band) continue;
-    const cx = band.left + Math.floor(Math.random() * (band.right - band.left + 1));
+    const far = Math.min(...tiles.map((t) => t.y));
+    const nearest = scale.tiles(3);
+    const { y, left, right } = bands[nearest + Math.floor(Math.random() * Math.max(1, bands.length - 2 * nearest))];
+    const cy = Math.max(y, goalY + 1 - far);
+    const cx = left + Math.floor(Math.random() * (right - left + 1));
     const source = SOURCE_WORLDS[Math.floor(Math.random() * SOURCE_WORLDS.length)];
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
-        if (dx * dx + dy * dy > radius * radius) continue;
-        const x = cx + dx;
-        const y = band.y + dy;
-        if (inBounds(x, y, gridW, gridH)) biomeOverride[y][x] = source;
-      }
-    }
+    for (const t of tiles) if (biomeOverride[cy + t.y]?.[cx + t.x] !== undefined) biomeOverride[cy + t.y][cx + t.x] = source;
   }
 
-  // Both landmarks come off the finished plain, since a vacancy may have
-  // taken the middle of the row they would otherwise have stood on.
-  const goalBand = bands[bands.length - 1];
-  const goal = { x: widestRunCenter(walkable, gridW, goalBand.y) ?? Math.round(goalBand.center), y: goalBand.y };
-  const mid = { x: widestRunCenter(walkable, gridW, midBand.y) ?? Math.round(midBand.center), y: midBand.y };
+  // Vacancies, wherever in the plain there is room for one and its way around.
+  // The plain always carries at least one: when none of the count finds room, the
+  // smallest there is gets a last try, and a plain too narrow even for that is
+  // rolled again.
+  const punch = (map: GeneratedMap): boolean => {
+    const room = roomFor(map.walkable, scale.tiles(1, MIN_SEGMENT_WIDTH));
+    const vacate = (tiles: GridPoint[]) => placeIsland(room, tiles, () => true) !== null;
+    let vacancies = 0;
+    for (let v = count(VACANCY_COUNT_MIN, VACANCY_COUNT_MAX); v > 0; v--) if (vacate(blob(VACANCY_RADIUS_MIN, VACANCY_RADIUS_MAX).tiles)) vacancies++;
+    return vacancies > 0 || vacate(blob(1, 1).tiles);
+  };
 
-  return { walkable, start, goal, mid, regionColor: makeColorGrid(gridW, gridH), biomeOverride, featureCores: [] };
+  return {
+    walkable,
+    start,
+    goal: { x: landmarkOnRow(walkable, gridW, goalY)!, y: goalY },
+    mid: { x: landmarkOnRow(walkable, gridW, midY)!, y: midY },
+    regionColor: makeColorGrid(gridW, gridH),
+    biomeOverride,
+    featureCores: [],
+    punch,
+  };
 }

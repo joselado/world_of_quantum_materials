@@ -51,7 +51,7 @@ export function drawCrag(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
   const foot = footOf(tile);
   const u = TILE_PX * foot.scale;
   const tall = (c.low + (c.high - c.low) * hash(gx, gy, 4) ** 1.7) * u;
-  const g = standingLayer(ground, tile, foot, tall * c.slim * 2.4, foot.y - tall);
+  const g = standingLayer(ground, foot, tall * c.slim * 2.4, foot.y - tall);
   if (!g) return;
   const solid = tile.detail * standingAlpha;
   const air = tile.depth * 0.8;

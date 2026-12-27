@@ -51,6 +51,7 @@ node arc-proof.mjs /tmp/arcs.png                        # the arc rule against P
 node ground-sweep.mjs ow1 ow3 ow3mid ow3goal ow4goal    # ground that nothing covers, and pops
 THROTTLE=6 node work-per-frame.mjs title hub ow2mid      # ms of JavaScript a frame
 THROTTLE=6 FIRST=1 node work-per-frame.mjs              # first entry to the Lab, first panels
+THROTTLE=4 node walk-costs.mjs ow1 ow7                  # CPU and GPU time of every frame of a walk
 ```
 
 `walk-gaps.mjs` holds the up arrow in an overworld (`ow<N>`) and stands still
@@ -59,6 +60,13 @@ how many were over 20, 34 and 50 ms. `ow<N>goal` stands a few tiles before the
 end of the world, where the rival and the horizon are in view. Naming a world
 twice walks a second, different map of it, which often reaches further.
 `OBJECTS=1` times every object's own render call and lists the costliest.
+
+`walk-costs.mjs` says whether the processor or the graphics card is the limit: it
+times every frame of a walk on both. To compare two versions, run it in turns
+with `GAME_DIR` on a second checkout, never at the same time, since both would
+share one card. The card changes its clock by a factor of three with its load, so
+only frames measured in the same minute compare, and the median of a hidden
+layer against a shown one means nothing below 0.3 ms.
 
 `frozen-ab.mjs` draws one frozen frame per scene with the vector layers on,
 then with the cache off and every `FastGraphics` swapped for a plain Graphics,
@@ -173,6 +181,17 @@ before optimizing: the three have different causes.
   a core of the audio thread. `audio/music.ts` schedules a 2.5 s window.
 - A display-scale trial on every scene change. The governor keeps its verdict
   per scene for the session.
+
+- The land of the overworld is kept by the graphics card
+  (`terrain/landMesh.ts`), and a world whose land is drawn on the processor again
+  shows at once: the canyon's rock drawn on every frame took 47 ms a frame at x4,
+  and 10 ms as kept rows (2026-12-27).
+- Large translucent pictures over the frame: the landmarks painted in one pass
+  and cropped at the skyline, and the frame shade without its clear middle, took
+  about 2 ms off the card (`farLand.ts`).
+- Phaser takes `MobilePipeline` as its default on a phone. Code that asks for
+  `MULTI_PIPELINE` alone is off there. A mobile user agent in the headless
+  browser shows it.
 
 ## Tried, measured, and taken out again
 

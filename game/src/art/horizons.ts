@@ -2,11 +2,11 @@ import Phaser from 'phaser';
 import { blend } from './colors';
 import { CANVAS_W } from './perspective';
 
-// What moves on a skyline, over the painted sky and far land
+// What moves on a skyline, over the painted sky
 // (art/skyPainting.ts).
 //
 // `DISTANT_SKIES[w]` is the motif of world w seen from its neighbour: standing
-// in world N near its pass, sky.ts's drawDepthHaze draws world N+1's.
+// in world N near its pass, sky.ts's drawSkyLife draws world N+1's.
 // `OVERHEAD_SKIES[w]` is the motif of the world stood in.
 //
 // Nothing here carries atmosphere: a motif is blended at render toward the

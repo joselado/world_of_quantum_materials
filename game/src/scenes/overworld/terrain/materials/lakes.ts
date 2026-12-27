@@ -5,13 +5,14 @@ import { fillOval } from '../../../../art/shapes';
 import { TILE_SCALE } from '../../projection';
 import { standingAlpha, standingLayer, standingPoint } from '../standing';
 import type { AccentTile } from '../types';
-import { drawBogAccent, drawBogReeds } from './bog';
+import { drawBogReeds } from './bog';
 
 // 'lakes' (the Screened Lakes, world 8): still water after sunset, a mirror of
 // the sky, with small islets of spruce standing in it. The local moments and
 // the rings that screen them burn on the water (bog.ts), and so do the reeds.
 const TILE_PX = TILE_SCALE * LANE_PX;
 const ISLET_RATE = 0.17;
+const WOOD_RATE = 0.62;
 const SPRUCE = 0x18202e;
 const GLOW = 0xe79aa0;
 
@@ -21,7 +22,8 @@ function hash(gx: number, gy: number, salt: number): number {
 }
 
 // An islet needs open water all round it, for its trees to be mirrored in.
-const hasIslet = (t: AccentTile) => !t.outline && !t.feature && !t.featureCore && hash(t.gx, t.gy, 1) < ISLET_RATE;
+// On the wooded shores the same trees stand on the ground itself.
+const hasIslet = (t: AccentTile) => !t.outline && !t.feature && !t.featureCore && hash(t.gx, t.gy, 1) < (t.dry ? WOOD_RATE : ISLET_RATE);
 
 interface Tree {
   dx: number;
@@ -34,10 +36,9 @@ function trees(gx: number, gy: number): Tree[] {
 
 const footOf = (t: AccentTile) => standingPoint(t, (hash(t.gx, t.gy, 3) - 0.5) * 0.4, (hash(t.gx, t.gy, 4) - 0.6) * 0.3);
 
-export function drawLakesAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
-  if (tile.detail <= 0) return;
-  drawBogAccent(g, tile);
-  if (!hasIslet(tile)) return;
+// The islet itself and its mirror image, both lying on the water.
+export function drawIslet(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
+  if (tile.detail <= 0 || tile.dry || !hasIslet(tile)) return;
   const { gx, gy, haze, detail, now } = tile;
   const air = tile.depth * 0.8;
   const foot = footOf(tile);
@@ -63,14 +64,14 @@ export function drawLakesAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile
 export function drawLakesStanding(ground: Phaser.GameObjects.Graphics, tile: AccentTile) {
   if (tile.detail <= 0) return;
   if (!hasIslet(tile)) {
-    if (hash(tile.gx, tile.gy, 5) < 0.4) drawBogReeds(ground, tile);
+    if (!tile.dry && hash(tile.gx, tile.gy, 5) < 0.4) drawBogReeds(ground, tile);
     return;
   }
   const { gx, gy, haze, detail } = tile;
   const foot = footOf(tile);
   const u = TILE_PX * foot.scale;
   const list = trees(gx, gy);
-  const g = standingLayer(ground, tile, foot, 0.45 * u, foot.y - 1.4 * u);
+  const g = standingLayer(ground, foot, 0.45 * u, foot.y - 1.4 * u);
   if (!g) return;
   const air = tile.depth * 0.8;
   const solid = detail * standingAlpha;

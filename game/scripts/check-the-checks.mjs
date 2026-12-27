@@ -1,6 +1,7 @@
-// Proves that component-check can fail. Each entry below is a fault a real
-// change could introduce; it is put into a temporary copy of the game, the
-// tests meant to see it are run on that copy, and they have to go red.
+// Proves that component-check and mapgen-check can fail. Each entry below is a
+// fault a real change could introduce; it is put into a temporary copy of the
+// game, the tests meant to see it are run on that copy, and they have to go red.
+// An entry without `seenBy` is one for mapgen-check, on a tenth of its maps.
 //
 // A test that cannot fail reads exactly like a test that passes, so run this
 // after changing component-check or the helpers it drives the game with, and
@@ -415,6 +416,69 @@ const FAULTS = [
     put: '',
     seenBy: '^screen: pictures',
   },
+  {
+    name: 'map: the row of the guardian opens beside its gap',
+    because: /guardian's row|not a real chokepoint/,
+    file: 'src/world/generators/shared.ts',
+    find: '    const tip = mid.x + side * (GAP_HALF_WIDTH + 1);',
+    put: '    const tip = mid.x + side * (GAP_HALF_WIDTH + 1) + Number(side > 0);',
+  },
+  {
+    name: 'map: the throat of the pass is held for one row only',
+    because: /throat/,
+    file: 'src/world/generators/shared.ts',
+    find: 'const THROAT_ROWS = 2;',
+    put: 'const THROAT_ROWS = 1;',
+  },
+  {
+    name: 'map: the road back does not meet the start',
+    because: /road back/,
+    file: 'src/world/generators/shared.ts',
+    find: '  let off = 0;\n  for (let y = start.y + 1',
+    put: '  let off = 2;\n  for (let y = start.y + 1',
+  },
+  {
+    name: 'map: a wild may close the way',
+    because: /wild/,
+    file: 'src/world/wilds.ts',
+    find: '  if (sides.length < 2) return true;',
+    put: '  if (sides.length < 9) return true;',
+  },
+  {
+    name: 'map: a cove of the sea has no water',
+    because: /sea|tint/,
+    file: 'src/world/generators/world6.ts',
+    find: 'if (sea[at(x, y)] || x > edge)',
+    put: 'if (x > edge)',
+  },
+  {
+    name: 'map: the coast has no tide pool',
+    because: /pool/,
+    file: 'src/world/generators/world6.ts',
+    find: '    punch: leaveTidePools,\n',
+    put: '',
+  },
+  {
+    name: 'map: the field has no hedgerow',
+    because: /two states/,
+    file: 'src/world/generators/world1.ts',
+    find: '    punch: plantHedgerow,\n',
+    put: '',
+  },
+  {
+    name: 'map: the trunk grows no limb',
+    because: /limb|branch/,
+    file: 'src/world/generators/world4.ts',
+    find: '  if (depth <= 0 ||',
+    put: '  if (depth <= 9 ||',
+  },
+  {
+    name: 'map: the plain corridor is one tile wide',
+    because: /world corridor/,
+    file: 'src/world/generators/fallback.ts',
+    find: 'width: () => scale.tiles(CORRIDOR_WIDTH)',
+    put: 'width: () => 1',
+  },
 ];
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -441,8 +505,9 @@ function plant(fault, n) {
 
 function run(dir, pattern) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern], {
-      env: { ...process.env, GAME_DIR: dir, QM_URL: '' },
+    const args = pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
+    const child = spawn(process.execPath, args, {
+      env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40' },
     });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
@@ -467,12 +532,12 @@ async function worker() {
       continue;
     }
     const { code, out } = await run(dir, fault.seenBy);
-    const reasons = [...out.matchAll(/^ {2}- (.*)$/gm)].map((m) => m[1]);
+    const reasons = [...out.matchAll(/^(?: {2}- |FAIL )(.*)$/gm)].map((m) => m[1]);
     const reason = reasons.find((r) => fault.because.test(r));
     if (code === 1 && reason) console.log(`seen    ${fault.name}\n          ${reason.slice(0, 200)}`);
     else {
       missed++;
-      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
+      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? 'mapgen-check'} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }

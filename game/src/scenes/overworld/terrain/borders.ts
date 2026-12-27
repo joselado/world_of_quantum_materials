@@ -19,7 +19,7 @@ import type { PhaseBorder, PhaseBorders, TerrainTile, TerrainView } from './type
 
 // How far the side margins are lined, in tiles: past the widest lane window
 // of the deepest row drawn (projection.ts's laneClipAt).
-const MARGIN_REACH = 40;
+const MARGIN_REACH = 44;
 
 export function buildPhaseBorders(tiles: TerrainTile[][], contours: (TileContour | null)[][], farEdgeRow: number): PhaseBorders | null {
   const cols = tiles[0].length;
@@ -63,9 +63,9 @@ export function buildPhaseBorders(tiles: TerrainTile[][], contours: (TileContour
 
 // Half the width of the line and of the glow around it, in tiles. The
 // narrowest road is three tiles wide.
-const LINE_HALF_WIDTH = 0.045;
-const GLOW_HALF_WIDTH = 0.16;
-const GLOW_ALPHA = 0.3;
+export const LINE_HALF_WIDTH = 0.045;
+export const GLOW_HALF_WIDTH = 0.16;
+export const GLOW_ALPHA = 0.3;
 
 // Draws a row's borders over its ground and under what stands on it, in the
 // colour that the ledge has on that row, haze included. `rowShift` moves

@@ -24,21 +24,26 @@ import {
   DRAW_DISTANCE_TILES,
   LANE_CLIP,
   TILE_SCALE,
-  VISIBLE_DEPTH_FRACTION,
+  SIGHT_FADE_TILES,
+  SIGHT_TILES,
   gridH,
   gridW,
   laneClipAt,
   projectTile,
   setActiveGridDims,
 } from './overworld/projection';
-import { drawOverlook, drawSky, forwardHazeBlend, passReveal, routeShare } from './overworld/sky';
-import type { GateView } from './overworld/sky';
-import { buildTerrainPlan, sampleBattleLocale } from './overworld/terrain/plan';
+import { addGroundAir, drawOverlook, drawSky, drawSkyLife, forwardHazeBlend, overlookAt, passReveal, routeShare, skylineAir } from './overworld/sky';
+import type { GateView, GroundAir } from './overworld/sky';
+import { buildTerrainPlan } from './overworld/terrain/plan';
+import type { TerrainSource } from './overworld/terrain/plan';
+import type { ArenaPlace } from './battle/arenaLand';
 import { drawTerrain } from './overworld/terrain/paint';
-import { addAirMotes, addFrameShade, addHorizonAhead } from './overworld/farLand';
-import type { HorizonAhead } from './overworld/farLand';
+import { LEVEL_LAND, buildRelief, reliefSeed, riseAt, setRelief } from './overworld/terrain/relief';
+import type { Relief } from './overworld/terrain/relief';
+import { addAirMotes, addFrameShade, addHorizon } from './overworld/farLand';
+import type { Horizon } from './overworld/farLand';
 import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials/consuming';
-import type { AvatarBox, BattleLocale, TerrainPlan, TerrainView } from './overworld/terrain/types';
+import type { AvatarBox, TerrainPlan, TerrainView } from './overworld/terrain/types';
 import {
   PLAYER_MATERIAL,
   worldName,
@@ -64,6 +69,8 @@ import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { encounterGreeting } from '../data/greetings';
 import { PanelChrome, keepWorldLit } from './panels/scrim';
 import { addFastGraphics } from '../art/fastGraphics';
+import { LandLayer, addLandLayer } from './overworld/terrain/landMesh';
+import { dropOf } from './overworld/terrain/landRows';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
 import type { TutorialTipId } from '../data/tutorial';
 import { worldGoalTextFor, FINALE_TITLE, storyBeatFor, hasSeenStoryBeat, markStoryBeatSeen, finaleBodyFor, afterStoryFor } from '../data/story';
@@ -90,8 +97,9 @@ import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { generateWorldMap } from '../world/mapgen';
 import type { FeatureCore, GridPoint } from '../world/mapgen';
-import { PASS_HALF_WIDTH, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
+import { PASS_HALF_WIDTH, detourGround, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
+import { keepsWayOpen } from '../world/wilds';
 import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL } from '../ui/text';
 import { fingerHeight, forFinger } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
@@ -222,6 +230,9 @@ const BOARD_SPRITE_SIZE = 34;
 const QUIZ_CORRECT_MULTIPLIER = 1.5;
 const QUIZ_WRONG_MULTIPLIER = 0.6;
 
+// The depth scale under which a name over a sprite is only a smudge.
+const LABEL_SCALE = 0.22;
+
 // --- Respawning ------------------------------------------------------------
 // A world refills itself while the player walks it: wild crystals drift back
 // in and qumatessence condenses again as soon as the ground they land on has
@@ -235,10 +246,10 @@ const QUIZ_WRONG_MULTIPLIER = 0.6;
 // the player past the far edge of their field of vision, or behind them past
 // the camera.
 //
-// The northern margin is derived from the projection's own draw distance
-// rather than fixed, plus two rows of slack -- one for the camera lagging
-// behind the player's tile mid-step, one for a sprite's own wander -- so
-// widening the draw distance can never start popping respawns into view.
+// The northern margin is the distance a crystal is seen from
+// (projection.ts's SIGHT_TILES), plus two rows of slack -- one for the camera
+// lagging behind the player's tile mid-step, one for a sprite's own wander --
+// so a change of that distance can never start popping respawns into view.
 //
 // The southern margin exists because the world has to refill *behind* the
 // player too: a player walking a corridor back and forth must always find
@@ -250,7 +261,7 @@ const QUIZ_WRONG_MULTIPLIER = 0.6;
 // while the camera is still on its way from the tile behind, so the margin has
 // to cover a full step of that lag, plus the same wander slack, plus one
 // spare.
-const RESPAWN_MIN_ROWS_AHEAD = Math.ceil(DRAW_DISTANCE_TILES * VISIBLE_DEPTH_FRACTION) + 2;
+const RESPAWN_MIN_ROWS_AHEAD = SIGHT_TILES + 2;
 const RESPAWN_MIN_ROWS_BEHIND = Math.ceil(CAMERA_BACK_TILES) + 2;
 
 // Worlds with a built overworld map (biome + rival, where applicable) --
@@ -388,7 +399,7 @@ interface OverworldInitData {
 // tile is spliced out -- so the survey is walked once and spent, never rebuilt
 // per item.
 interface RespawnGround {
-  tiles: { p: GridPoint; runWidth: number; degree: number }[];
+  tiles: { p: GridPoint; runWidth: number; detour: boolean }[];
   rowsWithEncounter: Set<number>;
 }
 
@@ -677,6 +688,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // never changes while a world is being walked, so this is recomputed
   // wherever `walkable` itself is set.
   private routeGround: boolean[][] = [];
+  // The part of it that lies off the way (detourGround there), where a pickup
+  // belongs. Derived from the grid as well.
+  private detour: boolean[][] = [];
   private encounterTiles: (Material | null)[][] = [];
   private tokenTiles: number[][] = [];
   // How many wild crystals this map stood up at generation, which is also the
@@ -712,12 +726,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // (world/generators/shared.ts's `featureCores`).
   private featureCores: FeatureCore[] = [];
   // Whole-grid terrain classification and boundary geometry, built on demand
-  // by terrainPlan() and dropped in create() once the map for this visit is in
-  // place. Phaser reuses the same scene instance across every scene.start, so
+  // by terrainPlan(). create() drops it (checkTerrainPlan) unless the map for this
+  // visit is the one it was built of. Phaser reuses the same scene instance across every scene.start, so
   // a plan built for a previous visit would otherwise survive into the next
   // one; anything that ever mutates the grid mid-visit (destructible walls,
   // revealed terrain) has to drop it the same way.
   private terrainPlanCache?: TerrainPlan;
+  // How that plan lies in the country (overworld/terrain/relief.ts), null where
+  // the renderer can only draw level ground.
+  private reliefCache: Relief | null = null;
+  private planSource?: TerrainSource;
+  private groundAir: GroundAir | null = null;
   private bounceTweens: Phaser.Tweens.Tween[] = [];
   // Set once this visit has asked for another scene. The change happens at
   // the end of the frame, so a second key or tap in the same frame still
@@ -730,8 +749,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // color: the blend factor only changes between frames, and world 9's defect
   // patches put several biomes on screen at once.
   private hazeBlend = 0;
-  // The horizon that follows the walk, and how far the walk has come.
-  private horizonAhead?: HorizonAhead;
+  // What moves in the sky, what stands past the last row of ground, and how
+  // far the walk has come.
+  private skyGfx!: Phaser.GameObjects.Graphics;
+  private horizon?: Horizon;
   private routeAhead = 0;
   private hazeCache = new Map<number, number>();
   // This world's forward pass as the drawing code sees it, rebuilt each frame
@@ -1131,19 +1152,22 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     } else {
       this.generateMap();
     }
-    this.terrainPlanCache = undefined;
     this.camPos = { x: this.playerTile.x, y: this.playerTile.y };
 
     const nextSky = drawSky(this, this.world, this.biome);
+    // The sky's own life, then what stands past the last row of ground, both
+    // behind the ground itself.
+    this.skyGfx = addFastGraphics(this);
+    this.horizon = this.endsAtCliff() ? undefined : addHorizon(this, this.world, nextSky);
     this.overlookGfx = this.world === FINAL_WORLD ? this.add.graphics() : undefined;
     this.overlookDrawnAt = '';
     this.overlookCoast = null;
     this.overlookZone = this.overlookGfx ? this.makeOverlookZone() : undefined;
     // Cleared and painted again on every frame (drawWorld), which is what a
     // FastGraphics is for.
-    this.worldGfx = addFastGraphics(this);
-    // The far land stands between the ground and what stands on it.
-    this.horizonAhead = this.endsAtCliff() ? undefined : addHorizonAhead(this, this.world, nextSky, this.biome);
+    this.worldGfx = addLandLayer(this);
+    this.groundAir = this.worldGfx instanceof LandLayer ? null : addGroundAir(this);
+    this.checkTerrainPlan();
     this.standingGfx = addFastGraphics(this);
     addAirMotes(this, this.world);
     addFrameShade(this, this.biome.skyTop);
@@ -1548,6 +1572,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.tokenTiles = map.tokens;
     this.goalTile = map.goal;
     this.startTile = map.start;
+    this.detour = detourGround(map.walkable, gridW(), gridH(), map.start, map.goal, this.mapScale);
     this.midTile = map.mid;
     this.regionColor = map.regionColor;
     this.biomeOverride = map.biomeOverride;
@@ -1602,6 +1627,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       if (this.tokenTiles[r.y][x]) return false;
       if (landmarks.has(`${x},${r.y}`)) return false;
       if (this.encounterTiles[r.y][x]) return false;
+      if (!this.leavesWayOpen({ x, y: r.y })) return false;
       this.encounterTiles[r.y][x] = Phaser.Utils.Array.GetRandom(wildPool);
       return true;
     };
@@ -1692,6 +1718,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.flowerMap = saved.flowerMap;
     this.goalTile = saved.goalTile;
     this.startTile = saved.startTile;
+    this.detour = detourGround(saved.walkable, gridW(), gridH(), saved.startTile, saved.goalTile, this.mapScale);
     this.midTile = saved.midTile;
     this.regionColor = saved.regionColor;
     this.biomeOverride = saved.biomeOverride;
@@ -1786,9 +1813,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.drawWorld();
     this.updateWorldSprites(this.crystalSprites);
     this.updateWorldSprites(this.tokenSprites);
-    this.updateWorldSprites(this.guardianSprites);
-    this.updateWorldSprites(this.bossSprites);
-    this.updateWorldSprites(this.gateSprites);
+    this.updateWorldSprites(this.guardianSprites, DRAW_DISTANCE_TILES);
+    this.updateWorldSprites(this.bossSprites, DRAW_DISTANCE_TILES);
+    this.updateWorldSprites(this.gateSprites, DRAW_DISTANCE_TILES);
     this.updateGatePrompt();
     this.updateGuardianPrompt();
     this.updateOverlookZone();
@@ -1915,25 +1942,40 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Terrain rendering splits in two: reading the grid (overworld/terrain/
   // plan.ts) and projecting/painting it (overworld/terrain/paint.ts, every
   // frame). The read half is cached here for as long as the grid stands
-  // still; create() drops the cache right after the map for this visit is in
-  // place, which is mandatory rather than defensive: Phaser reuses the same
-  // scene instance across every scene.start, so a plan built for the previous
-  // visit would otherwise survive into the next one, and anything that ever
-  // mutates the grid mid-visit has to drop it the same way.
+  // still. Phaser reuses the same scene instance across every scene.start, so
+  // create() compares the grid of this visit with the one the plan was built of
+  // (checkTerrainPlan): after a fight it is the same one and the plan is kept,
+  // with the heights and the rows built of it (terrain/landRows.ts), since
+  // building them is the larger part of the wait at the entrance. Anything that
+  // mutates the grid in place has to drop the plan itself.
   private terrainPlan(): TerrainPlan {
     if (!this.terrainPlanCache) {
-      this.terrainPlanCache = buildTerrainPlan({
-        walkable: this.walkable,
-        regionColor: this.regionColor,
-        biomeOverride: this.biomeOverride,
-        featureCores: this.featureCores,
-        flowerMap: this.flowerMap,
-        midTile: this.midTile,
-        biome: this.biome,
-        endsAtCliff: this.endsAtCliff(),
-      });
+      this.planSource = this.terrainSource();
+      this.terrainPlanCache = buildTerrainPlan(this.planSource);
+      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, this.biome.wallTheme, reliefSeed(this.walkable, this.world)) : null;
     }
     return this.terrainPlanCache;
+  }
+
+  // Drops the plan unless the grid is still the one it was built of.
+  private checkTerrainPlan() {
+    const [was, now] = [this.planSource, this.terrainSource()];
+    if (was && (Object.keys(now) as (keyof TerrainSource)[]).every((k) => was[k] === now[k])) return;
+    this.terrainPlanCache = undefined;
+    this.reliefCache = null;
+  }
+
+  private terrainSource(): TerrainSource {
+    return {
+      walkable: this.walkable,
+      regionColor: this.regionColor,
+      biomeOverride: this.biomeOverride,
+      featureCores: this.featureCores,
+      flowerMap: this.flowerMap,
+      midTile: this.midTile,
+      biome: this.biome,
+      endsAtCliff: this.endsAtCliff(),
+    };
   }
 
   // Everything the terrain paint pass reads, gathered once per frame so the
@@ -1946,6 +1988,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       gfx: this.worldGfx,
       standing: this.standingGfx,
       front: this.frontGfx,
+      groundAir: this.groundAir,
       avatar: this.player?.visible ? PLAYER_BOX : null,
       plan: this.terrainPlan(),
       camX: this.camPos.x,
@@ -1980,8 +2023,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // axis the land below is centred on (overworld/sky.ts's drawOverlook).
   private overlookView(): { lipY: number; lipDepth: number; lane: number } | null {
     if (!this.endsAtCliff()) return null;
-    const lipDepth = this.camPos.y - this.goalTile.y + 0.5;
-    return { lipY: projectTile(0, lipDepth).y, lipDepth, lane: this.goalTile.x - this.camPos.x };
+    return overlookAt(this.camPos.x, this.camPos.y, this.goalTile);
   }
 
   // Whether this world stops at its far edge rather than running on past it.
@@ -1995,11 +2037,21 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private drawWorld() {
     this.gate = this.gateView();
-    this.routeAhead = routeShare(this.camPos.y, gridH() - this.mapScale.tiles(5), this.goalTile.y);
+    const entrance = this.entranceRow();
+    this.routeAhead = routeShare(this.camPos.y, entrance, this.goalTile.y);
     this.hazeBlend = forwardHazeBlend(this.world, this.routeAhead);
-    this.horizonAhead?.follow(this.routeAhead);
     this.hazeCache.clear();
     const view = this.terrainView();
+    setRelief(this.reliefCache, view.camX, view.camY);
+    this.horizon?.follow({
+      lane: this.camPos.x - (gridW() - 1) / 2,
+      walked: entrance - this.camPos.y,
+      left: this.camPos.y - this.goalTile.y,
+      ahead: this.routeAhead,
+      air: skylineAir(view),
+      now: view.now,
+    });
+    drawSkyLife(this.skyGfx, view);
     drawTerrain(view);
     this.drawOverlookLayer(view);
     this.placeMirrorGhost(view);
@@ -2011,7 +2063,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (at === this.overlookDrawnAt) return;
     this.overlookDrawnAt = at;
     this.overlookGfx.clear();
-    this.overlookCoast = drawOverlook(this.overlookGfx, view);
+    this.overlookCoast = drawOverlook(this.overlookGfx, view, dropOf(view.biome.wallTheme));
     (this.overlookZone?.input?.hitArea as Phaser.Geom.Polygon | undefined)?.setTo(this.overlookCoast ?? []);
   }
 
@@ -2198,7 +2250,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // SavedMapState).
   // The eligible ground is surveyed once per refill and then consumed, rather
   // than re-surveyed per thing placed: a survey walks the whole grid and
-  // measures each open tile's run width and degree, so re-running it for every
+  // measures each open tile's run width, so re-running it for every
   // item turned a refill of n things into n grid walks. That is the shape that
   // spikes exactly when a player has just cleared a stretch and the refill has
   // the most to do -- one long frame in the middle of walking, which is the
@@ -2226,7 +2278,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const tiles = this.respawnTiles().map((p) => ({
       p,
       runWidth: this.walkableRunWidth(p.x, p.y),
-      degree: this.walkableDegree(p.x, p.y),
+      detour: this.detour[p.y][p.x],
     }));
     Phaser.Utils.Array.Shuffle(tiles);
     return { tiles, rowsWithEncounter };
@@ -2242,10 +2294,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const pool = getWildPool(this.world);
     if (pool.length === 0) return false;
     // One encounter per row at most and never in a run narrower than two
-    // tiles, the same two rules generation obeys -- together they are why a
-    // wild can never fully block the route (DESIGN.md §2). The row rule reads
-    // the survey's own set, which this placer keeps current as it fills.
-    const i = open.tiles.findIndex((t) => t.runWidth >= 2 && !open.rowsWithEncounter.has(t.p.y));
+    // tiles, and never where it would close a way together with the others: the
+    // three rules generation obeys, and why wilds can never fully block the
+    // route (DESIGN.md §2). The row rule reads the survey's own set, which this
+    // placer keeps current as it fills.
+    const i = open.tiles.findIndex((t) => t.runWidth >= 2 && !open.rowsWithEncounter.has(t.p.y) && this.leavesWayOpen(t.p));
     if (i < 0) return false;
 
     const tile = open.tiles.splice(i, 1)[0].p;
@@ -2254,6 +2307,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     open.rowsWithEncounter.add(tile.y);
     this.addCrystalSprite(tile.x, tile.y, material);
     return true;
+  }
+
+  // Whether a wild on this tile leaves the player a way past it and the wilds
+  // already standing.
+  private leavesWayOpen(tile: GridPoint): boolean {
+    return keepsWayOpen(this.walkable, (x, y) => this.encounterTiles[y][x] !== null, tile);
   }
 
   // Qumatessence condenses again, valued by the same per-world tier window as
@@ -2265,11 +2324,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.tokenSprites.length >= this.tokenTarget) return false;
     if (open.tiles.length === 0) return false;
 
-    // The same "reward sits at the end of a detour" preference the generator's
-    // own scatter has (world/generators/shared.ts's scatterTokens) -- a dead
-    // end first, any open tile only if the survey turned up none.
-    const leaf = open.tiles.findIndex((t) => t.degree === 1);
-    const tile = open.tiles.splice(leaf >= 0 ? leaf : 0, 1)[0].p;
+    // The same preference for a detour the generator's own scatter has
+    // (world/generators/shared.ts's scatterTokens) -- ground off the way first,
+    // any open tile only if the survey turned up none.
+    const aside = open.tiles.findIndex((t) => t.detour);
+    const tile = open.tiles.splice(aside >= 0 ? aside : 0, 1)[0].p;
     const value = pickTokenValue(this.world);
     this.tokenTiles[tile.y][tile.x] = value;
     this.addTokenSprite(tile.x, tile.y, value);
@@ -2325,17 +2384,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     let right = x;
     while (right < gridW() - 1 && this.walkable[y][right + 1]) right++;
     return right - left + 1;
-  }
-
-  // How many walkable neighbours a tile has; 1 marks the tip of a dead-end
-  // spur, which is where a pickup belongs.
-  private walkableDegree(x: number, y: number): number {
-    return [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ].filter(([dx, dy]) => this.walkable[y + dy]?.[x + dx]).length;
   }
 
   // This world's guardian (if any) stands (floats) mid-corridor as a visible
@@ -2507,7 +2555,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // drift + bob) rather than leaving it pinned dead-center, so tiles read as
   // living/glinting things instead of static map decoration. Shared by both
   // wild-encounter crystals and qumatessence pickups.
-  private updateWorldSprites(sprites: WorldSprite[]) {
+  private updateWorldSprites(sprites: WorldSprite[], sight = SIGHT_TILES) {
     const camX = this.camPos.x;
     const camY = this.camPos.y;
     const t = this.time.now;
@@ -2534,7 +2582,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         depth + CAMERA_BACK_TILES > 0.15 &&
         laneL <= laneClip &&
         laneR >= -laneClip &&
-        depth / DRAW_DISTANCE_TILES < VISIBLE_DEPTH_FRACTION;
+        depth < sight;
       if (c.culled !== !visible) {
         c.culled = !visible;
         c.container.setVisible(visible);
@@ -2550,10 +2598,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // than being centred over it.
       const p = projectTile(lane, depth);
       const bob = c.still ? 0 : Math.sin(t * 0.004 + c.seed * 2.3) * 3 * p.scale;
-      const originY = p.y - c.foot * p.scale + bob;
+      const originY = p.y - riseAt(lane, depth, p.scale) - c.foot * p.scale + bob;
 
       c.container.setPosition(p.x, originY);
       c.container.setScale(p.scale);
+      // It comes out of the air, never from one frame to the next.
+      const clear = Phaser.Math.Clamp((sight - depth) / SIGHT_FADE_TILES, 0, 1);
+      c.container.setAlpha(clear);
       // Every actor standing on the map sorts by its own projected depth, so
       // whatever is nearer the camera is drawn over whatever is further --
       // the rival in a pass among the boards and crystals around it included,
@@ -2568,7 +2619,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       if (c.label) {
         const half = (c.label.width * p.scale) / 2;
         const homeX = projectTile(c.x - camX, camY - c.y).x;
-        c.label.setVisible(!!c.keepLabel || (homeX >= 0 && homeX <= CANVAS_W));
+        // And it comes in where it is large enough to be read.
+        const read = Phaser.Math.Clamp((p.scale - LABEL_SCALE) / (0.25 * LABEL_SCALE), 0, 1);
+        c.label.setVisible(read > 0 && (!!c.keepLabel || (homeX >= 0 && homeX <= CANVAS_W)));
+        c.label.setAlpha(read * clear);
         c.label.setPosition(Phaser.Math.Clamp(p.x, half, CANVAS_W - half), originY - c.size * p.scale - 4);
       }
       c.label?.setScale(p.scale);
@@ -2889,11 +2943,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return btn;
   }
 
-  // Where the fight is happening, sampled off the terrain plan the corridor
-  // is already drawn from. Every battle is entered through startBattle below,
-  // rivals included, so this is the one place the arena is told its location.
-  private battleLocale(): BattleLocale {
-    return sampleBattleLocale(this.terrainPlan(), this.playerTile);
+  // Where the fight takes place. Every battle is entered through startBattle
+  // below, rivals included, so this is the one place the arena is told of it.
+  private battlePlace(): ArenaPlace {
+    return { source: this.terrainSource(), at: { ...this.playerTile }, goal: this.goalTile, entrance: this.entranceRow() };
+  }
+
+  // The row the walk through this world begins on.
+  private entranceRow(): number {
+    return gridH() - this.mapScale.tiles(5);
   }
 
   // Every battle leaves the scene, and create() resumes from the map
@@ -2912,7 +2970,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         world: this.world,
         attackMultiplier,
         isRival,
-        locale: this.battleLocale(),
+        place: this.battlePlace(),
       });
     });
   }

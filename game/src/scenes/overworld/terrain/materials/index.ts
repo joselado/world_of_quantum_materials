@@ -1,14 +1,14 @@
+import type { Block } from '../landRows';
 import type { AccentDraw, OffPathKind } from '../types';
 import { drawRockAccent } from './rock';
 import { drawForestAccent } from './forest';
 import { castColumnShadow, drawColumnsAccent } from './columns';
 import { castTreeShadow } from '../../../../art/trees';
 import { drawDeadFloorAccent } from './deadFloor';
-import { drawChargedAccent } from './charged';
-import { drawLavaAccent, drawLavaDrum } from './lava';
-import { drawIceAccent } from './ice';
-import { drawCoastAccent, drawCoastBoulder } from './coast';
-import { drawLakesAccent, drawLakesStanding } from './lakes';
+import { drawLavaDrum } from './lava';
+import { RIPPLE_SCALE, coastRock, drawCoastAccent, drawCoastBoulder } from './coast';
+import { WATER_LIGHTS_SCALE, drawBogAccent, drawGlint, hasWaterLight } from './bog';
+import { drawIslet, drawLakesStanding } from './lakes';
 import { castCrag, drawCrag } from './crag';
 import { drawHeath } from './heath';
 import type { CragStyle } from './crag';
@@ -32,7 +32,7 @@ import type { CragStyle } from './crag';
 // The paint pass (../paint.ts) holds the standing parts until all of the
 // ground is down (drawStanding), so the ground of the tiles beside an object
 // is painted before the object that reaches over it. And it still draws them on
-// a row whose ground has passed under the camera (drawRowPastCamera), where the
+// a row whose ground has passed under the camera (PAST_CAMERA_ROWS there), where the
 // foot is below the frame and the top is not. Something that stands but is
 // drawn in the flat part lies under the edge of the road and is removed with
 // its tile's ground, while still in view, so a new standing object belongs in
@@ -41,13 +41,33 @@ import type { CragStyle } from './crag';
 //
 // Adding a material means adding a module here and a `wallTheme` in
 // art/biomes.ts, with the matching TerrainKind in ../types.ts, a bank in
-// ../bank.ts and a far land in art/skyPainting.ts -- nothing in the paint pass
-// itself has to change.
+// ../bank.ts and a height in ../relief.ts. Nothing in the paint pass itself has
+// to change.
 export interface TerrainMaterial {
   flat: AccentDraw | null;
   standing: AccentDraw | null;
   // The shadow the standing part casts on the ground.
   cast?: AccentDraw;
+  // The standing part is a picture that stands upright on the ground points
+  // it asks for (../standing.ts's standingPoint), the same wherever across the
+  // frame it is, so that far off it can be recorded once (../landRows.ts). A
+  // material that projects its corners one by one is not, and one whose shadow
+  // is asked for in the same way says so with `uprightCast`.
+  upright?: boolean;
+  uprightCast?: boolean;
+  // What is cast is a thing of its own colour and not a shadow, like an islet
+  // and its mirror image, so it goes into the air instead of fading.
+  castInAir?: boolean;
+  // The standing part as a block with its corners on the ground, for a material
+  // whose object lies over its whole tile and never moves. It is then a part of
+  // the land at every distance.
+  solid?: (gx: number, gy: number, outline: { x: number; y: number }[] | null, tint: number | null) => Block | null;
+  // The depth scale under which the flat part draws nothing.
+  flatFrom?: number;
+  // Which tiles have a flat part at all, where only a few do.
+  flatOn?: (gx: number, gy: number, core: boolean) => boolean;
+  // What of the flat part never moves, for the land that is built once.
+  flatKept?: AccentDraw;
 }
 
 const PRESSURE_ICE: CragStyle = { rate: 0.2, low: 0.3, high: 1.25, slim: 0.24, lit: 0xeaf8fd, dark: 0x6f9aae, edge: 0xffffff, foot: 0x1e3542, footAlpha: 0.16 };
@@ -56,41 +76,28 @@ const SLATE: CragStyle = { rate: 0.1, low: 0.14, high: 0.42, slim: 0.6, lit: 0x5
 
 export const TERRAIN_MATERIALS: Record<OffPathKind, TerrainMaterial> = {
   solid: { flat: drawRockAccent, standing: null },
-  forest: { flat: null, standing: drawForestAccent, cast: castTreeShadow },
-  columns: { flat: null, standing: drawColumnsAccent, cast: castColumnShadow },
-  deadFloor: { flat: null, standing: drawDeadFloorAccent },
-  charged: { flat: drawChargedAccent, standing: (g, t) => {
+  forest: { flat: null, standing: drawForestAccent, cast: castTreeShadow, upright: true, uprightCast: true },
+  columns: { flat: null, standing: drawColumnsAccent, cast: castColumnShadow, upright: true, uprightCast: true },
+  deadFloor: { flat: null, standing: drawDeadFloorAccent, upright: true },
+  charged: { flat: null, standing: (g, t) => {
       drawCrag(g, t, SLATE);
       drawHeath(g, t);
-    }, cast: (g, t) => castCrag(g, t, SLATE) },
+    }, cast: (g, t) => castCrag(g, t, SLATE), upright: true, uprightCast: true },
   lava: {
-    flat: drawLavaAccent,
+    flat: null,
     standing: (g, t) => {
       drawLavaDrum(g, t);
       drawCrag(g, t, BASALT);
     },
     cast: (g, t) => castCrag(g, t, BASALT),
+    upright: true,
+    uprightCast: true,
   },
-  ice: { flat: drawIceAccent, standing: (g, t) => drawCrag(g, t, PRESSURE_ICE), cast: (g, t) => castCrag(g, t, PRESSURE_ICE) },
-  coast: { flat: drawCoastAccent, standing: drawCoastBoulder },
-  // Drawn whole, before the ground (canyon.ts's drawCanyon).
+  ice: { flat: null, standing: (g, t) => drawCrag(g, t, PRESSURE_ICE), cast: (g, t) => castCrag(g, t, PRESSURE_ICE), upright: true, uprightCast: true },
+  coast: { flat: drawCoastAccent, flatFrom: RIPPLE_SCALE, standing: drawCoastBoulder, solid: coastRock },
+  // Drawn whole, before the ground (canyon.ts's drawCanyonRock).
   canyon: { flat: null, standing: null },
-  lakes: { flat: drawLakesAccent, standing: drawLakesStanding },
+  lakes: { flat: drawBogAccent, flatFrom: WATER_LIGHTS_SCALE, flatOn: hasWaterLight, standing: drawLakesStanding, cast: drawIslet, flatKept: drawGlint, castInAir: true, upright: true, uprightCast: true },
   // One network over the whole ground (consuming.ts).
   consuming: { flat: null, standing: null },
 };
-
-// The whole accent of each material as one draw, its flat part and then its
-// standing part: what the battle arena's stand draws (BattleScene's
-// drawSurroundStand), tile by tile, with no row to hold anything back for.
-function whole({ flat, standing }: TerrainMaterial): AccentDraw | null {
-  if (!flat || !standing) return flat ?? standing;
-  return (g, tile) => {
-    flat(g, tile);
-    standing(g, tile);
-  };
-}
-
-export const TERRAIN_ACCENTS = Object.fromEntries(
-  Object.entries(TERRAIN_MATERIALS).map(([kind, material]) => [kind, whole(material)])
-) as Record<OffPathKind, AccentDraw | null>;

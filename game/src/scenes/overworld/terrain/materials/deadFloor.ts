@@ -95,13 +95,9 @@ function rockFaces(cx: number, cy: number, u: number, size: number, tall: number
 }
 
 // How far a piece is thrown off its tile's centre along the tile, in tiles on
-// the ground and, for the battle arena's stand, in tile-widths on screen
-// (terrain/standing.ts): the rubble first, then the slabs standing proud of
-// it. Across the tile the throw is the same number in both.
-const ROCK_THROW_NEAR = 0.7;
-const ROCK_THROW_ARENA = 0.5;
-const SLAB_THROW_NEAR = 0.5;
-const SLAB_THROW_ARENA = 0.3;
+// the ground: the rubble first, then the slabs standing proud of it.
+const ROCK_THROW = 0.7;
+const SLAB_THROW = 0.5;
 // A rock's height over its width, for the rubble and for the slabs.
 const ROCK_TALL = 0.5;
 const SLAB_TALL = 1.25;
@@ -126,7 +122,7 @@ const FAR_ROCK_PX = 40;
 function drawFarRock(g: Phaser.GameObjects.Graphics, tile: AccentTile, tint: number, air: number) {
   const { gx, gy, haze, detail } = tile;
   const size = 0.22 + hash(gx, gy, 13) * 0.34;
-  const at = standingPoint(tile, (hash(gx, gy, 0) - 0.5) * 0.92, (hash(gx, gy, 7) - 0.5) * ROCK_THROW_NEAR, 0, 0, 0.5 * size);
+  const at = standingPoint(tile, (hash(gx, gy, 0) - 0.5) * 0.92, (hash(gx, gy, 7) - 0.5) * ROCK_THROW, 0.5 * size);
   const w = size * TILE_PX * at.scale;
   if (at.x + w < 0 || at.x - w > CANVAS_W) return;
   const top = at.y - 0.17 * w;
@@ -155,8 +151,8 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
   // tiles further off carries its legibility on its silhouette rather than on
   // how many rocks are countable in it.
   // The stones after the first grow in with the tile's size on screen.
-  const grown = tile.ahead === null ? 1 : Math.min(1, (TILE_PX * tile.s - FAR_ROCK_PX) / 14);
-  if (grown <= 0 || (tile.ahead !== null && detail <= 0.45)) {
+  const grown = Math.min(1, (TILE_PX * tile.s - FAR_ROCK_PX) / 14);
+  if (grown <= 0 || detail <= 0.45) {
     drawFarRock(g, tile, tint, air);
     return;
   }
@@ -166,17 +162,17 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
   // Each piece lies on one ground point of its own and is sized by that
   // point's distance, so the bed moves on screen as the ground under it does.
   const rocks: Rock[] = [];
-  const place = (dLane: number, jNear: number, throwNear: number, throwArena: number, lift: number, size: number, tall: number, lean: number) => {
+  const place = (dLane: number, near: number, reach: number, lift: number, size: number, tall: number, lean: number) => {
     // The whole rock on its own tile's ground: half its width either side.
-    const at = standingPoint(tile, dLane, jNear * throwNear, dLane, jNear * throwArena, 0.5 * size);
+    const at = standingPoint(tile, dLane, near * reach, 0.5 * size);
     const u = TILE_PX * at.scale;
     const y = at.y - lift * u;
-    if (outOfFrame(tile, at.x, 0.5 * size * u, y - 0.36 * size * tall * u)) return;
+    if (outOfFrame(at.x, 0.5 * size * u, y - 0.36 * size * tall * u)) return;
     rocks.push({ faces: rockFaces(at.x, y, u, size, tall, lean), x: at.x, y, w: size * u, h: size * u * tall });
   };
   for (let i = 0; i < drawn; i++) {
     const size = (0.22 + hash(gx, gy, i + 13) * 0.34) * (i ? grown : 1);
-    place((hash(gx, gy, i) - 0.5) * 0.92, hash(gx, gy, i + 7) - 0.5, ROCK_THROW_NEAR, ROCK_THROW_ARENA, 0, size, ROCK_TALL, hash(gx, gy, i + 21));
+    place((hash(gx, gy, i) - 0.5) * 0.92, hash(gx, gy, i + 7) - 0.5, ROCK_THROW, 0, size, ROCK_TALL, hash(gx, gy, i + 21));
   }
 
   // The invariant, counted: one slab standing proud of the bed per unit of it,
@@ -191,7 +187,7 @@ export function drawDeadFloorAccent(g: Phaser.GameObjects.Graphics, tile: Accent
     const invariant = invariantOfTint(tint);
     for (let n = 0; n < invariant; n++) {
       const across = (n - (invariant - 1) / 2) * SLAB_SPACING;
-      place(across, hash(gx, gy, 41) - 0.5, SLAB_THROW_NEAR, SLAB_THROW_ARENA, 0.1, SLAB_WIDTH * grown, SLAB_TALL, hash(gx, gy, n + 51));
+      place(across, hash(gx, gy, 41) - 0.5, SLAB_THROW, 0.1, SLAB_WIDTH * grown, SLAB_TALL, hash(gx, gy, n + 51));
     }
   }
 

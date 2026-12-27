@@ -6,8 +6,9 @@ import { fillPolygon, fillStar } from '../../../../art/shapes';
 import { SEA_TINT, isSeaTint } from '../../../../world/generators/world6';
 import { CANVAS_H } from '../../../../config/screen';
 import { TILE_SCALE, projectStanding } from '../../projection';
+import type { Block } from '../landRows';
+import { reliefInView } from '../relief';
 import type { AccentTile } from '../types';
-import { swellAt } from './sea';
 
 // 'coast' (the Broken Coast, world 6): the two impassable surrounds of a
 // coast walked along its beach, told apart by the tile's own region tint
@@ -65,11 +66,9 @@ const FACE_SHADE = 0.55;
 const ROCK_INSET_MIN = 0.7;
 const ROCK_INSET_MAX = 0.96;
 
-// Open water, and the two signs of the transverse spin the swells carry over
-// it: the light of the crests and the dark of the troughs.
+// Open water, and the light of the crests on it.
 const DEEP = SEA_TINT;
 const CREST_BLUE = 0x5cb0e6;
-const TROUGH_BLUE = 0x0a2650;
 
 function hash(gx: number, gy: number, salt: number): number {
   const v = Math.sin(gx * 41.7 + gy * 289.1 + salt * 13.3) * 43758.5453;
@@ -108,16 +107,11 @@ export function drawCoastBoulder(g: Phaser.GameObjects.Graphics, tile: AccentTil
   drawRock(g, tile);
 }
 
-// The tile's outline on the ground with no clamp at the camera's plane, which
-// is what a boulder is built on: the outline the ground fill uses is held on
-// the frame's bottom edge wherever it passes behind the plane, and a boulder
-// built on that is squashed flat as its tile leaves the frame. A tile on the
-// beach's boundary carries its traced outline, in grid coordinates; any other
-// is the plain quad. The battle arena's stand has no ground point to project
-// and keeps the outline it was handed.
+// The tile's outline on the level plane, which is what a boulder is built on: a
+// tile on the beach's boundary carries its traced outline, in grid coordinates; any other
+// is the plain quad.
 function groundOutline(tile: AccentTile): ProjectedPoint[] {
   const { lane, ahead, gx, gy } = tile;
-  if (lane === null || ahead === null) return tile.fill;
   if (tile.outline) return tile.outline.map((p) => projectStanding(lane + p.x - gx, ahead - (p.y - gy)));
   return [
     projectStanding(lane - 0.5, ahead + 0.5),
@@ -174,6 +168,20 @@ function drawWall(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   if (domainParity(gx - 1, gy) !== parity) crack(fill[0], fill[3]);
 }
 
+// The same rock as a block on the land that is built once (../landRows.ts).
+export function coastRock(gx: number, gy: number, outline: { x: number; y: number }[] | null, tint: number | null): Block | null {
+  if (isSeaTint(tint)) return null;
+  const square = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, y]) => ({ x: gx + x, y: gy + y, scale: 1 }));
+  const top = sublattice(gx, gy) ? ROCK_B : ROCK_A;
+  return {
+    corners: boulder(outline ? outline.map((p) => ({ ...p, scale: 1 })) : square, gx, gy),
+    height: ROCK_HEIGHT_MIN + (ROCK_HEIGHT_MAX - ROCK_HEIGHT_MIN) * hash(gx, gy, 1),
+    top,
+    side: blend(top, 0x000000, FACE_SHADE),
+    facet: blend(top, FACET, 0.08 + 0.1 * hash(gx, gy, 2)),
+  };
+}
+
 function drawRock(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { gx, gy, depth, haze, detail } = tile;
   const air = depth * 0.75;
@@ -186,7 +194,7 @@ function drawRock(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const base = boulder(groundOutline(tile), gx, gy);
   const raised = base.map((p) => ({ x: p.x, y: p.y - height * p.scale, scale: p.scale }));
   // A rock whose whole top has dropped below the frame.
-  if (tile.lane !== null && raised.every((p) => p.y > CANVAS_H)) return;
+  if (raised.every((p) => p.y > CANVAS_H)) return;
 
   // The front faces: every edge of the outline that runs leftward is on the
   // rock's near side (the outline is wound far-left, far-right, near-right,
@@ -222,14 +230,21 @@ function drawRock(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   }
 }
 
+// The depth scale under which there is no ripple to see.
+export const RIPPLE_SCALE = 0.4;
+export { DEEP as SEA_COLOR };
+
 // The water of one tile and the ripples on it. The swells are one wave for the
 // whole sea and are laid over it at once (sea.ts).
 function drawSea(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { fill, gx, gy, cx, cy, depth, haze, detail, now, s } = tile;
   const air = depth * 0.7;
-  g.fillStyle(blend(DEEP, haze, air), detail);
-  fillPolygon(g, fill);
-  if (s < 0.3) return;
+  // The land that is built once has the sea in it.
+  if (!reliefInView()) {
+    g.fillStyle(blend(DEEP, haze, air), detail);
+    fillPolygon(g, fill);
+  }
+  if (s < RIPPLE_SCALE) return;
   const u = TILE_PX * s;
   for (let k = 0; k < 2; k++) {
     const t = now / 1700 + 6.3 * hash(gx, gy, 60 + k);
@@ -241,31 +256,5 @@ function drawSea(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
     g.fillStyle(blend(CREST_BLUE, haze, air), lit * detail);
     g.fillTriangle(x - w, y, x + w, y, x + 0.2 * w, y - 0.02 * u);
     g.fillTriangle(x - w, y, x + w, y, x - 0.1 * w, y + 0.012 * u);
-  }
-}
-
-// The sea as the battle arena's stand. A fight started beside the water faces
-// out to sea, so the swells come toward the viewer, and each receding row of
-// the stand is a slice of them. `row` counts up from the floor's edge, each row
-// two tiles further out.
-const STAND_ROW_TILES = 2;
-const STAND_STRIPS = 6;
-
-export function drawSeaStandRow(
-  g: Phaser.GameObjects.Graphics,
-  cell: { top: number; bot: number; left: number; right: number },
-  row: number,
-  haze: number,
-  air: number,
-  detail: number,
-  now: number
-) {
-  const y = (k: number) => cell.bot + ((cell.top - cell.bot) * k) / STAND_STRIPS;
-  const lift = (k: number) => swellAt((row + k / STAND_STRIPS) * STAND_ROW_TILES, now);
-  const color = (k: number) => blend(blend(TROUGH_BLUE, CREST_BLUE, 0.85 * lift(k)), haze, air);
-  for (let k = 0; k < STAND_STRIPS; k++) {
-    const [far, near] = [color(k + 1), color(k)];
-    g.fillGradientStyle(far, far, near, near, detail);
-    g.fillRect(cell.left, y(k + 1), cell.right - cell.left, y(k) - y(k + 1) + 0.5);
   }
 }

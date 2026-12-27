@@ -4,6 +4,7 @@ import { LANE_PX } from '../../../../art/perspective';
 import { fillOval, fillPolygon, fillDot } from '../../../../art/shapes';
 import { gridH, TILE_SCALE } from '../../projection';
 import { standingAlpha, standingLayer, standingPoint } from '../standing';
+import { reliefInView } from '../relief';
 import type { AccentTile } from '../types';
 
 // What is in the water of the Screened Lakes (world 8), besides the islets that
@@ -68,24 +69,23 @@ function smoothstep(from: number, to: number, t: number): number {
   return u * u * (3 - 2 * u);
 }
 
+// The depth scale from which on the lights on the water are drawn.
+export const WATER_LIGHTS_SCALE = 0.17;
+
 export function drawBogAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
-  const { s, gx, gy, depth, haze, detail, now } = tile;
+  const { s, gx, gy, depth, haze, now } = tile;
+  // What lies on the water is too small to see far down the lakes, and comes in
+  // over the next few rows.
+  const detail = tile.detail * Math.min(1, (s - WATER_LIGHTS_SCALE) / 0.06);
   if (detail <= 0) return;
+  if (detail !== tile.detail) tile = { ...tile, detail };
   const u = TILE_PX * s;
   const air = depth * 0.8;
 
-  // A glint lying flat on the surface: without one the water is a matte
-  // fill and reads as ground rather than as a medium something could sink into.
-  // Horizontal, always, because a still water surface has no other direction.
-  // Thrown along the tile, so it lies on a ground point of its own
-  // (standing.ts's standingPoint), held on the tile's own water.
-  if (hash(gx, gy, 17) < GLINT_RATE) {
-    const jy = (hash(gx, gy, 19) - 0.5) * 0.5;
-    const at = standingPoint(tile, 0, jy, 0, jy, 0.3);
-    const w = TILE_PX * at.scale;
-    g.lineStyle(1, blend(0xf0b6b4, haze, air), 0.4 * detail);
-    g.lineBetween(at.x - 0.3 * w, at.y, at.x + 0.28 * w, at.y);
-  }
+  // The land that the graphics card keeps has the glints in it (index.ts), and
+  // its own air for the mist.
+  const kept = reliefInView() !== null;
+  if (!kept) drawGlint(g, tile);
 
   if (hash(gx, gy, 11) < REFLECTION_RATE) drawReflection(g, tile, u, air);
 
@@ -93,12 +93,31 @@ export function drawBogAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) 
   // water carries.
   if (tile.featureCore || hash(gx, gy, 5) < AMBIENT_MOMENT_RATE) drawMoment(g, tile, u, air);
 
+  if (kept) return;
   // The mist, lying on the water rather than through the air: near nothing at
   // the camera, where the water has to keep its own dark blue, and gathering
   // with distance.
   const drift = Math.sin(now / 2600 + gx * 0.5 + gy * 0.3);
   g.fillStyle(blend(0xd8b4c8, haze, 0.35), (0.02 + 0.1 * depth + 0.02 * drift) * detail);
   fillPolygon(g, tile.fill);
+}
+
+// Whether a tile's water has more on it than a glint.
+export const hasWaterLight = (gx: number, gy: number, core: boolean) => core || hash(gx, gy, 5) < AMBIENT_MOMENT_RATE || hash(gx, gy, 11) < REFLECTION_RATE;
+
+// A glint lying flat on the surface: without one the water is a matte
+// fill and reads as ground rather than as a medium something could sink into.
+// Horizontal, always, because a still water surface has no other direction.
+// Thrown along the tile, so it lies on a ground point of its own
+// (standing.ts's standingPoint), held on the tile's own water.
+export function drawGlint(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
+  const { gx, gy, haze } = tile;
+  if (tile.dry || hash(gx, gy, 17) >= GLINT_RATE) return;
+  const jy = (hash(gx, gy, 19) - 0.5) * 0.5;
+  const at = standingPoint(tile, 0, jy, 0.3);
+  const w = TILE_PX * at.scale;
+  g.lineStyle(1, blend(0xf0b6b4, haze, tile.depth * 0.8), 0.4 * tile.detail);
+  g.lineBetween(at.x - 0.3 * w, at.y, at.x + 0.28 * w, at.y);
 }
 
 // The screening cloud. The moment is a bright cold point; the counter-lights
@@ -179,13 +198,13 @@ export function drawBogReeds(ground: Phaser.GameObjects.Graphics, tile: AccentTi
   const jy = hash(gx, gy, 22);
   // The clump spreads 0.35 of a tile to either side of its root, all of it
   // over the tile's own water.
-  const foot = standingPoint(tile, jx * 0.8, (jy - 0.5) * 0.8, jx * 0.8, 0.1 + jy * 0.5, 0.35);
+  const foot = standingPoint(tile, jx * 0.8, (jy - 0.5) * 0.8, 0.35);
   const root = foot.x;
   const base = foot.y;
   const u = TILE_PX * foot.scale;
   // The layer handed in, or the layer over the player's crystal for a clump
   // that stands in front of it.
-  const g = standingLayer(ground, tile, foot, 0.5 * u, base - 0.85 * u);
+  const g = standingLayer(ground, foot, 0.5 * u, base - 0.85 * u);
   if (!g) return;
   g.lineStyle(1.2, blend(0x0d120e, haze, air), 0.85 * detail * standingAlpha);
   // The whole clump as one path. Every stalk is the same stroke, and the reeds

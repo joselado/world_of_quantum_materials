@@ -53,7 +53,7 @@ export function drawColumnsAccent(ground: Phaser.GameObjects.Graphics, tile: Acc
   const top = cy - shaftH;
   // The layer handed in, or the layer over the player's crystal for a column
   // that stands in front of it.
-  const g = standingLayer(ground, tile, foot, shaftW * 0.8, top);
+  const g = standingLayer(ground, foot, shaftW * 0.8, top);
   if (!g) return;
   const solid = detail * standingAlpha;
   const [lit, mid, shade, cap] = [STONE_LIT, STONE_MID, STONE_SHADE, STONE_CAP].map((c) => blend(c, haze, air));
@@ -101,8 +101,10 @@ function side(g: Phaser.GameObjects.Graphics, l0: number, r0: number, y0: number
 // The shadow a column throws across the floor, away from the sun on its left.
 export function castColumnShadow(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { gx, gy, depth, detail, featureCore } = tile;
-  if (detail <= 0 || tile.lane === null || tile.ahead === null) return;
+  if (detail <= 0) return;
   if (!featureCore && (gx % COLUMN_SPACING !== 0 || gy % COLUMN_SPACING !== 0)) return;
+  // The ground point the shadow belongs to, for a recording of it.
+  standingPoint(tile, 0, 0);
   const a = projectStanding(tile.lane - 0.12, tile.ahead - 0.12);
   const b = projectStanding(tile.lane + 0.12, tile.ahead + 0.12);
   const c = projectStanding(tile.lane + 1.75, tile.ahead + 0.5);

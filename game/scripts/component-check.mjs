@@ -780,8 +780,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // flat sky and open floor, where the two renderers must agree to within
   // rounding, and the glow's centre, which must carry its tint.
   async function testCanvasRenderer() {
-    const sample = (p) =>
-      p.evaluate(async () => {
+    // The arena is a place on a map, so the second page fights where the first did.
+    const sample = (p, place) =>
+      p.evaluate(async (at) => {
         const g = window.__game;
         g.scene.getScenes(true).forEach((sc) => g.scene.stop(sc.scene.key));
         g.scene.start('Battle', {
@@ -789,6 +790,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           world: 1,
           attackMultiplier: 1,
           isRival: false,
+          place: at && JSON.parse(at),
         });
         const s = g.scene.getScene('Battle');
         const frames = (n) =>
@@ -815,8 +817,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
           floor: await px(427, 300),
           floorNear: await px(90, 400),
           tint: await px(90, 260),
+          place: JSON.stringify(s.place),
         };
-      });
+      }, place);
 
     await resetRegistryOnly();
     const webgl = await sample(page);
@@ -826,7 +829,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       canvasPage.on('pageerror', (e) => consoleErrors.push({ t: Date.now(), text: `canvas page: ${e.message}` }));
       await canvasPage.goto(GAME_URL.replace('renderer=webgl', 'renderer=canvas'));
       await canvasPage.waitForFunction(() => window.__game && window.__game.scene.getScenes(true).length, { timeout: 60000 });
-      const canvas = await sample(canvasPage);
+      const canvas = await sample(canvasPage, webgl.place);
       if (webgl.renderer !== 'webgl' || canvas.renderer !== 'canvas') {
         return { pass: false, detail: `renderers were ${webgl.renderer} and ${canvas.renderer}, not webgl and canvas` };
       }

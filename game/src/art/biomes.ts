@@ -31,17 +31,15 @@ export interface Biome {
   skyTop: number;
   skyBottom: number;
   // One flat colour for this world's land seen from far away, which the
-  // Qumatuomi map's miniatures fill its ridge with (art/qumatuomiMap.ts). The
-  // horizon of the overworld and of the arena is art/skyPainting.ts's.
+  // Qumatuomi map's miniatures fill its ridge with (art/qumatuomiMap.ts).
   hillColor: number;
   ground: number; // off-path fill
   path: number; // walkable trail fill
   fogTarget: number;
   // The colour of the light that falls on this world's ground: the sun's while
   // there is one, and what the world itself emits after it is gone (WORLDS.md's
-  // light rule). The battle arena lights its floor with it, and it is read as
-  // a hue only, never as a value (art/colors.ts's `litBy`), so it cannot move
-  // the arena's legibility.
+  // light rule). The guide's pictures are lit with it
+  // (scripts/guide/art.mjs).
   light: number;
   // The light on a crystal's edge (art/crystalPaint.ts). From above it is
   // the sky as one sees it over the horizon, at the brightness of a light. From

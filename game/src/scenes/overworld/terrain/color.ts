@@ -9,7 +9,7 @@ export const FOG_CLOSE = 0.55;
 // what each object and accent takes for itself (paint.ts).
 //
 // It is total at the end of the draw distance, so the deepest row drawn
-// (paint.ts's `deepestRow`) *is* the colour of the air there, and the land
+// *is* the colour of the air there, and the land
 // hands off to the far land and the sky with no step to cover (WORLDS.md
 // section 4). The remaining blend is taken smoothly over the farther half,
 // which leaves the ground underfoot and in the middle distance its own colour.

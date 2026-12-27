@@ -7,7 +7,8 @@ import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, TILE_SCALE, laneClipAt, project
 import { borderAt } from '../border';
 import { groundFog } from '../color';
 import { offPathKindOf } from '../plan';
-import type { AccentTile, OffPathKind, TerrainPlan, TerrainView } from '../types';
+import { DRY, onDryLand, reliefInView, sample } from '../relief';
+import type { OffPathKind, TerrainPlan, TerrainView } from '../types';
 
 // A liquid lying over all of a world's impassable ground: the flood of the
 // Storm Flats, the melt water of the Vortex Glacier and the lava of the Defect
@@ -57,22 +58,34 @@ export const LAVA: Liquid = {
 };
 
 // The heath that still stands out of the flood.
-export const FLOOD: Liquid = {
+const FLOOD: Liquid = {
   kind: 'charged',
   depth: hollows,
   levels: [
     // Wet earth at the shore, and the grass above it.
-    { at: 0.58, near: 0x111728, far: 0x39426c },
+    { at: 0.58, near: 0x1c2740, far: 0x3d4872 },
     { at: 0.63, near: 0x2a3a3e, far: 0x4c5a78 },
   ],
   finePx: 30,
   air: 0.8,
 };
 
-export const MELT: Liquid = { kind: 'ice', depth: () => 0, levels: [], finePx: 0, air: 0.8 };
+const MELT: Liquid = { kind: 'ice', depth: () => 0, levels: [], finePx: 0, air: 0.8 };
 
 // Whether a tile lies on one of the islands.
-export const onIsland = (gx: number, gy: number) => hollows(gx, gy) > 0.68;
+const onIsland = (gx: number, gy: number) => hollows(gx, gy) > 0.68;
+
+// Whether a tile of a world of liquid is dry: an island, or the land round it.
+export function isDry(view: TerrainView, gx: number, gy: number): boolean {
+  return (view.biome.wallTheme === 'charged' && onIsland(gx, gy)) || onDryLand(gx, gy);
+}
+
+// How much of the liquid's landscape is left at a point: none of it where the
+// land has risen out of it.
+function underShore(x: number, y: number): number {
+  const land = reliefInView();
+  return land?.wet ? Math.min(1, Math.max(0, 1 - sample(land.height, land, x, y) / DRY)) : 1;
+}
 
 type Shape = { x: number; y: number }[];
 
@@ -131,7 +144,7 @@ function makeCovers(view: TerrainView, l: Liquid, gx: number, gy: number, steps:
     for (let i = 0; i <= steps; i++) {
       const u = i / steps;
       const open = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
-      const z = l.depth(gx + u, gy + v) * open * border;
+      const z = l.depth(gx + u, gy + v) * open * border * underShore(gx - 0.5 + u, gy - 0.5 + v);
       at[j].push(z);
       low = Math.min(low, z);
       deep = Math.max(deep, z);
@@ -174,18 +187,45 @@ function makeCovers(view: TerrainView, l: Liquid, gx: number, gy: number, steps:
 
 export const liquidOf = (kind: string): Liquid | null => (kind === 'lava' ? LAVA : kind === 'charged' ? FLOOD : kind === 'ice' ? MELT : null);
 
-export function drawPools(view: TerrainView, l: Liquid) {
+// The parts of a liquid's landscape on one row of tiles, for the land that is
+// built once (../landRows.ts): each piece in grid coordinates, with its colour
+// and its share of the air.
+export function eachPool(view: TerrainView, l: Liquid, gy: number, from: number, to: number, use: (shape: Shape, color: number, air: number) => void) {
+  if (!l.levels.length) return;
+  const row: (Cover[] | null)[] = [];
+  for (let gx = from; gx <= to; gx++) row.push(coversOf(view, l, gx, gy, 1));
+  l.levels.forEach((level, i) => {
+    for (let k = 0; k < row.length; k++) {
+      const cover = row[k];
+      const pieces = cover?.[i];
+      // The deepest level that covers a tile whole needs nothing under it.
+      if (!pieces || cover!.indexOf('whole', i + 1) >= 0) continue;
+      if (pieces !== 'whole') {
+        for (const shape of pieces) use(shape, level.near, l.air);
+        continue;
+      }
+      let end = k;
+      while (row[end + 1]?.[i] === 'whole' && row[end + 1]!.indexOf('whole', i + 1) < 0) end++;
+      const [x0, x1] = [from + k - 0.5, from + end + 0.5];
+      use([{ x: x0, y: gy - 0.5 }, { x: x1, y: gy - 0.5 }, { x: x1, y: gy + 0.5 }, { x: x0, y: gy + 0.5 }], level.near, l.air);
+      k = end;
+    }
+  });
+}
+
+// The same drawn on every frame, where the land is not kept by the card.
+export function drawPoolRow(view: TerrainView, l: Liquid, gy: number) {
   const { gfx: g, camX, camY, plan } = view;
+  const ahead = camY - gy;
+  if (ahead > DRAW_DISTANCE_TILES * 0.97 || gy > Math.min(plan.tiles.length - 1, camY + 0.5 + CAMERA_BACK_TILES)) return;
   const air = skylineAir(view);
-  const last = Math.min(plan.tiles.length - 1, Math.floor(camY + 0.5 + CAMERA_BACK_TILES));
   const row: (Cover[] | null)[] = [];
   // The colour of each level on the row's two edges.
   const tone = (level: Level, ahead: number) => {
     const fog = groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES)));
     return blend(blend(level.near, level.far, fog), air, fog * l.air);
   };
-  for (let gy = Math.floor(camY - DRAW_DISTANCE_TILES * 0.97); l.levels.length && gy <= last; gy++) {
-    const ahead = camY - gy;
+  if (l.levels.length) {
     const clip = laneClipAt(ahead + 0.5);
     const far = projectStanding(0, ahead + 0.5);
     const near = projectStanding(0, ahead - 0.5);
@@ -199,7 +239,6 @@ export function drawPools(view: TerrainView, l: Liquid) {
     // The deepest level that covers a tile whole needs nothing under it, and a
     // run of tiles covered by the same one is a single strip.
     let [runFrom, runOf] = [from, -1];
-    row.length = 0;
     for (let gx = from; gx <= to + 1; gx++) {
       const cover = gx <= to ? coversOf(view, l, gx, gy, fine ? 1 : 0) : null;
       row.push(cover);
@@ -244,9 +283,14 @@ export function drawPools(view: TerrainView, l: Liquid) {
       }
     }
   }
-  if (l === LAVA) drawPlates(view, CRUST);
-  else if (l === MELT) drawPlates(view, FLOES);
-  else drawRainRings(view);
+  drawAdrift(view, l, gy);
+}
+
+// What drifts or falls on a row of the liquid.
+export function drawAdrift(view: TerrainView, l: Liquid, gy: number) {
+  if (l === LAVA) drawPlates(view, CRUST, gy);
+  else if (l === MELT) drawPlates(view, FLOES, gy);
+  else drawRainRings(view, gy);
 }
 
 function fan(g: Phaser.GameObjects.Graphics, pts: { x: number; y: number }[]) {
@@ -266,19 +310,18 @@ function isWide(plan: TerrainPlan, l: Liquid, gx: number, gy: number): boolean {
   if (found === undefined) {
     // A whirl of the Vortex Glacier keeps its water to itself.
     found = !plan.tiles[gy]?.[gx]?.feature || l !== MELT;
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) found = found && !!openCorner(plan, l, gx + i, gy + j);
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) found = found && !!openCorner(plan, l, gx + i, gy + j) && underShore(gx + i - 0.5, gy + j - 0.5) > 0.8;
     of.set(key, found);
   }
   return found;
 }
 
-// The near tiles with the liquid on every side of them.
-function eachWide(view: TerrainView, l: Liquid, rows: number, draw: (gx: number, gy: number) => void) {
-  for (let gy = Math.floor(view.camY - rows); gy <= Math.floor(view.camY) + 1; gy++) {
-    const clip = laneClipAt(view.camY - gy);
-    for (let gx = Math.floor(view.camX - clip); gx <= Math.ceil(view.camX + clip); gx++) {
-      if (isWide(view.plan, l, gx, gy)) draw(gx, gy);
-    }
+// The tiles of a near row with the liquid on every side of them.
+function eachWide(view: TerrainView, l: Liquid, rows: number, gy: number, draw: (gx: number) => void) {
+  if (view.camY - gy > rows + 1) return;
+  const clip = laneClipAt(view.camY - gy);
+  for (let gx = Math.floor(view.camX - clip); gx <= Math.ceil(view.camX + clip); gx++) {
+    if (isWide(view.plan, l, gx, gy)) draw(gx);
   }
 }
 
@@ -325,21 +368,17 @@ function plateOf(k: Plates, gx: number, gy: number): Plate | null {
   return found;
 }
 
-function drawPlates(view: TerrainView, k: Plates) {
+function drawPlates(view: TerrainView, k: Plates, gy: number) {
   const { gfx: g, camX, camY, now } = view;
   const air = skylineAir(view);
-  let row = NaN;
-  let [top, side, alpha] = [0, 0, 0];
-  eachWide(view, k.on, PLATE_ROWS, (gx, gy) => {
+  const fog = 0.6 * groundFog(Math.max(0, camY - gy) / DRAW_DISTANCE_TILES);
+  const alpha = 0.92 * Math.min(1, (PLATE_ROWS - (camY - gy)) / 3);
+  if (alpha <= 0) return;
+  const top = blend(k.color, air, fog);
+  const side = blend(k.side, air, fog);
+  eachWide(view, k.on, PLATE_ROWS, gy, (gx) => {
     const plate = plateOf(k, gx, gy);
     if (!plate) return;
-    if (gy !== row) {
-      row = gy;
-      const fog = 0.6 * groundFog(Math.max(0, camY - gy) / DRAW_DISTANCE_TILES);
-      alpha = 0.92 * Math.min(1, (PLATE_ROWS - (camY - gy)) / 3);
-      top = blend(k.color, air, fog);
-      side = blend(k.side, air, fog);
-    }
     const x = gx + 0.22 * Math.sin(now / 5200 + plate.phase[0]) - camX;
     const y = camY - gy + 0.16 * Math.sin(now / 6100 + plate.phase[1]);
     const pts = plate.corners.map((c) => projectStanding(x + c.x, y + c.y));
@@ -354,9 +393,9 @@ function drawPlates(view: TerrainView, k: Plates) {
 }
 
 // Drops falling into the water, each a ring that widens and goes.
-function drawRainRings(view: TerrainView) {
+function drawRainRings(view: TerrainView, gy: number) {
   const { gfx: g, camX, camY, now } = view;
-  eachWide(view, FLOOD, 6, (gx, gy) => {
+  eachWide(view, FLOOD, 6, gy, (gx) => {
     if (onIsland(gx, gy)) return;
     const beat = now / 900 + 7 * hash(gx, gy, 1);
     const t = beat % 1;
@@ -366,31 +405,5 @@ function drawRainRings(view: TerrainView) {
     const w = TILE_PX * p.scale * (0.06 + 0.3 * t);
     g.lineStyle(1, 0xc4cefc, 0.5 * (1 - t));
     g.strokeEllipse(p.x, p.y, w, w * 0.36, 14);
-  });
-}
-
-// Beside the floor of the battle arena, whose tiles have no ground under them
-// to fill: a pool of the liquid on some of them, from its rim inward.
-const ARENA = {
-  lava: { rate: 0.34, air: 0.45, colors: [0xd8501e, 0xf07830, 0xff9a48, 0xffb860] },
-  flood: { rate: 0.16, air: 0.3, colors: [0x7d8cd2, 0x93a1e2] },
-};
-
-export function drawArenaPool(g: Phaser.GameObjects.Graphics, tile: AccentTile, of: keyof typeof ARENA) {
-  const { rate, air, colors } = ARENA[of];
-  if (hash(tile.gx, tile.gy, 21) > rate) return;
-  const u = TILE_PX * tile.s;
-  const seed = 6 * hash(tile.gx, tile.gy, 22);
-  const w = u * (0.6 + 0.5 * hash(tile.gx, tile.gy, 23));
-  colors.forEach((color, k) => {
-    const r = w * [1.1, 0.95, 0.75, 0.45][k];
-    const pts: { x: number; y: number }[] = [];
-    for (let i = 0; i < 18; i++) {
-      const th = (Math.PI * 2 * i) / 18;
-      const q = r * (1 + 0.16 * Math.sin(2 * th + seed) + 0.1 * Math.sin(3 * th + 2 * seed));
-      pts.push({ x: tile.cx + q * Math.cos(th), y: tile.cy + 0.2 * q * Math.sin(th) });
-    }
-    g.fillStyle(blend(color, tile.haze, tile.depth * air), Math.min(1, tile.detail * 1.2));
-    fan(g, pts);
   });
 }

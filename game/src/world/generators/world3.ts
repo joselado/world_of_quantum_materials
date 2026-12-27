@@ -9,8 +9,8 @@
 // invariants (finishWorld3Map below): between two bulks of the same
 // invariant bulk-boundary correspondence asks for no edge state, and there
 // would be nothing to walk on. `start`/`goal`/`mid` are spliced into that
-// boundary network with a short carved connector wherever a domain interior
-// happens to sit on top of them, and the connector then parts that domain
+// boundary network with a short carved road wherever a domain interior
+// happens to sit on top of them, and the road then parts that domain
 // into two phases, one on each side of it.
 //
 // The invariant is the spin Chern number, with the spin along z conserved.
@@ -24,13 +24,17 @@ import {
   GeneratedMap,
   GridPoint,
   WorldScale,
-  carveThickPath,
+  carveRoad,
   inBounds,
   makeColorGrid,
   makeGrid,
   nearestWalkable,
+  nearestWalkableOnRow,
+  meander,
   passZoneRows,
+  reachableGround,
   shuffled,
+  flatGround,
 } from './shared';
 
 // How many bulk phases the world is partitioned into -- a count, so it is the
@@ -50,6 +54,14 @@ const SEED_COUNT_MAX = 11;
 // raw Voronoi boundary is one tile, so this is delivered by dilating it -- see
 // the dilation pass below.
 const EDGE_WIDTH = 3;
+// How far a domain wall wanders off the straight line halfway between its two
+// domains, in tiles, and over what length. A real wall is pinned here and there
+// and bends between its pins.
+const WALL_WANDER = 1.9;
+const WALL_WANDER_TILES = 13;
+// How many places are tried for each new seed, of which the one furthest from
+// the seeds already down is taken: domains of unlike sizes, and no slivers.
+const SEED_TRIES = 3;
 // One tint per bulk phase, blended 0.6 over the biome's own ground by the
 // renderer, and the tint is *information*: it is how the player tells one
 // phase from the next, and how the surround knows how much rubble to stand up
@@ -100,22 +112,35 @@ export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint
   const goal = { x: Math.round(gridW / 2) + (Math.random() < 0.5 ? -goalOffset : goalOffset), y: goalY };
 
   const seedCount = SEED_COUNT_MIN + Math.floor(Math.random() * (SEED_COUNT_MAX - SEED_COUNT_MIN + 1));
-  const seeds: GridPoint[] = Array.from({ length: seedCount }, () => ({
-    x: Math.floor(Math.random() * gridW),
-    y: Math.floor(Math.random() * (start.y - goalY + 1)) + goalY,
-  }));
+  const seeds: GridPoint[] = [];
+  const apart = (a: GridPoint) => Math.min(...seeds.map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+  while (seeds.length < seedCount) {
+    const tries = Array.from({ length: SEED_TRIES }, () => ({
+      x: Math.floor(Math.random() * gridW),
+      y: Math.floor(Math.random() * (start.y - goalY + 1)) + goalY,
+    }));
+    seeds.push(tries.reduce((best, p) => (apart(p) > apart(best) ? p : best)));
+  }
 
-  // Nearest-seed assignment (a Euclidean Voronoi partition) -- cheap at this
-  // grid size (gridW*gridH*seedCount comparisons) and gives smooth, roughly
-  // straight domain walls rather than needing an explicit growth simulation.
+  // Nearest-seed assignment (a Euclidean Voronoi partition) on coordinates that
+  // are themselves bent, each along the other: every tile still belongs to one
+  // domain and the walls still join at their vertices, but they wind.
+  const f = scale.factor;
+  const wander = (length: number) => {
+    const slow = meander(length, WALL_WANDER_TILES * f);
+    const quick = meander(length, (WALL_WANDER_TILES / 2) * f);
+    return (at: number) => WALL_WANDER * f * (slow(at) + 0.4 * quick(at));
+  };
+  const across = Array.from({ length: gridH }, (_, y) => y).map(wander(gridH));
+  const along = Array.from({ length: gridW }, (_, x) => x).map(wander(gridW));
   const domainId = Array.from({ length: gridH }, () => Array(gridW).fill(-1));
   for (let y = 0; y < gridH; y++) {
     for (let x = 0; x < gridW; x++) {
       let best = 0;
       let bestDist = Infinity;
       for (let i = 0; i < seeds.length; i++) {
-        const dx = x - seeds[i].x;
-        const dy = y - seeds[i].y;
+        const dx = x + across[y] - seeds[i].x;
+        const dy = y + along[x] - seeds[i].y;
         const d = dx * dx + dy * dy;
         if (d < bestDist) {
           bestDist = d;
@@ -169,8 +194,7 @@ export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint
   // walls and their dilation run over the whole grid, so rows north of the
   // goal (the view past the exit pass) and south of the start (behind the
   // entry pass) are closed here. Once before the splices, so a landmark
-  // splices into ground inside the band, and once after, since the start
-  // splice's thick carve stamps a row past the arrival.
+  // splices into ground inside the band, and once after the last splice.
   const clipToBand = () => {
     for (let y = 0; y < gridH; y++) {
       if (y >= goalY && y <= start.y) continue;
@@ -184,7 +208,7 @@ export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint
   const splice = (p: GridPoint) => {
     if (walkable[p.y]?.[p.x]) return;
     const nearest = nearestWalkable(walkable, gridW, gridH, p);
-    if (nearest) carveThickPath(walkable, gridW, gridH, p, nearest, scale.tiles(2));
+    if (nearest) carveRoad(walkable, p, nearest, scale.tiles(EDGE_WIDTH), goalY, start.y);
     else walkable[p.y][p.x] = true;
   };
   splice(start);
@@ -218,19 +242,40 @@ export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint
   // the gap has to open onto ground two tiles wide on either side of it: all
   // three columns on the next row, and two of them still on the row after. At
   // the rim of a seam, or along one that runs across the map, what is left
-  // beside the wall is a single tile everything has to pass over.
+  // beside the wall is a single tile everything has to pass over. And the seam
+  // it opens has to be one that joins the two halves of the network, since the
+  // wall cuts all the others on that row, and one that crosses the row rather
+  // than runs along it, which the wall would split lengthwise. Only the middle
+  // half of the world is searched: nearer to either end the wall takes the rows
+  // that the mouth of the pass opens on.
   const midY = Math.round((start.y + goalY) / 2);
   const open = (x: number, y: number) => inBounds(x, y, gridW, gridH) && walkable[y][x];
   const roomForGap = (x: number, y: number) =>
     [-1, 0, 1].every((dx) => open(x + dx, y) && open(x + dx, y - 1) && open(x + dx, y + 1)) &&
     [-2, 2].every((dy) => open(x, y + dy) && (open(x - 1, y + dy) || open(x + 1, y + dy)));
+  const crossesRow = (x: number, y: number) => {
+    let run = 1;
+    for (const side of [-1, 1]) for (let cx = x + side; open(cx, y); cx += side) run++;
+    return run <= scale.tiles(2 * EDGE_WIDTH);
+  };
+  // With the row walled whole, the gap joins the halves where the start's side
+  // touches it from the south and the goal's from the north. Searched once for
+  // all the columns of a row.
+  const joinsHalves = (y: number) => {
+    const walled = walkable.slice();
+    walled[y] = Array(gridW).fill(false);
+    const [south, north] = [reachableGround(walled, gridW, gridH, start)[y + 1], reachableGround(walled, gridW, gridH, goal)[y - 1]];
+    return (x: number) => [south, north].every((side) => side[x - 1] || side[x] || side[x + 1]);
+  };
   const columns = Array.from({ length: gridW }, (_, x) => x);
   let mid: GridPoint | null = null;
-  for (let r = 0; r < gridH && !mid; r++) {
+  for (let r = 0; r <= (start.y - goalY) / 4 && !mid; r++) {
     for (const y of [midY - r, midY + r]) {
-      const x = shuffled(columns).find((cx) => roomForGap(cx, y));
-      if (x === undefined) continue;
-      mid = { x, y };
+      const places = columns.filter((x) => roomForGap(x, y) && crossesRow(x, y));
+      if (!places.length) continue;
+      const joining = places.filter(joinsHalves(y));
+      if (!joining.length) continue;
+      mid = { x: joining[Math.floor(Math.random() * joining.length)], y };
       break;
     }
   }
@@ -253,19 +298,24 @@ export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint
 function finishWorld3Map(map: GeneratedMap, scale: WorldScale): boolean {
   const { walkable, start, goal, mid } = map;
   const domains = bulkPhases(map);
-  const count = Math.max(...domains.flat()) + 1;
+  const count = domains.reduce((most, row) => Math.max(most, ...row), -1) + 1;
   if (count > MAX_PHASES) return false;
   const facing = facingDomains(walkable, domains, count);
   // In the wide rows of a pass the two sides can be too far apart to meet in
-  // facingDomains, and they have to differ there as well.
-  for (const y of passZoneRows(start, goal, mid, scale, walkable.length)) {
-    const throat = Math.abs(y - start.y) < Math.abs(y - goal.y) ? start : goal;
-    if (!walkable[y][throat.x]) continue;
-    const [a, b] = roadsides(walkable, throat.x, y).map((x) => domains[y][x]);
-    if (a === undefined || b === undefined) continue;
-    if (a === b) return false;
-    facing[a].add(b);
-    facing[b].add(a);
+  // facingDomains, and they have to differ there as well. The road is followed
+  // from the throat, since it winds.
+  const passRows = passZoneRows(start, goal, mid, scale, walkable.length);
+  for (const [throat, step] of [[goal, 1], [start, -1], [start, 1]] as [GridPoint, number][]) {
+    let x: number | null = throat.x;
+    for (let y = throat.y; passRows.has(y); y += step) {
+      x = nearestWalkableOnRow(walkable, walkable[0].length, y, x);
+      if (x === null) break;
+      const [a, b] = roadsides(walkable, x, y).map((side) => domains[y][side]);
+      if (a === undefined || b === undefined) continue;
+      if (a === b) return false;
+      facing[a].add(b);
+      facing[b].add(a);
+    }
   }
   const invariants = invariantsFor(facing);
   if (!invariants) return false;
@@ -315,31 +365,37 @@ function bulkPhases({ walkable, domains, start, goal }: GeneratedMap): number[][
 function connectedPieces(walkable: boolean[][], domains: number[][], roadEnds: GridPoint[]): number[][] {
   const gridH = walkable.length;
   const gridW = walkable[0].length;
-  const parted = (x: number, nx: number, y: number) =>
-    x !== nx && roadEnds.some((end) => Math.min(x, nx) === end.x && (end.y < gridH / 2 ? y < end.y : y > end.y));
-
-  const pieces = walkable.map((row) => row.map(() => -1));
-  let count = 0;
-  for (let y = 0; y < gridH; y++) {
-    for (let x = 0; x < gridW; x++) {
-      if (walkable[y][x] || pieces[y][x] >= 0) continue;
-      pieces[y][x] = count;
-      const stack = [[x, y]];
-      while (stack.length) {
-        const [cx, cy] = stack.pop()!;
-        for (let ny = cy - 1; ny <= cy + 1; ny++) {
-          for (let nx = cx - 1; nx <= cx + 1; nx++) {
-            if (!inBounds(nx, ny, gridW, gridH) || walkable[ny][nx] || pieces[ny][nx] >= 0) continue;
-            if (domains[ny][nx] !== domains[cy][cx] || parted(cx, nx, cy)) continue;
-            pieces[ny][nx] = count;
-            stack.push([nx, ny]);
-          }
-        }
-      }
-      count++;
+  const { tiles, w, at } = flatGround(walkable, gridW, gridH);
+  const cell = new Int32Array(tiles.length);
+  domains.forEach((row, y) => cell.set(row, at(0, y)));
+  // The two columns of a border, 1 and 2, which are not joined to each other.
+  const border = new Uint8Array(tiles.length);
+  for (const end of roadEnds) {
+    for (let y = end.y < gridH / 2 ? 0 : end.y + 1; y < (end.y < gridH / 2 ? end.y : gridH); y++) {
+      border[at(end.x, y)] = 1;
+      border[at(end.x + 1, y)] = 2;
     }
   }
-  return pieces;
+
+  const pieces = new Int32Array(tiles.length).fill(-1);
+  const around = [1, -1, w, -w, w + 1, w - 1, 1 - w, -w - 1];
+  let count = 0;
+  for (let first = 0; first < tiles.length; first++) {
+    if (tiles[first] !== 0 || pieces[first] >= 0) continue;
+    pieces[first] = count;
+    const stack = [first];
+    while (stack.length) {
+      const i = stack.pop()!;
+      for (let k = 0; k < around.length; k++) {
+        const n = i + around[k];
+        if (tiles[n] !== 0 || pieces[n] >= 0 || cell[n] !== cell[i] || border[n] + border[i] === 3) continue;
+        pieces[n] = count;
+        stack.push(n);
+      }
+    }
+    count++;
+  }
+  return walkable.map((_, y) => Array.from(pieces.subarray(at(0, y), at(gridW, y))));
 }
 
 function tintDistance(a: number, b: number): number {
@@ -356,23 +412,30 @@ function tintDistance(a: number, b: number): number {
 function facingDomains(walkable: boolean[][], domains: number[][], count: number): Set<number>[] {
   const gridH = walkable.length;
   const gridW = walkable[0].length;
+  const { tiles, w, at } = flatGround(walkable, gridW, gridH);
   // The nearest domains of a tile as bits of one number, and its distance.
-  const nearest = domains.map((row, y) => row.map((domain, x) => (walkable[y][x] ? 0 : 1 << domain)));
-  const steps = nearest.map((row) => row.map((bits) => (bits ? 0 : Infinity)));
-  const around = (x: number, y: number) =>
-    [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(([nx, ny]) => inBounds(nx, ny, gridW, gridH));
-
-  const queue: number[][] = [];
-  nearest.forEach((row, y) => row.forEach((bits, x) => bits && queue.push([x, y])));
+  const nearest = new Int32Array(tiles.length);
+  const steps = new Int32Array(tiles.length).fill(-1);
+  const queue: number[] = [];
+  for (let y = 0; y < gridH; y++) {
+    for (let x = 0; x < gridW; x++) {
+      if (walkable[y][x]) continue;
+      nearest[at(x, y)] = 1 << domains[y][x];
+      steps[at(x, y)] = 0;
+      queue.push(at(x, y));
+    }
+  }
+  const around = [1, -1, w, -w];
   for (let k = 0; k < queue.length; k++) {
-    const [x, y] = queue[k];
-    for (const [nx, ny] of around(x, y)) {
-      if (steps[ny][nx] <= steps[y][x]) continue;
-      if (steps[ny][nx] === Infinity) {
-        steps[ny][nx] = steps[y][x] + 1;
-        queue.push([nx, ny]);
+    const i = queue[k];
+    for (let d = 0; d < around.length; d++) {
+      const n = i + around[d];
+      if (tiles[n] !== 1 || (steps[n] >= 0 && steps[n] <= steps[i])) continue;
+      if (steps[n] < 0) {
+        steps[n] = steps[i] + 1;
+        queue.push(n);
       }
-      nearest[ny][nx] |= nearest[y][x];
+      nearest[n] |= nearest[i];
     }
   }
 
@@ -382,11 +445,15 @@ function facingDomains(walkable: boolean[][], domains: number[][], count: number
     for (const a of met) for (const b of met) if (a !== b) facing[a].add(b);
   };
   const seen = new Set<number>();
+  let last = 0;
   for (let y = 0; y < gridH; y++) {
     for (let x = 0; x < gridW; x++) {
-      for (const [nx, ny] of [[x + 1, y], [x, y + 1]]) {
-        if (!inBounds(nx, ny, gridW, gridH)) continue;
-        const bits = nearest[y][x] | nearest[ny][nx];
+      const i = at(x, y);
+      for (const n of [i + 1, i + w]) {
+        if (tiles[n] === 2) continue;
+        const bits = nearest[i] | nearest[n];
+        if (bits === last) continue;
+        last = bits;
         if (seen.has(bits)) continue;
         seen.add(bits);
         meet(bits);
@@ -398,26 +465,43 @@ function facingDomains(walkable: boolean[][], domains: number[][], count: number
 
 // An invariant for every domain such that no two that face each other share
 // one, found by trying the values in turn and stepping back out of dead ends.
-// The three lowest are tried alone first, and the fourth enters only where
-// the domains cannot be told apart without it -- four that all meet each
-// other, say. Then it is still the last one tried, so the high invariant is
-// the rare one.
+// The domain with the most neighbours that already have theirs comes next, and
+// of those the one that faces the most: the tightest choices are made while
+// there is still a choice, so a dead end shows at once instead of after every
+// domain in between has been tried through. The three lowest values are tried
+// alone first, and the fourth enters only where the domains cannot be told
+// apart without it -- four that all meet each other, say. Then it is still the
+// last one tried, so the high invariant is the rare one. An assignment that
+// exists is found within some hundred placements, so a search that runs past
+// its budget is given up, and the map rolled again.
+const PLACEMENTS_TRIED = 300;
 function invariantsFor(facing: Set<number>[]): number[] | null {
+  const order: number[] = [];
+  const left = new Set(facing.keys());
+  while (left.size) {
+    const rank = (domain: number) => [...facing[domain]].filter((other) => !left.has(other)).length * (facing.length + 1) + facing[domain].size;
+    const next = [...left].reduce((best, domain) => (rank(domain) > rank(best) ? domain : best));
+    order.push(next);
+    left.delete(next);
+  }
+
   const most = DOMAIN_PALETTE.length / TINTS_PER_INVARIANT;
   for (let values = most - 1; values <= most; values++) {
-    const given: number[] = [];
-    const place = (domain: number): boolean => {
-      if (domain === facing.length) return true;
-      const order = shuffled([0, 1, 2]).concat([3]).slice(0, values);
-      for (const invariant of order) {
-        if (given.some((other, i) => other === invariant && facing[domain].has(i))) continue;
-        given.push(invariant);
-        if (place(domain + 1)) return true;
-        given.pop();
+    const given: (number | undefined)[] = facing.map(() => undefined);
+    let budget = PLACEMENTS_TRIED;
+    const place = (k: number): boolean => {
+      if (k === order.length) return true;
+      if (budget-- <= 0) return false;
+      const domain = order[k];
+      for (const invariant of shuffled([0, 1, 2]).concat([3]).slice(0, values)) {
+        if ([...facing[domain]].some((other) => given[other] === invariant)) continue;
+        given[domain] = invariant;
+        if (place(k + 1)) return true;
       }
+      given[domain] = undefined;
       return false;
     };
-    if (place(0)) return given;
+    if (place(0)) return given as number[];
   }
   return null;
 }

@@ -10,12 +10,9 @@ import type { AccentTile } from '../scenes/overworld/terrain/types';
 // The Mean Fields' dense summer canopy (terrain/materials/forest.ts), and
 // the only wood in the game.
 //
-// Trees stand up off the ground plane, unlike every other terrain treatment,
-// which is flat by rule. They can, because the terrain sweep paints
-// far-to-near: a crown drawn upward from its own tile covers rows beyond it,
-// which is the occlusion a standing object should have, and costs nothing --
-// no depth buffer, no repaint pass. `TREE_HEIGHT` is the whole of it; at zero
-// a tree collapses into a flat canopy blob on its tile.
+// Trees stand up off the ground: a crown drawn upward from its own tile covers
+// the rows beyond it. At a `TREE_HEIGHT` of zero a tree collapses into a flat
+// canopy blob on its tile.
 const TREE_HEIGHT = 1;
 
 // A tile's width on screen at unit depth scale, so a tree is sized against
@@ -67,12 +64,6 @@ export function hasTree(gx: number, gy: number): boolean {
 // the mean of its two colours, and the trunk has faded out by the time the
 // blob takes over (TRUNK_FADE_DETAIL): what changes on the switch is the
 // notches between the lobes, at under half strength.
-//
-// The battle arena's stand uses `detail` as its distance control and is seen
-// from one spot, so nothing in it switches tier in view. Its far rows take a
-// plainer crown on purpose, one lit cap over the shaded mass, and its
-// furthest a smaller blob: a far row drawn at the near row's fidelity is what
-// makes a wood look like wallpaper (BattleScene.arenaAccentTile).
 const CROWN_SILHOUETTE_DETAIL = 0.45;
 // The trunk is at full strength above this much `detail` and gone at
 // CROWN_SILHOUETTE_DETAIL, fading in between.
@@ -156,11 +147,9 @@ function crownOutline(steps: number): TriangulatedPoints {
 
 // How far a tree's foot is thrown off its tile's centre, in tiles: across the
 // tile and along it. Both stay under half a tile either way, so a tree stands
-// on its own tile, never on the road beside it (terrain/standing.ts). The
-// battle arena's stand takes the same throw on screen, less deep.
+// on its own tile, never on the road beside it (terrain/standing.ts).
 const JITTER_LANE = 0.9;
 const JITTER_AHEAD = 0.8;
-const JITTER_ARENA_DOWN = 0.7;
 
 // The top of the tallest crown above the tree's foot, and the furthest the
 // crown reaches to either side of it, in units of `size`: the trunk, the
@@ -180,14 +169,14 @@ export function drawTree(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
   const jy = hash(gx, gy, 2) - 0.5;
   // The tree's foot is one point of the ground, fixed on its tile, and the
   // tree is placed and sized by that point's own projection.
-  const foot = standingPoint(tile, jx * JITTER_LANE, jy * JITTER_AHEAD, jx * JITTER_LANE, jy * JITTER_ARENA_DOWN, TREE_FOOT_REACH);
+  const foot = standingPoint(tile, jx * JITTER_LANE, jy * JITTER_AHEAD, TREE_FOOT_REACH);
   const x = foot.x;
   const base = foot.y;
   const u = TILE_PX * foot.scale;
   const size = (0.6 + hash(gx, gy, 4) * 0.85) * u;
   // The ground layer, or the layer over the player's crystal for a tree that
   // stands in front of it.
-  const g = standingLayer(ground, tile, foot, TREE_HALF_WIDTH * size, base - TREE_TOP * size * TREE_HEIGHT);
+  const g = standingLayer(ground, foot, TREE_HALF_WIDTH * size, base - TREE_TOP * size * TREE_HEIGHT);
   if (!g) return;
   const trunkH = 0.3 * size * TREE_HEIGHT;
   const crownY = base - trunkH - 0.16 * size * TREE_HEIGHT;
@@ -198,17 +187,15 @@ export function drawTree(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
   const air = depth * 0.8;
   const alpha = style.alpha * detail * standingAlpha;
 
-  const arena = tile.lane === null;
-  if (detail < CROWN_SILHOUETTE_DETAIL || (!arena && size < SMALL_TREE_PX)) {
+  if (detail < CROWN_SILHOUETTE_DETAIL || size < SMALL_TREE_PX) {
     // One blob in the mean of the two crown colours, with no trunk: at this
     // strength the trunk is a thread the haze has already taken.
     g.fillStyle(blend(blend(style.canopyShade, style.canopy, 0.5), haze, air), alpha);
-    if (arena) ellipse(g, x, crownY, 0.46 * size, 0.34 * size);
-    else ellipse(g, x + CROWN_BOX.x * size, crownY + CROWN_BOX.y * size, CROWN_BOX.w * size, CROWN_BOX.h * size);
+    ellipse(g, x + CROWN_BOX.x * size, crownY + CROWN_BOX.y * size, CROWN_BOX.w * size, CROWN_BOX.h * size);
     return;
   }
 
-  const trunkFade = arena ? 1 : Math.min(1, (detail - CROWN_SILHOUETTE_DETAIL) / (TRUNK_FADE_DETAIL - CROWN_SILHOUETTE_DETAIL), grownIn(size));
+  const trunkFade = Math.min(1, (detail - CROWN_SILHOUETTE_DETAIL) / (TRUNK_FADE_DETAIL - CROWN_SILHOUETTE_DETAIL), grownIn(size));
   g.fillStyle(blend(style.trunk, haze, air), alpha * trunkFade);
   g.fillRect(x - 0.035 * size, base - trunkH, 0.07 * size, trunkH + 0.02 * size);
 
@@ -219,18 +206,12 @@ export function drawTree(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
   g.fillStyle(blend(style.canopyShade, haze, air), alpha);
   ellipse(g, x, crownY + 0.05 * size, 0.46 * size, 0.32 * size);
   g.fillStyle(blend(style.canopy, haze, air), alpha);
-  if (arena && detail < 1) {
-    // A far row of the arena's stand: one cap over the shaded mass carries
-    // the crown.
-    ellipse(g, x, crownY - 0.04 * size, 0.4 * size, 0.28 * size);
-    return;
-  }
   // The three lobes as one shape (CROWN_OUTLINES). Sized off the widest lobe,
   // so the point count tracks what the crown actually spans on screen.
   const outline = crownOutline(ellipseSteps(0.55 * size, 0.35 * size));
   fillPlacedPolygon(g, outline, x, crownY, size);
   // The sun on the crown's upper right, on a tree near enough to show it.
-  if (size > LIT_CROWN_PX || arena) {
+  if (size > LIT_CROWN_PX) {
     g.fillStyle(blend(blend(style.canopy, 0xf2e27a, 0.32), haze, air), alpha * 0.8);
     ellipse(g, x + 0.045 * size, crownY - 0.165 * size, 0.2 * size, 0.1 * size);
     ellipse(g, x + 0.155 * size, crownY - 0.045 * size, 0.14 * size, 0.075 * size);
@@ -252,10 +233,10 @@ const grownIn = (size: number) => Math.min(1, Math.max(0, (size - SMALL_TREE_PX)
 // world stands on the right.
 export function castTreeShadow(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { gx, gy, depth, detail } = tile;
-  if (detail <= 0 || tile.lane === null || !hasTree(gx, gy)) return;
+  if (detail <= 0 || !hasTree(gx, gy)) return;
   const jx = hash(gx, gy, 1) - 0.5;
   const jy = hash(gx, gy, 2) - 0.5;
-  const foot = standingPoint(tile, jx * JITTER_LANE, jy * JITTER_AHEAD, 0, 0, TREE_FOOT_REACH);
+  const foot = standingPoint(tile, jx * JITTER_LANE, jy * JITTER_AHEAD, TREE_FOOT_REACH);
   const size = (0.6 + hash(gx, gy, 4) * 0.85) * TILE_PX * foot.scale;
   if (size <= SMALL_TREE_PX) return;
   g.fillStyle(0x04140a, 0.34 * detail * grownIn(size) * (1 - depth * 0.8));
@@ -266,9 +247,9 @@ export function castTreeShadow(g: Phaser.GameObjects.Graphics, tile: AccentTile)
 export function drawBush(ground: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { gx, gy, depth, haze, detail } = tile;
   if (detail <= 0) return;
-  const foot = standingPoint(tile, (hash(gx, gy, 1) - 0.5) * 0.7, (hash(gx, gy, 2) - 0.5) * 0.6, 0, 0, 0.2);
+  const foot = standingPoint(tile, (hash(gx, gy, 1) - 0.5) * 0.7, (hash(gx, gy, 2) - 0.5) * 0.6, 0.2);
   const u = TILE_PX * foot.scale;
-  const g = standingLayer(ground, tile, foot, 0.3 * u, foot.y - 0.3 * u);
+  const g = standingLayer(ground, foot, 0.3 * u, foot.y - 0.3 * u);
   if (!g) return;
   const air = depth * 0.8;
   const solid = detail * standingAlpha;

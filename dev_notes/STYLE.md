@@ -85,16 +85,23 @@ What this means in practice:
   frames with and without it on the same seed, not a judgement that it "should
   be cheap". Claims about performance without a measurement are not claims.
 - **Draw distance is not optional.** Anything drawn per tile rides the existing
-  falloff (`AccentTile`'s `depth`, `haze` and `detail`) and stops being drawn
-  before the horizon. The overworld trees are the precedent: their falloff
-  exists because drawing them all the way out was not affordable.
+  falloff (`AccentTile`'s `depth`, `haze` and `detail`) or is kept by the graphics
+  card (next rule). Every object that is seen from far away has cheaper shapes for
+  the distance.
 - **Prefer the cheap suggestion to the real simulation.** Suggest a reflection
   with a few soft shapes rather than mirroring a scene; suggest depth with
-  shading rather than geometry. The engine draws flat ground for the same
-  reason.
+  shading rather than geometry, unless the geometry can be built once and kept.
 - **Per-frame work is the budget; build-once work is nearly free.** An effect
   computed once when a scene or panel is built costs almost nothing; the same
   effect recomputed every frame is what ends up being cut.
+- **The land is built once and kept by the graphics card.** Under WebGL each row of
+  the overworld's ground, with its banks, its edges, its shadows and everything that
+  stands on it at a distance, is turned into triangles once and stays in the card's
+  memory. The camera, the heights, the air and the wind are worked out by the card, so
+  a frame of walking costs the processor little more than what is near or moves. Rows
+  ahead are built in small slices before they are needed. A new thing in the land goes
+  into the kept land unless it really changes on every frame. The Canvas renderer has no
+  such memory: there the land is level, drawn on each frame, and thinner far off.
 - **Know what a Phaser draw call costs before reaching for it.** Phaser
   tessellates a Graphics object's whole command list when it renders it. Under
   WebGL the game keeps the result for as long as the object does not change
@@ -153,10 +160,9 @@ What this means in practice:
     filled ellipse is `fillOval`, and `strokeEllipse` takes `ellipseSteps` as
     its `smoothness`. A live rounded rect goes through `art/shapes.ts`'s
     `fillRoundedRect`/`strokeRoundedRect`, a quarter of that count a corner.
-- **Art that is drawn again every frame goes through a `FastGraphics`.** The
-  overworld's terrain is cleared and repainted on every frame the camera
-  moves, three to seven thousand triangles of it, and a plain Graphics would
-  tessellate all of it a second time at render. `art/fastGraphics.ts`'s
+- **Art that is drawn again every frame goes through a `FastGraphics`.** What
+  moves or is near in the overworld's terrain is cleared and repainted on every
+  frame, and a plain Graphics would tessellate all of it a second time at render. `art/fastGraphics.ts`'s
   `addFastGraphics` gives a Graphics whose calls write their triangles
   directly, and whose frame is one copy. World 10's reflection in the event
   horizon, a net of links and nodes that sways on every frame, is drawn the
@@ -587,8 +593,8 @@ under one figure reads as floating even when neither is wrong on its own.
   `scenes/overworld/projection.ts`'s `gridW()`/`gridH()`, which `OverworldScene` sets
   from the grid it is about to draw. Each of the 10 worlds has its own map *shape*
   (`world/mapgen.ts` dispatching to
-  `world/generators/world1.ts` .. `world10.ts`, see CODEMAP.md) -- a wandering corridor is
-  only world 2/6/9's own base motif, not a look shared by all ten. Every shape still
+  `world/generators/world1.ts` .. `world10.ts`, see CODEMAP.md), with one motif that is its physics and outlines that wind like natural
+  ones, except in the Stone Lattice, which is straight and periodic. Every shape still
   obeys the same two rules regardless: no walkable segment is ever narrower than 2 tiles (so
   a wild-encounter tile spawned on the path can never fully block it), and the world's
   guardian tile (`mid`) is a forced, verified articulation point -- every route from the
@@ -634,10 +640,9 @@ under one figure reads as floating even when neither is wrong on its own.
   say it. The first is a step: the walkable ground stands above everything else, and the side of
   it is in view wherever it faces the camera (the **bank**, "Smoothed ground" below). The second is
   what lies beyond, which is a real substance and not a colour: a wood, scree, flood water, the
-  sea, the depth of a canyon, lava. For the renderer all of it lies on one plane, with no height
-  field and no elevation anywhere in the collision grid; the step is painted under the road's edge
-  and the canyon under the whole road.
-- **Things stand on that plane.** A tree, a column, a boulder, an ice serac, a clump of reeds is an object on
+  sea, the depth of a canyon, lava. The grid the player walks on knows of no elevation; heights belong
+  to the picture alone ("Smoothed ground" below).
+- **Things stand on the ground.** A tree, a column, a boulder, an ice serac, a clump of reeds is an object on
   its tile, the same as a guardian or a door. Each one stands on a fixed point of its own tile's
   ground and is sized by that point's distance, so it moves on screen exactly as the ground under
   it does and leaves the frame by the bottom edge with it. All of the ground is painted first,
@@ -655,7 +660,7 @@ under one figure reads as floating even when neither is wrong on its own.
   toward a `regionColor` domain where the tile belongs to one) and lays on what the biome's
   `wallTheme` calls for (`art/biomes.ts`, resolved per-tile via `biomeOverride` above; see the
   Biomes table below). A tile's accents fade over the last stretch before the end of the draw
-  distance, where the painted far land takes over:
+  distance:
   - **'forest'** (the Mean Fields, world 1): dense summer canopy, drawn as a wood rather than
     a hazard -- no glow, no motion. Its tree sprites are the game's one shared terrain sprite
     (`art/trees.ts`). A tree keeps its three-lobe crown through the depth fade and becomes a single
@@ -707,8 +712,8 @@ under one figure reads as floating even when neither is wrong on its own.
   - **'ice'** (the Vortex Glacier, world 5): dark melt water round the sheet, with pale floes
     drifting on it near the player and seracs of blue-white ice standing in it, plus the
     vortex pits punched through the sheet. A pit is an Abrikosov vortex drawn whole rather
-    than tile by tile (`drawVortices`, called from `drawTerrain` after the tile pass and
-    under the atmosphere, over the disc the generator punched and kept blocked): a bowl of
+    than tile by tile (`drawVortices`, called from `drawTerrain` with the row of its near rim,
+    over the disc the generator punched and kept blocked): a bowl of
     nested darkening discs from the rim in, two faint closed streamlines, four pale
     streamlines spiralling from the rim into the core -- widest and brightest at the core,
     decaying outward over the penetration depth -- and the core itself, dark where the
@@ -731,13 +736,14 @@ under one figure reads as floating even when neither is wrong on its own.
     blue in the trough, which are the two signs of the transverse spin. Foam stands where a crest breaks,
     more of it the nearer the shore, and a wash runs up the wet sand with every swell and back.
     There is no other colour in it. A tide pool is the same water with ripples and no swell.
-  - **'canyon'** (the Entangled Canyon, world 7): the depth under the road, painted whole before
-    the ground (`terrain/materials/canyon.ts`). The walkable islands stand on columns of banded
+  - **'canyon'** (the Entangled Canyon, world 7): the depth under the road, with all of its rock
+    under the road's own surface (`terrain/materials/canyon.ts`). The walkable islands stand on columns of banded
     sandstone, the bridges between them are rock, and free pillars stand round the road, some
     joined to a neighbour by a natural arch and some alone. The sun is low, so every face is
     either gold or in deep red shade, the strata run level through all of the rock, and the
-    depth goes over into warm haze. No rock ever rises above the road's own plane, so nothing of
-    it hides the way.
+    depth goes over into warm haze. Beside the road the rock stays under the road's own level,
+    and farther out the pillars rise over it, so the player walks between tops and hides nothing
+    of the way.
   - **'lakes'** (the Screened Lakes, world 8): still water that mirrors the evening sky, violet
     with streaks of rose. Small islets with a few spruces stand in it, each over its own dark
     reflection (`terrain/materials/lakes.ts`), and clumps of dark reeds rise from the water with
@@ -765,8 +771,7 @@ under one figure reads as floating even when neither is wrong on its own.
     links streaming up into it, all taking the player's color as they close -- and inside it a
     network in the player's own silhouette, inverted (`OverworldScene`'s mirror ghost). It fades
     in with the boss and is capped so its top edge clears the world-name plate. The battle
-    arena's stand is the same network across its receding rows, linked row to row and sparking
-    on the frozen clock, with no event horizon -- that belongs to the walk up to the pass.
+    arena has the same network and no event horizon -- that belongs to the walk up to the pass.
   A ground-tile fill itself (walkable or off-path, accented or `regionColor`-tinted) is a
   single flat color per tile, not a per-tile diagonal-facet/gradient shading -- floors read
   better flat; don't add such shading without asking first.
@@ -799,20 +804,28 @@ under one figure reads as floating even when neither is wrong on its own.
     its depth the near lip hides the foot of the far side. The canyon's walls are its own rock
     and it has no other bank. Along the lip runs a thin **rim light** in a pale tint of the
     biome's path color, which also keeps the walkable region's own shape readable further into
-    the distance than its fill alone manages. Both end at 70% of draw distance.
-  - **Depth haze** lies over the ground as one ramp down the screen (`sky.ts`'s
-    `drawGroundFog`), since on a plane a row of the screen is one distance. So the fog has no step
-    from tile to tile, and whatever lies or stands on the ground takes the air of its own distance.
-    Every such wash is painted as *abutting gradient bands*, never as overlapping ones: two
+    the distance than its fill alone manages.
+  - **The land has heights** (`terrain/relief.ts`). One height per tile corner, worked out once
+    per map, moves the ground and everything on it up or down the screen, and the camera goes up
+    and down with the player, so the crystal stays where it is in the frame. Each world has its
+    own landform: how far the whole country swells, how high its hills are and how sharp, how deep
+    its hollows, whether its slopes are stepped, and in a world of liquid how far off the other
+    shore lies. The hills are low beside the road and rise away from it, and close in at the
+    two passes. No hill reaches over the line from the camera to a piece of road in sight,
+    liquid is level, and the land takes light from its slope while the walkable ground does not.
+  - **Depth haze** belongs to the ground itself: every piece of land carries the air of its own
+    distance, and so does whatever lies or stands on it, so the fog has no step from tile to
+    tile. On the level land of the Canvas renderer it is one ramp down the screen
+    (`sky.ts`'s `addGroundAir`), since on a plane a row of the screen is one distance. A wash that is
+    painted is painted as *abutting gradient bands*, never as overlapping ones: two
     translucent rects sharing a scanline blend twice there and draw a bright line at every
     seam.
   - **The ground plane always reaches the skyline** (`dev_notes/WORLDS.md` §4 is the spec).
     Terrain is repeated in depth past the grid's far edge the same way it is repeated sideways
-    past the left and right edges, so a world never visibly terminates. The repetition stops where
-    the depth fog saturates, beyond which nothing is distinguishable anyway, and it stops on any
+    past the left and right edges, so a world never visibly terminates. The repetition stops at
+    the end of the draw distance, where the air has nearly all of it, and it stops on any
     row whose projected thickness has fallen under a pixel, since such rows only alias and crawl
-    as the camera moves. From there the painted far land stands on the skyline ("The horizon"
-    below).
+    as the camera moves. Past it stand mist and landmarks ("The horizon" below).
   - **The ground reaches both frame edges at every depth.** How wide the ground has to be
     painted depends on how far away it is: the projection shrinks a tile-width toward the
     vanishing point, so a lane window that fills the frame up close covers a narrowing wedge in
@@ -841,13 +854,13 @@ under one figure reads as floating even when neither is wrong on its own.
     no outline, so the gate reads as a pool of light rather than a hard rectangle laid over a
     floor whose every other edge curves.
   - Where the camera stands close enough to the grid's left/right edge that the visible lane
-    window reaches past it, **margin columns** (`terrain/paint.ts`'s `drawMarginColumns`) continue
+    window reaches past it, **margin columns** (`terrain/paint.ts`'s `drawMargin`) continue
     each row's edge tile off-grid -- same biome, same `regionColor` tint, same terrain accent,
     but always as impassable ground -- so the world runs to the frame edge instead of stopping
     on a stair-stepped strip of bare backdrop. The grid-edge boundary of a walkable edge tile
     is already part of the traced contour (the trace treats out-of-grid as impassable), so the
     floor side keeps its usual curve, bank and rim against those columns. **Margin rows**
-    (`drawMarginRows`) are the same idea in depth, with one deliberate difference: they repeat
+    (`drawRowBeyond`) are the same idea in depth, with one deliberate difference: they repeat
     the far edge row's terrain *kind* as well as its color, so the path repeats with it, and
     the trace is fed the far edge row's walkability for every row beyond it so no boundary
     curve, bank or rim is drawn across a road that continues.
@@ -876,11 +889,9 @@ under one figure reads as floating even when neither is wrong on its own.
 - Decoration (flowers / crystal glints) is placed in the off-path terrain only, not on
   walkable tiles -- those are reserved for wild encounters and qumatessence pickups.
 - Qumatessence tokens are scattered across a handful of walkable tiles per map
-  (`world/generators/shared.ts`'s `scatterTokens`), preferring an actual dead-end tile (a
-  branch/spur tip, degree 1 in the walkable graph) when that world's shape has any, falling
-  back to any other tile on the route otherwise -- so the original "reward sits at the end of a detour"
-  read survives for the worlds that still build literal dead ends, without requiring every
-  shape to have one.
+  (`world/generators/shared.ts`'s `scatterTokens`), on ground that is a detour when the
+  shape has enough of it, meaning that the way from start to goal by that tile is clearly
+  longer than the shortest one. So a pickup is a reason to leave the straight way.
 - Nothing ever materializes in frame. Wild crystals and qumatessence both come back as a
   world is walked (DESIGN.md §2's "Respawning"), and every one of them is placed beyond the
   far edge of the drawn world, ahead of the player, so the only way to meet one is to watch
@@ -923,11 +934,11 @@ under one figure reads as floating even when neither is wrong on its own.
 Per-world skin: the two sky colours, off-path ground color, on-path trail color, which floor motif
 the world would carry and how much of the route would show it (behind `GROUND_MOTIFS_ENABLED`, off
 by default -- see "Overworld path" above), fog blend target, the colour of the light that falls on
-its ground (`light`, read by the battle arena) and the colour and side of the light it throws on a
+its ground (`light`, read by the guide's pictures) and the colour and side of the light it throws on a
 crystal's edge (`rim`, "Crystal sprites" below), whether clouds render and how fast they drift, the
 dim tone of its land from afar (`hillColor`), and (see "Overworld path" above) what the
-off-path terrain actually *is* -- `wallTheme`. The painted sky and the far land of each world are
-`art/skyPainting.ts`'s ("The horizon" below).
+off-path terrain actually *is* -- `wallTheme`. The painted sky of each world is
+`art/skyPainting.ts`'s and its landmarks are `art/landmarks.ts`'s ("The horizon" below).
 
 ### The three rules every world is judged against first
 
@@ -1011,31 +1022,40 @@ path is what keeps a bulk from ever reading as walkable ground.
 
 `dev_notes/WORLDS.md` §4 is the spec; this is the visual rule it comes out as.
 
-**Land ends and sky begins on the skyline**, `SKYLINE_Y` in `scenes/overworld/projection.ts`,
-a bit over a third of the way down. The projection's own horizon, where its rows converge, lies higher
-(`HORIZON_Y`), so the last row of ground reaches the skyline with a little thickness left and
-no row is ever a hairline. The camera looks *down* onto the ground plane, which owns the rest of
-the frame, and the sky is the strip above.
+**Everything on the horizon has a place on the ground.** The next world is seen from afar
+because it is there, and the walk brings it nearer. Nothing on the skyline grows, moves or
+fades as a function of the route, except the air and the sky, which have no place.
 
-**Sky and far land are paintings** (`art/skyPainting.ts`, shown by
-`scenes/overworld/farLand.ts`). Each is painted once into a texture when the world is entered, so
-it can be soft and detailed and costs one image a frame. The overworld and the battle arena stand under
-the same ones.
+**Land ends and sky begins on the skyline**, `SKYLINE_Y` in `scenes/overworld/projection.ts`,
+a bit under a third of the way down. The projection's own horizon, where its rows converge, lies higher
+(`HORIZON_Y`), so the last row of ground reaches the skyline with a little thickness left and
+no row is ever a hairline. The camera looks *down* onto the ground, which owns the rest of
+the frame, and the sky is the strip above. A hill in the distance may stand over the skyline.
+
+From the back to the front stand the sky, the landmarks, the banks of mist and the land.
 
 - **The sky** runs from the world's own zenith to a foot colour on the skyline, with what lights
   it: a sun with its glow, clouds lit from the sun's side, a storm deck, an overcast, an aurora,
   an afterglow. Worlds 1 to 3 have a high sun, the Vortex Glacier a pale disc behind the overcast, the
   Entangled Canyon the last one, low and gold. No other world has a sun.
-- **The far land** is the world's own surround going on to the end of sight: rows of it climb onto
-  the skyline, each smaller, lower in contrast and deeper in the air than the one before, until
-  the last is hardly more than a change in the air. Crowns of a wood, a colonnade, low stone
-  plateaus, heath under hanging rain, seracs with a lit and a dark face, rock stepping down into a
-  sea with the aurora on it, buttes and pillars, low hills with spits of spruce mirrored in the water, two
-  volcanoes over burning ridges, the network.
+  It is a painting, made once into a texture when the world is entered (`art/skyPainting.ts`),
+  so it can be soft and detailed and costs one image a frame.
+- **The landmarks** (`art/landmarks.ts`, placed by `farLand.ts`'s `addHorizon`) are the world's
+  surround at the size of a mountain: wooded hills, colonnades of one or two storeys, bare rises
+  with dead trees, ice peaks, basalt prisms with the aurora on their tops, buttes, low
+  hills with spruce on their backs, burning ridges and volcanoes, the network grown up into the
+  air. Each is a painting of one object standing on its foot, and there are four variants of
+  each. They stand beside the road at places counted from their world's entrance, in this
+  world and past its pass in the next, and are drawn where the camera's projection puts them.
+  The land curves away, so what is far stands lower behind the skyline and comes up on the walk.
+  The colour of the air is mixed into each, more of it the farther off it is.
+- **The mist** is eight soft banks at three distances, which slide against the landmarks behind
+  them and drift a little by themselves. The feet of the landmarks stand in it, so nothing is
+  seen to float or to be cut off.
 
 **Sky, mist and ground are one atmosphere**, and the skyline is a location inside it rather
 than a boundary between two pictures. The foot of the sky, the mist that stands on the skyline, the
-end of the ground's fog and the air the far land is drowned in are one colour (`sky.ts`'s
+end of the ground's fog and the air over the landmarks are one colour (`sky.ts`'s
 `skylineAir`), and all of them move with it together near a pass. Every falloff is smoothstepped,
 since the eye finds the place where a gradient *stops changing* as readily as it finds an edge.
 
@@ -1044,30 +1064,25 @@ land: heaps of ellipses on one low base, opaque, with a shaded underside and a l
 five shapes and no two in one sky share one, and a smaller cloud reads as a farther one, so it
 goes slower.
 
-**The horizon walks toward the player.** On the way through a world the *next* world's far land
-comes up behind this one's: nothing at the entrance, then a small pale shape, then larger, higher
-and clearer, until at the pass this world's far land has sunk under the skyline and the next one
-stands there in full. Its sky comes with it over the lower part of the sky only, without its sun, and
-the air goes over at the same time. All of it follows the share of the route behind the player
-and holds no matter whether the pass is open. The three pictures only move, grow and
-fade, so the walk costs nothing to paint. The same land, seen from inside the next
-world, is that world's own.
+**The next world's sky comes with the last third of the route**, over the lower part of the sky
+only and without its sun, and the air goes over at the same time. It follows the route and holds no
+matter whether the pass is open.
 
-**The adjacency rule: adjacent far lands must differ in shape-language or sky-activity, never
-in hue alone.** The air already guarantees that hue shifts; this catches the case where hue is
-*all* that shifts, and it is checked in the middle third of each world, where both stand in one
+**The adjacency rule: adjacent distant selves must differ in shape-language or sky-activity,
+never in hue alone.** The air already guarantees that hue shifts; this catches the case where hue
+is *all* that shifts, and it is checked in the middle third of each world, where both stand in one
 frame. Two pairs are requirements rather than suggestions. **Winding Borders to Storm Flats** are
-both flat, so the difference is the sky: a dark deck with hanging rain and arc-flashes against
+both low, so the difference is the sky: a dark deck with arc-flashes against
 stepped plateaus under racing cloud. **Vortex Glacier to Broken Coast** are both cold and dark, so
-the shape separates them: sharp random seracs against regular blocks that step down into dead-flat sea.
+the shape separates them: sharp random ice peaks against regular blocks over dead-flat sea.
 
-Three rules govern how a far land is painted:
+Three rules govern a landmark:
 
-- **It is more of the surround, never a hill.** A generic ridge in ten colours is the theming *not*
+- **It is the surround, never a hill.** A generic ridge in ten colours is the theming *not*
   made visible at distance.
-- **It goes into the air by rows.** The nearest row carries colour and two faces, the farthest one
-  value. A row that keeps its contrast at the skyline is a cut-out.
-- **It never outshines what stands on the road.** The far land is judged with the rival in the
+- **It goes into the air with distance.** Near by it has colour and two faces, far off it is one
+  value a little darker than the sky. One that keeps its contrast at the skyline is a cut-out.
+- **It never outshines what stands on the road.** It is judged with the rival in the
   pass, whose outline has to be the strongest thing in the upper half of the frame.
 
 An animated extra may stand on the skyline where a painting cannot say it (`art/horizons.ts`): the
@@ -1230,7 +1245,7 @@ strange links in World 8, drifting cloud occluding part of the pattern in World
   the last sun goes down; from World 8 on they stand over the whole world.
 - **Drawn under the mist on the skyline**, so how far a star fades is the
   atmosphere's answer and the field can use the whole sky.
-- **In the arena too** (`BattleScene.drawRealisticBackdrop`), at the stage of
+- **In the arena too** (`BattleScene.drawBackground`), at the stage of
   the world the fight is in and frozen with the rest of the once-painted
   backdrop, so a fight in World 10 is fought under the finished network.
 - **The finished network carries visibly more light** — brighter nodes, haloed,
@@ -2591,128 +2606,43 @@ world are shaped, since world N's start is world N-1's exit.
   itself, standing on the page as it stands in the pass and in the fight, and the pass plate
   paints that same golem: both on one screen would be the same body twice.
 
-## Battle backdrop (`BattleScene.drawRealisticBackdrop`)
+## Battle backdrop (`BattleScene.drawBackground`, `scenes/battle/arenaLand.ts`)
 
-- The arena backdrop is drawn once per battle entry (in `create()`, never per-frame), baked
-  into one texture (`art/bake.ts`) up to and including the last horizon veil, and shows **the
-  place on the map the fight started in**: the same ground, the same
-  impassable surround, the same skyline the player was just walking through, seen from
-  ground level. Which place that is comes from `BattleInitData.locale` (sampled by
-  `scenes/overworld/terrain/plan.ts`'s `sampleBattleLocale` over a 5x5 window around the
-  tile the player stood on): the tile's own biome supplies the palette, the dominant
-  off-path material around it decides which surround stands beyond the floor, the tile's
-  grid coordinates seed the arena and are handed to the material as its own `gx`/`gy`,
-  and the dominant domain tint is blended into the ground at 0.3. The world's own biome
-  answers all of it when a battle is entered without a locale.
-- Because it is painted once, it can afford to be a picture rather than a wash. Two
-  things carry it:
-  - **One projection for everything below the horizon.** Screen y = `R_HORIZON_Y` +
-    `R_FLOOR_K` / d, so a mark's size, the lateral spacing between marks and how many
-    fall in a row are all one over the same distance. That is a texture gradient, and it
-    is the depth cue a stack of vertical gradients cannot fake. `R_HORIZON_Y = 124` is
-    where the furthest ground meets the sky; `R_FLOOR_EDGE_Y = 172` is the walkable
-    floor's far edge, set above both fighters' ground contact (a crystal's shadow sits at
-    its own y + `SHADOW_DROP`, the wild opponent's lowest at 208) so both crystals stand
-    on walkable ground.
-  - **Air between the layers.** One `air` colour, the foot of the world's painted sky with a
-    tenth of `fogTarget` in it, is what every distance converges on, so the ground arrives at the
-    horizon in the colour the sky arrives at and the horizon is a place inside one atmosphere
-    rather than a seam between two. `drownAt(d)` is the single curve that answers how much
-    air stands in front of anything, floor, surround and stand alike. Mist is drawn as
-    veils *between* the receding rows, never as one coat over the finished picture: what
-    is behind a veil has to be dimmer than what is in front of it, or the mist is paint
-    rather than depth. No mist layer ever has an edge -- a hard horizontal line across the
-    full width is the highest-contrast thing that can be in the frame, higher than either
-    crystal.
-- Layers, back to front:
-  - **Sky**: the world's own painted sky ("The horizon" above), the one the player was walking
-    under, at the arena's skyline. Its sun stands in the middle of the frame, where the plates
-    leave room. The star network of the late worlds is drawn over it, except in the Entangled
-    Canyon, where the sun is up.
-  - **Ground plane** (`drawGroundPlane`, called for the impassable surround and the
-    walkable floor alike): strips at constant world spacing rather than a vertical
-    gradient, each drowned by its own distance. The plane's distance is capped rather than run to
-    the vanishing point, since past that the strips are thinner than a pixel.
-  - **Far land**: the world's **own**, the same painting its overworld has, with rows in front
-    that only a near view needs (`near`). The arena has no forward direction for a neighbour to
-    sit in, so what is far away here is more of the same world.
-  - **The surround standing on it** (`drawSurroundStand`): the world's own material from
-    `scenes/overworld/terrain/materials/` -- the Mean Fields' wood, the Stone Lattice's
-    colonnade, the Winding Borders' boulders, the Broken Coast's rock, the Screened Lakes'
-    reeds and islets, the Defect Scars' basalt and lava -- in six rows beyond the floor's far edge, each
-    further row smaller, more densely packed, deeper in the air, drawn into its own layer
-    at its own opacity and separated from the row in front by a veil of that air. Drawn
-    back to front, so nearer rows occlude further ones. The `AccentTile`s are synthesised
-    for a flat near view (the arena has no projection of its own), but their grid
-    coordinates come from the encounter's own tile, so whatever a material anchors to the
-    map -- which sublattice a Broken Coast boulder is on, where the Screened Lakes' moments
-    burn -- is what it was where the fight started. A fight started beside the coast's water
-    faces out to sea, so its stand is the sea drawn by the row (`drawSeaStandRow`): each
-    receding row one swell, from its light crest down to its dark trough. `R_MATERIALS` converts the arena's
-    per-row perspective scale into each material's own units, since a material sizes its
-    feature either as u = 90·s pixels or in raw `s` pixels and those two conventions are
-    orders of magnitude apart. The Entangled Canyon has nothing here: its buttes and pillars
-    belong to the painted far land.
-  - **The floor's far edge**: a Catmull-Rom polyline meandering a few pixels around
-    `R_FLOOR_EDGE_Y`, seeded off the encounter tile so the same spot always draws the same
-    edge. Drawn over the stand, so the near row of the surround stands behind the lip
-    rather than on it, with a stacked contact shadow under the stand and a thin lit lip on
-    the walkable side. A boundary ruled straight across the whole frame reads as
-    stagecraft, not terrain.
-  - **Floor surface** (`drawFloorTexture`): grain -- small marks on the same
-    one-over-distance rows, growing and thinning out as they come forward -- plus a few
-    scuffed lanes converging on the vanishing point (the route itself, running away from
-    the player), plus near-field clutter with the bit of shadow that puts it *on* the
-    ground. Nothing here is a shape the eye is meant to find; the depth is in the
-    *gradient* of it. All of it is held a few values off the floor it lies on, and it
-    fades out well before the floor's far end.
-  - **Value compression**: the walkable colour is pulled 0.3 toward the surround's before
-    anything else happens to it. Several worlds paint their route far brighter than the
-    ground around it, and a value break that wide across the whole frame is louder than either
-    crystal standing on it.
-  - **The world's light**: the ground is lit in the world's own `light`, warm under the sun of
-    the first three worlds, cold from the Storm Flats to the Broken Coast's aurora, gold in the Entangled Canyon, and
-    from the Defect Scars on the colour of what the world itself emits (the light rule). The floor takes 0.58 of it and the
-    impassable ground 0.35, plus one broad pool of it, strongest on the right. `litBy`
-    (`art/colors.ts`) moves the hue and keeps the luminance, so the ground can be rich in colour
-    while the crystals keep the contrast in value that they are found by. In the two
-    worlds with clouds the surround beyond the floor keeps 0.6 of its air, because their air is
-    pale and a wood drowned in all of it comes out as grey as the sky.
-  - **Mist over the floor's far edge**: a soft bank of air across the line where the floor ends,
-    so the floor runs out into the land behind it.
-  - **Haze**: two wide, faint air-coloured ellipses at the horizon on slow (21s/26s)
-    infinite yoyo drift tweens. With the world's motes, which drift here as they do on the road,
-    they are what moves: still air over a still landscape reads as a painting of one.
-  - **Frame shade**: the overworld's own, corners a little darker than the middle, so it only
-    ever dims the backdrop.
-  - **The shadow under each crystal**: one soft ellipse, dark under the point the crystal hovers
-    over and gone at its edge.
-- **Freezing.** The backdrop is painted at scene creation, so every animated material and
-  the star network are handed one fixed clock (`R_FROZEN_NOW`) rather than whatever millisecond
-  the battle happened to start on.
-- **What keeps it legible.** Richness is bought at high spatial frequency and spent
-  nowhere at low frequency: the arena's legibility gate (`npm run greyscale-check`)
-  squints at an 8x downscale, where fine grain averages away to nothing and only
-  large-scale value breaks compete with the crystals. So detail is fine, dense and close
-  in value to what it sits on; contrast is paid out through aerial perspective, which
-  costs contrast at exactly the distances the crystals are not standing at. Two earlier
-  treatments are kept switchable on `BACKDROP_MODE` for comparison on the same encounter:
-  `'layered'` (sky wash, seeded Catmull-Rom ridgelines, two flat ground bands) and
-  `'bands'` (four gradient bands meeting in the fog).
-- **Painted past the field's edges.** The realistic backdrop paints an overscan of
-  `OVERSCAN_X`/`OVERSCAN_Y` (190/110) on every side, so the camera pulled back for an
-  Ultimate (`ARENA_ZOOM_OUT`, "Attack effects" below), or held pulled back for the finale's
-  third stage (`QUANTUM_ARENA_ZOOM`, "Boss opponent in battle" below), looks at painted sky,
-  surround and floor rather than the canvas edge: the sky and the far land are painted that wide,
-  every veil and ground-plane fill spans the wider width, the floor carries on below
-  the field as a plane of its own, the floor's far edge runs on level past the field at the
-  height it reached its side, the star network runs on over all of it, and
-  the surround stand and the floor's stones get extra columns past the field drawn from RNGs
-  of their own. Everything the field itself shows is pixel-for-pixel what it would be
-  without the overscan (the seeded draws the field's tiles and stones take are untouched, and
-  the field's own ground strips are laid exactly where they were), which `visual-proof`'s
-  seeded before/after diff at zoom 1 is the check for. The two switchable treatments paint
-  the field alone.
+- **A fight takes place where it started.** The arena is the real place on the map, drawn by the
+  overworld's own renderer: the same ground with its heights and banks, the same trees, rocks and
+  water, the same landmarks on the horizon at the distance they have from there, and near a
+  pass the next world's land. It is not a set that resembles the world. The scene is handed the map
+  and the tile the player stood on (`ArenaPlace`); a fight that did not start on a map gets a place
+  in the middle of one of the world's own (`somePlace`).
+- **The camera stands a little nearer** than on the road. The overworld's frame lies on the arena
+  `ARENA_SCALE = 1.46` times larger, with its skyline at `ARENA_HORIZON_Y = 124`, which covers all
+  that the pulled-back camera sees.
+- **A clearing holds the two crystals.** The road is widened from in front of the frame past the
+  player's ground to the opponent's, with an outline that winds and is the same each time at one
+  place. A small pit that reaches into it is closed whole. So both crystals stand on walkable ground
+  wherever the fight is, and a crystal's shadow lies on the floor it hovers over. Beside a pass the
+  opponent stands in the pass, with the next world behind it.
+- **The floor is a little darker than the road** (`FLOOR_PULL = 0.16` toward the land beside it).
+  A road much paler than its land is the loudest thing in the picture, louder than the crystals and
+  their plates.
+- Layers, back to front: the world's painted sky, with its sun between the turn row and the
+  opponent's plate and, in the late worlds, the star network; the next world's sky as far as it has come;
+  the landmarks and the mist; at World 10's cliff the plane below it; the land and what stands on
+  it. All of it is drawn once per battle and baked into one texture (`art/bake.ts`), so a frame
+  pays for one image. Live above it are two wide, faint banks of haze drifting along the horizon
+  (21 s and 26 s), the frame shade, the world's motes, which drift here as they do on the road, and the
+  soft shadow under each crystal, dark under the point it hovers over and gone at its edge.
+- **Freezing.** Every animated material and the star network are handed one fixed clock
+  (`FROZEN_NOW`) rather than whatever millisecond the battle happened to start on.
+- **What keeps it legible.** The gate is `npm run greyscale-check`, which squints at the arena
+  at an 8x downscale, where fine grain averages away and only large-scale value breaks compete
+  with the crystals. So detail is fine and close in value to what it sits on, and contrast is
+  paid out through the air, which costs it at exactly the distances the crystals are not at.
+- **Painted past the field's edges.** The arena is painted `OVERSCAN_X`/`OVERSCAN_Y` (190/110)
+  past the field on every side, so the camera pulled back for an Ultimate (`ARENA_ZOOM_OUT`,
+  "Attack effects" below), or held pulled back for the finale's third stage
+  (`QUANTUM_ARENA_ZOOM`, "Boss opponent in battle" below), looks at sky and land rather than at the
+  canvas edge. The map goes on to the right by as much as the clearing needs.
 
 ## Boss opponent in battle (`scenes/BattleScene.ts`)
 

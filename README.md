@@ -77,17 +77,18 @@ domains you trace the boundary of in the topological world, an ice sheet you
 have to wind around a vortex pit to cross in the superconductivity world, a
 canyon you cross on ridges joined by bridges of rock in the entanglement world.
 Reaching the far end means reading that shape, not just holding one direction. Pickups of
-qumatessence (the in-game currency) are tucked along the way, often at a dead
-end worth the detour, and a world you have picked clean quietly refills as you
+qumatessence (the in-game currency) are tucked along the way, often off the
+road and worth the detour, and a world you have picked clean quietly refills as you
 walk it, always out of sight.
 
-The ten worlds are one road through one landscape. The path stands a step above
-the land around it, and that land looks less survivable with every world: summer
+The ten worlds are one road through one landscape. The road climbs low rises and
+dips into hollows, hills close in on it at both ends of a world, and it stands a
+step above the land beside it. That land looks less survivable with every world: summer
 forest, rows of stone columns, sunken plains of broken rock, a flood under a
 storm, black water between ice floes, broken rock and open sea, a canyon, lakes
 at dusk, a sea of lava, and at the end terrain that reshapes itself around you.
-As you walk, the next world rises on the horizon ahead, a little clearer with
-every step.
+The next world already stands on the horizon ahead, pale in the mist, and you
+walk toward it until you are in it.
 
 <table>
 <tr>
@@ -121,7 +122,8 @@ to the Nickel Oxide beside it.
 </tr>
 </table>
 
-**Battle.** Turn-based, speed-ordered by your crystal's Momentum stat, and the
+**Battle.** A fight takes place right where you met, with the same trees, water
+or rock around you. It is turn-based, speed-ordered by your crystal's Momentum stat, and the
 faster side doesn't just go first, it swings more than once a round if it's
 fast enough. Every swing is its own pick, so a fast crystal chooses a fresh
 move for each one. Every attack is a real quasiparticle, and every material

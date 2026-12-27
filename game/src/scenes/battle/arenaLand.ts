@@ -1,0 +1,202 @@
+import Phaser from 'phaser';
+import { BIOMES, getBiome } from '../../art/biomes';
+import type { Biome } from '../../art/biomes';
+import { CANVAS_H, CANVAS_W } from '../../config/screen';
+import { GOLD_ACCENT } from '../../ui/theme';
+import { addFastGraphics } from '../../art/fastGraphics';
+import { blend, hashSeed, seededRandom } from '../../art/colors';
+import { FOCAL, HORIZON_Y, LANE_PX } from '../../art/perspective';
+import { generateWorldMap } from '../../world/mapgen';
+import { PASS_HALF_WIDTH, scaleOfGrid } from '../../world/generators/shared';
+import type { GridPoint } from '../../world/mapgen';
+import { addHorizon, addNextSky } from '../overworld/farLand';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, setActiveGridDims } from '../overworld/projection';
+import { drawOverlook, drawSkyMotifs, forwardHazeBlend, overlookAt, routeShare, skylineAir } from '../overworld/sky';
+import { LandLayer, addLandLayer } from '../overworld/terrain/landMesh';
+import { dropOf } from '../overworld/terrain/landRows';
+import { drawTerrain } from '../overworld/terrain/paint';
+import { buildTerrainPlan } from '../overworld/terrain/plan';
+import type { TerrainSource } from '../overworld/terrain/plan';
+import { LEVEL_LAND, buildRelief, reliefSeed, setRelief } from '../overworld/terrain/relief';
+import type { TerrainView } from '../overworld/terrain/types';
+import { FIELD_W, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } from './hud';
+
+// The land of the arena: the place on the map the fight started in, drawn by the
+// overworld's own renderer. The camera stands a little nearer than it does on the
+// road, and the road is widened into a clearing that holds the two crystals.
+
+// Where a fight takes place.
+export interface ArenaPlace {
+  source: TerrainSource;
+  // The tile the player stands on.
+  at: GridPoint;
+  goal: GridPoint;
+  // The row the walk through the world begins on.
+  entrance: number;
+}
+
+// How the overworld's frame lies on the arena: this many times larger, with its
+// skyline at the arena's horizon. It covers all that the pulled-back camera sees
+// (BattleScene's OVERSCAN).
+const ARENA_SCALE = 1.46;
+export const ARENA_HORIZON_Y = 124;
+const X0 = FIELD_W / 2 - (CANVAS_W / 2) * ARENA_SCALE;
+const Y0 = ARENA_HORIZON_Y - SKYLINE_Y * ARENA_SCALE;
+
+// The ground under a point of the arena: lanes from the camera, and tiles ahead.
+function groundAt(x: number, y: number) {
+  const scale = ((y - Y0) / ARENA_SCALE - HORIZON_Y) / (CANVAS_H - HORIZON_Y);
+  return {
+    lane: ((x - X0) / ARENA_SCALE - CANVAS_W / 2) / (TILE_SCALE * LANE_PX * scale),
+    ahead: (FOCAL / scale - FOCAL) / TILE_SCALE - CAMERA_BACK_TILES,
+  };
+}
+const PLAYER_AT = groundAt(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP);
+const OPPONENT_AT = groundAt(OPPONENT_POS.x, OPPONENT_POS.y + SHADOW_DROP);
+// The clearing runs from in front of the frame past the player to the opponent.
+const CLEARING = [{ lane: 0, ahead: -4 }, PLAYER_AT, OPPONENT_AT];
+const CLEARING_REACH = 3.4;
+// Rows of ground kept between the clearing and the pass.
+const PASS_ROWS = 1;
+
+const toSegment = (lane: number, ahead: number, a: { lane: number; ahead: number }, b: { lane: number; ahead: number }) => {
+  const [u, v] = [b.lane - a.lane, b.ahead - a.ahead];
+  const t = Math.min(1, Math.max(0, ((lane - a.lane) * u + (ahead - a.ahead) * v) / (u * u + v * v)));
+  return Math.hypot(lane - a.lane - t * u, ahead - a.ahead - t * v);
+};
+
+// The tiles of the pit in the road that this tile belongs to, or none where it is
+// the open land beside the road, or a pit too large to go.
+const PIT_TILES = 40;
+function pitAt(walkable: boolean[][], x: number, y: number): GridPoint[] {
+  const found = [{ x, y }];
+  const seen = new Set([y * 1024 + x]);
+  for (const p of found) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const [nx, ny] = [p.x + dx, p.y + dy];
+      const there = walkable[ny]?.[nx];
+      if (there === undefined || found.length > PIT_TILES) return [];
+      if (there || seen.has(ny * 1024 + nx)) continue;
+      seen.add(ny * 1024 + nx);
+      found.push({ x: nx, y: ny });
+    }
+  }
+  return found;
+}
+
+// The map with the clearing in it, and where the camera stands on it. The map goes
+// on to the right by as much as the clearing needs.
+function clear(place: ArenaPlace) {
+  const { source, at, goal } = place;
+  const rand = seededRandom(hashSeed(`arena-${at.x},${at.y}`));
+  // At the map's left border the fight moves in as far as the clearing needs.
+  const camX = Math.max(Math.round(at.x - PLAYER_AT.lane), Math.ceil(CLEARING_REACH - PLAYER_AT.lane));
+  // Beside the pass the opponent stands in it, with the next world behind.
+  const camY = Math.max(at.y + Math.round(PLAYER_AT.ahead), goal.y + PASS_ROWS + Math.ceil(OPPONENT_AT.ahead + CLEARING_REACH));
+  const cols = source.walkable[0].length;
+  const more = Math.max(0, Math.ceil(camX + OPPONENT_AT.lane + CLEARING_REACH + 3) - cols);
+  const wider = <T>(rows: T[][], fill: (row: T[]) => T) => rows.map((row) => [...row, ...Array.from({ length: more }, () => fill(row))]);
+  const walkable = wider(source.walkable, () => false);
+  const regionColor = wider(source.regionColor, (row) => row[cols - 1]);
+  const biomeOverride = wider(source.biomeOverride, () => null);
+  const waves = Array.from({ length: 3 }, (_, i) => ({ k: 2 + i, phase: 2 * Math.PI * rand(), high: 0.5 / (1 + i) }));
+  const from = { x: Math.min(cols - 1, Math.max(0, at.x)), y: Math.min(walkable.length - 1, Math.max(0, at.y)) };
+  const open = (x: number, y: number) => {
+    walkable[y][x] = true;
+    regionColor[y][x] = source.regionColor[from.y][from.x];
+    biomeOverride[y][x] = source.biomeOverride[from.y][from.x];
+  };
+  for (let y = 0; y < walkable.length; y++) {
+    for (let x = 0; x < walkable[0].length; x++) {
+      if (walkable[y][x]) continue;
+      const [lane, ahead] = [x - camX, camY - y];
+      const off = Math.min(toSegment(lane, ahead, CLEARING[0], CLEARING[1]), toSegment(lane, ahead, CLEARING[1], CLEARING[2]));
+      const angle = Math.atan2(ahead - 6, lane - 2);
+      if (off > CLEARING_REACH + waves.reduce((sum, w) => sum + w.high * Math.sin(w.k * angle + w.phase), 0)) continue;
+      // A pit that reaches into the clearing goes whole, or a sliver of it stays.
+      for (const p of source.walkable[y]?.[x] === false ? pitAt(source.walkable, x, y) : []) open(p.x, p.y);
+      open(x, y);
+    }
+  }
+  return { camX, camY, cols, source: { ...source, walkable, regionColor, biomeOverride } };
+}
+
+// A place for a fight that did not start on a map: the middle of one of the
+// world's own.
+export function somePlace(world: number): ArenaPlace {
+  const start = { x: Math.floor(gridW() / 2), y: gridH() - 5 };
+  const map = generateWorldMap(gridW(), gridH(), start, world, scaleOfGrid(gridH()), 'metal');
+  const row = Math.round((map.mid.y + start.y) / 2);
+  const lanes = map.walkable[row].flatMap((open, x) => (open ? [x] : []));
+  return {
+    source: { ...map, midTile: map.mid, flowerMap: [], biome: getBiome(world), endsAtCliff: false },
+    at: { x: lanes[lanes.length >> 1] ?? map.mid.x, y: row },
+    goal: map.goal,
+    entrance: start.y,
+  };
+}
+
+// How far the floor's colour goes toward that of the land beside it. A road much
+// paler than its land is the loudest thing in the picture, louder than the crystals
+// and their plates (scripts/greyscale-check.mjs).
+const FLOOR_PULL = 0.16;
+const arenaBiome = (biome: Biome): Biome => ({ ...biome, path: blend(biome.path, biome.ground, FLOOR_PULL) });
+
+// Draws the land and what stands behind it, everything but the sky, and returns
+// the layers in their order. They are drawn once, at the moment `now`.
+export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPlace, playerColor: number, route: number[], now: number) {
+  const { camX, camY, cols, source } = clear(place);
+  const { goal, entrance } = place;
+  const biome = arenaBiome(source.biome);
+  const ahead = routeShare(camY, entrance, goal.y);
+  const from = scene.children.length;
+
+  setActiveGridDims(cols, source.walkable.length);
+  const nextSky = addNextSky(scene, world);
+  const motifs = addFastGraphics(scene);
+  const horizon = source.endsAtCliff ? null : addHorizon(scene, world, nextSky);
+  const overlook = source.endsAtCliff ? scene.add.graphics() : null;
+  const gfx = addLandLayer(scene);
+  const standing = addFastGraphics(scene);
+  const front = addFastGraphics(scene);
+
+  setActiveGridDims(source.walkable[0].length, source.walkable.length);
+  const plan = buildTerrainPlan({ ...source, biome });
+  setRelief(gfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(plan, biome.wallTheme, reliefSeed(place.source.walkable, world), { x: camX, y: camY }) : null, camX, camY);
+  const view: TerrainView = {
+    gfx,
+    standing,
+    front,
+    avatar: null,
+    arena: true,
+    plan,
+    camX,
+    camY,
+    biome,
+    world,
+    // The guardian's light is out of view.
+    midTile: { x: 0, y: -DRAW_DISTANCE_TILES },
+    chokepointColor: GOLD_ACCENT,
+    playerColor,
+    now,
+    hazeBlend: forwardHazeBlend(world, ahead),
+    ahead,
+    hazeCache: new Map(),
+    // Shut, and in the last world with no road beyond it.
+    gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: false, reveal: 0, next: BIOMES[world + 1] ?? null },
+    route,
+    overlook: source.endsAtCliff ? overlookAt(camX, camY, goal) : null,
+  };
+  const air = skylineAir(view);
+  horizon?.follow({ lane: camX - (cols - 1) / 2, walked: entrance - camY, left: camY - goal.y, ahead, air, now });
+  drawSkyMotifs(motifs, view);
+  if (overlook) drawOverlook(overlook, view, dropOf(biome.wallTheme));
+  drawTerrain(view);
+  setRelief(null, 0, 0);
+
+  const layers = scene.children.list.slice(from) as (Phaser.GameObjects.Graphics | Phaser.GameObjects.Image)[];
+  for (const o of layers) o.setPosition(X0 + ARENA_SCALE * o.x, Y0 + ARENA_SCALE * o.y).setScale(ARENA_SCALE * o.scaleX, ARENA_SCALE * o.scaleY);
+  // The horizon is the skyline, or as high as the eye where a plane goes on far
+  // below a cliff.
+  return { layers, air, horizonY: source.endsAtCliff ? Y0 + ARENA_SCALE * HORIZON_Y : ARENA_HORIZON_Y };
+}

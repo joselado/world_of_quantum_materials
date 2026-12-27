@@ -1,0 +1,649 @@
+import Phaser from 'phaser';
+import { FastGraphics, vectorsByPhaser } from '../../../art/fastGraphics';
+import { CANVAS_H, CANVAS_W, FOCAL, HORIZON_Y, LANE_PX } from '../../../art/perspective';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE } from '../projection';
+import { hazeTarget, skylineAir } from '../sky';
+import { EYE_BACK } from './bank';
+import { eyeInView } from './relief';
+import { WIND_MS } from './standing';
+import type { TerrainView } from './types';
+
+// The land as the graphics card keeps it. Nearly all of what a frame of the
+// overworld shows is the same from one frame to the next, only seen from another
+// place: the ground, the banks of the road, the shores, the rocks and the far
+// woods. So each row of tiles is turned into triangles once (landRows.ts), in
+// tiles and not in pixels, and goes into the card's own memory. On every frame
+// the card projects them, lifts them by the height of the land, and puts the air
+// of their distance over them. The processor says only which rows are in view.
+//
+// What moves, or is near enough to be drawn with all its detail, is drawn on
+// the CPU as in any other layer (art/fastGraphics.ts).
+//
+// What lies over what is not a matter of who is drawn last. Every vertex has a
+// place in the order from the skyline to the player (`orderAt`), which goes into
+// the depth buffer: first all that is solid is drawn, the nearest first, so that
+// land behind a hill or a wood is never painted at all, and then what one can see
+// through, the farthest first. On a phone and on a small graphics chip the
+// pixels painted twice were most of the cost of a frame.
+
+const TILE_PX = TILE_SCALE * LANE_PX;
+
+// How a vertex takes the air.
+export const enum Look {
+  // Ground: all of the air there is over it.
+  Ground = 0,
+  // Something that stands on it, with its own share of the air (0 to 1), all of
+  // it where the detail ends.
+  Object = 1,
+  // A shadow, which goes as the air comes over it.
+  Shadow = 2,
+  // A line on the ground, gone at half of the draw distance.
+  Line = 3,
+  // The side of the road's bank: its offset is the way it faces, and its sway how
+  // far under the lip the vertex lies, in tiles. It is nothing while it is
+  // turned away.
+  Bank = 4,
+  // The canyon's rock, whose depth is not eased away with the distance. Its
+  // offset is the way it faces, if it is gone while it is turned away.
+  Rock = 5,
+}
+
+// What a row of the land is made of, from the bottom up. The things that stand on
+// a row lie behind the bank and the road of the row in front of it, and over its
+// land.
+export const enum Layer {
+  Land = 0,
+  // Of the row beyond: what lies flat on it, and what stands on it.
+  Flat = 1,
+  Standing = 2,
+  Road = 3,
+  OnRoad = 4,
+}
+const LAYERS = 8;
+// How far up in the order the road is where all that is beside it lies under all
+// of the road: the network of the Devouring Mirror, which is one drawing over all
+// of the land, and the rock of the canyon. All rows in view (DRAW_DISTANCE_TILES and
+// the few behind the player) have their places under it, and it and they together
+// stay under the 512 that the shader has room for.
+export const OVER_ALL = 250;
+export const orderAt = (row: number, layer: Layer) => (layer === Layer.Flat || layer === Layer.Standing ? row + 1 : row) * LAYERS + layer;
+
+// Words per vertex: the point of the ground, its height, the offset on screen
+// in pixels at full scale, the colour, how it takes the air and the wind, and
+// its place in the order.
+const WORDS = 7;
+const STRIDE = WORDS * 4;
+// Offsets are kept in sixty-fourths of a pixel.
+const FINE = 64;
+
+class Vertices {
+  private f32 = new Float32Array(WORDS * 4096);
+  private u32 = new Uint32Array(this.f32.buffer);
+  private i16 = new Int16Array(this.f32.buffer);
+  count = 0;
+
+  add(v: Vertex) {
+    let at = this.count * WORDS;
+    if (at + WORDS > this.f32.length) this.grow();
+    this.f32[at++] = v.x;
+    this.f32[at++] = v.y;
+    this.f32[at++] = v.height;
+    this.i16[2 * at] = Math.max(-32767, Math.min(32767, Math.round(v.dx * FINE)));
+    this.i16[2 * at++ + 1] = Math.max(-32767, Math.min(32767, Math.round(v.dy * FINE)));
+    this.u32[at++] = v.tint;
+    this.u32[at++] = v.look;
+    this.i16[2 * at] = v.order;
+    this.count++;
+  }
+
+  words = () => this.u32.subarray(0, this.count * WORDS);
+
+  // Vertices `from` to `to` of another set, on another point of the ground.
+  copy(of: Uint32Array, from: number, to: number, x: number, y: number, height: number, order: number) {
+    while ((this.count + to - from) * WORDS > this.f32.length) this.grow();
+    let at = this.count * WORDS;
+    this.u32.set(of.subarray(from * WORDS, to * WORDS), at);
+    const { f32, i16 } = this;
+    for (let n = to - from; n > 0; n--, at += WORDS) {
+      f32[at] = x;
+      f32[at + 1] = y;
+      f32[at + 2] = height;
+      i16[2 * at + 12] = order;
+    }
+    this.count += to - from;
+  }
+
+  private grow() {
+    const next = new Float32Array(this.f32.length * 2);
+    next.set(this.f32);
+    this.f32 = next;
+    this.u32 = new Uint32Array(next.buffer);
+    this.i16 = new Int16Array(next.buffer);
+  }
+}
+
+interface Vertex {
+  x: number;
+  y: number;
+  height: number;
+  dx: number;
+  dy: number;
+  tint: number;
+  look: number;
+  order: number;
+}
+
+// Collects the triangles of a row, three vertices at a time, the solid ones apart
+// from those one can see through.
+export class LandWriter {
+  private readonly solid = new Vertices();
+  private readonly glass = new Vertices();
+  private readonly three: Vertex[] = [0, 1, 2].map(() => ({ x: 0, y: 0, height: 0, dx: 0, dy: 0, tint: 0, look: 0, order: 0 }));
+  private n = 0;
+  order = 0;
+
+  vertex(x: number, y: number, height: number, tint: number, look: Look, share = 1, dx = 0, dy = 0, sway = 0) {
+    const v = this.three[this.n];
+    v.x = x;
+    v.y = y;
+    v.height = height;
+    v.dx = dx;
+    v.dy = dy;
+    v.tint = tint;
+    v.look = look | (Math.round(share * 255) << 8) | (Math.round(sway * 255) << 16);
+    v.order = this.order;
+    if (++this.n < 3) return;
+    this.n = 0;
+    const [a, b, c] = this.three;
+    const all = look === Look.Ground || look === Look.Object || look === Look.Bank || look === Look.Rock ? (a.tint & b.tint & c.tint) >>> 24 : 0;
+    const to = all === 255 ? this.solid : this.glass;
+    for (const w of this.three) to.add(w);
+  }
+
+  get solids(): number {
+    return this.solid.count;
+  }
+  get glasses(): number {
+    return this.glass.count;
+  }
+
+  // Puts a part of a piece down on another point of the ground: solid vertices
+  // `from` to `to`, and of the others those from `fromGlass` to `toGlass`.
+  copy(of: Piece, from: number, to: number, fromGlass: number, toGlass: number, x: number, y: number, height: number) {
+    this.solid.copy(of.data, from, to, x, y, height, this.order);
+    this.glass.copy(of.data, of.solid + fromGlass, of.solid + toGlass, x, y, height, this.order);
+  }
+
+  // The solid part and then the other, in one piece.
+  take(row: number, near = -8, far = DRAW_DISTANCE_TILES + 4): Piece {
+    const solid = this.solid.count;
+    const data = new Uint32Array((solid + this.glass.count) * WORDS);
+    data.set(this.solid.words());
+    data.set(this.glass.words(), solid * WORDS);
+    this.solid.count = this.glass.count = 0;
+    return { data, at: -1, row, near, far, solid, end: data.length / WORDS };
+  }
+}
+
+// A row's triangles in the card's memory.
+export interface Piece {
+  data: Uint32Array;
+  // The first vertex, or -1 while it is not there.
+  at: number;
+  // The row it belongs to, and between which distances ahead of the camera it is
+  // wanted, in tiles. Outside of them its place can go to another.
+  row: number;
+  near: number;
+  far: number;
+  // Where the solid part ends, and the whole.
+  solid: number;
+  end: number;
+}
+
+const VERTEX = `
+precision highp float;
+attribute vec3 place;
+attribute vec2 offset;
+attribute vec4 color;
+attribute vec4 look;
+attribute float order;
+uniform mat4 projection;
+uniform mat3 camera;
+uniform vec4 eye;
+uniform vec3 foot;
+uniform vec3 haze;
+uniform float top;
+uniform float first;
+uniform float wind;
+varying vec4 tint;
+float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+void main() {
+  float near = 1.0 - 2.0 * (order - first + 1.0) / 512.0;
+  if (look.x > 7.5) {
+    gl_Position = projection * vec4((camera * vec3(place.xy, 1.0)).xy, 0.0, 1.0);
+    gl_Position.z = near;
+    tint = vec4(color.bgr * color.a, color.a);
+    return;
+  }
+  float ahead = eye.y - place.y;
+  float w = max(0.05, ${FOCAL.toFixed(4)} + (ahead + ${CAMERA_BACK_TILES.toFixed(4)}) * ${TILE_SCALE.toFixed(4)});
+  bool rock = look.x > 4.5;
+  bool bank = look.x > 3.5;
+  bool turned = dot(offset, eye.xy + vec2(0.0, ${EYE_BACK.toFixed(4)}) - place.xy) < 0.0;
+  vec2 shift = offset;
+  float height = place.z;
+  if (bank) {
+    if (!turned) height -= look.z / 255.0;
+    shift = vec2(0.0);
+  }
+  float eased = ease((${DRAW_DISTANCE_TILES.toFixed(1)} - ahead) / 7.0);
+  float rise = (rock && height < 0.0 ? height : height * eased) - eye.z * eased;
+  float bent = bank ? 0.0 : -shift.y * look.z / 255.0 * sin(wind + mod(place.x * 0.7 + place.y * 0.4, 6.2831853));
+  vec2 at = vec2((place.x - eye.x) * ${TILE_PX.toFixed(4)}, ${(CANVAS_H - HORIZON_Y).toFixed(1)} - rise * ${TILE_PX.toFixed(4)}) + (shift + vec2(bent, 0.0)) / ${FINE.toFixed(1)};
+  vec2 px = vec2(${(CANVAS_W / 2).toFixed(1)}, ${HORIZON_Y.toFixed(1)}) * w + at * ${FOCAL.toFixed(4)};
+  vec3 to = camera * vec3(px, w);
+  // Divided here and not by the card: two shapes of one place in the order must
+  // have the same depth to the last bit, or bits of the one show through the other.
+  gl_Position = vec4((projection * vec4(to.xy, 0.0, w)).xy / w, near, 1.0);
+  float depth = clamp(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)}, 0.0, 1.0);
+  float far = 0.8 * pow(max(depth, 0.0001), 1.15);
+  float fog = far + (1.0 - far) * ease((depth - 0.42) / 0.58);
+  float scale = ${FOCAL.toFixed(4)} / w;
+  vec3 air = mix(foot, haze, ease((${HORIZON_Y.toFixed(1)} + ${(CANVAS_H - HORIZON_Y).toFixed(1)} * scale - top) / 130.0));
+  float share = fog;
+  float alpha = color.a;
+  if (look.x > 2.5 && !bank) alpha *= max(0.0, 1.0 - depth * 2.0);
+  else if (look.x > 0.5) {
+    air = mix(haze, foot, min(1.0, fog * 1.1));
+    share = min(1.0, fog * 1.2) * look.y / 255.0;
+    float seen = clamp((0.98 - depth) / 0.2744, 0.0, 1.0);
+    if (look.x > 1.5 && !bank) { alpha *= seen * (1.0 - share); share = 0.0; }
+    else share = mix(1.0, share, seen);
+  }
+  tint = vec4(mix(color.bgr, air, share) * alpha, alpha);
+  if (rock && turned) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+const FRAGMENT = `
+precision mediump float;
+varying vec4 tint;
+void main() { gl_FragColor = tint; }`;
+
+const ATTRIBUTES = ['place', 'offset', 'color', 'look', 'order'];
+const UNIFORMS = ['projection', 'camera', 'eye', 'foot', 'haze', 'top', 'first', 'wind'] as const;
+
+interface Card {
+  gl: WebGLRenderingContext;
+  program: WebGLProgram;
+  at: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
+  land: WebGLBuffer;
+  moving: WebGLBuffer;
+  // The two layouts, and many ranges drawn with one order, where the browser has
+  // them (nearly all do).
+  arrays: OES_vertex_array_object | null;
+  landArray: WebGLVertexArrayObjectOES | null;
+  movingArray: WebGLVertexArrayObjectOES | null;
+  many: { multiDrawArraysWEBGL(mode: number, first: Int32Array, firstAt: number, count: Int32Array, countAt: number, n: number): void } | null;
+}
+
+// The program that draws the land, built once and used by every scene after: a
+// phone takes long enough over it to be felt at the start of a fight. A context
+// that was lost takes its program with it.
+let built: (Pick<Card, 'gl' | 'program' | 'at'>) | null = null;
+function programOn(gl: WebGLRenderingContext) {
+  if (built?.gl === gl && gl.isProgram(built.program)) return { program: built.program, at: built.at };
+  const program = gl.createProgram()!;
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    // Goes with the program.
+    gl.deleteShader(shader);
+  }
+  ATTRIBUTES.forEach((name, i) => gl.bindAttribLocation(program, i, name));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`LandLayer: ${gl.getProgramInfoLog(program)}`);
+  const at = Object.fromEntries(UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])) as Card['at'];
+  built = { gl, program, at };
+  return { program, at };
+}
+
+// Something the frame draws: vertices of a piece of the land, or where there is
+// none of this object's own.
+interface Part {
+  piece: Piece | null;
+  from: number;
+  to: number;
+  order: number;
+}
+// Over everything, whatever its place.
+const ON_TOP = 32000;
+
+// The land's memory is made for the first frame's rows with this much room to
+// spare, and at least for so many vertices. A walk goes on in it: writing all of it
+// again is a step the player feels.
+const SPARE = 1.8;
+const ROOM = 1 << 17;
+
+export class LandLayer extends FastGraphics {
+  private card: Card | null = null;
+  // How many vertices the card's memory for the land holds, 0 while there is none,
+  // and the parts of it that are free, in their order.
+  private space = 0;
+  private free: { at: number; n: number }[] = [];
+  // What has still to be written there. That waits for the frame to be drawn:
+  // between frames the buffer that is bound is Phaser's own, and it counts on it.
+  private waiting: Piece[] = [];
+  private pieces = new Set<Piece>();
+  private solids: Part[] = [];
+  private solidCount = 0;
+  private glasses: Part[] = [];
+  private glassCount = 0;
+  private drawnTo = 0;
+  private order = 0;
+  private first = 0;
+  private readonly firsts = new Int32Array(512);
+  private readonly counts = new Int32Array(512);
+  private batched = 0;
+  private camera = { x: 0, y: 0, height: 0, foot: 0, haze: 0, top: SKYLINE_Y, wind: 0 };
+  // At the loss and not at the return: Phaser asks for what is drawn once to be
+  // drawn again (art/bake.ts) before anybody else hears of the return.
+  private onLost = () => this.forget();
+
+  constructor(scene: Phaser.Scene) {
+    super(scene);
+    const { canvas } = scene.game;
+    canvas.addEventListener('webglcontextlost', this.onLost);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      canvas.removeEventListener('webglcontextlost', this.onLost);
+      const card = this.card;
+      this.forget();
+      if (!card || card.gl.isContextLost()) return;
+      card.gl.deleteBuffer(card.land);
+      card.gl.deleteBuffer(card.moving);
+      card.arrays?.deleteVertexArrayOES(card.landArray);
+      card.arrays?.deleteVertexArrayOES(card.movingArray);
+    });
+  }
+
+  private forget() {
+    this.card = null;
+    this.space = 0;
+    this.dropLand();
+  }
+
+  clear(): this {
+    super.clear();
+    // The parent's constructor clears before the fields here exist.
+    this.solidCount = this.glassCount = 0;
+    this.drawnTo = 0;
+    return this;
+  }
+
+  // Lets every piece go, for a plan that is gone.
+  dropLand() {
+    for (const piece of this.pieces) piece.at = -1;
+    this.pieces.clear();
+    this.waiting.length = 0;
+    this.free = this.space ? [{ at: 0, n: this.space }] : [];
+  }
+
+  // `first` is the farthest row of the frame.
+  begin(view: TerrainView, first: number) {
+    const { camera } = this;
+    this.first = orderAt(first, Layer.Land) - 1;
+    this.order = this.first;
+    camera.x = view.camX;
+    camera.y = view.camY;
+    camera.height = eyeInView();
+    camera.wind = (view.now / WIND_MS) % (2 * Math.PI);
+    camera.haze = hazeTarget(view, view.biome);
+    camera.foot = view.overlook ? camera.haze : skylineAir(view);
+    camera.top = view.overlook ? Math.max(HORIZON_Y, view.overlook.lipY) : SKYLINE_Y;
+  }
+
+  // The place in the order of what is drawn from here on: behind all of the land
+  // (`begin`), on a row, or over everything.
+  at(row: number, layer: Layer, over = 0) {
+    this.setOrder(orderAt(row, layer) + over);
+  }
+  onTop() {
+    this.setOrder(ON_TOP);
+  }
+  private setOrder(order: number) {
+    this.closePart();
+    this.order = order;
+  }
+
+  // Draws vertices `from` to `to` of a piece, all of them solid or none.
+  addLand(piece: Piece, from: number, to: number) {
+    if (to <= from) return;
+    this.keep(piece);
+    if (to <= piece.solid) this.note(this.solids, this.solidCount++, piece, from, to);
+    else {
+      this.closePart();
+      this.note(this.glasses, this.glassCount++, piece, from, to);
+    }
+  }
+
+  private closePart() {
+    if (this.vertices > this.drawnTo) this.note(this.glasses, this.glassCount++, null, this.drawnTo, this.vertices);
+    this.drawnTo = this.vertices;
+  }
+
+  private note(list: Part[], i: number, piece: Piece | null, from: number, to: number) {
+    const part = (list[i] ??= { piece, from, to, order: 0 });
+    part.piece = piece;
+    part.from = from;
+    part.to = to;
+    part.order = this.order;
+  }
+
+  private open(): Card {
+    if (this.card) return this.card;
+    const { gl } = this.scene.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+    const arrays = gl.getExtension('OES_vertex_array_object');
+    const card: Card = {
+      gl,
+      ...programOn(gl),
+      land: gl.createBuffer()!,
+      moving: gl.createBuffer()!,
+      arrays,
+      landArray: arrays?.createVertexArrayOES() ?? null,
+      movingArray: arrays?.createVertexArrayOES() ?? null,
+      many: gl.getExtension('WEBGL_multi_draw') as Card['many'],
+    };
+    if (arrays) {
+      for (const land of [true, false]) {
+        arrays.bindVertexArrayOES(land ? card.landArray : card.movingArray);
+        this.point(card, land);
+      }
+      arrays.bindVertexArrayOES(null);
+    }
+    return (this.card = card);
+  }
+
+  // Says where in the bound buffers each attribute is.
+  private point({ gl, land: kept, moving }: Card, land: boolean) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, land ? kept : moving);
+    gl.enableVertexAttribArray(0);
+    gl.enableVertexAttribArray(2);
+    for (const k of [1, 3, 4]) {
+      if (land) gl.enableVertexAttribArray(k);
+      else gl.disableVertexAttribArray(k);
+    }
+    if (!land) {
+      this.pointAtOwn(gl, 0, 2);
+      return;
+    }
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE, 0);
+    gl.vertexAttribPointer(1, 2, gl.SHORT, false, STRIDE, 12);
+    gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 16);
+    gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, STRIDE, 20);
+    gl.vertexAttribPointer(4, 1, gl.SHORT, false, STRIDE, 24);
+  }
+
+  // Gives a piece its place in the card's memory.
+  keep(piece: Piece) {
+    if (piece.at >= 0) return;
+    this.pieces.add(piece);
+    if (!this.space) return;
+    const n = piece.data.length / WORDS;
+    if (!this.place(piece, n)) {
+      this.letGo();
+      if (!this.place(piece, n)) {
+        // Too small for what is in view: made anew when the frame is drawn.
+        this.space = 0;
+        for (const other of this.pieces) other.at = -1;
+        return;
+      }
+    }
+    this.waiting.push(piece);
+  }
+
+  private place(piece: Piece, n: number): boolean {
+    if (!n) {
+      piece.at = 0;
+      return true;
+    }
+    const i = this.free.findIndex((gap) => gap.n >= n);
+    if (i < 0) return false;
+    const gap = this.free[i];
+    piece.at = gap.at;
+    gap.at += n;
+    gap.n -= n;
+    if (!gap.n) this.free.splice(i, 1);
+    return true;
+  }
+
+  // Lets the pieces go that are not wanted where the camera is.
+  private letGo() {
+    for (const piece of this.pieces) {
+      const ahead = this.camera.y - piece.row;
+      if (ahead <= piece.far && ahead >= piece.near) continue;
+      this.pieces.delete(piece);
+      if (piece.at >= 0 && piece.data.length) this.free.push({ at: piece.at, n: piece.data.length / WORDS });
+      piece.at = -1;
+    }
+    this.waiting = this.waiting.filter((piece) => piece.at >= 0);
+    this.free.sort((a, b) => a.at - b.at);
+    let last = 0;
+    for (let i = 1; i < this.free.length; i++) {
+      if (this.free[last].at + this.free[last].n === this.free[i].at) this.free[last].n += this.free[i].n;
+      else this.free[++last] = this.free[i];
+    }
+    this.free.length = Math.min(this.free.length, last + 1);
+  }
+
+  private write({ gl, land }: Card) {
+    if (this.space && !this.waiting.length) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, land);
+    if (!this.space) {
+      // What is drawn in this frame has to be there, wherever it has gone.
+      for (let i = 0; i < this.solidCount; i++) this.pieces.add(this.solids[i].piece!);
+      for (let i = 0; i < this.glassCount; i++) if (this.glasses[i].piece) this.pieces.add(this.glasses[i].piece!);
+      let need = 0;
+      for (const piece of this.pieces) need += piece.data.length / WORDS;
+      this.space = Math.max(ROOM, Math.ceil(need * SPARE));
+      this.free = [{ at: 0, n: this.space }];
+      this.waiting = [...this.pieces];
+      for (const piece of this.waiting) this.place(piece, piece.data.length / WORDS);
+      gl.bufferData(gl.ARRAY_BUFFER, this.space * STRIDE, gl.DYNAMIC_DRAW);
+    }
+    for (const piece of this.waiting) gl.bufferSubData(gl.ARRAY_BUFFER, piece.at * STRIDE, piece.data);
+    this.waiting.length = 0;
+  }
+
+  // Holds a range of the land back, to be drawn together with the ones after it.
+  private batch(card: Card, { piece, from, to }: Part) {
+    const i = this.batched - 1;
+    const first = piece!.at + from;
+    if (i >= 0 && this.firsts[i] + this.counts[i] === first) {
+      this.counts[i] += to - from;
+      return;
+    }
+    if (this.batched === this.firsts.length) this.flush(card);
+    this.firsts[this.batched] = first;
+    this.counts[this.batched++] = to - from;
+  }
+
+  private flush({ gl, many }: Card) {
+    const n = this.batched;
+    this.batched = 0;
+    if (many && n > 1) many.multiDrawArraysWEBGL(gl.TRIANGLES, this.firsts, 0, this.counts, 0, n);
+    else for (let i = 0; i < n; i++) gl.drawArrays(gl.TRIANGLES, this.firsts[i], this.counts[i]);
+  }
+
+  renderWebGL(renderer: Phaser.Renderer.WebGL.WebGLRenderer, src: Phaser.GameObjects.Graphics, camera: Phaser.Cameras.Scene2D.Camera, parentMatrix: Phaser.GameObjects.Components.TransformMatrix) {
+    if (import.meta.env.DEV && this.commandBuffer.length > 0) throw new Error('LandLayer: a drawing call it does not support was made on it (see art/fastGraphics.ts)');
+    this.closePart();
+    if (!this.solidCount && !this.glassCount) return;
+    camera.addToRenderList(src);
+    renderer.pipelines.clear();
+    const card = this.open();
+    const { gl, at } = card;
+    const m = Phaser.GameObjects.GetCalcMatrix(src, camera, parentMatrix).calc;
+    gl.useProgram(card.program);
+    gl.uniformMatrix4fv(at.projection, false, renderer.projectionMatrix.val);
+    gl.uniformMatrix3fv(at.camera, false, [m.a, m.b, 0, m.c, m.d, 0, m.e, m.f, 1]);
+    const { x, y, height, foot, haze, top, wind } = this.camera;
+    gl.uniform4f(at.eye, x, y, height, 0);
+    gl.uniform3f(at.foot, (foot >> 16) / 255, ((foot >> 8) & 255) / 255, (foot & 255) / 255);
+    gl.uniform3f(at.haze, (haze >> 16) / 255, ((haze >> 8) & 255) / 255, (haze & 255) / 255);
+    gl.uniform1f(at.top, top);
+    gl.uniform1f(at.wind, wind);
+    gl.uniform1f(at.first, this.first);
+    this.write(card);
+    this.upload(gl, card.moving);
+    gl.vertexAttrib4f(1, 0, 0, 0, 0);
+    gl.vertexAttrib4f(3, 8, 0, 0, 0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    let bound: boolean | null = null;
+    const use = (land: boolean) => {
+      if (bound === land) return;
+      bound = land;
+      if (card.arrays) card.arrays.bindVertexArrayOES(land ? card.landArray : card.movingArray);
+      else this.point(card, land);
+    };
+    gl.disable(gl.BLEND);
+    use(true);
+    // The nearest first.
+    for (let i = this.solidCount - 1; i >= 0; i--) this.batch(card, this.solids[i]);
+    this.flush(card);
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    for (let i = 0; i < this.glassCount; i++) {
+      const part = this.glasses[i];
+      if (part.piece) {
+        use(true);
+        this.batch(card, part);
+        continue;
+      }
+      this.flush(card);
+      use(false);
+      gl.vertexAttrib1f(4, Math.min(part.order, this.first + 510));
+      gl.drawArrays(gl.TRIANGLES, part.from, part.to - part.from);
+    }
+    this.flush(card);
+    gl.depthMask(true);
+    if (card.arrays) card.arrays.bindVertexArrayOES(null);
+    else for (let k = 0; k < ATTRIBUTES.length; k++) gl.disableVertexAttribArray(k);
+    renderer.pipelines.rebind();
+    // Phaser takes up its own work again on the whole screen, whatever is drawn to.
+    // In a bake (art/bake.ts) that is a texture of another size.
+    const target = renderer.currentFramebuffer?.renderTexture;
+    if (target) gl.viewport(0, 0, target.width, target.height);
+  }
+}
+
+// The terrain's own layer: this one, or a plain Graphics where the land is drawn
+// on the level (paint.ts's drawTerrain).
+export function addLandLayer(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+  if (vectorsByPhaser(scene)) return scene.add.graphics();
+  const g = new LandLayer(scene);
+  scene.add.existing(g);
+  return g;
+}

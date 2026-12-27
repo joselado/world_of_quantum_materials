@@ -115,11 +115,8 @@ preserves the 1↔8 rhyme `WORLDS.md` guards.
 
 The hedgerow is punched as **one island, all of it or none**: a gap in it would
 be a way across, and a way across is the player unpicking a choice the world has
-already made them make. That is also why it is placed against `bandWindow` — the
-ground the field holds in common for a few rows either side — rather than against
-the row it sits on. Centred row by row on a drifting field it reaches past what
-the neighbouring rows cover, and the whole hedgerow gets refused. It lands in
-200/200 maps at every world size.
+already made them make. It follows the field's own drift, and a map in which it
+finds no place is rolled again, so it stands in every map at every world size.
 
 ### World 2 — The Stone Lattice — mode (a) — **built**
 
@@ -183,12 +180,10 @@ on the glow surviving only there.
 obvious way, the pit was refused in 55-90% of maps — a Vortex Glacier with no
 vortex in it — and every width measurement still looked healthy, because a
 missing feature makes a world *wider*, not narrower. Neither the invariant check
-nor the shape band can see it. Two things fix it, and both are now the pattern
-for any named feature: place against `bandWindow` rather than the pit's own row,
-and place with `punchFirst` over a ladder of candidates (the pit wanted, then
-smaller ones, then a few rows along) so the world cannot roll a map without one.
-Now 1.49 pits per map against a one-or-two roll, none missing in 600 maps across
-the three sizes.
+nor the shape band can see it. Two things hold it, and both are the pattern
+for any named feature: `placeIsland` looks for a place on the finished ground, after
+the shared passes, and a shape that finds none is rolled again.
+`npm run mapgen:check` holds the motif of every world.
 
 ### World 6 — The Broken Coast — mode (a) — **built**
 
@@ -275,9 +270,9 @@ World 10 measures in band at all three sizes.
 world paints a wide field, hands over a list of candidate islands, and takes back
 the ones its ground had room for. Six worlds are that plus a per-world island
 shape (hedgerow, columns, vortex pits, tide pools, pools, vacancies) and a
-per-world field. `punchIslands` places what fits; `punchFirst` guarantees a
-feature the world is named for; `discIsland` is the shape most of them want;
-`bandWindow` is where an island may be centred on drifting ground.
+per-world field. `punchIslands` places what fits of a fixed list, `placeIsland` finds a
+place for one feature on the finished ground, and `discIsland` and `blobIsland` are the round
+and the irregular shape. `meander` and `shoreline` give the outlines their natural bends.
 
 **The trap it exists to close:** islands create narrow walkable gaps, both
 between two islands and between an island and the field's own edge, and a
@@ -296,7 +291,7 @@ at both ends of the hall — the rows within the clearance of the goal row and o
 the unpainted ground south of the start simply take no columns, so both passes
 open into clear floor without the generator special-casing them.
 
-`widestRunCenter` is the companion: it picks `goal`/`mid` out of the finished
+`landmarkOnRow` is the companion: it picks `goal`/`mid` out of the finished
 floor rather than predicting where a gap will be, which is what keeps a landmark
 in open ground whatever the islands did to that row.
 

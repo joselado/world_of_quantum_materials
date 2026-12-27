@@ -11,6 +11,7 @@ import type { OverlookRow } from '../../art/qumatuomiMap';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../../art/stars';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, laneClipAt, projectBelow, projectTile } from './projection';
 import { FOG_CLOSE, groundFog } from './terrain/color';
+import { reliefInView, riseAt } from './terrain/relief';
 import { skyFoot } from '../../art/skyPainting';
 import { addNextSky, addSky } from './farLand';
 
@@ -93,9 +94,9 @@ export interface AtmosphereView extends HazeView {
 
 // The static backdrop, painted once per world entry (art/skyPainting.ts): the
 // sky with its sun and clouds, and over its lower part the next world's, which
-// is returned for the walk to bring in (farLand.ts's addHorizonAhead).
-// Everything that follows the moving fog target is painted per frame instead,
-// from drawDepthHaze. The Winding Borders' clouds race, so they are objects of
+// is returned for the walk to bring in (farLand.ts's addHorizon).
+// Everything that follows the moving fog target is painted per frame instead
+// (drawSkyLife). The Winding Borders' clouds race, so they are objects of
 // their own.
 export function drawSky(scene: Phaser.Scene, world: number, biome: Biome): Phaser.GameObjects.Image | null {
   addSky(scene, world, biome);
@@ -170,7 +171,7 @@ export function routeShare(camY: number, startRow: number, goalRow: number): num
 
 // How much of the next world's air has arrived. It comes over the last third of
 // the route, together with that world's land and sky (farLand.ts's
-// addHorizonAhead), and whether the guardian at the pass still stands makes no
+// addHorizon), and whether the guardian at the pass still stands makes no
 // difference to it: the guardian closes the road and not the view. World 10 has
 // no next world and keeps its own air the whole way.
 export function forwardHazeBlend(world: number, ahead: number): number {
@@ -198,25 +199,53 @@ export function passReveal(gateOpen: boolean, camY: number, goalRow: number): nu
   return Phaser.Math.Clamp((REVEAL_FROM_TILES - rows) / (REVEAL_FROM_TILES - REVEAL_FULL_TILES), 0, 1);
 }
 
-// What stands on the skyline and above it, drawn into worldGfx after the ground
-// plane and before the painted far land, which is a layer above: the stars, the
-// mist at the foot of the sky, the light through an open pass, and the motifs
-// of the next world and of this one. The air over the ground itself is
-// drawGroundFog's, which paint.ts lays before anything that lies on the ground.
-export function drawDepthHaze(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
+// What lives in the sky, in a layer of its own behind the landmarks
+// (farLand.ts's addHorizon): the stars, and the motifs of the next world and of
+// this one.
+export function drawSkyLife(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
+  g.clear();
   const target = hazeTarget(view, view.biome);
   const line = skylineOf(view);
   drawStarNetwork({ g, world: view.world, horizonY: line, target, now: view.now, out: view.world === STARS_FROM_WORLD ? smoothstep(Phaser.Math.Clamp((view.ahead - 0.45) / 0.5, 0, 1)) : 1 });
-  const mist = view.overlook ? target : skylineAir(view);
-  fillVerticalFade(g, () => mist, line - SKY_MIST_H, SKY_MIST_H, (t) => SKY_MIST * smoothstep(t));
-  drawPassAperture(g, view, target);
+  drawSkyMotifs(g, view);
+}
+
+export function drawSkyMotifs(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
+  const target = hazeTarget(view, view.biome);
+  const line = skylineOf(view);
   if (BIOMES[view.world + 1] && view.ahead > 0.6) DISTANT_SKIES[view.world + 1]?.({ g, horizonY: line, target, now: view.now });
   OVERHEAD_SKIES[view.world]?.({ g, horizonY: line, target, now: view.now });
 }
 
-// The mist that stands on the skyline, and how high it reaches.
+// The far edge of a world that ends at a cliff, from the camera. The lip is the
+// far edge of the goal row, which is the last row that is drawn there.
+export function overlookAt(camX: number, camY: number, goal: { x: number; y: number }): NonNullable<AtmosphereView['overlook']> {
+  const lipDepth = camY - goal.y + 0.5;
+  return { lipY: projectTile(0, lipDepth).y, lipDepth, lane: goal.x - camX };
+}
+
+// The mist on the skyline, over the feet of the landmarks behind it and under
+// all of the land, drawn into worldGfx before the ground: a hill that stands
+// over the skyline stands in front of it. The air over the ground itself is in
+// the ground's own colours (terrain/ground.ts).
+export function drawSkylineMist(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
+  const target = hazeTarget(view, view.biome);
+  const line = skylineOf(view);
+  const mist = view.overlook ? target : skylineAir(view);
+  fillVerticalFade(g, () => mist, line - SKY_MIST_H, SKY_MIST_H, (t) => SKY_MIST * smoothstep(t) + (1 - SKY_MIST) * smoothstep(Math.max(0, (t - 0.66) / 0.34)));
+  // The ground's first rows lie a little lower where the player stands on a rise.
+  if (!view.overlook) {
+    g.fillStyle(mist, 1);
+    g.fillRect(0, line, CANVAS_W, MIST_UNDER_LINE);
+  }
+}
+
+// The mist that stands on the skyline, and how high it reaches. It is thin above
+// and closes over the last third, so the foot of the far land goes out of sight
+// in it and there is no line where the ground takes over.
 const SKY_MIST_H = 64;
 const SKY_MIST = 0.5;
+const MIST_UNDER_LINE = 16;
 
 // Where the land ends and the sky begins. The Devouring Mirror's cliff looks
 // out over a plane that runs to the projection's own horizon.
@@ -224,36 +253,66 @@ function skylineOf(view: AtmosphereView): number {
   return view.overlook ? HORIZON_Y : SKYLINE_Y;
 }
 
-// The air over the ground, as one ramp down the screen. On a plane a row of the
-// screen is one distance, so the fog of every tile is a function of the row
-// alone and needs no tile to carry it.
-const GROUND_FOG_BANDS = 40;
-export function drawGroundFog(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
+// The air over level ground, for the renderer that cannot give it to the ground
+// vertex by vertex (terrain/ground.ts). On a plane a row of the screen is one
+// distance, so the air over it is one ramp down the screen: its colour and how
+// much of it there is, at a height.
+function airRamp(view: AtmosphereView) {
   const target = hazeTarget(view, view.biome);
   const top = view.overlook ? Math.max(HORIZON_Y, view.overlook.lipY) : SKYLINE_Y;
-  const fogAt = (y: number) => {
-    const scale = (y - HORIZON_Y) / (CANVAS_H - HORIZON_Y);
-    if (scale <= 0) return 1;
-    const depth = (FOCAL / scale - FOCAL) / TILE_SCALE - CAMERA_BACK_TILES;
-    return groundFog(Math.min(1, Math.max(0, depth / DRAW_DISTANCE_TILES)));
-  };
-  const span = CANVAS_H - top;
   // On the skyline the ground's air is the sky's own foot, so the two meet in
   // one colour.
   const foot = view.overlook ? target : skylineAir(view);
-  const tone = (y: number) => blend(foot, target, smoothstep(Math.min(1, (y - top) / 130)));
+  const at = (y: number): [number, number] => {
+    const scale = (y - HORIZON_Y) / (CANVAS_H - HORIZON_Y);
+    const depth = scale > 0 ? (FOCAL / scale - FOCAL) / TILE_SCALE - CAMERA_BACK_TILES : DRAW_DISTANCE_TILES;
+    return [blend(foot, target, smoothstep(Math.min(1, (y - top) / 130))), groundFog(Math.min(1, Math.max(0, depth / DRAW_DISTANCE_TILES)))];
+  };
+  return { top, at, key: `${top},${foot},${target}` };
+}
+
+// The same air as fills of a drawing, for one that is drawn once.
+const GROUND_FOG_BANDS = 40;
+export function drawGroundFog(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
+  const { top, at } = airRamp(view);
   // Closer together near the skyline, where the distance runs fastest.
   let y0 = top;
   for (let i = 1; i <= GROUND_FOG_BANDS; i++) {
-    const y1 = top + span * Math.pow(i / GROUND_FOG_BANDS, 1.8);
-    const a0 = fogAt(y0);
-    const a1 = fogAt(y1);
-    const c0 = tone(y0);
-    const c1 = tone(y1);
+    const y1 = top + (CANVAS_H - top) * Math.pow(i / GROUND_FOG_BANDS, 1.8);
+    const [[c0, a0], [c1, a1]] = [at(y0), at(y1)];
     g.fillGradientStyle(c0, c0, c1, c1, a0, a0, a1, a1);
     g.fillRect(0, y0, CANVAS_W, y1 - y0);
     y0 = y1;
   }
+}
+
+// And as a picture one pixel wide, laid across the frame, for one that is drawn on
+// every frame: it is painted again only when the air changes its colour.
+export interface GroundAir {
+  lay(view: AtmosphereView): void;
+}
+export function addGroundAir(scene: Phaser.Scene): GroundAir {
+  const key = 'ground-air';
+  if (scene.textures.exists(key)) scene.textures.remove(key);
+  const texture = scene.textures.createCanvas(key, 1, CANVAS_H)!;
+  const image = scene.add.image(0, 0, key).setOrigin(0, 0).setScale(CANVAS_W, 1);
+  image.once(Phaser.GameObjects.Events.DESTROY, () => scene.textures.exists(key) && scene.textures.remove(key));
+  let laid = '';
+  return {
+    lay(view) {
+      const { top, at, key: now } = airRamp(view);
+      if (now === laid) return;
+      laid = now;
+      const ctx = texture.context;
+      ctx.clearRect(0, 0, 1, CANVAS_H);
+      for (let y = Math.floor(top); y < CANVAS_H; y++) {
+        const [c, a] = at(Math.max(top, y + 0.5));
+        ctx.fillStyle = `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a})`;
+        ctx.fillRect(0, y, 1, 1);
+      }
+      texture.refresh();
+    },
+  };
 }
 
 // What lies past the edge of a world that ends at one (WORLDS.md section 4's
@@ -261,8 +320,7 @@ export function drawGroundFog(g: Phaser.GameObjects.Graphics, view: AtmosphereVi
 // standing on it. Painted into a layer of its own *under* the terrain, so the
 // cliff the player stands on is in front of it exactly the way it is in front
 // of anything else lower than itself -- nothing here is clipped to the lip, the
-// ground simply covers it -- and the atmosphere pass the terrain layer ends
-// with (drawDepthHaze) hazes it with the same air as everything else.
+// ground simply covers it -- and it goes into the same air as everything else.
 
 // How far below the ground plane that plane lies, in tiles. This is what makes
 // the land a place rather than a backdrop. Something this far down moves
@@ -302,13 +360,27 @@ const DROP_ALPHA = 0.5;
 const DROP_FRACTION = 0.2;
 const DROP_MAX_H = 46;
 
+// The lowest the edge of the land lies on screen. It goes up and down with the
+// land (terrain/relief.ts), and the plane has to be there wherever it dips.
+function lowestLip({ lipY, lipDepth }: { lipY: number; lipDepth: number }, drop: number): number {
+  if (!reliefInView()) return lipY;
+  const clip = laneClipAt(lipDepth);
+  let low = lipY;
+  for (let lane = -clip; lane <= clip; lane += 0.5) {
+    const p = projectTile(lane, lipDepth);
+    low = Math.max(low, p.y - riseAt(lane, lipDepth, p.scale, drop));
+  }
+  return Math.min(CANVAS_H, low + 2);
+}
+
 /**
  * Paints the plane below the cliff and the land on it, and returns the outline
  * a tap on the land is tested against, in screen px: the hull of its coast as
  * far as the cliff leaves it in view, so a tap in a bay counts as a tap on the
- * country around it. Null while none of the land is in view.
+ * country around it. Null while none of the land is in view. `drop` is how far
+ * the land beside the road lies under it.
  */
-export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereView): { x: number; y: number }[] | null {
+export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereView, drop: number): { x: number; y: number }[] | null {
   if (!view.overlook) return null;
   const { lipY, lipDepth, lane } = view.overlook;
   if (lipY <= HORIZON_Y) return null;
@@ -318,7 +390,8 @@ export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereVie
   // where the terrain layer covers the join). Abutting bands, each one colour.
   const span = CANVAS_H - HORIZON_Y;
   const bandH = 3;
-  for (let y = HORIZON_Y; y < lipY + bandH; y += bandH) {
+  const foot = lowestLip(view.overlook, drop);
+  for (let y = HORIZON_Y; y < foot + bandH; y += bandH) {
     const t = Math.min(1, (y - HORIZON_Y) / span);
     g.fillStyle(blend(target, OVERLOOK_DEEP, OVERLOOK_DEEP_MIX * Math.pow(t, 0.75)), 1);
     g.fillRect(0, y, CANVAS_W, bandH);
@@ -334,7 +407,7 @@ export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereVie
     const y = parallelY(k);
     const gap = y - parallelY(k + 1);
     if (gap < OVERLOOK_GRID_MIN_PX) break;
-    if (y > lipY) continue;
+    if (y > foot) continue;
     g.lineStyle(1, grid, OVERLOOK_GRID_ALPHA * Math.min(1, (gap - OVERLOOK_GRID_MIN_PX) / 14));
     g.lineBetween(0, y, CANVAS_W, y);
   }
@@ -366,11 +439,11 @@ export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereVie
   // The dark under the lip, over the plane and whatever of the land reaches
   // that far: what is nearest the foot of a cliff is deepest in its shade.
   // Abutting rows, so no two share a scanline and double-blend.
-  const dropH = Math.min(DROP_MAX_H, (lipY - HORIZON_Y) * DROP_FRACTION);
+  const dropH = Math.min(DROP_MAX_H, (lipY - HORIZON_Y) * DROP_FRACTION) + foot - lipY;
   const rows = Math.max(4, Math.round(dropH / 2));
   for (let i = 0; i < rows; i++) {
-    const y0 = Math.round(lipY - dropH + (i / rows) * dropH);
-    const y1 = Math.round(lipY - dropH + ((i + 1) / rows) * dropH);
+    const y0 = Math.round(foot - dropH + (i / rows) * dropH);
+    const y1 = Math.round(foot - dropH + ((i + 1) / rows) * dropH);
     if (y1 <= y0 || y0 < HORIZON_Y) continue;
     g.fillStyle(DROP_SHADE, DROP_ALPHA * Math.pow((i + 1) / rows, 1.8));
     g.fillRect(0, y0, CANVAS_W, y1 - y0);
@@ -423,7 +496,7 @@ const APERTURE_H = 10;
 // the player can no longer see -- and a gap the road does not visibly run into
 // is a beam. Taking the width here too means the base matches the road's own
 // width there exactly, since both are the same three tiles at the same depth.
-const APERTURE_DEPTH = DRAW_DISTANCE_TILES * HORIZON_BAND_FROM;
+export const APERTURE_DEPTH = DRAW_DISTANCE_TILES * HORIZON_BAND_FROM;
 // What sits inside the opening is the far world itself, split at the skyline: its low sky above, its walkable ground below. An opening filled with
 // one flat glow is a lamp; an opening with a horizon in it is a place.
 //
@@ -454,7 +527,8 @@ const APERTURE_DROWN = 0.35;
 // An open one is drawn at the gate's `reveal`, so the light through the gap
 // comes up as the player nears it rather than standing at the end of the
 // road from anywhere in the world.
-function drawPassAperture(g: Phaser.GameObjects.Graphics, view: AtmosphereView, target: number) {
+export function drawPassAperture(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
+  const target = hazeTarget(view, view.biome);
   const gate = view.gate;
   if (!gate?.open || !gate.next || gate.reveal <= 0) return;
 

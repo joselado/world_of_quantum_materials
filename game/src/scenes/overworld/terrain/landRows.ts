@@ -1,0 +1,706 @@
+import type { WallTheme } from '../../../art/biomes';
+import { blend } from '../../../art/colors';
+import { MAX_OFFSET } from '../../../art/contours';
+import type { ContourPoint, TileContour } from '../../../art/contours';
+import { FastGraphics } from '../../../art/fastGraphics';
+import { LANE_PX } from '../../../art/perspective';
+import { earcut, triangulate } from '../../../art/shapes';
+import { isSeaTint } from '../../../world/generators/world6';
+import { DRAW_DISTANCE_TILES, TILE_SCALE, gridW, laneClipAt, projectStanding } from '../projection';
+import { BANKS, facesOf } from './bank';
+import type { EdgeFace } from './bank';
+import { borderAt, borderKind } from './border';
+import { GLOW_ALPHA, GLOW_HALF_WIDTH, LINE_HALF_WIDTH } from './borders';
+import { LandWriter, Layer, Look, OVER_ALL, orderAt } from './landMesh';
+import type { LandLayer, Piece } from './landMesh';
+import { TERRAIN_MATERIALS } from './materials';
+import { CANYON_END_ROWS, rockOfRow } from './materials/canyon';
+import type { RockInk } from './materials/canyon';
+import { SEA_COLOR } from './materials/coast';
+import { eachPool, isDry, liquidOf } from './materials/pools';
+import { offPathKindOf } from './plan';
+import { highGroundOf, reliefInView, sample } from './relief';
+import type { Relief } from './relief';
+import { floorColor, forgetRowColors, groundColors, offPathColor, rowGround } from './rowColor';
+import { eachStandingPoint, setStandingFront, takeSway } from './standing';
+import { VARIETIES, varietyOf, varietyX, varietyY } from './variety';
+import type { AccentDraw, AccentTile, PhaseBorder, TerrainPlan, TerrainTile, TerrainView } from './types';
+
+// The land, row by row, as the triangles the graphics card keeps (landMesh.ts).
+// A row is built when it is about to come into view, and then only placed.
+//
+// Everything beside the road lies a step lower than the road does, by the
+// height of the world's bank (bank.ts), so the road stands above the land and
+// the water, and the near side of a pool hides what lies under it.
+//
+// A row has a ground, which is one for all distances, and what stands on it,
+// which is recorded from its material at a few sizes: a material draws more of
+// an object the larger it stands.
+
+const TILE_PX = TILE_SCALE * LANE_PX;
+// From this many tiles ahead an object that stands upright is a recording. What
+// is nearer can stand in front of the player's crystal, so it is drawn by its
+// material on every frame, which lets one see the crystal through it.
+export const NEAR_TILES = 0.7;
+// The sizes an object is recorded at: up to how far ahead each is shown, and the
+// distance it is recorded at. A nearer row shows the first of them without what
+// stands upright.
+const SIZES = [
+  { to: 4.8, at: 2.4 },
+  { to: 13, at: 7 },
+  { to: DRAW_DISTANCE_TILES, at: 17 },
+];
+const RIM_ALPHA = 0.3;
+const FADE_ALPHA = 0.34;
+const RIM_PX = 0.8;
+
+interface Stand extends Piece {
+  from: number;
+  // The canyon's rock, which is drawn whole at every distance.
+  rock: boolean;
+  // Per column from `from` on, where the solid part of its objects begins, its
+  // shadows, and the rest of its objects, and one more for where the last ends.
+  // Before the first of the solids is what the row has at every distance: what is
+  // solid and lies flat, like an islet, and the blocks.
+  solids: Int32Array;
+  shadows: Int32Array;
+  others: Int32Array;
+}
+
+// What is built of one land.
+interface Built {
+  plan: TerrainPlan;
+  playerColor: number;
+  grounds: Map<number, Piece>;
+  stands: Map<number, Stand>;
+}
+// The land in view, and the one before it: a fight is drawn on a land of its own,
+// and after it the player is back on the old one.
+const lands: Built[] = [];
+let on: LandLayer | null = null;
+let grounds = new Map<number, Piece>();
+let stands = new Map<number, Stand>();
+const ink = new LandWriter();
+
+export const dropOf = (theme: WallTheme): number => BANKS[theme]?.height ?? 0;
+
+export function beginLand(view: TerrainView, layer: LandLayer) {
+  const { plan, playerColor } = view;
+  const known = lands.findIndex((land) => land.plan === plan && land.playerColor === playerColor);
+  if (known === 0 && on === layer) return;
+  const [land] = known < 0 ? [{ plan, playerColor, grounds: new Map(), stands: new Map() }] : lands.splice(known, 1);
+  lands.unshift(land);
+  lands.length = Math.min(lands.length, 2);
+  ({ grounds, stands } = land);
+  // A world and its arena are made of the same objects.
+  const objects = `${view.world},${playerColor}`;
+  if (objects !== recordedFor) recordings.clear();
+  recordedFor = objects;
+  on = layer;
+  coming = null;
+  ink.take(0);
+  layer.dropLand();
+  for (const piece of [...grounds.values(), ...stands.values()]) piece.at = -1;
+}
+
+// Where the canyon is open: there is rock and no land.
+const hidden = (view: TerrainView, gy: number) => view.biome.wallTheme === 'canyon' && gy > view.plan.farEdgeRow - CANYON_END_ROWS;
+const rowOf = (plan: TerrainPlan, gy: number) => plan.tiles[Math.max(plan.farEdgeRow, gy)];
+
+// A row is built column by column, so that the work can rest between two of them.
+type Build<T> = Generator<void, T, void>;
+// The row that is being built ahead of its time.
+interface Coming {
+  build: Build<Piece | Stand>;
+  done: (piece: Piece) => void;
+}
+let coming: Coming | null = null;
+// How long the building goes on in one frame, in milliseconds.
+const SLICE_MS = 1;
+
+// Goes on with the coming row until it is done or `until` has passed.
+function goOn(until: number): Piece | null {
+  if (!coming) return null;
+  relief = reliefInView()!;
+  for (;;) {
+    const step = coming.build.next();
+    if (step.done) {
+      coming.done(step.value);
+      coming = null;
+      return step.value;
+    }
+    if (performance.now() >= until) return null;
+  }
+}
+
+function groundRow(view: TerrainView, gy: number): Piece {
+  if (!grounds.has(gy)) goOn(Infinity);
+  if (!grounds.has(gy)) {
+    comeGround(view, gy);
+    goOn(Infinity);
+  }
+  return grounds.get(gy)!;
+}
+
+function comeGround(view: TerrainView, gy: number) {
+  coming = { build: buildGround(view, gy), done: (piece) => grounds.set(gy, piece) };
+}
+
+function comeStand(view: TerrainView, gy: number, size: number) {
+  coming = { build: buildStand(view, gy, size), done: (piece) => stands.set(gy * 8 + size, piece as Stand) };
+}
+
+// Lays down the ground of a row: its land, its bank and its road, and the lines
+// on them.
+export function addGround(view: TerrainView, layer: LandLayer, gy: number) {
+  const row = groundRow(view, gy);
+  layer.addLand(row, 0, row.solid);
+  layer.addLand(row, row.solid, row.end);
+}
+
+const sizeAt = (ahead: number) => {
+  const size = SIZES.findIndex(({ to }) => ahead <= to);
+  return size < 0 ? SIZES.length - 1 : size;
+};
+
+// Lays down what stands on a row, first the shadows of all of it.
+export function addStanding(view: TerrainView, layer: LandLayer, gy: number) {
+  const ahead = view.camY - gy;
+  const row = standRow(view, gy, sizeAt(ahead));
+  // An arch reaches over to the next pillar.
+  const clip = laneClipAt(ahead) + (row.rock ? ROCK_REACH : 1);
+  const last = row.shadows.length - 1;
+  const a = Math.min(last, Math.max(0, Math.floor(view.camX - clip) - row.from));
+  const b = Math.min(last, Math.max(0, Math.ceil(view.camX + clip) + 1 - row.from));
+  layer.addLand(row, 0, row.solids[0]);
+  layer.addLand(row, row.shadows[a], row.shadows[b]);
+  if (ahead <= NEAR_TILES && !row.rock) return;
+  layer.addLand(row, row.solids[a], row.solids[b]);
+  layer.addLand(row, row.others[a], row.others[b]);
+}
+
+function standRow(view: TerrainView, gy: number, size: number): Stand {
+  const key = gy * 8 + size;
+  if (!stands.has(key)) goOn(Infinity);
+  if (!stands.has(key)) {
+    comeStand(view, gy, size);
+    goOn(Infinity);
+  }
+  return stands.get(key)!;
+}
+
+// Builds a little of the rows that will be wanted next, so that a step of
+// walking never has to build one at once. What is wanted soonest comes first, and
+// the sooner it is, the longer the building goes on in this frame.
+const ROWS_AHEAD = 4;
+let wasY = NaN;
+let back = false;
+export function prepareLand(view: TerrainView, layer: LandLayer, first: number, last: number) {
+  const { camY } = view;
+  if (camY !== wasY) {
+    if (Math.floor(camY) !== Math.floor(wasY)) forgetFar(camY);
+    back = camY > wasY;
+    wasY = camY;
+  }
+  // How far the player has still to go until the coming row is needed, in tiles.
+  let left = Infinity;
+  let next: (() => void) | null = null;
+  const want = (gy: number, size: number | null, until: number) => {
+    if (until >= left || (size === null ? grounds : stands).has(size === null ? gy : gy * 8 + size)) return;
+    left = until;
+    next = () => (size === null ? comeGround(view, gy) : comeStand(view, gy, size));
+  };
+  for (let k = 0; k < ROWS_AHEAD; k++) {
+    if (back) {
+      const near = last + 1 + k;
+      if (near < view.plan.tiles.length) {
+        const until = 1 + k - (camY % 1);
+        want(near, null, until);
+        want(near, 0, until);
+      }
+      for (let size = 1; size < SIZES.length; size++) {
+        const gy = Math.ceil(camY - SIZES[size - 1].to) + k;
+        want(gy, size, gy + SIZES[size - 1].to - camY);
+      }
+    } else {
+      want(first - 1 - k, null, k + (camY % 1));
+      want(first - 1 - k, SIZES.length - 1, k + (camY % 1));
+      for (let size = 0; size < SIZES.length - 1; size++) {
+        const gy = Math.ceil(camY - SIZES[size].to) - 1 - k;
+        want(gy, size, camY - SIZES[size].to - gy);
+      }
+    }
+  }
+  if (!coming) (next as (() => void) | null)?.();
+  if (!coming) return;
+  const made = goOn(performance.now() + SLICE_MS * (left < 0.4 ? 3 : left < 1 ? 1.5 : 1));
+  if (made) layer.keep(made);
+}
+
+// Rows far from the player are built again when they are wanted again: a large
+// world would otherwise fill the memory of a phone.
+const KEPT_ROWS = 44;
+function forgetFar(camY: number) {
+  for (const [gy, piece] of grounds) if (Math.abs(camY - piece.row) > KEPT_ROWS) grounds.delete(gy);
+  for (const [key, piece] of stands) if (Math.abs(camY - piece.row) > KEPT_ROWS) stands.delete(key);
+}
+
+// The heights.
+let relief: Relief;
+const heightAt = (x: number, y: number) => sample(relief.height, relief, x, y);
+const corner = (x: number, y: number) => (Math.min(relief.h - 1, Math.max(0, y - 0.5 - relief.y0)) * relief.w + Math.min(relief.w - 1, Math.max(0, x - 0.5 - relief.x0))) | 0;
+
+const solid = (color: number) => (color | 0xff000000) >>> 0;
+const clear = (color: number, alpha: number) => ((color & 0xffffff) | (Math.round(alpha * 255) << 24)) >>> 0;
+function lit(color: number, light: number): number {
+  const part = (at: number) => Math.min(255, Math.round(((color >> at) & 255) * light));
+  return (0xff000000 | (part(16) << 16) | (part(8) << 8) | part(0)) >>> 0;
+}
+
+function* buildGround(view: TerrainView, gy: number): Build<Piece> {
+  forgetRowColors();
+  const { plan } = view;
+  const { wallTheme } = view.biome;
+  const cols = gridW();
+  const beyond = gy < plan.farEdgeRow;
+  const row = rowOf(plan, gy);
+  const traced = beyond ? undefined : plan.contours[gy];
+  const roadRunsOn = !view.gate || view.gate.next !== null;
+  const drop = dropOf(wallTheme);
+  const reach = Math.ceil(laneClipAt(DRAW_DISTANCE_TILES));
+  const isRoad = (tile: TerrainTile) => tile.kind === 'path' && (!beyond || roadRunsOn);
+  const border = borderAt(view, gy);
+  const own = relief.high;
+  const other = border && highGroundOf(border.biome.wallTheme);
+  const high = border && (own !== null || other !== null) ? blend(own ?? view.biome.ground, other ?? border.biome.ground, border.share) : own;
+  // The colour of the land beside the road at a height, before its light.
+  const risen = (color: number, height: number) => (high !== null && height > 0 ? blend(color, high, Math.min(1, height / relief.highAt)) : color);
+  const land = (x: number, y: number, color: number) => {
+    const h = heightAt(x, y);
+    ink.vertex(x, y, h - drop, lit(risen(color, h), sample(relief.light, relief, x, y)), Look.Ground);
+  };
+  const colors = (tile: TerrainTile, tint: number | null): [number, number] => {
+    // The sea is its own colour from the beach to the skyline.
+    if (wallTheme === 'coast' && isSeaTint(tint)) return [SEA_COLOR, SEA_COLOR];
+    const [far, , near] = groundColors(view, tile, gy, false, tint, beyond ? 1 : tile.tintShare);
+    return [far, near];
+  };
+  // Plain squares side by side, as one where they are level.
+  const squares = (from: number, to: number, far: number, near: number, road: boolean, past: number) => {
+    const { height, light } = relief;
+    const level = (x: number) => Math.abs(height[corner(x, gy)]) + Math.abs(height[corner(x, gy + 1)]) < 1e-4;
+    for (let x = from; x <= to; x++) {
+      let end = x;
+      if (!road && level(x) && level(x + 1)) while (end < to && level(end + 2)) end++;
+      const at = (cx: number, cy: number, color: number, dy: number): [number, number, number, number] => {
+        const k = corner(cx, cy);
+        return [cx - 0.5, cy - 0.5 + dy, height[k] - (road ? 0 : drop), road ? solid(color) : lit(risen(color, height[k]), light[k])];
+      };
+      const [a, b, c, d] = [at(x, gy, far, 0), at(end + 1, gy, far, 0), at(end + 1, gy + 1, near, past), at(x, gy + 1, near, past)];
+      for (const v of [a, d, c, a, c, b]) ink.vertex(...v, Look.Ground);
+      x = end;
+    }
+  };
+  // How much of `near` a point of the row has.
+  const share = (y: number) => Math.min(1, Math.max(0, y - gy + 0.5));
+
+  // Past the corner of a bank one looks a little way in under the road. What is
+  // there lies under the land of the rows round it.
+  const foot = BANKS[wallTheme]?.foot;
+  if (foot !== undefined && wallTheme !== 'canyon' && gy >= plan.farEdgeRow - 1) {
+    ink.order = orderAt(gy - 3, Layer.Land);
+    const edge = (x: number) => [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => plan.contours[gy + dy]?.[x + dx]));
+    for (let x = 0; x < cols; x++) {
+      if (!isRoad(row[x]) || !edge(x)) continue;
+      const at = (dx: number, dy: number) => ink.vertex(x + dx, gy + dy, heightAt(x + dx, gy + dy) - drop, solid(foot), Look.Ground);
+      for (const [dx, dy] of [[-0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, 0.5], [0.5, -0.5]]) at(dx, dy);
+    }
+  }
+  ink.order = orderAt(gy, Layer.Land);
+  // The nearest of the rows past the grid lies a little under the far edge
+  // row, whose traced corners can draw back from the line between them.
+  const past = gy === plan.farEdgeRow - 1 ? MAX_OFFSET : 0;
+  if (!hidden(view, gy)) {
+    if (!beyond) tucks(view, plan, gy + 1, land);
+    if (gy === plan.farEdgeRow) tucks(view, plan, gy, land);
+    const [west, east] = [row[0], row[cols - 1]];
+    squares(-reach, -1, ...colors(west, west.marginTint), false, past);
+    for (let x = 0; x < cols; x++) {
+      yield;
+      const tile = row[x];
+      if (isRoad(tile)) continue;
+      const tint = tile.kind === 'path' ? tile.marginTint : tile.regionTint;
+      const contour = traced?.[x] ?? null;
+      const [far, near] = colors(tile, tint);
+      if (contour) {
+        fill(contour.outline, (p) => land(p.x, p.y, far === near ? far : blend(far, near, share(p.y))));
+        fades(view, contour, gy, -drop, false);
+        continue;
+      }
+      let end = x;
+      while (end + 1 < cols && !traced?.[end + 1] && !isRoad(row[end + 1]) && row[end + 1].kind === tile.kind && row[end + 1].biome === tile.biome && row[end + 1].regionTint === tile.regionTint && row[end + 1].marginTint === tile.marginTint && row[end + 1].tintShare === tile.tintShare) end++;
+      squares(x, end, far, near, false, past);
+      x = end;
+    }
+    squares(cols, cols + reach, ...colors(east, east.marginTint), false, past);
+    yield;
+    const liquid = liquidOf(wallTheme);
+    if (liquid) {
+      eachPool(view, liquid, gy, -reach, cols + reach, (pts, color, air) => {
+        for (let i = 2; i < pts.length; i++) for (const p of [pts[0], pts[i - 1], pts[i]]) ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, solid(color), Look.Object, air);
+      });
+    }
+    borders((beyond ? (roadRunsOn ? plan.borders?.besideRoad : plan.borders?.pastRoad) : plan.borders?.rows[gy]) ?? [], rowGround(view, row[0].biome, gy).path, beyond ? gy : 0, drop);
+  }
+
+  ink.order = orderAt(gy, Layer.Road) + (wallTheme === 'consuming' || hidden(view, gy) ? OVER_ALL : 0);
+  for (let x = 0; x < cols; x++) {
+    if (!isRoad(row[x])) continue;
+    if (traced?.[x]) side(facesOf(traced[x]!, 1), wallTheme);
+    // Past the grid the road runs straight on between straight sides.
+    else if (beyond) side([-1, 1].filter((d) => !row[x + d] || !isRoad(row[x + d])).map((d) => ({ ax: x + d / 2, ay: gy - 0.5, bx: x + d / 2, by: gy + 0.5 + past, nx: d, ny: 0, light: 0.46 - 0.5 * d })), wallTheme);
+  }
+  for (let x = 0; x < cols; x++) {
+    yield;
+    const tile = row[x];
+    if (!isRoad(tile)) continue;
+    const contour = traced?.[x] ?? null;
+    if (tile.tintSteps && !beyond) {
+      const rg = rowGround(view, tile.biome, gy);
+      for (const step of tile.tintSteps) fill(step.outline, (p) => ink.vertex(p.x, p.y, heightAt(p.x, p.y), solid(floorColor(tile, rg.path, step.share)), Look.Ground));
+    } else {
+      const [far, , near] = groundColors(view, tile, gy, true, null, beyond ? 1 : tile.tintShare);
+      if (contour) {
+        const [a, b] = [far, near];
+        fill(contour.outline, (p) => ink.vertex(p.x, p.y, heightAt(p.x, p.y), solid(a === b ? a : blend(a, b, share(p.y))), Look.Ground));
+      } else squares(x, x, far, near, true, past);
+    }
+    if (!contour) continue;
+    fades(view, contour, gy, 0, true);
+    rim(contour, blend(tile.biome.path, 0xffffff, 0.45));
+  }
+  return ink.take(gy);
+}
+
+function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
+  const tris = outline.length > 4 ? (triangulate(outline) ?? earcut(outline)) : outline.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+  for (const i of tris) use(outline[i]);
+}
+
+// The ground that shows where a traced outline draws in from the grid's edge.
+// It belongs to the row before, whose own outlines curve over it.
+function tucks(view: TerrainView, plan: TerrainPlan, gy: number, land: (x: number, y: number, color: number) => void) {
+  const row = plan.tiles[gy];
+  const last = gridW() - 1;
+  if (!row) return;
+  for (const x of [0, last]) {
+    if (!plan.contours[gy]?.[x]) continue;
+    const tint = row[x].marginTint;
+    const color = view.biome.wallTheme === 'coast' && isSeaTint(tint) ? SEA_COLOR : offPathColor(view, row[x].biome, tint, gy, row[x].tintShare);
+    const l = x === 0 ? -0.5 : last + 0.5 - MAX_OFFSET;
+    fill([{ x: l, y: gy - 0.5 }, { x: l + MAX_OFFSET, y: gy - 0.5 }, { x: l + MAX_OFFSET, y: gy + 0.5 }, { x: l, y: gy + 0.5 }], (p) => land(p.x, p.y, color));
+  }
+}
+
+// The side of the step between the road and the land.
+function side(faces: EdgeFace[], theme: WallTheme) {
+  const of = BANKS[theme];
+  if (!of) return;
+  const under = solid(of.foot);
+  for (const f of faces) {
+    const top = solid(blend(of.foot, of.top, 0.45 + 0.55 * f.light));
+    const [a, b] = [heightAt(f.ax, f.ay), heightAt(f.bx, f.by)];
+    // Square to the face to the last digit, so that both of its ends agree on
+    // whether it is turned to the camera.
+    const [ex, ey] = [f.by - f.ay, f.ax - f.bx];
+    const n = (100 / (Math.hypot(ex, ey) || 1)) * (ex * f.nx + ey * f.ny < 0 ? -1 : 1);
+    const put = (x: number, y: number, h: number, hang: number) => ink.vertex(x, y, h, hang ? under : top, Look.Bank, 1, ex * n, ey * n, hang);
+    put(f.ax, f.ay, a, 0);
+    put(f.bx, f.by, b, 0);
+    put(f.bx, f.by, b, of.height);
+    put(f.ax, f.ay, a, 0);
+    put(f.bx, f.by, b, of.height);
+    put(f.ax, f.ay, a, of.height);
+  }
+}
+
+// The light the lip of the road catches, about as wide on screen at every
+// distance.
+function rim(contour: TileContour, color: number) {
+  const tint = clear(color, RIM_ALPHA);
+  for (const lip of contour.rim) {
+    for (let i = 1; i < lip.length; i++) {
+      const [p, q] = [lip[i - 1], lip[i]];
+      const across = Math.abs(q.x - p.x) > Math.abs(q.y - p.y);
+      const [w, h] = across ? [0, 0.045] : [0.018, 0];
+      const put = (o: ContourPoint, s: number) => ink.vertex(o.x + s * w, o.y + s * h, heightAt(o.x, o.y), tint, Look.Line, 1, across ? 0 : s * RIM_PX * 0.5, across ? s * RIM_PX * 0.5 : 0);
+      for (const [o, s] of [[p, -1], [q, -1], [q, 1], [p, -1], [q, 1], [p, 1]] as [ContourPoint, number][]) put(o, s);
+    }
+  }
+}
+
+function fades(view: TerrainView, contour: TileContour, gy: number, dh: number, road: boolean) {
+  for (const { points, x, y } of contour.fade) {
+    const beyond = rowGround(view, view.plan.tiles[y][x].biome, gy);
+    fill(points, (p) => ink.vertex(p.x, p.y, heightAt(p.x, p.y) + dh, clear(road ? beyond.path : beyond.ground, FADE_ALPHA), Look.Line));
+  }
+}
+
+function borders(list: PhaseBorder[], color: number, shift: number, drop: number) {
+  for (const [half, alpha] of [[GLOW_HALF_WIDTH, GLOW_ALPHA], [LINE_HALF_WIDTH, 1]]) {
+    for (const { a, b, across } of list) {
+      // A long one follows the land in steps of a tile.
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+      const at = (i: number, s: number): [number, number, number] => {
+        const t = i / steps;
+        const x = a.x + (b.x - a.x) * t;
+        const y = a.y + (b.y - a.y) * t + shift;
+        return [across ? x : x + s * half, across ? y + s * half * 1.3 : y, heightAt(x, y) - drop];
+      };
+      for (let i = 0; i < steps; i++) for (const v of [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, -1), at(i + 1, 1), at(i, 1)]) ink.vertex(...v, clear(color, alpha), Look.Object);
+    }
+  }
+}
+
+// How far from its column a pillar with its arches reaches, in tiles.
+const ROCK_REACH = 4;
+const ROCK_AIR = 0.62;
+const rockInk: RockInk = {
+  haze: 0,
+  air: 0,
+  tri(a, b, c, color, f) {
+    let [nx, ny] = [0, 0];
+    if (f) {
+      // As for the side of a bank (`side`).
+      const [ex, ey] = [f.by - f.ay, f.ax - f.bx];
+      const n = (100 / (Math.hypot(ex, ey) || 1)) * (ex * f.nx + ey * f.ny < 0 ? -1 : 1);
+      [nx, ny] = [ex * n, ey * n];
+    }
+    for (const p of [a, b, c]) ink.vertex(p.x, p.y, -p.d, p.a < 1 ? clear(color, p.a) : solid(color), Look.Rock, ROCK_AIR, nx, ny);
+  },
+};
+
+// The rock of the canyon in one row.
+function* buildRock(view: TerrainView, gy: number, size: number): Build<Stand> {
+  const reach = Math.ceil(laneClipAt(SIZES[size].to)) + ROCK_REACH;
+  const from = -reach;
+  const to = gridW() + reach;
+  const shadows = new Int32Array(to - from + 1);
+  const solids = new Int32Array(shadows.length);
+  const rock = rockOfRow(rockInk, view, gy, size === 0, from, to, (gx, step) => {
+    // Under the road of every row there is room for all of a row's rock.
+    ink.order = orderAt(gy, Layer.Land) + step;
+    if (step) return;
+    shadows[gx - from] = ink.glasses;
+    solids[gx - from] = ink.solids;
+  });
+  while (!rock.next().done) yield;
+  shadows[to - from] = ink.glasses;
+  solids[to - from] = ink.solids;
+  const piece = ink.take(gy, size ? SIZES[size - 1].to - 2 : -8, SIZES[size].to + 4);
+  for (let i = 0; i < shadows.length; i++) shadows[i] += piece.solid;
+  return { ...piece, from, solids, shadows, others: new Int32Array(shadows.length), rock: true };
+}
+
+function* buildStand(view: TerrainView, gy: number, size: number): Build<Stand> {
+  if (hidden(view, gy)) return yield* buildRock(view, gy, size);
+  forgetRowColors();
+  const { plan } = view;
+  const cols = gridW();
+  const beyond = gy < plan.farEdgeRow;
+  const row = rowOf(plan, gy);
+  const traced = beyond ? undefined : plan.contours[gy];
+  const roadRunsOn = !view.gate || view.gate.next !== null;
+  const reach = Math.ceil(laneClipAt(SIZES[size].to)) + 1;
+  const from = -reach;
+  const shadows = new Int32Array(cols + 2 * reach + 1);
+  const solids = new Int32Array(shadows.length);
+  const others = new Int32Array(shadows.length);
+  // Each tile's material, with everything that the tile gives it.
+  const columns = Array.from({ length: shadows.length - 1 }, (_, i) => {
+    const gx = from + i;
+    const inside = gx >= 0 && gx < cols;
+    const tile = row[Math.min(cols - 1, Math.max(0, gx))];
+    if (inside && tile.kind === 'path' && (!beyond || roadRunsOn)) return null;
+    const own = tile.kind === 'path' ? offPathKindOf(tile.biome) : tile.kind;
+    return {
+      material: TERRAIN_MATERIALS[borderKind(view, tile, own, gx, gy)],
+      tile,
+      tint: inside && tile.kind !== 'path' ? tile.regionTint : tile.marginTint,
+      gx,
+      contour: inside ? (traced?.[gx] ?? null) : null,
+    };
+  });
+  const drop = dropOf(view.biome.wallTheme);
+  ink.order = orderAt(gy, Layer.Flat);
+  for (let i = 0; i < shadows.length; i++) {
+    shadows[i] = ink.glasses;
+    const at = columns[i];
+    if (!at) continue;
+    yield;
+    const { tile, tint, gx, contour } = at;
+    const { cast, uprightCast, castInAir, flatKept, solid: whole } = at.material;
+    if (flatKept) record(view, size, tile, tint, gx, gy, contour, drop, Look.Object, flatKept);
+    if (whole) {
+      ink.order = orderAt(gy, Layer.Standing);
+      block(whole(gx, gy, contour?.outline ?? null, tint), drop);
+      ink.order = orderAt(gy, Layer.Flat);
+    } else if (cast && uprightCast) record(view, size, tile, tint, gx, gy, contour, drop, castInAir ? Look.Object : Look.Shadow, cast);
+  }
+  ink.order = orderAt(gy, Layer.Standing);
+  for (let i = 0; i < shadows.length; i++) {
+    solids[i] = ink.solids;
+    others[i] = ink.glasses;
+    const at = columns[i];
+    if (!at) continue;
+    yield;
+    const { standing, upright, solid: whole } = at.material;
+    if (standing && upright && !whole) record(view, size, at.tile, at.tint, at.gx, gy, at.contour, drop, Look.Object, standing);
+  }
+  const piece = ink.take(gy, size ? SIZES[size - 1].to - 2 : -8, SIZES[size].to + 4);
+  for (const starts of [shadows, others]) for (let i = 0; i < starts.length; i++) starts[i] += piece.solid;
+  return { ...piece, from, solids, shadows, others, rock: false };
+}
+
+// One object as its material draws it at one size, taken apart into the ground
+// points it stands on, in tiles from the middle of its tile, and the triangles in
+// pixels at full scale round each of them.
+interface Recording {
+  of: Piece;
+  // Per part, the point and where its solid and its other vertices end.
+  parts: { lane: number; near: number; solids: number; glasses: number }[];
+}
+
+let recorder: FastGraphics | null = null;
+const recordings = new Map<AccentDraw, Map<number, Recording>>();
+let recordedFor = '';
+const NO_TINT = 0x1000000;
+
+// Puts one tile's object down. The woods and the rubble are made of a limited
+// number of different objects (variety.ts), each drawn by its material once for
+// each size and after that only copied. One on the edge of the road fits its own
+// tile and is drawn for it.
+function record(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, drop: number, look: Look, draw: AccentDraw) {
+  const dry = isDry(view, gx, gy);
+  let made: Recording | undefined;
+  if (contour || of.feature) made = drawOnce(view, size, of, tint, gx, gy, contour, dry, look, draw);
+  else {
+    let known = recordings.get(draw);
+    if (!known) recordings.set(draw, (known = new Map()));
+    const k = varietyOf(gx, gy);
+    const key = (((tint ?? NO_TINT) * VARIETIES + k) * SIZES.length + size) * 4 + (dry ? 2 : 0) + (of.featureCore ? 1 : 0);
+    made = known.get(key);
+    if (!made) known.set(key, (made = drawOnce(view, size, of, tint, varietyX(k), varietyY(k), null, dry, look, draw)));
+  }
+  let [s, g] = [0, 0];
+  for (const { lane, near, solids, glasses } of made.parts) {
+    if (solids > s || glasses > g) ink.copy(made.of, s, solids, g, glasses, gx + lane, gy + near, heightAt(gx + lane, gy + near) - drop);
+    [s, g] = [solids, glasses];
+  }
+}
+const sketch = new LandWriter();
+
+function drawOnce(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, dry: boolean, look: Look, draw: AccentDraw): Recording {
+  const g = (recorder ??= new FastGraphics(view.gfx.scene));
+  g.clear();
+  const ahead = SIZES[size].at;
+  const centre = projectStanding(0, ahead);
+  const tile: AccentTile = {
+    featureCore: of.featureCore,
+    feature: of.feature,
+    fill: [],
+    cx: centre.x,
+    cy: centre.y,
+    s: centre.scale,
+    gx,
+    gy,
+    lane: 0,
+    ahead,
+    outline: contour?.outline ?? null,
+    depth: 0,
+    haze: 0,
+    detail: 1,
+    playerColor: view.playerColor,
+    now: 0,
+    still: true,
+    windPhase: 0,
+    dry,
+    regionTint: tint,
+  };
+  const parts: { lane: number; near: number; sway: number; end: number }[] = [];
+  const close = () => {
+    if (parts.length) parts[parts.length - 1].end = g.vertices;
+  };
+  setStandingFront(null, null);
+  // What was drawn before on the CPU may have left its sway behind.
+  takeSway();
+  eachStandingPoint((lane, near) => {
+    close();
+    parts.push({ lane, near, sway: takeSway(), end: 0 });
+  });
+  draw(g, tile);
+  eachStandingPoint(null);
+  setStandingFront(view.front, view.avatar);
+  close();
+  const made: Recording['parts'] = [];
+  let part = -1;
+  let foot = centre;
+  const turn = () => {
+    if (part >= 0) made.push({ lane: parts[part].lane, near: parts[part].near, solids: sketch.solids, glasses: sketch.glasses });
+    if (++part < parts.length) foot = projectStanding(parts[part].lane, ahead - parts[part].near);
+  };
+  turn();
+  g.eachVertex((px, py, color, v) => {
+    while (part < parts.length - 1 && v >= parts[part].end) turn();
+    sketch.vertex(0, 0, 0, color, look, 0.8, (px - foot.x) / foot.scale, (py - foot.y) / foot.scale, parts[part]?.sway ?? 0);
+  });
+  while (part < parts.length) turn();
+  g.clear();
+  return { of: sketch.take(0), parts: made };
+}
+
+// A block that lies over its tile, its corners on the ground and its top one
+// height above them.
+export interface Block {
+  corners: ContourPoint[];
+  // In tiles.
+  height: number;
+  top: number;
+  side: number;
+  // The far half of the top, which catches the light.
+  facet: number;
+}
+
+function block(of: Block | null, drop: number) {
+  if (!of) return;
+  const { corners, height } = of;
+  const n = corners.length;
+  const feet = corners.map((p) => heightAt(p.x, p.y) - drop);
+  const [top, side, facet] = [of.top, of.side, of.facet].map(solid);
+  let [mx, my, mh] = [0, 0, 0];
+  corners.forEach((p, i) => ((mx += p.x / n), (my += p.y / n), (mh += feet[i] / n)));
+  const put = (x: number, y: number, h: number, up: boolean, tint: number) => ink.vertex(x, y, h, tint, Look.Object, 0.8, 0, up ? -height * TILE_PX : 0);
+  // The sides, the farther first; the ones that are turned away lie behind the
+  // others and the top.
+  const sides = corners.map((_, i) => i).filter((i) => corners[(i + 1) % n].x < corners[i].x + 0.25);
+  sides.sort((i, j) => corners[i].y + corners[(i + 1) % n].y - corners[j].y - corners[(j + 1) % n].y);
+  for (const i of sides) {
+    const j = (i + 1) % n;
+    const [p, q] = [corners[i], corners[j]];
+    put(p.x, p.y, feet[i], false, side);
+    put(q.x, q.y, feet[j], false, side);
+    put(q.x, q.y, feet[j], true, side);
+    put(p.x, p.y, feet[i], false, side);
+    put(q.x, q.y, feet[j], true, side);
+    put(p.x, p.y, feet[i], true, side);
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const [p, q] = [corners[i], corners[j]];
+    const color = p.y + q.y < 2 * my ? facet : top;
+    put(mx, my, mh, true, color);
+    put(p.x, p.y, feet[i], true, color);
+    put(q.x, q.y, feet[j], true, color);
+  }
+}
+

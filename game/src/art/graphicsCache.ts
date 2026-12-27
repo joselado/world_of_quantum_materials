@@ -25,7 +25,7 @@ import Phaser from 'phaser';
 // before.
 //
 // What it does not take: an object with a post-pipeline or a pipeline other
-// than the default one, one whose art is more than MAX_KEPT_VERTICES, and one
+// than Phaser's two for all of its drawing, one whose art is more than MAX_KEPT_VERTICES, and one
 // filled from a texture. Those render through Phaser untouched, as do the
 // shapes that are a quad or a line already (Rectangle, Line, Grid, the Iso
 // boxes). The overworld's terrain layer is not a retained object at all
@@ -196,7 +196,10 @@ function wrap(proto: { renderWebGL: RenderWebGL }, changed: (src: Vector, cached
   } as unknown as Phaser.Cameras.Scene2D.Camera;
 
   proto.renderWebGL = function (renderer, src, camera, parentMatrix) {
-    if (!enabled || src.hasPostPipeline || src.pipeline !== renderer.pipelines.MULTI_PIPELINE) {
+    // Phaser draws by the one of these on a computer and by the other on a phone,
+    // and the vertices of both are the same.
+    const { MULTI_PIPELINE, MOBILE_PIPELINE } = renderer.pipelines;
+    if (!enabled || src.hasPostPipeline || (src.pipeline !== MULTI_PIPELINE && src.pipeline !== MOBILE_PIPELINE)) {
       render.call(this, renderer, src, camera, parentMatrix);
       return;
     }

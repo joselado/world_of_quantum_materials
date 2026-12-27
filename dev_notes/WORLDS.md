@@ -218,7 +218,7 @@ taken for another kind of floor has failed, however right its physics is.
 ## 2. The worlds
 
 The walkable route is one flat colour in every world (`STYLE.md`'s "Overworld path"): what a
-world *is* is carried by its palette, its light, the painted land on its skyline, and the
+world *is* is carried by its palette, its light, the shape of its land, and the
 impassable surround beside the route, not by a pattern painted on the floor. The **Walkable**
 column below is that floor's colour and the corridor's own shape; the **Impassable** column is
 where each world's character actually lives.
@@ -475,10 +475,10 @@ stone: some are joined to a neighbour by a natural arch, which is a bond, and so
 stand alone, which is a product state, with nothing shared. So the player walks on
 what is entangled and looks at what is not.
 
-**The rock lies under the road, all of it.** The camera is above the plane the player
-walks on, and no pillar reaches it, so nothing of the canyon ever stands in front of
-the way. The drop is the reason not to step off, and it is the deepest in the game:
-this world owns depth the way World 3 owns the shallow step.
+**Nothing of the canyon ever stands in front of the way.** Beside the road the rock stays
+under it, and only farther out do the tops of the pillars rise over it, so the player walks
+among them with every piece of road in sight. The drop is the reason not to step off, and it is
+the deepest in the game: this world owns depth the way World 3 owns the shallow step.
 
 The world's shape is a ladder and its floor is flat like every other, so the outline
 of the lanes and the arches beside them is what identifies it. Keep it still and
@@ -719,22 +719,38 @@ sunlight on pale rock under a bright sky, against fire in the dark.
 ## 4. The horizon, and the connections between worlds
 
 The ten worlds are one road, not ten rooms. This section is how that is made
-visible: land that reaches the horizon instead of stopping, a horizon that shows
-where you are going, and gates that are geography rather than furniture.
+visible: one continuous country that goes on past the end of sight, things on the
+horizon that stand where they are and are walked toward, and gates that are
+geography rather than furniture.
+
+The horizon is not a picture behind the world. The owner asked for this on
+2026-12-27: "it should look as if one is actually walking in a continuous world".
+So everything seen has a place on one ground, the camera moves over that ground,
+and nothing on the skyline moves because of how far along the route the player is.
 
 ### Continuity
 
-**Land, horizon and sky are one picture.** The sky comes down to the skyline in the
-colour of its own foot, the far land stands on that line in air that ends in the same
-colour, and the fog of the ground runs into it from below. So there is no line at
-which one of them stops and the next begins, and the skyline is a place inside one
-atmosphere rather than an edge between two.
+**Land, mist and sky are one picture.** The sky comes down to the skyline in the
+colour of its own foot, mist lies there, and the ground goes into the same air little by
+little with distance. So there is no line at which one of them stops and the next
+begins, and the skyline is a place inside one atmosphere rather than an edge between two.
 
 The ground plane must always reach the skyline. Terrain is repeated in depth
 past the grid's far row the same way it is already repeated sideways past the
-left and right edges, so a world never visibly terminates. The repetition stops at the
-row where the fog is full, since beyond it nothing is distinguishable, and what stands
-farther is the painted land.
+left and right edges, so a world never visibly terminates.
+
+**The land has heights.** A world is a landscape and not a floor: the road goes over low
+rises and through dips, the land beside it goes up into hills and down into hollows, and at
+the two passes the hills close in on it. Each world has its own landform, and it is the
+world's own kind of country: wooded hills round the Mean Fields, stepped scree in the
+Winding Borders, ice ranges past the melt water, rocks above the coast, the tops of the
+pillars in the canyon. The Stone Lattice stands on one broad slow slope, because a lattice
+has to be seen as one. Four rules hold the heights in check. The road is never hidden by a
+hill. What is liquid is level. The walkable ground is one flat colour whatever its slope.
+And the rules of the game know nothing of any height, since the grid is flat.
+
+**No outline follows the grid.** Shores, walls and clearings wind the way they do in nature,
+in all worlds but the Stone Lattice, whose regularity is its physics.
 
 **The walkable ground stands a step above everything else.** In every world the edge
 of the road has a side, lit at its lip and dark at its foot, and the side is in view
@@ -760,7 +776,8 @@ frame toward the world before. No world ends in a cliff at the player's back or 
 its surround like an island. Two ends are bare on purpose, World 1's start, since the Lab
 is not a place, and World 10's cliff. `npm run mapgen:check` holds the road back in every
 map, and a picture of both ends is looked at after any change to a world's shape, its
-ground or its surround.
+ground or its surround. The road behind the start keeps the throat's width and may wind by a
+tile.
 
 **The land changes in a border country, not on a line.** Over the last rows before a
 pass the next world's ground, and the things that stand on it, come in little by
@@ -770,26 +787,26 @@ ground: a few seracs in the heath, the first columns among the trees.
 
 ### Distant selves
 
-**Each world authors exactly one distant self**: how its land looks from far away,
-painted as rows of its own surround that climb onto the skyline, each smaller and
-deeper in the air than the one before (`art/skyPainting.ts`). It is drawn in two places. In the world itself
-it is the far land, where the surround goes on to the end of sight. In the world
-before it is what the player is walking toward. No world authors its neighbours'
-horizons, and no world has two pictures to keep in sync.
+**Each world authors exactly one distant self**: the large things that stand on its land
+and are seen from far away, its landmarks (`art/landmarks.ts`). They have fixed places on
+the map beside the road, counted from the world's own entrance. The world itself and the
+world before it look at the same places through the same camera, so what stood small on the
+horizon is what one later walks past. No world authors its neighbours' horizons, and no
+world has two pictures to keep in sync.
 
-**A distant self is that world's impassable surround restated at horizon scale**
-— a colonnade in perspective for the Stone Lattice, rock stepping down to a flat sea
-for the Broken Coast, buttes and pillars for the Entangled Canyon, volcanoes and burning
-ridges for the Defect Scars. A generic hill profile in a different colour per world
-fails this rule: it is the theming *not* made visible at distance.
+**A distant self is that world's impassable surround at the size of a mountain**: wooded
+hills for the Mean Fields, colonnades for the Stone Lattice, ice peaks for the Vortex
+Glacier, buttes for the Entangled Canyon, burning ridges and volcanoes for the Defect Scars. A
+generic hill profile in a different colour per world fails this rule: it is the theming
+*not* made visible at distance.
 
-**The horizon shows where the player is going, step by step.** At the entrance there
-is nothing of the next world. Then a small pale shape stands behind this world's own far
-land, and with the walk it rises, grows and clears, until at the pass this world's land
-has run out and the next one stands there in full under its own sky. It follows how far
-along the route the player is and nothing else, so walking back takes it away again.
-Each step is small: the player should notice at some point that the horizon has
-changed, and never see it change.
+**The horizon shows where the player is going, because one is walking there.** What is far
+stands deep in the air, low behind the curve of the land, and small. With the walk it comes
+up over the skyline, grows and clears, at the rate that its distance gives and at no other
+rate. Things at different distances slide against each other, and things to the side leave
+the frame by the side. Walking back takes them away again. Banks of mist lie at distances
+of their own between them, so there is always something that moves less than the ground and
+more than the sky.
 
 **Only the low sky comes with it.** The next world's sky lies along the horizon and is
 gone overhead, which is still this world's, and it comes without its sun, since two
@@ -810,21 +827,21 @@ distant self is the network, low and glowing, which is what the Defect Scars loo
 in hue alone.** Hue is already guaranteed to shift with the air; this rule
 exists to catch the case where hue is *all* that shifts. Two worked examples:
 
-- **Winding Borders → Storm Flats** are both flat, so the shapes alone would read as
+- **Winding Borders → Storm Flats** are both low, so the shapes alone would read as
   low plateaus giving way to low rises. The differentiator is the **sky** — the Storm
-  Flats come with their storm, a dark deck with rain hanging from it and arc-flashes
-  over the flat line. Distant lightning over flatness against racing cloud over
+  Flats come with their storm, a dark deck and arc-flashes over the flat line. Distant lightning over flatness against racing cloud over
   flatness is unmistakable, and honest, because the storm is that world's identity.
 - **Vortex Glacier → Broken Coast** are both cold and dark. The shape separates them:
-  the seracs are sharp and random across the whole line, and the coast is a run of
-  regular blocks that steps down into dead-flat sea, under an aurora.
+  the ice peaks are sharp and random, and the coast is regular blocks over a dead-flat
+  sea, under an aurora.
 
 ### Haze inheritance
 
 As the player nears a world's goal end, the air lerps toward the *next* world's:
 the depth fog, the mist on the skyline and the foot of the sky together. It runs over
-the last stretch of the route, with the land and the sky that belong to it, and never
-quite arrives, so a world keeps some of its own air up to its last row.
+the last stretch of the route with the next world's low sky, and never quite arrives, so a
+world keeps some of its own air up to its last row. Air and sky are the only two things that
+follow the route, since they have no place on the ground.
 
 **It does not ask about the gate.** The guard closes the road and not the view, so
 what lies beyond a shut pass is seen as well as what lies beyond an open one.
@@ -835,7 +852,9 @@ what lies beyond a shut pass is seen as well as what lies beyond an open one.
 entrance, a third, two thirds, and the pass itself. The entrance proves only that a
 world agrees with its own air, which it does by default. The middle is where two lands
 and two skies stand in one frame, and the pass is where the picture carries the most
-that is foreign to it. A treatment that is settled in all four is settled.
+that is foreign to it. A treatment that is settled in all four is settled, and then it
+is looked at in motion, forward and to the side, since a horizon that is right in every
+picture can still move wrongly.
 
 ### Gates as passes
 
@@ -922,12 +941,10 @@ the way back is open from the moment the player arrives, having walked in
 through it — so nothing bars it and nothing has to signal that nothing does.
 Two states belong to the forward pass alone.
 
-**The far part of a pass is a picture and the near part is ground.** The notch and the
-land behind it stand on the skyline and are never reached, which is truthful, because
-they are the next world's interior and the player reaches them by loading it. The
-border country is this world's own ground: it lies on the plane, slides under the
-player like every other row, and is walked. The two are painted in one air, which is
-what makes the second look like the way into the first.
+**All of a pass is one ground.** The border country lies on the plane, slides under the
+player like every other row, and is walked. Past it stand the next world's landmarks, at the
+places where the player will meet them after the pass, and the two are in one air. Only the
+light through an open notch is a picture, and it lies at the end of the road that is drawn.
 
 ### The Lab
 
@@ -996,7 +1013,7 @@ thing that had it.
 **The edge is earned, and the world changes at it.** While The Adapted stands in
 the pass, the Mirror is an ordinary corridor and the map is not visible at all.
 Once it falls, the road past the pass is simply gone: no repeated road, no
-far land, no ground at all past the last row — the world stops, and
+landmarks, no ground at all past the last row — the world stops, and
 the view opens. The event horizon that hung behind the pass while The Adapted
 stood (§2) goes with it. The finale is taken standing at that edge.
 

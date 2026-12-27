@@ -5,14 +5,14 @@ import type { ProjectedPoint } from '../../../../art/perspective';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, projectTile } from '../../projection';
 import { hazeTarget } from '../../sky';
 import type { FeatureCore } from '../../../../world/mapgen';
-import type { AccentTile, TerrainView } from '../types';
+import type { TerrainView } from '../types';
 
 // 'ice' (the Vortex Glacier, world 5): the vortex pits punched through the
 // sheet of ice the player crosses. The dark melt water around the sheet, with
 // its floes, is pools.ts's, and the pressure ice standing in it is crag.ts's.
 //
-// A pit is drawn whole, once, by drawVortices -- after the ground and under
-// the atmosphere (paint.ts's drawTerrain) -- because what is in it
+// A pit is drawn whole, once, by drawVortices, with the row of ground its near
+// rim lies on (paint.ts's drawTerrain), because what is in it
 // is one thing spanning every tile of its disc: an Abrikosov vortex. The
 // order parameter vanishes in a small normal core, the flux the sheet has
 // expelled from everywhere else threads through that core, and a persistent
@@ -88,26 +88,6 @@ const VORTEX_FADE_FROM = VORTEX_MAX_DEPTH * 0.62;
 // is where the ground it stands on leaves the frame too.
 const NEAR_EPS = 0.05;
 
-export function drawIceAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
-  const { cx, cy, s, gx, gy, depth, haze, detail } = tile;
-  // Only the battle arena's stand: in the overworld it is open melt water with
-  // floes on it (pools.ts).
-  if (detail <= 0 || tile.ahead !== null) return;
-  const air = depth * 0.75;
-
-  // A still, faceted sheet: pale cleavage lines at a couple of fixed
-  // orientations per tile, and no motion at all.
-  const shimmer = 0.5 + 0.3 * Math.sin(gx * 1.7 + gy * 2.3);
-  g.lineStyle(1, blend(0xcdeeff, haze, air), 0.3 * shimmer * detail);
-  // Both cleavage lines in one path, since they share a stroke style.
-  g.beginPath();
-  g.moveTo(cx - 2.6 * s, cy - 0.4 * s);
-  g.lineTo(cx + 2.4 * s, cy - 1.1 * s);
-  g.moveTo(cx - 2.2 * s, cy + 0.9 * s);
-  g.lineTo(cx + 2.6 * s, cy + 0.3 * s);
-  g.strokePath();
-}
-
 // A ground point on screen, and whether it had to be clipped to the camera
 // plane to get there.
 interface GroundPoint {
@@ -117,10 +97,11 @@ interface GroundPoint {
 
 // Every pit in view, each drawn whole. Depth is measured the way the tile
 // pass measures a row -- the pit's centre row's far edge against the draw
-// distance.
-export function drawVortices(view: TerrainView) {
+// distance. `due` picks the pits to draw by the row their near rim lies on.
+export function drawVortices(view: TerrainView, due: (row: number) => boolean = () => true) {
   const haze = hazeTarget(view, view.biome);
   for (const pit of view.plan.features) {
+    if (!due(pit.y + pit.radius + 1)) continue;
     const depthFar = view.camY - pit.y + 0.5;
     // Wholly behind the camera: none of it is in frame.
     if (depthFar + pit.radius + CAMERA_BACK_TILES <= 0) continue;

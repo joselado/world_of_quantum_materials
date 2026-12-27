@@ -1,7 +1,7 @@
 // World 8 (quantum magnetism, spinons, Kondo): a green shelf with lakes
-// punched into it. The shelf is the ground that holds and the
-// water is what takes you, so the world is walked as a place with hazards in
-// it rather than as a bank threaded between them.
+// punched into it. The shelf is the ground that holds and the water is what
+// takes you, so the world is walked as a place with hazards in it rather than as
+// a bank threaded between them.
 //
 // **The escalation is the shelf itself.** It enters wide and open and closes
 // steadily to a narrow bank by the goal: the water is winning, and further in
@@ -10,136 +10,121 @@
 // shelf carries it rather than pool density because a pool needs clear ground
 // on every side of it -- past a certain crowding pools start refusing each
 // other, and a deep end that cannot fit its own water would read as *safer*
-// than the entrance.
+// than the entrance. Its two shores wind on their own all the way, so the
+// narrowing is a trend and not a wedge.
 //
 // **The pools carry the screening and the splitting.** Each pool's centre
 // comes back as a feature core, and scenes/overworld/terrain/materials/bog.ts
 // burns a local moment there, closing its halo the further in it stands -- so
 // the moments are in the water by construction, which is where the medium that
-// screens them is. The wide pools are placed first and guaranteed: those are
-// the ones the shelf visibly parts around and rejoins past, which is one
+// screens them is. The wide pools are placed first, and a shelf without one is
+// rolled again: those are the ones the shelf visibly parts around and rejoins past, which is one
 // excitation briefly reading as two. The bank divides because something in the
 // water is being put out, and here that is one fact about the ground rather
 // than two features laid over each other.
 
 import {
-  bandWindow,
-  FeatureCore,
   GeneratedMap,
   GridPoint,
-  WanderBand,
+  MIN_SEGMENT_WIDTH,
   WorldScale,
-  clamp,
-  discIsland,
+  blobIsland,
+  groundBands,
+  landmarkOnRow,
   makeColorGrid,
   makeGrid,
   paintBands,
-  punchFirst,
-  punchIslands,
-  wanderBands,
-  widestRunCenter,
+  passZoneRows,
+  placeIsland,
+  roomFor,
 } from './shared';
 
 // The shelf at the entrance and at the goal. Both are lengths of the map and
 // scale with the world; what does not change with size is that the second is
 // much less than the first.
-const SHELF_WIDTH_ENTRANCE = 17;
-const SHELF_WIDTH_DEEP = 12;
-// The shelf drifts gently. A pool needs the same ground held across every row
-// it touches plus its passages, and hard swings leave no window wide enough to
-// put one in.
-const SHELF_DRIFT_CHANCE = 0.25;
-const SHELF_MAX_STEP = 1;
+const SHELF_WIDTH_ENTRANCE = 21;
+const SHELF_WIDTH_DEEP = 13.5;
+// The most the last quarter of the finished shelf may measure of the first. The
+// two shores wind, so a shelf whose bends happen to undo the narrowing is
+// rolled again.
+const DEEP_AT_MOST = 0.85;
 // The pools the shelf parts around -- a count, so the same two or three stand
 // in a Nano world as in a Macro one, each scaled up with the world.
 const WIDE_POOL_COUNT_MIN = 2;
 const WIDE_POOL_COUNT_MAX = 3;
-const WIDE_POOL_RADIUS = 4;
-const WIDE_POOL_RADIUS_MIN = 2;
-// The rest of the water, offered along the shelf and taken wherever there is
-// room. Two pools cannot stand closer than their own radii plus the passage
-// that has to survive between them, so this is spaced against that rather than
-// against how much water the world would like to have.
-const POOL_SPACING = 8;
-const POOL_RADIUS = 2;
-const PASSAGE_MIN = 2;
+const WIDE_POOL_RADIUS_MIN = 2.6;
+const WIDE_POOL_RADIUS_MAX = 4;
+// The rest of the water: small ponds, taken wherever there is room.
+const POND_COUNT_MIN = 1;
+const POND_COUNT_MAX = 4;
+const POND_RADIUS_MIN = 1.2;
+const POND_RADIUS_MAX = 2.2;
+const STRETCH_MAX = 1.9;
+// Milder bends than other shores have, since the narrowing is what has to show.
+const SHORE = { bends: 0.75, bights: 1 };
 
 export function generateWorld8Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
   const goalY = 1;
-  const totalRows = start.y - goalY + 1;
-  // How far into the world a row is, 0 at the entrance and 1 at the goal --
-  // the one number the shelf's own width is written against.
-  const depthOf = (y: number) => clamp((start.y - y) / Math.max(1, totalRows - 1), 0, 1);
-
-  // The drift comes from the shared wander at the shelf's widest; each row is
-  // then narrowed around that same centre by how deep it is, so the shelf
-  // closes in without ever changing its mind about which way it is going.
-  const entranceWidth = scale.tiles(SHELF_WIDTH_ENTRANCE);
-  const deepWidth = scale.tiles(SHELF_WIDTH_DEEP);
-  const drifted = wanderBands(gridW, start.x, start.y, goalY, {
-    width: entranceWidth,
-    driftChance: SHELF_DRIFT_CHANCE,
-    maxStep: SHELF_MAX_STEP,
+  const bands = groundBands(gridW, start, goalY, {
+    width: (depth) => (SHELF_WIDTH_ENTRANCE + depth * (SHELF_WIDTH_DEEP - SHELF_WIDTH_ENTRANCE)) * scale.factor,
     scale,
+    left: SHORE,
+    right: SHORE,
   });
-  const bands: WanderBand[] = drifted.map((band) => {
-    const width = Math.round(entranceWidth + depthOf(band.y) * (deepWidth - entranceWidth));
-    const left = clamp(Math.round(band.center - width / 2), 0, gridW - width);
-    return { ...band, left, right: left + width - 1 };
-  });
-
   const walkable = makeGrid(gridW, gridH);
-  paintBands(walkable, gridW, bands);
+  paintBands(walkable, bands);
+  const midY = Math.round(start.y - (start.y - goalY) * (0.46 + 0.08 * Math.random()));
 
-  const midBand = bands[Math.floor(bands.length / 2)];
-  const pools: GridPoint[][] = [];
-
-  // Where a pool of this size may sit on this row: the ground every row it
-  // touches holds in common, inset by the pool's own reach and the passage
-  // that has to survive beside it. Nothing comes back where the shelf is too
-  // narrow there to take one at all, which is most of the deep end -- by then
-  // the bank is the width of a bank.
-  const poolAt = (y: number, radius: number): GridPoint[] | null => {
-    const index = start.y - y;
-    if (index < 0 || index >= bands.length) return null;
-    if (y <= goalY || Math.abs(y - midBand.y) <= radius + PASSAGE_MIN) return null;
-    const reach = radius + PASSAGE_MIN;
-    const window = bandWindow(bands, index, reach);
-    const lo = window.left + reach;
-    const hi = window.right - reach;
-    if (hi < lo) return null;
-    const cx = clamp(lo + Math.floor(Math.random() * (hi - lo + 1)), radius, gridW - radius - 1);
-    return discIsland(cx, y, radius);
+  return {
+    walkable,
+    start,
+    goal: { x: landmarkOnRow(walkable, gridW, goalY)!, y: goalY },
+    mid: { x: landmarkOnRow(walkable, gridW, midY)!, y: midY },
+    regionColor: makeColorGrid(gridW, gridH),
+    biomeOverride: makeColorGrid(gridW, gridH),
+    featureCores: [],
+    punch: sinkPools,
   };
+}
 
-  const featureCores: FeatureCore[] = [];
-  const widePoolCount = WIDE_POOL_COUNT_MIN + Math.floor(Math.random() * (WIDE_POOL_COUNT_MAX - WIDE_POOL_COUNT_MIN + 1));
-  for (let i = 1; i <= widePoolCount; i++) {
-    const targetY = start.y - Math.round((totalRows * i) / (widePoolCount + 1));
-    const candidates: GridPoint[][] = [];
-    const radii: number[] = [];
-    for (let radius = scale.tiles(WIDE_POOL_RADIUS, 1); radius >= scale.tiles(WIDE_POOL_RADIUS_MIN, 1); radius--) {
-      for (const dy of [0, -3, 3, -6, 6]) {
-        const pool = poolAt(targetY + dy, radius);
-        if (!pool) continue;
-        candidates.push(pool);
-        radii.push(radius);
-      }
+// Whether the shelf closes from one end of the world to the other, measured from
+// shore to shore over its first and its last quarter, clear of the two passes.
+function narrows({ walkable, start, goal, mid }: GeneratedMap, scale: WorldScale): boolean {
+  const passRows = passZoneRows(start, goal, mid, scale, walkable.length);
+  const quarter = (start.y - goal.y) / 4;
+  const width = (from: number, to: number) => {
+    const spans: number[] = [];
+    for (let y = Math.ceil(from); y <= to; y++) if (!passRows.has(y)) spans.push(walkable[y].lastIndexOf(true) - walkable[y].indexOf(true) + 1);
+    return spans.reduce((sum, span) => sum + span, 0) / spans.length;
+  };
+  return width(goal.y, goal.y + quarter) <= DEEP_AT_MOST * width(start.y - quarter, start.y);
+}
+
+// The wide pools first, one to a stretch of the shelf so that it parts and
+// closes again more than once, and then the ponds. A core's radius is that of
+// the largest disc the pool holds around its centre.
+function sinkPools(map: GeneratedMap, scale: WorldScale): boolean {
+  const { walkable, start, goal } = map;
+  if (!narrows(map, scale)) return false;
+  const room = roomFor(walkable, scale.tiles(1, MIN_SEGMENT_WIDTH));
+  const sink = (radius: number, from: number, to: number): boolean => {
+    const { tiles, core } = blobIsland(radius, 1 + (STRETCH_MAX - 1) * Math.random(), Math.PI * Math.random());
+    const at = placeIsland(room, tiles, (_, y) => y >= from && y <= to);
+    if (at) map.featureCores.push({ ...at, radius: core });
+    return at !== null;
+  };
+  const between = (min: number, max: number) => min + (max - min) * Math.random();
+
+  const wide = Math.round(between(WIDE_POOL_COUNT_MIN - 0.5, WIDE_POOL_COUNT_MAX + 0.5));
+  const stretch = (start.y - goal.y) / wide;
+  for (let i = 0; i < wide; i++) {
+    const wanted = between(WIDE_POOL_RADIUS_MIN, WIDE_POOL_RADIUS_MAX);
+    for (const part of [1, 0.85, 0.7, 0.55]) {
+      if (sink(wanted * part * scale.factor, goal.y + i * stretch, goal.y + (i + 1) * stretch)) break;
     }
-    const punched = punchFirst(walkable, gridW, gridH, candidates, PASSAGE_MIN);
-    if (punched) featureCores.push({ ...punched.core, radius: radii[punched.index] });
   }
-
-  const radius = scale.tiles(POOL_RADIUS, 1);
-  for (let y = start.y - scale.tiles(POOL_SPACING); y > goalY; y -= scale.tiles(POOL_SPACING)) {
-    const pool = poolAt(y, radius);
-    if (pool) pools.push(pool);
-  }
-  featureCores.push(...punchIslands(walkable, gridW, gridH, pools, PASSAGE_MIN).map((core) => ({ ...core, radius })));
-
-  const goalBand = bands[bands.length - 1];
-  const goal = { x: widestRunCenter(walkable, gridW, goalBand.y) ?? Math.round(goalBand.center), y: goalBand.y };
-  const mid = { x: widestRunCenter(walkable, gridW, midBand.y) ?? Math.round(midBand.center), y: midBand.y };
-
-  return { walkable, start, goal, mid, regionColor: makeColorGrid(gridW, gridH), biomeOverride: makeColorGrid(gridW, gridH), featureCores };
+  if (!map.featureCores.length) return false;
+  const ponds = Math.round(between(POND_COUNT_MIN - 0.5, POND_COUNT_MAX + 0.5));
+  for (let i = 0; i < ponds; i++) sink(Math.max(1, between(POND_RADIUS_MIN, POND_RADIUS_MAX) * scale.factor), goal.y, start.y);
+  return true;
 }

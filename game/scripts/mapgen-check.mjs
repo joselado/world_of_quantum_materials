@@ -8,7 +8,13 @@
 // work. It also holds what a shape says about its tiles to the finished grid:
 // the sea and the domain tints lie on impassable ground only and cover it,
 // domains that face each other across a seam differ in invariant, as do the two
-// sides of the road at both passes of World 3, and World 9 has a vacancy.
+// sides of the road at both passes of World 3. Every world has to show the motif
+// it is named for (motifFault). It holds the ground to what the scene places by
+// it: the guardian's row opens on the three tiles of the gap and nowhere else,
+// the rows of a throat are three tiles wide, and a feature's disc lies on
+// impassable ground. And wilds placed by the rule of world/wilds.ts leave the
+// ground in one piece, however many they are. The plain corridor that stands in
+// for a world whose shape never comes out is checked as a world of its own.
 // Every world is checked at every world size the Settings station offers,
 // since the size factor multiplies every length the generators are written in.
 //
@@ -20,9 +26,9 @@
 // combination only this script wants. Run via `npm run mapgen:check` (or
 // directly with `node scripts/mapgen-check.mjs`).
 //
-// The maps are independent, so each size of each world (of each
-// player type, in World 10) is one job, and the jobs are shared out to worker threads (half the processors, at most eight),
-// the big maps first.
+// The maps are independent, so each size of each world (of each player type, in
+// World 10) is one job, and the jobs are shared out to worker threads (half the
+// processors, at most eight), the big maps first.
 
 import esbuild from 'esbuild';
 import fs from 'node:fs';
@@ -39,7 +45,8 @@ const outFile = isMainThread ? path.join(tempDir('mapgen-check-'), 'mapgen.mjs')
 const built = isMainThread && await esbuild.build({
   stdin: {
     contents: [
-      "export { generateWorldMap } from './src/world/mapgen';",
+      "export { generateFallbackWorld, generateWorldMap } from './src/world/mapgen';",
+      "export { keepsWayOpen } from './src/world/wilds';",
       "export { worldScale, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
       "export { isSeaTint } from './src/world/generators/world6';",
@@ -56,7 +63,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateWorldMap, worldScale, gridDimsFor, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } =
+const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -73,7 +80,10 @@ const SIZES = WORLD_SIZE_PRESETS.map((preset) => {
     start: { x: Math.floor(dims.w / 2), y: dims.h - Math.max(2, Math.round(5 * preset.factor)) },
   };
 });
-const ITERATIONS_PER_WORLD = 400;
+// Fewer (QM_MAPS) are enough to see a planted fault (check-the-checks.mjs).
+const ITERATIONS_PER_WORLD = Number(process.env.QM_MAPS) || 400;
+// The plain corridor of generateFallbackWorld, as one more world.
+const FALLBACK = 'corridor';
 const WORLD10_TYPES = [
   'metal',
   'semiconductor',
@@ -120,24 +130,19 @@ function reachable(walkable, gridW, gridH, from, to, blocked) {
   return false;
 }
 
-// The share of walkable tiles that belong to no walkable two-by-two block,
-// which is what single-file ground looks like whichever way it runs. Reported
-// as a rate rather than failed on: a spur or the tip of a branch may be one
-// tile wide, and only a tile the route cannot avoid (cutTiles below) lets a
-// wild block the way.
-function narrowTileFraction(walkable, gridW, gridH) {
-  let total = 0;
-  let narrow = 0;
+// The first walkable tile that belongs to no walkable two-by-two block, as
+// "x,y", or null. That is what single-file ground looks like whichever way it
+// runs, and DESIGN.md §2 allows no ground narrower than two tiles.
+function narrowTile(walkable, gridW, gridH) {
   const w = (x, y) => walkable[y]?.[x];
   for (let y = 0; y < gridH; y++) {
     for (let x = 0; x < gridW; x++) {
       if (!walkable[y][x]) continue;
-      total++;
       const inBlock = [-1, 1].some((dx) => [-1, 1].some((dy) => w(x + dx, y) && w(x, y + dy) && w(x + dx, y + dy)));
-      if (!inBlock) narrow++;
+      if (!inBlock) return key(x, y);
     }
   }
-  return total === 0 ? 0 : narrow / total;
+  return null;
 }
 
 function neighbours(x, y, gridW, gridH) {
@@ -246,42 +251,76 @@ function domainFault(map, gridW, gridH) {
 // or null. Read from the tints alone, since the labels in `domains` come from
 // the same step of the generator that is tested here.
 function throatFault({ walkable, regionColor, start, goal }, passRows) {
-  for (const y of passRows) {
-    const row = walkable[y];
-    const throat = Math.abs(y - start.y) < Math.abs(y - goal.y) ? start : goal;
-    if (!row[throat.x]) {
-      if (y >= goal.y && y <= start.y) return `the road is blocked at ${key(throat.x, y)}`;
-      continue;
+  for (const [throat, step] of [[goal, 1], [start, -1], [start, 1]]) {
+    // The road winds, so it is followed from the throat row by row.
+    let at = throat.x;
+    for (let y = throat.y; passRows.has(y); y += step) {
+      const row = walkable[y];
+      const open = row.flatMap((on, x) => (on ? [x] : []));
+      if (!open.length) return `the road ends before row ${y}`;
+      at = open.reduce((best, x) => (Math.abs(x - at) < Math.abs(best - at) ? x : best));
+      let left = at;
+      let right = at;
+      while (row[left]) left--;
+      while (row[right]) right++;
+      if (left < 0 || right >= row.length) continue;
+      const [a, b] = [left, right].map((x) => invariantOfTint(regionColor[y][x]));
+      if (a === b) return `the road of the pass has invariant ${a} on both sides at row ${y}`;
     }
-    let left = throat.x;
-    let right = throat.x;
-    while (row[left]) left--;
-    while (row[right]) right++;
-    if (left < 0 || right >= row.length) continue;
-    const [a, b] = [left, right].map((x) => invariantOfTint(regionColor[y][x]));
-    if (a === b) return `the road of the pass has invariant ${a} on both sides at row ${y}`;
   }
   return null;
 }
 
 // What is wrong with the sea of a coast (World 6, or World 10 on its shape),
-// or null: a tile one can walk on is beach, and right of the last one of a
-// row there is only water.
-function seaFault({ walkable, regionColor }) {
-  for (let y = 0; y < walkable.length; y++) {
+// or null: a tile one can walk on is beach, and what is not is water wherever it
+// joins the right-hand edge without crossing the beach.
+function seaFault({ walkable, regionColor, start, goal }, gridW, gridH) {
+  for (let y = 0; y < gridH; y++) {
     const shore = walkable[y].lastIndexOf(true);
-    for (let x = 0; x < walkable[y].length; x++) {
+    for (let x = 0; x < gridW; x++) {
       const sea = isSeaTint(regionColor[y][x]);
       if (walkable[y][x] && sea) return `the walkable tile at ${key(x, y)} has the colour of the sea`;
       if (shore >= 0 && x > shore && !sea) return `the tile at ${key(x, y)}, seaward of the beach, is not sea`;
     }
   }
+  const seen = new Set();
+  const stack = [];
+  for (let y = goal.y; y <= start.y; y++) if (!walkable[y][gridW - 1]) stack.push([gridW - 1, y]);
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    if (seen.has(key(x, y))) continue;
+    seen.add(key(x, y));
+    if (!isSeaTint(regionColor[y][x])) return `the tile at ${key(x, y)}, open to the sea, is not sea`;
+    for (const [nx, ny] of neighbours(x, y, gridW, gridH)) if (ny >= goal.y && ny <= start.y && !walkable[ny][nx]) stack.push([nx, ny]);
+  }
   return null;
 }
 
-// Whether the plain has a hole in it: blocked ground that no blocked ground
+// What of the ground does not agree with what OverworldScene places by it, or
+// null. The guardian is met on any tile of its row, so the row opens on the
+// gap alone. The boss, the board and the prompt of a pass are placed by a
+// throat three tiles wide, on the goal's row and the one before it and on the
+// start's row. A feature is drawn whole across its disc.
+function landmarkFault({ walkable, start, goal, mid, featureCores }) {
+  const opensOn = (y, x) => walkable[y].every((open, i) => open === Math.abs(i - x) <= PASS_HALF_WIDTH);
+  const gap = walkable[mid.y].flatMap((open, x) => (open ? [x] : []));
+  if (!opensOn(mid.y, mid.x)) return `the guardian's row ${mid.y} is open on ${gap.join(' ')}, with the guardian at ${mid.x}`;
+  for (const [y, x] of [[goal.y, goal.x], [goal.y + 1, goal.x], [start.y, start.x]]) {
+    if (!opensOn(y, x)) return `the throat of the pass at row ${y} is not the three tiles at ${x}`;
+  }
+  for (const { x, y, radius } of featureCores) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (dx * dx + dy * dy <= radius * radius && walkable[y + dy]?.[x + dx] !== false) return `the feature at ${key(x, y)} reaches onto ${key(x + dx, y + dy)}`;
+      }
+    }
+  }
+  return null;
+}
+
+// The tiles of the holes in the ground: blocked ground that no blocked ground
 // joins to the edge of the grid, corners counted as joining.
-function hasVacancy(walkable, gridW, gridH) {
+function holesIn(walkable, gridW, gridH) {
   const outside = walkable.map((row) => row.map(() => false));
   const stack = [];
   const flood = (x, y) => {
@@ -295,7 +334,114 @@ function hasVacancy(walkable, gridW, gridH) {
     const [x, y] = stack.pop();
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) flood(x + dx, y + dy);
   }
-  return walkable.some((row, y) => row.some((open, x) => !open && !outside[y][x]));
+  return walkable.flatMap((row, y) => row.flatMap((open, x) => (open || outside[y][x] ? [] : [[x, y]])));
+}
+
+// What a world lacks of the motif it is named for, or null. Everything else here
+// would pass a bare field as well. World 10 is left out: it borrows the shapes
+// of the others, which are tested in their own worlds.
+function motifFault(world, map, { gridW, gridH, scale }, passRows) {
+  const { walkable, regionColor, featureCores, start, goal, mid } = map;
+  const f = scale.factor;
+  const band = Array.from({ length: start.y - goal.y + 1 }, (_, k) => goal.y + k);
+  const span = (y) => walkable[y].lastIndexOf(true) - walkable[y].indexOf(true) + 1;
+
+  if (world === 1) {
+    // Two half-fields, one tint each, with the hedgerow between them on every
+    // row they lie on.
+    if (new Set(regionColor.flat().filter((tint) => tint !== null)).size !== 2) return 'the field does not break into two states';
+    for (const y of band) {
+      for (let x = 0; x < gridW; x++) {
+        const tint = regionColor[y][x];
+        if (tint === null) continue;
+        for (const [nx, ny] of neighbours(x, y, gridW, gridH)) {
+          if (regionColor[ny][nx] !== null && regionColor[ny][nx] !== tint) return `the two states touch at ${key(x, y)}`;
+        }
+      }
+    }
+  }
+  if (world === 2) {
+    // The unit cell: two columns to eight tiles across, one row to three along.
+    const rows = new Set(featureCores.map((core) => core.y % 3));
+    const columns = [...new Set(featureCores.map((core) => core.x % 8))];
+    if (rows.size !== 1) return `the columns stand on ${rows.size} row phases`;
+    if (columns.length !== 2 || ![3, 5].includes(Math.abs(columns[0] - columns[1]))) return `the columns stand on the phases ${columns.join(' ')} of the cell`;
+    // A site with open ground on every side of it is one the lattice left out.
+    for (const y of band) {
+      for (let x = 2; rows.has(y % 3) && x < gridW - 2; x++) {
+        if (!columns.includes(x % 8) || (Math.abs(x - start.x) <= 3 && Math.abs(y - start.y) <= 3)) continue;
+        const around = [-2, -1, 0, 1, 2];
+        if (around.every((dy) => around.every((dx) => walkable[y + dy]?.[x + dx]))) return `the lattice has no column at ${key(x, y)}`;
+      }
+    }
+  }
+  if (world === 3 && !map.domains) return 'no domains';
+  if (world === 4) {
+    // The bare trunk with its bends measures about ten tiles at Meso.
+    const wide = band.filter((y) => span(y) >= 13 * f).length;
+    if (wide < band.length / 12) return `the trunk carries no limbs: ${wide} rows of ${band.length} are wide`;
+  }
+  if (world === 5 && !(featureCores.length >= 1 && featureCores.length <= 2)) return `${featureCores.length} vortices`;
+  if (world === 6) {
+    if (!regionColor.some((row) => row.some(isSeaTint))) return 'no sea';
+    const pools = holesIn(walkable, gridW, gridH);
+    if (!pools.length) return 'no tide pool';
+    const dry = pools.find(([x, y]) => !isSeaTint(regionColor[y][x]));
+    if (dry) return `the hole in the beach at ${key(...dry)} is not sea`;
+    const wet = band.find((y) => isSeaTint(regionColor[y][walkable[y].indexOf(true) - 1] ?? null));
+    if (wet !== undefined) return `there is sea landward of the beach on row ${wet}`;
+  }
+  if (world === 7) {
+    // A network and not one road: rows of it cross several lanes.
+    const lanes = (y) => walkable[y].filter((open, x) => open && !walkable[y][x - 1]).length;
+    const several = band.filter((y) => lanes(y) > 1).length;
+    if (several < band.length / 8) return `only ${several} rows of ${band.length} cross more than one lane`;
+  }
+  if (world === 8) {
+    if (!featureCores.length) return 'no lake in the shelf';
+    const quarter = (start.y - goal.y) / 4;
+    const mean = (rows) => rows.reduce((sum, y) => sum + span(y), 0) / rows.length;
+    const open = band.filter((y) => !passRows.has(y) && y !== mid.y);
+    const [deep, entrance] = [mean(open.filter((y) => y <= goal.y + quarter)), mean(open.filter((y) => y >= start.y - quarter))];
+    if (!(deep < entrance)) return `the shelf does not narrow: ${entrance.toFixed(1)} tiles at the entrance and ${deep.toFixed(1)} at the goal`;
+  }
+  if (world === 9 && !holesIn(walkable, gridW, gridH).length) return 'no vacancy in the plain';
+  return null;
+}
+
+// Whether wilds could shut the player in or out, or null. One is offered to
+// every row a wild may be rolled on, the densest a map can get, and some are
+// taken away and put back elsewhere, as play does; each stands only where
+// keepsWayOpen allows it. Then what the start can reach has to be everything it
+// could reach before but the wilds themselves.
+function wildsFault({ walkable, rows, tokens, start, goal, mid }, gridW, gridH) {
+  const wilds = new Set();
+  const landmarks = new Set([start, goal, mid].map(({ x, y }) => key(x, y)));
+  const offer = ({ y, left, right }) => {
+    const x = left + Math.floor(Math.random() * (right - left + 1));
+    if (tokens[y][x] || landmarks.has(key(x, y)) || wilds.has(key(x, y))) return;
+    if (keepsWayOpen(walkable, (a, b) => wilds.has(key(a, b)), { x, y })) wilds.add(key(x, y));
+  };
+  rows.forEach(offer);
+  for (const wild of [...wilds]) if (Math.random() < 0.3) wilds.delete(wild);
+  rows.forEach((row) => Math.random() < 0.5 && offer(row));
+
+  const from = (blocked) => {
+    const seen = new Set([key(start.x, start.y)]);
+    const stack = [[start.x, start.y]];
+    while (stack.length) {
+      for (const [x, y] of neighbours(...stack.pop(), gridW, gridH)) {
+        if (!walkable[y][x] || seen.has(key(x, y)) || blocked.has(key(x, y))) continue;
+        seen.add(key(x, y));
+        stack.push([x, y]);
+      }
+    }
+    return seen;
+  };
+  const left = from(wilds);
+  if (!left.has(key(goal.x, goal.y))) return `wilds at ${[...wilds].join(' ')} shut the way to the goal`;
+  const lost = [...from(new Set())].find((tile) => !left.has(tile) && !wilds.has(tile));
+  return lost ? `wilds at ${[...wilds].join(' ')} shut off the ground at ${lost}` : null;
 }
 
 // The first walkable tile north of `goalY` or south of `startY`, as "x,y",
@@ -306,9 +452,8 @@ function outOfBandTile(walkable, gridW, gridH, goalY, start) {
     for (let x = 0; x < gridW; x++) {
       if (!walkable[y][x]) continue;
       // Behind the start row the entry throat itself runs on to the grid's
-      // edge (roadBackFault); anything wider than the throat
-      // is ground the world is offering where nothing should stand.
-      if (y > start.y && Math.abs(x - start.x) <= PASS_HALF_WIDTH) continue;
+      // edge, which roadBackFault holds to the throat's width.
+      if (y > start.y) continue;
       return key(x, y);
     }
   }
@@ -317,26 +462,35 @@ function outOfBandTile(walkable, gridW, gridH, goalY, start) {
 
 // Every world a player walks into is joined to the one before it: the road
 // runs on behind the start, as wide as the throat, to the grid's near edge
-// (WORLDS.md, "The worlds are joined"). World 1 is entered from the Lab, which
-// is no place, and has nothing behind it.
+// (WORLDS.md, "The worlds are joined"). It may wind, by a tile from one row to
+// the next and never off the start's own column, and there is no other ground
+// on those rows. World 1 is entered from the Lab, which is no place, and has
+// nothing behind it.
 function roadBackFault(walkable, gridH, world, start) {
   if (gridH - 1 <= start.y) return 'no row lies behind the start';
+  let before = start.x - PASS_HALF_WIDTH;
   for (let y = start.y + 1; y < gridH; y++) {
-    for (let x = start.x - PASS_HALF_WIDTH; x <= start.x + PASS_HALF_WIDTH; x++) {
-      if (walkable[y][x] !== world > 1) return world > 1 ? `the road back is broken at ${key(x, y)}` : `World 1 has ground behind its start at ${key(x, y)}`;
+    const left = walkable[y].indexOf(true);
+    if (world === 1) {
+      if (left >= 0) return `World 1 has ground behind its start at ${key(left, y)}`;
+      continue;
     }
+    const width = walkable[y].filter(Boolean).length;
+    if (width !== 2 * PASS_HALF_WIDTH + 1 || walkable[y].lastIndexOf(true) - left + 1 !== width) return `the road back is not one road as wide as the throat on row ${y}`;
+    if (!walkable[y][start.x] || Math.abs(left - before) > 1) return `the road back leaves its way on row ${y}`;
+    before = left;
   }
   return null;
 }
 
 let failures = 0;
-let totalNarrowFrac = 0;
 let totalMaps = 0;
 
 function checkWorld(size, world, playerType) {
   const { gridW: GRID_W, gridH: GRID_H, start: START } = size;
   for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
-    const map = generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
+    // The corridor stands in for a world past the first, so it has a road back.
+    const map = world === FALLBACK ? generateFallbackWorld(GRID_W, GRID_H, START, 2, size.scale) : generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
     totalMaps++;
     const fail = (what) => {
       failures++;
@@ -387,6 +541,9 @@ function checkWorld(size, world, playerType) {
     if (road) fail(road);
     if (outside) fail(`walkable tile at ${outside} outside rows ${map.goal.y}..${map.start.y}`);
 
+    const landmark = landmarkFault(map);
+    if (landmark) fail(landmark);
+
     // Nothing spawns on a pass row or on the guardian's own tile; anywhere
     // else a tile the route cannot avoid is one a wild can block it on.
     const passRows = passZoneRows(map.start, map.goal, map.mid, size.scale, GRID_H);
@@ -400,40 +557,44 @@ function checkWorld(size, world, playerType) {
     // World 10 borrows the shapes of the others, so what is asked of a map
     // here goes by what it carries, and by the world only where the world
     // always carries it.
-    if (world === 3 && !map.domains) fail('no domains');
     if (map.domains) {
       const fault = domainFault(map, GRID_W, GRID_H) ?? throatFault(map, passRows);
       if (fault) fail(fault);
     }
     const coast = map.regionColor.some((row) => row.some(isSeaTint));
-    if (world === 6 && !coast) fail('no sea');
     if (coast) {
-      const fault = seaFault(map);
+      const fault = seaFault(map, GRID_W, GRID_H);
       if (fault) fail(fault);
     }
-    if (world === 9 && !hasVacancy(map.walkable, GRID_W, GRID_H)) fail('no vacancy in the plain');
+    const motif = motifFault(world, map, size, passRows);
+    if (motif) fail(motif);
+    const wilds = wildsFault(map, GRID_W, GRID_H);
+    if (wilds) fail(wilds);
 
-    totalNarrowFrac += narrowTileFraction(map.walkable, GRID_W, GRID_H);
+    const narrow = narrowTile(map.walkable, GRID_W, GRID_H);
+    if (narrow) fail(`the ground is a single tile wide at ${narrow}`);
   }
 }
 
 if (!isMainThread) {
   // generateWorldMap answers with a plain corridor when a world's own shape
   // never comes out valid. That map passes every check here, and the world is
-  // gone, so the message it prints counts as a failure.
-  const print = console.error;
+  // gone, so the message it prints counts as a failure. The messages travel
+  // with the counts: what a worker prints itself is lost if it ends too soon.
+  let messages = [];
   console.error = (...args) => {
     if (String(args[0]).startsWith('mapgen:')) failures++;
-    print(...args);
+    messages.push(args.join(' '));
   };
   parentPort.on('message', ({ s, world, type }) => {
-    failures = totalNarrowFrac = totalMaps = 0;
+    failures = totalMaps = 0;
+    messages = [];
     checkWorld(SIZES[s], world, type);
-    parentPort.postMessage({ failures, totalNarrowFrac, totalMaps });
+    parentPort.postMessage({ failures, totalMaps, messages });
   });
 } else {
   const jobs = SIZES.flatMap((size, s) =>
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, FALLBACK].flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
   );
   jobs.sort((a, b) => b.area - a.area);
   const expected = jobs.length * ITERATIONS_PER_WORLD;
@@ -452,8 +613,8 @@ if (!isMainThread) {
           }
         };
         worker.on('message', (part) => {
+          for (const message of part.messages) console.error(message);
           failures += part.failures;
-          totalNarrowFrac += part.totalNarrowFrac;
           totalMaps += part.totalMaps;
           next();
         });
@@ -473,12 +634,11 @@ if (!isMainThread) {
 function report() {
 
 console.log(
-  `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) at ${SIZES.length} world sizes.`
+  `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) and the plain corridor at ${SIZES.length} world sizes.`
 );
-console.log(`Average share of single-file ground (tiles in no walkable 2x2 block, lower is better): ${((totalNarrowFrac / totalMaps) * 100).toFixed(2)}%`);
 if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
   process.exit(1);
 }
-console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, tints, invariants of neighbouring domains, vacancies.');
+console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds.');
 }

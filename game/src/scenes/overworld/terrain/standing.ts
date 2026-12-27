@@ -1,17 +1,15 @@
 import Phaser from 'phaser';
 import type { ContourPoint } from '../../../art/contours';
-import { LANE_PX } from '../../../art/perspective';
+import { HORIZON_Y } from '../../../art/perspective';
 import type { ProjectedPoint } from '../../../art/perspective';
 import { CANVAS_H, CANVAS_W } from '../../../config/screen';
-import { TILE_SCALE, projectStanding } from '../projection';
+import { projectStanding } from '../projection';
+import { riseAt } from './relief';
 import type { AccentTile, AvatarBox } from './types';
 
 // What every material that stands an object on its tile places the object
 // with (materials/index.ts's `standing` draws): the one ground point the
 // object's foot is on, and whether any of the object is in the frame.
-
-// A tile's width on screen at unit depth scale.
-const TILE_PX = TILE_SCALE * LANE_PX;
 
 // The point of the ground `dLane` tiles to the right of the tile's centre and
 // `dNear` tiles nearer the camera than it, on screen, with the depth scale
@@ -30,21 +28,54 @@ const TILE_PX = TILE_SCALE * LANE_PX;
 // at the centre itself (a column, on its lattice) is never moved: the boundary
 // stays under half a tile from the tile's edge.
 //
-// The battle arena's stand has no ground point to give (`lane`/`ahead` are
-// null there): its tiles are laid out on screen and seen from one spot. There
-// the offset is taken on screen instead, `screenDx`/`screenDy` tile-widths
-// from the tile's own centre, at the tile's own scale.
-export function standingPoint(tile: AccentTile, dLane: number, dNear: number, screenDx = dLane, screenDy = dNear, reach = 0): ProjectedPoint {
-  if (tile.lane !== null && tile.ahead !== null) {
-    if (tile.outline && (dLane !== 0 || dNear !== 0)) {
-      holdOnTile(tile.outline, tile.gx, tile.gy, dLane, dNear, reach);
-      return projectStanding(tile.lane + heldLane, tile.ahead - heldNear);
-    }
-    return projectStanding(tile.lane + dLane, tile.ahead - dNear);
+// While an object is being recorded (landRows.ts) every point asked for is told
+// to the recorder, in tiles from the tile's centre.
+let told: ((dLane: number, dNear: number) => void) | null = null;
+export function eachStandingPoint(tell: ((dLane: number, dNear: number) => void) | null) {
+  told = tell;
+}
+
+// How far the wind moves the top of what stands on the next point asked for, as
+// a share of its height, for the recorder: a recording sways on the graphics
+// card (landMesh.ts), in the same wind as windAt.
+let sway = 0;
+export function swaying(share: number) {
+  sway = share;
+}
+export function takeSway(): number {
+  const s = sway;
+  sway = 0;
+  return s;
+}
+// The wind at a place, -1 to 1.
+export const windAt = (phase: number, now: number) => Math.sin(now / WIND_MS + phase);
+export const windPhase = (gx: number, gy: number) => gx * 0.7 + gy * 0.4;
+export const WIND_MS = 420;
+
+// Whether the points asked for are where the land really lies (relief.ts) or on
+// the level plane, for a shadow that is laid over the land with the ground.
+// The land beside the road lies `drop` tiles under it.
+let onLand = false;
+let landDrop = 0;
+export function setStandingOnLand(on: boolean, drop = 0) {
+  onLand = on;
+  landDrop = drop;
+}
+
+function groundPoint(lane: number, ahead: number): ProjectedPoint {
+  const p = projectStanding(lane, ahead);
+  if (onLand && !told) p.y -= riseAt(lane, ahead, p.scale, landDrop);
+  return p;
+}
+
+export function standingPoint(tile: AccentTile, dLane: number, dNear: number, reach = 0): ProjectedPoint {
+  if (tile.outline && (dLane !== 0 || dNear !== 0)) {
+    holdOnTile(tile.outline, tile.gx, tile.gy, dLane, dNear, reach);
+    told?.(heldLane, heldNear);
+    return groundPoint(tile.lane + heldLane, tile.ahead - heldNear);
   }
-  const s = tile.standS ?? tile.s;
-  const u = TILE_PX * s;
-  return { x: tile.cx + screenDx * u, y: tile.cy + screenDy * u, scale: s };
+  told?.(dLane, dNear);
+  return groundPoint(tile.lane + dLane, tile.ahead - dNear);
 }
 
 // The throw holdOnTile settled on, relative to the tile's centre. Module
@@ -131,11 +162,12 @@ const SEE_THROUGH_BELOW_PX = 48;
 // and the crystal stays in view. Everything else stays on the layer it was
 // handed, under every actor. Only what is tall enough to reach the crystal from
 // behind it needs this: a column, a tree, a clump of reeds.
-export function standingLayer(g: Phaser.GameObjects.Graphics, tile: AccentTile, foot: ProjectedPoint, halfWidth: number, top: number): Phaser.GameObjects.Graphics | null {
+export function standingLayer(g: Phaser.GameObjects.Graphics, foot: ProjectedPoint, halfWidth: number, top: number): Phaser.GameObjects.Graphics | null {
   standingAlpha = 1;
-  if (outOfFrame(tile, foot.x, halfWidth, top)) return null;
-  if (tile.lane === null || !frontLayer || !avatar) return g;
-  const nearer = foot.y - avatar.ground;
+  if (outOfFrame(foot.x, halfWidth, top)) return null;
+  if (!frontLayer || !avatar) return g;
+  // On the level plane, where lower on screen is nearer whatever the land does.
+  const nearer = HORIZON_Y + foot.scale * (CANVAS_H - HORIZON_Y) - avatar.ground;
   if (nearer <= 0) return g;
   const side = halfWidth + avatar.halfWidth - Math.abs(foot.x - avatar.x);
   const below = avatar.ground - top;
@@ -150,9 +182,7 @@ export function standingLayer(g: Phaser.GameObjects.Graphics, tile: AccentTile, 
 // either side. The sweep's lane window is sized for a row's ground, and a row
 // near the camera reaches well past the frame's sides; a row whose ground has
 // passed under the camera is swept for as long as its tallest object could
-// still show (paint.ts's PAST_CAMERA_ROWS). Never true in the battle arena,
-// whose layers are moved as a whole after they are drawn.
-export function outOfFrame(tile: AccentTile, x: number, halfWidth: number, top: number): boolean {
-  if (tile.lane === null) return false;
+// still show (paint.ts's PAST_CAMERA_ROWS).
+export function outOfFrame(x: number, halfWidth: number, top: number): boolean {
   return top > CANVAS_H || x + halfWidth < 0 || x - halfWidth > CANVAS_W;
 }

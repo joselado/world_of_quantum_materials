@@ -36,8 +36,7 @@
 //
 // Every map is seeded (MAP_SEED), so a world's count is the same on every run
 // and a failure is a change in the code, never the luck of the map. Left to
-// Math.random a world's count swings with the map it happens to draw -- World 9
-// between about 7.3k and 9.1k ops -- and a check that fails on the draw of a
+// Math.random a world's count swings with the map it happens to draw, and a check that fails on the draw of a
 // map is a check people learn to rerun rather than read.
 //
 // Updating the budgets: BUDGETS below is a ceiling per world, set from the
@@ -65,7 +64,10 @@ const URL = gameServer.url;
 // And with ?vectors=phaser: the overworld's terrain is then painted into a
 // plain Graphics (src/art/fastGraphics.ts's addFastGraphics), whose methods are
 // the ones counted below. The count is of what the paint pass asks to be
-// drawn, which is the same whichever object carries it to the screen.
+// drawn on the level land, all of it on every frame. That is what a machine
+// without a graphics card pays; with one, the still land is kept by the card
+// (terrain/landMesh.ts) and its cost is measured by the measure-smoothness
+// skill's walk-costs.mjs.
 const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl&vectors=phaser`;
 const CANVAS_W = 854;
 const CANVAS_H = 480;
@@ -73,10 +75,14 @@ const CANVAS_H = 480;
 // Per-world ceiling on one overworld paint pass: `ops` counts Graphics draw
 // calls, `objects` counts live display objects in the scene. Both are whole-
 // world properties rather than per-tile ones, so a world that gains a motif
-// without a draw-distance falloff blows through these immediately.
+// without a draw-distance falloff blows through these immediately. The maps are
+// wide and open, with land in view on both sides of the road, and the trees and
+// stones on it thin out and end at two thirds of the draw distance
+// (terrain/paint.ts's DETAIL_LEVEL).
 const BUDGETS = {
   1: { ops: 16000, objects: 500 },
-  2: { ops: 8000, objects: 500 },
+  // The columns stand on every lattice site in view; the seeded map measures 9.0k.
+  2: { ops: 10500, objects: 500 },
   // World 3 draws more than its siblings by design: its impassable bulk is a
   // rubble field, and it is a rubble field because measured against every
   // other world's surround (local contrast 0.8-2.1) the flat speckle it used
@@ -84,9 +90,8 @@ const BUDGETS = {
   // ground. Giving it a surface costs fills. The piece count thins with
   // distance, so this is not the no-falloff effect this budget exists to
   // catch, and the relative-cost check below confirms it is not an outlier.
-  // It also has a wide spread, 7.3k-8.9k ops across eight seeded maps, since
-  // how much rubble a frame holds depends on how much of the map in view is
-  // impassable; the ceiling sits above the top of that.
+  // The count follows how much of the map in view is impassable, so the ceiling
+  // leaves room for another map.
   3: { ops: 10000, objects: 500 },
   4: { ops: 11500, objects: 500 },
   5: { ops: 14000, objects: 500 },
@@ -95,23 +100,21 @@ const BUDGETS = {
   // rock side and a sea striped by its wave on the other
   // (terrain/materials/coast.ts). Both thin with depth -- the strips drop
   // from four to one as the detail pass fades, and every line goes with it
-  // -- so this is not the no-falloff effect the budget exists to catch. It
-  // measures 8.9k-9.7k across eight seeded maps; the ceiling holds the same
-  // headroom the others do.
+  // -- so this is not the no-falloff effect the budget exists to catch.
   6: { ops: 13000, objects: 500 },
   // World 7 is a canyon: the walls under the route, the arches and the free
   // pillars are all rock with strata (terrain/materials/canyon.ts). Faces and
-  // strata thin with distance, and the seeded map measures 10.0k.
-  7: { ops: 12000, objects: 500 },
-  8: { ops: 12500, objects: 500 },
-  // World 9 has the widest spread of any world, 7.3k-9.1k ops across eight
-  // seeded maps: its lava cores and crusts sit on the impassable ground, so
-  // the count follows how much of the map in view is not road.
-  9: { ops: 11500, objects: 500 },
+  // strata thin with distance, and the seeded map measures 14.1k.
+  7: { ops: 16000, objects: 500 },
+  // Spruces, reeds and ripples on both sides of the road; it measures 13.1k.
+  8: { ops: 15000, objects: 500 },
+  // World 9's lava, its crusts and its rocks lie on the impassable ground, so the
+  // count follows how much of the map in view is not road; the seeded map measures
+  // 13.2k.
+  9: { ops: 15000, objects: 500 },
   // World 10's surround is a network drawn node by node and link by link
   // (terrain/materials/consuming.ts), plus the event horizon behind the pass.
-  // It thins with depth and shares line/fill styles across a row, and
-  // measures 6.8k-7.7k across eight seeded maps.
+  // It thins with depth and shares line/fill styles across a row.
   10: { ops: 15000, objects: 500 },
 };
 

@@ -3,7 +3,7 @@ import type { Biome } from '../../../art/biomes';
 import type { ProjectedPoint } from '../../../art/perspective';
 import type { ContourPoint, TileContour } from '../../../art/contours';
 import type { FeatureCore, GridPoint } from '../../../world/mapgen';
-import type { AtmosphereView } from '../sky';
+import type { AtmosphereView, GroundAir } from '../sky';
 
 // What a tile's terrain actually is, once the grid has been read: 'path' is
 // walkable trail, 'solid' plain bare impassable ground, and every other kind
@@ -62,38 +62,6 @@ export interface TileFeature {
   radius: number;
 }
 
-// Where a fight started, read off the same plan the corridor is drawn from
-// (plan.ts's sampleBattleLocale) and handed to BattleScene, which colors the
-// arena from it. Enough to place the battle on the map without carrying any
-// of the projection geometry the overworld's own accents need: the arena
-// synthesises its own tiles.
-export interface BattleLocale {
-  // The encounter tile's own grid coordinates -- what seeds the arena, so each
-  // spot in a world has its own (BattleScene.drawRealisticBackdrop).
-  x: number;
-  y: number;
-  // That tile's own biome, which is the scene's biome everywhere except a
-  // World 9 defect patch, where it is the borrowed world's instead.
-  biome: Biome;
-  // The off-path material that dominates the neighbourhood around the tile,
-  // falling back to the tile biome's own where the tile stands too far from
-  // anything impassable to see one.
-  surround: OffPathKind;
-  // The dominant mapgen domain tint around the tile (the colored
-  // regions of worlds 1 and 3, and world 6's sea), null where the surround carries none.
-  regionTint: number | null;
-  // How much of that tint the ground there carries (TerrainTile.tintShare),
-  // on average over the tiles that carry it.
-  tintShare: number;
-  // How far the tile stands short of the pass, in rows, and where it stands
-  // along the corridor (0 at the entrance row, 1 at the pass row). What the
-  // Devouring Mirror's arena reads to show the same approach the overworld
-  // showed from that spot -- the density of its network and whether the
-  // event horizon is in view yet (materials/consuming.ts).
-  rowsToPass: number;
-  convergence: number;
-}
-
 // The whole grid, read once: its per-tile terrain, the northernmost row the
 // corridor reaches, and the smoothed walkable/impassable boundary geometry.
 // A tile away from any boundary has no contour entry (null) and is drawn as a
@@ -147,7 +115,13 @@ export interface TerrainView extends AtmosphereView {
   // through, so it passes in front of the crystal as it does in the world
   // without hiding it (standing.ts's standingLayer). Cleared with the ground.
   front: Phaser.GameObjects.Graphics;
+  // The air over the ground, between `gfx` and `standing`, for the renderer that
+  // cannot give it to the ground itself (sky.ts's addGroundAir). Without it that
+  // renderer draws it.
+  groundAir?: GroundAir | null;
   avatar: AvatarBox | null;
+  // Whether this is the still picture under a battle (battle/arenaLand.ts).
+  arena?: boolean;
   plan: TerrainPlan;
   camX: number;
   camY: number;
@@ -192,9 +166,6 @@ export interface AccentTile {
   cx: number;
   cy: number;
   s: number;
-  // The scale of what stands on the tile, where it is not the tile's own `s`:
-  // the battle arena sizes some flat marks in raw pixels.
-  standS?: number;
   gx: number;
   gy: number;
   // Where the tile's centre lies on the ground plane as the camera sees it,
@@ -206,16 +177,13 @@ export interface AccentTile {
   // stands on (standing.ts's standingPoint): an offset from `cx`/`cy` in
   // screen pixels is a different distance on the ground at every depth, so
   // whatever is placed that way drifts over the ground as the player walks.
-  // Null in the battle arena's stand, whose tiles are placed on screen and
-  // seen from one spot (BattleScene.arenaAccentTile).
-  lane: number | null;
-  ahead: number | null;
+  lane: number;
+  ahead: number;
+  // Whether this is land that stands out of the liquid of its world (relief.ts).
+  dry?: boolean;
   // The tile's traced outline in grid coordinates where it lies on the
   // walkable boundary (art/contours.ts), null for a plain quad. `fill` is the
-  // same outline as the ground fill draws it, held on the frame's bottom edge
-  // wherever it passes behind the camera's plane; a material that builds a
-  // standing object on the outline itself (the Broken Coast's boulders)
-  // projects this one with no clamp instead.
+  // same outline on screen.
   outline: ContourPoint[] | null;
   // How far out this tile is, 0 at the camera and 1 where the depth fog
   // saturates, and the colour of the air it is heading toward (paint.ts's
@@ -234,6 +202,11 @@ export interface AccentTile {
   // TerrainView.playerColor).
   playerColor: number;
   now: number;
+  // Drawn in still air, for a recording that the graphics card moves
+  // (landRows.ts).
+  still?: boolean;
+  // Where in the wind the tile is, which goes by its real place on the grid.
+  windPhase: number;
   // This tile's mapgen domain tint, or null where it carries none. The fill
   // pass has already blended it into the tile's colour; an accent needs it
   // unblended where the tint carries *information* rather than mood -- the

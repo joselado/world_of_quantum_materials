@@ -5,7 +5,11 @@ import { ellipseSteps, fillOval } from '../../../../art/shapes';
 import { TILE_SCALE } from '../../projection';
 import { outOfFrame, standingPoint } from '../standing';
 import type { AccentTile } from '../types';
-import { drawArenaPool } from './pools';
+
+// 'lava' (the Defect Scars, world 9): everything beside the walkable plain is
+// molten. The melt is the ground's own colour, and its currents and its plates of
+// crust are one landscape for the whole world, drawn at once (pools.ts). What
+// stands in it is here and in crag.ts.
 
 // How often a toppled drum from the Stone Lattice's colonnade shows in the
 // lava. Rare on purpose: the generator already embeds patches of worlds 1-8
@@ -22,15 +26,6 @@ function hash(gx: number, gy: number): number {
   return v - Math.floor(v);
 }
 
-// 'lava' (the Defect Scars, world 9): everything beside the walkable plain is
-// molten. In the overworld the melt is the ground's own colour, and its
-// currents and its plates of crust are one landscape for the whole world,
-// drawn at once (pools.ts). This is the part of it that lies beside the floor
-// of the battle arena.
-export function drawLavaAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
-  if (tile.ahead === null) drawArenaPool(g, tile, 'lava');
-}
-
 // One drum of a fallen sandstone column, lying on its side and half sunk into
 // the lava: an ellipse for the exposed circular face and a short barrel
 // behind it, with the near half swallowed by the melt it is sinking into.
@@ -43,7 +38,7 @@ export function drawLavaDrum(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const cx = at.x;
   const cy = at.y;
   const u = TILE_PX * at.scale;
-  if (outOfFrame(tile, cx, 0.3 * u, cy - 0.15 * u)) return;
+  if (outOfFrame(cx, 0.3 * u, cy - 0.15 * u)) return;
   const air = depth * 0.7;
   g.fillStyle(blend(0x8f7051, haze, air), detail);
   g.fillRect(cx - 0.3 * u, cy - 0.15 * u, 0.5 * u, 0.3 * u);

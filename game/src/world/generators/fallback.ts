@@ -1,31 +1,28 @@
 // Plain wide wandering corridor, no per-world physics motif of its own --
 // the shape every world used before per-world generators existed. One
-// caller: mapgen.ts's retry loop falls back to this if a world's own
-// generator can't produce a valid (reachable, chokepointed) map within its
-// attempt budget.
+// caller: mapgen.ts's fallback, for when a world's own generator can't produce
+// a valid (reachable, chokepointed) map within its attempt budget. `wind` is
+// how much of its sway and of its bights the corridor takes, from 1 down to 0,
+// where it runs straight.
 
-import { GeneratedMap, GridPoint, WorldScale, makeColorGrid, makeGrid, paintBands, wanderBands, worldScale } from './shared';
+import { GeneratedMap, GridPoint, WorldScale, groundBands, landmarkOnRow, makeColorGrid, makeGrid, paintBands, worldScale } from './shared';
 
 const CORRIDOR_WIDTH = 7;
 
-export function generateFallbackMap(gridW: number, gridH: number, start: GridPoint, scale: WorldScale = worldScale(1)): GeneratedMap {
+export function generateFallbackMap(gridW: number, gridH: number, start: GridPoint, scale: WorldScale = worldScale(1), wind = 1): GeneratedMap {
   const goalY = 1;
-  const bands = wanderBands(gridW, start.x, start.y, goalY, { width: scale.tiles(CORRIDOR_WIDTH), scale });
+  const shore = { bends: wind, bights: wind };
+  const bands = groundBands(gridW, start, goalY, { width: () => scale.tiles(CORRIDOR_WIDTH), sway: 5 * wind, scale, left: shore, right: shore });
 
   const walkable = makeGrid(gridW, gridH);
-  paintBands(walkable, gridW, bands);
-
-  const goalBand = bands[bands.length - 1];
-  const goal = { x: Math.round((goalBand.left + goalBand.right) / 2), y: goalBand.y };
-
-  const midBand = bands[Math.floor(bands.length / 2)];
-  const mid = { x: Math.round((midBand.left + midBand.right) / 2), y: midBand.y };
+  paintBands(walkable, bands);
+  const midY = Math.round((start.y + goalY) / 2);
 
   return {
     walkable,
     start,
-    goal,
-    mid,
+    goal: { x: landmarkOnRow(walkable, gridW, goalY)!, y: goalY },
+    mid: { x: landmarkOnRow(walkable, gridW, midY)!, y: midY },
     regionColor: makeColorGrid(gridW, gridH),
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],

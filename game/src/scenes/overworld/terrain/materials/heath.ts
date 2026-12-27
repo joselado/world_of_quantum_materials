@@ -2,13 +2,14 @@ import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import { TILE_SCALE } from '../../projection';
-import { standingAlpha, standingLayer, standingPoint } from '../standing';
+import { standingAlpha, standingLayer, standingPoint, swaying, windAt } from '../standing';
 import type { AccentTile } from '../types';
-import { onIsland } from './pools';
 
 // What grows on the Storm Flats: grass bent by the wind, and here and there a
 // tree that the lightning has killed.
 const TILE_PX = TILE_SCALE * LANE_PX;
+// How far the wind bends the grass to either side.
+const WIND = 0.1;
 
 function hash(gx: number, gy: number, salt: number): number {
   const s = Math.sin(gx * 83.3 + gy * 171.7 + salt * 39.1) * 43758.5453;
@@ -20,13 +21,14 @@ export function drawHeath(ground: Phaser.GameObjects.Graphics, tile: AccentTile)
   const pick = hash(gx, gy, 1);
   if (detail <= 0) return;
   // Thick on the islands, and a few reeds in the water between them.
-  const dry = tile.ahead === null || onIsland(gx, gy);
+  const dry = tile.dry;
   if (pick > (dry ? 0.85 : 0.16)) return;
   const tree = dry && pick < 0.07;
-  const foot = standingPoint(tile, (hash(gx, gy, 2) - 0.5) * 0.7, (hash(gx, gy, 3) - 0.5) * 0.7, undefined, undefined, 0.15);
+  if (!tree) swaying(WIND);
+  const foot = standingPoint(tile, (hash(gx, gy, 2) - 0.5) * 0.7, (hash(gx, gy, 3) - 0.5) * 0.7, 0.15);
   const u = TILE_PX * foot.scale;
   const tall = u * (tree ? 0.9 + 0.5 * hash(gx, gy, 4) : 0.14 + 0.16 * hash(gx, gy, 4));
-  const g = standingLayer(ground, tile, foot, tree ? tall * 0.4 : u * 0.3, foot.y - tall);
+  const g = standingLayer(ground, foot, tree ? tall * 0.4 : u * 0.3, foot.y - tall);
   if (!g) return;
   const air = depth * 0.8;
   const solid = detail * standingAlpha;
@@ -34,7 +36,7 @@ export function drawHeath(ground: Phaser.GameObjects.Graphics, tile: AccentTile)
     drawDeadTree(g, foot.x, foot.y, tall, hash(gx, gy, 5) > 0.5 ? 1 : -1, blend(0x141828, haze, air), solid);
     return;
   }
-  const wind = 0.32 + 0.1 * Math.sin(now / 420 + gx * 0.7 + gy * 0.4);
+  const wind = 0.32 + WIND * (tile.still ? 0 : windAt(tile.windPhase, now));
   const blades = u > 60 ? 7 : u > 32 ? 4 : 2;
   const [dark, pale] = [blend(0x26344a, haze, air), blend(0x6d7ea6, haze, air)];
   for (let i = 0; i < blades; i++) {

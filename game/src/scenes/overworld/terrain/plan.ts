@@ -8,8 +8,7 @@ import { isDomainTint } from '../../../world/generators/world3';
 import { isSeaTint } from '../../../world/generators/world6';
 import { gridW, gridH } from '../projection';
 import { buildPhaseBorders } from './borders';
-import type { BattleLocale, OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
-import type { WallTheme } from '../../../art/biomes';
+import type { OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
 
 // The grid as the plan pass reads it -- everything OverworldScene knows about
 // the map that decides what a tile is made of.
@@ -147,9 +146,9 @@ function fillMarginTints(tiles: TerrainTile[][], farEdgeRow: number) {
 
 // The generator's features as the finished grid still holds them. A core only
 // counts where the grid actually left it blocked, and its reach is the
-// largest disc around it the grid still has blocked whole: the shared
-// chokepoint and pass passes run after the generator and could carve a pit or
-// a pool open, and a feature drawn on walkable floor would be a hole in the
+// largest disc around it the grid still has blocked whole: a road
+// opened over a part of it (the clearing of a fight, battle/arenaLand.ts) leaves
+// less of it, and a feature drawn on walkable floor would be a hole in the
 // road -- or, for one drawn whole across its disc, paint on it.
 function survivingFeatures(src: TerrainSource): FeatureCore[] {
   const out: FeatureCore[] = [];
@@ -235,75 +234,10 @@ export function offPathKindOf(biome: Biome): OffPathKind {
   return biome.wallTheme === 'rock' ? 'solid' : biome.wallTheme;
 }
 
-// The same mapping read backwards, for a caller holding a sampled kind and
-// needing the theme a biome would have stated it with (BattleScene's
-// arena color grade). Kept beside its forward half so the two can't drift.
-export function wallThemeOf(kind: OffPathKind): WallTheme {
-  return kind === 'solid' ? 'rock' : kind;
-}
-
-// How far around the encounter tile counts as "here". Two tiles out matches
-// World 9's smallest defect patch (world/generators/world9.ts's
-// PATCH_RADIUS_MIN), so a patch the player is standing in carries its own
-// tally, while the window stays small enough that two spots a few tiles apart
-// read different surroundings.
-const LOCALE_RADIUS = 2;
-
-// What the battle arena is told about where the fight started: the tile the
-// player stands on, its own biome, and a read of the ground around it. Mid
-// corridor there may be no impassable tile within the window at all, in which
-// case the surround falls back to what the tile's biome says its off-path
-// material is -- the world's own answer, which is the right one for a fight
-// in the open.
-export function sampleBattleLocale(plan: TerrainPlan, at: GridPoint): BattleLocale {
-  const x = Math.min(gridW() - 1, Math.max(0, at.x));
-  const y = Math.min(gridH() - 1, Math.max(0, at.y));
-  const here = plan.tiles[y][x];
-  const kinds = new Map<OffPathKind, number>();
-  const tints = new Map<number, number>();
-  const shares = new Map<number, number>();
-  for (let yy = Math.max(0, y - LOCALE_RADIUS); yy <= Math.min(gridH() - 1, y + LOCALE_RADIUS); yy++) {
-    for (let xx = Math.max(0, x - LOCALE_RADIUS); xx <= Math.min(gridW() - 1, x + LOCALE_RADIUS); xx++) {
-      const tile = plan.tiles[yy][xx];
-      if (tile.kind !== 'path') kinds.set(tile.kind, (kinds.get(tile.kind) ?? 0) + 1);
-      if (tile.regionTint == null) continue;
-      tints.set(tile.regionTint, (tints.get(tile.regionTint) ?? 0) + 1);
-      shares.set(tile.regionTint, (shares.get(tile.regionTint) ?? 0) + tile.tintShare);
-    }
-  }
-  const corridorRows = gridH() - 1 - plan.farEdgeRow;
-  const regionTint = dominant(tints);
-  return {
-    x,
-    y,
-    biome: here.biome,
-    surround: dominant(kinds) ?? offPathKindOf(here.biome),
-    regionTint,
-    tintShare: regionTint == null ? 0 : shares.get(regionTint)! / tints.get(regionTint)!,
-    rowsToPass: y - plan.farEdgeRow,
-    convergence: corridorRows <= 0 ? 1 : Phaser.Math.Clamp((gridH() - 1 - y) / corridorRows, 0, 1),
-  };
-}
-
-// The most common entry, with ties going to whichever was met first -- the
-// window is walked in a fixed order, so the same spot always answers the same
-// way.
-function dominant<T>(counts: Map<T, number>): T | null {
-  let best: T | null = null;
-  let bestCount = 0;
-  counts.forEach((count, key) => {
-    if (count > bestCount) {
-      best = key;
-      bestCount = count;
-    }
-  });
-  return best;
-}
-
 // The northernmost row the corridor reaches -- every generator paints its
 // last band on the goal row and leaves the rows north of it unwalkable, so
 // this is the last row that carries the path. It is the row the depth
-// margin (paint.ts's drawMarginRows) continues toward the horizon, the way
+// margin (paint.ts's drawRowBeyond) continues toward the horizon, the way
 // the lateral margin continues the grid's left/right edge column.
 function findFarEdgeRow(walkable: boolean[][]): number {
   for (let y = 0; y < gridH(); y++) {

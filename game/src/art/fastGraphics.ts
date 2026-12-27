@@ -83,12 +83,15 @@ interface BatchPipeline {
 // Phaser's own drawing of every vector with `?vectors=phaser` (the reference
 // a pixel comparison of the two is taken against).
 export function addFastGraphics(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const webgl = scene.sys.game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer;
-  const reference = new URLSearchParams(window.location.search).get('vectors') === 'phaser';
-  if (!webgl || reference) return scene.add.graphics();
+  if (vectorsByPhaser(scene)) return scene.add.graphics();
   const g = new FastGraphics(scene);
   scene.add.existing(g);
   return g;
+}
+
+export function vectorsByPhaser(scene: Phaser.Scene): boolean {
+  const webgl = scene.sys.game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer;
+  return !webgl || new URLSearchParams(window.location.search).get('vectors') === 'phaser';
 }
 
 export class FastGraphics extends Phaser.GameObjects.Graphics {
@@ -108,6 +111,11 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
   // The line width set since the last clear, which is what decides how an
   // arc is tessellated (art/arcs.ts).
   private arcLine = 0;
+
+  // Set while what is drawn lies on the land: moves the vertex that was just
+  // written, and may give it another colour (overworld/terrain/ground.ts). It
+  // is handed the vertex array and the word the vertex starts at.
+  bend: ((f32: Float32Array, u32: Uint32Array, at: number) => void) | null = null;
 
   // The path under construction: one flat list of x, y, line width per
   // subpath, as the renderer keeps one point list per moveTo.
@@ -155,6 +163,11 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
     f32[i + 1] = y2;
     u32[i + 6] = t2;
     this.count += 3;
+    if (this.bend) {
+      this.bend(f32, u32, i - 2 * WORDS);
+      this.bend(f32, u32, i - WORDS);
+      this.bend(f32, u32, i);
+    }
   }
 
   // Phaser's batchQuad: corners given top-left, bottom-left, bottom-right,
@@ -179,6 +192,7 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
 
   clear(): this {
     this.count = 0;
+    this.bend = null;
     this.arcLine = 0;
     this.paths.length = 0;
     this.path = null;
@@ -340,7 +354,7 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
   // renderer would have handed it.
   fillPath(): this {
     for (const p of this.paths) {
-        const flat: number[] = [];
+      const flat: number[] = [];
       for (let i = 0; i < p.length; i += 3) flat.push(p[i], p[i + 1]);
       const tris = earcut(flat);
       for (let i = 0; i < tris.length; i += 3) {
@@ -375,7 +389,7 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
     const lineWidth = this.lineW;
     const closed = !this.pathOpen;
     for (const p of this.paths) {
-        const segments = p.length / 3 - 1;
+      const segments = p.length / 3 - 1;
       let hasPrev = false;
       let prevX0 = 0;
       let prevY0 = 0;
@@ -433,6 +447,30 @@ export class FastGraphics extends Phaser.GameObjects.Graphics {
       }
     }
     return this;
+  }
+
+  // The triangles written since the last clear, handed out as a recording
+  // (terrain/landRows.ts): x, y and tint of every vertex, one after the other.
+  eachVertex(use: (x: number, y: number, tint: number, index: number) => void) {
+    for (let v = 0; v < this.count; v++) use(this.f32[v * WORDS], this.f32[v * WORDS + 1], this.u32[v * WORDS + 6], v);
+  }
+
+  // The same triangles for a subclass that draws them with a program of its own
+  // (terrain/landMesh.ts): into a buffer that is bound here, and the place in it
+  // of the position and of the colour, each in the vertex attribute named.
+  protected upload(gl: WebGLRenderingContext, buffer: WebGLBuffer) {
+    if (!this.count) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.u32.subarray(0, this.count * WORDS), gl.STREAM_DRAW);
+  }
+
+  protected pointAtOwn(gl: WebGLRenderingContext, position: number, color: number) {
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, WORDS * 4, 0);
+    gl.vertexAttribPointer(color, 4, gl.UNSIGNED_BYTE, true, WORDS * 4, 24);
+  }
+
+  get vertices(): number {
+    return this.count;
   }
 
   renderWebGL(

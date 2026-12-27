@@ -34,11 +34,10 @@ import {
   makeColorGrid,
   makeGrid,
   punchIslands,
-  widestRunCenter,
 } from './shared';
 
 // The hall is a length of the map, so it scales with the world.
-const HALL_WIDTH = 14;
+const HALL_WIDTH = 15;
 // How much colonnade is kept standing beyond the hall on either side. The
 // surround is where this world's identity lives (WORLDS.md), and a hall run
 // out to the grid edge would leave the columns only in the distance, where the
@@ -54,9 +53,8 @@ const CELL_WIDTH = 8; // one unit cell across the hall
 const BASIS_OFFSET = 3; // the cell's second atom -- aisles of 2 and 4 tiles
 const ROW_PERIOD = 3; // lattice rows along the hall's length
 
-// Landmarks stand in open floor, not in an aisle a column has just narrowed,
-// and the tiles around the entrance stay clear so the player never arrives
-// inside the lattice.
+// The tiles around the entrance stay clear so the player never arrives inside
+// the lattice.
 const LANDMARK_CLEARANCE = 3;
 
 export function generateWorld2Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
@@ -74,51 +72,46 @@ export function generateWorld2Map(gridW: number, gridH: number, start: GridPoint
     for (let x = left; x <= right; x++) walkable[y][x] = true;
   }
 
-  // The lattice phase -- which part of the crystal this visit walks into.
-  const phaseX = Math.floor(Math.random() * CELL_WIDTH);
+  // The lattice phase -- which part of the crystal this visit walks into: any
+  // that puts a whole pair of the basis inside the hall, since a narrow hall
+  // could otherwise show one sublattice alone.
+  const phaseX = (MIN_SEGMENT_WIDTH + Math.floor(Math.random() * Math.min(CELL_WIDTH, hallWidth - BASIS_OFFSET - 2 * MIN_SEGMENT_WIDTH))) % CELL_WIDTH;
   const phaseY = Math.floor(Math.random() * ROW_PERIOD);
 
-  const bases: GridPoint[][] = [];
-  for (let y = goalY + phaseY; y <= start.y; y += ROW_PERIOD) {
-    // Every column is one tile, so a candidate is a one-tile island; the
-    // shared pass is what keeps the aisles between them walkable and drops
-    // the ones the hall had no room for, including any that would stand on
-    // the player's own entrance.
-    for (let cell = left - CELL_WIDTH; cell <= right; cell += CELL_WIDTH) {
-      for (const offset of [0, BASIS_OFFSET]) {
-        const x = cell + ((phaseX + offset) % CELL_WIDTH);
-        if (x < left || x > right) continue;
-        if (Math.abs(x - start.x) <= LANDMARK_CLEARANCE && Math.abs(y - start.y) <= LANDMARK_CLEARANCE) continue;
-        bases.push([{ x, y }]);
+  const middle = Math.round((left + right) / 2);
+  const goal = { x: middle, y: goalY };
+  const mid = { x: middle, y: midRow(start.y, goalY, phaseY) };
+
+  // The lattice stands in the finished floor, so the columns keep clear of the
+  // masonry of the two passes and of the guardian's wall as they do of each
+  // other.
+  const punch = (map: GeneratedMap): boolean => {
+    const bases: GridPoint[][] = [];
+    for (let y = goalY + phaseY; y <= start.y; y += ROW_PERIOD) {
+      // Every column is one tile, so a candidate is a one-tile island; the
+      // shared pass is what keeps the aisles between them walkable and drops
+      // the ones the hall had no room for.
+      for (let cell = left - CELL_WIDTH; cell <= right; cell += CELL_WIDTH) {
+        for (const offset of [0, BASIS_OFFSET]) {
+          const x = cell + ((phaseX + offset) % CELL_WIDTH);
+          if (x < left || x > right) continue;
+          if (Math.abs(x - start.x) <= LANDMARK_CLEARANCE && Math.abs(y - start.y) <= LANDMARK_CLEARANCE) continue;
+          bases.push([{ x, y }]);
+        }
       }
     }
-  }
-  // A base is one tile, so its feature has no reach beyond it.
-  const featureCores = punchIslands(walkable, gridW, gridH, bases).map((core) => ({ ...core, radius: 0 }));
+    // A base is one tile, so its feature has no reach beyond it.
+    map.featureCores = punchIslands(map.walkable, gridW, gridH, bases).map((core) => ({ ...core, radius: 0 }));
+    return true;
+  };
 
-  // Both landmarks are read back off the finished floor rather than predicted
-  // from the lattice: the widest run on a row is open aisle whatever the
-  // columns did to it, which is where a boss and a guardian belong.
-  const goalX = widestRunCenter(walkable, gridW, goalY) ?? Math.round((left + right) / 2);
-  const goal = { x: goalX, y: goalY };
-
-  // The guardian stands on a row the lattice skipped, so the chokepoint's own
-  // wall is the only thing crossing the hall there. Kept clear of both ends,
-  // since the shared pass tapers those into the world's entry and exit.
-  const midY = midRow(start.y, goalY, phaseY, scale);
-  const mid = { x: widestRunCenter(walkable, gridW, midY) ?? goalX, y: midY };
-
-  return { walkable, start, goal, mid, regionColor: makeColorGrid(gridW, gridH), biomeOverride: makeColorGrid(gridW, gridH), featureCores };
+  return { walkable, start, goal, mid, regionColor: makeColorGrid(gridW, gridH), biomeOverride: makeColorGrid(gridW, gridH), featureCores: [], built: true, punch };
 }
 
-// A row roughly halfway along the hall that carries no lattice row, held a
-// comfortable distance from both the entrance and the goal.
-function midRow(startY: number, goalY: number, phaseY: number, scale: WorldScale): number {
-  const margin = scale.tiles(4);
-  const target = clamp(Math.round((startY + goalY) / 2), goalY + margin, startY - margin);
-  for (let step = 0; step < ROW_PERIOD; step++) {
-    const y = target - step;
-    if (y > goalY && (y - goalY - phaseY) % ROW_PERIOD !== 0) return y;
-  }
-  return target;
+// The lattice row nearest to halfway along the hall. The guardian's wall takes
+// the place of that one row of columns, and the rows before and after it stand
+// a whole period away.
+function midRow(startY: number, goalY: number, phaseY: number): number {
+  const halfway = (startY + goalY) / 2;
+  return goalY + phaseY + ROW_PERIOD * Math.round((halfway - goalY - phaseY) / ROW_PERIOD);
 }

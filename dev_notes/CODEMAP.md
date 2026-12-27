@@ -69,45 +69,60 @@ game/src/
                                  about to draw -- read as accessors, not constants, because the
                                  Settings station's world-size knob builds a bigger or smaller
                                  grid out of the same tiles) plus SKYLINE_Y, the row where the
-                                 land ends and the painted far land stands, and the camera constants
+                                 land ends and the sky begins, and the camera constants
                                  (TILE_SCALE, LANE_CLIP,
-                                 DRAW_DISTANCE_TILES, VISIBLE_DEPTH_FRACTION -- the fraction
-                                 of it a world sprite is still drawn within, and so the far
-                                 edge of the player's field of vision OverworldScene's
-                                 respawn placement stays beyond -- CAMERA_BACK_TILES) plus projectTile(),
+                                 DRAW_DISTANCE_TILES, how far the land, the guardian, the rival and
+                                 the signs are drawn; SIGHT_TILES, how far a wild crystal or a
+                                 pickup is seen, which OverworldScene's
+                                 respawn placement stays beyond; CAMERA_BACK_TILES) plus projectTile(),
                                  projectBelow() (the same camera's view of a plane lying below
-                                 the ground: World 10's overlook), projectStanding() (the
-                                 ground point under a standing object, with no clamp at the
+                                 the ground: World 10's overlook), projectStanding()/projectInto()
+                                 (the ground point with no clamp at the
                                  camera's plane) and
                                  laneClipAt(). The one place the camera pullback is applied
       sky.ts                   The painted sky's placement (drawSky, with the Winding Borders'
-                                 racing clouds) and the per-frame atmosphere: drawGroundFog (the air
-                                 over the ground, one ramp down the screen), drawDepthHaze (stars,
-                                 the mist on the skyline, the light through an open pass, sky
-                                 motifs), hazeTarget/skylineAir/routeShare/forwardHazeBlend and the
+                                 racing clouds) and the per-frame atmosphere: drawSkyLife (stars and
+                                 sky motifs, behind the landmarks), drawSkylineMist,
+                                 drawPassAperture (the light through an open pass), the air over
+                                 level ground (addGroundAir, drawGroundFog),
+                                 hazeTarget/skylineAir/routeShare/forwardHazeBlend and the
                                  HazeView/AtmosphereView contexts they read, and drawOverlook: the
                                  plane and the land below World 10's cliff, painted into a layer of
                                  its own under the terrain
-      farLand.ts               The parts of the overworld that are pictures: addSky, addFarLand,
-                                 addNextSky and addHorizonAhead (the next world coming up with the
-                                 walk), addFrameShade, addAirMotes. Each painted once into a texture
+      farLand.ts               The parts of the overworld that are pictures: addSky, addNextSky,
+                                 addHorizon (the landmarks of this world and the next, each at its
+                                 own place on the map, and the mist at their feet), addFrameShade,
+                                 addAirMotes. Each painted once into a texture
       touchControls.ts         createTouchPad() -- the four on-screen walking arrows in the
                                  world's bottom-left corner. Built only when the Settings station's Touch
                                  Controls row resolves to on (see "Touch, and what makes the
                                  game playable on a phone" below)
       terrain/
-        types.ts               TerrainKind/OffPathKind/TerrainTile/TerrainPlan/BattleLocale, the
+        types.ts               TerrainKind/OffPathKind/TerrainTile/TerrainPlan, the
                                  TerrainView render context, and the AccentTile/AccentDraw
                                  contract every off-path material is written against
         plan.ts                buildTerrainPlan(TerrainSource) -- the camera-independent read of
-                                 the grid: per-tile terrain, farEdgeRow, and the contour trace;
-                                 sampleBattleLocale(plan, tile) -- the same read sampled around
-                                 one tile into the BattleLocale the arena colours itself from
-        paint.ts               drawTerrain(TerrainView) -- the per-frame projection and painting
-                                 of that plan, including the lateral/depth margins, the rim light
-                                 and the chokepoint glow
-        bank.ts                drawBank(), the side of the step at the walkable ground's edge, and
-                                 facesOf(contour), the edge cut into faces with their light
+                                 the grid: per-tile terrain, farEdgeRow, and the contour trace
+        relief.ts              buildRelief(), the height of the land at every tile corner, one
+                                 landform per world; setRelief()/riseAt(), how far a ground point
+                                 is moved up the screen
+        paint.ts               drawTerrain(TerrainView) -- one frame of the land, either as the
+                                 rows the graphics card keeps (drawKeptLand) or drawn whole on a
+                                 level plane (drawLevelLand)
+        landMesh.ts            LandLayer, the drawing object that keeps rows of land in the card's
+                                 memory and projects them there; LandWriter, which collects a
+                                 row's triangles; the order of what lies over what
+        landRows.ts            Builds those rows from the plan, ahead of their time, and records
+                                 what stands on them from the materials
+        ground.ts              layOnLand(), which lays what is drawn on every frame over the
+                                 height of the land; fillRow(), a strip of level ground
+        rowColor.ts            rowGround()/groundColors()/floorColor(), the colours of a row's
+                                 ground and road, for both ways of drawing
+        variety.ts             varietyOf(), which of a limited number of different objects a tile
+                                 carries
+        bank.ts                BANKS, the height and colours of the step at the walkable ground's
+                                 edge; facesOf(contour), the edge cut into faces with their light;
+                                 drawBank(), its side on the level land
         border.ts              borderAt()/borderKind(), how much of a row belongs to the
                                  neighbouring world near a pass, and which world's material a tile
                                  there carries
@@ -117,7 +132,7 @@ game/src/
                                  point a standing object is placed and sized by, whether any
                                  of it is in the frame, and which layer it is drawn into
                                  (the standing layer, or see-through over the player's
-                                 crystal)
+                                 crystal); and the wind
         color.ts               groundFog(depthRatio), how much air lies over the ground at a
                                  distance: the one curve all of the terrain reads
         decoration.ts          decorateTile(), the per-biome floor motif, and
@@ -130,8 +145,7 @@ game/src/
                                  one is built from: pools.ts (the liquids), sea.ts, crag.ts,
                                  heath.ts, bog.ts (moments, reeds and mist of the lakes); and index.ts's
                                  TERRAIN_MATERIALS table (each material's flat part,
-                                 standing part and cast shadow) and TERRAIN_ACCENTS (flat and
-                                 standing as one draw, for the battle arena)
+                                 standing part and cast shadow, and how the kept land builds them)
     panels/                    One file per guardian's panel UI (see "Guardian panels" below),
                                  e.g. noether.ts's showNoetherShop(), sklodowskaCurie.ts's
                                  showSklodowskaCuriePanel(), anderson.ts's showAndersonPanel(),
@@ -191,7 +205,7 @@ game/src/
                                  pull-back for an Ultimate (pullBack, with splitCameras/
                                  mergeCameras running a HUD camera over the zoomed arena camera
                                  by the arena tag, ARENA_ZOOM_OUT/ULTIMATE_PULL_BACK_MS/
-                                 ULTIMATE_PULL_IN_MS), the overscan the realistic backdrop paints
+                                 ULTIMATE_PULL_IN_MS), the overscan the arena's painting covers
                                  for it (OVERSCAN_X/Y, ARENA_X0/ARENA_W), arena() (tags a world
                                  object; the frame shade is left untagged so it frames the screen)
                                  and ultimateStage() (the arena corner a meteor comes in
@@ -200,6 +214,10 @@ game/src/
                                  setScrim (the dark layer under the question, stage and
                                  closing-summary panels, panels/scrim.ts's addScrim)
     battle/
+      arenaLand.ts             addArenaLand(), the land of the arena: the place on the map where
+                                 the fight started, drawn once by the overworld's own renderer
+                                 into a clearing; ArenaPlace, and somePlace() for a fight without
+                                 a map
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -223,110 +241,117 @@ game/src/
     mapgen.ts                  generateWorldMap(gridW, gridH, start, world, scale?, playerType?) -- dispatches
                                   to generators/world<N>.ts by world number (world 10 additionally by
                                   playerType, see generators/world10.ts), then runs the passes common
-                                  to all ten: forceChokepoint (walls off the guardian's row except a
-                                  small gap, so the returned `mid` is a true articulation point --
-                                  invariant B), narrowGoalPass/openStartMouth (the corridor tapers into
-                                  a pass at the goal and out of the same pass at the start), the shape's
-                                  own `finish` where it has one (below), and
-                                  deriveRows/scatterTokens (encounter-row sampling + qumatessence
-                                  placement, computed from the final walkable grid's own
+                                  to all ten, in this order: forceChokepoint (two headlands close the
+                                  guardian's row except a small gap, so the returned `mid` is a true
+                                  articulation point -- invariant B), narrowGoalPass/openStartMouth/
+                                  carryEntryRoad (the ground narrows into a pass at the goal, opens out
+                                  of the same pass at the start, and runs on behind it), tidyGround
+                                  (closes what is left too thin to walk on), the shape's own `punch`
+                                  and `finish` where it has them (below), isSound (the rules every map
+                                  keeps), and furnish: deriveRows/scatterTokens (encounter-row sampling
+                                  + qumatessence placement, computed from the final walkable grid's own
                                   start-connected component (reachableGround) rather than
                                   something each generator handles itself, and kept out of both
                                   passes via passZoneRows -- a network-shaped world can carry
                                   branches the chokepoint severed from the route, and nothing is
-                                  ever placed on ground the player cannot walk to). Retries a failing
-                                  generator (reachability or chokepoint check fails, a single tile
-                                  outside the passes and the guardian's cuts the route, or `finish`
-                                  answers false) with fresh randomness up to 10 times
-                                  before falling back to generators/fallback.ts's
-                                  plain corridor, console.error-ing rather than throwing -- generation
+                                  ever placed on ground the player cannot walk to). A shape that
+                                  fails (goal not reached, a way around the guardian, a single tile
+                                  outside the pass rows and the guardian's that cuts the route, or
+                                  `punch` or `finish` answering false) is rolled again up to
+                                  MAX_ATTEMPTS times, then generateFallbackWorld gives the plain
+                                  corridor, console.error-ing rather than throwing -- generation
                                   is randomized and runs on every world entry, so a bad roll shouldn't
-                                  crash the scene. `scale` is the WorldScale every generator
+                                  crash the scene. The corridor is held to the same rules: one that
+                                  fails is rolled again with less wind in it, down to a straight one.
+                                  `scale` is the WorldScale every generator
                                   multiplies its own lengths by -- an explicit parameter rather
                                   than module state, so one process can generate at several sizes,
                                   which is what lets scripts/mapgen-check.mjs prove both invariants
                                   at every size the Settings station offers
+    wilds.ts                   keepsWayOpen(walkable, taken, tile) -- whether the open ground stays in
+                                  one piece when a wild takes this tile. No ground is narrower than
+                                  two tiles, so one wild never closes a way, but two can
     generators/
       shared.ts                 WorldScale (worldScale(factor)/scaleOfGrid(gridH) and its tiles(n, min)
                                   helper: the one place a world-size factor turns into tiles, flooring
                                   at MIN_SEGMENT_WIDTH so a scaled width can never fall under
                                   invariant A -- a generator writes its lengths through it and its
                                   counts/periods around it, see DESIGN.md §2),
-                                  GridPoint/WorldMap-adjacent types (GeneratedMap, NullableNumberGrid),
-                                  grid helpers (makeGrid/makeColorGrid/shuffled/clamp/inBounds), the
-                                  wandering-band painter every corridor-like generator builds on
-                                  (wanderBands/paintBand/paintBands, parameterized on width so a 7-wide
-                                  main corridor and a 2-wide lane share one implementation),
-                                  paintColumnBand (paintBand's vertical mirror, world4.ts's
-                                  horizontal branches),
-                                  the island toolkit -- the way nine of the ten worlds are actually
-                                  built: paint a wide field, then punch that world's own impassable
-                                  features into it (world1.ts's hedgerow, world2.ts's columns,
-                                  world5.ts's vortex pits, world6.ts's tide pools, world8.ts's pools,
-                                  world9.ts's vacancies):
-                                    punchIslands   -- offers a list of candidates and punches the ones
-                                                      that fit, enforcing one clearance rule on every
-                                                      side of every island against the grid as it stands,
-                                                      so the same pass holds a feature off the field's
-                                                      edge, off its neighbours and off the grid boundary,
-                                                      and keeps the gaps between them above invariant A.
-                                                      A candidate that doesn't fit is dropped; each
-                                                      candidate's first tile comes back as its core, and
-                                                      the generator pairs it with the radius it punched
-                                                      (`FeatureCore`, a GridPoint plus `radius`, 0 for a
-                                                      single-tile feature such as a column base) for
-                                                      `featureCores`
-                                    punchFirst     -- punches the first candidate that fits and stops,
-                                                      returning its core and the index of the candidate
-                                                      that fit, for a feature the world is *named* for:
-                                                      offer the shape wanted first and humbler ones after
-                                                      it, so a Vortex Glacier can never roll a map with no
-                                                      vortex, and read the size actually got off the index
-                                    discIsland     -- one island's tiles as a filled disc, centre first
-                                    bandWindow     -- the ground a run of bands hold in common, which is
-                                                      where an island may be centred. A field that
-                                                      wanders has a different span every row, so a
-                                                      feature placed against its own row reaches past
-                                                      what the neighbours cover and gets refused
-                                    widestRunCenter -- picks a landmark (goal/mid) out of the finished
-                                                      floor rather than predicting where a gap will be
-                                  Two facts worth knowing before adding a feature: two islands cannot
-                                  stand closer than their own radii plus the clearance (asking for a
-                                  denser scatter yields islands that reject each other, not more
-                                  islands), and an island on the guardian's row fights forceChokepoint,
-                                  so every world keeps its features off mid.y),
-                                  carveThickPath/nearestWalkable
+                                  GeneratedMap and the grid types, grid helpers
+                                  (makeGrid/makeNumberGrid/makeColorGrid/shuffled/clamp/inBounds;
+                                  flatGround, the walkable grid as one flat array with a border, which
+                                  every search below runs on),
+                                  the shores: meander (a smooth random curve), shoreline (slow bends
+                                  carrying smaller bights) and groundBands/paintBands, the field of a
+                                  world as one band per row whose two shores wind each on its own,
+                                  the island toolkit, for a world that paints a wide field and then
+                                  punches its own impassable features into it:
+                                    roomFor/placeIsland -- a Room is where an island may lie, with its
+                                                      clearance from everything impassable;
+                                                      placeIsland punches one at a random place that has
+                                                      room and that the world accepts, or answers null
+                                                      so that the world can offer something smaller
+                                    blobIsland     -- an island as nature leaves one, longer than wide,
+                                                      turned, with an uneven rim; its `core` is the
+                                                      largest disc that lies wholly inside
+                                    discIsland     -- a filled disc, centre first, for a hole that is
+                                                      round by its physics (a vortex pit)
+                                    punchIslands   -- a fixed list of candidates, each punched where it
+                                                      fits, for world2.ts's columns on their lattice
+                                    closeNotches   -- fills the notches in an island's rim, so no gap
+                                                      thinner than two tiles is left beside it
+                                  Two islands cannot stand closer than their own radii plus the
+                                  clearance: asking for a denser scatter yields islands that reject
+                                  each other, not more islands. A core goes into `featureCores` as a
+                                  FeatureCore, a GridPoint plus the radius it was punched at (0 for a
+                                  single tile such as a column base),
+                                  landmarkOnRow (picks goal/mid on the widest run of the finished
+                                  floor, a little off its middle),
+                                  carveRoad/nearestWalkable/nearestWalkableOnRow
                                   (splicing a fixed point into a network-shaped layout that doesn't
-                                  already touch it, world3.ts/world5.ts), the invariant-B primitives
+                                  already touch it, world3.ts), the invariant-B primitives
                                   (forceChokepoint/reachable/verifyChokepoint) mapgen.ts runs centrally,
                                   invariant A's (unavoidableTiles: every tile no route can avoid, in one
                                   pass over the grid),
                                   reachableGround (the start-connected walkable component every placer
                                   draws its candidates from),
-                                  and the pass taper (narrowGoalPass/openStartMouth/passZoneRows) that
+                                  detourGround (the ground that costs a detour to visit, where
+                                  pickups belong, measured in steps walked),
+                                  and the pass (narrowGoalPass/openStartMouth/carryEntryRoad/
+                                  passZoneRows) that
                                   makes world N's entry the same geography as world N-1's exit
       fallback.ts                generateFallbackMap() -- the plain wide wandering corridor with no
                                   per-world motif of its own; mapgen.ts's retry-exhausted fallback
       world1.ts .. world10.ts    One file per world's own generator (GeneratedMap: walkable/start/goal/
-                                  mid/regionColor/biomeOverride/featureCores, and optionally `domains`
-                                  and `finish`), each implementing that world's own
+                                  mid/regionColor/biomeOverride/featureCores, and optionally `domains`,
+                                  `built`, `network`, `punch` and `finish`), each implementing that
+                                  world's own
                                   course-topic motif -- see DESIGN.md §2's per-world table for what each
                                   one is. world10.ts dispatches to whichever of world1-8's own generator
                                   matches the player's current Material.type (data/materials.ts's
                                   getPlayerMaterial), re-triggered live by OverworldScene.applyPlayerForm
                                   whenever the player transmutes/fuses while standing in World 10, and
                                   by HubScene.applyPlayerForm marking a World 10 map in progress stale
-                                  (world10NeedsRegenerate) so the trip back out reshapes it
+                                  (world10NeedsRegenerate) so the trip back out reshapes it.
+                                  `built` (World 2) tells the shared passes to close the ground in with
+                                  squared, mirrored steps of masonry, and `network` (World 7) that its
+                                  ground already leads into the passes. `punch` places the shape's
+                                  features (hedgerow, columns, vortex pits, tide pools, lakes,
+                                  vacancies) once the passes have shaped the ground, so a feature keeps
+                                  its clearance against the ground as it is walked and no pass cuts into
+                                  it; it answers false when a feature the shape cannot be without found
+                                  no room, so a Vortex Glacier can never roll a map with no vortex.
                                   `finish` is a shape's own last step on the finished grid, for what
-                                  it says about its tiles, and it travels with the shape, so World 10
-                                  runs it for whatever it borrows: world6.ts's finishWorld6Map
+                                  it says about its tiles. Both travel with the shape, so World 10
+                                  runs them for whatever it borrows: world6.ts's finishWorld6Map
                                   settles the sea, and world3.ts's finishWorld3Map gives every
                                   impassable tile the tint of its phase (`domains`, a phase id per
                                   blocked tile and -1 on walkable ground, which scripts/mapgen-check.mjs reads as well), clears every
                                   walkable one, and assigns the invariants. A phase
                                   is one connected piece of a Voronoi cell (bulkPhases), so a road
                                   through a cell has two phases beside it, and behind the throat of
-                                  a pass the cell is parted along the throat's column. It takes from
+                                  a pass the cell is parted by a border that runs on from the end of
+                                  the road. It takes from
                                   the finished grid which phases face each other across a seam
                                   (facingDomains) and finds by backtracking an assignment in which
                                   no such pair shares an invariant (invariantsFor: 0 to 2, and 3
@@ -340,11 +365,13 @@ game/src/
                                   scene/panel that needs the canvas size already imports it
                                   from here
     biomes.ts                  Per-world visual skin (sky colours, off-path ground, path, decoration,
-                                  fog, the ground's light and the crystals' rim light, cloud
-                                  drift, wallTheme)
-    skyPainting.ts             paintSky() and paintFarLand(), every world's sky and distant land as
-                                  canvas paintings, and skyFoot(world), the colour the sky has on
+                                  fog, the ground's light (for the guide's pictures) and the
+                                  crystals' rim light, cloud drift, wallTheme)
+    skyPainting.ts             paintSky(), every world's sky as a canvas painting, and
+                                  skyFoot(world), the colour the sky has on
                                   the skyline; for the overworld (farLand.ts) and the arena
+    landmarks.ts               The large things that stand far away on each world's land:
+                                  paintLandmark() paints one, landmarksOf() says where they stand
     clouds.ts                  drawCloud(g, x, y, shape, scale, sky) -- five cloud shapes, for the
                                   Winding Borders' drifting sky
     horizons.ts                What is animated on a skyline: DISTANT_SKIES[w], the
@@ -381,15 +408,20 @@ game/src/
                                  hundred, except while the line is wider than 2;
                                  setSizedArcs(on) -- the switch a comparison flips
     fastGraphics.ts            addFastGraphics(scene)/FastGraphics -- a Graphics for art that
-                                 is cleared and drawn again every frame (the overworld's
-                                 terrain, World 10's reflection): each drawing call writes finished triangles into a
+                                 is cleared and drawn again every frame (what moves on the
+                                 overworld's terrain, World 10's reflection): each drawing call
+                                 writes finished triangles into a
                                  vertex array, with a plain Graphics' tessellation, and a frame is
                                  one block copy into the batch (see "Vectors are tessellated
-                                 once" below)
+                                 once" below). Its `bend` hook moves every vertex as it is
+                                 written, which lays the drawing over the height of the land
     graphicsCache.ts           installGraphicsCache() -- every other Graphics and every path
                                  shape (Arc, Ellipse, Polygon, Star, Triangle, Curve) keeps
                                  the triangles Phaser made for it for as long as it does not
                                  change, and renders by carrying them through its matrix
+    airPipeline.ts             airPipeline(scene), mixAir(image, color, share) -- images with a
+                                 share of the air's colour mixed into them, for the landmarks
+                                 and the mist on the skyline
     bake.ts                    bakeLayers(scene, key, layers, region) -- flattens painted-once
                                  Graphics into one DynamicTexture (painted at BAKE_SUPERSAMPLE and
                                  averaged down to 1:1, even-sized, on a whole pixel) shown by one
@@ -784,8 +816,7 @@ game/src/
                                   a re-declaration for the same scene redraws the existing mask's
                                   source rather than swapping in a new mask object, since Graphics
                                   already in flight hold a reference to it
-    colors.ts                   shade(), darken(), blend(), hueShift(), litBy() (a colour under a
-                                  coloured light, at its own luminance), hashSeed()/seededRandom() --
+    colors.ts                   shade(), darken(), blend(), hueShift(), hashSeed()/seededRandom() --
                                   the deterministic per-compound PRNG jitterFor() (crystals.ts) is built from
     finland.ts                   FINLAND_COAST (and _COARSE), FINLAND_ISLANDS, FINLAND_LAKES -- the real
                                   outlines from Natural Earth 1:10m in the map's native px, flat
@@ -1327,7 +1358,8 @@ World 10's Adapted and nowhere else.
   A `WorldSprite` carries two vertical offsets and they mean different things: `size` is how far
   its art reaches *above* its container origin (what the name label rides on), and `foot` is where
   its own ground contact sits *below* that origin. `updateWorldSprites` lands `foot` on the
-  projected centre of tile `(x, y)`, so every landmark stands on its tile the way the player's
+  projected centre of tile `(x, y)`, raised by the height of the land there (`riseAt`), so every
+  landmark stands on its tile the way the player's
   avatar does. Art that carries a contact shadow exports the offset it drew that shadow at
   (`art/boss.ts`'s `BOSS_FOOT`, `art/passBoard.ts`'s `BOARD_FOOT`) rather than the caller guessing;
   art that deliberately hovers (a qumatessence cloud, a guardian adrift) passes `foot: 0`.
@@ -1416,7 +1448,7 @@ everything else by absence, so only two things in it carry meaning.
   avatar in the Lab, `HubScene.spawnGuardianAvatars`) implement it, so a guardian's
   panel renders identically -- same shop, same state, no scene transition -- regardless of
   which of the two scenes the player actually opened it from. A panel-specific helper only that
-  one guardian calls (e.g. Noether's own `renderCategoryHeading`) moves
+  one guardian calls (e.g. Noether's own `renderShopMoves`) moves
   into the same file as a plain (non-exported) function taking `scene` as its first param; a
   helper more than one guardian calls (or written generically enough that a future guardian
   plausibly could) gets its own file under `scenes/panels/` instead rather than living in either
@@ -1547,7 +1579,8 @@ everything else by absence, so only two things in it carry meaning.
   path shapes: an object renders through Phaser on the first frame of a given state, and if
   the state is unchanged on the next, Phaser's renderer is run once with the object's transform
   set aside and its vertices are copied out of the batch rather than drawn. From then on a
-  frame is those vertices through the object's current matrix. The state is the command list
+  frame is those vertices through the object's current matrix. This holds for both of the pipelines
+  that Phaser draws by, the one it takes on a computer and the one it takes on a phone. The state is the command list
   for a Graphics (its length, and a count of `clear` calls) and the path, colours, line width
   and origin for a shape; alpha is part of it, so the copy is retaken once an object has rested
   at a new alpha for `SETTLED_FRAMES` frames and scaled while it fades, only ever down: a fade that rises above the alpha
@@ -1558,7 +1591,8 @@ everything else by absence, so only two things in it carry meaning.
   every frame is tessellated every frame. For that case there is `art/fastGraphics.ts`:
   `addFastGraphics(scene)` returns a Graphics whose drawing calls write their triangles
   directly, with no command list, and whose frame is one block copy. `OverworldScene.worldGfx`
-  (the terrain, three to seven thousand triangles a frame) is one, and `mirrorNet` (World 10's
+  is one (a `LandLayer`, which also keeps the rows of the land that do not change in the graphics card's
+  memory, see "Overworld terrain rendering"), and `mirrorNet` (World 10's
   reflection in the event horizon, a few hundred links and nodes redrawn on every frame the
   disc is in view) is another. It supports the path, fill
   and stroke calls and refuses the transform stack, `lineGradientStyle` and `strokeTriangle`
@@ -1571,13 +1605,13 @@ everything else by absence, so only two things in it carry meaning.
 - **Painted-once art is baked.** Tessellated once or not, a stack of large translucent
   layers is still filled again on every frame,
   so art drawn once and then left alone goes through
-  `art/bake.ts`'s `bakeLayers` once it is finished: `BattleScene.drawRealisticBackdrop` bakes
-  everything from the sky through the last horizon veil (`BACKDROP_TEXTURE`),
+  `art/bake.ts`'s `bakeLayers` once it is finished: `BattleScene.drawBackground` bakes
+  the sky, the stars and all of the land (`BACKDROP_TEXTURE`),
   `HubScene.drawRoom` bakes the room's structure (`lab-room`), and `HubScene.addStation`
   bakes each station motif's line art in its own slot in the motif's container
   (`lab-motif-<slot>-<n>`), and `TitleScene.create` bakes the title's sky together with its
   Qumatuomi map (`title-backdrop`). What moves or is repainted stays live on either side of the
-  image: the battle's drifting haze, mist and HUD-side frame shade, the Lab's `roomGlow` and the door
+  image: the battle's drifting haze, motes and HUD-side frame shade, the Lab's `roomGlow` and the door
   motif's portal, the title's star network. `bakeLayers` refuses (in dev) a layer that blends
   other than normally -- for a container, any child that does -- or that sits in a translucent
   container, since neither flattens into the same picture (STYLE.md's cost rule says why). A
@@ -1593,7 +1627,9 @@ everything else by absence, so only two things in it carry meaning.
   practice means staying inside what that module covers: gradients (`fillGradientStyle`) only
   on `fillRect`/`fillTriangle`, never on a path; tints (`setTint`, `setTintFill`, a particle
   emitter's `tint`) whole-object, not per corner; and none of Phaser's WebGL-only features --
-  pre/post FX pipelines, custom shaders, bitmap masks, `lineGradientStyle`. Geometry masks and
+  pre/post FX pipelines, custom shaders, bitmap masks, `lineGradientStyle`. The one exception is the
+  overworld's land, whose `LandLayer` has a shader of its own, and which `drawLevelLand` draws whole under
+  Canvas. Geometry masks and
   the ADD/MULTIPLY blend modes have Canvas equivalents and are fine: a mask may be drawn from
   several fills and strokes and may sit on an object inside a container. `component-check`'s Canvas
   parity test compares sky, floor and a tinted glow across the two, and `npm run frame-cost`
@@ -2179,31 +2215,25 @@ shape but with `showUltimateQuestions` (up to 3 sequential questions, stopping a
 wrong answer since the outcome is already decided) in place of `showAnalyticQuestion`, and
 `playerAttack(moveId, allCorrect ? 1 : 0)` instead of a continuous multiplier.
 
-**BattleScene reads the biome of the place the fight started.** `OverworldScene.startBattle`
--- the single entry point to the Battle scene, rivals included -- passes a `locale`
-(`BattleInitData.locale`) built by `battleLocale()` from `scenes/overworld/terrain/plan.ts`'s
-`sampleBattleLocale(plan, tile)`: the encounter tile's coordinates, that tile's own `Biome`,
-the dominant off-path `TerrainKind` over a 5x5 window around it, and the dominant
-`regionTint` in that window. `drawBackground` builds the arena from it -- the world's
-own biome with the tile's path colour (another world's on a World 9 defect patch, whose per-tile
-`biomeOverride` the plan already resolved), the sampled surround deciding which module
-under `terrain/materials/` stands beyond the walkable floor (`drawSurroundStand`), the
-sampled tint blended into `ground` at 0.3, and the tile coordinates seeding the arena and
-handed to that material as its own `gx`/`gy`, so a feature the material anchors to the map
-arrives as it was where the fight started. The field is optional and a battle started
-without one falls back to `getBiome(this.world)` for all four. `BACKDROP_MODE` selects
-between `drawRealisticBackdrop` (what ships) and the two earlier treatments kept for
-comparison. The sky and the far land are `art/skyPainting.ts`'s, as in the overworld
-(`arenaPainting`); the ground plane strips (`drawGroundPlane`), the mist veils, the floor grain
-(`drawFloorTexture`) and the drifting haze derive from the
-biome's `ground`/`path` and the air (`skyFoot` with a little `fogTarget`) via
-`shade()`/`blend()`, and from its `light`, which `litBy()` lays over the floor and the
-impassable ground; the darker corners and the motes are the overworld's own `addFrameShade` and
-`addAirMotes`. `light` is the one field only the arena reads; every other battle tint is
-derived in `BattleScene` from the shared fields rather than stored on `Biome`, so retuning the
-battle arena never shifts the overworld's palette. See STYLE.md's "Battle backdrop" section for the visual
-rules. Any future per-biome visual field added to `Biome` should flow through here too if it
-should affect the battle arena, not just the overworld.
+**The arena is the place on the map where the fight started.** `OverworldScene.startBattle` -- the
+single entry point to the Battle scene, rivals included -- passes a `place` (`BattleInitData.place`, an
+`ArenaPlace`) built by `battlePlace()`: the grid as the terrain plan reads it (`TerrainSource`), the
+tile the player stands on, the goal and the entrance row. `BattleScene.drawBackground` paints the
+world's sky (`arenaPainting` with `paintSky`) and the stars, and `scenes/battle/arenaLand.ts`'s
+`addArenaLand` draws everything between them and the crystals with the overworld's own renderer: the
+next world's sky, the sky motifs, the landmarks, or the map below the cliff, and one `drawTerrain` with
+a plan and heights of its own. So the arena needs no drawing per material: whatever a material, a liquid
+or a relief looks like on the road, it looks like in the fight. The frame is the overworld's, enlarged
+by `ARENA_SCALE` with its skyline at `ARENA_HORIZON_Y`. `clear(place)` widens the road on a copy of the
+grid into a clearing that holds the two crystals (`CLEARING_REACH`), and beside the pass the opponent
+stands in it. The heights are built for this one viewpoint (`buildRelief`'s `eye`). A battle started
+without a `place` takes the middle of a map of its world (`somePlace(world)`). The arena differs from
+the road in one colour: `FLOOR_PULL` takes the path a little toward the ground beside it, since a floor
+much paler than its land is louder than the crystals and their plates. That is done on a copy of the
+`Biome`, so retuning the arena never shifts the overworld's palette. All of this is drawn once and baked
+into one image. Live above it are two drifting banks of air (`drawArenaHaze`), the overworld's
+`addFrameShade` and `addAirMotes`, and the soft shadow under each crystal. See STYLE.md's "Battle
+backdrop" section for the visual rules.
 
 **`create()` draws the entire backdrop before any combatant exists**, so display-list position
 from `opponentCrystal` onward is the seam between "what is drawn behind" and "what has to read
@@ -2556,178 +2586,238 @@ guardian panel can trigger that world's rival fight without the player walking t
 future panel needing a progression action still routes it through `confirmGate`'s own paths
 rather than growing a button of its own.
 
-**Overworld terrain rendering.** Painting the corridor floor splits in two, and new terrain work
-belongs on one side or the other. `scenes/overworld/terrain/plan.ts`'s `buildTerrainPlan(src)`
-(reached through `OverworldScene`'s memoizing `terrainPlan()` accessor) reads the grid
-(`walkable`/`regionColor`/`biomeOverride`/`featureCores`/`flowerMap`/`midTile`) and classifies every
+**Overworld terrain rendering.** Painting the ground splits in two, and new terrain work belongs on one
+side or the other. `scenes/overworld/terrain/plan.ts`'s `buildTerrainPlan(src)` (reached through
+`OverworldScene`'s memoizing `terrainPlan()` accessor) reads the grid, handed to it as a `TerrainSource`
+(`walkable`/`regionColor`/`biomeOverride`/`featureCores`/`flowerMap`/`midTile`), and classifies every
 tile into a `TerrainTile`: its kind (one per off-path material, resolved from the biome's own
 `wallTheme` by `offPathKindOf`, which is the single resolution both the plan and the lateral margin
-use), its resolved `Biome`, its region tint, whether it carries decoration or the
-guardian-chokepoint highlight, whether it is a `featureCore` -- an impassable tile a generator built
-its shape around and the finished grid still has blocked, which the world's own material draws its
-named feature on: `materials/ice.ts` a vortex pit, `materials/bog.ts` a local moment,
-`materials/columns.ts` one of the hall's own columns (that world's two lattices meet here -- a core
-carries a column wherever the generator put one, and every other impassable tile carries the column
-field's own every-second-tile spacing) -- and, on every tile of a feature's disc, the core included,
-a `feature` (`TileFeature`: its offset from the core in tiles and the feature's radius), which is
-how the melt water of the Vortex Glacier knows to carry no floe over the vortex painted whole across
-those tiles. An impassable tile of the Defect Scars is `molten`: lava whatever patch it would belong
-to, since a patch is a piece of the plain. The plan also carries `features`, the surviving cores
-themselves (`survivingFeatures`): each core the grid left blocked, with the largest radius around it
-the grid still has blocked whole (`discBlocked` over the same disc `discIsland` punched), since the
-shared chokepoint and pass passes run after the generator and could carve a pit open -- a feature
-drawn whole across a walkable tile would be paint on the road. That is what a material that draws
-its feature whole rather than tile by tile walks each frame (`materials/ice.ts`'s `drawVortices`).
-Both come down from the generator rather than being recognised from the shape, and deliberately so:
-a blocked tile ringed by walkable ground is also what an ordinary corridor pinch and a forced
-chokepoint's wall look like, so inference draws pits where the world has none and misses the ones it
-is named for. A region tint *colors* its biome's material rather than replacing it: the Winding
-Borders' dead domain hues color its boulders and the ground under them. That pass is
-camera-independent, so it covers the whole grid rather than just the visible window -- a shape
-spanning the window edge stays one continuous shape -- and the whole `TerrainPlan` (tiles,
-`farEdgeRow`, contours) is cached in `OverworldScene.terrainPlanCache` for as long as the grid
-stands still. The same pass also traces the contours via `art/contours.ts`'s `buildContourGrid`,
-which follows the walkable/impassable boundary on the tile lattice and smooths it (Laplacian on the
-lattice corners, then Catmull-Rom through them) with no bias to either side, so along a straight run
-the drawn edge sits on the grid line the movement grid itself collides against. `MAX_OFFSET`
-(`sqrt(2)/4`) caps how far a corner travels, radially rather than per axis: that is simultaneously
-the clearance the curve keeps from every tile centre -- the margin an entity standing on a tile gets
--- the travel a 45-degree staircase needs to reach a clean diagonal, and small enough that a
+use), its resolved `Biome`, its region tint, whether it carries decoration, whether it is a
+`featureCore` -- an impassable tile a generator built its shape around and the finished grid still has
+blocked, which the world's own material draws its named feature on: `materials/ice.ts` a vortex pit,
+`materials/bog.ts` a local moment, `materials/columns.ts` one of the hall's own columns (that world's
+two lattices meet here -- a core carries a column wherever the generator put one, and every other
+impassable tile carries the column field's own every-second-tile spacing) -- and, on every tile of a
+feature's disc, the core included, a `feature` (`TileFeature`: its offset from the core in tiles and the
+feature's radius), which is how the melt water of the Vortex Glacier knows to carry no floe over the
+vortex painted whole across those tiles. An impassable tile of the Defect Scars is `molten`: lava
+whatever patch it would belong to, since a patch is a piece of the plain. The plan also carries
+`features`, the surviving cores themselves (`survivingFeatures`): each core the grid left blocked, with
+the largest radius around it the grid still has blocked whole (`discBlocked` over the same disc
+`discIsland` punches), since a feature drawn whole across a walkable tile would be paint on the road.
+That is what a material that draws its feature whole rather than tile by tile walks each frame
+(`materials/ice.ts`'s `drawVortices`). Both come down from the generator rather than being recognised
+from the shape, and deliberately so: a blocked tile ringed by walkable ground is also what an ordinary
+corridor pinch and a forced chokepoint's wall look like, so inference draws pits where the world has
+none and misses the ones it is named for. A region tint *colors* its biome's material rather than
+replacing it: the Winding Borders' dead domain hues color its boulders and the ground under them. That
+pass is camera-independent, so it covers the whole grid rather than just the visible window -- a shape
+spanning the window edge stays one continuous shape -- and the whole `TerrainPlan` (`tiles`,
+`farEdgeRow`, `contours`, `features`, `borders`) is cached in `OverworldScene.terrainPlanCache` for as
+long as the grid stands still. The same pass also traces the contours via `art/contours.ts`'s
+`buildContourGrid`, which follows the walkable/impassable boundary on the tile lattice and smooths it
+(Laplacian on the lattice corners, then Catmull-Rom through them) with no bias to either side, so along
+a straight run the drawn edge sits on the grid line the movement grid itself collides against.
+`MAX_OFFSET` (`sqrt(2)/4`) caps how far a corner travels, radially rather than per axis: that is
+simultaneously the clearance the curve keeps from every tile centre -- the margin an entity standing on
+a tile gets -- the travel a 45-degree staircase needs to reach a clean diagonal, and small enough that a
 deformed tile polygon cannot fold over itself. It hands back per-tile ground-plane geometry in tile
-space: a curved `outline` (wound like the plain quad, so the two are interchangeable at the draw
-call), `shadow`, the stretches of the boundary with their points and, a little off them, the same
-points moved out of the tile, which give each piece of the edge its normal (`terrain/bank.ts`'s
-`facesOf` is the reader), and the walkable side's `rim` polyline. Both tiles sharing a boundary
-reference the same curve points, so the two fills abut exactly rather than overlapping or leaving a
-sliver. A tile away from any boundary gets no entry at all and is drawn as its plain projected quad.
-Given a `ground` grid (`biomeOverride`, passed only when the map has patches), the trace also
-follows the seams between two grounds on one side of the boundary, after it and without moving it:
-both tiles take the same curve in their `outline`, and a `fade` strip on each side names the tile
-whose colour `drawGroundFade` lays over it. `rampTints` then works out each tile's `tintShare` and,
-on the rows where World 1's branch tint is coming on, the `tintSteps` that paint one row in several
-strengths; the saved `regionColor` grid holds the full tint. That trace is the expensive part of the
-pass (a few ms for the whole grid) and, like the plan itself, must never be reached for per frame.
-`create()` drops the cache right after the `generateMap()`/`restoreMap()` branch, which is mandatory
-rather than defensive: Phaser reuses the same scene instance across every `scene.start`, so a plan
-built for the previous visit would otherwise survive into the next one; anything that ever mutates
-the grid mid-visit has to drop it the same way. `scenes/overworld/terrain/paint.ts`'s
-`drawTerrain(view)` then runs every frame over the visible window (`DRAW_DISTANCE_TILES`,
-`laneClipAt`) doing only the camera-dependent half: projecting the cached contour geometry (or the
-tile's four corners where it has none) through `projectTile` (`scenes/overworld/projection.ts`, over
-`art/perspective.ts`) at the current (possibly mid-step) camera position (`projectContour`;
-`fillGround` cuts an outline that reaches behind the camera's plane along that plane before filling
-it) and painting, the time-driven parts (the swells, the drifting floes and crust, rain, the
-chokepoint glow) included. **One frame is painted in this order:** the canyon, where the world is
-one (`drawCanyon`, everything under the road, with the impassable tiles then left open); the margin
-rows; the grid's rows from the farthest to the nearest, ground fills only; the chokepoint glow; the
-air over the ground (`drawGroundFog`); the flat part of every material; the liquids (`drawPools`,
-`drawSwells`); the edge of the road (`drawEdge`: the bank and the rim); the world's own ground
-feature (`drawGroundNetwork`, `drawVortices`); the atmosphere (`drawDepthHaze`); all cast shadows
-and then all standing objects (`drawStanding`), the latter in `OverworldScene.standingGfx`, a layer
-above the painted far land; and the strikes or the event horizon over everything. The air lies over
-the ground before anything is laid on it, so whatever comes after takes its own share of it:
-`AccentTile.depth` and `haze` are the fog and the air's colour at that tile's distance.
+space: a curved `outline` (wound like the plain quad, so the two are interchangeable at the draw call),
+`shadow`, the stretches of the boundary with their points and, a little off them, the same points moved
+out of the tile, which give each piece of the edge its normal (`terrain/bank.ts`'s `facesOf` is the
+reader), and the walkable side's `rim` polyline. Both tiles sharing a boundary reference the same curve
+points, so the two fills abut exactly rather than overlapping or leaving a sliver. A tile away from any
+boundary gets no entry at all and is drawn as its plain projected quad. Given a `ground` grid
+(`biomeOverride`, passed only when the map has patches), the trace also follows the seams between two
+grounds on one side of the boundary, after it and without moving it: both tiles take the same curve in
+their `outline`, and a `fade` strip on each side names the tile whose colour is laid over it.
+`rampTints` then works out each tile's `tintShare` and, on the rows where World 1's branch tint is
+coming on, the `tintSteps` that paint one row in several strengths; the saved `regionColor` grid holds
+the full tint. That trace is the expensive part of the pass (a few ms for the whole grid) and, like the
+plan itself, must never be reached for per frame.
 
-When the camera stands near the grid's left/right edge, `drawMarginColumns` first continues each
-row's edge tile past the grid as impassable ground (same biome/tint/accent), so the frame never
-shows the bare backdrop in a stair-stepped strip where tiles run out. The traced outline of the
-grid's own edge tile can stand up to `art/contours.ts`'s `MAX_OFFSET` in from the grid line (a
-walkable one gives up a rounded corner, an impassable one a thin wedge wherever it shares a smoothed
-corner with a walkable tile), and `drawEdgeTucks` lays a strip of the same flat ground that wide
-under it. A row's strip is drawn before the tiles of the row *beyond*, whose outline and rim curve
-into this row's square: drawn with its own row it would cut a notch out of that rim. The near edge
-has its continuation in the plan itself: `plan.ts`'s `continuedSouth` repeats the grid's last row
-`SOUTH_ROWS` more times in `tiles` and in the walkability the contours are traced from, since the
-Broken Coast's beach (and a Devouring Mirror that borrows its shape) is walkable down to that row
-and the camera there sees a little of what lies south of it. The lit borders between two bulk phases
-that touch (world 3's shape) are drawn with their row in both sweeps (`drawRowBorders`):
-`terrain/borders.ts`'s `buildPhaseBorders` works them out once in the plan, per row, with one list
-each for the repeated rows beside a road that runs on and past one that stops, and
-`drawPhaseBorders` draws them in the row's path colour. They end on the traced outline where they
-meet the ledge. The ground that continues a seam past the grid takes the nearer phase
-(`TerrainTile.marginTint`, `plan.ts`'s `fillMarginTints`), so a border runs on there too. There is
-no per-tile seam stroke, so a run of same-kind tiles reads as one region. A ground color carries no
-air in it (`rowGround`, memoized per row): the fog is `terrain/color.ts`'s `groundFog(depthRatio)`,
-and `sky.ts`'s `drawGroundFog` lays it over the whole plane as one ramp of about forty bands down
-the screen, since on a plane a row of the screen is one distance. Geometry that is expensive to work
-out from the grid belongs in the plan; anything that depends on where the camera is has to stay in
-`drawTerrain`, since that per-frame reprojection is what makes the world scroll continuously instead
-of snapping tile-by-tile.
+`terrainPlan()` builds two things together: the plan and the heights of the land (`reliefCache`,
+"The land has a height" below). `create()` calls `checkTerrainPlan()` after the
+`generateMap()`/`restoreMap()` branch. Phaser reuses the same scene instance across every
+`scene.start`, so a plan can outlive the visit it was built for. The check compares each field of the
+`TerrainSource` with the one the plan was built from. After a fight they are the same objects, so the
+plan, the heights and the rows built from them are kept, which is most of the wait at the entrance.
+Otherwise the plan and the heights are dropped. The comparison is by reference, so anything that
+mutates the grid in place has to drop the plan itself.
 
-Neither module reaches back into the scene. `OverworldScene.terrainView()` assembles a
-`TerrainView` once per frame -- the `Graphics` mesh, the plan, the camera position, the scene's own
-biome, `midTile`, the chokepoint color, the clock, and the haze blend/memo -- and every drawing
-function takes that context as a parameter, the same written-against-an-interface split the
-guardian panels use with `GuardianPanelHost`. `TerrainView` widens `sky.ts`'s `AtmosphereView`,
-which widens its `HazeView`, so a function that only needs the haze declares only that much.
+**Two ways to draw the land.** `scenes/overworld/terrain/paint.ts`'s `drawTerrain(view)` runs on every
+frame and takes one of two paths. Where the graphics card can keep the land (`view.gfx` is a
+`LandLayer` and `reliefInView()` has heights) it is `drawKeptLand`: each row of tiles is turned into
+triangles once, and a frame only says which rows are in view. Otherwise it is `drawLevelLand`, which
+projects and fills every row on every frame, on a level plane. The second path serves the Canvas
+renderer, `?vectors=phaser` and `?relief=off`. A change to the look of the ground has to be made for
+both, and the two share as much as they can: the plan, the row colours (`terrain/rowColor.ts`), the
+materials, the liquids' shapes (`pools.ts`'s `coversOf`) and the faces of the bank (`facesOf`).
+Both sweep the rows from the farthest to the nearest: `firstRow` is `DRAW_DISTANCE_TILES` (28) ahead,
+or the first row that is still thick enough on screen (`MIN_ROW_PX`, `MIN_LEVEL_ROW_PX`), and
+`lastRow` is `PAST_CAMERA_ROWS` (3) behind the player.
 
-**The edge of the road is a step** (`terrain/bank.ts`, `STYLE.md`'s "Smoothed ground"). `drawBank`
-walks the faces of a path tile's stretch of the boundary (`facesOf`, cached per contour, two steps
-of the outline to a face past four tiles out), keeps those turned to the camera's eye
-(`facesCamera`) and fills each as two gradient triangles from the lit lip to the dark foot. `BANKS`
-holds height and the two colours per `wallTheme`; a new `WallTheme` needs a row there, or null where
-the material draws its own rock. `roomAt` measures how much open ground lies in front of a point,
-once per point, so that the near lip of a narrow hole hides the foot of its far side. The painted
-plane stays flat: the side hangs below the boundary and covers a little of the ground beyond it.
+**The kept land** is three modules.
+
+- `terrain/landMesh.ts` holds the memory of the card. `LandLayer` is a `FastGraphics` that also draws
+  `Piece`s, the triangles of one row in tiles and not in pixels. Its shader projects them, lifts them by
+  their height and puts the air of their distance over them, and it sways the grass with
+  the wind. What lies over what does not follow from who is drawn last: every vertex has a place in the
+  order from the skyline to the player (`orderAt(row, layer)`), which goes into the depth buffer. All that
+  is solid is drawn first, the nearest first, so land behind a hill is never painted, and then what one
+  sees through, the farthest first. On a phone the pixels painted twice are most of the cost of a frame.
+  At one row the order is `Layer`: the land of the row, then what lies flat and what stands on the row
+  beyond, then the bank and the road of the row, which lie higher and nearer than both. So a hill hides
+  what is behind it, and the road hides the foot of what stands behind it. `Look` says how a vertex takes
+  the air: ground, object, shadow, line, bank or the canyon's rock. `addLandLayer(scene)` gives a plain Graphics where
+  `vectorsByPhaser` holds.
+- `terrain/landRows.ts` builds the rows. `addGround` gives the ground of a row, one for all distances: the
+  land, the bank, the road with its rim, seams and phase borders, the shores and the pieces of the
+  liquids. `addStanding` gives what stands on it, recorded from the material at three distances (`SIZES`),
+  since a material draws more of an object the larger it stands. A material's object is drawn once per
+  variety and size and then copied; `terrain/variety.ts`'s `varietyOf` maps a tile to one of 128
+  varieties. What stands nearer than `NEAR_TILES` (0.7) is drawn by its material on every frame, because
+  it can stand in front of the crystal and be see-through. `prepareLand` builds the coming rows ahead of
+  their time in slices of about a millisecond (`SLICE_MS`), so a step of walking never has to build a
+  whole row. Rows more than `KEPT_ROWS` away are forgotten. A row of the open canyon has rock and no land: `buildRock` takes it from `canyon.ts`'s
+  `rockOfRow`. The rows of the last two plans are kept, the
+  world and the arena, and they belong to one plan and one crystal colour.
+- `terrain/ground.ts` lays what is drawn on every frame over the same land. A material works out its
+  shapes on the level plane, and `layOnLand(g, how)` sets `FastGraphics.bend`, which moves each vertex to
+  the height of its ground point: `'on'` follows the land beside the road, `'road'` the road, `'off'`
+  leaves the drawing alone. On the level land `'ground'` gives each vertex its air instead.
+
+So the rule for new work is this: what does not move goes into the rows, and only what moves or is near
+the player is drawn on every frame.
+
+**The order of a frame.** On the kept land: the mist on the skyline, the floor of the canyon, then row by
+row the ground, the drifting floes, crust and rain (`drawAdrift`), the swells, the flat marks, the vortices
+whose near rim is on that row, and the objects, with the light of the pass and the glow at the guardian on
+their own rows; at the end the Devouring Mirror's network. The road lies over all of the network and over all of
+the canyon's rock, by a place in the order higher up (`OVER_ALL`). On the level land all of the ground comes first, then the air, the flat marks, the
+liquids, the edges of the road, the network or the vortices, all shadows and all objects. After either
+path come the strikes of the Storm Flats or the event horizon. `AccentTile.depth` and `haze` are the fog
+and the air's colour at that tile's distance, so a mark takes its own share of the air. On the level land
+the ground itself takes the air in one of three ways: per vertex on a `FastGraphics`, through the picture
+`view.groundAir` where the layer is a plain Graphics (`sky.ts`'s `addGroundAir`), and as about forty bands
+(`drawGroundFog`) in a drawing that is made once, the arena under Canvas.
+
+When the camera stands near the grid's left/right edge, `drawMargin` continues each row's edge tile past
+the grid as impassable ground (same biome/tint/accent), so the frame never shows the bare backdrop in a
+stair-stepped strip where tiles run out; the kept rows do the same out to the widest lane in view. The
+traced outline of the grid's own edge tile can stand up to `art/contours.ts`'s `MAX_OFFSET` in from the
+grid line (a walkable one gives up a rounded corner, an impassable one a thin wedge wherever it shares a
+smoothed corner with a walkable tile), and a strip of the same flat ground that wide lies under it
+(`drawEdgeTucks` on the level land, `tucks` in `landRows.ts`). A row's strip is drawn before the tiles
+of the row *beyond*, whose outline and rim curve into this row's square: drawn with its own row it would
+cut a notch out of that rim. The near edge has its continuation in the plan itself: `plan.ts`'s
+`continuedSouth` repeats the grid's last row `SOUTH_ROWS` more times in `tiles` and in the walkability
+the contours are traced from, since the Broken Coast's beach (and a Devouring Mirror that borrows its
+shape) is walkable down to that row and the camera there sees a little of what lies south of it. The lit
+borders between two bulk phases that touch (world 3's shape) come with their row: `terrain/borders.ts`'s
+`buildPhaseBorders` works them out once in the plan, per row, with one list each for the repeated rows
+beside a road that runs on and past one that stops, and they are drawn in the row's path colour
+(`drawPhaseBorders` on the level land, `landRows.ts` with the same widths on the kept one). They end on
+the traced outline where they meet the ledge. The ground that continues a seam past the grid takes the
+nearer phase (`TerrainTile.marginTint`, `plan.ts`'s `fillMarginTints`), so a border runs on there too.
+There is no per-tile seam stroke, so a run of same-kind tiles reads as one region, and `plainRun` draws
+such a run as one strip. A ground color carries no air in it (`rowColor.ts`'s `rowGround`, memoized per
+row); the fog is `terrain/color.ts`'s `groundFog(depthRatio)`, the one curve all of the terrain reads.
+
+**The land has a height** (`terrain/relief.ts`). `buildRelief(plan, theme, world, eye?)` works out one
+height per tile corner, once per plan, from the `Landform` of the world's `wallTheme`
+(`LANDFORMS`: a slow swell of the whole country, hills and hollows beside the road, dunes, ridges,
+terraces). The grid that the player walks stays flat, and no rule of the game reads the relief. It is
+seeded by the map (`reliefSeed`), so the same map has the same hills on every visit and in its arena. Three rules hold it in check. The
+road is never hidden: `keepRoadInSight` lowers a hill that would reach over the line from the camera to a
+piece of road within `IN_SIGHT` rows; with `eye` it asks this only for the one viewpoint of the arena. What
+is liquid is level, and the land of such a world rises out of it above `DRY`. The walkable ground
+takes no light and shade from its slope, since it reads as one flat colour. The canyon's ground is level,
+and `Relief.rocks` holds how high its tops stand. `setRelief(relief, camX, camY)` puts the heights in view
+for a frame, and the camera rises and falls with the player, so the crystal stays put on screen. Whatever
+is placed on the ground asks `riseAt(lane, ahead, scale, drop)` how many pixels to move up. Over the
+last `SINK_TILES` of the draw distance the land goes down behind the skyline (`sinkAt`), so a hill comes
+up over it on the walk.
+
+None of these modules reaches back into the scene. `OverworldScene.terrainView()` assembles a
+`TerrainView` once per frame -- the three layers (`gfx`, `standing`, `front`), the plan, the camera
+position, the scene's own biome, `midTile`, the chokepoint color, the player's colour, the clock, and
+the haze blend/memo -- and every drawing function takes that context as a parameter, the same
+written-against-an-interface split the guardian panels use with `GuardianPanelHost`. It is also what
+lets the battle arena be drawn by the same code (`battle/arenaLand.ts`). `TerrainView` widens `sky.ts`'s
+`AtmosphereView`, which widens its `HazeView`, so a function that only needs the haze declares only that
+much.
+
+**The edge of the road is a step** (`terrain/bank.ts`, `STYLE.md`'s "Smoothed ground"). `BANKS`
+holds the height of the step and its two colours per `wallTheme`; a new `WallTheme` needs a row there, or
+null where the material draws its own rock. `facesOf` cuts a path tile's stretch of the boundary into
+faces with their light, cached per contour, at one or two steps of the outline to a face. On the kept land
+everything beside the road lies lower than the road by that height (`landRows.ts`'s `dropOf(theme)`), the
+bank is a real side between the two, and the shader drops the faces turned away from the camera. So the
+near side of a pool hides what lies under it. On the level land `drawBank` keeps the faces turned to the
+camera's eye (`facesCamera`) and fills each as two gradient triangles from the lit lip to the dark foot:
+the side hangs below the boundary and covers a little of the ground beyond it, and `roomAt` measures how
+much open ground lies in front of a point, so that the near lip of a narrow hole hides the foot of its far
+side.
 
 **The border country** (`terrain/border.ts`). `borderAt(view, gy)` says how much of a row is the
-neighbouring world's: from nothing seven rows (`BORDER_ROWS`) before the pass to half at the pass
-and all of it seven rows past it, and from half downward over the first rows of a world. `rowGround`
-mixes the two grounds and the two roads by that share, with the colour running through each row from
-its far to its near edge (`rampRow`, `fillPolygonRamp`), and `borderKind` draws by a hash of the
-tile which world's material stands on it. The sea, a world's features and World 9's patches are left
-out. The share is worked out once per row and kept for as long as the plan holds.
+neighbouring world's: from nothing seven rows (`BORDER_ROWS`) before the pass to half at the pass and
+all of it seven rows past it, and from half downward over the first rows of a world. `rowGround` mixes
+the two grounds and the two roads by that share, with the colour running through each row from its far
+to its near edge (in the vertices of a kept row, `rampRow` and `fillPolygonRamp` on the level land), and
+`borderKind` draws by a hash of the tile which world's material stands on it. The sea, a world's
+features and World 9's patches are left out. The share is worked out once per row and kept for as long
+as the plan holds.
 
-**Reaching the horizon** (`dev_notes/WORLDS.md` §4 is the spec, `STYLE.md`'s "Overworld path" the
-visual rule). `drawMarginRows` is `drawMarginColumns`'s counterpart in depth, run before the real
-rows so every nearer row paints over it: it repeats `farEdgeRow` -- the northernmost row the
-corridor reaches, resolved with the terrain plan and carried on it -- outward past the
-grid's far edge, terrain kind included, so the walkable path repeats with it and a road runs on
-past the world's end. `drawMarginColumns` takes the row's terrain and its depth row index
-separately, which is what lets those repeated rows carry lateral margins of their own. The
-repeated rows are painted farthest first, like the grid's own: at the pass they carry their
-material's accents from one tile ahead of the player outward, and a farther row's ground painted
-over a nearer row's trees or columns would cut them down to the foot. They are plain squares and
-the far edge row's tiles are traced outlines, so the flat
-ground of the nearest repeated row, its margin columns included, reaches `MAX_OFFSET` under the far
-edge row: a corner the trace has smoothed toward the camera on the line between the two would
-otherwise leave a wedge that neither covers. These tucks are what keep the ground closed at the grid's borders, and
-`ground-sweep.mjs` (`DEVELOPMENT.md`'s "Checking the ground for holes") is the check for it. The sweep
-runs to `Math.floor(camY - DRAW_DISTANCE_TILES)`, the depth-fog saturation row that also bounds
-the real rows, and leaves out any row whose projected thickness has fallen under
-`MIN_ROW_PX`; at the current constants the fog bound always binds first (the thinnest row drawn is
-~2.8px, the sub-pixel bound would not bite until ~28 tiles out), so the guard is what keeps that
-true if the constants move. How wide each row is painted comes from `laneClipAt(depth)`, which
-returns the lane offset that reaches the frame edge at that depth: a fixed lane window cannot do
-this job, since the projection shrinks a tile-width toward the vanishing point and one that fills
-the frame up close covers a narrowing wedge in the distance, leaving the far screen corners on
-bare backdrop. `LANE_CLIP` stays the constant for *actors*, whose visibility is a near-field
-question. The ground fog is bound to that same row: `groundFog` is total at `depthRatio` 1, so the
-deepest row drawn arrives at the air's colour exactly, and that colour on the skyline is
-`skylineAir`, the foot of the painted sky. That equality is what lets the far land and the mist
-over the join be translucent. The curve is gentle up close and takes the remaining blend smoothly
-over the farther half, and since it is a ramp down the screen it has no terraces to hide. The trace is fed
-`plan.ts`'s `depthContinued` walkability (the real grid, with every row north of `farEdgeRow` carrying
-that row's
-walkability) so no boundary curve, bank or rim light is drawn across the continuing
-road; `walkable` itself is untouched, so the repeated road is scenery and the player still leaves
-through the goal tile. The repeat runs in both gate states (`drawMarginRows`'s
-`roadRunsOn`, true whenever `view.gate.next` names a world to run to, so false only in World 10,
-which has none): the far edge row *is* the pass throat, so repeating it runs the road on to the
-horizon through the gate, under the rival for as long as it stands there. The path between two
-worlds is always visible; whether it can be walked is `tryMove`'s refusal of the throat row until
-`isRivalDefeated()`. Anything drawing at depth calls `projection.ts`'s `projectTile`, which
-applies `CAMERA_BACK_TILES` internally -- adding the pullback again double-counts it.
+**Reaching the horizon** (`dev_notes/WORLDS.md` §4 is the spec, `STYLE.md`'s "Overworld path" the visual
+rule). The rows past the grid repeat `farEdgeRow`, the northernmost row the corridor reaches, resolved
+with the terrain plan and carried on it. They repeat it whole, terrain kind included, so the walkable
+path repeats with it and a road runs on past the world's end. On the level land `drawRowBeyond` draws
+them, the depth counterpart of `drawMargin`; on the kept land `buildGround` and `buildStand` build them
+like any other row. They are plain squares and the far edge row's tiles are traced outlines, so the flat
+ground of the nearest repeated row, its margins included, reaches `MAX_OFFSET` under the far edge row: a
+corner the trace has smoothed toward the camera on the line between the two would otherwise leave a
+wedge that neither covers. These tucks are what keep the ground closed at the grid's borders, and
+`ground-sweep.mjs` (`DEVELOPMENT.md`'s "Checking the ground for holes") is the check for it. How wide
+each row is painted comes from `laneClipAt(depth)`, which returns the lane offset that reaches the frame
+edge at that depth: a fixed lane window cannot do this job, since the projection shrinks a tile-width
+toward the vanishing point and one that fills the frame up close covers a narrowing wedge in the
+distance, leaving the far screen corners on bare backdrop. `LANE_CLIP` stays the constant for *actors*,
+whose visibility is a near-field question. `groundFog` is total at `depthRatio` 1, so the deepest row
+drawn arrives at the air's colour exactly, and that colour on the skyline is `skylineAir`, the foot of
+the painted sky. So the land hands off to the sky with no step to cover. The curve is gentle up close
+and takes the remaining blend smoothly over the farther half. The trace is fed `plan.ts`'s
+`depthContinued` walkability (the real grid, with every row north of `farEdgeRow` carrying that row's
+walkability) so no boundary curve, bank or rim light is drawn across the continuing road; `walkable`
+itself is untouched, so the repeated road is scenery and the player still leaves through the goal tile.
+The repeat runs in both gate states (`roadRunsOn`, true whenever `view.gate.next` names a world to run
+to, so false only in World 10, which has none): the far edge row *is* the pass throat, so repeating it
+runs the road on to the horizon through the gate, under the rival for as long as it stands there. The
+path between two worlds is always visible; whether it can be walked is `tryMove`'s refusal of the throat
+row until `isRivalDefeated()`. Anything drawing at depth goes through `projection.ts`, which applies
+`CAMERA_BACK_TILES` internally -- adding the pullback again double-counts it. `projectTile` holds a
+point behind the camera's plane on the frame's bottom edge; `projectStanding` and `projectInto` have no
+such clamp, and the ground, its outlines and everything on it use those two.
 
-**The route drives the horizon.** `OverworldScene.drawWorld` works out one number per frame,
-`routeAhead` (`sky.ts`'s `routeShare`, 0 at the entrance and 1 at the pass), and three things
-follow it. None of them reads the gate: the guard closes the road and not the view.
+**The route and the horizon.** What stands past the last row of ground is on the map, and the walk
+brings it closer. `farLand.ts`'s `addHorizon` returns a `Horizon`, and `OverworldScene.drawWorld` calls its
+`follow(view)` on every frame with a `HorizonView`: the camera's lane from the middle of the grid, the rows
+walked from the entrance, the rows left to the pass, the share of the route, the air and the clock. The
+landmarks are those of this world and of the next one (`art/landmarks.ts`'s `landmarksOf`). Each has its
+own row and lane and is projected with `projectTile`, the same camera that sees the ground. So the next world
+grows because the player comes closer to it, and the same mountains stand there after the pass. A landmark
+is one image, and `art/airPipeline.ts` mixes the colour of the air into it (`mixAir`, under WebGL only), which
+takes it into the distance as solid as it is. What of it lies under the skyline is cropped away, since the
+land covers it. The mist is drawn by the same pipeline, and the frame shade is laid in strips that leave out
+the clear middle of the picture: on a phone the area that is painted is the cost. It is shown between `NEAREST` (the end of the ground) and
+`FARTHEST` tiles, and `CURVE` lowers the far ones behind the skyline. Banks of mist (`MIST_BANKS`) lie at
+three depths of their own.
 
-- `HorizonAhead.follow(t)` (`farLand.ts`) moves, grows and fades three images: this world's far
-  land, the next world's far land behind it, and the next world's sky (without its sun, masked to
-  the lower sky). The next land appears at `t > 0.08` at `AHEAD_SMALL` (0.6) of its size, and over
-  `t` 0.6 to 0.97 this world's land fades out and sinks. World 10 has no next world and its images
-  only stand.
+Three things do follow the share of the route, `routeAhead` (`sky.ts`'s `routeShare`, 0 at the entrance
+and 1 at the pass). None of them reads the gate: the guard closes the road and not the view.
+
+- The next world's sky (`addNextSky`: without its sun, masked to the lower sky) fades in from 0.35 of the
+  route on. World 10 has no next world, so it has neither this nor a next world's landmarks.
 - `forwardHazeBlend(world, ahead)` carries the air: zero up to `HAZE_INHERIT_FROM` (0.55) of the
   route, smoothly to `HAZE_INHERIT_MAX` (0.8) at the goal row. `hazeTarget(view, biome)` is what
   every haze in the overworld reads instead of `biome.fogTarget`, and `skylineAir(view)` is the same
@@ -2746,39 +2836,37 @@ upon rather than a beacon seen from the whole world -- and the neighbour's `Biom
 each frame by `OverworldScene.gateView()` and hung off `AtmosphereView`. Two consumers read
 it:
 
-- `sky.ts`'s `drawPassAperture`, called from `drawDepthHaze`: the light through the notch, drawn
+- `sky.ts`'s `drawPassAperture`, called from `drawTerrain`: the light through the notch, drawn
   only when `open`, at its `reveal`. `APERTURE_ROWS` (48) abutting rows, each exactly as tall as its
   own step so that no two share a scanline, from `APERTURE_H` above the skyline down to
   `APERTURE_DEPTH`. Above the line they take the *next* world's `skyBottom` and below it its `path`,
   both drowned toward the live fog target. The strength peaks at the line and falls to nothing at
   both ends, so the opening has no edge. Its width at the foot is the throat's own at that depth, so
   the opening continues the road rather than floating over it.
-- `drawMarginRows`'s `roadRunsOn` (above) -- the repeated road, which runs whenever `next` is
+- `roadRunsOn` (above), the repeated road, which runs whenever `next` is
   non-null, shut gate or open, and reads neither `open` nor `reveal`.
 
-**The Qumatuomi map below the cliff.** World 10 has no next world, so once its rival is beaten
-its road stops: `OverworldScene.endsAtCliff()` is the one predicate for that state, settled in
-`init()` for the whole visit, and it feeds
-three places. `overlookView()` turns it into the cliff lip -- the far edge of the goal row, which
-is the last row the terrain sweep draws -- as a depth from the camera, the screen y that projects
-to, and the goal column's lane, carried on `AtmosphereView.overlook`;
-`terrain/paint.ts`'s `drawMarginRows` returns immediately on it, so nothing is drawn past the
-edge; and `terrain/plan.ts` skips `depthContinued` on it, so the far edge row wears its
-own boundary curve, bank and rim light instead of being smoothed into a road that
-continues.
+**The Qumatuomi map below the cliff.** World 10 has no next world, so once its rival is beaten its road
+stops: `OverworldScene.endsAtCliff()` is the one predicate for that state, settled in `init()` for the
+whole visit, and it feeds three places. `overlookView()` turns it into the cliff lip -- the far edge of
+the goal row, which is the last row the terrain sweep draws -- as a depth from the camera, the screen y
+that projects to, and the goal column's lane (`sky.ts`'s `overlookAt`), carried on
+`AtmosphereView.overlook`; `terrain/paint.ts`'s `firstRow` starts the sweep at `farEdgeRow` on it, so
+nothing is drawn past the edge; and `terrain/plan.ts` skips `depthContinued` on it, so the far edge row
+wears its own boundary curve, bank and rim light instead of being smoothed into a road that continues.
 
 **It is a layer of its own, under the terrain.** `OverworldScene.overlookGfx` is a Graphics
-created between `drawSky`'s backdrop and `worldGfx` (in World 10 only), and
-`drawOverlookLayer(view)` paints it with `sky.ts`'s `drawOverlook(g, view)` right after
+created between the sky's layers and `worldGfx` (in World 10 only), and
+`drawOverlookLayer(view)` paints it with `sky.ts`'s `drawOverlook(g, view, drop)` right after
 `drawTerrain`. Nothing in it is clipped to the lip: the ground rows in `worldGfx` cover whatever
-of it they are in front of, and `drawDepthHaze`, which closes the terrain layer, washes it with
-the same air as everything else. The layer is redrawn only when `camPos` has changed since the
+of it they are in front of, and the plane reaches down to the lowest point of the lip (`lowestLip`), since
+the lip rises and falls with the land. The layer is redrawn only when `camPos` has changed since the
 last draw (`overlookDrawnAt`), since nothing in it moves by itself.
 
 **The land lies on a lower plane.** `projection.ts`'s `projectBelow(lane, depth, drop)` is
 `projectTile` for a horizontal plane `drop` tiles under the ground: same x and scale, the distance
 below the horizon line multiplied by `1 + drop / CAMERA_HEIGHT_TILES` (the camera height the
-projection's own constants imply). `drawOverlook` paints that plane from the horizon line down to
+projection's own constants imply). `drawOverlook` paints that plane from the horizon line down under
 the lip, rules the graticule across it (parallels walked outward from the land's near coast until
 they close up, meridians run to the vanishing point), and hands `drawQumatuomiOverlook` a `row(ny,
 nz)` callback: the screen row a native map row lands on, at height `nz` native px above the plane,
@@ -2830,9 +2918,9 @@ row says the next one is already begun and offers nothing. Both detail panes end
 `closePanel(rightY)`, which lays the footer, the divider and the panel background.
 
 **The star network (`art/stars.ts`).** Worlds 7-10 share one sky that assembles a network across
-them (WORLDS.md section 1's "The stars"). `drawStarNetwork` is called from `drawDepthHaze` (and from
-`BattleScene.drawRealisticBackdrop`, for the arena's sky at the same stage, frozen at
-`R_FROZEN_NOW`) directly rather than through `OVERHEAD_SKIES`, because it has to be painted *under*
+them (WORLDS.md section 1's "The stars"). `drawStarNetwork` is called from `drawSkyLife` (and from
+`BattleScene.drawBackground`, for the arena's sky at the same stage, frozen at
+`FROZEN_NOW`) directly rather than through `OVERHEAD_SKIES`, because it has to be painted *under*
 the mist on the skyline: a star low in the frame is seen through more air than one high up, which is
 what lets the field use the whole sky. The points are a scattered triangular lattice (`COLS`, `ROWS`,
 `SCATTER`, `nodeAt`) that repeats beyond the frame, so `StarSky.x0/x1/top` can ask for any larger
@@ -2844,32 +2932,38 @@ straight off the world number: in World 7 the points come out with the dusk (`St
 the full set plus haloed nodes in World 10. The third finale stage draws it a second time over the baked one at full
 light (`art/quantumReach.ts`).
 
-**The painted sky and the far land** (`art/skyPainting.ts`). `paintSky(ctx, frame)` and
-`paintFarLand(ctx, frame)` paint one world into a canvas 2D context, at any skyline and width: the
+**The painted sky and the landmarks.** `art/skyPainting.ts`'s `paintSky(ctx, frame)` paints one
+world's sky into a canvas 2D context, at any skyline and width: the
 overworld's through `farLand.ts`'s `addPainting`, the arena's through `BattleScene.arenaPainting`,
-which also asks for the nearer rows (`near`) and its own place for the sun (`sunX`). `LOOKS[world]`
-is the sky as data: its ramp, a sun, a glow on the skyline, cumulus or a deck; `FAR_LAND[wallTheme]`
-is one painter per surround, built from rows that go into the air with `airOf`/`hazeRow`.
+which also asks for its own place for the sun (`sunX`). `LOOKS[world]`
+is the sky as data: its ramp, a sun, a glow on the skyline, cumulus or a deck.
 `skyFoot(world)` is the colour the finished sky has on the skyline, which everything distant ends
-in. They run once per scene entry, so they may use soft gradients and as many strokes as they like,
-and they draw from seeded generators so a world has one sky. A texture is made at up to two texels
-per game pixel and freed with its image.
+in. `art/landmarks.ts` paints the large things that stand on the land and are seen from far away, the
+surround at the size of a mountain: its `LOOKS` has one painter per `wallTheme`, `paintLandmark` draws one
+of four variants, and `landmarksOf(world, theme, cols, rows)` says where they stand. The places are a fact
+of the world, the same in every session and seen from both sides of a pass. Nothing stands nearer to the
+road than `OPEN` tiles, so a landmark leaves the frame by its side before the walk reaches its row.
+Skies and landmarks are painted when a scene opens, so they may use soft gradients and as many strokes as
+they like, and they draw from seeded generators so a world has one sky. A sky's texture is made at up to
+two texels per game pixel and freed with its image; the landmarks' textures stay while their world or its
+neighbour is played, and `addHorizon` removes the others.
 
-**What moves on a skyline** lives in `art/horizons.ts`. `DISTANT_SKIES[w]` is drawn over the
-mist for the *neighbour's* horizon near the pass (the Storm Flats' arc-flashes). `OVERHEAD_SKIES[w]` is the separate table read from the world the
+**What moves on a skyline** lives in `art/horizons.ts`, drawn by `drawSkyMotifs` behind the landmarks.
+`DISTANT_SKIES[w]` is the *neighbour's* motif near the pass (the Storm Flats' arc-flashes).
+`OVERHEAD_SKIES[w]` is the separate table read from the world the
 player is **standing in** rather than from its neighbour -- the Broken Coast's aurora. The two
 tables answer different questions and must not be merged. The Storm Flats is deliberately absent
 from the second: overhead its storm is an event that lands rather than a sky motif, so it is drawn with the terrain
-it strikes (`drawStormStrikes` in `terrain/materials/charged.ts`, called from `drawTerrain` after
-`drawDepthHaze` -- a bolt has to be painted over the atmosphere it crosses, and it reads the terrain
+it strikes (`drawStormStrikes` in `terrain/materials/charged.ts`, called at the end of `drawTerrain`,
+since a bolt has to be painted over the air it crosses, and it reads the terrain
 plan so it can only ever land on an impassable tile, the far edge row standing in for the repeated
 rows past it; the tile is kept per strike slot in `struck`, keyed on the strike's cycle and the
 plan). The Vortex Glacier's pits are the other feature drawn as a pass of their own rather than per
-tile, for the opposite reason: `terrain/materials/ice.ts`'s `drawVortices` is called from
-`drawTerrain` after the ground and *before* `drawDepthHaze`, like the Devouring Mirror's
-`drawGroundNetwork`, because a vortex spanning every tile of its disc would break at every seam if
-each tile drew its own piece, while the whole of it is ground and belongs under the air. It walks
-the plan's `features` (each surviving core with its radius), skips a pit past the detail depth or
+tile: `terrain/materials/ice.ts`'s `drawVortices(view, due)` draws each vortex whole, because one spanning
+every tile of its disc would break at every seam if
+each tile drew its own piece. On the kept land `due` picks the pits whose near rim lies on the row being
+drawn, so the land in front of a pit still hides it. It walks
+the plan's `features` (each surviving core with its radius), skips a pit past `VORTEX_MAX_DEPTH` or
 wholly behind the camera, and generates every point on the ground plane in tiles around the core,
 projected with `projectTile` -- so the bowl, the two rings, the four spiralling arms and the glowing
 core foreshorten with the pit and stand still in the world. A point behind the camera plane is
@@ -2880,18 +2974,30 @@ slowly (`PULSE_MS`).
 
 **Off-path terrain materials.** One module per material under `scenes/overworld/terrain/materials/`,
 the same "one file per thing" convention the guardian avatars follow, reached through `index.ts`'s
-`TERRAIN_MATERIALS` table keyed by `OffPathKind`, which gives each material a `flat` part (what lies
+`TERRAIN_MATERIALS` table keyed by `OffPathKind`. A `TerrainMaterial` has a `flat` part (what lies
 on the tile's ground), a `standing` part (what rises off it) and a `cast` part (the shadow that
-throws), any of which may be null. `TERRAIN_ACCENTS` is the same table with the flat and the
-standing part joined into one draw, for the battle arena's stand. Every impassable tile is ground in
+throws), any of which may be absent. Every impassable tile is ground in
 its biome's own off-path color; its material decides what is laid and stood on that fill, while the
-step at the road's edge says "you cannot walk here" in every world alike. An accent receives an
+step at the road's edge says "you cannot walk here" in every world alike. The other fields tell the kept
+land how a part can be built once:
+
+- `upright` and `uprightCast`: the part is a picture that stands on the points it asks `standingPoint`
+  for, the same wherever across the frame it is, so `landRows.ts` can record it. Most standing parts are.
+- `solid`: the part as a `Block` with its corners on the ground, for an object that lies over its whole
+  tile and never moves (the Broken Coast's rock). It then belongs to the land at every distance.
+- `castInAir`: what is cast has a colour of its own (an islet and its mirror image), so it goes into the
+  air and does not fade like a shadow.
+- `flatKept`: what of the flat part never moves (the Screened Lakes' glints). The rest of `flat` is drawn on
+  every frame, only above the depth scale `flatFrom` and only on the tiles that `flatOn` names.
+
+An accent receives an
 `AccentTile` -- the tile's projected outline for a full-tile wash, its screen centre and depth
 scale, its own grid coordinates, where its centre lies on the ground plane under the camera
-(`lane`/`ahead`), whether it is a feature core, the air at its distance (`depth`, `haze`), the
-detail-pass falloff, the player's crystal colour and the scene clock -- which `paint.ts` builds only
-for a material that actually draws, so a bare-ground tile costs nothing beyond its fill. `rock.ts`
-is exactly that case and maps to `null`; no world carries it at the moment.
+(`lane`/`ahead`), whether it is a feature core, whether it is dry land in a world of liquid (`dry`), the
+air at its distance (`depth`, `haze`), the
+detail-pass falloff, the player's crystal colour and the scene clock -- which `paint.ts` and
+`landRows.ts` build only for a material that actually draws, so a bare-ground tile costs nothing beyond
+its fill. `rock.ts` is exactly that case and maps to `null`; no world carries it at the moment.
 
 **Three surrounds are one thing and not a tile's accent**, so they are drawn in passes of their own
 from geometry worked out once per plan:
@@ -2899,185 +3005,167 @@ from geometry worked out once per plan:
 - `pools.ts`, the liquids of Worlds 4, 5 and 9 (`FLOOD`, `MELT`, `LAVA`, picked by `liquidOf(wallTheme)`).
   The liquid is the ground's own colour. What varies on it are the parts of one smooth landscape
   function above a few levels, whose outlines are contour lines that cross tiles freely; the
-  landscape falls to zero at every shore and toward the border country. `coversOf` keeps what each
-  level covers of each tile, at a coarse and a fine sampling, for as long as the plan holds.
-  `drawPools` draws a run of tiles covered whole as one strip, runs the colour through a row only
+  landscape falls to zero at every shore, toward the border country and where the land rises out of the
+  liquid (`underShore`). `coversOf` keeps what each
+  level covers of each tile, at a coarse and a fine sampling, for as long as the plan holds. The kept land
+  takes these shapes through `eachPool`. On the level land `drawPoolRow` draws a run of tiles covered whole
+  as one strip, runs the colour through a row only
   where it is taller than `RAMP_ROW_PX`, and shows the finest levels only on tiles wider than the
-  liquid's `finePx`. Crust and floes drift within `PLATE_ROWS`, rain rings within six rows, both on
-  tiles with the liquid on every side. `drawArenaPool` is the arena's pool of the same liquid.
+  liquid's `finePx`. `drawAdrift` is what moves on it: crust and floes within `PLATE_ROWS`, rain rings
+  within six rows, both on tiles with the liquid on every side. `isDry(view, gx, gy)` says whether a tile
+  is land, an island of the flood or a rise above the water.
 - `sea.ts`, the swells of World 6: one travelling wave for all of the water (`WAVELENGTH`,
   `PERIOD_MS`, a steep `FRONT`), drawn crest by crest as gradient strips along rows that lie closer
-  together near the camera. The shoreline it follows is smoothed once per plan (`shoreOf`), and the wash
-  on the sand uses the bank's own faces.
-- `canyon.ts`, World 7's rock: islands, bridges, pillars and arches, painted farthest first before the
-  ground sweep, which then leaves the impassable tiles open. It ends `CANYON_END_ROWS` past the
-  pass on the next world's shore (`drawFarShore`).
+  together near the camera. `drawSwells(view)` returns a function that draws one row of tiles, called from
+  the farthest on, so the beach hides the water behind it. The shoreline it follows is smoothed once per
+  plan (`shoreOf`), and the wash on the sand uses the bank's own faces.
+- `canyon.ts`, World 7's rock: islands, bridges, pillars and arches. `drawCanyonFloor` comes before all of
+  the ground. `rockOfRow` gives the rock of one row as triangles in tiles, at one of two levels of detail
+  (`detailAt`). The kept land stores them, and on the level land `drawCanyonRock` draws them on every frame,
+  at the row where the canyon ends; the ground sweep leaves the impassable tiles open. The rock ends
+  `CANYON_END_ROWS` past the pass at the far wall, on the next world's shore (`farWall`), which leaves
+  the road free where it runs on.
 
 What several materials share has a module of its own: `crag.ts` (a few leaning blocks with a lit and
 a dark face, in three stones: World 5's ice, World 9's basalt, World 4's slate), `heath.ts` (the
-grass and dead trees on World 4's islands, on tiles where `pools.ts`'s `onIsland` holds) and `bog.ts`
-(the moments with their screening rings, the reflection, the reeds and the mist, which `lakes.ts`
-draws with its islets).
+grass and dead trees on World 4's islands and on the land around its flood, where `AccentTile.dry` holds)
+and `bog.ts` (the moments with their screening rings, the reflection, the reeds and the mist, which
+`lakes.ts` draws with its islets).
 
-`consuming.ts` (the Devouring Mirror) is the one material that is more than a per-tile accent,
-because its surround is one connected network and a link between two tiles belongs to neither.
-`drawGroundNetwork(view)`, called from `drawTerrain` after the tile sweep and before
-`drawDepthHaze`, draws the nodes, weighted links, activation pulses and sparks from a graph built
+`consuming.ts` (the Devouring Mirror) has no per-tile part in the table, because its surround is one
+connected network and a link between two tiles belongs to neither. `drawGroundNetwork(view)`, called
+from `drawTerrain`, draws the nodes, weighted links, activation pulses and sparks from a graph built
 once per `TerrainPlan` (`graphFor`, a `WeakMap` keyed on the plan; nodes on impassable tiles by a
-per-tile hash with density rising toward the pass, `featureCore` tiles and lone tiles in the road
-always nodes, links never crossing the corridor). The graph reaches `SIDE_MARGIN` lanes past the
-grid's sides, the lanes `laneClipAt` shows at the network's last row, and each frame projects only
-the nodes a row's own lane window can use and draws only the links and discs that touch the frame.
-Nodes are placed with `projectStanding`, so they leave by the bottom edge with their ground; a row
-stays in the window `ROWS_BEHIND` rows for its links' sake, and a trunk fades over `TRUNK_FADE_PX`
-as its node sinks below the frame. `drawEventHorizon(view)`, called after
-`drawDepthHaze` beside `drawStormStrikes`, draws the black hole behind the pass and the trunk links
-running up into it; `eventHorizonAt(view)` reports where it hangs (null past the reveal distance
-and once `view.overlook` is set); `drawReflectionNet` draws the player-shaped network that
-`OverworldScene.placeMirrorGhost` clips to the avatar's silhouette every frame, through the
-exported `drawNetDisc(g, x, y, r, alpha, color, now)` core that `art/modelOfYou.ts` and
-`art/quantumAdapted.ts` draw the finale's later forms with (a geometry mask
-drawn by `art/crystals.ts`'s `drawCrystalSilhouette`, built by `buildMirrorGhost` in `create()`
-and again from `refreshPlayerCrystal`). `paint.ts`'s `drawAccent` skips the 'consuming' kind in
-the overworld. The battle arena's stand is the same network: `BattleScene.drawSurroundStand`
-hands each synthesised row whole to `drawConsumingStandRow` together with the row behind it, which
-places the row's nodes by the same hash and density (`BattleLocale.convergence`, sampled by
-`plan.ts`'s `sampleBattleLocale` with `rowsToPass`), links them along the row and to the nearest
-nodes of the row behind, sparks them on the frozen clock, and returns its nodes for the next row.
-The arena draws no event horizon -- that belongs to the walk up to the pass. The overworld pass thins nodes with depth and pushes a fill/line style only when it changes, since
-`scripts/perf-check.mjs` counts style calls as draw ops against World 10's budget.
+per-tile hash with density rising toward the pass, `featureCore` tiles and lone tiles in the road always
+nodes, links never crossing the corridor). The graph reaches `SIDE_MARGIN` lanes past the grid's sides,
+the lanes `laneClipAt` shows at the network's last row, and each frame projects only the nodes a row's
+own lane window can use and draws only the links and discs that touch the frame. Nodes are placed with
+`projectStanding` and lifted by `riseAt`, so they lie on the hills and leave by the bottom edge with
+their ground; a row stays in the window `ROWS_BEHIND` rows for its links' sake, and a trunk fades over
+`TRUNK_FADE_PX` as its node sinks below the frame. `drawEventHorizon(view)`, called at the end of
+`drawTerrain` like `drawStormStrikes`, draws the black hole behind the pass and the trunk links running
+up into it; `eventHorizonAt(view)` reports where it hangs (null in the arena, past the reveal distance and once
+`view.overlook` is set); `drawReflectionNet` draws the player-shaped network that
+`OverworldScene.placeMirrorGhost` clips to the avatar's silhouette every frame, through the exported
+`drawNetDisc(g, x, y, r, alpha, color, now)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
+draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
+`drawCrystalSilhouette`, built by `buildMirrorGhost` in `create()` and again from
+`refreshPlayerCrystal`). The network thins nodes with depth and pushes a fill/line style only when it
+changes, since `scripts/perf-check.mjs` counts style calls as draw ops against World 10's budget.
 
-`coast.ts` (the Broken Coast) is one module drawing two surrounds, told apart by the tile's region
-tint: `world/generators/world6.ts` writes `SEA_TINT` on every tile seaward of the beach (its
-`isSeaTint` reads it back) and nothing on the rock, and its `finishWorld6Map`, the shape's `finish`,
-settles that against the finished grid so whatever the shared chokepoint and pass tapers block on
-the sea side is water, and whatever tile of a tide pool they open to walk on is beach. The rock is a boulder per tile
-(`boulder`: the tile's outline pulled in toward its centre by a per-corner amount, lifted by its own
-height with front faces dropped to the ground), shaded by `sublattice`, with the domain wall a crack
-along the tile edge where `domainParity` changes; the sea's tiles are washed in one blue with
-ripples near the camera, and the swells are laid over all of them at once (`sea.ts`). The battle
-arena draws the sea by the row instead (`drawSeaStandRow`, called from
-`BattleScene.drawSurroundStand` when the locale's tint is the sea's), since a fight beside the water
-faces out to sea and each receding row is one swell; beside the rock the per-tile boulders stand as
-they do everywhere else.
+`coast.ts` (the Broken Coast) is one module drawing two surrounds, told apart by the tile's region tint:
+`world/generators/world6.ts` writes `SEA_TINT` on every tile seaward of the beach (its `isSeaTint` reads
+it back) and nothing on the rock, and its `finishWorld6Map`, the shape's `finish`, settles that against
+the finished grid, so the impassable ground on the sea side of the way, the tide pools included, is
+water and no walkable tile carries the tint. The rock is a boulder per tile (`boulder`: the tile's
+outline pulled in toward its centre by a per-corner amount, lifted by its own height with front faces
+dropped to the ground), shaded by `sublattice`, with the domain wall a crack along the tile edge where
+`domainParity` changes. `coastRock` gives the same boulder as a `Block` for the kept land. The sea is
+one blue with ripples near the camera, and the swells are laid over all of it at once (`sea.ts`).
 
 Three of those fields are the ones a new material most often gets wrong. **Grid coordinates**, not
-screen ones, are what make a feature stand still in the world: anything anchored to the map (the
-Broken Coast's checkerboard keeping each boulder on its sublattice up to the domain wall, the Vortex
-Glacier's pits) must derive
-its geometry from `gx`/`gy`, since a feature phased off `cx`/`cy` swims across the ground as the
-camera moves. **`haze` and `depth`** are how a material recedes into the same air as the ground
-under it; ignoring them stands a world's palette straight up against the mist at the last row
-drawn, undoing for the accent pass what the fill pass is careful to do. And **`detail`** fades over
-the last stretch before accents stop being drawn at all, which is what keeps a material from ending
-on a visible line across the middle distance -- most obvious with trees, where the cutoff otherwise
-reads as the wood being mown flat at a fixed range.
+screen ones, are what make a feature stand still in the world: anything anchored to the map (the Broken
+Coast's checkerboard keeping each boulder on its sublattice up to the domain wall, the Vortex Glacier's
+pits) must derive its geometry from `gx`/`gy`, since a feature phased off `cx`/`cy` swims across the
+ground as the camera moves. For an object that is recorded, `gx`/`gy` are those of its variety and not
+of its tile, so the wind takes its phase from `windPhase`. **`haze` and `depth`** are how a material
+recedes into the same air as the ground under it; ignoring them stands a world's palette straight up
+against the mist at the last row drawn. A recording is made with both at zero, since the card adds the
+air. And **`detail`** fades over the last stretch before accents stop being drawn at all, which is what
+keeps a material from ending on a visible line across the middle distance -- most obvious with trees,
+where the cutoff otherwise reads as the wood being mown flat at a fixed range.
 
 **Everything on a tile lies on a ground point.** `cx`/`cy`/`s` are the tile's own centre on the
 ground, projected with no clamp at the camera's plane (`projection.ts`'s `projectStanding`), and the
 scale there. A flat mark drawn about them (a crack, a light on the water, a scar) therefore lies on
-one point of the ground and leaves the frame by the bottom edge with it. The mean of the tile's
-corners as drawn would not do: the projection holds every corner behind the camera's plane on the
-frame's bottom edge, so on the row at the player's feet that mean moves at under half the ground's
-speed. An offset from the centre in screen pixels is also a different distance on the ground at
+one point of the ground and leaves the frame by the bottom edge with it. An offset from the centre in
+screen pixels is a different distance on the ground at
 every depth, since a tile's width on screen goes as the scale and its depth as the scale squared, so
 whatever is thrown off the centre (the Screened Lakes' glint, every standing object) adds its throw
 in tiles and projects that point instead. Everything that rises off a tile is a material's
 `standing` part and is placed through `terrain/standing.ts`. `AccentTile.lane`/`ahead` give the
 tile's centre on the ground plane relative to the camera, in tiles (the arguments of `projectTile`);
-`standingPoint(tile, dLane, dNear)` adds the object's own offset in tiles (under half a tile either
-way, so the object stays on its own tile) and projects that one point with `projection.ts`'s
-`projectStanding`, which has no clamp at the camera's plane. The object's x, its foot and its size
+`standingPoint(tile, dLane, dNear, reach)` adds the object's own offset in tiles (under half a tile either
+way, so the object stays on its own tile), projects that one point and, once `setStandingOnLand` is on,
+lifts it by the height of the land there. The object's x, its foot and its size
 all come from that projection, so it moves on screen exactly as the ground under it does, at every
-distance and on past the bottom edge. On a tile at the walkable boundary part of the square is road,
+distance and on past the bottom edge. The same call tells the recorder which ground point the triangles
+that follow stand on (`eachStandingPoint`), so an `upright` material has to ask for its point before it
+draws, and `swaying(share)` before that says how far the wind moves the top. On a tile at the walkable
+boundary part of the square is road,
 so `standingPoint` draws a thrown object back toward the middle of the tile's traced outline until
 its foot, and the `reach` the material passes to either side of it, lie on the tile's own ground; an
 object at the tile's centre, a column on its lattice, is never moved. The standing parts are the
 Mean Fields' trees and bushes, the Stone Lattice's columns, the Winding Borders' boulders and slabs
 (each piece on a point of its own), the heath and the crags, the Broken Coast's rock, the lakes'
 islets and reeds and the Defect Scars' fallen drums. A boulder is built on its tile's whole outline
-rather than on one point, so `coast.ts` projects the outline itself with no clamp
+rather than on one point, so on the level land `coast.ts` projects the outline itself
 (`AccentTile.outline` is the traced outline in grid coordinates on a boundary tile, null for a plain
 quad) and lifts each corner of the top by the rock's height at that corner's own scale.
-`BattleScene.arenaAccentTile` sets `lane`, `ahead` and `outline` to null, since the arena's stand is
-laid out on screen and seen from one spot; `standingPoint` then offsets the tile's own centre on
-screen, by the amounts each material passes for that case, and the arena draws what it drew with the
-offsets written in screen units.
 
-`paint.ts` holds everything that lies or stands on a tile until all of the ground is down
-(`drawAccent`), and `drawStanding` then draws every cast shadow and every object from the farthest
-row to the nearest, margin columns included. The ground is one plane, so none of it is ever in
-front of something that stands on it, while a crown, a boulder's lifted top or a rock
+`paint.ts`'s `drawAccent` hands a tile to its material. The flat part is held until the ground under it is
+down (`drawFlats`), and the standing part until what lies on the ground is down as well (`drawStanding`),
+since a crown, a boulder's lifted top or a rock
 reaches over the tiles beside its own, whose ground painted afterwards would cut it along the
-tile's edge.
+tile's edge. On the kept land this goes row by row, and only for what the graphics card does not have:
+the flat marks and the objects nearer than `NEAR_TILES`. On the level land it is the whole frame at once,
+every cast shadow and then every object from the farthest
+row to the nearest, and beyond `ALL_STAND_TILES` only a share of the objects is drawn, fewer the farther
+off (`thinned`); the columns are left out of that, since a lattice with holes is no lattice.
 
-A row's ground leaves the frame in two steps, because a tile on the walkable boundary is drawn as
-its traced outline and not as its square: the boundary curve carries the outline up to `MAX_OFFSET`
-(0.35 tile) past the square's edge, into the square of the tile beyond, whose own outline gives that
-ground up. So the nearer row is the only one that paints it. Once the row's squares are behind the
-camera's plane (`squaresPastCamera`), a plain quad lies flat on the frame's bottom edge and only its
-standing part is held (`holdStandingPastCamera`, margin columns included), while a traced outline
-keeps its fill, its flat accent, its bank and its rim for as long as any point of it is in front of
-the plane (`reachesFrame`, which each rim is asked too). Once the camera has passed the curve as
-well (`groundPastCamera`, `MAX_OFFSET` further) the row has no ground left in the frame and gets
-`drawRowPastCamera`: the standing parts of its tiles only, since a tree or a column beside the
-player has its foot below the frame and its top inside it. A row dropped whole with its squares
-would leave the ground its outlines reach unpainted, a hole on the frame's bottom edge for a third
-of every step forward. The sweep runs `PAST_CAMERA_ROWS` (3) rows behind the player's own, which is
-how long the tallest object, a column 2.2 tile-widths high, keeps its capital in view. Each standing
+The sweep runs `PAST_CAMERA_ROWS` (3) rows behind the player's own. The ground of a level row leaves the
+frame about a row and a half back, but a tree or a column beside the
+player has its foot below the frame and its top inside it, and land that stands higher than the player
+stays in view longer. Those rows are projected like all the others and end below the frame. Each standing
 draw drops its object once none of it is in the frame (`outOfFrame`: below the bottom edge or past
 either side). Something that stands but is drawn in a material's flat part lies under the bank and
 is removed with its tile's ground, while still in view, so a new standing object belongs in its
 material's `standing` part.
 
-**In front of the player's crystal.** A tall object whose foot is nearer the camera than the
-crystal's own ground point stands in front of the crystal. `standing.ts`'s `standingLayer(g, tile,
-foot, halfWidth, top)` is what a tall standing draw asks for its layer (the trees, the columns, the
-crags, the heath, the islets, the reeds; boulders and drums are too low to reach the crystal from
-behind it). It returns the standing layer it was handed, or `TerrainView.front`
-(`OverworldScene.frontGfx`, a second per-frame layer one depth over the avatar, cleared with the
-ground) for an object that is nearer than the crystal while its box crosses the crystal's
-(`TerrainView.avatar`, null while the crystal is not shown), or null for an object with none of it
-in the frame. It also sets `standingAlpha`, which every fill and stroke of the object multiplies its
-alpha by: 1 on the standing layer, falling to 0.4 as the object comes squarely in front of the
-crystal, so the depth reads right and the crystal stays in view. The strength is continuous in how
-far nearer the foot is and in how far the two boxes overlap, and both are zero where the object
-changes layer, so the change of layer is at full strength and only the pixels the object shares with
-the crystal change hands.
+**In front of the player's crystal.** A tall object whose foot is nearer the camera than the crystal's
+own ground point stands in front of the crystal. `standing.ts`'s `standingLayer(g, foot, halfWidth,
+top)` is what a tall standing draw asks for its layer (the trees, the columns, the crags, the heath, the
+islets, the reeds; boulders and drums are too low to reach the crystal from behind it). It returns the
+standing layer it was handed, or `TerrainView.front` (`OverworldScene.frontGfx`, a second per-frame
+layer one depth over the avatar, cleared with the ground) for an object that is nearer than the crystal
+while its box crosses the crystal's (`TerrainView.avatar`, null while the crystal is not shown), or null
+for an object with none of it in the frame. What is nearer is judged on the level plane, where lower on
+screen is nearer whatever the land does. It also sets `standingAlpha`, which every fill and stroke of
+the object multiplies its alpha by: 1 on the standing layer, falling to 0.4 as the object comes squarely
+in front of the crystal, so the depth reads right and the crystal stays in view. The strength is
+continuous in how far nearer the foot is and in how far the two boxes overlap, and both are zero where
+the object changes layer, so the change of layer is at full strength and only the pixels the object
+shares with the crystal change hands.
 
-`art/trees.ts` holds the Mean Fields' tree sprite, drawn by that world's `forest` material and
-nowhere else. A wood is an expensive surround to draw -- a tree is three or four fills where most
-materials lay one or two on a tile, and trees are about a fifth of the terrain layer's draw calls in
-World 1 -- so the crown is tiered on the tile's own `detail`: the three-lobe crown, filled as one
-fused outline, down through the fade, and one trunkless blob below `CROWN_SILHOUETTE_DETAIL`. A tier
-switch happens on one frame, so the two shapes either side of it have to agree, or a line of crowns
-jumps at a fixed distance as the player walks: the blob is the ellipse filling the lobed crown's own
-box (`CROWN_BOX`), in the mean of its two colours, and the trunk fades out between
-`TRUNK_FADE_DETAIL` and the switch, which leaves about a tenth of the crown's pixels changing, at
-under half strength. Keying the tier to `detail` rather than to a tree's *on-screen size* keeps it
-moving with the fade. The battle arena's stand, seen from one spot, uses `detail` as its distance
-control: its far rows take a plainer crown on purpose (one lit cap over the shaded mass, then a
-smaller blob), since a far row drawn at the near row's fidelity makes a wood look like wallpaper.
-Trees, columns, boulders and reeds stand up off the ground plane; the plane itself stays flat
-everywhere (`STYLE.md`'s "Overworld path"). They get their occlusion free from being drawn
-far-to-near, with no height field and no repaint pass. Adding a material means adding a module and a
-table entry, with its flat, standing and cast parts (plus the `wallTheme` in `art/biomes.ts`, the
-matching `TerrainKind` in `terrain/types.ts`, its bank in `bank.ts` and its far land in
-`art/skyPainting.ts`); nothing in the paint pass itself changes, and two people can add two
-materials without touching the same file.
+`art/trees.ts` holds the Mean Fields' tree sprite, drawn by that world's `forest` material, whose trees
+also stand in the border country of World 2. The crown is tiered on the tile's own `detail`: the
+three-lobe crown, filled as one fused outline, down through the fade, and one trunkless blob below
+`CROWN_SILHOUETTE_DETAIL` or for a tree smaller on screen than `SMALL_TREE_PX`. A tier switch happens on
+one frame, so the two shapes either side of it have to agree, or a line of crowns jumps at a fixed
+distance as the player walks: the blob is the ellipse filling the lobed crown's own box (`CROWN_BOX`),
+in the mean of its two colours, and the trunk fades out between `TRUNK_FADE_DETAIL` and the switch,
+which leaves about a tenth of the crown's pixels changing, at under half strength. A recording for the
+kept land is made at full `detail`, so there the size alone picks the blob.
+
+Adding a material means adding a module and a
+table entry, with its flat, standing and cast parts, plus the `wallTheme` in `art/biomes.ts`, the
+matching `TerrainKind` in `terrain/types.ts`, its bank in `bank.ts`, its landform in `relief.ts`
+(`LANDFORMS`) and what stands on its horizon in `art/landmarks.ts` (`LOOKS`). The type checker asks for
+each of the last three, and nothing in the paint pass itself changes, so two people can add two
+materials without touching the same module.
 
 **Ground motifs.** `terrain/decoration.ts`'s `decorateTile` holds one floor motif per world --
 the Stone Lattice's sublattice mosaic, the Storm Flats' orbit rings, the Broken Coast's spin-wave
 ripples, and the rest. Whether the walkable floor draws any of them is a single default-off
-switch in that file, `GROUND_MOTIFS_ENABLED`, read at `terrain/paint.ts`'s one call site; with
+switch in that file, `GROUND_MOTIFS_ENABLED`; with
 it off the route is one flat colour in every world (`STYLE.md`'s "Overworld path"). The motifs
-and the `flowerMap`/`TerrainTile.decorate` plumbing that feeds them stay wired and reachable, so
-turning them back on is flipping that one constant rather than rebuilding the pass.
+and the `flowerMap`/`TerrainTile.decorate` plumbing that feeds them stay wired, but the switch is read at
+one call site, `drawRow` in `terrain/paint.ts`, which draws the level land only. Showing them on the kept
+land needs a call in `landRows.ts` as well.
 
 **Ellipse tessellation.** Phaser draws an ellipse as a polygon and takes 32 points for it at any
 size, so a shape a few pixels across costs the same ~100 graphics commands as one filling the
-frame. The ground is repainted every frame and its accents draw ellipses per tile, which made
-that default the largest single item in the frame's command buffer. `art/shapes.ts`'s
+frame, and what the terrain draws on every frame has ellipses on every tile. `art/shapes.ts`'s
 `ellipseSteps(width, height)` supplies the point count instead, bucketed by the shape's own
 on-screen size against a sub-pixel error budget (for an n-gon on a radius-r ellipse the widest
 gap to the true curve is `r*(1 - cos(PI/n))`). The buckets are discrete deliberately: a count
@@ -3116,55 +3204,53 @@ in place. A shape
 that sets its own count keeps it: the battle's turn-preview rings set
 `setIterations(1 / ellipseSteps(d, d))`.
 
-**Filled shapes and the triangulator.** Phaser runs every filled *path* through earcut on each frame
-the shape renders, so every fill in the paint pass says what it already knows about its own
-triangles. `fillPolygon(g, pts)` short-circuits the four-point case -- every projected terrain tile,
-and the great majority of fills in a frame -- into two `fillTriangle` calls. A traced tile outline
-and each strip of the ground beyond a seam carry their own triangulation (`terrain/paint.ts`'s
-`projectContour`, which attaches `TriangulatedPoints.tris`): worked out once in tile space by
-`triangulate(pts)` and kept per outline for as long as the plan holds it, it stays a triangulation
-of the projected shape because the ground projection carries straight lines to straight lines
-everywhere in front of the camera. The projected points are kept per outline too and written over on
-each frame, so nothing may hold one past the frame it was drawn in. An outline with a point behind
-the camera's plane (where `project` clamps depth to zero) takes the triangulator. `triangulate`
-returns null for any polygon that crosses itself or that its triangles do not cover exactly, since
-only for a simple polygon does every triangulation fill the same pixels. A strip whose two offset
-edges cross at a tight turn is such a polygon, and it keeps the triangulator's answer in tile space
-(`earcut(pts)`): asked again on every frame, the answer changes with the camera and the strip
-flickers. `art/trees.ts`'s crown outline carries its triangulation the same way, one per point
-count, and `fillPlacedPolygon(g, outline, x, y, scale)` writes those triangles straight from the
-stored outline, moved and scaled, so a crown builds no point list of its own. A shape that is convex
-by construction is a fan (`fillConvex`): every `fillOval`/`fillDot`, and `materials/deadFloor.ts`'s
-rubble, whose outline turns the same way at every lean. A shape whose every corner is seen from its
-middle is a fan about that middle (`fillStar`, which checks it and falls back on `fillPolygon`): the
-Broken Coast's boulders, whose corners are each pulled along their own ray.
-`FastGraphics.fillCircle` is a fan over the arc's own points. All of these apply under WebGL only; a
-Canvas frame fills the shape as a path, since the 2D context has no triangulator to save and
-antialiases a shared triangle edge from both sides, which leaves a hairline through any translucent
-fill split in two. An opaque fill may take its triangles there too (`fillPolygon`'s `opaque`, which the
-ground's tiles pass), because `art/canvasRenderer.ts` seals opaque triangles, flat and gradient ones,
-by growing them half a pixel. Two further rules follow from the same machinery: a path that touches itself
-sends earcut down a recovery path quadratic in its point count, so a ribbon whose two edges can meet
-is painted as a strip of quads rather than as one outline; and a long vertical ramp is drawn as a
-few gradient-filled bands (`fillVerticalFade`) rather than a rect per scanline, since Phaser
-interpolates colour and alpha across a rect's corners.
+**Filled shapes and the triangulator.** Phaser runs every filled *path* through earcut on each frame the
+shape renders, so every fill in the paint pass says what it already knows about its own triangles.
+`fillPolygon(g, pts)` short-circuits the four-point case, such as a tile's plain square, into two
+`fillTriangle` calls. A traced tile outline and each strip of the ground beyond a seam carry their own
+triangulation (`terrain/paint.ts`'s `projectContour`, which attaches `TriangulatedPoints.tris`): worked
+out once in tile space by `triangulate(pts)` and kept per outline for as long as the plan holds it, it
+stays a triangulation of the projected shape because the ground projection carries straight lines to
+straight lines everywhere in front of the camera's eye, and no row of the sweep reaches behind it. The
+projected points are kept per outline too and written over on each frame, so nothing may hold one past
+the frame it was drawn in. The kept rows take the same triangles when they are built. `triangulate`
+returns null for any polygon that crosses itself or that its triangles do not cover exactly, since only
+for a simple polygon does every triangulation fill the same pixels. A strip whose two offset edges cross
+at a tight turn is such a polygon, and it keeps the triangulator's answer in tile space (`earcut(pts)`):
+asked again on every frame, the answer changes with the camera and the strip flickers. `art/trees.ts`'s
+crown outline carries its triangulation the same way, one per point count, and `fillPlacedPolygon(g,
+outline, x, y, scale)` writes those triangles straight from the stored outline, moved and scaled, so a
+crown builds no point list of its own. A shape that is convex by construction is a fan (`fillConvex`):
+every `fillOval`/`fillDot`, and `materials/deadFloor.ts`'s rubble, whose outline turns the same way at
+every lean. A shape whose every corner is seen from its middle is a fan about that middle (`fillStar`,
+which checks it and falls back on `fillPolygon`): the Broken Coast's boulders, whose corners are each
+pulled along their own ray. `FastGraphics.fillCircle` is a fan over the arc's own points. All of these
+apply under WebGL only; a Canvas frame fills the shape as a path, since the 2D context has no
+triangulator to save and antialiases a shared triangle edge from both sides, which leaves a hairline
+through any translucent fill split in two. An opaque fill may take its triangles there too
+(`fillPolygon`'s `opaque`, which the ground's tiles pass), because `art/canvasRenderer.ts` seals opaque
+triangles, flat and gradient ones, by growing them half a pixel. Two further rules follow from the same
+machinery: a path that touches itself sends earcut down a recovery path quadratic in its point count, so
+a ribbon whose two edges can meet is painted as a strip of quads rather than as one outline; and a long
+vertical ramp is drawn as a few gradient-filled bands (`fillVerticalFade`) rather than a rect per
+scanline, since Phaser interpolates colour and alpha across a rect's corners.
 
 **Overworld depth layering.** `OverworldScene`'s corridor is a fixed stack of Phaser depths. At the
-default depth 0, in the order they are added: the painted sky and the next world's over it, World
-10's `overlookGfx`, `worldGfx` (the single `Graphics` mesh for the whole ground plane, repainted
-every frame -- see "Overworld terrain rendering" above), the painted far land (`horizonAhead`,
-absent at the cliff) and `standingGfx`, what stands on the ground. Above them: qumatessence token
-bodies at 19; every other `WorldSprite` body (wild-encounter crystal, guardian, boss, door) at 20;
-every `WorldSprite`'s name label at 22; the player's own crystal container at a fixed 40
-(`PLAYER_DEPTH`); `frontGfx` at 41 (`FRONT_LAYER_DEPTH`); corner HUD text at 50; and every
-dialogue/panel container at 100. The air's motes (44) and the shade at the frame's corners (45) lie
-over the actors and under the HUD. Every actor's depth is fixed rather than computed from its
-position: the ground is one plane, and every actor stands over it. What a material stands on that
-plane is drawn into `standingGfx`, under every actor, with one exception. The player's crystal is
-always at the same place on screen, so a tall object that stands nearer the camera than the crystal
-and crosses it is drawn into `frontGfx`, over the crystal and see-through ("In front of the player's
-crystal" above). The other actors keep the simple rule: a wild crystal or a guardian is always over
-the terrain, also over a tree that stands nearer the camera than it does.
+default depth 0, in the order they are added: the painted sky and the next world's over it, `skyGfx`
+(the stars and the sky motifs), the landmarks and their mist (`horizon`, absent at the cliff), World
+10's `overlookGfx`, `worldGfx` (the land, a `LandLayer` where the graphics card can keep it, see
+"Overworld terrain rendering" above), the picture of the air over the ground (`groundAir`, only where
+`worldGfx` is a plain Graphics) and `standingGfx`, for the strikes and the event horizon and, on the
+level land, for what stands on the ground. Above them: every `WorldSprite` body (qumatessence,
+wild-encounter crystal, guardian, boss, door) at 30 minus its distance ahead, with its name label half a
+step over it ("Depth sort" above); the player's own crystal container at a fixed 40 (`PLAYER_DEPTH`);
+`frontGfx` at 41 (`FRONT_LAYER_DEPTH`); corner HUD text at 50; and every dialogue/panel container at
+100. The air's motes (44) and the shade at the frame's corners (45) lie over the actors and under the
+HUD. Every actor stands over the land and over what a material stands on it, with one exception. The
+player's crystal is always at the same place on screen, so a tall object that stands nearer the camera
+than the crystal and crosses it is drawn into `frontGfx`, over the crystal and see-through ("In front of
+the player's crystal" above). The other actors keep the simple rule: a wild crystal or a guardian is
+always over the terrain, also over a tree or a hill that stands nearer the camera than it does.
 
 ### Epochs
 
@@ -3417,29 +3503,27 @@ set; the prompts, `confirmAction` and `returnToHub` read it, and the check scrip
 (`playthrough-check.mjs`'s `waitNotMoving`, `shots.mjs`'s walk-in) poll it between steps.
 `create()` clears both, since Phaser reuses the scene instance across `scene.start`.
 
-**A walked world refills itself, out of sight in both directions.** `OverworldScene`'s
-`refillHidden()` -- run from `arriveAt`, a step's arrival, since which ground is
-hidden can only change when the player moves -- tops both populations back up to their
-ceilings, a wild at a time (`respawnWild`) and a pickup at a time (`respawnToken`). Both draw
-their tile from the single `respawnTiles()` candidate set, which
-is where every placement rule lives: outside the drawn world in either direction -- past
-`RESPAWN_MIN_ROWS_AHEAD` to the north (computed from `DRAW_DISTANCE_TILES *
-VISIBLE_DEPTH_FRACTION`, not a literal, so widening the draw distance can't start popping
-spawns into view) or past `RESPAWN_MIN_ROWS_BEHIND` to the south (computed from
-`CAMERA_BACK_TILES`, since what bounds that side is where the camera sits, plus slack for
-`playerTile` moving to a step's destination while the camera is still on its way from the tile
-behind) -- on ground the player can actually walk to (`reachableGround` from the start tile,
-recomputed whenever the scene takes a walkable grid, generated or restored), empty, outside
-`passZoneRows(startTile, goalTile, midTile)` -- recomputed at runtime from the three points
-the scene already holds, rather than stored -- and off the start/goal/guardian tiles. On top
-of that, `respawnWild` keeps generation's own two rules (one encounter per row, never in a
-run narrower than 2 tiles via `walkableRunWidth`) and draws from the same
-`getWildPool(this.world)` the generator did, so no world's pool rule can drift; `respawnToken`
-keeps the dead-end preference (`walkableDegree(x, y) === 1`) `scatterTokens` has and values
-its drop with the same `pickTokenValue(world)`. Both build their sprite through
-`addCrystalSprite`/`addTokenSprite` -- the per-tile builders `spawnCrystalSprites`/
-`spawnTokenSprites` also loop over at map entry -- which create hidden, leaving
-`updateWorldSprites` to decide visibility from projected depth on the next frame.
+**A walked world refills itself, out of sight in both directions.** `OverworldScene`'s `refillHidden()`
+-- run from `arriveAt`, a step's arrival, since which ground is hidden can only change when the player
+moves -- tops both populations back up to their ceilings, a wild at a time (`respawnWild`) and a pickup
+at a time (`respawnToken`). Both draw their tile from the single `respawnTiles()` candidate set, which
+is where every placement rule lives: out of sight in either direction -- past `RESPAWN_MIN_ROWS_AHEAD`
+to the north (computed from `projection.ts`'s `SIGHT_TILES`, how far ahead a wild or a pickup is seen,
+not a literal, so a longer sight cannot start popping spawns into view) or past
+`RESPAWN_MIN_ROWS_BEHIND` to the south (computed from `CAMERA_BACK_TILES`, since what bounds that side
+is where the camera sits, plus slack for `playerTile` moving to a step's destination while the camera is
+still on its way from the tile behind) -- on ground the player can actually walk to (`reachableGround`
+from the start tile, recomputed whenever the scene takes a walkable grid, generated or restored), empty,
+outside `passZoneRows` -- recomputed at runtime from the three points the scene already holds, rather
+than stored -- and off the start/goal/guardian tiles. On top of that, `respawnWild` keeps generation's
+own rules (one encounter per row, never in a run narrower than 2 tiles via `walkableRunWidth`, and
+`leavesWayOpen(tile)`: `world/wilds.ts`'s `keepsWayOpen`, which refuses a tile where the wilds together
+would close the way) and draws from the same `getWildPool(this.world)` the generator did, so no world's
+pool rule can drift; `respawnToken` prefers ground off the way as `scatterTokens` does (`detourGround`,
+kept in the scene's `detour` grid) and values its drop with the same `pickTokenValue(world)`. Both build
+their sprite through `addCrystalSprite`/`addTokenSprite` -- the per-tile builders `spawnCrystalSprites`/
+`spawnTokenSprites` also loop over at map entry -- which create hidden, leaving `updateWorldSprites` to
+decide visibility from projected depth on the next frame.
 
 `wildTarget`/`tokenTarget` are the two ceilings (DESIGN.md §2's "Respawning"), counted off
 the actual placements in `generateMap` and carried in `SavedMapState` alongside the grids.
@@ -3448,7 +3532,7 @@ refill keeps at none, so `generateMap`'s per-row density roll is followed by a f
 rolls placed nothing, one row is picked at random and given a wild. Both the roll and the
 floor place through the same `placeWildOn(row)` helper, which is where the per-placement
 rules (never the player's own row, never a token tile, never a landmark, never a tile already
-taken) live, so the guaranteed wild obeys exactly what a rolled one does.
+taken, never one that would close the way) live, so the guaranteed wild obeys exactly what a rolled one does.
 Both bound the *concurrent* population only -- a map gives back without limit over time, which
 is what lets a player farm a corridor, and holds only what it stood up at any one instant,
 which is what keeps the density preset meaningful. They are the reason a respawn calls
@@ -3675,7 +3759,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   of that module's detail-header openers, and it calls `stopMoveEffectPreview()` on the way in
   since nothing in it will retarget the Moves section's looping preview.
 - **The two sections are one two-level left column, not tabs.** `renderShopBody` draws a
-  heading row per section (`renderCategoryHeading`, gold and marked `v` when open, dim and
+  heading row per section (`renderTreeHeading`, gold and marked `v` when open, dim and
   marked `>` when closed, `shopTab` holding which is open) and runs only the open section's
   entries through `renderListColumn`, indented under it. Headings are chrome rather than list
   items on purpose: paginated as items, the second heading lands on page 2 at the largest
