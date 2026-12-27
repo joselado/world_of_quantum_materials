@@ -2622,6 +2622,10 @@ world are shaped, since world N's start is world N-1's exit.
   place. A small pit that reaches into it is closed whole. So both crystals stand on walkable ground
   wherever the fight is, and a crystal's shadow lies on the floor it hovers over. Beside a pass the
   opponent stands in the pass, with the next world behind it.
+- **One fight, one state.** In the Mean Fields the clearing takes away the wood between the two
+  branches, so its whole floor carries one of them: the branch the player stands in, or the nearest
+  one (`oneState`). The two colours never meet, since they are the two states one symmetry breaks
+  into, and the colour grows out of the field along the road as it does on the map.
 - **The floor is a little darker than the road** (`FLOOR_PULL = 0.16` toward the land beside it).
   A road much paler than its land is the loudest thing in the picture, louder than the crystals and
   their plates.

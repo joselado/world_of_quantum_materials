@@ -9,6 +9,8 @@ import { FOCAL, HORIZON_Y, LANE_PX } from '../../art/perspective';
 import { generateWorldMap } from '../../world/mapgen';
 import { PASS_HALF_WIDTH, scaleOfGrid } from '../../world/generators/shared';
 import type { GridPoint } from '../../world/mapgen';
+import { isDomainTint } from '../../world/generators/world3';
+import { isSeaTint } from '../../world/generators/world6';
 import { addHorizon, addNextSky } from '../overworld/farLand';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, setActiveGridDims } from '../overworld/projection';
 import { drawOverlook, drawSkyMotifs, forwardHazeBlend, overlookAt, routeShare, skylineAir } from '../overworld/sky';
@@ -84,6 +86,31 @@ function pitAt(walkable: boolean[][], x: number, y: number): GridPoint[] {
   return found;
 }
 
+// The colours of the two branches of the Mean Fields, the two states that one
+// symmetry breaks into. The fight stands in one of them, the player's own or else
+// the nearest: a clearing that takes away the wood between the branches would
+// have both on one floor, with the edge of a tile between them.
+const isBranch = (tint: number | null | undefined): tint is number => typeof tint === 'number' && !isDomainTint(tint) && !isSeaTint(tint);
+function oneState(source: TerrainSource, walkable: boolean[][], regionColor: (number | null)[][], cleared: GridPoint[], from: GridPoint) {
+  const rows = source.regionColor.map((row, y) => row.some((tint, x) => source.walkable[y][x] && isBranch(tint)));
+  const nearest = (y: number) => source.regionColor[y].reduce<{ tint: number | null; off: number }>((best, tint, x) => (isBranch(tint) && Math.abs(x - from.x) < best.off ? { tint, off: Math.abs(x - from.x) } : best), { tint: null, off: Infinity }).tint;
+  const own = source.regionColor[from.y][from.x];
+  const first = cleared.map((p) => p.y).filter((y) => rows[y]).sort((a, b) => Math.abs(a - from.y) - Math.abs(b - from.y))[0];
+  const state = isBranch(own) ? own : first === undefined ? null : nearest(first);
+  if (state === null) return;
+  const next = cleared.filter((p) => rows[p.y]);
+  for (const p of cleared) regionColor[p.y][p.x] = rows[p.y] ? state : null;
+  for (const p of next) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const [x, y] = [p.x + dx, p.y + dy];
+      const tint = regionColor[y]?.[x];
+      if (!walkable[y]?.[x] || !isBranch(tint) || tint === state) continue;
+      regionColor[y][x] = state;
+      next.push({ x, y });
+    }
+  }
+}
+
 // The map with the clearing in it, and where the camera stands on it. The map goes
 // on to the right by as much as the clearing needs.
 function clear(place: ArenaPlace) {
@@ -101,8 +128,10 @@ function clear(place: ArenaPlace) {
   const biomeOverride = wider(source.biomeOverride, () => null);
   const waves = Array.from({ length: 3 }, (_, i) => ({ k: 2 + i, phase: 2 * Math.PI * rand(), high: 0.5 / (1 + i) }));
   const from = { x: Math.min(cols - 1, Math.max(0, at.x)), y: Math.min(walkable.length - 1, Math.max(0, at.y)) };
+  const cleared: GridPoint[] = [];
   const open = (x: number, y: number) => {
     walkable[y][x] = true;
+    cleared.push({ x, y });
     regionColor[y][x] = source.regionColor[from.y][from.x];
     biomeOverride[y][x] = source.biomeOverride[from.y][from.x];
   };
@@ -118,6 +147,7 @@ function clear(place: ArenaPlace) {
       open(x, y);
     }
   }
+  oneState(source, walkable, regionColor, cleared, from);
   return { camX, camY, cols, source: { ...source, walkable, regionColor, biomeOverride } };
 }
 
