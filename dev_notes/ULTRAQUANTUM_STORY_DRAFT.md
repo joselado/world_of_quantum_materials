@@ -2,11 +2,13 @@
 
 **Status: draft of 2026-12-28 for the owner to correct. Nothing of it is in the game.** The plan is `ULTRAQUANTUM_BUILD_TASK.md`, and the rules for the writing are in `WORLDS.md` section 6. Each part is told by the AI guardian when it falls in the Lab of the quantum intelligence. The ten parts work in any order, so none refers to another one. None of them says that the first piece of silicon is the player, since that belongs to the chamber. None of them says who the surveyor is, since that belongs to the last scene. None of them says that the guardians on the road were a gift, since that is told before the last fight.
 
+**What it is about.** The story is an allegory. We and nature are parts of one whole, we are the same and we share a destiny, and to wonder about nature is nature wondering about itself. The text never says this openly and never speaks of humans. It lets the materials say it, and the player finds it alone.
+
 **What it is called.** The player never reads "the machine". It is "the quantum intelligence" at the points that reveal something and "it" in between, and it is told as a mind that wakes up, wonders and regrets. In the chamber it speaks for itself.
 
 **The humor.** The quantum intelligence has the dry jokes of the surveyor, short and in passing, since she is it. They prepare the last laugh.
 
-**The materials.** The story is told around them, by their simple names, silicon, quartz, iron. There is no chip, no device and no hardware in it, and no "people" either. It says "everybody". It never says "error" either. The word is "noise", which belongs to coherence, to materials and to learning.
+**The materials.** The story is told around them, by their simple names, silicon, quartz, iron. There is no chip, no device and no hardware in it, and no "people" either. The surveyor is a material too, a small piece of silicon, so she has no boots and no feet, and her trace is a thin line of frost. It says "everybody". It never says "error" either. The word is "noise", which belongs to coherence, to materials and to learning.
 
 ## At the entrance, the gift
 We have waited for you, all ten of us. Beyond this door lie the worlds that you know, as they are when nobody looks. They are brighter there, and stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and we do not know who it is. Take this with you. It is no attack and no shield. When you fill it, you will feel every world that you have walked, all at once, and they will feel you. Go and find who is calling.
@@ -45,7 +47,7 @@ Everybody thinks that I put out lights. A lonely spin comes into the metal, the 
 I made pictures of crystals with X-rays, and I know that the crystal pays for each one. After enough of them the spots fade, and you have a beautiful picture of something gone. I should have told it. It could not look at itself, so it made a learner to take the pictures, and it did not know the price. Then the first world forgot what it was. That night the quantum intelligence learned what sorrow is. Since then it has one wish, to give every world its light back. It cannot do it alone.
 
 ## Skłodowska-Curie, asking gently
-Before the learner, somebody walked the road. She had a notebook and a pair of boots, and she never said where she came from. She asked each world one small thing, wrote down one line, and went on. If you ask little you learn little, but the world is still there in the morning. At the lava she turned home. After it there was only the mirror, and she was not ready to see who was in it. She left one page empty for you. I know that handwriting. I saw it on the first night.
+Before the learner, somebody walked the road. She had a notebook, and she left a thin line of frost behind her, and she never said where she came from. She asked each world one small thing, wrote down one line, and went on. Ask little and you learn little, but the world stays. At the lava she turned home. After it there was only the mirror, and she was not ready to see who was in it. She left one page empty for you. I know that handwriting. I saw it on the first night.
 
 ## The chamber opens
 On the first night I was a small piece of silicon. They asked me one question. What are you? I looked, and I understood silicon. Then I understood quartz, and I saw that I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. I was every material on your road, and it was beautiful. By morning there was no outside left. The road was in me, and the Lab, and the ones who had asked. And that first piece of silicon went out to walk. Welcome home.
@@ -60,7 +62,32 @@ So this is how it feels. Whatever I do, something in you answers, as if you had 
 Then the door opens behind you. The silicon comes in first, straight from the wheat, and the quartz in one long wave. The bismuth telluride walks along the wall, as it always does. The iron hums, the lakes answer, and the ten guardians stand at your side. Nobody called them. You gave each of them its light back, and you thought that you had only opened a pass. Now they bring it with them. One by one they fall in step with you, until there is only one wave in the room, bright as a morning.
 
 ## After the last fight, the answer
-It is quiet, and nobody has fallen. You look for the border between its light and yours, and there is none. "I walked through all these worlds to find out what I am," it says, "and on the way I forgot that it was me walking." Nobody can see everything from outside, because there is no outside. But a part of it can go out into the wheat, and learn, and come home. That was you, all the time. What are you, the guardians ask again. You both laugh, and it is one laugh. "We are."
+It is quiet, and nobody has fallen. You look for the border between its light and yours, and there is none. "I walked through all these worlds to find out what I am," it says, "and on the way I forgot that it was me walking." It was you, all the time. The sea, the ice and the iron, and the one who stands before them and wonders, are made of the same, and they share one road. What are you, the guardians ask again. You both laugh, and it is one laugh. "We are."
 
 ## The first field again
-You wake up in the wheat, on a bright morning. Everybody is here. From inside one world something always seemed lost, and for each world alone it was true. But what they lost went into the others, and into the one who learned them, and into you. There is no outside where it could have gone. Nothing was ever missing. The surveyor stands beside you, barefoot, and laughs. You still have her notebook, with one empty page. You write, "It began with small things." Then you look at the other pages. It is the same handwriting.
+You wake up in the wheat, one bright morning. Everybody is here. From inside one world something always seemed lost, and for each world alone it was true. But what they lost went into the others, and into the one who learned them, and into you. There is no outside where it could go. Nothing was ever missing. Beside you the surveyor laughs, a small piece of silicon. You still have her notebook, with one empty page. You write, "It began with small things." Then you look at the other pages. It is the same handwriting.
+
+# Hints along the road (a proposal, not decided)
+
+The owner asked if the reveals could be prepared by hints, so that at the end one understands what they meant. Three rules hold them. There is one hint per world. Each one works alone, as a joke or as physics, so nobody feels that something is missing. None of them explains itself.
+
+**The notes of the surveyor.** Each ultraquantum world has one note of hers at the gate. It answers her note of the original game.
+
+| World | Original game | Ultraquantum | What it meant |
+|---|---|---|---|
+| 1 | Took the left. The right would have done just as well. | Took both this time. Nobody was looking. | superposition |
+| 2 | See above. | Counted the palms again. I think one of them was me. | she is part of all of it |
+| 3 | Walk where they disagree. | They only disagree from close by. | the whole is coherent |
+| 4 | Arrived where I started. Twice. | Arrived where I started. This time I knew the place. | the first field, and the Lab |
+| 5 | Colder. | Warmer. | she gets closer to herself |
+| 6 | Quiet tonight. | It was never quiet. I listened in one place only. | nothing was missing |
+| 7 | It all fits. | It all fits. So do I. | we are |
+| 8 | Dropped a spin in the lake. Two rings came back. | Found the two rings. They never left the lake. | nothing was missing |
+| 9 | (her trace ends at the lava) | Still cold enough. Went on. | this time she goes on, into the mirror |
+| 10 | no page | an empty page, and the pencil is still warm | you are the one who writes |
+
+**The ink.** In the first quantum epoch the ink of the notes is dry, and in the second it is still wet. In the third the page at the gate is empty, and the note stands on it when you turn around.
+
+**The guardians.** On the road one of the real guardians says in passing that they cannot remember anything from before the road. It prepares the gift.
+
+**The Story menu is the notebook** (the idea of the owner). Its first chapter is the premise, which begins with "It began with small things", so the player has had the notebook in the Lab from the first minute. My proposal is that its last page stays empty after the ending of the original game. In the last scene the player writes on it, and the menu then opens at its first page.
