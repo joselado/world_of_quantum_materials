@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { MoveClass } from '../data/types';
+import type { CourseClass, MoveClass } from '../data/types';
 import { EFFECT_STYLE } from './attackStyles';
 import { blend } from './colors';
 import { addPaintedTexture } from './paintedTexture';
@@ -16,6 +16,7 @@ const BOX = 24;
 const RES = 4;
 
 type Pen = CanvasRenderingContext2D;
+type Sign = (c: Pen) => void;
 
 function line(c: Pen, ...pts: [number, number][]) {
   c.beginPath();
@@ -39,7 +40,7 @@ function curve(c: Pen, y: (x: number) => number, from = 2, to = 22) {
 }
 const wave = (x: number) => 12 - 5 * Math.sin(((x - 2) / 20) * 3 * Math.PI);
 
-const SIGNS: Record<MoveClass, (c: Pen) => void> = {
+export const SIGNS = {
   // A charge with its minus sign, trailing a tail.
   electron: (c) => {
     arc(c, 15, 12, 6);
@@ -150,7 +151,7 @@ const SIGNS: Record<MoveClass, (c: Pen) => void> = {
     arc(c, 12, 12, 9.4);
     c.restore();
   },
-};
+} satisfies Record<CourseClass, Sign> as Record<MoveClass, Sign>;
 
 // The class's own colour, lifted until it reads on a dark plate.
 export function moveIconColor(moveClass: MoveClass): number {

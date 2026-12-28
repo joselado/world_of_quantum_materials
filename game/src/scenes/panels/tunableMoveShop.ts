@@ -1,5 +1,6 @@
 import type { GuardianPanelHost } from '../OverworldScene';
-import { TUNABLE_MOVE_CLASSES, canHost } from '../../data/materials';
+import { MOVES, TUNABLE_MOVE_CLASSES, canHost } from '../../data/materials';
+import { edition } from '../../data/edition';
 import type { MoveClass } from '../../data/types';
 
 // Which quasiparticles a tunable move can be told to carry, for the two
@@ -18,4 +19,10 @@ import type { MoveClass } from '../../data/types';
 // filtered list is never empty.
 export function hostableClasses(scene: GuardianPanelHost): MoveClass[] {
   return TUNABLE_MOVE_CLASSES.filter((cls) => canHost(scene.playerMaterial.type, cls));
+}
+
+// The attacks of a kind that its guardian sells now. The ones with a price of
+// their own belong to the Ultraquantum edition, which says when they are on sale.
+export function onSale(scene: GuardianPanelHost, moveIds: string[]): string[] {
+  return moveIds.filter((id) => !MOVES[id].cost || edition()?.isNewAttackOnSale(scene.game.registry, id));
 }

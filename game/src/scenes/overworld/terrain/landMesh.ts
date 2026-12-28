@@ -141,6 +141,9 @@ export class LandWriter {
   private readonly three: Vertex[] = [0, 1, 2].map(() => ({ x: 0, y: 0, height: 0, dx: 0, dy: 0, tint: 0, look: 0, order: 0 }));
   private n = 0;
   order = 0;
+  // Set while the road and its side are written, for another look of the land
+  // (LandPaint), which gives the road colours of its own.
+  road = false;
 
   vertex(x: number, y: number, height: number, tint: number, look: Look, share = 1, dx = 0, dy = 0, sway = 0) {
     const v = this.three[this.n];
@@ -150,7 +153,7 @@ export class LandWriter {
     v.dx = dx;
     v.dy = dy;
     v.tint = tint;
-    v.look = look | (Math.round(share * 255) << 8) | (Math.round(sway * 255) << 16);
+    v.look = look | (Math.round(share * 255) << 8) | (Math.round(sway * 255) << 16) | (this.road ? 1 << 24 : 0);
     v.order = this.order;
     if (++this.n < 3) return;
     this.n = 0;
@@ -200,7 +203,15 @@ export interface Piece {
   end: number;
 }
 
-const VERTEX = `
+// Where the colour of a vertex comes in, for a program that paints the same land in
+// other colours: what it declares, a colour of the land with its share of the air, and
+// one that the CPU has drawn with the air in it already.
+interface Dress {
+  declare: string;
+  land: string;
+  drawn: string;
+}
+export const landVertex = ({ declare, land, drawn }: Dress = { declare: '', land: 'mix(color.bgr, air, share)', drawn: 'color.bgr' }) => `
 precision highp float;
 attribute vec3 place;
 attribute vec2 offset;
@@ -216,13 +227,13 @@ uniform float top;
 uniform float first;
 uniform float wind;
 varying vec4 tint;
-float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+${declare}float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 void main() {
   float near = 1.0 - 2.0 * (order - first + 1.0) / 512.0;
   if (look.x > 7.5) {
     gl_Position = projection * vec4((camera * vec3(place.xy, 1.0)).xy, 0.0, 1.0);
     gl_Position.z = near;
-    tint = vec4(color.bgr * color.a, color.a);
+    tint = vec4(${drawn} * color.a, color.a);
     return;
   }
   float ahead = eye.y - place.y;
@@ -260,7 +271,7 @@ void main() {
     if (look.x > 1.5 && !bank) { alpha *= seen * (1.0 - share); share = 0.0; }
     else share = mix(1.0, share, seen);
   }
-  tint = vec4(mix(color.bgr, air, share) * alpha, alpha);
+  tint = vec4(${land} * alpha, alpha);
   if (rock && turned) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const FRAGMENT = `
@@ -271,10 +282,19 @@ void main() { gl_FragColor = tint; }`;
 const ATTRIBUTES = ['place', 'offset', 'color', 'look', 'order'];
 const UNIFORMS = ['projection', 'camera', 'eye', 'foot', 'haze', 'top', 'first', 'wind'] as const;
 
-interface Card {
-  gl: WebGLRenderingContext;
+export interface LandProgram {
   program: WebGLProgram;
   at: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
+}
+// Another look of the land: a program of its own, built of `landVertex`, and what it
+// has to be told before each drawing.
+export interface LandPaint {
+  program(gl: WebGLRenderingContext): LandProgram;
+  set(gl: WebGLRenderingContext): void;
+}
+
+interface Card extends LandProgram {
+  gl: WebGLRenderingContext;
   land: WebGLBuffer;
   moving: WebGLBuffer;
   // The two layouts, and many ranges drawn with one order, where the browser has
@@ -288,11 +308,15 @@ interface Card {
 // The program that draws the land, built once and used by every scene after: a
 // phone takes long enough over it to be felt at the start of a fight. A context
 // that was lost takes its program with it.
-let built: (Pick<Card, 'gl' | 'program' | 'at'>) | null = null;
-function programOn(gl: WebGLRenderingContext) {
-  if (built?.gl === gl && gl.isProgram(built.program)) return { program: built.program, at: built.at };
+let built: (LandProgram & { gl: WebGLRenderingContext }) | null = null;
+function programOn(gl: WebGLRenderingContext): LandProgram {
+  if (built?.gl !== gl || !gl.isProgram(built.program)) built = { gl, ...buildLandProgram(gl, landVertex()) };
+  return { program: built.program, at: built.at };
+}
+
+export function buildLandProgram(gl: WebGLRenderingContext, vertex: string): LandProgram {
   const program = gl.createProgram()!;
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
     const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
@@ -303,9 +327,7 @@ function programOn(gl: WebGLRenderingContext) {
   ATTRIBUTES.forEach((name, i) => gl.bindAttribLocation(program, i, name));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`LandLayer: ${gl.getProgramInfoLog(program)}`);
-  const at = Object.fromEntries(UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])) as Card['at'];
-  built = { gl, program, at };
-  return { program, at };
+  return { program, at: Object.fromEntries(UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])) as LandProgram['at'] };
 }
 
 // Something the frame draws: vertices of a piece of the land, or where there is
@@ -350,7 +372,7 @@ export class LandLayer extends FastGraphics {
   // drawn again (art/bake.ts) before anybody else hears of the return.
   private onLost = () => this.forget();
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, private readonly paint: LandPaint | null = null) {
     super(scene);
     const { canvas } = scene.game;
     canvas.addEventListener('webglcontextlost', this.onLost);
@@ -397,8 +419,8 @@ export class LandLayer extends FastGraphics {
     camera.y = view.camY;
     camera.height = eyeInView();
     camera.wind = (view.now / WIND_MS) % (2 * Math.PI);
-    camera.haze = hazeTarget(view, view.biome);
-    camera.foot = view.overlook ? camera.haze : skylineAir(view);
+    camera.haze = view.look?.haze ?? hazeTarget(view, view.biome);
+    camera.foot = view.look?.air ?? (view.overlook ? camera.haze : skylineAir(view));
     camera.top = view.overlook ? Math.max(HORIZON_Y, view.overlook.lipY) : SKYLINE_Y;
   }
 
@@ -445,7 +467,7 @@ export class LandLayer extends FastGraphics {
     const arrays = gl.getExtension('OES_vertex_array_object');
     const card: Card = {
       gl,
-      ...programOn(gl),
+      ...(this.paint?.program(gl) ?? programOn(gl)),
       land: gl.createBuffer()!,
       moving: gl.createBuffer()!,
       arrays,
@@ -595,14 +617,18 @@ export class LandLayer extends FastGraphics {
     gl.uniform1f(at.top, top);
     gl.uniform1f(at.wind, wind);
     gl.uniform1f(at.first, this.first);
+    this.paint?.set(gl);
     this.write(card);
     this.upload(gl, card.moving);
     gl.vertexAttrib4f(1, 0, 0, 0, 0);
     gl.vertexAttrib4f(3, 8, 0, 0, 0);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.depthMask(true);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
+    // A layer that has nothing of the land in it is drawn in its own order.
+    if (this.solidCount) {
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+    }
     let bound: boolean | null = null;
     const use = (land: boolean) => {
       if (bound === land) return;
@@ -643,9 +669,9 @@ export class LandLayer extends FastGraphics {
 
 // The terrain's own layer: this one, or a plain Graphics where the land is drawn
 // on the level (paint.ts's drawTerrain).
-export function addLandLayer(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+export function addLandLayer(scene: Phaser.Scene, paint: LandPaint | null = null): Phaser.GameObjects.Graphics {
   if (vectorsByPhaser(scene)) return scene.add.graphics();
-  const g = new LandLayer(scene);
+  const g = new LandLayer(scene, paint);
   scene.add.existing(g);
   return g;
 }

@@ -73,6 +73,7 @@ export interface TileFeature {
 export interface TerrainPlan {
   tiles: TerrainTile[][];
   farEdgeRow: number;
+  closed: boolean;
   // The guardian's tile, on the top of its hill (relief.ts).
   mid: GridPoint;
   contours: (TileContour | null)[][];

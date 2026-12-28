@@ -5,9 +5,9 @@
 // replaced with the wild material's display name.
 
 import { tr } from '../i18n';
-import type { Material, MaterialType } from './types';
+import type { CourseType, Material, MaterialType } from './types';
 
-const ENCOUNTER_GREETINGS: Record<MaterialType, string> = {
+export const ENCOUNTER_GREETINGS = {
   metal: '{name} shrugs. "No topological protection here. Ordinary as it gets."',
   insulator: '{name} doesn\'t budge. Its gap is wide enough that nothing crosses it easily.',
   semiconductor: '{name} sits behind its own modest gap, waiting for you to cross it.',
@@ -22,9 +22,9 @@ const ENCOUNTER_GREETINGS: Record<MaterialType, string> = {
   fractionalChern: '{name} splits its own charge into pieces you cannot recombine.',
   ferroelectric: '{name} points the same way no matter how you look at it.',
   multiferroic: '{name} hums with a polarization that shouldn\'t line up with its spins, and does anyway.',
-};
+} satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
-const VICTORY_LINES: Record<MaterialType, string> = {
+export const VICTORY_LINES = {
   metal: "The {name} runs out of ordinary tricks. Victory!",
   insulator: "The {name}'s gap finally works against it. Victory!",
   semiconductor: 'The {name} runs dry of carriers to cross its own gap. Victory!',
@@ -39,9 +39,9 @@ const VICTORY_LINES: Record<MaterialType, string> = {
   fractionalChern: "The {name}'s fractional pieces finally recombine. Victory!",
   ferroelectric: "The {name}'s polarization finally flips out of its favor. Victory!",
   multiferroic: "The {name}'s polarization and spins fall out of lock. Victory!",
-};
+} satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
-const DEFEAT_LINES: Record<MaterialType, string> = {
+export const DEFEAT_LINES = {
   metal: 'You run out of ordinary tricks first. The {name} wins.',
   insulator: "The {name}'s gap shrugs off everything you throw at it. Defeat.",
   semiconductor: 'The {name} outlasts you from behind its own gap.',
@@ -56,7 +56,7 @@ const DEFEAT_LINES: Record<MaterialType, string> = {
   fractionalChern: "The {name}'s fractional pieces slip through every hit. Defeat.",
   ferroelectric: "The {name} never wavers from its own polarization. Defeat.",
   multiferroic: 'The {name} locks its polarization to your every move. Defeat.',
-};
+} satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
 // Under the physics blurb of a lost fight's summary (BattleScene.showSummary):
 // the blurb has just taught what the opponent is, so a loss is a lesson too.

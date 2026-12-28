@@ -11,12 +11,17 @@ const W = 260;
 const H = 330;
 const FOOT = 34;
 
-export function addGuardianLight(scene: Phaser.Scene, color: number): Phaser.GameObjects.Container {
+// Paints another light in the place of this one, on a canvas of a width and a height
+// with the ground `foot` above its end.
+export type PaintHill = (ctx: CanvasRenderingContext2D, w: number, h: number, foot: number, color: number) => void;
+
+export function addGuardianLight(scene: Phaser.Scene, color: number, paint?: PaintHill): Phaser.GameObjects.Container {
   const tone = (white: number, alpha: number) => {
     const c = blend(color, 0xffffff, white);
     return `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${alpha})`;
   };
   const image = addPainting(scene, 'guardian-light', W, H, (ctx) => {
+    if (paint) return paint(ctx, W, H, FOOT, color);
     const ground = H - FOOT;
     // The shaft, line by line: clear at the top, strongest low down, and with no
     // edge at its sides.

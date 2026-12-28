@@ -50,6 +50,7 @@ const built = isMainThread && await esbuild.build({
       "export { worldScale, gladeHalf, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
       "export { isSeaTint } from './src/world/generators/world6';",
+      "export { GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } from './src/ultraquantum/portalLand';",
       "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
     ].join('\n'),
     resolveDir: gameDir,
@@ -63,7 +64,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH } =
+const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -485,6 +486,7 @@ function roadBackFault(walkable, gridH, world, start) {
 }
 
 let failures = 0;
+let totalLands = 0;
 let totalMaps = 0;
 
 function checkWorld(size, world, playerType) {
@@ -632,7 +634,35 @@ if (!isMainThread) {
     console.error(`checked ${totalMaps} maps of ${expected}`);
     failures++;
   }
+  checkPortalLands();
   report();
+}
+
+// The land behind a portal of the Ultraquantum edition: closed all around, the golem
+// out of sight of the entrance and never next to it, and everything that lies in it
+// reached on foot with the golem standing in its place.
+function checkPortalLands() {
+  for (let world = 1; world <= 10; world++) {
+    for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
+      const land = generatePortalLand(world);
+      const { walkable, start, golem } = land;
+      const fault = (what) => {
+        failures++;
+        console.error(`FAIL the land behind the portal of world ${world}: ${what}`);
+      };
+      const [h, w] = [walkable.length, walkable[0].length];
+      if (walkable.some((row, y) => row.some((open, x) => open && (x === 0 || y === 0 || x === w - 1 || y === h - 1)))) fault('it is open at its edge');
+      const steps = stepsFrom(walkable, start, golem);
+      const reach = ({ x, y }) => steps[y][x] >= 0;
+      const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => steps[golem.y + dy]?.[golem.x + dx] ?? -1).filter((n) => n >= 0);
+      if (!beside.length) fault('the golem cannot be reached');
+      else if (Math.min(...beside) < GOLEM_STEPS - 1) fault(`the golem is ${Math.min(...beside)} steps from the entrance`);
+      if (Math.hypot(golem.x - start.x, golem.y - start.y) <= GOLEM_SIGHT) fault('the golem is seen from the entrance');
+      const tokens = land.tokens.flatMap((row, y) => row.flatMap((token, x) => (token ? [{ x, y }] : [])));
+      for (const [what, tiles] of Object.entries({ portal: [land.portal], crystal: land.wilds, pickup: tokens, ring: land.rings })) if (!tiles.every(reach)) fault(`a ${what} cannot be reached`);
+    }
+    totalLands += ITERATIONS_PER_WORLD;
+  }
 }
 
 function report() {
@@ -644,5 +674,6 @@ if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
   process.exit(1);
 }
+console.log(`Checked ${totalLands} lands behind the portals of the ten worlds.`);
 console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds.');
 }

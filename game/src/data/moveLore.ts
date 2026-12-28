@@ -1,4 +1,4 @@
-import type { MoveClass } from './types';
+import type { CourseClass, MoveClass } from './types';
 import type { StoryLength } from './settings';
 
 // What the quasiparticle a move throws actually *is*, in physics -- shown in
@@ -20,7 +20,7 @@ import type { StoryLength } from './settings';
 // excitation is and what makes it that rather than an ordinary one. No em
 // dashes and no "--" anywhere here: this is text a player reads (STYLE.md's
 // "Player-facing writing").
-export const MOVE_CLASS_LORE: Record<MoveClass, string> = {
+export const MOVE_CLASS_LORE = {
   phonon:
     'The lattice itself, ringing. Atoms in a crystal sit in a periodic array and are tied to their neighbours, so a displacement never stays local. It travels as a wave with a definite wavelength and frequency, and the energy in that wave arrives in fixed quanta. Every crystal has a lattice, so every crystal can be made to ring.',
   electron:
@@ -53,7 +53,7 @@ export const MOVE_CLASS_LORE: Record<MoveClass, string> = {
     'A zero energy mode bound at the end of a topological superconductor, and its own antiparticle, since creating one is the same operation as destroying it. Two of them share a single ordinary fermionic state between them, stored non locally, so nothing acting at one end alone can read out what that state is.',
   screening:
     'Surround something and it stops being visible from outside. A magnetic moment in a metal is wrapped in conduction electrons until, from a distance, its spin has gone. A stray charge is wrapped in mobile carriers until its field is cut off within a few atomic spacings. The soft mode of a broken symmetry can be soaked up the same way. What a cloud can hide depends on what its own carriers couple to. Let the wrapping finish and the sea it drew on settles back into a calm Fermi liquid around the bound moment. Hold it where it can neither finish nor let go, at a quantum critical point, and it fluctuates at every scale at once.',
-};
+} satisfies Record<CourseClass, string> as Record<MoveClass, string>;
 
 // The Brief versions, what the Moves station shows while the Settings
 // station's Text Length row is on Brief (data/settings.ts's

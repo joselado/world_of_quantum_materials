@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { AttackShape } from '../audio/sfx';
+import type { AttackShape, RegisteredShape } from '../audio/sfx';
 import { latchAnchor, type EffectAnchor } from './attackAnchors';
 import { fxGraphics, fxCounter, fxEmitter, fxRetire, FxSpout, inkUnder, lightAt } from './attackFx';
 import { FX_TEX, ringDisplaySize } from './fxTextures';
@@ -28,7 +28,7 @@ export const WINDUP_MS = 90;
 // set, lattice/bolt the quickest. Landau's beam/eruption run a little
 // longer (art/attackAnalytics.ts): each has a telegraph, a strike and a
 // dying-away to fit inside its one beat.
-export const TRAVEL_MS: Record<AttackShape, number> = {
+export const TRAVEL_MS: Record<Exclude<AttackShape, RegisteredShape>, number> = {
   bolt: 340,
   lattice: 380,
   wave: 420,

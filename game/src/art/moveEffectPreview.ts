@@ -3,6 +3,7 @@ import {
   playFlightEffect,
   playTargetEffect,
   resolveAttackShape,
+  isUltimateShape,
   travelsAcrossField,
   attackEffectTotalDurationMs,
   targetEffectTotalDurationMs,
@@ -120,8 +121,10 @@ const FLIGHT_TO_Y = 0.44;
 // the geyser's own column still stands inside a stage at
 // TUNED_MOVE_STAGE_H. The meteor's floor sits lower still, since what it
 // needs room for is above the floor: the ball condenses METEOR_HOVER over
-// it, and on the higher line most of the ball would hang above the stage.
-const GROUND_LINE_Y: Partial<Record<AttackShape, number>> = { beam: 0.76, eruption: 0.76, meteor: 0.86 };
+// it, and on the higher line most of the ball would hang above the stage. The
+// whirl of 'maelstrom' lies around its line on all sides and wants room below
+// it, and 'cataclysm' has the light of the sky above it.
+const GROUND_LINE_Y: Partial<Record<AttackShape, number>> = { beam: 0.76, eruption: 0.76, meteor: 0.86, maelstrom: 0.66, cataclysm: 0.8 };
 
 function flightAnchors(clip: PreviewClipRect): { from: EffectAnchor; to: EffectAnchor } {
   return {
@@ -263,11 +266,11 @@ function playNext(key: string, myGen: number) {
   prunePreviewFx(chain.depthOffset);
   const { scene, moveClass, at, clip, shapeOverride, level } = chain.current;
   const shape = resolveAttackShape(moveClass, shapeOverride);
-  const isUltimate = shape === 'meteor' || shape === 'nova';
+  const isUltimate = isUltimateShape(shape);
   const flight = travelsAcrossField(shape) ? flightAnchors(clip) : null;
 
-  // Fires once this play has fully settled (Ultimate's own onComplete for
-  // meteor/nova -- already correct for any level, since only the last of a
+  // Fires once this play has fully settled (an Ultimate's own onComplete
+  // -- already correct for any level, since only the last of a
   // leveled cascade's repeats is ever wired to it, see
   // attackEffects.ts's playUltimateRepeats -- or a timed proxy off this
   // play's own total duration for every other shape, since neither

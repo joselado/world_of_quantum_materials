@@ -11,6 +11,7 @@ import { makeSklodowskaCurieAvatar } from '../../art/sklodowskaCurie';
 import { ULTIMATE_SHAPES } from '../../art/attackEffects';
 import { CANVAS_W } from '../../art/perspective';
 import {
+  MOVES,
   ULTIMATE_MOVE_IDS,
   ULTIMATE_CLASS_UNLOCK_COST,
   quasiparticleLabel,
@@ -22,7 +23,7 @@ import {
 } from '../../data/materials';
 import { persistFromRegistry } from '../../data/save';
 import type { MoveClass } from '../../data/types';
-import { hostableClasses } from './tunableMoveShop';
+import { hostableClasses, onSale } from './tunableMoveShop';
 import {
   LIST_DETAIL_PANEL_W,
   listDetailColumns,
@@ -135,7 +136,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
   const columns = listDetailColumns(panelLeft);
   const columnsTop = y;
 
-  const ids = [...ULTIMATE_MOVE_IDS];
+  const ids = onSale(scene, ULTIMATE_MOVE_IDS);
   const openId = ids.includes(scene.curieMovePreview ?? '') ? (scene.curieMovePreview as string) : ids[0];
   const classes = hostableClasses(scene);
   const previewClass = classes.includes(scene.curieClassPreview as MoveClass)
@@ -192,6 +193,9 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
   return columnsBottom + 6;
 }
 
+// What one quasiparticle of an Ultimate costs.
+const classCost = (moveId: string) => MOVES[moveId].cost ?? ULTIMATE_CLASS_UNLOCK_COST;
+
 function renderUltimateColumn(
   scene: GuardianPanelHost,
   container: Phaser.GameObjects.Container,
@@ -225,6 +229,7 @@ function renderUltimateColumn(
   );
 
   const isUnlocked = scene.getUnlockedMoves().includes(id);
+  const cost = classCost(id);
   // A move whose class was never picked is carrying phonon (data/materials.ts's
   // tunedClassOf), as Superposition Mode's granted Ultimates are at first.
   const assigned = tunedClassOf(scene.game.registry, id);
@@ -238,7 +243,7 @@ function renderUltimateColumn(
   const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
 
   const statusLabel = !isUnlocked
-    ? say('Not yet unlocked. {particle} costs {cost} qumatessence.', { particle: quasiparticleLabel(previewClass), cost: ULTIMATE_CLASS_UNLOCK_COST })
+    ? say('Not yet unlocked. {particle} costs {cost} qumatessence.', { particle: quasiparticleLabel(previewClass), cost })
     : previewClass === assigned
     ? say('Already carrying {particle}.', { particle: quasiparticleLabel(previewClass) })
     : reverted && previewClass === activeClass
@@ -248,7 +253,7 @@ function renderUltimateColumn(
       })
     : classUnlocked
     ? say('{particle} is already yours. Carrying it again is free.', { particle: quasiparticleLabel(previewClass) })
-    : say('{particle} costs {cost} qumatessence to unlock.', { particle: quasiparticleLabel(previewClass), cost: ULTIMATE_CLASS_UNLOCK_COST });
+    : say('{particle} costs {cost} qumatessence to unlock.', { particle: quasiparticleLabel(previewClass), cost });
 
   // Nothing to sell either where the move has reverted to the previewed class:
   // it already fights with it for free, so an unlock would buy nothing.
@@ -258,7 +263,7 @@ function renderUltimateColumn(
       : {
           label: say(classUnlocked ? 'Carry {particle}' : 'Unlock {particle}', { particle: quasiparticleLabel(previewClass) }),
           onClick: () => pickUltimateClass(scene, id, previewClass),
-          dimmed: !classUnlocked && tokens < ULTIMATE_CLASS_UNLOCK_COST,
+          dimmed: !classUnlocked && tokens < cost,
         };
 
   return renderStatusAndConfirm({
@@ -290,8 +295,9 @@ function pickUltimateClass(scene: GuardianPanelHost, moveId: string, cls: MoveCl
     scene.game.registry.set('moveClassTuning', { ...assigned, [moveId]: cls });
   } else {
     const tokensNow = (scene.game.registry.get('qumatessence') as number) || 0;
-    if (tokensNow < ULTIMATE_CLASS_UNLOCK_COST) return;
-    scene.qumatessence -= ULTIMATE_CLASS_UNLOCK_COST;
+    const cost = classCost(moveId);
+    if (tokensNow < cost) return;
+    scene.qumatessence -= cost;
     scene.game.registry.set('qumatessence', scene.qumatessence);
     setQumatessence(scene.tokenText, scene.qumatessence);
     scene.game.registry.set('ultimateClassesUnlocked', { ...allUnlocked, [moveId]: [...forThisMove, cls] });

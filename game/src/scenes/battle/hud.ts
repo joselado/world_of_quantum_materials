@@ -156,7 +156,7 @@ const TURN_PREVIEW_LABEL_GAP = 4;
 // rather than the banner pushing the row off it. Its bar runs the chip's full
 // inner width, several times a nameplate's, and its fill sits inset by the
 // same margin on every side of its track.
-const BOSS_BAR_LEFT =
+export const BOSS_BAR_LEFT =
   TURN_PREVIEW_X + (TURN_PREVIEW_LENGTH - 1) * TURN_PREVIEW_ICON_SPACING + 2 * TURN_PREVIEW_RING_RADIUS + 14;
 const BOSS_PAD_X = 14;
 const BOSS_PAD_Y = 7;

@@ -1,4 +1,31 @@
 // The Ultraquantum edition, as the rest of the game sees it (data/edition.ts).
-export { UltraquantumBattle } from './battle';
+import { registerShapes } from './normalForms';
+import { registerWeave } from './weave';
+
+registerShapes();
+registerWeave();
+
+export { UltraquantumBattle, stateIsPermanent } from './battle';
+export { guardianForm, makeAiGuardian } from './aiGuardian';
+export { showChallenge } from './challengePanel';
+export { beginNextQuantumEpoch, changeRoad, guardianStands, lastLabIsOpen, roadIsOpen } from './road';
+export { startRun } from './start';
+export { EPOCH_END, LAST_LAB, entryChapters, golemLine, golemTold, guardianChapter, markTold, wasTold } from './story';
+export type { Chapter } from './story';
+export { lookOf } from './look';
+export type { WorldLook } from './look';
+export { makeLightDoor } from './lightDoor';
+export { goalLine, labLine, layRoadNotes, passingQuote } from './roadNotes';
+export type { RoadNotes } from './roadNotes';
+export { openLastLab } from './lab';
 export type { BattleHost } from './battle';
-export { startTrialFight } from './trial';
+export { offerFibonacci, wildsOf } from './fibonacci';
+export { isNewAttackOnSale, offerNewAttacks } from './moves';
+export { PORTAL_FOOT, PORTAL_SIZE, PORTAL_WAITS, golemColors, makeGroundRing, makePortal, partToRead, portalGolem, portalStands, portalTile } from './portals';
+export { GOLEM_SIGHT, generatePortalLand } from './portalLand';
+export { startTrialFight, startTrialLab } from './trial';
+export { notebookPages } from './notebook';
+export { addPageTabs } from './pageTabs';
+export { hasPlate, makePlate } from './plates';
+export { openEverything } from './ultraposition';
+export { addUpgradeTab } from './upgradePanel';

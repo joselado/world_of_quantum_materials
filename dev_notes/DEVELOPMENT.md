@@ -306,10 +306,11 @@ out, and comments and `dev_notes/` keep their dashes.
 
 **The hidden edition** (check 21): nothing outside `src/ultraquantum/` and
 `data/edition.ts` imports more than types from the Ultraquantum edition,
-`README.md` and `docs/` do not speak of it, and every ordering question has
-three different options. component-check's `edition:` tests hold the rest: the
-switch, its own save slots, the trial fight, the new attacks with their camera,
-and the fit of every ordering question.
+`README.md` and `docs/` do not speak of it, every ordering question has
+three different options, and each world has at least six of them. component-check's
+`edition:` tests hold the rest: the switch, its own save slots, the trial fight,
+what the guardians sell and what it does in a fight, the new attacks with their
+camera, and the fit of every ordering question.
 
 Run this after any content addition -- pairs naturally with the
 `add-content` skill's own checklist, and is cheap enough to run reflexively

@@ -18,6 +18,7 @@ import { guardianQuoteFor } from '../../data/guardianQuotes';
 import { isHandheldDevice, storyLength } from '../../data/settings';
 import { persistFromRegistry } from '../../data/save';
 import { getEpoch, getEpochUnlocked, epochProgressOf, switchEpoch } from '../../data/epochs';
+import { onQuantumRoad } from '../../data/edition';
 import type { Epoch } from '../../data/balance';
 import {
   LIST_DETAIL_PANEL_W,
@@ -114,9 +115,10 @@ export function showBlochHub(scene: GuardianPanelHost) {
   const superposition = scene.isSuperpositionMode();
   const registry = scene.game.registry;
   const currentEpoch = getEpoch(registry);
-  const epochsUnlocked = getEpochUnlocked(registry);
+  // The ultraquantum road has its own epochs, which are walked one after the other.
+  const epochsUnlocked = onQuantumRoad(registry) ? 1 : getEpochUnlocked(registry);
   const viewEpoch = (
-    scene.blochEpoch !== null && scene.blochEpoch >= 1 && scene.blochEpoch <= epochsUnlocked ? scene.blochEpoch : currentEpoch
+    scene.blochEpoch !== null && epochsUnlocked > 1 && scene.blochEpoch >= 1 && scene.blochEpoch <= epochsUnlocked ? scene.blochEpoch : currentEpoch
   ) as Epoch;
   // Superposition Mode reads BUILT_WORLDS directly rather than the
   // persisted `visitedWorlds` list -- same isSuperpositionMode() short-

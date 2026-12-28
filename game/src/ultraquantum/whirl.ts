@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { killTweensDeep } from '../art/crystals';
 import { blend } from '../art/colors';
+import { run } from '../art/guardians/figure';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { addCanvasTexture } from '../art/paintedTexture';
 import { SHAFT, ensureShaft } from './shaft';
@@ -29,6 +30,8 @@ const LOOP_MS = 430;
 // How far it reaches over its foot, and the turns of a ribbon on the way.
 const TALL = 224;
 const TURNS = 1.35;
+// The colour of the film that the halo of a guardian is shown with (addHalo).
+const HALO = 0xffffff;
 // The size of the crystal that the film is painted around.
 const PAINTED_FOR = 55;
 
@@ -76,12 +79,21 @@ const css = (c: number, a: number) => `rgba(${c >> 16},${(c >> 8) & 255},${c & 2
 // and the half in front of it in the last.
 function drawCell(canvases: HTMLCanvasElement[], frame: number, color: number) {
   const pale = blend(color, 0xffffff, 0.55);
-  const strokes: [number, number, number][] = [
-    [42, color, 0.13],
-    [28, color, 0.36],
-    [15, pale, 0.62],
-    [6, 0xffffff, 0.95],
-  ];
+  // Width, colour and light of the strokes a ribbon is made of. The ones of the
+  // halo are thin lines, as the guardian inside it is drawn with.
+  const strokes: [number, number, number][] =
+    color === HALO
+      ? [
+          [20, color, 0.12],
+          [10, color, 0.28],
+          [4.5, color, 1],
+        ]
+      : [
+          [42, color, 0.13],
+          [28, color, 0.36],
+          [15, pale, 0.62],
+          [6, 0xffffff, 0.95],
+        ];
   const now = frame / FRAMES;
   // How wide the whirl is at the height `s`, from its foot to its top.
   const wide = (s: number) => 52 + 26 * Math.sin(Math.PI * Math.min(1, 1.6 * s)) * (1 - s) + 62 * s * s;
@@ -200,8 +212,10 @@ export function addWhirl(scene: Phaser.Scene, crystal: Phaser.GameObjects.Contai
         image.setTexture(keyOf(color, Math.floor(cell / COLUMNS)), cell % COLUMNS);
       }),
   });
-  // The tween of the film goes with the picture it turns (removeWhirl).
+  // The tween of the film goes with the picture it turns (removeWhirl), also when
+  // the crystal around it is taken away whole (lastFight.ts).
   halves[0].setData('turn', turn);
+  halves[0].once('destroy', () => scene.tweens?.killTweensOf(turn));
 
   crystal.addAt(back, 0);
   crystal.add(front);
@@ -211,6 +225,49 @@ export function addWhirl(scene: Phaser.Scene, crystal: Phaser.GameObjects.Contai
   }
   if (burst) raise(scene, back, front, light);
   return { parts: [back, front] };
+}
+
+// The quiet form of the whirl, the halo of a guardian in its ultraquantum form.
+// One white film serves all ten, tinted, since ten of them stand in the Lab. It
+// stays inside the box of the figure (art/guardians/figure.ts), so it needs no
+// room of its own in a panel.
+const HALO_LOOP_MS = 1700;
+const HALO_WIDE = 0.42;
+const HALO_HIGH = 0.34;
+const HALO_FOOT = 32;
+// The empty top of a cell, which is cut off so that the halo ends where it is seen to.
+const HALO_TOP = 44;
+const haloFrame = (cell: number) => `halo-${cell % COLUMNS}`;
+export function addHalo(scene: Phaser.Scene, figure: Phaser.GameObjects.Container, color: number, scale: number) {
+  const tint = blend(lightOf(color), 0xffffff, 0.3);
+  const halves = [0.85, 0.6].map((alpha) =>
+    scene.add
+      .image(0, (HALO_FOOT - 52 * HALO_HIGH) * scale, '__DEFAULT')
+      .setScale(HALO_WIDE * scale, HALO_HIGH * scale)
+      .setTint(tint)
+      .setAlpha(alpha)
+      .setVisible(false)
+  );
+  figure.addAt(halves[0], 0);
+  figure.add(halves[1]);
+  // The film is painted one drawing a frame where it is not there yet.
+  const show = () => {
+    if (!paintWhirl(scene.textures, HALO)) return;
+    scene.events.off('update', show);
+    for (let sheet = 0; sheet < SHEETS; sheet++) {
+      const texture = scene.textures.get(keyOf(HALO, sheet));
+      if (!texture.has(haloFrame(0))) for (let i = 0; i < COLUMNS; i++) texture.add(haloFrame(i), 0, i * W, HALO_TOP, W, H - HALO_TOP);
+    }
+    halves.forEach((image) => image.setTexture(keyOf(HALO, 0), haloFrame(0)).setOrigin(CX / W, (CY - HALO_TOP) / (H - HALO_TOP)).setVisible(true));
+    run(scene, halves[0], FRAMES, HALO_LOOP_MS, (at) =>
+      halves.forEach((image, i) => {
+        const cell = (Math.floor(at) % FRAMES) + i * FRAMES;
+        image.setTexture(keyOf(HALO, Math.floor(cell / COLUMNS)), haloFrame(cell));
+      })
+    );
+  };
+  scene.events.on('update', show);
+  figure.once('destroy', () => scene.events.off('update', show));
 }
 
 // The beginning of the state: a shaft of light out of the ground and three
@@ -226,8 +283,16 @@ function raise(scene: Phaser.Scene, back: Phaser.GameObjects.Container, front: P
   });
 }
 
+// Ends its tweens at once, for a body that is destroyed with the whirl in it.
+export function stopWhirl(scene: Phaser.Scene, whirl: Whirl) {
+  const turn = turnOf(whirl);
+  if (turn) scene.tweens.killTweensOf(turn);
+  for (const part of whirl.parts) killTweensDeep(scene, part);
+}
+const turnOf = (whirl: Whirl) => (whirl.parts[0].list.find((o) => o.getData('turn')) as Phaser.GameObjects.Image | undefined)?.getData('turn');
+
 export function removeWhirl(scene: Phaser.Scene, whirl: Whirl) {
-  const turn = (whirl.parts[0].list.find((o) => o.getData('turn')) as Phaser.GameObjects.Image | undefined)?.getData('turn');
+  const turn = turnOf(whirl);
   for (const part of whirl.parts) killTweensDeep(scene, part);
   scene.tweens.add({
     targets: whirl.parts,

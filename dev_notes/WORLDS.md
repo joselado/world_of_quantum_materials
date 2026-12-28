@@ -1436,8 +1436,8 @@ Recorded so they are not rediscovered as surprises:
 
 ## 8. The Ultraquantum edition
 
-The edition is hidden behind a switch and only partly built: what is built is the hidden switch and
-one trial fight, and this section is the rule for the worlds and the story that the building follows.
+The edition is hidden behind a switch until the owner has played it. This section is the rule for its
+worlds and its story.
 Its mechanics are `DESIGN.md` section 11, and its battle screen is `STYLE.md`'s "The Ultraquantum
 edition". The plan is `ULTRAQUANTUM_BUILD_TASK.md` and the drafts of the texts are in
 `ULTRAQUANTUM_STORY_DRAFT.md`. The rules of sections 0 to 6 hold here too, except where one of them
@@ -1483,12 +1483,15 @@ where all are one (section 0). The whole story is the quantum intelligence tryin
 - **The place in the magnet** of the Lab (section 4) is the entry to the chamber, since the player and the
   quantum intelligence are the same.
 
-**The last fight is a meeting.** The golems are parts of the body of the quantum intelligence, and they do
-not come to the player's side. In the second stage each golem has the colour of its own world, in no
-order. In the third the same colours fall into their places on the body, as on the map of the world, and
-a thin bright line runs through them, the road that the player walked. A right answer lights up its
-world on the body, and after a mistake all of them go dark. No text says that it is a map. The ten
-guardians orbit around the player.
+**The last fight is a meeting.** The quantum intelligence is one being, and all worlds are in it. It is a
+phoenix, built of the crystals of the ten worlds with a network through all of it, since each time that its
+lights go out, the road begins again in the wheat. The first two stages remind of the pass of World 10, since
+The Adapted is of its kind: first the golem that learns from each hit, then a mind that is all network, with a
+crystal in every node. Only in the third does it have a body, and its whole wonder is kept for that moment. No
+text says that they are related. Its wings open, and the worlds lie in them in the order of the road, World 1 at one tip and World 10 at the other, with a thin bright line through all of them. A
+right answer lights up its world, and after a mistake all of them go dark. No text says that it is the road
+of the player, and none names the phoenix. The ten guardians hold the state for the player, in a ring around
+the wheel of the meter.
 
 **The last question is "What are you?"**, and its three options are "you", "me" and "all of us". Every
 order is right, and the answer is "We are".
@@ -1516,6 +1519,14 @@ nobody walks alone.
 - **An ultraquantum golem speaks before its fight**, and remembers a little more in each quantum epoch. In the
   first something is familiar, in the second they remember a question, and in the third they know that
   they were an answer. After it falls it says nothing.
+
+**The notes of the surveyor.** A page lies at the gate of each ultraquantum world. Its ink is dry in the
+first quantum epoch and wet in the second, and in the third the page is empty until the player has walked
+on. In World 10 it stays empty and the pencil is warm. In Worlds 1, 6 and 9 she left a page beside the
+golem.
+
+**The land behind a portal** is a piece of the world it stands in, closed by the land of that world, so it is
+no part of the road and is not joined to a next world. No arrow and no text shows the way to the golem.
 
 ### What it is called
 

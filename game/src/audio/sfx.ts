@@ -40,7 +40,9 @@ export type AttackShape =
   | 'beam'
   | 'eruption'
   | 'meteor'
-  | 'nova';
+  | 'nova'
+  | RegisteredShape;
+export type RegisteredShape = 'maelstrom' | 'weave' | 'cataclysm';
 
 // Which of the three base one-shot cues a single-beat shape launches with --
 // each shape maps to whichever family its motion reads closest to: the

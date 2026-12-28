@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { killTweensDeep } from '../crystals';
+import { edition } from '../../data/edition';
 import { displayScale, repaintWhenSharper } from '../displayScale';
 import { addPaintedTexture } from '../paintedTexture';
 import { css, type Ctx, type Pt } from './light';
@@ -161,6 +162,10 @@ export function carry(scene: Phaser.Scene, images: Phaser.GameObjects.Image[], s
     })
   );
 }
+
+// A guardian as it stands in this run: in its ultraquantum form once it has one.
+export type AvatarBuilder = (scene: Phaser.Scene, scale?: number) => Phaser.GameObjects.Container;
+export const guardianFigure = (scene: Phaser.Scene, avatar: AvatarBuilder, scale?: number) => edition()?.guardianForm(scene, avatar, scale) ?? avatar(scene, scale);
 
 // The two containers every avatar is made of: the outer one the caller moves,
 // and inside it one that sways a little, so that neither fights the other.

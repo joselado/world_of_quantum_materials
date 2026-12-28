@@ -1,23 +1,37 @@
 import Phaser from 'phaser';
-import { LEFT_RAIL, makeGauge } from '../scenes/battle/hud';
+import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
+import { LEFT_RAIL } from '../scenes/battle/hud';
 import { inPressGrace } from '../ui/pressGrace';
 import { fingerHeight, notePx } from '../ui/touch';
-import { ON_BUTTON, ON_PRIMARY, PLATE_BUTTON, PLATE_IDLE, PLATE_PRIMARY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER, STORY_LAVENDER_HEX } from '../ui/theme';
+import { ON_BUTTON, ON_PRIMARY, PLATE_BUTTON, PLATE_IDLE, PLATE_PRIMARY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER } from '../ui/theme';
 import { HAIR } from './rules';
 
-// The meter on the screen, at the left of the player's crystal, between its
-// nameplate and the message box. The upper plate is the meter itself, with a
-// mark at each third, and a press on it asks a question. The plate under it
-// begins the ultraquantum state, and in the state it ends it again.
+// The meter on the screen, a wheel at the left of the player's crystal. Its rim is
+// what the meter holds, in three thirds that fill from the top on around. Its middle
+// says UQ and what it holds, and a press there begins the ultraquantum state, and in
+// the state ends it again. The small round plate at its upper left asks a question.
 
-const [X, Y, WIDTH] = [LEFT_RAIL, 292, 140];
-const GAUGE = { w: 116, h: 8 };
-const GAP = 4;
+const R = 41;
+const CENTRE = { x: LEFT_RAIL + R + 1, y: 338 };
+// Where it stands while the ten guardians go around it (orbits.ts), with room for them
+// on all sides.
+export const AMONG_THE_TEN = { x: 104, y: 314 };
+const MOVE_MS = 1400;
+const RIM = 9;
+const HUB = R - RIM - 3;
 const DEPTH = 30;
 const LOCKED_ALPHA = 0.45;
+// Between two thirds, in radians.
+const SEAM = 0.09;
+const THIRD = (2 * Math.PI) / 3;
+const TURN_MS = 420;
+const FULL = 0xb78bff;
 
-// What the plates show: whether they are there at all, whether it is the player's moment, whether a question
-// can still be asked, and the state.
+const colour = (hex: string) => Phaser.Display.Color.HexStringToColor(hex).color;
+
+// What the wheel shows: whether it is there at all, whether it is the player's moment, whether a question
+// can still be asked, the state, and whether it is there for good, as the ten guardians hold it in the
+// last fight (lastFight.ts).
 export interface MeterView {
   shown: boolean;
   free: boolean;
@@ -25,41 +39,50 @@ export interface MeterView {
   level: number;
   size: number;
   inState: boolean;
+  held: boolean;
 }
 
 export class MeterChip {
-  private readonly ask: Phaser.GameObjects.Text;
+  private readonly rim: Phaser.GameObjects.Graphics;
+  private readonly hub: Phaser.GameObjects.Arc;
+  private readonly name: Phaser.GameObjects.Text;
   private readonly number: Phaser.GameObjects.Text;
-  private readonly begin: Phaser.GameObjects.Text;
-  private readonly gauge: ReturnType<typeof makeGauge>;
+  private readonly ask: Phaser.GameObjects.Arc;
+  private readonly mark: Phaser.GameObjects.Text;
+  private readonly glow: Phaser.GameObjects.Image;
   private readonly parts: Phaser.GameObjects.GameObject[];
+  // The part of the rim that is lit, which runs after what the meter holds.
+  private readonly drawn = { part: -1 };
   private last = '';
+  private readonly centre = { ...CENTRE };
 
-  constructor(scene: Phaser.Scene, onAsk: () => void, onToggle: () => void) {
-    const [labelPx, numberPx] = [notePx(scene, 12, 1.25), notePx(scene, 11, 1.25)];
-    const pad = 6;
-    const label = { fontSize: `${labelPx}px`, color: ON_BUTTON, align: 'center' };
-    this.ask = scene.add.text(X, Y, 'Fill the meter', { ...label, backgroundColor: PLATE_BUTTON, padding: { x: 4, y: pad } });
-    this.number = scene.add.text(X + WIDTH / 2, 0, '0', { fontSize: `${numberPx}px`, color: STORY_LAVENDER_HEX }).setOrigin(0.5, 0);
-    fitWidth(this.ask, WIDTH);
-    const barY = Y + this.ask.height - pad + 3;
-    this.gauge = makeGauge(scene, X + (WIDTH - GAUGE.w) / 2, barY, GAUGE.w, GAUGE.h, { fill: 0x9a6bff, shine: 0xffffff, accent: STORY_LAVENDER, margin: 2 });
-    const marks = scene.add.graphics().lineStyle(1, 0xffffff, 0.75);
-    for (const third of [1, 2]) {
-      const x = Math.round(X + (WIDTH - GAUGE.w) / 2 + (GAUGE.w * third) / 3) + 0.5;
-      marks.lineBetween(x, barY - 1, x, barY + GAUGE.h + 1);
-    }
-    this.number.setY(barY + GAUGE.h + 4);
-    const height = Math.round(this.number.y + this.number.height + 3 - Y);
-    this.ask.setFixedSize(WIDTH, height).setInteractive({ useHandCursor: true }).on('pointerdown', () => !inPressGrace() && onAsk());
-
-    this.begin = scene.add.text(X, Y + height + GAP, 'Ultraquantum', { ...label, backgroundColor: PLATE_PRIMARY, padding: { x: 4, y: pad } });
-    const tall = fingerHeight(this.begin.height);
-    this.begin.setPadding(4, Math.floor((tall - this.begin.height) / 2) + pad, 4, 0);
-    this.begin.setFixedSize(WIDTH, tall).setInteractive({ useHandCursor: true }).on('pointerdown', () => !inPressGrace() && onToggle());
-
-    this.parts = [this.ask, ...this.gauge.parts, marks, this.number, this.begin];
-    this.parts.forEach((part) => (part as Phaser.GameObjects.Text).setDepth(DEPTH));
+  constructor(private readonly scene: Phaser.Scene, onAsk: () => void, onToggle: () => void) {
+    ensureFxTextures(scene);
+    const { x, y } = CENTRE;
+    this.glow = scene.add.image(x, y, FX_TEX.glow).setDisplaySize(3.6 * R, 3.6 * R).setTint(FULL).setBlendMode(Phaser.BlendModes.ADD);
+    const ground = scene.add.circle(x, y, R + 2, 0x0b0e2a, 0.92).setStrokeStyle(1.5, STORY_LAVENDER, 0.75);
+    this.rim = scene.add.graphics({ x, y });
+    const round = (cx: number, cy: number, r: number, reach: number, text: string, press: () => void) => {
+      const plate = scene.add.circle(cx, cy, r, 0xffffff).setStrokeStyle(1.5, 0xffffff, 0.55);
+      plate.setInteractive(new Phaser.Geom.Circle(r, r, reach), Phaser.Geom.Circle.Contains);
+      plate.input!.cursor = 'pointer';
+      plate.on('pointerdown', () => !inPressGrace() && press());
+      // For the check scripts, which find a button by its text.
+      (plate as unknown as { text: string }).text = text;
+      return plate;
+    };
+    this.hub = round(x, y, HUB, R, 'wheel-state', onToggle);
+    const [namePx, numberPx] = [notePx(scene, 17, 1.15), notePx(scene, 10, 1.3)];
+    this.name = scene.add.text(x, y - 0.1 * HUB, 'UQ', { fontSize: `${namePx}px`, fontStyle: 'bold' }).setOrigin(0.5, 0.62);
+    this.number = scene.add.text(x, y + 0.46 * HUB, '0', { fontSize: `${numberPx}px` }).setOrigin(0.5, 0.5);
+    const small = fingerHeight(34) / 2;
+    // At its upper left, on the same left edge and clear of its rim.
+    const left = LEFT_RAIL + small + 1 - x;
+    const above = Math.sqrt((R + small + 5) ** 2 - left ** 2);
+    this.ask = round(x + left, y - above, small, small + 2, 'wheel-question', onAsk);
+    this.mark = scene.add.text(this.ask.x, this.ask.y, '?', { fontSize: `${notePx(scene, 19, 1.2)}px`, fontStyle: 'bold' }).setOrigin(0.5);
+    this.parts = [this.glow, ground, this.rim, this.hub, this.name, this.number, this.ask, this.mark];
+    this.parts.forEach((part) => (part as Phaser.GameObjects.Image).setDepth(DEPTH));
   }
 
   // Called every frame; draws only what is different from the last one.
@@ -67,28 +90,74 @@ export class MeterChip {
     const now = JSON.stringify(view);
     if (now === this.last) return;
     this.last = now;
-    const { shown, free, mayAsk, level, size, inState } = view;
-    this.parts.forEach((part) => (part as Phaser.GameObjects.Text).setVisible(shown));
-    this.gauge.set(level / size);
-    this.number.setText(`${Math.floor(level + HAIR)} / ${Math.round(size)}`);
-    this.ask.setBackgroundColor(mayAsk ? PLATE_BUTTON : PLATE_IDLE).setColor(mayAsk ? ON_BUTTON : REFERENCE_BLUE_GREY_HEX);
-    this.ask.setAlpha(free ? 1 : LOCKED_ALPHA);
+    const { shown, free, mayAsk, level, size, inState, held } = view;
+    this.parts.forEach((part) => (part as Phaser.GameObjects.Image).setVisible(shown));
+    this.turnTo(Phaser.Math.Clamp(level / size, 0, 1));
+    const dim = free ? 1 : LOCKED_ALPHA;
+
     const canBegin = !inState && level > HAIR;
-    this.begin
-      .setText(inState ? 'End the state' : 'Ultraquantum')
-      .setBackgroundColor(inState ? PLATE_BUTTON : canBegin ? PLATE_PRIMARY : PLATE_IDLE)
-      .setColor(inState ? ON_BUTTON : canBegin ? ON_PRIMARY : REFERENCE_BLUE_GREY_HEX)
-      .setAlpha(free ? 1 : LOCKED_ALPHA);
+    this.glow.setAlpha(inState ? 0.85 : canBegin && level >= size - HAIR ? 0.4 : 0);
+    this.hub.setFillStyle(inState ? FULL : colour(canBegin ? PLATE_PRIMARY : PLATE_IDLE)).setAlpha(held ? 1 : dim);
+    const words = inState || canBegin ? ON_PRIMARY : REFERENCE_BLUE_GREY_HEX;
+    this.name.setColor(words).setAlpha(held ? 1 : dim);
+    this.number.setText(`${Math.floor(level + HAIR)}`).setColor(words).setAlpha(held ? 1 : dim);
+
+    this.ask.setVisible(shown && !held);
+    this.mark.setVisible(shown && !held);
+    this.ask.setFillStyle(colour(mayAsk ? PLATE_BUTTON : PLATE_IDLE)).setAlpha(dim);
+    this.mark.setColor(mayAsk ? ON_BUTTON : REFERENCE_BLUE_GREY_HEX).setAlpha(dim);
+  }
+
+  // Goes to another place, all of it together.
+  moveTo(to: { x: number; y: number }) {
+    const parts = this.parts as Phaser.GameObjects.Image[];
+    let { x, y } = this.centre;
+    this.scene.tweens.add({
+      targets: this.centre,
+      ...to,
+      duration: MOVE_MS,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        const [dx, dy] = [this.centre.x - x, this.centre.y - y];
+        parts.forEach((part) => part.setPosition(part.x + dx, part.y + dy));
+        ({ x, y } = this.centre);
+      },
+    });
+  }
+
+  private turnTo(part: number) {
+    const { tweens } = this.scene;
+    tweens.killTweensOf(this.drawn);
+    if (this.drawn.part < 0) {
+      this.drawn.part = part;
+      return this.draw();
+    }
+    if (part !== this.drawn.part) tweens.add({ targets: this.drawn, part, duration: TURN_MS, ease: 'Cubic.easeOut', onUpdate: () => this.draw() });
+  }
+
+  private draw() {
+    const { part } = this.drawn;
+    const at = R - RIM / 2;
+    this.rim.clear();
+    for (let third = 0; third < 3; third++) {
+      const from = -Math.PI / 2 + third * THIRD + SEAM / 2;
+      const whole = THIRD - SEAM;
+      const lit = Phaser.Math.Clamp(3 * part - third, 0, 1);
+      const arc = (width: number, color: number, alpha: number, share: number) => {
+        if (share <= 0) return;
+        this.rim.lineStyle(width, color, alpha);
+        this.rim.beginPath();
+        this.rim.arc(0, 0, at, from, from + whole * share);
+        this.rim.strokePath();
+      };
+      arc(RIM - 2, 0x35307a, 1, 1);
+      arc(RIM - 2, lit >= 1 - HAIR ? FULL : 0x8a5cf0, 1, lit);
+      arc(2, 0xffffff, 0.6, lit);
+    }
   }
 
   destroy() {
-    this.gauge.stop();
+    this.scene.tweens.killTweensOf([this.drawn, this.centre]);
     this.parts.forEach((part) => part.destroy());
   }
-}
-
-// A label that has to stay on one line in a plate of this width.
-function fitWidth(text: Phaser.GameObjects.Text, width: number) {
-  let px = parseInt(String(text.style.fontSize), 10);
-  while (text.width > width && px > 9) text.setFontSize(`${--px}px`);
 }

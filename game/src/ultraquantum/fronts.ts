@@ -4,6 +4,7 @@ import { addCanvasTexture } from '../art/paintedTexture';
 import { ARENA_HORIZON_Y } from '../scenes/battle/arenaLand';
 import { FIELD_W } from '../scenes/battle/hud';
 import type { Stage } from './attacks';
+import { addStrip } from './strip';
 
 // Fronts of light that run out over the land and over the sky, in perspective: a
 // front is a circle that lies on the ground, or on a ceiling high above it, so it
@@ -16,10 +17,18 @@ import type { Stage } from './attacks';
 // All the fronts of one plane are one strip of triangles with one texture, so a
 // frame pays for one drawing however many of them run.
 
-// Pixels that one eye height spans at the distance of one eye height.
-const FOCUS = 450;
+// How the land is seen: the middle and the horizon on the screen, and how many
+// pixels one eye height spans at the distance of one eye height.
+export interface View {
+  x: number;
+  horizon: number;
+  focus: number;
+  // How far from the eye the light begins to fade, NEAR where it is left out.
+  near?: number;
+}
+export const ARENA_VIEW: View = { x: FIELD_W / 2, horizon: ARENA_HORIZON_Y, focus: 450 };
 // A front fades out between these two distances from the eye.
-const [NEAREST, NEAR] = [0.75, 1.2];
+export const [NEAREST, NEAR] = [0.75, 1.2];
 // How long a step along a front is: this many pixels where it is in view, and
 // within these angles anywhere.
 const STEP_PX = 26;
@@ -30,17 +39,22 @@ const STEPS = 170;
 // Two waves whose ways differ by half of it cancel.
 export const WAVELENGTH = 1.05;
 // How high the ceiling of the sky is over the eye, in eye heights.
-const CEILING = 1.15;
+export const CEILING = 1.15;
 
 export interface Spot {
   x: number;
   z: number;
 }
 // The spot of the ground that a point of the arena shows.
-export function onGround(sx: number, sy: number): Spot {
-  const z = FOCUS / Math.max(4, sy - ARENA_HORIZON_Y);
-  return { x: ((sx - FIELD_W / 2) * z) / FOCUS, z };
+export function onGround(sx: number, sy: number, view = ARENA_VIEW): Spot {
+  const z = view.focus / Math.max(4, sy - view.horizon);
+  return { x: ((sx - view.x) * z) / view.focus, z };
 }
+
+// The half of a front beyond its middle, and the half on this side of it.
+export const FAR_HALF: [number, number] = [0, Math.PI];
+export const NEAR_HALF: [number, number] = [Math.PI, 2 * Math.PI];
+const ALL_AROUND: [number, number] = [0, 2 * Math.PI];
 
 // Across a front, from its inner rim to the outer one: the colour of the attack
 // with a white core that leans outward.
@@ -86,15 +100,16 @@ export class Fronts {
     color: number,
     // How many fronts run at the same time.
     room: number,
-    // The spots the two waves come from.
+    // The spots the two waves come from. A front without a second wave has the
+    // same light all along.
     private readonly center: Spot,
-    private readonly other: Spot,
+    private readonly other: Spot | null,
     // A front of a curtain stands on the land, and its width is its height.
-    private readonly plane: 'ground' | 'sky' | 'curtain'
+    private readonly plane: 'ground' | 'sky' | 'curtain',
+    private readonly view = ARENA_VIEW
   ) {
     const across = plane === 'curtain' ? curtain : profile;
-    const points = Array.from({ length: room * STEPS }, (_, i) => ({ x: i, y: 0 }));
-    this.rope = onLand(scene.add.rope(0, 0, across(scene.textures, color), undefined, points as Phaser.Math.Vector2[]));
+    this.rope = onLand(addStrip(scene, across(scene.textures, color), room * STEPS));
     const { uv } = this.rope;
     for (let i = 0; i < uv.length; i += 4) uv.set([0.5, 0.02, 0.5, 0.98], i);
     this.clear();
@@ -108,40 +123,43 @@ export class Fronts {
   }
 
   // One front of radius `r` and this width, both in eye heights.
-  add(r: number, width: number, alpha: number) {
+  add(r: number, width: number, alpha: number, [from, to] = ALL_AROUND) {
     const { vertices, alphas } = this.rope;
     const last = alphas.length - 1;
     if (alpha <= 0.01 || r <= 0 || this.used > last - 8) return;
     this.rope.visible = true;
-    const { center, other } = this;
+    const { center, other, view } = this;
     const standing = this.plane === 'curtain';
-    const high = this.plane === 'sky' ? -FOCUS * CEILING : FOCUS;
+    const half = to - from < 2 * Math.PI;
+    const high = this.plane === 'sky' ? -view.focus * CEILING : view.focus;
     const [inner, outer] = standing ? [r, r] : [Math.max(0, r - 0.72 * width), r + 0.28 * width];
     // A curtain is tall, so it goes earlier.
-    const gone = standing ? 4 * NEAR : NEAR;
+    const gone = standing ? 4 * NEAR : view.near ?? NEAR;
     const start = this.used + 1;
     let at = start;
     const point = (rim: number, cos: number, sin: number, light: number, up = 0) => {
       const z = center.z + rim * sin;
       const near = Math.max(NEAREST, z);
-      vertices[2 * at] = FIELD_W / 2 + (FOCUS * (center.x + rim * cos)) / near;
-      vertices[2 * at + 1] = ARENA_HORIZON_Y + (high * (1 - up)) / near;
+      vertices[2 * at] = view.x + (view.focus * (center.x + rim * cos)) / near;
+      vertices[2 * at + 1] = view.horizon + (high * (1 - up)) / near;
       // Gone before it reaches the eye, and thin far away.
       alphas[at] = light * Math.min(1, Math.max(0, (z - NEAREST) / (gone - NEAREST))) * Math.min(1, 9 / near);
       at += 1;
     };
-    // Once around, with short steps where the front is near and in view.
-    for (let angle = 0, more = true; more && at < last - 1; ) {
+    // Along it, with short steps where the front is near and in view.
+    for (let angle = from, more = true; more && at < last - 1; ) {
       const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
       const [x, z] = [center.x + r * cos, center.z + r * sin];
-      const fringe = Math.cos((Math.PI * (Math.hypot(x - other.x, z - other.z) - r)) / WAVELENGTH);
-      const light = alpha * (0.12 + 0.88 * fringe * fringe);
+      const fringe = other ? Math.cos((Math.PI * (Math.hypot(x - other.x, z - other.z) - r)) / WAVELENGTH) : 1;
+      // Half a front ends softly at both sides, or a curtain would look like a box.
+      const side = half ? Math.pow(Math.abs(sin), 2.4) : 1;
+      const light = alpha * side * (0.12 + 0.88 * fringe * fringe);
       point(inner, cos, sin, light);
       point(outer, cos, sin, light, standing ? width : 0);
-      more = angle < 2 * Math.PI;
+      more = angle < to;
       const seen = z > NEAREST - 0.3 && Math.abs(x) < 2.6 * Math.max(z, NEAREST);
-      const step = seen ? Math.min(LONGEST, Math.max(SHORTEST, (STEP_PX * z) / (FOCUS * r))) : 0.05;
-      angle = Math.min(2 * Math.PI, angle + step);
+      const step = seen ? Math.min(LONGEST, Math.max(SHORTEST, (STEP_PX * z) / (view.focus * r))) : 0.05;
+      angle = Math.min(to, angle + step);
     }
     // One point more at each end leads on to the next front without a line
     // between them, and what is not used stays on the last one.

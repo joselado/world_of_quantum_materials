@@ -8,6 +8,7 @@ import { LANDMARK_PX, landmarkBox, landmarksOf, paintLandmark } from '../../art/
 import { hashSeed, seededRandom } from '../../art/colors';
 import { LANE_PX } from '../../art/perspective';
 import { airPipeline, drawPlain, mixAir } from '../../art/airPipeline';
+import type { WorldLook } from '../../ultraquantum';
 import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, projectTile } from './projection';
 
 // The parts of the overworld that are pictures and not geometry: the sky, the
@@ -57,17 +58,19 @@ export function addPainting(scene: Phaser.Scene, key: string, w: number, h: numb
 
 const SKY_H = SKYLINE_Y + 12;
 
-export function addSky(scene: Phaser.Scene, world: number, biome: Biome) {
-  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paintSky(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true }));
+export function addSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null) {
+  const paint = look?.paintSky ?? paintSky;
+  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paint(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true }));
 }
 
 // The next world's sky, over the lower part of this one's. The walk brings it in
 // (addHorizon's `follow`).
-export function addNextSky(scene: Phaser.Scene, world: number): Phaser.GameObjects.Image | null {
+export function addNextSky(scene: Phaser.Scene, world: number, look: WorldLook | null): Phaser.GameObjects.Image | null {
   const biome = BIOMES[world + 1];
   if (!biome) return null;
+  const paint = look?.paintSky ?? paintSky;
   return addPainting(scene, 'overworld-next-sky', CANVAS_W, SKY_H, (ctx) => {
-    paintSky(ctx, { world: world + 1, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y, sunless: true });
+    paint(ctx, { world: world + 1, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y, sunless: true });
     // It lies along the horizon and is gone overhead, which is still this
     // world's sky.
     ctx.globalCompositeOperation = 'destination-in';
@@ -135,15 +138,28 @@ function cutAtSkyline(image: Phaser.GameObjects.Image) {
 // How much of the air lies over something at a depth.
 const airAt = (depth: number) => 0.92 - 0.74 * Math.exp(-(depth - DRAW_DISTANCE_TILES) / 58);
 
-function addLandmarks(scene: Phaser.Scene, world: number, row: (rows: number) => Far['row']): Far[] {
+const landmarkKey = (world: number, look: WorldLook | null) => `landmark-${BIOMES[world]?.wallTheme}-${look?.tag ?? ''}`;
+
+function addLandmarks(scene: Phaser.Scene, world: number, look: WorldLook | null, row: (rows: number) => Far['row']): Far[] {
   const theme = BIOMES[world]?.wallTheme;
   const box = theme && landmarkBox(theme);
   if (!box) return [];
   const [w, h] = [Math.ceil(box.w * LANDMARK_PX), Math.ceil(box.h * LANDMARK_PX)];
   const air = airPipeline(scene);
   return landmarksOf(world, theme, gridW(), gridH()).map((at) => {
-    const key = `landmark-${theme}-${at.variant}`;
-    if (!scene.textures.exists(key)) addPaintedTexture(scene.textures, key, w, h, (ctx) => paintLandmark(ctx, theme, at.variant), { mips: true });
+    const key = `${landmarkKey(world, look)}${at.variant}`;
+    if (!scene.textures.exists(key))
+      addPaintedTexture(
+        scene.textures,
+        key,
+        w,
+        h,
+        (ctx) => {
+          paintLandmark(ctx, theme, at.variant);
+          look?.dressPicture(ctx, w, h);
+        },
+        { mips: true }
+      );
     const image = scene.add.image(0, 0, key).setVisible(false);
     if (air) image.setPipeline(air);
     return { row: row(at.rows), lane: at.lane, tall: box.h, size: at.size / LANDMARK_PX, image: image.setOrigin(w / 2 / image.width, h / image.height) };
@@ -210,14 +226,14 @@ function addMist(scene: Phaser.Scene) {
 // of the next one, each at its own place on the map, seen through the camera
 // that sees the ground. Nothing here follows the share of the route: the next
 // world grows because the player comes closer to it.
-export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.GameObjects.Image | null): Horizon {
+export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.GameObjects.Image | null, look: WorldLook | null): Horizon {
   // Those of the worlds left behind give their memory back.
   for (const key of scene.textures.getTextureKeys()) {
-    if (key.startsWith('landmark-') && ![world, world + 1].some((w) => key.startsWith(`landmark-${BIOMES[w]?.wallTheme}-`))) scene.textures.remove(key);
+    if (key.startsWith('landmark-') && ![world, world + 1].some((w) => key.slice(0, -1) === landmarkKey(w, look))) scene.textures.remove(key);
   }
   const lands = [
-    ...addLandmarks(scene, world + 1, (rows) => (view) => view.left + rows),
-    ...addLandmarks(scene, world, (rows) => (view) => rows - view.walked),
+    ...addLandmarks(scene, world + 1, look, (rows) => (view) => view.left + rows),
+    ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked),
   ];
   const mist = addMist(scene);
   const mixed = airPipeline(scene) !== null;
@@ -255,8 +271,8 @@ export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.G
 // is one of the dearest things for the graphics card of a phone.
 const SHADE_FROM = CANVAS_H / 8 + 5;
 const SHADE_STRIPS = 10;
-export function addFrameShade(scene: Phaser.Scene, tone: number) {
-  const key = `frame-shade-${tone.toString(16)}`;
+export function addFrameShade(scene: Phaser.Scene, tone: number, strength = 1) {
+  const key = `frame-shade-${tone.toString(16)}-${strength}`;
   if (!scene.textures.exists(key)) {
     const w = Math.ceil(CANVAS_W / 4);
     const h = Math.ceil(CANVAS_H / 4);
@@ -264,8 +280,8 @@ export function addFrameShade(scene: Phaser.Scene, tone: number) {
     addPaintedTexture(scene.textures, key, w, h, (ctx) => {
       const shade = ctx.createRadialGradient(w / 2, h * 0.52, SHADE_FROM, w / 2, h * 0.52, w * 0.62);
       shade.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      shade.addColorStop(0.6, `rgba(${r},${g},${b},0.1)`);
-      shade.addColorStop(1, `rgba(${r},${g},${b},0.42)`);
+      shade.addColorStop(0.6, `rgba(${r},${g},${b},${0.1 * strength})`);
+      shade.addColorStop(1, `rgba(${r},${g},${b},${0.42 * strength})`);
       ctx.fillStyle = shade;
       ctx.fillRect(0, 0, w, h);
     });

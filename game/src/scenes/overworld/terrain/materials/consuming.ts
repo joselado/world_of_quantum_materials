@@ -373,7 +373,7 @@ function quantGlow(glow: number): number {
 // fallen and the world ends at its cliff instead. A battle has none: it belongs
 // to the walk up to the pass, and half of it would lie behind the plates.
 export function eventHorizonAt(view: TerrainView): EventHorizon | null {
-  if (view.overlook || view.arena) return null;
+  if (view.overlook || view.arena || view.plan.closed || view.gate?.intoLight) return null;
   const rows = view.camY - view.plan.farEdgeRow;
   if (rows >= HOLE_REVEAL_ROWS) return null;
   const graph = graphFor(view);

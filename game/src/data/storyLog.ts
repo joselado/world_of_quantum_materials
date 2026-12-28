@@ -1,6 +1,7 @@
 import { language, say, tr, withoutArticle } from '../i18n';
 import type { LanguageId } from '../i18n';
 import { worldName } from './materials';
+import { edition } from './edition';
 import { getEpochUnlocked, allRivalsFallen, epochProgressOf } from './epochs';
 import type { Epoch } from './balance';
 import { PREMISE, STORY_BEATS, WORLD_GOAL_TEXT, FINALE_TITLE, FINALE_BODY, FINALE_STAGES, AFTER_STORY } from './story';
@@ -229,6 +230,22 @@ interface RegistryLike {
 export interface StoryLogRow {
   entry: StoryEntry;
   reached: boolean;
+  // What the Ultraquantum edition adds to a page: versions behind tabs, for what
+  // is told in another way in each epoch, and the empty page
+  // (src/ultraquantum/notebook.ts).
+  versions?: StoryVersion[];
+  empty?: boolean;
+}
+
+export interface StoryVersion {
+  tab: string;
+  title?: string;
+  body: string;
+  plate?: string;
+  reached: boolean;
+  // Short lines under each other. They are set in the size at which they fit and
+  // leave the size of the prose alone.
+  list?: boolean;
 }
 
 // Every entry in storyLog(), each paired with whether the save has actually
@@ -252,7 +269,7 @@ export function storyLogIndex(registry: RegistryLike): StoryLogRow[] {
   const defeated: Record<number, boolean>[] = [];
   for (let epoch = 1; epoch <= epochUnlocked; epoch++) defeated.push(epochProgressOf(registry, epoch as Epoch).rivalDefeated);
   const fallen = (world: number) => defeated.some((record) => !!record[world]);
-  return storyLog().map((entry) => {
+  const rows = storyLog().map((entry) => {
     const unlock = entry.unlock;
     let reached: boolean;
     switch (unlock.kind) {
@@ -271,4 +288,5 @@ export function storyLogIndex(registry: RegistryLike): StoryLogRow[] {
     }
     return { entry, reached: superposition || reached };
   });
+  return edition()?.notebookPages(rows, registry) ?? rows;
 }

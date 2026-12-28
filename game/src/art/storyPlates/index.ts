@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { edition } from '../../data/edition';
 import type { PlatePainter } from './brush';
 import { makeSlabPlate } from './slab';
 import { PLATES as ARC } from './arc';
@@ -74,7 +75,7 @@ export function storyPlateWorld(id: string): number {
 }
 
 export function hasStoryPlate(id: string | undefined): boolean {
-  return !!id && !!PLATE_PAINTERS[id];
+  return !!id && (!!PLATE_PAINTERS[id] || !!edition()?.hasPlate(id));
 }
 
 export function storyPlateIds(): string[] {
@@ -85,6 +86,8 @@ export function storyPlateIds(): string[] {
 // origin, or undefined when the chapter has none.
 export function makeStoryPlate(scene: Phaser.Scene, id: string | undefined): Phaser.GameObjects.Container | undefined {
   const paint = id ? PLATE_PAINTERS[id] : undefined;
-  if (!id || !paint) return undefined;
+  if (!id) return undefined;
+  // The chapters of the Ultraquantum edition have plates of their own, of light.
+  if (!paint) return edition()?.makePlate(scene, id);
   return makeSlabPlate(scene, id, paint, storyPlateWorld(id));
 }

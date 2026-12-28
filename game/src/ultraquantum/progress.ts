@@ -1,0 +1,143 @@
+import { DIFFICULTY_MULTIPLIERS } from '../data/balance';
+import { DEFAULT_DIFFICULTY_TIER, type DifficultyTier } from '../data/settings';
+import { newProgress, type UltraquantumProgress } from '../data/edition';
+import {
+  ANALYTIC_MOVE_IDS,
+  KONDO_MOVE_IDS,
+  MOVES,
+  MOVE_LEVEL_NAMES,
+  ULTIMATE_MOVE_IDS,
+  compatibleMoves,
+  findMaterialByName,
+  getMoveLevel,
+  getPlayerMaterial,
+  getTunedMoveClass,
+  tunedMoveDisplayName,
+} from '../data/materials';
+import { persistFromRegistry } from '../data/save';
+import type { MoveClass } from '../data/types';
+import { say, tr } from '../i18n';
+import { ATTACK_COST, ELASTIC_SCATTERING_COST, NEW_ATTACK_UPGRADE, PASSIVE_ESSENCE, PASSIVE_UPGRADE_PER_SLOT, QUANTUM_FORM_SHARE, UPGRADE_PRICE, type AttackKind, type Price } from './rules';
+import { PASSIVES } from '../data/passives';
+
+// What a run has of the edition, read and written in the registry, and what
+// follows from it for an attack of the player. The fight (battle.ts) and the
+// offers of the guardians (upgradePanel.ts) both ask here.
+
+// The multiplier of the difficulty that the player has chosen.
+export const difficultyOf = (registry: Pick<Registry, 'get'>) => DIFFICULTY_MULTIPLIERS[(registry.get('difficultyTier') as DifficultyTier) ?? DEFAULT_DIFFICULTY_TIER];
+
+interface Registry {
+  get: (key: string) => unknown;
+  set: (key: string, value: unknown) => unknown;
+}
+
+export function progressOf(registry: Pick<Registry, 'get'>): UltraquantumProgress {
+  return (registry.get('ultraquantum') as UltraquantumProgress | null) ?? newProgress();
+}
+
+export function changeProgress(registry: Registry, change: Partial<UltraquantumProgress>) {
+  registry.set('ultraquantum', { ...progressOf(registry), ...change });
+  persistFromRegistry(registry);
+}
+
+export function kindOf(moveId: string): AttackKind {
+  return ANALYTIC_MOVE_IDS.includes(moveId) ? 'analytic' : ULTIMATE_MOVE_IDS.includes(moveId) ? 'ultimate' : 'basic';
+}
+// The ability of Franklin that only the edition has: a round in the state takes
+// nothing from the meter.
+export const ELASTIC_SCATTERING = 'elasticScattering';
+
+export const isCloud = (moveId: string) => KONDO_MOVE_IDS.includes(moveId);
+
+// The name an ultraquantum form is kept under. An attack that carries a chosen
+// quasiparticle has one form for each of them, since each takes essence of its
+// own.
+export function upgradeKey(moveId: string, carrying: MoveClass): string {
+  return kindOf(moveId) === 'basic' ? moveId : `${moveId} ${carrying}`;
+}
+
+export function isUpgraded(registry: Pick<Registry, 'get'>, moveId: string): boolean {
+  return progressOf(registry).upgraded.includes(upgradeKey(moveId, getTunedMoveClass(registry, moveId)));
+}
+
+export function upgradePrice(moveId: string): Price {
+  if (isCloud(moveId)) return UPGRADE_PRICE.cloud;
+  const { qumatessence, essence } = UPGRADE_PRICE[kindOf(moveId)];
+  return { qumatessence: MOVES[moveId].cost ? qumatessence * NEW_ATTACK_UPGRADE : qumatessence, essence };
+}
+export function passivePrice(id: string): Price {
+  return { qumatessence: id === ELASTIC_SCATTERING ? ELASTIC_SCATTERING_COST : PASSIVES[id].slots * PASSIVE_UPGRADE_PER_SLOT, essence: PASSIVE_ESSENCE };
+}
+
+// The combination of essences that a cloud or a passive takes, of the
+// quasiparticles behind its physics.
+export const ESSENCES_OF: Record<string, MoveClass[]> = {
+  // Carriers of spin without charge.
+  spinScreening: ['magnon', 'spinon', 'triplon'],
+  // Carriers of charge, and the collective mode of the charge.
+  chargeScreening: ['electron', 'chargedAnyon', 'plasmon'],
+  // Modes of a broken symmetry, of the lattice, of the spins and of the amplitude.
+  symmetryCloud: ['phonon', 'magnon', 'higgs'],
+  // The electrons and the spin of the moment bind, and become heavy.
+  restoringCloud: ['electron', 'spinon', 'heavyFermion'],
+  // At the quantum critical point of a heavy fermion metal the spins fluctuate
+  // and the amplitude mode goes soft.
+  anomalousCloud: ['magnon', 'higgs', 'heavyFermion'],
+  // The electrons absorb the X-rays, and the vibrations scatter them away.
+  fractionalGuard: ['electron', 'phonon'],
+  // A spiral of spins and a wave in the lattice both give satellite peaks.
+  anyonEcho: ['magnon', 'phonon'],
+  // Vibrations scatter diffusely, and spinons give a continuum without peaks.
+  edgeCurrent: ['phonon', 'spinon'],
+  // States of an end and of an edge, whose tail into the bulk never reaches zero.
+  lastScattering: ['chiral', 'helical', 'majorana'],
+  // The plasma of the electrons reflects, and a superconductor below its gap.
+  fullReflection: ['electron', 'higgs', 'plasmon'],
+  // Quantum Hall and quantum spin Hall states, which carry a current without loss.
+  [ELASTIC_SCATTERING]: ['chiral', 'helical', 'chargedAnyon'],
+};
+
+// The level that an ultraquantum attack has earned. An ultraquantum cloud is as
+// strong as the cloud itself.
+export function quantumLevel(registry: Pick<Registry, 'get'>, moveId: string): 0 | 1 | 2 | 3 {
+  return isCloud(moveId) ? getMoveLevel(registry, moveId) : (progressOf(registry).levels[moveId] ?? 0);
+}
+
+// Whether the player is an ultraquantum crystal now, and whether the impurity in
+// it is one.
+export function isQuantumCrystal(registry: Pick<Registry, 'get'>): boolean {
+  return progressOf(registry).form === getPlayerMaterial(registry).name;
+}
+export function hasQuantumImpurity(registry: Pick<Registry, 'get'>): boolean {
+  const { impurity } = progressOf(registry);
+  return impurity !== null && impurity === registry.get('andersonDopant');
+}
+
+// An attack is the player's own when the crystal itself hosts its quasiparticle,
+// and not only the impurity in it. A cloud is always the player's own.
+export function isOwn(registry: Pick<Registry, 'get'>, moveId: string): boolean {
+  return isCloud(moveId) || compatibleMoves(getPlayerMaterial(registry)).includes(moveId);
+}
+
+// Whether the player can throw it in its ultraquantum form in the state. An
+// ordinary impurity gives the crystal only normal attacks. An ultraquantum one
+// brings the ultraquantum form of its own attacks, bought or not.
+export function throwsQuantum(registry: Pick<Registry, 'get'>, moveId: string): boolean {
+  const doped = hasQuantumImpurity(registry);
+  if (doped && impurityMoves(progressOf(registry).impurity!).includes(moveId)) return true;
+  return isUpgraded(registry, moveId) && (doped || isOwn(registry, moveId));
+}
+export const impurityMoves = (name: string): string[] => findMaterialByName(name)?.moves ?? [];
+
+// What the ultraquantum form takes from the meter.
+export function meterCost(registry: Pick<Registry, 'get'>, moveId: string): number {
+  return ATTACK_COST[kindOf(moveId)] * (isQuantumCrystal(registry) && isOwn(registry, moveId) ? QUANTUM_FORM_SHARE : 1);
+}
+
+// The name of the ultraquantum form of an attack of the player: UQ in front, and
+// Infinite cut short.
+export function quantumName(registry: Pick<Registry, 'get'>, moveId: string, level = quantumLevel(registry, moveId)): string {
+  const move = isCloud(moveId) ? tr(MOVES[moveId].name) : tunedMoveDisplayName(registry, moveId);
+  return say('UQ {move}', { move: level === 3 ? say('Inf. {move}', { move }) : level ? say('{level} {move}', { level: MOVE_LEVEL_NAMES[level], move }) : move });
+}

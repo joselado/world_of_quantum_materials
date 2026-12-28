@@ -14,6 +14,7 @@ import { FOG_CLOSE, groundFog } from './terrain/color';
 import { reliefInView, riseAt } from './terrain/relief';
 import { skyFoot } from '../../art/skyPainting';
 import { addNextSky, addSky } from './farLand';
+import type { WorldLook } from '../../ultraquantum';
 
 // The depth, as a share of the draw distance, where the road last reads clearly
 // through the ground's own fog. The opening of a pass is measured there
@@ -34,6 +35,10 @@ export interface HazeView {
   world: number;
   hazeBlend: number;
   hazeCache: Map<number, number>;
+  // The light of an ultraquantum world (src/ultraquantum/look.ts), null in any other.
+  // What is drawn on the CPU then takes `held` for its air, a colour that the look
+  // turns into the air of the frame together with all the others.
+  look?: WorldLook | null;
 }
 
 // This world's forward pass, as everything drawing it needs to see it: where
@@ -51,6 +56,8 @@ export interface GateView {
   halfTiles: number;
   /** Whether this world's rival has fallen. */
   open: boolean;
+  /** Whether a door of light stands behind the open pass (the end of the ultraquantum road). */
+  intoLight?: boolean;
   /**
    * How much of the light through an open pass is shown, 0 far from it to 1
    * near it (passReveal). The road running on through the pass and the next
@@ -98,10 +105,10 @@ export interface AtmosphereView extends HazeView {
 // Everything that follows the moving fog target is painted per frame instead
 // (drawSkyLife). The Winding Borders' clouds race, so they are objects of
 // their own.
-export function drawSky(scene: Phaser.Scene, world: number, biome: Biome): Phaser.GameObjects.Image | null {
-  addSky(scene, world, biome);
-  const next = addNextSky(scene, world);
-  if (biome.cloudDrift > 0) for (const [x, y, shape, scale] of SKY_CLOUDS) addCloud(scene, x, y, shape, scale, biome);
+export function drawSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null = null): Phaser.GameObjects.Image | null {
+  addSky(scene, world, biome, look);
+  const next = addNextSky(scene, world, look);
+  if (biome.cloudDrift > 0) for (const [x, y, shape, scale] of SKY_CLOUDS) addCloud(scene, x, y, shape, scale, biome, look?.skyTop);
   return next;
 }
 
@@ -122,9 +129,9 @@ function smoothstep(t: number): number {
 // The Winding Borders are the world this exists for: wind racing overhead while
 // the ground beneath stays perfectly still is that world's horror, and it
 // only lands if the sky is visibly the only thing moving.
-function addCloud(scene: Phaser.Scene, x: number, y: number, shape: CloudShape, scale: number, biome: Biome) {
+function addCloud(scene: Phaser.Scene, x: number, y: number, shape: CloudShape, scale: number, biome: Biome, skyTop = biome.skyTop) {
   const g = scene.add.graphics();
-  drawCloud(g, 0, 0, shape, scale, biome.skyTop);
+  drawCloud(g, 0, 0, shape, scale, skyTop);
   g.setPosition(x, y);
   const drift = biome.cloudDrift * scale;
   if (drift <= 0) return;
@@ -155,6 +162,7 @@ function addCloud(scene: Phaser.Scene, x: number, y: number, shape: CloudShape, 
 // ground's fog and everything drawn in it always agree on where the
 // atmosphere is going.
 export function hazeTarget(view: HazeView, biome: Biome): number {
+  if (view.look) return view.look.held;
   if (view.hazeBlend <= 0) return biome.fogTarget;
   const cached = view.hazeCache.get(biome.fogTarget);
   if (cached != null) return cached;
@@ -183,6 +191,7 @@ export function forwardHazeBlend(world: number, ahead: number): number {
 // to the foot of the next one's. The mist, the ground's fog and everything that
 // stands far off end in it, so land and sky meet in one colour all the way.
 export function skylineAir(view: HazeView): number {
+  if (view.look) return view.look.held;
   const own = skyFoot(view.world);
   return view.hazeBlend > 0 ? blend(own, skyFoot(view.world + 1), view.hazeBlend) : own;
 }
@@ -257,12 +266,12 @@ function skylineOf(view: AtmosphereView): number {
 // vertex by vertex (terrain/ground.ts). On a plane a row of the screen is one
 // distance, so the air over it is one ramp down the screen: its colour and how
 // much of it there is, at a height.
-function airRamp(view: AtmosphereView) {
-  const target = hazeTarget(view, view.biome);
+function airRamp(view: AtmosphereView, shown = false) {
+  const target = shown && view.look ? view.look.haze : hazeTarget(view, view.biome);
   const top = view.overlook ? Math.max(HORIZON_Y, view.overlook.lipY) : SKYLINE_Y;
   // On the skyline the ground's air is the sky's own foot, so the two meet in
   // one colour.
-  const foot = view.overlook ? target : skylineAir(view);
+  const foot = shown && view.look ? view.look.air : view.overlook ? target : skylineAir(view);
   const at = (y: number): [number, number] => {
     const scale = (y - HORIZON_Y) / (CANVAS_H - HORIZON_Y);
     const depth = scale > 0 ? (FOCAL / scale - FOCAL) / TILE_SCALE - CAMERA_BACK_TILES : DRAW_DISTANCE_TILES;
@@ -300,7 +309,7 @@ export function addGroundAir(scene: Phaser.Scene): GroundAir {
   let laid = '';
   return {
     lay(view) {
-      const { top, at, key: now } = airRamp(view);
+      const { top, at, key: now } = airRamp(view, true);
       if (now === laid) return;
       laid = now;
       const ctx = texture.context;
@@ -542,8 +551,8 @@ export function drawPassAperture(g: Phaser.GameObjects.Graphics, view: Atmospher
   // The far world's own sky and ground, read straight off the neighbour's
   // entry and never off this world's -- what makes the opening read is that
   // the palette inside it is foreign. Both drowned into the live fog target.
-  const sky = blend(gate.next.skyBottom, target, APERTURE_DROWN);
-  const ground = blend(gate.next.path, target, APERTURE_DROWN);
+  const sky = view.look ? target : blend(gate.next.skyBottom, target, APERTURE_DROWN);
+  const ground = view.look ? target : blend(gate.next.path, target, APERTURE_DROWN);
   const rowH = (foot - top) / APERTURE_ROWS;
   // Where the skyline falls as a fraction of the whole opening. The two
   // planes are one plane -- the world through the gap stands on the same

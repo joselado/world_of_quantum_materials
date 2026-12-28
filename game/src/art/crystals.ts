@@ -331,7 +331,7 @@ export interface CrystalOptions {
 // The two bodies of a fusion: each parent's own habit at hybrid scale,
 // unstretched, off centre and leaning against the other. 'spire' collapses to
 // a plain shard, since it shares the space with a second body.
-function halves(size: number, { colorA, variantA, colorB, variantB }: HybridLook) {
+export function halves(size: number, { colorA, variantA, colorB, variantB }: HybridLook) {
   const half = (color: number, variant: CrystalVariant, x: number, y: number, degrees: number) => ({
     size: size * 0.86,
     color,

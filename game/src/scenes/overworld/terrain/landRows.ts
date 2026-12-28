@@ -348,6 +348,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
   }
 
   ink.order = roadOrder(view, gy);
+  ink.road = true;
   for (let x = 0; x < cols; x++) {
     if (!isRoad(row[x])) continue;
     if (beyond && isOpen(view, gy)) continue;
@@ -374,6 +375,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
     fades(view, contour, gy, 0, true);
     rim(contour, blend(tile.biome.path, 0xffffff, 0.45));
   }
+  ink.road = false;
   return ink.take(gy);
 }
 

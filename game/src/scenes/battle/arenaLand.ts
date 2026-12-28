@@ -19,6 +19,7 @@ import { drawTerrain } from '../overworld/terrain/paint';
 import { buildTerrainPlan } from '../overworld/terrain/plan';
 import type { TerrainSource } from '../overworld/terrain/plan';
 import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, setRelief } from '../overworld/terrain/relief';
+import type { WorldLook } from '../../ultraquantum';
 import type { TerrainView } from '../overworld/terrain/types';
 import { FIELD_W, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } from './hud';
 
@@ -198,7 +199,7 @@ const arenaBiome = (biome: Biome): Biome => ({ ...biome, path: blend(biome.path,
 
 // Draws the land and what stands behind it, everything but the sky, and returns
 // the layers in their order. They are drawn once, at the moment `now`.
-export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPlace, playerColor: number, route: number[], now: number) {
+export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPlace, playerColor: number, route: number[], now: number, look: WorldLook | null = null) {
   const { camX, camY, cols, source } = clear(place);
   const { goal, entrance } = place;
   const biome = arenaBiome(source.biome);
@@ -206,17 +207,20 @@ export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPla
   const from = scene.children.length;
 
   setActiveGridDims(cols, source.walkable.length);
-  const nextSky = addNextSky(scene, world);
-  const motifs = addFastGraphics(scene);
-  const horizon = source.endsAtCliff ? null : addHorizon(scene, world, nextSky);
+  const nextSky = addNextSky(scene, world, look);
+  const layer = () => look?.layer(scene) ?? addFastGraphics(scene);
+  const motifs = layer();
+  const horizon = source.endsAtCliff ? null : addHorizon(scene, world, nextSky, look);
   const overlook = source.endsAtCliff ? scene.add.graphics() : null;
-  const gfx = addLandLayer(scene);
-  const standing = addFastGraphics(scene);
-  const front = addFastGraphics(scene);
+  const gfx = look?.layer(scene) ?? addLandLayer(scene);
+  const standing = layer();
+  const front = layer();
 
   setActiveGridDims(source.walkable[0].length, source.walkable.length);
   const plan = buildTerrainPlan({ ...source, biome });
   setRelief(gfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(plan, neighboursOf(world, source.endsAtCliff), reliefSeed(place.source.walkable, world), { x: camX, y: camY }) : null, camX, camY);
+  const hazeBlend = forwardHazeBlend(world, ahead);
+  look?.follow({ ahead, hazeBlend, camX, camY, now });
   const view: TerrainView = {
     gfx,
     standing,
@@ -232,15 +236,16 @@ export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPla
     midTile: { x: 0, y: -DRAW_DISTANCE_TILES },
     playerColor,
     now,
-    hazeBlend: forwardHazeBlend(world, ahead),
+    hazeBlend,
     ahead,
     hazeCache: new Map(),
+    look,
     // Shut, and in the last world with no road beyond it.
-    gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: false, reveal: 0, next: BIOMES[world + 1] ?? null },
+    gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: false, reveal: 0, next: BIOMES[world + 1] ?? (look && biome) },
     route,
     overlook: source.endsAtCliff ? overlookAt(camX, camY, goal) : null,
   };
-  const air = skylineAir(view);
+  const air = look?.air ?? skylineAir(view);
   horizon?.follow({ lane: camX - (cols - 1) / 2, walked: entrance - camY, left: camY - goal.y, ahead, air, now });
   drawSkyMotifs(motifs, view);
   if (overlook) drawOverlook(overlook, view, dropOf(biome.wallTheme));

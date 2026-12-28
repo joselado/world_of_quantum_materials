@@ -44,6 +44,8 @@ import {
   enemyStatsForWorld,
   ANALYTIC_MOVE_IDS,
   ULTIMATE_MOVE_IDS,
+  RIVAL_ANALYTIC_IDS,
+  RIVAL_ULTIMATE_IDS,
   KONDO_MOVE_IDS,
   SCREENING_CHANNELS,
   KONDO_MOVE_BY_CLOUD,
@@ -61,6 +63,7 @@ import {
   battleStakeForWorld,
   resolveHitDamage,
   MISMATCH_MULTIPLIER,
+  MOVE_LEVEL_MULTIPLIERS,
   PHONON_ONLY_STAT_CEILING,
   FRACTIONAL_GUARD_DAMAGE_MULT,
   ANYON_ECHO_FRACTION,
@@ -105,9 +108,8 @@ import { PASSIVES, allActivePassiveIds, builtInPassiveIds, passiveName } from '.
 import { materialBlurbFor } from '../data/materialdex';
 import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestions } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
-import { edition } from '../data/edition';
-import type { UltraquantumProgress } from '../data/edition';
-import type { UltraquantumBattle } from '../ultraquantum';
+import { edition, type WorldLight } from '../data/edition';
+import type { UltraquantumBattle, WorldLook } from '../ultraquantum';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, Move, MoveClass, Stats } from '../data/types';
 import { music } from '../audio/music';
@@ -206,6 +208,11 @@ const FROZEN_NOW = 2620;
 // move menu under them goes live (standFinaleForm).
 const VICTORY_DISMISS_GRACE_MS = 400;
 
+// How large the rings behind the golem of a portal are, and how far over its middle
+// they are centred.
+const PORTAL_RINGS_PX = 250;
+const PORTAL_RINGS_RISE = 60;
+
 // How long the sound of the quiz answer waits once the arena is built, so that
 // it falls with the fire it belongs to and not under the cover of facets that
 // is still lifting (ui/sceneChange.ts).
@@ -234,6 +241,8 @@ type StatusKind = KondoCloud;
 interface ActiveStatus {
   kind: StatusKind;
   turnsLeft: number;
+  // Raised in its ultraquantum form, so it holds against ultraquantum hits too.
+  ultraquantum?: boolean;
 }
 
 // Deliberately terse (one short clause, no second sentence) -- the log line
@@ -438,6 +447,14 @@ interface BattleInitData {
   place?: ArenaPlace;
   // A fight by the rules of the Ultraquantum edition (src/ultraquantum/).
   ultraquantum?: boolean;
+  // The light of the ultraquantum world it stands in. Without one the arena is the
+  // original world.
+  light?: WorldLight | null;
+  // The opponent is the AI guardian of the world, met on the road or in the last
+  // Lab, and `wild` is the crystal whose attacks it throws.
+  guardian?: 'road' | 'lab' | 'last';
+  // The golem of one of Bloch's portals, by the name of the hybrid that it is made of.
+  portal?: string;
   // The scene to go to from the summary, the world of the fight unless said.
   after?: string;
 }
@@ -454,6 +471,11 @@ interface OpponentAction {
   name?: string;
   // Thrown in its ultraquantum form.
   ultraquantum?: boolean;
+  // Of an AI guardian: a level like the ones of Feynman, a share of the strength
+  // of the attack, and what is said when it throws nothing in this swing.
+  level?: 0 | 1 | 2 | 3;
+  power?: number;
+  waits?: string;
 }
 
 // How the move menu writes the ultraquantum form of an attack: the id of the
@@ -475,6 +497,7 @@ export class BattleScene extends Phaser.Scene {
   private place?: ArenaPlace;
   private attackMultiplier = 1;
   private isRival = false;
+  private portal?: string;
   // Which pass over the worlds this run is on (data/balance.ts's Epoch),
   // read off the registry in create(): scales the opponent's stats and the
   // stake, and decides whether a rival throws the quiz-gated moves.
@@ -557,7 +580,7 @@ export class BattleScene extends Phaser.Scene {
   // an ordinary move runs while that move's effect is still on screen), and
   // a thunk keeps tracking the crystal that's actually there.
   private playerAnchor: EffectAnchor = followAnchor(() => this.playerCrystal);
-  private opponentAnchor: EffectAnchor = followAnchor(() => this.opponentCrystal);
+  private opponentAnchor: EffectAnchor = followAnchor(() => this.uq?.last?.striker ?? this.opponentCrystal);
   private logText!: Phaser.GameObjects.Text;
   // The panel the log line is written on, as wide as the line may get and as
   // tall as the line is (setLogText).
@@ -597,6 +620,8 @@ export class BattleScene extends Phaser.Scene {
   private pendingPlayerMove: { moveId: string | null; bonusMultiplier: number; ultraquantum: boolean } | null = null;
   // The rules of the Ultraquantum edition for this fight, null for any other.
   private uq: UltraquantumBattle | null = null;
+  // What that light paints (src/ultraquantum/look.ts), null in the original world.
+  private look: WorldLook | null = null;
   private after = 'Overworld';
   private buffCastThisRound = { player: false, enemy: false };
   // Kondo's status effects (§5) -- battle-ephemeral only, reset fresh in
@@ -636,6 +661,11 @@ export class BattleScene extends Phaser.Scene {
     return this.adaptedForm ?? this.wild;
   }
 
+  // Whether the opponent hosts this quasiparticle as it stands.
+  private opponentHosts(carried: MoveClass): boolean {
+    return this.uq?.last?.hosts(carried) ?? canHost(this.opponentView().type, carried);
+  }
+
   // How the combat log names the opponent. An ordinary encounter is a
   // specimen met in the field, so it is "Wild <compound>", matching the
   // opening line's own "A wild <compound> appeared!"; a rival is a named
@@ -643,7 +673,7 @@ export class BattleScene extends Phaser.Scene {
   // way its own opening line ("<name> blocks the way onward!") does.
   private opponentLabel(): string {
     const name = this.opponentView().name;
-    return this.isRival ? tr(name) : say('Wild {name}', { name });
+    return this.isRival || this.uq?.foe ? tr(name) : say('Wild {name}', { name });
   }
 
   init(data: BattleInitData) {
@@ -652,26 +682,36 @@ export class BattleScene extends Phaser.Scene {
     this.place = data.place;
     this.attackMultiplier = data.attackMultiplier ?? 1;
     this.isRival = data.isRival ?? false;
+    this.portal = data.portal;
     this.after = data.after ?? 'Overworld';
-    const progress = this.game.registry.get('ultraquantum') as UltraquantumProgress | null;
     const extended = edition();
-    this.uq = data.ultraquantum && extended && progress ? new extended.UltraquantumBattle(progress) : null;
+    // The permanent state is the player's on the original road too, against an
+    // enemy that stays as it is there.
+    this.uq =
+      extended && (data.ultraquantum || extended.stateIsPermanent(this.game.registry))
+        ? new extended.UltraquantumBattle(this.game.registry, this.world, data.guardian, !!data.ultraquantum, data.portal)
+        : null;
+    if (this.uq?.foe) this.wild = this.uq.foe.crystal;
+    this.look = (data.light && extended?.lookOf(this, this.world, data.light)) || null;
   }
 
   create() {
-    music.play(`battle:${this.world}`);
+    const last = this.uq?.last;
+    music.play(last?.score ?? `battle:${this.world}`);
     // Resolved before drawBackground() (which anchors the opponent's ground
     // shadow off this) and before the opponent's name/bar row below (which
     // anchors off this.opponentPos.x) -- a rival fight's opponent is that
     // world's boss, rendered bigger and at a different position than an
     // ordinary wild encounter (see BOSS_OPPONENT_POS/BOSS_CRYSTAL_SIZE).
-    this.opponentPos = this.isRival ? BOSS_OPPONENT_POS : OPPONENT_POS;
+    this.opponentPos = this.uq?.foe?.at ?? (this.isRival ? BOSS_OPPONENT_POS : OPPONENT_POS);
     // Also before drawBackground(): the land of the late worlds takes the
     // player's own colour, and Phaser
     // reuses this scene instance, so reading it any later would paint the
     // previous battle's form -- or none at all, in a session's first fight.
     this.playerMaterial = getPlayerMaterial(this.game.registry);
     this.drawBackground();
+    // The rings of the portal stand behind its golem.
+    if (this.portal) this.arena(edition()!.makePortal(this, PORTAL_RINGS_PX).setPosition(this.opponentPos.x, this.opponentPos.y - PORTAL_RINGS_RISE));
 
     this.playerStats = getPlayerStats(this.game.registry);
 
@@ -696,15 +736,17 @@ export class BattleScene extends Phaser.Scene {
     // opponent's side either -- `superpositionEnemyStats` (still scaled by
     // the same difficulty tier) replaces the per-world climb with one flat,
     // representative value shared by every world.
-    const encounterFactor = this.isRival ? 1 : rollEncounterFactor();
+    const { foe, quantumEnemy } = this.uq ?? {};
+    const encounterFactor = this.isRival || foe ? 1 : rollEncounterFactor();
     const difficultyTier = (this.game.registry.get('difficultyTier') as DifficultyTier) ?? DEFAULT_DIFFICULTY_TIER;
     const superposition = !!this.game.registry.get('superpositionMode');
     // The epoch (data/balance.ts) is a second multiplier on the same curve,
     // stacked on the tier's.
-    this.epoch = clampEpoch(this.game.registry.get('epoch'));
+    // An ultraquantum fight has numbers of its own.
+    this.epoch = quantumEnemy ? DEFAULT_EPOCH : clampEpoch(this.game.registry.get('epoch'));
     const statMultiplier = DIFFICULTY_MULTIPLIERS[difficultyTier] * epochStatMultiplier(this.epoch);
-    const baseEnemyStats = this.uq
-      ? this.uq.enemyStats(DIFFICULTY_MULTIPLIERS[difficultyTier])
+    const baseEnemyStats = quantumEnemy
+      ? this.uq!.enemyStats(DIFFICULTY_MULTIPLIERS[difficultyTier])
       : superposition
       ? superpositionEnemyStats(statMultiplier)
       : enemyStatsForWorld(this.world, statMultiplier);
@@ -731,7 +773,7 @@ export class BattleScene extends Phaser.Scene {
     this.opponentMaxHp = this.isRival
       ? rivalHpForWorld(this.world, this.epoch)
       : Math.round(wildHpForWorld(this.world, this.epoch) * encounterFactor);
-    if (this.uq) this.opponentMaxHp *= this.uq.enemyLife;
+    if (quantumEnemy) this.opponentMaxHp = this.uq!.enemyLife(this.opponentMaxHp, this.isRival);
 
     // World 10's rival mirrors the player's own current type from turn one
     // (literalizing "a model of you" immediately, not just once it first
@@ -739,11 +781,13 @@ export class BattleScene extends Phaser.Scene {
     // transmutation actually fires (checkEndOrContinue, resolveHit below),
     // and its name for the whole fight.
     this.adaptedForm =
-      this.isRival && this.world === 10
+      this.isRival && this.world === 10 && !last && (this.uq?.atGate ?? true)
         ? { ...this.wild, type: this.playerMaterial.type }
         : null;
     this.finaleStage = this.adaptedForm ? 1 : 0;
     this.finalePool = this.adaptedForm ? [...this.wild.moves] : [];
+    // An AI guardian goes by its own name, whatever crystal it stands for.
+    if (foe) this.adaptedForm = { ...foe.crystal, name: foe.name };
     this.battleOver = false;
     this.lastOpponentMoveId = null;
 
@@ -756,7 +800,7 @@ export class BattleScene extends Phaser.Scene {
     // it later reshapes into) never does: it is a model of a material, not a
     // fused one.
     this.playerActivePassives = new Set([...builtInPassiveIds(this.playerMaterial), ...allActivePassiveIds(this.game.registry)]);
-    this.opponentActivePassives = new Set(builtInPassiveIds(this.wild));
+    this.opponentActivePassives = foe?.passives() ?? new Set(builtInPassiveIds(this.portal ? { name: this.portal } : this.wild));
     // Franklin's ground halos (art/passiveHalos.ts), one per active Franklin
     // passive (`id in PASSIVES` -- a built-in passive has no halo of its own,
     // a hybrid's additive glow already being its aura) painted around the
@@ -808,17 +852,19 @@ export class BattleScene extends Phaser.Scene {
     this.moveMenu = undefined;
     this.scrim = undefined;
     this.sampledName = '';
-    this.adaptedAs = null;
+    this.adaptedAs = foe?.crystal.name ?? null;
 
     // The arena's own light, on both crystals.
-    const { rim } = getBiome(this.world);
+    const { rim } = this.look ?? getBiome(this.world);
 
     // A rival fight's opponent is that world's boss -- render it with the
     // same gigantic, multi-shard look it has standing at the goal tile in
     // the overworld (art/boss.ts's makeBossCrystal), not the plain shared
     // makeCrystal() every ordinary wild encounter uses.
     this.opponentCrystal = this.arena(
-      this.isRival
+      foe
+        ? foe.figure(this, (ground) => this.arena(ground))
+        : this.isRival
         ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP, learned: this.learned() })
         : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents, rim })
     );
@@ -856,7 +902,7 @@ export class BattleScene extends Phaser.Scene {
     this.currentMoveIds = getBattleMoves(this.game.registry);
     this.drawPlayerPlate();
 
-    const openingLine = say(this.isRival ? '{name} blocks the way onward!' : 'A wild {name} appeared!', { name: this.wild.name });
+    const openingLine = foe?.opening() ?? say(this.portal ? '{name} stands in the rings!' : this.isRival ? '{name} blocks the way onward!' : 'A wild {name} appeared!', { name: this.wild.name });
     this.logFrame = addPanelFrame(this, LOG_X, LOG_Y, LOG_WRAP_WIDTH, 32, MENU_BORDER, { radius: 12, big: false }).setOrigin(0, 0);
     this.logText = this.add.text(LOG_X, LOG_Y, '', {
       fontSize: fontPx(this, 14),
@@ -906,7 +952,49 @@ export class BattleScene extends Phaser.Scene {
       arena: (obj) => this.arena(obj),
       liftField: (ms, color, strength) => this.liftField(ms, color, strength),
       backdrop: this.backdropImage!,
-      hudApart: (on) => (on ? this.splitHud() : this.mergeCameras()),
+      hudApart: (on) => (on ? this.splitHud() : this.arenaZoom === 1 && this.mergeCameras()),
+      askQuestion: (title, { prompt, correct, incorrect }, onPick) =>
+        this.renderQuestionPanel({ title, titleColor: STORY_LAVENDER_HEX, prompt, options: [{ text: correct, correct: true }, { text: incorrect, correct: false }], onPick }),
+      setFoeLife: (life) => {
+        this.opponentHp = life;
+        this.updateBars();
+      },
+      become: (crystal) => {
+        this.wild = crystal;
+        this.adaptedForm = { ...crystal, name: this.opponentView().name };
+        this.adaptedAs = crystal.name;
+        this.drawMoveMenu(this.currentMoveIds);
+        this.drawTurnPreview();
+      },
+      raiseCloud: (kind, ultraquantum) => {
+        this.setStatus(false, { kind, turnsLeft: STATUS_DURATION, ultraquantum });
+        return raiseClause(false, this.opponentView().name, kind);
+      },
+      newPlate: () => {
+        this.opponentActivePassives = this.uq?.foe?.passives() ?? this.opponentActivePassives;
+        this.drawOpponentPlate();
+        this.updateBars();
+        this.renderStatusLabel(false);
+      },
+      wait: (ms, then) => this.time.delayedCall(ms, then),
+      last: {
+        stand: (...form) => this.standLastForm(...form),
+        become: (form) => {
+          this.adaptedForm = form;
+          this.drawMoveMenu(this.currentMoveIds);
+          this.drawTurnPreview();
+        },
+        glow: (then) => this.playTransmuteGlow(then),
+        life: () => ({ left: this.opponentHp, whole: this.opponentMaxHp }),
+        setLife: (left) => {
+          this.opponentHp = left;
+          this.updateBars();
+        },
+        mendPlayer: (share) => {
+          this.playerHp = Math.min(this.playerMaxHp, this.playerHp + share * this.playerMaxHp);
+          this.updateBars();
+        },
+      },
     });
     // The move menu comes up where the encounter panel had its answers.
     armPressGrace(SCENE_GRACE_MS);
@@ -1281,13 +1369,13 @@ export class BattleScene extends Phaser.Scene {
   private moveButtonContent(moveId: string): { text: string; value: string; color: string } {
     if (this.uq && moveId.startsWith(UQ)) {
       const id = moveId.slice(UQ.length);
-      const advantage = !canHost(this.opponentView().type, getTunedMoveClass(this.game.registry, id));
-      return { text: this.uq.nameOf(true, id, this.game.registry), value: this.uq.worth(id, advantage), color: advantage ? '#ffaa44' : STORY_LAVENDER_HEX };
+      const advantage = this.uq.advantage(id, (carried) => this.opponentHosts(carried));
+      return { text: this.uq.nameOf(true, id, ''), value: this.uq.worth(id, advantage), color: advantage ? '#ffaa44' : STORY_LAVENDER_HEX };
     }
     if (KONDO_MOVE_IDS.includes(moveId)) {
       return { text: moveDisplayName(this.game.registry, moveId), value: say('{n} turns', { n: STATUS_DURATION }), color: STATUS_PILL_COLOR };
     }
-    const mismatch = !canHost(this.opponentView().type, getTunedMoveClass(this.game.registry, moveId));
+    const mismatch = !this.opponentHosts(getTunedMoveClass(this.game.registry, moveId));
     let stars = '';
     let color = ON_BUTTON;
     if (ANALYTIC_MOVE_IDS.includes(moveId)) {
@@ -1586,27 +1674,39 @@ export class BattleScene extends Phaser.Scene {
   // shade at the frame's corners stay live above it.
   private drawBackground() {
     const biome = getBiome(this.world);
+    const lastArena = this.uq?.last?.arena(this);
+    if (lastArena) {
+      this.backdropImage = this.arena(lastArena);
+      this.drawArenaShadows();
+      return;
+    }
     const paintedFrom = this.children.length;
     const frame = { world: this.world, biome, x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, horizonY: ARENA_HORIZON_Y, sunX: ARENA_SUN_X };
-    this.arenaPainting('arena-sky', -OVERSCAN_Y, OVERSCAN_Y + ARENA_HORIZON_Y + 14, (ctx) => paintSky(ctx, { ...frame, top: -OVERSCAN_Y }));
-    const stars = this.arena(this.add.graphics());
-    const { layers, air, horizonY } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, (this.game.registry.get('visitedWorlds') as number[]) ?? [], FROZEN_NOW);
+    this.arenaPainting('arena-sky', -OVERSCAN_Y, OVERSCAN_Y + ARENA_HORIZON_Y + 14, (ctx) => (this.look?.paintSky ?? paintSky)(ctx, { ...frame, top: -OVERSCAN_Y }));
+    const stars = this.arena(this.look?.layer(this) ?? this.add.graphics());
+    const { layers, air, horizonY } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, (this.game.registry.get('visitedWorlds') as number[]) ?? [], FROZEN_NOW, this.look);
     for (const layer of layers) this.arena(layer);
     // The star network that the last four worlds carry (art/stars.ts), out to the
     // edge of what a pulled-back camera sees.
-    drawStarNetwork({ g: stars, world: this.world, horizonY, now: FROZEN_NOW, ...ARENA_SKY, target: air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
+    drawStarNetwork({ g: stars, world: this.world, horizonY, now: FROZEN_NOW, ...ARENA_SKY, target: this.look?.held ?? air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
     this.backdropImage = this.arena(
       bakeLayers(this, BACKDROP_TEXTURE, this.children.list.slice(paintedFrom), { x: ARENA_X0, y: -OVERSCAN_Y, w: ARENA_W, h: FIELD_H + OVERSCAN_Y * 2 }, ARENA_ZOOM_OUT)
     );
     this.drawArenaHaze(air, horizonY);
-    addFrameShade(this, biome.skyTop).setDepth(0);
-    this.softShadow(this.opponentPos.x, this.opponentPos.y + SHADOW_DROP, 150, 40);
+    addFrameShade(this, this.look?.shade.color ?? biome.skyTop, this.look?.shade.strength).setDepth(0);
+    this.drawArenaShadows();
+  }
+
+  private opponentShadow: Phaser.GameObjects.Image | null = null;
+  private drawArenaShadows() {
+    // An AI guardian brings the light it stands in.
+    if (!this.uq?.foe) this.opponentShadow = this.softShadow(this.opponentPos.x, this.opponentPos.y + SHADOW_DROP, 150, 40);
     this.softShadow(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, 172, 46);
   }
 
   // The shadow under a crystal: dark at the point it hovers over and gone at
   // its edge.
-  private softShadow(x: number, y: number, w: number, h: number) {
+  private softShadow(x: number, y: number, w: number, h: number): Phaser.GameObjects.Image {
     if (!this.textures.exists('soft-shadow')) {
       addPaintedTexture(this.textures, 'soft-shadow', 256, 64, (ctx) => {
         ctx.scale(1, 0.25);
@@ -1619,7 +1719,7 @@ export class BattleScene extends Phaser.Scene {
         ctx.fillRect(0, 0, 256, 256);
       });
     }
-    this.arena(this.add.image(x, y, 'soft-shadow').setDisplaySize(w, h));
+    return this.arena(this.add.image(x, y, 'soft-shadow').setDisplaySize(w, h));
   }
 
   // A painting laid across the whole arena, from `y` down.
@@ -1678,7 +1778,9 @@ export class BattleScene extends Phaser.Scene {
     this.opponentPlate?.destroy();
     const plateScale = Math.min(fontScale(this), 1.5);
     const passiveText = passivePillText(this.opponentActivePassives);
-    if (this.isRival) {
+    if (this.uq?.foe) {
+      this.opponentPlate = this.uq.foe.plate(this, fontScale(this));
+    } else if (this.isRival) {
       this.opponentPlate = drawBossBar(this, {
         name: this.opponentView().name,
         namePx: Math.round(15 * plateScale),
@@ -1798,10 +1900,13 @@ export class BattleScene extends Phaser.Scene {
       // inside it, so only the reference needs dropping here; the rebuild
       // below re-raises the aura on the new body if a cloud is active.
       this.opponentScreeningAura = null;
+      this.uq?.bodyGoes();
       killTweensDeep(this, this.opponentCrystal);
       this.opponentCrystal.destroy(true);
       this.opponentCrystal = this.arena(makeBossCrystal(this, BOSS_CRYSTAL_SIZE, newForm.color, newForm.variant, { footDrop: SHADOW_DROP, learned: this.learned() }));
       this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
+      // Its whirl keeps one light in every form, which is painted already.
+      this.uq?.newBody(this.opponentCrystal, this.wild.color);
       this.flashHit(this.opponentCrystal);
 
       // The plate stands: every form goes by the same name, and its bar is
@@ -1904,7 +2009,10 @@ export class BattleScene extends Phaser.Scene {
   // sized to its body and a wild's plate over its head: an ordinary wild,
   // the rival golem, or the finale's record or cloud.
   private opponentExtent(): { headRise: number; footDrop: number } {
+    if (this.uq?.foe) return this.uq.foe.extent;
     if (!this.isRival) return { headRise: WILD_HEAD_RISE, footDrop: 0 };
+    const last = this.uq?.last?.extent();
+    if (last) return last;
     if (this.finaleStage === 2) return { headRise: MODEL_HEAD_RISE, footDrop: MODEL_FOOT_DROP };
     if (this.finaleStage === 3) return { headRise: SMOKE_HEAD_RISE, footDrop: SMOKE_FOOT_DROP };
     return { headRise: BOSS_HEAD_RISE, footDrop: BOSS_FOOT_DROP };
@@ -1913,7 +2021,8 @@ export class BattleScene extends Phaser.Scene {
   // Which figure the turn row's opponent icons carry (hud.ts's
   // drawTurnPreview): the same one standing on the field.
   private opponentIconKind(): OpponentIcon {
-    if (!this.isRival) return 'crystal';
+    if (!this.isRival || this.uq?.last?.stage === 3) return 'crystal';
+    if (this.uq?.last?.stage === 2) return 'quantum';
     if (this.finaleStage === 2) return 'model';
     if (this.finaleStage === 3) return 'quantum';
     return 'golem';
@@ -1933,9 +2042,10 @@ export class BattleScene extends Phaser.Scene {
   // every other story screen when the Settings station has them off.
   private advanceFinaleStage() {
     const next = (this.finaleStage + 1) as 2 | 3;
-    const stage = finaleStageFor(next, storyLength(this.game.registry));
+    const road = this.uq?.quantumEnemy ? this.uq : null;
+    const stage = road?.stageText(next) ?? finaleStageFor(next, storyLength(this.game.registry));
     const fallen = this.opponentView().name;
-    this.setLogText(say(next === 2 ? '{name} goes still and comes apart. Nothing anneals.' : '{name} breaks along no grain, and the pass is not empty.', { name: fallen }));
+    this.setLogText(road?.stageTurns(next, fallen) ?? say(next === 2 ? '{name} goes still and comes apart. Nothing anneals.' : '{name} breaks along no grain, and the pass is not empty.', { name: fallen }));
     this.setStatus(false, null);
     this.playTransmuteGlow(() => {
       this.opponentCrystal.setVisible(false);
@@ -1954,7 +2064,8 @@ export class BattleScene extends Phaser.Scene {
   // The colour of what The Adapted is a model of, which runs through its body
   // (art/boss.ts); no other rival has one.
   private learned() {
-    return this.world === 10 ? this.playerMaterial.color : undefined;
+    if (this.portal) return edition()?.golemColors(this.portal)?.colorB;
+    return this.finaleStage || this.uq?.last ? this.playerMaterial.color : undefined;
   }
 
   // The next stage takes the field. Stage 2, The Model of You, is the
@@ -1987,6 +2098,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.opponentScreeningAura = null;
+    this.uq?.bodyGoes();
     killTweensDeep(this, this.opponentCrystal);
     this.opponentCrystal.destroy(true);
     const view = this.opponentView();
@@ -2025,22 +2137,16 @@ export class BattleScene extends Phaser.Scene {
       if (this.backdropImage) this.children.moveTo(reach, this.children.getIndex(this.backdropImage) + 1);
     }
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
+    this.uq?.newBody(this.opponentCrystal, view.color);
     this.flashHit(this.opponentCrystal);
     this.liftField(160, 0xe6dcff, 0.4);
 
-    this.opponentMaxHp = finaleStageHp(stage, this.world, this.epoch);
+    this.opponentMaxHp = this.uq?.quantumEnemy ? this.uq.stageLife(stage) : finaleStageHp(stage, this.world, this.epoch);
     this.opponentHp = this.opponentMaxHp;
     this.playerHp = this.playerMaxHp;
     this.game.registry.set('playerHp', this.playerHp);
     persistFromRegistry(this.game.registry);
-    this.setStatus(true, null);
-    this.setStatus(false, null);
-    this.buffCastThisRound = { player: false, enemy: false };
-    this.roundSlots = [];
-    this.roundSlot = 0;
-    this.playerLastSlot = -1;
-    this.enemyLastSlot = -1;
-    this.pendingPlayerMove = null;
+    this.clearRound();
 
     if (stage === 3) this.settleArenaZoom(QUANTUM_SETTLE_MS);
     else this.drawOpponentPlate();
@@ -2058,6 +2164,43 @@ export class BattleScene extends Phaser.Scene {
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       this.turnLock = false;
     });
+  }
+
+  // A stage begins: no cloud on either side, and a round to be laid out.
+  private clearRound() {
+    this.setStatus(true, null);
+    this.setStatus(false, null);
+    this.buffCastThisRound = { player: false, enemy: false };
+    this.roundSlots = [];
+    this.roundSlot = 0;
+    this.playerLastSlot = -1;
+    this.enemyLastSlot = -1;
+    this.pendingPlayerMove = null;
+  }
+
+  // The next form of the last fight of the Ultraquantum edition takes the field
+  // (src/ultraquantum/lastFight.ts): its body at its place, both lives full, and
+  // the arena at its zoom.
+  private standLastForm(form: Material, body: Phaser.GameObjects.Container, at: { x: number; y: number }, life: number, zoom: number, ms: number) {
+    this.adaptedForm = form;
+    this.opponentPos = at;
+    this.opponentScreeningAura = null;
+    if (this.opponentCrystal.active) {
+      this.uq?.bodyGoes();
+      killTweensDeep(this, this.opponentCrystal);
+      this.opponentCrystal.destroy(true);
+    }
+    this.opponentShadow?.setVisible(false);
+    this.opponentCrystal = body;
+    this.opponentMaxHp = life;
+    this.opponentHp = life;
+    this.playerHp = this.playerMaxHp;
+    this.clearRound();
+    this.arenaZoom = zoom;
+    this.settleArenaZoom(ms);
+    this.drawMoveMenu(this.currentMoveIds);
+    this.drawTurnPreview();
+    this.time.delayedCall(ms, () => (this.turnLock = false));
   }
 
   // What of The Quantum Adapted lies around the fight (art/quantumReach.ts);
@@ -2208,6 +2351,13 @@ export class BattleScene extends Phaser.Scene {
     return { fasterIsPlayer, fasterHits };
   }
 
+  // The slots of one round, true for the player's.
+  private roundPattern(): boolean[] {
+    const { fasterIsPlayer, fasterHits } = this.currentHitOrder();
+    const slots = [...Array<boolean>(fasterHits).fill(fasterIsPlayer), !fasterIsPlayer];
+    return this.uq?.last?.slots(slots) ?? slots;
+  }
+
   // Redraws the small "Turns" preview row in the field's top-left corner
   // (`TURN_PREVIEW_X/Y`): the next `TURN_PREVIEW_LENGTH` slots in order. The
   // leading icons are the current round's own remaining slots, read straight
@@ -2236,10 +2386,7 @@ export class BattleScene extends Phaser.Scene {
   // A row that would come out the same is left standing: a pick asks for it
   // again on the very frame its attack starts.
   private drawTurnPreview() {
-    const { fasterIsPlayer, fasterHits } = this.currentHitOrder();
-    const roundPattern: boolean[] = [];
-    for (let i = 0; i < fasterHits; i++) roundPattern.push(fasterIsPlayer);
-    roundPattern.push(!fasterIsPlayer);
+    const roundPattern = this.roundPattern();
     const remaining = this.roundSlots.slice(this.roundSlot);
     const sequence = Array.from({ length: TURN_PREVIEW_LENGTH }, (_, i) =>
       i < remaining.length ? remaining[i] : roundPattern[(i - remaining.length) % roundPattern.length]
@@ -2297,6 +2444,13 @@ export class BattleScene extends Phaser.Scene {
   // Analytic moves are only ever thrown at the epoch before; an opponent's
   // Ultimate never fizzles.
   private opponentAction(): OpponentAction {
+    if (this.uq?.foe) {
+      const action = this.uq.foe.action();
+      this.lastOpponentMoveId = action.moveId;
+      return action;
+    }
+    const last = this.uq?.last;
+    if (last) return { moveId: (this.lastOpponentMoveId = last.action(this.opponentView())), bonusMultiplier: 1, ultraquantum: true, power: last.strength };
     const moves = this.finaleStage ? this.finalePool : this.wild.moves;
     const phononOnly =
       this.world === 1 && Object.values(this.playerStats).every((v) => v < PHONON_ONLY_STAT_CEILING);
@@ -2318,20 +2472,21 @@ export class BattleScene extends Phaser.Scene {
 
     let action: OpponentAction;
     if (this.finaleStage === 3 && this.epoch >= QUANTUM_ULTIMATE_EPOCH && Math.random() < QUANTUM_ULTIMATE_CHANCE) {
-      action = tuned(Phaser.Utils.Array.GetRandom(ULTIMATE_MOVE_IDS), 1);
+      action = tuned(Phaser.Utils.Array.GetRandom([...RIVAL_ULTIMATE_IDS]), 1);
     } else if (this.isRival && this.finaleStage !== 2 && rivalsThrowAnalytic(this.epoch)) {
-      const roll = Phaser.Math.Between(0, pool.length + ANALYTIC_MOVE_IDS.length - 1);
+      const roll = Phaser.Math.Between(0, pool.length + RIVAL_ANALYTIC_IDS.length - 1);
       action =
         roll < pool.length
           ? { moveId: pool[roll], bonusMultiplier: 1 }
           : tuned(
-              ANALYTIC_MOVE_IDS[roll - pool.length],
+              RIVAL_ANALYTIC_IDS[roll - pool.length],
               Math.random() < rivalAnalyticChance(this.epoch) ? ANALYTIC_CORRECT_MULTIPLIER : ANALYTIC_WRONG_MULTIPLIER
             );
     } else {
       action = { moveId: Phaser.Utils.Array.GetRandom(pool), bonusMultiplier: 1 };
     }
     action.ultraquantum = this.uq?.enemyThrowsIt();
+    if (this.isRival) action.power = this.uq?.golemPower(this.wild);
     this.lastOpponentMoveId = action.moveId;
     return action;
   }
@@ -2346,10 +2501,7 @@ export class BattleScene extends Phaser.Scene {
   // opponent's swings still land in answer to a move the player has already
   // committed rather than out of an idle screen.
   private beginRound() {
-    const { fasterIsPlayer, fasterHits } = this.currentHitOrder();
-    this.roundSlots = [];
-    for (let i = 0; i < fasterHits; i++) this.roundSlots.push(fasterIsPlayer);
-    this.roundSlots.push(!fasterIsPlayer);
+    this.roundSlots = this.roundPattern();
     this.roundSlot = 0;
     // Which slot is each side's last one this round -- where that side's own
     // cloud ticks down (see `tickBuff`). Read off the laid-out slots rather
@@ -2416,6 +2568,11 @@ export class BattleScene extends Phaser.Scene {
       // The committed move is left where it is: it belongs to the player's
       // own next slot, which a faster opponent's swings run ahead of.
       const action = this.opponentAction();
+      if (action.waits) {
+        this.setLogText(action.waits + (tickStatus ? this.tickBuff(false) : ''));
+        this.time.delayedCall(LOST_SWING_MS, onDone);
+        return;
+      }
       this.resolveHit(false, action.moveId, onDone, action.bonusMultiplier, tickStatus, action, !!action.ultraquantum);
       return;
     }
@@ -2504,7 +2661,9 @@ export class BattleScene extends Phaser.Scene {
         return t;
       };
       line(flavor, 13, won ? GOLD_ACCENT_HEX : '#ff9aa8', 12, { fontStyle: 'bold' });
-      addQumatessenceIcon(line(payout, 14, '#ffffff', 14, { fontFamily: DISPLAY_FONT_FAMILY }));
+      const [paid, found] = payout.split('\n\n');
+      addQumatessenceIcon(line(paid, 14, '#ffffff', found ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY }));
+      if (found) line(found, 13, '#ffffff', 14, { fontFamily: DISPLAY_FONT_FAMILY });
       if (blurb) line(blurb, 12, '#cfd8ff', won ? 16 : 8);
       if (blurb && !won) line(DEFEAT_LESSON, 12, GOLD_ACCENT_HEX, 16);
       line(hint, 10, REFERENCE_BLUE_GREY_HEX, 0);
@@ -2560,12 +2719,11 @@ export class BattleScene extends Phaser.Scene {
   ) {
     const move = MOVES[moveId];
     if (KONDO_MOVE_IDS.includes(moveId)) {
-      this.resolveSelfBuff(isPlayer, move, onDone);
+      this.resolveSelfBuff(isPlayer, move, onDone, ultraquantum);
       return;
     }
     const attackerStats = isPlayer ? this.playerStats : this.enemyStats;
     const defenderStats = isPlayer ? this.enemyStats : this.playerStats;
-    const defenderType = isPlayer ? this.opponentView().type : this.playerMaterial.type;
     const defenderIsPlayer = !isPlayer;
     // A defender whose own physics can't host this quasiparticle at all (no
     // magnetic order to carry a magnon pulse, no gauge structure for an
@@ -2590,10 +2748,12 @@ export class BattleScene extends Phaser.Scene {
     // diffraction halo partially shrugging off a hit that would otherwise
     // land unmitigated.
     const effectiveClass = isPlayer ? getTunedMoveClass(this.game.registry, moveId) : opponentTuning?.carrying ?? move.class;
-    const mismatch = !canHost(defenderType, effectiveClass);
+    const mismatch = !(isPlayer ? this.opponentHosts(effectiveClass) : canHost(this.playerMaterial.type, effectiveClass));
     // An ultraquantum hit passes through every normal cloud and passive of the
-    // defender, for this one hit.
-    const guard = ultraquantum ? new Set<string>() : this.activePassives(defenderIsPlayer);
+    // defender, for this one hit. Their ultraquantum forms hold against it.
+    const quantum = ultraquantum ? this.uq : null;
+    const guard = quantum ? quantum.holding(defenderIsPlayer, this.activePassives(defenderIsPlayer)) : this.activePassives(defenderIsPlayer);
+    const cloudHolds = !quantum || !!this.getStatus(defenderIsPlayer)?.ultraquantum;
     const mismatchMultiplier = guard.has('edgeCurrent')
       ? EDGE_CURRENT_MISMATCH_MULT
       : MISMATCH_MULTIPLIER;
@@ -2605,7 +2765,7 @@ export class BattleScene extends Phaser.Scene {
     // quantum number that cloud screens, so which attack is coming decides
     // whether the buff does anything at all. Symmetric like every other
     // resolveHit term, not hardcoded to "opponent only".
-    const screenedMult = ultraquantum ? 1 : this.screeningMultiplier(defenderIsPlayer, effectiveClass);
+    const screenedMult = cloudHolds ? this.screeningMultiplier(defenderIsPlayer, effectiveClass) : 1;
     // Franklin's Diffraction Shadow (§5): incoming damage to whichever side
     // has it active is multiplied down for the whole battle -- a defect-
     // riddled lattice scatters and attenuates the blow, the way porous
@@ -2620,8 +2780,8 @@ export class BattleScene extends Phaser.Scene {
     // attackEffects.ts) purely for presentation -- the escalating repeat
     // animation there never touches damage, which is already fully decided
     // by `power` here.
-    const power = (isPlayer ? effectiveMovePower(this.game.registry, moveId) : move.power) * (ultraquantum && this.uq ? this.uq.power(mismatch) : 1);
-    const level = isPlayer ? getMoveLevel(this.game.registry, moveId) : 0;
+    const level = !isPlayer ? opponentTuning?.level ?? 0 : quantum ? quantum.playerLevel(moveId) : getMoveLevel(this.game.registry, moveId);
+    const power = (quantum ? quantum.power(moveId, mismatch, level) : move.power * MOVE_LEVEL_MULTIPLIERS[level]) * (opponentTuning?.power ?? 1);
     // Franklin's Satellite Reflection (§5) doubles its holder's own crit
     // rate. Keyed off the *attacker*, unlike fractionalGuardMult above --
     // a crit is something the attacking side rolls.
@@ -2680,7 +2840,7 @@ export class BattleScene extends Phaser.Scene {
     const reflected =
       !whiff &&
       guard.has('fullReflection') &&
-      Math.random() < pullToward(FULL_REFLECTION_CHANCE, 1, this.anomalousPullFor(defenderIsPlayer));
+      Math.random() < pullToward(FULL_REFLECTION_CHANCE, 1, cloudHolds ? this.anomalousPullFor(defenderIsPlayer) : 0);
     // The side this hit's damage actually lands on.
     const hitPlayer = reflected ? isPlayer : defenderIsPlayer;
 
@@ -2696,8 +2856,8 @@ export class BattleScene extends Phaser.Scene {
       // straight off MOVES (the same read resolveSelfBuff makes), or the
       // name its own tuning gave a quiz-gated move (opponentAction).
       const displayName =
-        ultraquantum && this.uq
-          ? this.uq.nameOf(isPlayer, moveId, this.game.registry)
+        quantum
+          ? quantum.nameOf(isPlayer, moveId, opponentTuning?.name ?? move.name)
           : isPlayer
             ? moveDisplayName(this.game.registry, moveId)
             : opponentTuning?.name ?? move.name;
@@ -2714,8 +2874,8 @@ export class BattleScene extends Phaser.Scene {
       // below count as one attack -- the echo can't finish what the hit was
       // held from finishing. Each swing of a multi-hit round is its own
       // attack, so a side already at the floor is not protected again.
-      const floor = ultraquantum ? 0 : this.damageFloor(hitPlayer);
-      if (ultraquantum && !whiff && !this.uq?.hasAnimation(moveId)) this.uq?.landed(targetCrystal(), isPlayer);
+      const floor = this.damageFloor(hitPlayer, !quantum || quantum.holding(hitPlayer, this.activePassives(hitPlayer)).has('lastScattering'));
+      if (ultraquantum && !whiff && !this.uq?.hasAnimation(moveId, isPlayer)) this.uq?.landed(targetCrystal(), isPlayer);
       const strong = ultraquantum || crit || mismatch || bonusMultiplier > 1 || isUltimate;
       let held = this.applyDamage(hitPlayer, dmg, floor);
       this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
@@ -2795,9 +2955,14 @@ export class BattleScene extends Phaser.Scene {
     // taken, since everything it leads to covers its log line. An Ultimate's
     // aftermath has already given its own line that time.
     const checkEndOrContinue = () => {
+      const { foe } = this.uq ?? {};
+      if (foe && this.playerHp > 0 && foe.afterHit(this.opponentHp, isPlayer && !whiff && !reflected ? effectiveClass : null, onDone, () => this.endBattle(true))) return;
       if (this.opponentHp <= 0 || this.playerHp <= 0) {
         const end = () => {
-          if (this.opponentHp > 0) this.endBattle(false);
+          // An AI guardian falls only by an answer (afterHit), so one that is still
+          // here has won.
+          if (this.opponentHp > 0 || foe) this.endBattle(false);
+          else if (this.uq?.last) this.uq.last.fall();
           // The finale's first two stages coming to zero is a stage falling,
           // not the fight ending (advanceFinaleStage); only its third is.
           else if (this.finaleStage === 1 || this.finaleStage === 2) this.advanceFinaleStage();
@@ -2807,7 +2972,8 @@ export class BattleScene extends Phaser.Scene {
         else this.time.delayedCall(KO_HOLD_MS, end);
         return;
       }
-      if (isPlayer && this.finaleStage === 1 && !whiff) {
+      if (isPlayer && this.uq?.last?.asks(onDone)) return;
+      if (isPlayer && (this.finaleStage === 1 || this.uq?.last?.adapts) && !whiff) {
         this.transmuteAdapted(effectiveClass, onDone);
         return;
       }
@@ -2816,7 +2982,7 @@ export class BattleScene extends Phaser.Scene {
 
     // The ultraquantum form of an attack plays its own animation, with the camera
     // (src/ultraquantum/attacks.ts). The turn goes on once the camera is back.
-    if (ultraquantum && !whiff && this.uq?.hasAnimation(moveId)) {
+    if (ultraquantum && !whiff && this.uq?.hasAnimation(moveId, isPlayer)) {
       this.uq.playAttack(moveId, {
         from,
         to,
@@ -2905,9 +3071,14 @@ export class BattleScene extends Phaser.Scene {
   // while it still has more than that, 0 (no floor) otherwise, and 0 for a
   // side without it. Read once per attack by resolveHit's applyResult, not
   // per applyDamage call, so a hit and its echo tick share one floor.
-  private damageFloor(toPlayer: boolean): number {
+  //
+  // A part of the life of an AI guardian ends at a floor of its own, which every
+  // hit stops at, and the passive then holds one point over it. `holds` is false
+  // for a hit that the passive does not hold against.
+  private damageFloor(toPlayer: boolean, holds: boolean): number {
     const hp = toPlayer ? this.playerHp : this.opponentHp;
-    return this.activePassives(toPlayer).has('lastScattering') && hp > LAST_SCATTERING_MIN_HP ? LAST_SCATTERING_MIN_HP : 0;
+    const end = toPlayer ? 0 : this.uq?.foe?.floor() ?? 0;
+    return holds && this.activePassives(toPlayer).has('lastScattering') && hp > end + LAST_SCATTERING_MIN_HP ? end + LAST_SCATTERING_MIN_HP : end;
   }
 
   // Applies damage to whichever side it lands on (the defender, or the
@@ -2925,10 +3096,10 @@ export class BattleScene extends Phaser.Scene {
       this.playerHp = after;
       this.game.registry.set('playerHp', this.playerHp);
     } else {
-      this.opponentHp = after;
+      this.opponentHp = this.uq?.last?.lifeAfter(before, after) ?? after;
     }
     this.updateBars();
-    return floor > 0 && before - amount < floor;
+    return floor > 0 && before - amount < floor && floor !== (toPlayer ? 0 : this.uq?.foe?.floor());
   }
 
   // The strength of a hit, as the log line gives it, or what a cloud mended, rising off the crystal it happened to.
@@ -3000,7 +3171,7 @@ export class BattleScene extends Phaser.Scene {
         const { headRise, footDrop } = this.opponentExtent();
         aura = addScreeningAura(this, this.opponentCrystal, status.kind, (headRise + footDrop) / 2, -(headRise - footDrop) / 2);
       } else {
-        aura = addScreeningAura(this, this.opponentCrystal, status.kind, WILD_HEAD_RISE + 5);
+        aura = addScreeningAura(this, this.opponentCrystal, status.kind, this.opponentExtent().headRise + 5);
       }
     }
     if (isPlayer) this.playerScreeningAura = aura;
@@ -3086,7 +3257,7 @@ export class BattleScene extends Phaser.Scene {
   // gets the same escalating-repeat ring pulse resolveHit's own attack path
   // gets, gated `isPlayer`-only the same way (no wild ever casts a Kondo
   // move, see KONDO_MOVE_IDS' own comment).
-  private resolveSelfBuff(isPlayer: boolean, move: Move, onDone: () => void) {
+  private resolveSelfBuff(isPlayer: boolean, move: Move, onDone: () => void, ultraquantum = false) {
     const pos = isPlayer ? this.playerAnchor : this.opponentAnchor;
     const targetCrystal = isPlayer ? this.playerCrystal : this.opponentCrystal;
     const level = isPlayer ? getMoveLevel(this.game.registry, move.id) : 0;
@@ -3113,10 +3284,10 @@ export class BattleScene extends Phaser.Scene {
       level
     );
 
-    const buffText = this.castBuff(move, isPlayer);
+    const buffText = this.castBuff(move, isPlayer, ultraquantum);
     // Feynman's level prefix (§5) is the player's own save state -- see
     // resolveHit's own applyResult for the same isPlayer-gated read.
-    const displayName = isPlayer ? moveDisplayName(this.game.registry, move.id) : move.name;
+    const displayName = ultraquantum && this.uq ? this.uq.nameOf(isPlayer, move.id, move.name) : isPlayer ? moveDisplayName(this.game.registry, move.id) : move.name;
     const used = say(isPlayer ? 'You used {move}!' : '{who} used {move}!', { who: this.opponentLabel(), move: displayName });
     this.setLogText(`${used}${buffText}`, { room: this.followUpRoom(isPlayer, false) });
   }
@@ -3132,10 +3303,10 @@ export class BattleScene extends Phaser.Scene {
   // `tickBuff` from spending a turn of a cloud raised in the same round.
   // Returns the log clause to append (same "stack a clause onto the
   // existing line" pattern as mismatchText/critText use elsewhere).
-  private castBuff(move: Move, isPlayer: boolean): string {
+  private castBuff(move: Move, isPlayer: boolean, ultraquantum: boolean): string {
     const cloud = KONDO_CLOUD_BY_MOVE[move.id];
     if (!cloud) return '';
-    this.setStatus(isPlayer, { kind: cloud, turnsLeft: STATUS_DURATION });
+    this.setStatus(isPlayer, { kind: cloud, turnsLeft: STATUS_DURATION, ultraquantum });
     if (isPlayer) this.buffCastThisRound.player = true;
     else this.buffCastThisRound.enemy = true;
     const healText = cloud === 'restoring' ? this.restore(isPlayer) : '';
@@ -3188,7 +3359,9 @@ export class BattleScene extends Phaser.Scene {
   // the crystal has when it begins, so a squash starting while another is
   // still mid-yoyo would capture the squashed scale and settle back on it.
   private flashHit(container: Phaser.GameObjects.Container) {
-    this.tweens.add({ targets: container, scaleX: { from: 1, to: 1.18 }, scaleY: { from: 1, to: 0.82 }, duration: 90, yoyo: true });
+    // Her figure in the last fight (ultraquantum/mind.ts) moves less.
+    const by = container === this.opponentCrystal && this.uq?.last?.extent() ? 0.025 : 0.18;
+    this.tweens.add({ targets: container, scaleX: { from: 1, to: 1 + by }, scaleY: { from: 1, to: 1 - by }, duration: 90, yoyo: true });
   }
 
   // Marks an object as part of the arena rather than the HUD (see pullBack).
@@ -3239,7 +3412,7 @@ export class BattleScene extends Phaser.Scene {
   private pullBack(out: boolean, ms: number) {
     const main = this.cameras.main;
     if (out) this.splitHud();
-    const target = out ? Math.max(ARENA_ZOOM_OUT * this.arenaZoom, ARENA_ZOOM_FLOOR) : this.arenaZoom;
+    const target = out ? Math.min(this.arenaZoom, Math.max(ARENA_ZOOM_OUT * this.arenaZoom, ARENA_ZOOM_FLOOR)) : this.arenaZoom;
     main.zoomTo(target, ms, 'Sine.easeInOut', true);
   }
 
@@ -3352,10 +3525,11 @@ export class BattleScene extends Phaser.Scene {
     this.moveMenu = undefined;
     // Before the life of the player is written back: outside the state it is
     // measured on the normal bar.
-    if (this.uq) this.game.registry.set('ultraquantum', this.uq.finish());
+    const road = this.uq?.quantumEnemy ? this.uq : null;
+    const spoils = this.uq?.finish(won, this.wild);
     this.uq = null;
 
-    const stake = (this.isRival ? 2 : 1) * battleStakeForWorld(this.world, this.epoch);
+    const stake = spoils?.stake ?? (this.isRival ? 2 : 1) * battleStakeForWorld(this.world, this.epoch);
     const tokens = (this.game.registry.get('qumatessence') as number) || 0;
     const newTokens = won ? tokens + stake : Math.max(0, tokens - stake);
     this.game.registry.set('qumatessence', newTokens);
@@ -3367,7 +3541,7 @@ export class BattleScene extends Phaser.Scene {
     // Beating the world's gating rival crystal is what actually unlocks
     // the guardian's shop/panel and the way to the next world -- see
     // OverworldScene.showRivalEncounter.
-    if (won && this.isRival) {
+    if (won && this.isRival && !spoils) {
       const rivalDefeated = (this.game.registry.get('rivalDefeated') as Record<number, boolean>) ?? {};
       this.game.registry.set('rivalDefeated', { ...rivalDefeated, [this.world]: true });
     }
@@ -3375,7 +3549,7 @@ export class BattleScene extends Phaser.Scene {
     // Rivals are gate encounters, not collectible materials (same rule as
     // OverworldScene's discoveredMaterials), so only an ordinary wild win is
     // ever offered to Dresselhaus's transmutation panel.
-    if (won && !this.isRival) {
+    if (won && !this.isRival && !spoils) {
       const defeated = (this.game.registry.get('defeatedMaterials') as DiscoveredMaterial[]) ?? [];
       if (!defeated.some((m) => m.name === this.wild.name)) {
         this.game.registry.set('defeatedMaterials', [...defeated, { name: this.wild.name, type: this.wild.type }]);
@@ -3384,7 +3558,7 @@ export class BattleScene extends Phaser.Scene {
     persistFromRegistry(this.game.registry);
 
     const lost = tokens - newTokens;
-    const tokenText = won ? say('+{n} qumatessence!', { n: stake }) : lost > 0 ? say('-{n} qumatessence...', { n: lost }) : 'No qumatessence to lose.';
+    const tokenText = won ? say('+{n} qumatessence!', { n: stake }) + (spoils?.essence ? `${this.portal ? '\n\n' : '  '}${spoils.essence}` : '') : lost > 0 ? say('-{n} qumatessence...', { n: lost }) : 'No qumatessence to lose.';
     // opponentView() rather than this.wild -- for World 10's rival, this
     // reads the type of whatever real compound it last reshaped into (or the
     // player's own mirrored type, if the fight ended before its first
@@ -3404,25 +3578,30 @@ export class BattleScene extends Phaser.Scene {
     // (data/materialdex.ts's materialBlurbFor), as the finale's two lines do.
     const finaleWon = won && this.finaleStage === 3;
     const finaleLost = !won && this.finaleStage >= 2;
-    const flavor = finaleWon
-      ? finaleVictoryLineFor(storyLength(this.game.registry))
+    const words = spoils?.words;
+    const flavor = words
+      ? words.flavor
+      : spoils?.line
+      ? spoils.line
+      : finaleWon
+      ? road?.bossLine(true) ?? finaleVictoryLineFor(storyLength(this.game.registry))
       : finaleLost
-        ? finaleDefeatLineFor(storyLength(this.game.registry))
+        ? road?.bossLine(false) ?? finaleDefeatLineFor(storyLength(this.game.registry))
         : won
           ? victoryLine(this.opponentView())
           : defeatLine(this.opponentView());
     // Looked up under the compound's own name, which the Adapted's form does
     // not carry (transmuteAdapted).
     const fought = this.opponentView();
-    const blurbOf = { name: this.adaptedAs ?? fought.name, type: fought.type };
-    const blurb = finaleWon || finaleLost ? '' : materialBlurbFor(blurbOf, storyLength(this.game.registry));
+    const blurbOf = { name: this.portal ?? this.adaptedAs ?? fought.name, type: fought.type };
+    const blurb = words ? words.blurb : finaleWon || finaleLost ? '' : materialBlurbFor(blurbOf, storyLength(this.game.registry));
     // The way out of the summary is a key and a tap alike, and it says
     // whichever one the player is holding the game by: on a touchscreen this
     // is the one screen in the game with no button of its own, so without the
     // tap there would be no way off it at all.
     const touchOn = touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
     const returnHint = touchOn ? 'Tap the screen, or press SPACE, to return.' : 'Press SPACE to return.';
-    this.showSummary(flavor, tokenText, won, blurb, returnHint);
+    this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint);
 
     // Both ways out are armed only after a short grace period, which absorbs
     // a stray double-click on the move button that just ended the fight: it
@@ -3436,7 +3615,7 @@ export class BattleScene extends Phaser.Scene {
     const leave = () => {
       if (left) return;
       left = true;
-      changeScene(this, this.after, { world: this.world, afterBattle: true });
+      changeScene(this, this.after, { world: this.world, afterBattle: true, won, portal: this.portal });
     };
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       onKeyPress(this, 'SPACE', leave);

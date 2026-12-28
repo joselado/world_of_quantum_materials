@@ -116,6 +116,7 @@ quiet and concrete.
 | English | Finnish |
 |---|---|
 | adiabatic | adiabaattinen |
+| AI Noether, AI Bloch and the others | AI-Noether, AI-Bloch |
 | Anderson insulator, localization | Andersonin eriste, Andersonin lokalisaatio |
 | Andreev reflection | Andreevin heijastus |
 | angular momentum | pyörimismäärä |
@@ -132,7 +133,9 @@ quiet and concrete.
 | band unfolding | kaistojen aukitaittaminen |
 | band, band structure | kaista, vyörakenne |
 | bandwidth, dispersion | kaistanleveys, dispersio |
+| beat (of two patterns) | huojunta, huojua |
 | Berry phase, curvature | Berryn vaihe, Berryn kaarevuus |
+| bias, hidden unit, learning rate, loss | vakiotermi (bias), piiloyksikkö, oppimisnopeus, häviö |
 | bilayer, monolayer | kaksikerros (kaksikerroksinen), yksikerros (yksikerroksinen) |
 | bond dimension | sidosdimensio |
 | braiding | punonta |
@@ -144,6 +147,7 @@ quiet and concrete.
 | charge density wave (CDW) | varaustiheysaalto (CDW) |
 | Chern insulator, number | Chern-eriste, Chernin luku |
 | chiral, helical | kiraalinen, helikaalinen |
+| Coherence (the statistic) | Koherenssi |
 | coherence length, penetration depth | koherenssipituus, tunkeutumissyvyys |
 | coherence, decoherence | koherenssi, dekoherenssi |
 | commensurate | yhteismitallinen |
@@ -170,9 +174,11 @@ quiet and concrete.
 | edge state, edge mode | reunatila, reunamoodi |
 | effective mass | efektiivinen massa |
 | eigenvalue, eigenstate | ominaisarvo, ominaistila |
+| Elastic Scattering | Elastinen sironta |
 | electric polarization | sähköinen polarisaatio |
 | emergent | emergentti |
 | entangled, entanglement (entropy) | lomittunut, lomittuminen (lomittumisentropia) |
+| essence | essenssi (from kumatessenssi) |
 | exact diagonalization | eksakti diagonalisointi |
 | exchange, superexchange | vaihtovuorovaikutus, supervaihto |
 | exchange-correlation functional | vaihto-korrelaatiofunktionaali |
@@ -181,13 +187,16 @@ quiet and concrete.
 | Fermi level, surface, liquid | Fermi-taso, Fermi-pinta, Fermi-neste |
 | ferroelectric, ferroelectricity | ferrosähköinen, ferrosähköisyys |
 | ferromagnet, ferrimagnet | ferromagneetti, ferrimagneetti |
+| Fibonacci anyon, Fibonacci Weave, Aura, phase | Fibonacci-anyoni, Fibonacci-kudos, -aura, -faasi |
 | filling factor (Landau) | täyttöluku |
 | filling, half filling | täyttö, puolitäyttö |
+| First Road, UQ Road | Alkutie, UQ-tie |
 | flat band | litteä kaista |
 | flux, flux quantum | vuo, vuokvantti |
 | fractional quantum Hall effect | murtolukuinen kvantti-Hall-ilmiö |
 | fractional, fractionalized | murtolukuinen, murtolukuistunut |
 | frustration, frustrated | turhautuminen, turhautunut |
+| gate (of a world), gate (an electrode) | portti, hilaelektrodi |
 | gate, gate voltage | hilaelektrodi, hilajännite |
 | gauge field, theory, symmetry | mittakenttä, mittateoria, mittasymmetria |
 | ground state | perustila |
@@ -199,14 +208,18 @@ quiet and concrete.
 | Hubbard model, repulsion | Hubbardin malli, Hubbardin repulsio |
 | hybridization | hybridisaatio |
 | impurity | epäpuhtaus |
+| Infinite {move}, Inf. {move} | {move} (ääretön), {move} (∞) |
 | instability | epästabiilisuus |
+| inverse participation ratio | käänteinen osallistumissuhde |
 | itinerant, localized | itinerantti (kulkeva), lokalisoitunut |
 | Josephson junction, weak link | Josephsonin liitos, heikko kytkös |
 | Kondo effect, temperature, lattice | Kondo-ilmiö, Kondo-lämpötila, Kondo-hila |
 | Kramers pair | Kramersin pari |
 | Landau level | Landau-taso |
 | leading candidate | vahvin ehdokas (not "johtava", which conducts) |
+| learner | oppija |
 | local moment | paikallinen magneettinen momentti |
+| Maelstrom, Cataclysm | Kurimus, Kataklysmi |
 | magnetic length | magneettinen pituus |
 | magnetization | magnetoituma |
 | magnetoelectric | magnetosähköinen |
@@ -214,6 +227,7 @@ quiet and concrete.
 | mean free path | vapaa matka |
 | mean-field decoupling | keskikenttähajotelma |
 | mean-field theory, mean field | keskikenttäteoria, keskikenttä |
+| meter | mittari |
 | mobility edge | liikkuvuusreuna |
 | mode, soft mode | moodi, pehmeä moodi |
 | moiré superlattice | moiré-superhila |
@@ -222,6 +236,7 @@ quiet and concrete.
 | nearest, second neighbors | lähinaapurit, toiseksi lähimmät naapurit |
 | nesting | sisäkkäisyys (nesting) |
 | neural network, machine learning | neuroverkko, koneoppiminen |
+| node (of a gap) | solmu |
 | noncollinear, spin texture | epäkollineaarinen, spintekstuuri |
 | nonmagnetic | ei-magneettinen |
 | observable | havaintosuure |
@@ -229,22 +244,29 @@ quiet and concrete.
 | on-site | "samalla hilapaikalla", paikkakohtainen |
 | order parameter | järjestysparametri |
 | order, ordered | järjestys, järjestynyt |
+| ordering question | järjestyskysymys |
 | pairing of spins into bonds | parijako |
 | pass (between worlds) | sola |
 | phase (of matter), phase (of a wave), phase transition | faasi, vaihe, faasimuutos |
 | plateau (Hall) | tasanne |
+| portal | portaali |
 | proximity effect | läheisilmiö |
 | pump, charge pumping | pumppu, varauksen pumppaus |
 | quadratic | kvadraattinen |
 | quantization, quantized | kvantittuminen, kvantittunut |
 | quantum anomalous Hall effect | kvanttianomaalinen Hall-ilmiö |
 | quantum critical point | kvanttikriittinen piste |
+| quantum epoch | kvanttiaikakausi |
 | quantum Hall effect | kvantti-Hall-ilmiö |
+| quantum intelligence | kvanttiäly |
 | quantum spin Hall insulator | kvanttispin-Hall-eriste |
 | quantum spin liquid | kvanttispinneste |
 | quartic term | neljännen asteen termi |
+| quasihole | kvasiaukko |
 | quasiparticle | kvasihiukkanen |
 | reciprocal lattice | käänteishila |
+| resonating valence bond state | resonoiva valenssisidostila |
+| restricted Boltzmann machine | rajoitettu Boltzmannin kone |
 | rhombohedral | romboedrinen |
 | rock-salt lattice | vuorisuolahila |
 | s-wave, p-wave, d-wave | s-aalto, p-aalto, d-aalto (s-aaltosuprajohde) |
@@ -264,6 +286,7 @@ quiet and concrete.
 | Stoner criterion | Stonerin kriteeri |
 | string operator | säieoperaattori |
 | sublattice, supercell | alihila, superkoppi |
+| super-moiré | supermoiré |
 | superconductor, superconductivity | suprajohde, suprajohtavuus |
 | supercurrent | supravirta |
 | superposition | superpositio |
@@ -276,8 +299,11 @@ quiet and concrete.
 | transition temperature | muutoslämpötila |
 | translational symmetry | siirtosymmetria |
 | twist angle, magic angle | kiertokulma, maaginen kulma |
+| Ultraposition Mode | Ultrapositiotila |
+| ultraquantum, Ultraquantum {name}, UQ {move} | ultrakvantti- (ultrakvanttitila), {name} (ultrakvantti), UQ {move} |
 | unconventional | epätavanomainen |
 | unpaired | ilman paria jäänyt (not "pariton") |
+| upgrade | parantaa, parannus |
 | vacancy | vakanssi |
 | valence bond | valenssisidos |
 | van der Waals material | van der Waals -materiaali |

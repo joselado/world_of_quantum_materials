@@ -49,7 +49,7 @@ const KIND_OF = {
   'data/materials.ts': 'names',
 };
 // Nothing in these is read by a player.
-const SKIP = [/^i18n\//, /^audio\//, /^art\/(?!passBoard)/, /^world\//, /^scenes\/overworld\//, /^data\/integrity\.ts$/, /^data\/save\.ts$/, /^main\.ts$/, /^scenes\/panels\/cloudDescription\.ts$/, /\.d\.ts$/];
+const SKIP = [/^i18n\//, /^audio\//, /^art\/(?!passBoard)/, /^world\//, /^scenes\/overworld\//, /^data\/integrity\.ts$/, /^data\/save\.ts$/, /^main\.ts$/, /^scenes\/panels\/cloudDescription\.ts$/, /^ultraquantum\/(landPaint|strip|scores)\.ts$/, /\.d\.ts$/];
 // Words that look like a label and are none: scenes, easings, fonts, media
 // queries, a text measured and never shown.
 const NOT_TEXT = /^(Hub|Battle|Overworld|Title|Meta|Sample|Linear|(Sine|Cubic|Back|Quad|Expo)\.\w+|rgba?\(.*|WQM .*|SPACE|ENTER|ESC|\(pointer.*|.*monospace|\w+:\d+|Decohered )$/;
@@ -62,15 +62,19 @@ const KEPT = new Set();
 function isText(s, name) {
   if (KEPT.has(s) || NOT_TEXT.test(s)) return false;
   if (/^[A-Z]{4,}$/.test(s)) return name === 'label';
-  if (/^[#./@\w-]+$/.test(s)) return /^[A-Z][a-z]+(-[A-Z]?[a-z]+)*$/.test(s) && (s.length > 2 || name === 'label');
+  if (/^[#./@\w-]+$/.test(s)) return /^[A-Z][a-z]+((-[A-Z]?[a-z]+)*|\.)$/.test(s) && (s.length > 2 || name === 'label');
   return /[a-z]{2}|\p{Ll}{3}/u.test(s) && !/^([A-Z][a-z]?[₀-₉]*|[()/,]|1[TH])+$/u.test(s.replace(/ \(1[TH]\)$/, ''));
 }
 
-function literal(node) {
+function literal(node, constants) {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    const [a, b] = [literal(node.left), literal(node.right)];
+    const [a, b] = [literal(node.left, constants), literal(node.right, constants)];
     return a !== null && b !== null ? a + b : null;
+  }
+  // A sentence that ends in another one of its file, which is a constant there.
+  if (ts.isTemplateExpression(node) && node.templateSpans.every((span) => constants.has(span.expression.getText()))) {
+    return node.head.text + node.templateSpans.map((span) => constants.get(span.expression.getText()) + span.literal.text).join('');
   }
   return null;
 }
@@ -111,8 +115,15 @@ export function englishTexts() {
     if (SKIP.some((re) => re.test(rel))) return;
     const sf = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     const kind = KIND_OF[rel] ?? 'ui';
+    const constants = new Map(
+      sf.statements
+        .filter(ts.isVariableStatement)
+        .flatMap((s) => [...s.declarationList.declarations])
+        .filter((d) => d.initializer && ts.isStringLiteral(d.initializer) && isText(d.initializer.text, ''))
+        .map((d) => [d.name.getText(), d.initializer.text])
+    );
     const visit = (node) => {
-      const text = literal(node);
+      const text = literal(node, constants);
       if (text !== null) {
         if (!internal(node) && isText(text, ts.isPropertyAssignment(node.parent) ? node.parent.name.getText() : '')) {
           const at = `${rel}:${sf.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
@@ -130,6 +141,8 @@ export function englishTexts() {
   for (const [text, kind, at] of puttogether()) add(text, kind, at);
   add('Turn your phone sideways to play.', 'ui', 'index.html');
   add('World of Quantum Materials', 'ui', 'index.html');
+  // Two plates of one small word each, which look like an id.
+  for (const word of ['you', 'me']) add(word, 'ui', 'ultraquantum/ending.ts');
   return texts;
 }
 
@@ -141,16 +154,20 @@ function puttogether() {
   const out = [];
   const src = fs.readFileSync(path.join(srcDir, 'data/materials.ts'), 'utf8');
   const table = src.match(/const QUASIPARTICLE_NAMES[^{]*\{([\s\S]*?)\n\};/)[1];
-  const particles = [...table.matchAll(/: '([^']+)'/g)].map((m) => m[1]);
+  // The last quasiparticle and the last two shapes are the ones of the Ultraquantum
+  // edition (src/ultraquantum/fibonacci.ts and moves.ts).
+  const particles = [...[...table.matchAll(/: '([^']+)'/g)].map((m) => m[1]), 'Fibonacci'];
+  // A golem throws only the first four, so only those are decohered.
+  const shapes = ['Lance', 'Eruption', 'Meteor', 'Nova', 'Maelstrom', 'Cataclysm'];
   const at = 'data/materials.ts (tuned names)';
   const decohered = new Set([...src.matchAll(/'Decohered ([^']+)'/g)].map((m) => particles.find((p) => m[1].startsWith(p))));
   for (const p of particles) {
-    for (const shape of ['Lance', 'Eruption', 'Meteor', 'Nova']) {
+    for (const shape of shapes) {
       out.push([`${p} ${shape}`, 'names', at]);
-      if (decohered.has(p)) out.push([`Decohered ${p} ${shape}`, 'names', at]);
+      if (decohered.has(p) && shapes.indexOf(shape) < 4) out.push([`Decohered ${p} ${shape}`, 'names', at]);
     }
   }
-  for (const shape of ['Lance', 'Eruption', 'Meteor', 'Nova']) out.push([shape, 'names', at]);
+  for (const shape of shapes) out.push([shape, 'names', at]);
   // ui/text.ts's labels, a word beside a sign.
   for (const turn of ['◀ Prev', 'Next ▶']) out.push([turn, 'ui', 'ui/text.ts']);
   const cloud = 'scenes/panels/cloudDescription.ts';

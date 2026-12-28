@@ -77,7 +77,7 @@ const SEED_TRIES = 3;
 // whatever invariant a domain has there is a tint of either family to give
 // it -- finishWorld3Map takes the one that stands out most from its
 // neighbours.
-const DOMAIN_PALETTE = [
+export const DOMAIN_PALETTE = [
   // invariant 0 -- trivial
   0x3f5a55, 0x6b5a3c, 0x4a6b63,
   // invariant 1

@@ -6,10 +6,11 @@ import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
 import { LAB_CLEAR_BOTTOM, LabRoom } from '../art/labRoom';
-import { getPlayerMaterial, getPlayerDopantLook, allCrystals, TYPE_LOOK, materialDisplayName, materialTypeLabel, worldName } from '../data/materials';
+import { EDITION_CRYSTALS, getPlayerMaterial, getPlayerDopantLook, allCrystals, TYPE_LOOK, materialDisplayName, materialTypeLabel, worldName } from '../data/materials';
 import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
+import { edition, onQuantumRoad } from '../data/edition';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
@@ -42,7 +43,7 @@ import { PanelChrome } from './panels/scrim';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
 import { addQumatessenceCounter } from '../ui/qumatessence';
 import { makePrimary } from '../ui/plates';
-import { paintFiguresAhead } from '../art/guardians/figure';
+import { guardianFigure, paintFiguresAhead } from '../art/guardians/figure';
 
 // World 0, "The Lab" (DESIGN.md's world table) -- boot destination from
 // TitleScene and the return point from Overworld (press Enter). Unlike
@@ -87,7 +88,8 @@ const STATION_PAD_Y = 6;
 const LAB_CRYSTAL_SIZE = 64;
 
 // The console: one lit panel in front of the room that carries every station, the
-// door in a row of its own on top and the rest in rows of four beneath it.
+// door in a row of its own on top and the rest in rows of four beneath it (five,
+// when there are more than eight).
 // It stands on the canvas floor's margin and grows upward with its content, up
 // to the height the guardian clusters leave free.
 const CONSOLE_W = 668;
@@ -157,7 +159,7 @@ export function paintLabGuardiansAhead(scene: Phaser.Scene) {
     const guardian = guardiansInTheLab(scene.game.registry).find(({ id }) => !painted.has(id));
     if (!guardian) return undefined;
     painted.add(guardian.id);
-    return (on) => guardian.avatar(on, GUARDIAN_AVATAR_SCALE);
+    return (on) => guardianFigure(on, guardian.avatar, GUARDIAN_AVATAR_SCALE);
   });
 }
 
@@ -348,7 +350,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       .text(
         CANVAS_W / 2,
         62,
-        'A Decoherence is spreading through the quantum material worlds. Master each phase of matter to stabilize it.',
+        edition()?.labLine(this.game.registry) ?? 'A Decoherence is spreading through the quantum material worlds. Master each phase of matter to stabilize it.',
         // Wrapped narrow enough to stay clear of the guardian clusters
         // standing in the two upper corners (spawnGuardianAvatars).
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#cfd8ff', align: 'center', wordWrap: { width: 420 } }
@@ -449,6 +451,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const stations: { label: string; onClick: () => void; motif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container }[] = [
       { label: this.doorLabel(), onClick: () => this.enterWorld(), motif: doorMotif },
       { label: 'Qumatex', onClick: () => this.showMaterialdex(), motif: makeQumatexMotif },
+      ...this.roadStations(),
       ...LAB_STATIONS.filter((station) => station.visible(this)).map((station) => ({
         label: station.label,
         onClick: () => station.onClick(this),
@@ -473,8 +476,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // instrument: the text size is the preset's until the longest label no
     // longer fits its cell, or the rows the height there is.
     const [door, ...rest] = stations;
-    const rows = Math.ceil(rest.length / CONSOLE_COLUMNS);
-    const cellW = Math.floor((CONSOLE_W - 2 * CONSOLE_PAD_X - (CONSOLE_COLUMNS - 1) * CONSOLE_GAP) / CONSOLE_COLUMNS);
+    // Never a third row, which would cover the names of the lowest guardians.
+    const columns = Math.max(CONSOLE_COLUMNS, Math.ceil(rest.length / 2));
+    const rows = Math.ceil(rest.length / columns);
+    const cellW = Math.floor((CONSOLE_W - 2 * CONSOLE_PAD_X - (columns - 1) * CONSOLE_GAP) / columns);
     const heights = (px: number) => {
       const button = fingerHeight(Math.ceil(px * 0.93) + 2 * STATION_PAD_Y);
       return { button, total: 2 * CONSOLE_PAD_Y + button + rows * (button + CONSOLE_GAP) };
@@ -487,7 +492,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       return w;
     };
     const labelLeft = STATION_PAD_X + STATION_MOTIF_SIZE + STATION_MOTIF_GAP;
-    while (px > 10 && (widest(px) > cellW - labelLeft - STATION_PAD_X || heights(px).total > CONSOLE_BOTTOM - CONSOLE_TOP_MIN)) px -= 1;
+    while (px > 10 && (widest(px) > cellW - labelLeft - (columns > CONSOLE_COLUMNS ? 5 : STATION_PAD_X) || heights(px).total > CONSOLE_BOTTOM - CONSOLE_TOP_MIN)) px -= 1;
     const { button, total } = heights(px);
     const top = CONSOLE_BOTTOM - total;
     const left = Math.round((CANVAS_W - CONSOLE_W) / 2);
@@ -497,10 +502,26 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     makePrimary(doorRow.button);
     this.doorMotif = doorRow.motif;
     rest.forEach((station, i) => {
-      const x = left + CONSOLE_PAD_X + (i % CONSOLE_COLUMNS) * (cellW + CONSOLE_GAP);
-      const y = top + CONSOLE_PAD_Y + (1 + Math.floor(i / CONSOLE_COLUMNS)) * (button + CONSOLE_GAP);
+      const x = left + CONSOLE_PAD_X + (i % columns) * (cellW + CONSOLE_GAP);
+      const y = top + CONSOLE_PAD_Y + (1 + Math.floor(i / columns)) * (button + CONSOLE_GAP);
       this.addStation(x + cellW / 2, y, cellW, button, station, px, i + 1);
     });
+  }
+
+  // The other road, once it is open, and the way to the last Lab.
+  private roadStations(): { label: string; onClick: () => void; motif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container }[] {
+    const extended = edition();
+    const { registry } = this.game;
+    if (!extended?.roadIsOpen(registry)) return [];
+    const motif = (scene: Phaser.Scene, size: number) => makeDoorMotif(scene, size, 1);
+    const change = () => {
+      extended.changeRoad(registry);
+      changeScene(this, 'Hub');
+    };
+    return [
+      { label: onQuantumRoad(registry) ? 'First Road' : 'UQ Road', onClick: change, motif },
+      ...(extended.lastLabIsOpen(registry) ? [{ label: 'Other Lab', onClick: () => extended.openLastLab(this), motif }] : []),
+    ];
   }
 
   // One station of the console: a button with its small motif
@@ -571,7 +592,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // takes the cluster's full width, which still lands inside the frame at both
   // corners and is what lets the longest name hold the gallery's own size at
   // every text-size preset.
-  private guardianSlot(world: number): { x: number; y: number; labelRoom: number } {
+  static guardianSlot(world: number): { x: number; y: number; labelRoom: number } {
     const leftIndex = GUARDIAN_LEFT_CLUSTER.indexOf(world);
     const onLeft = leftIndex >= 0;
     const index = onLeft ? leftIndex : GUARDIAN_RIGHT_CLUSTER.indexOf(world);
@@ -594,7 +615,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // works through the worlds.
   private spawnGuardianAvatars() {
     for (const guardian of guardiansInTheLab(this.game.registry)) {
-      const slot = this.guardianSlot(guardian.world);
+      const slot = HubScene.guardianSlot(guardian.world);
 
       // The whole slot -- avatar plus label -- is one click target. It lives
       // on a plain rectangle rather than on the avatar container itself
@@ -605,7 +626,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         .rectangle(slot.x, slot.y + GUARDIAN_PLATE_DROP, GUARDIAN_SLOT_W - 4, GUARDIAN_SLOT_H, 0x8fa0ff, GUARDIAN_PLATE_REST_ALPHA)
         .setInteractive({ useHandCursor: true });
 
-      const avatar = guardian.avatar(this, GUARDIAN_AVATAR_SCALE);
+      const avatar = guardianFigure(this, guardian.avatar, GUARDIAN_AVATAR_SCALE);
       avatar.setPosition(slot.x, slot.y + GUARDIAN_FLOAT / 2);
       this.tweens.add({
         targets: avatar,
@@ -1147,7 +1168,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const discoveredNames = new Set(
       ((this.game.registry.get('discoveredMaterials') as DiscoveredMaterial[]) ?? []).map((m) => m.name)
     );
-    return allCrystals()
+    // A crystal of the Ultraquantum edition is listed once it has been met.
+    return [...allCrystals(), ...EDITION_CRYSTALS.filter((m) => discoveredNames.has(m.name))]
       .map((material) => ({ material, discovered: discoveredNames.has(material.name) }))
       .sort((a, b) => byShownName(a.material.name, b.material.name));
   }
@@ -1214,7 +1236,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       y,
       `${say('Type {type}', { type: this.materialdexTypeFilter === 'all' ? 'All' : materialTypeLabel(this.materialdexTypeFilter) })} ${TURN_ON}`,
       () => {
-        const types = Object.keys(TYPE_LOOK) as MaterialType[];
+        const listed = new Set(this.materialdexIndex().map((e) => e.material.type));
+        const types = (Object.keys(TYPE_LOOK) as MaterialType[]).filter((type) => listed.has(type));
         const options: (MaterialType | 'all')[] = ['all', ...types];
         const currentIndex = options.indexOf(this.materialdexTypeFilter);
         this.materialdexTypeFilter = options[(currentIndex + 1) % options.length];

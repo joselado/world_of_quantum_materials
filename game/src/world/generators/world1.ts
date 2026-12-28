@@ -39,8 +39,8 @@ const HALF_FIELD_MIN = 4;
 // Where along the world the hedgerow stands.
 const HEDGE_FROM = 0.14;
 const HEDGE_TO = 0.45;
-const LEFT_COLOR = 0x5ad9ff; // cool blue -- one broken-symmetry ground state
-const RIGHT_COLOR = 0xff6a6a; // warm coral -- the other
+export const LEFT_COLOR = 0x5ad9ff; // cool blue -- one broken-symmetry ground state
+export const RIGHT_COLOR = 0xff6a6a; // warm coral -- the other
 
 export function generateWorld1Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
   const goalY = 1;

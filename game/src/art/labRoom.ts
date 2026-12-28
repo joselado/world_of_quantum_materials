@@ -25,14 +25,11 @@ type Ctx = CanvasRenderingContext2D;
 const WALL = { l: 196, r: CANVAS_W - 196, t: 34, b: 284 };
 const CX = CANVAS_W / 2;
 // The magnet, and the stage under it.
-const RING = { x: CX, y: 216, r: 84, w: 17 };
+export const RING = { x: CX, y: 216, r: 84, w: 17 };
 // Where the magnet begins, which the room's name and its line stay above.
 export const LAB_CLEAR_BOTTOM = RING.y - RING.r - RING.w;
-const STAGE = { x: CX, y: 306, rx: 78, ry: 15 };
-const RACKS = [
-  { x: 190, trace: ringing },
-  { x: CANVAS_W - 190 - 66, trace: lineScan },
-];
+export const STAGE = { x: CX, y: 306, rx: 78, ry: 15 };
+const RACKS = [190, CANVAS_W - 190 - 66];
 const RACK = { y: 158, w: 66, h: 142 };
 const SCREEN = { dx: 7, dy: 10, w: 52, h: 42 };
 const FRIDGE_X = 290;
@@ -69,9 +66,11 @@ function lightOf(color: number): number {
 export class LabRoom {
   private readonly light: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene, color: number) {
+  // `trace` is what the left screen shows, for the other Lab of the Ultraquantum
+  // edition (src/ultraquantum/lastLab.ts).
+  constructor(scene: Phaser.Scene, color: number, trace: (u: number) => number = ringing) {
     addPainting(scene, 'lab-room', CANVAS_W, CANVAS_H, paintStructure, { onGpu: true });
-    this.light = addPainting(scene, 'lab-light', CANVAS_W, CANVAS_H, paintLight, { onGpu: true }).setBlendMode(Phaser.BlendModes.ADD);
+    this.light = addPainting(scene, 'lab-light', CANVAS_W, CANVAS_H, (ctx) => paintLight(ctx, [trace, lineScan]), { onGpu: true }).setBlendMode(Phaser.BlendModes.ADD);
     // The light breathes, slowly enough to be felt and not watched.
     scene.tweens.add({ targets: this.light, alpha: { from: 1, to: 0.84 }, duration: 3400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.relight(color);
@@ -128,7 +127,7 @@ function paintStructure(ctx: Ctx) {
   paintFloor(ctx);
   for (const side of [-1, 1]) paintSideWall(ctx, side);
   paintBackWall(ctx);
-  for (const rack of RACKS) paintRack(ctx, rack.x);
+  for (const x of RACKS) paintRack(ctx, x);
   paintFridge(ctx, FRIDGE_X);
   paintMicroscope(ctx);
   paintCables(ctx);
@@ -550,7 +549,7 @@ function soft(ctx: Ctx, x: number, y: number, rx: number, ry: number, a: number,
   ctx.restore();
 }
 
-function paintLight(ctx: Ctx) {
+function paintLight(ctx: Ctx, traces: ((u: number) => number)[]) {
   // Lamps let into the ceiling, running away from the door, and what they throw
   // on the wall and into the air.
   for (const at of LAMPS) {
@@ -591,8 +590,8 @@ function paintLight(ctx: Ctx) {
   }
   soft(ctx, STAGE.x, STAGE.y + 40, 300, 62, 0.2);
 
-  for (const rack of RACKS) {
-    const sx = rack.x + SCREEN.dx;
+  RACKS.forEach((left, screen) => {
+    const sx = left + SCREEN.dx;
     const sy = RACK.y + SCREEN.dy;
     soft(ctx, sx + SCREEN.w / 2, sy + SCREEN.h / 2, 66, 50, 0.16);
     ctx.save();
@@ -606,7 +605,7 @@ function paintLight(ctx: Ctx) {
     ctx.beginPath();
     for (let i = 0; i <= 120; i++) {
       const u = i / 120;
-      const py = sy + SCREEN.h * (0.88 - 0.76 * rack.trace(u));
+      const py = sy + SCREEN.h * (0.88 - 0.76 * traces[screen](u));
       if (i) ctx.lineTo(sx + u * SCREEN.w, py);
       else ctx.moveTo(sx, py);
     }
@@ -619,13 +618,13 @@ function paintLight(ctx: Ctx) {
     ctx.restore();
     // Lamps of the units under the screen.
     for (const [dx, dy, a] of [[13, 72, 0.9], [20, 72, 0.4], [13, 98, 0.7], [54, 124, 0.9]]) {
-      soft(ctx, rack.x + dx, RACK.y + dy, 5, 5, a * 0.6);
+      soft(ctx, left + dx, RACK.y + dy, 5, 5, a * 0.6);
       ctx.beginPath();
-      ctx.arc(rack.x + dx, RACK.y + dy, 1.4, 0, Math.PI * 2);
+      ctx.arc(left + dx, RACK.y + dy, 1.4, 0, Math.PI * 2);
       ctx.fillStyle = white(a);
       ctx.fill();
     }
-  }
+  });
   // The cold end of the refrigerator and the gap under the tip, where the
   // current flows, and the rims of the plates on the side that faces the magnet.
   soft(ctx, FRIDGE_X, PLATES[4].y + 22, 34, 34, 0.3);

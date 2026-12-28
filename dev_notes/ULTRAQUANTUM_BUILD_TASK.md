@@ -1,6 +1,6 @@
 # ULTRAQUANTUM_BUILD_TASK.md — the Ultraquantum edition, the plan so far
 
-**Status: steps 2 to 4 of the order of the work are built (2026-12-28), hidden behind the switch, and wait for the owner's judgement of the trial fight and of the two first animations.** The owner decides every point; what is marked as an assumption or a proposal is not decided. The present game stays as `DESIGN.md` and `WORLDS.md` describe it until this is built.
+**Status: the whole edition is built (2026-12-29), hidden behind the switch, and waits for the owner to play it. `DESIGN.md` section 11, `WORLDS.md` section 8 and `STYLE.md` say how it is, and win where this plan differs.** The owner decides every point; what is marked as an assumption or a proposal is not decided. The present game stays as `DESIGN.md` and `WORLDS.md` describe it until this is built.
 
 ## The edition
 - It opens after completing Epoch 3, and it has three quantum epochs of its own. Only after the third the true final boss appears.
@@ -103,6 +103,7 @@ The owner decided the first two points, the tone and the last scene. The rest is
 
 ## Essence
 - An upgrade costs qumatessence and the essence of its quasiparticle, one kind for each quasiparticle.
+- The ultraquantum forms of clouds and passives cost a combination of different essences (the owner, 2026-12-28). They carry no quasiparticle, so my proposal is one of each of the two or three behind their physics, listed in `DESIGN.md` section 11.
 - Defeated ultraquantum enemies drop essence with a certain rate, which is higher if you win in the state.
 - The two new attacks cost much more qumatessence than the old ones, in proportion to what one can farm that far in the game (the owner). Maelstrom costs 10 wild fights of World 4 and Cataclysm 20 wild fights of World 10 for each quasiparticle, counted in the first quantum epoch (decided). With the stakes below this is 10 000 and 40 000.
 - My assumption for the stakes is that a win pays 10 times the one of Epoch 1 in the first quantum epoch, since it is 1, 3 and 6 times in the three epochs of the original game. A wild win then pays 1000 in World 4 and 2000 in World 10. For comparison, the normal player of `npm run balance-sim` earns about 100 000 in the whole of Epoch 3, with about 90 wild wins. The stakes of the second and third quantum epochs are open.
@@ -110,7 +111,7 @@ The owner decided the first two points, the tone and the last scene. The rest is
 
 ## What each guardian offers, always at a cost
 - Noether gives basic attacks their ultraquantum form.
-- Bloch reveals portals in the normal worlds to closed ultraquantum locations, where the recipes for Majorana drop. After the first payment they switch on and off for free. He also teleports between visited ultraquantum worlds.
+- Bloch reveals portals in the normal worlds. A portal leads to a battle arena with an area that has to be explored, and in it the player fights a golem made of a hybrid that they already possess. The reward is part of a recipe for Majorana, and essence of the golem's type (decided by the owner on 2026-12-28). After the first payment the portals switch on and off for free. He also teleports between visited ultraquantum worlds.
 - Dresselhaus lets you become a defeated ultraquantum crystal, and in that form your own ultraquantum attacks consume half of the meter. Own are the ones of the quasiparticles it hosts, so all of them except those of an impurity from Anderson.
 - Landau gives Analytic attacks their ultraquantum form. He also has a third Analytic attack, Maelstrom, which is new in the edition and is offered once the AI Landau is beaten. It exists in the normal and in the ultraquantum form, like the other two (the owner).
 - Majorana makes ultraquantum hybrids. They have the half price of every ultraquantum crystal, and their Hybrid Aura holds against ultraquantum hits too. What drops behind the portals are recipes for a new kind of hybrid, with a new and most exotic quasiparticle, the Fibonacci anyon. There are three recipes, one with moiré MoTe2, one with moiré pentalayer graphene and one with super-moiré graphene multilayers, and no separate superconductor. Each of these crystals can have a superconducting and a fractional Chern phase, so one crystal holds both in different regions. Others may be added later. A Fibonacci hybrid has an additional aura that fills one third of the meter every turn by itself. All of this is what the owner leans to.
@@ -157,25 +158,25 @@ The owner decided the first two points, the tone and the last scene. The rest is
 2. Write the rules into `DESIGN.md`, `WORLDS.md` and `STYLE.md`, and one sentence about the ordering questions into `CLAUDE.md`.
 3. Build the hidden switch with its own saves, and then the battle with one enemy: meter, ordering questions, whirl, two upgraded attacks. You play it and judge if it is fun.
 4. Build the ultraquantum animations with the camera, first for one basic attack and for Cataclysm, and measure the frame. You judge them before the others follow.
-5. Write about 60 ordering questions. Each names the quantity that orders it, and a second reader checks the physics.
-6. Add essence, the upgrades of all ten guardians, Maelstrom and Cataclysm and the new save data, and tune all numbers with `npm run balance-sim`.
+5. (Built.) Write about 60 ordering questions. Each names the quantity that orders it, and a second reader checks the physics.
+6. (Built, but for Bloch, whose part comes with the worlds.) Add essence, the upgrades of all ten guardians, Maelstrom and Cataclysm and the new save data, and tune all numbers with `npm run balance-sim`.
 7. Build World 1 completely, with its AI guardian and golem. You judge it before the other nine.
 8. Build Worlds 2 to 10, the portals, then the machine's Lab with the ten guardians, the last boss and the ending, and Ultraposition Mode.
 9. You play it whole and correct the story texts, and then the switch goes away and it is published.
 10. At each step, measure the smoothness, check the phone layout and run `npm run gate`. Finnish and the player documents come at the end.
 
-## The trial fight, first numbers
-The switch and one trial fight are built (step 3). A simulation of it with the numbers of this plan gives, for equal stats at M.Sc. and a full meter at the start, the share of fights won:
+## The numbers, first round
+`npm run balance-sim` plays the wild fights of the ten worlds in the three quantum epochs with three reference players. These are my numbers, for the owner to judge.
 
-| | B.Sc. | M.Sc. | Ph.D. |
+| Wild fights won on arrival in a world | B.Sc. | M.Sc. | Ph.D. |
 |---|---|---|---|
-| With type advantage, 9 of 10 ordering questions right | 100% | 84% | 67% |
-| With type advantage, half of them right | 99% | 80% | 58% |
-| Without, 9 of 10 right | 100% | 82% | 46% |
-| Without, half right | 92% | 52% | 12% |
-| Never in the state, with advantage | 11% | 1% | 0% |
+| First quantum epoch | 65 to 100% | 84 to 93% | 71 to 83% |
+| Second | 45 to 93% | 72 to 81% | 52 to 60% |
+| Third | 55 to 96% | 64 to 82% | 42 to 56% |
 
-- A fight with the advantage lasts one or two rounds, and one without it five to eight.
+- The enemies have 36 to 44 in each attribute in the first quantum epoch, 40 to 52 in the second and 53 to 70 in the third. The difficulty multiplies this by 0.46, 1 and 1.2.
+- A win pays 10, 20 and 40 times the one of Epoch 1. The prices of all offers are in `DESIGN.md` section 11.
+- A wild fight lasts one to three rounds, as in the original game. The long fights are the ones with the golems and the AI guardians, which are tuned when they are built.
 - The owner asked on 2026-12-28 that the battle numbers are adjusted later for each difficulty level, so that the game is challenging but not impossible. All of them stand in `game/src/ultraquantum/rules.ts`.
 - Also from the owner on 2026-12-28: a short explanation of why the order is right appears after the answer (I show it after a mistake too), and the numbers 1, 2 and 3 are red, green and blue.
 
@@ -183,7 +184,6 @@ The switch and one trial fight are built (step 3). A simulation of it with the n
 UQ Higgs Oscillation and UQ Cataclysm are built with the camera (step 4), and "New attacks" on the title plays them, also as Double and Infinite and thrown by the enemy. The look, the times and the distances of the camera are my proposal, for the owner to judge before the others follow.
 - The owner asked for a more apotheotic Cataclysm (2026-12-28). It has a rose of interference in the sky, a sun, a moment of stillness, a fall, and a dome over the whole arena.
 - Higgs Oscillation takes 4.3 seconds, Cataclysm 10.8 and Infinite Cataclysm 12.9.
-- Cataclysm is not on sale and cannot be thrown in a fight yet, that is step 6.
 - With the processor slowed four times both hold 60 frames per second on the graphics card of the laptop, at the cost of the present Infinite Meteor. No real phone has been measured.
 - Beyond the painted arena the land goes on as its own mirror image. A lake or a pit cut by the edge then shows as a symmetric shape at the side of the far view.
 

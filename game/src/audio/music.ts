@@ -30,17 +30,17 @@ import { isHandheldDevice } from '../data/settings';
 import type { MusicStyle } from '../data/settings';
 import { zonesOf } from './arranger';
 import type { ModernScore, VoiceNote, VoiceTrack } from './arranger';
-import { modernScore } from './modernScores';
+import { modernScore, scoresAfter } from './modernScores';
 import { sampleBank } from './sampleBank';
 
 type Wave = OscillatorType;
 
-interface ToneNote {
+export interface ToneNote {
   midi: number | null; // null = rest
   beats: number;
 }
 
-interface ToneTrack {
+export interface ToneTrack {
   kind: 'tone';
   wave: Wave;
   gain: number;
@@ -53,12 +53,12 @@ interface ToneTrack {
   wet?: number; // 0-1, portion of this voice sent to the session's ambience/delay bus (see createAmbienceBus)
 }
 
-interface PercNote {
+export interface PercNote {
   hit: boolean;
   beats: number;
 }
 
-interface PercTrack {
+export interface PercTrack {
   kind: 'kick' | 'snare' | 'hat' | 'crash';
   gain: number;
   notes: PercNote[];
@@ -66,7 +66,7 @@ interface PercTrack {
 
 type Track = ToneTrack | PercTrack;
 
-interface Score {
+export interface Score {
   bpm: number;
   loopBeats: number;
   tracks: Track[];
@@ -1493,6 +1493,12 @@ function assertLoopBeats(key: string, score: Score) {
 }
 for (const [key, score] of Object.entries(SCORES)) assertLoopBeats(key, score);
 
+// More pieces for the Classic style (ultraquantum/scores.ts).
+export function addClassicScores(scores: Record<string, Score>) {
+  for (const [key, score] of Object.entries(scores)) assertLoopBeats(key, score);
+  Object.assign(SCORES, scores);
+}
+
 // The impulse response of the Modern soundtrack's hall: two seconds and a bit
 // of noise, different in each ear, that dies away and loses its highs as it
 // does. The numbers behind the noise are fixed, so the hall is the same one
@@ -1928,8 +1934,9 @@ class MusicEngine {
   // go of.
   private prepare(which: string) {
     const world = which.split(':')[1];
-    if (world !== '1' || which === 'battle:1') this.worldHeld = world;
-    const keys = new Set([`overworld:${this.worldHeld}`, `battle:${this.worldHeld}`, 'overworld:1', which]);
+    const next = scoresAfter(which);
+    if (!next && (world !== '1' || which === 'battle:1')) this.worldHeld = world;
+    const keys = new Set([...(next ?? [`overworld:${this.worldHeld}`, `battle:${this.worldHeld}`]), 'overworld:1', which]);
     const zones = [...keys].flatMap((key) => zonesOf(modernScore(key)!));
     sampleBank.keepOnly(zones);
     void sampleBank.load(zones);

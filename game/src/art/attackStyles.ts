@@ -1,5 +1,10 @@
-import type { MoveClass } from '../data/types';
+import type { CourseClass, MoveClass } from '../data/types';
 import type { AttackShape } from '../audio/sfx';
+
+interface EffectStyle {
+  color: number;
+  shape: AttackShape;
+}
 
 // Each move class gets its own particle-effect silhouette, one per ordinary
 // move, so every quasiparticle reads differently in battle on shape alone
@@ -17,7 +22,7 @@ import type { AttackShape } from '../audio/sfx';
 // its own `shape: 'beam' | 'eruption'` entry -- and 'burst' has no class
 // mapped to it at all (it stays in the AttackShape union as a playable
 // silhouette for overrides).
-export const EFFECT_STYLE: Record<MoveClass, { color: number; shape: AttackShape }> = {
+export const EFFECT_STYLE = {
   // Electron Pulse -- a fast, focused shot: a single glowing head on the
   // standard up-bowed arc, trailing a comet tail.
   electron: { color: 0x4a90d9, shape: 'bolt' },
@@ -96,7 +101,7 @@ export const EFFECT_STYLE: Record<MoveClass, { color: number; shape: AttackShape
   // Landau's/Skłodowska-Curie's moves these need no per-move-id shape
   // override.
   screening: { color: 0xe86a44, shape: 'buffring' },
-};
+} satisfies Record<CourseClass, EffectStyle> as Record<MoveClass, EffectStyle>;
 
 // Per-move-id shape overrides for Landau's two Analytic moves -- the one pair where
 // both moves (`skyfallBeam`, `groundEruption`) want two distinct silhouettes

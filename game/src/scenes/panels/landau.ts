@@ -10,9 +10,9 @@ import { storyLength } from '../../data/settings';
 import { makeLandauAvatar } from '../../art/landau';
 import { ANALYTIC_SHAPES } from '../../art/attackEffects';
 import { CANVAS_W } from '../../art/perspective';
-import { ANALYTIC_MOVE_IDS, ANALYTIC_MOVE_COST, moveDisplayName, moveShapeName, getTunedMoveClass, tunedClassOf, getMoveLevel, quasiparticleLabel } from '../../data/materials';
+import { MOVES, ANALYTIC_MOVE_IDS, ANALYTIC_MOVE_COST, moveDisplayName, moveShapeName, getTunedMoveClass, tunedClassOf, getMoveLevel, quasiparticleLabel } from '../../data/materials';
 import type { MoveClass } from '../../data/types';
-import { hostableClasses } from './tunableMoveShop';
+import { hostableClasses, onSale } from './tunableMoveShop';
 import {
   LIST_DETAIL_PANEL_W,
   listDetailColumns,
@@ -120,7 +120,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
   const columns = listDetailColumns(panelLeft);
   const columnsTop = y;
 
-  const ids = [...ANALYTIC_MOVE_IDS];
+  const ids = onSale(scene, ANALYTIC_MOVE_IDS);
   const openId = ids.includes(scene.landauMovePreview ?? '') ? (scene.landauMovePreview as string) : ids[0];
   const classes = hostableClasses(scene);
   const previewClass = classes.includes(scene.landauClassPreview as MoveClass)
@@ -213,7 +213,7 @@ function renderAnalyticColumn(
 
   const unlocked = scene.getUnlockedMoves();
   const isLearned = unlocked.includes(id);
-  const cost = ANALYTIC_MOVE_COST;
+  const cost = MOVES[id].cost ?? ANALYTIC_MOVE_COST;
   const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
   // Never undefined: a move whose picker was never opened is carrying phonon,
   // which is what the fight has always played it as (data/materials.ts's

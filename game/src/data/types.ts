@@ -79,7 +79,17 @@ export type MoveClass =
   // entirely (see materials.ts) rather than gated by it -- a self-buff
   // never hosts/mismatches, so it doesn't need a compatibility entry to be
   // usable from any form.
-  | 'screening';
+  | 'screening'
+  | EditionClass;
+
+// The quasiparticle that only the Ultraquantum edition has, the Fibonacci anyon,
+// and the phase that hosts it. The tables keyed by class or by type are written
+// without them (CourseClass, CourseType), and src/ultraquantum/fibonacci.ts puts
+// their rows in while the edition is on.
+export type EditionClass = 'fibonacci';
+export type EditionType = 'fibonacciPhase';
+export type CourseClass = Exclude<MoveClass, EditionClass>;
+export type CourseType = Exclude<MaterialType, EditionType>;
 
 export type MaterialType =
   // Ordinary conduction-electron metal/semimetal -- no gap, no symmetry
@@ -161,7 +171,8 @@ export type MaterialType =
   // Magnetically ordered *and* magnetoelectrically coupled -- hosts both an
   // ordinary magnon, 'ferron' (the polarization order's own excitation),
   // and 'electromagnon' (the two hybridized together), all three distinct.
-  | 'multiferroic';
+  | 'multiferroic'
+  | EditionType;
 
 // Which solid a compound is drawn as (art/crystals.ts). Each one is a real
 // crystal habit, picked from the compound's own lattice rather than for
@@ -200,6 +211,10 @@ export interface Move {
   name: string;
   class: MoveClass;
   power: number;
+  // What the attack costs at its guardian, where that is not the price of its
+  // kind: the two attacks of the Ultraquantum edition. Feynman's levels are
+  // then half of it, times the level.
+  cost?: number;
   // One-line effect description, shown under each row of Kondo's shop
   // (scenes/panels/kondo.ts) the same way data/passives.ts's own
   // `description` field is shown under each of Franklin's own rows.

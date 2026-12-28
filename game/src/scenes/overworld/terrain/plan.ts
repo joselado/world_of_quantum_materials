@@ -26,6 +26,9 @@ export interface TerrainSource {
   // decides whether the far edge row is drawn as a continuing road or as a
   // real edge with its own boundary curve, bank and rim light.
   endsAtCliff: boolean;
+  // Whether the ground is closed all around, and nothing runs on at the far edge (the
+  // land behind a portal, src/ultraquantum/portalLand.ts).
+  closed?: boolean;
   // The world the road runs on into, null for the last.
   next: Biome | null;
 }
@@ -42,7 +45,7 @@ export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
   const tiles = continuedSouth(classifyTiles(src, features));
   // What is drawn as road: the walkable ground, and the ground a palm stands on.
   const road = src.walkable.map((row, y) => row.map((open, x) => open || tiles[y][x].planted));
-  const farEdgeRow = findFarEdgeRow(src.walkable);
+  const farEdgeRow = src.closed ? 0 : findFarEdgeRow(src.walkable);
   const next = src.endsAtCliff ? null : src.next;
   const seaAhead = next?.wallTheme === 'coast' && src.biome.wallTheme !== 'coast';
   if (seaAhead) layComingSea(tiles, farEdgeRow, src.walkable.length);
@@ -53,7 +56,7 @@ export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
   rampTints(tiles, contours);
   const seaFrom = seaAhead ? farEdgeRow + SEA_ROWS : null;
   const seaEnd = next && src.biome.wallTheme === 'coast' ? { row: farEdgeRow - SEA_END_ROWS, tiles: withoutSea(tiles[farEdgeRow]) } : null;
-  return { tiles, farEdgeRow, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow) };
+  return { tiles, farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow) };
 }
 
 // How many rows the plan runs on past the grid's near edge, each one the last

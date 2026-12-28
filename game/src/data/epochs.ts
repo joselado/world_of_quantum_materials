@@ -1,6 +1,7 @@
 import { clampEpoch, MAX_EPOCH } from './balance';
 import type { Epoch } from './balance';
 import { WORLD_NAMES } from './materials';
+import { onQuantumRoad, type UltraquantumProgress } from './edition';
 
 // The state side of the epochs (data/balance.ts's Epoch holds the numbers).
 // An epoch is one pass over the ten worlds, and each one keeps its own
@@ -45,6 +46,8 @@ export function getEpochUnlocked(registry: RegistryLike): Epoch {
 // the stash for any other. An epoch never entered reads as untouched.
 export function epochProgressOf(registry: RegistryLike, epoch: Epoch): EpochProgress {
   if (epoch === getEpoch(registry)) {
+    // On the ultraquantum road the fields hold the progress of that road.
+    if (onQuantumRoad(registry)) return (registry.get('ultraquantum') as UltraquantumProgress).away;
     return {
       rivalDefeated: (registry.get('rivalDefeated') as Record<number, boolean>) ?? {},
       visitedWorlds: (registry.get('visitedWorlds') as number[]) ?? [],

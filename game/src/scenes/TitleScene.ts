@@ -3,7 +3,7 @@ import { LANGUAGES, capitals, chooseLanguage, deviceLanguage, languageChosen, sa
 import { changeScene, isLeaving } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
-import { edition, setTrial, switchEdition } from '../data/edition';
+import { edition, isUltraposition, setTrial, setUltraposition, switchEdition } from '../data/edition';
 import { music } from '../audio/music';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { addFastGraphics } from '../art/fastGraphics';
@@ -130,7 +130,7 @@ export class TitleScene extends Phaser.Scene {
   private popup: Phaser.GameObjects.Container | null = null;
 
   // What says that the hidden edition is on (drawEditionSign). Outside root, in
-  // the two corners at the left.
+  // one row at the top.
   private editionSign: Phaser.GameObjects.Text[] = [];
 
   constructor() {
@@ -166,7 +166,7 @@ export class TitleScene extends Phaser.Scene {
     const storySaved = hasSave(false);
     const superpositionSaved = hasSave(true);
     const initialSuperposition = live ?? (!storySaved && superpositionSaved);
-    this.loadIntoRegistry(initialSuperposition);
+    this.loadIntoRegistry(initialSuperposition, isUltraposition());
 
     music.play('overworld:1');
 
@@ -230,20 +230,31 @@ export class TitleScene extends Phaser.Scene {
     this.editionSign = [];
     if (!edition()) return;
     const style = { fontSize: `${notePx(this, 12, 1.25)}px`, padding: { x: 10, y: 5 } };
-    const plate = (bottom: number, label: string, show: boolean) =>
-      forFinger(
+    const load = () => this.loadIntoRegistry(false);
+    const sign = this.add.text(12, 12, 'Ultraquantum edition', { ...style, color: STORY_LAVENDER_HEX, backgroundColor: HUD_PLATE });
+    // One row behind the sign, in the free sky over the crystals.
+    let left = sign.x + sign.width + 14;
+    const plate = (label: string, start: (code: NonNullable<ReturnType<typeof edition>>) => void) => {
+      const made = forFinger(
         this.add
-          .text(12, bottom, label, { ...style, color: ON_BUTTON, backgroundColor: PLATE_BUTTON })
-          .setOrigin(0, 1)
+          .text(left, 12, label, { ...style, color: ON_BUTTON, backgroundColor: PLATE_BUTTON })
           .setInteractive({ useHandCursor: true })
           .on('pointerdown', () => {
-            if (!this.popup && !inPressGrace()) edition()?.startTrialFight(this, show);
+            const code = edition();
+            if (!this.popup && !inPressGrace() && code) start(code);
           })
       );
-    const fight = plate(CANVAS_H - 12, 'Trial fight', false);
-    const show = plate(CANVAS_H - 12 - fight.height - 6, 'New attacks', true);
-    const sign = this.add.text(12, 12, 'Ultraquantum edition', { ...style, color: STORY_LAVENDER_HEX, backgroundColor: HUD_PLATE });
-    this.editionSign = [fight, show, sign];
+      left += made.width + 8;
+      return made;
+    };
+    const plates = [
+      plate('Begin after Epoch 3', (code) => code.startRun(this, load)),
+      plate('Trial fight', (code) => code.startTrialFight(this, load)),
+      plate('New attacks', (code) => code.startTrialFight(this, load, true)),
+      plate('Trial Lab', (code) => code.startTrialLab(this, load)),
+    ];
+    sign.setY(12 + Math.max(0, (plates[0].height - sign.height) / 2));
+    this.editionSign = [...plates, sign];
   }
 
   update(time: number) {
@@ -316,7 +327,8 @@ export class TitleScene extends Phaser.Scene {
   // run rather than to a save slot, so it is dropped rather than reloaded:
   // whichever run is picked from this screen starts by laying out its own
   // world, not by resuming the corridor the previous one left standing.
-  private loadIntoRegistry(superposition: boolean) {
+  private loadIntoRegistry(superposition: boolean, ultraposition = false) {
+    setUltraposition(ultraposition);
     const save = loadSave(superposition);
     const registry = this.game.registry;
     registry.remove('mapState');
@@ -493,6 +505,7 @@ export class TitleScene extends Phaser.Scene {
     // The slot this popup asks about, fixed when it opens: the question on
     // screen is about the save the player was looking at when they asked.
     const superposition = !!this.game.registry.get('superpositionMode');
+    const ultraposition = isUltraposition();
     const panelWidth = 420;
     const top = 20;
     const container = this.add.container(0, 0).setDepth(200);
@@ -545,7 +558,7 @@ export class TitleScene extends Phaser.Scene {
         const registry = this.game.registry;
         clearSave(superposition);
         close();
-        this.loadIntoRegistry(superposition);
+        this.loadIntoRegistry(superposition, ultraposition);
         this.redrawContent(registry);
       });
     container.add(forFinger(yes));
@@ -675,100 +688,84 @@ export class TitleScene extends Phaser.Scene {
     root.add(heading);
     y += heading.height + 4;
 
-    const isSuperposition = () => !!registry.get('superpositionMode');
+    const superposition = !!registry.get('superpositionMode');
+    const ultraposition = isUltraposition();
+    // The third one belongs to the Ultraquantum edition and is there with it.
+    const modes = [
+      { label: 'Story Mode', caption: 'Trace the Decoherence.', chosen: !superposition, load: () => this.loadIntoRegistry(false) },
+      { label: 'Superposition Mode', caption: 'Everything, unlocked.', chosen: superposition && !ultraposition, load: () => this.loadIntoRegistry(true) },
+      ...(edition() ? [{ label: 'Ultraposition Mode', caption: 'Everything, in light.', chosen: ultraposition, load: () => this.loadIntoRegistry(true, true) }] : []),
+    ];
 
-    const storyBtn = this.add
-      .text(0, y, 'Story Mode', {
-        fontSize: fontPx(this, 12),
-        backgroundColor: PLATE_BUTTON,
-        padding: { x: 18, y: 6 },
-      })
-      .setOrigin(0.5, 0)
-      .setInteractive({ useHandCursor: true });
-    const superBtn = this.add
-      .text(0, y, 'Superposition Mode', {
-        fontSize: fontPx(this, 12),
-        backgroundColor: PLATE_BUTTON,
-        padding: { x: 18, y: 6 },
-      })
-      .setOrigin(0.5, 0)
-      .setInteractive({ useHandCursor: true });
-    root.add(forFinger(storyBtn));
-    root.add(forFinger(superBtn));
-
-    const refresh = () => {
-      const superposition = isSuperposition();
-      storyBtn.setColor(superposition ? ON_BUTTON : ON_CHOSEN).setBackgroundColor(superposition ? PLATE_BUTTON : PLATE_CHOSEN);
-      superBtn.setColor(superposition ? ON_CHOSEN : ON_BUTTON).setBackgroundColor(superposition ? PLATE_CHOSEN : PLATE_BUTTON);
-    };
-    refresh();
-
-    // A gap noticeably wider than the two buttons' own internal padding, so
-    // each button plus its own caption below it reads as its own
-    // self-contained choice rather than two options crammed together. A gap
-    // near the padding's own size reads as one combined control instead.
-    const gap = 50;
-    const totalW = storyBtn.width + superBtn.width + gap;
-    storyBtn.setX(CANVAS_W / 2 - totalW / 2 + storyBtn.width / 2);
-    superBtn.setX(CANVAS_W / 2 + totalW / 2 - superBtn.width / 2);
-
-    // Switching modes reloads that mode's own save slot wholesale (see
-    // loadIntoRegistry) and rebuilds the whole screen from it, rather than
-    // just flipping the `superpositionMode` flag in place -- otherwise the
-    // registry would still be carrying the *other* mode's qumatessence/
-    // unlockedMoves/playerForm/etc. under the newly-selected mode's flag.
-    // Deliberately doesn't call persistFromRegistry() here (unlike this
-    // control's other write sites elsewhere in the game): nothing has
-    // actually changed yet for a mode with no save of its own, so writing
-    // here would create a save file -- and show "Continue" plus an "erase
-    // save" line -- for a slot the player has never actually played.
-    // Real progress in the newly-selected mode persists itself the moment
-    // it happens, via the same ~40 persistFromRegistry() call sites every
-    // other scene already uses.
-    // The grace is for the second press of a double one: the screen is laid out
-    // anew, and the erase link may now lie where the button was.
-    storyBtn.on('pointerdown', () => {
-      if (this.popup || !isSuperposition()) return;
-      this.loadIntoRegistry(false);
-      this.redrawContent(registry);
-      armPressGrace();
+    const buttons = modes.map(({ label, chosen, load }) => {
+      const button = this.add
+        .text(0, y, label, {
+          fontSize: fontPx(this, 12),
+          color: chosen ? ON_CHOSEN : ON_BUTTON,
+          backgroundColor: chosen ? PLATE_CHOSEN : PLATE_BUTTON,
+          padding: { x: 18, y: 6 },
+        })
+        .setOrigin(0.5, 0)
+        .setInteractive({ useHandCursor: true });
+      // Switching modes reloads that mode's own save slot wholesale (see
+      // loadIntoRegistry) and rebuilds the whole screen from it, rather than
+      // just flipping the `superpositionMode` flag in place -- otherwise the
+      // registry would still be carrying the *other* mode's qumatessence/
+      // unlockedMoves/playerForm/etc. under the newly-selected mode's flag.
+      // Deliberately doesn't call persistFromRegistry() here (unlike this
+      // control's other write sites elsewhere in the game): nothing has
+      // actually changed yet for a mode with no save of its own, so writing
+      // here would create a save file -- and show "Continue" plus an "erase
+      // save" line -- for a slot the player has never actually played.
+      // Real progress in the newly-selected mode persists itself the moment
+      // it happens, via the same ~40 persistFromRegistry() call sites every
+      // other scene already uses.
+      // The grace is for the second press of a double one: the screen is laid
+      // out anew, and the erase link may now lie where the button was.
+      button.on('pointerdown', () => {
+        if (this.popup || chosen) return;
+        load();
+        this.redrawContent(registry);
+        armPressGrace();
+      });
+      root.add(forFinger(button));
+      return button;
     });
-    superBtn.on('pointerdown', () => {
-      if (this.popup || isSuperposition()) return;
-      this.loadIntoRegistry(true);
-      this.redrawContent(registry);
-      armPressGrace();
-    });
-    y += Math.max(storyBtn.height, superBtn.height) + 4;
+
+    // A gap noticeably wider than the buttons' own internal padding, so each
+    // button plus its own caption below it reads as its own self-contained
+    // choice rather than options crammed together. A gap near the padding's
+    // own size reads as one combined control instead.
+    const gap = modes.length > 2 ? 30 : 50;
+    const width = () => buttons.reduce((sum, button) => sum + button.width, gap * (buttons.length - 1));
+    for (let px = parseInt(fontPx(this, 12), 10) - 1; px > 10 && width() > CANVAS_W - 40; px--) buttons.forEach((button) => button.setFontSize(px));
+    let left = CANVAS_W / 2 - width() / 2;
+    for (const button of buttons) {
+      button.setX(left + button.width / 2);
+      left += button.width + gap;
+    }
+    y += Math.max(...buttons.map((button) => button.height)) + 4;
 
     // Each caption sits under its own button rather than centered under the
-    // pair, and wraps to a width derived from how far apart the two buttons
-    // actually landed (not a fixed constant) so the two caption boxes never
+    // row, and wraps to a width derived from how far apart the buttons
+    // actually landed (not a fixed constant) so no two caption boxes ever
     // meet in the middle regardless of text-size preset or how wide
     // "Superposition Mode" itself renders.
     const captionScale = Math.min(fontScale(this), 1.5);
-    const captionWrap = Math.max(140, superBtn.x - storyBtn.x - 12);
-    const storyCaption = this.add
-      .text(storyBtn.x, y, 'Trace the Decoherence.', {
-        fontSize: `${Math.round(10 * captionScale)}px`,
-        color: TITLE_WORDS,
-        shadow: TITLE_WORDS_SHADE,
-        align: 'center',
-        wordWrap: { width: captionWrap },
-      })
-      .setOrigin(0.5, 0);
-    const superCaption = this.add
-      .text(superBtn.x, y, 'Everything, unlocked.', {
-        fontSize: `${Math.round(10 * captionScale)}px`,
-        color: TITLE_WORDS,
-        shadow: TITLE_WORDS_SHADE,
-        align: 'center',
-        wordWrap: { width: captionWrap },
-      })
-      .setOrigin(0.5, 0);
-    root.add(storyCaption);
-    root.add(superCaption);
-    y += Math.max(storyCaption.height, superCaption.height);
+    const captionWrap = Math.max(140, Math.min(...buttons.slice(1).map((button, i) => button.x - buttons[i].x)) - 12);
+    const captions = modes.map(({ caption }, i) =>
+      this.add
+        .text(buttons[i].x, y, caption, {
+          fontSize: `${Math.round(10 * captionScale)}px`,
+          color: TITLE_WORDS,
+          shadow: TITLE_WORDS_SHADE,
+          align: 'center',
+          wordWrap: { width: captionWrap },
+        })
+        .setOrigin(0.5, 0)
+    );
+    root.add(captions);
+    y += Math.max(...captions.map((caption) => caption.height));
 
     return y;
   }
@@ -807,7 +804,7 @@ export class TitleScene extends Phaser.Scene {
   // slot back.
   private start() {
     if (this.popup) return;
-    this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
+    this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'), isUltraposition());
     changeScene(this, 'Hub');
   }
 }

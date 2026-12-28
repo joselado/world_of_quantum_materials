@@ -101,6 +101,51 @@ export function playMeetingSfx(wave: number) {
   rush(2600, 160, 1000, 0.24, 0.02);
 }
 
+// A whirl closes: air that turns faster and faster, and two notes that run into
+// one.
+export function playClosingSfx(ms: number) {
+  voice('sine', 196, 392, 0, ms, 0.13, 0.85);
+  voice('sine', 587.3, 392, 0, ms, 0.08, 0.85);
+  voice('triangle', 98, 196, 0, ms, 0.1, 0.8);
+  const { ctx, dest, noiseBuffer } = music.getSfxBus();
+  const [t, end] = [ctx.currentTime, ctx.currentTime + ms / 1000];
+  const air = ctx.createBufferSource();
+  air.buffer = noiseBuffer;
+  air.loop = true;
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.Q.value = 1.8;
+  band.frequency.setValueAtTime(420, t);
+  // Each turn is shorter than the one before.
+  let [at, up] = [0, true];
+  for (let turn = 0.3; at < 0.97; turn *= 0.74, up = !up) {
+    at = Math.min(1, at + Math.max(0.05, turn));
+    band.frequency.linearRampToValueAtTime((up ? 1500 : 600) * (1 + at), t + (at * ms) / 1000);
+  }
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.2, t + (0.85 * ms) / 1000);
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+  air.connect(band).connect(g).connect(dest);
+  air.start(t);
+  air.stop(end + 0.05);
+}
+
+// The whole land turns: a low chord that swells, under air that rises with the
+// speed.
+export function playWhirlSfx(ms: number) {
+  [65.4, 98, 130.8, 196, 293.7].forEach((note, i) => voice(i < 3 ? 'triangle' : 'sine', note * 0.75, note, i * 180, ms - i * 180, i < 3 ? 0.09 : 0.045, 0.93));
+  rush(140, 1800, ms, 0.13, 0.95);
+}
+
+// The light of the sky comes down and that of the land rises, for `ms`, to one
+// chord.
+export function playDescentSfx(ms: number) {
+  [110, 164.8, 220].forEach((note, i) => voice('triangle', note * 0.5, note, i * 140, ms - i * 140, 0.07, 0.94));
+  [659.3, 880].forEach((note, i) => voice('sine', note * 1.5, note, i * 200, ms - i * 200, 0.03, 0.92));
+  rush(200, 2600, ms, 0.1, 0.94);
+}
+
 // The light has shrunk to one point and falls.
 export function playFallSfx(ms: number) {
   voice('sine', 2400, 180, 0, ms, 0.14, 0.7);
@@ -119,4 +164,70 @@ export function playGlorySfx(ms: number) {
     voice('sine', note * 1.004, note * 1.004, at + 40, ms - at - 40, 0.035, 0.3);
   });
   rush(3600, 120, 2600, 0.32, 0.01);
+}
+
+// The light of an AI guardian goes over to the player: a slow chord that climbs,
+// one note for each few of the nodes that arrive.
+export function playGiftSfx() {
+  [293.7, 370, 440, 587.3, 740, 880, 1174.7].forEach((note, i) => voice('sine', note * 0.98, note, 250 + i * 210, 1500, 0.1, 0.35));
+  voice('triangle', 146.8, 220, 0, 2600, 0.1, 0.5);
+}
+
+// Three voices that pass each other, each a step higher than the one before by the
+// ratio of two neighboring Fibonacci numbers, 3/2, 5/3 and 8/5.
+export function playWeaveSfx(ms: number) {
+  [220, 330, 366.7, 352].forEach((note, i) => voice('sine', note, note * [1.6, 5 / 3, 1.5, 2][i], (i * ms) / 9, ms * 0.8, 0.1, 0.7));
+  [1100, 1650, 1760].forEach((note, i) => voice('sine', note, note, (0.2 + 0.23 * i) * ms, 0.35 * ms, 0.035, 0.08));
+  rush(500, 2800, ms, 0.07, 0.85);
+}
+
+// The songs of the attacks that are made of parts (forms/). One gathers and one
+// strikes, and both have the same notes, so an attack is known by its tune.
+export interface Song {
+  // The lowest note, and the others over it.
+  root: number;
+  chord: number[];
+  type?: OscillatorType;
+  // How a note comes: it glides from this share of itself.
+  glide?: number;
+  // Notes of their own in the gathering, one for each beat of what is seen, as
+  // shares of the way to the strike.
+  beats?: number[];
+  // The air under it, from and to.
+  air?: [number, number];
+}
+
+export function playGatherSong({ root, chord, type = 'sine', glide = 0.5, beats, air = [240, 2200] }: Song, ms: number) {
+  if (beats) beats.forEach((at, i) => voice(type, root * chord[i % chord.length] * 2, root * chord[i % chord.length] * 2, at * ms, 260, 0.11, 0.04));
+  chord.forEach((step, i) => voice(i ? 'sine' : 'triangle', root * step * glide, root * step, (i * ms) / (2.2 * chord.length), ms - (i * ms) / (2.2 * chord.length), beats ? 0.05 : 0.09, 0.9));
+  rush(air[0], air[1], ms, 0.1, 0.93);
+}
+
+export function playStrikeSong({ root, chord, type = 'sine', air = [240, 2200] }: Song, wave: number, last: boolean, ms: number) {
+  const step = [1, 9 / 8, 5 / 4, 3 / 2][wave];
+  voice('sine', 88, 32, 0, last ? 1100 : 600, last ? 0.5 : 0.36, 0.01);
+  // The notes climb one after the other, and the last strike goes on an octave
+  // higher.
+  const notes = last ? [...chord, ...chord.map((c) => 2 * c)] : chord;
+  const long = last ? Math.min(2600, 0.75 * ms) : 520;
+  notes.forEach((c, i) => {
+    const at = i * (last ? 70 : 34);
+    voice(i ? type : 'triangle', root * c * step, root * c * step, at, long, 0.42 / (notes.length + 1), 0.05);
+  });
+  rush(air[1] * 1.3, 170, last ? 1300 : 650, 0.2, 0.02);
+}
+
+// A giant of the last fight stands up: a low swell that opens into a wide chord.
+export function playGiantSfx(wide: boolean) {
+  const root = wide ? 55 : 73.4;
+  [1, 1.5, 2, 3, 4, 5].forEach((k, i) => voice(i < 2 ? 'triangle' : 'sine', root * k * 0.98, root * k, i * 130, wide ? 3400 : 2600, 0.12, 0.45));
+  rush(120, wide ? 1500 : 900, 2200, 0.1, 0.6);
+}
+
+// A world lights up on the third giant. The ten make a scale that climbs with the
+// road.
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 24];
+export function playLitSfx(world: number) {
+  const note = 293.7 * 2 ** (STEPS[world - 1] / 12);
+  [1, 1.5, 2].forEach((k, i) => voice('sine', note * k, note * k, i * 90, 1500, 0.1, 0.04));
 }

@@ -67,13 +67,15 @@ function findClassProperty(sf, className, propName) {
 }
 
 // A top-level `export type Name = 'a' | 'b' | ...` string-literal union --
-// MaterialType/MoveClass (data/types.ts) are both this shape.
+// MaterialType/MoveClass (data/types.ts) are both this shape. A member that is
+// the name of another type (EditionClass, EditionType) belongs to the
+// Ultraquantum edition, which fills in its own rows (src/ultraquantum/fibonacci.ts).
 function findTypeUnionLiterals(sf, name) {
   for (const stmt of sf.statements) {
     if (ts.isTypeAliasDeclaration(stmt) && stmt.name.getText(sf) === name) {
       const t = stmt.type;
       if (!ts.isUnionTypeNode(t)) throw new Error(`${name} in ${sf.fileName} isn't a union type`);
-      return t.types.map((member) => {
+      return t.types.filter((member) => !ts.isTypeReferenceNode(member)).map((member) => {
         if (ts.isLiteralTypeNode(member) && ts.isStringLiteralLike(member.literal)) return member.literal.text;
         throw new Error(`${name} union member isn't a string literal: ${member.getText(sf)}`);
       });
@@ -108,7 +110,7 @@ function evalNode(node, sf) {
   if (ts.isNewExpression(node)) {
     return { __new: node.expression.getText(sf), args: (node.arguments ?? []).map((a) => evalNode(a, sf)) };
   }
-  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return evalNode(node.expression, sf);
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return evalNode(node.expression, sf);
   if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return { __fn: true };
   if (ts.isIdentifier(node) && node.text === 'undefined') return undefined;
   // A bare identifier (e.g. `avatar: makeNoetherAvatar`, a function
@@ -1095,7 +1097,8 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
 // 21. The Ultraquantum edition stays hidden until it is published. Its files
 // are fetched only through data/edition.ts, so nothing else imports more than
 // types of them, and no page a player opens speaks of it. Its ordering
-// questions have three different options each.
+// questions have three different options each, and each world has at least six,
+// so that a new try of the last fight does not repeat them.
 {
   const inside = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? inside(path.join(dir, e.name)) : [path.join(dir, e.name)]));
   for (const file of inside(path.join(gameDir, 'src')).filter((f) => f.endsWith('.ts'))) {
@@ -1110,9 +1113,15 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
     if (/ultraquantum|ultraposition/i.test(fs.readFileSync(path.join(root, page), 'utf8'))) flag(`${page} speaks of the edition that is still hidden`);
   }
   const questions = findTopLevelConst(parseFile('src/ultraquantum/orderingQuestions.ts'), 'ORDERING_QUESTIONS');
+  const perWorld = new Map();
   for (const q of questions.elements) {
+    const world = Number(q.properties.find((p) => p.name.getText() === 'world').initializer.text);
+    perWorld.set(world, (perWorld.get(world) ?? 0) + 1);
     const order = q.properties.find((p) => p.name.getText() === 'order').initializer.elements.map((e) => e.text);
     if (new Set(order).size !== 3) flag(`an ordering question has not three different options: ${JSON.stringify(order)}`);
+  }
+  for (let world = 1; world <= 10; world++) {
+    if ((perWorld.get(world) ?? 0) < 6) flag(`world ${world} has ${perWorld.get(world) ?? 0} ordering questions, and the last fight needs 6`);
   }
 }
 

@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { CANVAS_W } from '../../art/perspective';
 import { fontScale } from '../../ui/text';
+import { guardianFigure } from '../../art/guardians/figure';
+import { edition } from '../../data/edition';
 import { showBalanceOver } from './scrim';
 
 // The block every guardian panel opens with: that guardian's own avatar,
@@ -82,7 +84,10 @@ export function renderGuardianHeader(
     trades?: boolean;
   }
 ): number {
-  if (opts.trades !== false) showBalanceOver(container);
+  if (opts.trades !== false) {
+    showBalanceOver(container);
+    edition()?.addUpgradeTab(scene, container, opts.avatar, opts.y);
+  }
   const left = CANVAS_W / 2 - opts.panelWidth / 2;
   const portraitX = left + EDGE_PAD + PORTRAIT_BOX_W / 2;
   const quoteLeft = left + EDGE_PAD + PORTRAIT_BOX_W + PORTRAIT_TO_QUOTE;
@@ -94,7 +99,7 @@ export function renderGuardianHeader(
   const desiredPx = Math.round(INTRO_BASE_PX * fontScale(scene));
   const floorPx = Math.round(INTRO_BASE_PX * Math.min(fontScale(scene), INTRO_FLOOR_SCALE));
   const intro = scene.add
-    .text(quoteLeft, 0, opts.quote, {
+    .text(quoteLeft, 0, (opts.trades !== false && edition()?.passingQuote(scene, opts.avatar)) || opts.quote, {
       fontSize: `${desiredPx}px`,
       fontStyle: 'italic',
       color: '#cfd8ff',
@@ -122,7 +127,7 @@ export function renderGuardianHeader(
   // band stays only as deep as the art actually needs.
   const portraitY = opts.y + Math.max(PORTRAIT_RISE * PORTRAIT_SCALE + FLOAT_TRAVEL / 2, bandHeight / 2);
 
-  const avatar = opts.avatar(scene, PORTRAIT_SCALE);
+  const avatar = guardianFigure(scene, opts.avatar, PORTRAIT_SCALE);
   avatar.setPosition(portraitX, portraitY - FLOAT_TRAVEL / 2);
   container.add(avatar);
   scene.tweens.add({

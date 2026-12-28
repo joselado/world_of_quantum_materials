@@ -10,7 +10,8 @@ import { forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
-import { storyLog, storyLogIndex } from '../../data/storyLog';
+import { storyLogIndex, type StoryLogRow } from '../../data/storyLog';
+import { edition } from '../../data/edition';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
 import { cloudDescription } from './cloudDescription';
 import {
@@ -810,22 +811,22 @@ const STORY_BODY_LINE_SPACING = 5;
 // The one size every Story station chapter is set in: the player's own text
 // size, brought down until every chapter of the arc fits in `budget`, the
 // height the pane has under a chapter's title and picture. Measured over the
-// whole of storyLog(), reached or not, so the size is the same from the first
+// whole of the station's rows, reached or not, so the size is the same from the first
 // chapter a save can read to the last, and cached for the pane it was measured
 // for and the language it is in: nothing else changes the texts.
 const storyBodyPxCache = new Map<string, number>();
-function storyBodyPx(scene: Phaser.Scene, width: number, budget: number): number {
+function storyBodyPx(scene: Phaser.Scene, rows: StoryLogRow[], width: number, budget: number): number {
   const nominal = Math.round(12 * fontScale(scene));
-  const key = `${language()}:${nominal}:${width}:${budget}`;
+  const key = `${language()}:${nominal}:${width}:${budget}:${rows.length}`;
   const cached = storyBodyPxCache.get(key);
   if (cached !== undefined) return cached;
   const probe = scene.add
     .text(0, 0, '', { fontSize: `${nominal}px`, align: 'center', wordWrap: { width }, lineSpacing: STORY_BODY_LINE_SPACING })
     .setVisible(false);
   let px = nominal;
-  for (const entry of storyLog()) {
+  for (const body of rows.flatMap((row) => row.versions?.filter((v) => !v.list).map((v) => v.body) ?? row.entry.body)) {
     probe.setFontSize(`${px}px`);
-    fitProseToBudget(probe, [entry.body], budget);
+    fitProseToBudget(probe, [body], budget);
     px = Math.min(px, parseInt(String(probe.style.fontSize), 10));
   }
   probe.destroy();
@@ -846,7 +847,7 @@ function storyBodyPx(scene: Phaser.Scene, width: number, budget: number): number
 // row in place and only `detailBlock`/`chromeBlock` re-render. A page flip
 // still tears the panel down via `destroyPanel` and rebuilds, since that
 // changes which rows the list itself shows. Identifies a chapter by its own
-// index into storyLog() (stringified for `idFor`/`selectedId`), which is
+// index into storyLogIndex() (stringified for `idFor`/`selectedId`), which is
 // stable: the list is the whole arc at every point in a playthrough, so a
 // row never moves as chapters are reached.
 export function showStoryLog(scene: HubScene) {
@@ -904,7 +905,7 @@ export function showStoryLog(scene: HubScene) {
     width: columns.leftColW,
     items,
     idFor: (it) => it.id,
-    labelFor: (it) => (it.row.reached ? it.row.entry.listLabel ?? it.row.entry.title : '???'),
+    labelFor: (it) => (it.row.empty ? '' : it.row.reached ? it.row.entry.listLabel ?? it.row.entry.title : '???'),
     colorFor: (it) => (it.row.reached ? '#cfd8ff' : '#6a7396'),
     selectedId: selected,
     page: scene.storyPage,
@@ -925,11 +926,26 @@ export function showStoryLog(scene: HubScene) {
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
 
+  // The version of a page with tabs that is shown: the last one reached, until
+  // another tab is chosen.
+  let shown: { id: string; version: number } | undefined;
+
   const renderDetail = () => {
+    killTweensDeep(scene, detailBlock);
     detailBlock.removeAll(true);
     chromeBlock.removeAll(true);
 
-    const { entry, reached } = rows[Number(selected)];
+    const row = rows[Number(selected)];
+    const { versions } = row;
+    if (versions && shown?.id !== selected) shown = { id: selected, version: Math.max(0, versions.map((v) => v.reached).lastIndexOf(true)) };
+    const version = versions?.[shown!.version];
+    const entry = { ...row.entry, ...version, title: version?.title && version.reached ? version.title : row.entry.title };
+    const reached = version ? version.reached : row.reached;
+    if (versions && row.reached)
+      edition()?.addPageTabs(scene, detailBlock, versions, shown!.version, (picked) => {
+        shown = { id: selected, version: picked };
+        renderDetail();
+      });
     let rightY = columnsTop;
 
     // The title is always one line: one too long for the column at the
@@ -937,7 +953,7 @@ export function showStoryLog(scene: HubScene) {
     // height it has at full size either way. So every chapter leaves its
     // picture and its text exactly the same room, whatever its name.
     const titleText = scene.add
-      .text(columns.rightColCenterX, rightY, reached ? entry.title : '???', {
+      .text(columns.rightColCenterX, rightY, row.reached ? entry.title : '???', {
         fontSize: `${Math.round(15 * chromeScale)}px`,
         color: '#ffffff',
         fontStyle: 'bold',
@@ -976,7 +992,7 @@ export function showStoryLog(scene: HubScene) {
     // marks (the same treatment Bloch's own table gives an unvisited world).
     const bodyBudget = CANVAS_H - 16 - 14 - 14 - rightY;
     const bodyStyle = {
-      fontSize: `${storyBodyPx(scene, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - 10)}px`,
+      fontSize: `${storyBodyPx(scene, rows, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - 10)}px`,
       color: '#cfd8ff',
       align: 'center',
       wordWrap: { width: columns.rightColW },

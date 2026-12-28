@@ -19,7 +19,7 @@ type Ctx = CanvasRenderingContext2D;
 
 // What a painter is given: the ellipse of the ground in pixels, around the
 // origin, and which of its two parts to paint.
-interface Ground {
+export interface Ground {
   ctx: Ctx;
   rx: number;
   ry: number;
@@ -101,7 +101,7 @@ export function addPassiveHalos(
 // ---------------------------------------------------------------------------
 
 // Paints in units of the ellipse, so a circle lies on the ground.
-function onGround({ ctx, rx, ry }: Ground, paint: () => void) {
+export function onGround({ ctx, rx, ry }: Ground, paint: () => void) {
   ctx.save();
   ctx.scale(rx, ry);
   paint();
@@ -326,7 +326,7 @@ function fullReflection(g: Ground) {
   if (g.light) glint(ctx, 0, y, 3.4 + rx * 0.05);
 }
 
-const HALOS: Record<string, (g: Ground) => void> = {
+export const HALOS: Record<string, (g: Ground) => void> = {
   'fractionalGuard': diffractionShadow,
   'anyonEcho': satelliteReflection,
   'edgeCurrent': amorphousHalo,

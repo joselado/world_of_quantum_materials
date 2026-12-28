@@ -1,0 +1,111 @@
+import { AFTER_STORY, FINALE_TITLE } from '../data/story';
+import type { StoryLogRow, StoryVersion } from '../data/storyLog';
+import { worldName } from '../data/materials';
+import { isUltraposition } from '../data/edition';
+import { composed, say, tr, withoutArticle } from '../i18n';
+import { FIBONACCI_HYBRIDS } from './fibonacci';
+import { progressOf } from './progress';
+import { RECIPES } from './recipes';
+import { ANSWER, BEFORE_FIGHT, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LEARNED, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
+import type { QuantumEpoch } from './rules';
+
+// The pages that the edition adds to the notebook, the Story station of the Lab.
+// They follow the pages of the original story and are filled from what was read on
+// the way (`UltraquantumProgress.told`). What is told in another way in each epoch
+// is one page: its versions follow each other on it, or stand behind tabs where
+// they are too long for that.
+
+interface Registry {
+  get: (key: string) => unknown;
+}
+
+const EPOCHS: QuantumEpoch[] = [1, 2, 3];
+const WORLDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const HIDDEN = '???';
+const UNLOCK = { kind: 'lore', world: 0 } as const;
+const epochTab = (epoch: number) => say('Epoch {n}', { n: epoch });
+
+export function notebookPages(original: StoryLogRow[], registry: Registry): StoryLogRow[] {
+  const { told, finished } = progressOf(registry);
+  const has = (id: string) => isUltraposition() || told.includes(id);
+
+  const page = (title: string, body: string, plate: string | undefined, reached: boolean, listLabel = title): StoryLogRow => ({ entry: { title, listLabel, body, plate: plate ?? '', unlock: UNLOCK }, reached });
+  const chapter = (c: Chapter, listLabel?: string) => page(c.title, c.paragraphs.join('\n\n'), c.plate, has(c.id), listLabel);
+  // A page with a tab for each version. Without one that was reached it is as
+  // closed as any other.
+  const tabbed = (title: string, listLabel: string, versions: StoryVersion[]): StoryLogRow => ({ ...page(title, versions[0].body, versions[0].plate, versions.some((v) => v.reached), listLabel), versions });
+  // A page on which the three versions follow each other.
+  const inTurn = (title: string, listLabel: string, plate: string, version: (epoch: QuantumEpoch) => string | null) => {
+    const lines = EPOCHS.map((epoch) => [epoch, version(epoch)] as const);
+    return page(title, lines.map(([n, line]) => say('Epoch {n}. {line}', { n, line: line ?? HIDDEN })).join('\n\n'), plate, lines.some(([, line]) => line !== null), listLabel);
+  };
+
+  const golem = (world: number) =>
+    inTurn(say('{world}, {chapter}', { world: worldName(world), chapter: 'The Golem' }), `${world}. ${withoutArticle('The Golem')}`, `uq-golem-${world}`, (epoch) => {
+      if (!has(golemTold(world, epoch))) return null;
+      const line = `"${tr(golemLine(world, epoch))}"`;
+      const beside = golemNote(world, epoch);
+      return beside ? say('{line} Beside it, by hand, {note}', { line, note: `"${tr(beside)}"` }) : line;
+    });
+
+  const noteOf = (world: number, epoch: QuantumEpoch) => {
+    if (!has(noteTold(world, epoch))) return HIDDEN;
+    return world === 10 ? 'An empty page. The pencil is still warm.' : SURVEYOR_NOTES[world];
+  };
+  const INK: Record<QuantumEpoch, string> = {
+    1: 'A page at each gate. The ink is dry.',
+    2: 'The same pages. The ink is still wet.',
+    3: 'Each page is empty at first. Then you walk on, and the line stands on it.',
+  };
+  const notes = tabbed('The Notes at the Gates', withoutArticle('The Notes at the Gates'), EPOCHS.map((epoch) => {
+    const lines = WORLDS.map((world) => `${world}. ${tr(noteOf(world, epoch))}`).join('\n');
+    return { tab: epochTab(epoch), body: composed(`${tr(INK[epoch])}\n\n${lines}`, INK[epoch]), plate: 'uq-notes', list: true, reached: WORLDS.some((world) => has(noteTold(world, epoch))) };
+  }));
+
+  const recipe = (hybrid: { name: string; worlds: readonly number[] }) => {
+    const parts = RECIPES.filter((part) => hybrid.worlds.includes(part.world));
+    return tabbed(say('The Recipe of {crystal}', { crystal: hybrid.name }), withoutArticle('The Recipe').concat(` ${FIBONACCI_HYBRIDS.findIndex((h) => h.name === hybrid.name) + 1}`), parts.map((part, i) => ({
+      tab: say('Part {n}', { n: i + 1 }),
+      body: composed(`${tr(part.title)}\n\n${part.paragraphs.map(tr).join('\n\n')}`, part.title),
+      plate: `uq-recipe-${hybrid.worlds[0]}`,
+      reached: isUltraposition() || progressOf(registry).recipes.includes(part.id),
+    })));
+  };
+
+  const added = [
+    chapter(GIFT, 'The Gift'),
+    ...WORLDS.flatMap((world) => [chapter(LEARNED[world], say('{n}. {guardian} learned', { n: world, guardian: LEARNED[world].title.split(' ')[1] })), golem(world)]),
+    inTurn('Said in Passing', 'Said in Passing', 'uq-passing', (epoch) => (has(passingTold(epoch)) ? `"${tr(passingLine(epoch).line)}"` : null)),
+    notes,
+    ...FIBONACCI_HYBRIDS.map(recipe),
+    tabbed('The Whole Road', withoutArticle('The Whole Road'), ([1, 2] as const).map((epoch) => ({ tab: epochTab(epoch), title: EPOCH_END[epoch].title, body: EPOCH_END[epoch].paragraphs.join('\n\n'), plate: EPOCH_END[epoch].plate, reached: has(EPOCH_END[epoch].id) }))),
+    chapter(LAST_LAB, 'The Last Lab'),
+    ...WORLDS.map((world) => chapter(ORIGIN[world], say('{guardian} remembers', { guardian: ORIGIN[world].title.split(',')[0] }))),
+    chapter(CHAMBER, 'The Chamber'),
+    chapter(BEFORE_FIGHT, 'The Gift Again'),
+    chapter(SECOND_STAGE, 'Its Weight'),
+    // One screen of the last fight, and two pages here, so that every page is
+    // about as long as the others.
+    ...[
+      { ...THIRD_STAGE, paragraphs: THIRD_STAGE.paragraphs.slice(0, 1) },
+      { ...THIRD_STAGE, title: 'Ten orbits', paragraphs: THIRD_STAGE.paragraphs.slice(1), plate: 'uq-orbits' },
+    ].map((c) => chapter(c, c.title === THIRD_STAGE.title ? 'The Whole World' : 'Ten Orbits')),
+    chapter(ANSWER, 'The Answer'),
+    chapter(FIRST_FIELD, 'The First Field'),
+    page('Your Page', 'It began with small things.', 'uq-own', isUltraposition() || finished),
+  ];
+
+  // One empty page always stands behind the last one that is written.
+  const pages = [...endingInOne(original), ...added];
+  const last = pages.reduce((at, row, i) => (row.reached ? i : at), -1);
+  pages.splice(last + 1, 0, { ...page('', '', undefined, true), empty: true });
+  return pages;
+}
+
+// The ending and the two after-stories are what the original story tells
+// differently in each epoch.
+function endingInOne(original: StoryLogRow[]): StoryLogRow[] {
+  const at = original.findIndex(({ entry }) => entry.title === FINALE_TITLE);
+  const versions: StoryVersion[] = original.slice(at, at + 1 + Object.keys(AFTER_STORY).length).map(({ entry, reached }, i) => ({ tab: epochTab(i + 1), title: entry.title, body: entry.body, plate: entry.plate, reached }));
+  return [...original.slice(0, at), { ...original[at], reached: versions.some((v) => v.reached), versions }, ...original.slice(at + versions.length)];
+}

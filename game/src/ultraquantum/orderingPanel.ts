@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { tr } from '../i18n';
 import { playAnswerSfx } from '../audio/sfx';
 import { FIELD_H, FIELD_W } from '../scenes/battle/hud';
 import { isHandheldDevice } from '../data/settings';
@@ -10,13 +9,27 @@ import { fontScale } from '../ui/text';
 import { forFinger, TAP } from '../ui/touch';
 import { GOLD_ACCENT_HEX, MENU_BORDER, ON_BUTTON, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
 import { addPanelFrame } from '../ui/waveFrame';
-import type { OrderingQuestion } from './orderingQuestions';
+import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
 
 // The question of the meter: three plates that get the numbers 1, 2 and 3 as
 // they are pressed. The last one pressed can be taken back. The third number
 // answers. After it, right or wrong, the panel stands in the right order with
 // a short explanation until it is closed, so that every question teaches
 // something.
+
+// The questions still to come before one comes twice, over all that is asked in
+// a visit.
+let bag: OrderingQuestion[] = [];
+export function nextQuestion(): OrderingQuestion {
+  if (!bag.length) {
+    bag = [...ORDERING_QUESTIONS];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  return bag.pop()!;
+}
 
 const PANEL_W = 720;
 const MARGIN = 16;
@@ -32,7 +45,8 @@ interface Row {
   mark: (n: number | null) => void;
 }
 
-export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQuestion, onAnswered: (right: boolean) => void) {
+// Another title for a question that somebody asks (lastFight.ts).
+export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQuestion, onAnswered: (right: boolean) => void, { title = 'Ordering question' } = {}) {
   // Never in the right order, which would give the answer away, and each of the
   // other five as often as the next.
   const shuffled = [...question.order];
@@ -41,7 +55,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
   const picked: number[] = [];
   let answered = false;
   let rows: Row[] = [];
-  let panel = build(scene, { title: 'Ordering question', prompt: question.prompt, hint: 'Press the three in the right order.', options: shuffled, onPress: press }, (made) => (rows = made));
+  let panel = build(scene, { title, prompt: question.prompt, hint: 'Press the three in the right order.', options: shuffled, onPress: press }, (made) => (rows = made));
   armPressGrace();
 
   function press(i: number) {
@@ -154,8 +168,8 @@ function addRow(scene: Phaser.Scene, y: number, label: string, scale: number, on
     body.setInteractive({ hitArea: new Phaser.Geom.Rectangle(0, 0, ROW_W, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
     followPointer(plate, body);
     body.on('pointerdown', onPress);
-    // For the check scripts, which find a button by its text.
-    (body as unknown as { text: string }).text = tr(stripMath(label));
+    // For the check scripts, which find a button by its English text.
+    (body as unknown as { text: string }).text = stripMath(label);
   }
   const mark = (n: number | null) => {
     badge.clear();

@@ -182,13 +182,17 @@ export const BUILT_IN_PASSIVES: Record<string, BuiltInPassive> = {
   },
 };
 
-// The built-in passives a material carries -- today ['hybridAura'] for a
+// The auras that single crystals carry on top of the one of every hybrid, by name.
+// Only the Ultraquantum edition has such crystals (src/ultraquantum/fibonacci.ts).
+export const EXTRA_AURAS: Record<string, string[]> = {};
+
+// The built-in passives a material carries -- ['hybridAura'] for a
 // hybrid-recipe result and [] for everything else. Judged by name, the same
 // way Dresselhaus/Anderson/Majorana tell a hybrid apart, so a hybrid
 // `playerForm` restored from an old save and a wild World 10 hybrid answer
 // identically.
 export function builtInPassiveIds(material: Pick<Material, 'name'>): string[] {
-  return isHybridMaterial(material.name) ? ['hybridAura'] : [];
+  return isHybridMaterial(material.name) ? ['hybridAura', ...(EXTRA_AURAS[material.name] ?? [])] : [];
 }
 
 // Display name for any passive id, Franklin's or built-in -- undefined for

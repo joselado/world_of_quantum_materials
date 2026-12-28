@@ -378,7 +378,7 @@ function evalNode(node, sf) {
   if (ts.isNewExpression(node)) {
     return { __new: node.expression.getText(sf), args: (node.arguments ?? []).map((a) => evalNode(a, sf)) };
   }
-  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return evalNode(node.expression, sf);
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return evalNode(node.expression, sf);
   if (ts.isIdentifier(node) && node.text === 'undefined') return undefined;
   throw new Error(`balance-sim: don't know how to read a ${ts.SyntaxKind[node.kind]} node: ${node.getText(sf)}`);
 }
@@ -2244,3 +2244,8 @@ for (const { build, rows, state } of allResults) {
     );
   }
 }
+
+// --- The Ultraquantum edition ----------------------------------------------
+
+console.log('\n=== Ultraquantum worlds: the chance to win a wild fight, on arrival and when the world is left (scripts/quantum-sim.mjs) ===');
+(await import('./quantum-sim.mjs')).run();

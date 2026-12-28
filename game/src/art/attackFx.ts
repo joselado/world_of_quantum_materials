@@ -139,7 +139,7 @@ export function isArena(obj: Phaser.GameObjects.GameObject): boolean {
   return obj.data?.get(ARENA_TAG) === true;
 }
 
-function place<T extends FxObject>(obj: T, depth: number, depthOffset: number, blend: Phaser.BlendModes): T {
+export function fxPlace<T extends FxObject>(obj: T, depth: number, depthOffset: number, blend: Phaser.BlendModes): T {
   markArena(obj);
   obj.setDepth(depth + depthOffset);
   obj.setBlendMode(blend);
@@ -153,7 +153,7 @@ function place<T extends FxObject>(obj: T, depth: number, depthOffset: number, b
 
 // The additive-blended Graphics object a shape draws itself into.
 export function fxGraphics(scene: Phaser.Scene, depth: number, depthOffset: number): Phaser.GameObjects.Graphics {
-  const g = place(scene.add.graphics(), depth, depthOffset, Phaser.BlendModes.ADD);
+  const g = fxPlace(scene.add.graphics(), depth, depthOffset, Phaser.BlendModes.ADD);
   // A canvas drawing takes no tint, so there the shapes keep to flat fills.
   if (scene.sys.renderer.type === Phaser.WEBGL) lamps.set(g, new Lamps(scene, g, depth, depthOffset));
   return g;
@@ -196,7 +196,7 @@ class Lamps {
   // Made when a shape first asks for it: most never do, and an empty drawing
   // in another blend mode still breaks the batch around it on every frame.
   get ink(): Phaser.GameObjects.Graphics {
-    return (this.inked ??= place(this.scene.add.graphics(), this.depth - 0.4, this.depthOffset, Phaser.BlendModes.NORMAL));
+    return (this.inked ??= fxPlace(this.scene.add.graphics(), this.depth - 0.4, this.depthOffset, Phaser.BlendModes.NORMAL));
   }
 
   // A shade is laid under the drawing in its plain color; a light is added
@@ -265,7 +265,7 @@ export function fxImage(
   frame?: string,
   blend: Phaser.BlendModes = Phaser.BlendModes.ADD
 ): Phaser.GameObjects.Image {
-  return place(scene.add.image(FX_OFFSCREEN, FX_OFFSCREEN, key, frame), depth, depthOffset, blend);
+  return fxPlace(scene.add.image(FX_OFFSCREEN, FX_OFFSCREEN, key, frame), depth, depthOffset, blend);
 }
 
 // A tile sprite of one of those textures, for something that scrolls (the
@@ -279,7 +279,7 @@ export function fxTileSprite(
   height: number,
   blend: Phaser.BlendModes = Phaser.BlendModes.ADD
 ): Phaser.GameObjects.TileSprite {
-  return place(scene.add.tileSprite(FX_OFFSCREEN, FX_OFFSCREEN, width, height, key), depth, depthOffset, blend);
+  return fxPlace(scene.add.tileSprite(FX_OFFSCREEN, FX_OFFSCREEN, width, height, key), depth, depthOffset, blend);
 }
 
 // A particle emitter of one of those textures. Emitters here sit at the
@@ -295,7 +295,7 @@ export function fxEmitter(
   config: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig,
   blend: Phaser.BlendModes = Phaser.BlendModes.ADD
 ): Phaser.GameObjects.Particles.ParticleEmitter {
-  return place(scene.add.particles(0, 0, key, config), depth, depthOffset, blend);
+  return fxPlace(scene.add.particles(0, 0, key, config), depth, depthOffset, blend);
 }
 
 // Ends an emitter's part in an effect without cutting off what it has

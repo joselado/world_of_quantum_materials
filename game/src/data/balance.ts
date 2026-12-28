@@ -417,10 +417,11 @@ export const MOVE_LEVEL_STREAKS: readonly number[] = [0, 2, 4, 8];
 // uses for an ordinary purchase (power x5), scaled again by the tier being
 // attempted so a deeper tier costs proportionally more. Every move is priced
 // this way here, whatever it cost to learn: an Analytic move by the power it
-// carries before its question, a Kondo cloud by its nominal `power`. Paid
-// whether the attempt lands or not -- there is no refund on a miss.
+// carries before its question, a Kondo cloud by its nominal `power`. A move
+// with a price of its own (Move.cost) pays half of that instead of power x5.
+// Paid whether the attempt lands or not -- there is no refund on a miss.
 export function feynmanLevelCost(move: Move, level: 1 | 2 | 3): number {
-  return move.power * 5 * level;
+  return (move.cost ? move.cost / 2 : move.power * 5) * level;
 }
 
 // --- Battle stakes (DESIGN.md §4) -------------------------------------------

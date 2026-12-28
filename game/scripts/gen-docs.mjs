@@ -71,7 +71,7 @@ function evalNode(node, sf) {
   if (ts.isNewExpression(node)) {
     return { __new: node.expression.getText(sf), args: (node.arguments ?? []).map((a) => evalNode(a, sf)) };
   }
-  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return evalNode(node.expression, sf);
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return evalNode(node.expression, sf);
   // `crystal()`'s optional trailing params (variantOverride, shortName) are
   // sometimes skipped positionally via an explicit `undefined` literal
   // rather than omitted -- read as plain JS `undefined`, same as omitting

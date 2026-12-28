@@ -1,4 +1,4 @@
-import type { MaterialType } from './types';
+import type { CourseType, MaterialType } from './types';
 import type { StoryLength } from './settings';
 
 // One physics-grounded blurb per real compound -- shown after a battle
@@ -130,7 +130,7 @@ export const MATERIAL_BLURBS: Record<string, string> = {
     'Black phosphorus thinned to a single sheet, and the odd one out among two-dimensional materials. Its puckered lattice gives neither a Dirac cone like graphene nor an isotropic parabola. Its direct gap climbs from roughly 0.3 eV in the bulk to around 2 eV in one layer, and its carrier masses are strongly anisotropic, light along the armchair direction and heavy along the zigzag one, so which way you send a current through it genuinely matters.',
 };
 
-const TYPE_FALLBACK_BLURBS: Record<MaterialType, string> = {
+export const TYPE_FALLBACK_BLURBS = {
   metal:
     'An ordinary conductor. Its electrons are well described by a single-particle picture, with no symmetry breaking and no topological protection involved, and its partially filled band can carry a plasmon.',
   insulator:
@@ -159,7 +159,7 @@ const TYPE_FALLBACK_BLURBS: Record<MaterialType, string> = {
     'Electric dipoles order into a spontaneous, switchable polarization with no magnetic order involved at all. It is the electric analog of a ferromagnet, and its low-energy excitation (a ferron) is the analog of a magnon.',
   multiferroic:
     'Magnetically ordered with an electric polarization coupled to that order. Its spin waves (electromagnons) carry an electric-dipole activity an ordinary magnon never does.',
-};
+} satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
 export function materialBlurb(material: { name: string; type: MaterialType }): string {
   return MATERIAL_BLURBS[material.name] ?? TYPE_FALLBACK_BLURBS[material.type];

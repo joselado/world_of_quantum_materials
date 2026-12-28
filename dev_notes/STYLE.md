@@ -3874,10 +3874,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 
 ## The Ultraquantum edition
 
-The edition is hidden behind a switch and only partly built: what is built is the hidden switch, one
-trial fight and a show of two attacks. "The meter", "The ultraquantum page of the move menu", "The
-ordering panel", "The whirl" and "Animations and the camera" below describe what they have, and the rest
-is the rule that the building follows. The mechanics
+The edition is hidden behind a switch until the owner has played it. The mechanics
 are `DESIGN.md` section 11, and the look of the worlds and their light are `WORLDS.md` section 8.
 
 - **It is beautiful, inspiring and exotic**, full of light and never gloomy.
@@ -3890,15 +3887,61 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 
 ### The meter
 
-- **A chip at the left of the player's crystal**, from `x = 16`, the frame's `LEFT_RAIL`, to `156`. It
-  stands between the player's nameplate and the combat log.
-- It has a bar with a mark at each third, since a right answer fills one third, and the number of what
-  the meter holds.
-- The chip is pressed to get an ordering question. It turns grey when the meter is full or the question of
-  the round is used, and a press then says why in the message box.
-- A plate under it begins the state, and in the state the same plate ends it (`End the state`). What a round
-  takes is said in the message box as the state begins.
+- **A wheel at the left of the player's crystal** (`meter.ts`), 82 wide, from the frame's `LEFT_RAIL` on.
+  Its rim is the meter, in three thirds that fill from the top on around, since a right answer fills one.
+- Its middle says `UQ` and the number of what the meter holds. A press there begins the state, and in the
+  state ends it. What a round takes is said in the message box as the state begins.
+- The small round plate with `?` at its upper left, on the same left edge, asks an ordering question. It turns grey when the meter is full
+  or the question of the round is used, and a press then says why in the message box. It is not there while
+  the ten guardians hold the state.
 - The meter comes and goes with the move menu, so it is hidden while a question is read.
+
+### The offers of the guardians
+
+- **A tab `UQ` at the right edge of a guardian's panel**, 54 wide and outside its frame, 56 under the top. It is
+  drawn as chosen while the ultraquantum offers are open, and a press goes back to the ordinary ones.
+- One list+detail panel for all of them ("List+detail panels"): the portrait with a line of the guardian, the
+  rows, and in the pane the picture, the name, what it does in lavender, the price and the button.
+- An attack is shown in its normal animation, a cloud and a passive around the player's crystal, a crystal as
+  itself, and an impurity inside the player's crystal.
+
+### The light of the worlds
+
+- The colours of an ultraquantum world are ramps of five colours, read by the brightness of what is drawn
+  (`look.ts`). Crystals, guardians, golems and qumatessence keep their own colours.
+- An ultraquantum world is recognized by its own land: the palms, the glacier, the canyon, the lava as
+  rivers of rose and white light. One white light with soft rings stands in every sky, with veils like an
+  aurora. The road is the calmest surface and has no pattern. The two branches of World 1 are blue and violet.
+- Near a pass the colours of two worlds meet half way, so the worlds stay joined.
+- A guardian stands before a glow of deep blue (`hillLight.ts`), so that the network and the halo show on a
+  pale road. In the morning the hill has the light of the original worlds.
+- Blue and violet move over the land once in about a minute. The sky and the road stand still. The sky, the
+  light on the hill and the door are painted once.
+
+### The two forms of a guardian
+
+- **The AI form is a network.** Its nodes stand where the real figure is brightest, each with a white
+  heart and a ring in the guardian's own colour. Its links are blue and violet, groups of nodes light up in
+  turn, and signals run along the links. The real figure itself is not drawn. It must be known at once from
+  its shape.
+- **The ultraquantum form is the real figure in a halo**, thin ribbons of light in the guardian's colour
+  that wind up around it, mostly behind. It is the whirl of the state made quiet, about four times slower.
+  It has no nodes and no links, and it stays inside the box of the figure, so no panel needs more room.
+
+### The bar of an AI guardian
+
+It has one gauge for each slot, with the name of the crystal it stands as at the right. The line under it
+tells the next attack, at `notePx` size, and wraps before the figure. With each slot a part of the network
+goes dark, and it lights up again when the slot comes back.
+
+### The pages of the notebook
+
+The plates of the edition are light on a clear stone, in blue, violet and white. A page on a guardian shows
+the figure with its halo, and a page on an AI guardian shows the network. Versions of one page are tabs at the
+right edge of the panel. An empty page always stands behind the last one that is written. The golden spiral is
+the sign of the Fibonacci anyon, on its button, on the ground and in its attack. The console of the Lab has
+rows of four, and of five when there are more than eight stations, so it never has a third row over the names
+of the guardians.
 
 ### The ultraquantum page of the move menu
 
@@ -3941,8 +3984,14 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 ### Animations and the camera
 
 - **The ultraquantum form of an attack has a more epic animation than the normal one**, and it can be
-  longer. Higgs Oscillation and Cataclysm have theirs. An attack without one plays its normal animation,
-  with a white flare and two rings that cross where it lands.
+  longer. A basic attack hands the turn back after about four seconds, an Analytic one after five to six,
+  an Ultimate after eight to nine, and only the light on the land glows on after that.
+- **It shows the physics of its quasiparticle.** Spinons separate over the whole land, a vison leaves a loop
+  that turns the sign of what passes, a chiral mode runs around the arena in one direction, anyons braid. It
+  is drawn as lines of light with a white core, over fronts that cross the land, and the climax rises.
+- **The light on the land lies under the crystals**, so they keep their own colours. A form lights the arena
+  with two layers, and Higgs, Maelstrom and Cataclysm with four. With the processor slowed four times, a new
+  form is measured beside the normal Infinite Meteor, and it is not dearer.
 - **The camera takes part in it.** It comes close while the light gathers (zoom `1.3` to `1.4`), goes far
   back at the strike (`FAR_ZOOM`, `0.55`, where a normal Ultimate stops at `0.72`) and returns before the
   turn goes on. When the enemy is hit, the far view stands a little to the right, so that the crystal is
@@ -3968,9 +4017,38 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
     A level of Feynman adds a meeting, larger than the one before.
   - At the last one a dome opens over the whole arena, the rose fills the sky, and rings climb a pillar of
     light into it.
-- **In the last fight the camera moves back as the golem grows**, so the player's crystal becomes small in
-  front of it. The giant is many bodies at once, so it is painted once as one picture and only moved and
-  scaled. The effects of its three attacks in a round play one after the other and never together.
+- **In the last fight the camera moves back** from stage to stage, and the HUD keeps its place and size. The
+  player's crystal and the opponent are both seen whole: her wings lie over the upper half of the picture, and
+  the crystal stands free below the left one.
+- **The being of the last fight** (`mind.ts`) is one figure in the form of a phoenix.
+  - Her body is energy that rises from violet at the tail to gold at the head. The crystals in it are soft
+    facets and no more. The crest and the beak are clearer.
+  - Each fan of feathers and each plume of the tail is made of the real compounds of one world, painted as
+    everywhere in the game. They are violet and dim while the world is closed, and in its colour when it is
+    lit. World 1 is at the tip of the left wing and World 10 at the tip of the right one.
+  - The ten worlds are seen in the wings. Each picture fades at its rim into the feathers, in their colour,
+    and has no frame.
+  - A network of nodes and links goes through all of her: from the tips of the feathers through the worlds to
+    her shoulders and her heart, and down the tail. Light runs along it. Its lines have a thin violet edge, so
+    that they can be read on crystals that shine.
+  - Along the tail the crystals dissolve into strands of light, and each plume ends in a small burst of nodes.
+  - She rises with her wings lowered and opens them, while the crystals of the second stage fly into her
+    feathers.
+  - A mistake closes all worlds from the last to the first, and the road begins again.
+- **The mind of the second stage** (`thought.ts`) is a network that fills most of the picture behind the
+  player, a relative of The Quantum Adapted that is in order.
+  - Three shells of nodes lie around a bright heart, rose, violet and blue from the inside out, and turn slowly.
+    The links lead and the crystals follow: they are small, clear as glass and in the colours of the net, with no
+    dark outline, so that the player's crystal is the only solid one in the picture.
+  - The links are painted and not added as light, so that the net keeps its colours where many of them meet.
+  - It is thin around the player's crystal and its plate, and nothing of it reaches out to the player.
+  - Waves of light run into the heart and out again, faster before it strikes. The three nodes that strike are
+    larger, glow in the colour of what they carry, have no sign on them, and stand clear of the menu of a phone.
+  - Its crystals grow as its life goes.
+  - Its three attacks in a round play one after the other and never together, without the great animations.
+- **The last Lab** is the Lab in violet light, with the same stations and the trace on the floor. Its ten are
+  networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
+  the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
 
 ### Assumed until the owner says otherwise
 

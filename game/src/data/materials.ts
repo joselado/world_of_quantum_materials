@@ -1,7 +1,7 @@
 import { say, tr } from '../i18n';
 import { shade, darken, blend, hueShift } from '../art/colors';
 import type { DopantLook } from '../art/crystals';
-import type { Material, Move, MoveClass, MaterialType, CrystalVariant, Stats } from './types';
+import type { CourseClass, CourseType, CrystalVariant, Material, MaterialType, Move, MoveClass, Stats } from './types';
 // Every pure stat/economy formula (BASE_STAT, enemyStatsForWorld,
 // statUpgradeCost, shopCost, Landau's and Kondo's flat move prices, Feynman's
 // move-leveling multipliers/cost) lives in balance.ts, kept Phaser-free so game/scripts/balance-sim.mjs can load it
@@ -276,6 +276,10 @@ export const MOVES: Record<string, Move> = {
 // untuned. What a rival throws of them in a later epoch is decided at battle
 // time instead (BattleScene.opponentAction, data/balance.ts's Epoch).
 export const ANALYTIC_MOVE_IDS = ['skyfallBeam', 'groundEruption'];
+// The ones an enemy of the original worlds throws. The Ultraquantum edition adds
+// one of each kind to the player's lists while it is on
+// (src/ultraquantum/moves.ts), and never to these two.
+export const RIVAL_ANALYTIC_IDS: readonly string[] = [...ANALYTIC_MOVE_IDS];
 
 // Skłodowska-Curie is the sole seller of these two quiz-gated Ultimate
 // moves (scenes/panels/sklodowskaCurie.ts) -- kept out of SHOP_MOVE_IDS
@@ -284,6 +288,7 @@ export const ANALYTIC_MOVE_IDS = ['skyfallBeam', 'groundEruption'];
 // comment just above for why these can never appear in an opponent's
 // `moves` array either.
 export const ULTIMATE_MOVE_IDS = ['ultimateMeteor', 'ultimateNova'];
+export const RIVAL_ULTIMATE_IDS: readonly string[] = [...ULTIMATE_MOVE_IDS];
 
 // The rival golems' decohered moves -- opponent-only. A player never obtains one:
 // they are kept out of SHOP_MOVE_IDS so Noether cannot sell them, out of
@@ -397,7 +402,7 @@ export const TUNABLE_MOVE_CLASSES: MoveClass[] = [
 // onto a move's shape word ('Meteor', 'Nova', ...) to get "Electron Meteor"/
 // "Heavy Fermion Meteor" without needing to parse it back out of a move
 // name's first word(s).
-const QUASIPARTICLE_NAMES: Partial<Record<MoveClass, string>> = {
+export const QUASIPARTICLE_NAMES: Partial<Record<MoveClass, string>> = {
   electron: 'Electron',
   magnon: 'Magnon',
   phonon: 'Phonon',
@@ -495,7 +500,7 @@ export const KONDO_CLOUD_BY_MOVE: Record<string, KondoCloud> = Object.fromEntrie
 //
 // Majorana Split and Vison Loop end up screened by nothing at all: neutral,
 // spinless, and no order parameter of their own.
-export const SCREENING_CHANNELS: Record<MoveClass, ScreeningChannel[]> = {
+export const SCREENING_CHANNELS = {
   electron: ['spin', 'charge'],
   magnon: ['spin', 'symmetry'],
   phonon: ['symmetry'],
@@ -515,7 +520,7 @@ export const SCREENING_CHANNELS: Record<MoveClass, ScreeningChannel[]> = {
   // ever screened -- this entry exists only because the table is keyed by
   // the full MoveClass union.
   screening: [],
-};
+} satisfies Record<CourseClass, ScreeningChannel[]> as Partial<Record<MoveClass, ScreeningChannel[]>> as Record<MoveClass, ScreeningChannel[]>;
 
 // The ordinary attack moves -- the plain quasiparticle strikes, with none of
 // the guardian-specific machinery on them: no quiz gate (Landau's
@@ -564,7 +569,7 @@ export const SHOP_MOVE_IDS = ORDINARY_MOVE_IDS.filter((id) => id !== 'thermalFlu
 // Mirrors `data/TAXONOMY.txt`'s CLASSES section exactly -- that file is the
 // hand-edited design spec, this table is its implementation; a mismatch
 // between the two is a bug, not a stylistic difference.
-const MOVE_COMPATIBILITY: Record<MaterialType, MoveClass[]> = {
+export const MOVE_COMPATIBILITY = {
   // 'plasmon' is 'metal''s own addition on top of the ordinary electron/
   // phonon baseline -- a partially filled band is what lets a free electron
   // gas support a plasmon at all, so it's deliberately not shared with
@@ -633,7 +638,7 @@ const MOVE_COMPATIBILITY: Record<MaterialType, MoveClass[]> = {
   // polarization order's own excitation) on top of an ordinary 'magnon' --
   // distinct modes, not redundant: a multiferroic genuinely has all three.
   multiferroic: ['magnon', 'phonon', 'electromagnon', 'ferron'],
-};
+} satisfies Record<CourseType, MoveClass[]> as Record<MaterialType, MoveClass[]>;
 
 export function compatibleMoves(material: Material): string[] {
   const allowed = new Set(MOVE_COMPATIBILITY[material.type]);
@@ -962,12 +967,17 @@ export const PLAYER_MATERIAL: Material = {
   moves: ['thermalFluctuation'],
 };
 
+interface TypeLook {
+  color: number;
+  variant: CrystalVariant;
+}
+
 // One base look per main type, shaded a little differently per compound
 // within that type so siblings (e.g. Iron vs. Cobalt) read as a family
 // rather than being indistinguishable. Exported so a purely decorative
 // showcase (TitleScene's crystal row) can pull real per-type looks
 // instead of duplicating color literals that would drift out of sync.
-export const TYPE_LOOK: Record<MaterialType, { color: number; variant: CrystalVariant }> = {
+export const TYPE_LOOK = {
   // The elemental metals here are fcc/bcc and the semimetal is zinc blende --
   // all cubic.
   metal: { color: 0x7a8a99, variant: 'cubic' },
@@ -1026,13 +1036,13 @@ export const TYPE_LOOK: Record<MaterialType, { color: number; variant: CrystalVa
   // axis, which is the distortion the order parameter lives on.
   ferroelectric: { color: 0xd96a8a, variant: 'tetragonal' },
   multiferroic: { color: 0xc94ac0, variant: 'layer' },
-};
+} satisfies Record<CourseType, TypeLook> as Record<MaterialType, TypeLook>;
 
 // The player-facing name for each MaterialType -- its own identifier spaced
 // out into words, never shown as a raw camelCase string (Qumatex's type
 // filter, gen-docs.mjs's crystals.md/quasiparticles.md tables). Mirrors
 // QUASIPARTICLE_NAMES's role for MoveClass above.
-const MATERIAL_TYPE_NAMES: Record<MaterialType, string> = {
+export const MATERIAL_TYPE_NAMES = {
   metal: 'Metal',
   insulator: 'Insulator',
   semiconductor: 'Semiconductor',
@@ -1047,7 +1057,7 @@ const MATERIAL_TYPE_NAMES: Record<MaterialType, string> = {
   fractionalChern: 'Fractional Chern Insulator',
   ferroelectric: 'Ferroelectric',
   multiferroic: 'Multiferroic',
-};
+} satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
 export function materialTypeLabel(type: MaterialType): string {
   return MATERIAL_TYPE_NAMES[type] ?? type;
@@ -1917,6 +1927,13 @@ export function getRival(world: number, rival9Type?: MaterialType): Material | u
   return WORLD_RIVALS[world];
 }
 
+
+// The crystals that only the Ultraquantum edition has, empty without it
+// (src/ultraquantum/fibonacci.ts). They stand apart from WORLD_CRYSTALS because no
+// world has them in its wild pool, and allCrystals leaves them out: a form, a save
+// and the Qumatex find them by name.
+export const EDITION_CRYSTALS: Material[] = [];
+
 // A wild material by name (Dresselhaus's panel asks findFormByName below) --
 // searches every world's wild pool, not WORLD_RIVALS, since rivals are gate encounters, not
 // collectible materials (matches OverworldScene.recordDiscovery's own rule)
@@ -1926,7 +1943,7 @@ export function findMaterialByName(name: string): Material | undefined {
     const found = pool?.find((m) => m.name === name);
     if (found) return found;
   }
-  return undefined;
+  return EDITION_CRYSTALS.find((m) => m.name === name);
 }
 
 // The same lookup for a form the player can wear by name, which is the roster
@@ -2079,7 +2096,7 @@ export function combinableHybridResults(pool: { name: string }[]): HybridCombo[]
 // transmutation panel excludes all of these (his gift is a single crystal's
 // own spin-orbit texture, not a fused state), even for the ones that are
 // also ordinary wild encounters.
-const HYBRID_RESULT_NAMES = new Set(HYBRID_RECIPES.map((r) => r.result.name));
+export const HYBRID_RESULT_NAMES = new Set(HYBRID_RECIPES.map((r) => r.result.name));
 
 // True for a HYBRID_RECIPES fusion result -- Dresselhaus, Majorana, and
 // Anderson all exclude these identically: none of the three mechanics is

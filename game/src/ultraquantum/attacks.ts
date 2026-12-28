@@ -11,8 +11,10 @@ import { FIELD_H, FIELD_W } from '../scenes/battle/hud';
 import { addCanvasTexture } from '../art/paintedTexture';
 import { FAR_ZOOM, moveCamera, returnCamera } from './camera';
 import { Fronts, onGround } from './fronts';
+import { PEN, ensurePen } from './pen';
 import { paintRose } from './rose';
 import { SHAFT, ensureShaft } from './shaft';
+import { ARMS, ensureArms } from './swirl';
 import { playBreathSfx } from './sound';
 import { lightOf } from './whirl';
 
@@ -105,6 +107,8 @@ function ensureVeil(textures: Phaser.Textures.TextureManager) {
 export function paintLight(textures: Phaser.Textures.TextureManager): boolean {
   if (!textures.exists(SHAFT)) ensureShaft(textures);
   else if (!textures.exists(VEIL)) ensureVeil(textures);
+  else if (!textures.exists(ARMS)) ensureArms(textures);
+  else if (!textures.exists(PEN)) ensurePen(textures);
   else return paintRose(textures);
   return false;
 }
@@ -114,20 +118,24 @@ export class LitArena {
   // A pale light turns everything white sooner than a deep one.
   private readonly most: number;
 
-  constructor({ scene, onLand }: Stage, light: number) {
+  // Each layer covers most of the picture, so the attacks of forms/ take two of the
+  // four: the glow over all of it and one veil.
+  constructor({ scene, onLand }: Stage, light: number, layers: 2 | 4 = 4) {
     ensureVeil(scene.textures);
     const [r, g, b] = [light >> 16, (light >> 8) & 255, light & 255];
     this.most = 1.12 - (0.68 * (0.3 * r + 0.59 * g + 0.11 * b)) / 255;
     const of = (key: string, tint: number) => onLand(fxImage(scene, 0, 0, key)).setTint(tint).setDepth(0).setAlpha(0);
-    this.parts = [of(FX_TEX.glow, light), of(FX_TEX.glow, light), of(VEIL, light), of(VEIL, blend(light, 0x8f7bff, 0.5)).setFlipX(true)];
+    this.parts = [of(FX_TEX.glow, light), of(VEIL, light)];
+    if (layers > 2) this.parts.push(of(FX_TEX.glow, light), of(VEIL, blend(light, 0x8f7bff, 0.5)).setFlipX(true));
   }
 
   // How strongly the attack lights them, with `x` the place it comes from.
   set(x: number, now: number, strength: number) {
-    const [sky, land, veil, second] = this.parts;
+    const [sky, veil, land, second] = this.parts;
     const s = clamp01(strength) * this.most;
     const middle = FIELD_W / 2;
     sky.setPosition(middle + 0.6 * (x - middle), ARENA_HORIZON_Y - 90).setDisplaySize(2900, 1300).setAlpha(0.62 * s);
+    if (!land) return void veil.setPosition(middle + now * 0.012, ARENA_HORIZON_Y - 185).setDisplaySize(2100, 420).setAlpha(s);
     layFlat(land, middle + 0.4 * (x - middle), FIELD_H * 0.62, 2400, 0.5 * s);
     veil.setPosition(middle + now * 0.012, ARENA_HORIZON_Y - 185).setDisplaySize(2100, 420).setAlpha(0.75 * s);
     second.setPosition(middle - now * 0.017, ARENA_HORIZON_Y - 240).setDisplaySize(2300, 460).setAlpha(0.65 * s);

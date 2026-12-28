@@ -50,10 +50,15 @@ const bassGuitar = player('bass', { release: 0.12 });
 const growl = player('growl', { release: 0.06 });
 const guitar = player('guitar', { hall: 0.1, release: 0.12 });
 const chug = player('chug', { hall: 0.06, release: 0.06 });
-const drum = (inst: InstrumentId, gain: number, more: Partial<VoiceConfig> = {}): VoiceConfig => ({ inst, gain, hall: 0.12, release: 3, ...more });
+export const drum = (inst: InstrumentId, gain: number, more: Partial<VoiceConfig> = {}): VoiceConfig => ({ inst, gain, hall: 0.12, release: 3, ...more });
+
+// For the pieces that are written elsewhere (ultraquantum/scores.ts).
+export const players = {
+  flute, solo, strings, pad, spiccato, cello, choir, men, brass, horn, organ, glass, synth, piano, harp, bell, bassGuitar, growl, guitar, chug,
+};
 
 // The kit of a battle, `level` against the standard one.
-const kit = (level = 1): Record<string, VoiceConfig> => ({
+export const kit = (level = 1): Record<string, VoiceConfig> => ({
   kick: drum('kick', 0.38 * level, { hall: 0.02 }),
   snare: drum('snare', 0.35 * level, { hall: 0.2 }),
   hat: drum('hat', 0.52 * level, { hall: 0.03, pan: 0.25 }),
@@ -66,12 +71,12 @@ const kit = (level = 1): Record<string, VoiceConfig> => ({
 // --- Shapes that come back ------------------------------------------------
 
 // Struck once, at the start of every eight bars or of every four.
-const EVERY_8 = 'X|.|.|.|.|.|.|.';
-const EVERY_4 = 'X|.|.|.';
+export const EVERY_8 = 'X|.|.|.|.|.|.|.';
+export const EVERY_4 = 'X|.|.|.';
 
 // The breath before the next section: a cymbal swell two seconds long that
 // peaks on the section's last moment.
-const breathe = (bpm: number): Figure => (section) => {
+export const breathe = (bpm: number): Figure => (section) => {
   const total = section.bars.length * section.meter;
   const length = Math.min(total, (2 * bpm) / 60);
   return [{ midi: null, beats: total - length }, { midi: 60, beats: length }];
@@ -111,19 +116,19 @@ const F_SHARP_PHRYGIAN = [6, 7, 9, 11, 1, 2, 4]; // F# G A B C# D E
 const F_SHARP_LYDIAN = [6, 8, 10, 0, 1, 3, 5]; // F# G# A# B# C# D# E#
 
 // The tune of World 1. Its first bar is the first bar of the Classic one.
-const THEME = `
+export const THEME = `
   E5e G5e A5q. G5e E5q | D5h B4q G4q | C5e E5e G5q. E5e D5q | C5h. rq |
   E5e G5e A5q. B5e C6q | A5h G5q F5q | F5q. E5e D5q A5q | G5h. rq`;
-const THEME_CHORDS = 'C G/B Am7 Fmaj7 C/E F Dm7 Gsus4,G';
+export const THEME_CHORDS = 'C G/B Am7 Fmaj7 C/E F Dm7 Gsus4,G';
 
 // The refrain of the first battle, in D minor, and its chords.
-const CHORUS = `
+export const CHORUS = `
   D6q. C6e Bb5q F5q | E5q. F5e G5q C6q | A5h. F5e G5e | A5q. C6e A5q F5q |
   D6q. C6e Bb5q D6q | C6q. Bb5e G5q E5q | F5q D5q E5q C5q | D5h C#5h`;
 const CHORUS_CHORDS = 'Bb C Dm F Bb C Dm,C Dm,A';
 
 // The verse of the first battle, which the eighth one buries.
-const FIRST_VERSE = `
+export const FIRST_VERSE = `
   D5e F5e G5q. F5e D5q | C5e D5e E5q. D5e C5q | D5q. F5e Bb5q A5q | G5h. E5q |
   D5e F5e G5q. A5e F5q | A5q. C6e A5q F5q | Bb5q. A5e G5q D5q | E5h C#5h`;
 
@@ -1005,6 +1010,15 @@ const WRITTEN: Record<string, () => ModernScore> = {
 // as it is read, so a score with a wrong bar says so on the console, in a
 // message that begins with "music:", when it is first played.
 const arranged = new Map<string, ModernScore>();
+
+// More pieces, each with the keys of the ones that may come after it, whose
+// samples are made while it plays (MusicEngine.prepare).
+const after: Record<string, string[]> = {};
+export function addModernScores(written: Record<string, () => ModernScore>, next: Record<string, string[]>) {
+  Object.assign(WRITTEN, written);
+  Object.assign(after, next);
+}
+export const scoresAfter = (key: string): string[] | undefined => after[key];
 
 export function modernScore(key: string): ModernScore | undefined {
   const known = arranged.get(key);

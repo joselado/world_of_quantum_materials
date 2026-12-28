@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { MoveClass } from '../data/types';
-import { playAttackSfx, playImpactSfx, playFizzleSfx, type AttackShape } from '../audio/sfx';
+import { playAttackSfx, playImpactSfx, playFizzleSfx, type AttackShape, type RegisteredShape } from '../audio/sfx';
 import { music } from '../audio/music';
 import type { EffectAnchor } from './attackAnchors';
 import { EFFECT_STYLE } from './attackStyles';
@@ -58,19 +58,61 @@ export function effectStyle(moveClass: MoveClass): { color: number; shape: Attac
 export { ANALYTIC_SHAPES, ULTIMATE_SHAPES, resolveAttackShape } from './attackStyles';
 export { cancelPreviewFx } from './attackFx';
 
+// The Ultimate family: a shape with a sequence of its own, summon to
+// aftermath, where every other one is a single beat.
+const ULTIMATE_FAMILY = new Set<AttackShape>(['meteor', 'nova', 'cataclysm']);
+type UltimateShape = 'meteor' | 'nova' | 'cataclysm';
+export const isUltimateShape = (shape: AttackShape): shape is UltimateShape => ULTIMATE_FAMILY.has(shape);
+
+// Shapes whose code is fetched apart from the game's own (src/ultraquantum/):
+// it hands its players in here. Until then a shape plays its stand-in, so a cast
+// never finds nothing to play.
+export interface SingleBeatForm {
+  play: OrdinaryPlayFn;
+  // From the launch to the landing, as TRAVEL_MS has it for the others.
+  travelMs: number;
+  sound: () => void;
+}
+export interface UltimateForm {
+  play: typeof playMeteor;
+  // The whole sequence.
+  totalMs: number;
+  sound: () => void;
+}
+const registered: { maelstrom?: SingleBeatForm; weave?: SingleBeatForm; cataclysm?: UltimateForm } = {};
+const STAND_IN = { maelstrom: 'eruption', weave: 'braid', cataclysm: 'nova' } as const;
+type OwnShape = Exclude<AttackShape, RegisteredShape>;
+
+export function registerShape(shape: 'maelstrom' | 'weave', form: SingleBeatForm): void;
+export function registerShape(shape: 'cataclysm', form: UltimateForm): void;
+export function registerShape(shape: RegisteredShape, form: SingleBeatForm | UltimateForm) {
+  Object.assign(registered, { [shape]: form });
+}
+
+const isRegistered = (shape: AttackShape): shape is RegisteredShape => shape in STAND_IN;
+const own = (shape: AttackShape): OwnShape => (isRegistered(shape) ? STAND_IN[shape] : shape);
+const travelMs = (shape: AttackShape): number => ((shape === 'maelstrom' || shape === 'weave') && registered[shape]?.travelMs) || TRAVEL_MS[own(shape)];
+
+function playLaunchSfx(shape: AttackShape) {
+  const form = isRegistered(shape) ? registered[shape] : undefined;
+  if (form) form.sound();
+  else playAttackSfx(own(shape));
+}
+
 // How long one full play of a given shape takes, start to finish --
 // including the trailing impact shockwave for an ordinary shape, or the full
-// summon->charge->impact->aftermath sequence for meteor/nova. Exported for
+// summon->charge->impact->aftermath sequence for an Ultimate. Exported for
 // art/moveEffectPreview.ts's looping detail-pane preview, which schedules
 // each loop's next play off this rather than guessing at (or duplicating) a
 // fixed pause.
 export function attackEffectDurationMs(shape: AttackShape): number {
   if (shape === 'meteor') return METEOR_TOTAL_MS;
   if (shape === 'nova') return NOVA_TOTAL_MS;
-  return WINDUP_MS + TRAVEL_MS[shape] + IMPACT_MS;
+  if (shape === 'cataclysm') return registered.cataclysm?.totalMs ?? NOVA_TOTAL_MS;
+  return WINDUP_MS + travelMs(shape) + IMPACT_MS;
 }
 
-// Every shape but Skłodowska-Curie's meteor/nova plays through the shared
+// Every shape but the Ultimate family plays through the shared
 // single-beat skeleton (windup -> one travelling silhouette -> impact
 // shockwave); this registry maps each such shape to the function that plays
 // its travelling beat, all on one signature. beam/eruption take no attacker
@@ -80,7 +122,7 @@ export function attackEffectDurationMs(shape: AttackShape): number {
 // self-buffs) -- see playRing's own comment for why the buff keeps its own
 // shape. 'burst' has no ordinary move class mapped to it but stays playable
 // for shape overrides.
-type OrdinaryShape = Exclude<AttackShape, 'meteor' | 'nova'>;
+type OrdinaryShape = Exclude<AttackShape, UltimateShape>;
 type OrdinaryPlayFn = (
   scene: Phaser.Scene,
   color: number,
@@ -89,11 +131,11 @@ type OrdinaryPlayFn = (
   onImpact?: (dir?: { x: number; y: number }) => void,
   depthOffset?: number,
   scale?: number,
-  // Only beam/eruption read this (how far below `to` their floor lies); every
+  // Only beam/eruption/maelstrom read this (how far below `to` their floor lies); every
   // other entry ignores it, so one call site can pass it for all of them.
   groundDrop?: number
 ) => void;
-const SHAPE_PLAY: Record<OrdinaryShape, OrdinaryPlayFn> = {
+const SHAPE_PLAY: Record<Exclude<OrdinaryShape, RegisteredShape>, OrdinaryPlayFn> = {
   bolt: playBolt,
   lattice: playLattice,
   wave: playWave,
@@ -117,6 +159,8 @@ const SHAPE_PLAY: Record<OrdinaryShape, OrdinaryPlayFn> = {
     playEruption(scene, color, to, onImpact, depthOffset, scale, groundDrop),
 };
 
+const playShape = (shape: OrdinaryShape): OrdinaryPlayFn => (shape === 'maelstrom' || shape === 'weave' ? registered[shape]?.play ?? SHAPE_PLAY[STAND_IN[shape]] : SHAPE_PLAY[shape]);
+
 // Per-shape multiplier on the landing shockwave's size: lattice is the
 // weakest move in the game and lands small; mass is the heaviest thing in
 // the ordinary set and lands with its biggest thud. Every other shape lands
@@ -129,17 +173,17 @@ const IMPACT_EMPHASIS: Partial<Record<AttackShape, number>> = { lattice: 0.7, ma
 // summons itself at the target anyway. Everything else is nothing but
 // travel, and a target-only play collapses it to its (enlarged) impact
 // shockwave instead -- see playTargetEffect.
-const PREVIEW_CENTERED = new Set<AttackShape>(['ring', 'buffring', 'swell', 'vortex', 'flip', 'beam', 'eruption']);
+const PREVIEW_CENTERED = new Set<AttackShape>(['ring', 'buffring', 'swell', 'vortex', 'flip', 'beam', 'eruption', 'maelstrom']);
 
 // Whether a real cast of this shape actually crosses the field, attacker to
 // target -- which is what decides whether a panel preview has a flight to
 // show at all (art/moveEffectPreview.ts). Three ways a shape doesn't:
-// beam/eruption (Landau's Analytic pair) summon themselves at the target out
-// of the sky or the ground, meteor/nova (Skłodowska-Curie's Ultimates) run
+// beam/eruption/maelstrom (the Analytic moves) summon themselves at the target
+// out of the sky, the ground or from all around it, the Ultimates run
 // their own summon sequence there, and buffring (Kondo's screenings) is cast
 // by a crystal on itself, so its caster and its target are one point in a
 // real fight too.
-const STAYS_AT_TARGET = new Set<AttackShape>(['beam', 'eruption', 'meteor', 'nova', 'buffring']);
+const STAYS_AT_TARGET = new Set<AttackShape>(['beam', 'eruption', 'maelstrom', 'meteor', 'nova', 'cataclysm', 'buffring']);
 export function travelsAcrossField(shape: AttackShape): boolean {
   return !STAYS_AT_TARGET.has(shape);
 }
@@ -195,7 +239,7 @@ const IMPACT_ONLY_SCALE = 1.8;
 // repeat -- see playUltimateRepeats) already accounts for the full cascade.
 export function attackEffectTotalDurationMs(shape: AttackShape, level: 0 | 1 | 2 | 3 = 0): number {
   const triggerCount = LEVEL_TRIGGER_COUNTS[level] ?? 1;
-  const stagger = shape === 'meteor' || shape === 'nova' ? ULTIMATE_LEVEL_STAGGER_MS : TRAVEL_MS[shape] * LEVEL_STAGGER_FRACTION;
+  const stagger = isUltimateShape(shape) ? ULTIMATE_LEVEL_STAGGER_MS : travelMs(shape) * LEVEL_STAGGER_FRACTION;
   return (triggerCount - 1) * stagger + attackEffectDurationMs(shape);
 }
 
@@ -263,7 +307,7 @@ export function playAttackEffect(
   // (including the aftermath decay) has finished, which is what lets
   // BattleScene defer the win/lose check and the opponent's turn until the
   // animation is actually done rather than seconds early.
-  if (shape === 'meteor' || shape === 'nova') {
+  if (isUltimateShape(shape)) {
     // The music dip belongs to the real cast, so it is fired here rather than
     // inside the sequence itself -- playTargetEffect's looping panel preview
     // runs the same sequence and must leave the score alone (see its own
@@ -303,11 +347,11 @@ export function playFlightEffect(
 ) {
   const style = effectStyle(moveClass);
   const shape = shapeOverride ?? style.shape;
-  // meteor/nova are named here as well as sitting in travelsAcrossField's own
+  // The Ultimates are named here as well as sitting in travelsAcrossField's own
   // set, so the ordinary-shape play below narrows to a shape SHAPE_PLAY
   // actually has an entry for -- the Ultimates run their own multi-phase
   // sequence rather than the shared single-beat skeleton.
-  if (shape === 'meteor' || shape === 'nova' || !travelsAcrossField(shape)) {
+  if (isUltimateShape(shape) || !travelsAcrossField(shape)) {
     playTargetEffect(scene, moveClass, to, shapeOverride, undefined, depthOffset, level);
     return;
   }
@@ -315,8 +359,8 @@ export function playFlightEffect(
   playOrdinaryRepeats(scene, shape, style.color, from, to, undefined, 1, depthOffset, triggerCount, false);
 }
 
-// The floor offset the ground-anchored shapes (beam/eruption, and the
-// meteor) play with here. A battle drops their floor GROUND_DROP below
+// The floor offset the ground-anchored shapes (beam/eruption/maelstrom, the
+// meteor and the cataclysm) play with here. A battle drops their floor GROUND_DROP below
 // `at`, because `at` is a defender's own centre and the floor is at its
 // feet; a target-only play has no body standing anywhere, and its caller
 // hands over the floor line itself (art/moveEffectPreview.ts's
@@ -333,9 +377,8 @@ const TARGET_ONLY_GROUND_DROP = 0;
 // move demonstrates its full attacker-to-target beat instead
 // (playFlightEffect above). What lands on the spot here:
 //
-// - meteor/nova (Skłodowska-Curie's Ultimates) and beam/eruption (Landau's
-//   Analytic pair) summon themselves at the target from off-field sky or
-//   ground, so each plays its own full sequence, just without the windup.
+// - the Ultimates and the Analytic moves' beam/eruption/maelstrom summon
+//   themselves at the target from off-field sky or ground, so each plays its own full sequence, just without the windup.
 // - the shapes that keep their identity standing still (PREVIEW_CENTERED:
 //   ring/buffring's expanding wavefronts, swell's breathing condensate,
 //   vortex's spinning rotor, flip's snapping needle) play centred on the one
@@ -365,7 +408,7 @@ export function playTargetEffect(
   const shape = shapeOverride ?? style.shape;
   const triggerCount = LEVEL_TRIGGER_COUNTS[level] ?? 1;
 
-  if (shape === 'meteor' || shape === 'nova') {
+  if (isUltimateShape(shape)) {
     playUltimateRepeats(scene, shape, style.color, at, false, undefined, 1, onComplete, depthOffset, triggerCount, TARGET_ONLY_GROUND_DROP, stage);
     return;
   }
@@ -378,12 +421,12 @@ export function playTargetEffect(
   const centered = PREVIEW_CENTERED.has(shape);
   const stagger = targetSingleDurationMs(shape) * LEVEL_STAGGER_FRACTION;
   const playOnce = (scale: number) => {
-    playAttackSfx(shape);
+    playLaunchSfx(shape);
     const land = (dir?: { x: number; y: number }) => {
       playImpactShockwave(scene, style.color, at, depthOffset, scale * (IMPACT_EMPHASIS[shape] ?? 1) * (centered ? 1 : IMPACT_ONLY_SCALE), dir);
       playImpactSfx(1);
     };
-    if (centered) SHAPE_PLAY[shape](scene, style.color, at, at, land, depthOffset, scale, TARGET_ONLY_GROUND_DROP);
+    if (centered) playShape(shape)(scene, style.color, at, at, land, depthOffset, scale, TARGET_ONLY_GROUND_DROP);
     else land();
   };
 
@@ -398,9 +441,9 @@ export function playTargetEffect(
 // silhouette's own travel plus its impact for a PREVIEW_CENTERED shape, or
 // the impact alone for a shape whose target side is nothing but that.
 function targetSingleDurationMs(shape: AttackShape): number {
-  if (shape === 'meteor' || shape === 'nova') return attackEffectDurationMs(shape);
+  if (isUltimateShape(shape)) return attackEffectDurationMs(shape);
   if (!PREVIEW_CENTERED.has(shape)) return IMPACT_MS;
-  return TRAVEL_MS[shape] + IMPACT_MS;
+  return travelMs(shape) + IMPACT_MS;
 }
 
 // playTargetEffect's counterpart to attackEffectTotalDurationMs -- the real
@@ -410,7 +453,7 @@ function targetSingleDurationMs(shape: AttackShape): number {
 export function targetEffectTotalDurationMs(shape: AttackShape, level: 0 | 1 | 2 | 3 = 0): number {
   const triggerCount = LEVEL_TRIGGER_COUNTS[level] ?? 1;
   const single = targetSingleDurationMs(shape);
-  const stagger = shape === 'meteor' || shape === 'nova' ? ULTIMATE_LEVEL_STAGGER_MS : single * LEVEL_STAGGER_FRACTION;
+  const stagger = isUltimateShape(shape) ? ULTIMATE_LEVEL_STAGGER_MS : single * LEVEL_STAGGER_FRACTION;
   return (triggerCount - 1) * stagger + single;
 }
 
@@ -437,12 +480,12 @@ function playOrdinaryRepeats(
   // fault in the music.
   realCast: boolean
 ) {
-  const singleMs = WINDUP_MS + TRAVEL_MS[shape] + IMPACT_MS;
-  const stagger = TRAVEL_MS[shape] * LEVEL_STAGGER_FRACTION;
+  const singleMs = WINDUP_MS + travelMs(shape) + IMPACT_MS;
+  const stagger = travelMs(shape) * LEVEL_STAGGER_FRACTION;
   if (realCast) music.duck((triggerCount - 1) * stagger + singleMs);
 
   const playOnce = (scale: number, isLast: boolean) => {
-    playAttackSfx(shape);
+    playLaunchSfx(shape);
     playWindup(
       scene,
       color,
@@ -459,7 +502,7 @@ function playOrdinaryRepeats(
           playImpactSfx(powerRatio);
           if (isLast) onImpact?.();
         };
-        SHAPE_PLAY[shape](scene, color, from, to, land, depthOffset, realCast && travelsAcrossField(shape) ? scale + FIELD_FLIGHT_EXTRA : scale);
+        playShape(shape)(scene, color, from, to, land, depthOffset, realCast && travelsAcrossField(shape) ? scale + FIELD_FLIGHT_EXTRA : scale);
       },
       depthOffset,
       scale
@@ -497,7 +540,7 @@ function playOrdinaryRepeats(
 // single-impact-only treatment.
 function playUltimateRepeats(
   scene: Phaser.Scene,
-  shape: 'meteor' | 'nova',
+  shape: UltimateShape,
   color: number,
   to: EffectAnchor,
   whiff: boolean,
@@ -512,7 +555,7 @@ function playUltimateRepeats(
   const stagger = ULTIMATE_LEVEL_STAGGER_MS;
 
   const playOnce = (scale: number, isLast: boolean) => {
-    playAttackSfx(shape);
+    playLaunchSfx(shape);
     const land = () => {
       if (whiff) {
         playFizzleSfx();
@@ -528,8 +571,8 @@ function playUltimateRepeats(
     // The meteor is staged against the floor (its rune, its hover height,
     // its slam), so it takes the floor line like the eruption does; the
     // nova is centred on the target's body and has no floor.
-    if (shape === 'meteor') playMeteor(scene, color, to, whiff, land, settle, depthOffset, scale, groundDrop, stage);
-    else playNova(scene, color, to, whiff, land, settle, depthOffset, scale, groundDrop, stage);
+    const play = shape === 'meteor' ? playMeteor : (shape === 'cataclysm' && registered.cataclysm?.play) || playNova;
+    play(scene, color, to, whiff, land, settle, depthOffset, scale, groundDrop, stage);
   };
 
   for (let i = 0; i < triggerCount; i++) {

@@ -325,7 +325,7 @@ async function sweepEffects(page, batchSize, breakMode) {
         let waitMs = 0;
         for (const c of batch) {
           const shape = S.effects.resolveAttackShape(c.moveClass, c.shapeOverride);
-          const isUltimate = shape === 'meteor' || shape === 'nova';
+          const isUltimate = S.effects.isUltimateShape(shape);
           const flies = S.effects.travelsAcrossField(shape);
           const dur =
             c.entry === 'playAttackEffect' || (c.entry === 'playFlightEffect' && flies)

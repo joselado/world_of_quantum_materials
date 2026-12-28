@@ -53,7 +53,7 @@ export const buttons = (page) =>
         if (!o.visible || o.alpha === 0) continue;
         if (o.input && o.input.enabled && typeof o.text === 'string' && o.text.trim()) {
           const b = o.getBounds();
-          out.push({ text: o.text, shown: o._text, x: b.centerX, y: b.centerY });
+          out.push({ text: o.text, shown: o._text ?? o.text, x: b.centerX, y: b.centerY });
         }
         if (o.list) walk(o.list);
       }
