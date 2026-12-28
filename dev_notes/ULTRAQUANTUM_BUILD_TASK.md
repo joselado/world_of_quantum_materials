@@ -24,6 +24,14 @@
 - From one quantum epoch to the next the surveyor also comes closer (decided). There is a note of hers at the gate of each world. In the first epoch its ink is dry, in the second still wet, and in the third it is written while you are there. Nothing else changes between the epochs. Brighter worlds and AI guardians that learn were offered and not chosen.
 - Enemies mix normal and ultraquantum attacks. Wild crystals throw the ultraquantum ones 1 time in 3 in the first quantum epoch, 2 in 3 in the second and always in the third. Golems always do.
 
+## The fights with the AI guardians
+- The life of an AI guardian is divided into slots. When a slot is beaten, the guardian asks a question, one of the usual ones with two options (the owner).
+- In the middle of a world an AI guardian has 3 slots. If you fail the question, it recovers that slot (the owner).
+- In the last Lab an ultraquantum AI guardian has 5 slots. If you fail a question, it recovers all of them, so you win with five right answers in a row (the owner).
+- A guardian always asks from the session of its own world, and its attacks are the ones of a material of that session (the owner). It also uses the ability that the real guardian teaches afterwards, as decided before.
+- What I assume, correct me. Damage above what is left in a slot does not go into the next one, so each slot needs at least one hit of its own. The last slot asks a question too, so the fight ends with a right answer. A mistake costs no turn, since the recovered life is the price. No question comes twice in one fight. The material changes from one quantum epoch to the next, so that the same guardian can be met with other attacks.
+- The questions are the ones that the game has, 18 for the smallest session (World 7). Session 10 is machine learning and has no material of its own, so Skłodowska-Curie asks from the pool of the last fight of the original game, and my proposal is that she fights with a hybrid of World 10.
+
 ## The last fight
 - The machine is always in the state, and it corrects its errors. At the end of each round it repairs all the damage, unless the round did more than a threshold.
 - The fight has three stages, and the opponent grows with each one (the owner).
