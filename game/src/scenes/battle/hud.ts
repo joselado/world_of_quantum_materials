@@ -206,7 +206,7 @@ const GAUGE_LOSS_COLOR = 0xffe2b8;
 
 // A lit bar in its track: the fill, a lighter band along its top, and the pale
 // remainder of the last loss under both.
-function makeGauge(
+export function makeGauge(
   scene: Phaser.Scene,
   x: number,
   y: number,

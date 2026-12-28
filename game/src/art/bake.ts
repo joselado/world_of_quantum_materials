@@ -52,6 +52,10 @@ const BAKE_MAX_TEXELS_PER_PIXEL = 2;
 // mid-scene) and needing a different number of texels for it is painted
 // again, from the same hidden layers a restored context repaints it from.
 let bakeDisplayScale = 1;
+// Sent by the image of a bake once it shows its new texture. The old one is gone
+// by then, and a frame may be drawn next: whatever else shows the same texture
+// has to take the new one here, since drawing a removed texture stops the game.
+export const REBAKED = 'rebaked';
 const standing = new Set<() => void>();
 export function setBakeOutputScale(displayScale: number) {
   if (displayScale === bakeDisplayScale) return;
@@ -200,6 +204,7 @@ export function bakeLayers(
     if (!webgl || texelsPerGamePixel(deepestZoom) === out) return;
     build();
     image.setTexture(key).setScale(1 / out);
+    image.emit(REBAKED);
   };
   if (webgl) renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, restore);
   standing.add(rebake);

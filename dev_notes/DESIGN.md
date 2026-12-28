@@ -70,7 +70,7 @@ all ten rather than The Adapted alone because Bloch folds the player to any worl
 the epoch: World 10 can be reached, and its rival beaten, with other passes still held. A
 later epoch makes every opponent stronger and longer lived, raises every stake, and changes
 what the rivals throw (§3, §4, §6); a cleared one is answered at the cliff by the after-story
-(§5).
+(§5). After the third comes the Ultraquantum edition, with three quantum epochs of its own (§11).
 
 Each epoch keeps its own progress, and none is lost by beginning the next. Which rivals have
 fallen and which worlds have been reached are recorded per epoch (`rivalDefeated` and
@@ -854,6 +854,9 @@ roster's own most exotic tier) are the exception to "power isn't the point": the
 cleared.
 
 ## 4. Battle system
+
+This section is the battle of the original worlds. The Ultraquantum edition adds a state, a meter
+and an attribute to it (§11).
 
 Turn-based, speed-ordered by Momentum. The faster side doesn't just swing first each round —
 it swings more often, scaling with how much faster it is: its hit count is its effective
@@ -2001,7 +2004,8 @@ and set something else to do the looking, and it has been waiting for a material
 coherence survives everything sent against it; the voice says the player is finally
 ready. It is a quantum computer, never named as one, never drawn, and it is the
 expansion's to show (WORLDS.md §6 holds the rules for it). Both chapters are listed in
-the Lab's Story station after the ending, each readable once its epoch is cleared.
+the Lab's Story station after the ending, each readable once its epoch is cleared. The edition
+itself is §11.
 
 ## 6. Boss design
 
@@ -2120,7 +2124,7 @@ run balance-sim`'s last line per build), short of the bar through stats near 50.
 Scattering under a Restoring Cloud holds the stage indefinitely once the cloud is up, and so
 does Full Reflection under an Infinite Anomalous Cloud, so the long bar costs either pairing
 rounds rather than the win. A build far above that, which out-swings the stage several times
-a round, can still empty it before its first slot: that range is the expansion's (below).
+a round, can still empty it before its first slot: that range is the Ultraquantum edition's (below).
 
 **What the top of the stat ladder is for.** Reaching `MAX_STAT` costs roughly a hundred
 Epoch-1 playthroughs' worth of qumatessence in one stat (`statUpgradeCost` is linear per point,
@@ -2138,8 +2142,8 @@ opponent's Momentum sets a hard cliff in the build space, because Momentum is a 
 (53 at Ph.D.), where a player can still reach the Momentum that holds it to one swing a round,
 and can buy a second swing of their own only at M.Sc. and below. And for a build that uses
 the quiz-gated moves, the range from about 40 to `MAX_STAT` is left unclaimed on purpose (only
-a build answering with stat points alone climbs into it, §3): it is the expansion's, for the
-fight the after-story points at (§5).
+a build answering with stat points alone climbs into it, §3): it is the Ultraquantum edition's
+(§11), for the fight the after-story points at (§5).
 
 ## 7. Technical architecture
 
@@ -2384,7 +2388,7 @@ fight the after-story points at (§5).
   Toggled once at the title screen rather than mid-run, so it's a deliberate
   choice made before starting, not something stumbled into during play (the difficulty
   tier itself, unlike this toggle, can still be changed mid-playthrough from the Lab's
-  Settings station -- §3).
+  Settings station -- §3). The Ultraquantum edition has a third mode, Ultraposition (§11).
 
 ### Soundtrack
 
@@ -2502,15 +2506,17 @@ configuration; see `dev_notes/DEVELOPMENT.md`.
   Fermi-surface nesting and the plasmon are World 9's, whichever compound is being
   fought. `npm run quiz-topic-check` from `game/` scores every question against all
   ten sessions and flags the ones whose own session does not rank first; the rule
-  itself is CLAUDE.md's "Quiz questions in short."
-- Every question is a two-option choice, so it also has to be unambiguous: no unstated
-  axis, sign, regime or symbol convention under which the wrong option becomes right,
-  and no prompt leaning on a neighboring entry ("that same classification"), since
-  questions are drawn one at a time at random. Where a convention is load-bearing, the
-  prompt writes it out — e.g. the tight-binding questions state
-  `H = −t Σ_n (c_n†c_{n+1} + h.c.)` rather than saying "with hopping t" and leaving the
-  sign of the dispersion to the reader. The checklist is CLAUDE.md's "Quiz questions in
-  short."
+  itself is CLAUDE.md's "Quiz questions in short." The ordering questions of the Ultraquantum
+  edition come from the whole course in every world (§11).
+- Every question is a two-option choice, the ordering questions of the edition apart
+  (three options to put in order, §11, each naming the quantity that orders it), so it
+  also has to be unambiguous: no unstated axis, sign, regime or symbol convention under
+  which the wrong option becomes right, and no prompt leaning on a neighboring entry
+  ("that same classification"), since questions are drawn one at a time at random. Where
+  a convention is load-bearing, the prompt writes it out — e.g. the tight-binding
+  questions state `H = −t Σ_n (c_n†c_{n+1} + h.c.)` rather than saying "with hopping t"
+  and leaving the sign of the dispersion to the reader. The checklist is CLAUDE.md's
+  "Quiz questions in short."
 
 ## 9. Current build status
 
@@ -2523,6 +2529,9 @@ single-file `demo/` prototype. All audio is procedural Web Audio with no externa
 two selectable soundtracks, "Classic" and "Modern", toggled live from the Lab's Settings
 station; the ten overworld scores of each form one darkening arc across the sequence (§7's "Soundtrack").
 
+Hidden and only partly built: the Ultraquantum edition, of which the hidden switch, one trial
+fight and the animations of two attacks exist (§11).
+
 Not yet built:
 - A mobile wrapper (Capacitor) and playtesting with students.
 
@@ -2531,6 +2540,7 @@ Not yet built:
 - **The game is a supplementary tool** beside the course and is not part of its assessment. The
   Qumatex and the quizzes are held to the course's own physics all the same.
 - **All ten worlds are in.** There is no shorter edition with a few flagship worlds.
+- **The Ultraquantum edition is built inside this game**, hidden until it is published (§11).
 - **No multiplayer and no trading.** The save lives in the browser and the site is static.
 - **B.Sc. keeps its multiplier of 0.6**, with the odds against each rival that the comment in
   `data/balance.ts` states.
@@ -2541,3 +2551,278 @@ Not yet built:
   compound when it is added.
 - **What is chosen on the screen is chosen with the pointer.** The keyboard walks, confirms where
   the player stands and pages the battle menu.
+
+## 11. The Ultraquantum edition
+
+The edition is an after-game, hidden behind a switch and only partly built: what is built is the
+hidden switch, one trial fight and the animations of two attacks, and everything else in this section is the rule that the
+building follows. Its story and the look of its worlds are `WORLDS.md` section 8, its battle
+screen is `STYLE.md`'s "The Ultraquantum edition", and its plan, with the proposals, the open
+points and the order of the work, is `ULTRAQUANTUM_BUILD_TASK.md`. The first drafts of its texts
+are in `ULTRAQUANTUM_STORY_DRAFT.md`.
+
+### When it opens, and its three quantum epochs
+
+The edition opens after Epoch 3 is completed (§2). It has three quantum epochs of its own, and
+each one is a pass through ultraquantum versions of the ten worlds, from World 1 to World 10. The
+roads are as long as those of the original worlds.
+
+**The road of a world** is ultraquantum crystals, the AI guardian in the middle, more crystals, and
+an ultraquantum golem at the end. The road stays closed until the AI guardian is beaten, and then
+the real guardian offers the upgrades. In World 10 the boss at the end is the ultraquantum version
+of the original one, with its three stages (§6).
+
+**The meter is a gift.** At the entrance of World 1 all the guardians together give it to the
+player. The player has no ultraquantum attack until the AI Noether is beaten and the first one is
+bought. The crystals before her are not made weaker, so the first fights are hard on purpose, long
+or won with Ultimates.
+
+**The first two quantum epochs end with the boss of World 10.** At the end of the third, and only
+then, the machine's Lab opens behind World 10, with the ten ultraquantum AI guardians in it. They
+are fought one by one, in any order, and each one that falls tells a part of the origin story. When
+all ten are beaten the chamber of the machine opens, and the way into it is the place in the magnet
+where the player's crystal floats in the Lab.
+
+### The state and the meter
+
+**The meter works like a magic bar, and an ordering question fills it.** The player presses it in
+their turn and gets one question, with three options to put in order.
+
+- A right answer fills one third of the full meter, and the player keeps the turn.
+- A mistake loses the turn.
+- After the answer, right or wrong, the panel shows the right order with a short explanation of why it is
+  so, and it stays until the player closes it.
+- There is at most one question per turn, and it can be answered in the state too.
+- The ordering questions come from the whole course in every world. This is the exception to the
+  session rule of §8, and the two-option questions keep that rule.
+
+**The state can be activated with whatever the meter holds**, also when it is not full. It ends when
+the meter is empty, or when the player presses the plate again in their turn. Both presses are free and
+keep the turn. A round in which a swing passed in the state is paid in full, also when the player has left
+the state before its end. What is left stays for the next fight and is saved with the game. Normal attacks
+can still be used in the state, at their normal strength.
+
+**What the state consumes**, in points of the meter:
+
+| | Any crystal | An ultraquantum crystal |
+|---|---|---|
+| A round in the state | 10% of the full meter | 10% of the full meter |
+| Basic ultraquantum attack | 20 | 10 |
+| Ultraquantum cloud | 20 | 10 |
+| Ultraquantum Analytic attack | 120 | 60 |
+| Ultraquantum Ultimate | 400 | 200 |
+| Ultraquantum passive | 0 | 0 |
+
+The half price holds for the player's own attacks, the ones of the quasiparticles that the form
+hosts. The attacks of an impurity from Anderson cost the full price.
+
+**Coherence is the fourth attribute**, beside Energy, Momentum and Lifetime (§3). It sets the size
+of the meter, from 100 at the start to 1000 at the maximum. A right answer always fills one third, so
+it is worth more with more Coherence.
+
+An ultraquantum Analytic attack asks one question and an Ultimate three, the same two-option
+questions as their normal forms (§5). The ordering questions belong to the meter, to Feynman's
+ultraquantum levels and to the last stage of the last fight.
+
+### Life and damage in the state
+
+One rule holds for both sides. In the state the life is larger, the bar and what is left of it, and
+an ultraquantum attack does more damage. No hit is reduced, so a normal attack keeps its strength on
+everyone, with the usual x2 of the type advantage (§4's "Quasiparticle mismatch").
+
+| | First quantum epoch | Second | Third |
+|---|---|---|---|
+| Life in the state, for the player and the enemies | x4 | x8 | x12 |
+| Ultraquantum attack without the advantage | x3 | x6 | x9 |
+| Ultraquantum attack with it, before the usual x2 | x6 | x12 | x18 |
+| The same with the usual x2, in total | x12 | x24 | x36 |
+| Ultraquantum attacks of a wild crystal | 1 in 3 | 2 in 3 | always |
+
+The type advantage is then worth 4 times for an ultraquantum attack, and 2 times for a normal one.
+It is the rule of §3: the crystal that is hit cannot host the quasiparticle of the attack, so a
+phonon never has it. The damage grows with the life, so in the state a fight takes the same number of
+hits in every epoch. Outside the state the player falls behind more each time.
+
+**What passes through what.** An ultraquantum attack passes through normal clouds and passives, only
+for that hit. Their ultraquantum forms keep the same effect and hold against it too. An ultraquantum
+cloud is cast in the state. The ultraquantum passives always work, also outside the state, so they
+can save the player in the first round.
+
+### Difficulty
+
+The fights are challenging and never impossible, at each difficulty tier (§3). The numbers of this
+section are the ones to start from, and they are tuned per tier as the edition is built. They stand
+together in `src/ultraquantum/rules.ts`. The tier multiplies the stats of the enemies by the same
+factors as in the original game (`DIFFICULTY_MULTIPLIERS`).
+
+### The trial fight
+
+With the switch on, a button on the title screen starts one fight in World 4, niobium against graphene.
+Both sides have the same stats at M.Sc., both have one attack with the type advantage and one without,
+and the player has two upgraded attacks. The first trial starts with a full meter, and the next ones with
+what is left in it. The trial has a save of its own and ends at the title screen.
+
+A second button, "New attacks", shows the same arena with a list of the ultraquantum animations. A press
+plays one, for either side and with Cataclysm in any quasiparticle, and nobody loses life or a turn.
+Cataclysm cannot be thrown in a fight yet.
+
+### The enemies
+
+Every enemy is always in the state, except the AI guardian in the middle of a world, whose life is
+the normal one. Wild crystals mix normal and ultraquantum attacks with the odds of the table above.
+The golems and the boss of World 10 always throw ultraquantum attacks.
+
+Enemies use the full rule from the first round. A wild crystal needs about five normal hits to beat
+the player, so an ultraquantum hit with the advantage beats a player outside the state from full
+life. In the state the same hit takes more than half. A fight can then be lost before the first turn
+of the player, if the enemy is faster.
+
+### The fights with the AI guardians
+
+The life of an AI guardian is divided into slots. When a slot is beaten, the guardian asks a question
+with two options, one of the usual ones.
+
+- **In the middle of a world** it has 3 slots, each as large as the full life of that world's golem in
+  the original game. A wrong answer gives it that slot back.
+- **In the machine's Lab** an ultraquantum AI guardian has 5 slots. A wrong answer gives it all of
+  them back, so the fight is won with five right answers in a row.
+
+A guardian always asks from the session of its own world, and its attacks are the ones of a material
+of that session. It also uses the ability that the real guardian teaches afterwards.
+
+### The last fight
+
+The machine is always in the state, and it corrects its errors. At the end of each round it repairs
+all the damage, unless the round did more than a threshold. The opponent grows with each of the three
+stages, and the type advantage has its own rule in each.
+
+1. **An AI golem.** It adapts to the last attack that hit it, like The Adapted (§6), so the player
+   changes the quasiparticle each time. Beyond that only the general rule of the threshold holds, so
+   the player learns it here.
+2. **A gigantic golem made of golems**, its past forms. All of them strike, and the life is one bar. It
+   throws three attacks in a round, which together do as much as one and a half attacks of the first
+   stage. Their quasiparticles are drawn anew in each round from the nine worlds, and the golems that
+   throw them light up before they strike. The giant hosts what those three golems host, so the player
+   sees it before choosing.
+3. **A gigantic AI golem made of golems**, which covers almost the whole screen. The ten guardians orbit
+   around the player and make the state permanent. An attack that is strong enough opens an ordering
+   question with three options. A right answer removes one tenth of the life, and a mistake gives the
+   full life back, so the stage is won by ten right answers in a row. The questions follow the road,
+   the first about World 1 and asked by Noether, the last about World 10 and asked by
+   Skłodowska-Curie. The giant hosts what the world of the next question hosts.
+
+The golems do not come back to help the player. Each world needs at least six ordering questions, so
+that a new try does not repeat the same ones, and this is the whole stock of about 60. The numbers of
+the second stage are the ones to start from, and they and the threshold are tuned when the fight is
+built.
+
+After the fight comes one more ordering question, in which every order is right (`WORLDS.md`
+section 8).
+
+### Essence and prices
+
+An upgrade costs qumatessence and the essence of its quasiparticle, one kind for each quasiparticle.
+Defeated ultraquantum enemies drop essence with a certain rate, which is higher if the fight is won in
+the state.
+
+**Maelstrom and Cataclysm** are a third Analytic attack and a third Ultimate. They exist in the normal
+and in the ultraquantum form, like the other two of their kind, and are 50% more powerful.
+
+| | Power | The others of its kind | Price for each quasiparticle | In qumatessence |
+|---|---|---|---|---|
+| Maelstrom | 15 | 10 | 10 wild fights of World 4 | 10 000 |
+| Cataclysm | 150 | 100 | 20 wild fights of World 10 | 40 000 |
+
+The wild fights are counted in the first quantum epoch. In the ultraquantum form the two consume the
+same as the others of their kind, and half of it in an ultraquantum crystal.
+
+### What each guardian offers
+
+Every offer has a cost, and it opens when the AI guardian of that world is beaten.
+
+- **Noether** gives basic attacks their ultraquantum form.
+- **Bloch** reveals portals in the normal worlds, which lead to closed ultraquantum locations where the
+  recipes for Majorana drop. After the first payment they switch on and off for free. He also teleports
+  between visited ultraquantum worlds.
+- **Dresselhaus** lets the player become a defeated ultraquantum crystal, whose own ultraquantum attacks
+  consume half of the meter.
+- **Landau** gives Analytic attacks their ultraquantum form, and offers Maelstrom.
+- **Majorana** makes ultraquantum hybrids. They have the half price of every ultraquantum crystal, and
+  their Hybrid Aura (§4) holds against ultraquantum hits too.
+- **Anderson** dopes in a defeated ultraquantum crystal, whose attacks can then be used in the state.
+- **Feynman** lets the player earn the levels of an ultraquantum attack again, with streaks of ordering
+  questions. Maelstrom and Cataclysm have his levels like the others: Double, Triple and Infinite.
+- **Kondo** gives the clouds their ultraquantum form.
+- **Franklin** gives the passives theirs. She also has a new ultraquantum passive, with which a round in
+  the state consumes nothing of the meter.
+- **Skłodowska-Curie** gives the Ultimates their ultraquantum form, the strongest upgrade and the last,
+  and offers Cataclysm.
+
+### After the last fight
+
+The player can go back to the chamber at any time. There they can choose to have the ultraquantum
+state permanently, and switch it on and off as they like. It works in the original worlds too. There
+they can also reset the final bosses and fight them again.
+
+### Ultraposition Mode
+
+The edition has a third mode beside Story and Superposition (§7), called Ultraposition. In it
+everything of the edition is open from the start. Superposition Mode stays as §7 describes it, and
+it is like having everything right before the edition.
+
+### While it is hidden
+
+Ctrl+Alt+U on the title screen changes between the original and the extended version, and the word
+`ultraquantum` in the web address (`?ultraquantum`) does the same for a phone or a tablet. Without the switch
+neither the edition nor Ultraposition Mode appears anywhere, also not after Epoch 3 is completed. The
+switch goes away when the edition is published. Four things have to be held by a check until then:
+
+- the Qumatex, the tables in `docs/` and the guide list no crystal and no attack of the edition, since
+  they are made from the same data;
+- the Story menu shows no empty place for a page of the edition;
+- the files of the edition are loaded only with the switch, so the present game starts as fast as
+  without it;
+- a test with the switch writes to saves of its own and never touches the save of a player.
+
+### Assumed until the owner says otherwise
+
+These points of the plan are readings or proposals, and none of them is a rule yet.
+
+- **The meter.** One question per turn means one per round for a crystal with several swings. A lost turn
+  is one swing, and activating costs no swing. A mistake takes nothing from what the meter holds.
+- **Leaving the state.** The life goes back to the same fraction of the normal bar, so entering and
+  leaving does not heal. A cloud stays up for the rounds it has left.
+- **Coherence** is sold by Noether like the other three, and the meter grows with it in a straight line.
+- **Amorphous Halo** in its ultraquantum form makes the usual x2 of the advantage x1.5, so an
+  ultraquantum attack with the advantage does x9 in total in the first quantum epoch.
+- **The AI guardians.** Damage above what is left in a slot does not go into the next one. The last slot
+  asks a question too, and a mistake costs no turn. No question comes twice in one fight, and the
+  material changes from one quantum epoch to the next. A slot in the machine's Lab is the one of the
+  road times the factor for life in the state. Skłodowska-Curie asks from the pool of the last fight of
+  the original game and fights with a hybrid of World 10.
+- **The third stage.** Every attack above the threshold counts the same, and a weaker one is repaired and
+  asks nothing. No round and no attack consumes the meter. A mistake never sends the player back to the
+  first two stages.
+- **Stakes.** A win in the first quantum epoch pays 10 times the one of Epoch 1, so 1000 in World 4 and
+  2000 in World 10. The two prices above are counted with it. The stakes of the second and the third
+  quantum epoch are open.
+- **Essence** drops 1 time in 4, or 1 in 2 in the state, and golems always drop one. The first upgrades
+  are cheap.
+- **Feynman's prices** for the two new attacks keep the present proportion, half of the purchase price
+  times the level. This is 5000, 10 000 and 15 000 for Maelstrom, and 20 000, 40 000 and 60 000 for
+  Cataclysm. His streaks could be 1, 2 and 3 ordering questions.
+- **The two new attacks** are bought first in the normal form, which works everywhere, and the
+  ultraquantum form is its upgrade. They carry the quasiparticle that the player chooses.
+- **The Fibonacci hybrids** are what the owner leans to: three recipes behind the portals, with a new
+  quasiparticle, the Fibonacci anyon. They use moiré MoTe2, moiré pentalayer graphene and super-moiré
+  graphene multilayers. An additional aura of such a hybrid fills one third of the meter every turn by
+  itself. Its attack has the advantage on every crystal that cannot host it. The phase is predicted and
+  not measured, and the text for the player has to say so.
+- **The chamber.** Each of the final bosses, the quantum AI and the ten in its Lab, can be reset alone, and
+  a reset takes nothing away. With the permanent state the meter is always full, and the enemies of the
+  original worlds stay as they are.
+- **Ultraposition Mode.** All four attributes are at their maximum and all upgrades are free. All
+  ultraquantum worlds and every fight of the last Lab are open, and so are the original worlds. The
+  permanent state can be switched on from the start. The mode has its own save.
+- **The switch** is Ctrl+Alt+U on the title screen, with a small sign there that shows which version is on.
+  On a phone or a tablet a word in the web address does the same.

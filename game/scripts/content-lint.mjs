@@ -11,7 +11,7 @@
 // and source-level assertions the compiler is deliberately told not to make
 // (check 17, orphan definite-assignment fields). Check 20 reads what a player
 // reads, the game's own strings and the docs, for the dashes, colons and
-// semicolons STYLE.md bans.
+// semicolons STYLE.md bans. Check 21 holds the hidden edition back.
 // This project has shipped exactly these kinds of bug before (a move name
 // collision, "fix Beam/Beam name collision"; a never-assigned `!` field that
 // froze World 10) -- this script exists so the next one gets caught before a
@@ -1089,6 +1089,30 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
         if (wrong) flag(`${page}:${i + 1} has ${wrong} in text a player reads: ${JSON.stringify(line.trim().slice(0, 90))}`);
       }
     });
+  }
+}
+
+// 21. The Ultraquantum edition stays hidden until it is published. Its files
+// are fetched only through data/edition.ts, so nothing else imports more than
+// types of them, and no page a player opens speaks of it. Its ordering
+// questions have three different options each.
+{
+  const inside = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? inside(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  for (const file of inside(path.join(gameDir, 'src')).filter((f) => f.endsWith('.ts'))) {
+    const rel = path.relative(path.join(gameDir, 'src'), file);
+    if (rel.startsWith('ultraquantum') || rel === path.join('data', 'edition.ts')) continue;
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      if (/(from|import\()\s*'[^']*\/ultraquantum(\/[^']*)?'/.test(line) && !/^import type /.test(line)) flag(`src/${rel} loads the hidden edition: ${line.trim().slice(0, 90)}`);
+    }
+  }
+  const root = path.resolve(gameDir, '..');
+  for (const page of ['README.md', ...fs.readdirSync(path.join(root, 'docs')).map((f) => path.join('docs', f))]) {
+    if (/ultraquantum|ultraposition/i.test(fs.readFileSync(path.join(root, page), 'utf8'))) flag(`${page} speaks of the edition that is still hidden`);
+  }
+  const questions = findTopLevelConst(parseFile('src/ultraquantum/orderingQuestions.ts'), 'ORDERING_QUESTIONS');
+  for (const q of questions.elements) {
+    const order = q.properties.find((p) => p.name.getText() === 'order').initializer.elements.map((e) => e.text);
+    if (new Set(order).size !== 3) flag(`an ordering question has not three different options: ${JSON.stringify(order)}`);
   }
 }
 

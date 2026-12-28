@@ -198,7 +198,8 @@ function paintRing(ctx: CanvasRenderingContext2D, w: number, h: number) {
   perPixel(ctx, w, h, (x, y) => {
     const d = Math.hypot(x - half, y - half) / half;
     const crest = Math.exp(-Math.pow((d - RING_CREST) / 0.075, 2));
-    const halo = 0.3 * Math.exp(-Math.pow((d - RING_CREST) / 0.2, 2));
+    // The halo ends before the border of the picture, or its square would show.
+    const halo = 0.3 * Math.exp(-Math.pow((d - RING_CREST) / 0.2, 2)) * Math.min(1, Math.max(0, (1 - d) / 0.12));
     return crest + halo;
   });
 }

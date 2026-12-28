@@ -1,6 +1,6 @@
 # ULTRAQUANTUM_BUILD_TASK.md — the Ultraquantum edition, the plan so far
 
-**Status: planning, begun 2026-12-27. Nothing of it is in the game yet.** The owner decides every point; what is marked as an assumption or a proposal is not decided. The present game stays as `DESIGN.md` and `WORLDS.md` describe it until this is built.
+**Status: steps 2 to 4 of the order of the work are built (2026-12-28), hidden behind the switch, and wait for the owner's judgement of the trial fight and of the two first animations.** The owner decides every point; what is marked as an assumption or a proposal is not decided. The present game stays as `DESIGN.md` and `WORLDS.md` describe it until this is built.
 
 ## The edition
 - It opens after completing Epoch 3, and it has three quantum epochs of its own. Only after the third the true final boss appears.
@@ -14,7 +14,8 @@
 ## The state in battle
 - You press the meter in your turn and get one ordering question, with three options to click in order. A right answer fills one third of the meter and you keep the turn. A mistake loses the turn. There is at most one question per turn, and you can also answer in the state, so a right answer each turn roughly pays for a basic attack and keeps you in it.
 - The meter works like a magic bar. You can activate the state with whatever it holds, also when it is not full. Each round in the state consumes 10% of the full meter. An ultraquantum Analytic attack consumes 120 and an Ultimate 400, and half of it, 60 and 200, if you are an ultraquantum crystal. The state ends when the meter is empty. What is left stays for the next fight and is saved with the game.
-- In the state a whirling aura turns around the crystal. Normal attacks can still be used in it, at their normal strength.
+- The player can leave the state by pressing its plate again (the owner, 2026-12-28).
+- In the state a powerful whirl of light rises around the crystal, moving upwards (the owner, 2026-12-28). Normal attacks can still be used in it, at their normal strength.
 - A new attribute, Coherence, sets the size of the meter, from 100 at the start to 1000 at the maximum. A right answer always fills one third of the full meter, so it is worth more with more Coherence.
 - The ordering questions come from the whole course in every world.
 - Every enemy is always in the state, except the AI guardian in the middle of a world.
@@ -162,6 +163,29 @@ The owner decided the first two points, the tone and the last scene. The rest is
 8. Build Worlds 2 to 10, the portals, then the machine's Lab with the ten guardians, the last boss and the ending, and Ultraposition Mode.
 9. You play it whole and correct the story texts, and then the switch goes away and it is published.
 10. At each step, measure the smoothness, check the phone layout and run `npm run gate`. Finnish and the player documents come at the end.
+
+## The trial fight, first numbers
+The switch and one trial fight are built (step 3). A simulation of it with the numbers of this plan gives, for equal stats at M.Sc. and a full meter at the start, the share of fights won:
+
+| | B.Sc. | M.Sc. | Ph.D. |
+|---|---|---|---|
+| With type advantage, 9 of 10 ordering questions right | 100% | 84% | 67% |
+| With type advantage, half of them right | 99% | 80% | 58% |
+| Without, 9 of 10 right | 100% | 82% | 46% |
+| Without, half right | 92% | 52% | 12% |
+| Never in the state, with advantage | 11% | 1% | 0% |
+
+- A fight with the advantage lasts one or two rounds, and one without it five to eight.
+- The owner asked on 2026-12-28 that the battle numbers are adjusted later for each difficulty level, so that the game is challenging but not impossible. All of them stand in `game/src/ultraquantum/rules.ts`.
+- Also from the owner on 2026-12-28: a short explanation of why the order is right appears after the answer (I show it after a mistake too), and the numbers 1, 2 and 3 are red, green and blue.
+
+## The first two animations
+UQ Higgs Oscillation and UQ Cataclysm are built with the camera (step 4), and "New attacks" on the title plays them, also as Double and Infinite and thrown by the enemy. The look, the times and the distances of the camera are my proposal, for the owner to judge before the others follow.
+- The owner asked for a more apotheotic Cataclysm (2026-12-28). It has a rose of interference in the sky, a sun, a moment of stillness, a fall, and a dome over the whole arena.
+- Higgs Oscillation takes 4.3 seconds, Cataclysm 10.8 and Infinite Cataclysm 12.9.
+- Cataclysm is not on sale and cannot be thrown in a fight yet, that is step 6.
+- With the processor slowed four times both hold 60 frames per second on the graphics card of the laptop, at the cost of the present Infinite Meteor. No real phone has been measured.
+- Beyond the painted arena the land goes on as its own mirror image. A lake or a pit cut by the edge then shows as a symmetric shape at the side of the far view.
 
 ## Changes for the present game
 These connect the two stories, and they are in the present game since 2026-12-28, in both languages.

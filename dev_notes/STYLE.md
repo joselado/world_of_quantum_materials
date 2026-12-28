@@ -3034,6 +3034,8 @@ world are shaped, since world N's start is world N-1's exit.
 
 ## Battle move menu (`BattleScene.drawMoveMenu`)
 
+The ultraquantum state puts one more page in front of the ones below ("The Ultraquantum edition").
+
 - A docked panel on the frame's bottom-right rails (`width = MENU_WIDTH = 320`, `x = MENU_X =
   RIGHT_RAIL - MENU_WIDTH`), in the same frame as every other panel.
   The section header itself is the panel's title (bold gold, below) -- there is no separate
@@ -3142,7 +3144,9 @@ world are shaped, since world N's start is world N-1's exit.
 
 ## Analytic question panel (`BattleScene.showAnalyticQuestion`)
 
-- The one dialogue-style overlay that lives in `BattleScene` rather than `OverworldScene` --
+The ordering panel of "The Ultraquantum edition" has this frame and this width.
+
+- A dialogue-style overlay that lives in `BattleScene` rather than `OverworldScene` --
   opened by clicking an analytic move's button, before that move resolves. Same
   panel frame as every overworld panel (`QUESTION_PANEL_W`, 720 wide,
   the width of a guardian's list+detail panel; height grown to fit and centred in the field). Move name in
@@ -3657,7 +3661,8 @@ world are shaped, since world N's start is world N-1's exit.
   overscan ("Battle backdrop" above), whose bake the zoom resamples: slightly softer in its finest
   lines than at zoom 1, and steady through the zoom. The frame shade carries no arena tag: it frames
   the screen rather than the field, so while the camera is pulled back the HUD camera draws it at
-  screen size. A preview never pulls back -- the zoom is the battle's, not the effect's.
+  screen size. A preview never pulls back -- the zoom is the battle's, not the effect's. The
+  ultraquantum attacks have a camera of their own ("The Ultraquantum edition").
 - Skłodowska-Curie's two Ultimate moves (`ultimateMeteor`/`ultimateNova`) get the same
   per-move-id shape-override treatment (`ULTIMATE_SHAPES`), but run their own multi-phase
   summon→charge→impact→aftermath sequence (`playMeteor`/`playNova`) rather than the shared
@@ -3866,3 +3871,114 @@ world are shaped, since world N's start is world N-1's exit.
   caller-supplied string key (default `'default'`, what every caller lands on, since every pane
   shows one move at a time). `stopMoveEffectPreview()` with no key stops every chain at once
   (every guardian panel's own Farewell/close path); passed a key, it stops only that one chain.
+
+## The Ultraquantum edition
+
+The edition is hidden behind a switch and only partly built: what is built is the hidden switch, one
+trial fight and a show of two attacks. "The meter", "The ultraquantum page of the move menu", "The
+ordering panel", "The whirl" and "Animations and the camera" below describe what they have, and the rest
+is the rule that the building follows. The mechanics
+are `DESIGN.md` section 11, and the look of the worlds and their light are `WORLDS.md` section 8.
+
+- **It is beautiful, inspiring and exotic**, full of light and never gloomy.
+- **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack.
+- **Smoothness comes first** ("The cost rule" above). Everything here that draws on each frame is measured
+  before and after, also with the processor slowed like a phone.
+- **It works on a computer, a phone and a tablet** ("On a phone and a tablet" above). Every plate goes
+  through `ui/touch.ts`: at least `TAP` (`42`) canvas pixels tall on a handheld (`fingerHeight`,
+  `forFinger`), and no line under `NOTE_PX` (`15`) there (`notePx`). Nothing needs a key or a hover.
+
+### The meter
+
+- **A chip at the left of the player's crystal**, from `x = 16`, the frame's `LEFT_RAIL`, to `156`. It
+  stands between the player's nameplate and the combat log.
+- It has a bar with a mark at each third, since a right answer fills one third, and the number of what
+  the meter holds.
+- The chip is pressed to get an ordering question. It turns grey when the meter is full or the question of
+  the round is used, and a press then says why in the message box.
+- A plate under it begins the state, and in the state the same plate ends it (`End the state`). What a round
+  takes is said in the message box as the state begins.
+- The meter comes and goes with the move menu, so it is hidden while a question is read.
+
+### The ultraquantum page of the move menu
+
+- In the state the move menu gets a first page, `ULTRAQUANTUM`, before the pages of "Battle move menu"
+  above. It holds the upgraded attacks.
+- Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
+  as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
+- The normal attacks stay on their own pages, since they can still be used in the state.
+
+### The ordering panel
+
+- It has the frame and the width of the other battle questions (`QUESTION_PANEL_W`, "Analytic question
+  panel" above).
+- Its three options are three plates, and each gets its number, 1, 2 or 3, as it is pressed. The last one
+  pressed can be taken back.
+- **1 is red, 2 is green and 3 is blue**, so that the three are easy to tell apart. The number stands in
+  the coloured circle, so nothing depends on the colour alone.
+- After the answer, right or wrong, the panel shows the three in the right order with a short explanation
+  under them (`why` in `orderingQuestions.ts`), until the player presses `Go on`.
+- The last question of the story uses three plates too. Whatever is pressed first, the three light up
+  together, since every order is right (`WORLDS.md` section 8).
+
+### The whirl
+
+- **A whirl of light that rises around the crystal for as long as the state lasts.** It has the crystal's own
+  colour, with a white core. It is about four crystals tall and opens upward like a funnel.
+- **Everything in it moves up**: the ribbons climb, brighter surges run up along them, rings climb between
+  them, and a shaft of light stands in the middle. A ribbon climbs to the eye only when it is wound against
+  the way it turns.
+- The state begins with a tall shaft of light and three rings that run out over the ground.
+- It has one half behind the crystal and one half in front, so the crystal stands inside it.
+- It is painted once, as a film, and only played back, so a frame of the state draws images and no paths.
+
+### Names of ultraquantum attacks
+
+The name has UQ in front, and Infinite is shortened to Inf. there, as in "UQ Inf. Electromagnon
+Cataclysm". The names of normal attacks do not change. The two new attacks have the quasiparticle in
+front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
+
+### Animations and the camera
+
+- **The ultraquantum form of an attack has a more epic animation than the normal one**, and it can be
+  longer. Higgs Oscillation and Cataclysm have theirs. An attack without one plays its normal animation,
+  with a white flare and two rings that cross where it lands.
+- **The camera takes part in it.** It comes close while the light gathers (zoom `1.3` to `1.4`), goes far
+  back at the strike (`FAR_ZOOM`, `0.55`, where a normal Ultimate stops at `0.72`) and returns before the
+  turn goes on. When the enemy is hit, the far view stands a little to the right, so that the crystal is
+  not behind the menu.
+- **The arena goes on past its painting as its own mirror image**, the land at both sides and the sky
+  above. The camera never looks past it (`WIDE`), a shake included. These pieces show only during an attack.
+- **The menu, the bars and the text do not move** and keep their size, also on a phone.
+- **A strike sends waves over the land.** A crest is a circle on the ground seen in perspective, with a
+  white core in the light of the quasiparticle. Several crests run as a train, one wavelength apart. The
+  light along a crest is that of two waves meeting, the one of the hit and the one of the attacker: where
+  their two ways differ by half a wavelength it is dark. A crest fades before it reaches the eye.
+- **The sky and the land light up**, with veils like an aurora over the horizon. A pale light is held
+  lower than a deep one, or the picture turns white. The air stays clear: no sparks and no dust.
+- **UQ Higgs Oscillation** takes about 4.3 seconds. A ball of light breathes about a still white circle,
+  its rest size, and flies. Where it strikes, a dome rings around its rest size and calms down, since the
+  size of the order parameter is what oscillates.
+- **UQ Cataclysm** is the climax of a fight. It takes 10.8 seconds, and 12.9 as an Infinite one.
+  - Shafts of light rise from the land and come down from the sky, and rings close on both.
+  - The sky opens as a rose of interference, the pattern of ten plane waves as in a quasicrystal, with its
+    twin on the land. A sun grows in the middle of it.
+  - Everything is still for a moment, dark and with one point of light. Then the point falls.
+  - Each meeting sends a wave over the land and another over the sky, with a curtain of light as its front.
+    A level of Feynman adds a meeting, larger than the one before.
+  - At the last one a dome opens over the whole arena, the rose fills the sky, and rings climb a pillar of
+    light into it.
+- **In the last fight the camera moves back as the golem grows**, so the player's crystal becomes small in
+  front of it. The giant is many bodies at once, so it is painted once as one picture and only moved and
+  scaled. The effects of its three attacks in a round play one after the other and never together.
+
+### Assumed until the owner says otherwise
+
+- The colour of the whirl, the crystal's own with a white core.
+- "Double" and "Triple" stay unshortened after UQ.
+- How long the two animations take, how close and how far the camera goes, and everything about their look.
+- Maelstrom is a giant whirl of light that closes around the crystal from all sides, wide and flat on the
+  ground, so that it does not look like the whirl of the state. Each level of Feynman adds one more ring,
+  wider and faster than the one before.
+- The title screen has a small sign that shows which version is on, and under it at the lower left the plates
+  "New attacks" and "Trial fight".

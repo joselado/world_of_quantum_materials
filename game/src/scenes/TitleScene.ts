@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { LANGUAGES, capitals, chooseLanguage, deviceLanguage, languageChosen, say } from '../i18n';
-import { changeScene } from '../ui/sceneChange';
+import { changeScene, isLeaving } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
+import { edition, setTrial, switchEdition } from '../data/edition';
 import { music } from '../audio/music';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { addFastGraphics } from '../art/fastGraphics';
@@ -12,12 +13,12 @@ import { buildQumatuomiMap, drawQumatuomiPlate, QUMATUOMI_NATIVE_W } from '../ar
 import { hashSeed, seededRandom } from '../art/colors';
 import { makeHalo } from '../art/tokens';
 import { LOGO_FONT_FAMILY } from '../ui/gameFont';
-import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
+import { HUD_PLATE, MENU_BORDER, ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY, STORY_LAVENDER_HEX } from '../ui/theme';
 import { drawStarNetwork } from '../art/stars';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { PLAYER_MATERIAL, findMaterialByName } from '../data/materials';
 import { fontPx, fontScale } from '../ui/text';
-import { forFinger } from '../ui/touch';
+import { forFinger, notePx } from '../ui/touch';
 import { isHandheldDevice } from '../data/settings';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
@@ -128,6 +129,10 @@ export class TitleScene extends Phaser.Scene {
   // "erase your save?" would change which save it is about.
   private popup: Phaser.GameObjects.Container | null = null;
 
+  // What says that the hidden edition is on (drawEditionSign). Outside root, in
+  // the two corners at the left.
+  private editionSign: Phaser.GameObjects.Text[] = [];
+
   constructor() {
     super('Title');
   }
@@ -140,6 +145,9 @@ export class TitleScene extends Phaser.Scene {
     // Phaser reuses the scene instance, so a popup left open when the player
     // last started from here was destroyed with that visit's display list.
     this.popup = null;
+    this.editionSign = [];
+    // A trial fight ends here, and the slot goes back to that of the edition.
+    setTrial(false);
 
     // Which mode is preselected when the title screen loads. A player who
     // came back here from the Lab's own Title Screen station mid-session
@@ -191,6 +199,51 @@ export class TitleScene extends Phaser.Scene {
       else this.start();
     };
     this.input.keyboard!.once('keydown-SPACE', onSpace);
+
+    // The hidden switch of the Ultraquantum edition (data/edition.ts). Read off
+    // the place of the key, since Alt makes another letter of it on some
+    // keyboards. Phaser hands the same event over again when several keys go
+    // down within one frame, so each one counts once.
+    let taken: KeyboardEvent | null = null;
+    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => {
+      if (event.code !== 'KeyU' || !event.ctrlKey || !event.altKey || event.repeat || event === taken || this.popup) return;
+      taken = event;
+      event.preventDefault();
+      void this.turnEdition();
+    });
+    this.drawEditionSign();
+  }
+
+  // Changes between the present game and the extended one, and loads the save
+  // that belongs to it.
+  private async turnEdition() {
+    await switchEdition(!edition()).catch(() => {});
+    if (!this.scene.isActive() || isLeaving(this)) return;
+    this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
+    this.redrawContent(this.game.registry);
+    this.drawEditionSign();
+    armPressGrace();
+  }
+
+  private drawEditionSign() {
+    this.editionSign.forEach((part) => part.destroy());
+    this.editionSign = [];
+    if (!edition()) return;
+    const style = { fontSize: `${notePx(this, 12, 1.25)}px`, padding: { x: 10, y: 5 } };
+    const plate = (bottom: number, label: string, show: boolean) =>
+      forFinger(
+        this.add
+          .text(12, bottom, label, { ...style, color: ON_BUTTON, backgroundColor: PLATE_BUTTON })
+          .setOrigin(0, 1)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerdown', () => {
+            if (!this.popup && !inPressGrace()) edition()?.startTrialFight(this, show);
+          })
+      );
+    const fight = plate(CANVAS_H - 12, 'Trial fight', false);
+    const show = plate(CANVAS_H - 12 - fight.height - 6, 'New attacks', true);
+    const sign = this.add.text(12, 12, 'Ultraquantum edition', { ...style, color: STORY_LAVENDER_HEX, backgroundColor: HUD_PLATE });
+    this.editionSign = [fight, show, sign];
   }
 
   update(time: number) {
@@ -309,6 +362,7 @@ export class TitleScene extends Phaser.Scene {
     registry.set('majoranaUnlockedResults', save.majoranaUnlockedResults);
     registry.set('moveLevels', save.moveLevels);
     registry.set('carriedMoveLevels', save.carriedMoveLevels);
+    registry.set('ultraquantum', save.ultraquantum);
     music.setVolumes(save.musicVolume, save.sfxVolume);
     music.setStyle(save.musicStyle);
     paintLabGuardiansAhead(this);

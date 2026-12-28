@@ -58,6 +58,11 @@ npm install
 npm run dev
 ```
 
+The Ultraquantum edition is hidden in the game. Ctrl+Alt+U on the title screen
+turns it on and off, and `?ultraquantum` in the address opens the game with it.
+The title then has a sign, a button for the trial fight and one for the new
+attacks, which plays their animations as often as one likes.
+
 Either way this starts a local dev server (Vite prints the URL, typically
 `http://localhost:5173`) with hot-reload -- edits to any file under
 `game/src/` apply instantly in the browser.
@@ -298,6 +303,13 @@ the docs, web addresses, link targets and code are left out.
 `npm run i18n -- --check` holds the translations to the same rule.
 Developer messages (`console.*`, a thrown `Error`, `data/integrity.ts`) are left
 out, and comments and `dev_notes/` keep their dashes.
+
+**The hidden edition** (check 21): nothing outside `src/ultraquantum/` and
+`data/edition.ts` imports more than types from the Ultraquantum edition,
+`README.md` and `docs/` do not speak of it, and every ordering question has
+three different options. component-check's `edition:` tests hold the rest: the
+switch, its own save slots, the trial fight, the new attacks with their camera,
+and the fit of every ordering question.
 
 Run this after any content addition -- pairs naturally with the
 `add-content` skill's own checklist, and is cheap enough to run reflexively

@@ -25,6 +25,7 @@ import type { MusicStyle, DifficultyTier, WorldSizeId, TouchControlsMode, StoryL
 import { PASSIVE_MAX_SLOTS, PASSIVE_OWNERS, passiveSlotsUsed } from './passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from './passives';
 import type { EpochProgressMap } from './epochs';
+import { progressFrom, saveSuffix, type UltraquantumProgress } from './edition';
 
 // Two independent localStorage-backed save slots, one per starting mode
 // (Story Mode / Superposition Mode -- see the `superpositionMode` field
@@ -54,8 +55,10 @@ function readSlot(key: string): string | null {
   return unwritten.get(key) ?? localStorage.getItem(key);
 }
 
+// With the hidden switch of the Ultraquantum edition on, both modes write to
+// slots of their own (data/edition.ts).
 function saveKeyFor(superposition: boolean): string {
-  return superposition ? SUPERPOSITION_SAVE_KEY : STORY_SAVE_KEY;
+  return (superposition ? SUPERPOSITION_SAVE_KEY : STORY_SAVE_KEY) + saveSuffix();
 }
 
 export interface DiscoveredMaterial {
@@ -278,6 +281,9 @@ export interface SaveData {
   // with no entry here is carried at its `moveLevels` ceiling, so this stays
   // empty for a player who never uses the picker.
   carriedMoveLevels: Partial<Record<string, 0 | 1 | 2 | 3>>;
+  // What a run has of the Ultraquantum edition (data/edition.ts), null for one
+  // that has nothing of it, which is every save of the present game.
+  ultraquantum: UltraquantumProgress | null;
 }
 
 // Takes the slot it is being built for, because `storyScreensEnabled`'s
@@ -333,6 +339,7 @@ export function defaultSave(superposition: boolean): SaveData {
     majoranaUnlockedResults: [],
     moveLevels: {},
     carriedMoveLevels: {},
+    ultraquantum: null,
   };
 }
 
@@ -560,6 +567,7 @@ export function loadSave(superposition: boolean): SaveData {
     if (data.rival9Type && !(data.rival9Type in TYPE_LOOK)) data.rival9Type = null;
     data.epoch = clampEpoch(data.epoch);
     data.epochUnlocked = Math.max(clampEpoch(data.epochUnlocked), data.epoch) as Epoch;
+    data.ultraquantum = progressFrom(data.ultraquantum);
     if (!data.epochProgress || typeof data.epochProgress !== 'object') data.epochProgress = {};
     if (!MUSIC_STYLE_PRESETS.some((p) => p.value === data.musicStyle)) data.musicStyle = DEFAULT_MUSIC_STYLE;
     if (!MUSIC_VOLUME_PRESETS.some((p) => p.value === data.musicVolume)) data.musicVolume = DEFAULT_VOLUME;
@@ -636,6 +644,7 @@ export function persistFromRegistry(registry: RegistryLike) {
     majoranaUnlockedResults: (registry.get('majoranaUnlockedResults') as string[]) ?? [],
     moveLevels: (registry.get('moveLevels') as Partial<Record<string, 0 | 1 | 2 | 3>>) ?? {},
     carriedMoveLevels: (registry.get('carriedMoveLevels') as Partial<Record<string, 0 | 1 | 2 | 3>>) ?? {},
+    ultraquantum: (registry.get('ultraquantum') as UltraquantumProgress | null) ?? null,
   };
   // schemaVersion is a wire-format-only stamp read by loadSave() to know
   // which MIGRATIONS have already applied -- it's never part of SaveData

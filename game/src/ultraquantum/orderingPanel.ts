@@ -1,0 +1,173 @@
+import Phaser from 'phaser';
+import { tr } from '../i18n';
+import { playAnswerSfx } from '../audio/sfx';
+import { FIELD_H, FIELD_W } from '../scenes/battle/hud';
+import { isHandheldDevice } from '../data/settings';
+import { makePrimary, followPointer } from '../ui/plates';
+import { armPressGrace, inPressGrace } from '../ui/pressGrace';
+import { makeQuestionText, stripMath } from '../ui/mathtext';
+import { fontScale } from '../ui/text';
+import { forFinger, TAP } from '../ui/touch';
+import { GOLD_ACCENT_HEX, MENU_BORDER, ON_BUTTON, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
+import { addPanelFrame } from '../ui/waveFrame';
+import type { OrderingQuestion } from './orderingQuestions';
+
+// The question of the meter: three plates that get the numbers 1, 2 and 3 as
+// they are pressed. The last one pressed can be taken back. The third number
+// answers. After it, right or wrong, the panel stands in the right order with
+// a short explanation until it is closed, so that every question teaches
+// something.
+
+const PANEL_W = 720;
+const MARGIN = 16;
+const ROW_W = 600;
+const BADGE = 15;
+// The first, the second and the third: red, green and blue, so that the three
+// are told apart at a glance.
+const PLACE_COLORS = [0xe23f4d, 0x23a455, 0x2f7bf6];
+
+interface Row {
+  body: Phaser.GameObjects.Container;
+  height: number;
+  mark: (n: number | null) => void;
+}
+
+export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQuestion, onAnswered: (right: boolean) => void) {
+  // Never in the right order, which would give the answer away, and each of the
+  // other five as often as the next.
+  const shuffled = [...question.order];
+  while (shuffled.every((text, i) => text === question.order[i])) Phaser.Utils.Array.Shuffle(shuffled);
+
+  const picked: number[] = [];
+  let answered = false;
+  let rows: Row[] = [];
+  let panel = build(scene, { title: 'Ordering question', prompt: question.prompt, hint: 'Press the three in the right order.', options: shuffled, onPress: press }, (made) => (rows = made));
+  armPressGrace();
+
+  function press(i: number) {
+    if (answered || inPressGrace()) return;
+    const at = picked.indexOf(i);
+    if (at !== -1) {
+      if (at === picked.length - 1) rows[picked.pop()!].mark(null);
+      return;
+    }
+    picked.push(i);
+    rows[i].mark(picked.length);
+    if (picked.length < 3) return;
+    answered = true;
+    const right = picked.every((row, place) => shuffled[row] === question.order[place]);
+    playAnswerSfx(right);
+    panel.destroy(true);
+    const onContinue = () => {
+      if (!inPressGrace()) close(right);
+    };
+    panel = build(scene, { title: right ? 'Right!' : 'The right order', prompt: question.prompt, options: question.order, why: question.why, onContinue }, (made) =>
+      made.forEach((row, place) => row.mark(place + 1))
+    );
+    armPressGrace();
+  }
+
+  function close(right: boolean) {
+    panel.destroy(true);
+    armPressGrace();
+    onAnswered(right);
+  }
+}
+
+// The whole panel, at the text size of the player or as much smaller as it has
+// to be to fit the field.
+interface PanelText {
+  title: string;
+  prompt: string;
+  hint?: string;
+  options: string[];
+  why?: string;
+  onPress?: (i: number) => void;
+  onContinue?: () => void;
+}
+function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress, onContinue }: PanelText, ready: (rows: Row[]) => void): Phaser.GameObjects.Container {
+  const lay = (scale: number) => {
+    const container = scene.add.container(0, 0).setDepth(100);
+    const line = (text: string, px: number, color: string, bold = false) => {
+      const t = scene.add
+        .text(FIELD_W / 2, y, text, { fontSize: `${Math.round(px * scale)}px`, color, fontStyle: bold ? 'bold' : 'normal', align: 'center', wordWrap: { width: PANEL_W - 60 } })
+        .setOrigin(0.5, 0);
+      container.add(t);
+      return t.height;
+    };
+    let y = 14;
+    y += line(title, 15, GOLD_ACCENT_HEX, true) + 6;
+    const asked = makeQuestionText(scene, FIELD_W / 2, y, prompt, { fontSizePx: 12 * scale, color: '#ffffff', wrapWidth: PANEL_W - 60 });
+    container.add(asked);
+    y += asked.height + 8;
+    if (hint) y += line(hint, 11, REFERENCE_BLUE_GREY_HEX) + 8;
+    const rows = options.map((text, i) => {
+      const row = addRow(scene, y, text, scale, onPress ? () => onPress(i) : null);
+      container.add(row.body);
+      y += row.height + 7;
+      return row;
+    });
+    if (why) {
+      const said = makeQuestionText(scene, FIELD_W / 2, y + 3, why, { fontSizePx: 12 * scale, color: STORY_LAVENDER_HEX, wrapWidth: PANEL_W - 60 });
+      container.add(said);
+      y += said.height + 9;
+    }
+    if (onContinue) {
+      const go = makePrimary(
+        scene.add
+          .text(FIELD_W / 2, y + 4, 'Go on', { fontSize: `${Math.round(13 * scale)}px`, backgroundColor: PLATE_BUTTON, padding: { x: 30, y: 6 } })
+          .setOrigin(0.5, 0)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerdown', onContinue)
+      );
+      container.add(forFinger(go));
+      y += go.height + 11;
+    }
+    return { container, rows, height: y + 8 };
+  };
+  let scale = fontScale(scene);
+  let made = lay(scale);
+  while (made.height > FIELD_H - 2 * MARGIN && scale > 0.75) {
+    made.container.destroy(true);
+    scale = Math.max(0.75, scale - 0.1);
+    made = lay(scale);
+  }
+  made.container.setY(Math.max(MARGIN, Math.round((FIELD_H - made.height) / 2)));
+  made.container.addAt(addPanelFrame(scene, FIELD_W / 2, made.height / 2, PANEL_W, made.height, MENU_BORDER), 0);
+  ready(made.rows);
+  return made.container;
+}
+
+// One option: a plate over the width of the panel with the place for its number
+// at the left.
+function addRow(scene: Phaser.Scene, y: number, label: string, scale: number, onPress: (() => void) | null): Row {
+  const text = makeQuestionText(scene, 0, 0, label, { fontSizePx: 12 * scale, color: ON_BUTTON, wrapWidth: ROW_W - 2 * (2 * BADGE + 20) });
+  const height = Math.round(Math.max(text.height + 12, 2 * BADGE + 8, isHandheldDevice() ? TAP : 0));
+  text.setPosition(0, Math.round(-text.height / 2));
+  const plate = scene.add.text(-ROW_W / 2, -height / 2, '', { fontSize: '10px', backgroundColor: PLATE_BUTTON }).setFixedSize(ROW_W, height);
+  const badge = scene.add.graphics({ x: -ROW_W / 2 + BADGE + 8, y: 0 });
+  const number = scene.add.text(badge.x, 0, '', { fontSize: '16px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
+  const body = scene.add.container(FIELD_W / 2, y + height / 2, [plate, badge, number, text]);
+  body.setSize(ROW_W, height);
+  if (onPress) {
+    // Measured from the container's own corner (ui/mathtext.ts, makeFormulaButton).
+    body.setInteractive({ hitArea: new Phaser.Geom.Rectangle(0, 0, ROW_W, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
+    followPointer(plate, body);
+    body.on('pointerdown', onPress);
+    // For the check scripts, which find a button by its text.
+    (body as unknown as { text: string }).text = tr(stripMath(label));
+  }
+  const mark = (n: number | null) => {
+    badge.clear();
+    if (n !== null) {
+      badge.fillStyle(PLACE_COLORS[n - 1], 1);
+      badge.fillCircle(0, 0, BADGE);
+    }
+    badge.lineStyle(2, n === null ? REFERENCE_BLUE_GREY : 0xffffff, n === null ? 0.8 : 0.9);
+    badge.strokeCircle(0, 0, BADGE);
+    number.setText(n === null ? '' : `${n}`);
+    plate.setBackgroundColor(n === null ? PLATE_BUTTON : onPress ? PLATE_CHOSEN : PLATE_IDLE);
+  };
+  mark(null);
+  return { body, height, mark };
+}

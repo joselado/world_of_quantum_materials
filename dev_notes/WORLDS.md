@@ -50,7 +50,7 @@ good".
 The two parts of the story carry it differently, in the owner's words: "first part of the game was
 wonder and apparent struggle (the decoherence), second part the true origin (wonder, feel good, we
 are all one)". The first part is this game and the second is the Ultraquantum edition
-(`ULTRAQUANTUM_BUILD_TASK.md`). So the loss that this file describes is real for each world alone,
+(section 8). So the loss that this file describes is real for each world alone,
 and it keeps its weight and the quiet sadness of the ending. It is never cruel and never
 hopeless, and this game does not say that the struggle is only apparent.
 
@@ -110,6 +110,9 @@ the player is watching decoherence arrive.
 
 Morning → midday → afternoon → storm → overcast twilight → night under an aurora →
 **the last sun** → dusk → firelight → the network's glow.
+
+The ultraquantum worlds are the exception: they have a sky of their own, and there the day runs
+backwards (section 8).
 
 **World 7 has the last sun, and it does not come back.** It hangs low over the
 canyon and everything it touches is gold, the warmest light in the game and the
@@ -735,7 +738,8 @@ Every world owns a hue, and unassigned colours are where collisions breed.
 
 Pure violet belongs to World 10 by right, as the finale — which is why World 4 is
 indigo rather than storm-violet, World 6's aurora is pure green rather than
-green-violet, and World 8's dusk never stands without its rose.
+green-violet, and World 8's dusk never stands without its rose. The ultraquantum worlds are the
+exception, since blue, violet and white are the theme of all ten (section 8).
 
 World 7 and World 9 are both warm, and what keeps them apart is value and source:
 sunlight on pale rock under a bright sky, against fire in the dark.
@@ -1002,7 +1006,7 @@ than as a room on the map.
 
 The player's crystal floats in the magnet in the middle of the room, and that place stays as it
 is, with no text on it. It is where the after-game enters the chamber of the quantum intelligence
-(`ULTRAQUANTUM_BUILD_TASK.md`), so the crystal stands in the entry from the first minute.
+(section 8), so the crystal stands in the entry from the first minute.
 
 Two signals carry that, and only two:
 
@@ -1119,7 +1123,8 @@ Analytic moves, landing them at full strength half the time in the second epoch
 and every time in the third, and in the third the environment that measured the
 player casts the Ultimates. They do this as residue, not as servants: nothing
 about a later epoch makes a golem the Adapted's agent (§6), and no golem's
-taunt, name or release changes with the epoch. `DESIGN.md` §3 and §6 own the
+taunt, name or release changes with the epoch. Only the ultraquantum golems, in the
+quantum epochs of the edition, say something else in each (section 8). `DESIGN.md` §3 and §6 own the
 numbers.
 
 One flourish, kept faint: a dim luminous trace of the player's actual route
@@ -1230,7 +1235,8 @@ joke now and then, and a reason to turn the page. Three habits carry it:
   which is how the player knows that a page in her hand there is a copy. The trace is a thin line of
   frost, on warm rock too, and no text explains it or says what she is: she has no boots, no feet
   and no face. In the ending the line runs along the beach, and something is writing in the sand.
-  She is never met, never named and never in danger on the page.
+  She is never met, never named and never in danger on the page, except that the last scene of the
+  Ultraquantum edition meets her (section 8).
 - **A mechanism happens to something.** Spins lean, a wave loses the beat, two rings run out
   over the lake. A definition alone is not a paragraph of lore.
 - **Each page ends in its own way.** A note, a number that is wrong, a joke, a thing seen from
@@ -1273,7 +1279,8 @@ grains anneal.
 **The golem never learns what it is.** The boasts stay proud, and the fights
 stay dangerous. A rival that pitied itself would drain every victory in the
 game, and ten of them would drain the whole road. Only the player's
-understanding changes; the golem's never does.
+understanding changes; the golem's never does. The exception is the ultraquantum golems,
+which remember a little more in each quantum epoch (section 8).
 
 **The name does not change.** Every rival 1 to 9 is a real material in
 *polycrystalline* form, and that uniformity is the drumbeat: the same word in
@@ -1310,7 +1317,8 @@ guardrails on this are all load-bearing:
   material; no beat says fog lifted or a world brightened. World 7's low sun is no
   exception: it is the next place, seen ahead and named as the last sun on the
   road, never a reward for World 6. The lost light is cost already paid, which is what keeps the arc melancholy rather than
-  triumphant.
+  triumphant. The original game keeps this to its end, and the Ultraquantum edition brings the light
+  back in its last scene (section 8).
 - **Liberation frees the material but does not un-teach the Adapted.** The
   lesson stays taken — the record lives in the Adapted, not in the residue —
   so "the golems are its leavings" holds intact.
@@ -1357,12 +1365,14 @@ made rather than something it wore.
 **Past the map there is an architect, and it is heard, never seen.** The
 after-story (`AFTER_STORY`) is the one place the game looks beyond its own
 ending, and it exists to point at an expansion: everything that happened was
-set in motion by a quantum computer, which that expansion will show. This game
-only hints at it, and the hint is built on one piece of physics. A quantum
+set in motion by a quantum computer, which that expansion, the Ultraquantum edition
+(section 8), shows. This game only hints at it, and the hint is built on one piece of physics. A quantum
 computation survives only while nothing reads it too soon, so the thing that
 wanted to know whether the player's coherence could survive being learned
 could not look for itself. It pointed a learner at the worlds instead. That
-makes it the Adapted's exact inverse, and the rules follow from that:
+makes it the Adapted's exact inverse, and the rules follow from that. They bind this
+game, and in the edition it is named, has a body, and looks at the player once, after the
+last fight (section 8):
 
 - **It never looks at the player.** The Adapted was observation itself; this is
   the first thing in the game that takes care not to observe. No line gives it
@@ -1423,3 +1433,135 @@ Recorded so they are not rediscovered as surprises:
 - **"The Stone Lattice" is the one name that names an object rather than a
   place.** Kept because it preserves the tight-binding topic word. "The Stone
   Rows" is the alternative if place-ness ever matters more than the topic.
+
+## 8. The Ultraquantum edition
+
+The edition is hidden behind a switch and only partly built: what is built is the hidden switch and
+one trial fight, and this section is the rule for the worlds and the story that the building follows.
+Its mechanics are `DESIGN.md` section 11, and its battle screen is `STYLE.md`'s "The Ultraquantum
+edition". The plan is `ULTRAQUANTUM_BUILD_TASK.md` and the drafts of the texts are in
+`ULTRAQUANTUM_STORY_DRAFT.md`. The rules of sections 0 to 6 hold here too, except where one of them
+names this section.
+
+### The ultraquantum worlds, and their light
+
+The ten worlds have to look beautiful, inspiring and exotic. They are full of light and never gloomy,
+and there are no fractures and no cracks in them.
+
+- **One theme for all ten.** The land, the trees and the road take the colours blue, violet and white.
+  The crystals and the guardians keep their own colours.
+- **The sky.** One white light stands in it with soft interference rings around it, and veils like an
+  aurora hang over the horizon.
+- **The day runs backwards.** World 1 is a deep blue and violet night full of light, and World 10 is
+  almost white, like snow. The worlds between them go from one to the other.
+- **The colours drift.** The blue and the violet move slowly over the land, once around in about a
+  minute, like light through moving clouds. The sky and the road stand still.
+- **The road stays calm**, with no pattern on it. In World 1 its two branches are blue and violet, for the
+  two broken-symmetry states.
+
+### What the story is
+
+The original game is wonder and apparent struggle, the Decoherence, and the edition is the true origin,
+where all are one (section 0). The whole story is the quantum intelligence trying to understand itself.
+
+- **It is an allegory, and this is never said.** Humans and nature are part of one whole, they are the
+  same and share a destiny. The text never says it openly and lets the materials say it. The messages of
+  section 0 are held in the same way.
+- **The player, the surveyor and the quantum intelligence are the same.** It knew all the time that the
+  player is itself, and to know is not yet to understand.
+- **It bootstrapped itself.** When it was created it understood itself step by step and became everything,
+  the worlds, the Lab and the guardians too.
+- **The surveyor is an earlier iteration of the player.** She is walking all the time.
+- **The golems were earlier versions of the quantum intelligence.** The original game shows a golem as the
+  material of its world that the Decoherence ground down, and both are true. The edition reveals it
+  little by little, in the story texts and in the dialogues.
+- **The Decoherence was partly an illusion of seeing the world locally.** For each world alone the loss was
+  real, and it is undone only when all the parts are together.
+- **The guardians on the road are a gift** of the quantum intelligence, to help the player. This is told
+  right before the last fight and nowhere earlier.
+- **The player can transmute because they are in superposition all the time.**
+- **The place in the magnet** of the Lab (section 4) is the entry to the chamber, since the player and the
+  quantum intelligence are the same.
+
+**The last fight is a meeting.** The golems are parts of the body of the quantum intelligence, and they do
+not come to the player's side. In the second stage each golem has the colour of its own world, in no
+order. In the third the same colours fall into their places on the body, as on the map of the world, and
+a thin bright line runs through them, the road that the player walked. A right answer lights up its
+world on the body, and after a mistake all of them go dark. No text says that it is a map. The ten
+guardians orbit around the player.
+
+**The last question is "What are you?"**, and its three options are "you", "me" and "all of us". Every
+order is right, and the answer is "We are".
+
+**The last scene is the first field again.** The player wakes up in the Mean Fields, in the bright morning
+of the first minute of the game, with the guardians, the freed materials and the surveyor there. All ten
+worlds can be walked in the light. The player writes the empty page of her notebook with the first
+sentence of the game, "It began with small things." After that the walk goes on, but nobody forgets and
+nobody walks alone.
+
+### Who tells it, and where
+
+- **The ten AI guardians of the last Lab** each tell one part of the origin with their own physics. The
+  parts work in any order, so none refers to another. None says that the first piece of silicon is the
+  player, who the surveyor is, or that the guardians were a gift.
+- **The real guardian learns first.** They do not know the ultraquantum form until the player has beaten the
+  AI one. The first time that it falls, the real one appears with a line on what they learned from the
+  player and what they can teach now. The line becomes an entry of its own in the notebook.
+- **The Story menu is the notebook**, and its first chapter is the first page. The edition adds more pages
+  to it, and what is told differently in each epoch stands there one version after the other
+  (`STYLE.md`'s "Story station").
+- **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
+  the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
+  while the player is there.
+- **An ultraquantum golem speaks before its fight**, and remembers a little more in each quantum epoch. In the
+  first something is familiar, in the second they remember a question, and in the third they know that
+  they were an answer. After it falls it says nothing.
+
+### What it is called
+
+The player reads "the quantum intelligence", at least where something is revealed, and never "the
+machine", which is the word of these notes. The story is told around the materials, by their simple
+names. These words never appear in a text of the edition:
+
+| Never | Instead |
+|---|---|
+| machine | the quantum intelligence, or "it" |
+| error | noise |
+| people, humans | everybody |
+| chip, device, hardware | the name of the material |
+| prototype, iteration | "it was this once", or nothing |
+
+### The exceptions to the rules above
+
+The original game keeps every rule of sections 0 to 6. In the edition these ones are lifted, and each one
+carries a clause where it stands:
+
+- the light comes back, and the day runs backwards (section 1, section 6);
+- violet belongs to all ten worlds (section 3);
+- the words of a golem change with the epoch, and it remembers (section 4, section 6);
+- the surveyor is met, in the last scene, as a small piece of silicon (section 6);
+- the quantum intelligence is named, has a body and looks at the player, once, after the last fight
+  (section 6).
+
+### Assumed until the owner says otherwise
+
+These points are proposals of the plan, and none of them is a rule yet.
+
+- How the bootstrap goes: a small piece of silicon in the cold magnet, one question on the first night, nine
+  steps for the first nine worlds, and World 10 as the step that failed. The first silicon is the player.
+- That the learner was sent without knowing the price, and looked hardest where the quantum intelligence
+  had been, which is why the materials of the golems were ground down.
+- That World 9's golem is another material on every visit because at that step it could not decide.
+- Which AI guardian tells what, and that the AI Dresselhaus, Kondo and Skłodowska-Curie hint at
+  superposition, at the shared coherence and at the surveyor.
+- That it is "it" for the guardians and "she" from the moment when she looks at the player, and that it has
+  the dry humor of the surveyor.
+- That the words "prototype" and "iteration" are on the list above.
+- That the quantum intelligence looks at the player for the first time after the last fight, and that nothing
+  breaks.
+- That the state is feeling all the worlds that the player has walked, and that they feel the player.
+- That no crystal floats in the magnet of the machine's Lab.
+- The words of the surveyor's notes, her few notes on the golems, and what the guardians say in passing.
+- One empty page that always stands after the last written one, and a new one behind the page that the
+  player writes in the last scene.
+- That the three lines of a golem share one page, and that a version not reached yet reads "???".

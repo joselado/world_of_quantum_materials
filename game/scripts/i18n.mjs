@@ -35,6 +35,7 @@ export const KINDS = ['ui', 'names', 'story', 'blurbs', 'quiz'];
 
 const KIND_OF = {
   'data/quiz.ts': 'quiz',
+  'ultraquantum/orderingQuestions.ts': 'quiz',
   'data/materialdex.ts': 'blurbs',
   'data/moveLore.ts': 'blurbs',
   'data/statLore.ts': 'blurbs',

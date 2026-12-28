@@ -259,6 +259,10 @@ from `game/` scores every question against all ten sessions and flags the ones w
 session does not rank first; run it after adding questions. Ask me when a topic looks like
 it genuinely spans two sessions.
 
+The ordering questions of the Ultraquantum edition's meter
+(`game/src/ultraquantum/orderingQuestions.ts`) are the one exception to the session of a world. They
+come from the whole course in every ultraquantum world, decided by the owner on 2026-12-27.
+
 Every question also has to pass an ambiguity check, when it is written and again whenever it
 is edited. A question fails when some defensible but unstated convention makes the wrong
 option right, or makes the right option not uniquely right. The recurring ones to check

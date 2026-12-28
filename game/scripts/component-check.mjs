@@ -2912,6 +2912,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         majoranaUnlockedResults: ['a'],
         moveLevels: { [move]: 2 },
         carriedMoveLevels: { [move]: 1 },
+        ultraquantum: { meter: 12, coherence: 3, upgraded: [move] },
       };
       for (const [k, v] of Object.entries(base)) {
         if (k !== 'superpositionMode' && (!(k in values) || same(values[k], v))) problems.push(`${k} has no value of its own in this test`);
@@ -3371,6 +3372,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return { pass: true, detail: `${before.toFixed(2)} texels per pixel, ${after.toFixed(2)} after the window doubled` };
     } finally {
       await page.setViewport({ width: CANVAS_W, height: CANVAS_H });
+      // The game follows a window a moment later, and paints its pictures again
+      // as it does. The next test starts after that.
+      await until(async () => (await import('/src/art/displayScale.ts')).displayScale() < 1.1, null, 6000);
       await settle(4);
     }
   }
@@ -3943,6 +3947,358 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return out;
   }
 
+  // The Ultraquantum edition (src/data/edition.ts) is in the game and hidden.
+  // Without the switch nothing of it is on the title or loaded; with the switch
+  // the title says so, and every save goes to a slot of its own.
+  async function testEditionHidden() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(GAME_URL);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const look = () =>
+        page.evaluate(async () => {
+          const { edition } = await import('/src/data/edition.ts');
+          const { persistFromRegistry } = await import('/src/data/save.ts');
+          localStorage.clear();
+          persistFromRegistry(window.__game.registry);
+          const texts = [];
+          const walk = (list) => list.forEach((o) => (typeof o.text === 'string' && texts.push(o.text), o.list && walk(o.list)));
+          walk(window.__game.scene.getScene('Title').children.list);
+          return {
+            on: !!edition(),
+            sign: texts.filter((t) => /ultraquantum|trial/i.test(t)),
+            loaded: performance.getEntriesByType('resource').filter((e) => e.name.includes('/ultraquantum/')).length,
+            slots: Object.keys(localStorage).filter((k) => k.startsWith('qm-rpg-save')).join(),
+          };
+        });
+      const turn = async () => {
+        await page.keyboard.down('Control');
+        await page.keyboard.down('Alt');
+        await page.keyboard.press('KeyU');
+        await page.keyboard.up('Alt');
+        await page.keyboard.up('Control');
+        await sleep(1200);
+        await settle(4);
+        return look();
+      };
+      const problems = [];
+      const off = await look();
+      if (off.on || off.sign.length || off.loaded || off.slots !== STORY_SLOT) problems.push(`without the switch: ${JSON.stringify(off)}`);
+      const on = await turn();
+      if (!on.on || on.sign.length !== 2 || !on.loaded || on.slots !== `${STORY_SLOT}-ultraquantum`) problems.push(`with the switch: ${JSON.stringify(on)}`);
+      const back = await turn();
+      if (back.on || back.sign.length || back.slots !== STORY_SLOT) problems.push(`switched off again: ${JSON.stringify(back)}`);
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      await waitScene('Title', 60000);
+      await settle(4);
+      const word = await look();
+      if (!word.on || word.sign.length !== 2) problems.push(`with the word in the address: ${JSON.stringify(word)}`);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'hidden without the switch, and its saves are its own' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The rules of the ultraquantum state, played from the title: a right answer
+  // fills a third and keeps the turn, a wrong one costs the swing, the state
+  // makes the life four times larger and an attack takes its price.
+  async function testTrialFight() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      // Earlier tests leave saves behind, and what is there at the end has to
+      // be the trial's own.
+      await page.evaluate(() => localStorage.clear());
+      const start = await clickText(['Trial fight']);
+      if (!start.clicked) return { pass: false, detail: why(start) };
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the trial fight never offered a turn' };
+      const set = (level) =>
+        page.evaluate((level) => {
+          const s = window.__game.scene.getScene('Battle');
+          s['uq'].level = level;
+          s['uq'].askedThisRound = false;
+          s['playerHp'] = s['playerMaxHp'];
+          s['opponentMaxHp'] = s['opponentHp'] = 99999;
+          s['enemyStats'] = { ...s['enemyStats'], quantumness: 1 };
+          s['playerStats'] = { quantumness: 1, velocity: 90, correlation: 100 };
+          s['beginRound']();
+        }, level);
+      const read = () =>
+        page.evaluate(() => {
+          const s = window.__game.scene.getScene('Battle');
+          return { level: s['uq'].level, state: s['uq'].inState, max: s['playerMaxHp'], hp: s['playerHp'], foe: s['opponentHp'], slot: s['roundSlot'], locked: s['turnLock'] };
+        });
+      const answer = async (right) => {
+        const ask = await clickText(['Fill the meter']);
+        if (!ask.clicked) return why(ask);
+        await settle(2);
+        const order = await page.evaluate(async (right) => {
+          const { ORDERING_QUESTIONS } = await import('/src/ultraquantum/orderingQuestions.ts');
+          const { stripMath } = await import('/src/ui/mathtext.ts');
+          const walk = (list) => list.flatMap((o) => [...(o.input && typeof o.text === 'string' ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
+          const shown = walk(window.__game.scene.getScene('Battle').children.list);
+          const asked = ORDERING_QUESTIONS.map((q) => q.order.map(stripMath)).find((o) => o.every((t) => shown.includes(t)));
+          return right ? asked : [asked[1], asked[0], asked[2]];
+        }, right);
+        for (const text of order) {
+          const press = await clickText([text]);
+          if (!press.clicked) return why(press);
+        }
+        return null;
+      };
+      const problems = [];
+      const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+
+      await set(20);
+      let stuck = await answer(true);
+      if (stuck) return { pass: false, detail: stuck };
+      if (!(await clickText(['Go on'])).clicked) return { pass: false, detail: 'the explanation of a right order cannot be closed' };
+      await waitTurnFree(TURN_FREE_BUDGET_MS);
+      let now = await read();
+      expect('a right answer', Math.abs(now.level - 20 - 100 / 3) < 0.01 && now.slot === 0 && !now.locked, now);
+      expect('a second question in the round', (await clickText(['Fill the meter'])).clicked && !(await read()).locked, await read());
+
+      await set(50);
+      stuck = await answer(false);
+      if (stuck) return { pass: false, detail: stuck };
+      const on = await clickText(['Go on']);
+      if (!on.clicked) return { pass: false, detail: why(on) };
+      await until(() => !window.__game.scene.getScene('Battle')['turnLock'], null, 60000);
+      now = await read();
+      expect('a wrong answer', now.level === 50 && now.slot > 0 && now.foe === 99999, now);
+
+      await set(100);
+      const normal = await read();
+      await page.evaluate(() => (window.__game.scene.getScene('Battle')['playerHp'] = 15));
+      if (!(await clickText(['Ultraquantum'])).clicked) return { pass: false, detail: 'the state could not be begun' };
+      now = await read();
+      expect('the state', now.state && now.max === 4 * normal.max && now.hp === 60 && now.slot === 0 && now.level === 100, now);
+      // The plate ends the state again, for nothing and with the turn kept.
+      if (!(await clickText(['End the state'])).clicked) return { pass: false, detail: 'the state could not be ended' };
+      now = await read();
+      expect('the state ended by hand', !now.state && now.max === normal.max && now.hp === 15 && now.slot === 0 && now.level === 100 && !now.locked, now);
+      if (!(await clickText(['Ultraquantum'])).clicked) return { pass: false, detail: 'the state could not be begun again' };
+      if (!(await clickText(['UQ Higgs'])).clicked) return { pass: false, detail: 'no ultraquantum attack is on offer in the state' };
+      await until(() => window.__game.scene.getScene('Battle')['opponentHp'] < 99999, null, 60000);
+      const hit = 99999 - (await read()).foe;
+      // Power 10, times 6 and the usual 2, over a Lifetime of the trial enemy.
+      const lifetime = await page.evaluate(async () => (await import('/src/data/balance.ts')).lifetimeFactor(window.__game.scene.getScene('Battle')['enemyStats'].correlation));
+      expect('the hit', hit >= Math.floor((120 * 0.85) / lifetime) - 1 && hit <= Math.ceil((120 * 1.15 * 1.5) / lifetime) + 1, { hit, lifetime });
+      expect('its price', (await read()).level <= 80, await read());
+
+      // An empty meter ends the state, on the same share of the normal bar.
+      await waitTurnFree(TURN_FREE_BUDGET_MS);
+      now = await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Battle');
+        s['playerHp'] = 60;
+        s['uq'].level = 5;
+        s['uq'].betweenSlots(true);
+        return { state: s['uq'].inState, hp: s['playerHp'], max: s['playerMaxHp'], level: s['uq'].level };
+      });
+      expect('the end of the state', !now.state && now.hp === 15 && now.max === normal.max && now.level === 0, now);
+
+      // A round with a swing in the state is paid, also when it was left since.
+      now = await page.evaluate(() => {
+        const uq = window.__game.scene.getScene('Battle')['uq'];
+        uq.level = 50;
+        uq.enter();
+        uq.betweenSlots(false);
+        uq.toggle();
+        uq.betweenSlots(true);
+        const paid = uq.level;
+        uq.betweenSlots(true);
+        return { paid, after: uq.level, state: uq.inState };
+      });
+      expect('the price of a round that was left', !now.state && now.paid === 40 && now.after === 40, now);
+
+      // The fight ends at the title, and what the meter holds is kept.
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Battle');
+        s['uq'].level = 42;
+        s['endBattle'](true);
+      });
+      await sleep(500);
+      if (!(await dismissBattleSummary())) return { pass: false, detail: 'the summary of the trial never closed' };
+      if (!(await waitScene('Title'))) return { pass: false, detail: 'the trial did not end at the title' };
+      const slots = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('qm-rpg-save')).map((k) => [k, JSON.parse(localStorage.getItem(k)).ultraquantum?.meter ?? null])));
+      expect('what the trial saved', slots[`${STORY_SLOT}-ultraquantum-trial`] === 42 && !(STORY_SLOT in slots), slots);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `meter, questions, state and a hit of ${hit} hold` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The ultraquantum animations, played from the hidden show on a phone at the
+  // largest text: the camera comes close and goes far back without a look past
+  // the painting, the bars and the plates stay on a camera at rest, and nothing
+  // is left behind. The tweens run four times faster than for a player.
+  async function testAttackShow() {
+    const desk = page;
+    await wirePage();
+    await page.setViewport(PHONE);
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await page.evaluate(() => window.__game.registry.set('fontScale', 2));
+      // A finger on the middle of a button; false where there is none.
+      const tap = async (text) => {
+        await game.pressable(page);
+        await settle(2);
+        const target = (await game.buttons(page)).find((b) => b.text.startsWith(text));
+        if (!target) return false;
+        const c = await page.evaluate(() => {
+          const r = window.__game.canvas.getBoundingClientRect();
+          return { x: r.left, y: r.top, k: r.width / window.__game.scale.gameSize.width };
+        });
+        await page.touchscreen.tap(c.x + target.x * c.k, c.y + target.y * c.k);
+        return true;
+      };
+      if (!(await tap('New attacks'))) return { pass: false, detail: 'the title does not offer the show' };
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
+      await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
+      await settle(4);
+      const problems = await page.evaluate(
+        async ({ target, text }) => {
+          const { FIELD_H, FIELD_W } = await import('/src/scenes/battle/hud.ts');
+          return window.__game.scene
+            .getScene('Battle')
+            .children.list.filter((o) => o.input && o.depth === 30 && o.visible && typeof o.text === 'string')
+            .flatMap((o) => {
+              const b = o.getBounds();
+              return [
+                ...(b.left < 0 || b.right > FIELD_W || b.top < 0 || b.bottom > FIELD_H ? [`"${o.text}" leaves the field`] : []),
+                ...(o.input.hitArea.height < target ? [`"${o.text}" is ${o.input.hitArea.height} tall`] : []),
+                ...(parseFloat(o.style.fontSize) < text ? [`"${o.text}" is set at ${o.style.fontSize}`] : []),
+              ];
+            });
+        },
+        { target: LEAST_TARGET, text: LEAST_TEXT }
+      );
+      const plays = [];
+      for (const from of ['You attack', 'The enemy attacks']) {
+        for (const name of ['UQ Higgs', 'UQ Inf.']) {
+          await page.evaluate(() => {
+            const s = window.__game.scene.getScene('Battle');
+            const rec = (window.__show = { near: 1, far: 1, out: 0, hud: 0, hits: 0, before: s.children.list.length });
+            s.tweens.timeScale = 4;
+            const punch = s['impactPunch'];
+            s['impactPunch'] = (c) => {
+              rec.hits += c === s[s.__byPlayer ? 'opponentCrystal' : 'playerCrystal'] ? 1 : 100;
+              punch.call(s, c);
+            };
+            rec.look = () => {
+              const [arena, hud] = s.cameras.cameras;
+              const { zoom, scrollX, scrollY, width, height } = arena;
+              rec.near = Math.max(rec.near, zoom);
+              rec.far = Math.min(rec.far, zoom);
+              if (hud && (hud.zoom !== 1 || hud.scrollX || hud.scrollY)) rec.hud += 1;
+              const land = s.children.list.filter((o) => o.visible && o.texture?.key === 'battle-backdrop').map((o) => o.getBounds());
+              const edge = (side, best) => best(...land.map((b) => b[side]));
+              const [w, h] = [width / 2 / zoom, height / 2 / zoom];
+              const [x, y] = [scrollX + width / 2, scrollY + height / 2];
+              if (x - w < edge('left', Math.min) - 1 || x + w > edge('right', Math.max) + 1 || y - h < edge('top', Math.min) - 1 || y + h > edge('bottom', Math.max) + 1) rec.out += 1;
+            };
+            s.events.on('postupdate', rec.look);
+          });
+          await page.evaluate((mine) => (window.__game.scene.getScene('Battle').__byPlayer = mine), from === 'You attack');
+          if (!(await tap(name)) || !(await until(() => window.__game.scene.getScene('Battle').cameras.cameras.length === 2, null, 10000)))
+            return { pass: false, detail: `a touch on "${name}" does not play it` };
+          // The game may change its resolution at any moment, right before a frame
+          // is drawn, and the painted arena is then a new texture.
+          await page.evaluate(async () => {
+            const { setBakeOutputScale } = await import('/src/art/bake.ts');
+            const { displayScale } = await import('/src/art/displayScale.ts');
+            const g = window.__game;
+            const old = g.textures.get('battle-backdrop');
+            g.events.once('prerender', () => {
+              setBakeOutputScale(displayScale() > 1 ? 1 : 2);
+              window.__show.anew = g.textures.get('battle-backdrop') !== old;
+              g.events.once('postrender', () => g.events.once('prerender', () => setBakeOutputScale(displayScale())));
+            });
+          });
+          if (!(await until(() => window.__game.scene.getScene('Battle').cameras.cameras.length === 1, null, 30000)))
+            return { pass: false, detail: `${name} (${from}): the attack stops when the arena is painted anew in the middle of it` };
+          await settle(2);
+          const r = await page.evaluate(() => {
+            const s = window.__game.scene.getScene('Battle');
+            const rec = window.__show;
+            s.events.off('postupdate', rec.look);
+            delete s['impactPunch'];
+            const cam = s.cameras.main;
+            return { ...rec, look: undefined, after: s.children.list.length, cameras: s.cameras.cameras.length, rest: cam.zoom === 1 && cam.scrollX === 0 && cam.scrollY === 0 };
+          });
+          plays.push(`${r.near.toFixed(2)} to ${r.far.toFixed(2)}`);
+          const at = `${name} (${from})`;
+          if (r.near < 1.1 || r.far > 0.6) problems.push(`${at}: the camera went from ${r.near} to ${r.far}`);
+          if (!r.anew) problems.push(`${at}: the arena was not painted anew`);
+          if (r.out) problems.push(`${at}: ${r.out} frames look past the painting`);
+          if (r.hud) problems.push(`${at}: the bars moved in ${r.hud} frames`);
+          if (r.hits !== 1) problems.push(`${at}: ${r.hits} strikes`);
+          if (r.cameras !== 1 || !r.rest) problems.push(`${at}: the camera is not back at rest`);
+          // The opening may still take something of its own away.
+          if (r.after > r.before) problems.push(`${at}: ${r.after - r.before} objects are left`);
+        }
+        if (from === 'You attack' && !(await tap(from))) problems.push('the side cannot be changed');
+      }
+      if (!(await tap('Back to the title')) || !(await waitScene('Title'))) problems.push('the show does not end at the title');
+      return problems.length ? { pass: false, detail: problems.slice(0, 6).join(' | ') } : { pass: true, detail: `zoom ${plays.join(', ')}, nothing left behind` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // Every ordering question stays inside the field and is large enough for a
+  // finger, at the largest text, in both states of its panel.
+  async function testOrderingQuestions(shape) {
+    return onPhone(async () => {
+      await jumpToScene('Battle', { wild: { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the battle never offered a turn' };
+      const problems = await page.evaluate(
+        async ({ target, text }) => {
+          const { showOrderingQuestion } = await import('/src/ultraquantum/orderingPanel.ts');
+          const { ORDERING_QUESTIONS } = await import('/src/ultraquantum/orderingQuestions.ts');
+          const { FIELD_H } = await import('/src/scenes/battle/hud.ts');
+          const s = window.__game.scene.getScene('Battle');
+          window.__game.registry.set('fontScale', 2);
+          const out = [];
+          const panels = () => s.children.list.filter((o) => o.type === 'Container' && o.depth === 100);
+          for (const p of panels()) p.destroy(true);
+          for (const q of ORDERING_QUESTIONS) {
+            const name = q.prompt.slice(0, 30);
+            showOrderingQuestion(s, q, () => {});
+            // Before the answer, and after it with the explanation.
+            for (const answered of [false, true]) {
+            if (answered) {
+              await new Promise((r) => setTimeout(r, 420));
+              panels()[0].list.filter((o) => o.input).forEach((o) => o.emit('pointerdown'));
+            }
+            const panel = panels()[0];
+            const frame = panel.list[0].getBounds();
+            if (frame.top < 0 || frame.bottom > FIELD_H) out.push(`${name} stands from ${frame.top.toFixed(0)} to ${frame.bottom.toFixed(0)}`);
+            for (const o of panel.list.slice(1)) {
+              if (o.input && o.input.hitArea.height < target) out.push(`${name} has a plate ${o.input.hitArea.height} tall`);
+              if (o.style && parseFloat(o.style.fontSize) < text) out.push(`${name} is set at ${o.style.fontSize}`);
+            }
+            if (answered) panel.destroy(true);
+            }
+          }
+          return out;
+        },
+        { target: LEAST_TARGET, text: LEAST_TEXT }
+      );
+      return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'every ordering question fits' };
+    }, shape);
+  }
+
   async function testPhonePlay() {
     return onPhone(async () => {
       const problems = [];
@@ -4045,6 +4401,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: every setting under a finger', () => testEverySetting(PHONE));
   add('tablet: every setting under a finger', () => testEverySetting(TABLET));
   add('phone and tablet: full screen', testFullScreen);
+  add('edition: hidden without the switch', testEditionHidden);
+  add('edition: the trial fight', testTrialFight);
+  add('edition: the new attacks and their camera', testAttackShow);
+  add('edition: ordering questions under a finger', () => testOrderingQuestions(PHONE));
   add('screen: pictures after the window grows', testSharpAfterResize);
   add('screen: a golem at a fine scale', testGolemAtFineScale);
   add('webgl context loss/restore', testContextLossRecovery);

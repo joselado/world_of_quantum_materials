@@ -17,7 +17,7 @@ game/src/
                                and the Text installs (crispText, displayScale, gameFont, plates,
                                translatedText) before the game exists; chooseRenderer() -- Canvas when the only
                                WebGL is a software rasterizer, ?renderer=webgl|canvas to pin one;
-                               the game created once loadGameFont() and loadStoredLanguage() settle, then
+                               the game created once loadGameFont(), loadStoredLanguage() and editionFromAddress() settle, then
                                followDisplayScale(), ?scale=N|auto to pin it
   config/
     screen.ts                 CANVAS_W/CANVAS_H (854x480, 16:9) -- single source of truth for
@@ -1089,6 +1089,10 @@ game/src/
                                     contextual + replayable tutorial copy. TUTORIAL_TIP_BRIEF is the
                                     Brief body of every popup topic, read through tipBodyFor(); the
                                     Tutorial station always shows the full body
+    edition.ts                     the hidden switch of the Ultraquantum edition: edition() (null while
+                                 it is off), switchEdition/editionFromAddress, which fetch
+                                 src/ultraquantum/, saveSuffix() for the save slots,
+                                 UltraquantumProgress. See "The Ultraquantum edition"
     settings.ts                    DENSITY_PRESETS/DEFAULT_ENCOUNTER_DENSITY -- wild-encounter density presets,
                                     FONT_SCALE_PRESETS/defaultFontScale() -- text-size presets whose
                                     default is per device, Large on a handheld (isHandheldDevice(),
@@ -4472,6 +4476,39 @@ a preview click too: its detail pane renders no crystal at all, and its animatio
 `moveEffectPreview.ts` chain that carries itself across the rebuild on its own (restarting only
 when the shown move changes), so a scoped update would buy it much less than it buys the five
 guardian panels above.
+
+## The Ultraquantum edition
+
+`src/ultraquantum/` is fetched only when the switch is turned (`data/edition.ts`). Other code asks
+`edition()` and imports nothing but types from there (content-lint, check 21).
+
+- `rules.ts` has every number of the state, without Phaser. Tune here.
+- `battle.ts`'s `UltraquantumBattle` holds the meter and the state of one fight. `BattleScene` makes one
+  in `init` when its data say `ultraquantum: true` (`this.uq`, null for any other fight), gives it a
+  `BattleHost` in `create`, and asks it where a rule applies: `attacks()` for the first page of the move
+  menu, `canPay`/`pay`, `power()` in `resolveHit`, `enemyThrowsIt()` in `opponentAction`,
+  `betweenSlots()` in `runNextSlot`, `finish()` in `endBattle`, before the player's life is saved.
+- The menu writes the ultraquantum form of an attack as its id with `UQ` in front, so `addMoveButton` and
+  `moveButtonContent` take a row id. `resolveHit`'s last argument says that a hit is ultraquantum, which
+  takes away every cloud and passive of the defender for that hit.
+- `meter.ts` draws the chip, `orderingPanel.ts` the question, `orderingQuestions.ts` holds the questions
+  (`order` is the right order, `why` the explanation), `whirl.ts` paints the aura as a film,
+  `sound.ts` the sounds of the state and of the attacks, `trial.ts` starts the trial fight.
+- `attacks.ts` has the ultraquantum animations and their shared parts (`playHiggs`, `LitArena`), and
+  `cataclysm.ts` the one of Cataclysm, with its `rose.ts`. `shaft.ts` paints the shaft of light of all of them. Each is one timeline in
+  milliseconds: `timeline()` runs a single counter, fires the beats and places every part from the time
+  alone. A new one is written beside them and listed in `battle.ts`'s `ANIMATIONS` under its move id, and
+  `resolveHit` then plays it through `UltraquantumBattle.playAttack` in the place of `playAttackEffect`.
+  It has to call `onImpact` once, at the last wave, and `onComplete` with the camera back.
+- `fronts.ts`'s `Fronts` draws all the wave fronts of one plane, ground or sky, as one strip of triangles,
+  so a frame pays for one drawing. `camera.ts` moves the arena's camera inside `WIDE`, `wideArena.ts` lays
+  the mirror images of the backdrop around it and takes its new texture on `REBAKED` (`art/bake.ts`), as
+  everything that shows the texture of a bake has to, and `BattleHost.hudApart` splits off the HUD's camera.
+- `show.ts` is the attack show, "New attacks" on the title: the arena of the trial with a list of the
+  animations in the place of the menu, for either side, with Cataclysm in every quasiparticle. Cataclysm
+  is not in `MOVES`, since the tables of `docs/` and the Qumatex are made from it.
+- What a run keeps of it is `SaveData.ultraquantum` (null in the present game). With the switch on every
+  save goes to a slot of its own, since `saveKeyFor()` adds `saveSuffix()`.
 
 ## Save schema
 

@@ -15,7 +15,7 @@ import { getBiome } from '../art/biomes';
 import { ARENA_HORIZON_Y, addArenaLand, somePlace } from './battle/arenaLand';
 import type { ArenaPlace } from './battle/arenaLand';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../art/stars';
-import { playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
+import { effectStyle, playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
 import { isArena, markArena } from '../art/attackFx';
 import { bakeLayers } from '../art/bake';
 import { addPaintedTexture } from '../art/paintedTexture';
@@ -29,7 +29,7 @@ import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
-import { MENU_BORDER, HUD_PLATE, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, HUD_PLATE, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import {
   MOVES,
   canHost,
@@ -105,6 +105,9 @@ import { PASSIVES, allActivePassiveIds, builtInPassiveIds, passiveName } from '.
 import { materialBlurbFor } from '../data/materialdex';
 import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestions } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
+import { edition } from '../data/edition';
+import type { UltraquantumProgress } from '../data/edition';
+import type { UltraquantumBattle } from '../ultraquantum';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, Move, MoveClass, Stats } from '../data/types';
 import { music } from '../audio/music';
@@ -352,6 +355,8 @@ const KO_HOLD_MS = 900;
 // How long a strong hit (a crit, a mismatch, a right answer, an Ultimate)
 // holds the field still as it lands (holdTheHit).
 const HIT_HOLD_MS = 60;
+// How long the line about a swing lost to a wrong ordering answer stands.
+const LOST_SWING_MS = 1100;
 const LOG_PAD_X = 12;
 // The numbers that rise off a crystal (popNumber).
 const NUMBER_LOOK = {
@@ -431,6 +436,10 @@ interface BattleInitData {
   // a place on a map of the world made for the fight (battle/arenaLand.ts's
   // somePlace).
   place?: ArenaPlace;
+  // A fight by the rules of the Ultraquantum edition (src/ultraquantum/).
+  ultraquantum?: boolean;
+  // The scene to go to from the summary, the world of the fight unless said.
+  after?: string;
 }
 
 // What the opponent does with one of its slots (opponentAction). An ordinary
@@ -443,7 +452,13 @@ interface OpponentAction {
   bonusMultiplier: number;
   carrying?: MoveClass;
   name?: string;
+  // Thrown in its ultraquantum form.
+  ultraquantum?: boolean;
 }
+
+// How the move menu writes the ultraquantum form of an attack: the id of the
+// attack with this in front.
+const UQ = 'uq_';
 
 interface MoveSection {
   label: string;
@@ -503,7 +518,7 @@ export class BattleScene extends Phaser.Scene {
   private opponentPos: { x: number; y: number } = OPPONENT_POS;
   // The baked backdrop, for the finale's third stage to lay the environment
   // directly over it (standFinaleForm).
-  private backdropImage?: Phaser.GameObjects.GameObject;
+  private backdropImage?: Phaser.GameObjects.Image;
   // World 10's rival ("The Adapted") has no fixed type/look of its own
   // -- see data/materials.ts's WORLD_RIVALS[10] comment. Set in create()
   // (mirroring the player's own current type) only for that one fight, then
@@ -578,7 +593,11 @@ export class BattleScene extends Phaser.Scene {
   private roundSlot = 0;
   private playerLastSlot = -1;
   private enemyLastSlot = -1;
-  private pendingPlayerMove: { moveId: string; bonusMultiplier: number } | null = null;
+  // A `moveId` of null is a swing that a wrong ordering answer has cost.
+  private pendingPlayerMove: { moveId: string | null; bonusMultiplier: number; ultraquantum: boolean } | null = null;
+  // The rules of the Ultraquantum edition for this fight, null for any other.
+  private uq: UltraquantumBattle | null = null;
+  private after = 'Overworld';
   private buffCastThisRound = { player: false, enemy: false };
   // Kondo's status effects (§5) -- battle-ephemeral only, reset fresh in
   // create() below (Phaser reuses the same Scene instance across
@@ -633,6 +652,10 @@ export class BattleScene extends Phaser.Scene {
     this.place = data.place;
     this.attackMultiplier = data.attackMultiplier ?? 1;
     this.isRival = data.isRival ?? false;
+    this.after = data.after ?? 'Overworld';
+    const progress = this.game.registry.get('ultraquantum') as UltraquantumProgress | null;
+    const extended = edition();
+    this.uq = data.ultraquantum && extended && progress ? new extended.UltraquantumBattle(progress) : null;
   }
 
   create() {
@@ -680,7 +703,9 @@ export class BattleScene extends Phaser.Scene {
     // stacked on the tier's.
     this.epoch = clampEpoch(this.game.registry.get('epoch'));
     const statMultiplier = DIFFICULTY_MULTIPLIERS[difficultyTier] * epochStatMultiplier(this.epoch);
-    const baseEnemyStats = superposition
+    const baseEnemyStats = this.uq
+      ? this.uq.enemyStats(DIFFICULTY_MULTIPLIERS[difficultyTier])
+      : superposition
       ? superpositionEnemyStats(statMultiplier)
       : enemyStatsForWorld(this.world, statMultiplier);
     // The rolled stats stay fractional, unlike the rolled HP below. Nothing
@@ -706,6 +731,7 @@ export class BattleScene extends Phaser.Scene {
     this.opponentMaxHp = this.isRival
       ? rivalHpForWorld(this.world, this.epoch)
       : Math.round(wildHpForWorld(this.world, this.epoch) * encounterFactor);
+    if (this.uq) this.opponentMaxHp *= this.uq.enemyLife;
 
     // World 10's rival mirrors the player's own current type from turn one
     // (literalizing "a model of you" immediately, not just once it first
@@ -851,6 +877,37 @@ export class BattleScene extends Phaser.Scene {
     installFullscreenKey(this);
 
     this.updateBars();
+    this.uq?.begin({
+      scene: this,
+      isRival: this.isRival,
+      player: { crystal: this.playerCrystal, color: this.playerMaterial.color },
+      opponent: { crystal: this.opponentCrystal, color: this.opponentView().color },
+      menuShown: () => !!this.moveMenu?.visible,
+      free: () => !this.turnLock && !!this.moveMenu,
+      hold: (on) => (this.turnLock = on),
+      coverField: (on) => {
+        this.moveMenu?.setVisible(!on);
+        this.setScrim(on);
+      },
+      freshMenu: () => {
+        this.movePageIndex = 0;
+        this.drawMoveMenu(this.currentMoveIds);
+      },
+      stretchLife: (factor) => {
+        this.playerMaxHp *= factor;
+        this.playerHp *= factor;
+        this.updateBars();
+      },
+      hideMenu: () => this.moveMenu?.setVisible(false),
+      strike: (onPlayer) => this.impactPunch(onPlayer ? this.playerCrystal : this.opponentCrystal),
+      loseTurn: () => this.loseTurn(),
+      log: (text) => this.setLogText(text),
+      addToLog: (clause) => this.addToLog(clause),
+      arena: (obj) => this.arena(obj),
+      liftField: (ms, color, strength) => this.liftField(ms, color, strength),
+      backdrop: this.backdropImage!,
+      hudApart: (on) => (on ? this.splitHud() : this.mergeCameras()),
+    });
     // The move menu comes up where the encounter panel had its answers.
     armPressGrace(SCENE_GRACE_MS);
   }
@@ -884,6 +941,11 @@ export class BattleScene extends Phaser.Scene {
   // kind"), filtered down to whichever ones actually have a usable move.
   private moveSections(moveIds: string[]): MoveSection[] {
     return [
+      {
+        label: 'ULTRAQUANTUM',
+        ids: (this.uq?.attacks(moveIds) ?? []).map((id) => UQ + id),
+        legend: 'nothing normal stands against it',
+      },
       {
         label: 'ATTACKS',
         ids: moveIds.filter(
@@ -1217,6 +1279,11 @@ export class BattleScene extends Phaser.Scene {
   // effective power apply unconditionally here (unlike resolveHit's own
   // isPlayer-gated read, see that method's own comment).
   private moveButtonContent(moveId: string): { text: string; value: string; color: string } {
+    if (this.uq && moveId.startsWith(UQ)) {
+      const id = moveId.slice(UQ.length);
+      const advantage = !canHost(this.opponentView().type, getTunedMoveClass(this.game.registry, id));
+      return { text: this.uq.nameOf(true, id, this.game.registry), value: this.uq.worth(id, advantage), color: advantage ? '#ffaa44' : STORY_LAVENDER_HEX };
+    }
     if (KONDO_MOVE_IDS.includes(moveId)) {
       return { text: moveDisplayName(this.game.registry, moveId), value: say('{n} turns', { n: STATUS_DURATION }), color: STATUS_PILL_COLOR };
     }
@@ -1241,9 +1308,11 @@ export class BattleScene extends Phaser.Scene {
 
   // One move button -- factored out of drawMoveMenu so the per-section loop
   // above doesn't duplicate the click-handler logic three times over.
-  private addMoveButton(container: Phaser.GameObjects.Container, moveId: string, centerY: number, btnPx: number, padY: number) {
+  private addMoveButton(container: Phaser.GameObjects.Container, rowId: string, centerY: number, btnPx: number, padY: number) {
+    const ultraquantum = rowId.startsWith(UQ);
+    const moveId = ultraquantum ? rowId.slice(UQ.length) : rowId;
     const move = MOVES[moveId];
-    const { text, value, color } = this.moveButtonContent(moveId);
+    const { text, value, color } = this.moveButtonContent(rowId);
     const left = MENU_X + (MENU_WIDTH - MOVE_ROW_W) / 2;
     const power = this.add
       .text(left + MOVE_ROW_W - MOVE_ROW_PAD, centerY + Math.round(btnPx * PLATE_LABEL_DROP), value, { ...moveValueStyle(btnPx), color })
@@ -1257,20 +1326,24 @@ export class BattleScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         if (this.turnLock || inPressGrace()) return;
+        if (ultraquantum && !this.uq?.canPay(moveId)) {
+          this.uq?.tooDear(moveId);
+          return;
+        }
         if (ANALYTIC_MOVE_IDS.includes(moveId)) {
           this.turnLock = true;
           this.showAnalyticQuestion(move, (bonusMultiplier) => {
             this.turnLock = false;
-            this.playerAttack(moveId, bonusMultiplier);
+            this.playerAttack(moveId, bonusMultiplier, ultraquantum);
           });
         } else if (ULTIMATE_MOVE_IDS.includes(moveId)) {
           this.turnLock = true;
           this.showUltimateQuestions(move, (allCorrect) => {
             this.turnLock = false;
-            this.playerAttack(moveId, allCorrect ? 1 : 0);
+            this.playerAttack(moveId, allCorrect ? 1 : 0, ultraquantum);
           });
         } else {
-          this.playerAttack(moveId);
+          this.playerAttack(moveId, 1, ultraquantum);
         }
       });
     btn.setFixedSize(MOVE_ROW_W, btn.height);
@@ -1672,10 +1745,7 @@ export class BattleScene extends Phaser.Scene {
   // heads they now float above. The cameras are not merged back afterwards;
   // pullBack's own ease-in returns to this zoom rather than to 1.
   private settleArenaZoom(ms: number) {
-    if (!this.hudCam) {
-      this.hudCam = this.cameras.add(0, 0, FIELD_W, FIELD_H, false, 'hud');
-      this.splitCameras();
-    }
+    this.splitHud();
     this.drawOpponentPlate();
     this.drawPlayerPlate();
     this.updateBars();
@@ -2261,6 +2331,7 @@ export class BattleScene extends Phaser.Scene {
     } else {
       action = { moveId: Phaser.Utils.Array.GetRandom(pool), bonusMultiplier: 1 };
     }
+    action.ultraquantum = this.uq?.enemyThrowsIt();
     this.lastOpponentMoveId = action.moveId;
     return action;
   }
@@ -2292,11 +2363,20 @@ export class BattleScene extends Phaser.Scene {
   // player action lands here: an ordinary move button, and the two quiz-gated
   // kinds once their own panel has been answered (addMoveButton), which is
   // where `bonusMultiplier` comes from.
-  private playerAttack(moveId: string, bonusMultiplier = 1) {
+  private playerAttack(moveId: string, bonusMultiplier = 1, ultraquantum = false) {
     if (this.turnLock) return;
     this.turnLock = true;
     if (this.roundSlot >= this.roundSlots.length) this.beginRound();
-    this.pendingPlayerMove = { moveId, bonusMultiplier };
+    this.pendingPlayerMove = { moveId, bonusMultiplier, ultraquantum };
+    this.runNextSlot();
+  }
+
+  // A wrong ordering answer takes the player's next swing: the round is played
+  // out with nothing in its place.
+  private loseTurn() {
+    this.turnLock = true;
+    if (this.roundSlot >= this.roundSlots.length) this.beginRound();
+    this.pendingPlayerMove = { moveId: null, bonusMultiplier: 1, ultraquantum: false };
     this.runNextSlot();
   }
 
@@ -2313,6 +2393,7 @@ export class BattleScene extends Phaser.Scene {
   // simply never reaches the remaining slots and never releases `turnLock`.
   private runNextSlot() {
     const roundOver = this.roundSlot >= this.roundSlots.length;
+    this.uq?.betweenSlots(roundOver);
     // rollQuantumForm below draws the row itself, for the form it rolls.
     if (!(roundOver && this.finaleStage === 3)) this.drawTurnPreview();
     if (roundOver) {
@@ -2335,12 +2416,18 @@ export class BattleScene extends Phaser.Scene {
       // The committed move is left where it is: it belongs to the player's
       // own next slot, which a faster opponent's swings run ahead of.
       const action = this.opponentAction();
-      this.resolveHit(false, action.moveId, onDone, action.bonusMultiplier, tickStatus, action);
+      this.resolveHit(false, action.moveId, onDone, action.bonusMultiplier, tickStatus, action, !!action.ultraquantum);
       return;
     }
     const pending = this.pendingPlayerMove!;
     this.pendingPlayerMove = null;
-    this.resolveHit(true, pending.moveId, onDone, pending.bonusMultiplier, tickStatus);
+    if (pending.moveId === null) {
+      this.setLogText(tr('Now you know the order. Your swing passes.') + (tickStatus ? this.tickBuff(true) : ''));
+      this.time.delayedCall(LOST_SWING_MS, () => this.runNextSlot());
+      return;
+    }
+    if (pending.ultraquantum) this.uq?.pay(pending.moveId);
+    this.resolveHit(true, pending.moveId, onDone, pending.bonusMultiplier, tickStatus, undefined, pending.ultraquantum);
   }
 
   // Sets the combat-log text and repositions it upward just enough to keep
@@ -2468,7 +2555,8 @@ export class BattleScene extends Phaser.Scene {
     onDone: () => void,
     bonusMultiplier = 1,
     tickStatus = true,
-    opponentTuning?: OpponentAction
+    opponentTuning?: OpponentAction,
+    ultraquantum = false
   ) {
     const move = MOVES[moveId];
     if (KONDO_MOVE_IDS.includes(moveId)) {
@@ -2503,7 +2591,10 @@ export class BattleScene extends Phaser.Scene {
     // land unmitigated.
     const effectiveClass = isPlayer ? getTunedMoveClass(this.game.registry, moveId) : opponentTuning?.carrying ?? move.class;
     const mismatch = !canHost(defenderType, effectiveClass);
-    const mismatchMultiplier = this.activePassives(defenderIsPlayer).has('edgeCurrent')
+    // An ultraquantum hit passes through every normal cloud and passive of the
+    // defender, for this one hit.
+    const guard = ultraquantum ? new Set<string>() : this.activePassives(defenderIsPlayer);
+    const mismatchMultiplier = guard.has('edgeCurrent')
       ? EDGE_CURRENT_MISMATCH_MULT
       : MISMATCH_MULTIPLIER;
     const mismatchMult = mismatch ? mismatchMultiplier : 1;
@@ -2514,12 +2605,12 @@ export class BattleScene extends Phaser.Scene {
     // quantum number that cloud screens, so which attack is coming decides
     // whether the buff does anything at all. Symmetric like every other
     // resolveHit term, not hardcoded to "opponent only".
-    const screenedMult = this.screeningMultiplier(defenderIsPlayer, effectiveClass);
+    const screenedMult = ultraquantum ? 1 : this.screeningMultiplier(defenderIsPlayer, effectiveClass);
     // Franklin's Diffraction Shadow (§5): incoming damage to whichever side
     // has it active is multiplied down for the whole battle -- a defect-
     // riddled lattice scatters and attenuates the blow, the way porous
     // carbon attenuates an X-ray beam.
-    const fractionalGuardMult = this.activePassives(defenderIsPlayer).has('fractionalGuard')
+    const fractionalGuardMult = guard.has('fractionalGuard')
       ? FRACTIONAL_GUARD_DAMAGE_MULT
       : 1;
     // Feynman's move-leveling (§5): a leveled move's own base power is
@@ -2529,7 +2620,7 @@ export class BattleScene extends Phaser.Scene {
     // attackEffects.ts) purely for presentation -- the escalating repeat
     // animation there never touches damage, which is already fully decided
     // by `power` here.
-    const power = isPlayer ? effectiveMovePower(this.game.registry, moveId) : move.power;
+    const power = (isPlayer ? effectiveMovePower(this.game.registry, moveId) : move.power) * (ultraquantum && this.uq ? this.uq.power(mismatch) : 1);
     const level = isPlayer ? getMoveLevel(this.game.registry, moveId) : 0;
     // Franklin's Satellite Reflection (§5) doubles its holder's own crit
     // rate. Keyed off the *attacker*, unlike fractionalGuardMult above --
@@ -2540,7 +2631,7 @@ export class BattleScene extends Phaser.Scene {
     // defender takes are softened -- one term keyed off each side, so a
     // hybrid hitting a hybrid resolves both.
     const hybridAuraAttackMult = this.activePassives(isPlayer).has('hybridAura') ? HYBRID_AURA_ATTACK_MULT : 1;
-    const hybridAuraGuardMult = this.activePassives(defenderIsPlayer).has('hybridAura') ? HYBRID_AURA_DAMAGE_MULT : 1;
+    const hybridAuraGuardMult = guard.has('hybridAura') ? HYBRID_AURA_DAMAGE_MULT : 1;
     // Kondo's Anomalous Cloud (§5) on the attacker's side pulls this hit's
     // crit roll and damage-variance roll toward their best outcome -- keyed
     // off the attacker like critChanceMult, since both are the attacker's
@@ -2588,7 +2679,7 @@ export class BattleScene extends Phaser.Scene {
     // Cloud on the defender's side (§5) pulls its chance toward certainty.
     const reflected =
       !whiff &&
-      this.activePassives(defenderIsPlayer).has('fullReflection') &&
+      guard.has('fullReflection') &&
       Math.random() < pullToward(FULL_REFLECTION_CHANCE, 1, this.anomalousPullFor(defenderIsPlayer));
     // The side this hit's damage actually lands on.
     const hitPlayer = reflected ? isPlayer : defenderIsPlayer;
@@ -2604,7 +2695,12 @@ export class BattleScene extends Phaser.Scene {
       // carries either, so its side of the log reads the move's static name
       // straight off MOVES (the same read resolveSelfBuff makes), or the
       // name its own tuning gave a quiz-gated move (opponentAction).
-      const displayName = isPlayer ? moveDisplayName(this.game.registry, moveId) : opponentTuning?.name ?? move.name;
+      const displayName =
+        ultraquantum && this.uq
+          ? this.uq.nameOf(isPlayer, moveId, this.game.registry)
+          : isPlayer
+            ? moveDisplayName(this.game.registry, moveId)
+            : opponentTuning?.name ?? move.name;
       // The attacker's own Kondo cloud (§5) ticks down regardless of whether
       // this particular hit lands -- it's the attacker's own technique, not
       // something that depends on the defender. Gated by `tickStatus` (see
@@ -2618,8 +2714,9 @@ export class BattleScene extends Phaser.Scene {
       // below count as one attack -- the echo can't finish what the hit was
       // held from finishing. Each swing of a multi-hit round is its own
       // attack, so a side already at the floor is not protected again.
-      const floor = this.damageFloor(hitPlayer);
-      const strong = crit || mismatch || bonusMultiplier > 1 || isUltimate;
+      const floor = ultraquantum ? 0 : this.damageFloor(hitPlayer);
+      if (ultraquantum && !whiff && !this.uq?.hasAnimation(moveId)) this.uq?.landed(targetCrystal(), isPlayer);
+      const strong = ultraquantum || crit || mismatch || bonusMultiplier > 1 || isUltimate;
       let held = this.applyDamage(hitPlayer, dmg, floor);
       this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
       if (strong && !whiff) this.holdTheHit();
@@ -2716,6 +2813,23 @@ export class BattleScene extends Phaser.Scene {
       }
       onDone();
     };
+
+    // The ultraquantum form of an attack plays its own animation, with the camera
+    // (src/ultraquantum/attacks.ts). The turn goes on once the camera is back.
+    if (ultraquantum && !whiff && this.uq?.hasAnimation(moveId)) {
+      this.uq.playAttack(moveId, {
+        from,
+        to,
+        color: effectStyle(effectiveClass).color,
+        level,
+        onImpact: () => {
+          this.impactPunch(targetCrystal());
+          applyResult();
+        },
+        onComplete: checkEndOrContinue,
+      });
+      return;
+    }
 
     if (isUltimate) {
       // The camera pulls back for the cast and eases in again from the
@@ -3124,12 +3238,16 @@ export class BattleScene extends Phaser.Scene {
   // as well.
   private pullBack(out: boolean, ms: number) {
     const main = this.cameras.main;
-    if (out && !this.hudCam) {
-      this.hudCam = this.cameras.add(0, 0, FIELD_W, FIELD_H, false, 'hud');
-      this.splitCameras();
-    }
+    if (out) this.splitHud();
     const target = out ? Math.max(ARENA_ZOOM_OUT * this.arenaZoom, ARENA_ZOOM_FLOOR) : this.arenaZoom;
     main.zoomTo(target, ms, 'Sine.easeInOut', true);
+  }
+
+  // Gives the HUD a camera of its own, so that the arena's can move.
+  private splitHud() {
+    if (this.hudCam) return;
+    this.hudCam = this.cameras.add(0, 0, FIELD_W, FIELD_H, false, 'hud');
+    this.splitCameras();
   }
 
   private splitCameras() {
@@ -3159,6 +3277,7 @@ export class BattleScene extends Phaser.Scene {
 
   update() {
     if (this.hudCam) this.splitCameras();
+    this.uq?.update();
     // The menu shows whether it is live: under the lock its buttons and
     // arrows dim. Read every frame rather than set where the lock is taken or
     // released, so a menu redrawn under the lock (the Adapted's reshape)
@@ -3231,6 +3350,10 @@ export class BattleScene extends Phaser.Scene {
     // ever changes).
     this.moveMenu?.destroy(true);
     this.moveMenu = undefined;
+    // Before the life of the player is written back: outside the state it is
+    // measured on the normal bar.
+    if (this.uq) this.game.registry.set('ultraquantum', this.uq.finish());
+    this.uq = null;
 
     const stake = (this.isRival ? 2 : 1) * battleStakeForWorld(this.world, this.epoch);
     const tokens = (this.game.registry.get('qumatessence') as number) || 0;
@@ -3313,7 +3436,7 @@ export class BattleScene extends Phaser.Scene {
     const leave = () => {
       if (left) return;
       left = true;
-      changeScene(this, 'Overworld', { world: this.world, afterBattle: true });
+      changeScene(this, this.after, { world: this.world, afterBattle: true });
     };
     this.time.delayedCall(VICTORY_DISMISS_GRACE_MS, () => {
       onKeyPress(this, 'SPACE', leave);

@@ -17,6 +17,7 @@ import { installFingerReach } from './ui/touch';
 import { installFullscreenButton } from './ui/fullscreen';
 import { installTranslatedText } from './ui/translatedText';
 import { loadStoredLanguage, untranslated } from './i18n';
+import { editionFromAddress } from './data/edition';
 
 // Dev-only: catches a renamed/removed move id or a built world missing its
 // biome before the game even boots, rather than a specific save/player
@@ -103,7 +104,7 @@ const config: Phaser.Types.Core.GameConfig = {
 // and stays that way (ui/gameFont.ts). A font that never arrives does not
 // hold the game back -- loadGameFont settles either way. The language is
 // waited for likewise, and one that does not come leaves the game in English.
-void Promise.all([loadGameFont(), loadStoredLanguage()]).then(() => {
+void Promise.all([loadGameFont(), loadStoredLanguage(), editionFromAddress()]).then(() => {
   const game = new Phaser.Game(config);
   game.events.once(Phaser.Core.Events.READY, installFullscreenButton);
 
