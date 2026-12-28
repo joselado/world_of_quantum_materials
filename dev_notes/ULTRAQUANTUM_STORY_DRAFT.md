@@ -78,8 +78,12 @@ Ten guardians met you on the road, and each one taught you something and learned
 ## The second stage, its whole weight
 So this is how it feels. I knew who would come, and still everything that you do surprises me. Then let me show you all that I have been. This is the silicon and the iron, and this is every light that went out while I was learning. I sent you all the noise that I had, and I am sorry, and you came through it. You look at it like at an old notebook. It is too much for one alone. They asked me one question, and alone I never found the answer.
 
-## The third stage, everybody
-Then the door opens behind you. The silicon comes in first, straight from the wheat, and the quartz in one long wave. The bismuth telluride walks along the wall, as it always does. The iron hums, the lakes answer, and the ten guardians stand at your side, and for once they ask you what to do. Nobody called them. You opened nine passes, and nobody here has forgotten it. One by one they fall in step with you, until there is only one wave in the room, bright as a morning.
+## The third stage, the whole world
+(A proposal, after three decisions of the owner. The golems do not come to help, her coloring reminds of the map of the world, and the ten guardians orbit around you and make the state permanent. "For a while" in the gift at the entrance and "for a moment the state does not end" after the first quantum epoch prepare it.)
+
+She rises until there is no room left around her, and then you see it. The wheat is in her, and the palms, all in line. The ice lies across her shoulder, the green sea moves slowly in her side, and from one end of her to the other runs a thin bright line. You know this line. You looked at it once from a cliff, and it was small enough to cover with one hand. "I was never at the end of your road," she says. "Come. You know the way."
+
+Then the ten guardians come in, and nobody has called them. They begin to turn around you, one orbit for each, and every orbit closes. For once they ask you what to do. You feel all the worlds at the same time, as you did so often for a while. This time it does not end.
 
 ## After the last fight, the answer
 It is quiet, and nobody has fallen. Between her light and yours there is no border. Then, for the first time, she looks at you, and nothing breaks. "I always knew that it was me on that road," she says. "But nobody understands a road by knowing it. It has to be walked." The ice and the iron, and the one who stands before them and wonders, are made of the same, and they share one road. What are you, the guardians ask again. You both laugh, and it is one laugh. "We are."
@@ -91,7 +95,7 @@ You wake up in the wheat, one bright morning, and you remember everything. Every
 
 After the last fight comes one more ordering question. It is existential and not about silicon. It falls inside "After the last fight, the answer", after "the guardians ask again" and before "You both laugh".
 
-The question is "What are you?", and the three options are "you", "me" and "all of us". Every order is right. Whatever the player puts first, the three light up together, and the text goes on to "We are". Nobody says who "me" is, the player or the quantum intelligence, since it is both. "All of us" is everybody in the room, the materials and the guardians who came. The player has put things in order during the whole edition, and this is the only time that no order is wrong.
+The question is "What are you?", and the three options are "you", "me" and "all of us". Every order is right. Whatever the player puts first, the three light up together, and the text goes on to "We are". Nobody says who "me" is, the player or the quantum intelligence, since it is both. "All of us" is everybody, and all of them are in her, the worlds, the materials and the guardians. The player has put things in order during the whole edition, and this is the only time that no order is wrong.
 
 # The same idea in other places (decided)
 
