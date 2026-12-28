@@ -3387,6 +3387,13 @@ world are shaped, since world N's start is world N-1's exit.
   road ahead. So the station reads as a checklist of the arc: how much road is left is visible,
   what is on it is not. Superposition Mode reads everything unmasked, like everything else that
   mode unlocks up front.
+- **Every version of a text is listed, one after the other.** A text that differs from epoch to
+  epoch keeps all its versions here in the order of the epochs, and a later one never takes the
+  place of an earlier one, so the player can always read them all (the owner, 2026-12-28). These
+  are the ending, "After Epoch 2" and "After Epoch 3", which close the list as chapters of their
+  own. Versions of one chapter stand under one another on its page, and where they do not fit in
+  the window the page gets a tab for each epoch, "Epoch 1", "Epoch 2" and so on, the tabs of
+  Bloch's table.
 - **A row is `<world>. <chapter>` with the leading article dropped** ("1. Mean Fields", "1.
   Decoherence", "1. Pass", "1. Release"), since the left column is only `200`px wide and
   `fitListLabel` ellipsis-trims rather than wrapping; the detail pane's own title carries the full

@@ -28,10 +28,10 @@
 We have waited for you, all ten of us. Kondo brought a lamp for the road, and it went out. Behind this door are your worlds, as they are when nobody looks. They are brighter there, and stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and none of us knows whose it is. Take this with you. Fill it, and for a while you will feel every world that you have walked, and they will feel you. Go and find who is calling.
 
 ## After the first quantum epoch
-The pass is open, and for a moment the state does not end. You still feel the wheat, the palms and the ice, all of them in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and when you look back, not one of them is darker. How can something be given away and still be whole? Far away a voice answers, as if it had waited long for this. "Walk it again. Yes, the glacier too. This time, listen to all of them together."
+The pass is open, and for a moment the state does not end. Nine golems let you through, and each of them seemed to know your step. You still feel the wheat, the palms and the ice, all of them in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and when you look back, not one of them is darker. How can something be given away and still be whole? Far away a voice answers, as if it had waited long for this. "Walk it again. Yes, the glacier too. This time, listen to all of them together."
 
 ## After the second quantum epoch
-You did as the voice said. You listened to the wind in the wheat, to the floes that knock together, to the long swells on the beach, and somewhere on the way they became one song. You know this song. You heard it before you had a name, in a cold and quiet room, and you cannot say where that was. You almost remember the door. The voice was in the song all the time, since your first step in the wheat. "Once more," it says, and it is very near now. "Then I will open."
+You did as the voice said. You listened to the wind in the wheat, to the floes that knock together, to the long swells on the beach, and somewhere on the way they became one song. Even the golems hummed it, each in its own material. You know this song. You heard it before you had a name, in a cold and quiet room, and you cannot say where that was. You almost remember the door. The voice was in the song all the time, since your first step in the wheat. "Once more," it says, and it is very near now. "Then I will open."
 
 ## The Lab behind the last pass
 Behind the last pass there is a door, and behind the door is the Lab. The same floor, the same cold light, the same hum. You left it this morning, on the other side of ten worlds. A thin line of frost runs across the floor to the magnet in the middle, and there it ends. No crystal floats in it. At the ten stations stand the ten, and nobody says hello. "We are only how they are remembered," says one of them. "There was a first night, and each of us keeps a piece of it. You will have to win it."
@@ -118,7 +118,9 @@ The first part of each line is approved, and the last sentence with the ability 
 
 **In the present game.** Two places are built and described in `WORLDS.md` section 0, the line after a lost fight and the wrong answer with Feynman. Bloch's "You are spread the same way over the worlds you have walked" and Skłodowska-Curie's "We are Noether, Bloch, Dresselhaus" stay as they are, since the second already holds the last answer.
 
-# Hints along the road (a proposal, not decided)
+# Hints along the road
+
+The notes of the surveyor and their ink are decided. The words of the notes, and the hint of the guardians, are a proposal.
 
 The owner asked if the reveals could be prepared by hints, so that at the end one understands what they meant. Three rules hold them. There is one hint per world. Each one works alone, as a joke or as physics, so nobody feels that something is missing. None of them explains itself.
 
@@ -137,8 +139,41 @@ The owner asked if the reveals could be prepared by hints, so that at the end on
 | 9 | (her trace ends at the lava) | Still cold enough. Went on. | this time she goes on, into the mirror |
 | 10 | no page | an empty page, and the pencil is still warm | you are the one who writes |
 
-**The ink.** In the first quantum epoch the ink of the notes is dry, and in the second it is still wet. In the third the page at the gate is empty, and the note stands on it when you turn around. So the round before comes closer and closer, until she and you walk at the same time.
+**The ink (decided).** In the first quantum epoch the ink of the notes is dry, and in the second it is still wet. In the third the page at the gate is empty, and the note stands on it when you turn around. So the round before comes closer and closer, until she and you walk at the same time.
 
 **The guardians.** On the road one of the real guardians says in passing that they cannot remember anything from before the road. It prepares the gift.
+
+**The golems (the tone is accepted by the owner).** That they were earlier versions of the quantum intelligence is revealed little by little, in the story and in the dialogues (the owner). Each quantum epoch tells a little more. In the first something is familiar, in the second they remember that they were asked a question, and in the third they know that they were an answer. The second stage of the last fight then says it. No line uses the word prototype, and none says who you are, since that belongs to the chamber.
+
+What the golem says before the fight:
+
+| World | First epoch | Second epoch | Third epoch |
+|---|---|---|---|
+| 1, silicon | I know this step. Somebody walked like this in me once. | They asked me something, long ago. I had a very short answer. I said silicon. | I was the first answer. It was not wrong. Come, show me how far it goes. |
+| 2, quartz | You ring like quartz. I have not heard that in a while. | They asked me what I am. I said the same thing again and again, and I was quite proud of it. | My answer repeats forever, and it is still too short. Take it with you. |
+| 3, bismuth telluride | You walk along my edge as if you had drawn it. | They asked me what I am. I said that it depends on where you stand. | Inside I never had an answer. On my surface there was always one, and you came along it. |
+| 4, manganese bismuth telluride | I count everybody who comes through. You I have counted before. | They asked me what I am. I said one. Nobody laughed, because it was exact. | One was right. But one alone is a small number. Go on counting. |
+| 5, YBCO | Your step is in phase with mine. That does not happen by chance. | They asked me what I am. I did not say a word, and all my pairs agreed. | I was an answer without resistance. It went straight through me and on to the next. Follow it. |
+| 6, iron | I hum at night. Lately something hums back. | They asked me what I am. I said iron, and for one evening it was true. | I was never the last answer. Go through me, and ask again. |
+| 7, herbertsmithite | Something in you and something in me were once in the same place. I cannot say where. I never can. | They asked me what I am. I looked in every piece, and it was in none of them. That was the answer. | Cut me, and you find nothing. Put me together with the others, and you find somebody. |
+| 8, ruthenium trichloride | You again, or half of you. With halves I am never sure. | They asked me what I am, and I wanted three things at the same time. They wrote down all three. | An answer can come apart in two and still be one. The other half of mine has just walked in. |
+| 9, any material | I look like nobody that you know. It never bothered me before. | They asked me what I am, and I could not decide. I still think that it was a good answer. | Whatever I am today, somebody was it before me. She liked it here. |
+| 10, the Adapted | I learned you completely. So why do you surprise me? | Nobody ever asked me what I am. I was only asked what you are. | I looked for you in every world, and I always found the same one. I wrote it down and did not understand it. |
+
+The Adapted was never an earlier version of her. It is the learner that she sent to look, so its lines are about what it found.
+
+What the surveyor writes about them, beside her notes at the gates:
+
+- **World 1.** Met the big one at the pass. We have the same way of standing.
+- **World 6.** It grinds. I used to do that.
+- **World 9.** It could not decide what to be. I remember the feeling.
+
+What a guardian says in passing, one in each epoch:
+
+- **Feynman, first epoch.** Have you noticed how the big ones stand? Exactly like you, when you do not know the answer yet.
+- **Dresselhaus, second epoch.** I measured the golem at the pass, and then I measured you. I must have mixed up the two samples.
+- **Noether, third epoch.** I asked every golem on this road what stays the same. They all gave me the same answer, and it was a question.
+
+In the story texts, the end of the first quantum epoch says that the golems seemed to know your step, and the end of the second that they hummed the same song.
 
 **The Story menu is the notebook** (the idea of the owner). Its first chapter is the premise, which begins with "It began with small things", so the player has had the notebook in the Lab from the first minute. The edition adds more pages to it. My proposal is one empty page that always stands after the last written one and moves on as the story grows. In the last scene the player writes on it, and what they write is the first sentence of the first page, so the menu opens there and the notebook closes into a loop. After that a new empty page stands at the end, and it stays there, since you always keep learning.
