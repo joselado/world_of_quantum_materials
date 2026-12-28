@@ -201,6 +201,15 @@ columns, walls or ruins. Asked by the owner on 2026-12-27: "features in overworl
 natural (in world 2 something looked like a temple)". World 2's lattice is a grove of
 desert palms, each exactly on its site.
 
+## Wonder, learning, community, feeling good
+The game as a whole reflects an idea of wonder, of learning, of community and of feeling good.
+Locked by the owner on 2026-12-28: "the game should reflect an idea of wonder, of learning, of
+comminity, of feeling good" and "lock this idea for the game as a whole". Every new or changed
+text, screen and mechanic is measured against these four words. The messages behind them (you
+always keep learning, everybody is a teacher and a student at the same time, we are all part of a
+whole) are shown and never said openly. The rule is in `dev_notes/WORLDS.md` ("What the game
+should make the player feel").
+
 ## Enemies in short
 ### Ordinary wild encounters
 Worlds 1-8 each draw their wild encounters primarily from a curated, dedicated set of types

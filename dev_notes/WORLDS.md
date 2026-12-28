@@ -41,6 +41,31 @@ Everything else in this file serves that premise. The naming law keeps each
 world honest about what it is; the light rule is decoherence advancing; the two
 escalation spines are how far gone each place already is.
 
+### What the game should make the player feel
+
+**Wonder, learning, community and feeling good**, in the game as a whole. Locked by the owner on
+2026-12-28: "the game should reflect an idea of wonder, of learning, of comminity, of feeling
+good".
+
+The two parts of the story carry it differently, in the owner's words: "first part of the game was
+wonder and apparent struggle (the decoherence), second part the true origin (wonder, feel good, we
+are all one)". The first part is this game and the second is the Ultraquantum edition
+(`ULTRAQUANTUM_BUILD_TASK.md`). So the loss that this file describes is real for each world alone,
+and it keeps its weight and the quiet sadness of the ending. It is never cruel and never
+hopeless, and this game does not say that the struggle is only apparent.
+
+Three messages stand behind it: you always keep learning, everybody is a teacher and a student at
+the same time, and we are all part of one whole. They are shown and never said openly, at a moment
+when the player really learns or teaches:
+
+- a lost fight ends on what it taught (`DEFEAT_LESSON` in `data/greetings.ts`);
+- a wrong answer with Feynman is where he and the player find out together where to look.
+
+The line beside a guardian's portrait is not a place for them. It says who the guardian is and what
+they teach, in every epoch.
+
+A text that scolds, or that makes the player feel small for not knowing, fails this rule.
+
 ---
 
 ## 1. The three rules
