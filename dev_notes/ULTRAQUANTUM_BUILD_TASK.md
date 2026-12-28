@@ -4,19 +4,44 @@
 
 ## The edition
 - It opens after completing Epoch 3, and it has three quantum epochs of its own. Only after the third the true final boss appears.
-- It is an after-game through quantum versions of the ten worlds, on roads of the same length as now.
+- It is an after-game through quantum versions of the ten worlds, on roads of the same length as now, crossed forward from World 1 to World 10. The door of the machine's Lab is behind World 10.
 - The last boss is a quantum AI, the creator of The Adapted and The Quantum Adapted. It waits in a room that looks like the Lab, as a deja vu.
-- The path of a world is ultraquantum crystals, the AI guardian in the middle, more crystals, and an ultraquantum golem at the end.
+- The path of a world is ultraquantum crystals, the AI guardian in the middle, more crystals, and an ultraquantum golem at the end. In World 10 the boss at the end is the ultraquantum version of the present one, with its three stages. Like the golems it is always in the state and always throws ultraquantum attacks.
+- At the entrance of World 1 all the guardians together give you the meter as a gift. You have no ultraquantum attack until you beat the AI Noether and buy the first one. The crystals before her are not made weaker, so the first fights are hard on purpose, long or won with Ultimates.
 - The road stays closed until the AI guardian is beaten. Then the real guardian offers the upgrades.
-- At the end come the ten ultraquantum guardians in the machine's Lab, one by one in any order, and then the machine.
+- At the end of the third quantum epoch, and only then, the machine's Lab opens. The ten ultraquantum AI guardians are inside it and are fought one by one in any order. Each one that falls reveals a part of the true origin story. Only when all ten are beaten the chamber of the machine opens. The first two epochs end with the boss of World 10.
 
 ## The state in battle
-- You press the meter in your turn and get three ordering questions, each with three options to click in order.
-- If all are correct, the meter fills, you keep the turn and you activate the state. One mistake loses the turn.
-- In the state a whirling aura turns around the crystal, and only attacks with an ultraquantum form can be used.
+- You press the meter in your turn and get one ordering question, with three options to click in order. A right answer fills one third of the meter and you keep the turn. A mistake loses the turn. There is at most one question per turn, and you can also answer in the state, so a right answer each turn roughly pays for a basic attack and keeps you in it.
+- The meter works like a magic bar. You can activate the state with whatever it holds, also when it is not full. Each round in the state consumes 10% of the full meter. An ultraquantum Analytic attack consumes 120 and an Ultimate 400, and half of it, 60 and 200, if you are an ultraquantum crystal. The state ends when the meter is empty. What is left stays for the next fight and is saved with the game.
+- In the state a whirling aura turns around the crystal. Normal attacks can still be used in it, at their normal strength.
+- A new attribute, Coherence, sets the size of the meter, from 100 at the start to 1000 at the maximum. A right answer always fills one third of the full meter, so it is worth more with more Coherence.
 - The ordering questions come from the whole course in every world.
 - Every enemy is always in the state, except the AI guardian in the middle of a world.
-- An ultraquantum attack passes through normal clouds and passives, only for that hit. Their ultraquantum forms hold against it.
+- An ultraquantum attack passes through normal clouds and passives, only for that hit. Their ultraquantum forms keep the same effect and hold against it too.
+- One rule holds for both sides. In the state the life is larger, the bar and what is left of it, and an ultraquantum attack does more damage, both by the same factor. No hit is reduced, so a normal attack does x1 on everyone. The AI guardian is not in the state, so its life is the normal one.
+- This factor, for life and for ultraquantum attacks, is 4 in the first quantum epoch, 8 in the second and 12 in the third, for you and for the enemies. In the state a fight stays as long as before, and outside it you fall behind more each time.
+- Enemies mix normal and ultraquantum attacks. Wild crystals throw the ultraquantum ones 1 time in 3 in the first quantum epoch, 2 in 3 in the second and always in the third. Golems always do.
+
+## The last fight
+- The machine is always in the state, and it corrects its errors. At the end of each round it repairs all the damage, unless the round did more than a threshold.
+- The fight has three stages.
+
+## The origin story
+The owner decided the first two points, the tone and the last scene. The rest is my proposal, until the owner says otherwise.
+- All the worlds are part of the machine, and the machine is part of itself. There is no outside, which is why the Lab has no window. The story ends with a good feeling, and it is epic.
+- When the quantum AI was created it bootstrapped itself and became everything (the idea of the owner). My proposal for how it goes. It began as one small chip of silicon in the closed chamber, and the guardians asked it one question, what are you. It understood the silicon and rebuilt itself from it, then it understood the next material and rebuilt itself again. Each of the first nine worlds is one of these steps. In the end the Lab, the road and the guardians were inside it too. The first thing it ever was, the silicon, is you.
+- World 10 is the step that failed. There it had to understand itself, so it is a mirror. No machine does this step alone, and you complete it together, which is the good ending.
+- The machine wanted to know what it is. A quantum thing that measures itself completely destroys its own state, and that was the Decoherence.
+- As the third after-story of the original game says, it could not look itself, so it set a learner to do it, it sent its errors on purpose, and the worlds paid for it. My proposal is that it did not know the price when it began. The edition is where it learns the price and where the worlds get back what they paid.
+- It tried two ways. The surveyor walks, asks gently and writes one line per world, like a weak measurement. The learner reads everything, and it became the Adapted.
+- You are the third way, the part of the machine that lives through it. That is why you know the room.
+- The three stages of the last fight. The machine corrects you as an error, then it shows all that the Adapted recorded, then it is about to read itself to the end, and the guardians and the nine freed materials come and stand with you.
+- It ends well as error correction does. One qubit alone loses its state, and many together hold it so that no single one carries it. Joined, the worlds hold each other.
+- The two games are one night and its morning. The original keeps its ending, where the light does not come back, and the edition brings it back.
+- The last scene is the first field again (decided). You wake up in the Mean Fields, in the bright morning of the first minute of the game, with the guardians and the freed materials there, and you can walk all ten worlds in the light. My proposal is that the surveyor stands there too, met for the first time and with her boots on, and that you write her empty page with the first sentence of the game, "It began with small things."
+- Each AI guardian tells one part with its own physics, and the parts work in any order. Noether tells what is conserved, Bloch the worlds spread over the machine, Dresselhaus the silicon you were made of, Landau how errors are counted without looking at the state, Majorana how a state is hidden so that no place knows it, Anderson the first error, Feynman why it had to be a quantum machine, Kondo how the learner gathered around the states, Franklin how a pattern tells about a thing that nobody touches, and Skłodowska-Curie who the surveyor was.
+- One seed goes into the original game (decided), a closed chamber in the Lab that nobody explains. It is the one that opens at the end of the edition. The premise, the notes of the surveyor and the after-stories stay as they are.
 
 ## Essence
 - An upgrade costs qumatessence and the essence of its quasiparticle, one kind for each quasiparticle.
@@ -24,13 +49,13 @@
 
 ## What each guardian offers, always at a cost
 - Noether gives basic attacks their ultraquantum form.
-- Bloch reveals portals in the normal worlds to closed ultraquantum locations, where the thing for Majorana drops. After the first payment they switch on and off for free. He also teleports between visited ultraquantum worlds.
-- Dresselhaus lets you become a defeated ultraquantum crystal, which repairs part of the hits in the state (my proposal).
+- Bloch reveals portals in the normal worlds to closed ultraquantum locations, where the recipes for Majorana drop. After the first payment they switch on and off for free. He also teleports between visited ultraquantum worlds.
+- Dresselhaus lets you become a defeated ultraquantum crystal, and in that form your own ultraquantum attacks consume half of the meter. Own are the ones of the quasiparticles it hosts, so all of them except those of an impurity from Anderson.
 - Landau gives Analytic attacks their ultraquantum form.
-- Majorana makes ultraquantum hybrids, each from two halves found in two different portals (my proposal).
+- Majorana makes ultraquantum hybrids. They have the half price of every ultraquantum crystal, and their Hybrid Aura holds against ultraquantum hits too. What drops behind the portals are recipes for a new kind of hybrid, with a new and most exotic quasiparticle, the Fibonacci anyon. There are three recipes, one with moiré MoTe2, one with moiré pentalayer graphene and one with super-moiré graphene multilayers, and no separate superconductor. Each of these crystals can have a superconducting and a fractional Chern phase, so one crystal holds both in different regions. Others may be added later. A Fibonacci hybrid has an additional aura that fills one third of the meter every turn by itself. All of this is what the owner leans to.
 - Anderson dopes in a defeated ultraquantum crystal, whose attacks you can then use in the state.
 - Feynman lets you earn the levels of an ultraquantum attack again, with streaks of ordering questions, for example 1, 2 and 3.
-- Kondo gives the clouds their ultraquantum form, and Franklin the passives.
+- Kondo gives the clouds their ultraquantum form, and Franklin the passives. Franklin also has a new ultraquantum passive, with which a round in the state consumes nothing of the meter.
 - Skłodowska-Curie gives the Ultimates their ultraquantum form, the strongest upgrade and the last.
 
 ## The look
@@ -42,10 +67,14 @@
 - The road stays calm, with no pattern on it. In World 1 its two branches are blue and violet, for the two broken-symmetry states.
 
 ## What I assume, correct me
-- The state lasts three rounds, and activating costs no swing. A lost turn means one swing.
-- Ultraquantum attacks do double damage, which is never repaired. Wild crystals repair half of a normal hit, golems three quarters.
+- One question per turn holds outside the state too, and for a crystal with several swings it means one per round.
+- Activating costs no swing. A lost turn means one swing, and a mistake does not take away what the meter already holds.
+- The aura of a Fibonacci hybrid fills in every round of a fight, in the state and outside it, and an ordering question can still add its own third. The Fibonacci attack does x2 on every crystal that cannot host it, by the present rule, and ultraquantum clouds and passives hold against it.
+- When the state ends, your life goes back to the same fraction of the normal bar, so entering and leaving does not heal.
+- A basic ultraquantum attack consumes 20, and 10 in an ultraquantum crystal. In that form, one right answer per turn pays for a basic attack every turn from the start, for an Analytic one from a meter of 257 and for an Ultimate from 857.
+- Coherence is sold by Noether like the other three attributes, and the meter grows with it in a straight line, so the first Ultimate fits at about Coherence 15 in an ultraquantum crystal and 39 in a normal one.
+- The bars are tuned so that a wild crystal falls to about three ultraquantum hits, one activation of the state. Feynman's levels count for normal attacks too. With the factor 4 a wild crystal has 120 points in the state, so it falls to 12 normal basic attacks, two Ultimates or one Infinite Ultimate. With the factor 8 it is 24, three and one, and with 12 it is 36, four and two.
 - Essence drops 1 time in 4, or 1 in 2 in the state. Golems always drop one. The first upgrades are cheap.
-- The meter appears with Noether, in the middle of World 1.
 - The whirl has the colour of your crystal, with a white core.
 - The question before a wild fight stays, and keeps to the session of its world.
 
@@ -62,8 +91,7 @@
 8. At each step, measure the smoothness, check the phone layout and run `npm run gate`. Finnish and the player documents come at the end.
 
 ## Still open
-- The circular story, why the player knows the room, and the ending.
-- What changes from one quantum epoch to the next, so that it is not only larger numbers, and whether the ten guardians are fought in each epoch or only after the third.
-- The order of the worlds. Forward is the present direction, backward is still possible.
-- How the last fight goes. My proposal is a machine that repairs all damage below a threshold per round, and falls only when three right orders measure it.
-- What the ultraquantum form of each cloud and passive does exactly.
+- The Fibonacci hybrids: which crystal stands for the super-moiré graphene multilayers. That crystal is new in the game, and that it has a fractional state at 2/3 has to be checked. The physics is a fractional quantum Hall state at filling 2/3 coupled to an ordinary superconductor (arXiv 1307.4403 and 1307.8069, and 2510.26686 for twisted MoTe2 and rhombohedral graphene). It is predicted and not measured, and the text for the player has to say so. The first proposal uses a spin-unpolarized state, so how it carries over to these two materials has to be checked. The parents that the game has now are Twisted Bilayer MoTe2 and the pentalayer graphene on hBN. My proposal for the search is one portal per world, with the parts of the MoTe2 recipe in Worlds 1 to 3, of the pentalayer one in 4 to 6 and of the super-moiré one in 7 to 10.
+- The ten parts of the origin story in detail.
+- What else changes from one quantum epoch to the next, besides the factor of the state and how often wild crystals throw ultraquantum attacks.
+- The rules of the three stages of the machine in battle, and the size of the threshold.
