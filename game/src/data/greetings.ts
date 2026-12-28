@@ -58,6 +58,11 @@ const DEFEAT_LINES: Record<MaterialType, string> = {
   multiferroic: 'The {name} locks its polarization to your every move. Defeat.',
 };
 
+// Under the physics blurb of a lost fight's summary (BattleScene.showSummary):
+// the blurb has just taught what the opponent is, so a loss is a lesson too.
+// The finale's last two stages show no blurb and no such line.
+export const DEFEAT_LESSON = 'You know it a little better now.';
+
 // A name that carries its own article ("The Adapted") stands in for the
 // template's "The {name}" whole, so it never reads "The The Adapted".
 // Only in English: a translation puts the name in without an article.

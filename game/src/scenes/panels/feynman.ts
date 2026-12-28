@@ -406,7 +406,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
       scene,
       success
         ? say('All {n} right. The move is now at "{level}".', { n: questions.length, level: tier })
-        : say('Wrong answer at question {n} of {of}. Still at "{level}".', { n: index + 1, of: questions.length, level: tier })
+        : say('Wrong answer at question {n} of {of}. Good, now we both know where to look. Still at "{level}".', { n: index + 1, of: questions.length, level: tier })
     );
     armPressGrace();
   };

@@ -32,6 +32,10 @@ and in scope; the comment above it is not. Code comments, `dev_notes/**` (this f
 included) and `game/scripts/**` keep the repo's existing `--` style, and most `--` in the
 repo lives there.
 
+**Wonder, learning, community, feeling good.** Locked by the owner on 2026-12-28 for the game as a
+whole. No line scolds the player or makes them small for a wrong answer or a lost fight, and the
+messages behind the story are shown and never said openly. `WORLDS.md` section 0 has the rule.
+
 **No paper citations in anything a player reads.** No author names as attribution, no
 `et al.`, no journal, volume or year, no arXiv number, in Materialdex blurbs, quiz prompts
 and options, guardian dialogue, world lore, story beats, tutorial pages, `README.md`,
@@ -2953,7 +2957,8 @@ world are shaped, since world N's start is world N-1's exit.
   wide, centred over the scrim): how the fight ended in bold gold, or rose after a loss; what it
   paid, in the display face beside the qumatessence icon; the physics blurb of what was fought
   (`data/materialdex.ts`'s `materialBlurbFor`, the Brief one while the Settings station's Text
-  Length row is on Brief); and the way out, small and blue-grey. Where the four do not fit under
+  Length row is on Brief); after a loss, in gold under it, what the loss was good for
+  (`DEFEAT_LESSON`); and the way out, small and blue-grey. Where they do not fit under
   one another at the text size, all of them are set smaller together.
 - Per-turn log text appends "No natural defense against this!" when the quasiparticle
   mismatch multiplier fires (`BattleScene.resolveHit`, the sole type-interaction rule in

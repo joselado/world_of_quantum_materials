@@ -1147,7 +1147,9 @@ qumatessence stake, not HP attrition, is what's on the line from one battle to t
 World 10's finale refills it between its three stages as well, and pays its rival stake once
 for the whole chain (§6). The
 battle's opening line and its win/lose closing line are both flavor text from
-`game/src/data/greetings.ts`, likewise keyed by the wild material's type.
+`game/src/data/greetings.ts`, likewise keyed by the wild material's type. After a loss one more
+line stands under the physics of the opponent, "You know it a little better now."
+(`DEFEAT_LESSON`), except in the finale's last two stages, which show no such physics.
 
 **Post-battle screen and Qumatex.** Every battle's end screen also shows one
 sentence tying the fight to the real physics of the material just fought

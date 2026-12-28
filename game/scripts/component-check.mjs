@@ -624,6 +624,18 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (result.outcome === 'WON' ? !(tokens > 100) : !(tokens <= 100)) {
       return { pass: false, detail: `${i}: ${result.outcome}, and qumatessence went from 100 to ${tokens}` };
     }
+    // A loss teaches: under the physics of what won stands the line that says so.
+    if (result.outcome === 'LOST') {
+      const taught = await until(
+        () => {
+          const texts = (o) => (o.list ? o.list.flatMap(texts) : o.type === 'Text' && o.visible ? [o.text] : []);
+          return window.__game.scene.getScene('Battle').children.list.flatMap(texts).some((t) => t.startsWith('You know it a little better'));
+        },
+        null,
+        30000
+      );
+      if (!taught) return { pass: false, detail: `${i}: the summary of a lost fight says nothing about what it taught` };
+    }
     await dismissBattleSummary();
 
     const scenesAfter = await getActiveScenes();

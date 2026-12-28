@@ -219,7 +219,7 @@
  "Base": "Perustaso",
  "Swing it at": "Käytä tasolla",
  "All {n} right. The move is now at \"{level}\".": "Kaikki {n} oikein. Iskun taso on nyt \"{level}\".",
- "Wrong answer at question {n} of {of}. Still at \"{level}\".": "Väärä vastaus kysymykseen {n}/{of}. Taso on yhä \"{level}\".",
+ "Wrong answer at question {n} of {of}. Good, now we both know where to look. Still at \"{level}\".": "Väärä vastaus kysymykseen {n}/{of}. Hyvä, nyt tiedämme molemmat, mistä etsiä. Taso on yhä \"{level}\".",
  "{move} -> \"{level}\" (question {n}/{of})": "{move} -> \"{level}\" (kysymys {n}/{of})",
  "All slots owned": "Kaikki paikat ostettu",
  "All owned": "Kaikki ostettu",

@@ -233,6 +233,14 @@ const FAULTS = [
     seenBy: '^battle round-trip: wild, won',
   },
   {
+    name: 'a lost fight teaches nothing',
+    because: /says nothing about what it taught/,
+    file: 'src/scenes/BattleScene.ts',
+    find: 'if (blurb && !won) line(DEFEAT_LESSON',
+    put: 'if (blurb && won) line(DEFEAT_LESSON',
+    seenBy: '^battle round-trip: rival, low HP',
+  },
+  {
     name: 'an error while the game boots',
     because: /console errors.*planted/,
     file: 'src/main.ts',

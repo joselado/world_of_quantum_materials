@@ -1048,7 +1048,8 @@ game/src/
                                   Skłodowska-Curie's two Ultimate moves -- no visited-world
                                   filtering, since the finale is meant to test everything the course
                                   covered, not one world's own topic
-    greetings.ts                 Per-MaterialType flavor lines (encounter/victory/defeat)
+    greetings.ts                 Per-MaterialType flavor lines (encounter/victory/defeat), and
+                                  DEFEAT_LESSON, the line under a lost fight's physics
     moveLore.ts                  MOVE_CLASS_LORE -- one short paragraph per MoveClass on what
                                   that quasiparticle is in physics, shown under the animation
                                   in the Lab's Moves station. Keyed by class rather than by

@@ -100,7 +100,7 @@ import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, DEFAULT_TOUCH_CONTROLS, touc
 import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFor } from '../data/story';
 import { hasStoryPlate, makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import type { DifficultyTier, TouchControlsMode } from '../data/settings';
-import { victoryLine, defeatLine } from '../data/greetings';
+import { victoryLine, defeatLine, DEFEAT_LESSON } from '../data/greetings';
 import { PASSIVES, allActivePassiveIds, builtInPassiveIds, passiveName } from '../data/passives';
 import { materialBlurbFor } from '../data/materialdex';
 import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestions } from '../data/quiz';
@@ -2418,7 +2418,8 @@ export class BattleScene extends Phaser.Scene {
       };
       line(flavor, 13, won ? GOLD_ACCENT_HEX : '#ff9aa8', 12, { fontStyle: 'bold' });
       addQumatessenceIcon(line(payout, 14, '#ffffff', 14, { fontFamily: DISPLAY_FONT_FAMILY }));
-      if (blurb) line(blurb, 12, '#cfd8ff', 16);
+      if (blurb) line(blurb, 12, '#cfd8ff', won ? 16 : 8);
+      if (blurb && !won) line(DEFEAT_LESSON, 12, GOLD_ACCENT_HEX, 16);
       line(hint, 10, REFERENCE_BLUE_GREY_HEX, 0);
       return y;
     };
