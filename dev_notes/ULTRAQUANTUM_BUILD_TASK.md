@@ -61,6 +61,10 @@
 - There you can also reset the final bosses and fight them again, if you wish (the owner).
 - What I assume, correct me. The final bosses are the quantum AI and the ten ultraquantum guardians in its Lab, and each can be reset alone, like the golems from the cliff of the original game. A reset takes nothing away, so the ending stays reached and the switch stays yours. With the switch on, the meter is always full in every fight, in the ultraquantum and in the original worlds. The enemies of the original worlds stay as they are, so these fights become very short, and the question before a wild fight stays. With it off, everything works as before, questions included. Both choices are saved with the game.
 
+## Ultraposition Mode
+- The edition has a third mode beside Story and Superposition, called Ultraposition (the owner). In it everything of the expansion is open from the start. Superposition Mode stays as it is, and it is like having everything right before the expansion (the owner).
+- What I assume, correct me. All four attributes are at their maximum, Coherence too, and all upgrades, the two new attacks, the ultraquantum crystals and the Fibonacci hybrids are unlocked at no cost. All ultraquantum worlds, the ten guardians in the last Lab and the quantum AI can be fought at any time, and the original worlds are open too. The meter works by the same rules, and the permanent state of the chamber can be switched on from the start. The mode has its own save, as the other two have.
+
 ## The origin story
 - The whole game reflects wonder, learning, community and feeling good (locked). The original game is wonder and apparent struggle, the Decoherence, and the edition is the true origin, where all are one (the owner).
 - On the ultraquantum road the real guardian does not know the ultraquantum form until you have beaten the AI one. You bring it, and the guardian understands it and teaches it back to you. The first time that an AI guardian falls, the real one appears with a line on what they learned from you and what they can teach you now, and the line becomes a new entry of its own in the notebook (decided). The ten lines are in `ULTRAQUANTUM_STORY_DRAFT.md`.
@@ -140,17 +144,24 @@ The owner decided the first two points, the tone and the last scene. The rest is
 - The whirl has the colour of your crystal, with a white core.
 - The question before a wild fight stays, and keeps to the session of its world.
 
+## How it is built
+- The edition is built inside the present game, hidden behind a switch (decided). The switch is a keyboard combination that changes between the original and the extended version (the owner). My proposal is Ctrl+Alt+U on the title screen, so that nothing changes in the middle of a fight, with a small sign there that shows which version is on. A phone has no keyboard, so for the tests on phones and tablets a word in the web address does the same. Both go away when the edition is published. Without the switch neither the edition nor Ultraposition Mode appears anywhere, also not after completing Epoch 3.
+- Hidden means hidden for a player. The repository is public, so somebody who reads the code can find the combination and the texts of the story.
+- While it is hidden, four things have to be held by a check. The Qumatex, the tables in `docs/` and the guide do not list a new crystal or attack, since they are made from the same data. The Story menu shows no empty place for a new page. The files of the edition are loaded only with the switch, so the present game starts as fast as now. A test with the switch writes to saves of its own, so it never touches the save of a player.
+
 ## Order of the work
 1. Test pictures of Worlds 1 and 10 in a separate copy, and a first measurement of the frame. Made on 2026-12-28.
    - The trial is a patch on commit d7cf3fe, `~/.claude/plans/803c4219-9cd4-4f97-9ef7-22c9457ae5b9-drafts/look/trial.patch`, with the pictures beside it. The graphics card maps the colours by their brightness, and the sky is painted once. To see it, apply the patch in a separate clone and open the game with `?quantum=1`, or take pictures with `scripts/uq.mjs`. Only Worlds 1 and 10 have their own colours in it.
    - With the processor slowed four times, a walk holds 60 frames per second. In the one pair of runs on a quiet computer the look costs 0.2 to 0.4 ms more per frame on the graphics card and 0.2 to 0.3 ms on the processor. The drift of the colours came after this measurement. This has to be measured again on a quiet computer and brought down, and no real phone has been measured.
 2. Write the rules into `DESIGN.md`, `WORLDS.md` and `STYLE.md`, and one sentence about the ordering questions into `CLAUDE.md`.
-3. Build the battle with one enemy: meter, ordering questions, whirl, two upgraded attacks. You play it and judge if it is fun.
-4. Write about 60 ordering questions. Each names the quantity that orders it, and a second reader checks the physics.
-5. Add essence, the upgrades and the new save data, and tune all numbers with `npm run balance-sim`.
-6. Build World 1 completely, with its AI guardian and golem. You judge it before the other nine.
-7. Build Worlds 2 to 10, the portals, then the machine's Lab with the ten guardians, the last boss and the ending.
-8. At each step, measure the smoothness, check the phone layout and run `npm run gate`. Finnish and the player documents come at the end.
+3. Build the hidden switch with its own saves, and then the battle with one enemy: meter, ordering questions, whirl, two upgraded attacks. You play it and judge if it is fun.
+4. Build the ultraquantum animations with the camera, first for one basic attack and for Cataclysm, and measure the frame. You judge them before the others follow.
+5. Write about 60 ordering questions. Each names the quantity that orders it, and a second reader checks the physics.
+6. Add essence, the upgrades of all ten guardians, Maelstrom and Cataclysm and the new save data, and tune all numbers with `npm run balance-sim`.
+7. Build World 1 completely, with its AI guardian and golem. You judge it before the other nine.
+8. Build Worlds 2 to 10, the portals, then the machine's Lab with the ten guardians, the last boss and the ending, and Ultraposition Mode.
+9. You play it whole and correct the story texts, and then the switch goes away and it is published.
+10. At each step, measure the smoothness, check the phone layout and run `npm run gate`. Finnish and the player documents come at the end.
 
 ## Changes for the present game
 These connect the two stories, and they are in the present game since 2026-12-28, in both languages.
