@@ -1867,7 +1867,7 @@ density above it, this is read at map-generation time, so it applies to the next
 world entered.
 
 **On a phone.** The whole game, menus included, has to work well on a smartphone held sideways
-(STYLE.md's "On a phone" has the rule and its numbers). Every button is as tall as a finger
+(STYLE.md's "On a phone and a tablet" has the rule and its numbers). Every button is as tall as a finger
 needs, a touch beside a button takes it, and an upright phone is asked to turn.
 
 **Touch controls.** The same Settings station offers Auto/On/Off

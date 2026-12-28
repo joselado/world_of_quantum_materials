@@ -2372,7 +2372,7 @@ player, so `scripts/lib/game-page.mjs`'s `clickText` waits the grace out (`press
 
 **Touch, and what makes the game playable on a phone.** Every action except walking already had
 a click target, so a pointer-only device needs the following, all of them additive to the
-keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On a phone":
+keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On a phone and a tablet":
 
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps

@@ -2540,8 +2540,10 @@ world are shaped, since world N's start is world N-1's exit.
 - The plate under the thumb is the one that is held: a thumb that slides from one arrow onto
   another turns the walk, and one that slides off all four stops it.
 
-## On a phone
+## On a phone and a tablet
 
+- **The game works on a computer, on a phone and on a tablet.** Locked by the owner on
+  2026-12-28: "lock that game should work in computer, phone and tablet".
 - **The whole game works well on a smartphone, menus included.** Locked by the owner on
   2026-12-26: "manus should also work well in a smartphobe (the whole game should, lock it)".
   The reference is a phone held sideways, `844x390` CSS pixels, where the canvas is shown at

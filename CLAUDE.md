@@ -153,14 +153,15 @@ checkout; that's gone now that this repo *is* the standalone checkout). Commit a
   the narration of the change itself.
 
 
-## The game on a smartphone
+## The game on a computer, a phone and a tablet
 
-The whole game has to work well on a smartphone, menus included. Locked by the owner on
-2026-12-26: "manus should also work well in a smartphobe (the whole game should, lock it)".
-Any new or changed screen, panel, button or prompt is laid out for a phone held sideways as
-well as for a desktop: plates go through `game/src/ui/touch.ts` (`forFinger`, `fingerHeight`,
-`notePx`), nothing needs a key or a hover, and `npm run component-check -- --only phone`
-measures it. `dev_notes/STYLE.md`'s "On a phone" has the numbers.
+The game works on a computer, on a phone and on a tablet. Locked by the owner on 2026-12-28:
+"lock that game should work in computer, phone and tablet". It covers the whole game, menus
+included, as locked for the phone on 2026-12-26: "manus should also work well in a smartphobe
+(the whole game should, lock it)". Any new or changed screen, panel, button or prompt is laid out
+for all three: plates go through `game/src/ui/touch.ts` (`forFinger`, `fingerHeight`, `notePx`),
+nothing needs a key or a hover, and `npm run component-check -- --only phone` measures it.
+`dev_notes/STYLE.md`'s "On a phone and a tablet" has the numbers.
 
 ## No colon and no semicolon in what the player reads
 No text for the player has a colon or a semicolon. Locked by the owner on 2026-12-27: "do not
