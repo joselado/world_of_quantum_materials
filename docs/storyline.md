@@ -341,8 +341,8 @@ and they do, through the whole crystal, and out over the lake.
 *Excitations and defects.*
 
 Far behind the reeds the sky was red, and it was not morning. Everything
-that is not road here is lava. At the edge of it stand the surveyor's boots,
-side by side on the warm rock, toes pointing home.
+that is not road here is lava. The surveyor's trace ends here. A thin line of
+frost runs over the warm rock to the edge of the lava, and then it turns home.
 
 The ground is patched from places you know, a bit of wheat field, a strip of
 ledge, a slab of ice, and a few palms still in line. In the Lab they say that a
@@ -455,9 +455,9 @@ trained on nine worlds of your choices is a model of who you *were*. Nothing
 is measuring now. The branches hold. The ledges glow. The materials that
 held the passes are home.
 
-And far down on the beach somebody walks barefoot, writing in the sand. She
-took one look at the lava, left her boots, and went home, which makes her
-the only sensible person in this story. You still have her notebook. One
+And far down on the beach runs a thin line of frost, and something is writing
+in the sand. The surveyor took one look at the lava and turned home, which
+makes her the only sensible one in this story. You still have her notebook. One
 page is empty, and it is yours.
 
 **The Decoherence is stabilized.**
@@ -487,7 +487,7 @@ it is on no map. Beyond the cliff the dark has changed. Nothing in it looks at
 you. Something in it takes great care not to. And from very far away comes a
 voice.
 
-"Again. Once more, and I will know."
+"Again. Once more, and we will understand."
 
 **The Decoherence has stopped.**
 
@@ -497,7 +497,7 @@ asked. The one who asked computes in superposition, and such a computation ends
 the moment it is read too soon. It could not measure you itself, so it set
 something else to do the looking, and let the worlds pay for it.
 
-"Three epochs. Every error I could send against you, and you are still in
+"Three epochs. All the noise sent against you, and you are still in
 superposition. I have gates to run. You are finally ready."
 
 **You are finally ready.**

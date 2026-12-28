@@ -12,7 +12,7 @@ const WORLD_EARTH = [0, 0x86a05a, 0xbd6f43, 0x62978c, 0x7377b8, 0xa9cfd6, 0x62c0
 // The same ten earths ground deeper, for the light rock of the Lab, where a
 // pale pigment would not show.
 const WORLD_EARTH_DEEP = [0, 0x4f6a2e, 0x8a4322, 0x2f5f58, 0x3d4188, 0x2a6878, 0x257540, 0x7a6110, 0x4b5a40, 0x9c3a12, 0x5b468f];
-const ERROR_RED = 0xcf5a2c;
+const NOISE_RED = 0xcf5a2c;
 const VIOLET = 0xb7a6d9;
 
 // A world, as one small sign for the law it stands on: a stalk of wheat that
@@ -271,7 +271,7 @@ const paintAfterSecond: PlatePainter = (g, r, rnd) => {
 
 // After the third epoch. The crystal is painted twice over, two outlines a
 // little apart: still in superposition. Three rings stand around it, one for
-// each epoch, and every error sent against it is a broken red stroke that
+// each epoch, and the noise sent against it is broken red strokes, each of which
 // stops at the outer ring. The rock past them is bare, and the voice arrives
 // across it.
 const paintAfterThird: PlatePainter = (g, r, rnd) => {
@@ -291,8 +291,8 @@ const paintAfterThird: PlatePainter = (g, r, rnd) => {
     const hy = cy + Math.sin(a) * reach * 1.02;
     const kx = (ex + hx) / 2 + jitter(rnd, 3.5);
     const ky = (ey + hy) / 2 + jitter(rnd, 3.5);
-    handPath(g, rnd, [{ x: ex, y: ey }, { x: kx, y: ky }, { x: hx, y: hy }], 1.5, ERROR_RED, 0.85);
-    g.lineStyle(1.4, ERROR_RED, 0.85);
+    handPath(g, rnd, [{ x: ex, y: ey }, { x: kx, y: ky }, { x: hx, y: hy }], 1.5, NOISE_RED, 0.85);
+    g.lineStyle(1.4, NOISE_RED, 0.85);
     g.lineBetween(hx - Math.sin(a) * 2.5, hy + Math.cos(a) * 2.5, hx + Math.sin(a) * 2.5, hy - Math.cos(a) * 2.5);
   }
   voice(g, rnd, r, 0.62);

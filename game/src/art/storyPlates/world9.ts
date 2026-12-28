@@ -9,6 +9,8 @@ import { MOLTEN_ORANGE, SCORCH_RED, cooledPlain, lava, palmTree, volcano } from 
 // is shut in, the glow of a vacancy, the wave that crosses the crystal again.
 // Ash is the tarnished, neutral body of a crystal with no compound of its own.
 const ASH = 0x9a9488;
+// The surveyor's frost, the one cold pigment on this ground.
+const FROST = 0xa9c8cc;
 // The pigment of the world ahead, for the one sign of it in the release plate.
 const SILVER_VIOLET = 0xb9aee0;
 
@@ -99,28 +101,39 @@ function wave(g: G, rnd: Rnd, x1: number, x2: number, y: number, amplitude: numb
   g.strokePoints(drawn, false);
 }
 
-// One boot standing on its sole, its toe to the left.
-function boot(g: G, rnd: Rnd, x: number, sole: number, s: number) {
-  const pts = [
-    [-0.1, -1.6],
-    [0.62, -1.56],
-    [0.6, 0],
-    [-0.95, 0],
-    [-1, -0.36],
-    [-0.62, -0.62],
-    [-0.12, -0.68],
-  ].map(([dx, dy]) => ({ x: x + dx * s, y: sole + dy * s }));
-  g.fillStyle(YELLOW_OCHRE, 0.75);
-  g.fillPoints(pts, true);
-  handPath(g, rnd, pts, 1.3, CHALK, 0.9, true);
-  handLine(g, rnd, x - s, sole + 0.6, x + 0.7 * s, sole + 0.6, 2, CHARCOAL, 0.9);
+// The trace of the surveyor: a thin line of frost along a run of points, a pale
+// breath on the rock with a bright thread in it, and on it small stars of ice,
+// six arms each, the number ice has. It thins out toward its end.
+function frostLine(g: G, rnd: Rnd, pts: Pt[]) {
+  const last = pts.length - 1;
+  let next = 5;
+  for (let i = 0; i < last; i++) {
+    const [p, q] = [pts[i], pts[i + 1]];
+    const alpha = 1 - 0.5 * (i / last);
+    handLine(g, rnd, p.x, p.y, q.x, q.y, 7, FROST, 0.16 * alpha);
+    handLine(g, rnd, p.x, p.y, q.x, q.y, 4, FROST, 0.3 * alpha);
+    handLine(g, rnd, p.x, p.y, q.x, q.y, 1.2, CHALK, 0.9 * alpha);
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    for (; next < len; next += 13 + rnd() * 9) {
+      const x = p.x + ((q.x - p.x) * next) / len;
+      const y = p.y + ((q.y - p.y) * next) / len + jitter(rnd, 1.6);
+      const reach = 2.8 + rnd() * 1.6;
+      const turn = rnd() * Math.PI;
+      g.lineStyle(1.1, CHALK, alpha);
+      for (let k = 0; k < 3; k++) {
+        const a = turn + (k * Math.PI) / 3;
+        g.lineBetween(x - Math.cos(a) * reach, y - Math.sin(a) * reach, x + Math.cos(a) * reach, y + Math.sin(a) * reach);
+      }
+    }
+    next -= len;
+  }
 }
 
 // The Defect Scars' first chapter. Left: the ground in patches, each a scrap
 // of a world behind (wheat stalks, three palms, a strip of lit ledge, swept
 // ice, checkered rock) set in a plain of cooled rock with lava all round it,
-// and on the rock between them the surveyor's boots, side by side, their toes
-// pointing back. Right: the lesson. A regular lattice with one atom taken out,
+// and over the rock between them the surveyor's trace, a thin line of frost that
+// runs to the edge of the lava and turns home. Right: the lesson. A regular lattice with one atom taken out,
 // the hole an empty ring, and around it the crystal's answer: the neighbors
 // relax toward the vacancy, most for the nearest shell, and a ripple spreads
 // from it. Everywhere else the lattice is perfect and says nothing.
@@ -227,9 +240,21 @@ const paintPatchedGround: PlatePainter = (g, r, rnd) => {
     }
   }
 
-  // The boots, side by side on the warm rock.
-  boot(g, rnd, r.x + 157, r.y + 73, 10);
-  boot(g, rnd, r.x + 176, r.y + 74, 10);
+  // The line of frost, out to the shore between the patches and back.
+  frostLine(
+    g,
+    rnd,
+    [
+      [8, 46],
+      [70, 48],
+      [130, 50],
+      [180, 48],
+      [193, 53],
+      [192, 62],
+      [178, 67],
+      [134, 71],
+    ].map(([dx, dy]) => ({ x: r.x + dx, y: r.y + dy }))
+  );
 
   // The lattice, perfect but for one site.
   const cols = 9;

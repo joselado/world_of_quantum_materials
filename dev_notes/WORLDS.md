@@ -1000,6 +1000,10 @@ everywhere. The player is a quantum material and the Lab is where that material
 is examined, so it is better understood as the inside of the thing being played
 than as a room on the map.
 
+The player's crystal floats in the magnet in the middle of the room, and that place stays as it
+is, with no text on it. It is where the after-game enters the chamber of the quantum intelligence
+(`ULTRAQUANTUM_BUILD_TASK.md`), so the crystal stands in the entry from the first minute.
+
 Two signals carry that, and only two:
 
 - **Its door is the same aperture grammar, unbound.** In the worlds an aperture
@@ -1222,9 +1226,11 @@ joke now and then, and a reason to turn the page. Three habits carry it:
 - **The surveyor.** One traveler walked the road before the player and left notes, a line or two
   per world in quotation marks, and those lines are the story's own thread. Her notes are pinned
   at the gates of Worlds 1 to 7, they joke at first and grow short. Her notebook lies on the bank
-  in World 8, her boots stand at the edge of World 9, and she never came as far as World 10, which
-  is how the player knows that a page in her hand there is a copy. In the ending she walks
-  barefoot on the beach. She is never met, never named and never in danger on the page.
+  in World 8, her trace turns home at the lava of World 9, and she never came as far as World 10,
+  which is how the player knows that a page in her hand there is a copy. The trace is a thin line of
+  frost, on warm rock too, and no text explains it or says what she is: she has no boots, no feet
+  and no face. In the ending the line runs along the beach, and something is writing in the sand.
+  She is never met, never named and never in danger on the page.
 - **A mechanism happens to something.** Spins lean, a wave loses the beat, two rings run out
   over the lake. A definition alone is not a paragraph of lore.
 - **Each page ends in its own way.** A note, a number that is wrong, a joke, a thing seen from
@@ -1364,12 +1370,13 @@ makes it the Adapted's exact inverse, and the rules follow from that:
   measuring now" (the ending) stays true after it speaks.
 - **It is never named, drawn or given a body.** It is a voice out of the dark
   past the map, one quoted line per after-story. "Quantum computer" appears in
-  no player-facing string; its own words carry it (superposition, error,
-  gates, a material that holds).
+  no player-facing string; its own words carry it (superposition, noise,
+  gates, a material that holds). It says "noise" and never "error".
 - **Each after-story tells one thing the last did not.** Epoch 2: the Adapted
   never chose what to learn, it was pointed, and what pointed it is still out
-  there, and asks for one more pass. Epoch 3: what it is and what it wanted, a
-  material whose coherence survives every error sent against it, and that the
+  there, and asks for one more pass, after which "we will understand", and nobody says yet who "we"
+  is. Epoch 3: what it is and what it wanted, a
+  material whose coherence survives all the noise sent against it, and that the
   player is finally ready. A third text would have to tell a third thing.
 - **Its instrument was the Adapted, never the golems.** The golems stay the
   Adapted's leavings and stay innocent (above); nothing in the after-story
@@ -1383,7 +1390,7 @@ makes it the Adapted's exact inverse, and the rules follow from that:
 **Tone gradient.** The lore voice tracks the distance from home, not the one
 sun of World 7: worlds 1–3 are told as
 legend, second-hand and almost pastoral ("They say the Mean Fields were once perfectly
-undecided"); by 7–9 the jokes are few and what is left of the surveyor is things; by
+undecided"); by 7–9 the jokes are few and what is left of the surveyor is a notebook and a line of frost; by
 10 nothing precedes the player at all — "there is no page for this world". Keep
 new copy on that slope.
 
