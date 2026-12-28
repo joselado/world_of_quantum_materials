@@ -90,4 +90,4 @@ The owner asked if the reveals could be prepared by hints, so that at the end on
 
 **The guardians.** On the road one of the real guardians says in passing that they cannot remember anything from before the road. It prepares the gift.
 
-**The Story menu is the notebook** (the idea of the owner). Its first chapter is the premise, which begins with "It began with small things", so the player has had the notebook in the Lab from the first minute. My proposal is that its last page stays empty after the ending of the original game. In the last scene the player writes on it, and the menu then opens at its first page.
+**The Story menu is the notebook** (the idea of the owner). Its first chapter is the premise, which begins with "It began with small things", so the player has had the notebook in the Lab from the first minute. The edition adds more pages to it. My proposal is one empty page that always stands after the last written one and moves on as the story grows. In the last scene the player writes on it, and what they write is the first sentence of the first page, so the menu opens there and the notebook closes into a loop.
