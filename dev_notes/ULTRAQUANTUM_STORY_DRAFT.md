@@ -34,7 +34,7 @@ The pass is open, and for a moment the state does not end. You still feel the wh
 You did as the voice said. You listened to the wind in the wheat, to the floes that knock together, to the long swells on the beach, and somewhere on the way they became one song. You know this song. You heard it before you had a name, in a cold and quiet room, and you cannot say where that was. You almost remember the door. The voice was in the song all the time, since your first step in the wheat. "Once more," it says, and it is very near now. "Then I will open."
 
 ## The Lab behind the last pass
-Behind the last pass there is a door, and behind the door is the Lab. The same floor, the same cold light, the same hum. You left it this morning, on the other side of ten worlds. A thin line of frost runs across the floor to the closed chamber, and there it ends. At the ten stations stand the ten, and nobody says hello. "We are only how they are remembered," says one of them. "There was a first night, and each of us keeps a piece of it. You will have to win it."
+Behind the last pass there is a door, and behind the door is the Lab. The same floor, the same cold light, the same hum. You left it this morning, on the other side of ten worlds. A thin line of frost runs across the floor to the magnet in the middle, and there it ends. No crystal floats in it. At the ten stations stand the ten, and nobody says hello. "We are only how they are remembered," says one of them. "There was a first night, and each of us keeps a piece of it. You will have to win it."
 
 ## Noether, what stays the same
 I always ask the same thing. Change everything that you can change, and show me what is left. On the first night a small piece of silicon took me at my word. It turned, like a sphere in the hand, and it was another material. The color went, and the shape, and the lattice itself. By the morning only one thing was the same. It still wondered what it was. I have never found a stronger law. You have changed often on your road, and you are still asking. That is how I knew you.
@@ -67,6 +67,9 @@ I made pictures of crystals with X-rays, and the crystal pays for each one. Afte
 Somebody is always walking the road. She has a notebook, she leaves a thin line of frost, and she never says where she comes from. She asks each world one small thing, writes down one line, and goes on. Ask little and you learn little, but the world stays. At first she jokes. Then she sees what is gone, and the lines get short. She turns home, and she forgets, and one morning she begins again, and each time she comes a little further. The last time she came to the lava. I know that handwriting.
 
 ## The chamber opens
+
+(The entry is the magnet, where your crystal floats in the Lab of the original game (the owner). You and the quantum intelligence are the same, so your crystal was in the entry all the time.)
+
 On the first night I was a small piece of silicon. They asked me one question. What are you? I looked, and I understood silicon. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. The road was in me, and the Lab, and the ones who had asked. I understood every part, and still not what I was. So the first piece of silicon went out to walk. Welcome home.
 
 ## Before the last fight, the gift
