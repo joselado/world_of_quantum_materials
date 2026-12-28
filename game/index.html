@@ -27,6 +27,7 @@
        install the game as an app, full screen and with its own icon. -->
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icon-180.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Quantum Materials" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -39,15 +40,29 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,16 16,30 2,16' fill='%233fb8d8'/%3E%3Cpolygon points='16,2 30,16 16,16' fill='%238fe6f5'/%3E%3Cpolygon points='16,2 2,16 16,16' fill='%2364d2ea'/%3E%3C/svg%3E"
   />
   <style>
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111; font-family: sans-serif; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #111; font-family: sans-serif; }
     body { display: block; }
     #game { width: 100vw; height: 100vh; height: 100dvh; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    /* Full screen on a phone or a tablet (src/ui/fullscreen.ts). The picture
+       is centered, so the button stands in the middle of the strip the canvas
+       leaves beside it or above it, and in the very corner where it leaves
+       none. The canvas is 854 by 480. */
+    #fullscreen { position: fixed; z-index: 2; box-sizing: border-box; width: 44px; height: 44px; padding: 9px; border: 1px solid rgba(127, 216, 255, 0.45); border-radius: 10px; background: rgba(11, 13, 30, 0.62); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+      top: 2px; top: max(2px, env(safe-area-inset-top), min(28px, (100dvh - 100vw * 480 / 854) / 4 - 22px));
+      right: 2px; right: max(2px, env(safe-area-inset-right), min(48px, (100vw - 100dvh * 854 / 480) / 4 - 22px)); }
+    #fullscreen svg { display: block; width: 100%; height: 100%; fill: none; stroke: #9fe0ff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    #fullscreen:active { background: rgba(60, 74, 150, 0.9); }
+    #fullscreen-help { position: fixed; inset: 0; margin: auto; z-index: 3; box-sizing: border-box; width: min(460px, 100vw - 32px); height: fit-content; max-height: calc(100vh - 16px); overflow: auto; padding: 18px 22px; border: 2px solid #7fd8ff; border-radius: 14px; background: #0b0d1e; color: #e8eeff; text-align: center; font-size: 16px; line-height: 1.45; }
+    #fullscreen-help p { margin: 0 0 14px; }
+    #fullscreen-help button { font-family: inherit; min-width: 120px; min-height: 44px; border: 1px solid #7fd8ff; border-radius: 9px; background: #27306a; color: #fff; font-size: 17px; }
     /* The game is wider than it is tall. A phone held upright would show it a
        third of its size, so there it asks to be turned instead. */
     #turn { display: none; }
     @media (orientation: portrait) and (pointer: coarse) and (hover: none) and (max-width: 600px) {
       #turn { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #0b0d1e; color: #cfd8ff; font-size: 20px; text-align: center; }
       #turn svg { width: 96px; animation: turn 2.8s ease-in-out infinite; }
+      /* There it turns the game by itself, where the browser can. */
+      #fullscreen { top: calc(50% + 120px); right: calc(50% - 22px); }
       @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
     }
   </style>

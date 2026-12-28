@@ -497,7 +497,7 @@ visual landmark. Contextual tutorial tips guide new players, a Story Mode /
 Superposition Mode title-screen picker lets you choose between them
 (Superposition Mode auto-levels the player and pre-marks every world visited
 so Bloch's teleport hub gives instant access to any world/guardian, for testing
-without grinding), and the Lab's Settings station offers twelve rows in the four categories
+without grinding), and the Lab's Settings station offers thirteen rows in the four categories
 `SETTINGS_CATEGORIES` declares, switched between at the top of the panel.
 Gameplay: a difficulty tier (B.Sc./M.Sc./Ph.D.) feeding `data/balance.ts`'s
 `DIFFICULTY_MULTIPLIERS`, wild-encounter density, and a world size
@@ -507,7 +507,7 @@ Story and Tutorial stations still hold it, and Text Length, Brief (the default)
 or Detailed story screens, tip popups and guardian-panel prose. Presentation: a Text Size preset
 applied via `ui/text.ts`'s `fontPx`/`fontScale` helpers (defaulting to Large on
 a phone or tablet, Normal elsewhere), the Language, a Full Screen row built only where
-`fullscreenAvailable(scene)` is true, and Touch Controls for the on-screen walking
+`fullscreenOffered()` is true, and Touch Controls for the on-screen walking
 arrows. Sound: a Music Style (Classic/Modern/Mute) and a volume each for the music
 and the effects.
 `game/` is the only build.
@@ -729,12 +729,23 @@ fails a test. `audio/music.ts` measures the Classic scores as the game loads, an
 `audio/arranger.ts` measures a Modern one bar by bar when it is first asked for,
 so `music: every Modern score` asks for all twenty. It then plays the largest,
 waits for its samples to come from the workers, and listens that something
-sounds.
+sounds. At last it leaves a world for a battle and comes back: the world's music
+has to fade under the battle's opening, neither cut off nor still there later, and
+to go on afterwards from a section and not from its first bar.
 
 **The sound test renders every cue offline.** `sound: the interface and its volumes`
 fails when a cue is silent or clips, when a button, a pickup, a victory or a defeat asks for
 no sound, and when one volume setting acts on the other's sounds. It says nothing about
 how a cue sounds, which needs an ear.
+
+**The settings tests press every value of every setting.** `phone: every setting under a
+finger` and the same for a tablet touch each plate of the Settings panel, and look
+that it is the lit one, that the save holds it and that the sound engine follows. A new row
+has to be added to the test's own list, which fails on a row it does not know. `phone and tablet:
+full screen` enters and leaves full screen by the button beside the picture and by the row,
+on four shapes of screen, looks that the button covers no other one in any panel, and that
+a browser without full screen gets the note. Chrome's emulation of a phone grants what a real
+browser may refuse, so a pass here does not replace a try on a real phone.
 
 **The names test holds names to a readable size.** `screen: names in a world can be read`
 puts a crystal at four distances and at every text size.

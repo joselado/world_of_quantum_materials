@@ -1766,7 +1766,7 @@ Bloch's teleport hub (§5) for jumping to an arbitrary already-visited world. Ev
 crossing regenerates the destination world's map fresh, the same "walking between
 worlds always lays out a new corridor" rule §7 describes for every other transition.
 
-**The Settings station** (`scenes/panels/hubStations.ts`'s `showSettingsPanel`) holds twelve
+**The Settings station** (`scenes/panels/hubStations.ts`'s `showSettingsPanel`) holds thirteen
 settings in four categories the player switches between at the top of the panel: Gameplay
 (difficulty tier -- §3, wild-encounter density, world size), Story (story screens, story length,
 tutorial tips), Presentation (text size, language, full screen, touch controls) and Sound (music style, music
@@ -1866,8 +1866,8 @@ down a wider corridor rather than the same walk seen from further away. Like the
 density above it, this is read at map-generation time, so it applies to the next
 world entered.
 
-**On a phone.** The whole game, menus included, has to work well on a smartphone held sideways
-(STYLE.md's "On a phone and a tablet" has the rule and its numbers). Every button is as tall as a finger
+**On a phone and a tablet.** The game works on a computer, on a phone and on a tablet, menus
+included (STYLE.md's "On a phone and a tablet" has the rule and its numbers). Every button is as tall as a finger
 needs, a touch beside a button takes it, and an upright phone is asked to turn.
 
 **Touch controls.** The same Settings station offers Auto/On/Off
@@ -1882,21 +1882,26 @@ of the three values: the arrows are an addition, never a replacement, and the
 standing goal of keyboard-only play (`CODEMAP.md`'s "Input") still holds.
 
 **Full screen.** The same Settings station offers On/Off for whether the game fills the whole
-screen rather than sitting inside a browser tab, and `F` does the same thing from anywhere in
-the game (`ui/fullscreen.ts`, installed per scene by `installFullscreenKey`). Alone among the
+screen rather than sitting inside a browser tab. `F` does the same thing from anywhere in
+the game (`ui/fullscreen.ts`, installed per scene by `installFullscreenKey`), and on a phone or a
+tablet, which have no `F`, so does a button in the corner of the screen (STYLE.md's "On a phone
+and a tablet"). Alone among the
 rows it is deliberately not persisted: a browser grants fullscreen only from inside a user
 gesture, so a saved value could not be honoured at boot and the row would claim a state the
-game is not in. Phaser's scale manager holds the state instead, the row reads it live, and the
-panel redraws on the browser's own `ENTER_FULLSCREEN`/`LEAVE_FULLSCREEN` events, so leaving
+game is not in. The browser holds the state instead, the row reads it live, and the
+panel redraws on Phaser's `ENTER_FULLSCREEN`/`LEAVE_FULLSCREEN` events, so leaving
 with `Esc` or pressing `F` while the panel is open moves the highlight too. Its two chips act on
 the pointer's release (one that follows a press on that same chip), where every other chip acts
 on the press: on a touchscreen the press is a
 `touchstart`, which browsers do not count as a user gesture, so a press-bound chip would be
-refused on exactly the phones and tablets that have no `F` key. Browsers with no
-Fullscreen API at all (an iPhone) get no row rather than one whose values do nothing. This is
+refused on exactly the phones and tablets that have no `F` key. An iPhone gives no page the
+whole screen. There the button and the row's On say how to add the game to the home screen, from
+where it opens with no browser around it. On Android some browsers are an app around the system's
+WebView and may refuse or never answer, so there the note names other browsers instead. A
+desktop browser without the API gets no row, and a handheld that runs the game from its icon gets
+neither the row nor the button. This is
 what makes the game fill a laptop screen without the player knowing the browser's own
-fullscreen key, and it is the same switch a PWA install or a desktop wrapper would otherwise
-be needed for.
+fullscreen key.
 
 Three kinds of number deliberately don't scale, and the reasons are worth keeping:
 
@@ -2466,6 +2471,12 @@ band leaning in. The sparse worlds (5 and 8) are the deliberate
 exception: their held-note vamp and stab-then-silence lead are that decline
 made audible, and their silence is the world's own character rather than an
 articulation applied on top of it.
+
+How one score gives way to the next depends on the soundtrack. Classic scores replace each other
+in 0.15 s. A Modern score recedes under the next one: a battle opens on its first stroke over the
+last second of the world's music, and a world comes back in about a second and a half from under
+the battle's. After a battle the world's Modern score goes on from the section it was nearest to,
+since a walk meets a battle every half minute and would otherwise only ever hear the opening.
 
 `npm run music-arc-check` measures the arc from the audio rather than the
 configuration; see `dev_notes/DEVELOPMENT.md`.

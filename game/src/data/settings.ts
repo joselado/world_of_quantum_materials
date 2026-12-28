@@ -229,7 +229,7 @@ export function touchControlsActive(mode: TouchControlsMode): boolean {
 
 // The Settings panel's own top-level grouping (scenes/panels/hubStations.ts's
 // showSettingsPanel): the panel shows one category at a time, picked from a
-// strip of category buttons under its title. Twelve rows at that panel's own
+// strip of category buttons under its title. Thirteen rows at that panel's own
 // row height do not fit the canvas at the largest text-size preset -- a value
 // plate alone is ~43px tall there, so no row is shorter than ~55px, and a row
 // carrying a multi-line "when" runs to ~100px, once the panel's title, its

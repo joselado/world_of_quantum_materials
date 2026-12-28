@@ -345,8 +345,10 @@ slide your thumb onto another one to turn. Tap the line in the bottom right
 corner to return to the Lab, and tap anywhere to leave the summary after a
 battle. Everything else is a tap, and a touch just beside a button counts too.
 The arrows appear on their own when you open the game on a phone or a tablet,
-and the Settings station can turn them on or off by hand. The game is played
-with the phone held sideways, and asks you to turn it otherwise.
+and the Settings station can turn them on or off by hand. The small button in the
+top right corner of the screen fills the whole screen with the game, and brings
+the browser back when you press it again. A phone is held sideways to play, and
+the game asks you to turn it otherwise.
 
 The Lab is where everything else lives, meaning your moves and stats, tutorial
 replays, the story so far, and settings, each its own station in the room (see
@@ -411,8 +413,11 @@ violet plate is the one you are playing with.
   of sitting inside a browser tab. Press **F** anywhere in the game to switch
   it, and Esc leaves it again. Applies immediately. It is the one setting the
   game does not remember between sessions, because a browser only gives a page
-  the whole screen when you ask for it yourself. A few browsers, an iPhone
-  among them, offer no full screen at all, and there the row is not shown.
+  the whole screen when you ask for it yourself. On a phone or a tablet the
+  button in the top right corner of the screen does the same. An iPhone gives
+  no page the whole screen, so there the button and this row tell you how to
+  put the game on your home screen, where it opens without the browser. Where
+  another browser refuses, they tell you to try a different one.
 - **Touch Controls.** Auto, On, or Off, the walking arrows in the corner of the
   world. Auto puts them there when you are playing on a touchscreen and leaves
   them off otherwise. The keyboard keeps working whichever way it is set. Takes

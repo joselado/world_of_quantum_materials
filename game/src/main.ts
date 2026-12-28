@@ -14,6 +14,7 @@ import { installDisplayScale, followDisplayScale, displayScaleFromUrl } from './
 import { installGameFont, loadGameFont } from './ui/gameFont';
 import { installTextPlates } from './ui/plates';
 import { installFingerReach } from './ui/touch';
+import { installFullscreenButton } from './ui/fullscreen';
 import { installTranslatedText } from './ui/translatedText';
 import { loadStoredLanguage, untranslated } from './i18n';
 
@@ -104,6 +105,7 @@ const config: Phaser.Types.Core.GameConfig = {
 // waited for likewise, and one that does not come leaves the game in English.
 void Promise.all([loadGameFont(), loadStoredLanguage()]).then(() => {
   const game = new Phaser.Game(config);
+  game.events.once(Phaser.Core.Events.READY, installFullscreenButton);
 
   // The frame is drawn with the display's own pixels rather than stretched up
   // from the canvas's: on a real GPU the drawing buffer follows the size the

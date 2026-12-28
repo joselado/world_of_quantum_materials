@@ -2562,7 +2562,14 @@ world are shaped, since world N's start is world N-1's exit.
   a hover shows is also written where a tap leads.
 - **The game is played sideways.** An upright phone shows only "Turn your phone sideways to
   play." (`index.html`'s `#turn`), and full screen locks the landscape where the browser allows
-  it.
+  it. A tablet is played either way up.
+- **Full screen is a button on the screen** (`index.html`'s `#fullscreen`,
+  `ui/fullscreen.ts`), on a phone or a tablet with the browser around the game. It is a button of
+  the page, `44x44` CSS pixels, four light blue corners (`#9fe0ff`) on a dark plate, in the top right
+  corner: in the black strip beside the picture on a phone, in the one above it on a tablet, and over
+  the picture's own corner on a screen of its shape. So no scene and no panel puts a
+  button into the last `60` canvas pixels of that corner. On an upright phone it stands under the
+  text that asks for the turn, since there it turns the game by itself where the browser can.
 
 ## The between-worlds story beat (`OverworldScene.showStoryBeat`)
 
@@ -3274,14 +3281,15 @@ world are shaped, since world N's start is world N-1's exit.
   Screens and Tutorial Tips (`ON_OFF_PRESETS`), Text Length (`STORY_LENGTH_PRESETS`,
   Brief/Detailed). Presentation: Text Size (`FONT_SCALE_PRESETS`,
   Compact/Normal/Large), Language (`i18n/index.ts`'s `LANGUAGES`, each under its own name; kept
-  for the device and not in the save), Full Screen (`ON_OFF_PRESETS` over Phaser's own scale-manager state,
+  for the device and not in the save), Full Screen (`ON_OFF_PRESETS` over the browser's own state,
   `ui/fullscreen.ts`), Touch Controls (`TOUCH_CONTROLS_PRESETS`, Auto/On/Off). Sound: Music Style
   (`MUSIC_STYLE_PRESETS`, Classic/Modern/Mute), Music Volume (`MUSIC_VOLUME_PRESETS`,
   Low/Medium/Full), Effects Volume (`SFX_VOLUME_PRESETS`, Off/Low/Medium/Full; picking one plays
   a sound at that volume). Full Screen has no save
   field either: a browser grants fullscreen only inside a user gesture, so the row reads the live
   state and redraws on the browser's own `ENTER_FULLSCREEN`/`LEAVE_FULLSCREEN` events, and it
-  is dropped entirely where the API is unavailable (an iPhone browser).
+  is dropped where a desktop browser has no such API or a handheld runs the game from its icon.
+  On a handheld whose browser has none (an iPhone), On opens the note that says how else to fill the screen.
 - The category strip, the name column and its "when" line are capped at the 1.5x text preset
   (the same cap tutorial popups use); the value plates themselves, the part that is clicked,
   keep the player's full chosen size. At Large the whole roster on one screenful does not fit

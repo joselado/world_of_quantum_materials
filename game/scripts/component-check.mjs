@@ -3075,13 +3075,50 @@ async function runSuite(url, { list = false, names = null } = {}) {
         }
         if (peak < 0.02) problems.push(`battle:10 plays and is silent (peak ${peak.toFixed(4)})`);
       }
+      // One Modern score gives way to the next: the old one is still heard under
+      // the battle's opening and is gone later, and after the battle the world's
+      // piece goes on from a section and not from its first bar.
+      const now = () => music['active'];
+      const comes = async (key) => {
+        const by = performance.now() + 40000;
+        while (now()?.key !== key && performance.now() < by) await new Promise((r) => setTimeout(r, 20));
+        return now()?.key === key;
+      };
+      if (ctx.state === 'running') {
+        music.play('overworld:3');
+        if (!(await comes('overworld:3'))) problems.push('overworld:3 never began');
+        else {
+          const world = now();
+          const score = modernScore('overworld:3');
+          const beat = world.beat;
+          world.beat = () => score.sections[2] + 1;
+          music.play('battle:3');
+          if (!(await comes('battle:3'))) problems.push('battle:3 never began');
+          else {
+            const from = ctx.currentTime;
+            const levels = [];
+            while (ctx.currentTime < from + 1.4) {
+              levels.push([ctx.currentTime - from, world.fall.gain.value]);
+              await new Promise((r) => setTimeout(r, 20));
+            }
+            const half = levels.filter(([t]) => t < 0.4).pop();
+            if (!(half[1] > 0.5)) problems.push(`the world's music is cut off as a battle begins (${half[1].toFixed(2)} of it left after ${half[0].toFixed(2)} s)`);
+            const last = levels.pop();
+            if (last[1] > 0.01) problems.push(`the world's music goes on under a battle (${last[1].toFixed(2)} of it left after ${last[0].toFixed(2)} s)`);
+            world.beat = beat;
+            music.play('overworld:3');
+            if (!(await comes('overworld:3'))) problems.push('overworld:3 never came back');
+            else if (Math.abs(now().beat() - score.sections[2]) > 2) problems.push(`after a battle the world's music goes on from beat ${now().beat().toFixed(1)}, not from ${score.sections[2]}`);
+          }
+        }
+      }
       dest.disconnect(analyser);
       music.setStyle(before.style);
       if (before.wanted) music.play(before.wanted);
       return problems;
     });
     if (problems.length) return { pass: false, detail: problems.join(' | ') };
-    return { pass: true, detail: '20 scores arranged, the last battle played' };
+    return { pass: true, detail: '20 scores arranged, the last battle played, a world left for a battle and taken up again' };
   }
 
   // The short sounds of the interface: each one is heard, none is louder than the
@@ -3397,13 +3434,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
   const PHONE = { width: 844, height: 390, deviceScaleFactor: 2, hasTouch: true, isMobile: true, isLandscape: true };
   const LEAST_TARGET = 41;
   const LEAST_TEXT = 14;
-  // Runs `fn` with `page` standing for a phone, which every helper then drives.
-  async function onPhone(fn) {
+  const TABLET = { ...PHONE, width: 1024, height: 768 };
+  // Runs `fn` with `page` standing for a phone, or for the handheld of another
+  // shape, which every helper then drives.
+  async function onPhone(fn, shape = PHONE) {
     const desk = page;
     await wirePage();
     const phone = page;
     try {
-      await phone.setViewport(PHONE);
+      await phone.setViewport(shape);
       await phone.goto(GAME_URL);
       if (!(await until(() => window.__game && window.__game.scene.isActive('Title'), null, 60000))) return { pass: false, detail: 'the game never opened on the phone' };
       return await fn();
@@ -3517,6 +3556,240 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
       return { pass: true, detail: `the title, the Lab and ${names.length} panels hold for a finger` };
     });
+  }
+
+  // The Settings panel's plates as they stand: the middle of each on the page,
+  // the row it belongs to and whether it is the chosen one.
+  const settingsPlates = () =>
+    page.evaluate(async () => {
+      const { PLATE_CHOSEN } = await import('/src/ui/theme.ts');
+      const c = window.__game.canvas.getBoundingClientRect();
+      const k = c.width / window.__game.scale.gameSize.width;
+      const texts = window.__game.scene.getScene('Hub').dialogueContainer.list.filter((o) => typeof o.text === 'string');
+      const names = texts.filter((o) => !o.input && o.style.color === '#ffffff');
+      return texts
+        .filter((o) => o.input?.enabled)
+        .map((o) => {
+          const b = o.getBounds();
+          const row = names.filter((n) => n.y <= o.y + 1).pop();
+          return { text: o.text, row: row?.text ?? null, chosen: o.style.backgroundColor === PLATE_CHOSEN, x: c.left + b.centerX * k, y: c.top + b.centerY * k };
+        });
+    });
+
+  // Every value of every setting, pressed by a finger: its plate is the lit
+  // one afterwards, the save holds it, and what it governs has followed.
+  async function testEverySetting(shape) {
+    return onPhone(async () => {
+      if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+      // What each row writes, and the values its plates stand for.
+      const rows = await page.evaluate(async () => {
+        const d = await import('/src/data/settings.ts');
+        const of = (key, presets) => ({ key, values: presets.map((p) => p.value), labels: presets.map((p) => p.label) });
+        window.__qmMusic = (await import('/src/audio/music.ts')).music;
+        window.__qmMusic.getSfxBus();
+        const hub = window.__game.scene.getScene('Hub');
+        hub.closeDialogue();
+        (await import('/src/scenes/panels/hubStations.ts')).showSettingsPanel(hub);
+        return {
+          Difficulty: of('difficultyTier', d.DIFFICULTY_TIER_PRESETS),
+          'Enemy Density': of('encounterDensity', d.DENSITY_PRESETS),
+          'World Size': of('worldSize', d.WORLD_SIZE_PRESETS),
+          'Story Screens': of('storyScreensEnabled', d.ON_OFF_PRESETS),
+          'Text Length': of('storyLength', d.STORY_LENGTH_PRESETS),
+          'Tutorial Tips': of('tutorialTipsEnabled', d.ON_OFF_PRESETS),
+          'Text Size': of('fontScale', d.FONT_SCALE_PRESETS),
+          'Touch Controls': of('touchControls', d.TOUCH_CONTROLS_PRESETS),
+          'Music Style': of('musicStyle', d.MUSIC_STYLE_PRESETS),
+          'Music Volume': of('musicVolume', d.MUSIC_VOLUME_PRESETS),
+          'Effects Volume': of('sfxVolume', d.SFX_VOLUME_PRESETS),
+          tabs: d.SETTINGS_CATEGORIES.map((c) => c.label),
+        };
+      });
+      const problems = [];
+      const seen = new Set();
+      let pressed = 0;
+      const press = async (find) => {
+        await settle(2);
+        await game.pressable(page);
+        const at = (await settingsPlates()).find(find);
+        if (!at) return null;
+        await page.touchscreen.tap(at.x, at.y);
+        await settle(2);
+        pressed += 1;
+        return at;
+      };
+      for (const tab of rows.tabs) {
+        if (!(await press((p) => p.text === tab && p.row === null))) problems.push(`no "${tab}" to press`);
+        const here = [...new Set((await settingsPlates()).filter((p) => p.row && p.text !== 'Close').map((p) => p.row))];
+        for (const row of here) {
+          seen.add(row);
+          // The language draws the room anew and full screen asks the browser:
+          // each has its own test.
+          if (row === 'Language' || row === 'Full Screen') continue;
+          const what = rows[row];
+          if (!what) {
+            problems.push(`"${row}" is a setting this test does not know`);
+            continue;
+          }
+          // The one that is on already comes last, so every press is a change.
+          const order = [...what.labels.keys()];
+          const now = await page.evaluate((key) => window.__game.registry.get(key), what.key);
+          order.sort((a, b) => (what.values[a] === now) - (what.values[b] === now));
+          for (const i of order) {
+            const [label, value] = [what.labels[i], what.values[i]];
+            if (!(await press((p) => p.row === row && p.text === label))) {
+              problems.push(`${row} has no "${label}"`);
+              continue;
+            }
+            const lit = (await settingsPlates()).filter((p) => p.row === row && p.chosen).map((p) => p.text);
+            if (lit.join() !== label) problems.push(`${row}: "${label}" was pressed and "${lit.join()}" is lit`);
+            const got = await page.evaluate(async (key) => {
+              const saved = (await import('/src/data/save.ts')).loadSave(!!window.__game.registry.get('superpositionMode'));
+              const m = window.__qmMusic;
+              const follows = { musicStyle: m['style'], musicVolume: m['musicVolume'], sfxVolume: m['sfxVolume'] };
+              return [window.__game.registry.get(key), saved[key], key in follows ? follows[key] : null];
+            }, what.key);
+            if (got[0] !== value || got[1] !== value) problems.push(`${row}: "${label}" left ${got[0]} in the game and ${got[1]} in the save`);
+            else if (got[2] !== null && got[2] !== value) problems.push(`${row}: "${label}" reached the sound as ${got[2]}`);
+          }
+        }
+      }
+      for (const row of [...Object.keys(rows).filter((r) => r !== 'tabs'), 'Language', 'Full Screen']) if (!seen.has(row)) problems.push(`"${row}" was in none of the groups`);
+
+      await press((p) => p.text === 'Presentation' && p.row === null);
+      for (const [label, id] of [['Suomi', 'fi'], ['English', 'en']]) {
+        await press((p) => p.text === label);
+        const arrived = await until(async (id) => {
+          const hub = window.__game.scene.getScene('Hub');
+          return (await import('/src/i18n/index.ts')).language() === id && window.__game.scene.isActive('Hub') && !!hub.dialogueContainer?.active;
+        }, id, 15000);
+        if (!arrived) problems.push(`"${label}" did not change the language`);
+        await settle(6);
+      }
+      if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
+      return { pass: true, detail: `${seen.size} settings, ${pressed} presses of a finger, each one kept` };
+    }, shape);
+  }
+
+  // Full screen on a phone and on a tablet: by the button beside the picture
+  // and by the row in Settings, both with a real touch, since a browser grants
+  // it to nothing else. The button hides no other one on any shape of screen,
+  // and where the browser refuses, the player is told what to do instead.
+  async function testFullScreen() {
+    const problems = [];
+    const state = () => page.evaluate(() => [!!document.fullscreenElement, window.__game.scale.isFullscreen, !!document.getElementById('fullscreen-help')].map(Number).join(''));
+    const becomes = (want) => until((want) => [!!document.fullscreenElement, window.__game.scale.isFullscreen, !!document.getElementById('fullscreen-help')].map(Number).join('') === want, want, 4000);
+    const tapOn = async (selector) => {
+      const at = await page.$eval(selector, (el) => {
+        const b = el.getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2, inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight, size: b.height };
+      });
+      if (!at.inside || at.size < 40) problems.push(`${selector} is out of the screen or too small`);
+      await page.touchscreen.tap(at.x, at.y);
+    };
+    const shapes = { 'a phone': PHONE, 'a phone of 16 by 9': { ...PHONE, width: 640, height: 360 }, 'a tablet': TABLET, 'a wide tablet': { ...TABLET, width: 1280, height: 800 } };
+    const failed = await (async () => {
+      for (const [name, shape] of Object.entries(shapes)) {
+        const got = await onPhone(async () => {
+          if (!(await until(() => !!document.getElementById('fullscreen'), null, 5000))) return { pass: false, detail: `${name} has no button for full screen` };
+          // Puppeteer lends the page a gesture with everything it runs there, so
+          // the browser's own refusal is made here: full screen is granted to
+          // the end of a touch and not to its beginning.
+          await page.evaluate(() => {
+            const own = Element.prototype.requestFullscreen;
+            Element.prototype.requestFullscreen = function (...args) {
+              return /^(touchend|pointerup|click)$/.test(window.event?.type) ? own.apply(this, args) : Promise.reject(new TypeError('no gesture'));
+            };
+          });
+          for (const want of ['110', '000']) {
+            await tapOn('#fullscreen');
+            if (!(await becomes(want))) problems.push(`${name}: the button left ${await state()}, expected ${want}`);
+          }
+          if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+          // Where the picture fills the screen the button lies over its corner.
+          const hidden = await page.evaluate(async () => {
+            const { LAB_STATIONS } = await import('/src/scenes/panels/hubStations.ts');
+            const { SETTINGS_CATEGORIES } = await import('/src/data/settings.ts');
+            const hub = window.__game.scene.getScene('Hub');
+            const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
+            const settings = LAB_STATIONS.find((st) => st.label === 'Settings');
+            const panels = {
+              Lab: () => {},
+              Qumatex: () => hub['showMaterialdex'](),
+              ...Object.fromEntries(LAB_STATIONS.filter((st) => st !== settings).map((st) => [st.label, () => st.onClick(hub)])),
+              ...Object.fromEntries(SETTINGS_CATEGORIES.map(({ id }) => [`Settings ${id}`, () => ((hub.settingsCategory = id), settings.onClick(hub))])),
+              ...Object.fromEntries(guardians.map((g) => [g.id, () => g.open(hub)])),
+            };
+            const f = document.getElementById('fullscreen').getBoundingClientRect();
+            const c = window.__game.canvas.getBoundingClientRect();
+            const k = c.width / window.__game.scale.gameSize.width;
+            const out = [];
+            for (const [panel, open] of Object.entries(panels)) {
+              hub.closeDialogue();
+              open();
+              const walk = (list) => {
+                for (const o of list) {
+                  if (!o.visible) continue;
+                  if (o.list) walk(o.list);
+                  else if (o.input?.enabled && typeof o.text === 'string') {
+                    const b = o.getBounds();
+                    if (c.left + b.right * k > f.left && c.left + b.left * k < f.right && c.top + b.top * k < f.bottom && c.top + b.bottom * k > f.top) out.push(`"${o.text}" of ${panel}`);
+                  }
+                }
+              };
+              walk(hub.dialogueContainer ? hub.dialogueContainer.list : hub.children.list);
+            }
+            hub.closeDialogue();
+            return out;
+          });
+          if (hidden.length) problems.push(`${name}: the button lies over ${hidden.slice(0, 4).join(', ')}`);
+
+          await page.evaluate(() => {
+            const hub = window.__game.scene.getScene('Hub');
+            hub.settingsCategory = 'presentation';
+            return import('/src/scenes/panels/hubStations.ts').then((m) => m.showSettingsPanel(hub));
+          });
+          const pick = async (label) => {
+            await settle(3);
+            await game.pressable(page);
+            const at = (await settingsPlates()).find((p) => p.row === 'Full Screen' && p.text === label);
+            if (!at) return void problems.push(`${name}: Settings has no Full Screen "${label}"`);
+            await page.touchscreen.tap(at.x, at.y);
+          };
+          for (const [label, want] of [['On', '110'], ['Off', '000']]) {
+            await pick(label);
+            if (!(await becomes(want))) problems.push(`${name}: "${label}" in Settings left ${await state()}, expected ${want}`);
+            await settle(3);
+            const lit = (await settingsPlates()).filter((p) => p.row === 'Full Screen' && p.chosen).map((p) => p.text).join();
+            if (lit !== label) problems.push(`${name}: "${lit}" is lit after "${label}"`);
+          }
+          // An app around a WebView that never answers.
+          await page.evaluate(() => {
+            const own = Element.prototype.requestFullscreen;
+            Element.prototype.requestFullscreen = () => new Promise(() => {});
+            window.__qmAnswers = () => (Element.prototype.requestFullscreen = own);
+          });
+          await tapOn('#fullscreen');
+          if (!(await becomes('001'))) problems.push(`${name}: nothing is said where the browser does not answer`);
+          else await tapOn('#fullscreen-help button');
+          await page.evaluate(() => window.__qmAnswers());
+          // An iPhone.
+          await page.evaluate(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
+          await tapOn('#fullscreen');
+          if (!(await becomes('001'))) problems.push(`${name}: nothing is said where the browser has no full screen`);
+          else {
+            await tapOn('#fullscreen-help button');
+            if (!(await becomes('000'))) problems.push(`${name}: the note about full screen does not close`);
+          }
+          return { pass: true, detail: '' };
+        }, shape);
+        if (!got.pass) return got;
+      }
+      return null;
+    })();
+    if (failed) return failed;
+    if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` };
+    return { pass: true, detail: 'by the button and by Settings, on four shapes of screen' };
   }
 
   // Panels that rebuild under the pressing finger: the second press of a
@@ -3769,6 +4042,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: the title, the Lab and its panels', testPhoneLab);
   add('phone: a world, a battle and a finger', testPhonePlay);
   add('phone: panels that rebuild under the finger', testPanelsUnderTheFinger);
+  add('phone: every setting under a finger', () => testEverySetting(PHONE));
+  add('tablet: every setting under a finger', () => testEverySetting(TABLET));
+  add('phone and tablet: full screen', testFullScreen);
   add('screen: pictures after the window grows', testSharpAfterResize);
   add('screen: a golem at a fine scale', testGolemAtFineScale);
   add('webgl context loss/restore', testContextLossRecovery);

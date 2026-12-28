@@ -1493,9 +1493,6 @@ function assertLoopBeats(key: string, score: Score) {
 }
 for (const [key, score] of Object.entries(SCORES)) assertLoopBeats(key, score);
 
-// Fades between the previous track's session gain and a new one instead of
-// hard-cutting, so a long pad note doesn't ring on top of the next scene's
-// track and switching tracks never clicks.
 // The impulse response of the Modern soundtrack's hall: two seconds and a bit
 // of noise, different in each ear, that dies away and loses its highs as it
 // does. The numbers behind the noise are fixed, so the hall is the same one
@@ -1551,6 +1548,44 @@ const MODERN_LEVEL = 0.74;
 const HALL_RETURN = 0.9;
 const SCHEDULE_TICK_MS = 250;
 
+// How one score gives way to the next, in seconds: how long the old one takes
+// to go, how long the new one takes to come, and how long after being asked
+// for it begins. A Classic score is a few dry voices and is simply replaced. A
+// Modern one is an orchestra in a hall, and gone at once it sounds cut off, so
+// it recedes under the one that follows. A battle opens on its first stroke,
+// over the last of the world's music; a world comes back slowly from under the
+// battle's. The old score plays only the notes it has already been handed,
+// so nothing here may be longer than SCHEDULE_AHEAD_S less one tick.
+interface Fade {
+  out: number;
+  in: number;
+  lead: number;
+}
+const CLASSIC_FADE: Fade = { out: 0.15, in: 0.15, lead: 0.05 };
+const MODERN_TO_BATTLE: Fade = { out: 1, in: 0.1, lead: 0.12 };
+const MODERN_TO_WORLD: Fade = { out: 1.8, in: 1.4, lead: 0.12 };
+// The music switched off by hand.
+const MODERN_TO_SILENCE = 0.6;
+
+// The two sides of a crossfade, a quarter of a cosine each: the two scores
+// have nothing to do with each other, so it is their powers that add up, and
+// these keep the sum level from the beginning to the end.
+const FADE_STEPS = 64;
+const RISE = Float32Array.from({ length: FADE_STEPS + 1 }, (_, i) => Math.sin((i / FADE_STEPS) * (Math.PI / 2)));
+const FALL = Float32Array.from(RISE).reverse();
+FALL[FADE_STEPS] = 0;
+
+// The track that is sounding. The gain that brings it in, the one that takes
+// it out and the one duck() dips are three, so none of them has to know what
+// the others are in the middle of.
+interface Sounding extends Session {
+  key: string;
+  modern: ModernScore | null;
+  fall: GainNode;
+  // The beat of the score it is at.
+  beat: () => number;
+}
+
 class MusicEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -1565,7 +1600,9 @@ class MusicEngine {
   // since a buffer is built at its context's sample rate.
   private noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
   private driveCurve: Float32Array<ArrayBuffer> | null = null;
-  private active: Session | null = null;
+  private active: Sounding | null = null;
+  // The world's score a battle interrupted, and the beat it goes on from.
+  private left: { key: string; beat: number } | null = null;
   private impulses = new Map<number, AudioBuffer>(); // hallImpulse, by sample rate
   // Which request to play() is the latest: a Modern score that has to wait for
   // its samples starts only if nothing else was asked for meanwhile.
@@ -1644,23 +1681,26 @@ class MusicEngine {
     return this.driveCurve;
   }
 
-  // Fades the sounding track out and then unwires it from the graph. Silencing
-  // a session gain is not the same as removing it: it stays connected to
-  // master, and so does its whole ambience bus, whose delay feeds back into
-  // itself. The game switches score on every overworld-to-battle-and-back
-  // transition, so leaving them wired accumulates a few thousand nodes across a
-  // long session. Unwired comfortably after the 0.15s crossfade rather than
-  // immediately, because disconnecting before the ramp has reached zero would
-  // cut the outgoing echo tail dead, which is the one thing audible here.
-  private retireActive(ctx: AudioContext) {
+  // Fades the sounding track out, from the time `at` and over `seconds`, and
+  // then unwires it from the graph. Silencing a track is not the same as
+  // removing it: it stays connected to the bus, and so does its whole ambience
+  // bus, whose delay feeds back into itself. The game switches score on every
+  // overworld-to-battle-and-back transition, so leaving them wired accumulates
+  // a few thousand nodes across a long session. Unwired comfortably after the
+  // fade rather than at once, because disconnecting before it has reached zero
+  // would cut the outgoing echo tail dead, which is the one thing audible here.
+  private retireActive(at: number, seconds: number) {
     const session = this.active;
     if (!session) return;
     this.active = null;
-    const now = ctx.currentTime;
-    session.gain.gain.cancelScheduledValues(now);
-    session.gain.gain.setValueAtTime(session.gain.gain.value, now);
-    session.gain.gain.linearRampToValueAtTime(0, now + 0.15);
-    window.setTimeout(session.end, 300);
+    session.fall.gain.setValueCurveAtTime(FALL, at, seconds);
+    window.setTimeout(
+      () => {
+        session.end();
+        session.fall.disconnect();
+      },
+      (at - this.ctx!.currentTime + seconds) * 1000 + 150
+    );
   }
 
   // A short slapback delay with a darkened feedback loop -- the "hall" send
@@ -1668,13 +1708,12 @@ class MusicEngine {
   // worlds 7-10 use it, and so does the Modern echo, at a delay of its own)
   // for a soft reverb-like tail without a full convolution reverb. Built
   // fresh per play() call and its wet output
-  // routed into that same call's own `sessionGain` (`dest` here) rather
-  // than straight to master -- crossfading away from a track (play() on a
-  // new key, or setStyle() restarting the current one) ramps sessionGain to
-  // 0, and since the delay's feedback loop only ever reaches the speakers
-  // through that same gain, the outgoing track's echo tail is silenced
-  // along with everything else instead of ringing on into the next track.
-  // The same routing means duck() (which also only touches sessionGain)
+  // routed into that same call's own session gain (`dest` here) rather
+  // than straight to master -- the delay's feedback loop only ever reaches the
+  // speakers through that gain, so crossfading away from a track (play() on a
+  // new key, or setStyle() restarting the current one) takes its echo tail out
+  // along with everything else instead of letting it ring on into the next track.
+  // The same routing means duck() (which only touches the session gain)
   // ducks the wet tail along with the dry signal, as the player expects.
   private createAmbienceBus(ctx: BaseAudioContext, dest: GainNode, seconds = 0.19, feedbackGain = 0.28): GainNode {
     const input = ctx.createGain();
@@ -1866,12 +1905,13 @@ class MusicEngine {
     const asked = ++this.asked;
     if (!modern) {
       const score = SCORES[which];
-      this.begin(ctx, score.bpm, score.loopBeats, 0, (gain) => this.classicSession(ctx, score, gain));
+      this.left = null;
+      this.begin(ctx, which, score, null, 0, (gain) => this.classicSession(ctx, score, gain));
       return;
     }
     const start = () => {
       if (asked !== this.asked) return;
-      this.begin(ctx, modern.bpm, modern.loopBeats, modern.introBeats, (gain) => this.modernSession(ctx, modern, gain));
+      this.begin(ctx, which, modern, modern, this.entersAt(which), (gain) => this.modernSession(ctx, modern, gain));
       this.prepare(which);
     };
     // A score whose samples are still being made lets the track before it
@@ -1895,11 +1935,39 @@ class MusicEngine {
     void sampleBank.load(zones);
   }
 
-  // Crossfades from the track that is sounding to a new one, and keeps the new
-  // one going round. Its first `introBeats` are played once.
-  private begin(ctx: AudioContext, bpm: number, loopBeats: number, introBeats: number, open: (gain: GainNode) => Session) {
-    const now = ctx.currentTime;
-    this.retireActive(ctx);
+  // The beat a Modern score is entered at. A world whose music a battle
+  // interrupted goes on after it from the section it was nearest to, and
+  // everything else begins at the beginning: a walk with a battle every half
+  // minute would otherwise hear the same opening bars for as long as it lasts.
+  private entersAt(which: string): number {
+    const { left, active } = this;
+    this.left = null;
+    if (which.startsWith('battle:')) {
+      if (active?.modern && active.key.startsWith('overworld:')) {
+        const { sections, introBeats, loopBeats } = active.modern;
+        const beat = active.beat();
+        const nearest = [...sections, loopBeats].reduce((a, b) => (Math.abs(b - beat) < Math.abs(a - beat) ? b : a));
+        this.left = { key: active.key, beat: nearest === loopBeats ? introBeats : nearest };
+      }
+      return 0;
+    }
+    return left?.key === which ? left.beat : 0;
+  }
+
+  // Crossfades from the track that is sounding to a new one, entered at the
+  // beat `from`, and keeps the new one going round. The first `introBeats` of
+  // a Modern score are played once.
+  private begin(
+    ctx: AudioContext,
+    key: string,
+    { bpm, loopBeats }: { bpm: number; loopBeats: number },
+    modern: ModernScore | null,
+    from: number,
+    open: (gain: GainNode) => Session
+  ) {
+    const introBeats = modern?.introBeats ?? 0;
+    const old = this.active;
+    const fade = !modern && !old?.modern ? CLASSIC_FADE : key.startsWith('battle:') ? MODERN_TO_BATTLE : MODERN_TO_WORLD;
     // The outgoing track's own lookahead timer. It is already self-
     // terminating on the token check, but clearing it means the callback
     // never runs at all rather than running once to discover it is stale.
@@ -1908,12 +1976,18 @@ class MusicEngine {
       this.timer = null;
     }
 
+    const fall = ctx.createGain();
+    fall.connect(this.musicBus!);
+    const rise = ctx.createGain();
+    rise.gain.value = 0;
+    rise.connect(fall);
     const sessionGain = ctx.createGain();
-    sessionGain.gain.value = 0;
-    sessionGain.connect(this.musicBus!);
-    sessionGain.gain.linearRampToValueAtTime(1, now + 0.15);
+    sessionGain.connect(rise);
     const session = open(sessionGain);
-    this.active = session;
+    // Read once the graph is built, which takes a slow phone a moment.
+    const startAt = ctx.currentTime + fade.lead;
+    rise.gain.setValueCurveAtTime(RISE, startAt, old ? fade.in : CLASSIC_FADE.in);
+    this.retireActive(startAt, fade.out);
 
     const secPerBeat = 60 / bpm;
     const wholeSeconds = loopBeats * secPerBeat;
@@ -1921,6 +1995,11 @@ class MusicEngine {
     // intro would have ended.
     const loopSeconds = (loopBeats - introBeats) * secPerBeat;
     const token = ++this.stopToken;
+    const beat = () => {
+      const at = from + Math.max(0, ctx.currentTime - startAt) / secPerBeat;
+      return at < loopBeats ? at : introBeats + ((at - introBeats) % (loopBeats - introBeats));
+    };
+    this.active = { ...session, key, modern, fall, beat };
 
     // Notes are handed to the audio graph a little ahead of when they sound,
     // never a whole loop at a time. A scheduled note is a handful of live
@@ -1945,8 +2024,8 @@ class MusicEngine {
     // background tab) drops what it missed and carries on from the present,
     // still on the loop's own beat, rather than dumping the missed notes at
     // once with start times in the past.
-    let loopStart = ctx.currentTime + 0.05;
-    let scheduledTo = loopStart;
+    let loopStart = startAt - from * secPerBeat;
+    let scheduledTo = startAt;
     const scheduleAhead = () => {
       if (token !== this.stopToken) return;
       const now = ctx.currentTime;
@@ -2025,7 +2104,8 @@ class MusicEngine {
       window.clearTimeout(this.timer);
       this.timer = null;
     }
-    if (this.ctx) this.retireActive(this.ctx);
+    this.left = null;
+    if (this.ctx) this.retireActive(this.ctx.currentTime, this.active?.modern ? MODERN_TO_SILENCE : CLASSIC_FADE.out);
   }
 
   resume() {

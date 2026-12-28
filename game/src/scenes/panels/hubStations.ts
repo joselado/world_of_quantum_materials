@@ -7,7 +7,7 @@ import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget } from '../../ui/text';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { forFinger, notePx } from '../../ui/touch';
-import { fullscreenAvailable, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
+import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
 import { storyLog, storyLogIndex } from '../../data/storyLog';
@@ -1019,7 +1019,7 @@ export function showStoryLog(scene: HubScene) {
 // would scale further but would hide every unselected setting's current value
 // behind a row, which is the one thing this panel exists to show.
 //
-// The twelve settings (eleven where the browser has no fullscreen API) and what
+// The thirteen settings (twelve where full screen is not offered) and what
 // reads them -- Gameplay: difficulty tier (DIFFICULTY_TIER_PRESETS,
 // data/balance.ts's DIFFICULTY_MULTIPLIERS applied to enemyStatsForWorld),
 // wild-encounter density (DENSITY_PRESETS, read by OverworldScene.generateMap
@@ -1029,7 +1029,7 @@ export function showStoryLog(scene: HubScene) {
 // and text length (STORY_LENGTH_PRESETS, read by every `...For(length)` text
 // reader data/settings.ts's StoryLength comment lists). Presentation: text size (FONT_SCALE_PRESETS, read
 // live by every fontPx() call), full screen (ON_OFF_PRESETS over ui/
-// fullscreen.ts's live scale-manager state, the one row with no save field
+// fullscreen.ts's live state, the one row with no save field
 // behind it), touch controls (TOUCH_CONTROLS_PRESETS, the overworld's on-screen
 // walking arrows). Sound: music style (MUSIC_STYLE_PRESETS, which of the two
 // soundtracks MusicEngine draws from), and the volumes of the music and of the
@@ -1149,9 +1149,9 @@ export function showSettingsPanel(scene: HubScene) {
   const tier = DIFFICULTY_TIER_PRESETS[difficultyTierIndex(registry)].value;
   const size = WORLD_SIZE_PRESETS[worldSizeIndex(registry)].value;
   const touch = TOUCH_CONTROLS_PRESETS[touchControlsIndex(registry)].value;
-  // Asked of the scale manager, not the registry: fullscreen is the one row
+  // Asked of the browser, not the registry: fullscreen is the one row
   // with no save field behind it (ui/fullscreen.ts's own comment for why).
-  const fullscreen = isFullscreen(scene);
+  const fullscreen = isFullscreen();
 
   const tips = tutorialTipsEnabled(registry);
   const storyScreens = storyScreensEnabled(registry);
@@ -1205,15 +1205,15 @@ export function showSettingsPanel(scene: HubScene) {
         },
       })),
     },
-    // Offered only where the browser has the API at all -- an iPhone browser
-    // has no fullscreen to give, and a row whose values do nothing is worse
-    // than a row that isn't there.
-    ...(fullscreenAvailable(scene)
+    // On a phone or a tablet whose browser has no fullscreen to give, On says
+    // how else to fill the screen. A desktop browser without it gets no row,
+    // since a row whose values do nothing is worse than a row that isn't there.
+    ...(fullscreenOffered()
       ? [
           {
             category: 'presentation' as const,
             label: 'Full Screen',
-            when: isHandheldDevice() ? 'The game fills the screen. Immediately.' : 'The game fills the screen. Press F anywhere. Immediately.',
+            when: isHandheldDevice() ? 'The game fills the screen. The button in the corner does the same. Immediately.' : 'The game fills the screen. Press F anywhere. Immediately.',
             options: ON_OFF_PRESETS.map((p) => ({
               label: p.label,
               selected: p.value === fullscreen,
@@ -1221,7 +1221,7 @@ export function showSettingsPanel(scene: HubScene) {
               // the request a tick later, so the panel redraws on its
               // ENTER_FULLSCREEN/LEAVE_FULLSCREEN event instead (below).
               onPick: () => {
-                if (p.value !== fullscreen) toggleFullscreen(scene);
+                if (p.value !== isFullscreen()) toggleFullscreen();
               },
               onRelease: true,
             })),
@@ -1397,13 +1397,13 @@ export function showSettingsPanel(scene: HubScene) {
   const panel = addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 
-  // The Full Screen row draws Phaser's own state rather than a saved value,
+  // The Full Screen row draws the browser's state rather than a saved value,
   // and that state moves without the panel: the request resolves a tick after
   // the click, Esc leaves fullscreen on its own, and F works while the panel
   // is open. So the redraw hangs off the browser's own events, which is what
   // keeps the gold plate on the value the player is actually in. Torn down
   // with the container, so a closed panel leaves nothing listening.
-  if (fullscreenAvailable(scene)) {
+  if (fullscreenOffered()) {
     const redraw = () => {
       if (scene.dialogueContainer !== container) return;
       showSettingsPanel(scene);

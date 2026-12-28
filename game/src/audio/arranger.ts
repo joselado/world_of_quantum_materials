@@ -42,6 +42,7 @@ export interface ModernScore {
   bpm: number;
   introBeats: number; // played once, before the part that loops
   loopBeats: number; // the length of every track, the intro included
+  sections: number[]; // the beat each section begins on
   tracks: VoiceTrack[];
 }
 
@@ -285,6 +286,7 @@ export function arrange(cfg: {
   }
   let loopBeats = 0;
   let introBeats = 0;
+  const sections: number[] = [];
   cfg.sections.forEach((section, index) => {
     const bars = section.chords.trim().split(/\s+/).map((bar) => bar.split(',').map(parseChord));
     const beats = bars.length * meter;
@@ -303,10 +305,11 @@ export function arrange(cfg: {
       }
       track.notes.push(...notes);
     }
+    sections.push(loopBeats);
     loopBeats += beats;
     if (index < (cfg.introSections ?? 0)) introBeats += beats;
   });
-  return { bpm: cfg.bpm, introBeats, loopBeats, tracks: [...tracks.values()].filter((t) => t.notes.some((note) => note.midi !== null)) };
+  return { bpm: cfg.bpm, introBeats, loopBeats, sections, tracks: [...tracks.values()].filter((t) => t.notes.some((note) => note.midi !== null)) };
 }
 
 // Every sample a score plays from.

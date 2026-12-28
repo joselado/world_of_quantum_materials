@@ -904,7 +904,12 @@ game/src/
                                   the live engine's context and timers are not involved.
                                   play() opens a Session (classicSession/modernSession: the
                                   graph of one track, its schedule() and its end()), and
-                                  begin() crossfades to it and loops it. A Modern score whose
+                                  begin() crossfades to it and loops it. A Classic score is
+                                  replaced in 0.15 s; a Modern one recedes under the next
+                                  (MODERN_TO_BATTLE, MODERN_TO_WORLD), each track having a gain
+                                  that brings it in, one that takes it out and the one duck()
+                                  dips. entersAt() lets a world's Modern score go on after a
+                                  battle from the section it was nearest to. A Modern score whose
                                   samples are not ready lets the track before it play on until
                                   they are; prepare() then has the samples of the world's
                                   battle and of the Lab made ahead, and lets go of the rest.
@@ -1162,10 +1167,15 @@ game/src/
                                    a scene has taken the place of another in which the buttons
                                    that spend, answer or leave take no press, against the second
                                    press of a double click (see "The press grace" below)
-    fullscreen.ts                 fullscreenAvailable()/isFullscreen()/toggleFullscreen()/
-                                   installFullscreenKey() -- the only place the browser's
-                                   Fullscreen API is reached from, so the Settings row and the
-                                   F key read and move one state. No save field: a browser
+    fullscreen.ts                 fullscreenAvailable()/fullscreenOffered()/isFullscreen()/
+                                   toggleFullscreen()/installFullscreenKey()/
+                                   installFullscreenButton() -- the only place the browser's
+                                   Fullscreen API is reached from, so the Settings row, the
+                                   F key and the button on a handheld's screen read and move one
+                                   state. It sends the whole page and not Phaser's own box, so the
+                                   canvas never moves inside a touch and what stands beside
+                                   it stays; where a handheld's browser refuses or does not answer,
+                                   showHelp() says how else to fill the screen. No save field: a browser
                                    grants fullscreen only inside a user gesture, so a persisted
                                    value could not be restored at boot (see "Lab stations and
                                    settings" below)
@@ -2340,7 +2350,8 @@ reaches the Lab (as does clicking the Lab hint in the world's bottom-right corne
 `Left`/`Right` page the battle move menu, and `F` fills the screen or leaves it again
 (`ui/fullscreen.ts`'s `installFullscreenKey`, called from all four scenes' `create()`, so the
 key works wherever the player is). Muting is a Settings row rather than a key, so that
-it persists with the rest of a player's preferences; full screen is both a key and a row,
+it persists with the rest of a player's preferences; full screen is a key, a row and, on a phone
+or a tablet, a button of the page beside the canvas (`installFullscreenButton`, once, `main.ts`),
 since it is the one preference a browser will not let the game restore for itself.
 Every one-shot key is bound through `ui/keys.ts`'s `onKeyPress(scene, key, action)`, which drops
 the browser's own auto-repeat: Phaser drops it only for a key it holds a Key object for as
