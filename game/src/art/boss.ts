@@ -163,8 +163,11 @@ export function makeBossIcon(scene: Phaser.Scene, size: number, color: number, v
   return container;
 }
 
-// Has a golem's pictures made before it is put anywhere (the form The Adapted
-// is about to take, while the glow that hides the change still rises).
-export function paintBossAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned?: number) {
-  paintAhead(scene, color, variant, learned);
+// Has a golem's pictures made before it is put anywhere, a few milliseconds in
+// every frame: the form The Adapted is about to take, while the glow that hides
+// the change still rises, and the rival at the far end of a world. The answer says
+// whether they are done.
+const AHEAD_MS = 4;
+export function paintBossAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned?: number, ms = AHEAD_MS): () => boolean {
+  return paintAhead(scene, color, variant, learned, ms);
 }

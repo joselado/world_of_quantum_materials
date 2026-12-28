@@ -120,5 +120,18 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
     network: true,
+    finish: keepsNetwork,
   };
+}
+
+// In the smallest world the islands of two lanes can grow into one another, and
+// the passes then leave a road with bays of what was a network. Several lanes
+// have to be open side by side on a quarter of the rows, or the map is rolled
+// again.
+function keepsNetwork({ walkable, start, goal }: GeneratedMap): boolean {
+  let several = 0;
+  for (let y = goal.y; y <= start.y; y++) {
+    if (walkable[y].filter((open, x) => open && !walkable[y][x - 1]).length > 1) several++;
+  }
+  return several >= (start.y - goal.y + 1) / 4;
 }

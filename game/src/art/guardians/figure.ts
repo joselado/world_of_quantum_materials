@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { killTweensDeep } from '../crystals';
 import { displayScale, repaintWhenSharper } from '../displayScale';
 import { addPaintedTexture } from '../paintedTexture';
 import { css, type Ctx, type Pt } from './light';
@@ -49,7 +50,7 @@ export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, p
     const wanted = BOX.size * scale * Math.max(1, displayScale());
     const px = (Math.min(512, Math.max(64, 2 ** Math.ceil(Math.log2(wanted * 0.9)))) * box.size) / BOX.size;
     const key = `guardian-${name}-${px}`;
-    if (!scene.textures.exists(key)) {
+    const make = () =>
       addPaintedTexture(
         scene.textures,
         key,
@@ -88,6 +89,10 @@ export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, p
         },
         { mips: true }
       );
+    if (!scene.textures.exists(key)) {
+      // A figure built only for its layers: they are painted in their turn.
+      if (asked) return void asked.push(() => scene.textures.exists(key) || make());
+      make();
     }
     image.setTexture(key).setOrigin(-box.x / box.size, -box.y / box.size).setScale((box.size * scale) / px);
   };
@@ -95,6 +100,27 @@ export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, p
   repaintWhenSharper(image, show);
   if (additive) image.setBlendMode(Phaser.BlendModes.ADD);
   return image;
+}
+
+// Has the layers of the figures painted before they are needed, one of them in
+// a frame. `next` hands over the figures one after another, built at the size
+// they will be shown at, and undefined after the last.
+let asked: (() => void)[] | null = null;
+export function paintFiguresAhead(scene: Phaser.Scene, next: () => ((scene: Phaser.Scene) => Phaser.GameObjects.Container) | undefined) {
+  const layers: (() => void)[] = [];
+  const paint = () => {
+    const layer = layers.shift();
+    if (layer) return layer();
+    const build = next();
+    if (!build) return void scene.events.off(Phaser.Scenes.Events.UPDATE, paint);
+    asked = layers;
+    const figure = build(scene);
+    asked = null;
+    killTweensDeep(scene, figure);
+    figure.destroy(true);
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, paint);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, paint));
 }
 
 // A layer that has to turn about a point of the figure: the image inside a

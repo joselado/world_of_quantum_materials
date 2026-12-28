@@ -98,41 +98,42 @@ function line(ctx: CanvasRenderingContext2D, points: Pt[]) {
 }
 
 // The dark of the field, which goes behind the body: thickest in the gaps,
-// with a violet edge that shows it against a dark land as well.
-export function paintAuraDark(ctx: CanvasRenderingContext2D, pieces: CutPiece[], texels: number) {
-  blurred(ctx, texels, rgba(AURA_LIGHT, 0.62), 0.17, (on) => mass(on, pieces, 0.09, 1));
-  blurred(ctx, texels, rgba(AURA_DARK, 0.9), 0.08, (on) => mass(on, pieces, 0.07, 0.88));
-  blurred(ctx, texels, rgba(AURA_DARK, 0.9), 0.05, (on) => mass(on, pieces, 0.02, 0));
+// with a violet edge that shows it against a dark land as well. One layer over
+// the other, since each is a step of its own for a golem painted ahead (atlas.ts).
+export const AURA_DARK_LAYERS: ((ctx: CanvasRenderingContext2D, pieces: CutPiece[], texels: number) => void)[] = [
+  (ctx, pieces, texels) => blurred(ctx, texels, rgba(AURA_LIGHT, 0.62), 0.17, (on) => mass(on, pieces, 0.09, 1)),
+  (ctx, pieces, texels) => blurred(ctx, texels, rgba(AURA_DARK, 0.9), 0.08, (on) => mass(on, pieces, 0.07, 0.88)),
+  (ctx, pieces, texels) => blurred(ctx, texels, rgba(AURA_DARK, 0.9), 0.05, (on) => mass(on, pieces, 0.02, 0)),
   // Gone at the ground, where the shadow alone has to be the darkest thing.
-  framed(ctx, texels, () => {
+  (ctx, _pieces, texels) => framed(ctx, texels, () => {
     const fade = ctx.createLinearGradient(0, GOLEM_SOLE - 0.22, 0, GOLEM_SOLE + 0.02);
     fade.addColorStop(0, 'rgba(0,0,0,0)');
     fade.addColorStop(1, 'rgba(0,0,0,1)');
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = fade;
     ctx.fillRect(AURA_BOX.x, GOLEM_SOLE - 0.22, AURA_BOX.w, AURA_BOX.h);
-  });
-}
+  }),
+];
 
-// The strands of light in it, one of a few drawings that take turns.
-export function paintAuraStrands(ctx: CanvasRenderingContext2D, texels: number, rand: () => number) {
+// The strands of light across one of its gaps (LINKS), in one of a few drawings
+// that take turns.
+export function paintAuraStrand(ctx: CanvasRenderingContext2D, texels: number, rand: () => number, link: number) {
   framed(ctx, texels, () => {
-    for (const [x0, y0, x1, y1] of LINKS) {
-      const len = Math.hypot(x1 - x0, y1 - y0);
-      const [nx, ny] = [-(y1 - y0) / len, (x1 - x0) / len];
-      for (let k = 0; k < 4; k++) {
-        const spread = (k - 1.5) * 0.085;
-        const points = Array.from({ length: 7 }, (_, i): Pt => {
-          const t = i / 6;
-          // Apart in the middle, where the gap is, and together at the ends.
-          const off = Math.sin(t * Math.PI) * spread + (rand() - 0.5) * 0.06;
-          return { x: x0 + (x1 - x0) * t + nx * off, y: y0 + (y1 - y0) * t + ny * off };
-        });
-        for (const [width, color, alpha] of [[0.1, AURA_LIGHT, 0.2], [0.044, AURA_LIGHT, 0.6], [0.016, 0xf2e4ff, 1]] as const) {
-          ctx.strokeStyle = rgba(color, alpha);
-          ctx.lineWidth = width;
-          line(ctx, points);
-        }
+    const [x0, y0, x1, y1] = LINKS[link];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const [nx, ny] = [-(y1 - y0) / len, (x1 - x0) / len];
+    for (let k = 0; k < 4; k++) {
+      const spread = (k - 1.5) * 0.085;
+      const points = Array.from({ length: 7 }, (_, i): Pt => {
+        const t = i / 6;
+        // Apart in the middle, where the gap is, and together at the ends.
+        const off = Math.sin(t * Math.PI) * spread + (rand() - 0.5) * 0.06;
+        return { x: x0 + (x1 - x0) * t + nx * off, y: y0 + (y1 - y0) * t + ny * off };
+      });
+      for (const [width, color, alpha] of [[0.1, AURA_LIGHT, 0.2], [0.044, AURA_LIGHT, 0.6], [0.016, 0xf2e4ff, 1]] as const) {
+        ctx.strokeStyle = rgba(color, alpha);
+        ctx.lineWidth = width;
+        line(ctx, points);
       }
     }
   });

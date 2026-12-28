@@ -127,13 +127,28 @@ function hash(a: number, b: number, seed: number): number {
   return s - Math.floor(s);
 }
 
-// Smooth noise, -1 to 1, with one feature about every tile of `x`, `y`.
-function noise(x: number, y: number, seed: number): number {
-  const [ix, iy] = [Math.floor(x), Math.floor(y)];
-  const [fx, fy] = [x - ix, y - iy];
-  const [u, v] = [fx * fx * fx * (fx * (fx * 6 - 15) + 10), fy * fy * fy * (fy * (fy * 6 - 15) + 10)];
-  const [a, b, c, d] = [hash(ix, iy, seed), hash(ix + 1, iy, seed), hash(ix, iy + 1, seed), hash(ix + 1, iy + 1, seed)];
-  return 2 * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) - 1;
+// Smooth noise, -1 to 1, with one feature about every tile of `x`, `y`. A field is
+// read along the rows of the land, many times in the same square of the noise, so
+// the four corners of the last square are kept.
+function noiseOf(seed: number): (x: number, y: number) => number {
+  let [cx, cy, a, b, c, d] = [NaN, NaN, 0, 0, 0, 0];
+  return (x, y) => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    if (ix !== cx || iy !== cy) {
+      cx = ix;
+      cy = iy;
+      a = hash(ix, iy, seed);
+      b = hash(ix + 1, iy, seed);
+      c = hash(ix, iy + 1, seed);
+      d = hash(ix + 1, iy + 1, seed);
+    }
+    const fx = x - ix;
+    const fy = y - iy;
+    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+    const v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    return 2 * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) - 1;
+  };
 }
 
 // The colour of a world's high ground, seen from its neighbour as well.
@@ -196,15 +211,16 @@ export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbou
   const sea = theme === 'coast' || plan.seaFrom !== null ? distances(seaCorners(plan, w, h, cols), w, h) : null;
   const into = distances(core, w, h);
 
+  const [swell, dunes, hills, knolls, shores, outline] = [0, 5, 11, 23, 31, 41].map((k) => noiseOf(seed + k));
   // The height of one kind of land at a corner.
   const landAt = (form: Landform, k: number, x: number, y: number): number => {
-    let v = form.swell * noise(x / form.swellTiles, y / form.swellTiles, seed);
-    if (form.dunes && into[k] > 0) v += form.dunes * smooth((into[k] - 0.5) / 3.5) * (0.55 + 0.45 * noise(x / 6, y / 6, seed + 5));
+    let v = form.swell * swell(x / form.swellTiles, y / form.swellTiles);
+    if (form.dunes && into[k] > 0) v += form.dunes * smooth((into[k] - 0.5) / 3.5) * (0.55 + 0.45 * dunes(x / 6, y / 6));
     if (form.hills && out[k] > 0) {
-      const big = noise(x / form.hillTiles, y / form.hillTiles, seed + 11);
-      const small = noise((2.3 * x) / form.hillTiles, (2.3 * y) / form.hillTiles, seed + 23);
+      const big = hills(x / form.hillTiles, y / form.hillTiles);
+      const small = knolls((2.3 * x) / form.hillTiles, (2.3 * y) / form.hillTiles);
       const shape = (1 - form.ridge) * big + form.ridge * (1 - 2 * Math.abs(big)) + 0.32 * small;
-      const shore = form.shore * (1 + 0.45 * noise(x / 8, y / 8, seed + 31));
+      const shore = form.shore * (1 + 0.45 * shores(x / 8, y / 8));
       const far = smooth((out[k] - shore) / form.reach) * (sea ? smooth((sea[k] - 1) / 8) : 1);
       // Near the road as many hollows as hills, and the land rising as a whole
       // away from it.
@@ -241,7 +257,7 @@ export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbou
     for (let i = Math.max(0, Math.floor(hx - HILL_ASIDE - x0)); i < Math.min(w, hx + HILL_ASIDE + 2 - x0); i++) {
       const k = j * w + i;
       const [x, y] = [x0 + i - hx, y0 + j - hy];
-      const r = Math.hypot(x / HILL_ASIDE, y / (y > 0 ? HILL_BEFORE : HILL_BEYOND)) * (1 + 0.14 * noise((x + hx) / 4, (y + hy) / 4, seed + 41));
+      const r = Math.hypot(x / HILL_ASIDE, y / (y > 0 ? HILL_BEFORE : HILL_BEYOND)) * (1 + 0.14 * outline((x + hx) / 4, (y + hy) / 4));
       let up = HILL_HEIGHT * (1 - smooth((r - 0.16) / 0.84));
       if (off) up *= smooth(off[k] / 3);
       if (theme === 'canyon') up *= smooth(into[k] / 2.5);

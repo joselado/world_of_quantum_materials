@@ -344,7 +344,8 @@ game/src/
                                   `finish` is a shape's own last step on the finished grid, for what
                                   it says about its tiles. Both travel with the shape, so World 10
                                   runs them for whatever it borrows: world6.ts's finishWorld6Map
-                                  settles the sea, and world3.ts's finishWorld3Map gives every
+                                  settles the sea, world7.ts's keepsNetwork rejects a map whose lanes
+                                  have run into one road, and world3.ts's finishWorld3Map gives every
                                   impassable tile the tint of its phase (`domains`, a phase id per
                                   blocked tile and -1 on walkable ground, which scripts/mapgen-check.mjs reads as well), clears every
                                   walkable one, and assigns the invariants. A phase
@@ -465,7 +466,9 @@ game/src/
                                   the world's rim light, the outline. For crystals.ts and golem/cut.ts
     answerAuras.ts              addAnswerAura(scene, crystal, right) -- the fire around the player's
                                   crystal after a right or a wrong answer: a film of 32 frames
-                                  painted once per colour (makeHeat, paintFilm), and its sparks
+                                  painted once per colour (makeHeat, startFilm), and its sparks;
+                                  paintAnswerFiresAhead() -- paints both films while the question is
+                                  read (see "Painted ahead" below)
     crystals.ts                 makeCrystal() -- shared crystal sprite builder, opts.rim for
                                   the world's light along the body's upper or lower right edge
                                   (RimLight, a colour and a side), opts.seed
@@ -539,13 +542,14 @@ game/src/
                                   for its own `footDrop` option (where its feet and contact shadow land
                                   below the container origin); makeBossIcon() -- the same figure as one
                                   still image (battle/hud.ts's turn-order row); paintBossAhead() -- asks
-                                  for a golem's pictures before it is put anywhere
+                                  for a golem's pictures before it is put anywhere, and answers
+                                  whether they are done
     golem/                       how a golem's pictures are made: body.ts (BODY, the pieces and their
                                   grains; LINKS, where the field runs between them; SPLINTERS), solids.ts
                                   (the habits of crystalHabits.ts as solids, and shapeOf(), the faces one shows
                                   when turned), looks.ts (SUBSTANCES and golemLook(), what each material
                                   adds: habit, tones, sheets), cut.ts (cutGolem() makes the grains,
-                                  paintPiece() and paintEdgeLight() draw them with
+                                  paintGrainOf() and paintEdgeLight() draw them with
                                   crystalPaint.ts), aura.ts (the dark field and its strands), atlas.ts
                                   (golemAtlas(), the texture and its cache, the last few kept;
                                   paintAhead() paints one a little in every frame). A body is told from
@@ -670,7 +674,8 @@ game/src/
                                   class-colored, born hot, shrinking through life -- the
                                   `shrinking` op -- spinning, under gravity, dying below the floor)
     paintedTexture.ts           addPaintedTexture(textures, key, w, h, paint, { onGpu, mips }) -- a texture
-                                  painted on a 2D canvas and uploaded once, finished; `onGpu`
+                                  painted on a 2D canvas and uploaded once, finished (addCanvasTexture
+                                  for a canvas painted already); `onGpu`
                                   for a large one whose owner repaints it after a lost context
                                   (see "Panel frames" below), `mips` for one shown much smaller
                                   than painted, a crystal far down the road
@@ -1671,10 +1676,11 @@ everything else by absence, so only two things in it carry meaning.
   real GPU. The Canvas renderer and a software WebGL stay at 1, where a frame's cost grows
   with its pixel count; `?scale=N` pins a scale under WebGL whatever the hardware (how
   `scripts/promo.mjs` renders at full HD) and `?scale=auto` follows
-  the display on a software WebGL too. A machine whose frames run slow is
-  first tried at scale 1 for a few seconds: if they are quick there, the scale was the cost,
+  the display on a software WebGL too. A machine whose frames run slow (under about 48 a second
+  for two spells of 150 frames, or under 33 for one) is
+  first tried at scale 1 for a few seconds: if they are clearly quicker there, the scale was the cost,
   and its ceiling drops to the whole scale below the slow one for the session (and can drop
-  again); if they are as slow at 1 (a 30 Hz display, a browser's energy saver, a CPU that is
+  again); if they are about as slow at 1 (a 30 Hz display, a browser's energy saver, a CPU that is
   the limit), the scale goes back to the display's and is left alone in that scene for the
   rest of the session: a scene not yet judged is watched afresh, one already judged is not tried
   again (each change of scale re-rasterizes every `Text`), and a trial the player leaves for
@@ -1698,6 +1704,17 @@ everything else by absence, so only two things in it carry meaning.
   its pixels with the graphics context, so `waveFrame.ts` counts the contexts and every light on
   screen is painted again after a new one. A frame up to 64 px on its longer side is one quad per
   layer (`WHOLE_UP_TO`) and not strips.
+- **Painted ahead.** What is dear to paint and is known to come is painted a little in every frame
+  before it is needed, on the scene's UPDATE, so that no single frame carries it: the rival of a
+  world during the walk toward it (`OverworldScene.bringBoss`, 2 ms a frame, and at once where the
+  player already stands within 20 tiles of it; one that is ready only when it is in sight clears up
+  gradually, `bossSight`), the forms The Adapted takes (`paintBossAhead`),
+  the two fires of an answer while its question is read (`paintAnswerFiresAhead`), and the Lab's
+  guardians while the title is up (`paintLabGuardiansAhead`, `art/guardians/figure.ts`'s
+  `paintFiguresAhead`). Whoever needs one that is not finished paints the rest of it there. A step
+  on a canvas ends with a read of one pixel of it: the browser only notes drawing down until
+  somebody looks, and the last step would do the work of all of them. A canvas is not drawn onto
+  itself, since it is copied whole for each such draw.
 - **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?)` and never
   `scene.start` directly; the overworld goes through `leaveTo`, which also stops its `update`.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
@@ -2294,7 +2311,8 @@ so that puts the golem where the composition wants it). It is also the one comba
 spawns `art/boss.ts`'s `makeBossCrystal` (a stone giant of many grains of one material, with
 light in its grain boundaries, a contact shadow and ground glow at its feet, and rising motes of
 heat) at `goalTile` for every built world's `getRival()` (via
-`OverworldScene.getWorldRival()`, see below), for as long as that world's rival is undefeated --
+`OverworldScene.getWorldRival()`, see below), for as long as that world's rival is undefeated,
+once its pictures are painted (`bringBoss`, see "Painted ahead" above) --
 purely a visual landmark via the same `WorldSprite` machinery, no click handler of its own. The
 `WorldSprite.size` it pushes is `BOSS_CRYSTAL_SIZE * BOSS_SILHOUETTE_TOP` rather than the bare
 size, since that field only ever drives the name label's own offset and the golem's head reaches
@@ -2963,7 +2981,8 @@ light (`art/quantumReach.ts`).
 **The painted sky and the landmarks.** `art/skyPainting.ts`'s `paintSky(ctx, frame)` paints one
 world's sky into a canvas 2D context, at any skyline and width: the
 overworld's through `farLand.ts`'s `addPainting`, the arena's through `BattleScene.arenaPainting`,
-which also asks for its own place for the sun (`sunX`). `LOOKS[world]`
+which also asks for its own place for the sun (`sunX`). Both paint it on a canvas the browser keeps on
+the GPU (`onGpu`) and again after a lost context. `LOOKS[world]`
 is the sky as data: its ramp, a sun, a glow on the skyline, cumulus or a deck.
 `skyFoot(world)` is the colour the finished sky has on the skyline, which everything distant ends
 in. `art/landmarks.ts` paints the large things that stand on the land and are seen from far away, the

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ensureFxTextures, FX_TEX, makeNoise, smoothstep } from './fxTextures';
-import { addPaintedTexture } from './paintedTexture';
+import { addCanvasTexture } from './paintedTexture';
 
 // What the answer to the question before a fight leaves around the player's
 // crystal for the whole of it: the crystal burns. After a right answer the
@@ -51,7 +51,12 @@ const LOOP_MS = 1250;
 export function addAnswerAura(scene: Phaser.Scene, crystal: Phaser.GameObjects.Container, right: boolean) {
   ensureFxTextures(scene);
   const fire = right ? GOLD : PURPLE;
-  if (!scene.textures.exists(fire.key)) paintFilm(scene, fire);
+  if (!scene.textures.exists(fire.key)) {
+    const film = films.get(fire) ?? startFilm(fire);
+    while (!film.done()) film.step();
+    film.finish(scene.textures);
+    films.delete(fire);
+  }
   const down = fire.up ? 1 : -1;
   const layer = scene.add.container(0, 0).setAlpha(0);
 
@@ -98,14 +103,37 @@ function addSpark(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, fire
 
 // --- The film ----------------------------------------------------------------
 
-function paintFilm(scene: Phaser.Scene, fire: Fire) {
-  const rows = FRAMES / COLUMNS;
-  const texture = addPaintedTexture(scene.textures, fire.key, W * COLUMNS, H * rows, (ctx) => {
-    const colors = rampTable(fire.ramp);
-    const img = ctx.createImageData(W * COLUMNS, H * rows);
-    const out = new Uint32Array(img.data.buffer);
-    const heat = makeHeat();
-    for (let f = 0; f < FRAMES; f++) {
+// Paints both fires while the question is read, one drawing of a film in every
+// frame, since a whole film is too much for the frame a fight starts in. What
+// is left when `reading` ends waits for the next question.
+export function paintAnswerFiresAhead(scene: Phaser.Scene, reading: () => boolean) {
+  const paint = () => {
+    const fire = [GOLD, PURPLE].find((f) => !scene.textures.exists(f.key) && !films.get(f)?.done());
+    if (!fire || !reading()) scene.events.off(Phaser.Scenes.Events.UPDATE, paint);
+    else if (films.has(fire)) films.get(fire)!.step();
+    else films.set(fire, startFilm(fire));
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, paint);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, paint));
+}
+
+// The films begun and not yet shown.
+interface Film {
+  done: () => boolean;
+  step: () => void;
+  finish: (textures: Phaser.Textures.TextureManager) => void;
+}
+const films = new Map<Fire, Film>();
+
+function startFilm(fire: Fire): Film {
+  const img = new ImageData(W * COLUMNS, (H * FRAMES) / COLUMNS);
+  const out = new Uint32Array(img.data.buffer);
+  const colors = rampTable(fire.ramp);
+  const heat = (sharedHeat ??= makeHeat());
+  let f = 0;
+  return {
+    done: () => f === FRAMES,
+    step: () => {
       const start = Math.floor(f / COLUMNS) * H * W * COLUMNS + (f % COLUMNS) * W;
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
@@ -113,10 +141,17 @@ function paintFilm(scene: Phaser.Scene, fire: Fire) {
           if (h > 0) out[start + y * W * COLUMNS + x] = colors[Math.min(255, Math.round(h * 255))];
         }
       }
-    }
-    ctx.putImageData(img, 0, 0);
-  });
-  for (let f = 0; f < FRAMES; f++) texture.add(f, 0, (f % COLUMNS) * W, Math.floor(f / COLUMNS) * H, W, H);
+      f++;
+    },
+    finish: (textures) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      canvas.getContext('2d', { willReadFrequently: true })!.putImageData(img, 0, 0);
+      const texture = addCanvasTexture(textures, fire.key, canvas);
+      for (let i = 0; i < FRAMES; i++) texture.add(i, 0, (i % COLUMNS) * W, Math.floor(i / COLUMNS) * H, W, H);
+    },
+  };
 }
 
 // The heat of the fire at `x` from its axis and `y` above its foot, at the time
@@ -127,6 +162,7 @@ function paintFilm(scene: Phaser.Scene, fire: Fire) {
 // repeats after a whole number of its periods, so the film has no seam.
 const PERIOD = 4;
 const HALF = 74;
+let sharedHeat: ReturnType<typeof makeHeat> | undefined;
 function makeHeat(): (x: number, y: number, t: number) => number {
   const noise = tabulated(makeNoise(41, CELLS, PERIOD));
   return (x0, y, t) => {

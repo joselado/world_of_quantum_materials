@@ -1551,10 +1551,17 @@ export class BattleScene extends Phaser.Scene {
 
   // A painting laid across the whole arena, from `y` down.
   private arenaPainting(key: string, y: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
-    const image = addPainting(this, key, ARENA_W, h, (ctx) => {
-      ctx.translate(-ARENA_X0, -y);
-      paint(ctx);
-    });
+    const image = addPainting(
+      this,
+      key,
+      ARENA_W,
+      h,
+      (ctx) => {
+        ctx.translate(-ARENA_X0, -y);
+        paint(ctx);
+      },
+      { onGpu: true }
+    );
     return this.arena(image.setPosition(ARENA_X0, y));
   }
 

@@ -42,6 +42,7 @@ import { PanelChrome } from './panels/scrim';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
 import { addQumatessenceCounter } from '../ui/qumatessence';
 import { makePrimary } from '../ui/plates';
+import { paintFiguresAhead } from '../art/guardians/figure';
 
 // World 0, "The Lab" (DESIGN.md's world table) -- boot destination from
 // TitleScene and the return point from Overworld (press Enter). Unlike
@@ -140,6 +141,25 @@ const GUARDIAN_PLATE_HOVER_ALPHA = 0.14;
 // corners read as one loop rather than two stacks.
 const GUARDIAN_LEFT_CLUSTER = [1, 2, 3, 4, 5];
 const GUARDIAN_RIGHT_CLUSTER = [10, 8, 9, 6, 7];
+
+// Every guardian who stands in the room: those met, and all of them in
+// Superposition Mode.
+function guardiansInTheLab(registry: Phaser.Data.DataManager) {
+  const met = (registry.get('metGuardians') as string[]) ?? [];
+  return OverworldScene.guardianRoster().filter((guardian) => registry.get('superpositionMode') || met.includes(guardian.id));
+}
+
+// Has them painted while the title is up, a layer in a frame, since all ten
+// are a large part of the wait at the room's door.
+export function paintLabGuardiansAhead(scene: Phaser.Scene) {
+  const painted = new Set<string>();
+  paintFiguresAhead(scene, () => {
+    const guardian = guardiansInTheLab(scene.game.registry).find(({ id }) => !painted.has(id));
+    if (!guardian) return undefined;
+    painted.add(guardian.id);
+    return (on) => guardian.avatar(on, GUARDIAN_AVATAR_SCALE);
+  });
+}
 
 export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // Public, not private -- scenes/panels/hubStations.ts's Moves/Stats/
@@ -573,11 +593,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // their slot empty (guardianSlot), so the corners fill in as the player
   // works through the worlds.
   private spawnGuardianAvatars() {
-    const met = (this.game.registry.get('metGuardians') as string[]) ?? [];
-    const superposition = this.isSuperpositionMode();
-
-    for (const guardian of OverworldScene.guardianRoster()) {
-      if (!superposition && !met.includes(guardian.id)) continue;
+    for (const guardian of guardiansInTheLab(this.game.registry)) {
       const slot = this.guardianSlot(guardian.world);
 
       // The whole slot -- avatar plus label -- is one click target. It lives

@@ -51,10 +51,10 @@ import { liftScratchTexelBudget, setBakeOutputScale } from './bake';
 // A machine whose GPU cannot hold the frame rate at the display's scale is
 // stepped down. When the frames of a few seconds average slower than
 // SLOW_FRAME_MS, the scale is first tried at 1 for as long again. Frames that
-// are quick there say the scale was the cost: the ceiling drops to the whole
-// scale below the one that was slow and never climbs back in that session,
-// so a slow machine ends at the scale it can draw rather than oscillating
-// around the one it cannot. Frames that are as slow at 1 say it was not (a
+// are clearly quicker there say the scale was the cost: the ceiling drops to
+// the whole scale below the one that was slow and never climbs back in that
+// session, so a slow machine ends at the scale it can draw rather than
+// oscillating around the one it cannot. Frames about as slow at 1 say it was not (a
 // display refreshing at 30 Hz, a browser's energy saver holding the page to
 // 30 frames a second, a CPU that is the limit): the scale goes back to the
 // display's and is left alone in that scene for the rest of the session. The
@@ -70,8 +70,15 @@ export const MAX_DISPLAY_SCALE = 3;
 // Frames slower than this on average, over GOVERNOR_FRAMES frames, are slow.
 // A frame longer than STALL_MS is a hidden tab, a scene being built or a
 // bake being painted rather than the cost of drawing, and is left out.
-const SLOW_FRAME_MS = 30;
+const SLOW_FRAME_MS = 21;
 const GOVERNOR_FRAMES = 150;
+// Frames slower than this are plainly slow and are acted on at once. Those in
+// between have to be slow twice in a row, since something else that keeps the
+// machine busy for a moment does as much.
+const VERY_SLOW_FRAME_MS = 30;
+// What the frames of a trial have to come down to, of what they were, for the
+// scale to count as the cost.
+const TRIAL_GAIN = 0.85;
 const STALL_MS = 250;
 // How long the display's size has to hold still before the buffer follows
 // it: a window being dragged larger reports a new size on every frame, and
@@ -148,6 +155,10 @@ export function followDisplayScale(game: Phaser.Game, options: DisplayScaleOptio
     // is, 'off' once slow frames have turned out not to be the scale's doing.
     let governor: 'watch' | 'trial' | 'off' = 'watch';
     let slowAt = 1;
+    // How slow the frames were that started the trial, and how many windows in a
+    // row have been slow.
+    let slowMs = 0;
+    let slowWindows = 0;
     // The ceiling a trial started from, put back when the trial clears the
     // scale or is dropped.
     let held = ceiling;
@@ -184,6 +195,7 @@ export function followDisplayScale(game: Phaser.Game, options: DisplayScaleOptio
         watched = running;
         if (governor === 'trial') ceiling = held;
         governor = cleared.has(running) ? 'off' : 'watch';
+        slowWindows = 0;
         frames = 0;
         frameMs = 0;
       }
@@ -193,16 +205,19 @@ export function followDisplayScale(game: Phaser.Game, options: DisplayScaleOptio
       frames += 1;
       frameMs += dt;
       if (frames < GOVERNOR_FRAMES) return;
-      const slow = frameMs / frames > SLOW_FRAME_MS;
+      const mean = frameMs / frames;
       frames = 0;
       frameMs = 0;
       if (governor === 'watch') {
-        if (!slow) return;
+        slowWindows = mean > SLOW_FRAME_MS ? slowWindows + 1 : 0;
+        if (slowWindows < (mean > VERY_SLOW_FRAME_MS ? 1 : 2)) return;
+        slowWindows = 0;
+        slowMs = mean;
         slowAt = wholeScale();
         held = ceiling;
         ceiling = 1;
         governor = 'trial';
-      } else if (slow) {
+      } else if (mean > slowMs * TRIAL_GAIN) {
         ceiling = held;
         governor = 'off';
         cleared.add(watched);

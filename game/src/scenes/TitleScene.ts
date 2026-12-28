@@ -22,6 +22,7 @@ import { isHandheldDevice } from '../data/settings';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { addScrim } from './panels/scrim';
+import { paintLabGuardiansAhead } from './HubScene';
 
 type ShowcaseEntry = { name: string; size: number; dx: number; dy: number; duration: number; delay: number };
 
@@ -310,6 +311,7 @@ export class TitleScene extends Phaser.Scene {
     registry.set('carriedMoveLevels', save.carriedMoveLevels);
     music.setVolumes(save.musicVolume, save.sfxVolume);
     music.setStyle(save.musicStyle);
+    paintLabGuardiansAhead(this);
   }
 
   // (Re)builds the whole visible screen from the registry's current state,

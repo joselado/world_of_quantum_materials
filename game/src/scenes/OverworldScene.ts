@@ -7,7 +7,8 @@ import type { Biome } from '../art/biomes';
 import { drawCrystalSilhouette, killTweensDeep, makeCrystal, setTweensPausedDeep } from '../art/crystals';
 import { makeToken } from '../art/tokens';
 import { makeNoetherAvatar } from '../art/noether';
-import { BOSS_FOOT, BOSS_SILHOUETTE_BOTTOM, BOSS_SILHOUETTE_HALF_WIDTH, BOSS_SILHOUETTE_TOP, makeBossCrystal } from '../art/boss';
+import { paintAnswerFiresAhead } from '../art/answerAuras';
+import { BOSS_FOOT, BOSS_SILHOUETTE_BOTTOM, BOSS_SILHOUETTE_HALF_WIDTH, BOSS_SILHOUETTE_TOP, makeBossCrystal, paintBossAhead } from '../art/boss';
 import { addGuardianLight } from '../art/guardianLight';
 import { BOARD_FOOT, makePassBoard } from '../art/passBoard';
 import { makeBlochAvatar } from '../art/bloch';
@@ -162,6 +163,12 @@ interface SavedMapState {
 
 // Walking pace: the time the camera takes to cross one tile at full speed.
 const WALK_MS_PER_TILE = 220;
+// How much of a frame of the walk the painting of the rival may take, in milliseconds.
+const BOSS_AHEAD_MS = 2;
+// From how near on its painting is not waited for, in tiles, and how fast one that comes late
+// grows clear, in tiles of sight a millisecond.
+const BOSS_AT_ONCE_TILES = 20;
+const BOSS_CLEARS = 0.008;
 const CRYSTAL_SIZE = 22;
 const TOKEN_SIZE = 26;
 const PLAYER_CRYSTAL_SIZE = 34;
@@ -795,6 +802,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // makeBossCrystal). The guard is the whole of what signals a shut gate, so
   // this emptying is what "the way is open" looks like.
   private bossSprites: WorldSprite[] = [];
+  // The rival whose pictures are still being painted (bringBoss).
+  private bossDue: { boss: Material; learned: number | undefined; painted: () => boolean } | null = null;
+  // How far away the rival can be seen, in tiles.
+  private bossSight = DRAW_DISTANCE_TILES;
   // The scenery in this world's two passes: a board naming the destination at
   // each (art/passBoard.ts), except that World 1's backward exit is a door
   // instead (it leads to the Lab, which is not a place) and World 10's
@@ -1837,7 +1848,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.updateWorldSprites(this.crystalSprites);
     this.updateWorldSprites(this.tokenSprites);
     this.updateWorldSprites(this.guardianSprites, DRAW_DISTANCE_TILES);
-    this.updateWorldSprites(this.bossSprites, DRAW_DISTANCE_TILES);
+    this.bringBoss(true);
+    this.bossSight = Math.min(DRAW_DISTANCE_TILES, this.bossSight + this.game.loop.delta * BOSS_CLEARS);
+    this.updateWorldSprites(this.bossSprites, this.bossSight);
     this.updateWorldSprites(this.gateSprites, DRAW_DISTANCE_TILES);
     this.updateGatePrompt();
     this.updateGuardianPrompt();
@@ -2478,11 +2491,30 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // the whole of what "the way is open" looks like.
   private spawnBossSprite() {
     this.bossSprites = [];
+    this.bossDue = null;
+    this.bossSight = DRAW_DISTANCE_TILES;
     if (this.isRivalDefeated()) return;
     const boss = this.getWorldRival();
     if (!boss) return;
+    const learned = this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined;
+    this.bossDue = { boss, learned, painted: paintBossAhead(this, boss.color, boss.variant, learned, BOSS_AHEAD_MS) };
+    this.bringBoss();
+  }
 
-    const avatar = makeBossCrystal(this, BOSS_CRYSTAL_SIZE, boss.color, boss.variant, { learned: this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined });
+  // Puts the rival in its pass once its pictures are painted. Painting them is a
+  // good part of the wait at the entrance of a world, and from there the pass is
+  // out of sight or nearly so. They are painted during the walk, or at once where the
+  // player is already near. One that is brought in sight of a player on the way comes
+  // out of the air there (bossSight).
+  private bringBoss(onTheWay = false) {
+    if (!this.bossDue) return;
+    const { boss, learned, painted } = this.bossDue;
+    const depth = this.camPos.y - this.goalTile.y;
+    if (!painted() && depth > BOSS_AT_ONCE_TILES) return;
+    this.bossDue = null;
+    if (onTheWay) this.bossSight = Math.min(this.bossSight, depth);
+
+    const avatar = makeBossCrystal(this, BOSS_CRYSTAL_SIZE, boss.color, boss.variant, { learned });
     avatar.setDepth(20);
 
     // Wrapped and centered (not just single-line) since a polycrystalline-
@@ -2716,6 +2748,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         ])
       : undefined;
     this.renderEncounterPage(material, question, options, 0);
+    if (question) paintAnswerFiresAhead(this, () => this.dialogueActive);
   }
 
   // One page of the wild-encounter panel.
@@ -2744,9 +2777,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   //               If even its prompt page overflows the canvas, the greeting
   //               and prompt shrink stepwise (floor 0.7) until it fits.
   //
-  // Measuring passes build the same layout minus the crystal art, which is
-  // expensive to build and contributes a fixed offset rather than a measured
-  // height; only the page actually shown builds it.
+  // The 'single' layout is built to be shown and kept when it fits, as it
+  // nearly always does. The measuring passes for the others leave out the
+  // crystal art, which is expensive to build and contributes a fixed offset
+  // rather than a measured height.
   private renderEncounterPage(
     material: Material,
     question: MaterialQuestion | undefined,
@@ -2891,22 +2925,26 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // greeting and prompt shrink in steps until it fits, down to a 0.7
     // floor.
     const fits = (layout: Layout, shrink = 1) => {
-      const pages = layout === 'single' ? [0] : [0, 1];
-      const built = pages.map((p) => build(layout, p, false, shrink));
+      const built = [0, 1].map((p) => build(layout, p, false, shrink));
       const ok = built.every((b) => b.bottom <= CANVAS_H);
       built.forEach((b) => b.container.destroy(true));
       return ok;
     };
-    const layout: Layout = (['single', 'split'] as Layout[]).find((l) => fits(l)) ?? 'splitBare';
-    let shrink = 1;
-    if (layout === 'splitBare') {
-      while (shrink > 0.7 && !fits('splitBare', shrink)) {
-        shrink = Math.round((shrink - 0.05) * 100) / 100;
+    let shown = build('single', 0, true);
+    if (shown.bottom > CANVAS_H) {
+      killTweensDeep(this, shown.container);
+      shown.container.destroy(true);
+      const layout: Layout = fits('split') ? 'split' : 'splitBare';
+      let shrink = 1;
+      if (layout === 'splitBare') {
+        while (shrink > 0.7 && !fits('splitBare', shrink)) {
+          shrink = Math.round((shrink - 0.05) * 100) / 100;
+        }
       }
+      shown = build(layout, Phaser.Math.Clamp(page, 0, 1), true, shrink);
     }
-    const shownPage = layout === 'single' ? 0 : Phaser.Math.Clamp(page, 0, 1);
 
-    this.dialogueContainer = build(layout, shownPage, true, shrink).container;
+    this.dialogueContainer = shown.container;
     // The button of the tip shown before this panel, or the "Next" of its
     // first page, can lie where an answer does. Neither reaches down to "Let me
     // pass", which is taken at once.

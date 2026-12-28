@@ -52,6 +52,9 @@ node ground-sweep.mjs ow1 ow3 ow3mid ow3goal ow4goal    # ground that nothing co
 THROTTLE=6 node work-per-frame.mjs title hub ow2mid      # ms of JavaScript a frame
 THROTTLE=6 FIRST=1 node work-per-frame.mjs              # first entry to the Lab, first panels
 THROTTLE=4 node walk-costs.mjs ow1 ow7                  # CPU and GPU time of every frame of a walk
+THROTTLE=4 WORLDS=2,5 node stalls.mjs travel fight      # the long frames: doors, panels, the start of a fight
+THROTTLE=4 WORLDS=5 PROFILE="enter world 5" node stalls.mjs travel   # what one of them is made of
+PIXELS=22 node slow-card.mjs ow1                        # what the display scale does on a slow card
 ```
 
 `walk-gaps.mjs` holds the up arrow in an overworld (`ow<N>`) and stands still
@@ -67,6 +70,19 @@ with `GAME_DIR` on a second checkout, never at the same time, since both would
 share one card. The card changes its clock by a factor of three with its load, so
 only frames measured in the same minute compare, and the median of a hidden
 layer against a shown one means nothing below 0.3 ms.
+
+`stalls.mjs` times the single long frames that a frame rate hides: the title to
+the Lab, the entrance of a world, a wild met, the start and the end of a fight
+(`travel`, `fight`), and every move (`attacks`, or `MOVES=id,id`). It prints the
+longest gap and the longest frames with their number after the act. Where the gap
+is short beside a long frame #0, the gap fell outside the window: read the frame.
+`PROFILE=` with a part of a label adds a CPU profile of that act by function. Run
+it alone, old and new in turns with `GAME_DIR`; another run at the same time
+changes its numbers by a factor of two.
+
+`slow-card.mjs` tests the governor of the display scale on a card or a processor
+made slow on purpose (`CARD`, `PIXELS`, `CPU`) and prints the drawn size and the
+frame rate every two seconds.
 
 `frozen-ab.mjs` draws one frozen frame per scene with the vector layers on,
 then with the cache off and every `FastGraphics` swapped for a plain Graphics,
@@ -192,6 +208,14 @@ before optimizing: the three have different causes.
 - Phaser takes `MobilePipeline` as its default on a phone. Code that asks for
   `MULTI_PIPELINE` alone is off there. A mobile user agent in the headless
   browser shows it.
+
+- The long frame at a door is painting, and most of it can be done earlier or
+  cheaper (2026-12-28, x4, old and new in turns): entering a world 1.9 to 2.2 s
+  before and 0.7 to 1.2 s after, the Lab 0.8 to 1.0 s and 0.35 to 0.45 s, the first
+  fight 1.3 and 0.7 s. What did it: skies painted on a GPU canvas, a golem's icon
+  put together on a canvas of its own and not on the one it is read from, the rival, the answer's fire and the
+  Lab's guardians painted ahead (`dev_notes/CODEMAP.md`, "Painted ahead"). What is
+  left at a world's door is the first rows of land, the relief and the landmarks.
 
 ## Tried, measured, and taken out again
 

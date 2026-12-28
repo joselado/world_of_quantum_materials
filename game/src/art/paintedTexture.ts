@@ -30,6 +30,11 @@ export function addPaintedTexture(
   const ctx = canvas.getContext('2d', { willReadFrequently: !onGpu });
   if (!ctx) throw new Error(`no canvas to paint the texture ${key} on`);
   paint(ctx);
+  return addCanvasTexture(textures, key, canvas, mips);
+}
+
+// The same for a canvas that is painted already.
+export function addCanvasTexture(textures: Phaser.Textures.TextureManager, key: string, canvas: HTMLCanvasElement, mips = false): Phaser.Textures.Texture {
   // A canvas is a texture source like an image, which the types leave out.
   const renderer = textures.game.renderer as { mipmapFilter?: number | null; gl?: WebGLRenderingContext };
   const usual = renderer.mipmapFilter;

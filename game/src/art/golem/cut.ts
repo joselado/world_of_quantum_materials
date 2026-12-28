@@ -110,27 +110,26 @@ function tone(color: number, amount: number, alpha = 1): string {
 // way: the numbers that art/crystalHabits.ts gives its octahedron by hand.
 const lit = (n: Vec3) => Math.min(40, 1 - 23 * n[0] - 54 * n[1] + 9 * n[2]);
 
-// Paints one piece with its box's corner at the context's origin, `texels` to
-// the unit.
-export function paintPiece(ctx: CanvasRenderingContext2D, piece: CutPiece, look: GolemLook, texels: number) {
+// Paints one grain of a piece, over those before it, with the corner of the
+// piece's box at the context's origin, `texels` to the unit.
+export function paintGrainOf(ctx: CanvasRenderingContext2D, piece: CutPiece, i: number, look: GolemLook, texels: number) {
+  const g = piece.grains[i];
   ctx.save();
   ctx.scale(texels, texels);
   ctx.translate(-piece.x, -piece.y);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  piece.grains.forEach((g, i) => {
-    // The shadow it lays on the grains behind it, and on nothing else.
-    if (i && !g.stacked) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-atop';
-      ctx.translate(0.01, 0.025);
-      trace(ctx, g.shape.outline);
-      ctx.strokeStyle = 'rgba(10,8,24,0.17)';
-      soft(ctx, 0.13);
-      ctx.restore();
-    }
-    paintGrain(ctx, g, look);
-  });
+  // The shadow it lays on the grains behind it, and on nothing else.
+  if (i && !g.stacked) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.translate(0.01, 0.025);
+    trace(ctx, g.shape.outline);
+    ctx.strokeStyle = 'rgba(10,8,24,0.17)';
+    soft(ctx, 0.13);
+    ctx.restore();
+  }
+  paintGrain(ctx, g, look);
   ctx.restore();
 }
 

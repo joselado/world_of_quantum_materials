@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { getBiome } from '../biomes';
 import { displayScale, repaintWhenSharper } from '../displayScale';
-import { addPaintedTexture } from '../paintedTexture';
+import { addCanvasTexture } from '../paintedTexture';
 import { getRival, RIVAL_9_TYPES, WORLD_RIVALS } from '../../data/materials';
 import type { CrystalVariant } from '../../data/types';
-import { AURA_BOX, AURA_DARK, AURA_LIGHT, paintAuraDark, paintAuraNetwork, paintAuraStrands } from './aura';
-import { channels, cutGolem, paintEdgeLight, paintNetworkLight, paintPiece, rng, type CutPiece } from './cut';
+import { AURA_BOX, AURA_DARK, AURA_DARK_LAYERS, AURA_LIGHT, paintAuraNetwork, paintAuraStrand } from './aura';
+import { LINKS } from './body';
+import { channels, cutGolem, paintEdgeLight, paintNetworkLight, paintGrainOf, rng, type CutPiece } from './cut';
 import { golemLook, plainSubstance, SUBSTANCES, type GolemLook, type GolemSubstance } from './looks';
 
 // One golem's pictures on one texture: every piece of the body, the light on
@@ -26,8 +27,6 @@ const MAX_TEXELS = 220;
 const AURA_SHRINK = 4;
 const STRANDS_SHRINK = 1.5;
 export const LIGHT_SHRINK = 2;
-// How long a golem painted ahead of its need may keep one frame (ms).
-const AHEAD_MS = 4;
 const KEPT = 4;
 
 export interface GolemPiece {
@@ -111,22 +110,23 @@ export function golemAtlas(owner: Phaser.GameObjects.GameObject, color: number, 
   return first;
 }
 
-// Has a golem painted before it is needed, a little in every frame.
-export function paintAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned?: number) {
+// Has a golem painted before it is needed, a little in every frame, for at most
+// about `ms` of it. The answer says whether all of it is painted.
+export function paintAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned: number | undefined, ms: number): () => boolean {
   const { key, texels } = nameOf(color, variant, learned);
-  if (scene.textures.exists(key)) return;
+  if (scene.textures.exists(key)) return () => true;
   const draft = drafts.get(key) ?? draftAtlas(scene.textures, key, lookOf(color, variant, learned), texels);
   drafts.set(key, draft);
+  // A draft is kept over a fight on the way, and gives way to newer ones.
+  for (const old of [...drafts.keys()].slice(0, -2)) drafts.delete(old);
   const paint = () => {
-    const until = performance.now() + AHEAD_MS;
+    const until = performance.now() + ms;
     while (draft.steps.length && performance.now() < until) draft.steps.shift()!();
     if (!draft.steps.length) scene.events.off(Phaser.Scenes.Events.UPDATE, paint);
   };
   scene.events.on(Phaser.Scenes.Events.UPDATE, paint);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-    scene.events.off(Phaser.Scenes.Events.UPDATE, paint);
-    drafts.delete(key);
-  });
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, paint));
+  return () => !draft.steps.length;
 }
 
 function nameOf(color: number, variant: CrystalVariant, learned?: number) {
@@ -215,16 +215,21 @@ function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look:
       ctx.translate(cell.x, cell.y);
       paint(cell.w, cell.h);
       ctx.restore();
+      // A canvas only notes down what is drawn on it until somebody looks at it.
+      // Looked at here, or the last step would do the work of all of them.
+      ctx.getImageData(cell.x, cell.y, 1, 1);
     });
-  for (const p of [...pieces, ...splinters]) into(p.name, () => paintPiece(ctx, p, look, texels));
+  for (const p of [...pieces, ...splinters]) p.grains.forEach((_, i) => into(p.name, () => paintGrainOf(ctx, p, i, look, texels)));
   for (const p of pieces) into(`${p.name}-light`, () =>
     look.network === undefined ? paintEdgeLight(ctx, p, look.edgeLight ?? AURA_LIGHT, texels / LIGHT_SHRINK) : paintNetworkLight(ctx, p, look.network, texels / LIGHT_SHRINK, look.networkStrength ?? 1)
   );
-  into('aura', () => paintAuraDark(ctx, pieces, texels / AURA_SHRINK));
+  for (const layer of AURA_DARK_LAYERS) into('aura', () => layer(ctx, pieces, texels / AURA_SHRINK));
   const rand = rng(look.seed);
-  for (let i = 0; i < STRAND_FRAMES; i++) into(`strands${i}`, () =>
-    look.network === undefined ? paintAuraStrands(ctx, texels / STRANDS_SHRINK, rand) : paintAuraNetwork(ctx, texels / STRANDS_SHRINK, rand, look.network, !!look.fan)
-  );
+  for (let i = 0; i < STRAND_FRAMES; i++) {
+    const { network } = look;
+    if (network !== undefined) into(`strands${i}`, () => paintAuraNetwork(ctx, texels / STRANDS_SHRINK, rand, network, !!look.fan));
+    else LINKS.forEach((_, link) => into(`strands${i}`, () => paintAuraStrand(ctx, texels / STRANDS_SHRINK, rand, link)));
+  }
 
   // A soft ellipse, solid to `core` of its radius.
   const soft = (cx: number, cy: number, rx: number, ry: number, color: number, alpha: number, core = 0) => {
@@ -246,31 +251,37 @@ function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look:
   into('wisp', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, AURA_DARK, 0.7));
   into('mote', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, look.network ?? AURA_LIGHT, 1, 0.15));
 
-  // The whole figure once more, as an icon.
-  into('icon', () => {
-    const k = 1 / ICON_SHRINK;
-    ctx.imageSmoothingQuality = 'high';
-    const draw = (name: string, left: number, top: number, w: number, h: number) => {
+  // The whole figure once more, as an icon. It is put together on a canvas of
+  // its own, since a canvas drawn onto itself is copied whole for every piece.
+  const k = 1 / ICON_SHRINK;
+  const icon = document.createElement('canvas');
+  icon.width = cells.get('icon')!.w;
+  icon.height = cells.get('icon')!.h;
+  const on = icon.getContext('2d', { willReadFrequently: true })!;
+  on.imageSmoothingQuality = 'high';
+  const small = (name: string, left: number, top: number, w: number, h: number, blend: GlobalCompositeOperation = 'source-over') =>
+    steps.push(() => {
       const c = cells.get(name)!;
-      ctx.drawImage(ctx.canvas, c.x, c.y, c.w, c.h, (left + ICON_W / 2) * texels * k, (top + ICON_TOP) * texels * k, w * texels * k, h * texels * k);
-    };
-    ctx.globalCompositeOperation = 'lighter';
-    draw('strands0', AURA_BOX.x, AURA_BOX.y, AURA_BOX.w, AURA_BOX.h);
-    ctx.globalCompositeOperation = 'source-over';
-    for (const p of pieces) draw(p.name, p.x, p.y, p.w, p.h);
+      on.globalCompositeOperation = blend;
+      on.drawImage(canvas, c.x, c.y, c.w, c.h, (left + ICON_W / 2) * texels * k, (top + ICON_TOP) * texels * k, w * texels * k, h * texels * k);
+    });
+  small('strands0', AURA_BOX.x, AURA_BOX.y, AURA_BOX.w, AURA_BOX.h, 'lighter');
+  for (const p of pieces) small(p.name, p.x, p.y, p.w, p.h);
+  into('icon', () => {
     // Brightened as a whole, the darker the material the more: the row's
     // plates are near black.
     const [r, g, b] = channels(look.color);
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = `rgba(214,226,255,${Math.max(0.04, Math.min(0.38, 0.46 - (0.35 * (r + g + b)) / 480))})`;
-    ctx.fillRect(0, 0, ICON_W * texels * k, ICON_H * texels * k);
+    on.globalCompositeOperation = 'source-atop';
+    on.fillStyle = `rgba(214,226,255,${Math.max(0.04, Math.min(0.38, 0.46 - (0.35 * (r + g + b)) / 480))})`;
+    on.fillRect(0, 0, ICON_W * texels * k, ICON_H * texels * k);
+    ctx.drawImage(icon, 0, 0);
   });
 
   const placed = ({ name, x: left, y: top, w, h }: CutPiece): GolemPiece => ({ name, x: left + w / 2, y: top + h / 2 });
   return {
     steps,
     finish: () => {
-      const texture = addPaintedTexture(textures, key, canvas.width, canvas.height, (on) => on.drawImage(canvas, 0, 0));
+      const texture = addCanvasTexture(textures, key, canvas);
       // An image of a frame is as large as the frame would be at a display
       // scale of 1, however many texels it holds: the size it is laid out at
       // (width) and the size WebGL draws it at (cutWidth). Where it lies on

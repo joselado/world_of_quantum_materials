@@ -58,7 +58,7 @@ export function addPainting(scene: Phaser.Scene, key: string, w: number, h: numb
 const SKY_H = SKYLINE_Y + 12;
 
 export function addSky(scene: Phaser.Scene, world: number, biome: Biome) {
-  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paintSky(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y })));
+  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paintSky(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true }));
 }
 
 // The next world's sky, over the lower part of this one's. The walk brings it in
@@ -75,7 +75,7 @@ export function addNextSky(scene: Phaser.Scene, world: number): Phaser.GameObjec
     for (const [y, a] of [[0, 0], [0.25, 0.06], [0.5, 0.32], [0.75, 0.76], [1, 1]]) low.addColorStop(y, `rgba(0,0,0,${a})`);
     ctx.fillStyle = low;
     ctx.fillRect(0, 0, CANVAS_W, SKY_H);
-  });
+  }, { onGpu: true });
 }
 
 const ease = (from: number, to: number, t: number) => {
