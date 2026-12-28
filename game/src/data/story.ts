@@ -5,7 +5,7 @@ import type { StoryLength } from './settings';
 // says the same in a sentence or two and then turns to where things are, so
 // it is that popup, read or skipped, that marks this chapter reached.
 export const PREMISE =
-  'It began with small things. A magnet that could not say which way was north. An edge where the current lost its way. A glacier that forgot, overnight, what it had agreed on. People call it the Decoherence, and nobody knows what it is.\n\nTake it personally, because you are a quantum material too. Ten worlds lie ahead, each one built on real quantum physics. A surveyor went first, and she pinned her notes at the gates. Follow her. Learn each world, and hold it steady. The road gets darker as you go.';
+  'It began with small things. A magnet that could not say which way was north. An edge where the current lost its way. A glacier that forgot, overnight, what it had agreed on. Everybody calls it the Decoherence, and nobody knows what it is.\n\nTake it personally, because you are a quantum material too. Ten worlds lie ahead, each one built on real quantum physics. A surveyor went first, and she pinned her notes at the gates. Follow her. Learn each world, and hold it steady. The road gets darker as you go.';
 
 // The narrator's liberation beat per world, shown right after that world's
 // rival is beaten and before OverworldScene.advanceToWorld moves the player

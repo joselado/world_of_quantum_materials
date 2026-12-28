@@ -15,7 +15,7 @@
 
 It began with small things. A magnet that could not say which way was
 north. An edge where the current lost its way. A glacier that forgot,
-overnight, what it had agreed on. People call it the **Decoherence**, and
+overnight, what it had agreed on. Everybody calls it the **Decoherence**, and
 nobody knows what it is. It leaves no wreckage. It arrives, and a world
 quietly forgets what it was.
 
