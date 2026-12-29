@@ -934,8 +934,6 @@ export class BattleScene extends Phaser.Scene {
       liftField: (ms, color, strength) => this.liftField(ms, color, strength),
       backdrop: this.backdropImage!,
       hudApart: (on) => (on ? this.splitHud() : this.arenaZoom === 1 && this.mergeCameras()),
-      askQuestion: (title, { prompt, correct, incorrect }, onPick) =>
-        this.renderQuestionPanel({ title, titleColor: STORY_LAVENDER_HEX, prompt, options: [{ text: correct, correct: true }, { text: incorrect, correct: false }], onPick }),
       setFoeLife: (life) => {
         this.opponentHp = life;
         this.updateBars();

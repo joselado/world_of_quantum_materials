@@ -21,7 +21,7 @@
 - Every enemy is always in the state, except the AI guardian in the middle of a world.
 - An ultraquantum attack passes through normal clouds and passives, only for that hit. Their ultraquantum forms keep the same effect and hold against it too.
 - An ultraquantum cloud is cast in the state and consumes 20 of the meter like a basic attack, or 10 in an ultraquantum crystal. The ultraquantum passives consume nothing and always work, also outside the state, so they can save you in the first round (decided). That a cloud stays up when the state ends, for the rounds it has left, is my reading.
-- An ultraquantum Analytic attack or Ultimate asks the same questions as now, one or three with two options (decided). The ordering questions belong to the meter, to Feynman's ultraquantum levels and to the last stage of the last fight.
+- An ultraquantum Analytic attack or Ultimate asks the same questions as now, one or three with two options (decided). The ordering questions belong to the meter, to the AI guardians, to Feynman's ultraquantum levels and to the last stage of the last fight.
 - One rule holds for both sides. In the state the life is larger, the bar and what is left of it, and an ultraquantum attack does more damage. No hit is reduced, so a normal attack keeps its strength on everyone, with the usual x2 of the type advantage. The AI guardian is not in the state, so its life is the normal one.
 - The factor for life is 4 in the first quantum epoch, 8 in the second and 12 in the third, for you and for the enemies.
 - The type advantage counts more for ultraquantum attacks (the owner). In the first quantum epoch an ultraquantum attack does x3 without the advantage and x6 with it, and the usual x2 of the advantage comes on top, so in total x3 and x12. The advantage is then worth 4 times, and 2 times for a normal attack as now. It holds for both sides. The advantage is the present rule, that the crystal which is hit cannot host the quasiparticle of the attack, so a phonon never has it.
@@ -31,13 +31,13 @@
 - Enemies mix normal and ultraquantum attacks. Wild crystals throw the ultraquantum ones 1 time in 3 in the first quantum epoch, 2 in 3 in the second and always in the third. Golems always do.
 
 ## The fights with the AI guardians
-- The life of an AI guardian is divided into slots. When a slot is beaten, the guardian asks a question, one of the usual ones with two options (the owner).
+- The life of an AI guardian is divided into slots. When a slot is beaten, the guardian asks an ordering question with three options (the owner, 2026-12-29).
 - In the middle of a world an AI guardian has 3 slots. If you fail the question, it recovers that slot (the owner).
 - In the last Lab an ultraquantum AI guardian has 5 slots. If you fail a question, it recovers all of them, so you win with five right answers in a row (the owner).
 - On the road each slot is as large as the full life of the golem of that world in the original game (decided). It takes roughly 1 to 4 basic ultraquantum hits without the type advantage and 1 with it. In the last Lab I assume the same slot times the factor of the state, and since a mistake there recovers all five, its size is tuned when it is built.
 - A guardian always asks from the session of its own world, and its attacks are the ones of a material of that session (the owner). It also uses the ability that the real guardian teaches afterwards, as decided before.
 - What I assume, correct me. Damage above what is left in a slot does not go into the next one, so each slot needs at least one hit of its own. The last slot asks a question too, so the fight ends with a right answer. A mistake costs no turn, since the recovered life is the price. No question comes twice in one fight. The material changes from one quantum epoch to the next, so that the same guardian can be met with other attacks.
-- The questions are the ones that the game has, 18 for the smallest session (World 7). Session 10 is machine learning and has no material of its own, so Skłodowska-Curie asks from the pool of the last fight of the original game, and my proposal is that she fights with a hybrid of World 10.
+- The questions are the six ordering questions of the session of its world. Session 10 is machine learning and has no material of its own, and my proposal is that she fights with a hybrid of World 10.
 
 ## The last fight
 - The machine is always in the state, and it corrects its errors. At the end of each round it repairs all the damage, unless the round did more than a threshold.

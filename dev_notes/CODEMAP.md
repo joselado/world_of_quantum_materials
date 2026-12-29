@@ -4540,8 +4540,8 @@ guardian panels above.
 - `UltraquantumBattle.hold()` is the state that does not end: for a player whose state is permanent, and in
   the third stage of the last fight.
 - `guardianPlan.ts` decides what an AI guardian does and is free of Phaser, so `scripts/quantum-sim.mjs`
-  plays the same plan as the game. `guardianFight.ts` shows it and implements `Foe` (`foe.ts`), the interface
-  of any opponent that is not a crystal. `slotBar.ts` draws its bar and `finale.ts` has the stages of World 10.
+  plays the same plan as the game. `guardianFight.ts` shows it, asks the ordering questions of its world
+  (`showOrderingQuestion`) and implements `Foe` (`foe.ts`), the interface of any opponent that is not a crystal. `slotBar.ts` draws its bar and `finale.ts` has the stages of World 10.
   BattleScene only asks `this.uq`. A golem away from a gate, as the one behind a portal, has
   `uq.atGate = false` and writes no `rivalDefeated`. The numbers stand in `rules.ts`.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`. A row can have `versions`

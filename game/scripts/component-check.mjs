@@ -4919,21 +4919,27 @@ async function runSuite(url, { list = false, names = null } = {}) {
           s['attackMultiplier'] = 9999;
           s['playerAttack']('higgsOscillation');
         });
+      // The question is an ordering one of the guardian's own world, and its panel is
+      // closed after the order has been read.
       const answer = async (right) => {
         const find = async (right) => {
-          const { WORLD_QUESTIONS, ULTIMATE_QUESTIONS } = await import('/src/data/quiz.ts');
+          const { ORDERING_QUESTIONS } = await import('/src/ultraquantum/orderingQuestions.ts');
           const { stripMath } = await import('/src/ui/mathtext.ts');
           const walk = (list) => list.flatMap((o) => [...(o.input && typeof o.text === 'string' ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
-          const shown = walk(window.__game.scene.getScene('Battle').children.list);
-          const asked = [...Object.values(WORLD_QUESTIONS).flat(), ...ULTIMATE_QUESTIONS].find((q) => [q.correct, q.incorrect].every((t) => shown.includes(stripMath(t))));
-          return asked && stripMath(right ? asked.correct : asked.incorrect);
+          const s = window.__game.scene.getScene('Battle');
+          const shown = walk(s.children.list);
+          const asked = ORDERING_QUESTIONS.filter((q) => q.world === s['uq'].foe.world).map((q) => q.order.map(stripMath)).find((o) => o.every((t) => shown.includes(t)));
+          return asked && (right ? asked : [asked[1], asked[0], asked[2]]);
         };
-        let text = null;
-        for (let i = 0; i < 120 && !text; i++) {
-          text = await page.evaluate(find, right);
-          if (!text) await sleep(250);
+        let order = null;
+        for (let i = 0; i < 120 && !order; i++) {
+          order = await page.evaluate(find, right);
+          if (!order) await sleep(250);
         }
-        return text ? (await clickText([text])).clicked : null;
+        if (!order) return false;
+        for (const text of order) if (!(await clickText([text])).clicked) return false;
+        await settle(2);
+        return (await clickText(['Go on'])).clicked;
       };
       // One part of a guardian: the blow, the question, and what stands after it.
       const part = async (right) => {
@@ -4950,7 +4956,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const first = await read();
       const each = first.life / 3;
       let now = await part(true);
-      if (!now) return { pass: false, detail: 'a part of an AI guardian that is empty brings no question' };
+      if (!now) return { pass: false, detail: 'a part of an AI guardian that is empty brings no ordering question of its world' };
       expect('a right answer', now.foe === 2 * each && now.type !== first.type && !now.whirl, now);
       // Without its parts the fight below has no turns to wait for.
       if (problems.length) return { pass: false, detail: problems.join(' | ') };

@@ -56,8 +56,8 @@ export const TIPS = {
   guardian: {
     title: 'The AI Guardians',
     listLabel: 'AI guardians',
-    body: 'An AI guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks a question about its world, and only a right answer lets go of that part. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. When it is beaten the road opens, and the real guardian has something new for you.',
-    brief: 'Its life has three parts, and it asks a question at the end of each one. The line under its bar tells you its next attack, and !! means much more damage for your crystal. Beat it, and the real guardian has something new for you.',
+    body: 'An AI guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. When it is beaten the road opens, and the real guardian has something new for you.',
+    brief: 'Its life has three parts, and it asks an ordering question at the end of each one. The line under its bar tells you its next attack, and !! means much more damage for your crystal. Beat it, and the real guardian has something new for you.',
   },
   essence: {
     title: 'Quasiparticle Essence',

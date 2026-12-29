@@ -2507,8 +2507,8 @@ configuration; see `dev_notes/DEVELOPMENT.md`.
   Fermi-surface nesting and the plasmon are World 9's, whichever compound is being
   fought. `npm run quiz-topic-check` from `game/` scores every question against all
   ten sessions and flags the ones whose own session does not rank first; the rule
-  itself is CLAUDE.md's "Quiz questions in short." The ordering questions of the Ultraquantum
-  edition come from the whole course in every world (§11).
+  itself is CLAUDE.md's "Quiz questions in short." The ordering questions of the meter in the
+  Ultraquantum edition come from the whole course in every world (§11).
 - Every question is a two-option choice, the ordering questions of the edition apart
   (three options to put in order, §11, each naming the quantity that orders it), so it
   also has to be unambiguous: no unstated axis, sign, regime or symbol convention under
@@ -2618,8 +2618,9 @@ their turn and gets one question, with three options to put in order.
 - After the answer, right or wrong, the panel shows the right order with a short explanation of why it is
   so, and it stays until the player closes it.
 - There is at most one question per turn, and it can be answered in the state too.
-- The ordering questions come from the whole course in every world. This is the exception to the
-  session rule of §8, and the two-option questions keep that rule.
+- The ordering questions of the meter come from the whole course in every world. This is the exception to
+  the session rule of §8. The two-option questions keep that rule, and so do the ordering questions of an AI
+  guardian.
 
 **The state can be activated with whatever the meter holds**, also when it is not full. It ends when
 the meter is empty, or when the player presses the plate again in their turn. Both presses are free and
@@ -2647,8 +2648,8 @@ of the meter, from 100 at the start to 1000 at the maximum. A right answer alway
 it is worth more with more Coherence.
 
 An ultraquantum Analytic attack asks one question and an Ultimate three, the same two-option
-questions as their normal forms (§5). The ordering questions belong to the meter, to Feynman's
-ultraquantum levels and to the last stage of the last fight.
+questions as their normal forms (§5). The ordering questions belong to the meter, to the AI
+guardians, to Feynman's ultraquantum levels and to the last stage of the last fight.
 
 ### Life and damage in the state
 
@@ -2695,8 +2696,8 @@ A player ends Epoch 3 with about 42 in each at M.Sc. The tier multiplies these n
 up who moves first decides a fight. `npm run balance-sim` plays the wild fights of three reference players
 (`scripts/quantum-sim.mjs`). With these numbers the M.Sc. one wins 68% to 94% of them when it arrives in a
 world, and the Ph.D. one 71% to 98%. The same script plays the AI
-guardians, the golems and the last Lab. One try is won at M.Sc. in 61% to 100% of the cases on the road and in
-73% to 84% in the Lab, and at Ph.D. in 54% to 100% and 47% to 87%. A guardian takes 5 to 8 rounds.
+guardians, the golems and the last Lab. One try at a guardian is won at M.Sc. in 66% to 100% of the cases on the road and in
+70% to 87% in the Lab, and at Ph.D. in 54% to 100% and 52% to 83%. It takes 5 to 9 rounds.
 A golem falls in 2 to 5 attacks from the second quantum epoch on when the player buys the ultraquantum Ultimate
 before Coherence, which the reference players do later. The third stage of the last fight asks for ten right
 answers in a row, so a player who is right nine times in ten answers about 19 questions there, and now and then
@@ -2734,19 +2735,19 @@ of the player, if the enemy is faster.
 
 ### The fights with the AI guardians
 
-The life of an AI guardian is divided into slots. When a slot is beaten, the guardian asks a question
-with two options, one of the usual ones.
+The life of an AI guardian is divided into slots. When a slot is beaten, the guardian asks an
+ordering question, three options to put in order (decided by the owner), on the panel of the meter. After the
+answer the panel shows the right order and why it is so.
 
 - **In the middle of a world** it has 3 slots. A wrong answer gives it that slot back, and at B.Sc. a third
   of it.
 - **In the last Lab** an ultraquantum AI guardian has 5 slots. A wrong answer gives it all of
   them back, so the fight is won with five right answers in a row. At B.Sc. it gives back only that slot.
 
-A guardian always asks from the session of its own world, and its attacks are the ones of a material
+A guardian always asks from the session of its own world, which has six ordering questions, and its attacks are the ones of a material
 of that session. It also uses the ability that the real guardian teaches afterwards.
 
-A hit never reaches past the end of a slot, and an answer costs no turn. World 10 asks from the questions
-of the Ultimates. The guardian stands as a real crystal, another one in each quantum epoch, and the type
+A hit never reaches past the end of a slot, and an answer costs no turn. The guardian stands as a real crystal, another one in each quantum epoch, and the type
 advantage follows from it. The line "Next" under its bar tells the attack that comes, with `!!` when the
 player has no natural defense, so each fight can be answered:
 
@@ -2989,10 +2990,11 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **Amorphous Halo** in its ultraquantum form makes the usual x2 of the advantage x1.5, so an
   ultraquantum attack with the advantage does x9 in total in the first quantum epoch.
 - **The AI guardians.** Damage above what is left in a slot does not go into the next one. The last slot
-  asks a question too, and a mistake costs no turn. No question comes twice in one fight, and the
+  asks a question too, and a mistake costs no turn. No question comes twice in one fight before all six
+  have been asked, and the
   material changes from one quantum epoch to the next. A slot in the last Lab is the one of the
-  road times the factor for life in the state. Skłodowska-Curie asks from the pool of the last fight of
-  the original game and fights with a hybrid of World 10.
+  road times the factor for life in the state. Skłodowska-Curie asks about session 10 and
+  fights with a hybrid of World 10.
 - **The third stage.** Every attack above the threshold counts the same, and a weaker one is repaired and
   asks nothing. No round and no attack consumes the meter. A mistake never sends the player back to the
   first two stages.

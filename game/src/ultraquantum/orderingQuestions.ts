@@ -85,7 +85,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
   // E = ±√(4t² cos²(ka) + m²), so the gap is 2|m| for any t: 0, 0.4 and 1.
   {
     world: 1,
-    prompt: 'In a charge density wave on a long chain, the mean field is a potential $+m$ and $−m$ on alternating sites. The first-neighbor hopping is t. Order these chains by the gap between the two bands, smallest first.',
+    prompt: 'Electrons on a long chain feel a potential $+m$ and $−m$ on alternating sites, as the mean field of a charge density wave. The first-neighbor hopping is t. Order these chains by the gap between the two bands, smallest first.',
     order: [
       '$t = 3$ and $m = 0$',
       '$t = 1$ and $m = 0.2$',
@@ -155,7 +155,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
   // Phase per step 0, π/2, π and E = −2t cos φ: −2t, 0 and 2t.
   {
     world: 2,
-    prompt: 'An electron on a closed ring of four sites hops between first neighbors, with the matrix element $−t$ and $t > 0$. Order these eigenstates by energy, lowest first. The numbers are the amplitudes on the four sites, up to a normalization.',
+    prompt: 'An electron on a closed ring of four sites hops between first neighbors, with the matrix element $−t$ and $t > 0$. Order these eigenstates by energy, lowest first. The numbers are the amplitudes on the four sites, going around the ring, up to a normalization.',
     order: [
       '$(1, 1, 1, 1)$',
       '$(1, i, −1, −i)$',
@@ -249,7 +249,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
   // l_B = √(ħ/(eB)), E_1 = v_F √(2eħB), ħω_c = ħeB/m: powers −1/2, 1/2, 1.
   {
     world: 4,
-    prompt: 'Each of these scales as a power of the magnetic field B. Order them by that power, lowest first.',
+    prompt: 'Each of these scales as a power of the magnetic field B. Order them by that power, with its sign, lowest first.',
     order: [
       'Magnetic length',
       'Energy of the $n = 1$ level of massless Dirac electrons',
@@ -341,7 +341,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
   // 2^(N/2) for N Majoranas: 1, 2 and 4.
   {
     world: 5,
-    prompt: 'Order these long Kitaev chains by the number of ground states, fewest first. The phase of the pairing is fixed. Count the states with an even and an odd number of electrons.',
+    prompt: 'Order these long Kitaev chains with open ends by the number of ground states, fewest first. The phase of the pairing is fixed. Count the states with an even and an odd number of electrons.',
     order: [
       'One chain in the trivial phase',
       'One chain in the topological phase',
@@ -586,7 +586,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
   // |E_b|/Δ = 0, 3/5 = 0.6 and 15/17 = 0.88.
   {
     world: 9,
-    prompt: 'A magnetic impurity in a superconductor binds a state at $E_b = Δ(1 − α²)/(1 + α²)$, where α grows with the exchange. Order these cases by $|E_b|$, smallest first.',
+    prompt: 'A magnetic impurity in a superconductor with gap Δ binds a state at $E_b = Δ(1 − α²)/(1 + α²)$, where α grows with the exchange. The gap is the same for all. Order these cases by $|E_b|$, smallest first.',
     order: [
       '$α = 1$',
       '$α = 2$',
@@ -691,7 +691,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
     world: 10,
     prompt: 'We want to reconstruct an unknown state of three spins 1/2, and we have many copies of it. In each run we choose one axis, x, y or z, for each spin and measure all three spins. Order these numbers, smallest first.',
     order: [
-      'Possible outcomes of one run',
+      'Possible outcomes of one run, once the axes are chosen',
       'Different ways to choose the axes of the three spins',
       'Independent real numbers in a general density matrix',
     ],

@@ -28,9 +28,10 @@
 //   one with the type advantage with `advantage`. M.Sc. and Ph.D. have Amorphous
 //   Halo and Diffraction Shadow there, in their ultraquantum forms from the second
 //   quantum epoch on.
-// - The questions of a guardian are answered right with `accuracy`. In the last Lab
-//   the player has met most of them, so half of the mistakes are gone. What a wrong
-//   answer gives back is that of the tier.
+// - A guardian asks the ordering questions of its world, answered right with
+//   `ordering` on the road and with `prepared` in the last Lab. One that comes back
+//   in the same fight is answered right with KNOWN, since the panel has shown its
+//   order. What a wrong answer gives back is that of the tier.
 // - The clouds of the player are left out, so the real one has more than this one.
 
 import { build } from 'esbuild';
@@ -54,7 +55,7 @@ const noPhaser = {
   },
 };
 await build({
-  stdin: { contents: "export * from './src/data/materials';\nexport * from './src/data/passives';\nexport * from './src/data/balance';\nexport * from './src/ultraquantum/rules';\nexport * from './src/ultraquantum/guardianPlan';", resolveDir: root, loader: 'ts' },
+  stdin: { contents: "export * from './src/data/materials';\nexport * from './src/data/passives';\nexport * from './src/data/balance';\nexport * from './src/ultraquantum/rules';\nexport * from './src/ultraquantum/guardianPlan';\nexport * from './src/ultraquantum/orderingQuestions';", resolveDir: root, loader: 'ts' },
   bundle: true,
   plugins: [noPhaser],
   format: 'esm',
@@ -72,6 +73,8 @@ const WALK = 6; // the wild fights that one walk through a world brings
 const ENEMY_ADVANTAGE = 0.4;
 const ENEMY_POWER = 10;
 const QUIZ = [0.6, 1.5];
+// A question that was asked before in the same fight: the panel has shown its order.
+const KNOWN = 0.97;
 
 const BUILDS = [
   { id: 'B.Sc.', tier: 'bsc', stat: 81, ordering: 0.4, prepared: 0.65, accuracy: 0.5, advantage: 0.35, ultimates: false, patience: 40 },
@@ -145,6 +148,8 @@ function guardianFoe(rng, player, build, world, epoch, place) {
   const slots = game.slotsAt(place);
   const each = game.slotLife(world, epoch, place, game.DIFFICULTY_MULTIPLIERS[build.tier]);
   const back = game.givenBack(place, game.DIFFICULTY_MULTIPLIERS[build.tier]);
+  const questions = game.ORDERING_QUESTIONS.filter((q) => q.world === world).length;
+  let asked = 0;
   let slot = 0;
   let life = each;
   let cloud = null;
@@ -187,7 +192,8 @@ function guardianFoe(rng, player, build, world, epoch, place) {
       life -= damage;
       if (life <= 0 && holds(uq) && has('lastScattering') && life + damage > 1) life = 1;
       if (life > 0) return false;
-      if (rng() < build.accuracy) slot++;
+      // None comes twice before all have been asked.
+      if (rng() < (asked++ >= questions ? KNOWN : place === 'lab' ? build.prepared : build.ordering)) slot++;
       else if (back === 'all') slot = 0;
       else {
         life = Math.round(back * each);
@@ -345,9 +351,7 @@ function chance(player, build, world, epoch, kind = 'wild') {
 }
 
 // The last fight (src/ultraquantum/lastFight.ts), stage after stage, with what the
-// player has at the end of the third quantum epoch. A question that has been asked
-// before is answered right with KNOWN, since the panel has shown its order.
-const KNOWN = 0.97;
+// player has at the end of the third quantum epoch.
 const LAST_ADVANTAGE = { 1: 0.7, 2: 0.45, 3: 0.75 };
 const LAST_ENEMY_ADVANTAGE = { 1: 0.4, 2: 0.6, 3: 0.65 };
 export function lastFight(rng, player, build) {
@@ -498,8 +502,7 @@ export function run() {
       }
       console.log(`Quantum epoch ${epoch}: ${total} wild fights`);
     }
-    const studied = { ...build, accuracy: (1 + build.accuracy) / 2 };
-    const lab = Array.from({ length: 10 }, (_, i) => chance(p, studied, i + 1, 3, 'lab'));
+    const lab = Array.from({ length: 10 }, (_, i) => chance(p, build, i + 1, 3, 'lab'));
     console.log(`Last Lab, World 1 to 10: ${lab.map(({ rate, rounds }) => `${Math.round(rate * 100)}% ${rounds.toFixed(0)}r`).join(', ')}`);
     const rng = mulberry32(7);
     const tries = Array.from({ length: FIGHTS }, () => lastFight(rng, p, build));

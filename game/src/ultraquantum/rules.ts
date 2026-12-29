@@ -113,9 +113,9 @@ export const GUARDIAN_LIFE: Record<DifficultyTier, Record<GuardianFightKind, rea
 };
 // The strength of its attacks in each tier, on top of the shares below.
 export const GUARDIAN_POWER: Record<DifficultyTier, Record<GuardianFightKind, number>> = {
-  bsc: { 1: 0.4, 2: 0.25, 3: 0.17, lab: 0.2 },
-  msc: { 1: 1, 2: 1, 3: 1, lab: 1 },
-  phd: { 1: 1, 2: 1.1, 3: 1, lab: 1.4 },
+  bsc: { 1: 0.4, 2: 0.25, 3: 0.17, lab: 0.18 },
+  msc: { 1: 0.86, 2: 0.84, 3: 0.86, lab: 0.87 },
+  phd: { 1: 0.95, 2: 1.05, 3: 0.94, lab: 1.14 },
 };
 // What a wrong answer gives back: a share of the part that was emptied, or all the
 // parts. A B.Sc. player answers wrongly more often, and it costs less there.

@@ -4,14 +4,14 @@ import { addGuardianLight } from '../art/guardianLight';
 import { FX_TEX, ensureFxTextures } from '../art/fxTextures';
 import { MOVES, MOVE_LEVEL_NAMES, canHost, getPlayerMaterial, moveShapeName, quasiparticleLabel } from '../data/materials';
 import { builtInPassiveIds, passiveName } from '../data/passives';
-import { ULTIMATE_QUESTIONS, WORLD_QUESTIONS, type MaterialQuestion } from '../data/quiz';
 import type { Material, MoveClass } from '../data/types';
-import { hasMath } from '../ui/mathtext';
 import { notePx } from '../ui/touch';
 import { guardianOf, makeAiGuardian, nodesOf, showPart } from './aiGuardian';
 import type { BattleHost } from './battle';
 import type { Foe, FoeAction } from './foe';
 import { GuardianPlan, givenBack, slotLife, slotsAt, type Blow, type Change, type Place } from './guardianPlan';
+import { showOrderingQuestion } from './orderingPanel';
+import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
 import { difficultyOf } from './progress';
 import type { QuantumEpoch } from './rules';
 import { drawSlotBar, type SlotBar } from './slotBar';
@@ -21,9 +21,9 @@ import { lightOf } from './whirl';
 
 // The fight with an AI guardian, on the road and in the last Lab. Its life has
 // parts. When a hit empties one, whatever the hit had left over is lost, and the
-// guardian asks a question of its own session. A right answer takes the part away,
-// a wrong one gives it back, whole or a share of it, and in the last Lab above
-// B.Sc. all of them. What it throws is decided in guardianPlan.ts.
+// guardian asks an ordering question of its own session. A right answer takes the
+// part away, a wrong one gives it back, whole or a share of it, and in the last Lab
+// above B.Sc. all of them. What it throws is decided in guardianPlan.ts.
 //
 // The figure is a network in as many parts as the life, so what is gone is dark on
 // the body too. At the end nothing breaks: the light of the network rises and goes
@@ -36,9 +36,6 @@ const EXTENT = { headRise: 38 * SCALE, footDrop: 32 * SCALE };
 // answer before the round goes on.
 const BEFORE_QUESTION_MS = 800;
 const AFTER_ANSWER_MS = 1700;
-// The answer of a question that was missed is told when it is short enough for the
-// line of the log.
-const ANSWER_FITS = 80;
 
 export class GuardianFight implements Foe {
   readonly name: string;
@@ -52,8 +49,8 @@ export class GuardianFight implements Foe {
   // What a wrong answer gives back.
   private readonly back: number | 'all';
   private readonly plan: GuardianPlan;
-  private readonly questions: MaterialQuestion[];
-  private asked: MaterialQuestion[] = [];
+  private readonly questions: OrderingQuestion[];
+  private asked: OrderingQuestion[] = [];
   private bar?: SlotBar;
   private body!: Phaser.GameObjects.Container;
   private light!: Phaser.GameObjects.Container;
@@ -72,7 +69,7 @@ export class GuardianFight implements Foe {
     this.each = slotLife(world, epoch, place, difficultyOf(registry));
     this.back = givenBack(place, difficultyOf(registry));
     this.life = this.slots * this.each;
-    this.questions = WORLD_QUESTIONS[world] ?? ULTIMATE_QUESTIONS;
+    this.questions = ORDERING_QUESTIONS.filter((q) => q.world === world);
   }
 
   get crystal(): Material {
@@ -184,14 +181,23 @@ export class GuardianFight implements Foe {
     if (life > this.floor()) return false;
     const { host } = this;
     host.wait(BEFORE_QUESTION_MS, () => {
-      const question = this.nextQuestion();
-      host.askQuestion(say('{name} asks', { name: this.name }), question, (right) => (right ? this.letGo(goOn, won) : this.takeBack(question, goOn)));
+      host.coverField(true);
+      showOrderingQuestion(
+        host.scene,
+        this.nextQuestion(),
+        (right) => {
+          host.coverField(false);
+          if (right) this.letGo(goOn, won);
+          else this.takeBack(goOn);
+        },
+        { title: say('{name} asks', { name: this.name }) }
+      );
     });
     return true;
   }
 
   // None comes twice in one fight, as long as there are others.
-  private nextQuestion(): MaterialQuestion {
+  private nextQuestion(): OrderingQuestion {
     let left = this.questions.filter((q) => !this.asked.includes(q));
     if (!left.length) {
       const last = this.asked[this.asked.length - 1];
@@ -220,9 +226,8 @@ export class GuardianFight implements Foe {
     host.wait(AFTER_ANSWER_MS, goOn);
   }
 
-  private takeBack(question: MaterialQuestion, goOn: () => void) {
+  private takeBack(goOn: () => void) {
     const { host, name } = this;
-    const answer = !hasMath(question.correct) && question.correct.length <= ANSWER_FITS ? say('The answer was this. {answer}.', { answer: tr(question.correct).replace(/\.$/, '') }) : '';
     let told: string;
     if (this.back === 'all') {
       told = say('Not this time. {name} gets all of its life back.', { name });
@@ -235,11 +240,7 @@ export class GuardianFight implements Foe {
       host.setFoeLife(this.floor() + Math.round(this.back * this.each));
     }
     host.log(told);
-    host.wait(AFTER_ANSWER_MS, () => {
-      if (!answer) return goOn();
-      host.log(answer);
-      host.wait(AFTER_ANSWER_MS, goOn);
-    });
+    host.wait(AFTER_ANSWER_MS, goOn);
   }
 
   // A ring of light from the middle of the network.

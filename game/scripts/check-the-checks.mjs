@@ -464,6 +464,14 @@ const FAULTS = [
     seenBy: '^edition: the AI',
   },
   {
+    name: 'an AI guardian asks about another world',
+    because: /no ordering question of its world/,
+    file: 'src/ultraquantum/guardianFight.ts',
+    find: 'ORDERING_QUESTIONS.filter((q) => q.world === world)',
+    put: 'ORDERING_QUESTIONS.filter((q) => q.world !== world)',
+    seenBy: '^edition: the AI guardians',
+  },
+  {
     name: 'a golem that stands at no gate opens the way',
     because: /a golem at no gate/,
     file: 'src/ultraquantum/battle.ts',

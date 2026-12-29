@@ -6,7 +6,6 @@ import { MOVES, getPlayerMaterial, getTunedMoveClass, quasiparticleLabel } from 
 import { isUltraposition, type UltraquantumProgress } from '../data/edition';
 import type { KondoCloud } from '../data/materials';
 import { builtInPassiveIds, passiveName } from '../data/passives';
-import type { MaterialQuestion } from '../data/quiz';
 import type { Material, MoveClass, Stats } from '../data/types';
 import { PLAYER_CRYSTAL_SIZE, WILD_CRYSTAL_SIZE } from '../scenes/battle/hud';
 import { paintLight, playHiggs, type Cast, type Stage } from './attacks';
@@ -71,9 +70,7 @@ export interface BattleHost {
   // Gives the bars, the menu and the text a camera of their own, so that the one
   // of the arena can move, and takes it back.
   hudApart: (on: boolean) => void;
-  // For an opponent with rules of its own (foe.ts). A question with two options on
-  // the panel of the Analytic attacks.
-  askQuestion: (title: string, question: MaterialQuestion, onPick: (right: boolean) => void) => void;
+  // For an opponent with rules of its own (foe.ts).
   setFoeLife: (life: number) => void;
   // The opponent is another crystal from here on.
   become: (crystal: Material) => void;
