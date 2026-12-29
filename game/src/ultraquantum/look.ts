@@ -7,7 +7,7 @@ import { LandLayer, addLandLayer } from '../scenes/overworld/terrain/landMesh';
 import { paintHillLight } from './hillLight';
 import { LAB_AIR, LAB_BIOME } from './labCountry';
 import { DyedLand, STOPS, canPaintLand, rgb, type Dye } from './landPaint';
-import { paintQuantumSky, veil, type SkyTones } from './quantumSky';
+import { paintQuantumSky, quantumSkyEnd, veil, type SkyTones } from './quantumSky';
 
 // The light of the ten ultraquantum worlds: a deep blue and violet night full of light
 // in World 1, and nearly white like snow in World 10 (WORLDS.md section 8). After the
@@ -357,6 +357,7 @@ export class WorldLook {
     this.land.picture(ctx, w, h);
   }
 
+  readonly skyEnd = (world: number) => quantumSkyEnd(this.skies[near(world)]);
   readonly paintSky = (ctx: CanvasRenderingContext2D, frame: SkyPaint) => paintQuantumSky(ctx, this.skies[near(frame.world)], frame);
 }
 

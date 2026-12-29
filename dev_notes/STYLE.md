@@ -1255,7 +1255,9 @@ Bloch's travel panel gains a row at the head of its table at the same moment: a 
 "Epoch" and one numbered tab per unlocked epoch, at the rows' own size and padding, the
 shown epoch in the selected row's gold on purple and the others in a row's pale on
 dark. The tabs take their height from the table, which pages; the map beside them
-does not move.
+does not move. In the Ultraquantum edition the buttons "Worlds", "Ultraworlds",
+"Ultraportals" and "Ultralab", the last two once they are open, stand side by side over the map, at the foot of the header beside the portrait, the shown
+one on the chosen plate. The quote is fitted into the room above them.
 
 At a cleared later epoch the finale panel this menu is reached from shows the
 after-story in the ending's own layout: gold title, pale body with its paragraphs kept
@@ -3101,6 +3103,10 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
 - While the turn is locked, from a pick until the next slot is the player's, the move buttons
   and the pager arrows stand at `MENU_LOCKED_ALPHA` (0.45) on a panel that keeps its own
   weight, so the menu shows at a glance whether a press will be taken.
+- **An attack is seen without the menu.** Asked by the owner on 2026-12-29. The menu fades in `CLEAR_VIEW_MS` (180 ms) at the cast and
+  comes back when the player is to pick again, so it does not come and go between the swings of a round. In an attack
+  whose camera moves, an Ultimate or an ultraquantum one, all of the HUD fades with it, and the bars and the log come back with the
+  hit. In a basic or Analytic attack the bars, the log and the turn row stay.
 - Rows are sized to their content, and the panel to its rows: each move button is exactly as
   tall as its own label (one line, or two for a genuinely long one) plus its `padY`, stacked
   `MOVE_ROW_GAP` (4px) apart, and the panel's height is that stack plus the chrome -- so the
@@ -3185,8 +3191,10 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   Lifetime with its value in gold and what it does in blue-grey, a row with the crystal and the
   name of the current form, hairline rules between them, the balance in the corner, and a line
   on where to raise them (Noether), or that all are at their maximum. In the Ultraquantum
-  edition Coherence is a fourth row once Noether raises it, and the essences that the player
-  holds stand in lavender above the button, smaller where the room asks for it. A single "Close" button ends it.
+  edition Coherence is a fourth row once Noether raises it, and two page buttons under the title
+  lead to `Attributes`, the table, and to `Essences` (`src/ultraquantum/essences.ts`): qumatessence
+  in gold over the whole width, then the essences in two columns, each with the sign of its
+  quasiparticle and its number in gold, all rows in one size that fits the longest. A single "Close" button ends it.
 - **"Abilities" is a list+detail browse** (`showAbilitiesPanel`, `LIST_DETAIL_PANEL_W`, the
   same scaffolding as the Moves station above): the left column lists the
   passives the crystal runs right now -- first, only while the current form is a hybrid, its
@@ -3645,7 +3653,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   `ARENA_ZOOM_OUT` (0.72) over `ULTIMATE_PULL_BACK_MS` at the cast and back in over
   `ULTIMATE_PULL_IN_MS` from the strike, both on a Sine rather than a cut, so the meteor is first
   seen far out past the field's corner and the nova gathers from a floor wider than the field. The
-  HUD does not move: from the cast until the blast is over a second camera renders the HUD alone at zoom 1 over the arena
+  HUD fades until the strike and does not move: from the cast until the blast is over a second camera renders the HUD alone at zoom 1 over the arena
   camera, the two splitting the display list by the arena tag (`art/attackFx.ts`'s `markArena` --
   the backdrop, the crystals, their shadows and every effect object carry it; everything else is
   HUD), re-split every frame so a log line or an HP bar redrawn mid-cast lands on the right camera,
@@ -3891,11 +3899,17 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 
 ### The offers of the guardians
 
-- **A tab `UQ` at the right edge of a guardian's panel**, 54 wide and outside its frame, 56 under the top. It is
-  drawn as chosen while the ultraquantum offers are open, and a press goes back to the ordinary ones.
+- **Buttons `Normal` and `Ultraquantum` inside a guardian's panel**, at the foot of the header over the right
+  column, up to 124 wide, the shown page on the chosen plate. Nothing is pressed outside the frame of a
+  guardian's panel.
 - One list+detail panel for all of them ("List+detail panels"): the portrait with a line of the guardian, the
   rows, and in the pane the picture, the name, what it does in lavender, the price and the button.
-- An attack is shown in its normal animation, a cloud and a passive around the player's crystal, a crystal as
+- What is chosen on an ordinary page is chosen on the ultraquantum one too, with the same controls: Feynman's
+  row "Swing it at", the quasiparticles under a heading for each attack of Landau and Skłodowska-Curie, the
+  active cloud and the active passives, and "Remove" for an impurity.
+- An attack is shown in its ultraquantum animation, looping inside the stage, seen by a camera that stands
+  still (`ultraquantum/smallStage.ts`). The stage is `TUNED_MOVE_STAGE_H` tall, and lower where a row of levels or a long text stands under it. The buttons change between the
+  two animations of the same attack, since the row that is chosen stays chosen. A cloud and a passive around the player's crystal, a crystal as
   itself, and an impurity inside the player's crystal.
 
 ### The light of the worlds
@@ -4002,10 +4016,16 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **The camera takes part in it.** It comes close while the light gathers (zoom `1.3` to `1.4`), goes far
   back at the strike (`FAR_ZOOM`, `0.55`, where a normal Ultimate stops at `0.72`) and returns before the
   turn goes on. When the enemy is hit, the far view stands a little to the right, so that the crystal is
-  not behind the menu.
+  nearer to the middle. It returns to the zoom at which the fight rests, which is `0.7` in the last stage of the
+  finale (`restAt` in `camera.ts`).
 - **The arena goes on past its painting as its own mirror image**, the land at both sides and the sky
-  above. The camera never looks past it (`WIDE`), a shake included. These pieces show only during an attack.
-- **The menu, the bars and the text do not move** and keep their size, also on a phone.
+  above. The mirrored sky goes over into the plain colour of its top (`SKY_FADE`), so there is never a second sun.
+  The camera never looks past it (`WIDE`), a shake included. These pieces show only during an attack. What a stage
+  lays over the arena has to reach as far: the dark corners and the smoke of The Quantum Adapted go out with the view, and its
+  network goes on over the mirrored land.
+- **The attack has the whole screen.** Menu, bars, text, meter and turns fade at the cast. The bars and the text are back
+  with the hit that they show, and the menu with the next pick ("Battle move menu" has the rule for all attacks). None of them moves or
+  changes its size, also on a phone.
 - **A strike sends waves over the land.** A crest is a circle on the ground seen in perspective, with a
   white core in the light of the quasiparticle. Several crests run as a train, one wavelength apart. The
   light along a crest is that of two waves meeting, the one of the hit and the one of the attacker: where
@@ -4058,11 +4078,15 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   the room, from a small dewar to a refrigerator as high as a house, none of the same height beside the
   next, in violet steel with their own light. The ceiling with its lamps has no end, and the far instruments go
   into white violet air. Nothing in it is gold, and nothing floats in the air. The frost is a thin bright
-  line in the middle of the road with needles at sixty degrees, and it runs from the door into the magnet.
+  line in the middle of the road with needles at sixty degrees, and it runs from the door into the Topological Core.
 - **The great ring** stands at the end of the road and is seen from the door on. Far away it is larger than it
   would be (`RING_LAW` in `labScenery.ts`), so that it grows slowly. It carries ten lamps, one for each of the
   ten in its colour. Closed it has the blades of an iris with a small light in the middle, and open it is full of light.
-- **The chamber** behind it is the Lab in violet light, with the same stations and the trace on the floor.
+- **The Topological Core** behind it is the Lab in violet light, with the same stations and the trace on the floor.
+- **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab, in the overworld and in the
+  Core. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
+  first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
+  with the stage. In the Lab and in the Core it ends under the title of the room.
 - **The ten of the last Lab** are networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
   the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
 

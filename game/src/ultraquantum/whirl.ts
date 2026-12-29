@@ -193,7 +193,7 @@ export interface Whirl {
 // Raises the whirl around a crystal of this size. `burst` is for the moment the
 // state begins in front of the player's eyes; without it the whirl is simply
 // there.
-export function addWhirl(scene: Phaser.Scene, crystal: Phaser.GameObjects.Container, color: number, size: number, burst: boolean): Whirl {
+export function addWhirl(scene: Phaser.Scene, crystal: Phaser.GameObjects.Container, color: number, size: number, burst: boolean, room = Infinity): Whirl {
   ensureFxTextures(scene);
   ensureShaft(scene.textures);
   while (!paintWhirl(scene.textures, color));
@@ -205,8 +205,9 @@ export function addWhirl(scene: Phaser.Scene, crystal: Phaser.GameObjects.Contai
   scene.tweens.add({ targets: glow, alpha: 0.5, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   const ring = scene.add.image(0, 48, FX_TEX.ring).setDisplaySize(190, 52).setTint(light).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
   scene.tweens.add({ targets: ring, displayWidth: 226, displayHeight: 62, alpha: 0.3, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  // The light that streams up through the whirl.
-  const stream = scene.add.image(0, 60, SHAFT).setOrigin(0.5, 1).setDisplaySize(210, 420).setTint(light).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
+  // The light that streams up through the whirl, no higher than the room over the crystal.
+  const high = Math.min(420, 60 + room / scale);
+  const stream = scene.add.image(0, 60, SHAFT).setOrigin(0.5, 1).setDisplaySize(210, high).setTint(light).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
   scene.tweens.add({ targets: stream, alpha: 0.95, displayWidth: 250, duration: 430, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   back.add([glow, ring, stream]);
 

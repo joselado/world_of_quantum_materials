@@ -147,7 +147,7 @@ export class LitArena {
 }
 
 // Where the camera stands for the fallout, so that the crystal that is hit is
-// not behind the menu at the right.
+// nearer to the middle.
 export const farX = (to: Point) => FIELD_W / 2 + (to.x > FIELD_W / 2 ? 90 : 0);
 
 // --- Higgs Oscillation ------------------------------------------------------

@@ -162,6 +162,8 @@ function puttogether() {
   const at = 'data/materials.ts (tuned names)';
   const decohered = new Set([...src.matchAll(/'Decohered ([^']+)'/g)].map((m) => particles.find((p) => m[1].startsWith(p))));
   for (const p of particles) {
+    // The essence of each (src/ultraquantum/essences.ts).
+    out.push([`${p} essence`, 'names', at]);
     for (const shape of shapes) {
       out.push([`${p} ${shape}`, 'names', at]);
       if (decohered.has(p) && shapes.indexOf(shape) < 4) out.push([`Decohered ${p} ${shape}`, 'names', at]);

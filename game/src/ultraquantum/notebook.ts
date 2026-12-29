@@ -79,9 +79,9 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
     notes,
     ...FIBONACCI_HYBRIDS.map(recipe),
     tabbed('The Whole Road', withoutArticle('The Whole Road'), ([1, 2] as const).map((epoch) => ({ tab: epochTab(epoch), title: EPOCH_END[epoch].title, body: EPOCH_END[epoch].paragraphs.join('\n\n'), plate: EPOCH_END[epoch].plate, reached: has(EPOCH_END[epoch].id) }))),
-    chapter(LAST_LAB, 'The Last Lab'),
+    chapter(LAST_LAB, 'The Ultralab'),
     ...WORLDS.map((world) => chapter(ORIGIN[world], say('{guardian} remembers', { guardian: ORIGIN[world].title.split(',')[0] }))),
-    chapter(CHAMBER, 'The Chamber'),
+    chapter(CHAMBER, 'The Topological Core'),
     chapter(BEFORE_FIGHT, 'The Gift Again'),
     chapter(SECOND_STAGE, 'Its Weight'),
     // One screen of the last fight, and two pages here, so that every page is

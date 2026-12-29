@@ -1,4 +1,4 @@
-import { EDITION_CRYSTALS, MOVES, MOVE_COMPATIBILITY, allCrystals, getPlayerMaterial, isHybridMaterial } from '../data/materials';
+import { EDITION_CRYSTALS, MOVES, MOVE_COMPATIBILITY, PLAYER_MATERIAL, allCrystals, getPlayerMaterial, isHybridMaterial } from '../data/materials';
 import { PASSIVES } from '../data/passives';
 import type { MoveClass } from '../data/types';
 import { FIBONACCI_WEAVE, isFibonacciHybrid } from './fibonacci';
@@ -44,13 +44,13 @@ export function openEverything(registry: Registry) {
     upgraded: [...known.filter((id) => kindOf(id) === 'basic'), ...carried.flatMap((id) => kinds.map((kind) => upgradeKey(id, kind))), ...Object.keys(PASSIVES), ELASTIC_SCATTERING],
     levels: Object.fromEntries(known.map((id) => [id, 3])),
     crystals: names,
-    forms: names,
+    forms: [PLAYER_MATERIAL.name, ...names],
     impurities: names.filter((name) => !isHybridMaterial(name) && !isFibonacciHybrid(name)),
     form: begins ? getPlayerMaterial(registry).name : progress.form,
     impurity: begins ? ((registry.get('andersonDopant') as string | null) ?? null) : progress.impurity,
     recipes: RECIPES.map((part) => part.id),
     portals: progress.portals === 'unpaid' ? 'on' : progress.portals,
-    // On from the start, and the chamber of the last Lab changes it.
+    // On from the start, and the Topological Core changes it.
     permanent: begins || progress.permanent,
   });
 }

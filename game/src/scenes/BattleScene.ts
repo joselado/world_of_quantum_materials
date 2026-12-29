@@ -19,7 +19,7 @@ import { effectStyle, playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_
 import { isArena, markArena } from '../art/attackFx';
 import { bakeLayers } from '../art/bake';
 import { addPaintedTexture } from '../art/paintedTexture';
-import { paintSky } from '../art/skyPainting';
+import { paintSky, skyEnd } from '../art/skyPainting';
 import { addFrameShade, addPainting } from './overworld/farLand';
 import type { UltimateStage } from '../art/attackUltimates';
 import { addPassiveHalos } from '../art/passiveHalos';
@@ -376,6 +376,8 @@ const MENU_ARROW_HIT_PAD = 12;
 // The buttons and arrows while turnLock is held and a press on them does
 // nothing (update).
 const MENU_LOCKED_ALPHA = 0.45;
+// How fast the menu and the readouts make room for an attack and come back.
+const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
 // terse -- it sits as a dim strip along the panel's bottom edge, out of the
 // row budget's way.
@@ -825,6 +827,8 @@ export class BattleScene extends Phaser.Scene {
     // destroyed with it: a pull-back cut short by a KO would otherwise leave
     // the next battle holding a dead HUD camera.
     this.hudCam = null;
+    this.menuAway = this.hudAway = false;
+    this.menuAlpha = this.hudAlpha = 1;
     this.hudIgnored.clear();
     this.arenaZoom = 1;
     this.playerPlate = undefined;
@@ -933,6 +937,7 @@ export class BattleScene extends Phaser.Scene {
       arena: (obj) => this.arena(obj),
       liftField: (ms, color, strength) => this.liftField(ms, color, strength),
       backdrop: this.backdropImage!,
+      skyTop: this.skyTop,
       hudApart: (on) => (on ? this.splitHud() : this.arenaZoom === 1 && this.mergeCameras()),
       setFoeLife: (life) => {
         this.opponentHp = life;
@@ -1652,6 +1657,7 @@ export class BattleScene extends Phaser.Scene {
   // world's painted sky. It is drawn once per battle and baked into one texture
   // (art/bake.ts), so a frame pays for one image. The haze and the
   // shade at the frame's corners stay live above it.
+  private skyTop = 0;
   private drawBackground() {
     const biome = this.place?.source.biome ?? getBiome(this.world);
     const lastArena = this.uq?.last?.arena(this);
@@ -1673,6 +1679,7 @@ export class BattleScene extends Phaser.Scene {
       bakeLayers(this, BACKDROP_TEXTURE, this.children.list.slice(paintedFrom), { x: ARENA_X0, y: -OVERSCAN_Y, w: ARENA_W, h: FIELD_H + OVERSCAN_Y * 2 }, ARENA_ZOOM_OUT)
     );
     this.drawArenaHaze(air, horizonY);
+    this.skyTop = (this.look?.skyEnd ?? skyEnd)(this.world);
     addFrameShade(this, this.look?.shade.color ?? biome.skyTop, this.look?.shade.strength).setDepth(0);
     this.drawArenaShadows();
   }
@@ -1823,6 +1830,7 @@ export class BattleScene extends Phaser.Scene {
   // heads they now float above. The cameras are not merged back afterwards;
   // pullBack's own ease-in returns to this zoom rather than to 1.
   private settleArenaZoom(ms: number) {
+    this.uq?.restsAt(this.arenaZoom);
     this.splitHud();
     this.drawOpponentPlate();
     this.drawPlayerPlate();
@@ -2109,6 +2117,7 @@ export class BattleScene extends Phaser.Scene {
           floorK: FIELD_H - ARENA_HORIZON_Y,
           stars: { world: this.world, horizonY: ARENA_HORIZON_Y, now: FROZEN_NOW, target: 0, ...ARENA_SKY },
           player: { x: PLAYER_POS.x, y: PLAYER_POS.y + SHADOW_DROP },
+          beyond: this.uq ? this.uq.beyond + ARENA_X0 : 0,
         })
       );
       this.quantumReach = reach;
@@ -2696,6 +2705,7 @@ export class BattleScene extends Phaser.Scene {
     opponentTuning?: OpponentAction,
     ultraquantum = false
   ) {
+    this.menuAway = true;
     const move = MOVES[moveId];
     if (KONDO_MOVE_IDS.includes(moveId)) {
       this.resolveSelfBuff(isPlayer, move, onDone, ultraquantum);
@@ -2962,12 +2972,14 @@ export class BattleScene extends Phaser.Scene {
     // The ultraquantum form of an attack plays its own animation, with the camera
     // (src/ultraquantum/attacks.ts). The turn goes on once the camera is back.
     if (ultraquantum && !whiff && this.uq?.hasAnimation(moveId, isPlayer)) {
+      this.hudAway = true;
       this.uq.playAttack(moveId, {
         from,
         to,
         color: effectStyle(effectiveClass).color,
         level,
         onImpact: () => {
+          this.hudAway = false;
           if (reflected) this.reflectFlash(targetCrystal());
           this.impactPunch(reflected ? attackerCrystal() : targetCrystal());
           applyResult();
@@ -3394,6 +3406,7 @@ export class BattleScene extends Phaser.Scene {
   private pullBack(out: boolean, ms: number) {
     const main = this.cameras.main;
     if (out) this.splitHud();
+    this.hudAway = out;
     const target = out ? Math.min(this.arenaZoom, Math.max(ARENA_ZOOM_OUT * this.arenaZoom, ARENA_ZOOM_FLOOR)) : this.arenaZoom;
     main.zoomTo(target, ms, 'Sine.easeInOut', true);
   }
@@ -3430,8 +3443,26 @@ export class BattleScene extends Phaser.Scene {
     this.hudCam = null;
   }
 
-  update() {
+  // An attack is seen without the menu, from its cast until the player is to pick
+  // again. Where the camera moves (an Ultimate, an ultraquantum attack) all of the HUD
+  // goes, and the bars and the log are back with the hit that they show.
+  private menuAway = false;
+  private hudAway = false;
+  private menuAlpha = 1;
+  private hudAlpha = 1;
+  private clearView(ms: number) {
+    if (!this.turnLock) this.menuAway = false;
+    const toward = (at: number, away: boolean) => Phaser.Math.Clamp(at + (away ? -ms : ms) / CLEAR_VIEW_MS, 0, 1);
+    this.menuAlpha = toward(this.menuAlpha, this.menuAway);
+    this.hudAlpha = toward(this.hudAlpha, this.hudAway);
+    // Set anew on every frame, since the menu is also redrawn while it is away.
+    this.moveMenu?.setAlpha(this.menuAlpha);
+    this.hudCam?.setAlpha(this.hudAlpha);
+  }
+
+  update(_time: number, ms: number) {
     if (this.hudCam) this.splitCameras();
+    this.clearView(ms);
     this.uq?.update();
     // The menu shows whether it is live: under the lock its buttons and
     // arrows dim. Read every frame rather than set where the lock is taken or

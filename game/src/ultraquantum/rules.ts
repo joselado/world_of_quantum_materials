@@ -74,8 +74,10 @@ export function quantumEnemyStats(world: number, epoch: QuantumEpoch, difficulty
 
 // --- What a fight pays --------------------------------------------------------
 
-// A wild win pays this many times what it pays in Epoch 1 of the original game.
+// A wild win pays this many times what it pays in Epoch 1 of the original game, and
+// so does a cloud of qumatessence on the ground.
 const STAKE_FACTOR: Record<QuantumEpoch, number> = { 1: 10, 2: 20, 3: 40 };
+export const quantumStakeFactor = (epoch: QuantumEpoch): number => STAKE_FACTOR[epoch];
 export function quantumStake(world: number, epoch: QuantumEpoch): number {
   return battleStakeForWorld(world) * STAKE_FACTOR[epoch];
 }

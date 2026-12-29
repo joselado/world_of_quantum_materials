@@ -6,7 +6,7 @@ import type { GuardianPanelHost } from '../OverworldScene';
 import { killTweensDeep, makeCrystal } from '../../art/crystals';
 import type { DopantLook } from '../../art/crystals';
 import { CANVAS_H } from '../../art/perspective';
-import { startMoveEffectPreview, type PreviewClipRect } from '../../art/moveEffectPreview';
+import { startMoveEffectPreview, stopMoveEffectPreview, type PreviewClipRect } from '../../art/moveEffectPreview';
 import { addPassiveHalos } from '../../art/passiveHalos';
 import { addScreeningAura } from '../../art/screeningAuras';
 import { PLAYER_CRYSTAL_SIZE, PLAYER_HEAD_RISE } from '../battle/hud';
@@ -645,10 +645,14 @@ export function renderMoveDetailHeader(
   rightColW: number,
   level: MoveLevel = 0,
   previewKey?: string,
-  stageH: number = DETAIL_STAGE_H
+  stageH: number = DETAIL_STAGE_H,
+  // Plays something else on the stage than the move's own effect.
+  play?: (clip: PreviewClipRect) => void
 ): number {
   const clip = drawPreviewStage(scene, container, centerX, y, rightColW, stageH);
-  startMoveEffectPreview(
+  if (play) stopMoveEffectPreview(previewKey);
+  if (play) play(clip);
+  else startMoveEffectPreview(
     {
       scene,
       moveClass,
@@ -930,11 +934,14 @@ export function renderPassiveDetailHeader(
   haloAlpha: number,
   centerX: number,
   y: number,
-  rightColW: number
+  rightColW: number,
+  // Puts an aura around the crystal that stands high over it, so the crystal is small
+  // and low on the stage.
+  dress?: (crystal: Phaser.GameObjects.Container, size: number, room: number) => void
 ): number {
   const stageH = DETAIL_STAGE_H;
-  const crystalSize = 40;
-  const crystalCenterY = y + crystalSize * 0.95;
+  const crystalSize = dress ? 20 : 40;
+  const crystalCenterY = dress ? y + 64 : y + crystalSize * 0.95;
   const shadowY = crystalCenterY + crystalSize * 0.85;
   const shadowRx = crystalSize * 1.18;
   const shadowRy = crystalSize * 0.27;
@@ -951,6 +958,7 @@ export function renderPassiveDetailHeader(
   });
   crystal.setPosition(centerX, crystalCenterY);
   container.add(crystal);
+  dress?.(crystal, crystalSize, crystalCenterY - y);
 
   let ny = y + stageH;
 

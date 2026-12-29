@@ -16,7 +16,8 @@ import { onQuantumRoad, type UltraquantumProgress } from './edition';
 // waits in `epochProgress`, keyed by epoch, and switchEpoch swaps the two.
 // `epochUnlocked` is the highest epoch ever begun: the map below World 10's
 // cliff raises it (beginNextEpoch), and Bloch folds the player between the
-// epochs up to it (scenes/panels/bloch.ts).
+// epochs up to it (scenes/panels/bloch.ts). In the modes with everything unlocked,
+// Superposition and Ultraposition, all epochs are open from the start.
 export interface EpochProgress {
   rivalDefeated: Record<number, boolean>;
   visitedWorlds: number[];
@@ -37,8 +38,10 @@ export function getEpoch(registry: RegistryLike): Epoch {
   return clampEpoch(registry.get('epoch'));
 }
 
-// Never below the epoch the save is on, whatever was stored.
+// Never below the epoch the save is on, whatever was stored. Read from the mode and not
+// written into the save, like Bloch's destinations.
 export function getEpochUnlocked(registry: RegistryLike): Epoch {
+  if (registry.get('superpositionMode')) return MAX_EPOCH;
   return Math.max(clampEpoch(registry.get('epochUnlocked')), getEpoch(registry)) as Epoch;
 }
 

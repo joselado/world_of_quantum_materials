@@ -78,6 +78,9 @@ export function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing }: { x
   ctx.restore();
 }
 
+// The colour in which the painting ends far above the frame.
+export const quantumSkyEnd = (tones: SkyTones) => shade(tones.ramp[0][1], -10);
+
 export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizonY, sunX, sunless }: Omit<SkyPaint, 'world' | 'biome'>) {
   const h = horizonY;
   const w = x1 - x0;
@@ -87,7 +90,7 @@ export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizo
   };
   const sky = ctx.createLinearGradient(0, top, 0, h);
   const at = (t: number) => Math.max(0, (t * h - top) / (h - top));
-  if (top < 0) sky.addColorStop(0, css(shade(tones.ramp[0][1], -10), 1));
+  if (top < 0) sky.addColorStop(0, css(quantumSkyEnd(tones), 1));
   for (const [t, c] of tones.ramp) sky.addColorStop(at(t), css(c, 1));
   fill(sky);
 

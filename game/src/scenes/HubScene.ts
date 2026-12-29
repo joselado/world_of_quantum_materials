@@ -86,6 +86,8 @@ const STATION_PAD_Y = 6;
 // The player's crystal, large enough to fill the bore of the magnet behind it:
 // it is what the room is about, and everything else in it is darker.
 const LAB_CRYSTAL_SIZE = 64;
+// The light of the player's aura ends under the title of the room.
+const LAB_AURA_ROOM = 90;
 
 // The console: one lit panel in front of the room that carries every station, the
 // door in a row of its own on top and the rest in rows of four beneath it (five,
@@ -384,6 +386,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       dopant: getPlayerDopantLook(this.game.registry),
     });
     this.playerPreview.add(this.playerCrystalGfx);
+    this.dressPlayerCrystal();
     this.tweens.add({ targets: this.playerPreview, y: 207, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     this.spawnGuardianAvatars();
@@ -793,7 +796,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // use) rather than its number, so the door reads as a way back to a place
   // the player remembers walking rather than an index into a list.
   private doorLabel(): string {
-    if (this.inLastLab()) return 'Back to the last Lab';
+    if (this.inLastLab()) return 'Back to the Ultralab';
     const { world, resume } = this.doorTarget();
     return say(resume ? 'Back to {world}' : 'Enter {world}', { world: worldName(world) });
   }
@@ -955,6 +958,12 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       dopant: getPlayerDopantLook(this.game.registry),
     });
     this.playerPreview.add(this.playerCrystalGfx);
+    this.dressPlayerCrystal();
+  }
+
+  // The aura that the Ultraquantum edition gives at its end (ultraquantum/aura.ts).
+  private dressPlayerCrystal() {
+    if (edition()?.wearsAura(this.game.registry)) edition()!.addAura(this, this.playerCrystalGfx, this.playerMaterial.color, LAB_CRYSTAL_SIZE, LAB_AURA_ROOM);
   }
 
   // Farewell-only footer (no Face-the-Rival/Continue action) -- every

@@ -100,10 +100,12 @@ import {
 // they are on.
 //
 // The ultraquantum road of the edition is a second one through the same worlds, with
-// three epochs of its own. Its table stands behind a tab at the edge of the panel
-// (src/ultraquantum/blochTabs.ts, `scene.blochRoad`) and works in the same way: looking
-// at it changes nothing, and travelling from it moves the save onto that road. World 1
-// of the other road is always reached and free, so that the way there is never shut.
+// three epochs of its own. Buttons over the map, "Worlds" and "Ultraworlds", change
+// between the tables of the two roads (src/ultraquantum/blochTabs.ts, `scene.blochRoad`), and both
+// work in the same way: looking at one changes nothing, and travelling from it moves the
+// save onto that road. World 1 of the other road is always reached and free, so that the
+// way there is never shut.
+//
 // The height budget the Qumatuomi map is drawn into, above the blurb/status/
 // button that share the right column with it. Well past the map's own 110px
 // native height, so the coastline draws scaled up and its painted regions and
@@ -362,11 +364,11 @@ export function showBlochHub(scene: GuardianPanelHost) {
         : otherRoad
         ? unlocked
           ? quantum
-            ? 'On the ultraquantum road, free to travel.'
-            : 'On the first road, free to travel.'
+            ? 'In the Ultraworlds, free to travel.'
+            : 'Back in the Worlds, free to travel.'
           : quantum
-          ? say('On the ultraquantum road. Costs {cost} qumatessence (one-time).', { cost: BLOCH_DESTINATION_COST })
-          : say('On the first road. Costs {cost} qumatessence (one-time).', { cost: BLOCH_DESTINATION_COST })
+          ? say('In the Ultraworlds. Costs {cost} qumatessence (one-time).', { cost: BLOCH_DESTINATION_COST })
+          : say('Back in the Worlds. Costs {cost} qumatessence (one-time).', { cost: BLOCH_DESTINATION_COST })
         : crossing
         ? unlocked
           ? say('Epoch {n} is already unlocked, free to travel.', { n: viewEpoch })

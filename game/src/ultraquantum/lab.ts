@@ -9,7 +9,7 @@ import { LAST_QUANTUM_EPOCH, changeRoad, chooseQuantumEpoch } from './road';
 import { addLastScores } from './scores';
 
 // The ways through the last part of the edition: into the land of the last Lab, which
-// OverworldScene shows (labLand.ts), through the magnet at its end into the chamber,
+// OverworldScene shows (labLand.ts), through the Topological Core at its end,
 // from there to the last fight, and from its end to the ending. Their scenes and their
 // music join the game when the last Lab is first opened.
 function join(scene: Phaser.Scene) {

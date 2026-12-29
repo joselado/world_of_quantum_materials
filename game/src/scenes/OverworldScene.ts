@@ -67,7 +67,7 @@ import { guardianFigure } from '../art/guardians/figure';
 import { edition, isUltraposition, onQuantumRoad } from '../data/edition';
 import type { UltraquantumProgress, WorldLight } from '../data/edition';
 import type { Chapter, LabLand, RoadNotes, WorldLook } from '../ultraquantum';
-import { wildHpForWorld, MAX_STAT, DEFAULT_EPOCH, MAX_EPOCH } from '../data/balance';
+import { wildHpForWorld, MAX_STAT, DEFAULT_EPOCH, MAX_EPOCH, epochStakeMultiplier } from '../data/balance';
 import { PASSIVES, PASSIVE_OWNERS, PASSIVE_MAX_SLOTS, allActivePassiveIds, passiveSlotsUsed } from '../data/passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from '../data/passives';
 import { pickTokenValue, tokenColorForValue } from '../data/tokens';
@@ -1344,7 +1344,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // one-time tip/replayable recap alone.
     const name = worldName(this.world);
     const worldLabel = this.add
-      .text(8, 8, this.lab ? 'The Lab' : this.place ? say('Behind the portal, {world}', { world: name }) : say('World {n}, {world}', { n: this.world, world: name }), {
+      .text(8, 8, this.lab ? 'The Lab' : this.place ? say('Behind the ultraportal, {world}', { world: name }) : say('World {n}, {world}', { n: this.world, world: name }), {
         fontSize: fontPx(this, 16),
         fontStyle: 'bold',
         color: '#ffffff',
@@ -1420,7 +1420,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // With the golem of a portal beaten, a way straight back out of its land.
     if (this.place && !this.place.golem) {
       const back = this.add
-        .text(8, hudBottom + 8, 'Back through the portal', { fontSize: fontPx(this, 13), color: ON_BUTTON, backgroundColor: HUD_PLATE, padding: { x: 10, y: 5 } })
+        .text(8, hudBottom + 8, 'Back through the ultraportal', { fontSize: fontPx(this, 13), color: ON_BUTTON, backgroundColor: HUD_PLATE, padding: { x: 10, y: 5 } })
         .setDepth(50)
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', () => {
@@ -1480,6 +1480,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     });
     this.playerGround = this.add.container(0, 0);
     this.player.add([this.playerGround, this.playerCrystalGfx]);
+    this.dressPlayerCrystal();
     this.drawPlayerGround();
     this.player.setDepth(PLAYER_DEPTH);
     this.idleBob();
@@ -2141,7 +2142,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     this.camPos = { ...this.playerTile };
-    this.renderWorldLorePage(extended.PORTAL_WAITS, 'Onward', () => this.closeDialogue(), undefined, say('Portals'));
+    this.renderWorldLorePage(extended.PORTAL_WAITS, 'Onward', () => this.closeDialogue(), undefined, say('Ultraportals'));
   }
 
   // Bloch has opened or closed the portals in this world: it is laid out again as it
@@ -2495,14 +2496,21 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
   }
 
+  // A cloud on the map holds its value on the ladder (data/tokens.ts), and is worth
+  // that many times what a won fight pays here over Epoch 1.
+  private stakeFactor(): number {
+    const extended = this.quantum ? edition() : null;
+    return extended ? extended.quantumStakeFactor(this.lab?.epoch ?? extended.quantumEpochOf(this.game.registry)) : epochStakeMultiplier(getEpoch(this.game.registry));
+  }
+
   // One pickup's own sprite, built hidden for the same reason a wild
   // crystal's is (addCrystalSprite above).
-  private addTokenSprite(x: number, y: number, value: number) {
-    const container = makeToken(this, TOKEN_SIZE, tokenColorForValue(value));
+  private addTokenSprite(x: number, y: number, tier: number) {
+    const container = makeToken(this, TOKEN_SIZE, tokenColorForValue(tier));
     container.setDepth(19).setVisible(false);
 
     const label = this.add
-      .text(0, 0, `+${value}`, {
+      .text(0, 0, `+${tier * this.stakeFactor()}`, {
         fontSize: fontPx(this, 12),
         color: '#ffffff',
         backgroundColor: HUD_PLATE,
@@ -3501,12 +3509,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
-    if (this.lab && gate === 'forward') return say('{press} to go into the magnet', { press });
+    if (this.lab && gate === 'forward') return say('{press} to enter the Topological Core', { press });
     if (this.lab) return say('{press} to go back to {world}', { press, world: whole(worldName(FINAL_WORLD)) });
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
     if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(worldName(this.world - 1)) });
     if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: this.getWorldRival()?.name ?? 'the rival' });
-    if (this.world >= FINAL_WORLD && this.quantum) return edition()?.wayToLab(this.game.registry) ? say('{press} to cross into the last Lab', { press }) : say('{press} to go through the last pass', { press });
+    if (this.world >= FINAL_WORLD && this.quantum) return edition()?.wayToLab(this.game.registry) ? say('{press} to cross into the Ultralab', { press }) : say('{press} to go through the last pass', { press });
     if (this.world >= FINAL_WORLD) return say('{press} to look out over the worlds', { press });
     return say('{press} to cross into {world}', { press, world: whole(worldName(this.world + 1)) });
   }
@@ -4491,8 +4499,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       rim: this.look?.rim ?? this.biome.rim,
     });
     this.player.add(this.playerCrystalGfx);
+    this.dressPlayerCrystal();
     this.drawPlayerGround();
     this.buildMirrorGhost();
+  }
+
+  // The aura that the Ultraquantum edition gives at its end (ultraquantum/aura.ts).
+  private dressPlayerCrystal() {
+    if (edition()?.wearsAura(this.game.registry)) edition()!.addAura(this, this.playerCrystalGfx, this.playerMaterial.color, PLAYER_CRYSTAL_SIZE);
   }
 
   // Fallback panel for a guardian left without a bespoke `open` handler
@@ -4564,8 +4578,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   private maybeCollectToken(x: number, y: number) {
-    const value = this.tokenTiles[y]?.[x];
-    if (!value) return;
+    const tier = this.tokenTiles[y]?.[x];
+    if (!tier) return;
 
     this.tokenTiles[y][x] = 0;
     const spriteIndex = this.tokenSprites.findIndex((c) => c.x === x && c.y === y);
@@ -4579,7 +4593,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
 
     playPickupSfx();
-    this.qumatessence += value;
+    this.qumatessence += tier * this.stakeFactor();
     this.game.registry.set('qumatessence', this.qumatessence);
     setQumatessence(this.tokenText, this.qumatessence);
     persistFromRegistry(this.game.registry);

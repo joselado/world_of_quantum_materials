@@ -12,7 +12,10 @@ import {
   getMoveLevel,
   getPlayerMaterial,
   getTunedMoveClass,
+  moveShapeName,
+  quasiparticleLabel,
   tunedMoveDisplayName,
+  type MoveLevel,
 } from '../data/materials';
 import { persistFromRegistry } from '../data/save';
 import type { MoveClass } from '../data/types';
@@ -106,11 +109,14 @@ export const ESSENCES_OF: Record<string, MoveClass[]> = {
   [ELASTIC_SCATTERING]: ['chiral', 'helical', 'chargedAnyon'],
 };
 
-// The level that an ultraquantum attack has earned. An ultraquantum cloud is as
-// strong as the cloud itself.
-export function quantumLevel(registry: Pick<Registry, 'get'>, moveId: string): 0 | 1 | 2 | 3 {
-  return isCloud(moveId) ? getMoveLevel(registry, moveId) : (progressOf(registry).levels[moveId] ?? 0);
+// The level that an ultraquantum attack is thrown at, which is the player's choice
+// among the ones it has earned. An ultraquantum cloud is as strong as the cloud itself.
+export function quantumLevel(registry: Pick<Registry, 'get'>, moveId: string): MoveLevel {
+  if (isCloud(moveId)) return getMoveLevel(registry, moveId);
+  const earned = earnedLevel(registry, moveId);
+  return Math.min(progressOf(registry).carried[moveId] ?? earned, earned) as MoveLevel;
 }
+export const earnedLevel = (registry: Pick<Registry, 'get'>, moveId: string): MoveLevel => progressOf(registry).levels[moveId] ?? 0;
 
 // Whether the player is an ultraquantum crystal now, and whether the impurity in
 // it is one.
@@ -143,9 +149,14 @@ export function meterCost(registry: Pick<Registry, 'get'>, moveId: string): numb
   return ATTACK_COST[kindOf(moveId)] * (isQuantumCrystal(registry) && isOwn(registry, moveId) ? QUANTUM_FORM_SHARE : 1);
 }
 
+// The name of an attack without its level, for the quasiparticle it is tuned to or for
+// another one.
+export const bareName = (registry: Pick<Registry, 'get'>, moveId: string, carrying?: MoveClass): string =>
+  tr(carrying ? `${quasiparticleLabel(carrying)} ${moveShapeName(moveId)}` : tunedMoveDisplayName(registry, moveId));
+
 // The name of the ultraquantum form of an attack of the player: UQ in front, and
 // Infinite cut short.
-export function quantumName(registry: Pick<Registry, 'get'>, moveId: string, level = quantumLevel(registry, moveId)): string {
-  const move = isCloud(moveId) ? tr(MOVES[moveId].name) : tunedMoveDisplayName(registry, moveId);
+export function quantumName(registry: Pick<Registry, 'get'>, moveId: string, level = quantumLevel(registry, moveId), carrying?: MoveClass): string {
+  const move = isCloud(moveId) ? tr(MOVES[moveId].name) : bareName(registry, moveId, carrying);
   return say('UQ {move}', { move: level === 3 ? say('Inf. {move}', { move }) : level ? say('{level} {move}', { level: MOVE_LEVEL_NAMES[level], move }) : move });
 }

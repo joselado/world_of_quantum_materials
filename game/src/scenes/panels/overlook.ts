@@ -269,7 +269,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
     const cleared = allRivalsFallen(scene.game.registry);
     const next = (epoch + 1) as Epoch;
     const fallenLine = sayCount(fallenCount, '{n} of {of} rivals has fallen.', '{n} of {of} rivals have fallen.', { of: BUILT_WORLDS.length });
-    // An epoch already begun is Bloch's to fold the player to, not this
+    // An epoch already open is Bloch's to fold the player to, not this
     // row's to begin again.
     const status =
       epoch >= MAX_EPOCH
@@ -277,7 +277,7 @@ export function showOverlookPanel(scene: GuardianPanelHost, selected?: number, p
           ? 'The last epoch, and every rival of it has fallen.'
           : `${tr('The last epoch.')} ${fallenLine}`
         : epoch < getEpochUnlocked(scene.game.registry)
-        ? `${fallenLine} ${say('Epoch {n} is already begun. Bloch folds you to it.', { n: next })}`
+        ? `${fallenLine} ${say('Epoch {n} is already open. Bloch folds you to it.', { n: next })}`
         : cleared
         ? say('All ten have fallen. Epoch {n} starts again from {world}, every pass shut. {summary}', {
             n: next,

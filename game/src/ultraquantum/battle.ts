@@ -2,26 +2,24 @@ import type Phaser from 'phaser';
 import { say } from '../i18n';
 import { MOVE_LEVEL_MULTIPLIERS, STATUS_DURATION, rivalHpForWorld, superpositionEnemyStats } from '../data/balance';
 import type { FinaleStage } from '../data/story';
-import { MOVES, getPlayerMaterial, getTunedMoveClass, quasiparticleLabel } from '../data/materials';
+import { MOVES, getPlayerMaterial, getTunedMoveClass } from '../data/materials';
 import { isUltraposition, type UltraquantumProgress } from '../data/edition';
 import type { KondoCloud } from '../data/materials';
 import { builtInPassiveIds, passiveName } from '../data/passives';
 import type { Material, MoveClass, Stats } from '../data/types';
 import { PLAYER_CRYSTAL_SIZE, WILD_CRYSTAL_SIZE } from '../scenes/battle/hud';
-import { paintLight, playHiggs, type Cast, type Stage } from './attacks';
-import { restCamera } from './camera';
+import { ANIMATIONS } from './animations';
+import { paintLight, type Cast } from './attacks';
+import { WIDE, restAt, restCamera } from './camera';
 import { FALL_LINES, STAGES, TURNS } from './finale';
 import type { Foe } from './foe';
 import { GuardianFight } from './guardianFight';
-import { playCataclysm } from './cataclysm';
-import { FIBONACCI_AURA, FIBONACCI_WEAVE } from './fibonacci';
-import { FORM_ANIMATIONS } from './forms';
+import { FIBONACCI_AURA } from './fibonacci';
 import { portalReward } from './portals';
-import { playMaelstrom } from './maelstrom';
 import { LastFight, type LastHost } from './lastFight';
-import { playFibonacci } from './weave';
 import { AMONG_THE_TEN, MeterChip } from './meter';
 import { nextQuestion, showNote, showOrderingQuestion } from './orderingPanel';
+import { essenceName } from './essences';
 import { difficultyOf, ELASTIC_SCATTERING, isCloud, isQuantumCrystal, meterCost, progressOf, quantumLevel, quantumName, throwsQuantum } from './progress';
 import { ANSWER_SHARE, BOSS_SHARE, GOLEM_POWER, HAIR, HYBRID_GOLEM_SHARE, ROUND_SHARE, STAGE_LIFE, attackFactor, essenceChance, golemLife, lifeFactor, meterSize, quantumEnemyStats, quantumStake, tierPower, wildAttackChance, type QuantumEpoch } from './rules';
 import { playLeaveSfx, playStateSfx } from './sound';
@@ -67,6 +65,8 @@ export interface BattleHost {
   liftField: (ms: number, color: number, strength: number) => void;
   // The painted land.
   backdrop: Phaser.GameObjects.Image;
+  // The colour in which its sky ends at the top.
+  skyTop: number;
   // Gives the bars, the menu and the text a camera of their own, so that the one
   // of the arena can move, and takes it back.
   hudApart: (on: boolean) => void;
@@ -82,17 +82,6 @@ export interface BattleHost {
   // What only the last fight asks for.
   last: LastHost;
 }
-
-// The attacks that have their own ultraquantum animation. An attack that is not
-// here keeps the normal one, with a flare of its own where it lands.
-const ANIMATIONS: Record<string, (stage: Stage, cast: Cast) => void> = {
-  ...FORM_ANIMATIONS,
-  higgsOscillation: playHiggs,
-  decoheredHiggs: playHiggs,
-  ultimateCataclysm: playCataclysm,
-  maelstrom: playMaelstrom,
-  [FIBONACCI_WEAVE]: playFibonacci,
-};
 
 // What a fight leaves: the stake, a line for its last screen, and what the save
 // keeps.
@@ -201,7 +190,8 @@ export class UltraquantumBattle {
     this.host = host;
     const { scene } = host;
     if (this.enemyInState) this.enemyWhirl = this.raiseEnemyWhirl();
-    this.wide = this.last ? null : new WideArena(scene, host.backdrop, host.arena);
+    this.restsAt(1);
+    this.wide = this.last ? null : new WideArena(scene, host.backdrop, host.arena, host.skyTop);
     this.last?.begin(host);
     this.chip = new MeterChip(scene, () => this.ask(), () => this.toggle());
     // The player's own whirl is painted one drawing a frame while the opening is
@@ -487,7 +477,7 @@ export class UltraquantumBattle {
     return {
       stake: ((isRival && !this.portal) || this.guardian ? 2 : 1) * quantumStake(this.world, this.epoch),
       line: this.foe?.lastLine(won),
-      essence: essence && say('+1 essence of {quasiparticle}!', { quasiparticle: quasiparticleLabel(essence) }),
+      essence: essence && say('+1 {essence}!', { essence: essenceName(essence) }),
     };
   }
 
@@ -584,6 +574,15 @@ export class UltraquantumBattle {
     });
     return true;
   }
+
+  // The arena rests at this zoom from here on, and the camera of an attack comes back to
+  // it. The last fight has an arena of its own (lastFight.ts).
+  restsAt(zoom: number) {
+    if (!this.last) restAt(this.host.scene, zoom);
+  }
+
+  // What the camera of an attack may see past each side of the painted arena.
+  readonly beyond = -WIDE.x0;
 
   hasAnimation(moveId: string, byPlayer = true): boolean {
     return moveId in ANIMATIONS && (byPlayer || !this.last?.quick);

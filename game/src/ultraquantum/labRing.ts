@@ -4,7 +4,7 @@ import { hex, polygon, vertical, type Ctx } from '../art/labRoom';
 import { addPaintedTexture } from '../art/paintedTexture';
 import { keepPicture } from '../art/keptPictures';
 
-// The great ring of the magnet at the end of the land of the last Lab, half as wide
+// The great ring of the Topological Core at the end of the land of the last Lab, half as wide
 // as the frame when one stands before it. It stands in the floor, so that the road
 // runs into its bore. Ten lamps lie around it, one for each of the ten.
 

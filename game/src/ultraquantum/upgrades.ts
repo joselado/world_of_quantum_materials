@@ -2,33 +2,40 @@ import { MAX_STAT, statUpgradeCost } from '../data/balance';
 import type { GuardianQuoteId } from '../data/guardianQuotes';
 import {
   ANALYTIC_MOVE_IDS,
+  TUNABLE_MOVE_CLASSES,
   KONDO_MOVE_IDS,
   MOVES,
   MOVE_LEVEL_NAMES,
+  PLAYER_MATERIAL,
   ULTIMATE_MOVE_IDS,
+  canHost,
   combinableHybridResults,
   combineMaterials,
   findMaterialByName,
+  getPlayerMaterial,
   getTunedMoveClass,
   hostableMoveIds,
   isHybridMaterial,
   materialDisplayName,
-  moveDisplayName,
   quasiparticleLabel,
+  type MoveLevel,
 } from '../data/materials';
 import { PASSIVES } from '../data/passives';
 import type { DiscoveredMaterial } from '../data/save';
+import { isUltraposition } from '../data/edition';
 import type { Material, MoveClass } from '../data/types';
 import { say, tr } from '../i18n';
+import { makePassiveActive, passiveStanding, setPassiveAside } from '../scenes/panels/franklin';
 import {
   ELASTIC_SCATTERING,
   ESSENCES_OF,
+  bareName,
   changeProgress,
+  earnedLevel,
   hasQuantumImpurity,
   impurityMoves,
   isCloud,
   isQuantumCrystal,
-  isUpgraded,
   kindOf,
   passivePrice,
   progressOf,
@@ -38,6 +45,7 @@ import {
   upgradeKey,
   upgradePrice,
 } from './progress';
+import { essenceName } from './essences';
 import { FIBONACCI_HYBRIDS, FIBONACCI_WEAVE, type FibonacciHybrid } from './fibonacci';
 import { partsFound } from './portals';
 import { RECIPES } from './recipes';
@@ -53,7 +61,7 @@ interface Registry {
 
 // What stands on the stage of the panel: an attack, a cloud, the crystal itself
 // with a halo or without, another crystal, or a portal of Bloch.
-export type Picture = { portal: true } | { move: string } | { cloud: string } | { halo: string | null } | { crystal: Material; dopedIn?: boolean };
+export type Picture = { portal: true } | { move: string; kind: MoveClass } | { cloud: string } | { halo: string | null } | { crystal: Material; dopedIn?: boolean };
 
 export interface Offer {
   id: string;
@@ -62,6 +70,12 @@ export interface Offer {
   title: string;
   picture: Picture;
   sign?: MoveClass;
+  // The attack whose heading the row stands under, in a list with headings.
+  group?: string;
+  // Whether that attack carries the quasiparticle of this row now.
+  now?: boolean;
+  // The levels it has earned, the one it is thrown at, and how another one is chosen.
+  levels?: { earned: MoveLevel; now: MoveLevel; carry: (registry: Registry, level: MoveLevel) => void };
   // What it does, in a line.
   about: string;
   // How it stands with the player, where that is not the price.
@@ -86,25 +100,47 @@ export interface Shelf {
 
 const addTo = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
 
-function attackOffer(registry: Registry, id: string): Offer {
-  const carried = getTunedMoveClass(registry, id);
-  const upgraded = isUpgraded(registry, id);
+// Landau and Skłodowska-Curie list an attack once for each quasiparticle that the
+// crystal hosts, and `kind` is the one of this row. Its button upgrades the attack for
+// that quasiparticle and lets it carry it, or, once upgraded, only the second.
+function attackOffer(registry: Registry, id: string, kind?: MoveClass): Offer {
+  const now = getTunedMoveClass(registry, id);
+  const carried = kind ?? now;
+  const key = upgradeKey(id, carried);
+  const upgraded = progressOf(registry).upgraded.includes(key);
   const { qumatessence, essence } = upgradePrice(id);
+  const name = bareName(registry, id, kind);
+  const particle = tr(quasiparticleLabel(carried));
+  const locked = !!kind && !canCarry(registry, id, kind);
+  const other = carried !== now;
   return {
-    id,
-    label: moveDisplayName(registry, id),
-    title: quantumName(registry, id),
-    picture: { move: id },
+    id: kind ? key : id,
+    label: !kind ? name : other ? particle : say('{particle} (current)', { particle }),
+    group: kind && id,
+    now: !other,
+    title: quantumName(registry, id, undefined, kind),
+    picture: { move: id, kind: carried },
     sign: carried,
     about:
       kindOf(id) === 'basic'
         ? say('In the ultraquantum state it hits several times harder, and it passes through normal clouds and passives.')
-        : say('In the ultraquantum state it hits several times harder. Each quasiparticle that it can carry has an ultraquantum form of its own.'),
-    status: upgraded ? say('You have its ultraquantum form.') : undefined,
-    price: upgraded ? undefined : { qumatessence, essence, of: [carried] },
-    action: upgraded ? undefined : say('Upgrade {name}', { name: moveDisplayName(registry, id) }),
-    take: (r) => changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, upgradeKey(id, getTunedMoveClass(r, id))) }),
+        : say('In the ultraquantum state it hits several times harder. Each quasiparticle has an ultraquantum form of its own.'),
+    status: locked ? say('It cannot carry {particle} yet. Unlock that among the normal offers first.', { particle }) : upgraded ? say('You have its ultraquantum form.') : undefined,
+    price: locked || upgraded ? undefined : { qumatessence, essence, of: [carried] },
+    action: locked ? undefined : !upgraded ? say('Upgrade {name}', { name }) : other ? say('Carry {particle}', { particle }) : undefined,
+    take: (r) => {
+      if (other) r.set('moveClassTuning', { ...(r.get('moveClassTuning') as object | undefined), [id]: carried });
+      changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, key) });
+    },
   };
+}
+
+// Landau tunes for free. An Ultimate carries only what was unlocked for it, and what
+// it fights with now.
+function canCarry(registry: Registry, id: string, kind: MoveClass): boolean {
+  if (kindOf(id) !== 'ultimate' || kind === getTunedMoveClass(registry, id)) return true;
+  if (registry.get('superpositionMode') && (!MOVES[id].cost || isUltraposition())) return true;
+  return !!(registry.get('ultimateClassesUnlocked') as Partial<Record<string, MoveClass[]>> | undefined)?.[id]?.includes(kind);
 }
 
 const known = (registry: Registry) => (registry.get('unlockedMoves') as string[] | undefined) ?? [];
@@ -157,8 +193,9 @@ function impurityOffer(registry: Registry, material: Material): Offer {
     about: say('It brings the ultraquantum form of its own attacks, {names}. They take the whole price from the meter.', { names: names.join(', ') }),
     status: current ? say('It is doped in now.') : paid ? say('Already paid for, free to dope in.') : undefined,
     price: paid ? undefined : { qumatessence: IMPURITY_COST, essence: 0 },
-    action: current ? undefined : say('Dope in {name}', { name: materialDisplayName(material) }),
+    action: current ? say('Remove') : say('Dope in {name}', { name: materialDisplayName(material) }),
     take: (r) => {
+      if (current) return void r.set('andersonDopant', null);
       r.set('unlockedMoves', [...new Set([...known(r), ...impurityMoves(material.name)])]);
       r.set('andersonDopant', material.name);
       changeProgress(r, { impurities: addTo(progressOf(r).impurities, material.name), impurity: material.name });
@@ -167,24 +204,29 @@ function impurityOffer(registry: Registry, material: Material): Offer {
 }
 
 function levelOffer(registry: Registry, id: string): Offer {
-  const level = quantumLevel(registry, id);
-  const carried = getTunedMoveClass(registry, id);
-  const next = Math.min(3, level + 1) as 1 | 2 | 3;
+  const earned = earnedLevel(registry, id);
+  const next = Math.min(3, earned + 1) as 1 | 2 | 3;
   const name = MOVE_LEVEL_NAMES[next];
+  const kind = getTunedMoveClass(registry, id);
   return {
     id,
     label: quantumName(registry, id, 0),
     title: quantumName(registry, id),
-    picture: { move: id },
-    sign: carried,
+    picture: { move: id, kind },
+    sign: kind,
+    levels: {
+      earned,
+      now: quantumLevel(registry, id),
+      carry: (r, level) => changeProgress(r, { carried: { ...progressOf(r).carried, [id]: level } }),
+    },
     about:
-      level === 3
+      earned === 3
         ? say('Already at "{level}", the highest correction I can draw.', { level: tr(name) })
         : say('"{level}" takes ordering questions, {n} right in a row. The price is paid whether it lands or not.', { level: tr(name), n: LEVEL_STREAK[next] }),
-    price: level === 3 ? undefined : { qumatessence: levelPrice(upgradePrice(id), next), essence: 0 },
-    action: level === 3 ? undefined : say('Level to "{level}"', { level: tr(name) }),
+    price: earned === 3 ? undefined : { qumatessence: levelPrice(upgradePrice(id), next), essence: 0 },
+    action: earned === 3 ? undefined : say('Level to "{level}"', { level: tr(name) }),
     streak: LEVEL_STREAK[next],
-    take: (r) => changeProgress(r, { levels: { ...progressOf(r).levels, [id]: next } }),
+    take: (r) => changeProgress(r, { levels: { ...progressOf(r).levels, [id]: next }, carried: { ...progressOf(r).carried, [id]: next } }),
   };
 }
 
@@ -208,14 +250,21 @@ function passiveOffers(registry: Registry): Offer[] {
       ...offer(ELASTIC_SCATTERING, elastic, say('An elastic collision loses no energy. A round in the ultraquantum state takes nothing from the meter, and only the attacks do. It needs no slot.'), null, say('Learn {name}', { name: elastic })),
       title: elastic,
     },
-    ...learned.map((id) =>
-      offer(id, tr(PASSIVES[id].name), say('It holds against ultraquantum hits too, for as long as it is active.'), id, say('Upgrade {name}', { name: tr(PASSIVES[id].name) }))
-    ),
+    ...learned.map((id) => {
+      const name = tr(PASSIVES[id].name);
+      const sold = offer(id, name, say('It holds against ultraquantum hits too, for as long as it is active.'), id, say('Upgrade {name}', { name }));
+      if (!upgraded.includes(id)) return sold;
+      // Once upgraded it is made active and set aside here as well.
+      const { isActive, tooFewSlots, status } = passiveStanding(registry, id);
+      const action = isActive ? say('Set {name} aside', { name }) : tooFewSlots ? undefined : say('Make {name} active', { name });
+      return { ...sold, status, action, take: (r: Registry) => (isActive ? setPassiveAside(r, id) : makePassiveActive(r, id)) };
+    }),
   ];
 }
 
 function cloudOffer(registry: Registry, id: string): Offer {
   const upgraded = progressOf(registry).upgraded.includes(id);
+  const active = registry.get('kondoActiveMove') === id;
   const name = tr(MOVES[id].name);
   return {
     id,
@@ -223,10 +272,10 @@ function cloudOffer(registry: Registry, id: string): Offer {
     title: quantumName(registry, id),
     picture: { cloud: id },
     about: say('Raised in its ultraquantum form, it holds against ultraquantum hits too.'),
-    status: upgraded ? say('You have its ultraquantum form.') : undefined,
+    status: !upgraded ? undefined : active ? say('{move} is your active technique.', { move: quantumName(registry, id) }) : say('Learned, but not currently active.'),
     price: upgraded ? undefined : { ...upgradePrice(id), of: ESSENCES_OF[id] },
-    action: upgraded ? undefined : say('Upgrade {name}', { name }),
-    take: (r) => changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, id) }),
+    action: !upgraded ? say('Upgrade {name}', { name }) : active ? undefined : say('Make {name} active', { name }),
+    take: (r) => (upgraded ? void r.set('kondoActiveMove', id) : changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, id) })),
   };
 }
 
@@ -235,7 +284,11 @@ const beaten = (registry: Registry): Material[] =>
     .crystals.map(findMaterialByName)
     .filter((m): m is Material => !!m);
 
-const carriedOf = (ids: string[]) => (registry: Registry) => known(registry).filter((id) => ids.includes(id)).map((id) => attackOffer(registry, id));
+const carriedOf = (ids: string[]) => (registry: Registry) => {
+  const { type } = getPlayerMaterial(registry);
+  const kinds = TUNABLE_MOVE_CLASSES.filter((kind) => canHost(type, kind));
+  return ids.filter((id) => known(registry).includes(id)).flatMap((id) => kinds.map((kind) => attackOffer(registry, id, kind)));
+};
 
 // Bloch opens the portals of the original worlds once, and closes and opens them for
 // free after that (portals.ts).
@@ -245,13 +298,13 @@ function portalOffer(registry: Registry): Offer {
   const open = portals === 'on';
   return {
     id: 'portals',
-    label: say('Portals'),
-    title: say('Portals'),
+    label: say('Ultraportals'),
+    title: say('Ultraportals'),
     picture: { portal: true },
     about: say('Each world of the original road then has a place where the air shines in rings. A small land lies behind it, and somewhere in it a golem made of a hybrid that you have. It keeps a part of a recipe. You have {n} of {of}.', { n: recipes.length, of: RECIPES.length }),
-    status: open ? say('The portals are open.') : paid ? say('The portals are closed, and free to open.') : undefined,
+    status: open ? say('The ultraportals are open.') : paid ? say('The ultraportals are closed, and free to open.') : undefined,
     price: paid ? undefined : { qumatessence: PORTALS_COST, essence: 0 },
-    action: open ? say('Close the portals') : say('Open the portals'),
+    action: open ? say('Close the ultraportals') : say('Open the ultraportals'),
     take: (r) => changeProgress(r, { portals: open ? 'off' : 'on' }),
   };
 }
@@ -273,7 +326,7 @@ function fibonacciOffer(registry: Registry, { name, parent, worlds }: FibonacciH
       : {
           status:
             found < worlds.length
-              ? say('You have {n} of {of} parts of its recipe. They are behind the portals of Bloch, in Worlds {first} to {last}. Its parent is {parent}, beaten on the UQ road.', {
+              ? say('You have {n} of {of} parts of its recipe. They are behind the ultraportals of Bloch, in Worlds {first} to {last}. Its parent is {parent}, beaten in the Ultraworlds.', {
                   n: found,
                   of: worlds.length,
                   first: worlds[0],
@@ -294,10 +347,22 @@ function fibonacciOffer(registry: Registry, { name, parent, worlds }: FibonacciH
   };
 }
 
+// The Fibonacci hybrids for Majorana's first list, in Ultraposition Mode, where they are
+// free from the start.
+export interface OpenHybrid {
+  result: Material;
+  about: string;
+  take: () => void;
+}
+export const openHybrids = (registry: Registry): OpenHybrid[] =>
+  isUltraposition()
+    ? FIBONACCI_HYBRIDS.map((h) => fibonacciOffer(registry, h)).map(({ become, about, take }) => ({ result: become!, about, take: () => take!(registry) }))
+    : [];
+
 export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
   noether: {
     world: 1,
-    line: 'Turn the phase of every electron by the same angle, and nothing changes. This is a symmetry too, and what it conserves is the number of particles. Bring me the essence of a quasiparticle, and its attack will act on every branch of the superposition at once.',
+    line: 'Turn the phase of every electron by the same angle, and nothing changes. This is a symmetry too, and what it conserves is the number of particles. Bring me a quasiparticle essence, and its attack will act on every branch of the superposition at once.',
     empty: '',
     offers: (r) => [coherenceOffer(r), ...known(r).filter((id) => kindOf(id) === 'basic' && !isCloud(id)).map((id) => attackOffer(r, id))],
   },
@@ -311,7 +376,9 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
     world: 3,
     line: 'The atoms stand where they stood. What is new is that all of them keep one phase together. Beat an ultraquantum crystal, and you can take its form.',
     empty: 'No ultraquantum crystal beaten yet. The ones that you beat join this list.',
-    offers: (r) => beaten(r).filter((m) => !isHybridMaterial(m.name)).map((m) => crystalOffer(r, m, FORM_COST, m)),
+    // The first crystal of the player lives in no world, so it is there only where
+    // everything is open.
+    offers: (r) => [...(isUltraposition() ? [PLAYER_MATERIAL] : []), ...beaten(r).filter((m) => !isHybridMaterial(m.name))].map((m) => crystalOffer(r, m, FORM_COST, m)),
   },
   landau: {
     world: 4,
@@ -324,8 +391,8 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
     line: 'Two ends of one wire can share a single electron, and no measurement at one end finds it. Bring me two ultraquantum crystals, and I join them in the same way.',
     empty: '',
     offers: (r) => [
-      ...FIBONACCI_HYBRIDS.map((h) => fibonacciOffer(r, h)),
       ...combinableHybridResults(beaten(r)).map(({ result, parentA, parentB }) => crystalOffer(r, result, HYBRID_COST, combineMaterials(parentA, parentB))),
+      ...FIBONACCI_HYBRIDS.map((h) => fibonacciOffer(r, h)),
     ],
   },
   anderson: {
@@ -369,13 +436,6 @@ export function shelfOf(registry: Registry, guardian: string): Shelf | null {
   return shelf && progressOf(registry).opened.includes(shelf.world) ? shelf : null;
 }
 
-// The essences that the player holds, the most frequent first, null without any.
-export function essencesHeld(registry: Registry): string | null {
-  const held = Object.entries(progressOf(registry).essence).filter(([, n]) => n! > 0) as [MoveClass, number][];
-  held.sort(([, a], [, b]) => b - a);
-  return held.length ? say('Your essences\n{list}', { list: held.map(([kind, n]) => `${tr(quasiparticleLabel(kind))} ${n}`).join(', ') }) : null;
-}
-
 // The Coherence of the player, once Noether raises it.
 export const coherenceOnSale = (registry: Registry): number | null => (shelfOf(registry, 'noether') ? progressOf(registry).coherence : null);
 
@@ -408,10 +468,10 @@ export function statusOf(registry: Registry, offer: Offer): string {
   const missing = of.filter((kind) => (held[kind] ?? 0) < essence);
   const status =
     of.length === 1
-      ? say('Costs {cost} qumatessence and {n} essence of {quasiparticle}. You hold {held}.', { ...words, held: held[of[0]] ?? 0 })
+      ? say('Costs {cost} qumatessence and {n} {essence}. You hold {held}.', { ...words, essence: essenceName(of[0]), held: held[of[0]] ?? 0 })
       : missing.length
-        ? say('Costs {cost} qumatessence and {n} essence each of {quasiparticle}. You still need {missing}.', { ...words, missing: names(missing) })
-        : say('Costs {cost} qumatessence and {n} essence each of {quasiparticle}. You have them all.', words);
+        ? say('Costs {cost} qumatessence and {n} each of {quasiparticle} essence. You still need {missing}.', { ...words, missing: names(missing) })
+        : say('Costs {cost} qumatessence and {n} each of {quasiparticle} essence. You have them all.', words);
   // The one essence that is hard to find by walking, told when it is the last one.
-  return missing.join() === 'chargedAnyon' ? `${status} ${say('It lives in World 10 and behind the portals.')}` : status;
+  return missing.join() === 'chargedAnyon' ? `${status} ${say('It lives in World 10 and behind the ultraportals.')}` : status;
 }

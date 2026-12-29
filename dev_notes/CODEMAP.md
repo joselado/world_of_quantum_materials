@@ -531,7 +531,9 @@ game/src/
     quantumReach.ts              makeQuantumReach(scene, body, tint, playerColor, place) -- what the
                                   third stage does to the arena around it: World 10's stars at full
                                   light, a network on the floor in perspective, ties to the heart,
-                                  lights running into it, dark corners. Follows the body's alpha and
+                                  lights running into it, dark corners. Corners and smoke go out with a
+                                  view wider than the arena, and `beyond` is how far the floor's network
+                                  goes on for it, drawn only then. Follows the body's alpha and
                                   visibility and is destroyed with it
     darkCloud.ts                 makeDarkCloud(scene, opts) -- the golems' dark field with no body in it,
                                   as smoke made of plain images turned over by one update listener
@@ -1034,7 +1036,9 @@ game/src/
                                   read fresh off the form by BattleScene.create and the Lab)
                                   and passiveName(id) (name lookup across both catalogs,
                                   undefined for a stale id)
-    tokens.ts                    Qumatessence value tiers + weights
+    tokens.ts                    Qumatessence value tiers + weights, the values of Epoch 1. A map keeps
+                                  these, and OverworldScene's stakeFactor() multiplies them by the
+                                  epoch, for the label and for what is collected
     quiz.ts                      Per-world physics question pools (WORLD_QUESTIONS[1-9]) as the
                                   primary wild-encounter quiz source; a few materials additionally
                                   carry a supplementary pool in MATERIAL_QUESTIONS (multi-world
@@ -2017,7 +2021,9 @@ callback when neither side's HP has hit 0 (it goes to `endBattle` otherwise),
 `runNextSlot` needs no extra KO check -- a KO partway through a round simply never reaches the
 remaining slots, and never releases `turnLock` again. `update()` dims the menu's buttons and
 arrows to `MENU_LOCKED_ALPHA` whenever `turnLock` is held, read every frame, so code that takes or
-releases the lock or redraws the menu under it has nothing to do for that.
+releases the lock or redraws the menu under it has nothing to do for that. `clearView()`, also on every frame,
+fades the menu while `menuAway` holds (set by `resolveHit`, gone with the lock) and the HUD camera while `hudAway` holds
+(set by `pullBack` and before `playAttack`, gone with the hit).
 
 Nothing is exempt from this: `ANALYTIC_MOVE_IDS`/`ULTIMATE_MOVE_IDS` moves occupy one slot like
 any other pick, and since their quiz panels hang off `addMoveButton`'s click handler rather than
@@ -3326,7 +3332,8 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   always the *current* epoch's, so no reader of either knows epochs exist; every other
   epoch's pair waits in `epochProgress` (`EpochProgressMap`, keyed by epoch), and
   `epochUnlocked` is the highest epoch ever begun. `getEpoch`/`getEpochUnlocked` read the two
-  numbers; `epochProgressOf(registry, epoch)` returns one epoch's pair, live or stashed;
+  numbers, and with `superpositionMode` set the second is always `MAX_EPOCH`;
+  `epochProgressOf(registry, epoch)` returns one epoch's pair, live or stashed;
   `allRivalsFallen(registry, epoch?)` checks every key of `WORLD_NAMES`;
   `everVisitedWorlds(registry)` is the union over epochs, which is what the question pools
   read (`BattleScene.showAnalyticQuestion`, Feynman's streak) so a topic once met stays
@@ -4483,8 +4490,8 @@ guardian panels above.
 - `road.ts` holds the two roads: `roadIsOpen`, `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
   `chooseQuantumEpoch`, `lastLabIsOpen`, `wayToLab`. A quantum epoch that is not walked waits in
   `UltraquantumProgress.epochs`, and `quantumRoadOf` reads any of them.
-  `blochTabs.ts` has the tabs of Bloch and the page of the way to the last Lab, drawn by `addEdgeTabs` of
-  `pageTabs.ts`. The table itself is `scenes/panels/bloch.ts` for both roads, and `blochRoad` of the host says
+  `blochTabs.ts` has the pages of Bloch (`blochPages`), whose buttons `addPageButtons` of `pageTabs.ts` draws
+  in his header, and the page of the way to the last Lab. The table itself is `scenes/panels/bloch.ts` for both roads, and `blochRoad` of the host says
   which one is shown. The road that is walked has its state in the registry's `rivalDefeated` and
   `visitedWorlds`, and the other one waits in `UltraquantumProgress.away`, so the gates, the door of the
   Lab and Bloch's table read one place on both. `onQuantumRoad(registry)` in `data/edition.ts` says which
@@ -4505,8 +4512,12 @@ guardian panels above.
   draws takes `look.held` as its air, and the program turns this into the air of the frame. `lookOf` returns
   null where the card cannot build the program, and the scene is then the original one. No code of a frame
   may ask the card a question such as `gl.isProgram`, since the frame then waits for the card.
+- `aura.ts` is the Ultraquantum Aura: `ownsAura` (after the ending, or in Ultraposition Mode), `wearsAura` (`UltraquantumProgress.permanent`),
+  its texts in `AURA`, and `addAura`, which puts the whirl around a crystal once its film is painted. `HubScene` and
+  `OverworldScene` call it in `dressPlayerCrystal` each time that the crystal is drawn, `showAbilitiesPanel` lists it, and
+  `showCore` in `lastLab.ts` switches it. They all ask through `edition()`, so the original game has none of it.
 - `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `openChamber` into
-  the room in the magnet (`lastLab.ts`, a scene of its own), and the start of the last fight. The scenes and
+  the Topological Core (`lastLab.ts`, a scene of its own), and the start of the last fight. The scenes and
   their music (`scores.ts`) join the game when the Lab is first opened.
 - `labLand.ts` is the land of the last Lab as `OverworldScene` walks through it. `OverworldScene.lab` holds the
   `LabLand` of the visit, made in `init` when `openLastLab` asks for it or when the player comes back from a
@@ -4568,8 +4579,8 @@ guardian panels above.
   crystal while `form` is the name of the present form, and the same holds for `impurity`.
 - `upgrades.ts` lists what each guardian offers (`SHELVES`, one `Offer` for each row, with its price and its
   `take`), and `upgradePanel.ts` shows any of them in one list+detail panel. `renderGuardianHeader` asks
-  `edition()?.addUpgradeTab`, so every guardian panel gets the tab without knowing of it. A new offer is a new
-  row in `SHELVES`.
+  `edition()?.guardianPages` and draws a button for each, so every guardian panel gets them without knowing of it. A new offer is a new
+  row in `SHELVES`. `openHybrids` gives the Fibonacci hybrids to Majorana's ordinary panel in Ultraposition Mode.
 - `moves.ts` puts Maelstrom and Cataclysm into `MOVES`, the two id lists and the shape tables when the switch is
   turned on, and takes them out again. `Move.cost` is their price, which Landau, Skłodowska-Curie and
   `feynmanLevelCost` read. `RIVAL_ANALYTIC_IDS` and `RIVAL_ULTIMATE_IDS` are the original pairs, for the enemies.
@@ -4579,6 +4590,8 @@ guardian panels above.
   menu, `canPay`/`pay`, `power()` in `resolveHit`, `enemyThrowsIt()` in `opponentAction`,
   `betweenSlots()` in `runNextSlot`, `finish()` in `endBattle`, before the player's life is saved. `finish()` writes
   the essence and the beaten crystal and returns the stake.
+- `essences.ts` has `essenceName` ("Magnon essence", translated as a whole, one name for each quasiparticle in
+  `names.json`) and `addEssencePage`, the second page of `showStatsPanel`.
 - The menu writes the ultraquantum form of an attack as its id with `UQ` in front, so `addMoveButton` and
   `moveButtonContent` take a row id. `resolveHit`'s last argument says that a hit is ultraquantum. Then only
   a cloud with `ActiveStatus.ultraquantum` and the passives of `holding()` protect the defender.
@@ -4590,21 +4603,32 @@ guardian panels above.
 - `attacks.ts` has the ultraquantum animations and their shared parts (`playHiggs`, `LitArena`), and
   `cataclysm.ts` the one of Cataclysm, with its `rose.ts`. `shaft.ts` paints the shaft of light of all of them. Each is one timeline in
   milliseconds: `timeline()` runs a single counter, fires the beats and places every part from the time
-  alone. They are listed in `battle.ts`'s `ANIMATIONS` under their move id, and
+  alone. They are listed in `ANIMATIONS` of `animations.ts` under their move id, and
   `resolveHit` then plays it through `UltraquantumBattle.playAttack` in the place of `playAttackEffect`.
   It has to call `onImpact` once, at the last wave, and `onComplete` with the camera back.
 - `fronts.ts`'s `Fronts` draws all the wave fronts of one plane, ground or sky, as one strip of triangles,
   so a frame pays for one drawing. `camera.ts` moves the arena's camera inside `WIDE`, `wideArena.ts` lays
-  the mirror images of the backdrop around it and takes its new texture on `REBAKED` (`art/bake.ts`), as
+  the mirror images of the backdrop around it, with the plain colour of the sky's top (`skyEnd`) over the upper ones, and takes its new texture on `REBAKED` (`art/bake.ts`), as
   everything that shows the texture of a bake has to, and `BattleHost.hudApart` splits off the HUD's camera.
+  A fight that rests at another zoom says so through `UltraquantumBattle.restsAt` (`settleArenaZoom`), and the camera returns to it.
 - `forms/` holds one short file for each of the other attacks. `perform.ts` has the type `Form` (times, waves,
   camera, song, `compose`), the class `Kit` with the parts to compose from (`waves`, `ring`, `hoop`, `beam`,
   `image`, `over`, `clearOf`), and `perform`, the common timeline. A new form is one file and one line in the
-  table of `forms/index.ts`, keyed by move id, which `battle.ts` spreads into `ANIMATIONS`. The song of a form
+  table of `forms/index.ts`, keyed by move id, which `animations.ts` spreads into `ANIMATIONS`. The song of a form
   is data in its file, played by `playGatherSong` and `playStrikeSong` of `sound.ts`.
 - `pen.ts` is the pen of a form: `line` and `mark` fill one strip per frame, with room for 4800 pairs of
   corners, and on Canvas they are stroked. `strip.ts` draws a strip of light in one pass, body and white core
   together, through its own pipeline. `swirl.ts` builds the sheets of Maelstrom on it and draws only the lit rows.
+- An `Offer` can have a `group`, the attack whose heading its row stands under, and `levels`, which stands the row
+  of levels in the pane (`renderCarriedLevelRow` of `panels/feynman.ts`). An ultraquantum attack has levels of its own:
+  `levels` in the progress is what it has earned and `carried` what the player throws it at, read by
+  `quantumLevel`. `passiveStanding`, `makePassiveActive` and `setPassiveAside` of `panels/franklin.ts` serve both pages of Franklin.
+- `smallStage.ts` plays the same animations in the pane of a guardian's panel. It is a scene of its own over
+  the panel, `UltraquantumStage`, whose camera has the stage as its viewport and is held (`holdCamera` of
+  `camera.ts`), so an animation cannot move anything of the panel. It lives as long as the zone that
+  `upgradePanel.ts` puts into the panel, and sleeps in between. `renderMoveDetailHeader` takes it as `play`.
+- `upgradePanel.ts`'s `CHOICE` names the field and the list page where each ordinary panel keeps its chosen
+  row, so that both pages of a guardian stand on the same one.
 - `show.ts` is the attack show, for the checks: the arena of the trial with a list of the moves
   that have an animation in the place of the menu, for either side. component-check's `edition: every attack
   has its animation` plays all of them for both sides, and fails when one is missing from the list, strikes

@@ -1,26 +1,26 @@
 import Phaser from 'phaser';
 import { CANVAS_W } from '../art/perspective';
 import type { StoryVersion } from '../data/storyLog';
-import { LIST_DETAIL_PANEL_W } from '../scenes/panels/listDetail';
+import { LIST_DETAIL_PANEL_W, listDetailColumns } from '../scenes/panels/listDetail';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { forFinger, notePx } from '../ui/touch';
 import { ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN } from '../ui/theme';
 
 // Tabs at the right edge of a panel, one under the other, so that the panel keeps all of
 // its room: the versions of a page of the notebook that is told in another way in each
-// epoch, and the pages of Bloch (blochTabs.ts).
+// epoch.
 const TOP = 84;
 const TAB_W = 60;
 const GAP = 8;
 const LEAST_PX = 8;
 
-export interface EdgeTab {
+export interface PageTab {
   label: string;
   on: boolean;
   press: () => void;
 }
 
-export function addEdgeTabs(scene: Phaser.Scene, container: Phaser.GameObjects.Container, tabs: EdgeTab[], top = TOP) {
+export function addEdgeTabs(scene: Phaser.Scene, container: Phaser.GameObjects.Container, tabs: PageTab[], top = TOP) {
   let y = top;
   for (const { label, on, press } of tabs) {
     let px = notePx(scene, 12, 1.15);
@@ -46,6 +46,41 @@ export function addEdgeTabs(scene: Phaser.Scene, container: Phaser.GameObjects.C
     tab.setFixedSize(TAB_W, tab.height);
     container.add(tab);
     y += tab.height + GAP;
+  }
+}
+
+// The pages of a panel side by side. In a guardian's panel they stand at the foot of its
+// header, over the right column: the ordinary offers and the ultraquantum ones, or the
+// places of Bloch. `span` says where they stand in any other panel. The one that is shown
+// stands on the chosen plate.
+const BUTTON_W = 124;
+const BUTTON_GAP = 7;
+
+export function addPageButtons(scene: Phaser.Scene, container: Phaser.GameObjects.Container, tabs: PageTab[], bottom: number, span?: { center: number; width: number }) {
+  const { rightColCenterX, rightColW } = span ? { rightColCenterX: span.center, rightColW: span.width } : listDetailColumns(CANVAS_W / 2 - LIST_DETAIL_PANEL_W / 2);
+  const width = Math.min(BUTTON_W, Math.floor((rightColW - (tabs.length - 1) * BUTTON_GAP) / tabs.length));
+  const left = rightColCenterX - (tabs.length * (width + BUTTON_GAP) - BUTTON_GAP) / 2;
+  for (const [i, { label, on, press }] of tabs.entries()) {
+    let px = notePx(scene, 13, 1.2);
+    const button = scene.add
+      .text(left + i * (width + BUTTON_GAP), 0, label, {
+        fontSize: `${px}px`,
+        fontStyle: 'bold',
+        color: on ? ON_CHOSEN : ON_BUTTON,
+        backgroundColor: on ? PLATE_CHOSEN : PLATE_BUTTON,
+        align: 'center',
+        padding: { x: 4, y: 5 },
+      })
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        if (on || inPressGrace()) return;
+        press();
+        armPressGrace();
+      });
+    while (button.width > width && px > LEAST_PX) button.setFontSize(--px);
+    forFinger(button);
+    button.setFixedSize(width, button.height);
+    container.add(button.setY(bottom - button.height));
   }
 }
 

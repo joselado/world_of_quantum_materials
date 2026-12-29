@@ -98,7 +98,7 @@ export function portalReward(progress: UltraquantumProgress, world: number, hybr
   const kinds = MOVE_COMPATIBILITY[findMaterialByName(hybrid)!.type];
   const essence = { ...progress.essence };
   for (const kind of kinds) essence[kind] = (essence[kind] ?? 0) + 1;
-  const gained = say('+1 essence each of {quasiparticles}.', { quasiparticles: kinds.map((kind) => tr(quasiparticleLabel(kind))).join(', ') });
+  const gained = say('+1 each of {quasiparticles} essence.', { quasiparticles: kinds.map((kind) => tr(quasiparticleLabel(kind))).join(', ') });
   return {
     kept: { essence, ...(isNew ? { recipes: [...progress.recipes, part.id] } : {}) },
     said: isNew ? `${say('You found a part of a recipe, {title}.', { title: tr(part.title) })}\n${gained}` : gained,

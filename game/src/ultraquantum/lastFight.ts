@@ -35,7 +35,7 @@ import { paintHalo } from './whirl';
 // healed at the end of the round.
 
 export const LAST_WORLD = 10;
-const NAME = 'The quantum intelligence';
+const NAME = 'The Topological Quantum Computer';
 export const LAST_COLOR = 0xcdbcff;
 type Stage = 1 | 2 | 3;
 

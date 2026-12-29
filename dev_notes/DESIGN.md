@@ -79,7 +79,8 @@ left behind stays exactly as it was, cliff and all. Bloch is the way between the
 table shows one unlocked epoch at a time, and travelling to a world of another epoch moves
 the player onto that epoch. Everything else the player owns is theirs in every epoch: stats,
 moves, forms, passives, qumatessence, and the destinations already paid for at Bloch. Once a
-second epoch is unlocked every world's top-left label carries the epoch on a second line
+second epoch is unlocked, which in Superposition Mode is from the start, every world's top-left
+label carries the epoch on a second line
 ("Epoch 2 of 3"), since the same world can then be stood in at more than one.
 
 | World | Course topic | In-game name (`WORLD_NAMES`) | Wild material archetypes |
@@ -455,7 +456,7 @@ things, each one table in `data/balance.ts`:
 |---|---|---|---|
 | Every opponent's Energy, Momentum and Lifetime (`epochStatMultiplier`) | x1 | x4 | x8 |
 | Every opponent's max HP (`epochHpMultiplier`; The Quantum Adapted's x8 again in Epoch 3, §6) | x1 | x2 | x3 |
-| Every battle stake (`epochStakeMultiplier`) | x1 | x3 | x6 |
+| Every battle stake and every cloud of qumatessence on the ground (`epochStakeMultiplier`) | x1 | x3 | x6 |
 | A rival's Analytic moves land at full power (`rivalAnalyticChance`, §6) | not thrown | 50% | always |
 
 The stat multiplier is multiplied into the tier's and handed to the same curve
@@ -2211,7 +2212,8 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   qumatessence pickups are scattered across each map (preferring ground that is a detour,
   meaning that the way from start to goal by that tile is at least 8 steps longer than the shortest
   one at Meso), each drawn from a ten-tier value ladder
-  (`src/data/tokens.ts`), 1 at the bottom up to 50 at the top, each tier with its own distinct
+  (`src/data/tokens.ts`), 1 at the bottom up to 50 at the top in Epoch 1 and multiplied like a
+  battle stake in the later ones, each tier with its own distinct
   color so a pickup's rough size reads before the player even reaches it. Which tiers a map can
   roll is a window of tiers centered on the current world -- World 1 only ever rolls the
   ladder's two lowest tiers, World 10 only its two highest, and worlds in between roll a
@@ -2355,7 +2357,8 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   opponent-only `GOLEM_MOVE_IDS` decohered ones, so "everything unlocked" cannot hand the
   player a golem's own corrupted excitation),
   merges every built world into `visitedWorlds` (so Bloch's teleport hub,
-  §5, offers every world immediately, with no separate "Warp" UI, on top of the world
+  §5, offers every world immediately, in all three epochs (`data/epochs.ts`'s
+  `getEpochUnlocked`), with no separate "Warp" UI, on top of the world
   doors §5 every world already has), and pre-fills the Hub's Qumatex (§4) with every
   real compound in the game so it reads as fully discovered. Dresselhaus/Majorana/
   Anderson's panels (§5) offer every crystal in the game as a candidate rather than only
@@ -2579,17 +2582,17 @@ or won with Ultimates.
 **The first two quantum epochs end with the boss of World 10.** At the end of the third, and only
 then, the last Lab opens behind World 10, with the ten ultraquantum AI guardians in it. It is reached over
 the last pass of ultraquantum World 10, as if it were the next world, and its way back leads to that pass.
-Bloch has a tab for it once it is open. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
-all ten are beaten the chamber of the machine opens, and the way into it is the place in the magnet
+Bloch has a button for it once it is open, "Ultralab", the last one after "Worlds", "Ultraworlds" and "Ultraportals", and this is its name in every text for the player. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
+all ten are beaten the Topological Core opens, and the way into it is the place
 where the player's crystal floats in the Lab.
 
-**There are two roads, and Bloch leads from one to the other.** Once Epoch 3 is over, his panel has a tab
-for each road, "First road" and "UQ road", with the same table of worlds, epochs and prices in both. A look at
+**There are two roads, and Bloch leads from one to the other.** Once Epoch 3 is over, his panel has a button
+for each road over the map, "Worlds" and "Ultraworlds" (names and place are rulings of the owner), with the same table of worlds, epochs and prices in both. A look at
 the other table changes nothing, and the travel does. What has fallen and what was visited on one road waits
 while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
 each keeps its own progress too. On the UQ road his map shows the country in the light of the ultraquantum
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
-tabs stand in every run, also before the end of Epoch 3, so that the road can be tried from any save. The title screen has a button "Begin after
+buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save. The title screen has a button "Begin after
 Epoch 3", which starts a run of its own that stands at the beginning of the edition, with every attack at the
 third level of Feynman and the three small passives of Franklin active, as the simulation counts.
 
@@ -2770,15 +2773,15 @@ The end of a won fight is a gift: the network lets go, and its light goes to the
 
 The Lab behind the last pass opens at the end of the third quantum epoch. It is a land that is walked
 through like a world: an endless Lab, with a winding road from the door in the south to the great ring of the
-magnet in the north, which is seen from the first step on. Its map is always the same.
+Topological Core in the north, which is seen from the first step on. Its map is always the same.
 
 - **The ten AI guardians** stand in ten places beside the road, each place of its own shape. They are met in
   any order, and one that stands never closes the way to another. A step beside one opens its challenge, once
   for each time the player comes near. When it falls it is calm and has its halo, a lamp in its colour is lit
   on the ring, and it tells its origin chapter, again whenever it is asked.
-- **The magnet** at the end of the road opens when all ten have fallen, so nobody gets there without having
-  met everybody. In Ultraposition Mode it is open from the start. Behind it lies the chamber, a small room
-  with the ones who have fallen around the open magnet, and the last fight begins there.
+- **The Topological Core** at the end of the road opens when all ten have fallen, so nobody gets there without having
+  met everybody. In Ultraposition Mode it is open from the start. It is a small room
+  with the ones who have fallen around the open ring, and the last fight begins there.
 - **Seven wild crystals and six clouds** are scattered anew on each visit and never close a way. The place
   knows all the worlds, so a wild is of any of them and is asked about as in the world it comes from. Its
   numbers are those of World 10 in the third quantum epoch.
@@ -2787,7 +2790,7 @@ magnet in the north, which is seen from the first step on. Its map is always the
   door leads back to it, also after a reload, until the player leaves by the entrance or goes into a world.
 
 The last fight has three stages, and both lives are full at the start of each. A lost fight costs nothing and
-leads back to the open magnet.
+leads back to the open Core.
 
 The opponent is always in the state. What a round does to it is healed at the end of the round, unless it is
 at least 8% of its life (`LAST_THRESHOLD`). The type advantage has its own rule in each stage.
@@ -2813,7 +2816,7 @@ fight takes 20 to 35 rounds, with about 47 questions at B.Sc., 25 at M.Sc. and 1
 After the fight comes one more ordering question, in which every order is right (`WORLDS.md`
 section 8). The player writes the first sentence of the page and stands in World 1 with every road open, in all
 three quantum epochs. The
-chamber in the magnet then holds the switch for the permanent state, and there the last opponent is met once
+Topological Core then holds the switch of the Ultraquantum Aura, and there the last opponent is met once
 more. Each of the ten can be asked to stand up again.
 
 ### Essence and prices
@@ -2822,7 +2825,12 @@ An upgrade costs qumatessence and the essence of its quasiparticle, one kind for
 A beaten wild crystal leaves one essence 1 time in 4, or 1 in 2 if the fight is won in the state, and a
 golem always leaves one. It is of one of the quasiparticles of its attacks.
 
-A win pays 10, 20 and 40 times the stake of Epoch 1 in the three quantum epochs.
+A win pays 10, 20 and 40 times the stake of Epoch 1 in the three quantum epochs, and a cloud of qumatessence on
+the ground is worth 10, 20 and 40 times its value of Epoch 1 (`quantumStakeFactor`). Over the six epochs of the two
+roads the factor is 1, 3, 6, 10, 20 and 40, so a higher epoch always pays more in the same world. The prices do not
+grow with the epoch.
+
+An essence is named by its quasiparticle first, "Magnon essence".
 
 | Offer | Qumatessence | Essence |
 |---|---|---|
@@ -2872,8 +2880,10 @@ same as the others of their kind, and half of it in an ultraquantum crystal.
 ### What each guardian offers
 
 Every offer has a cost, and it opens when the AI guardian of that world is beaten. From then on the panel of
-the guardian has a tab `UQ` at its right edge, which changes between the ordinary offers and the
-ultraquantum ones. The one of Bloch is called `Portals` and stands beside those of the two roads.
+the guardian has two buttons in its header, `Normal` and `Ultraquantum`, which change between the ordinary
+offers and the ultraquantum ones. The chosen attack stays the same, and the picture changes between its two
+animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
+ultraportals in every text for the player.
 
 - **Noether** gives basic attacks their ultraquantum form, and sells Coherence.
 - **Bloch** reveals portals in the normal worlds. A portal leads to a closed ultraquantum area,
@@ -2883,33 +2893,39 @@ ultraquantum ones. The one of Bloch is called `Portals` and stands beside those 
   switch on and off for free. He also teleports between visited ultraquantum worlds.
 - **Dresselhaus** lets the player become a defeated ultraquantum crystal, whose own ultraquantum attacks
   consume half of the meter.
-- **Landau** gives Analytic attacks their ultraquantum form, and offers Maelstrom.
+- **Landau** gives Analytic attacks their ultraquantum form, for each quasiparticle that the crystal hosts, and
+  offers Maelstrom. An attack can be tuned on both of his pages.
 - **Majorana** makes ultraquantum hybrids. They have the half price of every ultraquantum crystal, and
   their Hybrid Aura (§4) holds against ultraquantum hits too.
 - **Anderson** dopes in a defeated ultraquantum crystal. It teaches its own attacks and brings their ultraquantum
-  form, for as long as it is doped in. With an ordinary impurity only its normal attacks can be thrown.
+  form, for as long as it is doped in. With an ordinary impurity only its normal attacks can be thrown. Either page takes an impurity out again.
 - **Feynman** lets the player earn the levels of an ultraquantum attack again, with streaks of ordering
   questions, 1, 2 and 3 in a row. The price is paid whether the level lands or not, and nothing but an
   answer leads away from a question that is paid for. Maelstrom and Cataclysm
   have his levels like the others: Double, Triple and Infinite. An ultraquantum cloud is as strong as the
-  level of the cloud itself.
-- **Kondo** gives the clouds their ultraquantum form.
-- **Franklin** gives the passives theirs. She also has a new one, Elastic Scattering, with which a round
+  level of the cloud itself. The player picks the level at which an ultraquantum attack is thrown among the
+  earned ones, from Base on, apart from the level of its normal form.
+- **Kondo** gives the clouds their ultraquantum form, and either page makes one active.
+- **Franklin** gives the passives theirs, and either page makes one active or sets it aside. She also has a new one, Elastic Scattering, with which a round
   in the state consumes nothing of the meter. It takes no slot.
 - **Skłodowska-Curie** gives the Ultimates their ultraquantum form, the strongest upgrade and the last,
   and offers Cataclysm.
 
 ### After the last fight
 
-The player can go back to the chamber at any time. There they can choose to have the ultraquantum
-state permanently, and switch it on and off as they like. It works in the original worlds too. There
-they can also reset the final bosses and fight them again.
+The player can go back to the Topological Core at any time. The ending gives the **Ultraquantum Aura**, with
+which the ultraquantum state is permanent: each fight begins in it and the meter stays full, in the original
+worlds too. The Core is where it is switched on and off, as often as one likes. While it is on, the whirl of the
+state is around the player's crystal in the Lab, in the overworld and in the Core, and the aura is the first
+of the abilities at the Lab's Abilities station, where it takes no slot. In the original game it is
+neither seen nor listed. In the Core the last opponent can also be met again.
 
 ### Ultraposition Mode
 
 The edition has a third mode beside Story and Superposition (§7), called Ultraposition. In it
 everything of the edition is open from the start. Superposition Mode stays as §7 describes it, and
-it is like having everything right before the edition.
+it is like having everything right before the edition. In the words of the owner, Superposition Mode has
+"everything accessible from the original" and Ultraposition Mode "everything accessible from the expansion".
 
 ### Two versions, one run
 
@@ -2964,7 +2980,7 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 | Pressing the wheel for the first time | the state, before it begins |
 | Standing before the first AI guardian | how it fights |
 | Coming into an ultraquantum world with the first essence in hand | essence |
-| The first real guardian with a tab `UQ`, on either road or in the Lab | the tab |
+| The first real guardian with a button `Ultraquantum`, on either road or in the Lab | the button |
 | The first look at the offers of each guardian | what this guardian does with them, one text for each of the ten |
 | The first portal land, the land of the last Lab | the land |
 | The first turn of each stage of the last fight | what is different in it |
@@ -2972,7 +2988,8 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 The page on Ultraposition Mode has no moment of its own and always stands at the station. With Tutorial Tips
 off a feature only joins the station.
 
-The Stats of the Lab show the essences that the player holds.
+The Stats of the Lab have two pages, Attributes and Essences. The second one shows the qumatessence and every
+essence that the player holds.
 
 ### Assumed until the owner says otherwise
 
@@ -2980,7 +2997,7 @@ These points of the plan are readings or proposals, and none of them is a rule y
 
 - **The tips.** Their texts, their moments and the rule that only one comes at a time. A player who comes from
   the original game reads them all, whatever tips they have read there.
-- **Essences in the Stats** stand in a list under the attributes, the most frequent first.
+- **The page of essences** has the most frequent first, and leaves out a quasiparticle without any.
 
 - **The meter.** One question per turn means one per round for a crystal with several swings. A lost turn
   is one swing, and activating costs no swing. A mistake takes nothing from what the meter holds.
@@ -3031,8 +3048,10 @@ These points of the plan are readings or proposals, and none of them is a rule y
   of the meter every round by itself. Its attack has the advantage on every crystal that cannot host it. The
   phase is predicted and not measured, and every text for the player says so.
 - **Ultraposition Mode.** All four attributes are at their maximum and all upgrades are free. All
-  ultraquantum worlds and every fight of the last Lab are open, and so are the original worlds. The
-  permanent state can be switched on from the start. The mode has its own save.
+  ultraquantum worlds and every fight of the last Lab are open, and so are the original worlds, each road
+  in all three of its epochs. The
+  Ultraquantum Aura is worn from the start, and it can be switched off and on in the Topological Core before the last fight is won. Majorana's first list ends with the three Fibonacci
+  hybrids, as her ultraquantum one does. The mode has its own save.
 - **The two versions.** The permanent state and the portals reach the original worlds only while the edition
   is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent
   in the other. The stand-in for a Fibonacci hybrid is its parent crystal, and the first crystal of the game

@@ -15,6 +15,7 @@ import { HYBRID_FUSION_LORE } from '../../data/materialdex';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
 import { storyLength } from '../../data/settings';
 import { persistFromRegistry } from '../../data/save';
+import { edition } from '../../data/edition';
 import type { Material, MaterialType } from '../../data/types';
 import {
   LIST_DETAIL_PANEL_W,
@@ -61,6 +62,9 @@ import {
 // which matters most here, since the detail pane rebuilds three crystals
 // (both parents plus the result) on every click. Fusing still rebuilds the
 // whole panel, since the player's own form has changed.
+// In Ultraposition Mode the hybrids that only the edition has end the list
+// (src/ultraquantum/upgrades.ts's openHybrids). They have one parent, two of whose
+// phases stand side by side, so their pane has no row of ingredients.
 export function showMajoranaPanel(scene: GuardianPanelHost) {
   scene.dialogueActive = true;
 
@@ -96,7 +100,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
   });
 
   const pool: { name: string; type: MaterialType }[] = superposition ? allCrystals() : scene.getDefeatedMaterials();
-  const combos = combinableHybridResults(pool).sort((a, b) => byShownName(a.result.name, b.result.name));
+  const combos = [...combinableHybridResults(pool).sort((a, b) => byShownName(a.result.name, b.result.name)), ...(edition()?.openHybrids(scene.game.registry) ?? [])];
 
   if (combos.length === 0) {
     const text = scene.add
@@ -159,7 +163,8 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     chromeBlock.removeAll(true);
 
     const combo = combos.find((c) => c.result.name === preview)!;
-    let rightY = renderParentCrystalsRow(scene, detailBlock, combo.parentA, combo.parentB, columns.rightColCenterX, columnsTop, columns.rightColW);
+    let rightY = columnsTop;
+    if ('parentA' in combo) rightY = renderParentCrystalsRow(scene, detailBlock, combo.parentA, combo.parentB, columns.rightColCenterX, rightY, columns.rightColW);
     rightY = renderDetailCrystalHeader(scene, detailBlock, combo.result, columns.rightColCenterX, rightY, columns.rightColW, { stageH: 92 });
 
     const unlockedResults = (scene.game.registry.get('majoranaUnlockedResults') as string[]) ?? [];
@@ -186,7 +191,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     let descPx = notePx(scene, 11, 1.2);
     const floorPx = Math.round(9 * Math.min(fontScale(scene), 1.2));
     const descText = scene.add
-      .text(columns.rightColCenterX, rightY, HYBRID_FUSION_LORE[combo.result.name], {
+      .text(columns.rightColCenterX, rightY, 'about' in combo ? combo.about : HYBRID_FUSION_LORE[combo.result.name], {
         fontSize: `${descPx}px`,
         color: '#cfd8ff',
         align: 'left',
@@ -223,7 +228,12 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
         ? undefined
         : {
             label: 'Fuse',
-            onClick: () => createHybrid(scene, combo, unlockedResults),
+            onClick: () => {
+              if ('parentA' in combo) return createHybrid(scene, combo, unlockedResults);
+              combo.take();
+              persistFromRegistry(scene.game.registry);
+              becomeHybrid(scene, combo.result);
+            },
             dimmed: !affordable,
           },
     });

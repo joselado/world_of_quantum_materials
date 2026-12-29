@@ -291,5 +291,21 @@
  "Draws mobile charge around you and takes {percent} off the damage of incoming attacks whose quasiparticle carries charge, for 3 turns.": "Kerää ympärillesi liikkuvaa varausta ja vie {percent} niiden iskujen vahingosta, joiden kvasihiukkanen kantaa varausta, 3 vuoron ajan.",
  "Binds the moment into a singlet, lets the electron sea settle back around you and restores {percent} of your max HP on cast and each of its 3 turns.": "Sitoo magneettisen momentin singletiksi, antaa elektronimeren asettua takaisin ympärillesi ja palauttaa {percent} enimmäis-HP:stäsi heti ja sitten joka vuorolla 3 vuoron ajan.",
  "Holds the cloud at a quantum critical point, where fluctuations run to extremes. Your crit chance, damage rolls and Franklin reflections always reach their best outcome, for 3 turns.": "Pitää pilveä kvanttikriittisessä pisteessä, jossa fluktuaatiot yltävät ääripäihin. Kriittisen osuman todennäköisyys, vahinkoheitot ja Franklinin heijastukset yltävät aina parhaaseen tulokseensa, 3 vuoron ajan.",
- "Holds the cloud at a quantum critical point, where fluctuations run to extremes. Your crit chance, damage rolls and Franklin reflections lean {percent} of the way toward their best outcome, for 3 turns.": "Pitää pilveä kvanttikriittisessä pisteessä, jossa fluktuaatiot yltävät ääripäihin. Kriittisen osuman todennäköisyys, vahinkoheitot ja Franklinin heijastukset siirtyvät {percent} matkasta kohti parasta tulostaan, 3 vuoron ajan."
+ "Holds the cloud at a quantum critical point, where fluctuations run to extremes. Your crit chance, damage rolls and Franklin reflections lean {percent} of the way toward their best outcome, for 3 turns.": "Pitää pilveä kvanttikriittisessä pisteessä, jossa fluktuaatiot yltävät ääripäihin. Kriittisen osuman todennäköisyys, vahinkoheitot ja Franklinin heijastukset siirtyvät {percent} matkasta kohti parasta tulostaan, 3 vuoron ajan.",
+ "Electron essence": "Elektroniessenssi",
+ "Magnon essence": "Magnoniessenssi",
+ "Phonon essence": "Fononiessenssi",
+ "Spinon essence": "Spinoniessenssi",
+ "Triplon essence": "Triploniessenssi",
+ "Electromagnon essence": "Elektromagnoniessenssi",
+ "Chiral essence": "Kiraaliessenssi",
+ "Helical essence": "Helikaaliessenssi",
+ "Higgs essence": "Higgs-essenssi",
+ "Anyon essence": "Anyoniessenssi",
+ "Majorana essence": "Majorana-essenssi",
+ "Heavy Fermion essence": "Raskaan fermionin essenssi",
+ "Ferron essence": "Ferroniessenssi",
+ "Vison essence": "Visoniessenssi",
+ "Plasmon essence": "Plasmoniessenssi",
+ "Fibonacci essence": "Fibonacci-essenssi"
 }

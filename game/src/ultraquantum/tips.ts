@@ -31,13 +31,13 @@ interface Tip {
 export const TIPS = {
   roads: {
     title: 'Two Roads',
-    listLabel: 'UQ road',
-    body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. His panel has a tab for each road at its right edge, First road and UQ road. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
-    brief: 'Bloch leads to a second road through the ten worlds. Open his panel, press the tab UQ road and travel to World 1. The first road waits as you left it.',
+    listLabel: 'Two roads',
+    body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. His panel has two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
+    brief: 'Bloch leads to a second road through the ten worlds. Open his panel, press Ultraworlds and travel to World 1. The first road waits as you left it.',
   },
   road: {
     title: 'The Ultraquantum Worlds',
-    listLabel: 'UQ worlds',
+    listLabel: 'Ultraworlds',
     body: 'Every wild crystal here is in the ultraquantum state from the start of a fight. In the first quantum epoch this means four times its usual life, and one in three of its attacks is an ultraquantum one, with UQ in front of its name. An AI guardian holds the middle of each world, and the road goes on when it is beaten. The golem in the last pass throws only ultraquantum attacks. Bloch leads back to the first road at any time.',
     brief: 'The crystals here have a life several times larger than usual, and some of their attacks are ultraquantum ones, marked UQ. An AI guardian holds the middle of each world and a golem the end. Bloch leads back at any time.',
   },
@@ -62,14 +62,14 @@ export const TIPS = {
   essence: {
     title: 'Quasiparticle Essence',
     listLabel: 'Essence',
-    body: 'You have the first essence of a quasiparticle. A beaten crystal of these worlds leaves one of a quasiparticle that it carries, one time in four, and one time in two when you win in the ultraquantum state. A golem and an AI guardian always leave one. The guardians need it for their ultraquantum upgrades, each one of its own kind. Your Stats in the Lab show how many you hold.',
-    brief: 'Beaten crystals sometimes leave the essence of a quasiparticle, more often when you win in the ultraquantum state. The guardians need it for ultraquantum upgrades. Your Stats in the Lab show what you hold.',
+    body: 'You have your first quasiparticle essence. A beaten crystal of these worlds leaves one of a quasiparticle that it carries, one time in four, and one time in two when you win in the ultraquantum state. A golem and an AI guardian always leave one. The guardians need it for their ultraquantum upgrades, each one of its own kind. Your Stats in the Lab have a page called Essences that shows how many you hold.',
+    brief: 'Beaten crystals sometimes leave a quasiparticle essence, more often when you win in the ultraquantum state. The guardians need it for ultraquantum upgrades. The page Essences of your Stats in the Lab shows what you hold.',
   },
   offers: {
-    title: 'The UQ Tab',
-    listLabel: 'UQ tab',
-    body: 'The AI form of this guardian is beaten, so the panel of the real one has a new tab at its right edge. Press UQ to see the ultraquantum offers, and press it again to come back to the usual ones. They cost qumatessence, and many of them also the essence of a quasiparticle. The other guardians get one when you have beaten their AI form, and you find it in the Lab too.',
-    brief: 'The tab at the right edge of the panel shows what this guardian offers in ultraquantum form. It costs qumatessence and often the essence of a quasiparticle. Every guardian gets it once their AI form is beaten.',
+    title: 'Ultraquantum Offers',
+    listLabel: 'UQ offers',
+    body: 'The AI form of this guardian is beaten, so the panel of the real one has two buttons at its top. Press Ultraquantum to see the ultraquantum offers, and Normal to come back to the usual ones. They cost qumatessence, and many of them also a quasiparticle essence. The other guardians get them when you have beaten their AI form, and you find them in the Lab too.',
+    brief: 'The button Ultraquantum at the top of the panel shows what this guardian offers in ultraquantum form. It costs qumatessence and often a quasiparticle essence. Every guardian gets it once their AI form is beaten.',
   },
   noether: {
     title: 'UQ Attacks and Coherence',
@@ -78,15 +78,15 @@ export const TIPS = {
     brief: 'Noether gives basic attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger.',
   },
   bloch: {
-    title: 'The Portals',
-    listLabel: 'Portals',
-    body: 'Bloch can open a portal in each world of the first road. You pay once, and after that you open and close them for free. Look for a place off the way where the air shines in rings. A small land lies behind it, with a golem made of a hybrid that you already have, so you need one of Majorana first. Each world keeps one part of a recipe there, ten in all, and the golem leaves essence every time. The recipes are for Majorana, who makes the three Fibonacci hybrids with them.',
-    brief: 'Pay once, and each world of the first road has a portal, off the way, where the air shines in rings. The golem behind it leaves essence every time and a part of a recipe once. Majorana needs the recipes for the Fibonacci hybrids.',
+    title: 'The Ultraportals',
+    listLabel: 'Ultraportals',
+    body: 'Bloch can open an ultraportal in each world of the first road. You pay once, and after that you open and close them for free. Look for a place off the way where the air shines in rings. A small land lies behind it, with a golem made of a hybrid that you already have, so you need one of Majorana first. Each world keeps one part of a recipe there, ten in all, and the golem leaves essence every time. The recipes are for Majorana, who makes the three Fibonacci hybrids with them.',
+    brief: 'Pay once, and each world of the first road has an ultraportal, off the way, where the air shines in rings. The golem behind it leaves essence every time and a part of a recipe once. Majorana needs the recipes for the Fibonacci hybrids.',
   },
   dresselhaus: {
     title: 'Ultraquantum Crystals',
     listLabel: 'UQ crystals',
-    body: 'Dresselhaus can turn you into any ultraquantum crystal that you have beaten on the UQ road, but not into a hybrid. In this form your own ultraquantum attacks take only half as much from the meter, 10 in place of 20 for a basic one. Your own attacks are those whose quasiparticle the crystal itself can host. What comes from an impurity takes the whole price. You pay for each crystal once.',
+    body: 'Dresselhaus can turn you into any ultraquantum crystal that you have beaten in the Ultraworlds, but not into a hybrid. In this form your own ultraquantum attacks take only half as much from the meter, 10 in place of 20 for a basic one. Your own attacks are those whose quasiparticle the crystal itself can host. What comes from an impurity takes the whole price. You pay for each crystal once.',
     brief: 'Become an ultraquantum crystal that you have beaten, and your own ultraquantum attacks take half as much from the meter. You pay for each crystal once.',
   },
   landau: {
@@ -98,8 +98,8 @@ export const TIPS = {
   majorana: {
     title: 'UQ Hybrids and Fibonacci Anyons',
     listLabel: 'UQ hybrids',
-    body: 'Majorana joins two ultraquantum crystals that you have beaten into an ultraquantum hybrid. Its own attacks take half as much from the meter, and its Hybrid Aura also holds against ultraquantum hits. She can also make three Fibonacci hybrids. Each one needs a recipe, whose parts are behind the portals of Bloch, and its parent crystal, beaten on the UQ road. A Fibonacci hybrid brings an attack of its own, Fibonacci Weave, and its aura fills a third of the meter in every round. Theory predicts such a phase, and nobody has measured it in a material yet.',
-    brief: 'Join two beaten ultraquantum crystals into a hybrid that takes half as much from the meter. With the recipes from the portals Majorana also makes Fibonacci hybrids, whose aura fills a third of the meter in every round.',
+    body: 'Majorana joins two ultraquantum crystals that you have beaten into an ultraquantum hybrid. Its own attacks take half as much from the meter, and its Hybrid Aura also holds against ultraquantum hits. She can also make three Fibonacci hybrids. Each one needs a recipe, whose parts are behind the ultraportals of Bloch, and its parent crystal, beaten in the Ultraworlds. A Fibonacci hybrid brings an attack of its own, Fibonacci Weave, and its aura fills a third of the meter in every round. Theory predicts such a phase, and nobody has measured it in a material yet.',
+    brief: 'Join two beaten ultraquantum crystals into a hybrid that takes half as much from the meter. With the recipes from the ultraportals Majorana also makes Fibonacci hybrids, whose aura fills a third of the meter in every round.',
   },
   anderson: {
     title: 'Ultraquantum Impurities',
@@ -132,10 +132,10 @@ export const TIPS = {
     brief: 'Ultimates get an ultraquantum form for each quasiparticle, and take 400 from the meter, or 200 in an ultraquantum crystal. Skłodowska-Curie also has a new one among her usual offers, Cataclysm.',
   },
   portalLand: {
-    title: 'Behind a Portal',
-    listLabel: 'Behind a portal',
-    body: 'This is a small closed land, a new one each time. A golem stands somewhere in it, and you see it only when you are near. The rings of light on the ground show the way, since they lie closer together where the golem is. Its fight is an ultraquantum one, with the meter. The portal behind you leads out at any time.',
-    brief: 'A golem stands somewhere in this land. The rings of light on the ground lie closer together near it. The portal behind you leads out at any time.',
+    title: 'Behind an Ultraportal',
+    listLabel: 'Behind an ultraportal',
+    body: 'This is a small closed land, a new one each time. A golem stands somewhere in it, and you see it only when you are near. The rings of light on the ground show the way, since they lie closer together where the golem is. Its fight is an ultraquantum one, with the meter. The ultraportal behind you leads out at any time.',
+    brief: 'A golem stands somewhere in this land. The rings of light on the ground lie closer together near it. The ultraportal behind you leads out at any time.',
   },
   epochs: {
     title: 'The Quantum Epochs',
@@ -144,10 +144,10 @@ export const TIPS = {
     brief: 'The same ten worlds again, and the ultraquantum state is stronger now for both sides. A win pays more too. What you have learned stays with you, and Bloch leads back to the epochs before.',
   },
   lastLab: {
-    title: 'The Last Lab',
-    listLabel: 'The last Lab',
-    body: 'The ten AI guardians stand along this road, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end. When all ten are lit the magnet is open. The door of your own Lab leads back to the place where you stood.',
-    brief: 'Ten AI guardians stand along this road, in any order that you like. Their life has five parts here. When all ten are calm the magnet at the end is open.',
+    title: 'The Ultralab',
+    listLabel: 'Ultralab',
+    body: 'The ten AI guardians stand along this road, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end. When all ten are lit the Topological Core is open. The door of your own Lab leads back to the place where you stood.',
+    brief: 'Ten AI guardians stand along this road, in any order that you like. Their life has five parts here. When all ten are calm the Topological Core at the end is open.',
   },
   stage1: {
     title: 'It Learns From Each Hit',
@@ -170,13 +170,13 @@ export const TIPS = {
   after: {
     title: 'After the Last Fight',
     listLabel: 'After the end',
-    body: 'Every road is open now, in all quantum epochs. In the chamber of the last Lab you choose if the ultraquantum state stays with you for good, on the first road too, and you can meet her once more. Each of the ten in the last Lab can be asked to stand up again. Bloch has a tab that leads there.',
-    brief: 'Every road is open. The chamber of the last Lab lets you keep the ultraquantum state for good and meet her once more. Bloch has a tab that leads there.',
+    body: 'Every road is open now, in all quantum epochs. You have the Ultraquantum Aura now, with which the ultraquantum state does not end, on the first road too. You switch it on and off in the Topological Core of the Ultralab, and there you can meet her once more. Each of the ten in the Ultralab can be asked to stand up again. Bloch has a button that leads there.',
+    brief: 'Every road is open. In the Topological Core of the Ultralab you switch the Ultraquantum Aura on and off, and there you can meet her once more. Bloch has a button that leads there.',
   },
   ultraposition: {
     title: 'Ultraposition Mode',
     listLabel: 'Ultraposition',
-    body: 'This is the third mode of the Title screen, with a save of its own. Everything is open in it from the start, both roads, the three quantum epochs, the last fight and every upgrade. Your four stats are at their maximum. The ultraquantum state is there for good, and after the last fight you can change that.',
+    body: 'This is the third mode of the Title screen, with a save of its own. Everything is open in it from the start, both roads with all their epochs, the last fight and every upgrade. Your four stats are at their maximum. You wear the Ultraquantum Aura, so the ultraquantum state does not end, and you can switch it off in the Topological Core at the end of the Ultralab.',
     brief: '',
   },
 } satisfies Record<string, Tip>;
@@ -226,7 +226,7 @@ export function entryTip(registry: Registry, land: 'road' | 'portal' | 'lab'): T
   return due.find(([id, is]) => is && !hasMetTip(registry, id))?.[0] ?? null;
 }
 
-// Before the panel of a guardian that has ultraquantum offers. The tab of Bloch is another
+// Before the panel of a guardian that has ultraquantum offers. The page of Bloch is another
 // one, and his own tip is about it.
 export const offersTip = (registry: Registry, guardian: string): TipId | null => (guardian !== 'bloch' && shelfOf(registry, guardian) ? 'offers' : null);
 

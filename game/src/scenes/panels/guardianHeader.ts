@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { CANVAS_W } from '../../art/perspective';
 import { fontScale } from '../../ui/text';
+import { fingerHeight } from '../../ui/touch';
 import { guardianFigure } from '../../art/guardians/figure';
 import { edition } from '../../data/edition';
 import { showBalanceOver } from './scrim';
@@ -86,8 +87,11 @@ export function renderGuardianHeader(
 ): number {
   if (opts.trades !== false) {
     showBalanceOver(container);
-    edition()?.addUpgradeTab(scene, container, opts.avatar, opts.y);
   }
+  // With the edition a guardian can have more than one page. Their buttons stand
+  // at the foot of the band, and the quote is fitted into the room above them.
+  const pages = (opts.trades !== false && edition()?.guardianPages(scene, container, opts.avatar)) || [];
+  const keepBelow = pages.length ? fingerHeight(30) : 0;
   const left = CANVAS_W / 2 - opts.panelWidth / 2;
   const portraitX = left + EDGE_PAD + PORTRAIT_BOX_W / 2;
   const quoteLeft = left + EDGE_PAD + PORTRAIT_BOX_W + PORTRAIT_TO_QUOTE;
@@ -116,10 +120,10 @@ export function renderGuardianHeader(
   // line floating level with the portrait's middle, a tall column of text
   // with the portrait centred in it.
   const portraitHeight = PORTRAIT_SPAN * PORTRAIT_SCALE + FLOAT_TRAVEL;
-  for (let px = desiredPx - 1; px >= floorPx && intro.height > portraitHeight; px -= 1) {
+  for (let px = desiredPx - 1; px >= floorPx && intro.height > portraitHeight - keepBelow; px -= 1) {
     intro.setFontSize(`${px}px`);
   }
-  const bandHeight = Math.max(portraitHeight, intro.height);
+  const bandHeight = Math.max(portraitHeight, intro.height + keepBelow);
   // The avatar's own origin is not the middle of what it paints -- every one
   // of them reaches further up than down -- so it is hung from the top of the
   // band by the measured rise rather than centred on the band's middle. That
@@ -138,7 +142,8 @@ export function renderGuardianHeader(
     repeat: -1,
     ease: 'Sine.easeInOut',
   });
-  intro.setY(opts.y + bandHeight / 2);
+  intro.setY(opts.y + (bandHeight - keepBelow) / 2);
+  if (pages.length) edition()!.addPageButtons(scene, container, pages, opts.y + bandHeight + BELOW_HEADER - 6);
 
   return opts.y + bandHeight + BELOW_HEADER;
 }

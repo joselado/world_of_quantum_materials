@@ -96,6 +96,37 @@ function displacedBy(id: string, active: string[], slots: number): string[] {
   return out;
 }
 
+type Registry = GuardianPanelHost['game']['registry'] | { get: (key: string) => unknown; set: (key: string, value: unknown) => unknown };
+
+// How a learned passive stands with the player: active or not, whether the crystal
+// has the slots for it at all, and the line that says so. The ultraquantum page of
+// this panel (ultraquantum/upgrades.ts) says the same.
+export function passiveStanding(registry: Registry, id: string): { isActive: boolean; tooFewSlots: boolean; status: string } {
+  const active = activePassiveIds(registry, OWNER);
+  const slots = passiveSlotCount(registry, OWNER);
+  const passive = PASSIVES[id];
+  const isActive = active.includes(id);
+  const free = slots - passiveSlotsUsed(active);
+  const tooFewSlots = passive.slots > slots;
+  const displaced = displacedBy(id, active, slots).map((a) => PASSIVES[a].name);
+  let status: string;
+  if (isActive) status = sayCount(slots, '{name} is active, taking {taken} of your {n} slot.', '{name} is active, taking {taken} of your {n} slots.', { name: passive.name, taken: passive.slots });
+  else if (tooFewSlots) status = sayCount(passive.slots, 'Learned, but not active. It takes {n} slot and your crystal owns {slots}.', 'Learned, but not active. It takes {n} slots and your crystal owns {slots}.', { slots });
+  else if (displaced.length === 0) status = sayCount(passive.slots, 'Learned, but not currently active. Takes {n} slot, {free} free.', 'Learned, but not currently active. Takes {n} slots, {free} free.', { free });
+  else {
+    const shown = displaced.map(tr);
+    const last = shown[shown.length - 1];
+    const names = shown.length > 1 ? say('{names} and {last}', { names: shown.slice(0, -1).join(', '), last }) : last;
+    status = sayCount(
+      passive.slots,
+      'Learned, but not currently active. Takes {n} slot. Making it active sets {names} aside.',
+      'Learned, but not currently active. Takes {n} slots. Making it active sets {names} aside.',
+      { names }
+    );
+  }
+  return { isActive, tooFewSlots, status };
+}
+
 export function showFranklinPanel(scene: GuardianPanelHost) {
   scene.dialogueActive = true;
 
@@ -244,25 +275,9 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     detailBlock.add(descText);
     rightY += descText.height + 6;
 
-    const free = slots - passiveSlotsUsed(active);
-    const tooFewSlots = passive.slots > slots;
-    const displaced = displacedBy(id, active, slots).map((a) => PASSIVES[a].name);
-    let status: string;
-    if (!isLearned) status = sayCount(passive.slots, 'Costs {cost} qumatessence to learn. Takes {n} slot.', 'Costs {cost} qumatessence to learn. Takes {n} slots.', { cost: passive.cost });
-    else if (isActive) status = sayCount(slots, '{name} is active, taking {taken} of your {n} slot.', '{name} is active, taking {taken} of your {n} slots.', { name, taken: passive.slots });
-    else if (tooFewSlots) status = sayCount(passive.slots, 'Learned, but not active. It takes {n} slot and your crystal owns {slots}.', 'Learned, but not active. It takes {n} slots and your crystal owns {slots}.', { slots });
-    else if (displaced.length === 0) status = sayCount(passive.slots, 'Learned, but not currently active. Takes {n} slot, {free} free.', 'Learned, but not currently active. Takes {n} slots, {free} free.', { free });
-    else {
-      const shown = displaced.map(tr);
-      const last = shown[shown.length - 1];
-      const names = shown.length > 1 ? say('{names} and {last}', { names: shown.slice(0, -1).join(', '), last }) : last;
-      status = sayCount(
-        passive.slots,
-        'Learned, but not currently active. Takes {n} slot. Making it active sets {names} aside.',
-        'Learned, but not currently active. Takes {n} slots. Making it active sets {names} aside.',
-        { names }
-      );
-    }
+    const standing = passiveStanding(registry, id);
+    const { tooFewSlots } = standing;
+    const status = isLearned ? standing.status : sayCount(passive.slots, 'Costs {cost} qumatessence to learn. Takes {n} slot.', 'Costs {cost} qumatessence to learn. Takes {n} slots.', { cost: passive.cost });
     rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
@@ -292,17 +307,32 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
   renderDetail();
 }
 
-function writeActive(scene: GuardianPanelHost, ids: string[]) {
-  const byOwner = { ...((scene.game.registry.get('activePassivesByOwner') as ActivePassivesByOwner) ?? {}) };
-  byOwner[OWNER] = ids;
-  scene.game.registry.set('activePassivesByOwner', byOwner);
-  scene.refreshPlayerCrystal();
+function writeActive(registry: Registry, ids: string[]) {
+  registry.set('activePassivesByOwner', { ...((registry.get('activePassivesByOwner') as ActivePassivesByOwner) ?? {}), [OWNER]: ids });
+}
+
+// Fills the free slots, or, when they are not enough, sets the
+// oldest-equipped passives aside until they are (displacedBy above -- the
+// same list the status line named before the click). Never called with a
+// passive that needs more slots than the crystal owns (its button is inert).
+export function makePassiveActive(registry: Registry, id: string) {
+  const active = activePassiveIds(registry, OWNER);
+  const displaced = new Set(displacedBy(id, active, passiveSlotCount(registry, OWNER)));
+  writeActive(registry, [...active.filter((a) => a !== id && !displaced.has(a)), id]);
+}
+
+export function setPassiveAside(registry: Registry, id: string) {
+  writeActive(
+    registry,
+    activePassiveIds(registry, OWNER).filter((a) => a !== id)
+  );
 }
 
 // Every button here that changes something leaves another one in its own place
 // ("Learn" becomes "Set aside", slot 1 becomes slot 2), so the rebuilt panel
 // opens under the grace that a double click's second press falls in.
 function reopen(scene: GuardianPanelHost) {
+  scene.refreshPlayerCrystal();
   persistFromRegistry(scene.game.registry);
   destroyPanel(scene);
   showFranklinPanel(scene);
@@ -323,26 +353,17 @@ function buyPassive(scene: GuardianPanelHost, id: string, cost: number) {
   // active passive to give up (or which slot to buy) is the player's own
   // explicit click.
   const active = activePassiveIds(scene.game.registry, OWNER);
-  if (passiveSlotsUsed(active) + PASSIVES[id].slots <= passiveSlotCount(scene.game.registry, OWNER)) writeActive(scene, [...active, id]);
+  if (passiveSlotsUsed(active) + PASSIVES[id].slots <= passiveSlotCount(scene.game.registry, OWNER)) writeActive(scene.game.registry, [...active, id]);
   reopen(scene);
 }
 
-// Fills the free slots, or, when they are not enough, sets the
-// oldest-equipped passives aside until they are (displacedBy above -- the
-// same list the status line named before the click). Never called with a
-// passive that needs more slots than the crystal owns (its button is inert).
 function activatePassive(scene: GuardianPanelHost, id: string) {
-  const active = activePassiveIds(scene.game.registry, OWNER);
-  const displaced = new Set(displacedBy(id, active, passiveSlotCount(scene.game.registry, OWNER)));
-  writeActive(scene, [...active.filter((a) => a !== id && !displaced.has(a)), id]);
+  makePassiveActive(scene.game.registry, id);
   reopen(scene);
 }
 
 function deactivatePassive(scene: GuardianPanelHost, id: string) {
-  writeActive(
-    scene,
-    activePassiveIds(scene.game.registry, OWNER).filter((a) => a !== id)
-  );
+  setPassiveAside(scene.game.registry, id);
   reopen(scene);
 }
 

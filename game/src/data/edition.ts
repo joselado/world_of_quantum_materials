@@ -105,6 +105,8 @@ export interface UltraquantumProgress {
   upgraded: string[];
   // The levels of Feynman that ultraquantum attacks have earned, by move id.
   levels: Partial<Record<string, 1 | 2 | 3>>;
+  // The level the player throws one at, where that is not the highest one earned.
+  carried: Partial<Record<string, 0 | 1 | 2 | 3>>;
   essence: Partial<Record<MoveClass, number>>;
   // The ultraquantum crystals that were beaten, and the ones that were paid for
   // at Dresselhaus, at Majorana and at Anderson.
@@ -163,7 +165,7 @@ export function onQuantumRoad(registry: { get: (key: string) => unknown }): bool
 }
 
 export function newProgress(): UltraquantumProgress {
-  return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], levels: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
+  return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], levels: {}, carried: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
     walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], tips: [], fallen: [], met: false, finished: false, land: null, permanent: false, portals: 'unpaid', recipes: [] };
 }
 
@@ -174,8 +176,8 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
   if (!p || typeof p !== 'object') return null;
   const fresh = newProgress();
   const names = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((id): id is string => typeof id === 'string'))] : []);
-  const counts = <T>(table: unknown, most: number) =>
-    Object.fromEntries(Object.entries((table && typeof table === 'object' ? table : {}) as Record<string, unknown>).filter(([, n]) => Number.isInteger(n) && (n as number) > 0 && (n as number) <= most)) as T;
+  const counts = <T>(table: unknown, most: number, least = 1) =>
+    Object.fromEntries(Object.entries((table && typeof table === 'object' ? table : {}) as Record<string, unknown>).filter(([, n]) => Number.isInteger(n) && (n as number) >= least && (n as number) <= most)) as T;
   const worlds = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((w): w is number => Number.isInteger(w) && w >= 1 && w <= 10))] : []);
   const tableOf = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
   const road = (value: unknown): Road => {
@@ -193,6 +195,7 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
     opened: worlds(p.opened),
     upgraded: names(p.upgraded),
     levels: counts(p.levels, 3),
+    carried: counts(p.carried, 3, 0),
     essence: counts(p.essence, Number.MAX_SAFE_INTEGER),
     crystals: names(p.crystals),
     forms: names(p.forms),

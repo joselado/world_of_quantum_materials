@@ -104,6 +104,9 @@ export interface SkyPaint extends SkyFrame {
 
 const FRAME_W = 854;
 
+// The colour in which the painting ends far above the frame.
+export const skyEnd = (world: number) => shade((LOOKS[world] ?? LOOKS[1]).ramp[0][1], -12);
+
 export function paintSky(ctx: Ctx, o: SkyPaint) {
   const { world, x0, x1, top, horizonY } = o;
   const look = LOOKS[world] ?? LOOKS[1];
@@ -116,7 +119,7 @@ export function paintSky(ctx: Ctx, o: SkyPaint) {
   for (const [t, c] of look.ramp) ramp.addColorStop(t, css(c));
   if (top < 0) {
     const above = ctx.createLinearGradient(0, top, 0, 0);
-    above.addColorStop(0, css(shade(look.ramp[0][1], -12)));
+    above.addColorStop(0, css(skyEnd(world)));
     above.addColorStop(1, css(look.ramp[0][1]));
     ctx.fillStyle = above;
     ctx.fillRect(x0, top, w, 1 - top);

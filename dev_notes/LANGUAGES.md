@@ -178,7 +178,7 @@ quiet and concrete.
 | electric polarization | sähköinen polarisaatio |
 | emergent | emergentti |
 | entangled, entanglement (entropy) | lomittunut, lomittuminen (lomittumisentropia) |
-| essence | essenssi (from kumatessenssi) |
+| essence | essenssi (from kumatessenssi), one word with its quasiparticle, magnoniessenssi |
 | exact diagonalization | eksakti diagonalisointi |
 | exchange, superexchange | vaihtovuorovaikutus, supervaihto |
 | exchange-correlation functional | vaihto-korrelaatiofunktionaali |
@@ -190,7 +190,7 @@ quiet and concrete.
 | Fibonacci anyon, Fibonacci Weave, Aura, phase | Fibonacci-anyoni, Fibonacci-kudos, -aura, -faasi |
 | filling factor (Landau) | täyttöluku |
 | filling, half filling | täyttö, puolitäyttö |
-| First road, UQ road, last Lab | Alkutie, UQ-tie, viimeinen Labra |
+| Worlds, Ultraworlds, Ultraportals, Ultralab (the buttons of Bloch), first road | Maailmat, Ultramaailmat, Ultraportaalit, Ultralabra, alkutie |
 | flat band | litteä kaista |
 | flux, flux quantum | vuo, vuokvantti |
 | fractional quantum Hall effect | murtolukuinen kvantti-Hall-ilmiö |
@@ -249,7 +249,10 @@ quiet and concrete.
 | pass (between worlds) | sola |
 | phase (of matter), phase (of a wave), phase transition | faasi, vaihe, faasimuutos |
 | plateau (Hall) | tasanne |
-| portal | portaali |
+| ultraportal | ultraportaali |
+| Topological Core (the Core) | Topologinen ydin (ydin) |
+| topological quantum computer | topologinen kvanttitietokone |
+| Ultraquantum Aura | Ultrakvanttiaura |
 | proximity effect | läheisilmiö |
 | pump, charge pumping | pumppu, varauksen pumppaus |
 | quadratic | kvadraattinen |

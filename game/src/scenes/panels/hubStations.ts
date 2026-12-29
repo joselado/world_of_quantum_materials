@@ -6,7 +6,7 @@ import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget, measureOnly } from '../../ui/text';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
-import { forFinger, notePx } from '../../ui/touch';
+import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
@@ -348,7 +348,8 @@ export function showMovesPanel(scene: HubScene) {
   renderDetail();
 }
 
-export function showStatsPanel(scene: HubScene) {
+// Its page of essences belongs to the Ultraquantum edition.
+export function showStatsPanel(scene: HubScene, essences = false) {
   const { registry } = scene.game;
   const stats = getPlayerStats(registry);
   const material = getPlayerMaterial(registry);
@@ -371,6 +372,25 @@ export function showStatsPanel(scene: HubScene) {
     .setOrigin(0.5, 0);
   container.add(title);
   y += title.height + 14;
+  const extended = edition();
+  if (extended) {
+    const page = (label: string, of: boolean) => ({ label, on: essences === of, press: () => showStatsPanel(scene, of) });
+    const bottom = y + fingerHeight(Math.round(parseFloat(fontPx(scene, 13)) * 1.2) + 10);
+    extended.addPageButtons(scene, container, [page('Attributes', false), page('Essences', true)], bottom, { center: CANVAS_W / 2, width: right - left });
+    y = bottom + 12;
+  }
+  const close = () => {
+    const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
+    y += closeBtn.height + 14;
+    const panelTop = top - LAB_TITLE_PAD;
+    const panelHeight = y - panelTop;
+    container.addAt(addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER), 0);
+  };
+  if (extended && essences) {
+    const below = 16 + 14 + fingerHeight(Math.round(parseFloat(fontPx(scene, 13)) * 1.2) + 20) + 16;
+    y = extended.addEssencePage(scene, container, left, right, y, below) + 16;
+    return close();
+  }
 
   const rule = scene.add.graphics();
   container.add(rule);
@@ -418,24 +438,7 @@ export function showStatsPanel(scene: HubScene) {
   container.add(hint);
   y += hint.height + 16;
 
-  const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
-  // What the player holds of the Ultraquantum edition, in the room that is left.
-  const essences = edition()?.essencesHeld(registry);
-  if (essences) {
-    const room = CANVAS_H - 16 - 14 - closeBtn.height - 14 - y;
-    const list = scene.add
-      .text(CANVAS_W / 2, y - 6, essences, { fontSize: fontPx(scene, 11), color: STORY_LAVENDER_HEX, align: 'center', lineSpacing: 2, wordWrap: { width: right - left } })
-      .setOrigin(0.5, 0);
-    for (let px = parseFloat(fontPx(scene, 11)); list.height > room && px > 9; ) list.setFontSize(`${(px -= 1)}px`);
-    container.add(list);
-    y += list.height + 8;
-    closeBtn.setY(y);
-  }
-  y += closeBtn.height + 14;
-
-  const panelTop = top - LAB_TITLE_PAD;
-  const panelHeight = y - panelTop;
-  container.addAt(addPanelFrame(scene, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER), 0);
+  close();
 }
 
 // The Abilities station: every passive the player's crystal runs right now
@@ -488,7 +491,9 @@ export function showAbilitiesPanel(scene: HubScene) {
     activeIds: activePassiveIds(registry, owner).filter((id) => PASSIVES[id]),
     slots: passiveSlotCount(registry, owner),
   }));
-  const ids = [...builtInIds, ...owners.flatMap((o) => o.activeIds)];
+  // The aura of the Ultraquantum edition comes first, while the player wears it.
+  const aura = edition()?.wearsAura(registry) ? edition()!.AURA : null;
+  const ids = [...(aura ? [aura.id] : []), ...builtInIds, ...owners.flatMap((o) => o.activeIds)];
   // With no ability in effect the station still has to be true for a player who
   // has learned one and set it aside, or has no slot for it.
   const learnedAny = ((registry.get('passivesUnlocked') as string[]) ?? []).length > 0;
@@ -523,7 +528,7 @@ export function showAbilitiesPanel(scene: HubScene) {
     width: columns.leftColW,
     items: ids,
     idFor: (id) => id,
-    labelFor: (id) => passiveName(id) ?? id,
+    labelFor: (id) => (id === aura?.id ? aura.name : passiveName(id) ?? id),
     selectedId: selected,
     page: scene.abilitiesPage,
     emptyText: learnedAny ? 'None active.' : 'No abilities yet.',
@@ -588,7 +593,8 @@ export function showAbilitiesPanel(scene: HubScene) {
     let rightY = columnsTop;
     if (selected !== null) {
       const passive = PASSIVES[selected];
-      const name = passiveName(selected) ?? selected;
+      const worn = selected === aura?.id ? aura : null;
+      const name = worn?.name ?? passiveName(selected) ?? selected;
       rightY = renderPassiveDetailHeader(
         scene,
         detailBlock,
@@ -598,7 +604,8 @@ export function showAbilitiesPanel(scene: HubScene) {
         1,
         columns.rightColCenterX,
         rightY,
-        columns.rightColW
+        columns.rightColW,
+        worn ? (crystal, size, room) => edition()!.addAura(scene, crystal, material.color, size, room) : undefined
       );
 
       if (passive) {
@@ -613,7 +620,7 @@ export function showAbilitiesPanel(scene: HubScene) {
         );
       } else {
         const builtInLine = scene.add
-          .text(columns.rightColCenterX, rightY, 'Built into your form, takes no slot.', {
+          .text(columns.rightColCenterX, rightY, worn?.slot ?? 'Built into your form, takes no slot.', {
             fontSize: `${notePx(scene, 11, 1.2)}px`,
             color: GOLD_ACCENT_HEX,
             align: 'center',
@@ -625,7 +632,7 @@ export function showAbilitiesPanel(scene: HubScene) {
       }
       rightY += 4;
 
-      const description = passive?.description ?? BUILT_IN_PASSIVES[selected]?.description ?? '';
+      const description = worn?.description ?? passive?.description ?? BUILT_IN_PASSIVES[selected]?.description ?? '';
       const descText = scene.add
         .text(columns.rightColCenterX, rightY, description, {
           fontSize: `${notePx(scene, 11, 1.2)}px`,
@@ -643,7 +650,7 @@ export function showAbilitiesPanel(scene: HubScene) {
           rightY,
           passive
             ? say('Switch which ones are active by revisiting {guardian}.', { guardian: PASSIVE_OWNER_LABELS[passive.owner] })
-            : 'Carried for as long as you wear this form.',
+            : worn?.where ?? 'Carried for as long as you wear this form.',
           {
             fontSize: `${notePx(scene, 10, 1.2)}px`,
             color: REFERENCE_BLUE_GREY_HEX,
@@ -1573,6 +1580,7 @@ function isSuperpositionMode(scene: HubScene): boolean {
 function hasLearnedAnyAbility(scene: HubScene): boolean {
   return (
     isSuperpositionMode(scene) ||
+    !!edition()?.wearsAura(scene.game.registry) ||
     ((scene.game.registry.get('passivesUnlocked') as string[]) ?? []).length > 0 ||
     builtInPassiveIds(getPlayerMaterial(scene.game.registry)).length > 0
   );

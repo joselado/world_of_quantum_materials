@@ -28,13 +28,23 @@ export function setRestCamera(scene: Phaser.Scene, rest: RestCamera | null) {
   if (rest) resting.set(scene, rest);
   else resting.delete(scene);
 }
+// The same for a stage of an ordinary fight that is held further back, in the arena
+// that every fight has.
+export const restAt = (scene: Phaser.Scene, zoom: number) =>
+  setRestCamera(scene, zoom === 1 ? null : { zoom, x: WIDE.x0, y: WIDE.top, w: WIDE.x1 - WIDE.x0, h: WIDE.bottom - WIDE.top });
 const restZoom = (scene: Phaser.Scene) => resting.get(scene)?.zoom ?? 1;
+
+// A scene whose camera stays where it was put, whatever an attack asks for
+// (smallStage.ts).
+const held = new WeakSet<Phaser.Scene>();
+export const holdCamera = (scene: Phaser.Scene) => void held.add(scene);
 
 const moving = new WeakMap<Phaser.Scene, Phaser.Tweens.Tween>();
 
 // Eases the arena to stand with (x, y) in the middle of the screen. The place is
 // moved as far as it takes to keep the edge of the painting out of view.
-export function moveCamera(scene: Phaser.Scene, x: number, y: number, zoom: number, ms: number, ease = 'Sine.easeInOut') {
+export function moveCamera(scene: Phaser.Scene, x: number, y: number, zoom: number, ms: number, ease = 'Sine.easeInOut', back = false) {
+  if (held.has(scene)) return;
   const cam = scene.cameras.main;
   const from = { x: cam.scrollX + FIELD_W / 2, y: cam.scrollY + FIELD_H / 2, zoom: cam.zoom };
   const rest = resting.get(scene);
@@ -48,7 +58,9 @@ export function moveCamera(scene: Phaser.Scene, x: number, y: number, zoom: numb
     onUpdate: (tw) => {
       const t = tw.getValue() ?? 1;
       const z = from.zoom + (zoom - from.zoom) * t;
-      const [w, h] = [FIELD_W / 2 / z + SHAKE_ROOM, FIELD_H / 2 / z + SHAKE_ROOM];
+      // On the way back the room for the shake goes, so that it ends exactly at rest.
+      const room = back ? SHAKE_ROOM * (1 - t) : SHAKE_ROOM;
+      const [w, h] = [FIELD_W / 2 / z + room, FIELD_H / 2 / z + room];
       cam.setZoom(z).centerOn(
         Phaser.Math.Clamp(from.x + (x - from.x) * t, seen.x0 + w, seen.x1 - w),
         Phaser.Math.Clamp(from.y + (y - from.y) * t, seen.top + h, seen.bottom - h)
@@ -58,7 +70,7 @@ export function moveCamera(scene: Phaser.Scene, x: number, y: number, zoom: numb
   moving.set(scene, tween);
 }
 
-export const returnCamera = (scene: Phaser.Scene, ms: number) => moveCamera(scene, FIELD_W / 2, FIELD_H / 2, restZoom(scene), ms);
+export const returnCamera = (scene: Phaser.Scene, ms: number) => moveCamera(scene, FIELD_W / 2, FIELD_H / 2, restZoom(scene), ms, undefined, true);
 
 // Exactly at rest, for the moment the two cameras become one again.
 export function restCamera(scene: Phaser.Scene) {

@@ -51,7 +51,7 @@ const LIT_AT = 14;
 // After so many tiles of walking the place of the player goes into the save.
 const SAVED_EVERY = 3;
 
-// Whether the magnet is open: all of the ten have fallen, or the ending was seen.
+// Whether the Topological Core is open: all of the ten have fallen, or the ending was seen.
 export function magnetIsOpen(registry: Registry): boolean {
   const { fallen, met, finished } = progressOf(registry);
   return isUltraposition() || finished || met || TEN.every((world) => fallen.includes(world));
@@ -142,7 +142,7 @@ export class LabLand {
     persistFromRegistry(this.registry);
   }
 
-  // One of the ten stands on its tile, and nobody goes into the magnet while it is
+  // One of the ten stands on its tile, and nobody goes into the Core while it is
   // closed, nor past it.
   blocks(x: number, y: number): boolean {
     const { gate, guardians } = this.map;
@@ -297,7 +297,7 @@ export class LabLand {
   gateLine(): string {
     const n = TEN.length - this.fallen.length;
     if (this.finished) return 'It is quiet, and everybody is awake.';
-    if (this.open) return 'The magnet is open. There is a place in it, just as large as you.';
-    return n === 1 ? 'The magnet is closed. One of the ten still waits for you on the way.' : say('The magnet is closed. {n} of the ten still wait for you on the way.', { n });
+    if (this.open) return 'The Topological Core is open. There is a place in it, just as large as you.';
+    return n === 1 ? 'The Topological Core is closed. One of the ten still waits for you on the way.' : say('The Topological Core is closed. {n} of the ten still wait for you on the way.', { n });
   }
 }

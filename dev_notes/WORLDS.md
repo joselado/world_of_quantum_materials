@@ -1005,7 +1005,7 @@ is examined, so it is better understood as the inside of the thing being played
 than as a room on the map.
 
 The player's crystal floats in the magnet in the middle of the room, and that place stays as it
-is, with no text on it. It is where the after-game enters the chamber of the quantum intelligence
+is, with no text on it. It is where the after-game enters the Topological Core
 (section 8), so the crystal stands in the entry from the first minute.
 
 Two signals carry that, and only two:
@@ -1485,7 +1485,7 @@ where all are one (section 0). The whole story is the quantum intelligence tryin
 - **The guardians on the road are a gift** of the quantum intelligence, to help the player. This is told
   right before the last fight and nowhere earlier.
 - **The player can transmute because they are in superposition all the time.**
-- **The place in the magnet** of the Lab (section 4) is the entry to the chamber, since the player and the
+- **The place in the magnet** of the Lab (section 4) is the entry to the Topological Core, since the player and the
   quantum intelligence are the same.
 
 **The last fight is a meeting.** The quantum intelligence is one being, and all worlds are in it. It is a
@@ -1539,13 +1539,22 @@ no part of the road and is not joined to a next world. No arrow and no text show
 
 ### What it is called
 
-The player reads "the quantum intelligence", at least where something is revealed, and never "the
-machine", which is the word of these notes. The story is told around the materials, by their simple
+**The final boss is a quantum intelligence, and its body is a topological quantum computer made of the
+whole world and all its quantum materials.** This is a ruling of the owner. The mind is "the quantum
+intelligence" in every text, and the chapter that is told in the Core before the last fight says what its
+body is. In the last fight its name is "The Topological Quantum Computer". The place where it is met is
+**the Topological Core**, at the end of the Ultralab, and never "the magnet". The physics behind the
+texts is that of topological order: the ten worlds are the strands of one braid, and what it knows is
+in no single one of them, as the state of anyons is stored in how they are braided and not in any local
+place. The original game never names it.
+
+The player never reads "the machine". The story is told around the materials, by their simple
 names. These words never appear in a text of the edition:
 
 | Never | Instead |
 |---|---|
 | machine | the quantum intelligence, or "it" |
+| the magnet, the chamber, for the place of the last fight | the Topological Core |
 | error | noise |
 | people, humans | everybody |
 | chip, device, hardware | the name of the material |
@@ -1580,7 +1589,7 @@ These points are proposals of the plan, and none of them is a rule yet.
 - That the quantum intelligence looks at the player for the first time after the last fight, and that nothing
   breaks.
 - That the state is feeling all the worlds that the player has walked, and that they feel the player.
-- That no crystal floats in the magnet of the last Lab.
+- That no crystal floats in the Topological Core before the player has the Ultraquantum Aura.
 - The words of the surveyor's notes, her few notes on the golems, and what the guardians say in passing.
 - One empty page that always stands after the last written one, and a new one behind the page that the
   player writes in the last scene.

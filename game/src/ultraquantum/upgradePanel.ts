@@ -1,17 +1,22 @@
 import type Phaser from 'phaser';
-import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../art/attackEffects';
-import { stopMoveEffectPreview } from '../art/moveEffectPreview';
+import { ANALYTIC_SHAPES, ULTIMATE_SHAPES, effectStyle } from '../art/attackEffects';
+import { stopMoveEffectPreview, type PreviewClipRect } from '../art/moveEffectPreview';
 import { CANVAS_W } from '../art/perspective';
 import type { GuardianQuoteId } from '../data/guardianQuotes';
-import { KONDO_CLOUD_BY_MOVE, getTunedMoveClass, type MoveLevel } from '../data/materials';
+import { KONDO_CLOUD_BY_MOVE, moveShapeName, type MoveLevel } from '../data/materials';
 import { persistFromRegistry } from '../data/save';
+import type { MoveClass } from '../data/types';
 import { composed, say, tr } from '../i18n';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { OverworldScene } from '../scenes/OverworldScene';
+import { renderCarriedLevelRow } from '../scenes/panels/feynman';
 import { renderGuardianHeader } from '../scenes/panels/guardianHeader';
 import {
   LIST_DETAIL_PANEL_W,
+  DETAIL_STAGE_H,
   PAGE_OF_SELECTED,
+  TREE_ENTRY_INDENT,
+  TUNED_MOVE_STAGE_H,
   destroyPanel,
   insertColumnDivider,
   listDetailColumns,
@@ -22,28 +27,33 @@ import {
   renderMoveDetailHeader,
   renderPassiveDetailHeader,
   renderStatusAndConfirm,
+  renderTreeHeading,
+  treeHeadingHeight,
 } from '../scenes/panels/listDetail';
 import { keepUntilAnswered } from '../scenes/panels/scrim';
-import { armPressGrace, inPressGrace } from '../ui/pressGrace';
+import { armPressGrace } from '../ui/pressGrace';
 import { setQumatessence } from '../ui/qumatessence';
 import { isLeaving } from '../ui/sceneChange';
-import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
-import { forFinger, notePx } from '../ui/touch';
+import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
+import { notePx } from '../ui/touch';
 import { addPanelFrame } from '../ui/waveFrame';
-import { addBlochTabs } from './blochTabs';
+import { blochPages } from './blochTabs';
 import { nextQuestion, showOrderingQuestion } from './orderingPanel';
+import type { PageTab } from './pageTabs';
 import { makePortal } from './portals';
 import { quantumLevel } from './progress';
+import { hasSmallStage, playOnSmallStage } from './smallStage';
 import { tellTip } from './tips';
 import { canAfford, pay, shelfOf, statusOf, type Offer } from './upgrades';
 
 // The ultraquantum offers of a guardian: one panel for all of them, in the
-// list+detail shape of the ordinary ones, behind a tab at the edge of theirs.
+// list+detail shape of the ordinary ones, behind a button in theirs.
 
 type Avatar = (scene: Phaser.Scene, scale?: number) => Phaser.GameObjects.Container;
 const TOP = 20;
-const TAB_W = 54;
 const PORTAL_STAGE_H = 118;
+// The stage of an attack that carries a chosen quasiparticle, whose text is the longest.
+const GROUP_STAGE_H = 126;
 const SHOWS_OFFERS = 'ultraquantumOffers';
 
 // The row picked last and the page of the list, by guardian, for as long as the
@@ -51,41 +61,70 @@ const SHOWS_OFFERS = 'ultraquantumOffers';
 const picked: Record<string, string> = {};
 const pages: Record<string, number> = {};
 
-// The tab at the right edge of a guardian's panel (panels/guardianHeader.ts). It
-// changes between the ordinary offers and the ultraquantum ones. Bloch has tabs of his own.
-export function addUpgradeTab(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, avatar: Avatar, y: number) {
+// Where each ordinary panel keeps the row that is chosen, and the page of its list.
+type Row = 'noetherMovePreview' | 'dresselhausPreview' | 'landauMovePreview' | 'majoranaPreview' | 'andersonHostPreview' | 'feynmanPreview' | 'kondoMovePreview' | 'franklinPreview' | 'curieMovePreview';
+type ListPage = 'noetherMovePage' | 'dresselhausPage' | 'andersonPage' | 'majoranaPage' | 'feynmanPage' | 'kondoMovePage' | 'franklinPage';
+const CHOICE: Record<string, { row: Row; page?: ListPage; kind?: 'landauClassPreview' | 'curieClassPreview' }> = {
+  noether: { row: 'noetherMovePreview', page: 'noetherMovePage' },
+  dresselhaus: { row: 'dresselhausPreview', page: 'dresselhausPage' },
+  landau: { row: 'landauMovePreview', kind: 'landauClassPreview' },
+  majorana: { row: 'majoranaPreview', page: 'majoranaPage' },
+  anderson: { row: 'andersonHostPreview', page: 'andersonPage' },
+  feynman: { row: 'feynmanPreview', page: 'feynmanPage' },
+  kondo: { row: 'kondoMovePreview', page: 'kondoMovePage' },
+  franklin: { row: 'franklinPreview', page: 'franklinPage' },
+  sklodowskaCurie: { row: 'curieMovePreview', kind: 'curieClassPreview' },
+};
+
+// The pages of a guardian's panel, for the buttons that its header stands in it
+// (panels/guardianHeader.ts): the ordinary offers and the ultraquantum ones, once there
+// are any. Bloch has pages of his own.
+export function guardianPages(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, avatar: Avatar): PageTab[] {
   const guardian = OverworldScene.guardianRoster().find((g) => g.avatar === avatar);
   const open = !!container.getData(SHOWS_OFFERS);
-  if (guardian?.id === 'bloch') return addBlochTabs(scene, container, y, open);
-  if (!guardian || !shelfOf(scene.game.registry, guardian.id)) return;
-  const tab = scene.add
-    .text(CANVAS_W / 2 + LIST_DETAIL_PANEL_W / 2 + 4, y + 56, 'UQ', {
-      fontSize: `${notePx(scene, 14, 1.3)}px`,
-      fontStyle: 'bold',
-      color: open ? ON_CHOSEN : ON_BUTTON,
-      backgroundColor: open ? PLATE_CHOSEN : PLATE_BUTTON,
-      align: 'center',
-      padding: { x: 6, y: 12 },
-    })
-    .setOrigin(0, 0)
-    .setInteractive({ useHandCursor: true })
-    .on('pointerdown', () => {
-      if (inPressGrace()) return;
-      destroyPanel(scene);
-      stopMoveEffectPreview();
-      if (open) guardian.open?.(scene);
-      else showUpgrades(scene, guardian.id as GuardianQuoteId);
-      armPressGrace();
-    });
-  forFinger(tab);
-  tab.setFixedSize(TAB_W, tab.height);
-  container.add(tab);
+  if (guardian?.id === 'bloch') return blochPages(scene, container, open);
+  if (!guardian || !shelfOf(scene.game.registry, guardian.id)) return [];
+  const turnTo = (show: () => void) => () => {
+    destroyPanel(scene);
+    stopMoveEffectPreview();
+    show();
+  };
+  // What was chosen on one page is chosen on the other one too, where it is there.
+  const { row, page, kind } = CHOICE[guardian.id] ?? {};
+  const toNormal = () => {
+    const id = picked[guardian.id];
+    // The id of a row under a heading is the attack and its quasiparticle.
+    const [move, carried] = kind && id ? id.split(' ') : [id];
+    if (row && move) scene[row] = move;
+    if (kind && carried) scene[kind] = carried as MoveClass;
+    if (page) scene[page] = PAGE_OF_SELECTED;
+    guardian.open?.(scene);
+  };
+  const toQuantum = () => {
+    const offers = shelfOf(scene.game.registry, guardian.id)!.offers(scene.game.registry);
+    const id = row && scene[row];
+    const inGroup = offers.some((o) => o.group === id);
+    const same = inGroup && id ? (offers.find((o) => o.id === `${id} ${scene[kind!]}`) ?? chosenIn(offers, id)) : (offers.find((o) => o.id === id) ?? offers.find((o) => 'move' in o.picture && !o.group));
+    if (same) picked[guardian.id] = same.id;
+    delete pages[guardian.id];
+    showUpgrades(scene, guardian.id as GuardianQuoteId);
+  };
+  return [
+    { label: 'Normal', on: !open, press: turnTo(toNormal) },
+    { label: 'Ultraquantum', on: open, press: turnTo(toQuantum) },
+  ];
 }
 
 // The first time, what this guardian offers is explained before it.
 export function showUpgrades(scene: GuardianPanelHost, guardianId: GuardianQuoteId) {
   tellTip(scene, guardianId, () => layUpgrades(scene, guardianId));
 }
+
+// The row that an attack opens on: the quasiparticle that it carries now.
+const chosenIn = (offers: Offer[], group: string): Offer => {
+  const rows = offers.filter((o) => o.group === group);
+  return rows.find((o) => o.now) ?? rows[0];
+};
 
 function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: string) {
   const { registry } = scene.game;
@@ -102,32 +141,49 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
   const columnsTop = renderGuardianHeader(scene, container, { y: TOP, panelWidth: LIST_DETAIL_PANEL_W, avatar: guardian.avatar, quote: composed(`"${tr(shelf.line)}"`, `"${shelf.line}"`) });
   const columns = listDetailColumns(CANVAS_W / 2 - LIST_DETAIL_PANEL_W / 2);
   const offers = shelf.offers(registry);
-  const offer = offers.find((o) => o.id === picked[guardianId]) ?? offers[0];
+  const offer = offers.find((o) => o.id === picked[guardianId]) ?? (offers[0]?.group ? chosenIn(offers, offers[0].group) : offers[0]);
 
-  const list = renderListColumn({
-    scene,
-    container,
-    x: columns.leftX,
-    y: columnsTop,
-    width: columns.leftColW,
-    items: offers,
-    idFor: (o) => o.id,
-    labelFor: (o) => o.label,
-    selectedId: offer?.id ?? null,
-    page: pages[guardianId] ?? PAGE_OF_SELECTED,
-    onPageChange: (page) => {
-      pages[guardianId] = page;
+  const column = (items: Offer[], y: number, indent = 0, reserveBelow = 0): number => {
+    const list = renderListColumn({
+      scene,
+      container,
+      x: columns.leftX + indent,
+      y,
+      width: columns.leftColW - indent,
+      items,
+      idFor: (o) => o.id,
+      labelFor: (o) => o.label,
+      selectedId: offer?.id ?? null,
+      page: pages[guardianId] ?? PAGE_OF_SELECTED,
+      reserveBelow,
+      onPageChange: (page) => {
+        pages[guardianId] = page;
+        again();
+      },
+      onSelect: (o) => {
+        picked[guardianId] = o.id;
+        again();
+      },
+      emptyText: '',
+      // Only a list of attacks has signs to show.
+      signFor: items.length && items.every((o) => o.sign) ? (o) => o.sign! : undefined,
+    });
+    pages[guardianId] = list.page;
+    return list.bottom;
+  };
+  // An attack that carries a chosen quasiparticle is a heading, and the open one has its
+  // quasiparticles under it.
+  const groups = [...new Set(offers.flatMap((o) => o.group ?? []))];
+  let leftY = groups.length ? columnsTop : column(offers, columnsTop);
+  groups.forEach((group, i) => {
+    const open = offer.group === group;
+    leftY = renderTreeHeading(scene, container, columns, leftY + (i ? 4 : 0), moveShapeName(group), open, () => {
+      picked[guardianId] = chosenIn(offers, group).id;
+      delete pages[guardianId];
       again();
-    },
-    onSelect: (o) => {
-      picked[guardianId] = o.id;
-      again();
-    },
-    emptyText: '',
-    // Only a list of attacks has signs to show.
-    signFor: offers.length && offers.every((o) => o.sign) ? (o) => o.sign! : undefined,
+    });
+    if (open) leftY = column(offers.filter((o) => o.group === group), leftY, TREE_ENTRY_INDENT, i < groups.length - 1 ? treeHeadingHeight(scene) * (groups.length - 1 - i) : 0);
   });
-  pages[guardianId] = list.page;
 
   let rightY = columnsTop;
   const say1 = (text: string, color: string) => {
@@ -139,6 +195,15 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
   };
   if (offer) {
     rightY = drawPicture(scene, container, offer, columns.rightColCenterX, rightY, columns.rightColW);
+    if (offer.levels) {
+      const { earned, now, carry } = offer.levels;
+      const pick = (level: MoveLevel) => {
+        carry(registry, level);
+        persistFromRegistry(registry);
+        again();
+      };
+      rightY = renderCarriedLevelRow(scene, container, pick, earned, now, columns.rightColCenterX, rightY, columns.rightColW);
+    }
     say1(offer.about, STORY_LAVENDER_HEX);
     if (outcome) say1(outcome, '#ffa64a');
     rightY = renderStatusAndConfirm({
@@ -155,18 +220,25 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
     say1(shelf.empty, REFERENCE_BLUE_GREY_HEX);
   }
 
-  const leftBottom = renderListColumnFooter(scene, container, columns, list.bottom + 10, 'Farewell', () => scene.closeDialogue());
+  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => scene.closeDialogue());
   const bottom = Math.max(leftBottom, rightY);
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, bottom);
   const height = bottom + 14 - TOP;
   container.addAt(addPanelFrame(scene, CANVAS_W / 2, TOP + height / 2, LIST_DETAIL_PANEL_W, height, MENU_BORDER), 0);
 }
 
-function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { picture, title }: Offer, x: number, y: number, width: number): number {
+function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { picture, title, levels, group }: Offer, x: number, y: number, width: number): number {
   const { registry } = scene.game;
   if ('move' in picture) {
-    const { move } = picture;
-    return renderMoveDetailHeader(scene, container, title, getTunedMoveClass(registry, move), ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, quantumLevel(registry, move) as MoveLevel);
+    const { move, kind: moveClass } = picture;
+    const level = quantumLevel(registry, move);
+    // Its ultraquantum animation, for as long as this page of the panel stands.
+    const play = (clip: PreviewClipRect) => {
+      const frame = scene.add.zone(x, y, 1, 1);
+      container.add(frame);
+      playOnSmallStage({ host: scene, clip, moveId: move, color: effectStyle(moveClass).color, level }, frame);
+    };
+    return renderMoveDetailHeader(scene, container, title, moveClass, ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, level, undefined, levels ? DETAIL_STAGE_H : group ? GROUP_STAGE_H : TUNED_MOVE_STAGE_H, hasSmallStage(move) ? play : undefined);
   }
   stopMoveEffectPreview();
   if ('portal' in picture) {
@@ -200,7 +272,7 @@ function finish(scene: GuardianPanelHost, offer: Offer) {
   offer.take?.(registry);
   persistFromRegistry(registry);
   if (offer.become) scene.applyPlayerForm(offer.become);
-  else if ('crystal' in offer.picture) scene.refreshPlayerCrystal();
+  else if ('crystal' in offer.picture || 'halo' in offer.picture) scene.refreshPlayerCrystal();
 }
 
 // A level is paid for and then asked for, one ordering question after the other

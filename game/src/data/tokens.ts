@@ -11,6 +11,10 @@
 // lies is another matter: off the way, where the shape has a detour to offer
 // (world/generators/shared.ts's detourGround).
 //
+// The values are the ones of Epoch 1. A later epoch multiplies them like the stake
+// of a fight (OverworldScene's stakeFactor), and the map keeps the value of the
+// ladder.
+//
 // Every tier's value is unique across the whole ladder, so a pickup's
 // color is a flat, world-independent lookup from its value alone --
 // tokenColorForValue doesn't need to know which world it was found in.

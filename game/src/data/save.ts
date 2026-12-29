@@ -81,7 +81,7 @@ export interface SaveData {
   // data/epochs.ts's switchEpoch. `epochUnlocked` is the highest epoch ever
   // begun -- raised one at a time from the map below World 10's cliff once
   // all ten rivals of the latest one have fallen -- and Bloch folds the
-  // player between the epochs up to it.
+  // player between the epochs up to it, or between all of them in Superposition Mode.
   epoch: Epoch;
   epochUnlocked: Epoch;
   epochProgress: EpochProgressMap;

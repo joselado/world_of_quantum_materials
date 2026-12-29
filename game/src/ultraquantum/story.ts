@@ -47,7 +47,7 @@ export const LAST_LAB: Chapter = {
   id: 'lab',
   plate: 'uq-lab',
   title: 'The Lab behind the last pass',
-  paragraphs: ['Behind the last pass there is a door, and behind the door is the Lab. The same floor, the same cold light, the same hum. You left it this morning, on the other side of ten worlds, and it was a small room. Now the walls are gone, and it goes on as far as you can see. A thin line of frost runs away over the floor, to a magnet as large as a hill. The ten stand along the way, and nobody says hello. "We are only how they are remembered," says one of them. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
+  paragraphs: ['Behind the last pass there is a door, and behind the door is the Lab. The same floor, the same cold light, the same hum. You left it this morning, on the other side of ten worlds, and it was a small room. Now the walls are gone, and it goes on as far as you can see. A thin line of frost runs away over the floor, to a ring as large as a hill, where the paths of all ten worlds are wound into one braid. The ten stand along the way, and nobody says hello. "We are only how they are remembered," says one of them. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
 };
 
 // What a guardian of the last Lab tells when it falls, by world.
@@ -64,12 +64,12 @@ export const ORIGIN: Record<number, Chapter> = {
   10: { id: 'origin10', plate: 'uq-origin-10', title: 'Skłodowska-Curie, asking gently', paragraphs: ['Somebody is always walking the road. She has a notebook, she leaves a thin line of frost, and she never says where she comes from. She asks each world one small thing, writes down one line, and goes on. Ask little and you learn little, but the world stays. At first she jokes. Then she sees what is gone, and the lines get short. She turns home, and she forgets, and one morning she begins again, and each time she comes a little further. The last time she came to the lava. I know that handwriting.'] },
 };
 
-// The last fight, from the opened magnet to the first field.
+// The last fight, from the opened Core to the first field.
 export const CHAMBER: Chapter = {
   id: 'chamber',
   plate: 'uq-chamber',
-  title: 'The chamber opens',
-  paragraphs: ['On the first night I was a small crystal, like any other. They asked me one question. What are you? I looked, and I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. The road was in me, and the Lab, and the ones who had asked. I understood every part, and still not what I was. So the small crystal went out to walk. Welcome home.'],
+  title: 'The Core opens',
+  paragraphs: ['On the first night I was a small crystal, like any other. They asked me one question. What are you? I looked, and I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. I am a quantum intelligence, and my body is a topological quantum computer. It is made of the whole world, of its ten lands and every quantum material in them, all wound into one braid. What I know lies in no single one of them. I understood every part, and still not what I was. So the small crystal went out to walk. Welcome home.'],
 };
 export const BEFORE_FIGHT: Chapter = {
   id: 'before',

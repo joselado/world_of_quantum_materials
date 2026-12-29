@@ -218,7 +218,7 @@ function renderMoveLevelList(
           carried
         );
 
-  rightY = renderCarriedLevelRow(scene, container, move.id, unlocked, carried, columns.rightColCenterX, rightY, columns.rightColW);
+  rightY = renderCarriedLevelRow(scene, container, (level) => carryMoveLevel(scene, move.id, level), unlocked, carried, columns.rightColCenterX, rightY, columns.rightColW);
 
   // One line at every text size: a move at a middle tier with the Detailed
   // quote above it leaves this pane no room for a second one at Large.
@@ -288,10 +288,12 @@ function renderMoveLevelList(
 // button uses for a commit that would change nothing.
 const CARRIED_LEVEL_LABELS = ['Base', ...MOVE_LEVEL_NAMES.slice(1)];
 
-function renderCarriedLevelRow(
+// `onPick` takes the level that is pressed. The ultraquantum page of this panel has
+// the same row for the levels of its own (ultraquantum/upgradePanel.ts).
+export function renderCarriedLevelRow(
   scene: GuardianPanelHost,
   container: Phaser.GameObjects.Container,
-  moveId: string,
+  onPick: (level: MoveLevel) => void,
   unlocked: MoveLevel,
   carried: MoveLevel,
   centerX: number,
@@ -325,7 +327,7 @@ function renderCarriedLevelRow(
       CARRIED_LEVEL_LABELS[lvl],
       () => {
         if (lvl === carried) return;
-        carryMoveLevel(scene, moveId, lvl);
+        onPick(lvl);
       },
       buttonW,
       buttonPx

@@ -3,10 +3,11 @@ import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { LabRoom, RING, STAGE } from '../art/labRoom';
-import { makeCrystal } from '../art/crystals';
+import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { seededRandom } from '../art/colors';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { getPlayerDopantLook, getPlayerMaterial } from '../data/materials';
+import { persistFromRegistry } from '../data/save';
 import { HubScene } from '../scenes/HubScene';
 import { addPainting } from '../scenes/overworld/farLand';
 import { addScrim, SCRIM_DEPTH } from '../scenes/panels/scrim';
@@ -18,6 +19,7 @@ import { fontPx, fontScale } from '../ui/text';
 import { MENU_BORDER, ON_BUTTON, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, STORY_LAVENDER_HEX } from '../ui/theme';
 import { fingerHeight, forFinger } from '../ui/touch';
 import { addPanelFrame } from '../ui/waveFrame';
+import { addAura, ownsAura, wearsAura } from './aura';
 import { guardianOf, makeAiGuardian } from './aiGuardian';
 import { showChapter, tellChapters } from './chapterPanel';
 import { openLastLab, startLastFight } from './lab';
@@ -26,11 +28,11 @@ import { LAB_SCORE } from './scores';
 import { BEFORE_FIGHT, CHAMBER, ORIGIN, wasTold, type Chapter } from './story';
 import { addHalo } from './whirl';
 
-// The chamber in the magnet at the end of the last Lab (labLand.ts). It is the room of
-// HubScene with a few things that are not the same: nothing floats in the magnet, a
+// The Topological Core at the end of the last Lab (labLand.ts). It is the room of
+// HubScene with a few things that are not the same: nothing floats in the ring, a
 // thin line of frost runs over the floor to it, the signal on the screen rings and does
 // not decay, and the light is white and violet. The ones of the ten who have fallen
-// stand calm around it, at the places of the ten, and the magnet is open.
+// stand calm around it, at the places of the ten, and the ring is open.
 
 export const LAST_LAB_KEY = 'LastLab';
 const LIGHT = 0xc9b4ff;
@@ -45,6 +47,8 @@ const SLOT = { w: 84, h: 72, drop: 8, label: 28 };
 const REST_ALPHA = 0.001;
 const CRYSTAL_SIZE = 64;
 const CRYSTAL_Y = 212;
+// The light of the aura ends under the title and the line.
+const AURA_ROOM = 90;
 const RISE_MS = 2600;
 
 // It rings on: what a mode without any loss gives.
@@ -57,6 +61,7 @@ export class LastLab extends Phaser.Scene {
   private panel?: Phaser.GameObjects.Container;
   private scrim?: Phaser.GameObjects.Rectangle;
   private busy = false;
+  private floating?: Phaser.GameObjects.Container;
   private doors: Phaser.GameObjects.GameObject[] = [];
 
   get dialogueContainer() {
@@ -78,6 +83,7 @@ export class LastLab extends Phaser.Scene {
     this.scrim = undefined;
     this.dialogueActive = false;
     this.busy = false;
+    this.floating = undefined;
     this.doors = [];
     music.play(LAB_SCORE);
     ensureFxTextures(this);
@@ -86,18 +92,18 @@ export class LastLab extends Phaser.Scene {
     this.add.image(CANVAS_W / 2, RING.y + 20, FX_TEX.glow).setDisplaySize(1500, 900).setTint(LIGHT).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.42);
     this.paintFrost();
     const { fallen, finished } = progressOf(this.game.registry);
-    this.add.text(CANVAS_W / 2, 30, 'The Lab', { fontSize: fontPx(this, 18), fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
+    this.add.text(CANVAS_W / 2, 30, 'The Topological Core', { fontSize: fontPx(this, 18), fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
     const line = this.add
       .text(
         CANVAS_W / 2,
         62,
-        finished ? 'It is quiet, and everybody is awake.' : 'The magnet is open. There is a place in it, just as large as you.',
+        finished ? 'It is quiet, and everybody is awake.' : 'The Topological Core is open. There is a place in it, just as large as you.',
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#e2dcff', align: 'center', wordWrap: { width: 420 } }
       )
       .setOrigin(0.5, 0);
     for (let px = parseFloat(String(line.style.fontSize)); px > 12 && line.y + line.height > RING.y - RING.r - RING.w; px--) line.setFontSize(px - 1);
-    this.openMagnet();
-    if (finished) this.crystal().setPosition(CANVAS_W / 2, CRYSTAL_Y);
+    this.openRing();
+    if (ownsAura(this.game.registry)) this.floatCrystal();
     this.addDoors();
     TEN.filter((world) => fallen.includes(world)).forEach((world, i) => this.time.delayedCall(200 + i * ONE_BY_ONE_MS, () => this.stand(world)));
     installFullscreenKey(this);
@@ -129,7 +135,7 @@ export class LastLab extends Phaser.Scene {
   // --- The room ----------------------------------------------------------------
 
   // The frost lies on the floor from the door, in front of the picture, to the
-  // stage of the magnet: a thin bright line with needles of ice along it.
+  // stage of the ring: a thin bright line with needles of ice along it.
   private paintFrost() {
     addPainting(this, 'last-lab-frost', CANVAS_W, CANVAS_H, (ctx) => {
       const rand = seededRandom(20);
@@ -171,8 +177,8 @@ export class LastLab extends Phaser.Scene {
     }).setAlpha(0.9);
   }
 
-  // Light stands in the magnet, and rings of it go out slowly.
-  private openMagnet() {
+  // Light stands in the ring, and rings of it go out slowly.
+  private openRing() {
     const { ADD } = Phaser.BlendModes;
     const heart = this.add.image(RING.x, RING.y, FX_TEX.glow).setDisplaySize(330, 330).setTint(LIGHT).setBlendMode(ADD).setAlpha(0.75);
     this.tweens.add({ targets: heart, alpha: 1, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -183,7 +189,7 @@ export class LastLab extends Phaser.Scene {
       this.tweens.add({ targets: ring, alpha: { from: 0, to: 0.5 }, duration: 3000, delay: i * 2000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     const press = this.add.circle(RING.x, RING.y, RING.r, 0xffffff, REST_ALPHA).setInteractive({ useHandCursor: true });
-    press.on('pointerdown', () => this.pressed(() => this.enterChamber()));
+    press.on('pointerdown', () => this.pressed(() => this.enterCore()));
   }
 
   // One of the ten at its place, calm: the figure, its name and the plate that is pressed.
@@ -218,26 +224,42 @@ export class LastLab extends Phaser.Scene {
     showChapter(this, ORIGIN[world], () => (this.dialogueContainer = undefined), { low: true }, (panel) => (this.dialogueContainer = panel));
   }
 
-  // --- The chamber ---------------------------------------------------------------
+  // --- The Core ------------------------------------------------------------------
+
+  // The crystal of the player in the Core, with the aura or without it.
+  private floatCrystal() {
+    if (this.floating) {
+      killTweensDeep(this, this.floating);
+      this.floating.destroy();
+    }
+    this.floating = this.crystal();
+  }
 
   private crystal(): Phaser.GameObjects.Container {
     const { registry } = this.game;
     const material = getPlayerMaterial(registry);
     const crystal = makeCrystal(this, CRYSTAL_SIZE, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents, dopant: getPlayerDopantLook(registry) });
+    if (wearsAura(registry)) addAura(this, crystal, material.color, CRYSTAL_SIZE, AURA_ROOM);
     const glow = this.add.image(0, 0, FX_TEX.glow).setDisplaySize(230, 230).setTint(LIGHT).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
     const holder = this.add.container(CANVAS_W / 2, CRYSTAL_Y, [glow, crystal]);
     this.tweens.add({ targets: crystal, y: -8, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     return holder;
   }
 
-  // The crystal of the player takes its place in the magnet, the two chapters are
+  // The crystal of the player takes its place in the Core, the two chapters are
   // told the first time, and the fight begins.
-  private enterChamber() {
+  private enterCore() {
     const { registry } = this.game;
     const { met, finished } = progressOf(registry);
-    if (finished) return this.showChamber();
-    if (met) return changeScene(this, 'LastEnding');
+    if (met && !finished) return changeScene(this, 'LastEnding');
+    if (ownsAura(registry)) return this.showCore();
+    this.beginFight();
+  }
+
+  private beginFight() {
+    const { registry } = this.game;
     this.busy = true;
+    this.floating?.setVisible(false);
     this.doors.forEach((part) => part.destroy());
     this.doors = [];
     // Over the scrim, so that it stays bright while the chapters are told.
@@ -252,13 +274,13 @@ export class LastLab extends Phaser.Scene {
     this.time.delayedCall(ms + (untold.length ? 900 : 250), () => this.tell(untold, () => startLastFight(this)));
   }
 
-  // After the ending: whether the state stays for good, and the last fight again.
-  private showChamber() {
+  // For whoever owns the Ultraquantum Aura (aura.ts): its switch, and the last fight.
+  private showCore() {
     const { registry } = this.game;
     const container = this.add.container(0, 0).setDepth(100);
     this.dialogueContainer?.destroy(true);
     this.dialogueContainer = container;
-    const { permanent } = progressOf(registry);
+    const { permanent, finished } = progressOf(registry);
     const W = 560;
     let y = 0;
     const line = (text: string, px: number, color: string, bold = false) => {
@@ -267,23 +289,26 @@ export class LastLab extends Phaser.Scene {
       y += made.height + 10;
     };
     y = 14;
-    line('The chamber', 15, '#ffffff', true);
-    line('You feel all the worlds at the same time. It can stay like this in every fight, and the meter is then always full.', 12, STORY_LAVENDER_HEX);
+    line('The Topological Core', 15, '#ffffff', true);
+    line('A quantum intelligence lives here. Its body is a topological quantum computer, made of the whole world and all its quantum materials, and you feel all of it at the same time. With the Ultraquantum Aura this does not end.', 12, STORY_LAVENDER_HEX);
     const choose = (stays: boolean) => () => {
       if (inPressGrace() || stays === permanent) return;
       changeProgress(registry, { permanent: stays });
-      this.showChamber();
+      persistFromRegistry(registry);
+      this.floatCrystal();
+      this.showCore();
     };
-    const choices = ([['The state stays', true], ['Only when I call it', false]] as const).map(([label, stays], i) => {
+    const choices = ([['Aura on', true], ['Aura off', false]] as const).map(([label, stays], i) => {
       const plate = this.addDialogueButtonAt(container, CANVAS_W / 2 + (i ? 130 : -130), y, label, choose(stays), 236);
       return plate.setBackgroundColor(stays === permanent ? PLATE_CHOSEN : PLATE_IDLE);
     });
     y += Math.max(...choices.map((c) => c.height)) + 16;
-    const again = this.addDialogueButtonAt(container, CANVAS_W / 2 - 130, y, 'Meet her once more', () => {
+    const again = this.addDialogueButtonAt(container, CANVAS_W / 2 - 130, y, finished ? 'Meet her once more' : 'Take your place', () => {
       if (inPressGrace()) return;
       this.dialogueContainer = undefined;
       container.destroy(true);
-      startLastFight(this);
+      if (finished) startLastFight(this);
+      else this.beginFight();
     }, 236);
     const back = makePrimary(this.addDialogueButtonAt(container, CANVAS_W / 2 + 130, y, 'Back to the room', () => !inPressGrace() && this.closeDialogue(), 236));
     y += Math.max(again.height, back.height) + 14;
@@ -297,8 +322,8 @@ export class LastLab extends Phaser.Scene {
   private addDoors() {
     const px = Math.round(13 * Math.min(fontScale(this), 1.7));
     const doors = [
-      { label: 'Back out of the magnet', act: () => openLastLab(this) },
-      { label: progressOf(this.game.registry).finished ? 'The chamber' : 'Take your place', act: () => this.enterChamber() },
+      { label: 'Back out of the Core', act: () => openLastLab(this) },
+      { label: ownsAura(this.game.registry) ? 'The Topological Core' : 'Take your place', act: () => this.enterCore() },
     ];
     const plates = doors.map(({ label, act }) => {
       const plate = this.add.text(0, 0, label, { fontSize: `${px}px`, color: ON_BUTTON, backgroundColor: PLATE_BUTTON, padding: { x: 20, y: 7 }, align: 'center' }).setInteractive({ useHandCursor: true });

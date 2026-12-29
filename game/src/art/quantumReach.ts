@@ -38,6 +38,8 @@ const BED = 0x2a1650;
 const LIGHTS = 16;
 const LIGHT_SPEED = 0.24;
 const SHADE = 'quantum-shade';
+// Room around the view for the shake of a hit.
+const VIEW_ROOM = 18;
 
 interface Pt {
   x: number;
@@ -68,6 +70,9 @@ export interface ReachPlace {
   heartRy: number;
   // Where the player's crystal touches the floor.
   player: Pt;
+  // How far the floor's network goes on to each side for a camera that sees more
+  // than the painted arena (ultraquantum/camera.ts).
+  beyond?: number;
 }
 
 const hash01 = (x: number, y: number) => Math.abs((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1);
@@ -87,7 +92,8 @@ export function makeQuantumReach(
 
   // The corners of the view go dark, as they do around anything that closes in.
   if (!scene.textures.exists(SHADE)) addPaintedTexture(scene.textures, SHADE, Math.round(w / 4), Math.round(h / 4), paintShade);
-  reach.add(scene.add.image(at.x0, at.top, SHADE).setOrigin(0).setDisplaySize(w, h));
+  const shade = scene.add.image(at.x0, at.top, SHADE).setOrigin(0).setDisplaySize(w, h);
+  reach.add(shade);
   // Smoke of the round's colour along the edges, slowly turning over.
   const smokeTint = (c: number) => blend(c, AURA_DARK, 0.7);
   const smoke = makeDarkCloud(scene, { rx: w * 0.47, ry: h * 0.45, puff: h * 0.5, count: 10, inner: 0.95, tint: smokeTint(tint) });
@@ -98,14 +104,19 @@ export function makeQuantumReach(
   const bed = scene.add.graphics();
   const net = scene.add.graphics().setBlendMode(ADD);
   drawStarNetwork({ ...at.stars, g: net, drown: 0, weight: 1.4 });
-  const tie = (a: Pt, b: Pt, wide: number, strength: number) => {
+  // What lies outside the painted arena is drawn apart, and only while it is seen.
+  const outer = at.beyond ? [scene.add.graphics(), scene.add.graphics().setBlendMode(ADD)] : null;
+  const isOut = (n: Node) => Math.abs(n.j) > columns(at, n.i);
+  const layersFor = (away: boolean) => (away && outer ? outer : [bed, net]);
+  const tie = (a: Pt, b: Pt, wide: number, strength: number, [bed, net]: Phaser.GameObjects.Graphics[] = layersFor(false)) => {
     bed.lineStyle(wide * 3.2, BED, 0.42 * strength);
     bed.lineBetween(a.x, a.y, b.x, b.y);
     net.lineStyle(wide, color, 0.75 * strength);
     net.lineBetween(a.x, a.y, b.x, b.y);
   };
-  for (const [a, b] of links) tie(a, b, 0.6 + 1.3 * Math.min(a.k, b.k), clearOf(at, a, b));
+  for (const [a, b] of links) tie(a, b, 0.6 + 1.3 * Math.min(a.k, b.k), clearOf(at, a, b), layersFor(isOut(a) || isOut(b)));
   for (const n of nodes) {
+    const [bed, net] = layersFor(isOut(n));
     const r = (3 + 4 * hash01(n.i + 3, n.j + 9)) * n.k;
     bed.fillStyle(BED, 0.5);
     fillOval(bed, n.x, n.y, r * 6, r * 3);
@@ -123,7 +134,8 @@ export function makeQuantumReach(
   for (const p of starPoints(at.stars)) if (out(p) > 0.85 && out(p) < 1.25) tie(p, edge(p), 1, 0.7);
   for (const n of nodes) if (!n.next && out(n) < 1.5) tie(n, edge(n), 0.9, 0.7);
   reach.add([bed, net]);
-  scene.tweens.add({ targets: net, alpha: { from: 0.72, to: 1 }, duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  outer?.forEach((g) => reach.add(g.setVisible(false)));
+  scene.tweens.add({ targets: outer ? [net, outer[1]] : net, alpha: { from: 0.72, to: 1 }, duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
   // What it takes from the player: lights that set out around them and run
   // from link to link into the heart.
@@ -136,9 +148,29 @@ export function makeQuantumReach(
       })
     : [];
 
+  // The dark corners and the smoke are those of the view, so they go out with it
+  // where the camera sees past the painted arena.
+  let fitted = '';
+  const fit = () => {
+    const cam = scene.cameras.main;
+    const [cx, cy] = [cam.scrollX + cam.width / 2, cam.scrollY + cam.height / 2];
+    const [hw, hh] = [cam.width / 2 / cam.zoom + VIEW_ROOM, cam.height / 2 / cam.zoom + VIEW_ROOM];
+    const x0 = Math.min(at.x0, cx - hw);
+    const x1 = Math.max(at.x1, cx + hw);
+    const top = Math.min(at.top, cy - hh);
+    const bottom = Math.max(at.bottom, cy + hh);
+    const now = `${x0} ${x1} ${top} ${bottom}`;
+    if (now === fitted) return;
+    fitted = now;
+    shade.setPosition(x0, top).setDisplaySize(x1 - x0, bottom - top);
+    smoke.parts.setPosition((x0 + x1) / 2, (top + bottom) / 2).setScale((x1 - x0) / w, (bottom - top) / h);
+    outer?.forEach((g) => g.setVisible(x0 < at.x0 || x1 > at.x1));
+  };
+
   const step = (_: number, dt: number) => {
     // It stands and falls with the heart.
     reach.setAlpha(body.alpha).setVisible(body.visible);
+    fit();
     for (const l of lights) {
       if (!l.from) {
         l.wait -= dt;
@@ -182,7 +214,7 @@ function floorNetwork(at: ReachPlace) {
   const grid = new Map<string, Node>();
   const rows = Math.floor((FARTHEST - NEAREST) / ROW_STEP);
   for (let i = 0; i <= rows; i++) {
-    const cols = Math.ceil(((at.x1 - at.x0) / 2) * ((NEAREST + i * ROW_STEP) / COL_STEP)) + 1;
+    const cols = columns(at, i, at.beyond);
     for (let j = -cols; j <= cols; j++) {
       const depth = NEAREST + (i + (hash01(i * 13 + 5, j * 17 + 4) - 0.5) * 0.6) * ROW_STEP;
       const k = 1 / depth;
@@ -205,6 +237,9 @@ function floorNetwork(at: ReachPlace) {
   }
   return { nodes, links };
 }
+
+// How many points a row of the lattice has to each side of the middle.
+const columns = (at: ReachPlace, row: number, beyond = 0) => Math.ceil(((at.x1 - at.x0) / 2 + beyond) * ((NEAREST + row * ROW_STEP) / COL_STEP)) + 1;
 
 const mod2 = (n: number) => ((n % 2) + 2) % 2;
 // Distances around the player are taken on the floor, which is seen at a slant.
