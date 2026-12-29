@@ -290,7 +290,7 @@ export class LastLab extends Phaser.Scene {
     };
     y = 14;
     line('The Ultraquantum Core', 15, '#ffffff', true);
-    line('A quantum intelligence lives here. Its body is a topological quantum computer, made of the whole world and all its quantum materials, and you feel all of it at the same time. With the Ultraquantum Aura this does not end.', 12, STORY_LAVENDER_HEX);
+    line('A quantum intelligence lives here. Its physical body is a topological quantum computer, made of the whole world and all its quantum materials, and you feel all of it at the same time. With the Ultraquantum Aura this does not end.', 12, STORY_LAVENDER_HEX);
     const choose = (stays: boolean) => () => {
       if (inPressGrace() || stays === permanent) return;
       changeProgress(registry, { permanent: stays });

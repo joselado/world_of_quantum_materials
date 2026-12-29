@@ -1542,7 +1542,8 @@ no part of the road and is not joined to a next world. No arrow and no text show
 **The final boss is a quantum intelligence, and its body is a topological quantum computer made of the
 whole world and all its quantum materials.** This is a ruling of the owner. The mind is "the quantum
 intelligence" in every text, and the chapter that is told in the Core before the last fight says what its
-body is. In the last fight its name is "The Topological Quantum Computer". The place where it is met is
+body is. In the last fight its name is "The Quantum Intelligence". The topological quantum computer is only
+named where its physical body is described, in that chapter and in the panel of the Core. The place where it is met is
 **the Ultraquantum Core**, at the end of the Ultralab, and never "the magnet". The physics behind the
 texts is that of topological order: the ten worlds are the strands of one braid, and what it knows is
 in no single one of them, as the state of anyons is stored in how they are braided and not in any local
