@@ -51,6 +51,7 @@ const built = isMainThread && await esbuild.build({
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
       "export { isSeaTint } from './src/world/generators/world6';",
       "export { GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } from './src/ultraquantum/portalLand';",
+      "export { freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } from './src/ultraquantum/labMap';",
       "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
     ].join('\n'),
     resolveDir: gameDir,
@@ -64,7 +65,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } =
+const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -635,6 +636,7 @@ if (!isMainThread) {
     failures++;
   }
   checkPortalLands();
+  checkLastLab();
   report();
 }
 
@@ -665,6 +667,34 @@ function checkPortalLands() {
   }
 }
 
+// The land of the last Lab, whose map is always the same: closed all around, and with
+// all of the ten standing and the crystals wherever they fall, each of the ten and the
+// ring are reached on foot.
+function checkLastLab() {
+  const map = labMap();
+  const { walkable, start, gate, guardians } = map;
+  const fault = (what) => {
+    failures++;
+    console.error(`FAIL the land of the last Lab: ${what}`);
+  };
+  const [h, w] = [walkable.length, walkable[0].length];
+  if (walkable.some((row, y) => row.some((open, x) => open && (x === 0 || y === 0 || x === w - 1 || y === h - 1)))) fault('it is open at its edge');
+  const ten = Object.entries(guardians);
+  if (ten.length !== 10) fault(`${ten.length} guardians stand in it`);
+  for (const [world, g] of ten) if (!walkable[g.y][g.x]) fault(`the guardian of world ${world} does not stand on the floor`);
+  for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
+    const spots = freeTiles(map).map((spot) => ({ spot, at: Math.random() })).sort((a, b) => a.at - b.at).map(({ spot }) => spot);
+    const wilds = placeWilds(map, spots);
+    if (wilds.length !== LAB_WILDS) fault(`${wilds.length} crystals found a place`);
+    const free = walkable.map((row) => [...row]);
+    for (const { x, y } of [...Object.values(guardians), ...wilds]) free[y][x] = false;
+    const steps = stepsFrom(free, start, { x: -1, y: -1 });
+    if (steps[gate.y][gate.x] < 0) fault('the ring cannot be reached');
+    const met = new Set(steps.flatMap((row, y) => row.flatMap((n, x) => (n < 0 ? [] : ten.filter(([, g]) => isBeside(g, { x, y })).map(([world]) => world)))));
+    for (const [world] of ten) if (!met.has(world)) fault(`the guardian of world ${world} cannot be reached`);
+  }
+}
+
 function report() {
 
 console.log(
@@ -674,6 +704,6 @@ if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
   process.exit(1);
 }
-console.log(`Checked ${totalLands} lands behind the portals of the ten worlds.`);
+console.log(`Checked ${totalLands} lands behind the portals of the ten worlds, and the land of the last Lab.`);
 console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds.');
 }

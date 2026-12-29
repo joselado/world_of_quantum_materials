@@ -9,7 +9,7 @@ import { isSeaTint } from '../../../world/generators/world6';
 import { gridW, gridH } from '../projection';
 import { SEA_END_ROWS, SEA_ROWS, layComingSea, withoutSea } from './border';
 import { buildPhaseBorders } from './borders';
-import type { OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
+import type { GroundMark, OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
 
 // The grid as the plan pass reads it -- everything OverworldScene knows about
 // the map that decides what a tile is made of.
@@ -31,6 +31,8 @@ export interface TerrainSource {
   closed?: boolean;
   // The world the road runs on into, null for the last.
   next: Biome | null;
+  // Lines on the ground (types.ts), for a land that is a floor.
+  marks?: GroundMark[];
 }
 
 // Terrain rendering splits in two: reading the grid (this, cached by the
@@ -56,7 +58,18 @@ export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
   rampTints(tiles, contours);
   const seaFrom = seaAhead ? farEdgeRow + SEA_ROWS : null;
   const seaEnd = next && src.biome.wallTheme === 'coast' ? { row: farEdgeRow - SEA_END_ROWS, tiles: withoutSea(tiles[farEdgeRow]) } : null;
-  return { tiles, farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow) };
+  return { tiles, farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow), marks: byRow(src.marks ?? []) };
+}
+
+function byRow(marks: GroundMark[]): TerrainPlan['marks'] {
+  const rows: TerrainPlan['marks'] = new Map();
+  for (const mark of marks) {
+    const row = Math.round((mark.a.y + mark.b.y) / 2);
+    const there = rows.get(row);
+    if (there) there.push(mark);
+    else rows.set(row, [mark]);
+  }
+  return rows;
 }
 
 // How many rows the plan runs on past the grid's near edge, each one the last

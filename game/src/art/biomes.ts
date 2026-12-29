@@ -19,7 +19,8 @@ export type DecorationKind = 'flowers' | 'mosaic' | 'edgeFlow' | 'crystalGlints'
 // Entangled Canyon's depth with its pillars and arches, 'lakes' the Screened
 // Lakes' water, its islets and the moments burning in it, 'lava' the Defect
 // Scars' lava, 'consuming' the Devouring Mirror's reconfiguring facets, and
-// 'rock' bare ground with no accent at all, which no world carries.
+// 'rock' bare ground with no accent at all, which no world carries, only the floor of
+// the last Lab (src/ultraquantum/labCountry.ts).
 //
 // The ground plane stays flat under all of them: a theme changes the color,
 // what is laid over it and what stands on it, never the height of the floor.

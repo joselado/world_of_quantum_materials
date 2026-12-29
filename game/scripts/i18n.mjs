@@ -141,8 +141,8 @@ export function englishTexts() {
   for (const [text, kind, at] of puttogether()) add(text, kind, at);
   add('Turn your phone sideways to play.', 'ui', 'index.html');
   add('World of Quantum Materials', 'ui', 'index.html');
-  // Two plates of one small word each, which look like an id.
-  for (const word of ['you', 'me']) add(word, 'ui', 'ultraquantum/ending.ts');
+  // Three plates of one short word each, which look like an id.
+  for (const word of ['you', 'me', 'Go']) add(word, 'ui', 'ultraquantum/ending.ts');
   return texts;
 }
 

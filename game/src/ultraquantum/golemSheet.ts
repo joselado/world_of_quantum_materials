@@ -73,8 +73,9 @@ function draft(textures: Phaser.Textures.TextureManager): (() => void)[] {
   canvas.height = 1024;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const cells = new Map<string, { x: number; y: number; w: number; h: number }>();
-  const out: (() => void)[] = [];
-  for (let world = 1; world <= 10; world++) {
+  // What one golem takes. It is cut when its turn comes, since ten cuts are a long frame.
+  const golem = (world: number) => {
+    const out: (() => void)[] = [];
     const i = world - 1;
     const body = { x: (i % 6) * (w + 4) + 2, y: Math.floor(i / 6) * (h + 4) + 2, w, h };
     const j = world - 1;
@@ -123,12 +124,15 @@ function draft(textures: Phaser.Textures.TextureManager): (() => void)[] {
       ctx.drawImage(own, 0, 0, light.w, light.h, lit.x, lit.y, w, h);
       ctx.restore();
     });
-  }
-  out.push(() => {
+    return out;
+  };
+  const all: (() => void)[] = [];
+  for (let world = 1; world <= 10; world++) all.push(() => all.unshift(...golem(world)));
+  all.push(() => {
     const texture = addCanvasTexture(textures, SHEET, canvas, true);
     for (const [name, c] of cells) texture.add(name, 0, c.x, c.y, c.w, c.h);
   });
-  return out;
+  return all;
 }
 
 export function dropGolemSheet(textures: Phaser.Textures.TextureManager) {

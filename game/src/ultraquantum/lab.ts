@@ -6,9 +6,10 @@ import { LAST_WORLD, lastOpponent } from './lastFight';
 import { LAST_LAB_KEY, LastLab } from './lastLab';
 import { addLastScores } from './scores';
 
-// The ways through the last part of the edition: into the last Lab, from there to
-// the last fight, and from its end to the ending. Their scenes and their music
-// join the game when the last Lab is first opened.
+// The ways through the last part of the edition: into the land of the last Lab, which
+// OverworldScene shows (labLand.ts), through the magnet at its end into the chamber,
+// from there to the last fight, and from its end to the ending. Their scenes and their
+// music join the game when the last Lab is first opened.
 function join(scene: Phaser.Scene) {
   const { manager } = scene.scene;
   if (manager.keys[LAST_LAB_KEY]) return;
@@ -18,6 +19,11 @@ function join(scene: Phaser.Scene) {
 }
 
 export function openLastLab(scene: Phaser.Scene) {
+  join(scene);
+  changeScene(scene, 'Overworld', { lab: true });
+}
+
+export function openChamber(scene: Phaser.Scene) {
   join(scene);
   changeScene(scene, LAST_LAB_KEY);
 }

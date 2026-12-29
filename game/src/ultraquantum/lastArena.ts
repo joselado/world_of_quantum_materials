@@ -15,7 +15,12 @@ const KEY = 'last-arena';
 // Everything in it is soft, so it is painted smaller than it is shown.
 const TEXELS = 0.75;
 
+// The ending goes on in the same place, so the won fight leaves the painting for it.
+let left = false;
+export const leaveLastArena = () => (left = true);
+
 export function addLastArena(scene: Phaser.Scene): Phaser.GameObjects.Image {
+  left = false;
   const { x, y, w, h } = LAST_ARENA;
   if (!scene.textures.exists(KEY)) {
     addPaintedTexture(scene.textures, KEY, Math.round(w * TEXELS), Math.round(h * TEXELS), (ctx) => {
@@ -25,7 +30,7 @@ export function addLastArena(scene: Phaser.Scene): Phaser.GameObjects.Image {
     });
   }
   const image = scene.add.image(x, y, KEY).setOrigin(0, 0).setScale(1 / TEXELS);
-  image.once('destroy', () => scene.textures.exists(KEY) && scene.textures.remove(KEY));
+  image.once('destroy', () => !left && scene.textures.exists(KEY) && scene.textures.remove(KEY));
   return image;
 }
 

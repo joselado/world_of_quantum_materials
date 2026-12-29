@@ -16,10 +16,13 @@ import { blend } from './colors';
 // additively and tinted with the colour of the player's crystal, so lighting the
 // room anew is a change of tint and a frame pays for two images.
 //
+// The instruments are painted for the land of the last Lab as well, where they stand
+// as large as hills (src/ultraquantum/labInstruments.ts).
+//
 // The upper corners belong to the guardians and the strip under the ceiling to
 // the room's name, so what stands out is kept between them and the console.
 
-type Ctx = CanvasRenderingContext2D;
+export type Ctx = CanvasRenderingContext2D;
 
 // The back wall; the other surfaces run from its corners to the frame's.
 const WALL = { l: 196, r: CANVAS_W - 196, t: 34, b: 284 };
@@ -30,8 +33,8 @@ export const RING = { x: CX, y: 216, r: 84, w: 17 };
 export const LAB_CLEAR_BOTTOM = RING.y - RING.r - RING.w;
 export const STAGE = { x: CX, y: 306, rx: 78, ry: 15 };
 const RACKS = [190, CANVAS_W - 190 - 66];
-const RACK = { y: 158, w: 66, h: 142 };
-const SCREEN = { dx: 7, dy: 10, w: 52, h: 42 };
+export const RACK = { y: 158, w: 66, h: 142 };
+export const SCREEN = { dx: 7, dy: 10, w: 52, h: 42 };
 const FRIDGE_X = 290;
 // The plates of the refrigerator from the warm top to the cold end, each smaller
 // and colder than the one above: the flange at room temperature, the two stages
@@ -49,11 +52,11 @@ const PLATES = [
 // it from two springs, which keep the shaking of the building away from the tip.
 // The unit is a head, with the scanner tube and its tip under it, joined by two
 // rods to the plate that holds the sample, so tip and sample move as one.
-const STM = { x: CANVAS_W - 290, top: 126, foot: 286, half: 32, head: 178, tip: 245, surface: 249, sample: 260, unit: 23 };
+export const STM = { x: CANVAS_W - 290, top: 126, foot: 286, half: 32, head: 178, tip: 245, surface: 249, sample: 260, unit: 23 };
 const LAMPS = [-1, 0, 1];
 
-const hex = (c: number, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
-const white = (a: number) => `rgba(255,255,255,${a})`;
+export const hex = (c: number, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const white = (a: number) => `rgba(255,255,255,${a})`;
 
 // Drawn light, not paint: a crystal of a dark colour still lights its room.
 function lightOf(color: number): number {
@@ -81,25 +84,25 @@ export class LabRoom {
   }
 }
 
-function polygon(ctx: Ctx, points: [number, number][]) {
+export function polygon(ctx: Ctx, points: [number, number][]) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
 }
 
-function vertical(ctx: Ctx, y0: number, y1: number, stops: [number, string][]) {
+export function vertical(ctx: Ctx, y0: number, y1: number, stops: [number, string][]) {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
   for (const [at, color] of stops) g.addColorStop(at, color);
   return g;
 }
 
-function horizontal(ctx: Ctx, x0: number, x1: number, stops: [number, string][]) {
+export function horizontal(ctx: Ctx, x0: number, x1: number, stops: [number, string][]) {
   const g = ctx.createLinearGradient(x0, 0, x1, 0);
   for (const [at, color] of stops) g.addColorStop(at, color);
   return g;
 }
 
-function plate(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
+export function plate(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -219,7 +222,7 @@ function paintBackWall(ctx: Ctx) {
   ctx.fillRect(l, b - 30, r - l, 30);
 }
 
-function groundShadow(ctx: Ctx, x: number, y: number, rx: number, ry: number, a: number) {
+export function groundShadow(ctx: Ctx, x: number, y: number, rx: number, ry: number, a: number) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(1, ry / rx);
@@ -232,7 +235,7 @@ function groundShadow(ctx: Ctx, x: number, y: number, rx: number, ry: number, a:
   ctx.restore();
 }
 
-function paintRack(ctx: Ctx, x: number) {
+export function paintRack(ctx: Ctx, x: number) {
   const { y, w, h } = RACK;
   groundShadow(ctx, x + w / 2, y + h, w * 0.75, 12, 0.8);
   plate(ctx, x, y, w, h, 4);
@@ -274,10 +277,10 @@ function paintRack(ctx: Ctx, x: number) {
 
 // Polished steel, in the cool greys of the room and darker than the crystal, so
 // that these machines stay behind it.
-const steel = (ctx: Ctx, l: number, r: number) =>
+export const steel = (ctx: Ctx, l: number, r: number) =>
   horizontal(ctx, l, r, [[0, '#272c48'], [0.2, '#5f6890'], [0.38, '#b4bedf'], [0.55, '#717ba6'], [0.85, '#333a5c'], [1, '#49527a']]);
 
-function rod(ctx: Ctx, x: number, y0: number, y1: number, width: number, fill: string | CanvasGradient) {
+export function rod(ctx: Ctx, x: number, y0: number, y1: number, width: number, fill: string | CanvasGradient) {
   ctx.fillStyle = 'rgba(10,8,14,0.8)';
   ctx.fillRect(x - width / 2 - 0.6, y0, width + 1.2, y1 - y0);
   ctx.fillStyle = fill;
@@ -287,7 +290,7 @@ function rod(ctx: Ctx, x: number, y0: number, y1: number, width: number, fill: s
 // A dilution refrigerator with its cans taken off: round steel plates hung under
 // one another on thin posts, the lines that carry the helium and the signals
 // between them, and a sample holder under the last and coldest plate.
-function paintFridge(ctx: Ctx, x: number) {
+export function paintFridge(ctx: Ctx, x: number) {
   groundShadow(ctx, x, 306, 40, 9, 0.7);
   // What it hangs from.
   rod(ctx, x, WALL.t - 8, PLATES[0].y, 9, horizontal(ctx, x - 5, x + 5, [[0, '#1d2140'], [0.4, '#3a4270'], [1, '#1a1d38']]));
@@ -345,7 +348,7 @@ function paintFridge(ctx: Ctx, x: number) {
 }
 
 // A round plate with its holes.
-function disc(ctx: Ctx, x: number, y: number, half: number) {
+export function disc(ctx: Ctx, x: number, y: number, half: number) {
   const ry = half * 0.17;
   ctx.beginPath();
   ctx.ellipse(x, y + 4, half, ry, 0, 0, Math.PI);
@@ -375,7 +378,7 @@ function disc(ctx: Ctx, x: number, y: number, half: number) {
 // A scanning tunneling microscope: a sharp tip held just above the flat surface
 // of a sample by a piezo tube. The tip and its gap are drawn far larger than
 // they are, since they are what tells the instrument.
-function paintMicroscope(ctx: Ctx) {
+export function paintMicroscope(ctx: Ctx) {
   const { x, top, foot, half, head, tip, surface, sample, unit } = STM;
   groundShadow(ctx, x, 306, 44, 9, 0.8);
   // The foot, and the posts of the frame.

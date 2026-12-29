@@ -11,16 +11,17 @@ import { guardianOf } from './aiGuardian';
 import type { BattleHost } from './battle';
 import { setRestCamera } from './camera';
 import { tellChapters } from './chapterPanel';
-import { LAST_ARENA, addLastArena } from './lastArena';
+import { LAST_ARENA, addLastArena, leaveLastArena } from './lastArena';
 import { Mind, dropMind, paintMind } from './mind';
 import { Thought, dropThought, gather, paintThought, type Remains } from './thought';
 import { AMONG_THE_TEN } from './meter';
-import { Orbits } from './orbits';
+import { Orbits, paintOrbitsAhead } from './orbits';
 import { showOrderingQuestion } from './orderingPanel';
 import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
 import { LAST_LIFE, LAST_MEND, LAST_POOL, LAST_QUESTIONS, LAST_STRENGTH, LAST_THRESHOLD, LAST_TIER } from './rules';
 import { SECOND_STAGE, THIRD_STAGE, wasTold } from './story';
 import { playGiantSfx, playLitSfx } from './sound';
+import { paintHalo } from './whirl';
 
 // The last fight, on top of what an ultraquantum fight is (battle.ts). BattleScene
 // runs the rounds, and asks here what the opponent hosts and throws, what is left
@@ -111,9 +112,11 @@ export class LastFight {
     const { scene } = host;
     this.roundStart = host.last.life().left;
     host.log(tr('You have seen this shape before. It already moves the way you do.'));
-    // She is painted while the first stage is fought.
+    // She is painted while the first stage is fought, and after her the ten.
     const paint = () => {
-      if (paintThought(scene.textures) && paintMind(scene.textures)) scene.events.off('update', paint);
+      if (!paintThought(scene.textures) || !paintMind(scene.textures) || !paintHalo(scene.textures)) return;
+      scene.events.off('update', paint);
+      paintOrbitsAhead(scene, true);
     };
     scene.events.on('update', paint);
     scene.events.once('shutdown', () => {
@@ -169,6 +172,8 @@ export class LastFight {
 
   betweenSlots(roundOver: boolean) {
     if (this.over) return;
+    // What was reflected in its own swing is no attack of the player.
+    this.hit = 0;
     if (this.stage === 2 && roundOver) this.striking = -1;
     if (!roundOver || this.stage === 3) return;
     const { last } = this.host;
@@ -228,7 +233,7 @@ export class LastFight {
       payout: 'Nothing is lost here.',
       blurb:
         this.stage === 1
-          ? 'It hosts what has just hit it. Another quasiparticle at each swing finds it open.'
+          ? 'It hosts what has just hit it. Change the quasiparticle at each swing.'
           : this.stage === 2
             ? 'What it hosts is new in each round. Look at the marks in your attacks before you choose.'
             : 'A strong attack opens a question, and ten right answers in a row light the whole road.',
@@ -251,22 +256,28 @@ export class LastFight {
     if (stage === 2) this.light(false);
     setRestCamera(scene, { zoom: ZOOM[stage], ...LAST_ARENA });
     const life = this.lifeOf * LAST_LIFE[stage];
-    last.stand(this.form(), root, at, life, ZOOM[stage], SETTLE_MS);
+    this.roundStart = life;
     scene.children.moveTo(root as Phaser.GameObjects.GameObject, scene.children.getIndex(backdrop) + 1);
     this.thought?.rise(RISE_MS);
     this.body?.rise(RISE_MS, this.remains ? 0.45 * RISE_MS : 0);
-    if (this.body && this.remains) gather(scene, arena, this.remains, this.body, 1.35 * RISE_MS);
-    playGiantSfx(stage === 3);
-    this.host.liftField(500, 0xe6dcff, 0.5);
-    this.roundStart = life;
-    music.play(this.score);
-    if (stage === 2) {
-      this.host.log(tr('Three of its nodes light up, and what it hosts is new in each round.'));
-      return;
-    }
-    this.orbits = new Orbits(scene, AMONG_THE_TEN, true);
-    this.sustain();
-    this.host.log(tr('The ten are around you, and the state holds. Noether nods to you.'));
+    const { body, remains } = this;
+    inTurn(scene, [
+      () => body && remains && gather(scene, arena, remains, body, 1.35 * RISE_MS),
+      () => last.stand(this.form(), root, at, life, ZOOM[stage], SETTLE_MS),
+      () => {
+        playGiantSfx(stage === 3);
+        this.host.liftField(500, 0xe6dcff, 0.5);
+        music.play(this.score);
+      },
+      () => {
+        if (stage === 2) return this.host.log(tr('Three of its nodes light up, and what it hosts is new in each round.'));
+        this.orbits = new Orbits(scene, AMONG_THE_TEN, true);
+        this.sustain();
+        this.host.log(tr('The ten are around you, and the state holds. Noether nods to you.'));
+        // Their large figures, for the ending.
+        scene.time.delayedCall(2 * RISE_MS, () => paintOrbitsAhead(scene, false));
+      },
+    ]);
   }
 
   private form(): Material {
@@ -344,6 +355,7 @@ export class LastFight {
     this.keep();
     persistFromRegistry(this.registry);
     this.body!.shineAll(END_MS / 3);
+    leaveLastArena();
     this.orbits?.widen(END_MS, { x: FIELD_W / 2, y: FIELD_H / 2 });
     const white = arena(scene.add.rectangle(LAST_ARENA.x, LAST_ARENA.y, LAST_ARENA.w, LAST_ARENA.h, 0xf4efff, 1).setOrigin(0, 0).setAlpha(0).setDepth(90));
     scene.tweens.add({ targets: white, alpha: 1, duration: END_MS * 0.6, delay: END_MS * 0.4, ease: 'Sine.easeIn' });
@@ -352,6 +364,15 @@ export class LastFight {
 }
 
 const small = () => ` ${tr('What was small is healed.')}`;
+
+// One of these in each of the next frames, since all of them in one would make it a
+// long one.
+function inTurn(scene: Phaser.Scene, [step, ...rest]: (() => unknown)[]) {
+  scene.time.delayedCall(0, () => {
+    step();
+    if (rest.length) inTurn(scene, rest);
+  });
+}
 
 // The attack that a golem of this world throws, and the player's own at the last.
 function moveOf(world: number, player: Material): string {

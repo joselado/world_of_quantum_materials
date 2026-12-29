@@ -420,9 +420,9 @@ game/src/
                                  shape (Arc, Ellipse, Polygon, Star, Triangle, Curve) keeps
                                  the triangles Phaser made for it for as long as it does not
                                  change, and renders by carrying them through its matrix
-    airPipeline.ts             airPipeline(scene), mixAir(image, color, share) -- images with a
-                                 share of the air's colour mixed into them, for the landmarks
-                                 and the mist on the skyline
+    airPipeline.ts             airPipeline(scene, name?), mixAir(image, color, share) --
+                                 images with a share of the air's colour mixed into them, for
+                                 the landmarks, the mist on the skyline and the last Lab
     bake.ts                    bakeLayers(scene, key, layers, region) -- flattens painted-once
                                  Graphics into one DynamicTexture (painted at BAKE_SUPERSAMPLE and
                                  averaged down to 1:1, even-sized, on a whole pixel) shown by one
@@ -1089,9 +1089,10 @@ game/src/
                                     contextual + replayable tutorial copy. TUTORIAL_TIP_BRIEF is the
                                     Brief body of every popup topic, read through tipBodyFor(); the
                                     Tutorial station always shows the full body
-    edition.ts                     the hidden switch of the Ultraquantum edition: edition() (null while
-                                 it is off), switchEdition/editionFromAddress, which fetch
-                                 src/ultraquantum/, saveSuffix() for the save slots,
+    edition.ts                     the two versions of the game: edition() (null in the original one),
+                                 switchEdition/editionFromAddress, which fetch
+                                 src/ultraquantum/, PUBLISHED and versionsShown for the plates on
+                                 the title, saveSuffix() for the slots of trials,
                                  UltraquantumProgress. See "The Ultraquantum edition"
     settings.ts                    DENSITY_PRESETS/DEFAULT_ENCOUNTER_DENSITY -- wild-encounter density presets,
                                     FONT_SCALE_PRESETS/defaultFontScale() -- text-size presets whose
@@ -4502,18 +4503,38 @@ guardian panels above.
   draws takes `look.held` as its air, and the program turns this into the air of the frame. `lookOf` returns
   null where the card cannot build the program, and the scene is then the original one. No code of a frame
   may ask the card a question such as `gl.isProgram`, since the frame then waits for the card.
-- `lab.ts` opens the last Lab (`lastLab.ts`, a scene of its own) and starts the last fight. The scenes and
-  their music (`scores.ts`) join the game when the Lab is first opened. `lastFight.ts` holds the rules of the
+- `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `openChamber` into
+  the room in the magnet (`lastLab.ts`, a scene of its own), and the start of the last fight. The scenes and
+  their music (`scores.ts`) join the game when the Lab is first opened.
+- `labLand.ts` is the land of the last Lab as `OverworldScene` walks through it. `OverworldScene.lab` holds the
+  `LabLand` of the visit, made in `init` when `openLastLab` asks for it or when the player comes back from a
+  fight in it, and `apart` says that the scene is this land or the one behind a portal, with nothing of a
+  world's road. `LabLand` answers what is blocked, who stands beside the player, what is scattered and what is
+  said, and keeps the tile in `UltraquantumProgress.land`. `mapState.lab` is there only during a fight and
+  carries the map of the road (`outside`). Its parts are `labMap.ts` (the fixed map, without Phaser, so
+  `mapgen-check` can test it), `labCountry.ts` (biome, joints and frost), `labScenery.ts` (ceiling, instruments
+  and ring, moved on each frame), and the paintings `labInstruments.ts` and `labRing.ts`, which use the
+  strokes of `art/labRoom.ts`.
+- A land that is no world's own hands the arena a `Country` (`scenes/battle/arenaLand.ts`) with what stands in
+  it. `TerrainSource.marks` are lines on the ground, triangles of the land like the rest of it.
+- `labScenery.ts` keeps the batches of the card few: what is behind the land and what is on it use a pipeline
+  each (`airPipeline`'s `name`), an instrument that hides nobody lies under all that stands on the road, and a
+  figure of the ten adds no light to the picture.
+- `lastFight.ts` holds the rules of the
   three stages: BattleScene runs the rounds and asks `uq.last` what the opponent hosts, throws and keeps of its
   life, and `LastHost` is what the fight asks of the scene. `thought.ts` is the figure of the
   second stage (`call` lights its three nodes, `grow` follows its life), and its `gather` takes what is left of it
   (`remains`) into the wings of the third. `mind.ts` is the figure of the third. Both are painted step by step
-  ahead (`paintThought`, `paintMind`) and removed with the scene (`dropThought`, `dropMind`).
+  ahead (`paintThought`, `paintMind`) and removed with the scene (`dropThought`, `dropMind`). After them come the
+  figures of the ten and their halo (`paintOrbitsAhead`, `paintHalo`), in the size of the ring during the first
+  stage and in the size of the ending during the third. `LastFight.stand` brings a stage in with one thing to a
+  frame (`inTurn`): the body, the flight of the crystals, the screen of the fight, the music, the ten.
   Each world has two pictures of its feathers and of its plume, closed and lit, and only one of them is drawn at
   rest. `golemSheet.ts` paints the golems of the ending on one sheet, `orbits.ts` moves the ten guardians, in a
   ring around the wheel (`meter.ts`) or in wide orbits in the ending, `lastArena.ts` is the ground and
   `camera.ts`'s `setRestCamera` keeps the camera further back. `ending.ts` is the scene from the answer to the
-  page, and `chapterPanel.ts` the panel of its chapters.
+  page, and `chapterPanel.ts` the panel of its chapters. The won fight leaves the painted ground for the ending
+  (`leaveLastArena`), and the golems of the first field are painted while the answer is told.
 - `UltraquantumBattle.hold()` is the state that does not end: for a player whose state is permanent, and in
   the third stage of the last fight.
 - `guardianPlan.ts` decides what an AI guardian does and is free of Phaser, so `scripts/quantum-sim.mjs`
@@ -4579,8 +4600,12 @@ guardian panels above.
   has its animation` plays all of them for both sides, and fails when one is missing from the list, strikes
   twice, finds no room in the pen, or leaves something behind. Cataclysm
   is not in `MOVES`, since the tables of `docs/` and the Qumatex are made from it.
-- What a run keeps of it is `SaveData.ultraquantum` (null in the present game). With the switch on every
-  save goes to a slot of its own, since `saveKeyFor()` adds `saveSuffix()`.
+- What a run keeps of it is `SaveData.ultraquantum`. Both versions write to the same slot, and every other
+  field of a save is one that the original game can read: `oneRun.ts`'s `layAside` moves what only the edition
+  knows, and the ultraquantum road while it is walked, into `ultraquantum.aside` on each write, and `takeUp`
+  brings it back on each read while the edition is on. The original game hands `ultraquantum` on as it is. A
+  new id of the edition that a run can hold has to be in `own()` there. Trials, "Begin after Epoch 3" and
+  Ultraposition Mode have slots of their own (`saveSuffix()`).
 
 ## Save schema
 

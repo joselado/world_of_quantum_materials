@@ -1,24 +1,34 @@
 import type * as Edition from '../ultraquantum';
 import type { MoveClass } from './types';
 
-// The switch of the Ultraquantum edition (dev_notes/ULTRAQUANTUM_BUILD_TASK.md),
-// which is built inside this game and hidden until it is published. Ctrl+Alt+U
-// on the title screen turns it on and off, and so does the word `ultraquantum`
-// in the address (`?ultraquantum`), for a phone or a tablet. It holds until the
-// page is closed or loaded again.
+// The two versions of the game: the original one, and the Ultraquantum edition
+// (dev_notes/DESIGN.md section 11), which is built inside it. The title screen has a
+// plate for each, and both play the same run (src/ultraquantum/oneRun.ts). In the
+// original game there is nothing of the edition.
+//
+// The edition is hidden until it is published. Until then the two plates come with
+// Ctrl+Alt+U on the title screen, or with the word `ultraquantum` in the address
+// (`?ultraquantum`) for a phone or a tablet, and are gone when the page is loaded again.
+// Once PUBLISHED is true they stand there for everybody whose run has ended the last
+// epoch, the plates for trials are gone, and the version chosen last is kept.
 //
 // What belongs to the edition lives in src/ultraquantum/ and is fetched the
 // first time the switch is turned, so the present game starts without it. The
 // rest of the code asks `edition()`, which is null while the switch is off, and
 // imports nothing of that folder but types (content-lint, check 21).
 
+export const PUBLISHED: boolean = false;
 const WORD = 'ultraquantum';
+const CHOSEN_KEY = 'qm-rpg-version';
 
 let code: typeof Edition | null = null;
 let on = false;
-// A trial fight is running, or the game is played in Ultraposition Mode. Each
-// has a slot of its own.
+// Whether the hidden switch was turned.
+let shown = false;
+// A trial fight is running, a run was begun in the middle for a trial, or the game is
+// played in Ultraposition Mode. Each has a slot of its own.
 let trial = false;
+let practice = false;
 let ultraposition = false;
 
 export function edition(): typeof Edition | null {
@@ -30,14 +40,35 @@ export async function switchEdition(to: boolean): Promise<void> {
   on = to;
   code?.offerNewAttacks(to);
   code?.offerFibonacci(to);
+  if (!PUBLISHED) return;
+  try {
+    localStorage.setItem(CHOSEN_KEY, to ? WORD : 'original');
+  } catch {
+    // Without storage the choice holds until the page is loaded again.
+  }
 }
+
+export const showVersions = (to: boolean) => void (shown = to);
+export const versionsShown = () => shown;
 
 // Awaited before the game is made (main.ts), like the language. An edition that
 // cannot be fetched leaves the present game.
 export async function editionFromAddress(): Promise<void> {
-  if (!new URLSearchParams(window.location.search).has(WORD)) return;
+  shown = new URLSearchParams(window.location.search).has(WORD);
+  if (!shown && !(PUBLISHED && chosenBefore())) return;
   await switchEdition(true).catch(() => {});
 }
+
+function chosenBefore(): boolean {
+  try {
+    return localStorage.getItem(CHOSEN_KEY) === WORD;
+  } catch {
+    return false;
+  }
+}
+
+// A run that begins where the edition does (src/ultraquantum/start.ts).
+export const setPractice = (running: boolean) => void (practice = running);
 
 export function setTrial(running: boolean) {
   trial = running;
@@ -51,16 +82,18 @@ export function setUltraposition(playing: boolean) {
 }
 export const isUltraposition = () => on && ultraposition;
 
-// What the name of a save slot ends with (data/save.ts), so that nothing done
-// with the switch on reaches the save of a player.
+// What the name of a save slot ends with (data/save.ts). Nothing for a run of the
+// player, which is the same in both versions.
 export function saveSuffix(): string {
-  return on ? `-${WORD}${trial ? '-trial' : ultraposition ? '-ultraposition' : ''}` : '';
+  if (!on) return '';
+  return trial ? `-${WORD}-trial` : ultraposition ? `-${WORD}-ultraposition` : practice ? `-${WORD}` : '';
 }
 
 // The light that an ultraquantum world lies in (src/ultraquantum/look.ts): its own, from
-// the night of World 1 to the snow of World 10, or the morning after the ending. A scene
-// is told which one and never looks it up while it draws.
-export type WorldLight = 'own' | 'morning';
+// the night of World 1 to the snow of World 10, or the morning after the ending. The
+// third one is the light of the land of the last Lab. A scene is told which one and
+// never looks it up while it draws.
+export type WorldLight = 'own' | 'morning' | 'lab';
 
 // What a save keeps of the edition.
 export interface UltraquantumProgress {
@@ -104,11 +137,17 @@ export interface UltraquantumProgress {
   fallen: number[];
   met: boolean;
   finished: boolean;
+  // The tile of the land of the last Lab the player was on last, and whether the door of
+  // the player's own Lab leads back to it. Null before the first visit.
+  land: { x: number; y: number; inside: boolean } | null;
   // The ultraquantum state for good, once it has been won.
   permanent: boolean;
   // Bloch's portals, and what was found behind them.
   portals: 'unpaid' | 'on' | 'off';
   recipes: string[];
+  // Only in a save, and in the registry of the original game, which hands it on as it
+  // is: what of the run only the edition knows (src/ultraquantum/oneRun.ts).
+  aside?: unknown;
 }
 
 // What a road keeps of the worlds along it.
@@ -125,7 +164,7 @@ export function onQuantumRoad(registry: { get: (key: string) => unknown }): bool
 
 export function newProgress(): UltraquantumProgress {
   return { meter: 0, coherence: 1, epoch: 1, opened: [], upgraded: [], levels: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
-    walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], fallen: [], met: false, finished: false, permanent: false, portals: 'unpaid', recipes: [] };
+    walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], fallen: [], met: false, finished: false, land: null, permanent: false, portals: 'unpaid', recipes: [] };
 }
 
 // What a save holds of it, each damaged field at its default. Null for a save
@@ -160,8 +199,10 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
     fallen: worlds(p.fallen),
     met: p.met === true,
     finished: p.finished === true,
+    land: Number.isInteger(p.land?.x) && Number.isInteger(p.land?.y) ? { x: p.land!.x, y: p.land!.y, inside: p.land!.inside === true } : null,
     permanent: p.permanent === true,
     portals: p.portals === 'on' || p.portals === 'off' ? p.portals : 'unpaid',
     recipes: names(p.recipes),
+    ...('aside' in p ? { aside: p.aside && typeof p.aside === 'object' && !Array.isArray(p.aside) ? p.aside : {} } : {}),
   };
 }

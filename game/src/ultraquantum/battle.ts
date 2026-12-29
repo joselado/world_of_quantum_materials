@@ -178,10 +178,12 @@ export class UltraquantumBattle {
     // the original game, and BattleScene keeps all of them.
     readonly quantumEnemy = true,
     // The hybrid that the golem behind one of Bloch's portals is made of.
-    private readonly portal?: string
+    private readonly portal?: string,
+    // The quantum epoch the enemy is as strong as, in a place that is always of one.
+    epoch?: QuantumEpoch
   ) {
     const progress = progressOf(registry);
-    this.epoch = progress.epoch;
+    this.epoch = epoch ?? progress.epoch;
     this.size = meterSize(progress.coherence);
     this.held = progress.permanent;
     this.level = this.held ? this.size : Math.min(this.size, progress.meter);
@@ -411,7 +413,8 @@ export class UltraquantumBattle {
     this.chip?.destroy();
     this.chip = undefined;
     const progress = progressOf(this.registry);
-    const kept: UltraquantumProgress = { ...progress, meter: this.held ? progress.meter : this.level };
+    // The last fight costs nothing, won or lost.
+    const kept: UltraquantumProgress = { ...progress, meter: this.held || this.last ? progress.meter : this.level };
     if (!this.quantumEnemy) return null;
     let essence: MoveClass | null = null;
     if (won && this.portal) {

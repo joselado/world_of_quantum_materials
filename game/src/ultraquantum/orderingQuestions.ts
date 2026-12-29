@@ -133,7 +133,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
   // From −3t to 3t, from −4t to 4t, and from −6t to 3t: 6, 8 and 9.
   {
     world: 2,
-    prompt: 'Each lattice has one orbital per site and the same first-neighbor hopping of size t. Order them by the energy between the lowest and the highest state of all their bands, smallest first.',
+    prompt: 'Each lattice has one orbital per site and the same first-neighbor hopping of size t. Order them by the energy difference between the lowest and the highest state of all their bands, smallest first.',
     order: [
       'Honeycomb lattice',
       'Square lattice',
@@ -648,7 +648,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
       '$V = 2$ and $E = 8$',
       '$V = 1$ and $E = 2$',
     ],
-    why: 'At first order the size of the amplitude is V divided by E, which gives 0.1, 0.25 and 0.5. States close in energy answer most, and this is why a gap makes a material rigid against a weak perturbation.',
+    why: 'At first order the size of the amplitude is V divided by E, which gives 0.1, 0.25 and 0.5. States close in energy respond most, and this is why a gap makes a material rigid against a weak perturbation.',
   },
 
   // ------------------------------------------------------------ session 10
@@ -673,7 +673,7 @@ export const ORDERING_QUESTIONS: OrderingQuestion[] = [
       '10 inputs and 20 hidden neurons',
       '20 inputs and 20 hidden neurons',
     ],
-    why: 'The weights between two layers are the product of their sizes. With the biases this gives 121, 241 and 441. For large layers, doubling both the inputs and the hidden neurons makes about four times as many parameters.',
+    why: 'The number of weights between two layers is the product of the sizes of the layers. With the biases this gives 121, 241 and 441. For large layers, doubling both the inputs and the hidden neurons makes about four times as many parameters.',
   },
   // wx + b = −1, 1 and 3, so the outputs are 0, 1 and 3.
   {

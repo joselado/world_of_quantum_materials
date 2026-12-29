@@ -63,6 +63,13 @@ function readFigure(scene: Phaser.Scene, world: number): number[] {
   return Array.from({ length: READ * READ }, (_, i) => ((data[4 * i] + data[4 * i + 1] + data[4 * i + 2]) * data[4 * i + 3]) / (765 * 255));
 }
 
+// What has to be painted before the AI form of a guardian can be built without a pause,
+// in this order (paintFiguresAhead): the figure that it is read from, and its own layers.
+export const aiGuardianAhead = (world: number, scale: number): ((scene: Phaser.Scene) => Phaser.GameObjects.Container)[] => [
+  (scene) => guardianOf(world).avatar(scene, READ / 80),
+  (scene) => makeAiGuardian(scene, world, scale),
+];
+
 function networkOf(scene: Phaser.Scene, world: number): Network {
   const known = networks.get(world);
   if (known) return known;
@@ -118,7 +125,7 @@ function addSignal(scene: Phaser.Scene, into: Phaser.GameObjects.Container, name
   });
 }
 
-const ownColour = (world: number) => Phaser.Display.Color.HexStringToColor(guardianOf(world).labelColor).color;
+export const ownColour = (world: number) => Phaser.Display.Color.HexStringToColor(guardianOf(world).labelColor).color;
 
 // In a fight the figure is made of as many parts as its life has. Each is a layer
 // of its own, from the foot up to the head, and `showPart` lets one go dark and

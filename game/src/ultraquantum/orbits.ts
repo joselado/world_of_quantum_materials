@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { guardianFigure } from '../art/guardians/figure';
+import { guardianFigure, paintFiguresAhead } from '../art/guardians/figure';
 import { addPaintedTexture } from '../art/paintedTexture';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { guardianOf } from './aiGuardian';
@@ -18,7 +18,9 @@ const SIZE = 1.35;
 const RING = { a: 80, b: 75, size: 0.6, hover: 3, depth: 30 };
 const LINES = 'last-orbits';
 const RING_LINES = 'last-ring';
+// What the picture of the lines covers, in the wide form and in the ring.
 const BOX = { w: 560, h: 340 };
+const RING_BOX = { w: 180, h: 170 };
 const VIOLET = 0xb9a0ff;
 
 interface Orbit {
@@ -44,6 +46,15 @@ interface Guardian {
   front: boolean;
 }
 
+// Has the figures of the ten painted before they come, a layer in a frame.
+export function paintOrbitsAhead(scene: Phaser.Scene, ring: boolean) {
+  const waiting = [...TEN];
+  paintFiguresAhead(scene, () => {
+    const world = waiting.shift();
+    return world ? (on) => guardianFigure(on, guardianOf(world).avatar, ring ? RING.size : SIZE) : undefined;
+  });
+}
+
 export class Orbits {
   private readonly behind: Phaser.GameObjects.Container;
   private readonly before: Phaser.GameObjects.Container;
@@ -62,16 +73,21 @@ export class Orbits {
       this.before.setDepth(RING.depth + 1);
     }
     const key = ring ? RING_LINES : LINES;
-    if (!scene.textures.exists(key)) addPaintedTexture(scene.textures, key, 2 * BOX.w, 2 * BOX.h, (ctx) => paintLines(ctx, ring ? [RING_ORBIT] : TEN.map(wideOrbit)));
-    this.lines = scene.add.image(0, 0, key).setScale(0.5 * wide).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+    this.lines = scene.add.image(0, 0, '__DEFAULT').setScale(0.5 * wide).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     this.behind.add(this.lines);
     scene.tweens.add({ targets: this.lines, alpha: 0.75, duration: COMES_MS, delay: 900, ease: 'Sine.easeOut' });
-    // One in a frame: the first drawing of a figure takes a while.
+    // One in a frame: the first drawing of a figure takes a while. Their lines, which
+    // show only later, are painted after the last of them.
     const waiting = [...TEN];
     const start = scene.time.now;
     const tick = () => {
       const world = waiting.shift();
       if (world) this.guardians.push(this.bring(world));
+      else if (this.lines.texture.key !== key) {
+        const box = ring ? RING_BOX : BOX;
+        if (!scene.textures.exists(key)) addPaintedTexture(scene.textures, key, 2 * box.w, 2 * box.h, (ctx) => paintLines(ctx, box, ring ? [RING_ORBIT] : TEN.map(wideOrbit)));
+        this.lines.setTexture(key);
+      }
       const now = scene.time.now - start;
       for (const g of this.guardians) this.place(g, now);
     };
@@ -142,9 +158,9 @@ export class Orbits {
   }
 }
 
-function paintLines(ctx: CanvasRenderingContext2D, orbits: Orbit[]) {
+function paintLines(ctx: CanvasRenderingContext2D, box: typeof BOX, orbits: Orbit[]) {
   ctx.scale(2, 2);
-  ctx.translate(BOX.w / 2, BOX.h / 2);
+  ctx.translate(box.w / 2, box.h / 2);
   for (const [width, alpha] of [[5, 0.1], [1, 0.55]]) {
     ctx.lineWidth = width;
     for (const { a, b, tilt } of orbits) {

@@ -27,7 +27,7 @@ interface Bank {
 
 // The canyon is all rock face and paints its own (materials/canyon.ts).
 export const BANKS: Record<WallTheme, Bank | null> = {
-  rock: { height: 0.25, top: 0x6a6660, foot: 0x24221f },
+  rock: { height: 0.34, top: 0x9a96e0, foot: 0x34307e },
   forest: { height: 0.16, top: 0x8a7a4a, foot: 0x1c2414 },
   palms: { height: 0.22, top: 0xc9a273, foot: 0x6d4527 },
   deadFloor: { height: 0.6, top: 0xa8aca6, foot: 0x1c2428 },

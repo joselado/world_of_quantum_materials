@@ -58,8 +58,13 @@ export async function startGameServer({ gameDir = GAME_DIR, log = () => {} } = {
   const require = createRequire(path.join(gameDir, 'package.json'));
   const vitePkg = path.dirname(require.resolve('vite/package.json'));
   const { createServer } = await import(pathToFileURL(path.join(vitePkg, 'dist', 'node', 'index.js')).href);
+  // A copy or a worktree whose node_modules is a link keeps Vite's cache to itself. In the
+  // shared folder it would be written anew by each of them, under a server that is just
+  // starting for another one, whose page then never loads.
+  const linked = fs.lstatSync(path.join(gameDir, 'node_modules'), { throwIfNoEntry: false })?.isSymbolicLink();
   const server = await createServer({
     root: gameDir,
+    ...(linked ? { cacheDir: path.join(gameDir, 'dist', '.vite') } : {}),
     configFile: path.join(gameDir, 'vite.config.ts'),
     logLevel: 'error',
     clearScreen: false,

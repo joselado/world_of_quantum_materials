@@ -5,6 +5,7 @@ import type { SkyPaint } from '../art/skyPainting';
 import type { WorldLight } from '../data/edition';
 import { LandLayer, addLandLayer } from '../scenes/overworld/terrain/landMesh';
 import { paintHillLight } from './hillLight';
+import { LAB_AIR, LAB_BIOME } from './labCountry';
 import { DyedLand, STOPS, canPaintLand, rgb, type Dye } from './landPaint';
 import { paintQuantumSky, veil, type SkyTones } from './quantumSky';
 
@@ -345,9 +346,26 @@ export class WorldLook {
   readonly paintSky = (ctx: CanvasRenderingContext2D, frame: SkyPaint) => paintQuantumSky(ctx, this.skies[near(frame.world)], frame);
 }
 
+// The land of the last Lab has the colours of its own ground (labCountry.ts) and a
+// ceiling in the place of a sky.
+const LAB_TINT = every((): Tint => {
+  const own: Stops = [[0, WHITE], [0.25, WHITE], [0.5, WHITE], [0.75, WHITE], [1, WHITE]];
+  return { land: own, landTone: [WHITE, WHITE, WHITE], road: own, roadTone: [WHITE, WHITE, WHITE], drift: 0, haze: 0xd6cfff, shade: { color: 0x2a2486, strength: 0.42 }, cloud: LAB_BIOME.skyTop, keep: 1, roadKeep: 1 };
+});
+const LAB_CEILING = every((): SkyTones => ({
+  ramp: [[0, LAB_BIOME.skyTop], [0.3, 0x655fd2], [0.6, 0xa79cf2], [0.84, 0xd8cfff], [1, LAB_AIR]],
+  veils: [],
+  glowing: false,
+  ring: WHITE,
+  ringLight: 0,
+  sun: 0,
+  stars: 0,
+}));
+
 // The look of an ultraquantum world, or null where the graphics card cannot paint it.
 export function lookOf(scene: Phaser.Scene, world: number, light: WorldLight): WorldLook | null {
   const { renderer } = scene.sys.game;
   if (renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer && !canPaintLand(renderer.gl)) return null;
+  if (light === 'lab') return new WorldLook(LAST_WORLD, LAB_TINT, LAB_CEILING, 'lab');
   return light === 'morning' ? new WorldLook(near(world), MORNING, MORNING_SKIES, 'morning') : new WorldLook(near(world), NIGHT_AND_SNOW, SKIES, 'own');
 }

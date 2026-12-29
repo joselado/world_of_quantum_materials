@@ -1507,6 +1507,10 @@ nobody walks alone.
 - **The ten AI guardians of the last Lab** each tell one part of the origin with their own physics. The
   parts work in any order, so none refers to another. None says that the first piece of silicon is the
   player, who the surveyor is, or that the guardians were a gift.
+- **The last Lab is the first room, without its walls.** The player left the Lab this morning and finds it
+  again behind ten worlds, with the same floor, the same light and the same hum, as large as a world. The line
+  of frost is the road. The rule that a world looks like nature made it is for the ten worlds and not for this
+  land, whose instruments still differ in kind and size and stand like a landscape.
 - **The real guardian learns first.** They do not know the ultraquantum form until the player has beaten the
   AI one. The first time that it falls, the real one appears with a line on what they learned from the
   player and what they can teach now. The line becomes an entry of its own in the notebook.
@@ -1571,7 +1575,7 @@ These points are proposals of the plan, and none of them is a rule yet.
 - That the quantum intelligence looks at the player for the first time after the last fight, and that nothing
   breaks.
 - That the state is feeling all the worlds that the player has walked, and that they feel the player.
-- That no crystal floats in the magnet of the machine's Lab.
+- That no crystal floats in the magnet of the last Lab.
 - The words of the surveyor's notes, her few notes on the golems, and what the guardians say in passing.
 - One empty page that always stands after the last written one, and a new one behind the page that the
   player writes in the last scene.

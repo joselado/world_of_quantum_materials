@@ -405,13 +405,15 @@ export function statusOf(registry: Registry, offer: Offer): string {
   const { qumatessence, essence, of = [] } = offer.price;
   if (!of.length) return say('Costs {cost} qumatessence.', { cost: qumatessence });
   const held = progressOf(registry).essence;
-  const names = (kinds: MoveClass[]) => kinds.map(quasiparticleLabel).join(', ');
+  const names = (kinds: MoveClass[]) => kinds.map((kind) => tr(quasiparticleLabel(kind))).join(', ');
   const words = { cost: qumatessence, n: essence, quasiparticle: names(of) };
-  if (of.length === 1) {
-    return say('Costs {cost} qumatessence and {n} essence of {quasiparticle}. You hold {held}.', { ...words, held: held[of[0]] ?? 0 });
-  }
   const missing = of.filter((kind) => (held[kind] ?? 0) < essence);
-  return missing.length
-    ? say('Costs {cost} qumatessence and {n} essence each of {quasiparticle}. You still need {missing}.', { ...words, missing: names(missing) })
-    : say('Costs {cost} qumatessence and {n} essence each of {quasiparticle}. You have them all.', words);
+  const status =
+    of.length === 1
+      ? say('Costs {cost} qumatessence and {n} essence of {quasiparticle}. You hold {held}.', { ...words, held: held[of[0]] ?? 0 })
+      : missing.length
+        ? say('Costs {cost} qumatessence and {n} essence each of {quasiparticle}. You still need {missing}.', { ...words, missing: names(missing) })
+        : say('Costs {cost} qumatessence and {n} essence each of {quasiparticle}. You have them all.', words);
+  // The one essence that is hard to find by walking, told when it is the last one.
+  return missing.join() === 'chargedAnyon' ? `${status} ${say('It lives in World 10 and behind the portals.')}` : status;
 }

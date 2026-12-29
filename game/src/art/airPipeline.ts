@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 // Draws images with a share of the air's colour mixed into their own, which is how
 // a thing far away goes into the distance: Phaser's own drawing can only multiply
 // a colour in, or fill the whole shape with one. The share goes where Phaser hands
-// the shader its kind of tint, a number of each corner.
+// the shader its kind of tint, a number of each corner. A plain shape (art/fastGraphics.ts) has it above one and stays
+// in its own colour.
 
 const NAME = 'QmAir';
 // The landmarks of two worlds, four pictures each, and the mist
@@ -26,16 +27,17 @@ varying vec4 outTint;
 void main () {
   vec4 texture;
   ${Array.from({ length: pictures }, (_, i) => `${i ? 'else ' : ''}${i < pictures - 1 ? `if (outTexId < ${i}.5) ` : ''}texture = texture2D(uMainSampler[${i}], outTexCoord);`).join('\n  ')}
-  gl_FragColor = vec4(mix(texture.rgb, outTint.bgr * texture.a, outTintEffect), texture.a) * outTint.a;
+  gl_FragColor = vec4(mix(texture.rgb, outTint.bgr * texture.a, min(outTintEffect, 1.0)), texture.a) * outTint.a;
 }`;
 
-// Null under the Canvas renderer.
-export function airPipeline(scene: Phaser.Scene): Phaser.Renderer.WebGL.WebGLPipeline | null {
+// Null under the Canvas renderer. `name` gives a second one, for a scene that draws with
+// it both behind the land and before it (see drawPlain).
+export function airPipeline(scene: Phaser.Scene, name = NAME): Phaser.Renderer.WebGL.WebGLPipeline | null {
   const renderer = scene.sys.renderer;
   if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return null;
   const { pipelines } = renderer;
-  if (!pipelines.has(NAME)) pipelines.add(NAME, new Phaser.Renderer.WebGL.Pipelines.MultiPipeline({ game: scene.game, fragShader: fragment(Math.min(PICTURES, renderer.maxTextures)) } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
-  return pipelines.get(NAME);
+  if (!pipelines.has(name)) pipelines.add(name, new Phaser.Renderer.WebGL.Pipelines.MultiPipeline({ game: scene.game, fragShader: fragment(Math.min(PICTURES, renderer.maxTextures)) } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+  return pipelines.get(name);
 }
 
 // Draws an image by Phaser's shader for one picture at a time, for one that covers

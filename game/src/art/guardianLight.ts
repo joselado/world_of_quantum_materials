@@ -15,12 +15,13 @@ const FOOT = 34;
 // with the ground `foot` above its end.
 export type PaintHill = (ctx: CanvasRenderingContext2D, w: number, h: number, foot: number, color: number) => void;
 
-export function addGuardianLight(scene: Phaser.Scene, color: number, paint?: PaintHill): Phaser.GameObjects.Container {
+// `key` names the painting, for a land that has more than one of them.
+export function addGuardianLight(scene: Phaser.Scene, color: number, paint?: PaintHill, key = 'guardian-light'): Phaser.GameObjects.Container {
   const tone = (white: number, alpha: number) => {
     const c = blend(color, 0xffffff, white);
     return `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${alpha})`;
   };
-  const image = addPainting(scene, 'guardian-light', W, H, (ctx) => {
+  const image = addPainting(scene, key, W, H, (ctx) => {
     if (paint) return paint(ctx, W, H, FOOT, color);
     const ground = H - FOOT;
     // The shaft, line by line: clear at the top, strongest low down, and with no

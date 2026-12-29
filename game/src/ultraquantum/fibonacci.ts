@@ -79,7 +79,7 @@ function hybrid({ name, parent }: FibonacciHybrid): Material {
 }
 
 const LORE =
-  'An anyon that remembers. Bring two of them together, and they become either nothing or one of them again. So the number of states that a group of them shares grows like the Fibonacci numbers, 1, 2, 3, 5, 8, and each new one multiplies it by almost the golden ratio, about 1.618. Moving them around each other changes this shared state, and it can come as close as we like to every superposition that has the same total. Theory predicts them where many superconducting regions sit inside a fractional Chern insulator. Nobody has measured one in a material yet.';
+  'An anyon that remembers. Bring two of them together, and they become either nothing or one of them again. So the number of states that a group of them shares grows like the Fibonacci numbers, 1, 2, 3, 5, 8, and each new one multiplies it by almost the golden ratio, about 1.618. Moving them around each other changes this shared state, and it can come as close as we like to every superposition in which the whole group joins to the same result. Theory predicts them where many superconducting regions sit inside a fractional Chern insulator. Nobody has measured one in a material yet.';
 const LORE_BRIEF = 'Two of them join to nothing or to one again, so their shared states grow like the Fibonacci numbers. Predicted, and not measured in a material yet.';
 
 const PREDICTED = 'This phase is predicted by theory, and nobody has measured it yet.';

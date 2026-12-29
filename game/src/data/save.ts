@@ -25,7 +25,7 @@ import type { MusicStyle, DifficultyTier, WorldSizeId, TouchControlsMode, StoryL
 import { PASSIVE_MAX_SLOTS, PASSIVE_OWNERS, passiveSlotsUsed } from './passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from './passives';
 import type { EpochProgressMap } from './epochs';
-import { progressFrom, saveSuffix, type UltraquantumProgress } from './edition';
+import { edition, progressFrom, saveSuffix, type UltraquantumProgress } from './edition';
 
 // Two independent localStorage-backed save slots, one per starting mode
 // (Story Mode / Superposition Mode -- see the `superpositionMode` field
@@ -55,8 +55,9 @@ function readSlot(key: string): string | null {
   return unwritten.get(key) ?? localStorage.getItem(key);
 }
 
-// With the hidden switch of the Ultraquantum edition on, both modes write to
-// slots of their own (data/edition.ts).
+// Both versions of the game write a run to the same slot. Only what the Ultraquantum
+// edition has for itself, its trials and its third mode, goes to slots of its own
+// (data/edition.ts).
 function saveKeyFor(superposition: boolean): string {
   return (superposition ? SUPERPOSITION_SAVE_KEY : STORY_SAVE_KEY) + saveSuffix();
 }
@@ -531,6 +532,7 @@ export function loadSave(superposition: boolean): SaveData {
       parsed = MIGRATIONS[version - SCHEMA_BASELINE](parsed);
       version += 1;
     }
+    parsed = edition()?.takeUp(parsed) ?? parsed;
     const defaults = defaultSave(superposition);
     // The impurity is matched as the nullable field it is, whatever a new save
     // is born with: in Superposition Mode the default is a crystal's name, and
@@ -593,6 +595,17 @@ interface RegistryLike {
   get: (key: string) => unknown;
 }
 
+// The run as it was before it first met the Ultraquantum edition, kept once beside the
+// slot. Nothing reads it. It is there for a repair by hand.
+function keepOriginal(key: string) {
+  try {
+    const [stored, copy] = [localStorage.getItem(key), `${key}-before-ultraquantum`];
+    if (stored && localStorage.getItem(copy) === null && !(JSON.parse(stored) as Partial<SaveData>).ultraquantum) localStorage.setItem(copy, stored);
+  } catch {
+    // No room for a second copy, and the run itself comes first.
+  }
+}
+
 export function persistFromRegistry(registry: RegistryLike) {
   // Which of the two slots this write belongs to -- read off the registry
   // itself rather than taking a parameter, so every one of this function's
@@ -650,8 +663,9 @@ export function persistFromRegistry(registry: RegistryLike) {
   // which MIGRATIONS have already applied -- it's never part of SaveData
   // itself/the registry, only added here at serialize time.
   const key = saveKeyFor(superposition);
-  const raw = JSON.stringify({ ...data, schemaVersion: CURRENT_SCHEMA_VERSION });
+  const raw = JSON.stringify({ ...(edition()?.layAside(data, findMaterialByName) ?? data), schemaVersion: CURRENT_SCHEMA_VERSION });
   try {
+    if (data.ultraquantum) keepOriginal(key);
     localStorage.setItem(key, raw);
     unwritten.delete(key);
   } catch {

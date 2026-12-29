@@ -344,6 +344,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
       });
     }
     borders((beyond ? (roadRunsOn ? plan.borders?.besideRoad : plan.borders?.pastRoad) : plan.borders?.rows[gy]) ?? [], rowGround(view, row[0].biome, gy).path, beyond ? gy : 0, drop, 1 - (border?.share ?? 0));
+    marks(plan, gy, false, drop);
     ends(view, gy, reach, row, land);
   }
 
@@ -375,6 +376,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
     fades(view, contour, gy, 0, true);
     rim(contour, blend(tile.biome.path, 0xffffff, 0.45));
   }
+  marks(plan, gy, true, 0);
   ink.road = false;
   return ink.take(gy);
 }
@@ -496,6 +498,22 @@ function borders(list: PhaseBorder[], color: number, shift: number, drop: number
         return [across ? x : x + s * half, across ? y + s * half * 1.3 : y, heightAt(x, y) - drop];
       };
       for (let i = 0; i < steps; i++) for (const v of [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, -1), at(i + 1, 1), at(i, 1)]) ink.vertex(...v, clear(color, alpha * strength), Look.Object);
+    }
+  }
+}
+
+// The lines on the ground of a row (GroundMark).
+const MARK_AIR = 0.7;
+function marks(plan: TerrainPlan, gy: number, onRoad: boolean, drop: number) {
+  for (const mark of plan.marks.get(gy) ?? []) {
+    if (mark.onRoad !== onRoad) continue;
+    const { a, b, half, color, alpha } = mark;
+    const long = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const [nx, ny] = [(-(b.y - a.y) / long) * half, ((b.x - a.x) / long) * half];
+    const at = (p: ContourPoint, side: number): [number, number, number] => [p.x + side * nx, p.y + side * ny, heightAt(p.x, p.y) - drop];
+    for (const v of [at(a, -1), at(b, -1), at(b, 1), at(a, -1), at(b, 1), at(a, 1)]) {
+      if (onRoad) ink.vertex(...v, clear(color, alpha), Look.Object, MARK_AIR);
+      else ink.vertex(...v, clear(color, alpha), Look.Line);
     }
   }
 }

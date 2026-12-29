@@ -2576,7 +2576,7 @@ bought. The crystals before her are not made weaker, so the first fights are har
 or won with Ultimates.
 
 **The first two quantum epochs end with the boss of World 10.** At the end of the third, and only
-then, the machine's Lab opens behind World 10, with the ten ultraquantum AI guardians in it. They
+then, the last Lab opens behind World 10, with the ten ultraquantum AI guardians in it. They
 are fought one by one, in any order, and each one that falls tells a part of the origin story. When
 all ten are beaten the chamber of the machine opens, and the way into it is the place in the magnet
 where the player's crystal floats in the Lab.
@@ -2584,11 +2584,14 @@ where the player's crystal floats in the Lab.
 **There are two roads, and each keeps its own progress.** Once Epoch 3 is over, a button of the Lab's
 console changes between the original worlds and the ultraquantum ones. What has fallen and what was
 visited on one road waits while the other is walked. The quantum epochs only go forward, so on this
-road Bloch's table has no epochs. With the switch on, the title screen has a button "Begin after
-Epoch 3", which starts a run that stands at the beginning of the edition.
+road Bloch's table has no epochs. While the edition is hidden, the title screen has a button "Begin after
+Epoch 3", which starts a run of its own that stands at the beginning of the edition, with every attack at the
+third level of Feynman and the three small passives of Franklin active, as the simulation counts.
 
 **The AI guardian holds the row it stands on.** A step onto it opens a small panel with one line of the
-guardian and the buttons "Fight!" and "Not yet", and no step leads past it until it is beaten.
+guardian and the buttons "Fight!" and "Not yet", and no step leads past it until it is beaten. After "Not yet"
+the player walks freely, takes the challenge from anywhere on the row, and is asked again the next time they
+come to the row.
 
 **An AI guardian looks like a network**, nodes and links in the shape of the guardian. Once it is beaten,
 the real guardian has its own ultraquantum form everywhere in the game, the usual figure in a quiet
@@ -2684,10 +2687,14 @@ World 10:
 A player ends Epoch 3 with about 42 in each at M.Sc. The tier multiplies these numbers, with 0.46 at B.Sc.,
 1 at M.Sc. and 1.2 at Ph.D. The step up to Ph.D. is half of the one of the original game, since this high
 up who moves first decides a fight. `npm run balance-sim` plays the wild fights of three reference players
-(`scripts/quantum-sim.mjs`). With these numbers the M.Sc. one wins 64% to 93% of them when it arrives in a
-world, and the Ph.D. one 42% to 83%. The same script plays the AI
+(`scripts/quantum-sim.mjs`). With these numbers the M.Sc. one wins 68% to 94% of them when it arrives in a
+world, and the Ph.D. one 71% to 98%. The same script plays the AI
 guardians, the golems and the last Lab. One try is won at M.Sc. in 61% to 100% of the cases on the road and in
 73% to 84% in the Lab, and at Ph.D. in 54% to 100% and 47% to 87%. A guardian takes 5 to 8 rounds.
+A golem falls in 2 to 5 attacks from the second quantum epoch on when the player buys the ultraquantum Ultimate
+before Coherence, which the reference players do later. The third stage of the last fight asks for ten right
+answers in a row, so a player who is right nine times in ten answers about 19 questions there, and now and then
+more than 50.
 
 ### The trial fight
 
@@ -2725,7 +2732,7 @@ with two options, one of the usual ones.
 
 - **In the middle of a world** it has 3 slots. A wrong answer gives it that slot back, and at B.Sc. a third
   of it.
-- **In the machine's Lab** an ultraquantum AI guardian has 5 slots. A wrong answer gives it all of
+- **In the last Lab** an ultraquantum AI guardian has 5 slots. A wrong answer gives it all of
   them back, so the fight is won with five right answers in a row. At B.Sc. it gives back only that slot.
 
 A guardian always asks from the session of its own world, and its attacks are the ones of a material
@@ -2753,10 +2760,26 @@ The end of a won fight is a gift: the network lets go, and its light goes to the
 
 ### The last Lab and the last fight
 
-The Lab behind the last pass opens at the end of the third quantum epoch. The ten AI guardians stand at the
-stations of the Lab, and each tells its origin chapter once when it has fallen. When all ten have fallen, the
-magnet opens, and the last fight begins there. It has three stages, and both lives are full at the start of
-each. A lost fight costs nothing and leads back to the open magnet.
+The Lab behind the last pass opens at the end of the third quantum epoch. It is a land that is walked
+through like a world: an endless Lab, with a winding road from the door in the south to the great ring of the
+magnet in the north, which is seen from the first step on. Its map is always the same.
+
+- **The ten AI guardians** stand in ten places beside the road, each place of its own shape. They are met in
+  any order, and one that stands never closes the way to another. A step beside one opens its challenge, once
+  for each time the player comes near. When it falls it is calm and has its halo, a lamp in its colour is lit
+  on the ring, and it tells its origin chapter, again whenever it is asked.
+- **The magnet** at the end of the road opens when all ten have fallen, so nobody gets there without having
+  met everybody. In Ultraposition Mode it is open from the start. Behind it lies the chamber, a small room
+  with the ones who have fallen around the open magnet, and the last fight begins there.
+- **Seven wild crystals and six clouds** are scattered anew on each visit and never close a way. The place
+  knows all the worlds, so a wild is of any of them and is asked about as in the world it comes from. Its
+  numbers are those of World 10 in the third quantum epoch.
+- **The land is no world.** It has no gate, no visit and no number, and the road that the player came from
+  keeps its map. The tile the player is on is in the save (`UltraquantumProgress.land`). From the own Lab the
+  door leads back to it, also after a reload, until the player leaves by the entrance or goes into a world.
+
+The last fight has three stages, and both lives are full at the start of each. A lost fight costs nothing and
+leads back to the open magnet.
 
 The opponent is always in the state. What a round does to it is healed at the end of the round, unless it is
 at least 8% of its life (`LAST_THRESHOLD`). The type advantage has its own rule in each stage.
@@ -2822,15 +2845,19 @@ physics (`ESSENCES_OF` in `src/ultraquantum/progress.ts`):
 | Full Reflection | Electron, Higgs, Plasmon | the plasma of the electrons reflects, and so does a superconductor below its gap |
 | Elastic Scattering | Chiral, Helical, Anyon | quantum Hall and quantum spin Hall states carry a current without loss |
 
+Only two of the wild crystals of World 10 and the golems of a fractional hybrid behind a portal carry the Anyon.
+When it is the last essence that is missing, the panel says where it is.
+
 **Maelstrom and Cataclysm** are a third Analytic attack and a third Ultimate. They exist in the normal
 and in the ultraquantum form, like the other two of their kind, and are 50% more powerful.
 
-| | Power | The others of its kind | Price for each quasiparticle | In qumatessence |
+| | Power | The others of its kind | Price | In qumatessence |
 |---|---|---|---|---|
 | Maelstrom | 15 | 10 | 10 wild fights of World 4 | 10 000 |
 | Cataclysm | 150 | 100 | 20 wild fights of World 10 | 40 000 |
 
-The wild fights are counted in the first quantum epoch. In the ultraquantum form the two consume the
+Maelstrom is bought once and carries any quasiparticle, and Cataclysm is bought for each quasiparticle, like
+the others of their kind. The wild fights are counted in the first quantum epoch. In the ultraquantum form the two consume the
 same as the others of their kind, and half of it in an ultraquantum crystal.
 
 ### What each guardian offers
@@ -2874,19 +2901,41 @@ The edition has a third mode beside Story and Superposition (§7), called Ultrap
 everything of the edition is open from the start. Superposition Mode stays as §7 describes it, and
 it is like having everything right before the edition.
 
+### Two versions, one run
+
+The title screen has a plate for each version, "Original" and "Ultraquantum", and the player changes
+between them at any time. Both play the same run: qumatessence, attributes, discoveries, guardians and the
+road of the original worlds are the same in both. This is a ruling of the owner, "should be able to switch
+from one to another", and "in original only original features apply".
+
+- **In the original game there is only the original game**: no meter, no ultraquantum state, also not the
+  permanent one, no attack, crystal, ability or essence of the edition, no second road and no portal.
+- **What the edition has for itself waits meanwhile** in the same save, and is there again on the way back:
+  the ultraquantum road with its epoch, the meter, Coherence, upgrades, essences and recipes.
+- Where there is only one of a thing, the choice made last counts. A player who is a Fibonacci hybrid is its
+  parent crystal in the original game, and the hybrid again in the edition, unless another crystal was
+  chosen in between. The same holds for the active cloud, the impurity and what an attack carries.
+- Ultraposition Mode and the trials have saves of their own.
+- "New Game" begins the run anew for both versions.
+
+In the edition itself the original road keeps what the edition adds there: portals, the upgrades and the
+permanent state.
+
 ### While it is hidden
 
-Ctrl+Alt+U on the title screen changes between the original and the extended version, and the word
-`ultraquantum` in the web address (`?ultraquantum`) does the same for a phone or a tablet. Without the switch
-neither the edition nor Ultraposition Mode appears anywhere, also not after Epoch 3 is completed. The
-switch goes away when the edition is published. Four things have to be held by a check until then:
+The two plates come with Ctrl+Alt+U on the title screen, or with the word `ultraquantum` in the web address
+(`?ultraquantum`) for a phone or a tablet. Without them neither the edition nor Ultraposition Mode appears
+anywhere, also not after Epoch 3 is completed. One constant publishes it, `PUBLISHED` in `data/edition.ts`:
+the plates then stand there for every run that has ended Epoch 3, the plates for trials are gone, and the
+version chosen last is kept. Four things have to be held by a check until then:
 
 - the Qumatex, the tables in `docs/` and the guide list no crystal and no attack of the edition, since
   they are made from the same data;
 - the Story menu shows no empty place for a page of the edition;
 - the files of the edition are loaded only with the switch, so the present game starts as fast as
   without it;
-- a test with the switch writes to saves of its own and never touches the save of a player.
+- a run in the save holds nothing of the edition outside of its own field, so the original game reads it
+  whichever version has written it. The run as it was before it first met the edition is kept once beside it.
 
 ### Assumed until the owner says otherwise
 
@@ -2901,7 +2950,7 @@ These points of the plan are readings or proposals, and none of them is a rule y
   ultraquantum attack with the advantage does x9 in total in the first quantum epoch.
 - **The AI guardians.** Damage above what is left in a slot does not go into the next one. The last slot
   asks a question too, and a mistake costs no turn. No question comes twice in one fight, and the
-  material changes from one quantum epoch to the next. A slot in the machine's Lab is the one of the
+  material changes from one quantum epoch to the next. A slot in the last Lab is the one of the
   road times the factor for life in the state. Skłodowska-Curie asks from the pool of the last fight of
   the original game and fights with a hybrid of World 10.
 - **The third stage.** Every attack above the threshold counts the same, and a weaker one is repaired and
@@ -2936,5 +2985,12 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **Ultraposition Mode.** All four attributes are at their maximum and all upgrades are free. All
   ultraquantum worlds and every fight of the last Lab are open, and so are the original worlds. The
   permanent state can be switched on from the start. The mode has its own save.
-- **The switch** is Ctrl+Alt+U on the title screen, with a small sign there that shows which version is on.
-  On a phone or a tablet a word in the web address does the same.
+- **The two versions.** The permanent state and the portals reach the original worlds only while the edition
+  is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent
+  in the other. The stand-in for a Fibonacci hybrid is its parent crystal, and the first crystal of the game
+  where the parent was never met.
+- **The land of the last Lab.** The ten are met in any order and none of them closes the way. It has seven wild
+  crystals of all worlds, each asked about as in its own world, with the strength of World 10 in the third
+  quantum epoch. The door of the player's own Lab leads back to the same tile until the player leaves by the
+  entrance or goes into a world.
+- **The last fight** gives back the meter that the player came with, won or lost.

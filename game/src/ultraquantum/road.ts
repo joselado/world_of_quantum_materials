@@ -2,7 +2,7 @@ import { allRivalsFallen } from '../data/epochs';
 import { MAX_EPOCH } from '../data/balance';
 import { isUltraposition, type Road } from '../data/edition';
 import { persistFromRegistry } from '../data/save';
-import { progressOf } from './progress';
+import { leaveLastLab, progressOf } from './progress';
 import type { QuantumEpoch } from './rules';
 
 // The road through the ten ultraquantum worlds: which road is walked, what has
@@ -20,7 +20,7 @@ export const LAST_QUANTUM_EPOCH: QuantumEpoch = 3;
 
 // The ultraquantum worlds open when the last epoch of the original ones is over.
 export function roadIsOpen(registry: Registry): boolean {
-  return isUltraposition() || progressOf(registry).opened.length > 0 || progressOf(registry).walking || allRivalsFallen(registry, MAX_EPOCH);
+  return isUltraposition() || progressOf(registry).opened.length > 0 || progressOf(registry).told.length > 0 || progressOf(registry).walking || allRivalsFallen(registry, MAX_EPOCH);
 }
 
 const standing = (registry: Registry): Road => ({
@@ -36,8 +36,9 @@ function walk(registry: Registry, road: Road) {
 }
 
 // Changes from one road to the other. What stands in the fields goes to wait, and
-// what waited stands there.
+// what waited stands there. The door of the Lab leads to the new road from then on.
 export function changeRoad(registry: Registry) {
+  leaveLastLab(registry);
   const progress = progressOf(registry);
   const left = standing(registry);
   registry.set('ultraquantum', { ...progress, walking: !progress.walking, away: left });
@@ -68,6 +69,7 @@ export function beginNextQuantumEpoch(registry: Registry): boolean {
 // In Ultraposition Mode every quantum epoch is open, and each begins at World 1 with
 // its guardians and golems standing.
 export function chooseQuantumEpoch(registry: Registry, epoch: QuantumEpoch) {
+  leaveLastLab(registry);
   const progress = progressOf(registry);
   const fresh = { rivalDefeated: {}, visitedWorlds: [] };
   registry.set('ultraquantum', { ...progress, epoch, passed: [], away: progress.walking ? progress.away : fresh });

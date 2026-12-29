@@ -308,9 +308,9 @@ out, and comments and `dev_notes/` keep their dashes.
 `data/edition.ts` imports more than types from the Ultraquantum edition,
 `README.md` and `docs/` do not speak of it, every ordering question has
 three different options, and each world has at least six of them. component-check's
-`edition:` tests hold the rest: the switch, its own save slots, the trial fight,
-what the guardians sell and what it does in a fight, the new attacks with their
-camera, and the fit of every ordering question.
+`edition:` tests hold the rest: the switch, one run for both versions, the trial fight,
+the land of the last Lab with its ways in and out, what the guardians sell and what
+it does in a fight, the new attacks with their camera, and the fit of every ordering question.
 
 Run this after any content addition -- pairs naturally with the
 `add-content` skill's own checklist, and is cheap enough to run reflexively

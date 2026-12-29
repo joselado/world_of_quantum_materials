@@ -83,6 +83,9 @@ export function showChapter(scene: Phaser.Scene, chapter: Pick<Chapter, 'title' 
   const height = top + Math.max(...buttons.map((b) => b.height)) + 14;
   container.addAt(addPanelFrame(scene, CANVAS_W / 2, height / 2, PANEL_W, height, MENU_BORDER), 0);
   container.setY(low ? CANVAS_H - MARGIN - height : Math.max(MARGIN, Math.round((CANVAS_H - height) / 2)));
+  // Its text is laid out in this frame, and its frame painted in the next one.
+  container.setVisible(false);
+  scene.time.delayedCall(0, () => container.setVisible(true));
   text.setAlpha(0);
   title.setAlpha(0);
   scene.tweens.add({ targets: title, alpha: 1, duration: COMES_MS, ease: 'Sine.easeOut' });

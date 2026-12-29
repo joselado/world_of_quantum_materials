@@ -71,6 +71,7 @@ export class Ending extends Phaser.Scene {
     new Orbits(this, { x: CENTRE.x, y: CENTRE.y + 12 }, false, 1.45);
     this.whiteOut(1, 0, DAWN_MS);
     armPressGrace();
+    if (!progressOf(registry).finished) this.paintAhead();
 
     const [before, after] = ANSWER.paragraphs;
     this.time.delayedCall(DAWN_MS, () =>
@@ -86,6 +87,17 @@ export class Ending extends Phaser.Scene {
         )
       )
     );
+  }
+
+  // The golems of the first field, which are most of what it takes to make it.
+  private paintAhead() {
+    const paint = () => paintGolemSheet(this.textures) && this.events.off('update', paint);
+    // After the panel of the answer has come.
+    this.time.delayedCall(DAWN_MS + 500, () => this.events.on('update', paint));
+    this.events.once('shutdown', () => {
+      this.events.off('update', paint);
+      dropGolemSheet(this.textures);
+    });
   }
 
   private light(side: number, crystal: Phaser.GameObjects.Container) {
@@ -212,7 +224,6 @@ export class Ending extends Phaser.Scene {
     land.once('destroy', () => this.textures.exists('ending-field') && this.textures.remove('ending-field'));
 
     while (!paintGolemSheet(this.textures));
-    this.events.once('shutdown', () => dropGolemSheet(this.textures));
     const stand = (o: Phaser.GameObjects.Components.Transform, sway: number, i: number) =>
       this.tweens.add({ targets: o, y: o.y - sway, duration: 1700 + 130 * ((i * 7) % 5), delay: 90 * i, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     // The golems behind, in a wide bow, and the ten before them.

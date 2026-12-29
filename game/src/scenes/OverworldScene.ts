@@ -66,7 +66,7 @@ import { getEpoch, getEpochUnlocked, allRivalsFallen } from '../data/epochs';
 import { guardianFigure } from '../art/guardians/figure';
 import { edition, isUltraposition, onQuantumRoad } from '../data/edition';
 import type { UltraquantumProgress, WorldLight } from '../data/edition';
-import type { Chapter, RoadNotes, WorldLook } from '../ultraquantum';
+import type { Chapter, LabLand, RoadNotes, WorldLook } from '../ultraquantum';
 import { wildHpForWorld, MAX_STAT, DEFAULT_EPOCH, MAX_EPOCH } from '../data/balance';
 import { PASSIVES, PASSIVE_OWNERS, PASSIVE_MAX_SLOTS, allActivePassiveIds, passiveSlotsUsed } from '../data/passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from '../data/passives';
@@ -167,6 +167,10 @@ interface SavedMapState {
   portal?: GridPoint | null;
   // Set for the closed land behind a portal.
   place?: PortalPlace;
+  // Set for the land of the last Lab (src/ultraquantum/labLand.ts) while a fight is
+  // fought there: the one of the ten that is met in it, by its world, and the map that
+  // waits outside.
+  lab?: { fought: number | null; outside?: SavedMapState };
 }
 
 // What the land behind a portal has besides a map (src/ultraquantum/portalLand.ts):
@@ -334,16 +338,18 @@ export const FINAL_WORLD = Math.max(...BUILT_WORLDS);
 // see both call sites' own placement, early in `create()`.
 export function applySuperpositionUnlocks(registry: Phaser.Data.DataManager) {
   if (!registry.get('superpositionMode')) return;
-  registry.set('unlockedMoves', [...PLAYER_MOVE_IDS]);
+  // What is owned beyond these lists, such as an attack of the Ultraquantum edition,
+  // was bought and stays.
+  const owned = (key: string) => (registry.get(key) as string[] | undefined) ?? [];
+  registry.set('unlockedMoves', [...new Set([...PLAYER_MOVE_IDS, ...owned('unlockedMoves')])]);
   const visited = (registry.get('visitedWorlds') as number[]) ?? [];
   registry.set('visitedWorlds', Array.from(new Set([...visited, ...BUILT_WORLDS])));
   // Materialdex entries are a passive discovery log, not a player choice
   // (unlike the seed-only-if-unset picks below), so this is unconditional
   // and re-set every time this grant reapplies.
-  registry.set(
-    'discoveredMaterials',
-    allCrystals().map((material) => ({ name: material.name, type: material.type }))
-  );
+  const all = allCrystals().map((material) => ({ name: material.name, type: material.type }));
+  const met = (registry.get('discoveredMaterials') as DiscoveredMaterial[] | undefined) ?? [];
+  registry.set('discoveredMaterials', [...all, ...met.filter((m) => !all.some((other) => other.name === m.name))]);
   // Kondo's five self-buff moves are all granted above, but only one is
   // ever the active `kondoActiveMove` getBattleMoves actually surfaces --
   // seeded to a random one of the five (not always the same one) so a
@@ -361,7 +367,7 @@ export function applySuperpositionUnlocks(registry: Phaser.Data.DataManager) {
   // battle rather than one random passive with empty slots beside it. Only
   // for an owner with no entry yet: one the player emptied keeps its empty
   // list, a pick like any other.
-  registry.set('passivesUnlocked', Object.keys(PASSIVES));
+  registry.set('passivesUnlocked', [...new Set([...Object.keys(PASSIVES), ...owned('passivesUnlocked')])]);
   const slotsByOwner = { ...((registry.get('passiveSlotsByOwner') as PassiveSlotsByOwner) ?? {}) };
   const activeByOwner = { ...((registry.get('activePassivesByOwner') as ActivePassivesByOwner) ?? {}) };
   for (const owner of PASSIVE_OWNERS) {
@@ -406,7 +412,7 @@ export function applySuperpositionUnlocks(registry: Phaser.Data.DataManager) {
   // separate deliberate pick living in `carriedMoveLevels`, which this
   // never touches, so re-applying the grant on every world entry cannot
   // stamp over a player's own choice to swing a move at a lower tier.
-  const maxedLevels: Partial<Record<string, number>> = {};
+  const maxedLevels: Partial<Record<string, number>> = { ...((registry.get('moveLevels') as Partial<Record<string, number>>) ?? {}) };
   PLAYER_MOVE_IDS.forEach((id) => {
     maxedLevels[id] = 3;
   });
@@ -441,6 +447,8 @@ interface OverworldInitData {
   portal?: string;
   // Enters the land behind the portal of this world, with the golem that waits there.
   into?: { wild: Material; portal: string };
+  // Enters the land of the last Lab.
+  lab?: boolean;
 }
 
 // One refill's survey of the ground it may place on (`surveyRespawnGround`):
@@ -735,6 +743,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // and the look are the ultraquantum ones there (`quantum`), while the run stands on
   // the original road.
   private place: PortalPlace | null = null;
+  // The land of the last Lab, while it is walked, and the map of the road that waits
+  // for the player outside of it.
+  private lab: LabLand | null = null;
+  private labOutside?: SavedMapState;
   private into: OverworldInitData['into'];
   private biome: Biome = getBiome(1);
   // True while a step is under way; stepTarget is the tile the camera is on
@@ -828,6 +840,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private gate: GateView | null = null;
   private reachedGoal = false;
   private reachedMiddle = false;
+  // Whether the AI guardian has made its offer since the player came to its row.
+  // It makes the next one when they come again, so "Not yet" lets go of them.
+  private challenged = false;
   // Public rather than private: read/written directly by the extracted
   // scenes/panels/*.ts guardian-panel modules (Noether/Landau/Kondo/
   // Skłodowska-Curie sell moves and stats for qumatessence), which live outside
@@ -1147,11 +1162,34 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.regenerate = data?.regenerate ?? false;
     this.enterFrom = data?.enterFrom ?? 'start';
     this.afterBattle = data?.afterBattle ?? false;
+    this.challenged = false;
     this.into = data?.into;
-    this.place = this.into ? null : this.placeToResume(data);
-    this.quantum = !!this.into || !!this.place || onQuantumRoad(this.game.registry);
-    this.light = this.into || this.place ? 'own' : this.quantum ? this.roadLight() : null;
+    this.lab = this.labToEnter(data);
+    if (this.lab) this.world = this.lab.world;
+    this.place = this.into || this.lab ? null : this.placeToResume(data);
+    this.quantum = !!this.into || !!this.place || !!this.lab || onQuantumRoad(this.game.registry);
+    this.light = this.lab ? 'lab' : this.into || this.place ? 'own' : this.quantum ? this.roadLight() : null;
     this.cliff = !this.quantum && this.world === FINAL_WORLD && this.isRivalDefeated();
+  }
+
+  // The land of the last Lab, asked for by its door or come back to from a fight in it.
+  // Any other land has the door of the Lab lead to the road again.
+  private labToEnter(data?: OverworldInitData): LabLand | null {
+    const extended = edition();
+    const { registry } = this.game;
+    const outside = registry.get('mapState') as SavedMapState | undefined;
+    if (!extended || (!data?.lab && (data?.regenerate || !outside?.lab))) {
+      extended?.leaveLastLab(registry);
+      return null;
+    }
+    this.labOutside = outside?.lab ? outside.lab.outside : outside;
+    return new extended.LabLand(this, outside?.lab?.fought ?? null);
+  }
+
+  // Whether the land has nothing of a world's road: no gates, no guardian of a world and
+  // no visit.
+  private get apart(): boolean {
+    return !!this.place || !!this.lab;
   }
 
   // The ultraquantum road lies in the morning once the edition has ended.
@@ -1204,7 +1242,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.franklinPage = 0;
     this.blochPreview = null;
     this.blochEpoch = null;
-    this.biome = getBiome(this.world);
+    this.biome = this.lab?.biome ?? getBiome(this.world);
     this.look = (this.light && edition()?.lookOf(this, this.world, this.light)) || null;
 
     const state = this.game.registry;
@@ -1219,7 +1257,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // A create() that restores the map it left is the same visit resumed (a
     // battle just fought, the Lab just visited); anything else is a fresh
     // arrival, laying out a new corridor to walk.
-    const resuming = saved !== undefined && saved.world === this.world && !this.regenerate;
+    const resuming = saved !== undefined && saved.world === this.world && !!saved.lab === !!this.lab && !this.regenerate;
 
     // World 9's rival re-rolls every time the player *arrives* in this world
     // (Hub door, Bloch's teleport, a crossed pass, a debug warp -- every path
@@ -1235,17 +1273,19 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     } else {
       this.generateMap();
     }
-    if (!this.place) this.standPortal(resuming ? saved.portal : undefined);
+    if (!this.apart) this.standPortal(resuming ? saved.portal : undefined);
+    else if (this.lab) this.portal = null;
     else if (resuming) this.portal = saved.portal ?? null;
     this.camPos = { x: this.playerTile.x, y: this.playerTile.y };
 
-    const nextSky = drawSky(this, this.world, this.biome, this.look);
+    const nextSky = this.lab ? null : drawSky(this, this.world, this.biome, this.look);
     // The sky's own life, then what stands past the last row of ground, both
     // behind the ground itself.
     const layer = () => this.look?.layer(this) ?? addFastGraphics(this);
     this.skyGfx = layer();
-    this.horizon = this.endsAtCliff() ? undefined : addHorizon(this, this.world, nextSky, this.look);
-    this.overlookGfx = this.world === FINAL_WORLD ? this.add.graphics() : undefined;
+    this.horizon = this.endsAtCliff() || this.lab ? undefined : addHorizon(this, this.world, nextSky, this.look);
+    this.lab?.raise(this.look);
+    this.overlookGfx = this.world === FINAL_WORLD && !this.lab ? this.add.graphics() : undefined;
     this.overlookDrawnAt = '';
     this.overlookCoast = null;
     this.overlookZone = this.overlookGfx ? this.makeOverlookZone() : undefined;
@@ -1264,12 +1304,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.spawnGuardianSprite();
     this.spawnBossSprite();
     this.spawnGateSprites();
-    music.play(`overworld:${this.world}`);
+    if (this.lab) this.lab.playScore();
+    else music.play(`overworld:${this.world}`);
 
     this.qumatessence = (state.get('qumatessence') as number) || 0;
     this.playerMaterial = getPlayerMaterial(state);
     this.shopTab = 'moves';
-    this.recordVisit();
+    if (!this.lab) this.recordVisit();
 
     // Corner HUD block, top left: the world name, and under it the
     // qumatessence counter, one column of plates at the same margin. A long
@@ -1285,7 +1326,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // one-time tip/replayable recap alone.
     const name = worldName(this.world);
     const worldLabel = this.add
-      .text(8, 8, this.place ? say('Behind the portal, {world}', { world: name }) : say('World {n}, {world}', { n: this.world, world: name }), {
+      .text(8, 8, this.lab ? 'The Lab' : this.place ? say('Behind the portal, {world}', { world: name }) : say('World {n}, {world}', { n: this.world, world: name }), {
         fontSize: fontPx(this, 16),
         fontStyle: 'bold',
         color: '#ffffff',
@@ -1300,7 +1341,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // apart.
     const hudLabels = [worldLabel];
     if (this.quantum || getEpochUnlocked(this.game.registry) > DEFAULT_EPOCH) {
-      const line = this.quantum
+      const line = this.lab
+        ? this.lab.countLine()
+        : this.quantum
         ? say('Quantum epoch {n} of {of}', { n: (this.game.registry.get('ultraquantum') as UltraquantumProgress).epoch, of: MAX_EPOCH })
         : say('Epoch {n} of {of}', { n: getEpoch(this.game.registry), of: MAX_EPOCH });
       const epochLabel = this.add
@@ -1320,7 +1363,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // the rival's name hangs over its head not far below.
     const hudBottom = Math.max(...[...hudLabels, this.tokenText].map((label) => label.y + label.height));
     this.goalText = this.add
-      .text(CANVAS_W / 2, hudBottom + 6, (this.quantum ? edition()?.goalLine(this.world, this.isRivalDefeated()) : worldGoalTextFor(this.world, this.isRivalDefeated())) ?? 'You reached the far edge of this world!', {
+      .text(CANVAS_W / 2, hudBottom + 6, this.lab?.gateLine() ?? (this.quantum ? edition()?.goalLine(this.world, this.isRivalDefeated()) : worldGoalTextFor(this.world, this.isRivalDefeated())) ?? 'You reached the far edge of this world!', {
         fontSize: `${Math.round(14 * Math.min(fontScale(this), 1.5))}px`,
         color: '#ffffff',
         backgroundColor: HUD_PLATE,
@@ -1337,7 +1380,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // is reading it in, and it grows into a target a finger can hit.
     const touchOn = this.touchControlsOn();
     const labHint = this.add
-      .text(CANVAS_W - 8, CANVAS_H - 8, touchOn ? 'Tap here for the Lab' : 'Press Enter to go to the Lab', {
+      .text(CANVAS_W - 8, CANVAS_H - 8, this.lab ? (touchOn ? 'Tap here for your own Lab' : 'Press Enter to go to your own Lab') : touchOn ? 'Tap here for the Lab' : 'Press Enter to go to the Lab', {
         fontSize: fontPx(this, 12),
         color: ON_BUTTON,
         backgroundColor: HUD_PLATE,
@@ -1423,7 +1466,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.player.setDepth(PLAYER_DEPTH);
     this.idleBob();
     this.buildMirrorGhost();
-    this.roadNotes = this.quantum && !this.place ? edition()?.layRoadNotes(this, this.world) : undefined;
+    this.roadNotes = this.quantum && !this.apart ? edition()?.layRoadNotes(this, this.world) : undefined;
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     // macOS sends no keyup for a key let go while Cmd is down, which would
@@ -1488,7 +1531,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const extended = this.quantum ? edition() : null;
     // Back from a portal with a part of a recipe.
     const parts = this.place && this.afterBattle ? edition()?.partToRead(this.game.registry) : undefined;
-    if (this.place) {
+    if (this.lab) {
+      this.showChapters(this.lab.news(), finishEntry);
+    } else if (this.place) {
       this.showChapters(parts ?? [], finishEntry);
     } else if (extended) {
       this.showChapters(extended.entryChapters(this.game.registry, this.world), finishEntry);
@@ -1665,6 +1710,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.reachedGoal = false;
     this.reachedMiddle = false;
     if (this.into) return this.generatePlace(this.into);
+    if (this.lab) return this.generateLab(this.lab);
 
     // How big this world is, read fresh from the Settings station's knob
     // (like the encounter density below it) and applied to the grid before
@@ -1846,7 +1892,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.tokenSprites = [];
   }
 
-  private saveMapState() {
+  private saveMapState(fought: number | null = null) {
     const saved: SavedMapState = {
       world: this.world,
       playerTile: { ...this.playerTile },
@@ -1866,6 +1912,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       tokenTarget: this.tokenTarget,
       portal: this.portal,
       place: this.place ?? undefined,
+      lab: this.lab ? { fought, outside: this.labOutside } : undefined,
     };
     this.game.registry.set('mapState', saved);
   }
@@ -1900,7 +1947,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.saveMapState();
     // The Lab's door leads back to the portal, and not behind it.
     if (this.place) this.game.registry.set('mapState', this.place.outside);
+    this.leaveLab();
     this.leaveTo('Hub');
+  }
+
+  // The last Lab keeps the tile the player is on in the save, and gives the map of the
+  // road back to its door.
+  private leaveLab() {
+    if (!this.lab) return;
+    this.lab.stay(this.playerTile);
+    if (this.labOutside) this.game.registry.set('mapState', this.labOutside);
+    else this.game.registry.remove('mapState');
   }
 
   private leaveTo(scene: string, data?: object) {
@@ -1932,6 +1989,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.drawWorld();
     this.updateWorldSprites(this.crystalSprites);
     this.updateWorldSprites(this.tokenSprites);
+    this.bringLabFigures();
     this.updateWorldSprites(this.guardianSprites, DRAW_DISTANCE_TILES);
     this.bringBoss(true);
     this.bossSight = Math.min(this.golemClear() ? DRAW_DISTANCE_TILES : 0, this.bossSight + this.game.loop.delta * BOSS_CLEARS);
@@ -1961,7 +2019,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Whether the AI guardian of an ultraquantum world still holds the road.
   private guardianHolds(): boolean {
-    return this.quantum && !this.place && !!edition()?.guardianStands(this.game.registry, this.world);
+    return this.quantum && !this.apart && !!edition()?.guardianStands(this.game.registry, this.world);
   }
 
   // Whether the tile one step that way is ground the player may stand on.
@@ -1969,6 +2027,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const nx = this.playerTile.x + dx;
     const ny = this.playerTile.y + dy;
     if (!this.walkable[ny]?.[nx]) return false;
+    if (this.lab) return !this.lab.blocks(nx, ny);
     // The rival physically holds the throat while it lives, so the throat
     // row is not walkable while it does. This is the state signal made
     // literal -- the way is barred by the thing barring it. An AI guardian
@@ -2076,6 +2135,31 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.saveMapState();
   }
 
+  // The land of the last Lab. Its map is always the same, and its crystals and clouds are
+  // new on each visit.
+  private generateLab(lab: LabLand) {
+    const { walkable, start, gate } = lab.map;
+    setActiveGridDims(walkable[0].length, walkable.length);
+    this.mapScale = scaleOfGrid(gridH());
+    this.walkable = walkable;
+    this.startTile = start;
+    this.playerTile = lab.place();
+    this.midTile = gate;
+    this.goalTile = gate;
+    this.routeGround = reachableGround(walkable, gridW(), gridH(), start);
+    this.detour = this.routeGround;
+    const empty = <T>(of: T): T[][] => walkable.map((row) => row.map(() => of));
+    [this.regionColor, this.biomeOverride, this.featureCores, this.flowerMap] = [empty(null), empty(null), [], empty(false)];
+    [this.tokenTiles, this.encounterTiles] = [empty(0), empty<Material | null>(null)];
+    const pool = this.wildPool();
+    const { wilds, tokens } = lab.scatter();
+    for (const { x, y } of wilds) this.encounterTiles[y][x] = Phaser.Utils.Array.GetRandom(pool);
+    for (const { x, y } of tokens) this.tokenTiles[y][x] = pickTokenValue(this.world);
+    [this.wildTarget, this.tokenTarget] = [wilds.length, tokens.length];
+    this.crystalSprites = [];
+    this.tokenSprites = [];
+  }
+
   // The land the player comes back to from a fight in it. A golem that was beaten is
   // gone from it, and one that won leaves the player at the portal on the original road.
   private placeToResume(data?: OverworldInitData): PortalPlace | null {
@@ -2148,6 +2232,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The wilds of this world, with the crystal that only the ultraquantum road has.
   private wildPool(): Material[] {
+    if (this.lab) return this.lab.pool();
     return [...getWildPool(this.world), ...((this.quantum && edition()?.wildsOf(this.world)) || [])];
   }
 
@@ -2160,6 +2245,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.roadNotes?.step(this.isRivalDefeated() ? Infinity : y - this.goalTile.y);
     this.maybeTriggerEncounter(x, y);
     this.maybeCollectToken(x, y);
+    if (this.lab) {
+      this.lab.stay({ x, y }, false);
+      if (!this.dialogueActive) this.lab.arrive({ x, y }, this.fightInLab);
+      return;
+    }
     this.maybeReachMiddle(x, y);
     this.maybeReachGoal(x, y);
   }
@@ -2191,7 +2281,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (!this.terrainPlanCache) {
       this.planSource = this.terrainSource();
       this.terrainPlanCache = buildTerrainPlan(this.planSource);
-      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, neighboursOf(this.world, this.endsAtCliff()), reliefSeed(this.walkable, this.world)) : null;
+      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, this.lab?.country.neighbours ?? neighboursOf(this.world, this.endsAtCliff()), reliefSeed(this.walkable, this.world)) : null;
     }
     return this.terrainPlanCache;
   }
@@ -2214,8 +2304,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       midTile: this.midTile,
       biome: this.biome,
       endsAtCliff: this.endsAtCliff(),
-      closed: !!this.place,
-      next: this.place ? null : (BIOMES[this.world + 1] ?? null),
+      closed: this.apart,
+      marks: this.lab?.marks,
+      next: this.apart ? null : (BIOMES[this.world + 1] ?? null),
     };
   }
 
@@ -2235,7 +2326,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       camX: this.camPos.x,
       camY: this.camPos.y,
       biome: this.biome,
-      world: this.world,
+      world: this.lab?.country.number ?? this.world,
       midTile: this.midTile,
       playerColor: this.playerMaterial.color,
       now: this.time.now,
@@ -2279,7 +2370,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private drawWorld() {
     this.gate = this.gateView();
     const entrance = this.entranceRow();
-    this.routeAhead = this.place ? 0 : routeShare(this.camPos.y, entrance, this.goalTile.y);
+    this.routeAhead = this.apart ? 0 : routeShare(this.camPos.y, entrance, this.goalTile.y);
     this.hazeBlend = forwardHazeBlend(this.world, this.routeAhead);
     this.hazeCache.clear();
     this.look?.follow({ ahead: this.routeAhead, hazeBlend: this.hazeBlend, camX: this.camPos.x, camY: this.camPos.y, now: this.time.now });
@@ -2293,7 +2384,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       air: this.look?.air ?? skylineAir(view),
       now: view.now,
     });
-    drawSkyLife(this.skyGfx, view);
+    if (this.lab) this.lab.follow(view.camX, view.camY, view.now, this.crystalSprites);
+    else drawSkyLife(this.skyGfx, view);
     drawTerrain(view);
     this.drawOverlookLayer(view);
     this.placeMirrorGhost(view);
@@ -2554,7 +2646,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Whether a wild on this tile leaves the player a way past it and the wilds
   // already standing.
   private leavesWayOpen(tile: GridPoint): boolean {
-    return keepsWayOpen(this.walkable, (x, y) => this.encounterTiles[y][x] !== null, tile);
+    return keepsWayOpen(this.walkable, (x, y) => this.encounterTiles[y][x] !== null || !!this.lab?.blocks(x, y), tile);
   }
 
   // Qumatessence condenses again, valued by the same per-world tier window as
@@ -2616,6 +2708,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // placed on one of them, at generation or on a respawn, so the thing
   // standing there is the only thing standing there.
   private landmarkKeys(): Set<string> {
+    if (this.lab) return this.lab.kept;
     return new Set([this.startTile, this.goalTile, this.midTile, this.portal].flatMap((p) => (p ? [`${p.x},${p.y}`] : [])));
   }
 
@@ -2639,8 +2732,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // they scroll and fade with the rest of the world for free.
   private spawnGuardianSprite() {
     this.guardianSprites = [];
+    this.bringLabFigures(true);
     const guardian = OverworldScene.WORLD_GUARDIANS[this.world];
-    if (!guardian || this.place) return;
+    if (!guardian || this.apart) return;
 
     const tile = guardian.tile === 'start' ? this.startTile : guardian.tile === 'middle' ? this.midTile : this.goalTile;
     // The light that falls on the top of the hill.
@@ -2666,6 +2760,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // its avatar builder), so like a qumatessence cloud it hovers over its
     // tile's ground point instead of planting a contact on it.
     this.guardianSprites.push({ x: tile.x, y: tile.y, size: GUARDIAN_SCALE * 38, foot: GUARDIAN_SCALE * 24, container: avatar, label, seed: Math.random() * Math.PI * 2 });
+  }
+
+  // The ten of the last Lab are built as the player comes near them, one in a frame.
+  private bringLabFigures(atOnce = false) {
+    for (const figure of this.lab?.comeNear(this.camPos, atOnce) ?? []) {
+      if (!figure.still) figure.container.setDepth(20);
+      figure.label?.setDepth(22);
+      this.guardianSprites.push(figure);
+    }
   }
 
   // World 9's rival golem has no fixed type --
@@ -2701,6 +2804,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.bossSprites = [];
     this.bossDue = null;
     this.bossSight = DRAW_DISTANCE_TILES;
+    if (this.lab) return;
     if (this.place) {
       const { golem, wild, hybrid } = this.place;
       if (!golem) return;
@@ -2803,6 +2907,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         return;
       }
     }
+
+    if (this.lab) return;
 
     // Drawn one row north of startTile itself (still walkable -- the start
     // mouth's own throat row is centred on startTile.x, world/generators/
@@ -2969,7 +3075,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // same question with the answers in the same places instead of rerolling
   // both on every arrow press.
   private showEncounter(material: Material) {
-    const question = getWorldQuestion(this.world, material.name);
+    const question = this.lab ? this.lab.questionFor(material.name) : getWorldQuestion(this.world, material.name);
     const options = question
       ? Phaser.Utils.Array.Shuffle([
           { text: question.correct, correct: true },
@@ -3242,7 +3348,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Where the fight takes place. Every battle is entered through startBattle
   // below, rivals included, so this is the one place the arena is told of it.
   private battlePlace(): ArenaPlace {
-    return { source: this.terrainSource(), at: { ...this.playerTile }, goal: this.goalTile, entrance: this.entranceRow() };
+    return { source: this.terrainSource(), at: { ...this.playerTile }, goal: this.goalTile, entrance: this.entranceRow(), country: this.lab?.country };
   }
 
   // The row the walk through this world begins on.
@@ -3269,11 +3375,24 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         ultraquantum: this.quantum || !!portal,
         light: this.light,
         portal,
+        epoch: this.lab?.epoch,
         guardian: guardian ? 'road' : undefined,
         place: this.battlePlace(),
       });
     });
   }
+
+  // One of the ten, which has numbers of its own. The fight begins at full life, whatever
+  // world the last one was of.
+  private fightInLab = (world: number) => {
+    const { lab } = this;
+    if (!lab) return;
+    this.closeDialogue();
+    this.saveMapState(world);
+    lab.stay(this.playerTile);
+    this.game.registry.set('playerHp', 0);
+    this.leaveTo('Battle', { wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', place: this.battlePlace() });
+  };
 
   // Closes whatever dialogue panel is open (wild encounter, the rival gate,
   // or Noether's shop) and lets the player carry on -- no scene change
@@ -3348,16 +3467,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // consumers that show something *of* it (the aperture, the seam, the haze)
   // each read `open` themselves.
   private gateView(): GateView {
-    const open = this.isRivalDefeated() || !!this.place;
+    const open = this.isRivalDefeated() || this.apart;
     return {
       row: this.goalTile.y,
       lane: this.goalTile.x - this.camPos.x,
       halfTiles: PASS_HALF_WIDTH + 0.5,
       open,
       reveal: passReveal(open, this.camPos.y, this.goalTile.y),
-      intoLight: this.quantum && !this.place && open && this.world === FINAL_WORLD,
+      intoLight: this.quantum && !this.apart && open && this.world === FINAL_WORLD,
       // The last ultraquantum road runs on behind its pass.
-      next: this.place ? null : (BIOMES[this.world + 1] ?? (this.quantum ? this.biome : null)),
+      next: this.apart ? null : (BIOMES[this.world + 1] ?? (this.quantum ? this.biome : null)),
     };
   }
 
@@ -3372,6 +3491,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private gateAtPlayer(): 'forward' | 'backward' | 'golem' | null {
     if (this.place) return this.atGolem() ? 'golem' : null;
     const { x, y } = this.playerTile;
+    if (this.lab && !this.lab.open && y <= this.goalTile.y + 1) return null;
     if ((y === this.goalTile.y || y === this.goalTile.y + 1) && Math.abs(x - this.goalTile.x) <= PASS_HALF_WIDTH) return 'forward';
     // The way back is offered on the start tile and all along the road that
     // runs on behind it (world/generators/shared.ts's carryEntryRoad).
@@ -3434,6 +3554,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem'): string {
     const press = this.touchPad ? 'Tap here' : 'Press Space';
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
+    if (this.lab) return gate === 'backward' ? say('{press} to leave this Lab', { press }) : say('{press} to go into the magnet', { press });
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
@@ -3449,11 +3570,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // the avatar and the player are plainly together on screen. Only after they
   // have been met -- the first meeting is the walk onto their row
   // (maybeReachMiddle/maybeAutoOpenMiddleDialogue), which is the introduction,
-  // and this is the way back to someone already introduced.
+  // and this is the way back to someone already introduced. An AI guardian holds
+  // its whole row, and takes the challenge from anywhere on it.
   private guardianAtPlayer(): GuardianDef | null {
     const guardian = OverworldScene.WORLD_GUARDIANS[this.world];
-    if (!guardian || this.place) return null;
+    if (!guardian || this.apart) return null;
     const met = (this.game.registry.get('metGuardians') as string[]) ?? [];
+    if (this.guardianHolds() && this.playerTile.y === this.midTile.y) return guardian;
     if (!met.includes(guardian.id) && !this.guardianHolds()) return null;
     const tile = guardian.tile === 'start' ? this.startTile : guardian.tile === 'middle' ? this.midTile : this.goalTile;
     if (!tile) return null;
@@ -3465,7 +3588,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // screen. A pass offer wins if both are somehow live at once, so the two
   // plates can never stack in the one spot they share.
   private updateGuardianPrompt() {
-    const guardian = this.dialogueActive || this.moving || this.leaving || this.gateAtPlayer() ? null : this.guardianAtPlayer();
+    const free = !this.dialogueActive && !this.moving && !this.leaving;
+    const one = free && this.lab ? this.lab.guardianAt(this.playerTile) : null;
+    if (one !== null) return this.showPrompt(this.guardianPrompt, this.lab!.prompt(one, this.touchPad ? 'Tap here' : 'Press Space'));
+    const guardian = !free || this.gateAtPlayer() ? null : this.guardianAtPlayer();
     if (!guardian) {
       this.hidePrompt(this.guardianPrompt);
       return;
@@ -3478,6 +3604,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // beside the automatic one that fires on first reaching their row.
   private talkToGuardian() {
     if (this.dialogueActive || this.moving) return;
+    const one = this.lab?.guardianAt(this.playerTile) ?? null;
+    if (one !== null) {
+      this.hidePrompt(this.guardianPrompt);
+      return this.lab!.meet(one, this.fightInLab);
+    }
     const guardian = this.guardianAtPlayer();
     if (!guardian) return;
     this.hidePrompt(this.guardianPrompt);
@@ -3508,6 +3639,19 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (gate === 'golem') {
       const { wild, hybrid } = this.place!;
       this.startBattle(wild, 1, true, false, hybrid);
+      return;
+    }
+    if (this.lab) {
+      // Whoever leaves by the door finds the road behind the one of the own Lab again.
+      if (gate === 'backward') {
+        this.returnToHub();
+        edition()?.leaveLastLab(this.game.registry);
+        return;
+      }
+      this.closeDialogue();
+      this.leaveLab();
+      this.leaving = true;
+      edition()?.openChamber(this);
       return;
     }
     if (gate === 'backward') {
@@ -3565,6 +3709,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private openGuardian(guardian: GuardianDef) {
     const extended = this.quantum ? edition() : null;
     if (extended && this.guardianHolds()) {
+      this.challenged = true;
       extended.showChallenge(this, this.world, undefined, () => this.startBattle(this.guardianMaterial(), 1, false, true));
       return;
     }
@@ -4454,14 +4599,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // a *missed* introduction (maybeReachMiddle, closeDialogue): the retries
   // fire on every step onto the row and every panel close, so without it an
   // already-introduced guardian's panel would pop open again each time the
-  // player crossed their row.
+  // player crossed their row. An AI guardian that still holds the road makes its
+  // offer once each time the player comes to its row (`challenged`).
   private maybeAutoOpenMiddleDialogue(onlyIfUnmet = false) {
     if (!this.reachedMiddle || this.dialogueActive) return;
-    if (this.playerTile.y !== this.midTile.y || this.place) return;
+    if (this.playerTile.y !== this.midTile.y || this.apart) return;
     const guardian = OverworldScene.WORLD_GUARDIANS[this.world];
     if (!guardian || guardian.tile !== 'middle') return;
     const met = (this.game.registry.get('metGuardians') as string[]) ?? [];
-    if (onlyIfUnmet && !this.guardianHolds() && met.includes(guardian.id)) return;
+    if (this.guardianHolds() ? this.challenged : onlyIfUnmet && met.includes(guardian.id)) return;
     this.openGuardian(guardian);
   }
 
@@ -4539,8 +4685,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // them standing there unmeetable, with no walk-up prompt (guardianAtPlayer
   // needs the same record) and an empty slot in the Lab's gallery.
   private maybeReachMiddle(_x: number, y: number) {
-    if (y !== this.midTile.y) return;
-    if (this.place) return;
+    if (y !== this.midTile.y) {
+      this.challenged = false;
+      return;
+    }
+    if (this.apart) return;
     if (!this.reachedMiddle) {
       this.reachedMiddle = true;
       this.saveMapState();

@@ -41,6 +41,14 @@ export function changeProgress(registry: Registry, change: Partial<UltraquantumP
   persistFromRegistry(registry);
 }
 
+// Whether the door of the player's own Lab leads back into the land of the last one,
+// and what makes it lead to the road again.
+export const isInLastLab = (registry: Pick<Registry, 'get'>) => !!progressOf(registry).land?.inside;
+export function leaveLastLab(registry: Registry) {
+  const { land } = progressOf(registry);
+  if (land?.inside) changeProgress(registry, { land: { ...land, inside: false } });
+}
+
 export function kindOf(moveId: string): AttackKind {
   return ANALYTIC_MOVE_IDS.includes(moveId) ? 'analytic' : ULTIMATE_MOVE_IDS.includes(moveId) ? 'ultimate' : 'basic';
 }

@@ -90,7 +90,8 @@ interface Landform {
 const LEVEL: Landform = { swell: 0, swellTiles: 40, hills: 0, hillTiles: 12, hollow: 0, ridge: 0, reach: 10, terrace: 0, dunes: 0, shore: 0, high: null, highAt: 1 };
 
 const LANDFORMS: Record<WallTheme, Landform> = {
-  rock: { ...LEVEL, swell: 0.6, hills: 2.5, hollow: 0.3 },
+  // The floor of the last Lab: broad levels, one step over the other.
+  rock: { ...LEVEL, swell: 0.55, swellTiles: 40, hills: 3, hillTiles: 16, reach: 14, terrace: 0.9 },
   // Wooded hills with a valley between them.
   forest: { ...LEVEL, swell: 0.9, swellTiles: 34, hills: 3.4, hillTiles: 11, hollow: 0.35, reach: 11, dunes: 0.25 },
   // One broad, slow slope under the open ground, since a lattice has to be seen as

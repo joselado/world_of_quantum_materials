@@ -1,15 +1,13 @@
 import Phaser from 'phaser';
 import { music } from '../audio/music';
-import { isUltraposition } from '../data/edition';
 import { playGuardianChime } from '../audio/sfx';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { LabRoom, RING, STAGE } from '../art/labRoom';
 import { makeCrystal } from '../art/crystals';
 import { seededRandom } from '../art/colors';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
-import { getPlayerDopantLook, getPlayerMaterial, getWildPool } from '../data/materials';
+import { getPlayerDopantLook, getPlayerMaterial } from '../data/materials';
 import { HubScene } from '../scenes/HubScene';
-import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { addPainting } from '../scenes/overworld/farLand';
 import { addScrim, SCRIM_DEPTH } from '../scenes/panels/scrim';
 import { changeScene } from '../ui/sceneChange';
@@ -21,20 +19,18 @@ import { MENU_BORDER, ON_BUTTON, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, STORY_L
 import { fingerHeight, forFinger } from '../ui/touch';
 import { addPanelFrame } from '../ui/waveFrame';
 import { guardianOf, makeAiGuardian } from './aiGuardian';
-import { showChallenge } from './challengePanel';
 import { showChapter, tellChapters } from './chapterPanel';
-import { startLastFight } from './lab';
+import { openLastLab, startLastFight } from './lab';
 import { changeProgress, progressOf } from './progress';
-import { LAB_SLOTS } from './rules';
 import { LAB_SCORE } from './scores';
-import { BEFORE_FIGHT, CHAMBER, LAST_LAB, ORIGIN, markTold, wasTold, type Chapter } from './story';
+import { BEFORE_FIGHT, CHAMBER, ORIGIN, wasTold, type Chapter } from './story';
 import { addHalo } from './whirl';
 
-// The Lab behind the last pass. It is the room of HubScene with a few things that
-// are not the same: nothing floats in the magnet, a thin line of frost runs over
-// the floor to it, the signal on the screen rings and does not decay, and the light
-// is white and violet. The ten AI guardians stand at the places of the ten. When
-// all of them have fallen the magnet opens, and it stays open.
+// The chamber in the magnet at the end of the last Lab (labLand.ts). It is the room of
+// HubScene with a few things that are not the same: nothing floats in the magnet, a
+// thin line of frost runs over the floor to it, the signal on the screen rings and does
+// not decay, and the light is white and violet. The ones of the ten who have fallen
+// stand calm around it, at the places of the ten, and the magnet is open.
 
 export const LAST_LAB_KEY = 'LastLab';
 const LIGHT = 0xc9b4ff;
@@ -60,7 +56,6 @@ export class LastLab extends Phaser.Scene {
   dialogueActive = false;
   private panel?: Phaser.GameObjects.Container;
   private scrim?: Phaser.GameObjects.Rectangle;
-  private figures = new Map<number, Phaser.GameObjects.Container>();
   private busy = false;
   private doors: Phaser.GameObjects.GameObject[] = [];
 
@@ -78,19 +73,17 @@ export class LastLab extends Phaser.Scene {
     }
   }
 
-  // `afterBattle` with the world of the guardian that was fought.
-  create(data: { world?: number; afterBattle?: boolean } = {}) {
+  create() {
     this.panel = undefined;
     this.scrim = undefined;
     this.dialogueActive = false;
     this.busy = false;
-    this.figures = new Map();
     this.doors = [];
     music.play(LAB_SCORE);
     ensureFxTextures(this);
     new LabRoom(this, LIGHT, ringsOn);
-    // The room is lighter than the other one, and lighter still with the magnet open.
-    this.add.image(CANVAS_W / 2, RING.y + 20, FX_TEX.glow).setDisplaySize(1500, 900).setTint(LIGHT).setBlendMode(Phaser.BlendModes.ADD).setAlpha(this.isOpen() ? 0.42 : 0.26);
+    // The room is lighter than the other one.
+    this.add.image(CANVAS_W / 2, RING.y + 20, FX_TEX.glow).setDisplaySize(1500, 900).setTint(LIGHT).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.42);
     this.paintFrost();
     const { fallen, finished } = progressOf(this.game.registry);
     this.add.text(CANVAS_W / 2, 30, 'The Lab', { fontSize: fontPx(this, 18), fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
@@ -98,23 +91,17 @@ export class LastLab extends Phaser.Scene {
       .text(
         CANVAS_W / 2,
         62,
-        finished ? 'It is quiet, and everybody is awake.' : this.isOpen() ? 'The magnet is open. There is a place in it, just as large as you.' : fallen.length ? 'The ones who have told their piece of the first night are calm.' : 'The same floor, the same cold light, the same hum.',
+        finished ? 'It is quiet, and everybody is awake.' : 'The magnet is open. There is a place in it, just as large as you.',
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#e2dcff', align: 'center', wordWrap: { width: 420 } }
       )
       .setOrigin(0.5, 0);
     for (let px = parseFloat(String(line.style.fontSize)); px > 12 && line.y + line.height > RING.y - RING.r - RING.w; px--) line.setFontSize(px - 1);
-    if (this.isOpen()) this.openMagnet();
+    this.openMagnet();
     if (finished) this.crystal().setPosition(CANVAS_W / 2, CRYSTAL_Y);
     this.addDoors();
-    TEN.forEach((world, i) => this.time.delayedCall(200 + i * ONE_BY_ONE_MS, () => this.stand(world)));
+    TEN.filter((world) => fallen.includes(world)).forEach((world, i) => this.time.delayedCall(200 + i * ONE_BY_ONE_MS, () => this.stand(world)));
     installFullscreenKey(this);
     armPressGrace(SCENE_GRACE_MS);
-
-    const news: Chapter[] = [];
-    if (!wasTold(this.game.registry, LAST_LAB.id)) news.push(LAST_LAB);
-    if (data.afterBattle && data.world && fallen.includes(data.world)) news.push(ORIGIN[data.world]);
-    const untold = news.filter((c) => !wasTold(this.game.registry, c.id));
-    if (untold.length) this.time.delayedCall(700, () => this.tell(untold, () => {}));
   }
 
   // --- What the panels ask for -------------------------------------------------
@@ -140,11 +127,6 @@ export class LastLab extends Phaser.Scene {
   }
 
   // --- The room ----------------------------------------------------------------
-
-  private isOpen(): boolean {
-    const { fallen, met, finished } = progressOf(this.game.registry);
-    return isUltraposition() || finished || met || TEN.every((world) => fallen.includes(world));
-  }
 
   // The frost lies on the floor from the door, in front of the picture, to the
   // stage of the magnet: a thin bright line with needles of ice along it.
@@ -189,7 +171,7 @@ export class LastLab extends Phaser.Scene {
     }).setAlpha(0.9);
   }
 
-  // The magnet once it is open: light stands in it, and rings of it go out slowly.
+  // Light stands in the magnet, and rings of it go out slowly.
   private openMagnet() {
     const { ADD } = Phaser.BlendModes;
     const heart = this.add.image(RING.x, RING.y, FX_TEX.glow).setDisplaySize(330, 330).setTint(LIGHT).setBlendMode(ADD).setAlpha(0.75);
@@ -204,31 +186,24 @@ export class LastLab extends Phaser.Scene {
     press.on('pointerdown', () => this.pressed(() => this.enterChamber()));
   }
 
-  // One of the ten at its place: the figure, its name and the plate that is pressed.
+  // One of the ten at its place, calm: the figure, its name and the plate that is pressed.
   private stand(world: number) {
-    const { registry } = this.game;
     const { x, y, labelRoom } = HubScene.guardianSlot(world);
-    const calm = progressOf(registry).fallen.includes(world);
     const figure = makeAiGuardian(this, world, AVATAR_SCALE).setPosition(x, y + FLOAT / 2).setAlpha(0);
     const { shortName, labelColor } = guardianOf(world);
     const colour = Phaser.Display.Color.HexStringToColor(labelColor).color;
-    if (calm) {
-      figure.addAt(this.add.image(0, 0, FX_TEX.glow).setDisplaySize(104, 104).setTint(colour).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5), 0);
-      addHalo(this, figure, colour, AVATAR_SCALE);
-    }
-    this.figures.set(world, figure);
-    const depth = this.panel ? 0 : figure.depth;
-    figure.setDepth(depth);
-    this.tweens.add({ targets: figure, alpha: calm ? 1 : 0.8, duration: 700, ease: 'Sine.easeOut' });
+    figure.addAt(this.add.image(0, 0, FX_TEX.glow).setDisplaySize(104, 104).setTint(colour).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5), 0);
+    addHalo(this, figure, colour, AVATAR_SCALE);
+    this.tweens.add({ targets: figure, alpha: 1, duration: 700, ease: 'Sine.easeOut' });
     this.tweens.add({ targets: figure, y: y - FLOAT / 2, duration: 2300 + 170 * world, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const label = this.add.text(x, y + SLOT.label, shortName, { fontSize: fontPx(this, 9), color: calm ? labelColor : '#c3cdf0' }).setOrigin(0.5, 0);
+    const label = this.add.text(x, y + SLOT.label, shortName, { fontSize: fontPx(this, 9), color: labelColor }).setOrigin(0.5, 0);
     for (let px = Math.round(9 * fontScale(this)); label.width > labelRoom && px > 9; px--) label.setFontSize(`${px - 1}px`);
     const plate = this.add.rectangle(x, y + SLOT.drop, SLOT.w, SLOT.h, LIGHT, REST_ALPHA).setInteractive({ useHandCursor: true });
     // For the check scripts, which find a button by its text.
     (plate as unknown as { text: string }).text = shortName;
     plate.on('pointerover', () => !this.panel && plate.setFillStyle(LIGHT, 0.14));
     plate.on('pointerout', () => plate.setFillStyle(LIGHT, REST_ALPHA));
-    plate.on('pointerdown', () => this.pressed(() => this.meet(world)));
+    plate.on('pointerdown', () => this.pressed(() => this.talk(world)));
   }
 
   private pressed(act: () => void) {
@@ -237,31 +212,10 @@ export class LastLab extends Phaser.Scene {
     armPressGrace();
   }
 
-  // One that stands is fought, and one that has fallen tells its piece again. After
-  // the ending it can be met once more.
-  private meet(world: number) {
-    const { registry } = this.game;
+  // One of the ten tells its piece again.
+  private talk(world: number) {
     playGuardianChime();
-    const { fallen, finished } = progressOf(registry);
-    if (!fallen.includes(world)) {
-      showChallenge(this as unknown as GuardianPanelHost, world, LAB_SLOTS, () => this.fight(world));
-      return;
-    }
-    const again = () => {
-      this.dialogueContainer = undefined;
-      changeProgress(registry, { fallen: progressOf(registry).fallen.filter((w) => w !== world) });
-      this.scene.restart({});
-    };
-    markTold(registry, ORIGIN[world].id);
-    showChapter(this, ORIGIN[world], () => (this.dialogueContainer = undefined), { low: true, more: finished ? [{ label: 'Let it stand up again', onPress: again }] : [] }, (panel) => (this.dialogueContainer = panel));
-  }
-
-  private fight(world: number) {
-    const pool = getWildPool(world);
-    this.closeDialogue();
-    // Every fight here begins at full life, whatever world the last one was of.
-    this.game.registry.set('playerHp', 0);
-    changeScene(this, 'Battle', { wild: pool[2 % pool.length], world, attackMultiplier: 1, isRival: false, ultraquantum: true, guardian: 'lab', after: LAST_LAB_KEY }, 'facets');
+    showChapter(this, ORIGIN[world], () => (this.dialogueContainer = undefined), { low: true }, (panel) => (this.dialogueContainer = panel));
   }
 
   // --- The chamber ---------------------------------------------------------------
@@ -342,8 +296,10 @@ export class LastLab extends Phaser.Scene {
 
   private addDoors() {
     const px = Math.round(13 * Math.min(fontScale(this), 1.7));
-    const doors = [{ label: 'Back to your own Lab', act: () => changeScene(this, 'Hub') }];
-    if (this.isOpen()) doors.push({ label: progressOf(this.game.registry).finished ? 'The chamber' : 'Take your place', act: () => this.enterChamber() });
+    const doors = [
+      { label: 'Back out of the magnet', act: () => openLastLab(this) },
+      { label: progressOf(this.game.registry).finished ? 'The chamber' : 'Take your place', act: () => this.enterChamber() },
+    ];
     const plates = doors.map(({ label, act }) => {
       const plate = this.add.text(0, 0, label, { fontSize: `${px}px`, color: ON_BUTTON, backgroundColor: PLATE_BUTTON, padding: { x: 20, y: 7 }, align: 'center' }).setInteractive({ useHandCursor: true });
       return forFinger(plate).on('pointerdown', () => this.pressed(act));

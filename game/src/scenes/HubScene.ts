@@ -403,6 +403,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // player's new form has outdated.
     onKeyPress(this, 'ENTER', () => {
       if (this.dialogueContainer) return;
+      if (this.inLastLab()) return this.enterWorld();
       const world = this.resumeWorld();
       if (world === undefined) return;
       changeScene(this, 'Overworld', { world, regenerate: this.takeWorld10Reshape(world) });
@@ -803,6 +804,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // use) rather than its number, so the door reads as a way back to a place
   // the player remembers walking rather than an index into a list.
   private doorLabel(): string {
+    if (this.inLastLab()) return 'Back to the other Lab';
     const { world, resume } = this.doorTarget();
     return say(resume ? 'Back to {world}' : 'Enter {world}', { world: worldName(world) });
   }
@@ -827,9 +829,16 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   private enterWorld() {
+    if (this.inLastLab()) return edition()!.openLastLab(this);
     const { world, resume } = this.doorTarget();
     const reshape = this.takeWorld10Reshape(world);
     changeScene(this, 'Overworld', { world, regenerate: !resume || reshape });
+  }
+
+  // Whether the player came here out of the land of the last Lab of the Ultraquantum
+  // edition. The door then leads back into it, and the map of the road waits.
+  private inLastLab(): boolean {
+    return !!edition()?.isInLastLab(this.game.registry);
   }
 
   // Whether this trip out has to lay out a fresh map even though there is one

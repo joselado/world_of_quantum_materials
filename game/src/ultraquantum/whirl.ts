@@ -237,6 +237,8 @@ const HALO_HIGH = 0.34;
 const HALO_FOOT = 32;
 // The empty top of a cell, which is cut off so that the halo ends where it is seen to.
 const HALO_TOP = 44;
+// Paints the next drawing of that film; true once it is there.
+export const paintHalo = (textures: Phaser.Textures.TextureManager): boolean => paintWhirl(textures, HALO);
 const haloFrame = (cell: number) => `halo-${cell % COLUMNS}`;
 export function addHalo(scene: Phaser.Scene, figure: Phaser.GameObjects.Container, color: number, scale: number) {
   const tint = blend(lightOf(color), 0xffffff, 0.3);
@@ -252,7 +254,7 @@ export function addHalo(scene: Phaser.Scene, figure: Phaser.GameObjects.Containe
   figure.add(halves[1]);
   // The film is painted one drawing a frame where it is not there yet.
   const show = () => {
-    if (!paintWhirl(scene.textures, HALO)) return;
+    if (!paintHalo(scene.textures)) return;
     scene.events.off('update', show);
     for (let sheet = 0; sheet < SHEETS; sheet++) {
       const texture = scene.textures.get(keyOf(HALO, sheet));

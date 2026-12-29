@@ -4046,8 +4046,17 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
     larger, glow in the colour of what they carry, have no sign on them, and stand clear of the menu of a phone.
   - Its crystals grow as its life goes.
   - Its three attacks in a round play one after the other and never together, without the great animations.
-- **The last Lab** is the Lab in violet light, with the same stations and the trace on the floor. Its ten are
-  networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
+- **The last Lab** is the room of the Lab grown into a land. Its road is the white floor, a step above a lower
+  one of violet plates, whose joints follow the levels of the ground. What closes the way is the instruments of
+  the room, from a small dewar to a refrigerator as high as a house, none of the same height beside the
+  next, in violet steel with their own light. The ceiling with its lamps has no end, and the far instruments go
+  into white violet air. Nothing in it is gold, and nothing floats in the air. The frost is a thin bright
+  line in the middle of the road with needles at sixty degrees, and it runs from the door into the magnet.
+- **The great ring** stands at the end of the road and is seen from the door on. Far away it is larger than it
+  would be (`RING_LAW` in `labScenery.ts`), so that it grows slowly. It carries ten lamps, one for each of the
+  ten in its colour. Closed it has the blades of an iris with a small light in the middle, and open it is full of light.
+- **The chamber** behind it is the Lab in violet light, with the same stations and the trace on the floor.
+- **The ten of the last Lab** are networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
   the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
 
 ### Assumed until the owner says otherwise
@@ -4058,5 +4067,5 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - Maelstrom is a giant whirl of light that closes around the crystal from all sides, wide and flat on the
   ground, so that it does not look like the whirl of the state. Each level of Feynman adds one more ring,
   wider and faster than the one before.
-- The title screen has a small sign that shows which version is on, and under it at the lower left the plates
-  "New attacks" and "Trial fight".
+- The title screen has one row of plates at the upper left: "Original" and "Ultraquantum", the one that is played
+  drawn as chosen, and behind them the plates for trials.

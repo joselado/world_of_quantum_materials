@@ -321,6 +321,7 @@ function passivePillText(ids: Set<string>): string {
   return [...ids]
     .map((id) => passiveName(id))
     .filter((name): name is string => !!name)
+    .map((name) => tr(name))
     .join(' · ');
 }
 
@@ -455,6 +456,8 @@ interface BattleInitData {
   guardian?: 'road' | 'lab' | 'last';
   // The golem of one of Bloch's portals, by the name of the hybrid that it is made of.
   portal?: string;
+  // The quantum epoch the enemy is as strong as, the one of the run unless said.
+  epoch?: 1 | 2 | 3;
   // The scene to go to from the summary, the world of the fight unless said.
   after?: string;
 }
@@ -689,7 +692,7 @@ export class BattleScene extends Phaser.Scene {
     // enemy that stays as it is there.
     this.uq =
       extended && (data.ultraquantum || extended.stateIsPermanent(this.game.registry))
-        ? new extended.UltraquantumBattle(this.game.registry, this.world, data.guardian, !!data.ultraquantum, data.portal)
+        ? new extended.UltraquantumBattle(this.game.registry, this.world, data.guardian, !!data.ultraquantum, data.portal, data.epoch)
         : null;
     if (this.uq?.foe) this.wild = this.uq.foe.crystal;
     this.look = (data.light && extended?.lookOf(this, this.world, data.light)) || null;
@@ -1673,7 +1676,7 @@ export class BattleScene extends Phaser.Scene {
   // (art/bake.ts), so a frame pays for one image. The haze and the
   // shade at the frame's corners stay live above it.
   private drawBackground() {
-    const biome = getBiome(this.world);
+    const biome = this.place?.source.biome ?? getBiome(this.world);
     const lastArena = this.uq?.last?.arena(this);
     if (lastArena) {
       this.backdropImage = this.arena(lastArena);
@@ -1688,7 +1691,7 @@ export class BattleScene extends Phaser.Scene {
     for (const layer of layers) this.arena(layer);
     // The star network that the last four worlds carry (art/stars.ts), out to the
     // edge of what a pulled-back camera sees.
-    drawStarNetwork({ g: stars, world: this.world, horizonY, now: FROZEN_NOW, ...ARENA_SKY, target: this.look?.held ?? air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
+    if (!this.place.country) drawStarNetwork({ g: stars, world: this.world, horizonY, now: FROZEN_NOW, ...ARENA_SKY, target: this.look?.held ?? air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
     this.backdropImage = this.arena(
       bakeLayers(this, BACKDROP_TEXTURE, this.children.list.slice(paintedFrom), { x: ARENA_X0, y: -OVERSCAN_Y, w: ARENA_W, h: FIELD_H + OVERSCAN_Y * 2 }, ARENA_ZOOM_OUT)
     );

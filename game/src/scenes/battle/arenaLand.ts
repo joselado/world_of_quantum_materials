@@ -19,6 +19,7 @@ import { drawTerrain } from '../overworld/terrain/paint';
 import { buildTerrainPlan } from '../overworld/terrain/plan';
 import type { TerrainSource } from '../overworld/terrain/plan';
 import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, setRelief } from '../overworld/terrain/relief';
+import type { Neighbours } from '../overworld/terrain/relief';
 import type { WorldLook } from '../../ultraquantum';
 import type { TerrainView } from '../overworld/terrain/types';
 import { FIELD_W, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } from './hud';
@@ -35,6 +36,16 @@ export interface ArenaPlace {
   goal: GridPoint;
   // The row the walk through the world begins on.
   entrance: number;
+  country?: Country;
+}
+
+// A land that is no world's own (src/ultraquantum/labLand.ts): the number it is drawn
+// under, and what stands in it and over it, seen from one place, behind its ground and
+// on it. `keep` says whether a tile still has what stood there.
+export interface Country {
+  number: number;
+  neighbours: Neighbours;
+  layers(scene: Phaser.Scene, camX: number, camY: number, now: number, keep: (x: number, y: number) => boolean): { behind: Phaser.GameObjects.GameObject[]; before: Phaser.GameObjects.GameObject[] };
 }
 
 // How the overworld's frame lies on the arena: this many times larger, with its
@@ -199,9 +210,10 @@ const arenaBiome = (biome: Biome): Biome => ({ ...biome, path: blend(biome.path,
 
 // Draws the land and what stands behind it, everything but the sky, and returns
 // the layers in their order. They are drawn once, at the moment `now`.
-export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPlace, playerColor: number, route: number[], now: number, look: WorldLook | null = null) {
+export function addArenaLand(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace, playerColor: number, route: number[], now: number, look: WorldLook | null = null) {
   const { camX, camY, cols, source } = clear(place);
-  const { goal, entrance } = place;
+  const { goal, entrance, country } = place;
+  const world = country?.number ?? ofWorld;
   const biome = arenaBiome(source.biome);
   const ahead = routeShare(camY, entrance, goal.y);
   const from = scene.children.length;
@@ -210,7 +222,7 @@ export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPla
   const nextSky = addNextSky(scene, world, look);
   const layer = () => look?.layer(scene) ?? addFastGraphics(scene);
   const motifs = layer();
-  const horizon = source.endsAtCliff ? null : addHorizon(scene, world, nextSky, look);
+  const horizon = source.endsAtCliff || country ? null : addHorizon(scene, world, nextSky, look);
   const overlook = source.endsAtCliff ? scene.add.graphics() : null;
   const gfx = look?.layer(scene) ?? addLandLayer(scene);
   const standing = layer();
@@ -218,7 +230,7 @@ export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPla
 
   setActiveGridDims(source.walkable[0].length, source.walkable.length);
   const plan = buildTerrainPlan({ ...source, biome });
-  setRelief(gfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(plan, neighboursOf(world, source.endsAtCliff), reliefSeed(place.source.walkable, world), { x: camX, y: camY }) : null, camX, camY);
+  setRelief(gfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(plan, country?.neighbours ?? neighboursOf(world, source.endsAtCliff), reliefSeed(place.source.walkable, world), { x: camX, y: camY }) : null, camX, camY);
   const hazeBlend = forwardHazeBlend(world, ahead);
   look?.follow({ ahead, hazeBlend, camX, camY, now });
   const view: TerrainView = {
@@ -241,18 +253,22 @@ export function addArenaLand(scene: Phaser.Scene, world: number, place: ArenaPla
     hazeCache: new Map(),
     look,
     // Shut, and in the last world with no road beyond it.
-    gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: false, reveal: 0, next: BIOMES[world + 1] ?? (look && biome) },
+    gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: false, reveal: 0, next: country ? null : (BIOMES[world + 1] ?? (look && biome)) },
     route,
     overlook: source.endsAtCliff ? overlookAt(camX, camY, goal) : null,
   };
   const air = look?.air ?? skylineAir(view);
   horizon?.follow({ lane: camX - (cols - 1) / 2, walked: entrance - camY, left: camY - goal.y, ahead, air, now });
-  drawSkyMotifs(motifs, view);
+  if (!country) drawSkyMotifs(motifs, view);
   if (overlook) drawOverlook(overlook, view, dropOf(biome.wallTheme));
   drawTerrain(view);
+  const land = scene.children.list.slice(from);
+  const own = country?.layers(scene, camX, camY, now, (x, y) => !source.walkable[y]?.[x]);
   setRelief(null, 0, 0);
 
-  const layers = scene.children.list.slice(from) as (Phaser.GameObjects.Graphics | Phaser.GameObjects.Image)[];
+  const layers = [...(own?.behind ?? []), ...land, ...(own?.before ?? [])] as (Phaser.GameObjects.Graphics | Phaser.GameObjects.Image)[];
+  // They are baked in the order of the scene's list.
+  if (own) layers.forEach((layer, i) => scene.children.moveTo(layer.setDepth(0), from + i));
   for (const o of layers) o.setPosition(X0 + ARENA_SCALE * o.x, Y0 + ARENA_SCALE * o.y).setScale(ARENA_SCALE * o.scaleX, ARENA_SCALE * o.scaleY);
   // The horizon is the skyline, or as high as the eye where a plane goes on far
   // below a cliff.

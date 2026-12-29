@@ -91,6 +91,20 @@ export interface TerrainPlan {
   // The lit borders between bulk phases that touch, null in a world without
   // them (borders.ts).
   borders: PhaseBorders | null;
+  // The lines on the ground of a row, by the row, where the land has any (GroundMark).
+  marks: Map<number, GroundMark[]>;
+}
+
+// A straight line on the ground from one point of it to another, half as wide as `half`
+// says, in tiles: the joints of a floor, or the frost on it. It lies on the road, or on
+// the land beside it, where it goes as far as that is seen in detail.
+export interface GroundMark {
+  a: ContourPoint;
+  b: ContourPoint;
+  half: number;
+  color: number;
+  alpha: number;
+  onRoad: boolean;
 }
 
 // One straight piece of such a border, along a tile edge. `across` is an edge
