@@ -1098,8 +1098,7 @@ game/src/
                                     Tutorial station always shows the full body
     edition.ts                     the two versions of the game: edition() (null in the original one),
                                  switchEdition/editionFromAddress, which fetch
-                                 src/ultraquantum/, PUBLISHED and versionsShown for the plates on
-                                 the title, saveSuffix() for the slots of trials,
+                                 src/ultraquantum/, PUBLISHED, saveSuffix() for the slots of trials,
                                  UltraquantumProgress. See "The Ultraquantum edition"
     settings.ts                    DENSITY_PRESETS/DEFAULT_ENCOUNTER_DENSITY -- wild-encounter density presets,
                                     FONT_SCALE_PRESETS/defaultFontScale() -- text-size presets whose
@@ -4577,7 +4576,8 @@ guardian panels above.
   a cloud with `ActiveStatus.ultraquantum` and the passives of `holding()` protect the defender.
 - `meter.ts` draws the chip, `orderingPanel.ts` the question, `orderingQuestions.ts` holds the questions
   (`order` is the right order, `why` the explanation), `whirl.ts` paints the aura as a film,
-  `sound.ts` the sounds of the state and of the attacks, `trial.ts` starts the trial fight and the trial Lab.
+  `sound.ts` the sounds of the state and of the attacks, `trial.ts` starts the trial fight, the attack show and the
+  trial Lab, and `start.ts` a run after Epoch 3, all for the checks only.
 - `attacks.ts` has the ultraquantum animations and their shared parts (`playHiggs`, `LitArena`), and
   `cataclysm.ts` the one of Cataclysm, with its `rose.ts`. `shaft.ts` paints the shaft of light of all of them. Each is one timeline in
   milliseconds: `timeline()` runs a single counter, fires the beats and places every part from the time
@@ -4596,7 +4596,7 @@ guardian panels above.
 - `pen.ts` is the pen of a form: `line` and `mark` fill one strip per frame, with room for 4800 pairs of
   corners, and on Canvas they are stroked. `strip.ts` draws a strip of light in one pass, body and white core
   together, through its own pipeline. `swirl.ts` builds the sheets of Maelstrom on it and draws only the lit rows.
-- `show.ts` is the attack show, "New attacks" on the title: the arena of the trial with a list of the moves
+- `show.ts` is the attack show, for the checks: the arena of the trial with a list of the moves
   that have an animation in the place of the menu, for either side. component-check's `edition: every attack
   has its animation` plays all of them for both sides, and fails when one is missing from the list, strikes
   twice, finds no room in the pen, or leaves something behind. Cataclysm
@@ -4605,7 +4605,7 @@ guardian panels above.
   field of a save is one that the original game can read: `oneRun.ts`'s `layAside` moves what only the edition
   knows, and the ultraquantum road while it is walked, into `ultraquantum.aside` on each write, and `takeUp`
   brings it back on each read while the edition is on. The original game hands `ultraquantum` on as it is. A
-  new id of the edition that a run can hold has to be in `own()` there. Trials, "Begin after Epoch 3" and
+  new id of the edition that a run can hold has to be in `own()` there. Trials and
   Ultraposition Mode have slots of their own (`saveSuffix()`).
 
 ## Save schema

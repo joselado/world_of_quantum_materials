@@ -60,8 +60,9 @@ npm run dev
 
 The Ultraquantum edition is hidden in the game. Ctrl+Alt+U on the title screen
 turns it on and off, and `?ultraquantum` in the address opens the game with it.
-The title then has a sign, a button for the trial fight and one for the new
-attacks, which plays their animations as often as one likes.
+The title has no button for it. The checks start the trial fight,
+the attack show, the trial Lab and a run after Epoch 3 themselves
+(`begin()` in `component-check.mjs`), and no screen of the game leads there.
 
 Either way this starts a local dev server (Vite prints the URL, typically
 `http://localhost:5173`) with hot-reload -- edits to any file under

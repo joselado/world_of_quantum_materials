@@ -3967,9 +3967,19 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return out;
   }
 
+  // Changes the version on the title screen, as a player does.
+  const otherVersion = async () => {
+    await page.keyboard.down('Control');
+    await page.keyboard.down('Alt');
+    await page.keyboard.press('KeyU');
+    await page.keyboard.up('Alt');
+    await page.keyboard.up('Control');
+  };
+
   // The Ultraquantum edition (src/data/edition.ts) is in the game and hidden.
-  // Without the switch nothing of it is on the title or loaded. With the switch the
-  // title offers both versions, and both write to the same slot.
+  // Without the switch nothing of it is on the title or loaded. The switch is the keys
+  // Ctrl+Alt+U alone: neither title has a button for it, and both versions write to the
+  // same slot.
   async function testEditionHidden() {
     const desk = page;
     await wirePage();
@@ -3988,17 +3998,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
           walk(window.__game.scene.getScene('Title').children.list);
           return {
             on: !!edition(),
-            sign: texts.filter((t) => /ultraquantum|trial|^original$/i.test(t)),
+            sign: texts.filter((t) => /ultraquantum|trial|new attacks|begin after|^original$/i.test(t)),
             loaded: performance.getEntriesByType('resource').filter((e) => e.name.includes('/ultraquantum/')).length,
             slots: Object.keys(localStorage).filter((k) => k.startsWith('qm-rpg-save')).join(),
           };
         });
       const turn = async () => {
-        await page.keyboard.down('Control');
-        await page.keyboard.down('Alt');
-        await page.keyboard.press('KeyU');
-        await page.keyboard.up('Alt');
-        await page.keyboard.up('Control');
+        await otherVersion();
         await sleep(1200);
         await settle(4);
         return look();
@@ -4007,14 +4013,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const off = await look();
       if (off.on || off.sign.length || off.loaded || off.slots !== STORY_SLOT) problems.push(`without the switch: ${JSON.stringify(off)}`);
       const on = await turn();
-      if (!on.on || on.sign.length !== 5 || !on.loaded || on.slots !== STORY_SLOT) problems.push(`with the switch: ${JSON.stringify(on)}`);
+      const signs = 'Ultraquantum edition';
+      if (!on.on || on.sign.join() !== signs || !on.loaded || on.slots !== STORY_SLOT) problems.push(`with the switch: ${JSON.stringify(on)}`);
       const back = await turn();
       if (back.on || back.sign.length || back.slots !== STORY_SLOT) problems.push(`switched off again: ${JSON.stringify(back)}`);
       await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
       await waitScene('Title', 60000);
       await settle(4);
       const word = await look();
-      if (!word.on || word.sign.length !== 5) problems.push(`with the word in the address: ${JSON.stringify(word)}`);
+      if (!word.on || word.sign.join() !== signs) problems.push(`with the word in the address: ${JSON.stringify(word)}`);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'hidden without the switch, and one slot for both versions' };
     } finally {
       await page.close().catch(() => {});
@@ -4074,16 +4081,16 @@ async function runSuite(url, { list = false, names = null } = {}) {
             money: all.qumatessence, tuning: all.moveClassTuning, active: all.activePassivesByOwner, novas: all.ultimateClassesUnlocked.ultimateNova, slots: Object.keys(localStorage).filter((k) => k.startsWith(slot)).sort().join(),
           };
         }, STORY_SLOT);
-      const press = async (label) => {
-        const done = await clickText([label]);
+      const change = async () => {
+        await otherVersion();
         await sleep(700);
         await settle(4);
-        return done.clicked ? read() : { failed: why(done) };
+        return read();
       };
       const before = await read();
       expect('what the save holds', before.on && before.stored === 0 && before.storedRoad === 10 && before.road === 1 && before.slots === `${STORY_SLOT},${STORY_SLOT}-before-ultraquantum`, before);
 
-      const original = await press('Original');
+      const original = await change();
       expect('the original game', !original.on && original.alien === 0 && original.road === 10 && original.visited === 10 && original.form === 'Twisted Bilayer MoTe₂', original);
       // A fight there has nothing of the state, and what it leaves goes along.
       await page.evaluate(async () => {
@@ -4108,7 +4115,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await waitScene('Title');
       await settle(4);
 
-      const again = await press('Ultraquantum');
+      const again = await change();
       expect(
         'the edition again',
         again.on && again.form === 'Fibonacci Twisted MoTe₂' && again.road === 1 && again.visited === 2 && again.walking && again.coherence === 40 && !again.aside && again.money === before.money + 500 &&
@@ -4116,14 +4123,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
         again
       );
       // Another crystal chosen in the original game is the one that the player is.
-      await press('Original');
+      await change();
       await page.evaluate(async () => {
         const { findMaterialByName } = await import('/src/data/materials.ts');
         const { persistFromRegistry } = await import('/src/data/save.ts');
         window.__game.registry.set('playerForm', findMaterialByName('Niobium'));
         persistFromRegistry(window.__game.registry);
       });
-      const chosen = await press('Ultraquantum');
+      const chosen = await change();
       expect('the crystal chosen last', chosen.form === 'Niobium' && chosen.road === 1, chosen);
       await page.goto(GAME_URL);
       await waitScene('Title', 60000);
@@ -4602,6 +4609,19 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // The places that the tests of the edition start from, begun at the title. No screen
+  // of the game leads to them (src/ultraquantum/trial.ts and start.ts).
+  const begin = (where) =>
+    page.evaluate(async (where) => {
+      const { startTrialFight, startTrialLab } = await import('/src/ultraquantum/trial.ts');
+      const { startRun } = await import('/src/ultraquantum/start.ts');
+      const title = window.__game.scene.getScene('Title');
+      const load = () => title['loadIntoRegistry'](false);
+      if (where === 'run') startRun(title, load);
+      else if (where === 'lab') startTrialLab(title, load);
+      else startTrialFight(title, load, where === 'show');
+    }, where);
+
   // The rules of the ultraquantum state, played from the title: a right answer
   // fills a third and keeps the turn, a wrong one costs the swing, the state
   // makes the life four times larger and an attack takes its price.
@@ -4615,8 +4635,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // Earlier tests leave saves behind, and what is there at the end has to
       // be the trial's own.
       await page.evaluate(() => localStorage.clear());
-      const start = await clickText(['Trial fight']);
-      if (!start.clicked) return { pass: false, detail: why(start) };
+      await begin('fight');
       if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the trial fight never offered a turn' };
       const set = (level) =>
         page.evaluate((level) => {
@@ -4728,9 +4747,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
       });
       expect('the price of a round that was left', !now.state && now.paid === 40 && now.after === 40, now);
 
-      // The fight ends at the title, and what the meter holds is kept.
+      // The fight ends at the title, and what the meter holds is kept. Its last round
+      // had a swing in the state, and costs nothing.
       await page.evaluate(() => {
         const s = window.__game.scene.getScene('Battle');
+        s['uq'].enter();
+        s['uq'].betweenSlots(false);
         s['uq'].level = 42;
         s['endBattle'](true);
       });
@@ -5062,7 +5084,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
       await settle(4);
       await page.evaluate(() => localStorage.clear());
-      if (!(await tap('Begin after Epoch 3'))) return { pass: false, detail: 'the title does not offer the road' };
+      await begin('run');
       if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
       await settle(4);
       const problems = [];
@@ -5193,7 +5215,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
       await settle(4);
       await page.evaluate(() => localStorage.clear());
-      if (!(await tap('Trial Lab'))) return { pass: false, detail: 'the title does not offer the trial Lab' };
+      await begin('lab');
       if (!(await waitScene('Hub'))) return { pass: false, detail: 'the trial Lab never opened' };
       await settle(4);
       await page.evaluate(() => window.__game.registry.set('fontScale', 2));
@@ -5419,7 +5441,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
       await settle(4);
       await page.evaluate(() => window.__game.registry.set('fontScale', 2));
-      if (!(await tap('New attacks'))) return { pass: false, detail: 'the title does not offer the show' };
+      await begin('show');
       if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
       await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
       await settle(4);
@@ -5538,7 +5560,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
       await settle(4);
       await page.evaluate(() => window.__game.registry.set('fontScale', 2));
-      if (!(await tap('New attacks')) || !(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
+      await begin('show');
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
       await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
       await settle(4);
       const problems = [];
@@ -5636,8 +5659,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await page.evaluate(() => localStorage.clear());
       const problems = [];
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
-      const run = await clickText(['Begin after Epoch 3']);
-      if (!run.clicked) return { pass: false, detail: why(run) };
+      await begin('run');
       if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
 
       const pages = () =>
@@ -5745,7 +5767,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const u = window.__game.registry.get('ultraquantum');
         return { coherence: u?.coherence, opened: u?.opened.length, recipes: u?.recipes.length, permanent: u?.permanent, weave: u?.upgraded.includes('fibonacciWeave'), slots: Object.keys(localStorage).filter((k) => k.startsWith('qm-rpg-save')).sort() };
       });
-      expect('Ultraposition Mode', open.coherence === 100 && open.opened === 10 && open.recipes === 10 && open.permanent && open.weave && open.slots.some((k) => k.endsWith('-ultraposition')) && open.slots.includes(`${STORY_SLOT}-ultraquantum`), open);
+      expect('Ultraposition Mode', open.coherence === 100 && open.opened === 10 && open.recipes === 10 && open.permanent && open.weave && open.slots.some((k) => k.endsWith('-ultraposition')) && open.slots.includes(STORY_SLOT), open);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${after.rows} pages, the part once, the essence each time, no gate moved, and all open in Ultraposition Mode` };
     } finally {
       await page.close().catch(() => {});
@@ -5938,7 +5960,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     try {
       await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
       if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
-      await until(() => window.__game.scene.getScene('Title')['editionSign'].length > 2, null, 15000);
+      await settle(4);
       const got = await page.evaluate(async () => {
         const { paintFiguresAhead } = await import('/src/art/guardians/figure.ts');
         const { makeAiGuardian, nodesOf } = await import('/src/ultraquantum/aiGuardian.ts');
@@ -6097,8 +6119,6 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // The title says which version it is, in both directions of the switch.
       await page.evaluate(async () => {
         localStorage.clear();
-        const { showVersions } = await import('/src/data/edition.ts');
-        showVersions(true);
         await window.__game.scene.getScene('Title').play(true);
       });
       await settle(6);

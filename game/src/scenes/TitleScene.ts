@@ -3,9 +3,7 @@ import { LANGUAGES, capitals, chooseLanguage, deviceLanguage, languageChosen, sa
 import { changeScene, isLeaving } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { clearSave, hasSave, loadSave } from '../data/save';
-import { MAX_EPOCH } from '../data/balance';
-import { allRivalsFallen } from '../data/epochs';
-import { PUBLISHED, edition, isUltraposition, setPractice, setTrial, setUltraposition, showVersions, switchEdition, versionsShown } from '../data/edition';
+import { edition, isUltraposition, setTrial, setUltraposition, switchEdition } from '../data/edition';
 import { music } from '../audio/music';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { addFastGraphics } from '../art/fastGraphics';
@@ -20,7 +18,7 @@ import { drawStarNetwork } from '../art/stars';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { PLAYER_MATERIAL, findMaterialByName } from '../data/materials';
 import { fontPx, fontScale } from '../ui/text';
-import { forFinger, notePx } from '../ui/touch';
+import { forFinger } from '../ui/touch';
 import { isHandheldDevice } from '../data/settings';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
@@ -137,9 +135,6 @@ export class TitleScene extends Phaser.Scene {
   // "erase your save?" would change which save it is about.
   private popup: Phaser.GameObjects.Container | null = null;
 
-  // What says that the hidden edition is on (drawEditionSign). Outside root, in
-  // one row at the top.
-  private editionSign: Phaser.GameObjects.Text[] = [];
   // The version asked for last.
   private wanted = false;
   // The baked sky and map with the sparks on it, and whether they are the edition's.
@@ -158,11 +153,10 @@ export class TitleScene extends Phaser.Scene {
     // Phaser reuses the scene instance, so a popup left open when the player
     // last started from here was destroyed with that visit's display list.
     this.popup = null;
-    this.editionSign = [];
-    // A trial and a run begun in the middle end here, and the slot is that of the
-    // player's run again.
+    this.wanted = !!edition();
+    // A trial of the checks (src/ultraquantum/trial.ts) ends here, and the slot is that
+    // of the player's run again.
     setTrial(false);
-    setPractice(false);
 
     // Which mode is preselected when the title screen loads. A player who
     // came back here from the Lab's own Title Screen station mid-session
@@ -210,7 +204,8 @@ export class TitleScene extends Phaser.Scene {
     };
     this.input.keyboard!.once('keydown-SPACE', onSpace);
 
-    // The hidden switch of the Ultraquantum edition (data/edition.ts). Read off
+    // The switch between the original game and the Ultraquantum edition
+    // (data/edition.ts), which no button on this screen shows. Read off
     // the place of the key, since Alt makes another letter of it on some
     // keyboards. Phaser hands the same event over again when several keys go
     // down within one frame, so each one counts once.
@@ -219,12 +214,8 @@ export class TitleScene extends Phaser.Scene {
       if (event.code !== 'KeyU' || !event.ctrlKey || !event.altKey || event.repeat || event === taken || this.popup) return;
       taken = event;
       event.preventDefault();
-      // Once the edition is published there is nothing left to uncover.
-      if (PUBLISHED) return;
-      showVersions(!versionsShown());
-      void this.play(versionsShown());
+      void this.play(!this.wanted);
     });
-    this.drawEditionSign();
   }
 
   // Changes to the original game or to the Ultraquantum edition. Both play the same run,
@@ -239,46 +230,12 @@ export class TitleScene extends Phaser.Scene {
       if (extended) void switchEdition(false);
       return;
     }
+    // An edition that could not be fetched leaves the original game.
+    this.wanted = !!edition();
     this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
     if (this.backdropExtended !== !!edition()) this.drawBackdrop();
     this.redrawContent(this.game.registry);
-    this.drawEditionSign();
     armPressGrace();
-  }
-
-  // The plates for the two versions, once the player can have the edition.
-  private drawEditionSign() {
-    this.editionSign.forEach((part) => part.destroy());
-    this.editionSign = [];
-    const { registry } = this.game;
-    if (!versionsShown() && !(PUBLISHED && (edition() || registry.get('ultraquantum') || allRivalsFallen(registry, MAX_EPOCH)))) return;
-    const style = { fontSize: `${notePx(this, 12, 1.25)}px`, padding: { x: 10, y: 5 } };
-    const load = () => this.loadIntoRegistry(false);
-    // One row in the free sky over the crystals.
-    let left = 12;
-    const plate = (label: string, press: () => void, chosen = false) => {
-      const made = forFinger(
-        this.add
-          .text(left, 12, label, { ...style, color: chosen ? ON_CHOSEN : ON_BUTTON, backgroundColor: chosen ? PLATE_CHOSEN : PLATE_BUTTON })
-          .setInteractive({ useHandCursor: true })
-          .on('pointerdown', () => !this.popup && !inPressGrace() && press())
-      );
-      left += made.width + 8;
-      this.editionSign.push(made);
-    };
-    const extended = !!edition();
-    plate('Original', () => extended && void this.play(false), !extended);
-    plate('Ultraquantum', () => extended || void this.play(true), extended);
-    if (PUBLISHED || !extended) return;
-    left += 14;
-    const trial = (label: string, start: (code: NonNullable<ReturnType<typeof edition>>) => void) => plate(label, () => {
-      const code = edition();
-      if (code) start(code);
-    });
-    trial('Begin after Epoch 3', (code) => code.startRun(this, load));
-    trial('Trial fight', (code) => code.startTrialFight(this, load));
-    trial('New attacks', (code) => code.startTrialFight(this, load, true));
-    trial('Trial Lab', (code) => code.startTrialLab(this, load));
   }
 
   update(time: number) {
@@ -573,10 +530,6 @@ export class TitleScene extends Phaser.Scene {
     // screen is about the save the player was looking at when they asked.
     const superposition = !!this.game.registry.get('superpositionMode');
     const ultraposition = isUltraposition();
-    // The run begun in the middle for a trial has a slot of its own.
-    setPractice(true);
-    const withPractice = !!edition() && !superposition && hasSave(false);
-    setPractice(false);
     const panelWidth = 420;
     const top = 20;
     const container = this.add.container(0, 0).setDepth(200);
@@ -596,7 +549,7 @@ export class TitleScene extends Phaser.Scene {
     let y = top + top;
 
     const text = this.add
-      .text(CANVAS_W / 2, y, withPractice ? 'Erase your current save and start over?\nThe run that began after Epoch 3 goes with it.\nThis cannot be undone.' : 'Erase your current save and start over?\nThis cannot be undone.', {
+      .text(CANVAS_W / 2, y, 'Erase your current save and start over?\nThis cannot be undone.', {
         fontSize: fontPx(this, 13),
         color: '#ffffff',
         align: 'center',
@@ -628,16 +581,9 @@ export class TitleScene extends Phaser.Scene {
         // right after the player asked to erase this one.
         const registry = this.game.registry;
         clearSave(superposition);
-        // The run that was begun in the middle for a trial goes with it.
-        if (withPractice) {
-          setPractice(true);
-          clearSave(false);
-          setPractice(false);
-        }
         close();
         this.loadIntoRegistry(superposition, ultraposition);
         this.redrawContent(registry);
-        this.drawEditionSign();
       });
     container.add(forFinger(yes));
     const no = this.add
@@ -804,7 +750,6 @@ export class TitleScene extends Phaser.Scene {
         if (this.popup || chosen) return;
         load();
         this.redrawContent(registry);
-        this.drawEditionSign();
         armPressGrace();
       });
       root.add(forFinger(button));

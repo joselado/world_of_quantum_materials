@@ -2,15 +2,14 @@ import type * as Edition from '../ultraquantum';
 import type { MoveClass } from './types';
 
 // The two versions of the game: the original one, and the Ultraquantum edition
-// (dev_notes/DESIGN.md section 11), which is built inside it. The title screen has a
-// plate for each, and both play the same run (src/ultraquantum/oneRun.ts). In the
-// original game there is nothing of the edition.
+// (dev_notes/DESIGN.md section 11), which is built inside it. Each has a title screen of
+// its own, and both play the same run (src/ultraquantum/oneRun.ts). In the original
+// game there is nothing of the edition.
 //
-// The edition is hidden until it is published. Until then the two plates come with
-// Ctrl+Alt+U on the title screen, or with the word `ultraquantum` in the address
-// (`?ultraquantum`) for a phone or a tablet, and are gone when the page is loaded again.
-// Once PUBLISHED is true they stand there for everybody whose run has ended the last
-// epoch, the plates for trials are gone, and the version chosen last is kept.
+// Ctrl+Alt+U on the title screen changes from one to the other, and the word
+// `ultraquantum` in the address (`?ultraquantum`) opens the edition on a phone or a
+// tablet. No button leads there. Until PUBLISHED is true the original game is back when
+// the page is loaded again, and after that the version chosen last is kept.
 //
 // What belongs to the edition lives in src/ultraquantum/ and is fetched the
 // first time the switch is turned, so the present game starts without it. The
@@ -23,12 +22,9 @@ const CHOSEN_KEY = 'qm-rpg-version';
 
 let code: typeof Edition | null = null;
 let on = false;
-// Whether the hidden switch was turned.
-let shown = false;
-// A trial fight is running, a run was begun in the middle for a trial, or the game is
-// played in Ultraposition Mode. Each has a slot of its own.
+// A trial of the checks is running, or the game is played in Ultraposition Mode. Each
+// has a slot of its own.
 let trial = false;
-let practice = false;
 let ultraposition = false;
 
 export function edition(): typeof Edition | null {
@@ -48,14 +44,11 @@ export async function switchEdition(to: boolean): Promise<void> {
   }
 }
 
-export const showVersions = (to: boolean) => void (shown = to);
-export const versionsShown = () => shown;
-
 // Awaited before the game is made (main.ts), like the language. An edition that
 // cannot be fetched leaves the present game.
 export async function editionFromAddress(): Promise<void> {
-  shown = new URLSearchParams(window.location.search).has(WORD);
-  if (!shown && !(PUBLISHED && chosenBefore())) return;
+  const asked = new URLSearchParams(window.location.search).has(WORD);
+  if (!asked && !(PUBLISHED && chosenBefore())) return;
   await switchEdition(true).catch(() => {});
 }
 
@@ -67,9 +60,7 @@ function chosenBefore(): boolean {
   }
 }
 
-// A run that begins where the edition does (src/ultraquantum/start.ts).
-export const setPractice = (running: boolean) => void (practice = running);
-
+// The trial fight, the attack show and the trial Lab (src/ultraquantum/trial.ts).
 export function setTrial(running: boolean) {
   trial = running;
 }
@@ -86,7 +77,7 @@ export const isUltraposition = () => on && ultraposition;
 // player, which is the same in both versions.
 export function saveSuffix(): string {
   if (!on) return '';
-  return trial ? `-${WORD}-trial` : ultraposition ? `-${WORD}-ultraposition` : practice ? `-${WORD}` : '';
+  return trial ? `-${WORD}-trial` : ultraposition ? `-${WORD}-ultraposition` : '';
 }
 
 // The light that an ultraquantum world lies in (src/ultraquantum/look.ts): its own, from

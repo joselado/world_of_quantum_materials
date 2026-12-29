@@ -28,8 +28,16 @@ const FAULTS = [
     name: 'the hidden edition is on from the start',
     because: /without the switch/,
     file: 'src/data/edition.ts',
-    find: 'if (!shown && !(PUBLISHED && chosenBefore())) return;',
-    put: 'shown = true;',
+    find: 'if (!asked && !(PUBLISHED && chosenBefore())) return;',
+    put: '',
+    seenBy: '^edition: hidden',
+  },
+  {
+    name: 'a plate for the version stands on the title',
+    because: /with the switch/,
+    file: 'src/scenes/TitleScene.ts',
+    find: '    setTrial(false);',
+    put: "    setTrial(false);\n    this.add.text(12, 12, 'Original');",
     seenBy: '^edition: hidden',
   },
   {
@@ -247,6 +255,14 @@ const FAULTS = [
     find: 'finished: true, epochs, passed',
     put: 'finished: true, passed',
     seenBy: '^edition: the last fight',
+  },
+  {
+    name: 'the round that ends a fight is paid',
+    because: /what the trial saved/,
+    file: 'src/ultraquantum/battle.ts',
+    find: '    const inState = this.inState;\n    this.leave();',
+    put: '    const inState = this.inState;\n    if (this.roundInState) this.level -= this.roundCost();\n    this.leave();',
+    seenBy: '^edition: the trial fight',
   },
   {
     name: 'a double click on the wheel leaves the state again',

@@ -4071,5 +4071,5 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
   bends along the middle of the country, so about half of every world is in each part. There are no rings or
   circles in the picture. The design is the owner's.
-- The title screen has one row of plates at the upper left: "Original" and "Ultraquantum", the one that is played
-  drawn as chosen, and behind them the plates for trials.
+- Neither title screen has a button for the version. The picture and the line "Ultraquantum edition" say which
+  one it is.

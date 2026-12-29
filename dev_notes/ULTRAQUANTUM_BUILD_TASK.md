@@ -13,7 +13,7 @@
 
 ## The state in battle
 - You press the meter in your turn and get one ordering question, with three options to click in order. A right answer fills one third of the meter and you keep the turn. A mistake loses the turn. There is at most one question per turn, and you can also answer in the state, so a right answer each turn roughly pays for a basic attack and keeps you in it.
-- The meter works like a magic bar. You can activate the state with whatever it holds, also when it is not full. Each round in the state consumes 10% of the full meter. An ultraquantum Analytic attack consumes 120 and an Ultimate 400, and half of it, 60 and 200, if you are an ultraquantum crystal. The state ends when the meter is empty. What is left stays for the next fight and is saved with the game.
+- The meter works like a magic bar. You can activate the state with whatever it holds, also when it is not full. Each round in the state consumes 10% of the full meter, and the round that ends a fight costs nothing (the owner). An ultraquantum Analytic attack consumes 120 and an Ultimate 400, and half of it, 60 and 200, if you are an ultraquantum crystal. The state ends when the meter is empty. What is left stays for the next fight and is saved with the game.
 - The player can leave the state by pressing its plate again (the owner, 2026-12-28).
 - In the state a powerful whirl of light rises around the crystal, moving upwards (the owner, 2026-12-28). Normal attacks can still be used in it, at their normal strength.
 - A new attribute, Coherence, sets the size of the meter, from 100 at the start to 1000 at the maximum. A right answer always fills one third of the full meter, so it is worth more with more Coherence.
@@ -147,7 +147,7 @@ The owner decided the first two points, the tone and the last scene. The rest is
 - The question before a wild fight stays, and keeps to the session of its world.
 
 ## How it is built
-- The edition is built inside the present game, hidden behind a switch (decided). The switch is a keyboard combination that changes between the original and the extended version (the owner). My proposal is Ctrl+Alt+U on the title screen, so that nothing changes in the middle of a fight, with a small sign there that shows which version is on. A phone has no keyboard, so for the tests on phones and tablets a word in the web address does the same. Both go away when the edition is published. Without the switch neither the edition nor Ultraposition Mode appears anywhere, also not after completing Epoch 3.
+- The edition is built inside the present game, hidden behind a switch (decided). The switch is a keyboard combination that changes between the original and the extended version (the owner). My proposal is Ctrl+Alt+U on the title screen, so that nothing changes in the middle of a fight. The two title screens have no button for it (the owner). A phone has no keyboard, so for the tests on phones and tablets a word in the web address does the same. Both go away when the edition is published. Without the switch neither the edition nor Ultraposition Mode appears anywhere, also not after completing Epoch 3.
 - The original game and the edition play one run, and the player changes between them on the title screen. In the original game only the original features apply (the owner, 2026-12-29). `DESIGN.md` section 11, "Two versions, one run", says how.
 - Hidden means hidden for a player. The repository is public, so somebody who reads the code can find the combination and the texts of the story.
 - While it is hidden, four things have to be held by a check. The Qumatex, the tables in `docs/` and the guide do not list a new crystal or attack, since they are made from the same data. The Story menu shows no empty place for a new page. The files of the edition are loaded only with the switch, so the present game starts as fast as now. A run in the save holds nothing of the edition outside of its own field, so the original game can always read it.
@@ -182,7 +182,7 @@ The owner decided the first two points, the tone and the last scene. The rest is
 - Also from the owner on 2026-12-28: a short explanation of why the order is right appears after the answer (I show it after a mistake too), and the numbers 1, 2 and 3 are red, green and blue.
 
 ## The first two animations
-UQ Higgs Oscillation and UQ Cataclysm are built with the camera (step 4), and "New attacks" on the title plays them, also as Double and Infinite and thrown by the enemy. The look, the times and the distances of the camera are my proposal, for the owner to judge before the others follow.
+UQ Higgs Oscillation and UQ Cataclysm are built with the camera (step 4), and the attack show of the checks (`show.ts`) plays them, also as Double and Infinite and thrown by the enemy. The look, the times and the distances of the camera are my proposal, for the owner to judge before the others follow.
 - The owner asked for a more apotheotic Cataclysm (2026-12-28). It has a rose of interference in the sky, a sun, a moment of stillness, a fall, and a dome over the whole arena.
 - Higgs Oscillation takes 4.3 seconds, Cataclysm 10.8 and Infinite Cataclysm 12.9.
 - With the processor slowed four times both hold 60 frames per second on the graphics card of the laptop, at the cost of the present Infinite Meteor. No real phone has been measured.

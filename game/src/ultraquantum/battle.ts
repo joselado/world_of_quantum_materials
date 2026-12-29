@@ -416,7 +416,7 @@ export class UltraquantumBattle {
   }
 
   // The end of the fight: writes what the run keeps of it, for the caller to
-  // save, and returns what it pays, or null where the original game pays it.
+  // save. The round that ends it takes no share of the meter. Returns what it pays, or null where the original game pays it.
   finish(won: boolean, beaten: Material): Spoils | null {
     const { isRival } = this.host;
     const inState = this.inState;

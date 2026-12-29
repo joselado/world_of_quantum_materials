@@ -9,7 +9,10 @@ import { changeScene } from '../ui/sceneChange';
 import { MIN_COHERENCE, meterSize } from './rules';
 import { announceShow } from './show';
 
-// One fight to try the ultraquantum state with, from the title screen: niobium
+// Places for the checks to start from (scripts/component-check.mjs), which no screen of
+// the game leads to.
+//
+// One fight to try the ultraquantum state with, begun at the title screen: niobium
 // against graphene in World 4. A superconductor cannot host the plasmon of
 // graphene, and graphene cannot host the Higgs mode of the condensate, so both
 // sides have one attack with the type advantage and one without it.

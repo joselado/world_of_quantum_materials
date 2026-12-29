@@ -10,17 +10,17 @@ import {
   findMaterialByName,
 } from '../data/materials';
 import { MAX_EPOCH } from '../data/balance';
-import { newProgress, setPractice } from '../data/edition';
+import { newProgress } from '../data/edition';
 import { FRANKLIN_PASSIVE_IDS, PASSIVES } from '../data/passives';
 import { TUTORIAL_TIPS } from '../data/tutorial';
 import { hasSave, persistFromRegistry } from '../data/save';
 import { OverworldScene } from '../scenes/OverworldScene';
 import { changeScene } from '../ui/sceneChange';
 
-// A run that stands where the Ultraquantum edition begins, for as long as the
-// edition is hidden: the ten worlds walked three times, with what an ordinary
-// player has by then (scripts/balance-sim.mjs). It has a slot of its own, and a run
-// that exists there is only continued.
+// A run that stands where the Ultraquantum edition begins, for the checks: the ten
+// worlds walked three times, with what an ordinary player has by then
+// (scripts/balance-sim.mjs). No screen of the game leads here. A run that exists is only
+// continued.
 const STAT = 42;
 const QUMATESSENCE = 15000;
 const ALL_WORLDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -59,7 +59,6 @@ export function finishedOriginal(): Record<string, unknown> {
 
 export function startRun(scene: Phaser.Scene, load: () => void) {
   const { registry } = scene.game;
-  setPractice(true);
   load();
   if (!hasSave(false)) {
     for (const [key, value] of Object.entries(finishedOriginal())) registry.set(key, value);

@@ -12,7 +12,6 @@ export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, guardianStands, 
 export { quantumMap } from './mapLook';
 export { paintTitleHalf, paintTitleSky } from './titlePicture';
 export { layAside, takeUp } from './oneRun';
-export { startRun } from './start';
 export { EPOCH_END, LAST_LAB, entryChapters, golemLine, golemTold, guardianChapter, markTold, wasTold } from './story';
 export type { Chapter } from './story';
 export { lookOf } from './look';
@@ -28,7 +27,6 @@ export { offerFibonacci, wildsOf } from './fibonacci';
 export { isNewAttackOnSale, offerNewAttacks } from './moves';
 export { PORTAL_FOOT, PORTAL_SIZE, PORTAL_WAITS, golemColors, makeGroundRing, makePortal, partToRead, portalGolem, portalStands, portalTile } from './portals';
 export { GOLEM_SIGHT, generatePortalLand } from './portalLand';
-export { startTrialFight, startTrialLab } from './trial';
 export { notebookPages } from './notebook';
 export { addPageTabs } from './pageTabs';
 export { hasPlate, makePlate } from './plates';

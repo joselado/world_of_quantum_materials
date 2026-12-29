@@ -2624,7 +2624,8 @@ their turn and gets one question, with three options to put in order.
 **The state can be activated with whatever the meter holds**, also when it is not full. It ends when
 the meter is empty, or when the player presses the plate again in their turn. Both presses are free and
 keep the turn. A round in which a swing passed in the state is paid in full, also when the player has left
-the state before its end. What is left stays for the next fight and is saved with the game. Normal attacks
+the state before its end. The round that ends a fight costs nothing, and only the attacks thrown in it take
+their own price (decided by the owner). What is left stays for the next fight and is saved with the game. Normal attacks
 can still be used in the state, at their normal strength.
 
 **What the state consumes**, in points of the meter:
@@ -2703,19 +2704,20 @@ more than 50.
 
 ### The trial fight
 
-With the switch on, a button on the title screen starts one fight in World 4, niobium against graphene.
+The checks start the edition from places of their own, and no screen of the game leads there
+(`ultraquantum/trial.ts`, `start.ts`). The first is one fight in World 4, niobium against graphene.
 Both sides have the same stats at M.Sc., both have one attack with the type advantage and one without,
 and the player has two upgraded attacks. The first trial starts with a full meter, and the next ones with
 what is left in it. The trial has a save of its own and ends at the title screen.
 
-Another button, "Trial Lab", opens the Lab with the ultraquantum offers of the guardians, 500 000
+The trial Lab is the Lab with the ultraquantum offers of the guardians, 500 000
 qumatessence, 20 essence of each quasiparticle and every crystal beaten. What is bought there stays in the
 save of the trial. The trial fight is then fought with it, against a crystal of any world.
 
 Every attack has an ultraquantum animation of its own, the basic ones, Lance, Eruption, Maelstrom, Meteor,
 Nova, Cataclysm and Fibonacci Weave. A golem's attack uses the one of its quasiparticle. Each level of
-Feynman adds a strike, and the damage lands once, with the last. A third button, "New attacks", shows the
-arena with a list of them, three to a page, with one plate for the level (Once, Double, Triple, Infinite) and
+Feynman adds a strike, and the damage lands once, with the last. The attack show is the
+arena of the trial with a list of them, three to a page, with one plate for the level (Once, Double, Triple, Infinite) and
 one for the quasiparticle that is carried. The normal Maelstrom and Cataclysm are there too. A press plays
 one, for either side, and nobody loses life or a turn.
 
@@ -2910,8 +2912,7 @@ it is like having everything right before the edition.
 
 ### Two versions, one run
 
-The title screen has a plate for each version, "Original" and "Ultraquantum", and the player changes
-between them at any time. Both play the same run: qumatessence, attributes, discoveries, guardians and the
+Each version has a title screen of its own, and the player changes between them there at any time. Both play the same run: qumatessence, attributes, discoveries, guardians and the
 road of the original worlds are the same in both. This is a ruling of the owner, "should be able to switch
 from one to another", and "in original only original features apply".
 
@@ -2930,11 +2931,16 @@ permanent state.
 
 ### While it is hidden
 
-The two plates come with Ctrl+Alt+U on the title screen, or with the word `ultraquantum` in the web address
-(`?ultraquantum`) for a phone or a tablet. Without them neither the edition nor Ultraposition Mode appears
+There are two title screens (decided by the owner): the one of the original game, which the edition leaves
+as it is, and the one of the Ultraquantum edition with its own picture. Both are
+clean, with no button for the versions or for trials: "the title screens should be clean, no original and
+ultraquantum, one switches with the keyboard combination so far".
+
+The keys Ctrl+Alt+U on a title screen lead to the other one, and the word `ultraquantum` in the web address
+(`?ultraquantum`) opens the edition on a phone or a tablet. Without them neither the edition nor Ultraposition Mode appears
 anywhere, also not after Epoch 3 is completed. One constant publishes it, `PUBLISHED` in `data/edition.ts`:
-the plates then stand there for every run that has ended Epoch 3, the plates for trials are gone, and the
-version chosen last is kept. Four things have to be held by a check until then:
+the version chosen last is then kept when the page is loaded again, and the ultraquantum road has to be earned.
+How a player finds the edition then, above all on a phone, is open. Four things have to be held by a check until then:
 
 - the Qumatex, the tables in `docs/` and the guide list no crystal and no attack of the edition, since
   they are made from the same data;
