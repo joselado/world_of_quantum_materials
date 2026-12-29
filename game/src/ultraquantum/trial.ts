@@ -8,6 +8,7 @@ import { OverworldScene } from '../scenes/OverworldScene';
 import { changeScene } from '../ui/sceneChange';
 import { MIN_COHERENCE, meterSize } from './rules';
 import { announceShow } from './show';
+import { ALL_TIPS } from './tips';
 
 // Places for the checks to start from (scripts/component-check.mjs), which no screen of
 // the game leads to.
@@ -48,7 +49,7 @@ export function startTrialFight(scene: Phaser.Scene, load: () => void, show = fa
   // last left in it.
   const kept = loadSave(false).ultraquantum;
   const coherence = kept?.coherence ?? MIN_COHERENCE;
-  const progress: UltraquantumProgress = { ...newProgress(), meter: kept?.meter ?? meterSize(coherence), coherence, upgraded: UPGRADED };
+  const progress: UltraquantumProgress = { ...newProgress(), tips: ALL_TIPS, meter: kept?.meter ?? meterSize(coherence), coherence, upgraded: UPGRADED };
   const loadout = {
     superpositionMode: false,
     epoch: 1,
@@ -100,6 +101,7 @@ export function startTrialLab(scene: Phaser.Scene, load: () => void) {
       ultimateClassesUnlocked: Object.fromEntries(RIVAL_ULTIMATE_IDS.map((id) => [id, [ALL_MOVES[id].class]])),
       ultraquantum: {
         ...newProgress(),
+        tips: ALL_TIPS,
         meter: meterSize(MIN_COHERENCE),
         opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         essence: Object.fromEntries(classes.map((c) => [c, LAB_ESSENCE])),

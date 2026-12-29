@@ -139,7 +139,13 @@ export async function clickText(page, wanted, { wait = 8000 } = {}) {
       };
       for (const s of window.__game.scene.getScenes(true)) arm(s.children.list);
     }, target);
-    await page.mouse.click(target.x, target.y);
+    // From the canvas to the window: a phone shows the canvas smaller, between two margins.
+    const at = await page.evaluate(({ x, y }) => {
+      const { canvas, scale } = window.__game;
+      const box = canvas.getBoundingClientRect();
+      return { x: box.left + (x * box.width) / scale.gameSize.width, y: box.top + (y * box.height) / scale.gameSize.height };
+    }, target);
+    await page.mouse.click(at.x, at.y);
     if (await page.evaluate(() => window.__qmHit)) return { clicked: target.text };
     blocked = target.text;
   }

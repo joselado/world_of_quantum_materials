@@ -53,6 +53,7 @@ import {
   isScreeningChannel,
   typesHosting,
   allCrystals,
+  EDITION_CRYSTALS,
   compatibleMoves,
   ORDINARY_MOVE_IDS,
   GOLEM_MOVE_IDS,
@@ -1859,7 +1860,9 @@ export class BattleScene extends Phaser.Scene {
   // is sized for reading it rather than gated on the decoration finishing.
   private transmuteAdapted(moveClass: MoveClass, onDone: () => void) {
     const hostTypes = typesHosting(moveClass);
-    const hosts = allCrystals().filter((m) => hostTypes.includes(m.type));
+    // A quasiparticle that only the crystals of the edition host is answered with one of them.
+    const known = allCrystals().filter((m) => hostTypes.includes(m.type));
+    const hosts = known.length > 0 ? known : EDITION_CRYSTALS.filter((m) => hostTypes.includes(m.type));
     if (hosts.length === 0) {
       onDone();
       return;

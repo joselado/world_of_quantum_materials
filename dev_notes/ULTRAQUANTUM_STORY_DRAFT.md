@@ -108,13 +108,13 @@ The first part of each line is approved, and the last sentence with the ability 
 - **Noether.** You again. I always look for what stays the same, and I had forgotten how good it is when somebody comes back. I watched how you strike, and now I can teach your basic attacks their ultraquantum form.
 - **Bloch.** I can fold you to any world in one step, and still you walk. I tried it myself yesterday. One sees much more. On the way I found doors that I had never noticed. Now I can show you where they are.
 - **Dresselhaus.** I have studied carbon for so long that I thought I knew how many things one crystal can be. Then you came. Now I can turn you into any ultraquantum crystal that you have beaten.
-- **Landau.** I have climbed this ladder many times. With you I saw again that there is always one more step. This one leads your Analytic attacks to their ultraquantum form.
+- **Landau.** I have climbed this ladder many times. With you I saw again that there is always one more step. This one leads your Analytic attacks to their ultraquantum form. On the way up I found a third attack for you, the Maelstrom.
 - **Majorana.** I used to think that a half is something missing. Since I met you, I think that it is an invitation. Bring me two states, and now I can join them into an ultraquantum hybrid.
 - **Anderson.** One foreign atom can change a whole crystal. I knew it on paper. Then you walked through here, and now I have seen it. I can dope an ultraquantum crystal into you, and its attacks are yours to use.
 - **Feynman.** I wanted to explain to you why it works, and halfway I saw that I did not understand it myself. That was a good day. Shall we try again? This time with your ultraquantum attacks, one level after the other.
 - **Kondo.** A cloud needs somebody in the middle. It was quiet here before you came. Now I can teach your clouds to hold against ultraquantum hits.
 - **Franklin.** I know a crystal by what it scatters. You took everything that the road threw at you, and it made a pattern that I had never seen. Now I can teach your passives to scatter ultraquantum hits too.
-- **Skłodowska-Curie.** I called it our last lesson, and I was wrong. We talked about you the whole evening, all ten of us, and now we have more questions than before. The first one led me to the ultraquantum form of your Ultimates.
+- **Skłodowska-Curie.** I called it our last lesson, and I was wrong. We talked about you the whole evening, all ten of us, and now we have more questions than before. The first one led me to the ultraquantum form of your Ultimates. The second one led me to a new Ultimate, the Cataclysm.
 
 **In the present game.** Two places are built and described in `WORLDS.md` section 0, the line after a lost fight and the wrong answer with Feynman. Bloch's "You are spread the same way over the worlds you have walked" and Skłodowska-Curie's "We are Noether, Bloch, Dresselhaus" stay as they are, since the second already holds the last answer.
 

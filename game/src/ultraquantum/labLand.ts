@@ -17,6 +17,7 @@ import { fontPx } from '../ui/text';
 import type { GridPoint } from '../world/generators/shared';
 import { aiGuardianAhead, guardianOf, makeAiGuardian, ownColour } from './aiGuardian';
 import { aiName, showChallenge } from './challengePanel';
+import { paintWhirlAhead } from './whirl';
 import { showChapter } from './chapterPanel';
 import { wildsOf } from './fibonacci';
 import { paintHillLight } from './hillLight';
@@ -255,7 +256,11 @@ export class LabLand {
     const { registry, scene } = this;
     playGuardianChime();
     this.greeted = world;
-    if (!this.isCalm(world)) return showChallenge(scene, world, LAB_SLOTS, () => fight(world));
+    if (!this.isCalm(world)) {
+      showChallenge(scene, world, LAB_SLOTS, () => fight(world));
+      paintWhirlAhead(scene, this.crystalOf(world).color, () => scene.dialogueActive);
+      return;
+    }
     const again = () => {
       changeProgress(registry, { fallen: this.fallen.filter((w) => w !== world) });
       // Laid out anew, since a map kept from the last fight has the tile of that fight.

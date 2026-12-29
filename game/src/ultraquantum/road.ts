@@ -20,7 +20,7 @@ export const LAST_QUANTUM_EPOCH: QuantumEpoch = 3;
 
 // The ultraquantum worlds open when the last epoch of the original ones is over, and
 // from the start in the two modes that have everything unlocked.
-export function roadIsEarned(registry: Registry): boolean {
+export function roadIsEarned(registry: Pick<Registry, 'get'>): boolean {
   return isUltraposition() || !!registry.get('superpositionMode') || progressOf(registry).opened.length > 0 || progressOf(registry).told.length > 0 || progressOf(registry).walking || allRivalsFallen(registry, MAX_EPOCH);
 }
 

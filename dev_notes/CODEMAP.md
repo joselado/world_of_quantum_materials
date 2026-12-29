@@ -3392,14 +3392,16 @@ The floor is absolute rather than a base size the caller's `fontScale` is re-app
 it stays a real floor at every `FONT_SCALE_PRESETS` setting.
 
 Three panels call it, each measuring its own title/button rather than estimating them:
-`OverworldScene.renderWorldLorePage` and `renderTutorialTipPopup` pass a paragraph list and
+`OverworldScene.renderWorldLorePage` and `showTipPopup` pass a paragraph list and
 recurse on the leftover onto a "Next ▶" screen, and `showTutorialTopics`' detail pane passes
 the whole body as one entry to get shrink-only behavior, since its only button is the list
 column's shared "Close" and it has no second screen to continue onto. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
 to the measured beat and then centering it. See "The between-worlds story beat"/"The
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
-numbers. Reach for this helper for any new panel rendering per-world or per-topic authored
+numbers. A Text that is only measured, many times and never shown, goes
+through `measureOnly` first, which draws nothing (`storyBodyPx` finds the size of the notebook
+with it). Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 
@@ -4202,10 +4204,10 @@ the shared entry point for six of the seven (`controls` on Overworld create, `en
 `maybeTriggerEncounter`, `battle` in `startBattle`, `qumatessence` in `maybeCollectToken`,
 `guardian` in `openGuardian`, `goal` in `maybeReachGoal`) -- it checks `hasSeenTip`,
 and either calls `onClose` straight away (already seen) or renders the tip via
-`renderTutorialTipPopup` and calls `onClose` once the player dismisses it, so callers just
+`showTipPopup` (`scenes/panels/tipPopup.ts`, which the tips of the edition use too) and calls `onClose` once the player dismisses it, so callers just
 pass "whatever I was about to do next" and never branch on seen/unseen themselves. The
 seventh (`lab`) fires from `HubScene.maybeShowLabTip` instead, reusing that scene's own
-`showPanel` rather than `renderTutorialTipPopup`, since the Lab is the one tip that fires
+`showPanel` rather than `showTipPopup`, since the Lab is the one tip that fires
 before an Overworld scene has ever been created. Both trigger sites persist through the same
 `markTipSeen` + `persistFromRegistry` pair.
 
@@ -4551,6 +4553,12 @@ guardian panels above.
 - `fibonacci.ts` adds the Fibonacci hybrids, their class and their aura to the tables of the game when the
   edition is fetched. A class that exists only there is an `EditionClass` (`data/types.ts`). Its crystals are
   in `EDITION_CRYSTALS`, which `findMaterialByName` searches last and `allCrystals` leaves out.
+- `tips.ts` has the tutorial tips of the edition (`TIPS`, the Detailed and the Brief text of each). What was met
+  is `UltraquantumProgress.tips`. `tellTip(scene, id, then)` shows one before `then`, and `then` runs in any
+  case. `labTip`, `entryTip` and `offersTip` say which one is due, `UltraquantumBattle.explain` shows one in a
+  fight with the turn kept (`showNote` of `orderingPanel.ts`), and `tipPages` gives the pages of the Tutorial
+  station. A guardian's own tip has the id of the guardian. A save that a test starts has `tips: ALL_TIPS`, so
+  that no tip stands in its way.
 - `ultraposition.ts` fills the save of Ultraposition Mode.
 - `start.ts` starts a run after Epoch 3 from the title screen (`finishedOriginal` is its save).
 - `progress.ts` reads and writes what a run has of the edition (`UltraquantumProgress` in
@@ -4575,7 +4583,8 @@ guardian panels above.
   `moveButtonContent` take a row id. `resolveHit`'s last argument says that a hit is ultraquantum. Then only
   a cloud with `ActiveStatus.ultraquantum` and the passives of `holding()` protect the defender.
 - `meter.ts` draws the chip, `orderingPanel.ts` the question, `orderingQuestions.ts` holds the questions
-  (`order` is the right order, `why` the explanation), `whirl.ts` paints the aura as a film,
+  (`order` is the right order, `why` the explanation), `whirl.ts` paints the aura as a film
+  (`paintWhirlAhead` does it for the enemy while the panel before the fight is read),
   `sound.ts` the sounds of the state and of the attacks, `trial.ts` starts the trial fight, the attack show and the
   trial Lab, and `start.ts` a run after Epoch 3, all for the checks only.
 - `attacks.ts` has the ultraquantum animations and their shared parts (`playHiggs`, `LitArena`), and

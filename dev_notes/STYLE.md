@@ -3185,7 +3185,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   Lifetime with its value in gold and what it does in blue-grey, a row with the crystal and the
   name of the current form, hairline rules between them, the balance in the corner, and a line
   on where to raise them (Noether), or that all are at their maximum. In the Ultraquantum
-  edition Coherence is a fourth row once Noether raises it. A single "Close" button ends it.
+  edition Coherence is a fourth row once Noether raises it, and the essences that the player
+  holds stand in lavender above the button, smaller where the room asks for it. A single "Close" button ends it.
 - **"Abilities" is a list+detail browse** (`showAbilitiesPanel`, `LIST_DETAIL_PANEL_W`, the
   same scaffolding as the Moves station above): the left column lists the
   passives the crystal runs right now -- first, only while the current form is a hybrid, its
@@ -3296,13 +3297,13 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   persists with them. It silences the score only. The score and the sound effects each have a bus
   of their own (`MusicEngine.setVolumes`), so either one is turned down or off without the other.
 
-## Contextual tutorial tips (`OverworldScene.showTutorialTip`/`renderTutorialTipPopup`, `HubScene.maybeShowLabTip`)
+## Contextual tutorial tips (`scenes/panels/tipPopup.ts`'s `showTipPopup`, `OverworldScene.showTutorialTip`, `HubScene.maybeShowLabTip`)
 
 - Same panel frame as everywhere else (`520` wide, height
   grown to fit) -- title (bold white) above body text (muted blue-grey `#cfd8ff`, center-aligned, matching the
   wild-encounter greeting's tone), a single "Got it" button beneath. No page counter or
   Back/Next -- each popup is one tip, not a sequence, so paging chrome would be pure noise.
-  Title, body and button are all capped at `Math.min(fontScale(this), 1.5)`, the same cap the
+  Title, body and button are all capped at `Math.min(fontScale(scene), 1.5)`, the same cap the
   world-entry lore screen and the between-worlds story beat put on their own prose, and the
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
   measured from the popup's own title and button plus a 16px bottom margin. Every current tip
@@ -3947,6 +3948,15 @@ of the guardians.
 - Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
   as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
 - The normal attacks stay on their own pages, since they can still be used in the state.
+
+### The tips
+
+- The tips of the edition use the popup of the original ones (`showTipPopup`, "Contextual tutorial tips"
+  above), in the overworld and in the Lab.
+- During a fight they use the frame of the ordering panel (`showNote`), `560` wide instead of `720`, with the
+  title in gold, the text, and one plate "Got it". No scrim lies behind it. The wheel of the meter stays in
+  sight at its left, and it shines while the meter or the state is explained. The menu waits meanwhile.
+- Every text fits on a phone at the largest text size, in English and in Finnish.
 
 ### The ordering panel
 

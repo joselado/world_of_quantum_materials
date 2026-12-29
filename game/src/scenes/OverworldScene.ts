@@ -76,6 +76,7 @@ import type { MaterialQuestion } from '../data/quiz';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { encounterGreeting } from '../data/greetings';
 import { PanelChrome, keepWorldLit, waitsForAnswer } from './panels/scrim';
+import { showTipPopup } from './panels/tipPopup';
 import { addFastGraphics } from '../art/fastGraphics';
 import { LandLayer, addLandLayer } from './overworld/terrain/landMesh';
 import { dropOf } from './overworld/terrain/landRows';
@@ -1536,7 +1537,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // moves the start closer to it.
     const finishEntry = () => {
       this.maybeAutoOpenMiddleDialogue(!this.afterBattle);
-      if (!this.dialogueActive) this.showTutorialTip('controls');
+      if (this.dialogueActive) return;
+      // One tip at a time: the one of the edition waits for the next entry after the first.
+      if (!hasSeenTip(this.game.registry, 'controls')) return this.showTutorialTip('controls');
+      const land = this.lab ? 'lab' : this.place ? 'portal' : this.quantum ? 'road' : null;
+      if (land) edition()?.tellTip(this, edition()!.entryTip(this.game.registry, land));
     };
     // World lore is the more "establishing" content when both are due on
     // the same entry, so it plays first and finishEntry (the guardian's
@@ -1625,99 +1630,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.renderTutorialTipPopup(TUTORIAL_TIPS[id].title, body.split('\n\n'), onClose);
   }
 
-  // A single-topic version of the Lab's Tutorial station (no topic list,
-  // just a "Got it" button) -- content laid out top-down first, panel sized/
-  // inserted behind it afterward, same pattern as every other panel here.
-  // Takes the tip body as a paragraph list and fits it the same way the
-  // world-entry lore screen does (ui/text.ts's fitProseToBudget): anything
-  // past the canvas continues on a further screen, and a paragraph with no
-  // break left to take shrinks instead. `onClose` runs once the last screen
-  // is dismissed.
   private renderTutorialTipPopup(title: string, paragraphs: string[], onClose?: () => void) {
-    // A tip can land on top of a panel that is already up -- the encounter tip
-    // renders over the wild's own panel, and the guardian tip over whatever
-    // was open when the row was reached -- so the same deep tween kill
-    // closeDialogue does is owed here, or the crystal in the panel being
-    // replaced goes on being animated after it is destroyed.
-    if (this.dialogueContainer) killTweensDeep(this, this.dialogueContainer);
-    this.dialogueContainer?.destroy(true);
-    this.dialogueActive = true;
-
-    const panelWidth = 520;
-    const top = 64;
-    const bottomMargin = 16;
-    const container = this.add.container(0, 0).setDepth(100);
-    this.dialogueContainer = container;
-
-    // Capped like the lore screen's and the story beat's own prose -- the
-    // Settings panel's 2x "Large" preset otherwise makes a tip several times
-    // taller than the fixed CANVAS_H can hold.
-    const scale = Math.min(fontScale(this), 1.5);
-
-    let y = top;
-    const titleText = this.add
-      .text(CANVAS_W / 2, y, title, {
-        fontSize: `${Math.round(16 * scale)}px`,
-        color: '#ffffff',
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: panelWidth - 60 },
-      })
-      .setOrigin(0.5, 0);
-    container.add(titleText);
-    y += titleText.height + 12;
-
-    // Built before the body so the fit budget below uses the button's real
-    // measured height; its label and handler are filled in once the body
-    // knows whether anything is left over. Both labels are single-line at
-    // the same size, so setting the text afterwards can't change the height
-    // already budgeted against.
-    let onContinue = () => {};
-    const gotIt = this.addDialogueButtonAt(
-      container,
-      CANVAS_W / 2,
-      0,
-      'Got it',
-      () => {
-        if (!inPressGrace()) onContinue();
-      },
-      140,
-      `${Math.round(13 * scale)}px`
-    );
-    makePrimary(gotIt);
-
-    const body = this.add
-      .text(CANVAS_W / 2, y, '', {
-        fontSize: `${Math.round(12 * scale)}px`,
-        color: '#cfd8ff',
-        align: 'center',
-        wordWrap: { width: panelWidth - 60 },
-        lineSpacing: 5,
-      })
-      .setOrigin(0.5, 0);
-    container.add(body);
-
-    const rest = fitProseToBudget(body, paragraphs, CANVAS_H - bottomMargin - (18 + gotIt.height + 14) - y);
-    y += body.height + 18;
-
-    gotIt.setY(y);
-    if (rest.length) {
-      gotIt.setText(NEXT_LABEL);
-      onContinue = () => this.renderTutorialTipPopup(title, rest, onClose);
-    } else {
-      onContinue = () => {
-        this.closeDialogue();
-        onClose?.();
-        armPressGrace();
-      };
-    }
-    y += gotIt.height + 14;
-
-    const frameTop = top - PANEL_TITLE_PAD;
-    const panelHeight = y - frameTop;
-    const panel = addPanelFrame(this, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
-    container.addAt(panel, 0);
-    armPressGrace();
+    showTipPopup(this, title, paragraphs, onClose);
   }
 
   // Fresh random layout -- used on first load and whenever the player
@@ -3112,6 +3026,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       : undefined;
     this.renderEncounterPage(material, question, options, 0);
     if (question) paintAnswerFiresAhead(this, () => this.dialogueActive);
+    if (this.quantum) edition()?.paintWhirlAhead(this, material.color, () => this.dialogueActive);
   }
 
   // One page of the wild-encounter panel.
@@ -3755,10 +3670,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.game.registry.set('metGuardians', [...met, guardian.id]);
       persistFromRegistry(this.game.registry);
     }
-    this.showTutorialTip('guardian', () => {
+    const open = () => {
       playGuardianChime();
       (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
-    });
+    };
+    if (!hasSeenTip(this.game.registry, 'guardian')) return this.showTutorialTip('guardian', open);
+    const offers = edition();
+    if (offers) offers.tellTip(this, offers.offersTip(this.game.registry, guardian.id), open);
+    else open();
   }
 
   // A crystal of this world stands for its AI guardian in the fight, another one in
@@ -4173,6 +4092,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       const { epoch } = this.game.registry.get('ultraquantum') as UltraquantumProgress;
       const line = extended.golemLine(this.world, epoch);
       extended.markTold(this.game.registry, extended.golemTold(this.world, epoch));
+      extended.paintWhirlAhead(this, rival.color, () => this.dialogueActive);
       this.renderRivalTauntPage(rival, `"${tr(line)}"`, 'Battle!', () => this.startBattle(rival, 1, true));
       return;
     }

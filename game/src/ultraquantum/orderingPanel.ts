@@ -88,6 +88,20 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
   }
 }
 
+// A text in the same frame, to be read during a fight. It is narrower, so that the wheel
+// of the meter stays in sight beside it.
+const NOTE_W = 560;
+export function showNote(scene: Phaser.Scene, title: string, text: string, onClose: () => void) {
+  const onContinue = () => {
+    if (inPressGrace()) return;
+    panel.destroy(true);
+    armPressGrace();
+    onClose();
+  };
+  const panel = build(scene, { title, prompt: text, options: [], width: NOTE_W, onContinue, go: 'Got it' }, () => {});
+  armPressGrace();
+}
+
 // The whole panel, at the text size of the player or as much smaller as it has
 // to be to fit the field.
 interface PanelText {
@@ -98,20 +112,23 @@ interface PanelText {
   why?: string;
   onPress?: (i: number) => void;
   onContinue?: () => void;
+  // What the button says that closes it, and the width of the panel.
+  go?: string;
+  width?: number;
 }
-function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress, onContinue }: PanelText, ready: (rows: Row[]) => void): Phaser.GameObjects.Container {
+function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress, onContinue, go = 'Go on', width = PANEL_W }: PanelText, ready: (rows: Row[]) => void): Phaser.GameObjects.Container {
   const lay = (scale: number) => {
     const container = scene.add.container(0, 0).setDepth(100);
     const line = (text: string, px: number, color: string, bold = false) => {
       const t = scene.add
-        .text(FIELD_W / 2, y, text, { fontSize: `${Math.round(px * scale)}px`, color, fontStyle: bold ? 'bold' : 'normal', align: 'center', wordWrap: { width: PANEL_W - 60 } })
+        .text(FIELD_W / 2, y, text, { fontSize: `${Math.round(px * scale)}px`, color, fontStyle: bold ? 'bold' : 'normal', align: 'center', wordWrap: { width: width - 60 } })
         .setOrigin(0.5, 0);
       container.add(t);
       return t.height;
     };
     let y = 14;
     y += line(title, 15, GOLD_ACCENT_HEX, true) + 6;
-    const asked = makeQuestionText(scene, FIELD_W / 2, y, prompt, { fontSizePx: 12 * scale, color: '#ffffff', wrapWidth: PANEL_W - 60 });
+    const asked = makeQuestionText(scene, FIELD_W / 2, y, prompt, { fontSizePx: 12 * scale, color: '#ffffff', wrapWidth: width - 60 });
     container.add(asked);
     y += asked.height + 8;
     if (hint) y += line(hint, 11, REFERENCE_BLUE_GREY_HEX) + 8;
@@ -122,20 +139,20 @@ function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress
       return row;
     });
     if (why) {
-      const said = makeQuestionText(scene, FIELD_W / 2, y + 3, why, { fontSizePx: 12 * scale, color: STORY_LAVENDER_HEX, wrapWidth: PANEL_W - 60 });
+      const said = makeQuestionText(scene, FIELD_W / 2, y + 3, why, { fontSizePx: 12 * scale, color: STORY_LAVENDER_HEX, wrapWidth: width - 60 });
       container.add(said);
       y += said.height + 9;
     }
     if (onContinue) {
-      const go = makePrimary(
+      const button = makePrimary(
         scene.add
-          .text(FIELD_W / 2, y + 4, 'Go on', { fontSize: `${Math.round(13 * scale)}px`, backgroundColor: PLATE_BUTTON, padding: { x: 30, y: 6 } })
+          .text(FIELD_W / 2, y + 4, go, { fontSize: `${Math.round(13 * scale)}px`, backgroundColor: PLATE_BUTTON, padding: { x: 30, y: 6 } })
           .setOrigin(0.5, 0)
           .setInteractive({ useHandCursor: true })
           .on('pointerdown', onContinue)
       );
-      container.add(forFinger(go));
-      y += go.height + 11;
+      container.add(forFinger(button));
+      y += button.height + 11;
     }
     return { container, rows, height: y + 8 };
   };
@@ -147,7 +164,7 @@ function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress
     made = lay(scale);
   }
   made.container.setY(Math.max(MARGIN, Math.round((FIELD_H - made.height) / 2)));
-  made.container.addAt(addPanelFrame(scene, FIELD_W / 2, made.height / 2, PANEL_W, made.height, MENU_BORDER), 0);
+  made.container.addAt(addPanelFrame(scene, FIELD_W / 2, made.height / 2, width, made.height, MENU_BORDER), 0);
   ready(made.rows);
   return made.container;
 }

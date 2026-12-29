@@ -11,6 +11,7 @@ import { guardianOf, makeAiGuardian } from './aiGuardian';
 import { givenBack } from './guardianPlan';
 import { difficultyOf } from './progress';
 import { ROAD_SLOTS } from './rules';
+import { tellTip } from './tips';
 
 // The AI guardian in the middle of an ultraquantum world, which holds the road
 // until it is beaten. Each line hints at the ability that it fights with
@@ -34,6 +35,11 @@ const TOP = 20;
 export const aiName = (world: number) => say('AI {guardian}', { guardian: guardianOf(world).shortName });
 
 export function showChallenge(scene: GuardianPanelHost, world: number, slots = ROAD_SLOTS, begin: () => void) {
+  // In the last Lab the ten are explained on coming in.
+  tellTip(scene, slots === ROAD_SLOTS ? 'guardian' : null, () => layChallenge(scene, world, slots, begin));
+}
+
+function layChallenge(scene: GuardianPanelHost, world: number, slots: number, begin: () => void) {
   scene.dialogueActive = true;
   const container = scene.add.container(0, 0).setDepth(100);
   scene.dialogueContainer = container;

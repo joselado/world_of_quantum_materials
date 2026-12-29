@@ -2930,7 +2930,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         ultraquantum: {
           meter: 12, coherence: 3, epoch: 2, unlocked: 3, epochs: { 1: { rivalDefeated: { 5: true }, visitedWorlds: [5], passed: [5] } }, opened: [1], upgraded: [move], levels: { [move]: 2 }, essence: { phonon: 3 },
           crystals: [crystal.name], forms: [crystal.name], impurities: [crystal.name], form: crystal.name, impurity: crystal.name,
-          walking: true, away: { rivalDefeated: { 4: true }, visitedWorlds: [4] }, passed: [1], told: ['gift'], fallen: [2],
+          walking: true, away: { rivalDefeated: { 4: true }, visitedWorlds: [4] }, passed: [1], told: ['gift'], tips: ['meter'], fallen: [2],
           met: true, finished: true, land: { x: 4, y: 7, inside: true }, permanent: true, portals: 'on', recipes: ['a'],
         },
       };
@@ -4793,7 +4793,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const { registry } = window.__game;
           const { fallen, ...rest } = progress;
           const save = { ...defaultSave(false), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), worldLoreSeen: all, storyBeatsSeen: all, storyScreensEnabled: false, visitedWorlds: all, rivalDefeated: fallen ? { [world]: true } : {} };
-          for (const [key, value] of Object.entries({ ...save, ultraquantum: { ...newProgress(), ...rest } })) registry.set(key, value);
+          for (const [key, value] of Object.entries({ ...save, ultraquantum: { ...newProgress(), tips: (await import('/src/ultraquantum/tips.ts')).ALL_TIPS, ...rest } })) registry.set(key, value);
         },
         { world, progress }
       );
@@ -4884,9 +4884,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await page.evaluate(
           async ({ world, data, progress }) => {
             const { newProgress } = await import('/src/data/edition.ts');
+            const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
             const { getWildPool, getRival } = await import('/src/data/materials.ts');
             const { registry } = window.__game;
-            registry.set('ultraquantum', { ...newProgress(), walking: true, meter: 50, ...progress });
+            registry.set('ultraquantum', { ...newProgress(), tips: ALL_TIPS, walking: true, meter: 50, ...progress });
             registry.set('rivalDefeated', {});
             registry.set('defeatedMaterials', []);
             registry.set('playerHp', undefined);
@@ -5003,6 +5004,27 @@ async function runSuite(url, { list = false, names = null } = {}) {
         stakes.push(await page.evaluate((won) => { const s = window.__game.scene.getScene('Battle'); return s['uq'].finish(won, s['wild']).stake; }, won));
       }
       expect('the stake behind a portal', stakes[0] > 0 && stakes[0] === stakes[1], stakes);
+
+      // The boss of World 10 answers a Fibonacci hybrid too, and the aura of such a hybrid
+      // brings what it says on a meter that cannot pay the round.
+      if (!(await fight(10, { ultraquantum: true, isRival: true }))) return { pass: false, detail: 'the golem of World 10 never offered a turn' };
+      const answered = await page.evaluate(async () => {
+        const { EDITION_CRYSTALS } = await import('/src/data/materials.ts');
+        const s = window.__game.scene.getScene('Battle');
+        await new Promise((done) => s['transmuteAdapted']('fibonacci', done));
+        const as = s['adaptedAs'];
+        const uq = s['uq'];
+        window.__game.registry.set('playerForm', EDITION_CRYSTALS.find((m) => m.type === 'fibonacciPhase'));
+        uq.level = uq.size;
+        uq['enter']();
+        uq.level = 0.02 * uq.size;
+        uq.betweenSlots(true);
+        const share = uq.level / uq.size;
+        window.__game.registry.set('playerForm', null);
+        return { as, hosts: s['opponentHosts']('fibonacci'), share, state: uq.inState };
+      });
+      expect('the boss after a Fibonacci attack', answered.hosts, answered);
+      expect('the aura on a meter that is nearly empty', answered.state && Math.abs(answered.share - 1 / 3) < 0.01, answered);
 
       // The boss of World 10 keeps its whirl on every body, and the last body opens
       // the gate.
@@ -5793,7 +5815,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         window.__game.scene.getScene('Title').loadIntoRegistry(true);
         const r = window.__game.registry;
         r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
-        r.set('ultraquantum', { ...newProgress(), told: ['gift'], opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+        r.set('ultraquantum', { ...newProgress(), tips: (await import('/src/ultraquantum/tips.ts')).ALL_TIPS, told: ['gift'], opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
         r.set('qumatessence', 100000);
       });
       await jumpToScene('Hub', {});
@@ -6378,6 +6400,165 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   // Every ordering question stays inside the field and is large enough for a
   // finger, at the largest text, in both states of its panel.
+  // Every feature of the edition is explained once, when it first matters, and is kept at
+  // the Tutorial station after that. With Tutorial Tips off it only joins the station, and
+  // the original game has none of it. Every text fits, on a phone at the largest size too.
+  async function testEditionTips() {
+    return onPhone(async () => {
+      const problems = [];
+      const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+      const begin = (scene, data, { progress = {}, on = true, version = true } = {}) =>
+        page.evaluate(
+          async ({ scene, data, progress, on, version }) => {
+            const { switchEdition } = await import('/src/data/edition.ts');
+            const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+            const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+            const r = window.__game.registry;
+            await switchEdition(version);
+            for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+            r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+            r.set('tutorialTipsEnabled', on);
+            r.set('ultraquantum', { ...r.get('ultraquantum'), tips: [], ...progress });
+            r.remove('mapState');
+            const manager = window.__game.scene;
+            manager.getScenes(true).forEach((s) => manager.stop(s.scene.key));
+            if (data.world && scene === 'Battle') data.wild = (await import('/src/data/materials.ts')).getWildPool(data.world)[0];
+            manager.start(scene, data);
+          },
+          { scene, data, progress, on, version }
+        );
+      const met = () => page.evaluate(() => window.__game.registry.get('ultraquantum').tips);
+      const titles = () =>
+        page.evaluate(() => {
+          const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
+          return window.__game.scene.getScenes(true).flatMap((s) => walk(s.children.list.filter((o) => o.list && o.depth === 100)));
+        });
+      const told = async (title) => {
+        for (let i = 0; i < 40; i++) {
+          if ((await titles()).includes(title)) return true;
+          await sleep(100);
+        }
+        return false;
+      };
+
+      // In a fight: the meter before the first turn, with the turn kept, and the state
+      // before the first entry.
+      await begin('Battle', { world: 4, ultraquantum: true, attackMultiplier: 1, isRival: false }, { progress: { walking: true, meter: 60 } });
+      expect('the meter is explained', (await waitScene('Battle')) && (await told('The UQ Meter')), await titles());
+      const during = await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Battle');
+        const wheel = s['uq'].chip;
+        const frame = s.children.list.find((o) => o.list && o.depth === 100).list[0].getBounds();
+        return { kept: s['turnLock'], left: frame.left, wheel: !!wheel };
+      });
+      expect('the turn is kept, and the wheel stays in sight', during.kept && during.wheel && during.left > 110, during);
+      await clickText(['Got it']);
+      expect('the turn after the tip', (await waitTurnFree(5000)) === 'free', await titles());
+      const enter = () => page.evaluate(() => window.__game.scene.getScene('Battle')['uq']['enter']());
+      await enter();
+      expect('the state is explained before it begins', (await told('The Ultraquantum State')) && !(await page.evaluate(() => window.__game.scene.getScene('Battle')['uq'].inState)), await titles());
+      await clickText(['Got it']);
+      expect('the state begins after its tip', await until(() => window.__game.scene.getScene('Battle')['uq'].inState, null, 5000), await titles());
+      expect('what was met in the fight', (await met()).join() === 'meter,state', await met());
+
+      // A guardian's offers, the first time only, and what the station then lists.
+      const offers = () =>
+        page.evaluate(async () => {
+          const s = window.__game.scene.getScene('Hub');
+          s.closeDialogue();
+          (await import('/src/ultraquantum/upgradePanel.ts')).showUpgrades(s, 'majorana');
+        });
+      await begin('Hub', {}, { progress: { opened: [1, 5], told: ['gift'] } });
+      await waitScene('Hub');
+      await settle(4);
+      await offers();
+      expect('the offers of Majorana are explained', await told('UQ Hybrids and Fibonacci Anyons'), await titles());
+      await clickText(['Got it']);
+      await settle(4);
+      const rows = await page.evaluate(async () => {
+        const { shelfOf } = await import('/src/ultraquantum/upgrades.ts');
+        return shelfOf(window.__game.registry, 'majorana').offers(window.__game.registry).map((o) => o.label);
+      });
+      expect('Majorana lists the three Fibonacci hybrids from the start', rows.filter((name) => /Fibonacci/.test(name)).length === 3, rows);
+      await offers();
+      await settle(4);
+      expect('nothing is explained twice', !(await titles()).includes('UQ Hybrids and Fibonacci Anyons'), await titles());
+      const pages = () => page.evaluate(async () => (await import('/src/ultraquantum/tips.ts')).tipPages(window.__game.registry).map((p) => p.title));
+      expect('the pages of the station', (await pages()).join() === 'Two Roads,UQ Hybrids and Fibonacci Anyons,Ultraposition Mode', await pages());
+
+      // Coming into the Lab with a road that was never walked, on, off, and in the
+      // original game.
+      await begin('Hub', {});
+      expect('the two roads are explained in the Lab', await told('Two Roads'), await titles());
+      await begin('Hub', {}, { on: false });
+      await waitScene('Hub');
+      await settle(12);
+      expect('Tutorial Tips off', !(await titles()).length && (await met()).join() === 'roads', { shown: await titles(), met: await met() });
+      await begin('Hub', {}, { version: false });
+      await waitScene('Hub');
+      await settle(12);
+      expect('the original game', !(await titles()).length && !(await met()).length, { shown: await titles(), met: await met() });
+
+      await begin('Hub', {}, { progress: { tips: ['roads'] } });
+      await waitScene('Hub');
+      await settle(4);
+      // The Stats with an essence of every quasiparticle, at the text sizes of a phone.
+      for (const size of [1.5, 2]) {
+        await page.evaluate(async (size) => {
+          const { QUASIPARTICLE_NAMES } = await import('/src/data/materials.ts');
+          const { showStatsPanel } = await import('/src/scenes/panels/hubStations.ts');
+          const r = window.__game.registry;
+          const s = window.__game.scene.getScene('Hub');
+          r.set('fontScale', size);
+          r.set('ultraquantum', { ...r.get('ultraquantum'), opened: [1], essence: Object.fromEntries(Object.keys(QUASIPARTICLE_NAMES).map((k) => [k, 12])) });
+          s.closeDialogue();
+          showStatsPanel(s);
+        }, size);
+        await settle(2);
+        expect('the Stats name the essences', (await titles()).some((t) => /essences/.test(t)), await titles());
+        problems.push(...(await phoneFaults(`Stats at ${size}`)), ...(await game.panelOverflow(page)).map((o) => `Stats at ${size}: ${o}`));
+      }
+      await page.evaluate(() => window.__game.scene.getScene('Hub').closeDialogue());
+
+      // Every text at every length, in both kinds of panel.
+      const unfit = await page.evaluate(
+        async ({ H, target, text }) => {
+          const { ALL_TIPS, meetTip } = await import('/src/ultraquantum/tips.ts');
+          const { showTipPopup } = await import('/src/scenes/panels/tipPopup.ts');
+          const { showNote } = await import('/src/ultraquantum/orderingPanel.ts');
+          const r = window.__game.registry;
+          const s = window.__game.scene.getScene('Hub');
+          r.set('fontScale', 2);
+          const out = [];
+          for (const length of ['brief', 'detailed']) {
+            r.set('storyLength', length);
+            r.set('ultraquantum', { ...r.get('ultraquantum'), tips: [] });
+            for (const id of ALL_TIPS) {
+              if (id === 'ultraposition') continue;
+              const { title, body } = meetTip(r, id);
+              const inFight = /^(meter|state|stage\d)$/.test(id);
+              if (inFight) showNote(s, title, body, () => {});
+              else showTipPopup(s, title, [body]);
+              const panel = inFight ? s.children.list.filter((o) => o.list && o.depth === 100).pop() : s.dialogueContainer;
+              const b = panel.list[0].getBounds();
+              if (b.top < 0 || b.bottom > H) out.push(`${id}, ${length}: from ${b.top.toFixed(0)} to ${b.bottom.toFixed(0)}`);
+              for (const o of panel.list) {
+                if (o.input && o.input.hitArea.height < target) out.push(`${id}, ${length}: a plate ${o.input.hitArea.height} tall`);
+                if (o.style && o.text && parseFloat(o.style.fontSize) < text) out.push(`${id}, ${length}: set at ${o.style.fontSize}`);
+              }
+              if (inFight) panel.destroy(true);
+              else s.closeDialogue();
+            }
+          }
+          return out;
+        },
+        { H: CANVAS_H, target: LEAST_TARGET, text: LEAST_TEXT }
+      );
+      problems.push(...unfit);
+      return problems.length ? { pass: false, detail: problems.slice(0, 8).join(' | ') } : { pass: true, detail: 'each feature once, kept at the station, none in the original game, and every text fits' };
+    });
+  }
+
   async function testOrderingQuestions(shape) {
     return onPhone(async () => {
       await jumpToScene('Battle', { wild: { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
@@ -6541,6 +6722,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the notebook, the portals and Ultraposition Mode', testNotebookAndPortals);
   add('edition: the tabs of Bloch on a phone', testBlochRoads);
   add('edition: the arrow held into a portal', testHeldIntoPortal);
+  add('edition: each feature is explained once', testEditionTips);
   add('edition: ordering questions under a finger', () => testOrderingQuestions(PHONE));
   add('screen: pictures after the window grows', testSharpAfterResize);
   add('screen: a golem at a fine scale', testGolemAtFineScale);

@@ -126,6 +126,8 @@ export interface UltraquantumProgress {
   passed: number[];
   // The texts of the edition that were read, by id (src/ultraquantum/story.ts).
   told: string[];
+  // The tutorial tips that were met, by id (src/ultraquantum/tips.ts).
+  tips: string[];
   // The worlds of the guardians beaten in the last Lab, whether the last fight
   // has been won, and whether it was ever won, which a reset does not take back.
   fallen: number[];
@@ -162,7 +164,7 @@ export function onQuantumRoad(registry: { get: (key: string) => unknown }): bool
 
 export function newProgress(): UltraquantumProgress {
   return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], levels: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
-    walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], fallen: [], met: false, finished: false, land: null, permanent: false, portals: 'unpaid', recipes: [] };
+    walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], tips: [], fallen: [], met: false, finished: false, land: null, permanent: false, portals: 'unpaid', recipes: [] };
 }
 
 // What a save holds of it, each damaged field at its default. Null for a save
@@ -201,6 +203,7 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
     away: road(p.away),
     passed: worlds(p.passed),
     told: names(p.told),
+    tips: names(p.tips),
     fallen: worlds(p.fallen),
     met: p.met === true,
     finished: p.finished === true,

@@ -22,11 +22,12 @@ import { playMaelstrom } from './maelstrom';
 import { LastFight, type LastHost } from './lastFight';
 import { playFibonacci } from './weave';
 import { AMONG_THE_TEN, MeterChip } from './meter';
-import { nextQuestion, showOrderingQuestion } from './orderingPanel';
+import { nextQuestion, showNote, showOrderingQuestion } from './orderingPanel';
 import { difficultyOf, ELASTIC_SCATTERING, isCloud, isQuantumCrystal, meterCost, progressOf, quantumLevel, quantumName, throwsQuantum } from './progress';
 import { ANSWER_SHARE, BOSS_SHARE, GOLEM_POWER, HAIR, HYBRID_GOLEM_SHARE, ROUND_SHARE, STAGE_LIFE, attackFactor, essenceChance, golemLife, lifeFactor, meterSize, quantumEnemyStats, quantumStake, tierPower, wildAttackChance, type QuantumEpoch } from './rules';
 import { playLeaveSfx, playStateSfx } from './sound';
 import { isShow, openShow } from './show';
+import { meetTip, type TipId } from './tips';
 import { WideArena } from './wideArena';
 import { armPressGrace } from '../ui/pressGrace';
 import { addWhirl, dropWhirl, paintWhirl, quantumImpact, removeWhirl, stopWhirl, type Whirl } from './whirl';
@@ -269,7 +270,37 @@ export class UltraquantumBattle {
   }
 
   update() {
-    this.chip?.show({ shown: this.host.menuShown(), free: this.host.free(), mayAsk: this.mayAsk(), level: this.level, size: this.size, inState: this.inState, held: this.held });
+    this.tellTip();
+    this.chip?.show({ shown: this.host.menuShown(), free: this.host.free(), mayAsk: this.mayAsk(), level: this.level, size: this.size, inState: this.inState, held: this.held, explained: this.explaining });
+  }
+
+  // --- The tips ----------------------------------------------------------------
+
+  private explaining = false;
+  private looked: TipId | null = null;
+
+  // The meter is explained in the first turn that has one, and each stage of the last
+  // fight in its own first turn.
+  private tellTip() {
+    const tip: TipId | null = this.last ? `stage${this.last.stage}` : this.held ? null : 'meter';
+    if (!tip || tip === this.looked || !this.host.free() || !this.host.menuShown()) return;
+    this.looked = tip;
+    this.explain(tip, () => {});
+  }
+
+  // Shows a tip that was not met before, with the turn kept meanwhile. False where there
+  // is nothing to show, and `then` does not run.
+  private explain(id: TipId, then: () => void): boolean {
+    const tip = meetTip(this.registry, id);
+    if (!tip) return false;
+    this.explaining = true;
+    this.host.hold(true);
+    showNote(this.host.scene, tip.title, tip.body, () => {
+      this.explaining = false;
+      this.host.hold(false);
+      then();
+    });
+    return true;
   }
 
   // --- The meter -------------------------------------------------------------
@@ -344,6 +375,7 @@ export class UltraquantumBattle {
 
   private enter() {
     if (!this.host.free() || this.inState || this.level <= HAIR) return;
+    if (this.explain('state', () => this.enter())) return;
     this.raise();
     const round = Math.round(this.roundCost());
     this.tell(
@@ -394,12 +426,12 @@ export class UltraquantumBattle {
     let told = '';
     if (roundOver) {
       this.askedThisRound = false;
-      if (this.roundInState) this.level -= this.roundCost();
+      // A round takes no more than there is, and what the aura brings comes on top.
+      if (this.roundInState) this.level = Math.max(0, this.level - this.roundCost());
       this.roundInState = false;
       told = this.fillByAura();
     }
     if (told) this.host.addToLog(told);
-    this.level = Math.max(0, this.level);
     if (!this.inState || this.level > HAIR) return;
     this.level = 0;
     this.leave();

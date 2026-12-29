@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../art/attackEffects';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { CANVAS_W } from '../art/perspective';
+import type { GuardianQuoteId } from '../data/guardianQuotes';
 import { KONDO_CLOUD_BY_MOVE, getTunedMoveClass, type MoveLevel } from '../data/materials';
 import { persistFromRegistry } from '../data/save';
 import { composed, say, tr } from '../i18n';
@@ -33,6 +34,7 @@ import { addBlochTabs } from './blochTabs';
 import { nextQuestion, showOrderingQuestion } from './orderingPanel';
 import { makePortal } from './portals';
 import { quantumLevel } from './progress';
+import { tellTip } from './tips';
 import { canAfford, pay, shelfOf, statusOf, type Offer } from './upgrades';
 
 // The ultraquantum offers of a guardian: one panel for all of them, in the
@@ -72,7 +74,7 @@ export function addUpgradeTab(scene: GuardianPanelHost, container: Phaser.GameOb
       destroyPanel(scene);
       stopMoveEffectPreview();
       if (open) guardian.open?.(scene);
-      else showUpgrades(scene, guardian.id);
+      else showUpgrades(scene, guardian.id as GuardianQuoteId);
       armPressGrace();
     });
   forFinger(tab);
@@ -80,7 +82,12 @@ export function addUpgradeTab(scene: GuardianPanelHost, container: Phaser.GameOb
   container.add(tab);
 }
 
-export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: string) {
+// The first time, what this guardian offers is explained before it.
+export function showUpgrades(scene: GuardianPanelHost, guardianId: GuardianQuoteId) {
+  tellTip(scene, guardianId, () => layUpgrades(scene, guardianId));
+}
+
+function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: string) {
   const { registry } = scene.game;
   const guardian = OverworldScene.guardianRoster().find((g) => g.id === guardianId)!;
   const shelf = shelfOf(registry, guardianId)!;
@@ -89,7 +96,7 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
   scene.dialogueContainer = container;
   const again = (said?: string) => {
     destroyPanel(scene);
-    showUpgrades(scene, guardianId, said);
+    layUpgrades(scene, guardianId, said);
   };
 
   const columnsTop = renderGuardianHeader(scene, container, { y: TOP, panelWidth: LIST_DETAIL_PANEL_W, avatar: guardian.avatar, quote: composed(`"${tr(shelf.line)}"`, `"${shelf.line}"`) });

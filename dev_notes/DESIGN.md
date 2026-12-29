@@ -2872,7 +2872,7 @@ same as the others of their kind, and half of it in an ultraquantum crystal.
 
 Every offer has a cost, and it opens when the AI guardian of that world is beaten. From then on the panel of
 the guardian has a tab `UQ` at its right edge, which changes between the ordinary offers and the
-ultraquantum ones.
+ultraquantum ones. The one of Bloch is called `Portals` and stands beside those of the two roads.
 
 - **Noether** gives basic attacks their ultraquantum form, and sells Coherence.
 - **Bloch** reveals portals in the normal worlds. A portal leads to a closed ultraquantum area,
@@ -2950,9 +2950,36 @@ How a player finds the edition then, above all on a phone, is open. Four things 
 - a run in the save holds nothing of the edition outside of its own field, so the original game reads it
   whichever version has written it. The run as it was before it first met the edition is kept once beside it.
 
+### The tips
+
+Each feature of the edition is explained once, when it first matters, in the same way as the tutorial tips of
+the original game (§7's onboarding rule). The text is kept as a page at the Lab's Tutorial station after that.
+
+| When | What is explained |
+|---|---|
+| Coming into the Lab with a second road that is earned and was never walked | the two roads |
+| The first ultraquantum world, a later quantum epoch, the road after the ending | the world, the epoch, what is open now |
+| The first turn of a fight with a meter | the meter |
+| Pressing the wheel for the first time | the state, before it begins |
+| Standing before the first AI guardian | how it fights |
+| Coming into an ultraquantum world with the first essence in hand | essence |
+| The first real guardian with a tab `UQ`, on either road or in the Lab | the tab |
+| The first look at the offers of each guardian | what this guardian does with them, one text for each of the ten |
+| The first portal land, the land of the last Lab | the land |
+| The first turn of each stage of the last fight | what is different in it |
+
+The page on Ultraposition Mode has no moment of its own and always stands at the station. With Tutorial Tips
+off a feature only joins the station.
+
+The Stats of the Lab show the essences that the player holds.
+
 ### Assumed until the owner says otherwise
 
 These points of the plan are readings or proposals, and none of them is a rule yet.
+
+- **The tips.** Their texts, their moments and the rule that only one comes at a time. A player who comes from
+  the original game reads them all, whatever tips they have read there.
+- **Essences in the Stats** stand in a list under the attributes, the most frequent first.
 
 - **The meter.** One question per turn means one per round for a crystal with several swings. A lost turn
   is one swing, and activating costs no swing. A mistake takes nothing from what the meter holds.
@@ -2996,7 +3023,8 @@ These points of the plan are readings or proposals, and none of them is a rule y
   and points to Majorana.
 - **The Fibonacci hybrids** come from three recipes, twisted bilayer MoTe2 (Worlds 1 to 3), rhombohedral
   pentalayer graphene on hBN (4 to 6) and super-moiré graphene (7 to 10, a crystal met in ultraquantum
-  World 4). Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
+  World 4). All three stand in her list from the
+  start, with the parts that are found and the worlds where the others lie. Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
   and three essences of each phase, and the attack Fibonacci Weave comes with it. Its aura fills one third
   of the meter every round by itself. Its attack has the advantage on every crystal that cannot host it. The
   phase is predicted and not measured, and every text for the player says so.

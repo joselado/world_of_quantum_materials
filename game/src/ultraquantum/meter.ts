@@ -40,6 +40,8 @@ export interface MeterView {
   size: number;
   inState: boolean;
   held: boolean;
+  // It is being explained: it shines, and nothing of it is dim.
+  explained: boolean;
 }
 
 export class MeterChip {
@@ -90,13 +92,13 @@ export class MeterChip {
     const now = JSON.stringify(view);
     if (now === this.last) return;
     this.last = now;
-    const { shown, free, mayAsk, level, size, inState, held } = view;
+    const { shown, free, mayAsk, level, size, inState, held, explained } = view;
     this.parts.forEach((part) => (part as Phaser.GameObjects.Image).setVisible(shown));
     this.turnTo(Phaser.Math.Clamp(level / size, 0, 1));
-    const dim = free ? 1 : LOCKED_ALPHA;
+    const dim = free || explained ? 1 : LOCKED_ALPHA;
 
     const canBegin = !inState && level > HAIR;
-    this.glow.setAlpha(inState ? 0.85 : canBegin && level >= size - HAIR ? 0.4 : 0);
+    this.glow.setAlpha(inState || explained ? 0.85 : canBegin && level >= size - HAIR ? 0.4 : 0);
     this.hub.setFillStyle(inState ? FULL : colour(canBegin ? PLATE_PRIMARY : PLATE_IDLE)).setAlpha(held ? 1 : dim);
     const words = inState || canBegin ? ON_PRIMARY : REFERENCE_BLUE_GREY_HEX;
     this.name.setColor(words).setAlpha(held ? 1 : dim);

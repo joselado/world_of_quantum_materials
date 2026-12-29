@@ -10,14 +10,33 @@ const DEPTH = 0.24;
 const REACH = 46;
 const SOURCES = Object.values(WORLD_POSITIONS);
 
+// The wave of one world at a distance, its two parts and its strength, STEPS times to a pixel
+// and straight in between, since it is asked for at every point of the country for all ten.
+const STEPS = 16;
+const FARTHEST = 256;
+let wave: Float32Array | null = null;
+function waveTable(): Float32Array {
+  if (wave) return wave;
+  wave = new Float32Array(3 * (FARTHEST * STEPS + 2));
+  for (let i = 0; 3 * i < wave.length; i++) {
+    const d = i / STEPS;
+    const a = Math.exp(-d / REACH);
+    wave.set([a * Math.cos((2 * Math.PI * d) / WAVE), a * Math.sin((2 * Math.PI * d) / WAVE), a * a], 3 * i);
+  }
+  return wave;
+}
+
 function shine(x: number, y: number): number {
+  const table = waveTable();
   let [re, im, all] = [0, 0, 0];
   for (const p of SOURCES) {
-    const d = Math.hypot(x - p.x, y - p.y);
-    const a = Math.exp(-d / REACH);
-    re += a * Math.cos((2 * Math.PI * d) / WAVE);
-    im += a * Math.sin((2 * Math.PI * d) / WAVE);
-    all += a * a;
+    const at = STEPS * Math.min(FARTHEST, Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y)));
+    const i = Math.floor(at);
+    const f = at - i;
+    const k = 3 * i;
+    re += table[k] + f * (table[k + 3] - table[k]);
+    im += table[k + 1] + f * (table[k + 4] - table[k + 1]);
+    all += table[k + 2] + f * (table[k + 5] - table[k + 2]);
   }
   // The intensity of the waves, one on average.
   const light = (re * re + im * im) / all;

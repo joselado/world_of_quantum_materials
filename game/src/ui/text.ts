@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { defaultFontScale } from '../data/settings';
 
 // Every readable UI/dialogue font size in the game (titles, buttons, hints,
@@ -61,6 +61,20 @@ export function fitProseToBudget(
   }
 
   return paragraphs.slice(shown);
+}
+
+// Makes `text` a Text that is only measured: a change of it gives it its new width and
+// height, and nothing is drawn on its canvas or sent to the graphics card, which is
+// nearly all that a Text costs. For a probe that is set many times and never shown.
+export function measureOnly(text: Phaser.GameObjects.Text): Phaser.GameObjects.Text {
+  text.updateText = function () {
+    const padding = this.padding as { left: number; right: number; top: number; bottom: number };
+    const size = Phaser.GameObjects.GetTextSize(this, this.style.getTextMetrics() as Phaser.Types.GameObjects.Text.TextMetrics, this.getWrappedText());
+    this.width = size.width + padding.left + padding.right;
+    this.height = size.height + padding.top + padding.bottom;
+    return this;
+  };
+  return text;
 }
 
 // How a page is turned, the same words and signs in every panel. The signs

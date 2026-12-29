@@ -256,8 +256,9 @@ function portalOffer(registry: Registry): Offer {
   };
 }
 
-// A Fibonacci hybrid is listed from the first part of its recipe on, and offered with
-// the whole recipe and its parent beaten. Its attack comes with it, in both forms.
+// A Fibonacci hybrid is always listed, so that the player knows what the recipes are
+// for, and offered with the whole recipe and its parent beaten. Its attack comes with
+// it, in both forms.
 function fibonacciOffer(registry: Registry, { name, parent, worlds }: FibonacciHybrid): Offer {
   const material = findMaterialByName(name)!;
   const offer = crystalOffer(registry, material, FIBONACCI_PRICE.qumatessence, material);
@@ -272,7 +273,13 @@ function fibonacciOffer(registry: Registry, { name, parent, worlds }: FibonacciH
       : {
           status:
             found < worlds.length
-              ? say('You have {n} of {of} parts of its recipe. The others are in the portals.', { n: found, of: worlds.length })
+              ? say('You have {n} of {of} parts of its recipe. They are behind the portals of Bloch, in Worlds {first} to {last}. Its parent is {parent}, beaten on the UQ road.', {
+                  n: found,
+                  of: worlds.length,
+                  first: worlds[0],
+                  last: worlds[worlds.length - 1],
+                  parent: tr(parent),
+                })
               : say('The recipe is complete. Beat an ultraquantum {name} first.', { name: tr(parent) }),
           price: undefined,
           action: undefined,
@@ -315,9 +322,9 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
   majorana: {
     world: 5,
     line: 'Two ends of one wire can share a single electron, and no measurement at one end finds it. Bring me two ultraquantum crystals, and I join them in the same way.',
-    empty: 'I need two ultraquantum crystals that can be joined. Beat both, and their hybrid joins this list.',
+    empty: '',
     offers: (r) => [
-      ...FIBONACCI_HYBRIDS.filter(({ worlds }) => partsFound(r, worlds) > 0).map((h) => fibonacciOffer(r, h)),
+      ...FIBONACCI_HYBRIDS.map((h) => fibonacciOffer(r, h)),
       ...combinableHybridResults(beaten(r)).map(({ result, parentA, parentB }) => crystalOffer(r, result, HYBRID_COST, combineMaterials(parentA, parentB))),
     ],
   },
@@ -360,6 +367,13 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
 export function shelfOf(registry: Registry, guardian: string): Shelf | null {
   const shelf = SHELVES[guardian as GuardianQuoteId];
   return shelf && progressOf(registry).opened.includes(shelf.world) ? shelf : null;
+}
+
+// The essences that the player holds, the most frequent first, null without any.
+export function essencesHeld(registry: Registry): string | null {
+  const held = Object.entries(progressOf(registry).essence).filter(([, n]) => n! > 0) as [MoveClass, number][];
+  held.sort(([, a], [, b]) => b - a);
+  return held.length ? say('Your essences\n{list}', { list: held.map(([kind, n]) => `${tr(quasiparticleLabel(kind))} ${n}`).join(', ') }) : null;
 }
 
 // The Coherence of the player, once Noether raises it.

@@ -4,7 +4,7 @@ import { changeScene } from '../../ui/sceneChange';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
-import { fontPx, fontScale, fitProseToBudget } from '../../ui/text';
+import { fontPx, fontScale, fitProseToBudget, measureOnly } from '../../ui/text';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
@@ -419,6 +419,18 @@ export function showStatsPanel(scene: HubScene) {
   y += hint.height + 16;
 
   const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
+  // What the player holds of the Ultraquantum edition, in the room that is left.
+  const essences = edition()?.essencesHeld(registry);
+  if (essences) {
+    const room = CANVAS_H - 16 - 14 - closeBtn.height - 14 - y;
+    const list = scene.add
+      .text(CANVAS_W / 2, y - 6, essences, { fontSize: fontPx(scene, 11), color: STORY_LAVENDER_HEX, align: 'center', lineSpacing: 2, wordWrap: { width: right - left } })
+      .setOrigin(0.5, 0);
+    for (let px = parseFloat(fontPx(scene, 11)); list.height > room && px > 9; ) list.setFontSize(`${(px -= 1)}px`);
+    container.add(list);
+    y += list.height + 8;
+    closeBtn.setY(y);
+  }
   y += closeBtn.height + 14;
 
   const panelTop = top - LAB_TITLE_PAD;
@@ -722,7 +734,7 @@ export function showTutorialTopics(scene: HubScene) {
   const columns = listDetailColumns(panelLeft);
   const columnsTop = y;
 
-  const pages = visibleTutorialPages(scene.game.registry);
+  const pages = [...visibleTutorialPages(scene.game.registry), ...(edition()?.tipPages(scene.game.registry) ?? [])];
   const items = pages.map((page, index) => ({ page, id: String(index) }));
   let selected = items.some((it) => it.id === String(scene.tutorialSelectedIndex)) ? String(scene.tutorialSelectedIndex) : items[0].id;
 
@@ -822,9 +834,7 @@ function storyBodyPx(scene: Phaser.Scene, rows: StoryLogRow[], width: number, bu
   const key = `${language()}:${nominal}:${width}:${budget}:${rows.length}`;
   const cached = storyBodyPxCache.get(key);
   if (cached !== undefined) return cached;
-  const probe = scene.add
-    .text(0, 0, '', { fontSize: `${nominal}px`, align: 'center', wordWrap: { width }, lineSpacing: STORY_BODY_LINE_SPACING })
-    .setVisible(false);
+  const probe = measureOnly(scene.add.text(0, 0, '', { fontSize: `${nominal}px`, align: 'center', wordWrap: { width }, lineSpacing: STORY_BODY_LINE_SPACING })).setVisible(false);
   let px = nominal;
   for (const body of rows.flatMap((row) => row.versions?.filter((v) => !v.list).map((v) => v.body) ?? row.entry.body)) {
     probe.setFontSize(`${px}px`);

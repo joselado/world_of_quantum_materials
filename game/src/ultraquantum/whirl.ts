@@ -72,6 +72,17 @@ export function paintWhirl(textures: Phaser.Textures.TextureManager, color: numb
   return true;
 }
 
+// Paints it one drawing a frame while the panel before a fight is read (`reading`), since
+// the whole film is too much for the frame in which the fight begins. What is left then is
+// painted there.
+export function paintWhirlAhead(scene: Phaser.Scene, color: number, reading: () => boolean) {
+  const paint = () => {
+    if (!reading() || paintWhirl(scene.textures, color)) scene.events.off('update', paint);
+  };
+  scene.events.on('update', paint);
+  scene.events.once('shutdown', () => scene.events.off('update', paint));
+}
+
 export function dropWhirl(textures: Phaser.Textures.TextureManager, color: number) {
   films.delete(color);
   for (let sheet = 0; sheet < SHEETS; sheet++) if (textures.exists(keyOf(color, sheet))) textures.remove(keyOf(color, sheet));

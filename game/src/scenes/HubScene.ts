@@ -661,8 +661,13 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         // Same guard every station click uses.
         if (this.dialogueContainer || inPressGrace()) return;
         this.hideGuardianTooltip();
-        playGuardianChime();
-        guardian.open?.(this);
+        const open = () => {
+          playGuardianChime();
+          guardian.open?.(this);
+        };
+        const extended = edition();
+        if (extended) extended.tellTip(this, extended.offersTip(this.game.registry, guardian.id), open);
+        else open();
       });
     }
   }
@@ -723,7 +728,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // tips fire contextually in OverworldScene as each later feature comes up.
   private maybeShowLabTip() {
     if (this.dialogueContainer) return;
-    if (hasSeenTip(this.game.registry, 'lab')) return;
+    if (hasSeenTip(this.game.registry, 'lab')) return void edition()?.tellTip(this, edition()!.labTip(this.game.registry));
     markTipSeen(this.game.registry, 'lab');
     persistFromRegistry(this.game.registry);
     // Marked either way, popup only when the Settings station's Tutorial Tips

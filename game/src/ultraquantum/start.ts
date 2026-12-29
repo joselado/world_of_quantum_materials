@@ -16,6 +16,7 @@ import { TUTORIAL_TIPS } from '../data/tutorial';
 import { hasSave, persistFromRegistry } from '../data/save';
 import { OverworldScene } from '../scenes/OverworldScene';
 import { changeScene } from '../ui/sceneChange';
+import { ALL_TIPS } from './tips';
 
 // A run that stands where the Ultraquantum edition begins, for the checks: the ten
 // worlds walked three times, with what an ordinary player has by then
@@ -53,7 +54,7 @@ export function finishedOriginal(): Record<string, unknown> {
     blochUnlockedWorlds: ALL_WORLDS,
     worldLoreSeen: ALL_WORLDS,
     storyBeatsSeen: ALL_WORLDS,
-    ultraquantum: newProgress(),
+    ultraquantum: { ...newProgress(), tips: ALL_TIPS },
   };
 }
 

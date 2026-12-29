@@ -31,5 +31,7 @@ export { notebookPages } from './notebook';
 export { addPageTabs } from './pageTabs';
 export { hasPlate, makePlate } from './plates';
 export { openEverything } from './ultraposition';
+export { entryTip, labTip, offersTip, tellTip, tipPages } from './tips';
 export { addUpgradeTab } from './upgradePanel';
-export { coherenceOnSale } from './upgrades';
+export { paintWhirlAhead } from './whirl';
+export { coherenceOnSale, essencesHeld } from './upgrades';
