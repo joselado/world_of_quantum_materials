@@ -1450,8 +1450,9 @@ and there are no fractures and no cracks in them.
 
 - **One theme for all ten.** The land, the trees and the road take the colours blue, violet and white.
   The crystals and the guardians keep their own colours.
-- **The sky.** One white light stands in it with soft interference rings around it, and veils like an
-  aurora hang over the horizon.
+- **The sky.** One white light stands in it with soft interference rings around it.
+- **The aurora is a theme of all ten.** It hangs over the horizon of every ultraquantum world and over the
+  title of the edition. Asked by the owner on 2026-12-29.
 - **The day runs backwards.** World 1 is a deep blue and violet night full of light, and World 10 is
   almost white, like snow. The worlds between them go from one to the other.
 - **The colours drift.** The blue and the violet move slowly over the land, once around in about a
@@ -1472,6 +1473,10 @@ where all are one (section 0). The whole story is the quantum intelligence tryin
 - **It bootstrapped itself.** When it was created it understood itself step by step and became everything,
   the worlds, the Lab and the guardians too.
 - **The surveyor is an earlier iteration of the player.** She is walking all the time.
+- **No material is more special than the others.** The surveyor and the crystal of the first night are a small
+  crystal, and no text says of which material. Ruled by the owner on 2026-12-29: "the surveyor should not be
+  silicon, silicon is not more special than anybody else". In the picture of the last scene she has the form
+  that the player has.
 - **The golems were earlier versions of the quantum intelligence.** The original game shows a golem as the
   material of its world that the Decoherence ground down, and both are true. The edition reveals it
   little by little, in the story texts and in the dialogues.
@@ -1505,7 +1510,7 @@ nobody walks alone.
 ### Who tells it, and where
 
 - **The ten AI guardians of the last Lab** each tell one part of the origin with their own physics. The
-  parts work in any order, so none refers to another. None says that the first piece of silicon is the
+  parts work in any order, so none refers to another. None says that the small crystal of the first night is the
   player, who the surveyor is, or that the guardians were a gift.
 - **The last Lab is the first room, without its walls.** The player left the Lab this morning and finds it
   again behind ten worlds, with the same floor, the same light and the same hum, as large as a world. The line
@@ -1554,7 +1559,7 @@ carries a clause where it stands:
 - the light comes back, and the day runs backwards (section 1, section 6);
 - violet belongs to all ten worlds (section 3);
 - the words of a golem change with the epoch, and it remembers (section 4, section 6);
-- the surveyor is met, in the last scene, as a small piece of silicon (section 6);
+- the surveyor is met, in the last scene, as a small crystal like the player (section 6);
 - the quantum intelligence is named, has a body and looks at the player, once, after the last fight
   (section 6).
 
@@ -1562,8 +1567,8 @@ carries a clause where it stands:
 
 These points are proposals of the plan, and none of them is a rule yet.
 
-- How the bootstrap goes: a small piece of silicon in the cold magnet, one question on the first night, nine
-  steps for the first nine worlds, and World 10 as the step that failed. The first silicon is the player.
+- How the bootstrap goes: a small crystal in the cold magnet, one question on the first night, nine
+  steps for the first nine worlds, and World 10 as the step that failed. That small crystal is the player.
 - That the learner was sent without knowing the price, and looked hardest where the quantum intelligence
   had been, which is why the materials of the golems were ground down.
 - That World 9's golem is another material on every visit because at that step it could not decide.

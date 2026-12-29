@@ -352,7 +352,9 @@ export function showStatsPanel(scene: HubScene) {
   const { registry } = scene.game;
   const stats = getPlayerStats(registry);
   const material = getPlayerMaterial(registry);
-  const maxed = [stats.quantumness, stats.velocity, stats.correlation].every((value) => value >= MAX_STAT);
+  // The fourth one belongs to the Ultraquantum edition (null before Noether sells it).
+  const coherence = edition()?.coherenceOnSale(registry) ?? null;
+  const maxed = [stats.quantumness, stats.velocity, stats.correlation, coherence ?? MAX_STAT].every((value) => value >= MAX_STAT);
   scene.dialogueContainer?.destroy(true);
 
   const panelWidth = 600;
@@ -398,6 +400,7 @@ export function showStatsPanel(scene: HubScene) {
   row(STAT_LABELS.quantumness, String(stats.quantumness), 'more damage dealt');
   row(STAT_LABELS.velocity, String(stats.velocity), 'first to act each round');
   row(STAT_LABELS.correlation, String(stats.correlation), 'less damage taken');
+  if (coherence !== null) row('Coherence', String(coherence), 'larger UQ meter');
   row('Current form', materialDisplayName(material), '', (x, cy) => {
     const crystal = makeCrystal(scene, 15, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents });
     container.add(crystal.setPosition(x, cy));
@@ -405,7 +408,7 @@ export function showStatsPanel(scene: HubScene) {
 
   y += 6;
   const hint = scene.add
-    .text(CANVAS_W / 2, y, maxed ? 'All three are at their maximum.' : 'Noether raises them for qumatessence.', {
+    .text(CANVAS_W / 2, y, maxed ? (coherence === null ? 'All three are at their maximum.' : 'All four are at their maximum.') : 'Noether raises them for qumatessence.', {
       fontSize: fontPx(scene, 11),
       color: '#cfd8ff',
       align: 'center',
@@ -464,8 +467,7 @@ export function showAbilitiesPanel(scene: HubScene) {
 
   // Read once per panel build and closed over, so nothing can shift the rows
   // out from under a click. `?.`-style filtering drops a stale id left in an
-  // old save by a since-renamed passive, the same way BattleScene's
-  // passivePillText does.
+  // old save by a since-renamed passive.
   const registry = scene.game.registry;
   const material = getPlayerMaterial(registry);
   const builtInIds = builtInPassiveIds(material);

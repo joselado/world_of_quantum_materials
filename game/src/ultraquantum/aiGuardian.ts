@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { killTweensDeep } from '../art/crystals';
-import { breathe, carry, floating, paintedLayer } from '../art/guardians/figure';
+import { breathe, carry, floating, paintedLayer, paintedNow } from '../art/guardians/figure';
 import { bloom, css, glowLine, orb, ring, segment, type Pt } from '../art/guardians/light';
 import type { UltraquantumProgress } from '../data/edition';
 import { OverworldScene } from '../scenes/OverworldScene';
@@ -44,7 +44,7 @@ export const guardianOf = (world: number) => OverworldScene.guardianRoster().fin
 
 // The light of a figure at rest, as one number for each pixel.
 function readFigure(scene: Phaser.Scene, world: number): number[] {
-  const figure = guardianOf(world).avatar(scene, READ / 80);
+  const figure = paintedNow(() => guardianOf(world).avatar(scene, READ / 80));
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = READ;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -166,7 +166,7 @@ export function makeAiGuardian(scene: Phaser.Scene, world: number, scale = 1, pa
   );
   inner.add(quiet);
   const lit = Array.from({ length: groups }, (_, g) => {
-    const layer = paintedLayer(scene, `${name}-lit-${g}`, scale, (ctx) => nodes.forEach((p, i) => groupOf(i) === g && orb(ctx, p.x, p.y, i % 5 === 0 ? 2.1 : 1.4, own)), { additive: true });
+    const layer = paintedLayer(scene, `${name}-lit-${g}`, scale, (ctx) => nodes.forEach((p, i) => groupOf(i) === g && orb(ctx, p.x, p.y, i % 5 === 0 ? 2.1 : 1.4, own)), { additive: true, soft: true });
     breathe(scene, layer, { alpha: { from: 0, to: 1 } }, 1100, (g * 2200) / groups);
     return layer;
   });

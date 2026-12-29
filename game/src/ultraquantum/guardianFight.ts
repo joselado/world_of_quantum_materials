@@ -101,7 +101,6 @@ export class GuardianFight implements Foe {
       name: this.name,
       crystal: tr(this.crystal.name),
       next: this.nextLine(),
-      passives: [...this.passives()].map((id) => tr(passiveName(id) ?? '')).join(' · '),
       slots: this.slots,
       namePx: Math.round(15 * Math.min(fontScale, 1.35)),
       notePx: notePx(scene, 11, 1.25),

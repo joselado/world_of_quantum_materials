@@ -509,7 +509,9 @@ game/src/
     guardians/                   What the ten avatar builders above share: light.ts (the brush: glowLine,
                                   curve, orb, ring, bloom, mind, runningLine) and figure.ts (paintedLayer,
                                   a figure's layer as a texture at the display's scale, on a small box
-                                  of its own with `spot`; pivot, turn, breathe, run, carry, floating for
+                                  of its own with `spot`, at half the size with `soft`; paintedNow for a
+                                  figure that is read right away while others are painted ahead; pivot,
+                                  turn, breathe, run, carry, floating for
                                   the slow motion. Every tween targets an object of the avatar, `run`'s
                                   counter included, so setTweensPausedDeep parks a figure out of sight)
     modelOfYou.ts                makeModelOfYou(scene, size, form, at, opts) -- The Model of You, World 10's
@@ -679,6 +681,11 @@ game/src/
                                   for a large one whose owner repaints it after a lost context
                                   (see "Panel frames" below), `mips` for one shown much smaller
                                   than painted, a crystal far down the road
+    keptPictures.ts             keepPicture(group, ...keys) says that a scene takes a large picture that
+                                  outlives it (guardian layers, whirls, plates of the map, the sheets of
+                                  the last Lab), and dropOldPictures lets the longest unused go at each
+                                  change of scene (ui/sceneChange.ts) until the rest fits KEEP_PIXELS.
+                                  A new large texture that is painted once and kept has to call it
     fxTextures.ts               ensureFxTextures() paints the twelve FX_TEX canvas textures the
                                   spectacle moves draw with (glow, spark, ring, smoke, orb -- a
                                   ball of energy, ORB_PX = 192 so a leveled meteor keeps its skin
@@ -832,7 +839,7 @@ game/src/
     qumatuomiPaint.ts            The country as a painting: WORLD_POSITIONS, worldsAt(x, y) (which
                                   worlds share the ground at a point, and how much), LAND[w] (the
                                   colour of world w's ground at a point) and paintCountry(ctx,
-                                  scale, discovered), which mixes them, lays mist over the rest
+                                  scale, discovered, look?), which mixes them, lays mist over the rest
                                   and cuts coast and lakes. The ground of all ten worlds is worked
                                   out once and kept (`groundImage`)
     qumatuomiMap.ts              buildQumatuomiMap(scene, { width, height, discoveredWorlds,
@@ -1455,11 +1462,12 @@ everything else by absence, so only two things in it carry meaning.
   the screen under it looks the same from one frame to the next. So a new panel gets the scrim by
   doing what every panel already does (assign `scene.dialogueContainer`, close through
   `closeDialogue`/`destroyPanel`), and a new HUD label that stands on screen all the time joins the
-  list its scene passes to `new PanelChrome(...)` in `create()`. Two marks set on a panel's
+  list its scene passes to `new PanelChrome(...)` in `create()`. Three marks set on a panel's
   container change what the screen does under it: `keepWorldLit(container)`, set before the
   container is assigned, leaves the scrim off (the finale, read over the worlds it speaks of), and
   `sync` reconciles the scrim against it on every write, so two panels that hand over to each other
-  need not agree. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
+  need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: Enter
+  does not leave for the Lab from it, and the Lab hint is off. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
   no key behind it (the overworld's Lab hint with the touch controls up): it stays above the panel
   while its own box is clear of what the panel lays out, and its box then counts as taken when the
   counter looks for a corner. `dialogueContainer` rather than `dialogueActive` is the signal because
@@ -2093,22 +2101,8 @@ rival and never as a hybrid, never does, whatever it later reshapes into), then,
 player only, Franklin's from registry/save `activePassivesByOwner` (through
 `allActivePassiveIds`, keyed by `PassiveOwner`; up to `PASSIVE_MAX_SLOTS` per owner). Unlike
 Kondo's self-buffs above, a passive has no `turnsLeft`/tick-down machinery at all, it's just
-on or off for the battle. Each side's active passives get their
-own pill too, built inside `scenes/battle/hud.ts`'s `drawNameplate` from its `passiveText`
-option and laid out as the last row of that plate's bottom-anchored stack, directly below the
-side's status pill (its height counts toward the stack height the plate shrinks its name down
-to fit into the room above the crystal's head); a rival's `drawBossBar` takes the same option
-and right-aligns the pill under its banner, opposite the status pill -- since the
-set never changes mid-battle there's no tick-down render function like `renderStatusLabel`,
-the pill's text (`passivePillText`, `passiveName(id)` -- Franklin's and built-in alike --
-joined with `·` for the up to four entries a side can hold, undefined for a stale id from an
-old save simply dropped) is built once and passed
-into the plate builder as its last row (word-wrapped at the plate's own width,
-since three names at the Large preset outrun the field), and the `Text` object isn't kept as a
-field, unlike `playerStatusLabel`/`opponentStatusLabel` (those are fields because
-`renderStatusLabel` reads them back later; nothing reads the passive pill back). It uses
-`PASSIVE_PILL_COLOR` (a muted blue-violet) rather than `STATUS_PILL_COLOR`'s rust-orange, so
-an always-on passive reads as visually distinct from a ticking status at a glance.
+on or off for the battle. No plate names them, and
+`art/passiveHalos.ts` shows the player's own on the ground.
 `activePassives(isPlayer)` is the
 generic per-side lookup every hook below reads, symmetrically off either side (same reasoning
 `screeningMultiplier` already follows) -- an opponent's set only ever holds built-in ids, a
@@ -4486,7 +4480,11 @@ guardian panels above.
 - `rules.ts` has every number of the edition, without Phaser. Tune here, and look at the result with
   `node scripts/quantum-sim.mjs` (the last part of `npm run balance-sim`), which plays the wild fights.
 - `road.ts` holds the two roads: `roadIsOpen`, `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
-  `lastLabIsOpen`. The road that is walked has its state in the registry's `rivalDefeated` and
+  `chooseQuantumEpoch`, `lastLabIsOpen`, `wayToLab`. A quantum epoch that is not walked waits in
+  `UltraquantumProgress.epochs`, and `quantumRoadOf` reads any of them.
+  `blochTabs.ts` has the tabs of Bloch and the page of the way to the last Lab, drawn by `addEdgeTabs` of
+  `pageTabs.ts`. The table itself is `scenes/panels/bloch.ts` for both roads, and `blochRoad` of the host says
+  which one is shown. The road that is walked has its state in the registry's `rivalDefeated` and
   `visitedWorlds`, and the other one waits in `UltraquantumProgress.away`, so the gates, the door of the
   Lab and Bloch's table read one place on both. `onQuantumRoad(registry)` in `data/edition.ts` says which
   one is walked, and `OverworldScene.quantum` keeps it for the scene.
@@ -4499,7 +4497,10 @@ guardian panels above.
   the original road), `lookOf` gives the `WorldLook` of the scene, and a fight gets it through
   `BattleInitData.light`. Nothing that draws reads the registry for it. `WorldLook.layer` makes a `LandLayer`
   with the program of `landPaint.ts`, which is built from `landVertex` in `terrain/landMesh.ts`, and `follow`
-  takes the camera of a frame. `quantumSky.ts`, `hillLight.ts` and `lightDoor.ts` paint once. What the CPU
+  takes the camera of a frame. `quantumSky.ts` (with
+  `paintAurora`), `hillLight.ts` and `lightDoor.ts` paint once. `mapLook.ts` is the look of the country on the
+  map (`CountryLook` in `art/qumatuomiPaint.ts`), and `titlePicture.ts` paints the sky and the lower half of the
+  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. What the CPU
   draws takes `look.held` as its air, and the program turns this into the air of the frame. `lookOf` returns
   null where the card cannot build the program, and the scene is then the original one. No code of a frame
   may ask the card a question such as `gl.isProgram`, since the frame then waits for the card.

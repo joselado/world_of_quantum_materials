@@ -22,12 +22,14 @@ import {
   renderPassiveDetailHeader,
   renderStatusAndConfirm,
 } from '../scenes/panels/listDetail';
+import { keepUntilAnswered } from '../scenes/panels/scrim';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { setQumatessence } from '../ui/qumatessence';
-import { changeScene, isLeaving } from '../ui/sceneChange';
+import { isLeaving } from '../ui/sceneChange';
 import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
 import { forFinger, notePx } from '../ui/touch';
 import { addPanelFrame } from '../ui/waveFrame';
+import { addBlochTabs } from './blochTabs';
 import { nextQuestion, showOrderingQuestion } from './orderingPanel';
 import { makePortal } from './portals';
 import { quantumLevel } from './progress';
@@ -48,11 +50,12 @@ const picked: Record<string, string> = {};
 const pages: Record<string, number> = {};
 
 // The tab at the right edge of a guardian's panel (panels/guardianHeader.ts). It
-// changes between the ordinary offers and the ultraquantum ones.
+// changes between the ordinary offers and the ultraquantum ones. Bloch has tabs of his own.
 export function addUpgradeTab(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, avatar: Avatar, y: number) {
   const guardian = OverworldScene.guardianRoster().find((g) => g.avatar === avatar);
-  if (!guardian || !shelfOf(scene.game.registry, guardian.id)) return;
   const open = !!container.getData(SHOWS_OFFERS);
+  if (guardian?.id === 'bloch') return addBlochTabs(scene, container, y, open);
+  if (!guardian || !shelfOf(scene.game.registry, guardian.id)) return;
   const tab = scene.add
     .text(CANVAS_W / 2 + LIST_DETAIL_PANEL_W / 2 + 4, y + 56, 'UQ', {
       fontSize: `${notePx(scene, 14, 1.3)}px`,
@@ -179,8 +182,10 @@ function take(scene: GuardianPanelHost, offer: Offer, again: (outcome?: string) 
   persistFromRegistry(registry);
   if (offer.streak) return askInARow(scene, offer, again);
   finish(scene, offer);
-  if (offer.toLab) return changeScene(scene, 'Hub');
-  if (!isLeaving(scene)) again();
+  if (isLeaving(scene)) return;
+  again();
+  // The next offer may stand where this one was, such as closing the portals.
+  armPressGrace();
 }
 
 function finish(scene: GuardianPanelHost, offer: Offer) {
@@ -198,7 +203,9 @@ function askInARow(scene: GuardianPanelHost, offer: Offer, again: (outcome?: str
   destroyPanel(scene);
   stopMoveEffectPreview();
   scene.dialogueActive = true;
-  scene.dialogueContainer = scene.add.container(0, 0).setDepth(100);
+  const room = scene.add.container(0, 0).setDepth(100);
+  keepUntilAnswered(room);
+  scene.dialogueContainer = room;
   const of = offer.streak!;
   const ask = (n: number) =>
     showOrderingQuestion(scene, nextQuestion(), (right) => {

@@ -3,6 +3,7 @@ import { killTweensDeep } from '../crystals';
 import { edition } from '../../data/edition';
 import { displayScale, repaintWhenSharper } from '../displayScale';
 import { addPaintedTexture } from '../paintedTexture';
+import { keepPicture } from '../keptPictures';
 import { css, type Ctx, type Pt } from './light';
 
 // What the ten avatar builders share: the painted layers of a figure as
@@ -35,6 +36,8 @@ export interface LayerOptions {
   // lines get the thin dark edge that keeps them readable on a pale ground.
   body?: { fade?: [number, number]; edge: number };
   additive?: boolean;
+  // Only soft lights, which look the same painted at half the size.
+  soft?: boolean;
   // A small thing painted around this point, within SPOT / 2 of it. Multiples
   // of 5 units fall on whole texels at every size.
   spot?: Pt;
@@ -44,13 +47,14 @@ export interface LayerOptions {
 // once for a size and kept: the Lab, the panel and the road each show a
 // guardian at their own scale, and a texture close to that size is both the
 // sharpest and the cheapest.
-export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, paint: (ctx: Ctx) => void, { body, additive, spot }: LayerOptions = {}): Phaser.GameObjects.Image {
+export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, paint: (ctx: Ctx) => void, { body, additive, soft, spot }: LayerOptions = {}): Phaser.GameObjects.Image {
   const box = spot ? { x: spot.x - SPOT / 2, y: spot.y - SPOT / 2, size: SPOT } : BOX;
   const image = scene.add.image(0, 0, '__DEFAULT');
   const show = () => {
     const wanted = BOX.size * scale * Math.max(1, displayScale());
-    const px = (Math.min(512, Math.max(64, 2 ** Math.ceil(Math.log2(wanted * 0.9)))) * box.size) / BOX.size;
+    const px = (Math.min(512, Math.max(64, 2 ** Math.ceil(Math.log2(wanted * 0.9)))) / (soft ? 2 : 1) * box.size) / BOX.size;
     const key = `guardian-${name}-${px}`;
+    keepPicture(key, key);
     const make = () =>
       addPaintedTexture(
         scene.textures,
@@ -107,6 +111,19 @@ export function paintedLayer(scene: Phaser.Scene, name: string, scale: number, p
 // a frame. `next` hands over the figures one after another, built at the size
 // they will be shown at, and undefined after the last.
 let asked: (() => void)[] | null = null;
+
+// A figure whose layers are painted at once also while others only ask for theirs, for
+// one that is read right away.
+export function paintedNow<T>(build: () => T): T {
+  const waiting = asked;
+  asked = null;
+  try {
+    return build();
+  } finally {
+    asked = waiting;
+  }
+}
+
 export function paintFiguresAhead(scene: Phaser.Scene, next: () => ((scene: Phaser.Scene) => Phaser.GameObjects.Container) | undefined) {
   const layers: (() => void)[] = [];
   const paint = () => {

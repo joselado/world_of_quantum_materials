@@ -14,7 +14,7 @@ import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { buildQumatuomiMap, drawQumatuomiPlate, QUMATUOMI_NATIVE_W } from '../art/qumatuomiMap';
 import { hashSeed, seededRandom } from '../art/colors';
 import { makeHalo } from '../art/tokens';
-import { LOGO_FONT_FAMILY } from '../ui/gameFont';
+import { DISPLAY_FONT_FAMILY, LOGO_FONT_FAMILY } from '../ui/gameFont';
 import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
 import { drawStarNetwork } from '../art/stars';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
@@ -55,13 +55,19 @@ const TITLE_SKY_MID = 0x20255a;
 const TITLE_SKY_LOW = 0x4b3a86;
 const TITLE_GLOW = 0x8fe6ff;
 const TITLE_SHADE = 0x080c28;
+// The same under the sky of the edition.
+const TITLE_SHADE_EDITION = 0x1a1468;
 const TITLE_WORDS = '#dfe7ff';
 // They stand on the map, whatever its colour is there.
 const TITLE_WORDS_SHADE = { offsetX: 0, offsetY: 0, color: '#060a24', blur: 7, fill: true };
+// On the picture of the edition they have a dark edge as well.
+const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: '#1a1260', strokeThickness: 4 } : {}) });
 // The game's name is a drawn thing and not reading text, so its size does not
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
 const TITLE_LOGO_MAX_W = CANVAS_W - 40;
+// The line under it that names the edition.
+const TITLE_EDITION_PX = 23;
 
 // A "character-select roster" branding image: fourteen compounds of the game as
 // they are met in it, chosen so that no two look alike: all ten habits a
@@ -136,6 +142,9 @@ export class TitleScene extends Phaser.Scene {
   private editionSign: Phaser.GameObjects.Text[] = [];
   // The version asked for last.
   private wanted = false;
+  // The baked sky and map with the sparks on it, and whether they are the edition's.
+  private backdrop: Phaser.GameObjects.GameObject[] = [];
+  private backdropExtended = false;
 
   constructor() {
     super('Title');
@@ -176,13 +185,8 @@ export class TitleScene extends Phaser.Scene {
 
     music.play('overworld:1');
 
-    // The sky and the map never change while this screen is up, and the map
-    // is the most expensive thing the game draws anywhere -- thousands of
-    // region fills and texture marks re-tessellated every frame -- so both
-    // are baked into one texture (art/bake.ts).
-    const { layers, places } = this.paintBackdrop();
-    bakeLayers(this, 'title-backdrop', layers, { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
-    this.addWorldSparks(places);
+    this.backdrop = [];
+    this.drawBackdrop();
 
     // The star network at the top -- the machine already lurking over the
     // title, before the game has said a word about it. update() below
@@ -236,6 +240,7 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
+    if (this.backdropExtended !== !!edition()) this.drawBackdrop();
     this.redrawContent(this.game.registry);
     this.drawEditionSign();
     armPressGrace();
@@ -282,6 +287,27 @@ export class TitleScene extends Phaser.Scene {
     drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: TITLE_SKY, now: time, drown: 0.35 });
   }
 
+  // The sky and the map never change while this screen is up, and the map
+  // is the most expensive thing the game draws anywhere -- thousands of
+  // region fills and texture marks re-tessellated every frame -- so both
+  // are baked into one texture (art/bake.ts). The edition has a picture of its
+  // own, so it is made again when the version changes.
+  private drawBackdrop() {
+    this.backdrop.forEach((part) => {
+      this.tweens.killTweensOf(part);
+      part.destroy();
+    });
+    this.backdropExtended = !!edition();
+    const { layers, places } = this.paintBackdrop();
+    const image = bakeLayers(this, 'title-backdrop', layers, { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
+    const sparks = this.addWorldSparks(places);
+    // The hidden layers go with it: it is painted from them after a lost context.
+    this.backdrop = [image, ...sparks, ...layers];
+    // Behind the content that stands there already.
+    [...sparks].reverse().forEach((spark) => this.children.sendToBack(spark));
+    this.children.sendToBack(image);
+  }
+
   // Everything behind the content that stands still, bottom layer first: the
   // sky with its small stars and the light behind the network, the map as a
   // cut plate (art/qumatuomiMap.ts), and the shade the buttons stand on. Built
@@ -311,16 +337,29 @@ export class TitleScene extends Phaser.Scene {
     const x = CANVAS_W / 2;
     for (const part of [plate.below, map.container, veil, plate.above]) part.setPosition(x, TITLE_MAP_Y);
     const shade = this.add.image(x, 352, FX_TEX.glow).setDisplaySize(860, 380).setTint(TITLE_SHADE).setAlpha(0.8);
-    [map.container, veil, plate.above, shade].forEach((part) => this.children.bringToTop(part));
+    // The edition has a sky of its own, and the lower part of the country in its light.
+    const place = { x, y: TITLE_MAP_Y, scale: TITLE_MAP_W / QUMATUOMI_NATIVE_W };
+    const uqSky = edition()?.paintTitleSky(this, place);
+    const half = edition()?.paintTitleHalf(this, place);
+    if (half) {
+      veil.setAlpha(TITLE_MAP_VEIL_ALPHA / 2);
+      shade.setTint(TITLE_SHADE_EDITION).setAlpha(0.62);
+    }
+    if (uqSky) {
+      this.children.sendToBack(uqSky);
+      [sky, glow].forEach((part) => part.destroy());
+    }
+    const over = [map.container, veil, plate.above, ...(half ? [half] : []), shade];
+    over.forEach((part) => this.children.bringToTop(part));
     return {
-      layers: [sky, glow, plate.below, map.container, veil, plate.above, shade],
+      layers: [...(uqSky ? [uqSky] : [sky, glow]), plate.below, ...over],
       places: plate.places.map((p) => ({ x: x + p.x, y: TITLE_MAP_Y + p.y })),
     };
   }
 
   // One spark on each world of the map, glowing up and down in turn.
   private addWorldSparks(places: { x: number; y: number }[]) {
-    places.forEach(({ x, y }, i) => {
+    return places.map(({ x, y }, i) => {
       const spark = this.add.graphics({ x, y });
       spark.fillStyle(0x9fe9ff, 0.22);
       spark.fillCircle(0, 0, 9);
@@ -333,6 +372,7 @@ export class TitleScene extends Phaser.Scene {
       });
       spark.fillPoints(star, true);
       this.tweens.add({ targets: spark, alpha: { from: 0.3, to: 1 }, duration: 1700, delay: (i * 730) % 3400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      return spark;
     });
   }
 
@@ -456,6 +496,13 @@ export class TitleScene extends Phaser.Scene {
     title.setFill(shine);
     root.add(title);
     y = title.y + title.height + 8;
+    if (edition()) {
+      const name = this.add
+        .text(CANVAS_W / 2, y - 10, 'Ultraquantum edition', { fontFamily: DISPLAY_FONT_FAMILY, fontSize: `${TITLE_EDITION_PX}px`, color: '#e6dcff', stroke: '#1b1450', strokeThickness: 6 })
+        .setOrigin(0.5, 0);
+      root.add(name);
+      y = name.y + name.height + 6;
+    }
 
     const superposition = !!registry.get('superpositionMode');
     const existingSave = hasSave(superposition);
@@ -484,6 +531,7 @@ export class TitleScene extends Phaser.Scene {
         .text(CANVAS_W / 2, y, 'New Game (erase save)', {
           fontSize: fontPx(this, 12),
           color: '#ff8fa0',
+          ...wordsOnMap(),
         })
         .setOrigin(0.5, 0)
         .setInteractive({ useHandCursor: true })
@@ -589,6 +637,7 @@ export class TitleScene extends Phaser.Scene {
         close();
         this.loadIntoRegistry(superposition, ultraposition);
         this.redrawContent(registry);
+        this.drawEditionSign();
       });
     container.add(forFinger(yes));
     const no = this.add
@@ -684,7 +733,7 @@ export class TitleScene extends Phaser.Scene {
       .text(CANVAS_W / 2, y, say(isHandheldDevice() ? 'Tap {label} to begin' : 'Press SPACE or click {label} to begin', { label }), {
         fontSize: fontPx(this, 12),
         color: TITLE_WORDS,
-        shadow: TITLE_WORDS_SHADE,
+        ...wordsOnMap(),
       })
       .setOrigin(0.5, 0);
     root.add(hint);
@@ -711,7 +760,7 @@ export class TitleScene extends Phaser.Scene {
       .text(CANVAS_W / 2, y, 'Choose your mode', {
         fontSize: fontPx(this, 12),
         color: TITLE_WORDS,
-        shadow: TITLE_WORDS_SHADE,
+        ...wordsOnMap(),
       })
       .setOrigin(0.5, 0);
     root.add(heading);
@@ -755,6 +804,7 @@ export class TitleScene extends Phaser.Scene {
         if (this.popup || chosen) return;
         load();
         this.redrawContent(registry);
+        this.drawEditionSign();
         armPressGrace();
       });
       root.add(forFinger(button));
@@ -787,7 +837,7 @@ export class TitleScene extends Phaser.Scene {
         .text(buttons[i].x, y, caption, {
           fontSize: `${Math.round(10 * captionScale)}px`,
           color: TITLE_WORDS,
-          shadow: TITLE_WORDS_SHADE,
+          ...wordsOnMap(),
           align: 'center',
           wordWrap: { width: captionWrap },
         })

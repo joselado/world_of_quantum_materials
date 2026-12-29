@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { say, tr } from '../i18n';
-import { changeScene } from '../ui/sceneChange';
+import { changeScene, isLeaving } from '../ui/sceneChange';
 import { addPanelFrame, PANEL_TITLE_PAD } from '../ui/waveFrame';
 import { BIOMES, getBiome } from '../art/biomes';
 import type { Biome } from '../art/biomes';
@@ -75,7 +75,7 @@ import { getWorldQuestion } from '../data/quiz';
 import type { MaterialQuestion } from '../data/quiz';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { encounterGreeting } from '../data/greetings';
-import { PanelChrome, keepWorldLit } from './panels/scrim';
+import { PanelChrome, keepWorldLit, waitsForAnswer } from './panels/scrim';
 import { addFastGraphics } from '../art/fastGraphics';
 import { LandLayer, addLandLayer } from './overworld/terrain/landMesh';
 import { dropOf } from './overworld/terrain/landRows';
@@ -429,6 +429,9 @@ export function applySuperpositionUnlocks(registry: Phaser.Data.DataManager) {
   persistFromRegistry(registry);
 }
 
+// How long a direction has to be let go of before the portal behind the player opens again.
+const PORTAL_RESTS_MS = 600;
+
 interface OverworldInitData {
   world?: number;
   regenerate?: boolean;
@@ -447,6 +450,8 @@ interface OverworldInitData {
   portal?: string;
   // Enters the land behind the portal of this world, with the golem that waits there.
   into?: { wild: Material; portal: string };
+  // Comes out of that land again, beside its portal.
+  fromPortal?: true;
   // Enters the land of the last Lab.
   lab?: boolean;
 }
@@ -662,6 +667,9 @@ export interface GuardianPanelHost extends Phaser.Scene {
   // (data/epochs.ts), reset with blochPreview. Null means the epoch the save
   // is on.
   blochEpoch: number | null;
+  // Bloch-only: whether his table is the one of the ultraquantum road. Null means the
+  // road the player is on.
+  blochRoad: boolean | null;
 }
 
 // One entry per world with a guardian, dispatched data-driven through
@@ -823,6 +831,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // reaches this scene, and a second change queued behind the first would
   // leave two scenes running.
   private leaving = false;
+  // The player has just come out of the portal: until this time (of the game's loop) a
+  // direction still held from the way there does not lead into it again.
+  private portalRestsUntil = 0;
+  // Whether the portals were open when the world was laid out.
+  private portalsStood = false;
   // The way to the Lab was taken while a step was under way (returnToHub).
   private hubOnArrival = false;
   // Per-frame memo for hazeTarget's forward blend, keyed by a biome's own fog
@@ -998,6 +1011,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // GuardianPanelHost interface's own comment on this field.
   blochPreview: number | null = null;
   blochEpoch: number | null = null;
+  blochRoad: boolean | null = null;
 
   // One entry per world with a guardian (see GuardianDef above). Most `open`
   // callbacks call an imported scenes/panels/<guardian>.ts function with `s`
@@ -1163,6 +1177,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.enterFrom = data?.enterFrom ?? 'start';
     this.afterBattle = data?.afterBattle ?? false;
     this.challenged = false;
+    this.portalRestsUntil = data?.fromPortal ? this.game.loop.time + PORTAL_RESTS_MS : 0;
     this.into = data?.into;
     this.lab = this.labToEnter(data);
     if (this.lab) this.world = this.lab.world;
@@ -1242,6 +1257,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.franklinPage = 0;
     this.blochPreview = null;
     this.blochEpoch = null;
+    this.blochRoad = null;
     this.biome = this.lab?.biome ?? getBiome(this.world);
     this.look = (this.light && edition()?.lookOf(this, this.world, this.light)) || null;
 
@@ -1273,6 +1289,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     } else {
       this.generateMap();
     }
+    this.portalsStood = !!edition()?.portalStands(state);
     if (!this.apart) this.standPortal(resuming ? saved.portal : undefined);
     else if (this.lab) this.portal = null;
     else if (resuming) this.portal = saved.portal ?? null;
@@ -1536,7 +1553,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     } else if (this.place) {
       this.showChapters(parts ?? [], finishEntry);
     } else if (extended) {
-      this.showChapters(extended.entryChapters(this.game.registry, this.world), finishEntry);
+      this.showChapters(extended.entryChapters(this.game.registry), finishEntry);
     } else if (lore && !hasSeenWorldLore(this.game.registry, this.world)) {
       const tellLore = () => this.showWorldLore(lore, finishEntry);
       if (this.isRivalDefeated(this.world - 1)) this.showStoryBeat(this.world - 1, tellLore);
@@ -1938,7 +1955,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // happened: its wild, its token or its guardian would otherwise be passed
   // over. An arrival that opens a panel takes the place of leaving.
   private returnToHub() {
-    if (this.leaving) return;
+    if (this.leaving || waitsForAnswer(this.dialogueContainer)) return;
     if (this.moving) {
       this.hubOnArrival = true;
       return;
@@ -1983,6 +2000,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // step already shows the camera under way.
     if (!this.moving && !this.dialogueActive && !this.leaving) {
       const held = this.heldDirection();
+      if (held && this.game.loop.time < this.portalRestsUntil) this.portalRestsUntil = this.game.loop.time + PORTAL_RESTS_MS;
       if (held) this.tryMove(held.dx, held.dy);
     }
     this.advanceWalk();
@@ -2048,6 +2066,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const nx = this.playerTile.x + dx;
     const ny = this.playerTile.y + dy;
+    if (this.game.loop.time < this.portalRestsUntil && this.portal?.x === nx && this.portal.y === ny) return;
     this.moving = true;
     this.playerTile = { x: nx, y: ny };
     this.stepTarget = { x: nx, y: ny };
@@ -2090,9 +2109,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.arriveAt(x, y);
       const toHub = this.hubOnArrival;
       this.hubOnArrival = false;
-      // Whatever arrival opened owns the screen now; the rest of this
-      // frame's distance is not walked into it.
-      if (this.dialogueActive) return;
+      // Whatever arrival opened owns the screen now, or it leads out of the
+      // scene; the rest of this frame's distance is not walked into it.
+      if (this.dialogueActive || this.leaving) return;
       if (toHub) {
         this.returnToHub();
         return;
@@ -2211,11 +2230,20 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.renderWorldLorePage(extended.PORTAL_WAITS, 'Onward', () => this.closeDialogue(), undefined, say('Portals'));
   }
 
+  // Bloch has opened or closed the portals in this world: it is laid out again as it
+  // stands, with the portal or without it.
+  private showPortalChange(): boolean {
+    if (this.apart || this.dialogueActive || isLeaving(this) || this.portalsStood === !!edition()?.portalStands(this.game.registry)) return false;
+    this.saveMapState();
+    this.leaveTo('Overworld', { world: this.world });
+    return true;
+  }
+
   private leavePlace() {
     if (!this.place) return;
     this.closeDialogue();
     this.game.registry.set('mapState', this.place.outside);
-    this.leaveTo('Overworld', { world: this.world });
+    this.leaveTo('Overworld', { world: this.world, fromPortal: true });
   }
 
   // Whether what stands in the pass can be seen from where the player is. The golem
@@ -3391,7 +3419,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.saveMapState(world);
     lab.stay(this.playerTile);
     this.game.registry.set('playerHp', 0);
-    this.leaveTo('Battle', { wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', place: this.battlePlace() });
+    this.leaveTo('Battle', { wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', epoch: lab.epoch, place: this.battlePlace() });
   };
 
   // Closes whatever dialogue panel is open (wild encounter, the rival gate,
@@ -3430,6 +3458,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.franklinPage = 0;
     this.blochPreview = null;
     this.blochEpoch = null;
+    this.blochRoad = null;
     // What the panel stood over can be pressed again, the land below the cliff
     // among it.
     armPressGrace();
@@ -3448,6 +3477,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // maybeReachMiddle, which asks again from wherever it actually landed.
     this.time.delayedCall(0, () => {
       if (this.moving || this.leaving) return;
+      if (this.showPortalChange()) return;
       this.maybeAutoOpenMiddleDialogue(true);
     });
   }
@@ -3554,13 +3584,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem'): string {
     const press = this.touchPad ? 'Tap here' : 'Press Space';
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
-    if (this.lab) return gate === 'backward' ? say('{press} to leave this Lab', { press }) : say('{press} to go into the magnet', { press });
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
+    if (this.lab && gate === 'forward') return say('{press} to go into the magnet', { press });
+    if (this.lab) return say('{press} to go back to {world}', { press, world: whole(worldName(FINAL_WORLD)) });
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
     if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(worldName(this.world - 1)) });
     if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: this.getWorldRival()?.name ?? 'the rival' });
-    if (this.world >= FINAL_WORLD && this.quantum) return say('{press} to go through the last pass', { press });
+    if (this.world >= FINAL_WORLD && this.quantum) return edition()?.wayToLab(this.game.registry) ? say('{press} to cross into the last Lab', { press }) : say('{press} to go through the last pass', { press });
     if (this.world >= FINAL_WORLD) return say('{press} to look out over the worlds', { press });
     return say('{press} to cross into {world}', { press, world: whole(worldName(this.world + 1)) });
   }
@@ -3642,10 +3673,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     if (this.lab) {
-      // Whoever leaves by the door finds the road behind the one of the own Lab again.
+      // It is the land behind World 10, so the way back leads there.
       if (gate === 'backward') {
-        this.returnToHub();
-        edition()?.leaveLastLab(this.game.registry);
+        this.leaveLab();
+        this.advanceToWorld(FINAL_WORLD, 'goal');
         return;
       }
       this.closeDialogue();
@@ -3760,7 +3791,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const { registry } = this.game;
     const { epoch } = registry.get('ultraquantum') as UltraquantumProgress;
     if (epoch === 3) return void extended.openLastLab(this);
-    this.showChapters([extended.EPOCH_END[epoch]], () => extended.beginNextQuantumEpoch(registry) && this.advanceToWorld(1));
+    const end = extended.EPOCH_END[epoch];
+    this.showChapters(extended.wasTold(registry, end.id) ? [] : [end], () => extended.beginNextQuantumEpoch(registry) && this.advanceToWorld(1));
   }
 
   // World-entry lore (data/worldLore.ts's worldLoreFor, the Brief or Detailed

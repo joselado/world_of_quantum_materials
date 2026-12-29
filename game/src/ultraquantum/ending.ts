@@ -7,7 +7,7 @@ import { guardianFigure } from '../art/guardians/figure';
 import { music } from '../audio/music';
 import { playAnswerSfx } from '../audio/sfx';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
-import { findMaterialByName, getPlayerDopantLook, getPlayerMaterial } from '../data/materials';
+import { getPlayerDopantLook, getPlayerMaterial } from '../data/materials';
 import { storyScreensEnabled } from '../data/settings';
 import { tr } from '../i18n';
 import { addArenaLand, ARENA_HORIZON_Y, somePlace } from '../scenes/battle/arenaLand';
@@ -25,6 +25,7 @@ import { GOLEM_H, GOLEM_ORIGIN, SHEET, bodyFrame, dropGolemSheet, paintGolemShee
 import { addLastArena } from './lastArena';
 import { LAST_COLOR } from './lastFight';
 import { LAST_LAB_KEY } from './lastLab';
+import { installFullscreenKey } from '../ui/fullscreen';
 import { Orbits } from './orbits';
 import { progressOf } from './progress';
 import { openWholeRoad } from './road';
@@ -60,6 +61,7 @@ export class Ending extends Phaser.Scene {
     music.play(ENDING_SCORE);
     ensureFxTextures(this);
     addLastArena(this);
+    installFullscreenKey(this);
     const { registry } = this.game;
     this.together = this.add.image(CENTRE.x, CENTRE.y, FX_TEX.glow).setDisplaySize(620, 330).setTint(LAST_COLOR).setBlendMode(ADD).setAlpha(0.7);
     this.tweens.add({ targets: this.together, alpha: 0.95, duration: 3400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -240,9 +242,10 @@ export class Ending extends Phaser.Scene {
     }
     const { registry } = this.game;
     const mine = getPlayerMaterial(registry);
+    // The player, and the surveyor, who is an earlier walk of the same one.
     const crystals = [
       { material: mine, x: CANVAS_W / 2 - 46, size: 40, dopant: getPlayerDopantLook(registry) },
-      { material: findMaterialByName('Silicon') ?? mine, x: CANVAS_W / 2 + 48, size: 26, dopant: undefined },
+      { material: mine, x: CANVAS_W / 2 + 48, size: 26, dopant: undefined },
     ];
     crystals.forEach(({ material, x, size, dopant }, i) => {
       this.add.ellipse(x, 292, size * 1.5, 11, 0x1d2a16, 0.35);

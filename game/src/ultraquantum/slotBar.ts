@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { MENU_BORDER, HUD_PLATE, STORY_LAVENDER, STORY_LAVENDER_HEX } from '../ui/theme';
 import { addPanelFrame } from '../ui/waveFrame';
-import { BOSS_BAR_LEFT, PASSIVE_PILL_COLOR, RIGHT_RAIL, STATUS_PILL_COLOR, TOP_RAIL, makeGauge, type Nameplate } from '../scenes/battle/hud';
+import { BOSS_BAR_LEFT, RIGHT_RAIL, STATUS_PILL_COLOR, TOP_RAIL, makeGauge, type Nameplate } from '../scenes/battle/hud';
 
 // The bar of an AI guardian: the place and the size of a golem's, with one gauge
 // for each part of its life. The parts empty from the right to the left, and one
@@ -18,7 +18,6 @@ export interface SlotBarLook {
   crystal: string;
   // What it does next, under the bar.
   next: string;
-  passives: string;
   slots: number;
   namePx: number;
   notePx: number;
@@ -50,7 +49,6 @@ export function drawSlotBar(scene: Phaser.Scene, look: SlotBarLook): SlotBar {
 
   const rowY = TOP_RAIL + height + 2;
   const pill = { fontSize: `${look.notePx}px`, backgroundColor: HUD_PLATE, padding: { x: 5, y: 2 } };
-  const passive = look.passives ? scene.add.text(RIGHT_RAIL, rowY, look.passives, { ...pill, color: PASSIVE_PILL_COLOR }).setOrigin(1, 0) : null;
   const next = scene.add.text(BOSS_BAR_LEFT, rowY, '', { ...pill, fontSize: `${look.nextPx}px`, color: '#ffffff', wordWrap: { width: NEXT_WIDTH } });
   const statusLabel = scene.add.text(BOSS_BAR_LEFT, rowY, '', { fontSize: `${look.notePx}px`, color: STATUS_PILL_COLOR, padding: { x: 5, y: 2 } });
   const say = (text: string) => {
@@ -59,7 +57,7 @@ export function drawSlotBar(scene: Phaser.Scene, look: SlotBarLook): SlotBar {
   };
   say(look.next);
 
-  const above = [name, crystal, ...gauges.flatMap((g) => g.parts), passive, next, statusLabel] as (Phaser.GameObjects.Text | null)[];
+  const above = [name, crystal, ...gauges.flatMap((g) => g.parts), next, statusLabel] as (Phaser.GameObjects.Text | null)[];
   above.forEach((o) => o?.setDepth(5));
   return {
     hpFill: gauges[0].fill,

@@ -18,7 +18,7 @@ import { guardianQuoteFor } from '../../data/guardianQuotes';
 import { isHandheldDevice, storyLength } from '../../data/settings';
 import { persistFromRegistry } from '../../data/save';
 import { getEpoch, getEpochUnlocked, epochProgressOf, switchEpoch } from '../../data/epochs';
-import { onQuantumRoad } from '../../data/edition';
+import { edition, onQuantumRoad } from '../../data/edition';
 import type { Epoch } from '../../data/balance';
 import {
   LIST_DETAIL_PANEL_W,
@@ -98,6 +98,12 @@ import {
 // epoch (switchEpoch), in the same click that folds the player there. The
 // world the player stands in is a destination in every epoch but the one
 // they are on.
+//
+// The ultraquantum road of the edition is a second one through the same worlds, with
+// three epochs of its own. Its table stands behind a tab at the edge of the panel
+// (src/ultraquantum/blochTabs.ts, `scene.blochRoad`) and works in the same way: looking
+// at it changes nothing, and travelling from it moves the save onto that road. World 1
+// of the other road is always reached and free, so that the way there is never shut.
 // The height budget the Qumatuomi map is drawn into, above the blurb/status/
 // button that share the right column with it. Well past the map's own 110px
 // native height, so the coastline draws scaled up and its painted regions and
@@ -114,9 +120,14 @@ export function showBlochHub(scene: GuardianPanelHost) {
 
   const superposition = scene.isSuperpositionMode();
   const registry = scene.game.registry;
-  const currentEpoch = getEpoch(registry);
-  // The ultraquantum road has its own epochs, which are walked one after the other.
-  const epochsUnlocked = onQuantumRoad(registry) ? 1 : getEpochUnlocked(registry);
+  const extended = edition();
+  const walksQuantum = onQuantumRoad(registry);
+  // The edition while the table is the one of its road.
+  const uq = extended?.roadIsOpen(registry) && (scene.blochRoad ?? walksQuantum) ? extended : null;
+  const quantum = !!uq;
+  const otherRoad = quantum !== walksQuantum;
+  const currentEpoch: Epoch = uq ? uq.quantumEpochOf(registry) : getEpoch(registry);
+  const epochsUnlocked = uq ? uq.quantumEpochs(registry) : getEpochUnlocked(registry);
   const viewEpoch = (
     scene.blochEpoch !== null && epochsUnlocked > 1 && scene.blochEpoch >= 1 && scene.blochEpoch <= epochsUnlocked ? scene.blochEpoch : currentEpoch
   ) as Epoch;
@@ -132,10 +143,12 @@ export function showBlochHub(scene: GuardianPanelHost) {
   // The worlds reached in the epoch being shown. An epoch other than the
   // current one always counts its first world, where beginning it put the
   // player.
-  const reached = viewEpoch === currentEpoch ? scene.getVisitedWorlds() : [1, ...epochProgressOf(registry, viewEpoch).visitedWorlds];
+  const crossing = otherRoad || viewEpoch !== currentEpoch;
+  const visited = () => (uq ? uq.quantumRoadOf(registry, viewEpoch) : epochProgressOf(registry, viewEpoch)).visitedWorlds;
+  const reached = crossing ? [1, ...visited()] : scene.getVisitedWorlds();
   const discoveredWorlds = new Set<number>(superposition ? BUILT_WORLDS : reached.filter((w) => BUILT_WORLDS.includes(w)));
   const unlockedWorlds = (scene.game.registry.get('blochUnlockedWorlds') as number[]) ?? [];
-  const isUnlocked = (world: number) => superposition || unlockedWorlds.includes(world);
+  const isUnlocked = (world: number) => superposition || unlockedWorlds.includes(world) || (otherRoad && world === 1);
 
   const panelWidth = LIST_DETAIL_PANEL_W;
   const top = 20;
@@ -203,7 +216,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
   }
 
   const items = BUILT_WORLDS;
-  const isStandingIn = (w: number) => w === scene.world && viewEpoch === currentEpoch;
+  const isStandingIn = (w: number) => w === scene.world && !crossing;
   const isTravelable = (w: number) => discoveredWorlds.has(w) && !isStandingIn(w);
   const firstTravelable = items.find(isTravelable);
   let preview = items.includes(scene.blochPreview ?? -1) ? (scene.blochPreview as number) : firstTravelable ?? items[0];
@@ -241,7 +254,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
   // the selection ring inside it moves), then the previewed destination's
   // own blurb, cost/status line, and confirm button.
   const mapTop = columnsTop;
-  const mapBuild = buildQumatuomiMap(scene, { width: columns.rightColW, height: MAP_H, discoveredWorlds });
+  const mapBuild = buildQumatuomiMap(scene, { width: columns.rightColW, height: MAP_H, discoveredWorlds, look: uq?.quantumMap() });
   // buildQumatuomiMap does uniform scale-to-fit -- its returned width/height
   // are usually smaller than the requested budget on one axis, so the real
   // rendered size (not the request) drives the rest of this column's math.
@@ -320,11 +333,10 @@ export function showBlochHub(scene: GuardianPanelHost) {
 
     const unlocked = isUnlocked(preview);
     const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
-    // Travelling to another epoch's world moves the save onto that epoch, so
-    // the status line names the epoch ahead of the price. Kept to the one
+    // Travelling to another road's or epoch's world moves the save onto it, so
+    // the status line names it ahead of the price. Kept to the one
     // line the status has at the default text size: this pane has no spare
     // row to wrap into.
-    const crossing = viewEpoch !== currentEpoch;
     const rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
@@ -344,9 +356,17 @@ export function showBlochHub(scene: GuardianPanelHost) {
       status: isCurrent
         ? say('You are standing in World {n}, {world}.', { n: preview, world: name })
         : !discovered
-        ? viewEpoch === currentEpoch
+        ? viewEpoch === currentEpoch || epochsUnlocked === 1
           ? 'You have never walked this land. I cannot fold you where you have not been.'
           : say('You have not walked this land in Epoch {n}. I cannot fold you where you have not been.', { n: viewEpoch })
+        : otherRoad
+        ? unlocked
+          ? quantum
+            ? 'On the ultraquantum road, free to travel.'
+            : 'On the first road, free to travel.'
+          : quantum
+          ? say('On the ultraquantum road. Costs {cost} qumatessence (one-time).', { cost: BLOCH_DESTINATION_COST })
+          : say('On the first road. Costs {cost} qumatessence (one-time).', { cost: BLOCH_DESTINATION_COST })
         : crossing
         ? unlocked
           ? say('Epoch {n} is already unlocked, free to travel.', { n: viewEpoch })
@@ -362,7 +382,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
           ? undefined
           : {
               label: say('Travel to {world}', { world: name }),
-              onClick: () => travelTo(scene, preview, viewEpoch, unlocked, unlockedWorlds),
+              onClick: () => travelTo(scene, preview, viewEpoch, quantum, unlocked, unlockedWorlds),
               dimmed: !unlocked && tokens < BLOCH_DESTINATION_COST,
             },
     });
@@ -381,8 +401,9 @@ export function showBlochHub(scene: GuardianPanelHost) {
 // Folds the player to `world` as it stands in `epoch`. A destination is
 // paid for once, whichever epoch it is first travelled to in. Going to
 // another epoch's world moves the save onto that epoch first (switchEpoch),
-// so the world is entered under its rules and with its passes.
-function travelTo(scene: GuardianPanelHost, world: number, epoch: Epoch, isUnlocked: boolean, unlockedWorlds: number[]) {
+// so the world is entered under its rules and with its passes. The road is changed
+// before the epoch, since the epochs of a road are switched while it is walked.
+function travelTo(scene: GuardianPanelHost, world: number, epoch: Epoch, quantum: boolean, isUnlocked: boolean, unlockedWorlds: number[]) {
   const registry = scene.game.registry;
   if (!isUnlocked) {
     if ((registry.get('qumatessence') as number) < BLOCH_DESTINATION_COST) return;
@@ -391,7 +412,9 @@ function travelTo(scene: GuardianPanelHost, world: number, epoch: Epoch, isUnloc
     setQumatessence(scene.tokenText, scene.qumatessence);
     registry.set('blochUnlockedWorlds', [...unlockedWorlds, world]);
   }
-  if (epoch !== getEpoch(registry)) switchEpoch(registry, epoch);
+  if (quantum !== onQuantumRoad(registry)) edition()?.changeRoad(registry);
+  if (quantum) edition()?.chooseQuantumEpoch(registry, epoch);
+  else if (epoch !== getEpoch(registry)) switchEpoch(registry, epoch);
   persistFromRegistry(registry);
   scene.advanceToWorld(world);
 }

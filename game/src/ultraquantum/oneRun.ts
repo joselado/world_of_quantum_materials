@@ -1,6 +1,6 @@
 import type { Material } from '../data/types';
 import { EDITION_CRYSTALS } from '../data/materials';
-import type { UltraquantumProgress } from '../data/edition';
+import { newProgress, type UltraquantumProgress } from '../data/edition';
 import type { SaveData } from '../data/save';
 import { FIBONACCI_HYBRIDS, FIBONACCI_WEAVE } from './fibonacci';
 import { CATACLYSM, MAELSTROM } from './moves';
@@ -41,12 +41,13 @@ const SINGLES = ['playerForm', 'kondoActiveMove', 'andersonDopant', 'rival9Type'
 // The roads are changed as a whole.
 const ROADS = ['rivalDefeated', 'visitedWorlds'];
 
-// The crystal that stands in for a hybrid of the edition: the parent, where the player
-// has met it, and otherwise the crystal that every run begins with.
+// The crystal that stands in for a hybrid of the edition: the parent, where it is a
+// crystal of the original game that the player has met, and otherwise the crystal that
+// every run begins with.
 function standInFor(data: SaveData, field: (typeof SINGLES)[number], find: (name: string) => Material | undefined): unknown {
   if (field !== 'playerForm') return null;
   const parent = FIBONACCI_HYBRIDS.find((h) => h.name === data.playerForm?.name)?.parent;
-  return (parent && data.discoveredMaterials.some((m) => m.name === parent) && find(parent)) || null;
+  return (parent && !own().has(parent) && data.discoveredMaterials.some((m) => m.name === parent) && find(parent)) || null;
 }
 
 export function layAside(data: SaveData, find: (name: string) => Material | undefined): SaveData {
@@ -86,7 +87,9 @@ export function layAside(data: SaveData, find: (name: string) => Material | unde
       out[field] = kept;
     }
   }
-  const progress = data.ultraquantum;
+  // What is bought before anything else of the edition has begun is kept as well.
+  const kept = [aside.lists, aside.tables, aside.singles].some((part) => Object.keys(part).length > 0);
+  const progress = data.ultraquantum ?? (kept ? newProgress() : null);
   if (!progress) return out as unknown as SaveData;
   // The road that is walked waits, and the one of the original game stands in the save.
   const { away } = progress;

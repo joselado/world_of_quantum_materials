@@ -6,8 +6,8 @@ import { OverworldScene } from '../scenes/OverworldScene';
 import { composed, tr } from '../i18n';
 import { notePx } from '../ui/touch';
 import { progressOf } from './progress';
-import { lastLabIsOpen } from './road';
-import { SURVEYOR_NOTES, golemNote, markTold, noteTold, passingLine, passingTold, wasTold } from './story';
+import { lastLabIsOpen, roadIsEarned } from './road';
+import { GIFT, SURVEYOR_NOTES, golemNote, markTold, noteTold, passingLine, passingTold, wasTold } from './story';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 
 // The small hints on the ultraquantum road: the page of the surveyor at the gate of
@@ -154,8 +154,8 @@ export function passingQuote(scene: GuardianPanelHost, avatar: (scene: Phaser.Sc
 // What the Lab says under its name.
 export function labLine(registry: Registry): string | null {
   if (isUltraposition() || progressOf(registry).finished) return 'All the worlds are in the light, and every road is open.';
-  if (!onQuantumRoad(registry)) return null;
-  return lastLabIsOpen(registry) ? 'Somebody waits in the other Lab. You know the way.' : 'Your worlds, as they are when nobody looks. Somebody is calling from among them.';
+  if (!onQuantumRoad(registry)) return roadIsEarned(registry) && !wasTold(registry, GIFT.id) ? 'Bloch has found another road through the same worlds. Ask him.' : null;
+  return lastLabIsOpen(registry) ? 'Somebody waits behind the last pass. You know the way.' : 'Your worlds, as they are when nobody looks. Somebody is calling from among them.';
 }
 
 // What is said at the far edge of a world.

@@ -1511,7 +1511,8 @@ state can mark her met before the player has actually reached her.
   raw power" shape Noether's `shopCost` uses, scaled again by how deep a tier is being
   attempted. Unlike every other guardian's gate, the payment and the gate are
   decoupled: the qumatessence is spent the moment the attempt starts, before a single
-  question is asked, and is never refunded regardless of outcome -- landing the whole
+  question is asked, and is never refunded regardless of outcome. Nothing but an answer leads
+  away from such a question, so a stray Enter does not cost the price -- landing the whole
   streak (`data/quiz.ts`'s `getQuestions`, on the same visited-world-filtered
   Analytic pool Landau's own single question draws from, since world 7 has a course
   topic of its own unlike World 10's topic-less finale) writes the new level; missing
@@ -2576,15 +2577,19 @@ bought. The crystals before her are not made weaker, so the first fights are har
 or won with Ultimates.
 
 **The first two quantum epochs end with the boss of World 10.** At the end of the third, and only
-then, the last Lab opens behind World 10, with the ten ultraquantum AI guardians in it. They
-are fought one by one, in any order, and each one that falls tells a part of the origin story. When
+then, the last Lab opens behind World 10, with the ten ultraquantum AI guardians in it. It is reached over
+the last pass of ultraquantum World 10, as if it were the next world, and its way back leads to that pass.
+Bloch has a tab for it once it is open. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
 all ten are beaten the chamber of the machine opens, and the way into it is the place in the magnet
 where the player's crystal floats in the Lab.
 
-**There are two roads, and each keeps its own progress.** Once Epoch 3 is over, a button of the Lab's
-console changes between the original worlds and the ultraquantum ones. What has fallen and what was
-visited on one road waits while the other is walked. The quantum epochs only go forward, so on this
-road Bloch's table has no epochs. While the edition is hidden, the title screen has a button "Begin after
+**There are two roads, and Bloch leads from one to the other.** Once Epoch 3 is over, his panel has a tab
+for each road, "First road" and "UQ road", with the same table of worlds, epochs and prices in both. A look at
+the other table changes nothing, and the travel does. What has fallen and what was visited on one road waits
+while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
+each keeps its own progress too. On the UQ road his map shows the country in the light of the ultraquantum
+worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
+tabs stand in every run, also before the end of Epoch 3, so that the road can be tried from any save. The title screen has a button "Begin after
 Epoch 3", which starts a run of its own that stands at the beginning of the edition, with every attack at the
 third level of Feynman and the three small passives of Franklin active, as the simulation counts.
 
@@ -2803,7 +2808,8 @@ never comes twice in a row, so the road is learned while trying. The numbers are
 fight takes 20 to 35 rounds, with about 47 questions at B.Sc., 25 at M.Sc. and 12 at Ph.D.
 
 After the fight comes one more ordering question, in which every order is right (`WORLDS.md`
-section 8). The player writes the first sentence of the page and stands in World 1 with every road open. The
+section 8). The player writes the first sentence of the page and stands in World 1 with every road open, in all
+three quantum epochs. The
 chamber in the magnet then holds the switch for the permanent state, and there the last opponent is met once
 more. Each of the ten can be asked to stand up again.
 
@@ -2880,7 +2886,8 @@ ultraquantum ones.
 - **Anderson** dopes in a defeated ultraquantum crystal. It teaches its own attacks and brings their ultraquantum
   form, for as long as it is doped in. With an ordinary impurity only its normal attacks can be thrown.
 - **Feynman** lets the player earn the levels of an ultraquantum attack again, with streaks of ordering
-  questions, 1, 2 and 3 in a row. The price is paid whether the level lands or not. Maelstrom and Cataclysm
+  questions, 1, 2 and 3 in a row. The price is paid whether the level lands or not, and nothing but an
+  answer leads away from a question that is paid for. Maelstrom and Cataclysm
   have his levels like the others: Double, Triple and Infinite. An ultraquantum cloud is as strong as the
   level of the cloud itself.
 - **Kondo** gives the clouds their ultraquantum form.
@@ -2961,6 +2968,11 @@ These points of the plan are readings or proposals, and none of them is a rule y
   win in the first quantum epoch pays 1000 in World 4 and 2000 in World 10, and those two are counted with it.
 - **The impurity** brings the ultraquantum form of its own attacks without a further price, and Elastic
   Scattering takes no slot.
+- **What Feynman levels** is what the crystal throws in its ultraquantum form at that moment. An attack
+  that an ultraquantum impurity brings is on his list, and one that only the impurity hosts in its normal
+  form is not.
+- **The new attacks in the other modes.** In Superposition Mode they are bought and levelled at the prices of
+  Story Mode, since the edition is earned there. In Ultraposition Mode they are known at the third level.
 - **Feynman's prices** for the two new attacks keep the present proportion, half of the purchase price
   times the level. This is 5000, 10 000 and 15 000 for Maelstrom, and 20 000, 40 000 and 60 000 for
   Cataclysm. His streaks are 1, 2 and 3 ordering questions.
@@ -2988,9 +3000,16 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **The two versions.** The permanent state and the portals reach the original worlds only while the edition
   is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent
   in the other. The stand-in for a Fibonacci hybrid is its parent crystal, and the first crystal of the game
-  where the parent was never met.
+  where the parent was never met or belongs to the edition itself, as the one of the super-moiré does.
 - **The land of the last Lab.** The ten are met in any order and none of them closes the way. It has seven wild
   crystals of all worlds, each asked about as in its own world, with the strength of World 10 in the third
   quantum epoch. The door of the player's own Lab leads back to the same tile until the player leaves by the
   entrance or goes into a world.
 - **The last fight** gives back the meter that the player came with, won or lost.
+- **The chapters of the road** are told once. The first one comes in whichever world the road is entered first,
+  since Bloch leads to any of them in some modes.
+- **Roads and epochs at Bloch.** World 1 of the other road is always reached and free, so nobody is ever shut
+  out of a road. In Superposition Mode the UQ road is open from the start, in its first quantum epoch, and the
+  meter and the upgrades are earned there as in Story Mode. The last Lab belongs to the third quantum epoch, and whoever travels there from elsewhere is
+  taken into that epoch first. The travel to it is free.
+- **After a portal** the same portal leads in again only when the player has let go of the arrow for a moment.

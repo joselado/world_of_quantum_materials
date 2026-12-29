@@ -28,6 +28,7 @@ import { ANSWER_SHARE, BOSS_SHARE, GOLEM_POWER, HAIR, HYBRID_GOLEM_SHARE, ROUND_
 import { playLeaveSfx, playStateSfx } from './sound';
 import { isShow, openShow } from './show';
 import { WideArena } from './wideArena';
+import { armPressGrace } from '../ui/pressGrace';
 import { addWhirl, dropWhirl, paintWhirl, quantumImpact, removeWhirl, stopWhirl, type Whirl } from './whirl';
 
 // What the ultraquantum state adds to a fight: the meter with its questions,
@@ -189,7 +190,7 @@ export class UltraquantumBattle {
     this.level = this.held ? this.size : Math.min(this.size, progress.meter);
     this.atGate = !portal;
     if (guardian === 'last') this.last = new LastFight(registry, rivalHpForWorld(world) * lifeFactor(this.epoch), () => { this.hold(); this.chip?.moveTo(AMONG_THE_TEN); }, () => this.keepEnding());
-    else if (guardian) this.foe = new GuardianFight(registry, world, progress.epoch, guardian);
+    else if (guardian) this.foe = new GuardianFight(registry, world, this.epoch, guardian);
   }
 
   // Whether the enemy stands in the state. The AI guardian of the road does not.
@@ -310,8 +311,10 @@ export class UltraquantumBattle {
   // The plate begins the state and ends it again, and the turn stays with the
   // player both times.
   private toggle() {
-    if (!this.inState) return this.enter();
     if (!this.host.free()) return;
+    // A double click enters and does not leave again.
+    armPressGrace();
+    if (!this.inState) return this.enter();
     if (this.held) return this.sayHeld();
     this.leave();
     playLeaveSfx();
@@ -361,11 +364,11 @@ export class UltraquantumBattle {
 
   // At the start of each round of the player, in the state and outside it. It is
   // said once, and the bar shows it after that.
-  private fillByAura(): string {
+  private fillByAura(quiet = false): string {
     if (this.held || !builtInPassiveIds(getPlayerMaterial(this.registry)).includes(FIBONACCI_AURA)) return '';
     const before = this.level;
     this.level = Math.min(this.size, this.level + this.size * ANSWER_SHARE);
-    if (this.auraTold || this.level - before < 1) return '';
+    if (quiet || this.auraTold || this.level - before < 1) return '';
     this.auraTold = true;
     return ` ${say('{passive} fills the meter by {n}.', { passive: passiveName(FIBONACCI_AURA)!, n: Math.round(this.level - before) })}`;
   }
@@ -402,6 +405,14 @@ export class UltraquantumBattle {
     this.leave();
     this.host.addToLog(` ${say('The meter is empty, and the ultraquantum state ends.')}`);
     this.host.freshMenu();
+  }
+
+  // The next body of the enemy opens a round of its own, whatever was left of the one
+  // in which the last body fell. A share of the meter that is still owed is taken with
+  // the end of the new round.
+  newStage() {
+    this.askedThisRound = false;
+    this.fillByAura(true);
   }
 
   // The end of the fight: writes what the run keeps of it, for the caller to
@@ -445,7 +456,7 @@ export class UltraquantumBattle {
     }
     this.registry.set('ultraquantum', kept);
     return {
-      stake: (isRival || this.guardian ? 2 : 1) * quantumStake(this.world, this.epoch),
+      stake: ((isRival && !this.portal) || this.guardian ? 2 : 1) * quantumStake(this.world, this.epoch),
       line: this.foe?.lastLine(won),
       essence: essence && say('+1 essence of {quasiparticle}!', { quasiparticle: quasiparticleLabel(essence) }),
     };
@@ -453,7 +464,7 @@ export class UltraquantumBattle {
 
   // The last fight is won, and the ending comes next.
   private keepEnding() {
-    this.registry.set('ultraquantum', { ...progressOf(this.registry), met: true, meter: this.size });
+    this.registry.set('ultraquantum', { ...progressOf(this.registry), met: true });
   }
 
   // --- The attacks -----------------------------------------------------------

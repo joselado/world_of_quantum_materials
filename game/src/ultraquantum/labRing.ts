@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { blend } from '../art/colors';
 import { hex, polygon, vertical, type Ctx } from '../art/labRoom';
 import { addPaintedTexture } from '../art/paintedTexture';
+import { keepPicture } from '../art/keptPictures';
 
 // The great ring of the magnet at the end of the land of the last Lab, half as wide
 // as the frame when one stands before it. It stands in the floor, so that the road
@@ -191,6 +192,7 @@ function paintHeart(ctx: Ctx) {
 }
 
 export function paintRingSheets(textures: Phaser.Textures.TextureManager) {
+  keepPicture(RING_SHEET, RING_SHEET, CLOSED, LIGHT_SHEET);
   if (textures.exists(RING_SHEET)) return;
   addPaintedTexture(textures, RING_SHEET, SIZE, SIZE, paintRing, { mips: true });
   addPaintedTexture(textures, CLOSED, SIZE, SIZE, paintIris, { mips: true });

@@ -31,6 +31,9 @@ export function openEverything(registry: Registry) {
   const known = moves.filter((id) => MOVES[id]);
   const carried = known.filter((id) => kindOf(id) !== 'basic');
 
+  // Superposition Mode gives the third level to the attacks of the original game.
+  registry.set('moveLevels', { ...(registry.get('moveLevels') as object | undefined), ...Object.fromEntries(known.map((id) => [id, 3])) });
+
   const progress = progressOf(registry);
   // A save that begins stands in the ultraquantum form of its first crystal.
   const begins = !registry.get('ultraquantum');

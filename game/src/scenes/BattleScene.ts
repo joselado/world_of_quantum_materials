@@ -104,7 +104,7 @@ import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFo
 import { hasStoryPlate, makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import type { DifficultyTier, TouchControlsMode } from '../data/settings';
 import { victoryLine, defeatLine, DEFEAT_LESSON } from '../data/greetings';
-import { PASSIVES, allActivePassiveIds, builtInPassiveIds, passiveName } from '../data/passives';
+import { PASSIVES, allActivePassiveIds, builtInPassiveIds } from '../data/passives';
 import { materialBlurbFor } from '../data/materialdex';
 import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestions } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
@@ -301,29 +301,6 @@ const FOLLOW_UP_NAME = 'α-Ruthenium Trichloride';
 // Single status-pill color for all five (Kondo's own rust-orange, matching
 // WORLD_GUARDIANS[8].strokeColor/art/attackEffects.ts's 'screening' entry) --
 // the label text itself already names which buff is active.
-
-// Passive pill color -- a fixed blue-violet, deliberately far from
-// STATUS_PILL_COLOR's rust-orange so an always-on passive reads as visually
-// distinct from a ticking status at a glance.
-
-// A side holds its built-in passives (a hybrid's Hybrid Aura, listed
-// first) plus up to PASSIVE_MAX_SLOTS Franklin passives at a time
-// (data/passives.ts) -- joined onto a single pill line, '' when empty, the
-// same convention STATUS_INFO's pill uses, so a future second owner could
-// stack onto the same line without changing this function. passiveName()
-// rather than a direct index -- every other read of playerActivePassives/
-// opponentActivePassives (activePassives() below) only ever calls .has(id),
-// so this is the first spot that actually dereferences one; it answers
-// undefined for a stale id left over from a since-renamed passive in an old
-// save, which degrades to "that name just doesn't show" instead of throwing
-// out of create().
-function passivePillText(ids: Set<string>): string {
-  return [...ids]
-    .map((id) => passiveName(id))
-    .filter((name): name is string => !!name)
-    .map((name) => tr(name))
-    .join(' · ');
-}
 
 // Franklin's passive abilities (§5, data/passives.ts) -- unlike Kondo's
 // status effects above, a passive has no duration/tick-down: it's simply on
@@ -971,6 +948,7 @@ export class BattleScene extends Phaser.Scene {
       },
       raiseCloud: (kind, ultraquantum) => {
         this.setStatus(false, { kind, turnsLeft: STATUS_DURATION, ultraquantum });
+        this.buffCastThisRound.enemy = true;
         return raiseClause(false, this.opponentView().name, kind);
       },
       newPlate: () => {
@@ -1780,7 +1758,6 @@ export class BattleScene extends Phaser.Scene {
   private drawOpponentPlate() {
     this.opponentPlate?.destroy();
     const plateScale = Math.min(fontScale(this), 1.5);
-    const passiveText = passivePillText(this.opponentActivePassives);
     if (this.uq?.foe) {
       this.opponentPlate = this.uq.foe.plate(this, fontScale(this));
     } else if (this.isRival) {
@@ -1788,7 +1765,6 @@ export class BattleScene extends Phaser.Scene {
         name: this.opponentView().name,
         namePx: Math.round(15 * plateScale),
         pillPx: Math.round(14 * plateScale * 0.8),
-        passiveText,
       });
     } else {
       const head = this.hudPoint(this.opponentPos.x, this.opponentPos.y - this.opponentExtent().headRise);
@@ -1799,7 +1775,6 @@ export class BattleScene extends Phaser.Scene {
         namePx: Math.round(14 * plateScale),
         accent: REFERENCE_BLUE_GREY,
         reserveStatus: false,
-        passiveText,
       });
     }
     this.opponentStatusLabel = this.opponentPlate.statusLabel;
@@ -1822,7 +1797,6 @@ export class BattleScene extends Phaser.Scene {
       namePx: Math.round(14 * Math.min(fontScale(this), 1.5)),
       accent: GOLD_ACCENT,
       reserveStatus: this.currentMoveIds.some((id) => KONDO_MOVE_IDS.includes(id)),
-      passiveText: passivePillText(this.playerActivePassives),
       note:
         this.attackMultiplier === 1
           ? undefined
@@ -2179,6 +2153,7 @@ export class BattleScene extends Phaser.Scene {
     this.playerLastSlot = -1;
     this.enemyLastSlot = -1;
     this.pendingPlayerMove = null;
+    this.uq?.newStage();
   }
 
   // The next form of the last fight of the Ultraquantum edition takes the field
@@ -2878,7 +2853,7 @@ export class BattleScene extends Phaser.Scene {
       // held from finishing. Each swing of a multi-hit round is its own
       // attack, so a side already at the floor is not protected again.
       const floor = this.damageFloor(hitPlayer, !quantum || quantum.holding(hitPlayer, this.activePassives(hitPlayer)).has('lastScattering'));
-      if (ultraquantum && !whiff && !this.uq?.hasAnimation(moveId, isPlayer)) this.uq?.landed(targetCrystal(), isPlayer);
+      if (ultraquantum && !whiff && !this.uq?.hasAnimation(moveId, isPlayer)) this.uq?.landed(reflected ? attackerCrystal() : targetCrystal(), isPlayer);
       const strong = ultraquantum || crit || mismatch || bonusMultiplier > 1 || isUltimate;
       let held = this.applyDamage(hitPlayer, dmg, floor);
       this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
@@ -2992,7 +2967,8 @@ export class BattleScene extends Phaser.Scene {
         color: effectStyle(effectiveClass).color,
         level,
         onImpact: () => {
-          this.impactPunch(targetCrystal());
+          if (reflected) this.reflectFlash(targetCrystal());
+          this.impactPunch(reflected ? attackerCrystal() : targetCrystal());
           applyResult();
         },
         onComplete: checkEndOrContinue,
@@ -3227,7 +3203,7 @@ export class BattleScene extends Phaser.Scene {
     const maxHp = isPlayer ? this.playerMaxHp : this.opponentMaxHp;
     const before = isPlayer ? this.playerHp : this.opponentHp;
     const after = Math.min(maxHp, before + Math.round(maxHp * restoringHealFraction(this.cloudLevel(isPlayer, 'restoring'))));
-    if (after <= before) return '';
+    if (after - before < 0.01) return '';
     if (isPlayer) {
       this.playerHp = after;
       this.game.registry.set('playerHp', this.playerHp);
@@ -3235,8 +3211,10 @@ export class BattleScene extends Phaser.Scene {
       this.opponentHp = after;
     }
     this.updateBars();
-    this.popNumber(isPlayer, `+${after - before}`, 'mend');
-    return restoreClause(isPlayer, this.opponentView().name, after - before);
+    // Leaving the ultraquantum state can leave a fraction of a point.
+    const mended = Math.max(1, Math.round(after - before));
+    this.popNumber(isPlayer, `+${mended}`, 'mend');
+    return restoreClause(isPlayer, this.opponentView().name, mended);
   }
 
   // Resolves one of Kondo's five self-buff moves (§5, KONDO_MOVE_IDS) --

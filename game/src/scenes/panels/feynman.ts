@@ -45,6 +45,7 @@ import {
   renderStatusAndConfirm,
 } from './listDetail';
 import { stopMoveEffectPreview } from '../../art/moveEffectPreview';
+import { keepUntilAnswered } from './scrim';
 import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../../art/attackEffects';
 
 // Feynman stands at world 7's middle tile (WORLD_GUARDIANS) and offers to
@@ -423,6 +424,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
     const question = questions[index];
     scene.dialogueActive = true;
     const container = scene.add.container(0, 0).setDepth(100);
+    keepUntilAnswered(container);
     scene.dialogueContainer = container;
 
     const panelWidth = 600;

@@ -151,6 +151,20 @@ const NIGHT_AND_SNOW: Record<number, Tint> = {
   },
 };
 
+// The colour of the land of a world at each of 256 brightnesses, for the map of the
+// country (mapLook.ts).
+export function landRamp(world: number): { key: number[]; ramp: [number, number, number][] } {
+  const { key, land } = { key: keyOf(NIGHT_AND_SNOW[world]), land: NIGHT_AND_SNOW[world].land };
+  const ramp = Array.from({ length: 256 }, (_, i) => {
+    const t = i / 255;
+    const after = Math.max(1, land.findIndex(([at], n) => n > 0 && (at >= t || n === land.length - 1)));
+    const [[t0, c0], [t1, c1]] = [land[after - 1], land[after]];
+    const c = blend(c0, c1, Math.min(1, Math.max(0, (t - t0) / (t1 - t0))));
+    return [(c >> 16) & 255, (c >> 8) & 255, c & 255] as [number, number, number];
+  });
+  return { key, ramp };
+}
+
 const SKIES: Record<number, SkyTones> = {
   1: { ramp: [[0, 0x1a2273], [0.35, 0x3f46b4], [0.68, 0x8d83ea], [0.9, 0xcfc0fd], [1, 0xe2d9ff]], veils: [veil(0.62, 0.6, 0x6fd0ff, 0.5, 0.4), veil(0.78, 0.5, 0xb58cff, 0.5, 2.1), veil(0.5, 0.45, 0xe2d2ff, 0.3, 3.9)], glowing: true, ring: 0xcfd8ff, ringLight: 0.5, sun: 1, stars: 170 },
   2: { ramp: [[0, 0x222a88], [0.35, 0x4a4cc2], [0.68, 0x9a86f0], [0.9, 0xd9c0fd], [1, 0xeadaff]], veils: [veil(0.6, 0.62, 0xb58cff, 0.5, 1.3), veil(0.8, 0.5, 0x6fc0ff, 0.42, 3), veil(0.46, 0.4, 0xffd2ff, 0.26, 5)], glowing: true, ring: 0xd8d4ff, ringLight: 0.5, sun: 1.02, stars: 130 },
@@ -158,10 +172,10 @@ const SKIES: Record<number, SkyTones> = {
   4: { ramp: [[0, 0x2a3fae], [0.35, 0x4c6ce0], [0.68, 0x86a6fa], [0.9, 0xbfd2ff], [1, 0xdbe4ff]], veils: [veil(0.6, 0.66, 0x8fe4ff, 0.42, 3.4), veil(0.8, 0.5, 0xa89cff, 0.4, 0.2), veil(0.42, 0.4, 0xe2eaff, 0.28, 1.8)], glowing: true, ring: 0xdce8ff, ringLight: 0.54, sun: 1.08, stars: 60 },
   5: { ramp: [[0, 0x3a58c4], [0.35, 0x6488ec], [0.68, 0x9dbcff], [0.9, 0xcfe0ff], [1, 0xe6eeff]], veils: [veil(0.62, 0.6, 0xa8ecff, 0.36, 4.7), veil(0.78, 0.55, 0xb8a4ff, 0.34, 2.9), veil(0.46, 0.42, 0xffffff, 0.22, 0.6)], glowing: true, ring: 0xe4eeff, ringLight: 0.56, sun: 1.12, stars: 30 },
   6: { ramp: [[0, 0x4460d2], [0.35, 0x7288f0], [0.68, 0xaab2ff], [0.9, 0xd6d4ff], [1, 0xe8e3ff]], veils: [veil(0.7, 0.85, 0x8fe0ff, 0.42, 1.1), veil(0.84, 0.72, 0xc096ff, 0.4, 3.6), veil(0.5, 0.5, 0xffffff, 0.26, 5.4)], glowing: true, ring: 0xeaeaff, ringLight: 0.58, sun: 1.15, stars: 0 },
-  7: { ramp: [[0, 0x5668d8], [0.35, 0x8a8cf4], [0.68, 0xbba9ff], [0.9, 0xe2ccff], [1, 0xf0dfff]], veils: [veil(0.64, 0.62, 0xffffff, 0.34, 2.2), veil(0.8, 0.5, 0xb58cff, 0.4, 0.8), veil(0.46, 0.42, 0x84c4ff, 0.36, 4.3)], glowing: false, ring: 0xffffff, ringLight: 0.62, sun: 1.2, stars: 0 },
-  8: { ramp: [[0, 0x6a80e6], [0.35, 0x98a4fa], [0.68, 0xc4bcff], [0.9, 0xe4d9ff], [1, 0xefe5ff]], veils: [veil(0.62, 0.66, 0xffffff, 0.42, 3.1), veil(0.8, 0.5, 0xbe98ff, 0.42, 5.2), veil(0.44, 0.42, 0x7fbaff, 0.38, 1.6)], glowing: false, ring: 0xffffff, ringLight: 0.68, sun: 1.25, stars: 0 },
-  9: { ramp: [[0, 0x7c94f4], [0.35, 0xa8b8ff], [0.68, 0xd0d2ff], [0.9, 0xe9e0ff], [1, 0xf3ecff]], veils: [veil(0.62, 0.68, 0xffffff, 0.52, 5.6), veil(0.8, 0.5, 0xc09aff, 0.44, 1.4), veil(0.45, 0.42, 0x7fb6ff, 0.4, 2.7)], glowing: false, ring: 0xffffff, ringLight: 0.74, sun: 1.3, stars: 0 },
-  10: { ramp: [[0, 0x8fa8ff], [0.35, 0xb9c8ff], [0.7, 0xe9e8ff], [0.92, 0xe6dcff], [1, 0xdcd6ff]], veils: [veil(0.62, 0.7, 0xffffff, 0.6, 0.4), veil(0.8, 0.5, 0xc39cff, 0.5, 2.1), veil(0.45, 0.42, 0x7fb4ff, 0.42, 3.9)], glowing: false, ring: 0xffffff, ringLight: 0.8, sun: 1.35, stars: 0 },
+  7: { ramp: [[0, 0x5668d8], [0.35, 0x8a8cf4], [0.68, 0xbba9ff], [0.9, 0xe2ccff], [1, 0xf0dfff]], veils: [veil(0.64, 0.62, 0xffffff, 0.65, 2.2), veil(0.8, 0.5, 0x9a6cff, 0.76, 0.8), veil(0.46, 0.42, 0x4fd8e0, 0.68, 4.3)], glowing: false, ring: 0xffffff, ringLight: 0.62, sun: 1.2, stars: 0 },
+  8: { ramp: [[0, 0x6a80e6], [0.35, 0x98a4fa], [0.68, 0xc4bcff], [0.9, 0xe4d9ff], [1, 0xefe5ff]], veils: [veil(0.62, 0.66, 0xffffff, 0.8, 3.1), veil(0.8, 0.5, 0x9a6cff, 0.8, 5.2), veil(0.44, 0.42, 0x4fd8e0, 0.72, 1.6)], glowing: false, ring: 0xffffff, ringLight: 0.68, sun: 1.25, stars: 0 },
+  9: { ramp: [[0, 0x7c94f4], [0.35, 0xa8b8ff], [0.68, 0xd0d2ff], [0.9, 0xe9e0ff], [1, 0xf3ecff]], veils: [veil(0.62, 0.68, 0xffffff, 0.99, 5.6), veil(0.8, 0.5, 0x9a6cff, 0.84, 1.4), veil(0.45, 0.42, 0x4fd8e0, 0.76, 2.7)], glowing: false, ring: 0xffffff, ringLight: 0.74, sun: 1.3, stars: 0 },
+  10: { ramp: [[0, 0x8fa8ff], [0.35, 0xb9c8ff], [0.7, 0xe9e8ff], [0.92, 0xe6dcff], [1, 0xdcd6ff]], veils: [veil(0.62, 0.7, 0xffffff, 1, 0.4), veil(0.8, 0.5, 0x9a6cff, 0.95, 2.1), veil(0.45, 0.42, 0x4fd8e0, 0.8, 3.9)], glowing: false, ring: 0xffffff, ringLight: 0.8, sun: 1.35, stars: 0 },
 };
 
 // The morning after the ending. The land has its own colours again, brighter, and the

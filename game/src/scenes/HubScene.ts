@@ -10,7 +10,7 @@ import { EDITION_CRYSTALS, getPlayerMaterial, getPlayerDopantLook, allCrystals, 
 import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
-import { edition, onQuantumRoad } from '../data/edition';
+import { edition } from '../data/edition';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
@@ -284,6 +284,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // moving the selection re-points the door in the same gesture, with no
   // separate refresh call for the panel to remember to make.
   blochEpoch: number | null = null;
+  blochRoad: boolean | null = null;
   private blochPreviewWorld: number | null = null;
   get blochPreview(): number | null {
     return this.blochPreviewWorld;
@@ -452,7 +453,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const stations: { label: string; onClick: () => void; motif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container }[] = [
       { label: this.doorLabel(), onClick: () => this.enterWorld(), motif: doorMotif },
       { label: 'Qumatex', onClick: () => this.showMaterialdex(), motif: makeQumatexMotif },
-      ...this.roadStations(),
       ...LAB_STATIONS.filter((station) => station.visible(this)).map((station) => ({
         label: station.label,
         onClick: () => station.onClick(this),
@@ -507,22 +507,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       const y = top + CONSOLE_PAD_Y + (1 + Math.floor(i / columns)) * (button + CONSOLE_GAP);
       this.addStation(x + cellW / 2, y, cellW, button, station, px, i + 1);
     });
-  }
-
-  // The other road, once it is open, and the way to the last Lab.
-  private roadStations(): { label: string; onClick: () => void; motif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container }[] {
-    const extended = edition();
-    const { registry } = this.game;
-    if (!extended?.roadIsOpen(registry)) return [];
-    const motif = (scene: Phaser.Scene, size: number) => makeDoorMotif(scene, size, 1);
-    const change = () => {
-      extended.changeRoad(registry);
-      changeScene(this, 'Hub');
-    };
-    return [
-      { label: onQuantumRoad(registry) ? 'First Road' : 'UQ Road', onClick: change, motif },
-      ...(extended.lastLabIsOpen(registry) ? [{ label: 'Other Lab', onClick: () => extended.openLastLab(this), motif }] : []),
-    ];
   }
 
   // One station of the console: a button with its small motif
@@ -804,7 +788,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // use) rather than its number, so the door reads as a way back to a place
   // the player remembers walking rather than an index into a list.
   private doorLabel(): string {
-    if (this.inLastLab()) return 'Back to the other Lab';
+    if (this.inLastLab()) return 'Back to the last Lab';
     const { world, resume } = this.doorTarget();
     return say(resume ? 'Back to {world}' : 'Enter {world}', { world: worldName(world) });
   }
@@ -1492,6 +1476,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.franklinPage = 0;
     this.blochPreview = null;
     this.blochEpoch = null;
+    this.blochRoad = null;
 
     // A panel that just closed may have changed which stations belong in the
     // room: learning a first passive from Franklin's avatar is what puts

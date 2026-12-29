@@ -36,9 +36,9 @@ export const WORLD_POSITIONS: Record<number, { x: number; y: number }> = {
 // so that the next one is only reached through it.
 const ACROSS = 0.62;
 
-type Rgb = [number, number, number];
-const rgb = (c: number): Rgb => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
-const lerp = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export type Rgb = [number, number, number];
+export const rgb = (c: number): Rgb => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+export const lerp = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const step = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
@@ -225,6 +225,23 @@ const WATER: Rgb[] = [0, 0x6db3e4, 0x4fa3c8, 0x6fa6b8, 0x1b2a5e, 0x1f4a62, 0x2a6
 // Mist over what has not been seen.
 const MIST = [C(0x39415a), C(0x6b7592)];
 
+// Another light over the same country, for a second road through it. `name` tells its
+// pictures from the others, `land` gives a colour of the ground of a world its colour in
+// that light, and `shine` is how bright the ground is at a point.
+export interface CountryLook {
+  name: string;
+  land: (world: number, r: number, g: number, b: number) => Rgb;
+  shine: (x: number, y: number) => number;
+  water: (world: number) => Rgb;
+  mist: Rgb[];
+  shore: string;
+  coast: string;
+  // The road between the worlds, the ring round a marker, and the marker itself.
+  road: number;
+  ring: number;
+  marker: (world: number) => number;
+}
+
 type Pen = CanvasRenderingContext2D | Path2D;
 function trace(pen: Pen, ring: number[]) {
   pen.moveTo(ring[0], ring[1]);
@@ -296,10 +313,36 @@ function groundImage(): { data: Uint8ClampedArray; shares: { at: number; w: Shar
   return { data, shares: list };
 }
 
+// The same ground in another light, worked out once for each.
+const relit = new Map<string, Uint8ClampedArray>();
+function groundIn(look: CountryLook | undefined): { data: Uint8ClampedArray; shares: { at: number; w: Shares }[] } {
+  const ground = groundImage();
+  if (!look) return ground;
+  let data = relit.get(look.name);
+  if (!data) {
+    data = new Uint8ClampedArray(ground.data);
+    const w = NATIVE_W * FINE;
+    for (const { at, w: here } of ground.shares) {
+      const shine = look.shine(((at / 4) % w) / FINE, Math.floor(at / 4 / w) / FINE);
+      const [r, g, b] = [ground.data[at], ground.data[at + 1], ground.data[at + 2]];
+      const sum = [0, 0, 0];
+      for (const { world, share } of here) {
+        const c = look.land(world, r, g, b);
+        for (let k = 0; k < 3; k++) sum[k] += c[k] * share;
+      }
+      for (let k = 0; k < 3; k++) data[at + k] = sum[k] * shine;
+    }
+    relit.set(look.name, data);
+  }
+  return { data, shares: ground.shares };
+}
+
 // Paints the country on a canvas of `scale` pixels to the native one.
-export function paintCountry(ctx: CanvasRenderingContext2D, scale: number, discovered: Set<number>) {
+export function paintCountry(ctx: CanvasRenderingContext2D, scale: number, discovered: Set<number>, look?: CountryLook) {
+  const mists = look?.mist ?? MIST;
+  const water = (world: number) => look?.water(world) ?? WATER[world];
   const [w, h] = [NATIVE_W * FINE, NATIVE_H * FINE];
-  const { data, shares: list } = groundImage();
+  const { data, shares: list } = groundIn(look);
   const sheet = document.createElement('canvas');
   [sheet.width, sheet.height] = [w, h];
   const on = sheet.getContext('2d', { willReadFrequently: true })!;
@@ -310,7 +353,7 @@ export function paintCountry(ctx: CanvasRenderingContext2D, scale: number, disco
       const hidden = 1 - known(here);
       if (hidden < 0.01) continue;
       const [x, y] = [((at / 4) % w) / FINE, Math.floor(at / 4 / w) / FINE];
-      const mist = lerp(MIST[0], MIST[1], step(0.3, 0.8, rough(x / 9, y / 6)));
+      const mist = lerp(mists[0], mists[1], step(0.3, 0.8, rough(x / 9, y / 6)));
       for (let k = 0; k < 3; k++) seen[at + k] += (mist[k] - seen[at + k]) * hidden;
     }
   }
@@ -340,8 +383,8 @@ export function paintCountry(ctx: CanvasRenderingContext2D, scale: number, disco
     const across = ctx.createLinearGradient(x - reach, y, x + reach, y);
     for (let t = 0; t <= 1; t += 0.25) {
       const here = worldsAt(x + (2 * t - 1) * reach, y);
-      const c = here.reduce<Rgb>((s, o) => [s[0] + WATER[o.world][0] * o.share, s[1] + WATER[o.world][1] * o.share, s[2] + WATER[o.world][2] * o.share], [0, 0, 0]);
-      const show = lerp(MIST[0], c, known(here));
+      const c = here.reduce<Rgb>((s, o) => [0, 1, 2].map((k) => s[k] + water(o.world)[k] * o.share) as Rgb, [0, 0, 0]);
+      const show = lerp(mists[0], c, known(here));
       across.addColorStop(t, `rgb(${show.map(Math.round).join()})`);
     }
     ctx.fillStyle = across;
@@ -351,11 +394,11 @@ export function paintCountry(ctx: CanvasRenderingContext2D, scale: number, disco
     ctx.stroke(lake);
   }
   // The shore: a light strand inside the coast.
-  ctx.strokeStyle = 'rgba(244,236,206,0.4)';
+  ctx.strokeStyle = look?.shore ?? 'rgba(244,236,206,0.4)';
   ctx.lineWidth = 1.1;
   ctx.stroke(coast);
   ctx.restore();
-  ctx.strokeStyle = '#1a2438';
+  ctx.strokeStyle = look?.coast ?? '#1a2438';
   ctx.lineWidth = 0.4;
   ctx.stroke(coast);
   ctx.restore();

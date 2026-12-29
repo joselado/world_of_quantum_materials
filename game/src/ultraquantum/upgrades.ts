@@ -34,14 +34,13 @@ import {
   progressOf,
   quantumLevel,
   quantumName,
+  throwsQuantum,
   upgradeKey,
   upgradePrice,
 } from './progress';
 import { FIBONACCI_HYBRIDS, FIBONACCI_WEAVE, type FibonacciHybrid } from './fibonacci';
-import { isUltraposition } from '../data/edition';
 import { partsFound } from './portals';
 import { RECIPES } from './recipes';
-import { chooseQuantumEpoch } from './road';
 import { FIBONACCI_PRICE, FORM_COST, HYBRID_COST, IMPURITY_COST, LEVEL_STREAK, PORTALS_COST, levelPrice, meterSize, type Price } from './rules';
 
 // What each guardian offers in its ultraquantum form, and what happens when it
@@ -74,8 +73,6 @@ export interface Offer {
   streak?: number;
   // A crystal the player becomes.
   become?: Material;
-  // The road is another one after it, so the player goes on from the Lab.
-  toLab?: true;
   take?: (registry: Registry) => void;
 }
 
@@ -259,22 +256,6 @@ function portalOffer(registry: Registry): Offer {
   };
 }
 
-// Ultraposition Mode has all three quantum epochs, and Bloch leads to each of them.
-function epochOffers(registry: Registry): Offer[] {
-  const { epoch } = progressOf(registry);
-  return ([1, 2, 3] as const).map((n) => ({
-    id: `epoch${n}`,
-    label: say('Quantum epoch {n}', { n }),
-    title: say('Quantum epoch {n}', { n }),
-    picture: { portal: true },
-    about: say('The ultraquantum worlds as they are in this epoch, with all their guardians and golems on the road again. Each epoch is stronger than the one before, and so are you in the ultraquantum state.'),
-    status: n === epoch ? say('You walk in this epoch.') : undefined,
-    action: n === epoch ? undefined : say('Go to quantum epoch {n}', { n }),
-    toLab: true,
-    take: (r) => chooseQuantumEpoch(r as Parameters<typeof chooseQuantumEpoch>[0], n),
-  }));
-}
-
 // A Fibonacci hybrid is listed from the first part of its recipe on, and offered with
 // the whole recipe and its parent beaten. Its attack comes with it, in both forms.
 function fibonacciOffer(registry: Registry, { name, parent, worlds }: FibonacciHybrid): Offer {
@@ -317,7 +298,7 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
     world: 2,
     line: 'A wave in a crystal is the same in every cell, up to a phase. So every place on my roads is also a place somewhere else, with another phase. I can open the way between them.',
     empty: '',
-    offers: (r) => [portalOffer(r), ...(isUltraposition() ? epochOffers(r) : [])],
+    offers: (r) => [portalOffer(r)],
   },
   dresselhaus: {
     world: 3,
@@ -352,7 +333,7 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
     empty: 'You carry no ultraquantum attack that this crystal can throw.',
     offers: (r) => {
       const hostable = hostableMoveIds(r);
-      return known(r).filter((id) => !isCloud(id) && hostable.has(id) && isUpgraded(r, id)).map((id) => levelOffer(r, id));
+      return known(r).filter((id) => !isCloud(id) && hostable.has(id) && throwsQuantum(r, id)).map((id) => levelOffer(r, id));
     },
   },
   kondo: {
@@ -380,6 +361,9 @@ export function shelfOf(registry: Registry, guardian: string): Shelf | null {
   const shelf = SHELVES[guardian as GuardianQuoteId];
   return shelf && progressOf(registry).opened.includes(shelf.world) ? shelf : null;
 }
+
+// The Coherence of the player, once Noether raises it.
+export const coherenceOnSale = (registry: Registry): number | null => (shelfOf(registry, 'noether') ? progressOf(registry).coherence : null);
 
 export function canAfford(registry: Registry, offer: Offer): boolean {
   if (!offer.price) return true;

@@ -4,6 +4,7 @@ import { blend } from '../art/colors';
 import { run } from '../art/guardians/figure';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { addCanvasTexture } from '../art/paintedTexture';
+import { keepPicture } from '../art/keptPictures';
 import { SHAFT, ensureShaft } from './shaft';
 
 // The aura of the ultraquantum state: a whirl that rises. Three ribbons of light
@@ -49,12 +50,15 @@ export function lightOf(color: number): number {
 
 // Paints the next drawing of the film of `color`; true once it is a texture.
 export function paintWhirl(textures: Phaser.Textures.TextureManager, color: number): boolean {
+  keepPicture(`whirl-${color}`, ...Array.from({ length: SHEETS }, (_, sheet) => keyOf(color, sheet)));
   let film = films.get(color);
   if (!film) {
     if (textures.exists(keyOf(color, SHEETS - 1))) return true;
     const canvases = Array.from({ length: SHEETS }, () => Object.assign(document.createElement('canvas'), { width: W * COLUMNS, height: H }));
     films.set(color, (film = { canvases, done: 0 }));
   }
+  // One that was left halfway may have lost its first sheets since (art/keptPictures.ts).
+  if (film.done > FRAMES && !textures.exists(keyOf(color, 0))) film.done = FRAMES;
   if (film.done < FRAMES) {
     drawCell(film.canvases, film.done, lightOf(color));
   } else {

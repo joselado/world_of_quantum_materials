@@ -8,7 +8,7 @@
 
 export const CANVAS_W = 854;
 export const CANVAS_H = 480;
-export const SCENES = ['Title', 'Hub', 'Overworld', 'Battle'];
+export const SCENES = ['Title', 'Hub', 'Overworld', 'Battle', 'LastLab', 'LastEnding'];
 
 // Resolves once `fn(arg)` is truthy in the page, false if `timeout` real ms
 // pass first. Any error but the timeout itself is thrown on, so a dead

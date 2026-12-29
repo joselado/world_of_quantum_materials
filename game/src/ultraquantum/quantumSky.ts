@@ -1,5 +1,5 @@
 import type { SkyPaint } from '../art/skyPainting';
-import { hashSeed, seededRandom, shade } from '../art/colors';
+import { blend, hashSeed, seededRandom, shade } from '../art/colors';
 
 // The sky over an ultraquantum world: one white light with the soft rings of its
 // interference, and veils like an aurora that hang over the horizon. It is painted
@@ -32,22 +32,53 @@ export const veil = (foot: number, tall: number, color: number, light: number, s
 
 const SUN = { x: 0.77, y: 0.42 };
 const FRAME_W = 854;
-// The width of the strips that a veil is painted in.
-const STRIP = 1.5;
-
-// One strip of a veil from its top to its foot, drawn as tall as the veil is there.
+// One ray of a veil from its top to its foot, drawn as tall as the veil is there. The foot
+// is the bright edge, and upward the light goes over into violet, as an aurora does.
 const RAY = 128;
+const RAY_W = 1.6;
+const HIGH = 0xb48cff;
 function rayOf(color: number): HTMLCanvasElement {
   const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: RAY });
   const ctx = canvas.getContext('2d')!;
   const light = ctx.createLinearGradient(0, RAY, 0, 0);
-  for (const [t, k] of [[0, 0], [0.14, 1], [0.5, 0.4], [1, 0]]) light.addColorStop(t, css(color, k));
+  for (const [t, k] of [[0, 0], [0.05, 0.9], [0.12, 1], [0.3, 0.55], [0.6, 0.2], [1, 0]]) light.addColorStop(t, css(blend(color, HIGH, t), k));
   ctx.fillStyle = light;
   ctx.fillRect(0, 0, 1, RAY);
   return canvas;
 }
 
-export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizonY, sunX, sunless }: SkyPaint) {
+// The veils of an aurora over a sky of height `h`: curtains of rays, hanging one before
+// the other. Each is one long band laid in folds, so it is brighter where it turns back
+// and is seen through twice. Light that is added on a dark sky, and colour on a bright one.
+export function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing }: { x0: number; x1: number; h: number; glowing: boolean }) {
+  const w = x1 - x0;
+  ctx.save();
+  if (glowing) ctx.globalCompositeOperation = 'lighter';
+  for (const v of veils) {
+    const ray = rayOf(v.color);
+    const rand = seededRandom(hashSeed(`veil-${v.seed}`));
+    // How long the rays are and how bright, wandering from one to the next.
+    let [long, bright] = [0.5, 0.5];
+    for (let s = x0 - 80; s < x1 + 80; s += 1) {
+      long += 0.22 * (rand() - long) + 0.1 * (rand() - 0.5);
+      bright += 0.16 * (rand() - bright);
+      const u = s / FRAME_W;
+      const x = s + 34 * Math.sin(13 * u + v.seed) + 13 * Math.sin(37 * u + 2.1 * v.seed);
+      const foot = h * (v.foot + 0.08 * Math.sin(5.1 * u + v.seed) + 0.035 * Math.sin(13 * u + v.seed + 1.4) + 0.012 * Math.sin(37 * u + 2.1 * v.seed + 1.4));
+      const up = h * v.tall * (0.62 + 0.2 * Math.sin(9 * u + 1.7 * v.seed) + 0.62 * (long - 0.25));
+      const fold = 0.6 + 0.4 * Math.sin(7 * u + 3 * Math.sin(4 * u + v.seed) + v.seed);
+      const edge = Math.min(1, Math.max(0, (6 * (x - x0)) / w + 0.3), Math.max(0, (6 * (x1 - x)) / w + 0.3));
+      // How far the band runs on over the sky for a step along it: where it turns back many
+      // rays fall on one place, and each is weaker there.
+      const run = Math.abs(1 + ((34 * 13) / FRAME_W) * Math.cos(13 * u + v.seed) + ((13 * 37) / FRAME_W) * Math.cos(37 * u + 2.1 * v.seed));
+      ctx.globalAlpha = Math.min(1, 0.62 * v.light * fold * edge * (0.35 + 1.3 * bright) * Math.min(1, 0.03 + run));
+      ctx.drawImage(ray, x, foot - up, RAY_W, up);
+    }
+  }
+  ctx.restore();
+}
+
+export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizonY, sunX, sunless }: Omit<SkyPaint, 'world' | 'biome'>) {
   const h = horizonY;
   const w = x1 - x0;
   const fill = (paint: CanvasGradient) => {
@@ -69,21 +100,9 @@ export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizo
     ctx.fill();
   }
 
+  paintAurora(ctx, tones.veils, { x0, x1, h, glowing: tones.glowing });
   ctx.save();
   if (tones.glowing) ctx.globalCompositeOperation = 'lighter';
-  for (const v of tones.veils) {
-    const ray = rayOf(v.color);
-    for (let x = x0; x < x1; x += STRIP) {
-      const u = x / FRAME_W;
-      const foot = h * (v.foot + 0.09 * Math.sin(5.1 * u + v.seed) + 0.04 * Math.sin(12.7 * u + 2.3 * v.seed));
-      const up = h * v.tall * (0.75 + 0.25 * Math.sin(9 * u + 1.7 * v.seed));
-      const fold = 0.62 + 0.38 * Math.sin(31 * u + 4 * Math.sin(6 * u + v.seed) + v.seed);
-      const edge = Math.min(1, (6 * (x - x0)) / w + 0.2, (6 * (x1 - x)) / w + 0.2);
-      ctx.globalAlpha = v.light * fold * edge;
-      ctx.drawImage(ray, x, foot - up, STRIP, up);
-    }
-  }
-  ctx.globalAlpha = 1;
   if (!sunless) {
     const [sx, sy, reach] = [(sunX ?? SUN.x) * FRAME_W, SUN.y * h, h * 1.1 * tones.sun];
     const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, reach);

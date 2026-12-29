@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
+import { onQuantumRoad } from '../data/edition';
 import { getPlayerMaterial } from '../data/materials';
 import { changeScene } from '../ui/sceneChange';
 import { Ending } from './ending';
 import { LAST_WORLD, lastOpponent } from './lastFight';
 import { LAST_LAB_KEY, LastLab } from './lastLab';
+import { LAST_QUANTUM_EPOCH, changeRoad, chooseQuantumEpoch } from './road';
 import { addLastScores } from './scores';
 
 // The ways through the last part of the edition: into the land of the last Lab, which
@@ -18,8 +20,13 @@ function join(scene: Phaser.Scene) {
   scene.scene.add('LastEnding', Ending);
 }
 
+// The last Lab lies behind World 10 of the ultraquantum road in its third epoch, from
+// wherever it is entered, so that is the road the player finds outside.
 export function openLastLab(scene: Phaser.Scene) {
+  const { registry } = scene.game;
   join(scene);
+  if (!onQuantumRoad(registry)) changeRoad(registry);
+  chooseQuantumEpoch(registry, LAST_QUANTUM_EPOCH);
   changeScene(scene, 'Overworld', { lab: true });
 }
 

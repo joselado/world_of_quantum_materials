@@ -190,7 +190,7 @@ quiet and concrete.
 | Fibonacci anyon, Fibonacci Weave, Aura, phase | Fibonacci-anyoni, Fibonacci-kudos, -aura, -faasi |
 | filling factor (Landau) | täyttöluku |
 | filling, half filling | täyttö, puolitäyttö |
-| First Road, UQ Road | Alkutie, UQ-tie |
+| First road, UQ road, last Lab | Alkutie, UQ-tie, viimeinen Labra |
 | flat band | litteä kaista |
 | flux, flux quantum | vuo, vuokvantti |
 | fractional quantum Hall effect | murtolukuinen kvantti-Hall-ilmiö |

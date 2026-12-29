@@ -6,6 +6,8 @@
 //   THROTTLE=4 node stalls.mjs travel      every world entered, first and second time
 //   THROTTLE=4 node stalls.mjs fight       encounter, battle, the way back, twice
 //   THROTTLE=4 node stalls.mjs attacks     every basic, Analytic and Ultimate attack, twice
+//   THROTTLE=4 node stalls.mjs edition     the doors of the Ultraquantum edition, `lastlab` those of its end
+//   THROTTLE=4 node stalls.mjs forms       every attack in its ultraquantum form
 //   WORLDS=1,5                             only these; MOVES=tunnelStrike likewise
 //   PROFILE=label                          also a CPU profile of that action, by function
 //
@@ -121,6 +123,58 @@ if (parts.includes('attacks')) {
       s.opponentHp = s.opponentMaxHp = 1e6; s.playerHp = s.playerMaxHp = 1e6;
       s.resolveHit(true, id, () => {}, 1, false);
     }, id, Number(process.env.WAIT || 1100));
+}
+// The Ultraquantum edition: its doors, and the start of its fight.
+if (parts.includes('edition') || parts.includes('lastlab')) {
+  await page.evaluate(async () => {
+    await (await import('/src/data/edition.ts')).switchEdition(true);
+    const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+    const seed = window.__seed;
+    window.__run = (walking, more = {}) => {
+      const r = window.__game.registry;
+      const run = finishedOriginal();
+      for (const [key, value] of Object.entries(run)) r.set(key, value);
+      const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      r.set('ultraquantum', { ...run.ultraquantum, walking, epoch: 3, unlocked: 3, coherence: 60, meter: 300, opened: all, passed: all, portals: 'on', told: ['gift', 'lab', 'portals', 'chamber', ...all.map((w) => `origin${w}`)], ...more });
+      r.set('storyScreens', false);
+      r.set('playerForm', { ...run.playerForm });
+      r.remove('mapState');
+      seed();
+    };
+    window.__stopAll = () => window.__game.scene.getScenes(true).forEach((s) => window.__game.scene.stop(s.scene.key));
+    window.__lab = await import('/src/ultraquantum/lab.ts');
+  });
+  await sleep(1500);
+  await act('edition: to its title', (g) => { window.__stopAll(); g.scene.start('Title'); }, null, 1500);
+  await act('edition: to the Lab', (g) => { window.__stopAll(); window.__run(true); g.scene.start('Hub', {}); });
+  if (parts.includes('edition')) for (const w of worlds([1, 2, 5, 8, 10])) await act(`edition: enter world ${w}`, (g, world) => { window.__stopAll(); window.__run(true); g.scene.start('Overworld', { world, regenerate: true }); }, w);
+  if (parts.includes('edition')) for (const w of worlds([1, 2, 5, 8, 10])) {
+    await act(`edition: world ${w} with a portal`, (g, world) => { window.__stopAll(); window.__run(false); g.registry.set('majoranaUnlockedResults', ['Twisted Bilayer MoTe₂']); g.scene.start('Overworld', { world, regenerate: true }); }, w);
+    await act(`edition: into the portal of ${w}`, (g) => { const s = g.scene.getScene('Overworld'); if (s.dialogueActive) s.closeDialogue(); s.stepIntoPortal(s.portal); });
+  }
+  await act('edition: the land of the last Lab', (g) => window.__lab.openLastLab(g.scene.getScenes(true)[0]), null, 1500);
+  await act('edition: the chamber', (g) => window.__lab.openChamber(g.scene.getScenes(true)[0]), null, 1500);
+  await act('edition: the last fight', (g) => window.__lab.startLastFight(g.scene.getScenes(true)[0]), null, 2500);
+}
+// Every attack in its ultraquantum form, by the player and then by the enemy.
+if (parts.includes('forms')) {
+  await page.evaluate(async () => {
+    await (await import('/src/data/edition.ts')).switchEdition(true);
+    const { announceShow } = await import('/src/ultraquantum/show.ts');
+    const { startTrialFight } = await import('/src/ultraquantum/trial.ts');
+    window.__show = () => { announceShow(true); startTrialFight(window.__game.scene.getScene('Title')); };
+  });
+  await startScene(page, 'title');
+  await act('the trial fight', () => window.__show(), null, 3500);
+  const ids = await page.evaluate(async () => {
+    const { ANALYTIC_MOVE_IDS, GOLEM_MOVE_IDS, ORDINARY_MOVE_IDS, ULTIMATE_MOVE_IDS } = await import('/src/data/materials.ts');
+    return [...new Set([...ORDINARY_MOVE_IDS, 'fibonacciWeave', ...ANALYTIC_MOVE_IDS, 'maelstrom', ...ULTIMATE_MOVE_IDS, 'ultimateCataclysm', ...GOLEM_MOVE_IDS])];
+  });
+  const some = process.env.MOVES?.split(',') ?? ids;
+  for (const id of some) await act(`UQ ${id}`, (g, id) => {
+    const s = g.scene.getScene('Battle');
+    s.uq.playAttack(id, { from: s.playerCrystal, to: s.opponentCrystal, color: 0x66ccff, level: 0, onImpact: () => s.uq.host.strike(false), onComplete: () => {} });
+  }, id, Number(process.env.WAIT || 1500));
 }
 if (errors.length) console.log('page errors:', errors.slice(0, 4));
 await browser.close();

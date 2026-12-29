@@ -1,6 +1,6 @@
 import { allRivalsFallen } from '../data/epochs';
 import { MAX_EPOCH } from '../data/balance';
-import { isUltraposition, type Road } from '../data/edition';
+import { PUBLISHED, isUltraposition, type QuantumRoad, type Road } from '../data/edition';
 import { persistFromRegistry } from '../data/save';
 import { leaveLastLab, progressOf } from './progress';
 import type { QuantumEpoch } from './rules';
@@ -18,10 +18,15 @@ interface Registry {
 
 export const LAST_QUANTUM_EPOCH: QuantumEpoch = 3;
 
-// The ultraquantum worlds open when the last epoch of the original ones is over.
-export function roadIsOpen(registry: Registry): boolean {
-  return isUltraposition() || progressOf(registry).opened.length > 0 || progressOf(registry).told.length > 0 || progressOf(registry).walking || allRivalsFallen(registry, MAX_EPOCH);
+// The ultraquantum worlds open when the last epoch of the original ones is over, and
+// from the start in the two modes that have everything unlocked.
+export function roadIsEarned(registry: Registry): boolean {
+  return isUltraposition() || !!registry.get('superpositionMode') || progressOf(registry).opened.length > 0 || progressOf(registry).told.length > 0 || progressOf(registry).walking || allRivalsFallen(registry, MAX_EPOCH);
 }
+
+// Whether Bloch leads there. While the edition is hidden he does in every run, so that
+// the road can be tried from any save.
+export const roadIsOpen = (registry: Registry): boolean => !PUBLISHED || roadIsEarned(registry);
 
 const standing = (registry: Registry): Road => ({
   rivalDefeated: (registry.get('rivalDefeated') as Record<number, boolean>) ?? {},
@@ -55,25 +60,51 @@ export function golemStands(registry: Registry, world: number): boolean {
   return !standing(registry).rivalDefeated[world];
 }
 
+const EVERY_WORLD = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const allFallen = () => Object.fromEntries(EVERY_WORLD.map((world) => [world, true]));
+
+// The highest quantum epoch that Bloch leads to. Ultraposition Mode has all of them.
+export function quantumEpochs(registry: Registry): QuantumEpoch {
+  return isUltraposition() ? LAST_QUANTUM_EPOCH : progressOf(registry).unlocked;
+}
+export const quantumEpochOf = (registry: Registry): QuantumEpoch => progressOf(registry).epoch;
+
+// What stands on the ultraquantum road in one of its epochs, whichever road and epoch is
+// walked now. One that was never entered is untouched.
+export function quantumRoadOf(registry: Registry, epoch: QuantumEpoch): QuantumRoad {
+  const progress = progressOf(registry);
+  if (epoch === progress.epoch) return { ...(progress.walking ? standing(registry) : progress.away), passed: progress.passed };
+  const kept = progress.epochs[epoch];
+  if (kept) return kept;
+  // An epoch is only left behind once it has been walked to its end, but in
+  // Ultraposition Mode, where each can be chosen from the start.
+  if (epoch < progress.unlocked && !isUltraposition()) return { rivalDefeated: allFallen(), visitedWorlds: EVERY_WORLD, passed: EVERY_WORLD };
+  return { rivalDefeated: {}, visitedWorlds: [], passed: [] };
+}
+
 // Once the last golem has fallen: the next quantum epoch begins at World 1, every
-// road closed again. False after the third, where the way leads to the last Lab.
+// road closed again, or goes on as it was left if it had begun before. False after the
+// third, where the way leads to the last Lab.
 export function beginNextQuantumEpoch(registry: Registry): boolean {
   const progress = progressOf(registry);
   if (progress.epoch >= LAST_QUANTUM_EPOCH || golemStands(registry, 10)) return false;
-  registry.set('ultraquantum', { ...progress, epoch: (progress.epoch + 1) as QuantumEpoch, passed: [] });
-  walk(registry, { rivalDefeated: {}, visitedWorlds: [] });
-  persistFromRegistry(registry);
+  const next = (progress.epoch + 1) as QuantumEpoch;
+  registry.set('ultraquantum', { ...progress, unlocked: Math.max(progress.unlocked, next) as QuantumEpoch });
+  chooseQuantumEpoch(registry, next);
   return true;
 }
 
-// In Ultraposition Mode every quantum epoch is open, and each begins at World 1 with
-// its guardians and golems standing.
+// Changes to another quantum epoch that has begun. Each keeps its own guardians, golems
+// and visits, and is found again as it was left.
 export function chooseQuantumEpoch(registry: Registry, epoch: QuantumEpoch) {
   leaveLastLab(registry);
   const progress = progressOf(registry);
-  const fresh = { rivalDefeated: {}, visitedWorlds: [] };
-  registry.set('ultraquantum', { ...progress, epoch, passed: [], away: progress.walking ? progress.away : fresh });
-  if (progress.walking) walk(registry, { ...fresh, visitedWorlds: standing(registry).visitedWorlds });
+  if (epoch === progress.epoch || epoch > quantumEpochs(registry)) return;
+  const { [epoch]: _, ...epochs } = progress.epochs;
+  const { passed, ...road } = quantumRoadOf(registry, epoch);
+  epochs[progress.epoch] = quantumRoadOf(registry, progress.epoch);
+  registry.set('ultraquantum', { ...progress, epoch, unlocked: Math.max(progress.unlocked, epoch) as QuantumEpoch, passed, epochs, away: progress.walking ? progress.away : road });
+  if (progress.walking) walk(registry, road);
   persistFromRegistry(registry);
 }
 
@@ -82,16 +113,21 @@ export function chooseQuantumEpoch(registry: Registry, epoch: QuantumEpoch) {
 export function lastLabIsOpen(registry: Registry): boolean {
   const progress = progressOf(registry);
   if (isUltraposition() || progress.finished || progress.fallen.length > 0) return true;
-  const { rivalDefeated } = progress.walking ? standing(registry) : progress.away;
-  return progress.epoch === LAST_QUANTUM_EPOCH && !!rivalDefeated[10];
+  return !!quantumRoadOf(registry, LAST_QUANTUM_EPOCH).rivalDefeated[10];
 }
 
+// Whether the last pass leads into a last Lab that the player has already been in. Before
+// that, nobody says what stands behind it.
+export const wayToLab = (registry: Registry): boolean => progressOf(registry).epoch === LAST_QUANTUM_EPOCH && progressOf(registry).told.includes('lab');
+
 // After the ending the player walks the ultraquantum worlds with every one of them
-// open: the guardians and the golems have been met, and nobody holds the way.
+// open, in each quantum epoch: the guardians and the golems have been met, and nobody
+// holds the way.
 export function openWholeRoad(registry: Registry) {
   const progress = progressOf(registry);
-  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  registry.set('ultraquantum', { ...progress, met: true, finished: true, passed: all, walking: true, away: progress.walking ? progress.away : standing(registry) });
-  walk(registry, { rivalDefeated: Object.fromEntries(all.map((world) => [world, true])), visitedWorlds: all });
+  const open: QuantumRoad = { rivalDefeated: allFallen(), visitedWorlds: EVERY_WORLD, passed: EVERY_WORLD };
+  const epochs = Object.fromEntries([1, 2, 3].filter((epoch) => epoch !== progress.epoch).map((epoch) => [epoch, open]));
+  registry.set('ultraquantum', { ...progress, met: true, finished: true, epochs, passed: EVERY_WORLD, walking: true, away: progress.walking ? progress.away : standing(registry) });
+  walk(registry, { rivalDefeated: allFallen(), visitedWorlds: EVERY_WORLD });
   persistFromRegistry(registry);
 }

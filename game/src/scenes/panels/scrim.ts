@@ -38,6 +38,7 @@ const PANEL_CORNER_Y = 10;
 const IN_PANEL_PLATE = 'rgba(0,0,0,0)';
 const SHOWS_BALANCE = 'showsBalance';
 const WORLD_STAYS_LIT = 'worldStaysLit';
+const WAITS_FOR_ANSWER = 'waitsForAnswer';
 
 // Marks `panel` as one where qumatessence is spent, so the counter stays
 // readable above it. Called by the block every guardian's panel opens with
@@ -54,6 +55,14 @@ export function showBalanceOver(panel: Phaser.GameObjects.Container) {
 export function keepWorldLit(panel: Phaser.GameObjects.Container) {
   panel.setData(WORLD_STAYS_LIT, true);
 }
+
+// Marks `panel` as a question that is already paid for. Nothing leads away from it but
+// an answer: the key to the Lab does nothing there, and a touchscreen's label for it is
+// off, so one press beside the answers does not lose the price.
+export function keepUntilAnswered(panel: Phaser.GameObjects.Container) {
+  panel.setData(WAITS_FOR_ANSWER, true);
+}
+export const waitsForAnswer = (panel?: Phaser.GameObjects.Container): boolean => !!panel?.data?.get(WAITS_FOR_ANSWER);
 
 // Not interactive: what lies under a panel is already inert (each scene
 // guards its own world input while one is open), and a scrim that took
@@ -186,7 +195,7 @@ export class PanelChrome {
     const backdrop = this.largestBox();
     if (this.tapTarget) {
       const b = this.tapTarget.getBounds(this.measured);
-      const stays = this.isClear(b.x, b.y, b.width, b.height, -1);
+      const stays = !waitsForAnswer(panel) && this.isClear(b.x, b.y, b.width, b.height, -1);
       this.tapTarget.setVisible(stays);
       if (stays) this.boxes.push(b.x, b.y, b.right, b.bottom);
     }

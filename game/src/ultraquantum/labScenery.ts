@@ -48,6 +48,16 @@ function placeStands({ walkable, islands, guardians }: LabMap): Stand[] {
   const rand = seededRandom(1911);
   const isRoad = (x: number, y: number) => !!walkable[y]?.[x];
   const road = walkable.flatMap((row, y) => row.flatMap((open, x) => (open ? [{ x, y }] : [])));
+  // How far it is to the road. Asked thousands of times before the land is seen, so it
+  // is a plain loop over squares.
+  const toRoad = (x: number, y: number) => {
+    let best = Infinity;
+    for (const r of road) {
+      const d = (r.x - x) * (r.x - x) + (r.y - y) * (r.y - y);
+      if (d < best) best = d;
+    }
+    return Math.sqrt(best);
+  };
   const all: Stand[] = [];
   const widthOf = (kind: number, tall: number) => (tall * INSTRUMENTS[kind].half) / INSTRUMENTS[kind].tall;
   // How tall something may be here before it hides road that lies behind it.
@@ -65,7 +75,7 @@ function placeStands({ walkable, islands, guardians }: LabMap): Stand[] {
   for (const [tries, least, most] of [[700, 6, 13], [1600, 3, 6], [3200, 1.2, 3]]) {
     for (let i = 0; i < tries; i++) {
       const [x, y] = [-34 + rand() * (LAB_W + 68), -62 + rand() * (LAB_H + 64)];
-      const off = road.reduce((best, r) => Math.min(best, Math.hypot(r.x - x, r.y - y)), Infinity);
+      const off = toRoad(x, y);
       if (off < 1.1 || (least > 3 && off < 0.62 * least)) continue;
       // The small ones keep to the road, where they are seen.
       if (most <= 3 && off > 9) continue;

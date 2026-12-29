@@ -180,7 +180,7 @@ export function makeStatsMotif(scene: Phaser.Scene, size: number): Phaser.GameOb
 
 export function makeAbilitiesMotif(scene: Phaser.Scene, size: number): Phaser.GameObjects.Container {
   const container = scene.add.container(0, 0);
-  const color = 0x8fa0ff; // PASSIVE_PILL_COLOR -- ties this motif to the same "always-on passive" tone battle uses
+  const color = 0x8fa0ff; // the muted blue-violet of what is always on
 
   const g = scene.add.graphics();
   const w = size * 0.5;

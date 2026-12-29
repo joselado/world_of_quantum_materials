@@ -5,6 +5,7 @@ import { MENU_BORDER } from '../../ui/theme';
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { renderGuardianHeader } from './guardianHeader';
+import { isUltraposition } from '../../data/edition';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
 import { storyLength } from '../../data/settings';
 import { makeSklodowskaCurieAvatar } from '../../art/sklodowskaCurie';
@@ -235,7 +236,7 @@ function renderUltimateColumn(
   const assigned = tunedClassOf(scene.game.registry, id);
   const activeClass = getTunedMoveClass(scene.game.registry, id);
   const reverted = isUnlocked && activeClass !== assigned;
-  const superposition = scene.isSuperpositionMode();
+  const superposition = isGranted(scene, id);
   const unlockedForMove = superposition
     ? hostableClasses(scene)
     : ((scene.game.registry.get('ultimateClassesUnlocked') as Partial<Record<string, MoveClass[]>>) ?? {})[id] ?? [];
@@ -278,6 +279,11 @@ function renderUltimateColumn(
   });
 }
 
+// Whether the mode has given this Ultimate with every quasiparticle. Superposition Mode
+// gives the ones of the original game, and one that is sold in the Ultraquantum edition
+// alone (`cost`) is earned there as in Story Mode.
+const isGranted = (scene: GuardianPanelHost, moveId: string) => scene.isSuperpositionMode() && (!MOVES[moveId].cost || isUltraposition());
+
 // Unlocks (first time) or retunes (already unlocked) `moveId` to `cls` in a
 // single click -- see this file's own top comment for the exact pricing
 // rules. In Superposition Mode every hostable class reads and behaves as
@@ -287,7 +293,7 @@ function renderUltimateColumn(
 // qumatessence deducted and no dependence on `ultimateClassesUnlocked`
 // actually holding the class.
 function pickUltimateClass(scene: GuardianPanelHost, moveId: string, cls: MoveClass) {
-  const superposition = scene.isSuperpositionMode();
+  const superposition = isGranted(scene, moveId);
   const allUnlocked = (scene.game.registry.get('ultimateClassesUnlocked') as Partial<Record<string, MoveClass[]>>) ?? {};
   const forThisMove = allUnlocked[moveId] ?? [];
   const assigned = (scene.game.registry.get('moveClassTuning') as Partial<Record<string, MoveClass>>) ?? {};

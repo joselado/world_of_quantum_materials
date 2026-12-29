@@ -100,8 +100,11 @@ export interface UltraquantumProgress {
   // What the meter holds, and the attribute that sets its size.
   meter: number;
   coherence: number;
-  // The pass over the ultraquantum worlds, 1 to 3.
+  // The pass over the ultraquantum worlds, 1 to 3, the highest one ever begun, and what
+  // stands on the road in the ones that are not walked now (src/ultraquantum/road.ts).
   epoch: 1 | 2 | 3;
+  unlocked: 1 | 2 | 3;
+  epochs: Partial<Record<number, QuantumRoad>>;
   // The worlds whose AI guardian has been beaten at least once, which is what
   // opens the ultraquantum offers of the guardian of that world.
   opened: number[];
@@ -155,6 +158,10 @@ export interface Road {
   rivalDefeated: Record<number, boolean>;
   visitedWorlds: number[];
 }
+// The same for one quantum epoch, with the worlds whose AI guardian has been beaten in it.
+export interface QuantumRoad extends Road {
+  passed: number[];
+}
 
 // Whether the player walks the ultraquantum worlds, for the code that has to ask
 // it without the edition loaded.
@@ -163,7 +170,7 @@ export function onQuantumRoad(registry: { get: (key: string) => unknown }): bool
 }
 
 export function newProgress(): UltraquantumProgress {
-  return { meter: 0, coherence: 1, epoch: 1, opened: [], upgraded: [], levels: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
+  return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], levels: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
     walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], fallen: [], met: false, finished: false, land: null, permanent: false, portals: 'unpaid', recipes: [] };
 }
 
@@ -177,12 +184,19 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
   const counts = <T>(table: unknown, most: number) =>
     Object.fromEntries(Object.entries((table && typeof table === 'object' ? table : {}) as Record<string, unknown>).filter(([, n]) => Number.isInteger(n) && (n as number) > 0 && (n as number) <= most)) as T;
   const worlds = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((w): w is number => Number.isInteger(w) && w >= 1 && w <= 10))] : []);
-  const away = (p.away && typeof p.away === 'object' ? p.away : {}) as Partial<Road>;
+  const tableOf = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const road = (value: unknown): Road => {
+    const { rivalDefeated, visitedWorlds } = tableOf(value);
+    return { rivalDefeated: Object.fromEntries(Object.entries(tableOf(rivalDefeated)).filter(([, fell]) => fell === true)) as Record<number, boolean>, visitedWorlds: worlds(visitedWorlds) };
+  };
+  const epoch = p.epoch === 2 || p.epoch === 3 ? p.epoch : 1;
   const oneOf = (name: unknown) => (typeof name === 'string' ? name : null);
   return {
     meter: Number.isFinite(p.meter) ? Math.max(0, p.meter!) : fresh.meter,
     coherence: Number.isFinite(p.coherence) ? Math.min(100, Math.max(1, Math.round(p.coherence!))) : fresh.coherence,
-    epoch: p.epoch === 2 || p.epoch === 3 ? p.epoch : 1,
+    epoch,
+    unlocked: Math.max(epoch, p.unlocked === 2 || p.unlocked === 3 ? p.unlocked : 1) as 1 | 2 | 3,
+    epochs: Object.fromEntries(Object.entries(tableOf(p.epochs)).filter(([n]) => ['1', '2', '3'].includes(n) && Number(n) !== epoch).map(([n, kept]) => [n, { ...road(kept), passed: worlds(tableOf(kept).passed) }])),
     opened: worlds(p.opened),
     upgraded: names(p.upgraded),
     levels: counts(p.levels, 3),
@@ -193,7 +207,7 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
     form: oneOf(p.form),
     impurity: oneOf(p.impurity),
     walking: p.walking === true,
-    away: { rivalDefeated: Object.fromEntries(Object.entries(away.rivalDefeated ?? {}).filter(([, fell]) => fell === true)), visitedWorlds: worlds(away.visitedWorlds) },
+    away: road(p.away),
     passed: worlds(p.passed),
     told: names(p.told),
     fallen: worlds(p.fallen),

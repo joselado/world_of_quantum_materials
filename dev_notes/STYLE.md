@@ -309,6 +309,9 @@ under one figure reads as floating even when neither is wrong on its own.
 
 ## Title screen (`scenes/TitleScene.ts`)
 
+What follows is the title of the original game. The Ultraquantum edition has a picture of its own, described in
+"The title of the edition".
+
 - The screen loads the save (DESIGN.md §7) and hands off to the Hub. It is not a world of its
   own, so no biome or perspective machinery is involved. Everything that depends on the mode or
   the save (showcase, name, buttons, mode picker, hint) is built in one container, laid out
@@ -2797,8 +2800,7 @@ world are shaped, since world N's start is world N-1's exit.
   own margin.
 - **Nameplates.** The player and every wild get the same floating name-over-bar
   plate (`drawNameplate`), never a screen-corner HP row: a bottom-anchored stack of
-  the optional quiz-result note, the name, the HP bar, the status pill and the
-  passive pill, whose bottom edge sits `8`px above that crystal's own painted
+  the optional quiz-result note, the name, the HP bar and the status pill, whose bottom edge sits `8`px above that crystal's own painted
   head (its `*_HEAD_RISE` above), clamped so a tall stack rides down onto the top
   rail instead of running off the field. The name and bar sit on a framed
   chip (`addPanelFrame`, corner radius `12`) sized to the name it actually holds (floored at the bar's own
@@ -2828,8 +2830,7 @@ world are shaped, since world N's start is world N-1's exit.
   (`0xe53935`) inset `3`px on every side, a lighter band (`0xff6b6b` at `0.6`)
   over the fill's top third so the bar reads as a lit gauge, and thin dark marks
   at each quarter so a hit on a bar this long still shows how much it took.
-  Under the chip, the status pill sits at the left edge and the passive pill
-  right-aligned at the right edge. The banner is top-anchored, so a pill
+  Under the chip, the status pill sits at the left edge. The banner is top-anchored, so a pill
   appearing mid-fight moves nothing and no room is reserved for one. Every
   rival form gets it, the finale's three stages included, so the tallest of
   them never needs room above its head for a plate.
@@ -2908,18 +2909,9 @@ world are shaped, since world N's start is world N-1's exit.
   measured midpoint and spans head to feet, since its anchor is a ground reference), so a
   nameplate stack above never sits inside it, and additive alphas are kept low so every silhouette survives the
   greyscale squint test.
-- Franklin's active passives (DESIGN.md §5, up to three one-slot ones at once) get their own pill as the
-  last row of the same nameplate stack, directly below that side's status pill, same
-  size/background as the status pill but in a muted
-  blue-violet (`PASSIVE_PILL_COLOR`, `#8fa0ff` -- its own fixed constant, not derived from
-  her own label color) rather than Kondo's
-  rust-orange, so an always-on passive reads as visually distinct from a ticking status at a
-  glance. Reads as the joined names of whichever passives are active (`·`-separated), wrapped
-  at the plate's own width like the name above it -- three one-slot passives at the Large
-  preset join into a line wider than the field, and their second line counts toward the
-  stack the plate shrinks its name to fit -- and is simply not
-  drawn at all when no passive is active.
-- Each active passive also gets a **ground halo**, light on the floor round the shadow the
+- **No plate names the passives**, a ruling of the owner. They are on for the whole fight, so the field is kept
+  free of a text that never changes. The Lab's Abilities station lists them.
+- Each active passive gets a **ground halo**, light on the floor round the shadow the
   player's crystal stands on (`art/passiveHalos.ts`'s `addPassiveHalos(scene, container, x, y, ids,
   rx, ry, { alpha, still, shadow })`), never for the opponent, since no wild or rival ever has an
   active passive. It lies on the ground and is not wrapped around the crystal, and it is calmer
@@ -3192,8 +3184,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **"Stats" is a table** (`showStatsPanel`, `600` wide): one row each for Energy, Momentum and
   Lifetime with its value in gold and what it does in blue-grey, a row with the crystal and the
   name of the current form, hairline rules between them, the balance in the corner, and a line
-  on where to raise the three (Noether), or that all are at their maximum. A single "Close"
-  button ends it.
+  on where to raise them (Noether), or that all are at their maximum. In the Ultraquantum
+  edition Coherence is a fourth row once Noether raises it. A single "Close" button ends it.
 - **"Abilities" is a list+detail browse** (`showAbilitiesPanel`, `LIST_DETAIL_PANEL_W`, the
   same scaffolding as the Moves station above): the left column lists the
   passives the crystal runs right now -- first, only while the current form is a hybrid, its
@@ -3910,8 +3902,13 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 - The colours of an ultraquantum world are ramps of five colours, read by the brightness of what is drawn
   (`look.ts`). Crystals, guardians, golems and qumatessence keep their own colours.
 - An ultraquantum world is recognized by its own land: the palms, the glacier, the canyon, the lava as
-  rivers of rose and white light. One white light with soft rings stands in every sky, with veils like an
-  aurora. The road is the calmest surface and has no pattern. The two branches of World 1 are blue and violet.
+  rivers of rose and white light. One white light with soft rings stands in every sky, and an aurora hangs
+  over the horizon. The road is the calmest surface and has no pattern. The two branches of World 1 are blue and violet.
+- **The aurora is the theme of all ten worlds** and of the title. It is a curtain of fine rays with folds,
+  its lower edge bright and its height changing along it (`paintAurora`). It is stronger and turns to teal and
+  violet in the pale worlds 7 to 10, where a white one would not be seen.
+- **Bloch's map on this road** is the same country in the light of these worlds, from the night of World 1 to
+  the snow of World 10 (`mapLook.ts`). The waves on it are the interference of one wave from each world.
 - Near a pass the colours of two worlds meet half way, so the worlds stay joined.
 - A guardian stands before a glow of deep blue (`hillLight.ts`), so that the network and the halo show on a
   pale road. In the morning the hill has the light of the original worlds.
@@ -4067,5 +4064,12 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - Maelstrom is a giant whirl of light that closes around the crystal from all sides, wide and flat on the
   ground, so that it does not look like the whirl of the state. Each level of Feynman adds one more ring,
   wider and faster than the one before.
+- **The title of the edition** (`titlePicture.ts`). "Ultraquantum edition" stands under the name of the game.
+  The sky is a deep blue and violet dusk with an aurora, dark enough that the words and the crystals are the
+  brightest things on it. The country is in two parts: above it is the original one, and below the
+  same country in the ultraquantum light. The interface is sudden, one thin line of white light, and rough on
+  every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
+  bends along the middle of the country, so about half of every world is in each part. There are no rings or
+  circles in the picture. The design is the owner's.
 - The title screen has one row of plates at the upper left: "Original" and "Ultraquantum", the one that is played
   drawn as chosen, and behind them the plates for trials.

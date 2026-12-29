@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { playEncounterSfx } from '../audio/sfx';
+import { dropOldPictures } from '../art/keptPictures';
 
 // How one screen gives way to the next. The scene being left is covered, the
 // next one starts under the cover, and the cover lifts once its create() is
@@ -51,6 +52,7 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
   });
   play(scene, cover, COVER_MS[cover], 0, 1, () => {
     scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => play(next, cover, LIFT_MS[cover], 1, 0));
+    dropOldPictures(scene.textures);
     scene.scene.start(key, data);
   });
 }

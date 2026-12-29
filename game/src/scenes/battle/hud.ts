@@ -122,10 +122,6 @@ const PLATE_MIN_NAME_PX = 9;
 // A plate's frame: the panels' own, with a smaller corner.
 const CHIP_STYLE = { radius: 12, big: false };
 export const STATUS_PILL_COLOR = '#ff8f6a';
-// Franklin's passives read in their own muted blue-violet rather than
-// Kondo's rust-orange, so an always-on passive is distinct at a glance from
-// a ticking status.
-export const PASSIVE_PILL_COLOR = '#8fa0ff';
 
 // Move menu: docked bottom-right on the frame's own rails, its bottom edge
 // fixed and its top edge derived fresh on every draw from however tall the
@@ -270,14 +266,13 @@ export interface NameplateOptions {
   // bottom-anchored -- an unreserved pill appearing mid-fight would shove the
   // name and bar upward on the turn it lands.
   reserveStatus: boolean;
-  passiveText: string;
   // The quiz result's own one-off note ('Attack boosted!'), stacked at the
   // top of the plate for the battles that carry one.
   note?: { text: string; color: string; px: number };
 }
 
 // One floating name-over-bar plate, laid out as a bottom-anchored stack
-// (note, name, bar, status pill, passive pill) whose bottom edge sits just
+// (note, name, bar, status pill) whose bottom edge sits just
 // above the crystal's own painted head, clamped so a tall stack rides down
 // onto the top rail instead of off the top of the field. The player and every
 // wild build theirs from this same function -- the plate is a combatant's own
@@ -302,23 +297,6 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
   const statusLabel = scene.add
     .text(0, 0, '', { fontSize: `${Math.round(opts.namePx * 0.8)}px`, color: STATUS_PILL_COLOR, padding: { x: 4, y: 1 } })
     .setOrigin(0.5, 0);
-  // Wrapped at the plate's own width like the name above it: a hybrid's
-  // Hybrid Aura plus three one-slot Franklin passives at the largest
-  // text-size preset join into a line wider than the field, and a second
-  // or third pill line costs the stack less than a clipped one costs the
-  // reading.
-  const passive = opts.passiveText
-    ? scene.add
-        .text(0, 0, opts.passiveText, {
-          fontSize: `${Math.round(opts.namePx * 0.8)}px`,
-          color: PASSIVE_PILL_COLOR,
-          backgroundColor: HUD_PLATE,
-          padding: { x: 4, y: 1 },
-          align: 'center',
-          wordWrap: { width: wrapW },
-        })
-        .setOrigin(0.5, 0)
-    : null;
 
   // `useAdvancedWrap` lets Phaser break mid-word where it has to -- plain
   // wordWrap only breaks at spaces, and a rival's name carries single words
@@ -342,8 +320,7 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
   const stackH = () =>
     (note ? note.height + PLATE_ROW_GAP : 0) +
     chipH() +
-    (opts.reserveStatus ? statusLabel.height + 2 : 0) +
-    (passive ? passive.height + 2 : 0);
+    (opts.reserveStatus ? statusLabel.height + 2 : 0);
   let namePx = opts.namePx;
   while (namePx > PLATE_MIN_NAME_PX && stackH() > room) {
     namePx -= 1;
@@ -380,12 +357,10 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
 
   y += chipHeight;
   statusLabel.setPosition(opts.centerX, y + 2);
-  if (opts.reserveStatus) y += statusLabel.height + 2;
-  passive?.setPosition(opts.centerX, y + 2);
 
   // Above the combat log (default depth), whose own box grows upward on a
   // long wrapped line and shares the field with the player's plate.
-  const above = [note, nameText, ...gauge.parts, statusLabel, passive] as (Phaser.GameObjects.Text | null)[];
+  const above = [note, nameText, ...gauge.parts, statusLabel] as (Phaser.GameObjects.Text | null)[];
   above.forEach((obj) => obj?.setDepth(5));
 
   return {
@@ -403,14 +378,13 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
 export interface BossBarOptions {
   name: string;
   namePx: number;
-  // The status and passive pills' size, the same the nameplates' pills take.
+  // The status pill's size, the same the nameplates' pill takes.
   pillPx: number;
-  passiveText: string;
 }
 
 // A rival's boss banner on the frame's top rail: its name over one long bar
 // on a chip stroked in the rival's red, and under the chip a row carrying the
-// status pill at the left and the passive pill at the right. Top-anchored, so
+// status pill at the left. Top-anchored, so
 // a status pill appearing mid-fight moves nothing, and so no room is reserved
 // for one. The name stays on one line, shrinking in whole-px steps when it
 // runs wider than the chip (the longest rival names do at the larger presets),
@@ -455,20 +429,8 @@ export function drawBossBar(scene: Phaser.Scene, opts: BossBarOptions): Nameplat
   const statusLabel = scene.add
     .text(BOSS_BAR_LEFT, rowY, '', { fontSize: `${opts.pillPx}px`, color: STATUS_PILL_COLOR, padding: { x: 4, y: 1 } })
     .setOrigin(0, 0);
-  const passive = opts.passiveText
-    ? scene.add
-        .text(RIGHT_RAIL, rowY, opts.passiveText, {
-          fontSize: `${opts.pillPx}px`,
-          color: PASSIVE_PILL_COLOR,
-          backgroundColor: HUD_PLATE,
-          padding: { x: 4, y: 1 },
-          align: 'right',
-          wordWrap: { width: width / 2 },
-        })
-        .setOrigin(1, 0)
-    : null;
 
-  const above = [nameText, ...gauge.parts, ticks, statusLabel, passive] as (Phaser.GameObjects.Text | null)[];
+  const above = [nameText, ...gauge.parts, ticks, statusLabel] as (Phaser.GameObjects.Text | null)[];
   above.forEach((obj) => obj?.setDepth(5));
 
   return {

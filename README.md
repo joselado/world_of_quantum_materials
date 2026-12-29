@@ -267,8 +267,8 @@ What you see in a fight is the following.
   left before the other side acts.
 - **Opponent** has its name over its health. A golem carries its bar across the
   top of the screen.
-- **You** have your own name and health, with a label for every passive and
-  cloud at work.
+- **You** have your own name and health, with a label for the
+  cloud at work. Each active passive is a halo on the ground around you.
 - **Moves** lists your attacks and their power. The mark `!!2x` says that this
   opponent cannot host the quasiparticle, so the hit lands at double damage.
 - **Message line** says what just happened, in words.

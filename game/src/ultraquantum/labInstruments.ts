@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { disc, groundShadow, hex, horizontal, paintFridge, paintMicroscope, paintRack, plate, polygon, RACK, rod, SCREEN, steel, STM, vertical, type Ctx } from '../art/labRoom';
 import { addPaintedTexture } from '../art/paintedTexture';
+import { keepPicture } from '../art/keptPictures';
 
 // The instruments of the Lab as they stand in the land of the last one, from the size
 // of the player to that of a hill. They are the ones of the room (art/labRoom.ts) and
@@ -351,6 +352,7 @@ const UNDER = 14;
 
 // Paints the sheet once, and names the frame of each instrument by its number.
 export function paintInstruments(textures: Phaser.Textures.TextureManager) {
+  keepPicture(SHEET, SHEET);
   if (textures.exists(SHEET)) return;
   const places: { x: number; y: number; w: number; h: number }[] = [];
   let [x, y, row] = [GAP, GAP, 0];
