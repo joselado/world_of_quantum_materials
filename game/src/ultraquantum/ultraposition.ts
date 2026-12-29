@@ -50,7 +50,7 @@ export function openEverything(registry: Registry) {
     impurity: begins ? ((registry.get('andersonDopant') as string | null) ?? null) : progress.impurity,
     recipes: RECIPES.map((part) => part.id),
     portals: progress.portals === 'unpaid' ? 'on' : progress.portals,
-    // On from the start, and the Topological Core changes it.
+    // On from the start, and the Ultraquantum Core changes it.
     permanent: begins || progress.permanent,
   });
 }

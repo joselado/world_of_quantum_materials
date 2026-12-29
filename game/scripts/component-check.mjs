@@ -4493,7 +4493,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       });
       if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the last Lab never opened' };
       await settle(4);
-      // The Topological Core is at the end of its land.
+      // The Ultraquantum Core is at the end of its land.
       await page.evaluate(() => {
         const s = window.__game.scene.getScene('Overworld');
         s.playerTile = { ...s.goalTile };
@@ -5861,7 +5861,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   }
 
   // The Ultraquantum Aura is there from the start of Ultraposition Mode, around the crystal
-  // in the Lab, among the abilities and on the road, and the Topological Core switches it.
+  // in the Lab, among the abilities and on the road, and the Ultraquantum Core switches it.
   async function testAura() {
     const desk = page;
     await wirePage();
@@ -5915,7 +5915,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         });
       };
       const listed = await list();
-      expect('the aura among the abilities', listed.includes('Ultraquantum Aura') && listed.some((t) => t.includes('Topological Core')), listed);
+      expect('the aura among the abilities', listed.includes('Ultraquantum Aura') && listed.some((t) => t.includes('Ultraquantum Core')), listed);
       if (!(await road(1))) return { pass: false, detail: 'the road never opened' };
       expect('the aura on the road', await appears('Overworld'), 0);
       const core = async () => {
@@ -5923,9 +5923,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const { openChamber } = await import('/src/ultraquantum/index.ts');
           openChamber(window.__game.scene.getScenes(true)[0]);
         });
-        if (!(await waitScene('LastLab'))) return 'the Topological Core never opened';
+        if (!(await waitScene('LastLab'))) return 'the Ultraquantum Core never opened';
         await settle(4);
-        const press = await clickText(['The Topological Core']);
+        const press = await clickText(['The Ultraquantum Core']);
         return press.clicked ? null : why(press);
       };
       const stuck = await core();

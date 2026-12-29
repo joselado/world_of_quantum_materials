@@ -4517,7 +4517,7 @@ guardian panels above.
   `OverworldScene` call it in `dressPlayerCrystal` each time that the crystal is drawn, `showAbilitiesPanel` lists it, and
   `showCore` in `lastLab.ts` switches it. They all ask through `edition()`, so the original game has none of it.
 - `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `openChamber` into
-  the Topological Core (`lastLab.ts`, a scene of its own), and the start of the last fight. The scenes and
+  the Ultraquantum Core (`lastLab.ts`, a scene of its own), and the start of the last fight. The scenes and
   their music (`scores.ts`) join the game when the Lab is first opened.
 - `labLand.ts` is the land of the last Lab as `OverworldScene` walks through it. `OverworldScene.lab` holds the
   `LabLand` of the visit, made in `init` when `openLastLab` asks for it or when the player comes back from a

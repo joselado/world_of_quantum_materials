@@ -3509,7 +3509,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
-    if (this.lab && gate === 'forward') return say('{press} to enter the Topological Core', { press });
+    if (this.lab && gate === 'forward') return say('{press} to enter the Ultraquantum Core', { press });
     if (this.lab) return say('{press} to go back to {world}', { press, world: whole(worldName(FINAL_WORLD)) });
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
     if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(worldName(this.world - 1)) });

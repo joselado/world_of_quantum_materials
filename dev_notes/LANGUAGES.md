@@ -250,7 +250,7 @@ quiet and concrete.
 | phase (of matter), phase (of a wave), phase transition | faasi, vaihe, faasimuutos |
 | plateau (Hall) | tasanne |
 | ultraportal | ultraportaali |
-| Topological Core (the Core) | Topologinen ydin (ydin) |
+| Ultraquantum Core (the Core) | Ultrakvanttiydin (ydin) |
 | topological quantum computer | topologinen kvanttitietokone |
 | Ultraquantum Aura | Ultrakvanttiaura |
 | proximity effect | läheisilmiö |

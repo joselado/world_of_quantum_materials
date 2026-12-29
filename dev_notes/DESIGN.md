@@ -2583,7 +2583,7 @@ or won with Ultimates.
 then, the last Lab opens behind World 10, with the ten ultraquantum AI guardians in it. It is reached over
 the last pass of ultraquantum World 10, as if it were the next world, and its way back leads to that pass.
 Bloch has a button for it once it is open, "Ultralab", the last one after "Worlds", "Ultraworlds" and "Ultraportals", and this is its name in every text for the player. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
-all ten are beaten the Topological Core opens, and the way into it is the place
+all ten are beaten the Ultraquantum Core opens, and the way into it is the place
 where the player's crystal floats in the Lab.
 
 **There are two roads, and Bloch leads from one to the other.** Once Epoch 3 is over, his panel has a button
@@ -2773,13 +2773,13 @@ The end of a won fight is a gift: the network lets go, and its light goes to the
 
 The Lab behind the last pass opens at the end of the third quantum epoch. It is a land that is walked
 through like a world: an endless Lab, with a winding road from the door in the south to the great ring of the
-Topological Core in the north, which is seen from the first step on. Its map is always the same.
+Ultraquantum Core in the north, which is seen from the first step on. Its map is always the same.
 
 - **The ten AI guardians** stand in ten places beside the road, each place of its own shape. They are met in
   any order, and one that stands never closes the way to another. A step beside one opens its challenge, once
   for each time the player comes near. When it falls it is calm and has its halo, a lamp in its colour is lit
   on the ring, and it tells its origin chapter, again whenever it is asked.
-- **The Topological Core** at the end of the road opens when all ten have fallen, so nobody gets there without having
+- **The Ultraquantum Core** at the end of the road opens when all ten have fallen, so nobody gets there without having
   met everybody. In Ultraposition Mode it is open from the start. It is a small room
   with the ones who have fallen around the open ring, and the last fight begins there.
 - **Seven wild crystals and six clouds** are scattered anew on each visit and never close a way. The place
@@ -2816,7 +2816,7 @@ fight takes 20 to 35 rounds, with about 47 questions at B.Sc., 25 at M.Sc. and 1
 After the fight comes one more ordering question, in which every order is right (`WORLDS.md`
 section 8). The player writes the first sentence of the page and stands in World 1 with every road open, in all
 three quantum epochs. The
-Topological Core then holds the switch of the Ultraquantum Aura, and there the last opponent is met once
+Ultraquantum Core then holds the switch of the Ultraquantum Aura, and there the last opponent is met once
 more. Each of the ten can be asked to stand up again.
 
 ### Essence and prices
@@ -2913,7 +2913,7 @@ ultraportals in every text for the player.
 
 ### After the last fight
 
-The player can go back to the Topological Core at any time. The ending gives the **Ultraquantum Aura**, with
+The player can go back to the Ultraquantum Core at any time. The ending gives the **Ultraquantum Aura**, with
 which the ultraquantum state is permanent: each fight begins in it and the meter stays full, in the original
 worlds too. The Core is where it is switched on and off, as often as one likes. While it is on, the whirl of the
 state is around the player's crystal in the Lab, in the overworld and in the Core, and the aura is the first
@@ -3050,7 +3050,7 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **Ultraposition Mode.** All four attributes are at their maximum and all upgrades are free. All
   ultraquantum worlds and every fight of the last Lab are open, and so are the original worlds, each road
   in all three of its epochs. The
-  Ultraquantum Aura is worn from the start, and it can be switched off and on in the Topological Core before the last fight is won. Majorana's first list ends with the three Fibonacci
+  Ultraquantum Aura is worn from the start, and it can be switched off and on in the Ultraquantum Core before the last fight is won. Majorana's first list ends with the three Fibonacci
   hybrids, as her ultraquantum one does. The mode has its own save.
 - **The two versions.** The permanent state and the portals reach the original worlds only while the edition
   is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent

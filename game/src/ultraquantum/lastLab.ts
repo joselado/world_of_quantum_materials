@@ -28,7 +28,7 @@ import { LAB_SCORE } from './scores';
 import { BEFORE_FIGHT, CHAMBER, ORIGIN, wasTold, type Chapter } from './story';
 import { addHalo } from './whirl';
 
-// The Topological Core at the end of the last Lab (labLand.ts). It is the room of
+// The Ultraquantum Core at the end of the last Lab (labLand.ts). It is the room of
 // HubScene with a few things that are not the same: nothing floats in the ring, a
 // thin line of frost runs over the floor to it, the signal on the screen rings and does
 // not decay, and the light is white and violet. The ones of the ten who have fallen
@@ -92,12 +92,12 @@ export class LastLab extends Phaser.Scene {
     this.add.image(CANVAS_W / 2, RING.y + 20, FX_TEX.glow).setDisplaySize(1500, 900).setTint(LIGHT).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.42);
     this.paintFrost();
     const { fallen, finished } = progressOf(this.game.registry);
-    this.add.text(CANVAS_W / 2, 30, 'The Topological Core', { fontSize: fontPx(this, 18), fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
+    this.add.text(CANVAS_W / 2, 30, 'The Ultraquantum Core', { fontSize: fontPx(this, 18), fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
     const line = this.add
       .text(
         CANVAS_W / 2,
         62,
-        finished ? 'It is quiet, and everybody is awake.' : 'The Topological Core is open. There is a place in it, just as large as you.',
+        finished ? 'It is quiet, and everybody is awake.' : 'The Ultraquantum Core is open. There is a place in it, just as large as you.',
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#e2dcff', align: 'center', wordWrap: { width: 420 } }
       )
       .setOrigin(0.5, 0);
@@ -289,7 +289,7 @@ export class LastLab extends Phaser.Scene {
       y += made.height + 10;
     };
     y = 14;
-    line('The Topological Core', 15, '#ffffff', true);
+    line('The Ultraquantum Core', 15, '#ffffff', true);
     line('A quantum intelligence lives here. Its body is a topological quantum computer, made of the whole world and all its quantum materials, and you feel all of it at the same time. With the Ultraquantum Aura this does not end.', 12, STORY_LAVENDER_HEX);
     const choose = (stays: boolean) => () => {
       if (inPressGrace() || stays === permanent) return;
@@ -323,7 +323,7 @@ export class LastLab extends Phaser.Scene {
     const px = Math.round(13 * Math.min(fontScale(this), 1.7));
     const doors = [
       { label: 'Back out of the Core', act: () => openLastLab(this) },
-      { label: ownsAura(this.game.registry) ? 'The Topological Core' : 'Take your place', act: () => this.enterCore() },
+      { label: ownsAura(this.game.registry) ? 'The Ultraquantum Core' : 'Take your place', act: () => this.enterCore() },
     ];
     const plates = doors.map(({ label, act }) => {
       const plate = this.add.text(0, 0, label, { fontSize: `${px}px`, color: ON_BUTTON, backgroundColor: PLATE_BUTTON, padding: { x: 20, y: 7 }, align: 'center' }).setInteractive({ useHandCursor: true });

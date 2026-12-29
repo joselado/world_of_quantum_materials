@@ -146,8 +146,8 @@ export const TIPS = {
   lastLab: {
     title: 'The Ultralab',
     listLabel: 'Ultralab',
-    body: 'The ten AI guardians stand along this road, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end. When all ten are lit the Topological Core is open. The door of your own Lab leads back to the place where you stood.',
-    brief: 'Ten AI guardians stand along this road, in any order that you like. Their life has five parts here. When all ten are calm the Topological Core at the end is open.',
+    body: 'The ten AI guardians stand along this road, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end. When all ten are lit the Ultraquantum Core is open. The door of your own Lab leads back to the place where you stood.',
+    brief: 'Ten AI guardians stand along this road, in any order that you like. Their life has five parts here. When all ten are calm the Ultraquantum Core at the end is open.',
   },
   stage1: {
     title: 'It Learns From Each Hit',
@@ -170,13 +170,13 @@ export const TIPS = {
   after: {
     title: 'After the Last Fight',
     listLabel: 'After the end',
-    body: 'Every road is open now, in all quantum epochs. You have the Ultraquantum Aura now, with which the ultraquantum state does not end, on the first road too. You switch it on and off in the Topological Core of the Ultralab, and there you can meet her once more. Each of the ten in the Ultralab can be asked to stand up again. Bloch has a button that leads there.',
-    brief: 'Every road is open. In the Topological Core of the Ultralab you switch the Ultraquantum Aura on and off, and there you can meet her once more. Bloch has a button that leads there.',
+    body: 'Every road is open now, in all quantum epochs. You have the Ultraquantum Aura now, with which the ultraquantum state does not end, on the first road too. You switch it on and off in the Ultraquantum Core of the Ultralab, and there you can meet her once more. Each of the ten in the Ultralab can be asked to stand up again. Bloch has a button that leads there.',
+    brief: 'Every road is open. In the Ultraquantum Core of the Ultralab you switch the Ultraquantum Aura on and off, and there you can meet her once more. Bloch has a button that leads there.',
   },
   ultraposition: {
     title: 'Ultraposition Mode',
     listLabel: 'Ultraposition',
-    body: 'This is the third mode of the Title screen, with a save of its own. Everything is open in it from the start, both roads with all their epochs, the last fight and every upgrade. Your four stats are at their maximum. You wear the Ultraquantum Aura, so the ultraquantum state does not end, and you can switch it off in the Topological Core at the end of the Ultralab.',
+    body: 'This is the third mode of the Title screen, with a save of its own. Everything is open in it from the start, both roads with all their epochs, the last fight and every upgrade. Your four stats are at their maximum. You wear the Ultraquantum Aura, so the ultraquantum state does not end, and you can switch it off in the Ultraquantum Core at the end of the Ultralab.',
     brief: '',
   },
 } satisfies Record<string, Tip>;

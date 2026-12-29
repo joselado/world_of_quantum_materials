@@ -15,7 +15,7 @@ import { BORE, CLOSED, FLOOR, LIGHT_SHEET, RING_SHEET, RING_SIZE, lampAt, paintR
 
 // What stands in the land of the last Lab and over it: the instruments beside the road
 // and far beyond it, the ceiling with its lamps, which has no end either, and the great
-// ring of the Topological Core at the end of the road. All of it is pictures that are moved, one
+// ring of the Ultraquantum Core at the end of the road. All of it is pictures that are moved, one
 // batch for the card.
 
 const TILE_PX = TILE_SCALE * LANE_PX;

@@ -67,7 +67,7 @@ function showWayToLab(scene: GuardianPanelHost) {
     container.add(plate.setPosition(x - STORY_PLATE_W / 2, y + 4));
     y += STORY_PLATE_H + 14;
   }
-  const about = progressOf(registry).finished ? 'It is quiet there, and everybody is awake.' : 'The ten stand along the way, and at its end there is the Topological Core.';
+  const about = progressOf(registry).finished ? 'It is quiet there, and everybody is awake.' : 'The ten stand along the way, and at its end there is the Ultraquantum Core.';
   const said = scene.add
     .text(x, y, about, { fontSize: `${notePx(scene, 12, 1.3)}px`, color: STORY_LAVENDER_HEX, align: 'center', wordWrap: { width: rightColW } })
     .setOrigin(0.5, 0);

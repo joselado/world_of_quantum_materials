@@ -201,7 +201,7 @@ const FAULTS = [
     seenBy: '^edition: the aura',
   },
   {
-    name: 'the Topological Core offers the switch of the aura only after the ending',
+    name: 'the Ultraquantum Core offers the switch of the aura only after the ending',
     because: /Back out of the Core.*Take your place/,
     file: 'src/ultraquantum/aura.ts',
     find: 'progressOf(registry).finished || isUltraposition()',
@@ -656,7 +656,7 @@ const FAULTS = [
     seenBy: '^edition: the light',
   },
   {
-    name: 'the Topological Core is open too early',
+    name: 'the Ultraquantum Core is open too early',
     because: /the Core is closed/,
     file: 'src/ultraquantum/labLand.ts',
     find: 'return y < gate.y || (y === gate.y && !this.open) ||',
