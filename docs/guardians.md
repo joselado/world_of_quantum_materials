@@ -63,7 +63,7 @@ so backtracking never means walking a whole road again.
 - After the ending, once you have begun a second epoch, his panel has a tab for
   each epoch you have unlocked. Pick the epoch, then a world you have reached
   in it, and he folds you there. A world paid for once is free in every epoch.
-  In Superposition Mode all epochs are open from the start
+  In Superposition Mode all epochs are open from the start.
 <!-- SPOILER END -->
 
 <img src="../screenshots/docs-guardians-bloch-panel.png" width="300" alt="Bloch's destination list, with visited worlds named, unvisited ones masked, and the chosen one ringed on the Qumatuomi map above its 15-qumatessence first trip">

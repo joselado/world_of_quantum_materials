@@ -4133,8 +4133,8 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 
 - **The picture** (`titlePicture.ts`). "Ultraquantum edition" stands under the name of the game.
   The sky is a deep blue and violet dusk with an aurora, dark enough that the words and the crystals are the
-  brightest things on it. The country is in two parts: above it is the original one, and below the
-  same country in the ultraquantum light. The interface is sudden, one thin line of white light, and rough on
+  brightest things on it. The country is in two parts: above it is the one in the ultraquantum light, and
+  below the same country in the original game. The interface is sudden, one thin line of white light, and rough on
   every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
   bends along the middle of the country, so about half of every world is in each part. There are no rings or
   circles in the picture. The design is the owner's.
