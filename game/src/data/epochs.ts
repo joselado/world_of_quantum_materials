@@ -41,9 +41,10 @@ export function getEpoch(registry: RegistryLike): Epoch {
 // Never below the epoch the save is on, whatever was stored. Read from the mode and not
 // written into the save, like Bloch's destinations.
 export function getEpochUnlocked(registry: RegistryLike): Epoch {
-  if (registry.get('superpositionMode')) return MAX_EPOCH;
-  return Math.max(clampEpoch(registry.get('epochUnlocked')), getEpoch(registry)) as Epoch;
+  return registry.get('superpositionMode') ? MAX_EPOCH : epochBegun(registry);
 }
+
+const epochBegun = (registry: RegistryLike) => Math.max(clampEpoch(registry.get('epochUnlocked')), getEpoch(registry)) as Epoch;
 
 // One epoch's progress: the live registry keys for the epoch the save is on,
 // the stash for any other. An epoch never entered reads as untouched.
@@ -62,8 +63,7 @@ export function epochProgressOf(registry: RegistryLike, epoch: Epoch): EpochProg
 
 // Whether every world's rival has fallen in an epoch (the one the save is on
 // unless another is named). This is what the map at the end of World 10 asks for before it
-// begins the next epoch, and what the after-story waits for (data/story.ts's
-// AFTER_STORY). All ten, not the last alone: Bloch folds the player to any
+// begins the next epoch. All ten, not the last alone: Bloch folds the player to any
 // world already reached in the epoch, so The Adapted can be met with other
 // passes still held.
 export function allRivalsFallen(registry: RegistryLike, epoch: Epoch = getEpoch(registry)): boolean {
@@ -71,11 +71,13 @@ export function allRivalsFallen(registry: RegistryLike, epoch: Epoch = getEpoch(
   return Object.keys(WORLD_NAMES).every((world) => !!defeated[Number(world)]);
 }
 
-// Whether an epoch was ever cleared. A rival that the map stands up again does
+// Whether an epoch was ever cleared, which is what the after-story asks for, at the map
+// and at the Story station (data/story.ts's AFTER_STORY). A rival that the map stands up again does
 // not take that back: `clearedEpoch` keeps the highest epoch that was cleared before one
-// did (keepClearedEpoch), and an epoch that has begun says it of the ones before.
+// did (keepClearedEpoch), and an epoch that has begun says it of the ones before. One that
+// only the mode opens says nothing.
 export function wasEpochCleared(registry: RegistryLike, epoch: Epoch): boolean {
-  return getEpochUnlocked(registry) > epoch || clearedEpochOf(registry) >= epoch || allRivalsFallen(registry, epoch);
+  return epochBegun(registry) > epoch || clearedEpochOf(registry) >= epoch || allRivalsFallen(registry, epoch);
 }
 
 const clearedEpochOf = (registry: RegistryLike) => (registry.get('clearedEpoch') as number | undefined) ?? 0;

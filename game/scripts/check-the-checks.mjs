@@ -452,8 +452,8 @@ const FAULTS = [
     name: 'Superposition Mode is held in the first epoch',
     because: /the epochs of Superposition Mode/,
     file: 'src/data/epochs.ts',
-    find: "  if (registry.get('superpositionMode')) return MAX_EPOCH;\n",
-    put: '',
+    find: "registry.get('superpositionMode') ? MAX_EPOCH : epochBegun(registry)",
+    put: 'epochBegun(registry)',
     seenBy: '^edition: the tabs of Bloch',
   },
   {
@@ -463,6 +463,22 @@ const FAULTS = [
     find: ' || clearedEpochOf(registry) >= epoch',
     put: '',
     seenBy: '^edition: the tabs of Bloch',
+  },
+  {
+    name: 'the map forgets the after-story with a rival stood up again',
+    because: /with a rival stood up again the map at Epoch 2 read/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'epoch >= 2 && wasEpochCleared(this.game.registry, epoch) ?',
+    put: 'epoch >= 2 && (this.game.registry.get('rivalDefeated') ?? {})[1] ?',
+    seenBy: '^overlook map: begin',
+  },
+  {
+    name: 'an epoch that only the mode opens counts as cleared',
+    because: /Superposition Mode counts an epoch as cleared/,
+    file: 'src/data/epochs.ts',
+    find: '  return epochBegun(registry) > epoch',
+    put: '  return getEpochUnlocked(registry) > epoch',
+    seenBy: '^overlook map: begin',
   },
   {
     name: 'only the last epoch stays cleared',

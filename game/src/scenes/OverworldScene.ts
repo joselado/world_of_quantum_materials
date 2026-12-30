@@ -66,7 +66,7 @@ import {
   allCrystals,
   isHybridMaterial,
 } from '../data/materials';
-import { getEpoch, getEpochUnlocked, allRivalsFallen } from '../data/epochs';
+import { getEpoch, getEpochUnlocked, wasEpochCleared } from '../data/epochs';
 import { guardianFigure } from '../art/guardians/figure';
 import type { CountryLook } from '../art/qumatuomiPaint';
 import { edition, isUltraposition, onQuantumRoad } from '../data/edition';
@@ -4041,13 +4041,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // everything afterward -- same pattern as showGuardianLore/showSettingsPanel.
   //
   // Once all ten rivals have fallen in a later epoch the same panel carries
-  // that epoch's after-story instead (data/story.ts's AFTER_STORY): the
+  // that epoch's after-story instead (data/story.ts's AFTER_STORY), also
+  // while a rival that was stood up again holds its pass: the
   // ending was read at this map an epoch ago, and what is new is what
   // answers from the dark behind it.
   private showFinalePanel() {
     this.dialogueActive = true;
     const epoch = getEpoch(this.game.registry);
-    const after = epoch >= 2 && allRivalsFallen(this.game.registry) ? afterStoryFor(epoch as 2 | 3, storyLength(this.game.registry)) : null;
+    const after = epoch >= 2 && wasEpochCleared(this.game.registry, epoch) ? afterStoryFor(epoch as 2 | 3, storyLength(this.game.registry)) : null;
 
     // The world-entry lore screen's geometry: near the canvas's full width,
     // so the text under the picture runs in long lines and the whole of it

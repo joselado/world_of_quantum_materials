@@ -2013,7 +2013,8 @@ player.
 (§2), the same panel reads that epoch's after-story in place of the ending
 (`data/story.ts`'s `AFTER_STORY`, keyed by the epoch just cleared, with the same two
 buttons): the ending was read at this map an epoch ago, and what is new is what
-answers from past the map. Each one tells something the one before did not. Epoch 2's:
+answers from past the map. It stays when a rival is stood up again, since the epoch was
+cleared once (`wasEpochCleared`). Each one tells something the one before did not. Epoch 2's:
 the Decoherence seems to have stopped, but the Adapted never chose what to learn, it
 was pointed, and whatever pointed it is out in the dark past the map, taking care not
 to look at the player; a voice asks for one more pass. Epoch 3's: what that is and what

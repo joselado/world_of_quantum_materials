@@ -2248,9 +2248,21 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return { standing: !save.rivalDefeated[1], unlocked: save.epochUnlocked, after: [2, 3].map((epoch) => rows.find((row) => row.entry.listLabel === `After Epoch ${epoch}`).reached) };
     });
     if (!chapter.standing || chapter.unlocked !== 2 || chapter.after.join() !== 'true,false') return fail('chapter', `the chapters after a rival is stood up again: ${JSON.stringify(chapter)}`);
+    await clickText(['Step back']);
+    await dialogueClosed();
+    await pressAtPass();
+    const still = ((await dumpOverworldDialogue()).containerTexts || [])[0];
+    if (still !== title) return fail('after-story-kept', `with a rival stood up again the map at Epoch 2 read ${JSON.stringify(still)}`);
+    // An epoch that only the mode opens was not cleared.
+    const opened = await page.evaluate(async () => {
+      const { wasEpochCleared } = await import('/src/data/epochs.ts');
+      const mode = { superpositionMode: true, epoch: 2, epochUnlocked: 2, rivalDefeated: { 10: true } };
+      return wasEpochCleared({ get: (key) => mode[key] }, 2);
+    });
+    if (opened) return fail('after-story-mode', 'Superposition Mode counts an epoch as cleared with nine rivals standing');
     return {
       pass: true,
-      detail: `no epoch offered with World 4's rival standing; Begin Epoch 2 -> World 1, epoch=2, no rival fallen, visited=[1], Epoch 1 kept (10 fallen); Bloch's Epoch 1 tab -> World 10 -> epoch=1 as left, Epoch 2 kept; the map offers no re-begin; cleared Epoch 2 reads "${title}" and keeps its chapter with a rival stood up again`,
+      detail: `no epoch offered with World 4's rival standing; Begin Epoch 2 -> World 1, epoch=2, no rival fallen, visited=[1], Epoch 1 kept (10 fallen); Bloch's Epoch 1 tab -> World 10 -> epoch=1 as left, Epoch 2 kept; the map offers no re-begin; cleared Epoch 2 reads "${title}" and keeps it, at the map and as a chapter, with a rival stood up again`,
     };
   }
 
