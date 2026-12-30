@@ -1308,6 +1308,8 @@ async function assemble(cutName, style) {
   const dir = path.join(OUT_DIR, `pieces-${cutName}`);
   fs.mkdirSync(dir, { recursive: true });
   const segments = path.join(OUT_DIR, 'segments');
+  // Each input has a decoder of its own, and every thread of one holds full pictures. A piece
+  // with a line for each world has a dozen inputs, so they get one or two threads each.
   const enc = ['-threads', '3', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-an'];
   const { pieces, cues, total } = timeline(cut);
   const list = [];
@@ -1321,7 +1323,7 @@ async function assemble(cutName, style) {
       args = [];
       let graph;
       if (piece.card) {
-        args.push('-framerate', String(FPS), '-i', path.join(letteringDir({ kind: 'card', text: piece.card, frames: piece.frames }), 'f%03d.png'));
+        args.push('-threads', '1', '-framerate', String(FPS), '-i', path.join(letteringDir({ kind: 'card', text: piece.card, frames: piece.frames }), 'f%03d.png'));
         graph = `[0:v]format=yuv420p,fade=t=out:st=${(dur - 0.25).toFixed(3)}:d=0.25`;
       } else {
         const src = path.join(segments, `${piece.seg}.mp4`);
@@ -1337,7 +1339,7 @@ async function assemble(cutName, style) {
             // An input of its own for each slice, opened where the slice starts
             // and closed where it ends: whatever is decoded beyond what the
             // graph is asking for is held in memory.
-            args.push('-ss', Math.max(0, (first - 0.1) / FPS).toFixed(4), '-t', ((frames + 2) / FPS).toFixed(4), '-i', src);
+            args.push('-threads', '2', '-ss', Math.max(0, (first - 0.1) / FPS).toFixed(4), '-t', ((frames + 2) / FPS).toFixed(4), '-i', src);
             return `[${k}:v]trim=end_frame=${frames},setpts=PTS-STARTPTS[s${k}];`;
           })
           .join('');
@@ -1349,7 +1351,7 @@ async function assemble(cutName, style) {
       (piece.text ?? []).forEach((line, k) => {
         const until = Math.min(line.until ?? dur, dur);
         const leaves = until < dur - 0.02 || !['line', 'end'].includes(line.kind) ? 0.2 : 0;
-        args.push('-framerate', String(FPS), '-i', path.join(letteringDir(letteringOf(line)), 'f%03d.png'));
+        args.push('-threads', '1', '-framerate', String(FPS), '-i', path.join(letteringDir(letteringOf(line)), 'f%03d.png'));
         const fade = leaves && line.kind === 'line' ? `,fade=t=out:st=${(until - line.at - leaves).toFixed(3)}:d=${leaves}:alpha=1` : '';
         graph += `[${k + (piece.cuts?.length ?? 1)}:v]format=rgba,tpad=stop_mode=clone:stop_duration=${Math.ceil(until - line.at)}${fade},setpts=PTS+${line.at.toFixed(4)}/TB[c${k}];`;
         graph += `[${last}][c${k}]overlay=eof_action=pass:enable='between(t,${line.at.toFixed(4)},${(until - 0.5 / FPS).toFixed(4)})'[v${k}];`;

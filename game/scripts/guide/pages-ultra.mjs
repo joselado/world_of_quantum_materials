@@ -38,7 +38,7 @@ export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, t
   // A list with one guardian to an item, each beside its picture.
   const cards = (items, picture) => {
     const card = (html) => {
-      const g = data.guardians.find(({ shortName }) => html.startsWith(`<b>${shortName}</b>`) || html.startsWith(`<b>${shortName}'s mirage</b>`));
+      const g = data.guardians.find(({ shortName }) => html.startsWith(`<b>${shortName}</b>`) || html.startsWith(`<b>${shortName}’s mirage</b>`));
       if (!g) throw new Error(`${DOC} has an item about no guardian: ${html.slice(0, 60)}`);
       return `<div class="who">${img(`art/${picture}-${g.world}.jpg`)}<div><small>World ${g.world}</small><p>${html}</p></div></div>`;
     };
@@ -72,16 +72,20 @@ export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, t
   // --- The road -----------------------------------------------------------------
   const road = section('The road through an Ultraworld');
   const light = road.find((b) => b.kind === 'text' && b.text.startsWith('The light changes'));
+  // The names of the Ultraworlds stand under their pictures here, so their table is not printed too.
+  const names = road.find((b) => b.kind === 'table' && b.raw.length === 10);
+  if (!names) throw new Error(`${DOC} has no table of the ten Ultraworlds`);
+  const ultraName = Object.fromEntries(names.raw.map(([w, , name]) => [w, name]));
   const place = Object.fromEntries(data.map.places.map((p) => [p.world, p]));
   out.push(
     page(
       'ultra',
-      `<div class="opener high"><small>The second road</small><h1>The ten Ultraworlds</h1></div><div class="map">${img('art/uq-map.png')}${Object.values(place).map((p) => `<b class="dot" style="left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%">${p.world}</b>`).join('')}</div><p class="underline">${light.html}</p><ol class="lights">${Object.entries(data.worlds).map(([w, x]) => `<li>${img(`art/uq-small-${w}.jpg`)}<div><b class="dot">${w}</b><span>${x.name}</span></div></li>`).join('')}</ol>`,
+      `<div class="opener high"><small>The second road</small><h1>The ten Ultraworlds</h1></div><div class="map">${img('art/uq-map.png')}${Object.values(place).map((p) => `<b class="dot" style="left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%">${p.world}</b>`).join('')}</div><p class="underline">${light.html}</p><ol class="lights">${Object.entries(ultraName).map(([w, name]) => `<li>${img(`art/uq-small-${w}.jpg`)}<div><b class="dot">${w}</b><span>${name}</span></div></li>`).join('')}</ol>`,
       { cls: 'full dark ultra ultranight', toc: 'The ten Ultraworlds' }
     ),
     flow(
       'ultra',
-      `<h1 class="wide">The road through an Ultraworld</h1>${blocks(road.filter((b) => b !== light && b.kind !== 'table').slice(0, 2))}${shot('uq-golem.png', 'A golem in the pass of World 6')}${blocks(road.filter((b) => b !== light && b.kind !== 'table').slice(2, 3))}${tables(road, 'wide').join('')}${blocks(road.filter((b) => b !== light && b.kind !== 'table').slice(3))}${reworded(elsewhere('crystals.md'), 'the worlds above', 'the original worlds').replace('<p>', '<h2>The wild crystals</h2><p>')}`,
+      `<h1 class="wide">The road through an Ultraworld</h1>${blocks(road.filter((b) => b !== light && b.kind !== 'table').slice(0, 2))}${shot('uq-golem.png', 'A golem in the pass of World 6')}${blocks(road.filter((b) => b !== light && b.kind !== 'table').slice(2, 3))}${tables(road.filter((b) => b !== names), 'wide').join('')}${blocks(road.filter((b) => b !== light && b.kind !== 'table').slice(3))}${reworded(elsewhere('crystals.md'), 'the worlds above', 'the original worlds').replace('<p>', '<h2>The wild crystals</h2><p>')}`,
       { cls: 'ultra', toc: 'The road through an Ultraworld', head: 'The road through an Ultraworld', fill: ['art/uq-land-8.jpg'] }
     ),
     flow('ultra', `<h1 class="wide">What a win pays</h1>${blocks(section('What a win pays'))}`, { cls: 'ultra', toc: 'What a win pays', head: 'What a win pays', fill: ['art/uq-land-5.jpg'] })
