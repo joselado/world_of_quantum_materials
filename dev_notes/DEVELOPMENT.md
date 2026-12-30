@@ -1040,7 +1040,7 @@ guardians' portraits with it and `guide/art.mjs` everything else.
 
 ## Regenerating the doc screenshots
 
-**`npm run shots`** (`scripts/shots.mjs`, about two minutes on a GPU) rewrites the PNGs in the
+**`npm run shots`** (`scripts/shots.mjs`, about three minutes on a GPU) rewrites the PNGs in the
 repo's top-level `screenshots/` that `README.md` and `docs/` embed — every one
 of them; nothing in that directory is hand-captured. Run it after
 any change that alters what the game looks like, the same way `npm run docs` is
@@ -1048,8 +1048,8 @@ run after a change to the content tables — a screenshot is the one part of the
 docs that cannot be kept true by reading it.
 
 Run a subset with `npm run shots -- worlds guardians`. The groups are `title`,
-`site`, `hub`, `worlds`, `guardians`, `battle` and `encounters`; no argument runs all
-of them. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs and
+`site`, `hub`, `worlds`, `guardians`, `battle`, `encounters` and `ultraquantum`; no
+argument runs all of them. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs and
 somewhere else, which is how the guide gets its own.
 
 The `site` group writes to `game/public/` and not to `screenshots/`: `preview.jpg`,
@@ -1079,6 +1079,18 @@ compound and the panel are what those shots illustrate and what the docs'
 captions name, never the particular question, so this is the same
 reproducibility the rest of the framing rules aim at rather than a claim about
 which question a player will see.
+
+The `ultraquantum` group takes the pictures of the Ultraquantum edition, `uq-*.png`, and the
+other groups show the original game with nothing of the edition in it (`world10-map.png`, the
+map in the ground behind the last pass, is one of `worlds`). It has a page of its own
+(`openStudio` in `lib/game-art.mjs`) with `?ultraquantum`, whose loop is stepped by hand, and
+`begin` in `ultraquantumShots` gives each picture a seed, an hour of the clock and the save it
+starts from. So a second run gives the same picture, up to the outline of a far golem. The
+save is the one of `src/ultraquantum/start.ts` with the progress that the picture is about, and
+the last fight is really fought up to its third stage, with three right orders. A new picture
+takes a seed that no other one has: Phaser names its textures with the same dice, and a seed
+used twice gives two textures one name. `uq-ultralab.png` and `uq-last.png` give away the end of
+the edition, so they stand only in the sealed parts of the docs and the guide.
 
 Framing rules baked in: a world is shot from the **middle of its corridor**,
 walked in with the game's own movement so the camera follows — from the
