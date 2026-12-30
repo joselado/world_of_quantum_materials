@@ -305,8 +305,6 @@ hybrid materials, and what each guardian teaches, see these pages.
 - [Crystals](docs/crystals.md)
 - [Hybrid materials](docs/hybrids.md)
 - [Guardians](docs/guardians.md)
-- [The Ultraquantum edition](docs/ultraquantum.md), with its meter, its state, its
-  new offers and all its prices
 - [The story](docs/storyline.md), which spoils the whole plot, including the
   ending
 
@@ -315,48 +313,6 @@ illustrated book you can print. It has the controls and the rules, a chapter
 for each world with its wild crystals and its golem, a profile of every
 guardian, the full lists of moves, crystals and hybrids, and the ending in a
 sealed part at the back.
-
-## The Ultraquantum edition
-
-When you have walked the whole road, there is a second one. The **Ultraquantum
-edition** is an extension of the game, with the same ten worlds in an
-ultraquantum version. They lie in a deep night at first and get brighter from
-world to world, and each one has a name of its own there. The crystals in them are
-much stronger than the ones you know.
-
-- **The ultraquantum state.** Beside your crystal stands a meter, and you fill
-  it by putting three things in the right order. Then the state begins, your
-  life is several times larger, and your attacks get an ultraquantum form.
-- **Mirages.** The mirage of a guardian holds the middle of every world and fights
-  with the ability that the real guardian teaches. Beat it, and the real one has
-  something new for you.
-- **New offers of all ten guardians**, among them stronger clouds and passives,
-  crystals and hybrids in ultraquantum form, and two new attacks, Maelstrom and
-  Cataclysm.
-- **Ultraportals** in the worlds that you already know, with a small land behind
-  each one and the recipes for three hybrids that theory only predicts so far.
-- **Ultraposition Mode**, a third mode where all of this is open from the start.
-
-<table>
-<tr>
-<td><img src="screenshots/uq-title.png" width="300" alt="The title screen of the Ultraquantum edition"></td>
-<td><img src="screenshots/uq-world.png" width="300" alt="The road through one of the Ultraworlds"></td>
-</tr>
-<tr>
-<td><img src="screenshots/uq-battle.png" width="300" alt="A fight in the ultraquantum state, with the meter beside your crystal"></td>
-<td><img src="screenshots/uq-ordering.png" width="300" alt="An ordering question, with three things to put in the right order"></td>
-</tr>
-</table>
-
-**How to get there.** Press Ctrl+Alt+U on the title screen, and the same keys
-bring you back. On a phone or a tablet add `?ultraquantum` to the address of the
-game. Then open Bloch's panel in the Lab, press Ultraworlds, and travel to World 1.
-
-Both versions share one run, so your crystal, your moves, your stats and your
-qumatessence come with you, and nothing of the original road is lost. It is best
-begun when the original story is over, since the crystals there expect a strong
-player. [The Ultraquantum edition](docs/ultraquantum.md) has its own page with
-everything else.
 
 ## Controls
 
@@ -396,13 +352,6 @@ and the Settings station can turn them on or off by hand. The small button in th
 top right corner of the screen fills the whole screen with the game, and brings
 the browser back when you press it again. A phone is held sideways to play, and
 the game asks you to turn it otherwise.
-
-**In the Ultraquantum edition** a wheel stands beside your crystal in an
-ultraquantum fight. Click or tap the small question mark on it for an ordering
-question, and press the three things one after the other in the right order.
-Press the last one again to take it back. Press the wheel itself to begin the
-ultraquantum state, and again to end it. On the title screen Ctrl+Alt+U changes
-between the two versions.
 
 The Lab is where everything else lives, meaning your moves and stats, tutorial
 replays, the story so far, and settings, each its own station in the room (see

@@ -12,6 +12,9 @@ original road, with good stats and with most of what the guardians teach. The
 [original pages](guardians.md) stay true in both versions, and what stands here
 comes on top of them.
 
+The same is told with many more pictures in the
+[player's guide with the Ultraquantum edition](ultraquantum-guide.pdf).
+
 <table>
 <tr>
 <td><img src="../screenshots/uq-title.png" width="300" alt="The title screen of the Ultraquantum edition"></td>
@@ -507,5 +510,6 @@ the Core is open.
   on both roads apart from the super-moiré
 - [Hybrid materials](hybrids.md) has the recipes that you know from Majorana
 - [Guardians](guardians.md) tells what each of the ten teaches you first
-- [The story](storyline.md#the-ultraquantum-story) tells the story of the second
-  road too, with its end
+- [The player's guide with the Ultraquantum edition](ultraquantum-guide.pdf) is the
+  whole illustrated book. Its last pages are sealed, and they tell the story of the
+  second road and how it ends

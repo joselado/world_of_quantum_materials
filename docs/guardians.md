@@ -339,13 +339,3 @@ move summoned in it on the stage before you unlock it. Land a full 3-for-3 hit
 and it plays the longest, most dramatic summoning animation in the game.
 
 <img src="../screenshots/docs-guardians-curie-panel.png" width="300" alt="Skłodowska-Curie's panel, with Phonon Meteor striking its stage mid-summoning, its phonon unlocked and carried, and other quasiparticles at 1000 qumatessence each">
-
-## In the Ultraquantum edition
-
-The ten guardians teach the same things there, and each of them has a second page
-of offers. It opens when you have beaten the mirage of that guardian, which holds
-the middle of the ultraquantum version of the same world. The buttons **Normal** and
-**Ultraquantum** at the top of the panel change between the two pages, and Bloch has
-**Ultraportals** in their place. See
-[What each guardian offers](ultraquantum.md#what-each-guardian-offers) for the list,
-and [Prices](ultraquantum.md#prices) for what it costs.

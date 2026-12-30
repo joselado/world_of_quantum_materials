@@ -124,13 +124,4 @@ Cloud tips your own chance rolls toward their best outcome. Only one can be
 active at a time. See [Guardians](guardians.md#kondos-clouds) for the list of
 which quasiparticles each screening cloud screens and what the other two do.
 
-## In the Ultraquantum edition
-
-Every attack and every cloud on this page can get an ultraquantum form there. It is
-the same quasiparticle with the same rule of double damage, and it hits several times
-harder while your crystal is in the ultraquantum state. The edition also has three
-attacks of its own. Maelstrom is a third Analytic attack, Cataclysm a third Ultimate,
-and Fibonacci Weave belongs to three hybrids that theory predicts. See
-[The Ultraquantum edition](ultraquantum.md) for all of them.
-
 See [Crystals](crystals.md) for which crystal types appear in which world.
