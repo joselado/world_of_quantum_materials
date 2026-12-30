@@ -67,7 +67,7 @@ accounts and nothing is sent anywhere.
 **You are a quantum material yourself**, the same kind of matter the wild
 encounters are drawn from, starting out as Silicon. A "Decoherence" is
 spreading through these worlds, causing them to lose their protected
-properties, and you're the one walking through each phase of matter to
+properties, and you are the one walking through each phase of matter to
 stabilize it again. The Decoherence has a source, and it waits at the end of
 the road.
 
@@ -108,9 +108,9 @@ are in it.
 </table>
 
 **Get ambushed.** Bump into a wild crystal and it starts a conversation, not
-just a fight. Most ask a short physics question pulled straight from the course
+just a fight. It asks a short physics question pulled straight from the course
 material. Answer correctly and you go into battle with a power boost, answer
-wrong and you're weakened, or just say "let me pass" and walk on with no
+wrong and you are weakened, or just say "let me pass" and walk on with no
 consequence either way. Every compound has its own look too, drawn in the
 crystal habit its real lattice grows in (a cubic compound is a blocky cube, a
 monolayer a thin sheet floating over its own shadow), with its own tilt,
@@ -130,12 +130,12 @@ to the Nickel Oxide beside it.
 
 **Battle.** A fight takes place right where you met, with the same trees, water
 or rock around you. It is turn-based, speed-ordered by your crystal's Momentum
-stat, and the faster side doesn't just go first, it swings more than once a
-round if it's fast enough. Every swing is its own pick, so a fast crystal
+stat, and the faster side does not just go first, it swings more than once a
+round if it is fast enough. Every swing is its own pick, so a fast crystal
 chooses a fresh move for each one. Every attack is a real quasiparticle, and
 every material can only ever learn the attacks its actual physics supports. A
 plain band insulator never gets a magnon move, since it has no magnetic order
-to carry one. If a defender's own physics can't host your move's quasiparticle
+to carry one. If a defender's own physics cannot host your move's quasiparticle
 at all, it lands at **double damage**, the one type-interaction rule in battle.
 See [Quasiparticles & moves](docs/quasiparticles.md) for the full move list and
 which crystal types can use each one.
@@ -143,7 +143,7 @@ which crystal types can use each one.
 <table>
 <tr>
 <td><img src="screenshots/battle.png" width="300" alt="Battle against a wild crystal in the Mean Fields, the move menu open"></td>
-<td><img src="screenshots/battle-boss.png" width="300" alt="Battle against a rival's gigantic boss crystal"></td>
+<td><img src="screenshots/battle-boss.png" width="300" alt="Battle against a rival, a gigantic golem"></td>
 </tr>
 <tr>
 <td><img src="screenshots/battle-mismatch.png" width="300" alt="A magnon pulse lands with no natural defense against it"></td>
@@ -153,9 +153,9 @@ which crystal types can use each one.
 
 **Grow.** Spend the qumatessence you win and pick up at the guardians waiting
 partway through each world, ten in all, each teaching a different way of
-bending the game's usual rules. Each one greets you the first time you reach their
-row, and once you have met them you can walk back up to them any time and
-press Space to talk again. Every guardian you've met also stands in the Lab,
+bending the game's usual rules. Each one greets you the first time you reach
+their row, and once you have met them you can walk back up to them any time and
+press Space to talk again. Every guardian you have met also stands in the Lab,
 one click away. See [Guardians](docs/guardians.md) for what each one does.
 
 <table>
@@ -180,23 +180,24 @@ one click away. See [Guardians](docs/guardians.md) for what each one does.
 </tr>
 </table>
 
-**Face the boss.** Every world narrows into a pass at its far end, and you will
-see what stands in it long before you get there. It is a gigantic golem of many
-crystals, held together by a dark aura, standing on the road that runs on
+**Face the rival.** Every world narrows into a pass at its far end, and you
+will see what stands in it long before you get there. It is a gigantic golem of
+many crystals, held together by a dark aura, standing on the road that runs on
 behind it and filling the gap so completely that nothing of the next world
 shows past it. The road is always there, and the golem is what keeps you off
 it. Through World 9 its name is always a real compound in *polycrystalline*
 form (a solid of many small crystals, which is just what the golem's body is),
 and each one has something to say before you fight it. The last world breaks
 the pattern, since what waits in its pass is the source of the Decoherence
-itself. Step to the mouth of the pass and press Space to challenge a rival.
+itself. Step to the mouth of the pass and press Space to challenge a rival. You can
+still say "Not yet" when it has spoken, and the pass stays shut.
 Beat it and the pass clears. The next world's colors show through the gap, a
 board names it, and pressing Space again crosses over.
 
 **Walk back anytime.** The near end of every world, right where you first
 walked in, is a pass too, with nobody guarding it, leading back to the world
 before it (or, from World 1, a door back to the Lab). Walk up and press Space,
-no menu required, and you'll land back in that earlier world right at its own
+no menu required, and you will land back in that earlier world right at its own
 far end, ready to walk forward through it again whenever you like.
 
 **Return to the Lab.** World 0, the Lab, is your home base, one room with a
@@ -252,12 +253,12 @@ source of the Decoherence. It is not like the nine rivals before it, and what
 it is, and what it wants from you, is for you to find out. See
 [Crystals](docs/crystals.md) for every world's full wild-material list.
 
-Each world has its own history, its own way the Decoherence comes for it,
-and its own rival standing in the way, and the ten of them tell one story.
-[The story](docs/storyline.md) is that story, world by world, from the
-premise to the ending. **It spoils everything**, the final rival and the
-ending included, so it's for a second playthrough or for a player who wants
-their bearings more than the surprise.
+Each world has its own history, its own way the Decoherence comes for it, and
+its own rival standing in the way, and the ten of them tell one story. [The
+story](docs/storyline.md) is that story, world by world, from the premise to
+the ending. **It spoils everything**, the final rival and the ending included,
+so it is for a second playthrough or for a player who wants their bearings more
+than the surprise.
 
 ## Battle basics
 
@@ -265,10 +266,10 @@ What you see in a fight is the following.
 
 - **Turns** shows who swings next, in order, and so how many swings you have
   left before the other side acts.
-- **Opponent** has its name over its health. A golem carries its bar across the
-  top of the screen.
-- **You** have your own name and health, with a label for the
-  cloud at work. Each active passive is a halo on the ground around you.
+- **Opponent** has its name over its HP. A golem carries its bar across the top
+  of the screen.
+- **You** have your own name and HP, with a label for the cloud at work. Each
+  active passive is a halo on the ground around you.
 - **Moves** lists your attacks and their power. The mark `!!2x` says that this
   opponent cannot host the quasiparticle, so the hit lands at double damage.
 - **Message line** says what just happened, in words.
@@ -284,12 +285,13 @@ worth about as much, but it pays differently, in whole extra swings rather than
 smoothly, and it stops paying once you are five times faster than whatever you
 are fighting.
 
-Every stat runs from 1 to a cap of 100, raised one point at a time at
-Noether's shop. A fifth of all hits land as a coherent hit for half again the
-damage, whoever throws them. HP is fully healed after each battle, so what you
-risk from one fight to the next is qumatessence, not HP. When a battle ends, a
-panel says how it went, what you won or lost, and one piece of real physics
-about the compound you just fought.
+Every stat runs from 1 to a cap of 100, raised one point at a time at Noether's
+shop. A fifth of all hits land as a critical hit for half again the damage,
+whoever throws them. HP is fully healed after each battle, so what you risk
+from one fight to the next is qumatessence, not HP. A lost fight takes what a
+win would have given, and a golem counts double. When a battle ends, a panel
+says how it went, what you won or lost, and one piece of real physics about the
+compound you just fought.
 
 The move menu shows one kind of move at a time (ordinary attacks, the
 quiz-gated ones, and the clouds you cast on yourself), with the Left/Right
@@ -330,7 +332,7 @@ world that takes you back to the Lab.
 | Arrow keys | Walk (Up/Down forward and back, Left/Right sideways) |
 | Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On the title screen, begin |
 | Enter | Return to the Lab (World 0) |
-| Enter, while in the Lab | Head back out to whichever world you're in the middle of (once you've entered one) |
+| Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
 | Left / Right, in battle | Page between kinds of move |
 | F | Fill the screen with the game, or leave it again |
 
@@ -364,19 +366,19 @@ violet plate is the one you are playing with.
 
 **Gameplay.**
 
-- **Difficulty.** B.Sc., M.Sc., or Ph.D., how hard every world's opponents hit.
-  Meant to be changed mid playthrough rather than picked once, and it applies
-  to your very next battle.
+- **Difficulty.** B.Sc., M.Sc., or Ph.D., how strong, how fast and how durable
+  every opponent is. Meant to be changed mid playthrough rather than picked
+  once, and it applies to your very next battle.
 - **Enemy Density.** Low, Normal, High, or Very High, if wild crystals feel too
   sparse (or too frequent) along the path. Sets how many crystals a world holds
   at once, so it also governs how many drift back in after you have fought
   them. Takes effect the next time you enter or re-enter a world.
 - **World Size.** Nano, Meso, or Macro. Every world keeps its own shape and
-  changes how big it is. Macro corridors run three times as wide and three
-  times as far, and Nano ones are a brisk run through the same place. Crystals
-  and qumatessence are spread through it at the same rate either way, so a
-  bigger world holds proportionally more of both. Takes effect the next time
-  you enter a world.
+  changes how big it is. Macro roads run three times as wide and three times as
+  far, and Nano ones are a brisk run through the same place. Crystals and
+  qumatessence are spread through it at the same rate either way, so a bigger
+  world holds proportionally more of both. Takes effect the next time you enter
+  a world.
 
 **Story.**
 

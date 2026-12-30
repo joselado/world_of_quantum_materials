@@ -153,7 +153,6 @@ if (parts.includes('edition') || parts.includes('lastlab')) {
     await act(`edition: into the portal of ${w}`, (g) => { const s = g.scene.getScene('Overworld'); if (s.dialogueActive) s.closeDialogue(); s.stepIntoPortal(s.portal); });
   }
   await act('edition: the land of the last Lab', (g) => window.__lab.openLastLab(g.scene.getScenes(true)[0]), null, 1500);
-  await act('edition: the chamber', (g) => window.__lab.openChamber(g.scene.getScenes(true)[0]), null, 1500);
   await act('edition: the last fight', (g) => window.__lab.startLastFight(g.scene.getScenes(true)[0]), null, 2500);
 }
 // Every attack in its ultraquantum form, by the player and then by the enemy.

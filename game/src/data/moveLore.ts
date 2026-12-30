@@ -22,15 +22,15 @@ import type { StoryLength } from './settings';
 // "Player-facing writing").
 export const MOVE_CLASS_LORE = {
   phonon:
-    'The lattice itself, ringing. Atoms in a crystal sit in a periodic array and are tied to their neighbours, so a displacement never stays local. It travels as a wave with a definite wavelength and frequency, and the energy in that wave arrives in fixed quanta. Every crystal has a lattice, so every crystal can be made to ring.',
+    'The lattice itself, ringing. Atoms in a crystal sit in a periodic array and are tied to their neighbors, so a displacement never stays local. It travels as a wave with a definite wavelength and frequency, and the energy in that wave arrives in fixed quanta. Every crystal has a lattice, so every crystal can be made to ring.',
   electron:
     'One electron added to, or removed from, the filled sea of occupied states. It never travels bare. The other electrons and the lattice rearrange around it as it goes, so what actually moves is the electron together with its dressing, carrying a mass and a lifetime of its own rather than those of an electron in free space.',
   magnon:
-    'A spin wave in an ordered magnet. Neighbouring moments pay exchange energy to point differently, so tipping one cannot stay put. The tilt spreads as a wave in which every moment precesses a little out of step with the next. One quantum of that wave carries a single unit of spin away from the ordered state.',
+    'A spin wave in an ordered magnet. Neighboring moments pay exchange energy to point differently, so tipping one cannot stay put. The tilt spreads as a wave in which every moment precesses a little out of step with the next. One quantum of that wave carries a single unit of spin away from the ordered state.',
   plasmon:
     'The whole electron liquid sloshing against the background of positive ions. Displace the electrons and the charge they leave behind pulls them straight back, so the gas rings at one characteristic frequency set by how dense it is. It exists only where charge is free to move, which is why a metal carries one and an insulator does not.',
   ferron:
-    'A quantum of the wobbling electric polarization of a ferroelectric. The crystal has settled with its positive and negative charge centres offset, and that offset can oscillate and propagate the way a magnet\'s moments can, so the polarization carries waves of its own.',
+    'A quantum of the wobbling electric polarization of a ferroelectric. The crystal has settled with its positive and negative charge centers offset, and that offset can oscillate and propagate the way a magnet\'s moments can, so the polarization carries waves of its own.',
   triplon:
     'In a magnet whose spins have paired off into singlets, the ground state is quiet and there is an energy gap above it. Break one pair into a triplet and you have paid that gap. The triplet then hops from pair to pair through the lattice. It carries one whole unit of spin and it stays in one piece, which is exactly what a spinon does not do.',
   electromagnon:
@@ -62,7 +62,7 @@ export const MOVE_CLASS_LORE = {
 // MOVE_CLASS_LORE, so moveClassLoreFor below only chooses which table to read.
 export const MOVE_CLASS_LORE_BRIEF: Partial<Record<MoveClass, string>> = {
   phonon:
-    'The lattice itself, ringing. Atoms are tied to their neighbours, so a displacement travels as a wave, its energy in fixed quanta. Every crystal can ring.',
+    'The lattice itself, ringing. Atoms are tied to their neighbors, so a displacement travels as a wave, its energy in fixed quanta. Every crystal can ring.',
   electron:
     'One electron added to or removed from the filled sea, never bare. Its dressing gives it its own mass and lifetime.',
   magnon:
@@ -70,7 +70,7 @@ export const MOVE_CLASS_LORE_BRIEF: Partial<Record<MoveClass, string>> = {
   plasmon:
     'The whole electron liquid sloshing against the positive ions, at a frequency set by its density. Metals carry one. Insulators do not.',
   ferron:
-    "A quantum of a ferroelectric's polarization wave. The offset between its charge centres oscillates and travels.",
+    "A quantum of a ferroelectric's polarization wave. The offset between its charge centers oscillates and travels.",
   triplon:
     'In a magnet of singlet pairs, breaking one into a triplet costs an energy gap. The triplet hops pair to pair, one whole unit of spin.',
   electromagnon:

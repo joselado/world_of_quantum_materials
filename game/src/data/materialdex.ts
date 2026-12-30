@@ -6,9 +6,8 @@ import type { StoryLength } from './settings';
 // DESIGN.md §4) and collected in the Hub's Materialdex once a material has
 // been seen (OverworldScene.recordDiscovery). Sourced from the same
 // session01/session02 physics data/quiz.ts already draws its questions
-// from. Materials without a dedicated entry fall back to a generic blurb
-// keyed by MaterialType -- the same "not every world is filled in yet"
-// pattern the per-world crystal/biome tables already use.
+// from. Every wild crystal has an entry (content-lint asks for one). What has
+// none, World 9's rolled golems, takes a generic blurb keyed by MaterialType.
 //
 // The end-of-battle summary reads a blurb at whichever length the Settings
 // station's Text Length row asks for (materialBlurbFor below, the Brief
@@ -45,7 +44,7 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   'Polycrystalline Silicon Golem':
     "Silicon's electrons fill a conventional band structure right up to a gap. It is an ordinary semiconductor, with no protected states or broken symmetry needed to explain that gap. In this body each grain picked the direction of its lattice on its own, so averaged over all of them no crystal axis is left. A thousand commitments, summing to nothing decided.",
   'Polycrystalline Silica Golem':
-    "Silica in grains, each one a small perfect lattice, with a film of glass at every boundary between them. Bloch's theorem needs the repetition to reach the edge of the solid, and here it stops at the edge of a grain. There is no crystal momentum for the body as a whole, no band that spans it, and nothing in it that can be labelled by k. Every grain still repeats. No two of them agree on where.",
+    "Silica in grains, each one a small perfect lattice, with a film of glass at every boundary between them. Bloch's theorem needs the repetition to reach the edge of the solid, and here it stops at the edge of a grain. There is no crystal momentum for the body as a whole, no band that spans it, and nothing in it that can be labeled by k. Every grain still repeats. No two of them agree on where.",
   'Polycrystalline Bismuth Telluride Golem':
     "Bi₂Te₃'s topological surface state is protected by time reversal, and protection has a limit. With enough disorder the topological insulator is gone, and what remains is a trivial Anderson insulator. Every state is localized, and no protected surface state is left anywhere on it. What is left still glows along the seam, and nothing along that seam has moved in a long time.",
   'Polycrystalline Manganese Bismuth Telluride Golem':
@@ -57,7 +56,7 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   'Polycrystalline Herbertsmithite Golem':
     "Herbertsmithite's kagome lattice frustrates every spin into never choosing, and its ground state is one long-range entangled whole. Each grain of this body is still a spin liquid, enormous on lattice scales, and the single system-wide state that made them one is gone. A spin liquid is locally featureless by design, so nothing inside it can tell the difference.",
   'Polycrystalline Ruthenium Trichloride Golem':
-    "α-RuCl₃'s Kitaev bonds fractionalize a flipped spin into halves that travel apart, and travelling apart needs one coherent resonating background to travel through. Stacking faults and grain boundaries end that background. The halves are confined back into an ordinary whole flip at the first seam they reach. It still comes apart. It no longer gets anywhere.",
+    "α-RuCl₃'s Kitaev bonds fractionalize a flipped spin into halves that travel apart, and traveling apart needs one coherent resonating background to travel through. Stacking faults and grain boundaries end that background. The halves are confined back into an ordinary whole flip at the first seam they reach. It still comes apart. It no longer gets anywhere.",
   // CrI3 itself is "just" a van der Waals ferromagnet, not multiferroic --
   // twisting two layers together is what's new, and even then this is a
   // theoretical proposal (noncollinear moiré spin textures inducing
@@ -128,6 +127,70 @@ export const MATERIAL_BLURBS: Record<string, string> = {
     "Ferroelectricity surviving all the way to the two-dimensional limit. A film one unit cell thick polarizes in the plane of the sheet rather than across it, and stays polarized up to about 270 K, above the temperature bulk SnTe's own distortion survives to. Its domains can be imaged and switched with the electric field from a scanning tunneling microscope tip.",
   Phosphorene:
     'Black phosphorus thinned to a single sheet, and the odd one out among two-dimensional materials. Its puckered lattice gives neither a Dirac cone like graphene nor an isotropic parabola. Its direct gap climbs from roughly 0.3 eV in the bulk to around 2 eV in one layer, and its carrier masses are strongly anisotropic, light along the armchair direction and heavy along the zigzag one, so which way you send a current through it genuinely matters.',
+  Chromium:
+    'Chromium is a metal and an antiferromagnet at the same time. Large parts of its Fermi surface nest, one lying almost on top of another when it is shifted, so below about 311 K its electrons form a spin density wave. The period of the wave does not quite match the lattice.',
+  Iron:
+    'The 3d electrons that make iron magnetic also move through the crystal. Their narrow bands give a large density of states at the Fermi level, so the Stoner criterion is met and the bands of spin up and spin down split apart. The order survives up to about 1043 K.',
+  Cobalt:
+    'Cobalt keeps its ferromagnetism up to about 1390 K, the highest Curie temperature of all the elements. Like iron it is an itinerant magnet, with narrow d bands well above the Stoner threshold. At room temperature its crystal is hexagonal, which gives the magnetization a strongly preferred axis.',
+  Aluminum:
+    'Aluminum is a simple metal until about 1.2 K, where phonons pair its electrons and it superconducts. In a clean crystal one Cooper pair is more than a micrometer across, so a great many pairs overlap, and this is why the mean-field theory of BCS works so well here.',
+  Lead:
+    'Lead superconducts below 7.2 K. Its electrons feel the phonons so strongly that the gap is larger, compared with the critical temperature, than the simplest BCS theory gives. The energies of the phonons can even be read in its tunneling spectrum, which shows what holds the pairs together.',
+  YBCO:
+    'YBCO superconducts below about 92 K, so liquid nitrogen is cold enough for it. The pairs live in its copper oxide planes and have d-wave symmetry, so the gap changes sign around the Fermi surface and is zero at four nodes. What pairs the electrons is still debated, and spin fluctuations are the leading candidate.',
+  Niobium:
+    'Niobium has the highest critical temperature of all the elements at ordinary pressure, about 9.2 K. It is a type II superconductor. A strong enough magnetic field enters it as vortices, each one a thin tube that carries exactly one flux quantum, while the rest of the crystal stays superconducting.',
+  'Tantalum Disulfide (1H)':
+    'A single layer of 1H-TaS₂ still superconducts, below a few kelvin. The layer has no center of inversion, so spin-orbit coupling points the spins of its electrons out of the plane, up in one valley and down in the other. A magnetic field in the plane can hardly turn them, and the pairs survive fields far beyond the ordinary Pauli limit.',
+  'Niobium Diselenide':
+    'NbSe₂ is a layered metal that forms a charge density wave below about 33 K and superconducts below about 7 K, with both orders in the same bands. It cleaves into clean flat surfaces, so a scanning tunneling microscope can see the ripples that a single impurity leaves around itself.',
+  'Fe(Te,Se)':
+    'Fe(Te,Se) is an iron-based superconductor below about 14 K. Its bands are also inverted, so its surface carries a Dirac cone, and the superconductivity of the bulk opens a gap in it. In some of its vortices the tunneling microscope finds a peak at zero energy, which is read as a Majorana zero mode. This reading is still being tested.',
+  'Indium Arsenide':
+    'InAs is a semiconductor with a small direct gap, about 0.35 eV at room temperature, and very light electrons, whose effective mass is some fortieth of the free one. Its spin-orbit coupling is strong. In a thin wire this splits the bands of the two spins in momentum, which an electric field can tune.',
+  'Gallium Arsenide':
+    'GaAs has a direct gap of about 1.4 eV and electrons with only 0.067 of the free mass. Where it meets AlGaAs, the electrons gather in an extremely clean flat sheet. In a strong magnetic field this sheet breaks up into Landau levels, and both integer and fractional Hall plateaus appear.',
+  CdTe:
+    'CdTe is a semiconductor with a direct gap of about 1.5 eV, which absorbs sunlight well and makes good solar cells. Its bands stand in the ordinary order, with the s-like one on top. HgTe has almost the same lattice and the opposite order, so the two can be grown on each other without strain to speak of.',
+  'Monolayer MoTe₂ (2H)':
+    "One layer of 2H-MoTe₂ is a semiconductor with a direct gap of about 1.1 eV at the corners K and K' of the Brillouin zone, while the thick crystal has an indirect one. The layer has no center of inversion, so in its valence band the spin is tied to the valley, up in one and down in the other.",
+  'Bi₂Te₃':
+    'Bi₂Te₃ is a semiconductor inside, with a small gap of about 0.15 eV, and a metal on its surface. Strong spin-orbit coupling inverts its bands, so every surface carries a Dirac cone whose spin turns with the momentum. As long as time reversal holds, an ordinary impurity cannot scatter an electron straight back.',
+  'MnBi₂Te₄':
+    'MnBi₂Te₄ is a topological insulator with a magnet built in. Below about 25 K the manganese moments of one layer all point the same way, and those of the next layer the opposite way. In a thin flake with an odd number of layers one of them is left over, and in a very few flakes the Hall conductance has come close to one quantum without any field.',
+  'Monolayer WTe₂':
+    'In a single layer of WTe₂ the tungsten atoms pair up into zigzag chains, and this distortion inverts the bands. Spin-orbit coupling, and perhaps the binding of electrons to holes, then opens a gap, and what is left is a helical edge. It is a quantum spin Hall insulator that needs no quantum well, and its edge conducts up to about 100 K.',
+  'Chromium Triiodide':
+    'CrI₃ is an insulating ferromagnet that keeps its order down to a single layer, below about 45 K. The heavy iodine atoms bring spin-orbit coupling, which points the moments out of the plane, and without such an easy axis one layer could not order. Neutrons show a gap where its two magnon bands should touch, a sign that they may be topological.',
+  'Chromium Tribromide':
+    'CrBr₃ is a ferromagnet that does not conduct, below about 33 K. Its sheets hold together only weakly, so they can be peeled off and laid on another crystal. There the current stays out of it, and yet its moments act on the electrons of the neighbor through exchange, like a magnetic field that reaches one layer deep.',
+  'Monolayer NiI₂':
+    'The nickel spins of NiI₂ sit on a triangular lattice, where near and far neighbors pull them in different directions. The compromise is a spiral. A spiral has a handedness and breaks inversion, and through spin-orbit coupling it creates an electric polarization of its own. Optical experiments see signs of this order down to a single layer, below about 21 K, and the tunneling microscope has imaged it there.',
+  Herbertsmithite:
+    'Herbertsmithite is a mineral whose copper spins sit on a kagome lattice, a net of triangles that share corners. Neighbors want to be opposite, and three spins on a triangle cannot all be. The spins pull on each other with an energy near 200 K, and still no order appears down to a few hundredths of a kelvin. It is the main candidate for a quantum spin liquid.',
+  'YbMgGaO₄':
+    'The ytterbium spins of YbMgGaO₄ form perfect triangular layers and do not order at any temperature that was reached. Neutrons see a broad continuum in place of sharp magnons, as free spinons would give. But magnesium and gallium share the same sites at random, and this disorder could imitate a spin liquid, so the question is open.',
+  'Tantalum Disulfide (1T)':
+    'In 1T-TaS₂ a charge density wave gathers the tantalum atoms into stars of thirteen. Each star keeps one electron with no partner, and repulsion holds it there, which makes a layer a Mott insulator. The spins of the stars form a triangular lattice. In the thick crystal no magnetic order has been found, so a single layer is a candidate for a quantum spin liquid.',
+  Manganese:
+    'Manganese has the most complicated crystal of the magnetic elements, with 58 atoms in its cubic cell on four kinds of sites. The moments on them have different sizes. Below about 95 K they order as an antiferromagnet whose spins do not lie along one line, and all the while it conducts like a metal.',
+  'Twisted Bilayer Graphene':
+    'Two graphene sheets turned by about 1.1 degrees. At this magic angle the bands become almost flat, so interactions rule. Insulating states appear at some fillings and superconductivity beside them, below about 2 K, and what pairs the electrons is not settled.',
+  'InAs/Al Majorana Wire':
+    'The wire has strong spin-orbit coupling, and aluminum lends it its Cooper pairs. In a magnetic field along the wire it is predicted to turn topological, with one Majorana zero mode at each end. Many experiments look for them, and what has been seen so far is still debated.',
+  'CrI₃/NbSe₂ Topological-SC Heterostructure':
+    'NbSe₂ brings the Cooper pairs, CrI₃ the exchange field, and their interface the spin-orbit coupling. Theory says that these three together can make a topological superconductor with Majorana modes running along its edge. The close relative with CrBr₃ shows signs of them.',
+  'NbSe₂/CrBr₃ Topological-SC Heterostructure':
+    'Small islands of the ferromagnet CrBr₃ on the superconductor NbSe₂. Exchange, spin-orbit coupling and ordinary pairs meet in one sheet. The tunneling microscope sees states at zero energy along the edges of the islands, as expected for chiral Majorana modes of a topological superconductor.',
+  '1T/1H-TaS₂ Heterostructure':
+    'The 1T layer holds one local moment on each star of its charge density wave, and the 1H layer beside it is a metal. The electrons of the metal screen the moments, and a gap opens at the Fermi level. This is heavy-fermion physics, made without any rare earth element.',
+  'Cr-doped (Bi,Sb)₂Te₃':
+    'Chromium atoms order as a ferromagnet inside a thin film of a topological insulator. This breaks time-reversal symmetry and opens a gap in the Dirac cones of the surfaces. One chiral edge channel remains, with a Hall conductance of exactly one quantum and no field applied. The quantum anomalous Hall effect was first measured here.',
+  'Twisted Bilayer MoTe₂':
+    'Two layers of MoTe₂ turned by a few degrees. Their moiré bands are flat and have a Chern number, so when a band is two thirds full of holes, the interactions make a fractional Chern insulator. Its Hall conductance is fractional without any field, and its charges should be anyons.',
+  'Fe/Pb Majorana Chain':
+    'A narrow chain of iron atoms on superconducting lead. Iron is a ferromagnet, lead gives the pairs and strong spin-orbit coupling, and together they are predicted to make a topological superconductor. The tunneling microscope finds states at zero energy at the ends of some chains. They may be Majorana modes, but ordinary bound states can look the same.',
 };
 
 export const TYPE_FALLBACK_BLURBS = {
@@ -252,6 +315,69 @@ export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
     'Ferroelectricity surviving to the two-dimensional limit. A film one unit cell thick polarizes in its own plane, up to about 270 K.',
   Phosphorene:
     'Black phosphorus thinned to one sheet. Its direct gap climbs from roughly 0.3 eV in bulk to around 2 eV, and its carriers are light along armchair, heavy along zigzag.',
+  Chromium:
+    'A metallic antiferromagnet. Below about 311 K, nesting of its Fermi surface drives a spin density wave.',
+  Iron:
+    'The itinerant ferromagnet. Its large density of states at the Fermi level meets the Stoner criterion.',
+  Cobalt: 'An itinerant ferromagnet with the highest Curie temperature of all the elements, about 1390 K.',
+  Aluminum:
+    'Phonons pair its electrons below about 1.2 K. The pairs overlap strongly, so BCS mean-field theory works very well.',
+  Lead:
+    'A superconductor below 7.2 K with strong coupling to phonons, whose energies can be read in its tunneling spectrum.',
+  YBCO:
+    'A cuprate superconductor below about 92 K. Its d-wave gap has nodes, and its pairing is still debated.',
+  Niobium:
+    'The element with the highest critical temperature at ordinary pressure, about 9.2 K. A strong field enters it as vortices.',
+  'Tantalum Disulfide (1H)':
+    'A superconductor one layer thick. Spin-orbit coupling holds its spins, so its pairs survive very strong fields in the plane.',
+  'Niobium Diselenide':
+    'A layered metal with a charge density wave and superconductivity. STM sees the ripples around its impurities.',
+  'Fe(Te,Se)':
+    'An iron-based superconductor with a topological surface. A zero-energy peak in some vortices may be a Majorana mode, which is still tested.',
+  'Indium Arsenide':
+    'A semiconductor with a small gap, about 0.35 eV, very light electrons and strong spin-orbit coupling.',
+  'Gallium Arsenide':
+    'A semiconductor with a direct gap of about 1.4 eV. Its clean electron sheets show integer and fractional Hall plateaus.',
+  CdTe:
+    'A semiconductor with a direct gap of about 1.5 eV and bands in the ordinary order, opposite to HgTe.',
+  'Monolayer MoTe₂ (2H)':
+    'A semiconductor one layer thick, with a direct gap of about 1.1 eV. In its valence band the spin is tied to the valley.',
+  'Bi₂Te₃':
+    'A topological insulator. Its surface carries a Dirac cone with the spin locked to the momentum, protected by time-reversal symmetry.',
+  'MnBi₂Te₄':
+    'A topological insulator with magnetic layers of its own. In a few thin flakes the Hall conductance is almost quantized without a field.',
+  'Monolayer WTe₂':
+    'A quantum spin Hall insulator one layer thick, whose helical edge conducts up to about 100 K.',
+  'Chromium Triiodide':
+    'An insulating ferromagnet down to one layer, thanks to its easy axis. A gap between its two magnon bands may be topological.',
+  'Chromium Tribromide':
+    'An insulating ferromagnet below about 33 K. Laid on another crystal, its thin sheets act on the electrons there through exchange.',
+  'Monolayer NiI₂':
+    'Competing exchange winds its spins into a spiral, which creates an electric polarization. The order is seen down to a single layer.',
+  Herbertsmithite:
+    'Its copper spins sit on a kagome lattice and show no order in the deepest cold. The main spin-liquid candidate.',
+  'YbMgGaO₄':
+    'Spins on triangular layers that do not order. It may be a spin liquid, or disorder may only imitate one.',
+  'Tantalum Disulfide (1T)':
+    'Its charge density wave forms stars, and repulsion holds one spin on each. No order has been found, so it is a spin-liquid candidate.',
+  Manganese:
+    'A metallic antiferromagnet below about 95 K, with 58 atoms in its cubic cell and moments of different sizes.',
+  'Twisted Bilayer Graphene':
+    'Two graphene sheets turned by about 1.1 degrees. Their flat bands give insulating states and superconductivity.',
+  'InAs/Al Majorana Wire':
+    'A wire that borrows pairs from aluminum. In a field it is predicted to hold a Majorana mode at each end.',
+  'CrI₃/NbSe₂ Topological-SC Heterostructure':
+    'Pairs from NbSe₂ and an exchange field from CrI₃, which together could make a topological superconductor.',
+  'NbSe₂/CrBr₃ Topological-SC Heterostructure':
+    'Islands of a ferromagnet on a superconductor. Zero-energy states along their edges hint at chiral Majorana modes.',
+  '1T/1H-TaS₂ Heterostructure':
+    'Electrons of the metallic 1H layer screen the local moments of the 1T layer. An artificial heavy-fermion system.',
+  'Cr-doped (Bi,Sb)₂Te₃':
+    'A magnetic topological insulator. Without any field one chiral channel runs along its edge, the quantum anomalous Hall effect.',
+  'Twisted Bilayer MoTe₂':
+    'Two layers turned by a few degrees, whose flat bands hold a fractional quantum Hall state without any field.',
+  'Fe/Pb Majorana Chain':
+    'Iron atoms in a chain on superconducting lead. States at zero energy at its ends may be Majorana modes, which is still debated.',
 };
 
 const TYPE_FALLBACK_BLURBS_BRIEF: Partial<Record<MaterialType, string>> = {
@@ -278,10 +404,8 @@ export function materialBlurbFor(material: { name: string; type: MaterialType },
 // One epic-narrative-plus-physics blurb per `HYBRID_RECIPES` result
 // (`data/materials.ts`), shown in Majorana's fuse panel below the two
 // component crystals and the resulting hybrid's own render. A separate
-// table from MATERIAL_BLURBS above (not an override of the three hybrid
-// results -- Twisted CrI₃, HgTe/CdTe Quantum Well, Rhombohedral Pentalayer
-// Graphene/hBN Moiré -- that already have a MATERIAL_BLURBS entry of their
-// own) since that table's post-battle/Materialdex wording is deliberately
+// table from MATERIAL_BLURBS above, where each hybrid also has an entry of
+// its own, since that table's post-battle/Materialdex wording is deliberately
 // dry and hedged (e.g. Twisted CrI₃'s still-theoretical multiferroicity),
 // while this one is Majorana's own showman voice -- grounded in the same
 // underlying physics fact, just told with more flourish. Twisted CrI₃ keeps

@@ -4,6 +4,7 @@ import { DEFAULT_DIFFICULTY_TIER, type DifficultyTier } from '../data/settings';
 import { persistFromRegistry } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { say, tr } from '../i18n';
+import { paintBossAhead } from '../art/boss';
 import { music } from '../audio/music';
 import { FIELD_H, FIELD_W } from '../scenes/battle/hud';
 import { changeScene } from '../ui/sceneChange';
@@ -21,7 +22,7 @@ import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
 import { LAST_LIFE, LAST_MEND, LAST_POOL, LAST_QUESTIONS, LAST_STRENGTH, LAST_THRESHOLD, LAST_TIER } from './rules';
 import { SECOND_STAGE, THIRD_STAGE, wasTold } from './story';
 import { playGiantSfx, playLitSfx } from './sound';
-import { paintHalo } from './whirl';
+import { paintHalo, paintWhirlAhead } from './whirl';
 
 // The last fight, on top of what an ultraquantum fight is (battle.ts). BattleScene
 // runs the rounds, and asks here what the opponent hosts and throws, what is left
@@ -122,7 +123,8 @@ export class LastFight {
     scene.events.once('shutdown', () => {
       scene.events.off('update', paint);
       setRestCamera(scene, null);
-      dropMind(scene.textures);
+      // The ending shows her once more (ending.ts).
+      if (!this.over) dropMind(scene.textures);
       dropThought(scene.textures);
     });
   }
@@ -229,7 +231,7 @@ export class LastFight {
   // What the summary of a lost fight says.
   words() {
     return {
-      flavor: this.stage === 1 ? 'It knew each of your steps, and it wants to see the next one.' : this.stage === 2 ? 'Three thoughts at once, and you stood before all of them.' : 'You had her whole world before you, and she still waits.',
+      flavor: this.stage === 1 ? 'It knew each of your steps, and it still wonders about the next one.' : this.stage === 2 ? 'Three thoughts at once, and you stood before all of them.' : 'You had her whole world before you, and she still waits.',
       payout: 'Nothing is lost here.',
       blurb:
         this.stage === 1
@@ -237,6 +239,7 @@ export class LastFight {
           : this.stage === 2
             ? 'What it hosts is new in each round. Look at the marks in your attacks before you choose.'
             : 'A strong attack opens a question, and ten right answers in a row light the whole road.',
+      lesson: this.stage === 3 ? 'You know her a little better now.' : undefined,
     };
   }
 
@@ -272,10 +275,13 @@ export class LastFight {
       () => {
         if (stage === 2) return this.host.log(tr('Three of its nodes light up, and what it hosts is new in each round.'));
         this.orbits = new Orbits(scene, AMONG_THE_TEN, true);
-        this.sustain();
-        this.host.log(tr('The ten are around you, and the state holds. Noether nods to you.'));
         // Their large figures, for the ending.
         scene.time.delayedCall(2 * RISE_MS, () => paintOrbitsAhead(scene, false));
+      },
+      () => {
+        if (stage === 2) return;
+        this.sustain();
+        this.host.log(tr('The ten are around you, and the state holds. Noether nods to you.'));
       },
     ]);
   }
@@ -378,6 +384,15 @@ function inTurn(scene: Phaser.Scene, [step, ...rest]: (() => unknown)[]) {
 function moveOf(world: number, player: Material): string {
   if (world >= LAST_WORLD) return player.moves[0];
   return WORLD_RIVALS[world]?.moves[0] ?? 'decoheredElectromagnon';
+}
+
+// What is dear in the frame that the fight begins in, a little in every frame while the
+// panels before it are read (`reading`).
+export function paintLastFightAhead(scene: Phaser.Scene, reading: () => boolean) {
+  const player = getPlayerMaterial(scene.game.registry);
+  const golem = lastOpponent(player);
+  paintBossAhead(scene, golem.color, golem.variant, player.color);
+  paintWhirlAhead(scene, golem.color, reading);
 }
 
 // The opponent of the first stage. It begins as a model of the player.

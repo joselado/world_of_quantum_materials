@@ -25,7 +25,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
     page1:
       'They say the Mean Fields were once perfectly undecided. Every spin could point up or down, and both cost exactly the same. Then came one small fluctuation, no bigger than a sneeze, and a few spins leaned. Their neighbors felt the average and leaned as well. By evening the whole field had chosen.\n\nThat was the first broken symmetry, and the road still shows it in two branches of equal energy, with trees between them. The surveyor pinned page one of her notes here. "Took the left. The right would have done just as well."',
     page2:
-      'An order like this carries ripples. They are quasiparticles, one kind of many, and the first one was born here. You carry one yourself, and you will need it.\n\nBut a choice like this holds only in a world too large to change its mind. The Decoherence makes the field behave like a small one. Noise throws it from one branch to the other and back, and ripples die before they take a shape. At the far end, where the branches meet, something still insists that it chose. It insists very loudly.',
+      'An order like this carries ripples. They are quasiparticles, one kind of many, and the first one was born here. You carry one yourself, and you will need it.\n\nBut a choice like this holds only in a world too large to change its mind. The Decoherence makes the field behave like a small one. Noise throws it from one branch to the other and back, and ripples die before they take a shape. At the far end, long after the branches meet, something still insists that it chose. It insists very loudly.',
   },
   2: {
     page1:
@@ -67,7 +67,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
     page1:
       'The canyon opens on still water, and the sun is just gone. There are reeds, small islands, lights under the surface. Here you find the notebook itself, dry, on the bank. The last line says, "Dropped a spin in the lake. Two rings came back."\n\nUntil now a disturbance in a magnet was one whole spin, and never less. Here it comes apart into two halves, and they drift away from each other over the water. Each carries half of that spin, and no charge. The lakes call them spinons.',
     page2:
-      'They can drift because these spins never settled. Each one pairs with a neighbor, but which neighbor is still open, and all the answers are true together. The Decoherence picks one. The pairs freeze, and the halves are dragged back into one dull flip.\n\nThen there are the lights. Each is a lone moment without a partner. The electrons in the water crowd around it, bind it in a singlet, and it goes out. Count them as you walk. There are fewer at every turn of the bank.',
+      'They can drift because these spins never settled. Each one pairs with a neighbor, but which neighbor is still open, and all the answers are true together. When the Decoherence comes, only one of them is left. The pairs freeze, and the halves are dragged back into one dull flip.\n\nThen there are the lights. Each is a lone moment without a partner. The electrons in the water crowd around it, bind it in a singlet, and it goes out. Count them as you walk. There are fewer at every turn of the bank.',
   },
   9: {
     page1:
@@ -92,7 +92,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
 export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
   1: {
     part1:
-      'Where the branches meet, a hill of grey silicon stands up. It takes a while. "Polycrystalline Silicon Golem," it says, in about a thousand voices. "Every grain of me chose long ago. Doubt cannot tunnel through me. It dies at my boundaries."',
+      'At the end of the wheat, a hill of grey silicon stands up. It takes a while. "Polycrystalline Silicon Golem," it says, in about a thousand voices. "Every grain of me chose long ago. Doubt cannot tunnel through me. It dies at my boundaries."',
     part2:
       '"And you, little crystal, still choosing between up and down? Ask any grain of mine which way the fields broke. Each one will tell you, and each one will swear that the others say the same."',
   },
@@ -118,7 +118,7 @@ export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
     part1:
       'A floe splits, and a body of black ceramic climbs out, with frost in every seam. "Polycrystalline YBCO Golem. Admire my joints. Each one is a weak link, and each one still carries current across the crack."',
     part2:
-      '"A thousand pieces, and one phase agreed between them. There is a current I can carry, and not one drop more. But I am very cold, and nobody has asked much of me in years."',
+      '"The ice keeps two halves far apart and calls that a secret. My thousand pieces lie side by side, agreed on one phase, and I have nothing to hide. Bring them as close as you like. I am very cold, and nobody has asked much of me in years."',
   },
   6: {
     part1:
@@ -140,7 +140,7 @@ export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
   },
   9: {
     part1:
-      'The road narrows between two arms of lava, and what looked like a ruin turns its head. A thousand holes glow in it, and no glow reaches the next. "A thousand vacancies in me, and I have answered every one, right where it was made."',
+      'The road narrows between two arms of lava, and what looked like a burnt hill turns its head. A thousand holes glow in it, and no glow reaches the next. "A thousand vacancies in me, and I have answered every one, right where it was made."',
     part2:
       '"Take another atom out of me, anywhere, and ask what I do about it. I will tell you, right there. Nothing in me carries the answer away. Every state I have stays where it came to rest. Do ask."',
   },
@@ -165,7 +165,7 @@ export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
 export const WORLD_LORE_BRIEF: Partial<Record<number, WorldLore>> = {
   1: {
     page1:
-      'Every spin in these fields could point up or down. One small fluctuation leaned, its neighbors followed the average, and by evening the whole field had chosen. The road still shows it in two branches of equal energy.',
+      'Every spin here could point up or down. One small fluctuation leaned, its neighbors followed the average, and by evening the field had chosen. The road still shows the two branches of equal energy. "Took the left," wrote the surveyor.',
     page2:
       'A choice like this holds only in a world too large to change its mind. The Decoherence makes the field behave like a small one. Noise throws it from one branch to the other and back.',
   },
@@ -201,7 +201,7 @@ export const WORLD_LORE_BRIEF: Partial<Record<number, WorldLore>> = {
   },
   7: {
     page1:
-      'Write forty spins down exactly and you need a trillion numbers. The canyon keeps only what matters. Every pillar is a site, every arch a bond that holds what two pillars share.',
+      'Write forty spins down exactly and you need a trillion numbers. The canyon keeps only what matters, a pillar for each site and an arch for each bond. "It all fits," wrote the surveyor.',
     page2:
       'What a piece shares with the rest is written on the cut, so a thin arch is enough. The Decoherence ties every pillar to every other, and no arch is thick enough for that.',
   },
@@ -209,7 +209,7 @@ export const WORLD_LORE_BRIEF: Partial<Record<number, WorldLore>> = {
     page1:
       'Here lies the surveyor\'s notebook. The last line says, "Dropped a spin in the lake. Two rings came back." In these lakes one spin flip comes apart into two halves, the spinons, and they drift away.',
     page2:
-      'The halves drift because many pairings of the spins are true at once. The Decoherence picks one, and they snap back together. The lights are lone moments, bound into singlets one by one until they go out.',
+      'The halves drift because many pairings are true at once. When the Decoherence comes, only one pairing is left, and the halves snap back together. The lights are lone moments, bound into singlets one by one until they go out.',
   },
   9: {
     page1:
@@ -254,7 +254,7 @@ export const RIVAL_TAUNTS_BRIEF: Partial<Record<number, RivalTaunt>> = {
     part1:
       'Black ceramic, frost in its seams. "Polycrystalline YBCO Golem. Every joint still carries current."',
     part2:
-      '"A thousand pieces, one phase. One current, and not a drop more."',
+      '"A thousand pieces side by side, all in one phase. I have nothing to hide."',
   },
   6: {
     part1:
@@ -276,7 +276,7 @@ export const RIVAL_TAUNTS_BRIEF: Partial<Record<number, RivalTaunt>> = {
   },
   9: {
     part1:
-      'A ruin turns its head, full of glowing holes. "I have answered every one."',
+      'A burnt hill turns its head, full of glowing holes. "I have answered every one."',
     part2:
       '"Right where it was made. Nothing in me carries an answer away. Do ask."',
   },

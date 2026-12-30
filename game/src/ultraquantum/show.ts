@@ -14,7 +14,7 @@ import type { BattleHost } from './battle';
 import { FIBONACCI_WEAVE } from './fibonacci';
 
 // The attack show: the arena of the trial fight with a list of the ultraquantum
-// animations in the place of the move menu, the basic attacks first, then the
+// animations in the place of the move menu, the ordinary attacks first, then the
 // Analytic ones and the Ultimates, and at the end the normal forms of Maelstrom and
 // Cataclysm. A press plays one, as often as one likes and at any of Feynman's levels,
 // and nobody loses a turn or a point of life.

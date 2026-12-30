@@ -28,7 +28,7 @@ import {
   MOVE_LEVEL_STREAKS,
 } from '../../data/materials';
 import type { MoveLevel } from '../../data/materials';
-import { ANALYTIC_QUESTIONS, getQuestions } from '../../data/quiz';
+import { ANALYTIC_QUESTIONS, getQuestion } from '../../data/quiz';
 import { everVisitedWorlds } from '../../data/epochs';
 import { persistFromRegistry } from '../../data/save';
 import type { Move } from '../../data/types';
@@ -46,6 +46,7 @@ import {
 } from './listDetail';
 import { stopMoveEffectPreview } from '../../art/moveEffectPreview';
 import { keepUntilAnswered } from './scrim';
+import { showRightAnswer } from './rightAnswer';
 import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../../art/attackEffects';
 
 // Feynman stands at world 7's middle tile (WORLD_GUARDIANS) and offers to
@@ -371,7 +372,7 @@ function startLevelUp(scene: GuardianPanelHost, move: Move, nextLevel: 1 | 2 | 3
 // level actually changes, never whether the payment is refunded. Draws
 // `MOVE_LEVEL_STREAKS[targetLevel]` questions from the same
 // visited-world-filtered pool Landau's Analytic moves use
-// (getQuestions), asked one at a time -- stops at the first wrong
+// (getQuestion), each one drawn when it is asked -- stops at the first wrong
 // answer, the same no-partial-credit shape
 // BattleScene.showUltimateQuestions uses for Skłodowska-Curie's Ultimate
 // gate, generalized to a variable streak length instead of a fixed 3.
@@ -389,7 +390,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
   // flashing over the questions (it draws above a dialogue container by
   // design, art/moveEffectPreview.ts).
   stopMoveEffectPreview();
-  const questions = getQuestions(ANALYTIC_QUESTIONS, MOVE_LEVEL_STREAKS[targetLevel], everVisitedWorlds(scene.game.registry));
+  const length = MOVE_LEVEL_STREAKS[targetLevel];
   let index = 0;
 
   const finishStreak = (success: boolean) => {
@@ -408,14 +409,14 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
     showFeynmanPanel(
       scene,
       success
-        ? say('All {n} right. The move is now at "{level}".', { n: questions.length, level: tier })
-        : say('Wrong answer at question {n} of {of}. Good, now we both know where to look. Still at "{level}".', { n: index + 1, of: questions.length, level: tier })
+        ? say('All {n} right. The move is now at "{level}".', { n: length, level: tier })
+        : say('Not right at question {n} of {of}. Good, now we both know where to look. Still at "{level}".', { n: index + 1, of: length, level: tier })
     );
     armPressGrace();
   };
 
   const askNext = () => {
-    if (index >= questions.length) {
+    if (index >= length) {
       finishStreak(true);
       return;
     }
@@ -423,7 +424,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
     // several panels in a row, and the previous one has to come down before
     // the next goes up or its own answer buttons stay live underneath.
     destroyPanel(scene);
-    const question = questions[index];
+    const question = getQuestion(ANALYTIC_QUESTIONS, everVisitedWorlds(scene.game.registry));
     scene.dialogueActive = true;
     const container = scene.add.container(0, 0).setDepth(100);
     keepUntilAnswered(container);
@@ -441,7 +442,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
           move: moveDisplayName(scene.game.registry, moveId),
           level: MOVE_LEVEL_NAMES[targetLevel],
           n: index + 1,
-          of: questions.length,
+          of: length,
         }),
         { fontSize: fontPx(scene, 13), color: '#ffa64a', fontStyle: 'bold', align: 'center', wordWrap: { width: panelWidth - 60 } }
       )
@@ -462,18 +463,19 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
       { text: question.incorrect, correct: false },
     ]);
 
-    options.forEach((opt) => {
+    const buttons = options.map((opt) => {
       const btn = scene.addQuestionButton(container, y, opt.text, () => {
         if (inPressGrace()) return;
         playAnswerSfx(opt.correct);
         if (!opt.correct) {
-          finishStreak(false);
+          showRightAnswer(scene, container, buttons[options.findIndex((o) => o.correct)], () => finishStreak(false));
           return;
         }
         index += 1;
         askNext();
       });
       y += btn.height + 8;
+      return btn;
     });
     y += top;
 

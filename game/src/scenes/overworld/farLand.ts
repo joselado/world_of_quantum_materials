@@ -1,15 +1,18 @@
 import Phaser from 'phaser';
 import { BIOMES } from '../../art/biomes';
-import type { Biome } from '../../art/biomes';
+import type { Biome, WallTheme } from '../../art/biomes';
 import { CANVAS_H, CANVAS_W } from '../../config/screen';
+import { addFastGraphics } from '../../art/fastGraphics';
 import { addPaintedTexture } from '../../art/paintedTexture';
 import { paintSky } from '../../art/skyPainting';
 import { LANDMARK_PX, landmarkBox, landmarksOf, paintLandmark } from '../../art/landmarks';
 import { hashSeed, seededRandom } from '../../art/colors';
 import { LANE_PX } from '../../art/perspective';
-import { airPipeline, drawPlain, mixAir } from '../../art/airPipeline';
+import { drawPlain, farAirPipeline, mixFarAir } from '../../art/airPipeline';
 import type { WorldLook } from '../../ultraquantum';
-import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, projectTile } from './projection';
+import { DRAW_DISTANCE_TILES, FARTHEST_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, projectTile } from './projection';
+import { eyeInView, heightInView, reliefInView } from './terrain/relief';
+import type { Relief } from './terrain/relief';
 
 // The parts of the overworld that are pictures and not geometry: the sky, the
 // landmarks beyond the last row of ground and the mist at their feet, and the
@@ -56,6 +59,7 @@ export function addPainting(scene: Phaser.Scene, key: string, w: number, h: numb
   return image;
 }
 
+const TILE_PX = TILE_SCALE * LANE_PX;
 const SKY_H = SKYLINE_Y + 12;
 
 export function addSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null) {
@@ -102,84 +106,136 @@ export interface HorizonView {
 }
 
 export interface Horizon {
+  // Where the mist on the skyline is drawn when it lies over the landmarks, as under
+  // Canvas, where they have no air of their own and it covers their feet.
+  mist: Phaser.GameObjects.Graphics | null;
   follow(view: HorizonView): void;
 }
 
 // A thing far away: its place on the map and its painting. Under WebGL the air
 // between it and the eye is mixed into its colours (art/airPipeline.ts), so it goes
-// into the distance as solid as it is; under Canvas it is thinned out instead.
+// into the distance as solid as it is, and what stands nearer hides it; under Canvas it
+// is thinned out instead.
 interface Far {
   // Rows from the entrance of this world, on through the pass into the next.
   row: (view: HorizonView) => number;
   lane: number;
-  tall: number;
+  wide: number;
   size: number;
   image: Phaser.GameObjects.Image;
+  // How high its foot lies, and in which land that is.
+  foot: number;
+  on: Relief | null;
 }
 
-// The land curves away past the last row of ground, so what stands beyond it
-// stands lower the farther off it is, and comes up over the skyline on the walk
-// toward it.
-const CURVE = 1 / 1900;
-const sunk = (depth: number) => (depth - DRAW_DISTANCE_TILES) ** 2 * CURVE;
-// A landmark is gone by the row where the ground begins. It has left the frame
-// by its side before (art/landmarks.ts), save in the widest worlds.
+// A landmark is gone by the row where the ground is drawn tile by tile. It has left
+// the frame by its side before (art/landmarks.ts), save in the widest worlds.
 const NEAREST = DRAW_DISTANCE_TILES;
-const FARTHEST = 150;
+// Over so many rows a landmark comes out of the air, from the farthest one on.
+const COMES_OVER = 35;
 
-// Leaves out what of an image lies under the skyline, where the land covers it. The
-// `sure` pixel is for the edge.
-function cutAtSkyline(image: Phaser.GameObjects.Image) {
-  const sure = 1;
-  const top = image.y - image.displayOriginY * image.scaleY;
-  image.setCrop(0, 0, image.width, Math.min(image.height, (SKYLINE_Y + sure - top) / image.scaleY));
+// How high the foot of a landmark lies, in tiles: at the lowest ground under it, so that
+// the land before it covers all of its lower edge.
+const FOOT_UNDER = 0.25;
+function footOf(f: Far, lane: number, ahead: number): number {
+  const on = reliefInView();
+  if (!on) return 0;
+  if (f.on === on) return f.foot;
+  f.on = on;
+  f.foot = Math.min(...[-0.5, -0.3, -0.1, 0.1, 0.3, 0.5].map((share) => heightInView(lane + share * f.wide, ahead))) - FOOT_UNDER;
+  return f.foot;
 }
 
-// How much of the air lies over something at a depth.
+// How much of the air lies over the top of something at a depth. The air is thickest on
+// the ground, so over its foot there is as much as over the land there (art/airPipeline.ts).
 const airAt = (depth: number) => 0.92 - 0.74 * Math.exp(-(depth - DRAW_DISTANCE_TILES) / 58);
 
 const landmarkKey = (world: number, look: WorldLook | null) => `landmark-${BIOMES[world]?.wallTheme}-${look?.tag ?? ''}`;
+
+// The lowest part of a landmark goes over into the land it stands on, so a range has no
+// edge at its foot.
+const FOOT_THINS = 0.3;
+function thinFoot(ctx: CanvasRenderingContext2D, foot: number, h: number) {
+  const thin = ctx.createLinearGradient(0, foot - h * FOOT_THINS, 0, foot);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) thin.addColorStop(t, `rgba(0,0,0,${t * t * (3 - 2 * t)})`);
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = thin;
+  ctx.fillRect(0, foot - h * FOOT_THINS, ctx.canvas.width, h * FOOT_THINS);
+  ctx.restore();
+}
+
+function landmarkTexture(scene: Phaser.Scene, world: number, look: WorldLook | null, theme: WallTheme, box: { w: number; h: number }, variant: number): string {
+  const key = `${landmarkKey(world, look)}${variant}`;
+  if (scene.textures.exists(key)) return key;
+  const [w, h] = [Math.ceil(box.w * LANDMARK_PX), Math.ceil(box.h * LANDMARK_PX)];
+  // Its foot lies on the lower edge of the picture, where its shader looks for it.
+  const room = 2 ** Math.ceil(Math.log2(h));
+  addPaintedTexture(
+    scene.textures,
+    key,
+    w,
+    room,
+    (ctx) => {
+      ctx.save();
+      ctx.translate(0, room - h);
+      paintLandmark(ctx, theme, variant);
+      ctx.restore();
+      look?.dressPicture(ctx, w, room);
+      thinFoot(ctx, room, h);
+    },
+    { mips: true }
+  ).add('box', 0, 0, room - h, w, h);
+  return key;
+}
+
+// Paints one of the landmarks that will be seen from a map of so many rows and is not
+// painted yet; true once there is none left (ultraquantum/ending.ts).
+export function paintLandmarkAhead(scene: Phaser.Scene, world: number, look: WorldLook | null, rows: number): boolean {
+  for (const w of [world, world + 1]) {
+    const theme = BIOMES[w]?.wallTheme;
+    const box = theme && landmarkBox(theme);
+    if (!box) continue;
+    const missing = landmarksOf(w, theme, gridW(), rows).find(({ variant }) => !scene.textures.exists(`${landmarkKey(w, look)}${variant}`));
+    if (!missing) continue;
+    landmarkTexture(scene, w, look, theme, box, missing.variant);
+    return false;
+  }
+  return true;
+}
 
 function addLandmarks(scene: Phaser.Scene, world: number, look: WorldLook | null, row: (rows: number) => Far['row']): Far[] {
   const theme = BIOMES[world]?.wallTheme;
   const box = theme && landmarkBox(theme);
   if (!box) return [];
-  const [w, h] = [Math.ceil(box.w * LANDMARK_PX), Math.ceil(box.h * LANDMARK_PX)];
-  const air = airPipeline(scene);
+  const air = farAirPipeline(scene);
   return landmarksOf(world, theme, gridW(), gridH()).map((at) => {
-    const key = `${landmarkKey(world, look)}${at.variant}`;
-    if (!scene.textures.exists(key))
-      addPaintedTexture(
-        scene.textures,
-        key,
-        w,
-        h,
-        (ctx) => {
-          paintLandmark(ctx, theme, at.variant);
-          look?.dressPicture(ctx, w, h);
-        },
-        { mips: true }
-      );
-    const image = scene.add.image(0, 0, key).setVisible(false);
+    const key = landmarkTexture(scene, world, look, theme, box, at.variant);
+    const image = scene.add.image(0, 0, key, 'box').setOrigin(0.5, 1).setVisible(false);
     if (air) image.setPipeline(air);
-    return { row: row(at.rows), lane: at.lane, tall: box.h, size: at.size / LANDMARK_PX, image: image.setOrigin(w / 2 / image.width, h / image.height) };
+    return { row: row(at.rows), lane: at.lane, wide: box.w * at.size, foot: 0, on: null, size: at.size / LANDMARK_PX, image };
   });
 }
 
-// The mist that lies where the land goes out of sight: soft banks, each one at
-// its own distance, so it slides against the land behind it as the player walks
-// and drifts a little by itself.
+// The mist that lies in the far country: soft banks, each one at its own place on the
+// map, so the player walks toward it as toward a hill, and it drifts a little by itself.
+// It comes out of the air at one end of MIST_ROWS and is gone at the other, where it
+// begins again.
 const MIST_KEY = 'horizon-mist';
+const MIST_FROM = 29;
+const MIST_ROWS = 64;
+const MIST_THINS = 14;
 const MIST_BANKS = [
-  { depth: 60, lane: -52, wide: 62, high: 6, drift: 0.55, alpha: 0.55 },
-  { depth: 60, lane: 40, wide: 70, high: 7, drift: 0.55, alpha: 0.5 },
-  { depth: 42, lane: -12, wide: 54, high: 3.6, drift: 0.8, alpha: 0.5 },
-  { depth: 42, lane: 58, wide: 46, high: 4, drift: 0.8, alpha: 0.55 },
-  { depth: 42, lane: -70, wide: 50, high: 4.4, drift: 0.8, alpha: 0.5 },
-  { depth: 31, lane: 18, wide: 44, high: 2.2, drift: 1.1, alpha: 0.42 },
-  { depth: 31, lane: -40, wide: 40, high: 2.6, drift: 1.1, alpha: 0.42 },
-  { depth: 31, lane: 66, wide: 38, high: 2.4, drift: 1.1, alpha: 0.42 },
+  { row: 2, lane: 18, wide: 44, high: 2.4, drift: 1.1, alpha: 0.42 },
+  { row: 9, lane: -60, wide: 48, high: 3, drift: 0.9, alpha: 0.46 },
+  { row: 17, lane: 62, wide: 46, high: 3.4, drift: 0.8, alpha: 0.5 },
+  { row: 25, lane: -18, wide: 54, high: 3.4, drift: 0.8, alpha: 0.46 },
+  { row: 33, lane: 34, wide: 58, high: 4, drift: 0.7, alpha: 0.5 },
+  { row: 41, lane: -74, wide: 58, high: 4.4, drift: 0.7, alpha: 0.5 },
+  { row: 49, lane: 84, wide: 62, high: 5, drift: 0.55, alpha: 0.5 },
+  { row: 57, lane: -36, wide: 66, high: 5, drift: 0.55, alpha: 0.5 },
 ];
+const wrap = (v: number, span: number) => ((v % span) + span) % span;
 
 function addMist(scene: Phaser.Scene) {
   if (!scene.textures.exists(MIST_KEY)) {
@@ -201,30 +257,29 @@ function addMist(scene: Phaser.Scene) {
     });
   }
   // How far a bank goes to one side before it comes back in on the other.
-  const span = 190;
-  const air = airPipeline(scene);
-  const banks = MIST_BANKS.map((b) => ({ ...b, image: scene.add.image(0, 0, MIST_KEY) }));
+  const span = 230;
+  const air = farAirPipeline(scene);
+  const banks = MIST_BANKS.map((b) => ({ ...b, image: scene.add.image(0, 0, MIST_KEY).setOrigin(0.5, 0.6) }));
   if (air) for (const b of banks) b.image.setPipeline(air);
   return (view: HorizonView) => {
     for (const b of banks) {
-      const at = b.lane + (b.drift * view.now) / 1000 - view.lane;
-      const lane = ((((at + span / 2) % span) + span) % span) - span / 2;
-      const { x, scale } = projectTile(lane, b.depth);
-      const tile = TILE_SCALE * LANE_PX * scale;
-      // It thins out before it changes sides.
-      const edge = Math.min(1, (span / 2 - Math.abs(lane)) / 12);
-      b.image.setPosition(x, SKYLINE_Y - 0.1 * b.high * tile).setDisplaySize(b.wide * tile, b.high * tile * 1.6);
-      if (air) mixAir(b.image, view.air, 1);
+      const lane = wrap(b.lane + (b.drift * view.now) / 1000 - view.lane + span / 2, span) - span / 2;
+      const rows = wrap(b.row - view.walked, MIST_ROWS);
+      const depth = MIST_FROM + rows;
+      const { x, y, scale } = projectTile(lane, depth);
+      const tile = TILE_PX * scale;
+      const thin = Math.min(1, (span / 2 - Math.abs(lane)) / 12, rows / MIST_THINS, (MIST_ROWS - rows) / MIST_THINS);
+      b.image.setPosition(x, y + eyeInView() * tile).setDisplaySize(b.wide * tile, b.high * tile * 1.6);
+      if (air) mixFarAir(b.image, view.air, 0.99, depth);
       else b.image.setTint(view.air);
-      b.image.setAlpha(b.alpha * edge);
-      cutAtSkyline(b.image);
+      b.image.setAlpha(b.alpha * thin);
     }
   };
 }
 
-// Everything past the last row of ground: this world's own landmarks and those
-// of the next one, each at its own place on the map, seen through the camera
-// that sees the ground. Nothing here follows the share of the route: the next
+// What stands in the country past the last row of ground: this world's own landmarks and
+// those of the next one, each at its own place on the map and on the height of the land
+// there, seen through the camera that sees the ground. Nothing here follows the share of the route: the next
 // world grows because the player comes closer to it.
 export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.GameObjects.Image | null, look: WorldLook | null): Horizon {
   // Those of the worlds left behind give their memory back.
@@ -235,32 +290,32 @@ export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.G
     ...addLandmarks(scene, world + 1, look, (rows) => (view) => view.left + rows),
     ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked),
   ];
-  const mist = addMist(scene);
-  const mixed = airPipeline(scene) !== null;
+  const banks = addMist(scene);
+  const mixed = farAirPipeline(scene) !== null;
+  const mist = mixed ? null : (look?.layer(scene) ?? addFastGraphics(scene));
   // The Canvas renderer paints a copy of a picture for every tint it is shown in,
   // so there the air changes in steps.
   const steps = scene.renderer.type === Phaser.WEBGL ? 0xffffff : 0xf8f8f8;
   return {
+    mist,
     follow(at) {
       const view = { ...at, air: at.air & steps };
       nextSky?.setAlpha(0.92 * ease(0.35, 1, view.ahead)).setVisible(view.ahead > 0.35);
       for (const f of lands) {
         const depth = f.row(view);
-        const near = depth > NEAREST && depth < FARTHEST;
-        const { x, scale } = projectTile(f.lane - view.lane, depth);
-        const tile = TILE_SCALE * LANE_PX * scale;
-        const k = tile * f.size;
-        const y = SKYLINE_Y + sunk(depth) * tile;
-        const seen = near && x + f.image.displayOriginX * k > 0 && x - f.image.displayOriginX * k < CANVAS_W && y - f.tall * LANDMARK_PX * k < SKYLINE_Y;
+        const lane = f.lane - view.lane;
+        const { x, y, scale } = projectTile(lane, depth);
+        const tile = TILE_PX * scale;
+        const half = 0.5 * f.wide * tile;
+        const seen = depth > NEAREST && depth < FARTHEST_TILES && x + half > 0 && x - half < CANVAS_W;
         f.image.setVisible(seen);
         if (!seen) continue;
-        const edge = Math.min(1, (depth - NEAREST) / 5, (FARTHEST - depth) / 25);
+        const edge = Math.min(1, (depth - NEAREST) / 5, (FARTHEST_TILES - depth) / COMES_OVER);
         const air = airAt(depth);
-        f.image.setPosition(x, y).setScale(k).setAlpha(mixed ? edge : edge * (1 - 0.8 * air));
-        if (mixed) mixAir(f.image, view.air, air);
-        cutAtSkyline(f.image);
+        f.image.setPosition(x, y - (footOf(f, lane, depth) - eyeInView()) * tile).setScale(tile * f.size).setAlpha(mixed ? edge : edge * (1 - 0.8 * air));
+        if (mixed) mixFarAir(f.image, view.air, air, depth);
       }
-      mist(view);
+      banks(view);
     },
   };
 }
@@ -268,9 +323,10 @@ export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.G
 // The corners of the frame a little darker than its middle. A small picture
 // for each tone, painted once and kept, since a world and its arena share it. It is
 // laid down in strips that leave the clear middle out: a layer over the whole frame
-// is one of the dearest things for the graphics card of a phone.
-const SHADE_FROM = CANVAS_H / 8 + 5;
-const SHADE_STRIPS = 10;
+// is one of the dearest things for the graphics card of a phone, so the clear middle
+// reaches past the top and the bottom of the frame.
+const SHADE_FROM = 0.8 * (CANVAS_W / 8);
+const SHADE_STRIPS = 6;
 export function addFrameShade(scene: Phaser.Scene, tone: number, strength = 1) {
   const key = `frame-shade-${tone.toString(16)}-${strength}`;
   if (!scene.textures.exists(key)) {
@@ -280,7 +336,7 @@ export function addFrameShade(scene: Phaser.Scene, tone: number, strength = 1) {
     addPaintedTexture(scene.textures, key, w, h, (ctx) => {
       const shade = ctx.createRadialGradient(w / 2, h * 0.52, SHADE_FROM, w / 2, h * 0.52, w * 0.62);
       shade.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      shade.addColorStop(0.6, `rgba(${r},${g},${b},${0.1 * strength})`);
+      shade.addColorStop(0.3, `rgba(${r},${g},${b},${0.08 * strength})`);
       shade.addColorStop(1, `rgba(${r},${g},${b},${0.42 * strength})`);
       ctx.fillStyle = shade;
       ctx.fillRect(0, 0, w, h);

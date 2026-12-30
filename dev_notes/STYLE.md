@@ -281,8 +281,8 @@ under one figure reads as floating even when neither is wrong on its own.
   lit corners and once along the diagonal (`waveFrame.ts`'s `SHEEN`). Both are light, so the edge
   stands out against the dark fill and over all ten worlds. Whose panel it is, its title and
   picture say in their own colour. Colour in a frame is kept for what is a signal and not a menu:
-  a rival's red (its gate, its banner), the erase confirmation, the nameplates, the turn row's
-  rings, and the guardians' rings in the Lab.
+  a rival's red (its gate, its banner), the erase confirmation, the nameplates and the turn row's
+  rings.
 - **Calm and excited.** A control at rest is calm: a rounded plate lit from above with a thin
   rim. Only what is chosen, or what a panel is there for, is excited and carries the wave. So
   the light always answers "where am I" or "what do I press", and a panel has at most one
@@ -389,34 +389,31 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   upward with its content. Every station is a plate with its own small motif inside its left
   edge (`HubScene.addStation`), not a crystal a player clicks. The door onward has a row of its
   own at the top and is the room's one primary button; Qumatex and the reference stations follow
-  in rows of `CONSOLE_COLUMNS` (4) equal cells. Qumatex and the door always exist. The door's
+  in rows of `CONSOLE_COLUMNS` (4) equal cells. Qumatex and the door always exist. The line under the
+  room's title says that the Decoherence spreads, and once the last rival of the epoch has fallen,
+  that it is stabilized and the worlds are open to walk again. The door's
   label names its destination (`data/materials.ts`'s
   `worldName()`, the same names Bloch's rows and each world's own entry banner use) rather than
-  its number: "Enter `<name>`" for
-  `HubScene.highestUnlockedWorld()` (walking `rivalDefeated` from world 1 until it finds one
-  not yet beaten) the first time that world is ever stepped into, or "Back to `<name>`" once it
-  is -- `HubScene.canResumeWorld()` is
+  its number: "Back to `<name>`" for the world the player left, with its map and place, however
+  far their progress has otherwise come, and "Enter `<name>`" only when there is nothing to resume,
+  for `HubScene.highestUnlockedWorld()` (walking `rivalDefeated` from world 1 until it finds one
+  not yet beaten) -- `HubScene.canResumeWorld()` is
   the single predicate both the label and the door's own click/Enter-key navigation read,
   checking that the world is in the persisted `visitedWorlds` *and* that the registry's own
   `mapState` (`OverworldScene`'s in-progress map/position snapshot, written by
   `saveMapState()`/`returnToHub()` -- see "Overworld path" below) still belongs to that exact
-  world, since `mapState` is registry-only and doesn't survive a page reload the way
+  world -- and in World 10 to the shape the player's form gives now (`OverworldScene.ts`'s
+  `mapFitsForm`) -- since `mapState` is registry-only and doesn't survive a page reload the way
   `visitedWorlds` does; sharing one predicate is what keeps the label and the actual
   resume-or-regenerate outcome from ever disagreeing. "Back to `<name>`" always resumes the
-  player's exact saved position in that world; "Enter `<name>`" always generates a fresh map. In
-  Superposition Mode the door always reads "Enter `<World 1's name>`" and always drops the player straight
-  into a fresh World 1, same as Story Mode's own first entry -- `canResumeWorld()` never
-  returns true in this mode, since the mode's own teleport-anywhere design (below) makes a
-  single "resume where I left off" door meaningless once Bloch's hub can jump to any visited
-  world instead. Pressing Enter while standing in the Lab is the reverse of `OverworldScene`'s
-  own Enter/H (which send the player *to* the Hub, saving `mapState` as they leave): it sends
-  the player back to exactly the world and position `mapState` holds (`HubScene.resumeWorld()`),
-  which is not necessarily the door station's own frontier-world target -- opening the Lab from
-  an earlier world (Bloch's teleport hub, or walking back through an earlier world's own door)
-  and pressing Enter again lands the player back in that same earlier world, not the door's
-  "Back to `<name>`." A no-op when there's nothing resumable (a fresh save with nothing in
-  progress yet has nothing to send Enter back to), and never fires while a Lab panel is open,
-  matching every station's own one-panel-at-a-time guard. From there the player can
+  player's exact saved position in that world; "Enter `<name>`" always generates a fresh map.
+  Superposition Mode resumes a map in progress in the same way, and only without one does its door
+  read "Enter `<World 1's name>`" and lead into a fresh World 1. Pressing Enter while standing in the Lab goes out by the door, to the same place under
+  the same label, with a world in progress or without one: a player who came in with Enter
+  leaves with it. It does nothing while a Lab panel is open, matching every station's own
+  one-panel-at-a-time guard. In both directions the key is read only after the press grace of a
+  new scene (CODEMAP.md's "The press grace"), so a double press goes through one door and not two.
+  From there the player can
   walk to World 2 to reach Bloch, or click Bloch's own avatar in the Lab once he's been met
   once -- either way, in Superposition Mode his teleport hub
   offers every built world immediately, with no separate warp/world-select panel, though
@@ -506,7 +503,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   opens with the Qumatuomi map (`art/qumatuomiMap.ts`) fixed at the top, rendered once showing all
   10 worlds regardless of which row is selected, with the previewed destination's own physics
   blurb/cost/status/confirm content stacked beneath it, in place of the crystal-render-plus-name
-  block a crystal-browsing panel's own detail pane opens with -- the map menu at World 10's cliff
+  block a crystal-browsing panel's own detail pane opens with -- the map menu at the end of World 10
   browses by *world* the same way, map included ("The map menu" below) -- and Tutorial browses by *topic*
   ("Full tutorial recap" below), the one user of this scaffolding whose detail pane is *only*
   text and has no commit button either: just the selected topic's own title and body, since
@@ -538,7 +535,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   every list+detail panel shares (left column `200`px wide, a divider, then the right column
   filling the rest). `renderListColumn` draws the left column exactly the way Qumatex's own
   left column above works (sample-row-measurement fit-per-page, `fitListLabel` ellipsis-trim,
-  chosen-plate highlight of the selected row, Prev/Next/Page-N/M once the list outgrows one page) --
+  chosen-plate highlight of the selected row, Prev/Next/Page-N/M once the list outgrows one page,
+  at one height on every page, so a short last page does not move the arrows from under the finger) --
   a caller passes its own item list, `idFor`/`labelFor`, which id is currently selected, and an
   `onSelect` callback; nothing about *committing* to a selection lives in this shared piece. The
   right/detail column is always a per-call-site render (`insertColumnDivider` just draws the
@@ -602,7 +600,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   `landauClassPreview`/`curieClassPreview` and `landauClassPage`/`curieClassPage`) browses the
   quasiparticle list under whichever of their two fixed moves is open: two moves is few enough
   that the moves themselves never paginate, while the classes under one of them do at the larger
-  text-size presets; see their own entries below for their layout and its own
+  text-size presets, opening on the page that holds the chosen one (`PAGE_OF_SELECTED`); see their
+  own entries below for their layout and its own
   "Retune"/per-class-unlock buttons.
 - **Tutorial** (`scenes/panels/hubStations.ts`'s `showTutorialTopics`,
   `LIST_DETAIL_PANEL_W` wide) is a list+detail panel ("List+detail panels" below) over
@@ -610,11 +609,10 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   browsed panel uses, just with no crystal/move art to preview. The left column names each topic
   the save has reached (its own short `listLabel` where a topic has one, its full `title`
   otherwise), paginated once the set outgrows one page; the right column shows the selected
-  topic's full title and body, fitted with `ui/text.ts`'s `fitProseToBudget`. That pane has no
-  continue button of its own -- the panel's only button is the list column's shared "Close" --
-  so a long topic is fitted by shrinking in place (floor `9`px) rather than continued on a
-  second screen, and its budget reserves only the 14px gap, the panel's bottom pad and a 16px
-  margin, since the "Close" button sits in the left column, not under this one. Every
+  topic's full title and body. The body stands at `12 * min(fontScale, 1.5)`px and never shrinks:
+  a topic longer than the pane goes on over further pages, broken between sentences
+  (`ui/text.ts`'s `pagesOfSentences`), with the same two arrows and page number as a list
+  (`listDetail.ts`'s `addPageTurns`) at the foot of the pane. Every
   listed topic is visible up front rather than reachable only by paging through the rest, and
   the list grows as the playthrough does -- Story Mode lists only discovered topics, in the
   order the game reveals them, so the panel is three rows tall on a fresh save and fills out
@@ -632,7 +630,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   from the grid it is about to draw. Each of the 10 worlds has its own map *shape*
   (`world/mapgen.ts` dispatching to
   `world/generators/world1.ts` .. `world10.ts`, see CODEMAP.md), with one motif that is its physics and outlines that wind like natural
-  ones, except in the Stone Lattice, which is straight and periodic. Every shape still
+  ones in every world. In the Stone Lattice only the palms are periodic. Every shape still
   obeys the same two rules regardless: no walkable segment is ever narrower than 2 tiles (so
   a wild-encounter tile spawned on the path can never fully block it), and the world's
   guardian tile (`mid`) is a forced, verified articulation point -- every route from the
@@ -858,10 +856,16 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     seam.
   - **The ground plane always reaches the skyline** (`dev_notes/WORLDS.md` §4 is the spec).
     Terrain is repeated in depth past the grid's far edge the same way it is repeated sideways
-    past the left and right edges, so a world never visibly terminates. The repetition stops at
-    the end of the draw distance, where the air has nearly all of it, and it stops on any
-    row whose projected thickness has fallen under a pixel, since such rows only alias and crawl
-    as the camera moves. Past it stand mist and landmarks ("The horizon" below).
+    past the left and right edges, so a world never visibly terminates. Row by row, with all that
+    stands on them, it is drawn 24 tiles far (`KEPT_TILES`). Past that the same land goes on as
+    one surface of larger pieces, with its hills, its road and its colours, out to where the air has
+    all of it, and mist and landmarks stand on it ("The horizon" below). On the level land of the
+    Canvas renderer that far country is plain ground going into the air, and the mist on the skyline lies over
+    the feet of the landmarks.
+  - **What stands on the land comes out of the air.** Trees, rubble and grass are not there on the
+    farthest row and are whole three rows nearer (`SEEN_TILES`). So do lava, water channels and
+    every other mark on the ground, so none of them ends in a line. The hill they stand on is
+    seen long before them. No object and no hill ever grows up out of flat ground.
   - **The ground reaches both frame edges at every depth.** How wide the ground has to be
     painted depends on how far away it is: the projection shrinks a tile-width toward the
     vanishing point, so a lane window that fills the frame up close covers a narrowing wedge in
@@ -946,7 +950,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   up against this corner's overflow risk. While a panel is open none of this is on screen,
   except the counter over a guardian's panel ("Behind an open panel" below).
 - **The frame** has one still touch over the world and under the HUD: its corners are a little
-  darker than its middle, in a dark tone of the sky (`scenes/overworld/farLand.ts`).
+  darker than its middle, in a dark tone of the sky (`scenes/overworld/farLand.ts`). The middle is clear from the
+  top to the bottom of the frame, since the area that is painted over is what the shade costs.
 - **The air is clear.** Nothing floats in front of a world or an arena, no dust, rain, snow or
   sparks: small points over the picture read as dust on the screen or as pickups. What moves
   belongs to the sky, the land or a crystal.
@@ -955,8 +960,9 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   an explicit world change that's genuinely new ground -- Bloch's teleport, a backward pass, a
   debug warp, the Hub door/Lab Enter-key into a world never yet visited, or (World 10 only)
   transmuting/fusing into a new form -- while standing there, or in the Lab with a World 10 map
-  in progress, in which case the trip back out lays out the new shape -- since World 10's shape
-  is keyed off the player's own current type. A round trip through a battle, or leaving to the Hub and
+  in progress, in which case the trip back out lays out the new shape if the form gives
+  another one -- since World 10's shape is keyed off the player's own current type. A round trip
+  through a battle, or leaving to the Hub and
   coming back (Enter from the world, the Hub door, or the Lab's own Enter key), instead
   restores the exact same layout and player position (`OverworldScene.saveMapState`/
   `restoreMap`) -- every path back to the Hub goes through `OverworldScene.returnToHub()`,
@@ -985,7 +991,7 @@ anything else.
 
 **The naming law.** No name promises anything the texture doesn't show. Every world name is a
 physics word plus a terrain word and both halves must be visible on screen. Two corollaries:
-**no physicists** (the guardians are the people, and the only human presence in the game) and
+**no physicists** (only the guardians carry the name of a person) and
 **no quasiparticles** (those are the moves and the creatures, with their own namespace). Both
 push names away from proper nouns, which cannot be drawn, and toward phenomena, which can. The
 vocabulary stays short and plain: the rule polices obscurity, not intensity.
@@ -996,6 +1002,7 @@ firelight, the network's glow. World 7's sun hangs low and is the last one: Worl
 after it, and **from World 9 on every light is emitted by the world itself**, never received from
 above, starlight excepted. World 6 is the first night. This costs nothing but palette
 discipline and it is the premise made visible, so it is not negotiable for atmosphere's sake.
+No text for a player says the rule (WORLDS.md, "The light rule").
 
 **The two escalation spines.** Both must be legible in a screenshot cropped to the player's
 feet. What the impassable terrain *is*, from "you just wouldn't walk there" to "it would kill
@@ -1063,13 +1070,23 @@ path is what keeps a bulk from ever reading as walkable ground.
 because it is there, and the walk brings it nearer. Nothing on the skyline grows, moves or
 fades as a function of the route, except the air and the sky, which have no place.
 
-**Land ends and sky begins on the skyline**, `SKYLINE_Y` in `scenes/overworld/projection.ts`,
-a bit under a third of the way down. The projection's own horizon, where its rows converge, lies higher
-(`HORIZON_Y`), so the last row of ground reaches the skyline with a little thickness left and
-no row is ever a hairline. The camera looks *down* onto the ground, which owns the rest of
-the frame, and the sky is the strip above. A hill in the distance may stand over the skyline.
+**One camera sees all of it.** A thing has one place and one height, and the projection alone moves
+it on the screen (`dev_notes/WORLDS.md` §4, "Nothing comes up out of the ground"). Walking toward it,
+its foot goes down the frame and outward. Do not lower what is far, do not ease a height in with the distance,
+and do not hold anything at a fixed row of the screen. The component test `overworld: far things on a
+forward walk` measures this.
 
-From the back to the front stand the sky, the landmarks, the banks of mist and the land.
+**A foot is as far in the air as its ground.** The top of a mountain may stand clear, and down to its foot it goes
+over into the air that lies on the land there, or it would hang over nothing.
+
+**Land ends and sky begins on the skyline**, `SKYLINE_Y` in `scenes/overworld/projection.ts`,
+a quarter of the way down: the row in which level ground is `FARTHEST_TILES` (150) away. The
+projection's own horizon, where its rows converge, lies nine pixels higher (`HORIZON_Y`). The camera looks
+*down* onto the ground, which owns the rest of the frame, and the sky is the strip above. A hill in the
+distance may stand over the skyline.
+
+The sky is behind everything. The land, the landmarks and the banks of mist stand in front of it, each
+before what is farther away than itself, so a near hill hides the foot of a mountain.
 
 - **The sky** runs from the world's own zenith to a foot colour on the skyline, with what lights
   it: a sun with its glow, clouds lit from the sun's side, a storm deck, an overcast, an aurora,
@@ -1083,12 +1100,13 @@ From the back to the front stand the sky, the landmarks, the banks of mist and t
   hills with spruce on their backs, burning ridges and volcanoes, the network grown up into the
   air. Each is a painting of one object standing on its foot, and there are four variants of
   each. They stand beside the road at places counted from their world's entrance, in this
-  world and past its pass in the next, and are drawn where the camera's projection puts them.
-  The land curves away, so what is far stands lower behind the skyline and comes up on the walk.
-  The colour of the air is mixed into each, more of it the farther off it is.
-- **The mist** is eight soft banks at three distances, which slide against the landmarks behind
-  them and drift a little by themselves. The feet of the landmarks stand in it, so nothing is
-  seen to float or to be cut off.
+  world and past its pass in the next, and are drawn where the camera's projection puts them,
+  with their foot on the land at that place. The lowest part of the painting goes over into the
+  land, so no foot is a line. The colour of the air is mixed into each, more of it the farther off
+  it is, and it comes out of the air over the farthest 35 rows.
+- **The mist** is eight soft banks that lie at places on the land, so the walk brings them nearer, and they
+  drift a little by themselves. Each thins out before the walk reaches it and begins again far away, out
+  of the air.
 
 **Sky, mist and ground are one atmosphere**, and the skyline is a location inside it rather
 than a boundary between two pictures. The foot of the sky, the mist that stands on the skyline, the
@@ -1166,77 +1184,63 @@ no interactivity of its own. Two panels put this build on screen as something to
 attaching its own `setInteractive`/`pointerdown` handling to the returned markers and reading back
 the module's actual rendered `width`/`height` (uniform scale-to-fit can make either one smaller
 than the caller's requested budget) for its own layout math: Bloch's ("Bloch in the overworld"
-below) and the map menu opened from World 10's cliff ("The map menu" below).
+below) and the map menu opened at the end of World 10 ("The map menu" below).
 
-### The Qumatuomi map below (World 10's cliff)
+### The open place at the end of World 10
 
-The same land, as a thing lying in the world rather than in a panel. World 10's road ends at
-a cliff once The Adapted falls, and what lies below the edge is *every* world at
-once, seen from above — precisely the view a trained model has of its training
-data.
+Once The Adapted falls, the pass of World 10 leads into one round clearing with the same land lying in
+it: every world at once, seen from above. It is walked around, and it is the floor of the world and a dark
+pool in it, so nothing here stands higher than the player.
 
-- **A slab on a plane far below, never an image on the screen.** The land stands on
-  a horizontal plane `OVERLOOK_DROP_TILES` below the ground, and every row of it is
-  projected through the world's own camera (`projectBelow` in
-  `scenes/overworld/projection.ts`), so its far coast is narrower than its near
-  one. Its near coast lies `OVERLOOK_NEAR_TILES` past the lip and it is centred on
-  the goal column's own lane, at `OVERLOOK_TILES_PER_NATIVE` tiles of ground per
-  native map px (all three in `scenes/overworld/sky.ts`).
-- **The cliff is in front of it.** It is painted in a layer of its own under the
-  terrain, so the ground the player stands on covers whatever of it the ground is
-  in front of. Because it lies far below rather than further along the road, it
-  moves against the lip as the camera moves and far more slowly than the lip does:
-  hidden from back along the road, rising over the lip on the walk up, whole only
-  from the edge, with a strip of the plane left between its near coast and the
-  rock. Walking along the edge slides it as far as something at that distance
-  slides, and standing still leaves it still.
-- **It has a side and it stands on something.** The coast drops to the plane down a
-  wall (`OVERLOOK_RELIEF` native px, the land's own colour in shade), and the land's
-  light lies in the plane under every stretch of coast, brightest against the foot
-  of the wall and gone a few native px out. Without the wall it is a shape printed
-  on the floor; without the glow the wall ends in nothing and the land hangs.
-- **The plane has a floor.** It runs from the fog colour at the horizon to something
-  much deeper under the cliff, and carries a faint graticule: parallels and
-  meridians `OVERLOOK_GRID_TILES` apart, counted from the land's own near coast and
-  axis so the land sits on the grid. Lines that converge on the vanishing point and
-  close up toward the horizon are what say the plane is a floor and how far down
-  it is; a plane of one flat colour has no distance in it. Parallels fade out as
-  they close up rather than merging into a tone.
-- **The same land as the panel build.** The same coast with its small jags left out, the
-  panel's own painting averaged into cells of `2` native px (`countryRuns`), and the same
-  landmarks, so the country below is recognisably the
-  map Bloch's panel shows. Recognition is what the view is for: the land lies
-  close under the edge, where the view of it is steepest, and is sized so the
-  perspective narrows its far coast without flattening the coastline out of
-  recognition. Every colour is lifted toward the record's own light, the
-  landmarks included. Islands too small to have a top from that height are left out
-  (`SKERRY_LEAST`).
-- **The haze is by distance.** Every colour on the land is carried into the live
-  fog target by how far away its row lies, the far coast most and the near one
-  almost not at all, and the atmosphere pass that closes the terrain layer washes
-  the plane and the land together. An edge as crisp at the back as at the front
-  is a decal.
-- **Self-luminous**, per the light rule: the record glows, nothing shines on it.
-  The land casts no shadow and takes none except the dark under the lip, which is
-  the cliff's own shade over whatever is nearest its foot.
-- **Still.** Nothing on the land moves. It is redrawn only when the camera has.
-- **No markers and no labels on the land.** Those belong to the panel build. What
-  the player can do with the land is offered at the edge, the way a landmark offers
-  itself: the pass prompt appears there, and from there the land itself takes a
-  click or a tap (hand cursor over it, hit-tested against the hull of its coast as
-  far as the cliff leaves it in view). From further back it is scenery.
-- **The gap must actually be empty.** Past a cliff there is no repeated road and
-  no repeated surround — the terrain sweep draws nothing there, which is what
-  leaves room for the drop and the land below to be seen at all.
-- **The route trace** is a dim luminous line through the worlds the player has
-  actually walked, in the order they walked them, well under the coastline in
-  strength so it reads as a mark left on the land rather than a line charted over
-  it. Its width and the coastline's are in native map px, so both thin as the land
-  recedes. No marker sits at either end.
+- **The clearing** reaches 10 tiles to each side (less at Nano size) and 8 forward and back, in a soft
+  square. The pool in the middle reaches 6 and 4. The way round it is two tiles wide at the least. The
+  floor is the world's own pale floor and stays flat.
+- **The map** is the painted country as a cut plate (`paintQumatuomiSlab`), the same painting as the panel
+  build: a blue glow in the dark, a side, the ten kinds of ground, the lit coast. It is one picture laid on
+  the ground in the perspective of the camera (`art/groundPicture.ts`), about eleven tiles wide. No fog
+  lies on it, since it glows by itself.
+- **No markers and no labels on it.** Those belong to the panel build. What the player can do with it is
+  offered beside it, by the prompt and by a click or a tap on the map itself.
+- **The route of the player** is a thin warm white line on it, from world to world in the order they were walked,
+  painted into the picture (`paintRoute`).
+- **No line goes to the map**, a ruling of the owner, and so none crosses the ground one walks on.
+- **Ten nodes stand round the clearing**, one for each world, just outside its edge at fixed angles
+  (`ANGLE`). The two roads stay free: where the pass lies to the side, a node that would stand on its road moves along
+  the clearing beside it (`nodeAngles`). A node is a soft sphere
+  in the colour of its guardian's label with a wide glow, 0.78 of a tile across, and two small flat nodes
+  of the network behind it.
+- **Links join the nodes with each other outside the clearing**, down each side from the far road to the near one, with a
+  small flat node halfway, further out so that it is seen from inside. A link is 0.08 of a tile wide, goes from
+  the colour of one node to that of the other, and lies in a soft violet shade for the bright land. What
+  the clearing hides of it is not drawn.
+- **One light runs on each link**, a small white core in a glow, to the next node and back in 5.2 s with a
+  rest at both ends. The next link begins when it arrives, so a signal passes along the nodes, and each is brighter
+  for half a second. There are never more than eight lights moving, and nothing floats in the air.
+- **The world of a golem that stands is quiet**: its colour is pulled 65% to a blue grey, at a third of
+  the strength, and no light runs on its links.
+- **It comes out of the air between 26 and 13 tiles ahead** of the player, and between 44 and 24 in the picture of
+  a fight, which is seen from further back.
+- **Behind it is only the dark.** Three rows past the clearing the land breaks off, and past it one
+  blend runs from the colour of the air at the horizon down to near black (`sky.ts`'s `drawOverlook`).
+  Past the edge there is no repeated road, no surround and no country.
 
-### The map menu (World 10's cliff)
+**On the ultraquantum road** the place is the same, on the bright ground of that road.
 
-What the land opens (`scenes/panels/overlook.ts`): a list+detail panel in Bloch's
+- **The pool is a deep night**, violet blue over its whole width, since the glowing country would be lost on a pale
+  ground. The country has the look of the ultraquantum map.
+- **The land runs on behind it**, bright and without a road in the first two quantum epochs.
+- **The Ultralab stands far behind it** from the second quantum epoch on (`ultraquantum/farHouse.ts`). It is the
+  outside of the house itself in one small picture, with white light in its door. In the second it
+  stands 118 rows behind the map and the air covers 62% of its top, so it is about 190 pixels wide with its wings and is found at the
+  second look. In the third it stands 62 rows behind the map with 20% of air. It grows as the player walks
+  toward it, and the hills hide its foot. A fight before the pass has it in its picture too.
+  Under Canvas the land is drawn only as far as the near rows, so the road ends before the house there.
+- **The road to it** is three tiles wide, the ordinary floor with nothing on it.
+- **Nothing covers the view.** The line of the far edge is shown before the pass and goes with the first step into it.
+
+### The map menu (the end of World 10)
+
+What the map opens (`scenes/panels/overlook.ts`): a list+detail panel in Bloch's
 layout. A gold title and one
 muted line stand where a guardian's avatar and quote would; the left column lists
 the ten worlds, with a world whose rival still stands dimmed; the right column is the
@@ -1248,6 +1252,10 @@ of 3"), in the panel's gold rather than a world's pale blue, since it is not a p
 selected, it rings no marker, and the right column carries the same three things in
 the same positions -- the epoch in gold where a rival's name would be, one status
 sentence, and a "Begin Epoch N" button present only once all ten rivals have fallen.
+At the map of ultraquantum World 10 the same panel is titled "The worlds of this quantum epoch" and has the
+ultraquantum look of the country. Its first row is
+"Epoch N of 3", which the detail beside it names in full, selected when it opens while there is a next one, and the button there reads "Begin
+quantum epoch N" or "Go to quantum epoch N".
 Out in the worlds the same words sit under the world label in the top-left corner once
 a second epoch is unlocked: one line, in the gold of the qumatessence counter under
 it, two sizes under the label (12 against 16), on the label's own translucent backing.
@@ -1298,8 +1306,8 @@ strange links in World 8, drifting cloud occluding part of the pattern in World
 
 `dev_notes/WORLDS.md` §4's "The Lab" is the spec. The Lab is not a location — it
 is reachable from every world and returns the player exactly where they left —
-so it is a functional hub, not a diorama, and it carries **two signals and no
-more**:
+so it is a functional hub, not a diorama, and it carries **two signals for the
+eye and no more**. The third one in `WORLDS.md` is for the ear and is not built yet:
 
 - **Its door is the aperture grammar unbound.** Out in the worlds an opening
   can only ever show the one fixed neighbour; the Lab's shows wherever the
@@ -1325,9 +1333,9 @@ station motifs are deliberately not tunnels with a visible far end.
 
 ## Qumatessence pickups (`art/tokens.ts`, `data/tokens.ts`)
 
-- Placed by `world/generators/shared.ts`'s `scatterTokens`, which prefers dead-end tiles
-  (degree 1 in the walkable graph) and falls back to any other tile on the route for a world
-  whose shape has too few of them -- the same rule "Overworld path" above states. Both cases
+- Placed by `world/generators/shared.ts`'s `scatterTokens`, which prefers ground that is a
+  detour and falls back to any other tile on the route for a world
+  whose shape has too little of it -- the same rule "Overworld path" above states. Both cases
   draw only from ground connected to the entry point (`reachableGround`), so a pickup is
   never left on a branch the guardian's chokepoint cut off from the route.
 - Drawn as what it is, a small quantum cloud (`makeToken()`): a bright core and a ring around it
@@ -1336,7 +1344,8 @@ station motifs are deliberately not tunnels with a visible far end.
   painted pictures, so nothing is redrawn while it moves. It has no edges and no facets, so a
   pickup is never mistaken for a crystal.
 - The same cloud is the icon of qumatessence where a number stands for it: the counter, and the price
-  that opens the line above a guardian's confirm button (`ui/qumatessence.ts`). A quantity inside
+  that opens the line above a guardian's confirm button (`ui/qumatessence.ts`), always just before
+  the first word, however the line wraps. A quantity inside
   a sentence is written in words. In the icon the light passes through all ten colours of
   the ladder one after another, since a balance is made of every tier. A pickup keeps the one
   colour that says what it is worth.
@@ -1442,7 +1451,8 @@ station motifs are deliberately not tunnels with a visible far end.
     which repeat the cell the sheet is cut to and claim no more than that -- cut to a triangular
     (Monolayer NiI₂) or four-sided (1T′ WTe₂, the HgTe/CdTe quantum well) in-plane cell.
     All three are one plate: a twisted or moiré-stacked compound is a hybrid, and draws as
-    its two parents fused rather than as a habit of its own.
+    its two parents fused rather than as a habit of its own, except for the super-moiré graphene of
+    the Ultraquantum edition, a wild crystal drawn as one triangular sheet (DESIGN.md §3).
 - Both `TYPE_LOOK` and `data/materials.ts`'s `crystal()` `variantOverride` param set the
   habit, and neither is a shortcut for the other: `TYPE_LOOK` states the structure the type's
   members typically share (`cubic` for metal/insulator, `octahedral` for semiconductor,
@@ -1541,7 +1551,7 @@ station motifs are deliberately not tunnels with a visible far end.
   It appears and goes with the panel, without a fade of its own, because one panel closing is
   as often another opening in the same frame. The title screen's erase-save confirm takes the
   same layer at depth `199`, under its own `200`. The one panel that takes none is the finale
-  at World 10's cliff: its words are about the worlds lying below, so they stay lit behind it
+  at the end of World 10: its words are about the map it is read at, so that stays lit behind it
   (`keepWorldLit`); the map menu it leads to covers the canvas and takes the layer again.
 - The HUD is off while a panel is up. In the overworld that is the world's name, the epoch
   line under it and the Lab hint in the bottom-right corner (the pass and guardian prompts and
@@ -1564,7 +1574,8 @@ station motifs are deliberately not tunnels with a visible far end.
   background, never within `4` px of its text, its buttons or its art). A long opening line at a
   large text size takes that spot, and then the counter goes to a corner of the canvas on an
   opaque plate (`RIDER_PLATE`), so a panel's border or a dimmed label under it does not read
-  through the digits: the top-right corner first, then the bottom-right, then the
+  through the digits: the top-right corner first, `64` px further in on a phone or a tablet with
+  the full screen button, then the bottom-right, then the
   bottom-left, at its own `8` px margin from the canvas floor, or flush against the floor under a
   panel tall enough to need those pixels. The top left, its home, is where a guardian's portrait
   stands. On a panel it is the icon and the number alone, since the prices beside it say what it
@@ -1658,7 +1669,9 @@ station motifs are deliberately not tunnels with a visible far end.
   X", "Tap here" with the walking arrows up), and Space or a click on the plate opens that
   guardian's own panel. Neither plate ever covers the player's own crystal: it lies centred
   under the crystal where it fits there, and to the right of it where the text size, a long name
-  or a finger-sized plate makes it too tall (`OverworldScene.showPrompt`). Its own object
+  or a finger-sized plate makes it too tall (`OverworldScene.showPrompt`). A single word longer
+  than the room beside the crystal takes the whole offer down in size, never below `NOTE_PX`. Its
+  own object
   (`OverworldScene.guardianPrompt`), so each offer owns
   its text, its hit area and its visibility; a pass offer wins if both are ever live at once.
   Only *after* the guardian has been met: the first meeting is the walk onto their row, which
@@ -1759,8 +1772,12 @@ station motifs are deliberately not tunnels with a visible far end.
     the open heading's entries go through `renderListColumn`'s pagination. A heading paginated as
     an item would land on page 2 at the largest text-size preset, where a page holds three or four
     rows, and the way to the other category would be a page flip away with nothing on screen
-    saying so. An open list is told how much room a heading below it still needs
-    (`reserveBelow`), and a heading longer than the column is ellipsis-trimmed to it the same way
+    saying so. An open list is told how much room all the headings below it still
+    need (`reserveBelow`; the Ultraquantum edition puts a third one there), and where three headings
+    fill the
+    column at the largest text under a finger, the gap over the button at its foot closes, so the
+    frame stays on the screen (`renderListColumnFooter`). A heading longer
+    than the column is ellipsis-trimmed to it the same way
     a row's own label is.
   - **Moves**: the entries name every *ordinary attack* (`data/materials.ts`'s
     `ORDINARY_MOVE_IDS`) the player's *current crystal form* can physically carry
@@ -1789,7 +1806,7 @@ station motifs are deliberately not tunnels with a visible far end.
     `STAT_LABELS`), no value or cost suffix, and clicking a row only *previews* it
     (`scene.noetherStatPreview`). A stat has no art to open its detail pane
     with, so the pane leads with the stat's own name (bold, capped at the shared
-    `DETAIL_NAME_CAP`), then a one-line effect gloss in gold ("Raises your crit chance.",
+    `DETAIL_NAME_CAP`), then a one-line effect gloss in gold ("Higher deals more damage.",
     "Higher goes first each round.", "Higher takes less damage."), then **what the stat
     actually is in physics** (`data/statLore.ts`'s `statLoreFor`: the `STAT_LORE_BRIEF`
     paragraph while the Settings station's Text Length row is on Brief, the full `STAT_LORE`
@@ -1848,13 +1865,17 @@ station motifs are deliberately not tunnels with a visible far end.
   whichever world is currently previewed -- a physics blurb (`data/worldFlavor.ts`'s
   `worldFlavorFor`: `WORLD_FLAVOR_BRIEF` while the Settings station's Text Length row is on
   Brief, the full `WORLD_FLAVOR` on Detailed, in the same epic-plus-physics voice every
-  guardian's own intro quote uses, shrinking in whole-px steps down to floor `9` the same way Majorana's own hybrid-fusion-lore
-  description does if a long entry would otherwise overflow), then a status line, then (unless the
+  guardian's own intro quote uses, shrinking in whole-px steps down to floor `9` if a long entry
+  would otherwise overflow; on a handheld the blurb is the Brief one at both lengths and keeps
+  `NOTE_PX`, and the map gives way instead, at one height for all ten worlds, taken from the longest
+  of their blurbs, which leaves it large enough for a finger to tell two marks apart), then a
+  status line, then (unless the
   previewed world is either the one the player is already standing in or one not yet discovered,
   see below) a confirm button reading
   `Travel to <name>` (dimmed if unaffordable while the destination is not yet in registry/save
   `blochUnlockedWorlds`; the status line above it carries the 15-qumatessence price, and one
-  already in that list travels for free) -- the same crystal-render-then-name-then-status-then-button shape
+  already in that list travels for free, and on the tab of an epoch other than the present one the
+  line names that epoch too) -- the same crystal-render-then-name-then-status-then-button shape
   every other list+detail detail pane uses, just with the fixed map standing in for the crystal
   render. Clicking either input (a table row or a map marker) only *previews*
   that world (`blochPreview`, "List+detail panels" above) -- highlighting the row on the chosen plate
@@ -1864,17 +1885,17 @@ station motifs are deliberately not tunnels with a visible far end.
   actually checks/spends the cost, adds the world to `blochUnlockedWorlds`, and teleports
   (`advanceToWorld`, no battle). Previewing the world currently stood in (`scene.world`; never
   triggers on `HubScene`, whose `world` is always `0`) still shows that world's own blurb, with a
-  status line naming it directly ("You are standing in World N -- `<name>`.") instead of a
+  status line naming it directly ("You are standing in World N, `<name>`.") instead of a
   button; previewing an undiscovered `???` world shows a short fixed line in place of its blurb
-  ("Mist covers this land -- you have not walked it yet.") and, in place of its status, Bloch
-  saying why there's no button ("You have never walked this land -- I cannot fold you where you
+  ("Mist covers this land. You have not walked it yet.") and, in place of its status, Bloch
+  saying why there's no button ("You have never walked this land. I cannot fold you where you
   have not been."). Superposition Mode's own
   `BUILT_WORLDS`-as-discovered special case (the persisted `visitedWorlds` list only gets
   pre-seeded with every built world on world entry, not on opening the Lab, so a fresh
   Superposition save still needs every world to read as discovered immediately) means no row ever
   shows `???` there, and every destination reads as already unlocked, so a fresh Superposition
-  save can still teleport anywhere with zero qumatessence -- Bloch's hub is the *sole* way to move
-  between worlds in that mode (there is no separate warp panel).
+  save can still teleport anywhere with zero qumatessence -- a price would close what the mode
+  opens, and the passes lead only one world further at a time.
 
 ## Dresselhaus in the overworld (`OverworldScene.showDresselhausPanel`)
 
@@ -1898,7 +1919,7 @@ station motifs are deliberately not tunnels with a visible far end.
   own crystal render, name, and a status line ("This is your current form" for whichever
   crystal the player is already wearing, "Your starting form, always free to become" for
   Silicon, "Already unlocked, free to become" for one already
-  paid for, or "Costs 25 qumatessence to unlock (one-time; free after)" otherwise), plus a
+  paid for, or "Costs 25 qumatessence to unlock (one-time, free after)" otherwise), plus a
   "Become `<name>`" confirm button (hidden for the current form) that's the one action
   actually checking/spending the cost, adding the crystal to `registry`/save
   `dresselhausUnlockedCrystals` if it wasn't already there, and transmuting
@@ -2040,7 +2061,7 @@ station motifs are deliberately not tunnels with a visible far end.
   whole-px steps floor `9` the same way Qumatex's own blurb does if a long entry risks pushing
   the footer off the canvas); and finally a cost/status line and confirm button. Each result is
   its own one-time unlock: a result not yet in `registry`/save `majoranaUnlockedResults` shows
-  "Costs 400 qumatessence to unlock (one-time; free after)." with a "Fuse" confirm button, dimmed
+  "Costs 400 qumatessence to unlock (one-time, free after)." with a "Fuse" confirm button, dimmed
   if unaffordable; an already-unlocked result shows "Already unlocked, free to fuse." with the
   same "Fuse" button, undimmed; and the hybrid the player already is shows "This is your current
   form." with no button, the same as Dresselhaus's pane. Confirming is the
@@ -2050,8 +2071,8 @@ station motifs are deliberately not tunnels with a visible far end.
   the same way Dresselhaus's transmutation does -- no memory of earlier fusions to instantly
   re-become one, every visit starts the browse fresh. The left column paginates once the
   reachable-result list is longer than one page. Empty state (no reachable result at all,
-  rendered as plain centered text with no columns): "None of the crystals you've defeated pair
-  into a known hybrid recipe yet -- Majorana only knows specific real pairings (e.g. Aluminum +
+  rendered as plain centered text with no columns): "None of the materials you've defeated pair
+  into a known hybrid recipe yet. Majorana only knows specific real pairings (e.g. Aluminum +
   Indium Arsenide, or two Graphenes together)." Superposition Mode treats every result as
   already unlocked.
 
@@ -2081,12 +2102,12 @@ station motifs are deliberately not tunnels with a visible far end.
   That second step asks "Learn which move from `<host>`?" over the host's moves the player has
   not learned; each of these rows is priced by
   whether the *host* is unlocked, not the move: while `<host>` isn't yet in `registry`/save
-  `andersonUnlockedHosts`, every one of them reads `<move name> (Pwr N): 35
+  `andersonUnlockedHosts`, every one of them reads `<move name> (Pwr N), 35
   qumatessence`, dimmed if unaffordable; picking one while affordable deducts the cost,
   adds the host's name to the list, and learns that move in the same click. Once a host is
   unlocked, its rows drop the cost suffix -- `<move name> (Pwr N)` -- and learning any of its
   moves (now or later) is free. Under them comes one row that teaches nothing and is always
-  free, "Dope in `<host>` (free): opens `<learned moves>`", never dimmed, naming the moves the
+  free, "Dope in `<host>` (free), opens `<learned moves>`", never dimmed, naming the moves the
   player already knows that the impurity makes usable; with no move left to learn it is the only
   row and the question reads "Dope in `<host>`?". A "Never mind" (to back out to the first step)
   shares one row
@@ -2119,8 +2140,8 @@ station motifs are deliberately not tunnels with a visible far end.
   prefix -- the prefix is the same
   word on every row once a save is well leveled, and it alone fills the column at the largest
   text-size preset. Selecting a row previews that move in the right pane at the tier it is
-  currently *carried* at, over a status line reading `Level to "<next tier>": <N> questions in
-  a row, <cost> qumatessence paid whether it lands or not` and a confirm button. Between the
+  currently *carried* at, over a status line reading `Level to "<next tier>" takes <N> questions in
+  a row, and <cost> qumatessence is paid whether it lands or not.` and a confirm button. Between the
   preview and that status line sits the tier picker: a "Swing it at" caption over one small
   button per tier the move has already unlocked (Base / Double / Triple / Infinite), laid
   across the pane's full width as a plain fixed row rather than a paged list, since there are
@@ -2147,12 +2168,12 @@ station motifs are deliberately not tunnels with a visible far end.
 - Confirming deducts `feynmanLevelCost` immediately (the qumatessence is
   spent the instant the attempt starts, not on a successful outcome) and opens the
   question streak in its own sub-panel, one
-  question at a time (`data/quiz.ts`'s `getQuestions`), two shuffled answer
+  question at a time (`data/quiz.ts`'s `getQuestion`), two shuffled answer
   buttons per question, the same shape `OverworldScene.showEncounter`'s pre-battle quiz
   and BattleScene's own Analytic/Ultimate question panels use. Answering the whole
   streak correctly writes the new tier and carries it (a tier just paid and answered for is
   the one the player walks away swinging) before returning to the main panel; missing any
-  single question also returns to the main panel, level unchanged -- the qumatessence
+  single question shows its right answer and then also returns to the main panel, level unchanged -- the qumatessence
   already spent is never refunded either way, so this sub-panel offers no "cancel": once
   started, the payment is already made.
 
@@ -2317,7 +2338,7 @@ station motifs are deliberately not tunnels with a visible far end.
 - Using an Ultimate move in battle opens `BattleScene.showUltimateQuestions` instead of
   `showAnalyticQuestion` -- up to three sequential question panels, same visual family as
   the Analytic question panel below, tagged `★★★` in the move menu instead of `★`, with
-  its own "3/3 correct or it whiffs" legend line. Landing a 3-for-3 hit plays a
+  its own "3/3 right or no hit" legend line. Landing a 3-for-3 hit plays a
   multi-phase "summon" animation dramatically longer than any other move's effect (see
   "Attack effects" below) rather than the shared windup/travel/impact beat every other
   move uses.
@@ -2512,9 +2533,9 @@ world are shaped, since world N's start is world N-1's exit.
   -- the way back is open from the moment the player arrives, having walked in
   through it. **World 1's carries nothing at all**: it leads to the Lab, which
   is not a place, so there is no world there for a board to name, and it is the
-  one boundary that never narrows into a pass. Nothing in this game hovers over
-  the ground except a crystal, which is what a crystal *is*, so a structure
-  standing at the world's edge read as a misplaced creature rather than as a way
+  one boundary that never narrows into a pass. Only a crystal, a guardian and a
+  cloud of qumatessence hover over the ground in this game, so a structure
+  floating at the world's edge would read as a misplaced creature rather than as a way
   out. The prompt the approach raises is what says the Lab is back there, and
   the asymmetry is the ontology made visible -- by an absence, which is the
   honest shape for a way out of the world. **World 10 gets no forward board** --
@@ -2573,8 +2594,11 @@ world are shaped, since world N's start is world N-1's exit.
   the page, `44x44` CSS pixels, four light blue corners (`#9fe0ff`) on a dark plate, in the top right
   corner: in the black strip beside the picture on a phone, in the one above it on a tablet, and over
   the picture's own corner on a screen of its shape. So no scene and no panel puts a
-  button into the last `60` canvas pixels of that corner. On an upright phone it stands under the
-  text that asks for the turn, since there it turns the game by itself where the browser can.
+  button into the last `60` canvas pixels of that corner, and the balance over a guardian's panel
+  keeps out of the last `64` (`fullscreenCorner`). A press on the button, on its note or on the
+  sheet of an upright phone stays there and never reaches the game under it (`keepPresses`). On
+  an upright phone the button stands under the text that asks for the turn, since there it turns
+  the game by itself where the browser can.
 
 ## The between-worlds story beat (`OverworldScene.showStoryBeat`)
 
@@ -2639,11 +2663,10 @@ world are shaped, since world N's start is world N-1's exit.
   crystal, italic line beneath), but stroked in red (`0xff6666`) instead of blue-grey or
   gold. The taunt is two pages, chained the same destroy-and-rebuild way the world-entry
   lore screen above is: `data/worldLore.ts`'s `RIVAL_TAUNTS` supplies `part1` (rendered with
-  a "Next ▶" button) and `part2` (rendered with the mandatory "Battle!" button -- no "let me
-  pass," since a gate that can be skipped isn't a gate); a world with no `RIVAL_TAUNTS` entry
+  a "Next ▶" button) and `part2` (rendered with "Battle!" and "Not yet" side by side, the
+  second of which closes the panel and leaves the pass shut); a world with no `RIVAL_TAUNTS` entry
   falls back to a single generic line instead. With Story Screens off the confirm goes
-  straight into the fight: the taunt pages carry only forward buttons, so they are pacing
-  rather than a second confirmation, and the story log unmasks that world's chapter on the win
+  straight into the fight, as the press on the prompt that names the golem asked for, and the story log unmasks that world's chapter on the win
   itself. The boss crystal is redrawn on both pages
   (`art/boss.ts`'s `makeBossCrystal`, at whatever height the page has left over once the
   button and taunt are placed, clamped between `MIN_BOSS_SIZE` and `OverworldScene.ts`'s own
@@ -2674,7 +2697,7 @@ world are shaped, since world N's start is world N-1's exit.
   and the tile the player stood on (`ArenaPlace`); a fight that did not start on a map gets a place
   in the middle of one of the world's own (`somePlace`).
 - **The camera stands a little nearer** than on the road. The overworld's frame lies on the arena
-  `ARENA_SCALE = 1.46` times larger, with its skyline at `ARENA_HORIZON_Y = 124`, which covers all
+  `ARENA_SCALE = 1.46` times larger, with its skyline at `ARENA_HORIZON_Y = 100`, which covers all
   that the pulled-back camera sees.
 - **A clearing holds the two crystals.** The road is widened from in front of the frame past the
   player's ground to the opponent's, with an outline that winds and is the same each time at one
@@ -2690,8 +2713,8 @@ world are shaped, since world N's start is world N-1's exit.
   their plates.
 - Layers, back to front: the world's painted sky, with its sun between the turn row and the
   opponent's plate and, in the late worlds, the star network; the next world's sky as far as it has come;
-  the landmarks and the mist; at World 10's cliff the plane below it; the land and what stands on
-  it. All of it is drawn once per battle and baked into one texture (`art/bake.ts`), so a frame
+  the far country with the landmarks and the mist; past the edge of the original World 10 the dark; the land
+  and what stands on it. All of it is drawn once per battle and baked into one texture (`art/bake.ts`), so a frame
   pays for one image. Live above it are two wide, faint banks of haze drifting along the horizon
   (21 s and 26 s), the frame shade and the
   soft shadow under each crystal, dark under the point it hovers over and gone at its edge.
@@ -2808,7 +2831,8 @@ world are shaped, since world N's start is world N-1's exit.
   chip (`addPanelFrame`, corner radius `12`) sized to the name it actually holds (floored at the bar's own
   width, capped by the rails), so a short name gets a small plate rather than
   every plate stretching into a banner. The name shrinks in whole-px steps
-  (floor `9`) when the head above it leaves too little room. HP bars are
+  (floor `9`) when the head above it leaves too little room or one of its words is wider than the
+  plate, so no word is cut in the middle. HP bars are
   `140x10` with a dark stroked track behind a `134x6` fill, so a bar at full
   health still reads as a gauge.
 - **A bar moves the way it was hit** (`makeGauge`). The fill runs to its new value in `200` ms,
@@ -2945,7 +2969,8 @@ world are shaped, since world N's start is world N-1's exit.
 - The "A wild X appeared!" opener and the win/lose closing line are flavor text from
   `data/greetings.ts` (`victoryLine`/`defeatLine`), keyed to the wild material's type the
   same way the overworld encounter greeting is. A rival fight swaps the opener for "X blocks
-  the way onward!" (no "wild") but reuses the same victory/defeat lines.
+  the way onward!" (no "wild") and closes a win with `golemVictoryLine`, on what the golem was and that the
+  pass is open. The defeat lines are the same.
 - The combat log stands on the same framed plate as the menu, as tall as its text, so a line reads
   over a bright floor as well as over a dark one.
 - Every combat-log update goes through `BattleScene.setLogText`, which keeps the text
@@ -2965,13 +2990,12 @@ world are shaped, since world N's start is world N-1's exit.
   one another at the text size, all of them are set smaller together.
 - Per-turn log text appends "No natural defense against this!" when the quasiparticle
   mismatch multiplier fires (`BattleScene.resolveHit`, the sole type-interaction rule in
-  battle -- see DESIGN.md §3/§4), then "A coherent critical hit!" for a crit, then the
+  battle -- see DESIGN.md §3/§4), then "A critical hit!" for a crit, then the
   attacker's own Kondo cloud clauses (a Restoring Cloud's "<name> recovers N HP." and a
   cloud's expiry line), then Satellite Reflection's echo and Last Scattering's hold -- in that
-  fixed order, each one short. An Analytic move's strength comes first of all: "Right answer:
-  full power!" or "Wrong answer: half power." for the player, whose question panel closes
-  without marking the pick, and "It lands at full power!" or "It lands scattered, at half
-  power." for a rival, which is asked nothing. A clause about the player reads "You"/"Your"
+  fixed order, each one short. An Analytic move's strength comes first of all: "Right answer,
+  double damage!" or "Wrong answer, half damage." for the player, and "It lands at double damage!" or
+  "It lands scattered, at half damage." for a rival, which is asked nothing. A clause about the player reads "You"/"Your"
   ("You recover 6 HP.", "Your restoring cloud fades."), never the crystal's name, which is as
   long as a clause on its own for some hybrids. A cast's own line carries the cloud's raise clause and, for a
   Restoring Cloud, its heal. A line that wraps past the band shrinks to fit (above).
@@ -3045,13 +3069,13 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   measured ~225px including its contact shadow and ground glow) so the panel and the opponent's
   cluster can never collide regardless of how tall a page's content gets at the largest
   text-size preset.
-- **Grouped into up to four move-kind sections (`ATTACKS`/`ANALYTIC`/`ULTIMATE`/`BUFFS`),
+- **Grouped into up to four move-kind sections (`ATTACKS`/`ANALYTIC`/`ULTIMATE`/`CLOUDS`),
   shown one
   page at a time** (DESIGN.md §4): a bold gold (`#ffe066`) header line reading the
   section's label sits above that page's own rows as the panel's own title, with a `(i/N)` page count appended once
-  there's more than one page. `BUFFS` carries its own legend line under the header the same
-  way `ANALYTIC`/`ULTIMATE` do ("self-buff, no damage, 3 turns"), and each of its buttons
-  shows the move's own name plus "3 turns" instead of the `Pwr <n>`/`!!2x` chrome an
+  there's more than one page. `CLOUDS` carries its own legend line under the header the same
+  way `ANALYTIC`/`ULTIMATE` do ("on yourself, no damage, 3 rounds"), and each of its buttons
+  shows the move's own name plus "3 rounds" instead of the `Pwr <n>`/`!!2x` chrome an
   ordinary attack button shows, since a self-buff never deals damage or mismatches. A section
   that has no usable move in it never becomes a page at
   all (a player with no analytic/ultimate moves bought, or no Kondo move active, never sees an
@@ -3066,7 +3090,7 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   one page carrying all of them at illegibly small text. Each move is a `PLATE_BUTTON` plate across the
   panel's inner width (`MOVE_ROW_W`), stacked under the header: the sign of its quasiparticle
   (`art/moveIcons.ts`) and its name on the left, its power on the right, so the powers of a page
-  stand in one column and can be compared at a glance. The text is `ON_BUTTON`, except a `BUFFS`-section
+  stand in one column and can be compared at a glance. The text is `ON_BUTTON`, except a `CLOUDS`-section
   button (Kondo's
   currently-active self-buff move), which reads in `STATUS_PILL_COLOR` (`#ff8f6a`, Kondo's own
   rust-orange) instead, tying the button back to the status pill the buff itself renders as
@@ -3074,11 +3098,11 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   Phonon Beam is universal) shows "No usable moves" instead of an empty panel. Landau's two
   Analytic moves (`skyfallBeam`/`groundEruption`) get a gold `★` tag appended to their own
   label, with a "right=2x wrong=½x" legend living as its own dim sub-line directly under the
-  `ANALYTIC` header instead of in the panel's top legend; Skłodowska-Curie's two Ultimate
-  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with a "3/3 correct
-  or it whiffs" legend under the `ULTIMATE` header -- that top legend (`!! no natural
-  defense (2x)`) only ever has the one mismatch symbol to explain, kept deliberately terse
-  since its wrapped height eats directly into the space every row gets.
+  `ANALYTIC` header; Skłodowska-Curie's two Ultimate
+  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with a "3/3 right
+  or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
+  defense (2x)`) explains the mismatch tag and stands only on a page where a move carries it,
+  so the other pages leave its height to their rows.
 - **Pager**: when more than one page exists, a bold gold `◀` and `▶` (`Text`, hand cursor,
   same `#ffe066` as the title, `MENU_ARROW_PX = 20` at `headerScale`) flank the
   header at the panel's left/right inner edges (`x = MENU_X + 18` / `MENU_X + MENU_WIDTH - 18`).
@@ -3106,7 +3130,7 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
 - **An attack is seen without the menu.** Asked by the owner on 2026-12-29. The menu fades in `CLEAR_VIEW_MS` (180 ms) at the cast and
   comes back when the player is to pick again, so it does not come and go between the swings of a round. In an attack
   whose camera moves, an Ultimate or an ultraquantum one, all of the HUD fades with it, and the bars and the log come back with the
-  hit. In a basic or Analytic attack the bars, the log and the turn row stay.
+  hit. In an ordinary or Analytic attack the bars, the log and the turn row stay.
 - Rows are sized to their content, and the panel to its rows: each move button is exactly as
   tall as its own label (one line, or two for a genuinely long one) plus its `padY`, stacked
   `MOVE_ROW_GAP` (4px) apart, and the panel's height is that stack plus the chrome -- so the
@@ -3153,10 +3177,15 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   treatment every other button uses. No "let me pass" -- picking an analytic move already
   commits to using it; both answers lead to the hit resolving, just at a different
   multiplier.
+- **A wrong answer shows the right one** (`panels/rightAnswer.ts`), here and in every question with two
+  answers: before a wild fight, in an Ultimate and in Feynman's streak. The right plate gets a line of
+  gold light, all else that could be pressed goes dim, and one press anywhere goes on. A right answer
+  goes on at once, so only a mistake takes a moment. Asked for by the owner on 2026-12-29, so that every
+  question teaches something, as the ordering questions do.
 - Locks the move menu (`BattleScene.turnLock`) for the panel's duration so no other move can
-  be queued underneath it, released the instant an answer is picked -- the panel itself has
-  no other exit -- and hides the menu (`setVisible(false)`, shown again as the answer is
-  picked, before the answer's own consequences run) so the question has the whole field. The
+  be queued underneath it, released the instant the panel closes -- the panel itself has
+  no other exit -- and hides the menu (`setVisible(false)`, shown again as the panel
+  closes, before the answer's own consequences run) so the question has the whole field. The
   arena behind it is dimmed by the same layer every panel stands on ("Behind an open panel"
   above), for as long as the question is up. The
   text draws at the player's own text-size preset, the title wrapping like the prompt, and only
@@ -3210,7 +3239,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   (`renderPassiveDetailHeader`, the opener Franklin's own pane uses): the player's crystal on
   its shadow wearing that passive's ground halo at full alpha, or, for Hybrid Aura, the hybrid
   crystal alone, whose own additive glow is that aura's whole visual. Under it: a gold
-  "Takes N slots" line with its diamonds (or "Built into your form: takes no slot."), the
+  "Takes N slots" line with its diamonds (or "Built into your form, takes no slot."), the
   description, and a dim line naming where it is switched ("Switch which ones are active by
   revisiting Franklin." / "Carried for as long as you wear this form."). A row click is a
   scoped update (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset
@@ -3321,11 +3350,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   The body is `data/tutorial.ts`'s `tipBodyFor(id, length)`: the Brief body from
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body
   on Detailed. The Tutorial station's own pane always shows the full body.
-  The Lab's version (`HubScene.maybeShowLabTip`) reuses `HubScene.showPanel` instead (the
-  same gold-title/measured-top-down-layout convention "The Hub" above
-  describes for the Lab's other seven panels, just without a left motif of its own -- it's a
-  one-off popup, not one of those stations) rather than duplicating this one, since it's a
-  single one-off popup there too.
+  The Lab's version (`HubScene.maybeShowLabTip`) is the same popup.
 - Fires automatically the first time its own feature becomes relevant (`tutorialTipsSeen`,
   data/tutorial.ts's `TutorialTipId`) -- walking into the Lab, taking your first steps in a
   world, bumping into your first wild crystal, and so on -- never more than one on screen at a
@@ -3344,7 +3369,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 
 - A list+detail panel ("List+detail panels" above), not a linear pager: `LIST_DETAIL_PANEL_W`
   wide, with a "Pick a topic to read
-  it" hint above the two columns. The left column lists each topic `data/tutorial.ts`'s
+  it" hint above the two columns, left out on a handheld for the room it takes. The left column
+  lists each topic `data/tutorial.ts`'s
   `visibleTutorialPages` returns as its own row (`renderListColumn`, paginated once the set
   outgrows one page -- routine at the eighteen topics a finished Story save or any
   Superposition save lists), so the player sees what's covered before opening anything and can
@@ -3352,8 +3378,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   topics whose full `title` would collapse to a near-identical trimmed prefix at the left
   column's `200`px width -- `fitListLabel` ellipsis-trims, doesn't wrap), its full `title`
   otherwise.
-- The right column shows the selected topic's full title and body (shrink-only
-  `fitProseToBudget`, floor `9`px -- see "Tutorial" under "The Hub" above), no crystal/move art
+- The right column shows the selected topic's full title and body (paged, never
+  shrunk -- see "Tutorial" under "The Hub" above), no crystal/move art
   and no commit button --
   reading the body is the whole interaction. A single `Close` button sits in the left column
   beneath its rows ("List+detail panels" above);
@@ -3380,7 +3406,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   the left column's footer). The right column is laid out top-down: the chapter's full title, its picture
   ("Story plates" below), then its text.
 - **The right column gives every chapter exactly the same room.** The chapter title is always
-  one line: a title too long for the column ("The Devouring Mirror: The Quantum Adapted") is set
+  one line: a title too long for the column ("The Devouring Mirror, The Quantum Adapted") is set
   smaller until it fits, floor `10`px, and the line keeps its full-size height either way. The
   panel's own title, its hint and the chapter title are capped at the `1.5`x preset
   (`Math.min(fontScale, 1.5)`), the cap the story screens in play use for their prose: what
@@ -3412,7 +3438,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **A row is `<world>. <chapter>` with the leading article dropped** ("1. Mean Fields", "1.
   Decoherence", "1. Pass", "1. Release"), since the left column is only `200`px wide and
   `fitListLabel` ellipsis-trims rather than wrapping; the detail pane's own title carries the full
-  name ("The Mean Fields: The Pass") so a chapter still names its world where there is room for
+  name ("The Mean Fields, The Pass") so a chapter still names its world where there is room for
   it. Forty-six chapters page at every text-size preset, the same pager every other list+detail
   panel uses.
 - **Every chapter is set in one size.** The body size is the player's own text size brought
@@ -3435,10 +3461,10 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **A chapter carries its picture wherever it is read**: at the Story station, and on the story
   screens in play. The world-entry lore plays each chapter under its plate, the beat after a
   rival falls carries the release's, the two screens between the finale's stages
-  (`BattleScene.renderStagePanel`) carry `10-stage2` and `10-stage3`, and the cliff's panel
+  (`BattleScene.renderStagePanel`) carry `10-stage2` and `10-stage3`, and the panel at the map of World 10
   (`OverworldScene.showFinalePanel`) carries the ending's, or the after-story's for the epoch
   just cleared. On all of them the plate sits centered between the title and the text, and the
-  panel is wide enough that the text under it keeps its size: the lore screen and the cliff's
+  panel is wide enough that the text under it keeps its size: the lore screen and that
   panel are `CANVAS_W - 40` wide with a `17`px body at "Normal", the stage screen is
   `FIELD_W - 60` wide and starts at `y = 20` with an `18`px body. The rival gate is the one
   story screen with no plate ("The rival gate" above).
@@ -3950,7 +3976,8 @@ goes dark, and it lights up again when the slot comes back.
 
 The plates of the edition are light on a clear stone, in blue, violet and white. A page on a guardian shows
 the figure with its halo, and a page on an AI guardian shows the network. Versions of one page are tabs at the
-right edge of the panel. An empty page always stands behind the last one that is written. The golden spiral is
+right edge of the panel, `60` wide, so "Epoch" and its number stand on two lines and all tabs of a column have
+one size. An empty page always stands behind the last one that is written. The golden spiral is
 the sign of the Fibonacci anyon, on its button, on the ground and in its attack. The console of the Lab has
 rows of four, and of five when there are more than eight stations, so it never has a third row over the names
 of the guardians.
@@ -4005,7 +4032,7 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 ### Animations and the camera
 
 - **The ultraquantum form of an attack has a more epic animation than the normal one**, and it can be
-  longer. A basic attack hands the turn back after about four seconds, an Analytic one after five to six,
+  longer. An ordinary attack hands the turn back after about four seconds, an Analytic one after five to six,
   an Ultimate after eight to nine, and only the light on the land glows on after that.
 - **It shows the physics of its quasiparticle.** Spinons separate over the whole land, a vison leaves a loop
   that turns the sign of what passes, a chiral mode runs around the arena in one direction, anyons braid. It
@@ -4073,22 +4100,46 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
     larger, glow in the colour of what they carry, have no sign on them, and stand clear of the menu of a phone.
   - Its crystals grow as its life goes.
   - Its three attacks in a round play one after the other and never together, without the great animations.
-- **The last Lab** is the room of the Lab grown into a land. Its road is the white floor, a step above a lower
-  one of violet plates, whose joints follow the levels of the ground. What closes the way is the instruments of
-  the room, from a small dewar to a refrigerator as high as a house, none of the same height beside the
-  next, in violet steel with their own light. The ceiling with its lamps has no end, and the far instruments go
-  into white violet air. Nothing in it is gold, and nothing floats in the air. The frost is a thin bright
-  line in the middle of the road with needles at sixty degrees, and it runs from the door into the Ultraquantum Core.
-- **The great ring** stands at the end of the road and is seen from the door on. Far away it is larger than it
-  would be (`RING_LAW` in `labScenery.ts`), so that it grows slowly. It carries ten lamps, one for each of the
+- **The last Lab from outside** is a house seen straight from the front and exactly the same on both sides of its
+  axis, of the same violet steel and glass as its hall. Its silhouette is two parts that rise to the outside, a sweep between them that hangs through like an open
+  fan, five rows of light that follow it, and a low wing at each side. It carries no name, sign or logo.
+  The light in the rows is physics: two waves leave the two sides of the ring in step, and it is bright
+  where they add up and dark where they cancel (`wave` in `labHouse.ts`). The joints of the steel are the fronts that go out from the
+  ring, and the same fronts run on over the violet floor before the house. The frost begins on the path outside, with
+  low lights in the floor on both sides of it. The sky is that of the ultraquantum worlds, with its ringed white light on the axis behind the
+  fan. Front, wings and sky are painted once and stand still, and they go within one step before the door.
+- **The last Lab from inside** has the pale floor of the Lab in the hall and the corridors, a step above violet
+  plates. Between two corridors stands one wall of violet steel, one tile wide and only 0.6 tiles high with a line of light on its edges,
+  so no wall hides a guardian or the player. The instruments of the room stand small on the ends of the walls, level with the ten or behind them, so
+  they hide none of the ten, and large on both sides of the ring and along the outer walls of the hall, the left side as the mirror of the right one. Only the outer walls go
+  up to the ceiling, with two rows of lit windows and a post at each fifth tile. The ceiling has five rows of lamps.
+  Both walls of a corridor and the floor of its mouth carry a line in the colour of its guardian, and a lamp stands on the end of
+  its outer wall: an open ring and thin lines while that one waits, a lit lamp and broad lines once it is calm. So the fork is seen in ten colours from the door.
+  On the pale floor thin violet joints draw the fork once more.
+  Nothing in it is gold, and nothing floats in the air. The frost is a thin bright
+  line on the axis with needles at sixty degrees, and it runs from the path outside into the ring.
+- **The great ring** stands at the end of the middle corridor and is seen through the door from the first step on, small and full of light, and it
+  grows as the walk brings it nearer. It carries ten lamps, one for each of the
   ten in its colour. Closed it has the blades of an iris with a small light in the middle, and open it is full of light.
-- **The Ultraquantum Core** behind it is the Lab in violet light, with the same stations and the trace on the floor.
-- **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab, in the overworld and in the
-  Core. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
+- **The panel at the ring** stands at the top of the canvas and takes no scrim, so the crystal under it shows the aura as
+  the switch is pressed. Left and Right switch, Space begins and Down leads back.
+- **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
-  with the stage. In the Lab and in the Core it ends under the title of the room.
+  with the stage. In the Lab it ends under the title of the room.
 - **The ten of the last Lab** are networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
   the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
+
+### The title of the edition
+
+- **The picture** (`titlePicture.ts`). "Ultraquantum edition" stands under the name of the game.
+  The sky is a deep blue and violet dusk with an aurora, dark enough that the words and the crystals are the
+  brightest things on it. The country is in two parts: above it is the original one, and below the
+  same country in the ultraquantum light. The interface is sudden, one thin line of white light, and rough on
+  every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
+  bends along the middle of the country, so about half of every world is in each part. There are no rings or
+  circles in the picture. The design is the owner's.
+- Neither title screen has a button for the version. The picture and the line "Ultraquantum edition" say which
+  one it is.
 
 ### Assumed until the owner says otherwise
 
@@ -4098,12 +4149,3 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - Maelstrom is a giant whirl of light that closes around the crystal from all sides, wide and flat on the
   ground, so that it does not look like the whirl of the state. Each level of Feynman adds one more ring,
   wider and faster than the one before.
-- **The title of the edition** (`titlePicture.ts`). "Ultraquantum edition" stands under the name of the game.
-  The sky is a deep blue and violet dusk with an aurora, dark enough that the words and the crystals are the
-  brightest things on it. The country is in two parts: above it is the original one, and below the
-  same country in the ultraquantum light. The interface is sudden, one thin line of white light, and rough on
-  every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
-  bends along the middle of the country, so about half of every world is in each part. There are no rings or
-  circles in the picture. The design is the owner's.
-- Neither title screen has a button for the version. The picture and the line "Ultraquantum edition" say which
-  one it is.

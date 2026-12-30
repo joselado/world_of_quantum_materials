@@ -14,7 +14,7 @@ import type { StoryLength } from './settings';
 // Settings station's Text Length row asks for (worldFlavorFor below), kept as
 // plain data so the copy can be edited without touching panel code.
 export const WORLD_FLAVOR: Record<number, string> = {
-  1: "Left alone, the field's spins have no reason to point anywhere. The Hamiltonian doesn't care. Then one mean-field interaction tips the balance, and the whole system commits to a single broken symmetry it can no longer see a reason to abandon.",
+  1: "Left alone, the field's spins have no reason to point anywhere, and the Hamiltonian does not care. The interaction only makes it cheaper to agree. Then one small fluctuation leans, every spin follows the average of the others, and the whole field ends in one of two equal states.",
   2: "Every cell here repeats its neighbor exactly, and Bloch's theorem takes that symmetry seriously. An electron built to respect it can't live in just one cell. It spreads as a plane wave dressed by the lattice, labeled only by a crystal momentum, never a single site.",
   3: 'No single measurement inside a domain tells you its phase. You have to integrate the Berry curvature of one spin species over its whole filled band, and what falls out is always an integer. Where two integers disagree the gap has to close at the border, and a protected edge channel is what that invariant looks like underfoot.',
   4: 'A field this strong bends every trajectory into a closed orbit, and only certain orbits are allowed. Each encloses exactly one flux quantum more than the orbit inside it. Electrons fill these Landau levels one flat, massively degenerate rung at a time. The only current that survives runs along the edge.',
@@ -32,7 +32,7 @@ export const WORLD_FLAVOR: Record<number, string> = {
 // words. Same keys as WORLD_FLAVOR, so worldFlavorFor below only chooses which
 // table to read.
 export const WORLD_FLAVOR_BRIEF: Record<number, string> = {
-  1: 'The Hamiltonian picks no direction. One mean-field interaction tips the balance into a single broken symmetry.',
+  1: 'The Hamiltonian picks no direction. The interaction favors agreement, and one small fluctuation decides which way.',
   2: "Bloch's theorem spreads an electron over every identical cell, as a lattice-modulated plane wave labeled by crystal momentum.",
   3: 'The Berry curvature of one spin species integrates to an integer. Where two differ the gap closes in a protected edge channel.',
   4: 'Only closed orbits one flux quantum apart are allowed, the flat, degenerate Landau levels. The only current left runs along the edge.',

@@ -9,7 +9,7 @@ import { makeBlochAvatar } from '../../art/bloch';
 import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
-import { fontScale, fontPx } from '../../ui/text';
+import { fontScale, fontPx, measureOnly } from '../../ui/text';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { worldName, BLOCH_DESTINATION_COST } from '../../data/materials';
@@ -256,12 +256,30 @@ export function showBlochHub(scene: GuardianPanelHost) {
   // the selection ring inside it moves), then the previewed destination's
   // own blurb, cost/status line, and confirm button.
   const mapTop = columnsTop;
-  const mapBuild = buildQumatuomiMap(scene, { width: columns.rightColW, height: MAP_H, discoveredWorlds, look: uq?.quantumMap() });
+  const blurbStyle = { fontSize: `${notePx(scene, 11, 1.1)}px`, color: '#cfd8ff', align: 'left', wordWrap: { width: columns.rightColW }, lineSpacing: 3 };
+  // A handheld has room for the Brief text only: beside a longer one the map would be too
+  // small for a finger to tell the marks of two neighbouring worlds apart.
+  const blurbOf = (world: number) => worldFlavorFor(world, isHandheldDevice() ? 'brief' : storyLength(scene.game.registry));
+  // Status line (two lines at Large), the confirm button at its full
+  // dialogue-button size (renderStatusAndConfirm), and the panel's own
+  // bottom margin: what the longest Detailed blurb has to leave room for
+  // with every world listed (Superposition Mode) at the Large preset.
+  const reservedBelow = fingerHeight(38) + 40;
+  // On a handheld the text keeps the size an eye needs there (ui/touch.ts's notePx), so
+  // the map gives up what the longest text of the ten takes.
+  let mapH = MAP_H;
+  if (isHandheldDevice()) {
+    const probe = measureOnly(scene.add.text(0, 0, '', blurbStyle)).setVisible(false);
+    const longest = Math.max(...items.map((world) => probe.setText(blurbOf(world)).height));
+    probe.destroy();
+    mapH = Math.min(MAP_H, CANVAS_H - 10 - reservedBelow - longest - 4 - mapTop);
+  }
+  const mapBuild = buildQumatuomiMap(scene, { width: columns.rightColW, height: mapH, discoveredWorlds, look: uq?.quantumMap() });
   // buildQumatuomiMap does uniform scale-to-fit -- its returned width/height
   // are usually smaller than the requested budget on one axis, so the real
   // rendered size (not the request) drives the rest of this column's math.
   // Height is the binding side of the budget: the right column's own width is
-  // far more room than the silhouette's proportions need, so MAP_H alone sets
+  // far more room than the silhouette's proportions need, so it alone sets
   // how large the map draws.
   mapBuild.container.setPosition(columns.rightColCenterX, mapTop + mapBuild.height / 2);
   container.add(mapBuild.container);
@@ -314,20 +332,9 @@ export function showBlochHub(scene: GuardianPanelHost) {
     let descPx = notePx(scene, 11, 1.1);
     const floorPx = Math.round(9 * Math.min(fontScale(scene), 1.1));
     const descText = scene.add
-      .text(columns.rightColCenterX, detailTop, discovered ? worldFlavorFor(preview, storyLength(scene.game.registry)) : 'Mist covers this land. You have not walked it yet.', {
-        fontSize: `${descPx}px`,
-        color: '#cfd8ff',
-        align: 'left',
-        wordWrap: { width: columns.rightColW },
-        lineSpacing: 3,
-      })
+      .text(columns.rightColCenterX, detailTop, discovered ? blurbOf(preview) : 'Mist covers this land. You have not walked it yet.', blurbStyle)
       .setOrigin(0.5, 0);
     detailBlock.add(descText);
-    // Status line (two lines at Large), the confirm button at its full
-    // dialogue-button size (renderStatusAndConfirm), and the panel's own
-    // bottom margin: what the longest Detailed blurb has to leave room for
-    // with every world listed (Superposition Mode) at the Large preset.
-    const reservedBelow = fingerHeight(38) + 40;
     while (detailTop + descText.height + reservedBelow > CANVAS_H - 10 && descPx > floorPx) {
       descPx -= 1;
       descText.setFontSize(`${descPx}px`);
@@ -371,8 +378,8 @@ export function showBlochHub(scene: GuardianPanelHost) {
           : say('Back in the Worlds. Costs {cost} qumatessence (one-time).', { cost: BLOCH_DESTINATION_COST })
         : crossing
         ? unlocked
-          ? say('Epoch {n} is already unlocked, free to travel.', { n: viewEpoch })
-          : say('Epoch {n} costs {cost} qumatessence to unlock (one-time).', { n: viewEpoch, cost: BLOCH_DESTINATION_COST })
+          ? say('In Epoch {n}, free to travel.', { n: viewEpoch })
+          : say('In Epoch {n}. Costs {cost} qumatessence (one-time).', { n: viewEpoch, cost: BLOCH_DESTINATION_COST })
         : unlocked
         ? 'Already unlocked, free to travel.'
         : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: BLOCH_DESTINATION_COST }),

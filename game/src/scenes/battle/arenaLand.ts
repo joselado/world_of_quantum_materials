@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { BIOMES, getBiome } from '../../art/biomes';
 import type { Biome } from '../../art/biomes';
 import { CANVAS_H, CANVAS_W } from '../../config/screen';
-import { addFastGraphics } from '../../art/fastGraphics';
+import { addFastGraphics, vectorsByPhaser } from '../../art/fastGraphics';
+import { allOf, sliceOf } from '../../art/steps';
+import type { Steps } from '../../art/steps';
 import { blend, hashSeed, seededRandom } from '../../art/colors';
 import { FOCAL, HORIZON_Y, LANE_PX } from '../../art/perspective';
 import { generateWorldMap } from '../../world/mapgen';
@@ -12,16 +14,20 @@ import { isDomainTint } from '../../world/generators/world3';
 import { isSeaTint } from '../../world/generators/world6';
 import { addHorizon, addNextSky } from '../overworld/farLand';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, setActiveGridDims } from '../overworld/projection';
-import { drawOverlook, drawSkyMotifs, forwardHazeBlend, overlookAt, routeShare, skylineAir } from '../overworld/sky';
+import { addGroundAir, drawOverlook, drawSkyMotifs, forwardHazeBlend, overlookAt, routeShare, skylineAir } from '../overworld/sky';
+import { ARENA_SIGHT, WorldsEnd } from '../overworld/worldsEnd';
+import type { EndPlace } from '../overworld/worldsEnd';
 import { LandLayer, addLandLayer } from '../overworld/terrain/landMesh';
 import { dropOf } from '../overworld/terrain/landRows';
-import { drawTerrain } from '../overworld/terrain/paint';
-import { buildTerrainPlan } from '../overworld/terrain/plan';
+import { addFarGround, drawFarGround } from '../overworld/terrain/farGround';
+import { drawBackdrop, drawTerrain, landAhead } from '../overworld/terrain/paint';
+import { planSteps } from '../overworld/terrain/plan';
 import type { TerrainSource } from '../overworld/terrain/plan';
-import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, setRelief } from '../overworld/terrain/relief';
-import type { Neighbours } from '../overworld/terrain/relief';
+import { LEVEL_LAND, keepRelief, neighboursOf, reliefSeed, reliefSteps, setRelief } from '../overworld/terrain/relief';
+import type { Neighbours, Relief } from '../overworld/terrain/relief';
+import { forgetRowColors } from '../overworld/terrain/rowColor';
 import type { WorldLook } from '../../ultraquantum';
-import type { TerrainView } from '../overworld/terrain/types';
+import type { TerrainPlan, TerrainView } from '../overworld/terrain/types';
 import { FIELD_W, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } from './hud';
 
 // The land of the arena: the place on the map the fight started in, drawn by the
@@ -37,6 +43,10 @@ export interface ArenaPlace {
   // The row the walk through the world begins on.
   entrance: number;
   country?: Country;
+  // What lies in the open place at the end of World 10, where it is open.
+  end?: EndPlace;
+  // Adds what is seen far behind it, if there is something.
+  farHouse?: (scene: Phaser.Scene) => { follow(camX: number, camY: number, air: number): void } | undefined;
 }
 
 // A land that is no world's own (src/ultraquantum/labLand.ts): the number it is drawn
@@ -52,7 +62,7 @@ export interface Country {
 // skyline at the arena's horizon. It covers all that the pulled-back camera sees
 // (BattleScene's OVERSCAN).
 const ARENA_SCALE = 1.46;
-export const ARENA_HORIZON_Y = 124;
+export const ARENA_HORIZON_Y = 100;
 const X0 = FIELD_W / 2 - (CANVAS_W / 2) * ARENA_SCALE;
 const Y0 = ARENA_HORIZON_Y - SKYLINE_Y * ARENA_SCALE;
 
@@ -129,11 +139,17 @@ function oneState(source: TerrainSource, walkable: boolean[][], regionColor: (nu
 
 // The map with the clearing in it, and where the camera stands on it. The map goes
 // on to the right by as much as the clearing needs.
-function clear(place: ArenaPlace) {
+const HOUSE_REACH = 2;
+// The last lane of a house that a fight is seen from, from the right border of its map. From
+// one nearer to it the opponent would stand in the outer wall.
+const HOUSE_RIGHT = 7;
+function* clear(place: ArenaPlace): Steps<{ camX: number; camY: number; cols: number; source: TerrainSource }> {
   const { source, at, goal } = place;
   const rand = seededRandom(hashSeed(`arena-${at.x},${at.y}`));
   // At the map's left border the fight moves in as far as the clearing needs.
-  const camX = Math.max(Math.round(at.x - PLAYER_AT.lane), Math.ceil(CLEARING_REACH - PLAYER_AT.lane));
+  const house = source.biome.wallTheme === 'rock';
+  const lane = house ? Math.min(at.x, source.walkable[0].length - HOUSE_RIGHT) : at.x;
+  const camX = Math.max(Math.round(lane - PLAYER_AT.lane), Math.ceil(CLEARING_REACH - PLAYER_AT.lane));
   // Beside the pass the opponent stands in it, with the next world behind.
   const camY = Math.max(at.y + Math.round(PLAYER_AT.ahead), goal.y + PASS_ROWS + Math.ceil(OPPONENT_AT.ahead + CLEARING_REACH));
   const cols = source.walkable[0].length;
@@ -162,10 +178,18 @@ function clear(place: ArenaPlace) {
     regionColor[y][x] = source.regionColor[from.y][from.x];
     biomeOverride[y][x] = source.biomeOverride[from.y][from.x];
   };
+  const [lanes, aheads] = [CLEARING.map((p) => p.lane), CLEARING.map((p) => p.ahead)];
+  const within = (v: number, all: number[], reach: number) => v >= Math.min(...all) - reach && v <= Math.max(...all) + reach;
   for (let y = 0; y < walkable.length; y++) {
+    if (y % 8 === 0) yield;
     for (let x = 0; x < walkable[0].length; x++) {
       if (walkable[y][x]) continue;
       const [lane, ahead] = [x - camX, camY - y];
+      // In a house the floor keeps straight edges.
+      if (house) {
+        if (within(lane, lanes, HOUSE_REACH) && within(ahead, aheads, HOUSE_REACH)) open(x, y);
+        continue;
+      }
       const off = Math.min(toSegment(lane, ahead, CLEARING[0], CLEARING[1]), toSegment(lane, ahead, CLEARING[1], CLEARING[2]));
       const angle = Math.atan2(ahead - 6, lane - 2);
       const edge = CLEARING_REACH + waves.reduce((sum, w) => sum + w.high * Math.sin(w.k * angle + w.phase), 0);
@@ -183,6 +207,7 @@ function clear(place: ArenaPlace) {
       if (rest.length <= REMNANT_TILES) for (const p of rest) open(p.x, p.y);
     }
   }
+  yield;
   oneState(source, walkable, regionColor, cleared, from);
   return { camX, camY, cols, source: { ...source, walkable, regionColor, biomeOverride } };
 }
@@ -208,37 +233,43 @@ export function somePlace(world: number): ArenaPlace {
 const FLOOR_PULL = 0.24;
 const arenaBiome = (biome: Biome): Biome => ({ ...biome, path: blend(biome.path, biome.ground, FLOOR_PULL) });
 
-// Draws the land and what stands behind it, everything but the sky, and returns
-// the layers in their order. They are drawn once, at the moment `now`.
-export function addArenaLand(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace, playerColor: number, route: number[], now: number, look: WorldLook | null = null) {
-  const { camX, camY, cols, source } = clear(place);
-  const { goal, entrance, country } = place;
+// What a fight at a place stands on, all that is worked out before anything is drawn.
+interface ArenaGround {
+  place: ArenaPlace;
+  camX: number;
+  camY: number;
+  // How wide the map is without what the clearing adds to it.
+  cols: number;
+  source: TerrainSource;
+  biome: Biome;
+  world: number;
+  plan: TerrainPlan;
+  // None where the land is drawn on the level.
+  relief: Relief | null;
+}
+const hasRelief = (scene: Phaser.Scene) => !vectorsByPhaser(scene) && !LEVEL_LAND;
+
+// Leaves the dimensions of the map as those of the arena's.
+function* groundSteps(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace): Steps<ArenaGround> {
+  const { country } = place;
   const world = country?.number ?? ofWorld;
+  const { source, ...at } = yield* clear(place);
   const biome = arenaBiome(source.biome);
-  const ahead = routeShare(camY, entrance, goal.y);
-  const from = scene.children.length;
-
-  setActiveGridDims(cols, source.walkable.length);
-  const nextSky = addNextSky(scene, world, look);
-  const layer = () => look?.layer(scene) ?? addFastGraphics(scene);
-  const motifs = layer();
-  const horizon = source.endsAtCliff || country ? null : addHorizon(scene, world, nextSky, look);
-  const overlook = source.endsAtCliff ? scene.add.graphics() : null;
-  const gfx = look?.layer(scene) ?? addLandLayer(scene);
-  const standing = layer();
-  const front = layer();
-
   setActiveGridDims(source.walkable[0].length, source.walkable.length);
-  const plan = buildTerrainPlan({ ...source, biome });
-  setRelief(gfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(plan, country?.neighbours ?? neighboursOf(world, source.endsAtCliff), reliefSeed(place.source.walkable, world), { x: camX, y: camY }) : null, camX, camY);
-  const hazeBlend = forwardHazeBlend(world, ahead);
-  look?.follow({ ahead, hazeBlend, camX, camY, now });
-  const view: TerrainView = {
-    gfx,
-    standing,
-    front,
+  const plan = yield* planSteps({ ...source, biome });
+  yield;
+  const relief = hasRelief(scene) ? yield* reliefSteps(plan, country?.neighbours ?? neighboursOf(world, source.endsAtCliff), reliefSeed(place.source.walkable, world), { x: at.camX, y: at.camY }) : null;
+  return { place, ...at, source, biome, world, plan, relief };
+}
+
+// What the terrain's own painting is told of the arena, without the layers it draws on.
+function viewOf({ place, camX, camY, source, biome, world, plan }: ArenaGround, playerColor: number, look: WorldLook | null) {
+  const { goal, entrance, country } = place;
+  const ahead = routeShare(camY, entrance, goal.y);
+  return {
     avatar: null,
     arena: true,
+    whole: !!look,
     plan,
     camX,
     camY,
@@ -247,30 +278,138 @@ export function addArenaLand(scene: Phaser.Scene, ofWorld: number, place: ArenaP
     // The guardian's light is out of view.
     midTile: { x: 0, y: -DRAW_DISTANCE_TILES },
     playerColor,
-    now,
-    hazeBlend,
+    hazeBlend: forwardHazeBlend(world, ahead),
     ahead,
-    hazeCache: new Map(),
+    hazeCache: new Map<number, number>(),
     look,
     // Shut, and in the last world with no road beyond it.
     gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: false, reveal: 0, next: country ? null : (BIOMES[world + 1] ?? (look && biome)) },
-    route,
-    overlook: source.endsAtCliff ? overlookAt(camX, camY, goal) : null,
+    overlook: source.endsAtCliff ? overlookAt(camX, camY, { x: goal.x, y: source.edgeRow ?? goal.y }) : null,
+  };
+}
+
+// The arena of a fight that may be about to begin. The panel before a fight is read for
+// some seconds, and in these its ground is worked out a little in every frame of the
+// world behind the panel: the clearing, the plan, the heights and the rows of the land,
+// which are most of the frame that the fight begins in. Nothing is drawn here. The fight
+// takes what there is of it and works out the rest itself.
+let ready: { place: ArenaPlace; ofWorld: number; ground: ArenaGround | null } | null = null;
+
+export function readyArena(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace, playerColor: number, look: WorldLook | null, reading: () => boolean) {
+  const mine: NonNullable<typeof ready> = { place, ofWorld, ground: null };
+  ready = mine;
+  const work = (function* (): Steps<void> {
+    const ground = yield* groundSteps(scene, ofWorld, place);
+    mine.ground = ground;
+    const { relief, camX, camY } = ground;
+    if (!relief) return;
+    setRelief(relief, camX, camY);
+    // No layer is there yet. What is built takes only its scene from it.
+    const layer = { scene } as Phaser.GameObjects.Graphics;
+    yield* landAhead({ ...viewOf(ground, playerColor, look), gfx: layer, standing: layer, front: layer, groundAir: null, mist: null, now: 0 });
+  })();
+  // The world behind the panel goes on meanwhile, on a map and heights of its own.
+  let [cols, rows] = [gridW(), gridH()];
+  const go = () => {
+    const [ownCols, ownRows, relief] = [gridW(), gridH(), keepRelief()];
+    setActiveGridDims(cols, rows);
+    const { ground } = mine;
+    if (ground) setRelief(ground.relief, ground.camX, ground.camY);
+    forgetRowColors();
+    const until = performance.now() + sliceOf(scene);
+    let done = false;
+    while (!done && performance.now() < until) done = !!work.next().done;
+    [cols, rows] = [gridW(), gridH()];
+    setActiveGridDims(ownCols, ownRows);
+    relief();
+    forgetRowColors();
+    return done;
+  };
+  const step = () => {
+    if (ready === mine && !reading()) ready = null;
+    if (ready !== mine || go()) stop();
+  };
+  // Both go together, since each of them holds the whole ground.
+  const stop = () => {
+    scene.events.off(Phaser.Scenes.Events.UPDATE, step);
+    scene.events.off(Phaser.Scenes.Events.SHUTDOWN, stop);
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, step);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+}
+
+// Whether the two are one place on one map. A scene lets go of a grid that it changes, so
+// the same grid is the same map.
+function samePlace(a: ArenaPlace, b: ArenaPlace): boolean {
+  const same = <T extends object>(p: T, q: T) => (Object.keys(q) as (keyof T)[]).every((key) => p[key] === q[key]);
+  return same(a.source, b.source) && same(a.at, b.at) && same(a.goal, b.goal) && a.entrance === b.entrance && a.country === b.country;
+}
+
+// The ground for a fight at a place, the one made ready where it is that.
+function groundFor(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace): ArenaGround {
+  const made = ready?.ofWorld === ofWorld && samePlace(ready.place, place) ? ready.ground : null;
+  ready = null;
+  return made ?? allOf(groundSteps(scene, ofWorld, place));
+}
+
+// Draws the land and what stands behind it, everything but the sky, and returns
+// the layers in their order. They are drawn once, at the moment `now`.
+export function addArenaLand(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace, playerColor: number, now: number, look: WorldLook | null = null) {
+  const ground = groundFor(scene, ofWorld, place);
+  const { camX, camY, cols, source, world, biome, relief } = ground;
+  const { goal, entrance, country } = place;
+  const from = scene.children.length;
+
+  setActiveGridDims(cols, source.walkable.length);
+  const nextSky = addNextSky(scene, world, look);
+  const layer = () => look?.layer(scene) ?? addFastGraphics(scene);
+  const farGround = addFarGround(scene, look);
+  const farFrom = scene.children.length;
+  const horizon = source.endsAtCliff || country ? null : addHorizon(scene, world, nextSky, look);
+  const farHouse = place.farHouse?.(scene);
+  const farThings = scene.children.list.slice(farFrom);
+  const overlook = source.endsAtCliff ? scene.add.graphics() : null;
+  const gfx = look?.layer(scene) ?? addLandLayer(scene);
+  const groundAir = gfx instanceof LandLayer ? null : addGroundAir(scene, 'arena-ground-air');
+  // As in the world (OverworldScene.ts): over the air of the level land, or behind it.
+  if (groundAir && !horizon?.mist) for (const thing of farThings) scene.children.bringToTop(thing);
+  const standing = layer();
+  const front = layer();
+
+  setActiveGridDims(source.walkable[0].length, source.walkable.length);
+  setRelief(relief, camX, camY);
+  const told = viewOf(ground, playerColor, look);
+  const { ahead, hazeBlend } = told;
+  look?.follow({ ahead, hazeBlend, camX, camY, now });
+  const view: TerrainView = {
+    ...told,
+    gfx,
+    standing,
+    front,
+    groundAir,
+    mist: horizon?.mist ?? null,
+    now,
   };
   const air = look?.air ?? skylineAir(view);
   horizon?.follow({ lane: camX - (cols - 1) / 2, walked: entrance - camY, left: camY - goal.y, ahead, air, now });
-  if (!country) drawSkyMotifs(motifs, view);
+  farHouse?.follow(camX, camY, air);
+  drawFarGround(farGround, view, () => {
+    if (!country) drawSkyMotifs(farGround, view);
+    drawBackdrop(farGround, view);
+  });
   if (overlook) drawOverlook(overlook, view, dropOf(biome.wallTheme));
   drawTerrain(view);
+  if (place.end) new WorldsEnd(scene, place.end).follow({ camX, camY, now, sight: ARENA_SIGHT });
   const land = scene.children.list.slice(from);
   const own = country?.layers(scene, camX, camY, now, (x, y) => !source.walkable[y]?.[x]);
   setRelief(null, 0, 0);
 
-  const layers = [...(own?.behind ?? []), ...land, ...(own?.before ?? [])] as (Phaser.GameObjects.Graphics | Phaser.GameObjects.Image)[];
+  const floor = land.indexOf(farGround) + 1;
+  const layers = [...land.slice(0, floor), ...(own?.behind ?? []), ...land.slice(floor), ...(own?.before ?? [])] as (Phaser.GameObjects.Graphics | Phaser.GameObjects.Image)[];
   // They are baked in the order of the scene's list.
   if (own) layers.forEach((layer, i) => scene.children.moveTo(layer.setDepth(0), from + i));
   for (const o of layers) o.setPosition(X0 + ARENA_SCALE * o.x, Y0 + ARENA_SCALE * o.y).setScale(ARENA_SCALE * o.scaleX, ARENA_SCALE * o.scaleY);
-  // The horizon is the skyline, or as high as the eye where a plane goes on far
-  // below a cliff.
+  // The horizon is the skyline, or as high as the eye where there is only the dark past
+  // the edge of the land.
   return { layers, air, horizonY: source.endsAtCliff ? Y0 + ARENA_SCALE * HORIZON_Y : ARENA_HORIZON_Y };
 }

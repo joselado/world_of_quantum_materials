@@ -104,10 +104,10 @@ import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, DEFAULT_TOUCH_CONTROLS, touc
 import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFor } from '../data/story';
 import { hasStoryPlate, makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import type { DifficultyTier, TouchControlsMode } from '../data/settings';
-import { victoryLine, defeatLine, DEFEAT_LESSON } from '../data/greetings';
+import { victoryLine, golemVictoryLine, defeatLine, DEFEAT_LESSON } from '../data/greetings';
 import { PASSIVES, allActivePassiveIds, builtInPassiveIds } from '../data/passives';
 import { materialBlurbFor } from '../data/materialdex';
-import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestions } from '../data/quiz';
+import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestion } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
 import { edition, type WorldLight } from '../data/edition';
 import type { UltraquantumBattle, WorldLook } from '../ultraquantum';
@@ -153,6 +153,7 @@ import {
   type OpponentIcon,
 } from './battle/hud';
 import { addScrim } from './panels/scrim';
+import { showRightAnswer } from './panels/rightAnswer';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { addQumatessenceIcon } from '../ui/qumatessence';
 
@@ -379,8 +380,8 @@ const MENU_LOCKED_ALPHA = 0.45;
 // How fast the menu and the readouts make room for an attack and come back.
 const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
-// terse -- it sits as a dim strip along the panel's bottom edge, out of the
-// row budget's way.
+// terse -- it sits as a dim strip along the panel's bottom edge, under a page
+// that has a move with the tag.
 const MENU_LEGEND = '!! no natural defense (2x)';
 // The Analytic/Ultimate question panel (renderQuestionPanel): as wide as a
 // guardian's list+detail panel (scenes/panels/listDetail.ts's
@@ -541,7 +542,7 @@ export class BattleScene extends Phaser.Scene {
   // of its own, with a screen between them (advanceFinaleStage). 0 for every
   // other fight; 1 from create() for that one, stepped by standFinaleForm.
   // `finalePool` is what the standing stage throws: the Adapted's own
-  // authored moves, then the player's own basic moves, then every basic
+  // authored moves, then the player's own ordinary moves, then every ordinary
   // move (opponentAction). `battleOver` and `lastOpponentMoveId` are read by
   // scripts/component-check.mjs, which cannot take "a bar hit zero" for
   // "the fight ended" when a bar refills mid-scene. All four are
@@ -577,7 +578,7 @@ export class BattleScene extends Phaser.Scene {
   private moveMenu?: Phaser.GameObjects.Container;
   // Which page drawMoveMenu is currently showing -- see drawMoveMenu's own
   // comment for why only one renders at a time now. A page is usually one
-  // move-kind section (ATTACKS/ANALYTIC/BUFFS) in full, but a section
+  // move-kind section (ATTACKS/ANALYTIC/CLOUDS) in full, but a section
   // with more moves than one page can hold at the row-height floor splits
   // into several same-label pages (moveMenuPages), so this indexes the
   // flattened page list, not the section list directly. Reset fresh in
@@ -776,7 +777,7 @@ export class BattleScene extends Phaser.Scene {
 
     // Each side's active passives (§5) -- read once here, held for the whole
     // battle: built-ins off the material itself (a hybrid's Hybrid Aura,
-    // listed first so the pill reads "what you are, then what you learned"),
+    // listed first, what you are and then what you learned),
     // then Franklin's off the save for the player. The opponent's are read
     // off `this.wild` -- a World 10 wild hybrid carries the aura, while the
     // Adapted (named as the rival, never as a hybrid, whatever real compound
@@ -1033,12 +1034,12 @@ export class BattleScene extends Phaser.Scene {
       {
         label: 'ULTIMATE',
         ids: moveIds.filter((id) => ULTIMATE_MOVE_IDS.includes(id)),
-        legend: '★★★ 3/3 correct or it whiffs',
+        legend: '★★★ 3/3 right or no hit',
       },
       {
-        label: 'BUFFS',
+        label: 'CLOUDS',
         ids: moveIds.filter((id) => MOVES[id].class === 'screening'),
-        legend: say('self-buff, no damage, {n} turns', { n: STATUS_DURATION }),
+        legend: say('on yourself, no damage, {n} rounds', { n: STATUS_DURATION }),
       },
     ].filter((s) => s.ids.length > 0);
   }
@@ -1132,27 +1133,17 @@ export class BattleScene extends Phaser.Scene {
     };
 
     if (moveIds.length === 0) {
-      const measureLegend = this.add.text(0, 0, MENU_LEGEND, legendStyle);
-      const measureEmpty = this.add.text(0, 0, 'No usable moves', { fontSize: fontPx(this, 11), wordWrap: { width: MENU_WIDTH - 16 } });
-      const height = 8 + measureEmpty.height + 8 + measureLegend.height + 8;
-      measureLegend.destroy();
-      measureEmpty.destroy();
-      const menuTop = MENU_BOTTOM - height;
-
       const empty = this.add
-        .text(MENU_X + MENU_WIDTH / 2, menuTop + 8, 'No usable moves', {
+        .text(MENU_X + MENU_WIDTH / 2, MENU_BOTTOM - 8, 'No usable moves', {
           fontSize: fontPx(this, 11),
           color: '#cfd8ff',
           align: 'center',
           wordWrap: { width: MENU_WIDTH - 16 },
         })
-        .setOrigin(0.5, 0);
-      container.add(empty);
-      const legend = this.add
-        .text(MENU_X + MENU_WIDTH / 2, menuTop + height - 8, MENU_LEGEND, { ...legendStyle, color: REFERENCE_BLUE_GREY_HEX, align: 'center' })
         .setOrigin(0.5, 1);
-      container.add(legend);
-      const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, MENU_BORDER).setOrigin(0, 0);
+      container.add(empty);
+      const height = empty.height + 16;
+      const bg = addPanelFrame(this, MENU_X, MENU_BOTTOM - height, MENU_WIDTH, height, MENU_BORDER).setOrigin(0, 0);
       container.addAt(bg, 0);
       return;
     }
@@ -1175,9 +1166,10 @@ export class BattleScene extends Phaser.Scene {
     // setting -- see this method's own comment for why the panel being
     // bottom-anchored means this has to happen before anything permanent
     // can be positioned.
-    const measureLegend = this.add.text(0, 0, MENU_LEGEND, legendStyle);
-    const legendH = measureLegend.height + 6;
-    measureLegend.destroy();
+    const marked = section.ids.some((id) => this.moveButtonContent(id).value.startsWith('!!'));
+    const measureLegend = marked ? this.add.text(0, 0, MENU_LEGEND, legendStyle) : null;
+    const legendH = measureLegend ? measureLegend.height + 6 : 0;
+    measureLegend?.destroy();
     const rowsTop = 10;
 
     const measureHeader = this.add.text(0, 0, headerLabelText, headerStyle);
@@ -1270,14 +1262,16 @@ export class BattleScene extends Phaser.Scene {
     const bg = addPanelFrame(this, MENU_X, menuTop, MENU_WIDTH, height, MENU_BORDER).setOrigin(0, 0);
     container.addAt(bg, 0);
 
-    const legend = this.add
-      .text(MENU_X + MENU_WIDTH / 2, menuTop + height - 8, MENU_LEGEND, {
-        ...legendStyle,
-        color: REFERENCE_BLUE_GREY_HEX,
-        align: 'center',
-      })
-      .setOrigin(0.5, 1);
-    container.add(legend);
+    if (marked) {
+      const legend = this.add
+        .text(MENU_X + MENU_WIDTH / 2, menuTop + height - 8, MENU_LEGEND, {
+          ...legendStyle,
+          color: REFERENCE_BLUE_GREY_HEX,
+          align: 'center',
+        })
+        .setOrigin(0.5, 1);
+      container.add(legend);
+    }
 
     let rowY = menuTop + rowsTop;
     let pagerRowH = 0;
@@ -1358,7 +1352,7 @@ export class BattleScene extends Phaser.Scene {
       return { text: this.uq.nameOf(true, id, ''), value: this.uq.worth(id, advantage), color: advantage ? '#ffaa44' : STORY_LAVENDER_HEX };
     }
     if (KONDO_MOVE_IDS.includes(moveId)) {
-      return { text: moveDisplayName(this.game.registry, moveId), value: say('{n} turns', { n: STATUS_DURATION }), color: STATUS_PILL_COLOR };
+      return { text: moveDisplayName(this.game.registry, moveId), value: say('{n} rounds', { n: STATUS_DURATION }), color: STATUS_PILL_COLOR };
     }
     const mismatch = !this.opponentHosts(getTunedMoveClass(this.game.registry, moveId));
     let stars = '';
@@ -1437,7 +1431,7 @@ export class BattleScene extends Phaser.Scene {
   private showAnalyticQuestion(move: Move, onAnswered: (bonusMultiplier: number) => void) {
     // Every world reached in any epoch: a new epoch sends the player back to
     // World 1, and a topic once met stays askable.
-    const question = getQuestions(ANALYTIC_QUESTIONS, 1, everVisitedWorlds(this.game.registry))[0];
+    const question = getQuestion(ANALYTIC_QUESTIONS, everVisitedWorlds(this.game.registry));
     this.renderQuestionPanel({
       title: moveDisplayName(this.game.registry, move.id),
       titleColor: GOLD_ACCENT_HEX,
@@ -1460,7 +1454,8 @@ export class BattleScene extends Phaser.Scene {
   // else needs the room, and the text is drawn at the player's own text-size
   // preset rather than capped below it. The menu is hidden rather than
   // destroyed, so the page it was on comes back as it was, and it is shown
-  // again as the answer is picked, before onPick runs: whatever the answer
+  // again as the panel closes, on a right pick at once and on a wrong one after the right
+  // answer was shown (panels/rightAnswer.ts), before onPick runs: whatever the answer
   // leads to finds the menu in place, and an Ultimate's next question, which
   // onPick opens synchronously, hides it again before a frame is drawn.
   // The title's length varies a lot at runtime: Feynman's level prefix
@@ -1512,18 +1507,21 @@ export class BattleScene extends Phaser.Scene {
       container.add(promptText);
       y += promptText.height + 14;
 
-      const finish = (correct: boolean) => {
-        if (inPressGrace()) return;
+      const close = (correct: boolean) => {
         container.destroy(true);
         this.setScrim(false);
         this.moveMenu?.setVisible(true);
-        playAnswerSfx(correct);
         onPick(correct);
       };
-
-      shuffled.forEach((opt) => {
-        const btn = this.addAnswerButton(container, y, opt.text, scale, contentWidth, () => finish(opt.correct));
+      const buttons = shuffled.map((opt) => {
+        const btn = this.addAnswerButton(container, y, opt.text, scale, contentWidth, () => {
+          if (inPressGrace()) return;
+          playAnswerSfx(opt.correct);
+          if (opt.correct) close(true);
+          else showRightAnswer(this, container, buttons[shuffled.findIndex((o) => o.correct)], () => close(false));
+        });
         y += btn.height + 8;
+        return btn;
       });
 
       const panelHeight = y + 10;
@@ -1621,18 +1619,18 @@ export class BattleScene extends Phaser.Scene {
   // normal attack flow via playerAttack (bonusMultiplier 1 or 0) -- same
   // "no third way out" invariant showAnalyticQuestion already relies on.
   private showUltimateQuestions(move: Move, onAnswered: (allCorrect: boolean) => void) {
-    const questions = getQuestions(ULTIMATE_QUESTIONS, 3);
+    const length = 3;
     let index = 0;
 
     const askNext = () => {
-      if (index >= questions.length) {
+      if (index >= length) {
         onAnswered(true);
         return;
       }
-      const question = questions[index];
+      const question = getQuestion(ULTIMATE_QUESTIONS);
       index += 1;
       this.renderQuestionPanel({
-        title: say('{move} (question {n}/{of})', { move: moveDisplayName(this.game.registry, move.id), n: index, of: questions.length }),
+        title: say('{move} (question {n}/{of})', { move: moveDisplayName(this.game.registry, move.id), n: index, of: length }),
         titleColor: '#ff66ff',
         prompt: question.prompt,
         options: [
@@ -1670,7 +1668,7 @@ export class BattleScene extends Phaser.Scene {
     const frame = { world: this.world, biome, x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, horizonY: ARENA_HORIZON_Y, sunX: ARENA_SUN_X };
     this.arenaPainting('arena-sky', -OVERSCAN_Y, OVERSCAN_Y + ARENA_HORIZON_Y + 14, (ctx) => (this.look?.paintSky ?? paintSky)(ctx, { ...frame, top: -OVERSCAN_Y }));
     const stars = this.arena(this.look?.layer(this) ?? this.add.graphics());
-    const { layers, air, horizonY } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, (this.game.registry.get('visitedWorlds') as number[]) ?? [], FROZEN_NOW, this.look);
+    const { layers, air, horizonY } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, FROZEN_NOW, this.look);
     for (const layer of layers) this.arena(layer);
     // The star network that the last four worlds carry (art/stars.ts), out to the
     // edge of what a pulled-back camera sees.
@@ -2056,13 +2054,13 @@ export class BattleScene extends Phaser.Scene {
 
   // The next stage takes the field. Stage 2, The Model of You, is the
   // player's bare form -- type, habit and colour, nothing doped in -- and
-  // throws only the player's own basic moves (ORDINARY_MOVE_IDS) that this
+  // throws only the player's own ordinary moves (ORDINARY_MOVE_IDS) that this
   // form itself hosts: no Feynman level (an opponent's copy of a move is
   // never leveled, see resolveHit), no passive, no cloud, and no impurity's
   // channel, since compatibleMoves reads the form alone -- a doped-in class
   // stays the player's own edge over it, and the Model can never throw it
   // back. Phonon Beam is always unlocked and always hostable, so the pool is
-  // never empty. Stage 3, The Quantum Adapted, holds every basic move (at the
+  // never empty. Stage 3, The Quantum Adapted, holds every ordinary move (at the
   // last epoch only as the quasiparticles its Ultimates carry, see
   // opponentAction) and answers as a fresh sample of the environment each
   // round (rollQuantumForm).
@@ -2410,7 +2408,7 @@ export class BattleScene extends Phaser.Scene {
   // In World 10's finale the roll is from `finalePool`, the standing stage's
   // own moves, and the last stage does not roll blind: The Quantum Adapted
   // throws what the player's own lattice cannot carry -- uniform among the
-  // basic moves whose class fails `canHost` against the player's bare type,
+  // ordinary moves whose class fails `canHost` against the player's bare type,
   // the same read resolveHit makes for the player as defender -- so every
   // one of its hits takes the mismatch bonus. Every type hosts a minority
   // of the classes, so that set is never empty in practice; it falls back
@@ -2419,7 +2417,7 @@ export class BattleScene extends Phaser.Scene {
   //
   // From Epoch 2 on a rival also holds Landau's two Analytic moves beside
   // that pool (every rival fight but the finale's second stage, whose record
-  // of the player is their basic moves and nothing else): the roll is uniform
+  // of the player is their ordinary moves and nothing else): the roll is uniform
   // over the pool and the two together. An opponent's Analytic move has no
   // question to answer, so it lands at full power with the epoch's own chance
   // (rivalAnalyticChance) and at the wrong-answer strength otherwise, and it
@@ -2591,13 +2589,18 @@ export class BattleScene extends Phaser.Scene {
   // still to come (followUpRoom), fitted with the line but not shown, and
   // addToLog starts from the size the line already has, so a line keeps its
   // size when a clause is added while it is being read.
+  //
+  // Every setter of a Text draws all of it again and uploads it, and this one runs in the
+  // frame an attack lands in, so only what differs is set.
   private setLogText(
     text: string,
     { room = '', maxPx = this.logBasePx } = {}
   ) {
-    this.logText.setWordWrapWidth(LOG_WRAP_WIDTH - 2 * LOG_PAD_X);
+    const { style } = this.logText;
+    const wrap = LOG_WRAP_WIDTH - 2 * LOG_PAD_X;
+    if (style.wordWrapWidth !== wrap) this.logText.setWordWrapWidth(wrap);
     let px = maxPx;
-    this.logText.setFontSize(`${px}px`);
+    if (style.fontSize !== `${px}px`) this.logText.setFontSize(`${px}px`);
     this.logText.setText(text + room);
     while (px > 10 && this.logText.height > BOTTOM_RAIL - LOG_MIN_TOP) {
       px -= 1;
@@ -2631,7 +2634,7 @@ export class BattleScene extends Phaser.Scene {
   // (renderQuestionPanel): how it ended, what it paid, the physics of what
   // was fought and the way out, each set as what it is. At a text size where
   // the four do not fit under one another, all of them are set smaller.
-  private showSummary(flavor: string, payout: string, won: boolean, blurb: string, hint: string) {
+  private showSummary(flavor: string, payout: string, won: boolean, blurb: string, hint: string, lesson = DEFEAT_LESSON) {
     this.logFrame.setVisible(false);
     this.logText.setVisible(false);
     this.setScrim(true);
@@ -2653,7 +2656,7 @@ export class BattleScene extends Phaser.Scene {
       addQumatessenceIcon(line(paid, 14, '#ffffff', found ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY }));
       if (found) line(found, 13, '#ffffff', 14, { fontFamily: DISPLAY_FONT_FAMILY });
       if (blurb) line(blurb, 12, '#cfd8ff', won ? 16 : 8);
-      if (blurb && !won) line(DEFEAT_LESSON, 12, GOLD_ACCENT_HEX, 16);
+      if (blurb && !won) line(lesson, 12, GOLD_ACCENT_HEX, 16);
       line(hint, 10, REFERENCE_BLUE_GREY_HEX, 0);
       return y;
     };
@@ -2871,21 +2874,20 @@ export class BattleScene extends Phaser.Scene {
       if (strong && !whiff) this.holdTheHit();
 
       const mismatchText = mismatch ? ` ${tr('No natural defense against this!')}` : '';
-      // Which of an Analytic move's two strengths this hit took. The question
-      // panel closes on the pick without marking it, so for the player this
-      // clause is what says whether the answer was right; a rival is asked
+      // Which of an Analytic move's two strengths this hit took. For
+      // the player it also says whether the answer was right; a rival is asked
       // nothing, so its own only names the strength.
-      const fullPower = bonusMultiplier >= ANALYTIC_CORRECT_MULTIPLIER;
+      const doubled = bonusMultiplier >= ANALYTIC_CORRECT_MULTIPLIER;
       const analyticText = !ANALYTIC_MOVE_IDS.includes(moveId)
         ? ''
         : isPlayer
-          ? fullPower
-            ? ` ${tr('Right answer, full power!')}`
-            : ` ${tr('Wrong answer, half power.')}`
-          : fullPower
-            ? ` ${tr('It lands at full power!')}`
-            : ` ${tr('It lands scattered, at half power.')}`;
-      const critText = crit ? ` ${tr('A coherent critical hit!')}` : '';
+          ? doubled
+            ? ` ${tr('Right answer, double damage!')}`
+            : ` ${tr('Wrong answer, half damage.')}`
+          : doubled
+            ? ` ${tr('It lands at double damage!')}`
+            : ` ${tr('It lands scattered, at half damage.')}`;
+      const critText = crit ? ` ${tr('A critical hit!')}` : '';
 
       // Franklin's Satellite Reflection (§5): a crit from a side with it
       // active (and its holder crits twice as often, see critChanceMult
@@ -2910,7 +2912,7 @@ export class BattleScene extends Phaser.Scene {
       const used = say(isPlayer ? 'You used {move}!' : '{who} used {move}!', { who, move: displayName });
       this.setLogText(
         whiff
-          ? `${say(isPlayer ? 'Your {move} fizzles out. The pattern never locked!' : "{who}'s {move} fizzles out. The pattern never locked!", { who, move: displayName })}${buffText}`
+          ? `${say(isPlayer ? 'Not all three this time. Your {move} fades before it lands.' : "{who}'s {move} fades before it lands.", { who, move: displayName })}${buffText}`
           : reflected
           ? `${used} ${say('{passive} sends it straight back for {dmg}!', { passive: PASSIVES.fullReflection.name, dmg })}${buffText}${heldText}`
           : `${used} ${say('({dmg} dmg)', { dmg })}${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`,
@@ -3571,7 +3573,7 @@ export class BattleScene extends Phaser.Scene {
     persistFromRegistry(this.game.registry);
 
     const lost = tokens - newTokens;
-    const tokenText = won ? say('+{n} qumatessence!', { n: stake }) + (spoils?.essence ? `${this.portal ? '\n\n' : '  '}${spoils.essence}` : '') : lost > 0 ? say('-{n} qumatessence...', { n: lost }) : 'No qumatessence to lose.';
+    const tokenText = won ? say('+{n} qumatessence!', { n: stake }) + (spoils?.essence ? `${this.portal ? '\n\n' : '  '}${spoils.essence}` : '') : lost > 0 ? say('-{n} qumatessence...', { n: lost }) : 'Nothing is lost this time.';
     // opponentView() rather than this.wild -- for World 10's rival, this
     // reads the type of whatever real compound it last reshaped into (or the
     // player's own mirrored type, if the fight ended before its first
@@ -3601,7 +3603,9 @@ export class BattleScene extends Phaser.Scene {
       : finaleLost
         ? road?.bossLine(false) ?? finaleDefeatLineFor(storyLength(this.game.registry))
         : won
-          ? victoryLine(this.opponentView())
+          ? this.portal || this.isRival
+            ? golemVictoryLine(this.opponentView(), this.portal ? 'portal' : road ? 'quantumPass' : 'pass')
+            : victoryLine(this.opponentView())
           : defeatLine(this.opponentView());
     // Looked up under the compound's own name, which the Adapted's form does
     // not carry (transmuteAdapted).
@@ -3613,8 +3617,8 @@ export class BattleScene extends Phaser.Scene {
     // is the one screen in the game with no button of its own, so without the
     // tap there would be no way off it at all.
     const touchOn = touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
-    const returnHint = touchOn ? 'Tap the screen, or press SPACE, to return.' : 'Press SPACE to return.';
-    this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint);
+    const returnHint = touchOn ? 'Tap the screen, or press Space, to return.' : 'Press Space to return.';
+    this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint, words?.lesson);
 
     // Both ways out are armed only after a short grace period, which absorbs
     // a stray double-click on the move button that just ended the fight: it

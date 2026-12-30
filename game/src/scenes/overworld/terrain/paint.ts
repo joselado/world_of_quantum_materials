@@ -4,23 +4,24 @@ import { BIOMES } from '../../../art/biomes';
 import type { Biome } from '../../../art/biomes';
 import { MAX_OFFSET } from '../../../art/contours';
 import type { ContourPoint, TileContour } from '../../../art/contours';
-import { CANVAS_H, CANVAS_W, FOCAL } from '../../../art/perspective';
+import { CANVAS_H, CANVAS_W, FOCAL, LANE_PX } from '../../../art/perspective';
 import type { ProjectedPoint } from '../../../art/perspective';
-import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, gridW, laneClipAt, projectInto, projectStanding } from '../projection';
-import { APERTURE_DEPTH, drawGroundFog, drawPassAperture, drawSkylineMist, skylineAir } from '../sky';
+import { DRAW_DISTANCE_TILES, KEPT_TILES, SKYLINE_Y, TILE_SCALE, gridW, laneClipAt, projectInto, projectStanding } from '../projection';
+import { APERTURE_DEPTH, MIST_UNDER_LINE, drawPassAperture, drawSkylineMist, skylineAir } from '../sky';
+import type { Steps } from '../../../art/steps';
 import { drawPhaseBorders } from './borders';
 import { groundFog } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
 import { earcut, fillPolygon as fillFlat, fillPolygonRamp, triangulate } from '../../../art/shapes';
 import type { TriangulatedPoints } from '../../../art/shapes';
 import { TERRAIN_MATERIALS } from './materials';
+import { farGroundAhead } from './farGround';
 import { beginGround, fillRow, layOnLand } from './ground';
 import { LandLayer, Layer, OVER_ALL } from './landMesh';
-import { NEAR_TILES, addGround, addStanding, beginLand, dropOf, prepareLand } from './landRows';
+import { NEAR_TILES, addGround, addStanding, beginLand, dropOf, prepareLand, rowsAhead } from './landRows';
 import { floorColor, forgetRowColors, groundColors, offPathColor, rowGround } from './rowColor';
-import { onDryLand, reliefInView } from './relief';
+import { eyeInView, onDryLand, reliefInView } from './relief';
 import { setStandingFront, setStandingOnLand, windPhase } from './standing';
-import { FastGraphics } from '../../../art/fastGraphics';
 import { drawStormStrikes } from './materials/charged';
 import { drawEventHorizon, drawGroundNetwork, networkInView } from './materials/consuming';
 import { drawCanyonFloor, drawCanyonRock } from './materials/canyon';
@@ -91,17 +92,59 @@ export function drawTerrain(view: TerrainView) {
 }
 
 // The first row drawn: rows only get thinner with distance, so the thin ones come
-// first. A world that ends at a cliff has nothing past its last row.
+// first. A world that ends at a cliff has nothing past its last row, and no country behind.
 function firstRow(view: TerrainView, thinnest: number): number {
-  let first = Math.floor(view.camY - DRAW_DISTANCE_TILES);
+  let first = Math.floor(view.camY - (reliefInView() && !view.overlook ? KEPT_TILES : DRAW_DISTANCE_TILES));
   while (projectedRowPx(view.camY - first) < thinnest) first++;
   return view.overlook ? Math.max(first, view.plan.farEdgeRow) : first;
 }
 const lastRow = (view: TerrainView) => Math.min(view.plan.tiles.length - 1, Math.floor(view.camY) + PAST_CAMERA_ROWS);
 
+// Everything of an arena's land that the graphics card keeps, built a little at a time
+// before the arena is in view (battle/arenaLand.ts).
+export function* landAhead(view: TerrainView): Steps<void> {
+  yield* rowsAhead(view, firstRow(view, MIN_ROW_PX), lastRow(view));
+  if (!view.overlook) yield* farGroundAhead(view);
+}
+
 // The row before which the canyon's rock is drawn: the next world's land begins
 // where the canyon ends, and all of the rock stands nearer than that.
 const firstRock = (view: TerrainView, first: number) => Math.max(first, openRows(view)![0]);
+
+// Down to here the country past the rows is seen, where the last of them lie lowest. The
+// rows have a ground of their own behind them only under this.
+const LOWEST = -2;
+function backdropTo(): number {
+  if (!reliefInView()) return SKYLINE_Y + 120;
+  const { scale, y } = projectStanding(0, KEPT_TILES - 1);
+  return Math.ceil(y + (eyeInView() - LOWEST) * TILE_SCALE * LANE_PX * scale);
+}
+// Over so many pixels under that the air clears.
+const CLEARS = 80;
+// The ground there in its air, which only a crack between two pieces of the land shows.
+const farColor = (view: TerrainView) => blend(view.biome.ground, skylineAir(view), groundFog(1));
+
+// What lies behind the country past the rows (farGround.ts): the mist on the skyline and
+// under it the depth of the canyon or plain ground, which is all there is of the far
+// country where the card does not keep the land.
+export function drawBackdrop(g: Phaser.GameObjects.Graphics, view: TerrainView) {
+  if (view.overlook) return;
+  view.mist?.clear();
+  drawSkylineMist(view.mist ?? g, view, view.mist !== null);
+  const to = backdropTo();
+  if (openRows(view)) drawCanyonFloor(g, view, SKYLINE_Y, to);
+  else if (reliefInView()) {
+    const [air, ground] = [skylineAir(view), farColor(view)];
+    g.fillGradientStyle(air, air, ground, ground, 1).fillRect(0, SKYLINE_Y + MIST_UNDER_LINE, CANVAS_W, to - SKYLINE_Y - MIST_UNDER_LINE);
+  } else {
+    beginGround(view, 0);
+    layOnLand(g, 'ground');
+    // In strips, since the drawing gives the air to its corners.
+    g.fillStyle(view.biome.ground, 1);
+    for (let y = SKYLINE_Y; y < to; y += 6) g.fillRect(0, y, CANVAS_W, 6);
+    layOnLand(g, 'off');
+  }
+}
 
 // The land kept by the graphics card (landRows.ts), one row after another from
 // the farthest. What lies over what goes by its place in the order (landMesh.ts's
@@ -113,16 +156,21 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
   const { camY } = view;
   const { wallTheme } = view.biome;
   const drop = dropOf(wallTheme);
+  const to = backdropTo();
   const first = firstRow(view, MIN_ROW_PX);
   const last = lastRow(view);
   beginGround(view, drop);
   beginLand(view, g);
   g.begin(view, first);
+  if (view.overlook) drawSkylineMist(g, view);
   // Behind everything, so that a crack of a pixel between two pieces of the land
   // shows ground and not the empty frame.
-  if (!view.overlook) g.fillStyle(view.biome.ground, 1).fillRect(0, SKYLINE_Y + 8, CANVAS_W, CANVAS_H - SKYLINE_Y - 8);
-  drawSkylineMist(g, view);
-  if (openRows(view)) drawCanyonFloor(view);
+  else if (wallTheme === 'canyon') drawCanyonFloor(g, view, to, CANVAS_H);
+  else {
+    const [far, { ground }] = [farColor(view), view.biome];
+    g.fillGradientStyle(far, far, ground, ground, 1).fillRect(0, to, CANVAS_W, CLEARS);
+    g.fillStyle(ground, 1).fillRect(0, to + CLEARS, CANVAS_W, CANVAS_H - to - CLEARS);
+  }
   const lightRow = Math.min(last, Math.max(first, Math.round(camY - APERTURE_DEPTH)));
   // The Devouring Mirror's surround is one connected network and not a tile
   // texture, a link between two tiles being no tile's own, so it is one drawing
@@ -197,12 +245,12 @@ function drawLevelLand(view: TerrainView) {
   const { tiles, farEdgeRow, contours } = view.plan;
   const { wallTheme } = view.biome;
   beginGround(view, 0);
-  drawSkylineMist(g, view);
+  if (view.overlook) drawSkylineMist(g, view);
   layOnLand(g, 'ground');
   // A canyon lies open under the walkable plane: its rock is painted before the
   // road, and the impassable tiles leave it in view.
   const canyon = openRows(view) !== null;
-  if (canyon) drawCanyonFloor(view);
+  if (wallTheme === 'canyon') drawCanyonFloor(g, view, backdropTo(), CANVAS_H);
   const first = firstRow(view, MIN_LEVEL_ROW_PX);
   const rockRow = canyon ? firstRock(view, first) : NaN;
   const last = lastRow(view);
@@ -232,7 +280,7 @@ function drawLevelLand(view: TerrainView) {
     // What comes after the air goes over it.
     view = { ...view, gfx: view.standing };
     g = view.gfx;
-  } else if (!(g instanceof FastGraphics)) drawGroundFog(g, view);
+  }
   drawPassAperture(g, view);
   drawFlats(g, Infinity);
   for (let y = first; y <= last; y++) for (const liquid of liquidsAt(view, y)) drawPoolRow(view, liquid, y);
@@ -462,8 +510,8 @@ function drawMargin(view: TerrainView, row: TerrainTile[], y: number, reach: num
 // seen; what the rival decides is whether it can be walked (tryMove refuses
 // the throat row until the rival falls), not whether it exists. A world with no
 // next world at all -- the Devouring Mirror -- has no road to run to, and once
-// it ends at a cliff it has no such rows either: what fills the gap is the drop
-// and the map lying below it (sky.ts's drawOverlook).
+// its land breaks off it has no such rows either: what fills the gap is the dark
+// (sky.ts's drawOverlook).
 function drawRowBeyond(view: TerrainView, gy: number) {
   const { camX, camY, plan } = view;
   const edge = rowAt(plan, gy);
@@ -705,6 +753,7 @@ function accentTile(
     now: view.now,
     windPhase: windPhase(gx, gy),
     dry: isDry(view, gx, gy),
+    whole: view.whole,
     regionTint,
   };
 }

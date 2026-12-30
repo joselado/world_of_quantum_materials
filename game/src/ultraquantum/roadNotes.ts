@@ -2,13 +2,12 @@ import Phaser from 'phaser';
 import { CANVAS_W } from '../art/perspective';
 import { addPaintedTexture } from '../art/paintedTexture';
 import { isUltraposition, onQuantumRoad } from '../data/edition';
-import { OverworldScene } from '../scenes/OverworldScene';
-import { composed, tr } from '../i18n';
+import { composed, say, tr } from '../i18n';
 import { notePx } from '../ui/touch';
+import { guardianOf } from './aiGuardian';
 import { progressOf } from './progress';
-import { lastLabIsOpen, roadIsEarned } from './road';
+import { LAST_QUANTUM_EPOCH, lastLabIsOpen, roadIsEarned } from './road';
 import { GIFT, SURVEYOR_NOTES, golemNote, markTold, noteTold, passingLine, passingTold, wasTold } from './story';
-import type { GuardianPanelHost } from '../scenes/OverworldScene';
 
 // The small hints on the ultraquantum road: the page of the surveyor at the gate of
 // each world and beside three of the golems, a line that a guardian says in passing,
@@ -32,6 +31,8 @@ const EMPTY_STEPS = 3;
 const READ_MS = 6500;
 const READ_STEPS = 5;
 const GOLEM_NEAR = 5;
+// What a guardian says in passing stands there while they lie so many rows behind.
+const PASSING_ROWS = [3, 12];
 const INK = '#2b2f7c';
 
 function ensurePaper(textures: Phaser.Textures.TextureManager) {
@@ -72,10 +73,17 @@ function gatePage(registry: Registry, world: number): Page {
   return { y, words: '', under: 'A page at the gate. It is empty.', later: { words, under: 'Now a line stands on it.' } };
 }
 
+// What the guardian of a world says as the player walks on from them. Never beside
+// their portrait, where they say who they are (dev_notes/WORLDS.md section 0).
+function passingPage(world: number, line: string): Page {
+  const { shortName: guardian } = guardianOf(world);
+  return { y: GATE_Y, words: composed(`"${tr(line)}"`, `"${line}"`), under: say('{guardian} says it as you walk on.', { guardian }) };
+}
+
 export interface RoadNotes {
   // Called when the player has arrived on a tile, with how many rows are left to
-  // the golem.
-  step: (toGolem: number) => void;
+  // the golem and how many the guardian lies behind.
+  step: (toGolem: number, pastGuardian: number) => void;
 }
 
 // The pages of one world of the road. Each is seen once in a quantum epoch, and stands
@@ -113,7 +121,7 @@ export function layRoadNotes(scene: Phaser.Scene, world: number): RoadNotes {
   };
 
   return {
-    step: (toGolem) => {
+    step: (toGolem, pastGuardian) => {
       if (open) {
         open.steps += 1;
         const { later } = open.page;
@@ -131,22 +139,10 @@ export function layRoadNotes(scene: Phaser.Scene, world: number): RoadNotes {
       once(noteTold(world, epoch), () => gatePage(registry, world));
       const beside = golemNote(world, epoch);
       if (!open && beside && toGolem <= GOLEM_NEAR) once(`beside${world}`, () => ({ y: GOLEM_Y, words: beside, under: 'A page beside the golem, in the same hand.' }));
+      const passing = passingLine(epoch);
+      if (!open && world === passing.world && pastGuardian >= PASSING_ROWS[0] && pastGuardian <= PASSING_ROWS[1]) once(passingTold(epoch), () => passingPage(world, passing.line));
     },
   };
-}
-
-// --- What is said in passing --------------------------------------------------
-
-// The line that takes the place of a guardian's own in their panel on the
-// ultraquantum road, or null.
-export function passingQuote(scene: GuardianPanelHost, avatar: (scene: Phaser.Scene, scale?: number) => Phaser.GameObjects.Container): string | null {
-  const { registry } = scene.game;
-  if (!onQuantumRoad(registry) || !(scene instanceof OverworldScene)) return null;
-  const { epoch } = progressOf(registry);
-  const { world, line } = passingLine(epoch);
-  if (OverworldScene.guardianRoster().find((g) => g.avatar === avatar)?.world !== world) return null;
-  markTold(registry, passingTold(epoch));
-  return composed(`"${tr(line)}"`, `"${line}"`);
 }
 
 // --- Lines of the original road that say something else here ----------------------
@@ -159,7 +155,8 @@ export function labLine(registry: Registry): string | null {
 }
 
 // What is said at the far edge of a world.
-export function goalLine(world: number, open: boolean): string {
-  if (open) return world === 10 ? 'The last pass is open. A door stands behind it.' : 'The pass is open, and the light goes on.';
+export function goalLine(registry: Registry, world: number, open: boolean): string {
+  if (open && world === 10) return progressOf(registry).epoch === LAST_QUANTUM_EPOCH ? 'The last pass is open, and behind the map the road goes on.' : 'The last pass is open, and every world lies ahead on one map.';
+  if (open) return 'The pass is open, and the light goes on.';
   return world === 10 ? 'Something stands in the last pass, and it knows you well.' : 'A golem stands in the pass, in the same way as you.';
 }

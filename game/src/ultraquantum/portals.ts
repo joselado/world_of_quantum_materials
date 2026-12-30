@@ -71,8 +71,9 @@ export function hybridsHeld(registry: Registry): string[] {
   return [...new Set(held)].filter((name) => isHybridMaterial(name) && findMaterialByName(name));
 }
 
-// The golem of a portal, out of one of them drawn at random, another one than last
-// time where there is one. `portal` is the name of the hybrid, which the fight reads
+// The golem of a portal, another one than last time where there is one: the hybrid that
+// the player is, so that its essence can be looked for, and else one of them drawn at
+// random. `portal` is the name of the hybrid, which the fight reads
 // its aura and its two colours from. Null for a player without a hybrid.
 let last = '';
 export function portalGolem(registry: Registry): { wild: Material; portal: string } | null {
@@ -80,7 +81,8 @@ export function portalGolem(registry: Registry): { wild: Material; portal: strin
   const others = held.filter((name) => name !== last);
   const from = others.length ? others : held;
   if (!from.length) return null;
-  last = from[Math.floor(Math.random() * from.length)];
+  const own = getPlayerMaterial(registry).name;
+  last = from.includes(own) ? own : from[Math.floor(Math.random() * from.length)];
   const hybrid = findMaterialByName(last)!;
   return { wild: { ...hybrid, name: say('Golem of {name}', { name: tr(hybrid.name) }) }, portal: last };
 }

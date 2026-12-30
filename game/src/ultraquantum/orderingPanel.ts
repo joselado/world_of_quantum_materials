@@ -18,17 +18,13 @@ import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
 // something.
 
 // The questions still to come before one comes twice, over all that is asked in
-// a visit.
+// a visit. The ones of the world `except` stay in the bag: an AI guardian asks
+// them itself in its fight.
 let bag: OrderingQuestion[] = [];
-export function nextQuestion(): OrderingQuestion {
-  if (!bag.length) {
-    bag = [...ORDERING_QUESTIONS];
-    for (let i = bag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [bag[i], bag[j]] = [bag[j], bag[i]];
-    }
-  }
-  return bag.pop()!;
+export function nextQuestion(except?: number): OrderingQuestion {
+  if (!bag.some((q) => q.world !== except)) bag = [...Phaser.Utils.Array.Shuffle([...ORDERING_QUESTIONS]), ...bag];
+  const at = bag.map((q) => q.world !== except).lastIndexOf(true);
+  return bag.splice(at, 1)[0];
 }
 
 const PANEL_W = 720;

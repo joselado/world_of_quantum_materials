@@ -989,6 +989,13 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   // per-type fallback a compound without its own entry takes), and the
   // quasiparticle paragraph in the Lab's Moves station.
   holdTable('Qumatex blurb', flatTable('src/data/materialdex.ts', 'MATERIAL_BLURBS'));
+  {
+    const materialdexSf = parseFile('src/data/materialdex.ts');
+    const blurbs = evalNode(findTopLevelConst(materialdexSf, 'MATERIAL_BLURBS'), materialdexSf);
+    for (const name of new Set(Object.values(WORLD_CRYSTALS).flat().map((c) => c.name))) {
+      if (!(name in blurbs)) flag(`MATERIAL_BLURBS has no entry for the wild crystal '${name}' -- its page would show the text of its type`);
+    }
+  }
   holdTable('type fallback blurb', flatTable('src/data/materialdex.ts', 'TYPE_FALLBACK_BLURBS'));
   holdTable('quasiparticle', flatTable('src/data/moveLore.ts', 'MOVE_CLASS_LORE'));
 
@@ -1023,6 +1030,15 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
   for (const id of KONDO_MOVE_IDS) {
     if (!phrases.some((phrase) => MOVES[id].description.includes(phrase))) flag(`MOVES['${id}'].description has none of the phrases panels/cloudDescription.ts replaces`);
+  }
+}
+
+// Charge Screening halves what mobile charge can screen, and some of it is neutral.
+{
+  const channels = evalNode(findTopLevelConst(materialsSf, 'SCREENING_CHANNELS'), materialsSf);
+  const neutral = ['plasmon', 'ferron', 'electromagnon'].filter((c) => channels[c].includes('charge'));
+  if (neutral.length && /carr(y|ies|ying) charge/.test(MOVES.chargeScreening.description)) {
+    flag(`MOVES['chargeScreening'].description asks for a quasiparticle that carries charge, but it also halves ${neutral.join(', ')}`);
   }
 }
 

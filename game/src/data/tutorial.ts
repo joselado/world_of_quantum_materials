@@ -72,18 +72,18 @@ export type TutorialTipId =
 
 export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
   lab: {
-    title: 'Welcome to the Quantum Materials RPG',
+    title: 'Welcome to the World of Quantum Materials',
     listLabel: 'Welcome',
     unlock: { kind: 'tip' },
     body:
-      'A Decoherence is spreading through the quantum material worlds. You are a quantum material yourself, walking these worlds to master every phase of matter and stabilize it. This room is the Lab. Qumatex catalogs every quantum material you discover, and the door leads to your first world. Your progress autosaves as you play, no button needed.',
+      'It began with small things. Now a Decoherence is spreading through the quantum material worlds. You are a quantum material yourself, walking these worlds to master every phase of matter and stabilize it. This room is the Lab. Qumatex catalogs every quantum material you discover, and the door leads to your first world. Your progress autosaves as you play, no button needed.',
   },
   modes: {
     title: 'Story Mode vs. Superposition Mode',
     listLabel: 'Game Modes',
     unlock: { kind: 'always' },
     body:
-      "You pick one of two modes at the Title screen before starting, each keeping its own separate save. Story Mode walks the road. Start at World 1, defeat each world's rival to open the next one, and meet guardians as you actually reach them. Superposition Mode is for players who want everything open from the first minute, with no story to work through first. Every guardian, transmutation, hybrid, and move is unlocked and every stat maxed out from the moment the save exists, and opponents draw from a flat, tier-scaled challenge instead of climbing world by world. Because the two saves are separate, you can keep a story run going and still go exploring whenever you feel like it.",
+      "You pick one of two modes at the title screen before starting, each keeping its own separate save. Story Mode walks the road. Start at World 1, defeat each world's rival to open the next one, and meet guardians as you actually reach them. Superposition Mode is for players who want to wander freely, with everything open from the first minute. Every guardian, transmutation, hybrid, and move is unlocked and every stat maxed out from the moment the save exists, and opponents draw from a flat, tier-scaled challenge instead of climbing world by world. Because the two saves are separate, you can keep a story run going and still go exploring whenever you feel like it.",
   },
   settings: {
     title: 'Settings',
@@ -95,13 +95,13 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Walking the Path',
     unlock: { kind: 'tip' },
     body:
-      "Use the arrow keys to move. Up/Down step forward and back, Left/Right step sideways. On a touchscreen, the same four arrows sit in the bottom left corner of the world, and holding one walks the same way holding a key does. Off-path ground is impassable (told apart by its color, not by a wall you'd see), so watch where the walkable ground actually goes rather than holding one direction blindly. Press Enter any time, or click the Lab line in the bottom right corner, to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be clicked. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays.",
+      "Use the arrow keys to move. Up/Down step forward and back, Left/Right step sideways. On a touchscreen, the same four arrows sit in the bottom left corner of the world, and holding one walks the same way holding a key does. The road stands a step above the land beside it, and you cannot leave it. Watch where it goes, since it winds and divides, and holding one direction will not take you across. Press Enter any time, or click the Lab line in the bottom right corner, to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be clicked. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays.",
   },
   encounter: {
     title: 'Wild Encounters',
     unlock: { kind: 'tip' },
     body:
-      'Walking into a wild quantum material opens a dialogue. Many ask a short physics question. Answer correctly for a power boost this battle, wrong for a penalty, or choose "Let me pass" to skip the fight with no consequence either way.',
+      'Walking into a wild quantum material opens a dialogue. It asks a short physics question. Answer correctly for a power boost this battle, wrong for a penalty, or choose "Let me pass" to skip the fight with no consequence either way.',
   },
   battle: {
     title: 'Battles',
@@ -113,25 +113,25 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Qumatessence',
     unlock: { kind: 'tip' },
     body:
-      'Winning battles and finding qumatessence pickups (the shiny clouds usually tucked at the end of a side path) earns you qumatessence, the currency guardians use to sell you new moves and sharper stats.',
+      'You earn qumatessence by winning battles and by finding the small clouds of it that usually hang at the end of a side path. The guardians take it for new moves and sharper stats. A lost fight takes as much as a win would have given, never more than you hold. A golem at the pass counts double.',
   },
   guardian: {
     title: 'Guardians',
     unlock: { kind: 'tip' },
     body:
-      "Each world's guardian waits partway along the corridor. Noether sells moves and stat upgrades, Bloch teleports you between worlds you've visited, and Dresselhaus lets you transmute into any material you've defeated. Once met, a guardian stands in the Lab. Click them there to reopen their panel any time.",
+      "Each world's guardian waits about halfway along the road. Noether teaches moves and raises your stats, Bloch teleports you between worlds you've visited, and Dresselhaus lets you transmute into any material you've defeated. Once met, a guardian stands in the Lab. Click them there to reopen their panel any time.",
   },
   goal: {
     title: 'Reaching the Goal',
     unlock: { kind: 'tip' },
     body:
-      "Every world narrows into a pass at its far end, and a gigantic boss stands in it, holding the way. You can shop with that world's guardian first, but nothing happens just by walking up. Step to the mouth of the pass and press Space, or click the prompt that appears, to challenge it. Win, and the pass clears. The next world shows through the gap, a board names it, and taking the prompt there again carries you across.",
+      "Every world narrows into a pass at its far end, and a gigantic golem stands in it, your rival in this world, holding the way. You can shop with that world's guardian first, but nothing happens just by walking up. Step to the mouth of the pass and press Space, or click the prompt that appears, to challenge it. The fight is worth double the qumatessence, won or lost. Win, and the pass clears. The next world shows through the gap, a board names it, and taking the prompt there again carries you across.",
   },
   teleport: {
     title: 'Teleportation',
     unlock: { kind: 'guardian', ids: ['bloch'] },
     body:
-      "Bloch (World 2) instantly folds you to any world you've already visited, as pure travel with no new power gained. Reach him mid-corridor or, once you've met him, click his avatar in the Lab to reopen his panel any time. Each destination costs qumatessence to unlock the first time you travel there, and every later trip to that same world is free.",
+      "Bloch (World 2) instantly folds you to any world you've already visited, as pure travel with no new power gained. You reach him halfway along the road, and once you've met him you can click his avatar in the Lab to reopen his panel any time. Each destination costs qumatessence to unlock the first time you travel there, and every later trip to that same world is free.",
   },
   transmutation: {
     title: 'Transmutation',
@@ -143,7 +143,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Analytic Moves',
     unlock: { kind: 'guardian', ids: ['landau'] },
     body:
-      'Landau (World 4) sells two quiz-gated Analytic moves, each carrying whichever quasiparticle your current form can host. Buying one costs qumatessence once, and retuning it to a different hostable class any time you revisit him is free. In battle, an Analytic move asks a single physics question before it lands. Answer right and the hit lands twice as hard, wrong and it lands at half strength.',
+      'Landau (World 4) teaches two quiz-gated Analytic moves, each carrying whichever quasiparticle your current form can host. Learning one costs qumatessence once, and retuning it to another quasiparticle that your form can host is free any time you revisit him. In battle, an Analytic move asks a single physics question before it lands. Answer right and the hit lands twice as hard, wrong and it lands at half strength.',
   },
   hybridFusion: {
     title: 'Hybrid Fusion',
@@ -156,32 +156,32 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     listLabel: 'Doping In',
     unlock: { kind: 'guardian', ids: ['anderson'] },
     body:
-      "Anderson (World 6) lets you dope in a quantum material you've defeated as an impurity, without becoming it. Browsing impurities costs nothing. Committing to one opens a second step, where you learn one specific move from that impurity's own moveset, or dope it in without a new move. The first move from each impurity costs qumatessence and every later one from that same impurity is free. Doping in without a new move is always free, and opens that impurity's channels to the moves you already know. Only one impurity is doped in at a time. Swapping to a different one doesn't erase a move you've already learned, it just changes which moves besides your own form's are currently usable.",
+      "Anderson (World 6) lets you dope in a quantum material you've defeated as an impurity, without becoming it. Browsing impurities costs nothing. Committing to one opens a second step, where you learn one specific move from that impurity's own moveset, or dope it in without a new move. The first move from each impurity costs qumatessence and every later one from that same impurity is free. Doping in without a new move is free. It is offered when the impurity opens a channel that you lack, or when you have already paid for it, and it opens that impurity's channels to the moves you already know. Only one impurity is doped in at a time. Swapping to a different one doesn't erase a move you've already learned, it just changes which moves besides your own form's are currently usable.",
   },
   moveLeveling: {
     title: "Feynman's Move Leveling",
     listLabel: 'Move Leveling',
     unlock: { kind: 'guardian', ids: ['feynman'] },
     body:
-      "Feynman (World 7) can level up any move you've learned that your current crystal can use (its own form's moves, plus any your Anderson impurity opens), whichever guardian taught it, through three tiers (Double, Triple, and Infinite), each hitting harder than the last. Picking a move only shows it. Starting an attempt spends qumatessence immediately, win or lose, then opens a streak of physics questions. Answer every one right in a row and the move levels up for good. Miss a single one and the attempt is lost, though the move stays exactly as strong as before. Each tier asks for a longer correct streak than the one before it.",
+      "Feynman (World 7) can level up any move you've learned that your current crystal can use (its own form's moves, plus any your Anderson impurity opens), whichever guardian taught it, through three levels (Double, Triple, and Infinite), each hitting harder than the last. Picking a move only shows it. Starting an attempt spends qumatessence immediately, win or lose, then opens a streak of physics questions. Answer every one right in a row and the move levels up for good. Miss a single one and the attempt is lost, though the move stays exactly as strong as before. Each level asks for a longer correct streak than the one before it.",
   },
   statusEffects: {
-    title: 'Status Effects',
+    title: "Kondo's Clouds",
     unlock: { kind: 'guardian', ids: ['kondo'] },
     body:
-      "Kondo (World 8) sells five self-buff techniques, each usable from any form since they aren't tied to a quasiparticle at all. Casting one costs a turn like any move and wraps you in a cloud that works from that moment until your third turn after it, fading as you act. Three of them screen one thing only. Spin Screening halves incoming attacks carried by a quasiparticle with spin, Charge Screening halves the ones carrying charge, and Symmetry Cloud halves the modes of a broken symmetry, phonons and magnons among them. Anything the cloud does not screen still hits you in full. Restoring Cloud screens nothing but heals you when cast and on each of its turns, and Anomalous Cloud pushes your chance rolls (crits, damage rolls, Franklin's Full Reflection) toward their best outcome. Only one can be active in battle at a time (switch which by revisiting Kondo), and a pill under your HP bar shows the cloud and how many turns it has left.",
+      "Kondo (World 8) teaches five clouds that you raise around yourself, each usable from any form since they aren't tied to a quasiparticle at all. Casting one costs a swing like any move, and the cloud works from that moment and for three more rounds, until your last swing in the third. Three of them screen one thing only. Spin Screening halves incoming attacks carried by a quasiparticle with spin, Charge Screening halves the ones that mobile charge can screen, plasmons and electric dipoles among them, and Symmetry Cloud halves the modes of a broken symmetry, phonons and magnons among them. Anything the cloud does not screen still hits you in full. Restoring Cloud screens nothing but heals you when cast and in each of its rounds, and Anomalous Cloud pushes your chance rolls (critical hits, damage rolls, Franklin's Full Reflection) toward their best outcome. Only one can be active in battle at a time (switch which by revisiting Kondo), and a pill under your HP bar shows the cloud and how many rounds it has left.",
   },
   passives: {
     title: 'Passive Abilities',
     unlock: { kind: 'guardian', ids: ['franklin'] },
     body:
-      "Franklin (World 9) teaches passive abilities instead of moves. Once bought, a passive isn't chosen from the move menu each turn, it's simply active for a whole battle, working automatically in the background. Buy as many as you like, but a passive only runs while it has room. Franklin sells your crystal up to three passive slots, one at a time and each dearer than the last, and every passive takes one or all three of them, shown as diamonds beside its name. Switch which ones are active by revisiting Franklin, or check your current loadout any time from the Lab's Abilities station. A hybrid crystal also carries one passive of its own, Hybrid Aura, built into the form itself. It takes no slot, is never set aside, and is listed at the Abilities station like any other.",
+      "Franklin (World 9) teaches passive abilities instead of moves. Once bought, a passive isn't chosen from the move menu, it's simply active for a whole battle, working automatically in the background. Buy as many as you like, but a passive only runs while it has room. Franklin sells your crystal up to three passive slots, one at a time and each dearer than the last, and every passive takes one or all three of them, shown as diamonds beside its name. Switch which ones are active by revisiting Franklin, or check your current loadout any time from the Lab's Abilities station. A hybrid crystal also carries one passive of its own, Hybrid Aura, built into the form itself. It takes no slot, is never set aside, and is listed at the Abilities station like any other.",
   },
   ultimateMoves: {
     title: 'Ultimate Moves',
     unlock: { kind: 'guardian', ids: ['sklodowskaCurie'] },
     body:
-      "Skłodowska-Curie (World 10) sells two quiz-gated Ultimate moves, far stronger than anything else in the game and priced per quasiparticle. For each move, picking a class your form can host costs a large sum of qumatessence the first time, and also puts the move in your battle menu. Retuning to a class you've already paid for is free. In battle an Ultimate move asks three physics questions in a row. All correct gives its full force, but miss one and it does nothing that turn.",
+      "Skłodowska-Curie (World 10) teaches two quiz-gated Ultimate moves, far stronger than anything else in the game and priced per quasiparticle. For each move, picking a quasiparticle your form can host costs a large sum of qumatessence the first time, and also puts the move in your battle menu. Retuning to a quasiparticle you've already paid for is free. In battle an Ultimate move asks three physics questions in a row. All correct gives its full force, but miss one and that swing does nothing.",
   },
 };
 
@@ -193,15 +193,15 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
 // body, the same way the Story station always shows the Detailed story. A
 // topic read only at the station has no popup and so no Brief body.
 export const TUTORIAL_TIP_BRIEF: Partial<Record<TutorialTipId, string>> = {
-  lab: 'A Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.',
+  lab: 'It began with small things. Now a Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.',
   controls:
-    'Arrow keys walk, Up/Down forward and back, Left/Right sideways. On a touchscreen, use the arrows in the bottom left corner. Only the walkable ground can be crossed, so watch its color. Press Enter, or click the Lab line, to return to the Lab.',
+    'Arrow keys walk, Up/Down forward and back, Left/Right sideways. On a touchscreen, use the arrows in the bottom left corner. Only the road can be walked, and it stands a step above the land beside it. Press Enter, or click the Lab line, to return to the Lab.',
   encounter: 'A wild material\'s quiz boosts you if right, weakens you if wrong. "Let me pass" skips the fight.',
   battle:
     'Higher Momentum swings first, sometimes more than once. Pick a move per swing. A defender that cannot host its quasiparticle takes double damage.',
-  qumatessence: 'Wins and shiny clouds earn qumatessence, spent with guardians on moves and stats.',
-  guardian: "Each world's guardian sells a service for qumatessence. Once met, they wait in the Lab.",
-  goal: "A boss holds the pass at each world's far end. At the mouth of the pass, press Space or tap the prompt to challenge it. Once it falls, do the same to cross.",
+  qumatessence: 'Wins and small clouds along the way give qumatessence, for moves and stats. A lost fight takes as much as a win gives.',
+  guardian: "Each world's guardian offers something of their own for qumatessence. Once met, they wait in the Lab.",
+  goal: "A rival holds the pass at each world's far end. At the mouth of the pass, press Space or tap the prompt to challenge it, for double the qumatessence, won or lost. Once it falls, do the same to cross.",
 };
 
 // The body a popup shows, picked by the Text Length setting, falling back to

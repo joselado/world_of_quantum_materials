@@ -59,7 +59,7 @@ export const GUARDIAN_QUOTES: Record<GuardianQuoteId, GuardianQuote> = {
   },
   landau: {
     story:
-      'Put a strong enough field on a two-dimensional electron gas and its whole band breaks into a ladder of flat levels, one fixed quantum of energy apart. Tell me the physics right and I will teach your crystal to strike by that ladder. Answer right and the hit climbs a rung and lands twice as hard. Answer wrong and it lands at half strength. Tell me which quasiparticle should carry it, too.',
+      'I am Landau. Put a strong enough field on a two-dimensional electron gas and its whole band breaks into a ladder of flat levels, one fixed quantum of energy apart. Tell me the physics right and I will teach your crystal to strike by that ladder. Answer right and the hit climbs a rung and lands twice as hard. Answer wrong and it lands at half strength. Tell me which quasiparticle should carry it, too.',
   },
   majorana: {
     story:
@@ -75,7 +75,7 @@ export const GUARDIAN_QUOTES: Record<GuardianQuoteId, GuardianQuote> = {
   },
   feynman: {
     story:
-      'A tensor network and a Feynman diagram draw the same trick two ways, with a vertex for every point and a line for every leg. Show me you understand a move you already carry, and I will draw a higher-order correction into it. Paid for whether it lands or not.',
+      'I am Feynman. A tensor network and one of my diagrams draw the same trick two ways, with a vertex for every point and a line for every leg. Show me you understand a move you already carry, and I will draw a higher-order correction into it. Paid for whether it lands or not.',
   },
   kondo: {
     story:
@@ -83,7 +83,7 @@ export const GUARDIAN_QUOTES: Record<GuardianQuoteId, GuardianQuote> = {
   },
   franklin: {
     story:
-      'Fire X-rays through a crystal full of defects and the sharp spots blur into a diffuse halo. Every pore and dislocation leaves its mark in how the beam scatters. I can teach your crystal to scatter a blow the same way. A lesson needs room to hold, though. I sell that room slot by slot, and the heaviest lessons take all of it.',
+      'I am Franklin. Fire X-rays through a crystal full of defects and the sharp spots blur into a diffuse halo. Every pore and dislocation leaves its mark in how the beam scatters. I can teach your crystal to scatter a blow the same way. A lesson needs room to hold, though. I sell that room slot by slot, and the heaviest lessons take all of it.',
   },
   sklodowskaCurie: {
     story:
@@ -111,7 +111,7 @@ export const GUARDIAN_QUOTES_BRIEF: Partial<Record<GuardianQuoteId, Partial<Guar
   },
   landau: {
     story:
-      'A strong field breaks a two-dimensional electron gas into a ladder of flat levels. Answer right and your hit lands twice as hard, wrong and at half strength.',
+      'I am Landau. A strong field breaks a two-dimensional electron gas into a ladder of flat levels. Answer right and your hit lands twice as hard, wrong and at half strength.',
   },
   majorana: {
     story: 'I am Majorana. Fuse two states you understand and see what phase they make together.',
@@ -122,7 +122,7 @@ export const GUARDIAN_QUOTES_BRIEF: Partial<Record<GuardianQuoteId, Partial<Guar
     superposition: 'I am Anderson. In superposition any quantum material can be your impurity. Pick one and learn its channel.',
   },
   feynman: {
-    story: 'Show me you understand a move you carry and I draw a higher-order correction into it, paid either way.',
+    story: 'I am Feynman. Show me you understand a move you carry and I draw a higher-order correction into it, paid either way.',
   },
   kondo: {
     story:
@@ -130,7 +130,7 @@ export const GUARDIAN_QUOTES_BRIEF: Partial<Record<GuardianQuoteId, Partial<Guar
   },
   franklin: {
     story:
-      "Defects blur a crystal's sharp X-ray spots into a diffuse halo. I teach your crystal to scatter a blow that way. Lessons need room, sold slot by slot.",
+      "I am Franklin. Defects blur a crystal's X-ray spots into a halo. I teach your crystal to scatter a blow that way. Lessons need room, sold slot by slot.",
   },
   sklodowskaCurie: {
     story:

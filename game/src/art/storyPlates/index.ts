@@ -67,7 +67,7 @@ const PLATE_PAINTERS: Record<string, PlatePainter> = {
 
 // Which world's light a plate's rock is seen in (slab.ts): the world its id
 // starts with. The premise is told in the Lab, world 0; the ending and the
-// after-story are told from World 10's cliff.
+// after-story are told at the end of World 10.
 export function storyPlateWorld(id: string): number {
   const world = parseInt(id, 10);
   if (!Number.isNaN(world)) return world;

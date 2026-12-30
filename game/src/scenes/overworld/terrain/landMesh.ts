@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { farAirPipeline } from '../../../art/airPipeline';
 import { FastGraphics, vectorsByPhaser } from '../../../art/fastGraphics';
 import { CANVAS_H, CANVAS_W, FOCAL, HORIZON_Y, LANE_PX } from '../../../art/perspective';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE } from '../projection';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, FAR_PART, NEAR_PART, SKYLINE_Y, TILE_SCALE, farthestOrder } from '../projection';
 import { hazeTarget, skylineAir } from '../sky';
 import { EYE_BACK } from './bank';
+import { GROUND_FOG_GLSL } from './color';
 import { eyeInView } from './relief';
 import { WIND_MS } from './standing';
 import type { TerrainView } from './types';
@@ -32,8 +34,8 @@ const TILE_PX = TILE_SCALE * LANE_PX;
 export const enum Look {
   // Ground: all of the air there is over it.
   Ground = 0,
-  // Something that stands on it, with its own share of the air (0 to 1), all of
-  // it where the detail ends.
+  // Something that stands on it, with its own share of the air (0 to 1). It comes
+  // out of the air over the last rows (SEEN_TILES).
   Object = 1,
   // A shadow, which goes as the air comes over it.
   Shadow = 2,
@@ -43,10 +45,17 @@ export const enum Look {
   // far under the lip the vertex lies, in tiles. It is nothing while it is
   // turned away.
   Bank = 4,
-  // The canyon's rock, whose depth is not eased away with the distance. Its
-  // offset is the way it faces, if it is gone while it is turned away.
+  // The canyon's rock. Its offset is the way it faces, if it is gone while it is
+  // turned away.
   Rock = 5,
+  // A mark that belongs to the ground, with its own share of the air. It goes into the
+  // air with what stands there, since the country past the rows has none.
+  Mark = 6,
 }
+
+// Up to how far ahead what stands on the land is all there, and where it has gone
+// into the air, in tiles. In between one sees through it.
+export const SEEN_TILES = [21, 23.4] as const;
 
 // What a row of the land is made of, from the bottom up. The things that stand on
 // a row lie behind the bank and the road of the row in front of it, and over its
@@ -158,7 +167,7 @@ export class LandWriter {
     if (++this.n < 3) return;
     this.n = 0;
     const [a, b, c] = this.three;
-    const all = look === Look.Ground || look === Look.Object || look === Look.Bank || look === Look.Rock ? (a.tint & b.tint & c.tint) >>> 24 : 0;
+    const all = look === Look.Ground || look === Look.Object || look === Look.Bank || look === Look.Rock || look === Look.Mark ? (a.tint & b.tint & c.tint) >>> 24 : 0;
     const to = all === 255 ? this.solid : this.glass;
     for (const w of this.three) to.add(w);
   }
@@ -227,7 +236,8 @@ uniform float top;
 uniform float first;
 uniform float wind;
 varying vec4 tint;
-${declare}float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+${declare}${GROUND_FOG_GLSL}
+float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 void main() {
   float near = 1.0 - 2.0 * (order - first + 1.0) / 512.0;
   if (look.x > 7.5) {
@@ -238,8 +248,9 @@ void main() {
   }
   float ahead = eye.y - place.y;
   float w = max(0.05, ${FOCAL.toFixed(4)} + (ahead + ${CAMERA_BACK_TILES.toFixed(4)}) * ${TILE_SCALE.toFixed(4)});
-  bool rock = look.x > 4.5;
-  bool bank = look.x > 3.5;
+  bool mark = look.x > 5.5;
+  bool rock = look.x > 4.5 && !mark;
+  bool bank = look.x > 3.5 && !mark;
   bool turned = dot(offset, eye.xy + vec2(0.0, ${EYE_BACK.toFixed(4)}) - place.xy) < 0.0;
   vec2 shift = offset;
   float height = place.z;
@@ -247,8 +258,7 @@ void main() {
     if (!turned) height -= look.z / 255.0;
     shift = vec2(0.0);
   }
-  float eased = ease((${DRAW_DISTANCE_TILES.toFixed(1)} - ahead) / 7.0);
-  float rise = (rock && height < 0.0 ? height : height * eased) - eye.z * eased;
+  float rise = height - eye.z;
   float bent = bank ? 0.0 : -shift.y * look.z / 255.0 * sin(wind + mod(place.x * 0.7 + place.y * 0.4, 6.2831853));
   vec2 at = vec2((place.x - eye.x) * ${TILE_PX.toFixed(4)}, ${(CANVAS_H - HORIZON_Y).toFixed(1)} - rise * ${TILE_PX.toFixed(4)}) + (shift + vec2(bent, 0.0)) / ${FINE.toFixed(1)};
   vec2 px = vec2(${(CANVAS_W / 2).toFixed(1)}, ${HORIZON_Y.toFixed(1)}) * w + at * ${FOCAL.toFixed(4)};
@@ -256,20 +266,19 @@ void main() {
   // Divided here and not by the card: two shapes of one place in the order must
   // have the same depth to the last bit, or bits of the one show through the other.
   gl_Position = vec4((projection * vec4(to.xy, 0.0, w)).xy / w, near, 1.0);
-  float depth = clamp(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)}, 0.0, 1.0);
-  float far = 0.8 * pow(max(depth, 0.0001), 1.15);
-  float fog = far + (1.0 - far) * ease((depth - 0.42) / 0.58);
+  float depth = max(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)}, 0.0001);
+  float fog = groundFog(depth);
   float scale = ${FOCAL.toFixed(4)} / w;
   vec3 air = mix(foot, haze, ease((${HORIZON_Y.toFixed(1)} + ${(CANVAS_H - HORIZON_Y).toFixed(1)} * scale - top) / 130.0));
   float share = fog;
   float alpha = color.a;
-  if (look.x > 2.5 && !bank) alpha *= max(0.0, 1.0 - depth * 2.0);
+  if (look.x > 2.5 && look.x < 3.5) alpha *= max(0.0, 1.0 - depth * 2.0);
   else if (look.x > 0.5) {
     air = mix(haze, foot, min(1.0, fog * 1.1));
     share = min(1.0, fog * 1.2) * look.y / 255.0;
-    float seen = clamp((0.98 - depth) / 0.2744, 0.0, 1.0);
-    if (look.x > 1.5 && !bank) { alpha *= seen * (1.0 - share); share = 0.0; }
-    else share = mix(1.0, share, seen);
+    float seen = clamp((${SEEN_TILES[1].toFixed(1)} - ahead) / ${(SEEN_TILES[1] - SEEN_TILES[0]).toFixed(1)}, 0.0, 1.0);
+    if (!bank) alpha *= seen;
+    if (look.x > 1.5 && !bank && !mark) { alpha *= 1.0 - share; share = 0.0; }
   }
   tint = vec4(${land} * alpha, alpha);
   if (rock && turned) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -341,11 +350,33 @@ interface Part {
 // Over everything, whatever its place.
 const ON_TOP = 32000;
 
+// Phaser clears the depth buffer of the screen at the start of a frame and on every
+// `rebind`, so a layer finds it clean. Only the far country keeps what it wrote: what
+// stands there is still to be held against it, and the rows have their own part of the
+// buffer (NEAR_PART). After the rows Phaser's clearing has to stay. With it the graphics
+// card has no depth to save at the end of the frame, which on a small one is 7 % of all
+// its work.
+let farDrawnOn = -1;
+// To set up a pipeline again is most of the cost of a `rebind`, and Phaser would take the
+// one of before. So it is told which one comes next: that of the pictures in the far
+// country, or after the rows its common one.
+const clearNothing = () => {};
+function rebind(scene: Phaser.Scene, { gl, pipelines }: Phaser.Renderer.WebGL.WebGLRenderer, far: boolean) {
+  if (!far) {
+    pipelines.rebind(pipelines.MULTI_PIPELINE);
+    return;
+  }
+  const { clear } = gl;
+  gl.clear = clearNothing;
+  pipelines.rebind(farAirPipeline(scene) ?? undefined);
+  gl.clear = clear;
+}
+
 // The land's memory is made for the first frame's rows with this much room to
 // spare, and at least for so many vertices. A walk goes on in it: writing all of it
 // again is a step the player feels.
 const SPARE = 1.8;
-const ROOM = 1 << 17;
+export const ROOM = 1 << 17;
 
 export class LandLayer extends FastGraphics {
   private card: Card | null = null;
@@ -367,12 +398,13 @@ export class LandLayer extends FastGraphics {
   private readonly firsts = new Int32Array(512);
   private readonly counts = new Int32Array(512);
   private batched = 0;
+  private part = NEAR_PART;
   private camera = { x: 0, y: 0, height: 0, foot: 0, haze: 0, top: SKYLINE_Y, wind: 0 };
   // At the loss and not at the return: Phaser asks for what is drawn once to be
   // drawn again (art/bake.ts) before anybody else hears of the return.
   private onLost = () => this.forget();
 
-  constructor(scene: Phaser.Scene, private readonly paint: LandPaint | null = null) {
+  constructor(scene: Phaser.Scene, private readonly paint: LandPaint | null = null, private readonly least = ROOM) {
     super(scene);
     const { canvas } = scene.game;
     canvas.addEventListener('webglcontextlost', this.onLost);
@@ -412,9 +444,20 @@ export class LandLayer extends FastGraphics {
 
   // `first` is the farthest row of the frame.
   begin(view: TerrainView, first: number) {
+    this.part = NEAR_PART;
+    this.look(view, orderAt(first, Layer.Land) - 1);
+  }
+
+  // The same for the country past the rows.
+  beginFar(view: TerrainView) {
+    this.part = FAR_PART;
+    this.look(view, farthestOrder(view.camY));
+  }
+
+  private look(view: TerrainView, first: number) {
     const { camera } = this;
-    this.first = orderAt(first, Layer.Land) - 1;
-    this.order = this.first;
+    this.first = first;
+    this.order = first;
     camera.x = view.camX;
     camera.y = view.camY;
     camera.height = eyeInView();
@@ -437,11 +480,12 @@ export class LandLayer extends FastGraphics {
     this.order = order;
   }
 
-  // Draws vertices `from` to `to` of a piece, all of them solid or none.
-  addLand(piece: Piece, from: number, to: number) {
+  // Draws vertices `from` to `to` of a piece, all of them solid or none. One sees
+  // through `thin` ones, solid or not.
+  addLand(piece: Piece, from: number, to: number, thin = false) {
     if (to <= from) return;
     this.keep(piece);
-    if (to <= piece.solid) this.note(this.solids, this.solidCount++, piece, from, to);
+    if (to <= piece.solid && !thin) this.note(this.solids, this.solidCount++, piece, from, to);
     else {
       this.closePart();
       this.note(this.glasses, this.glassCount++, piece, from, to);
@@ -568,7 +612,7 @@ export class LandLayer extends FastGraphics {
       for (let i = 0; i < this.glassCount; i++) if (this.glasses[i].piece) this.pieces.add(this.glasses[i].piece!);
       let need = 0;
       for (const piece of this.pieces) need += piece.data.length / WORDS;
-      this.space = Math.max(ROOM, Math.ceil(need * SPARE));
+      this.space = Math.max(this.least, Math.ceil(need * SPARE));
       this.free = [{ at: 0, n: this.space }];
       this.waiting = [...this.pieces];
       for (const piece of this.waiting) this.place(piece, piece.data.length / WORDS);
@@ -602,6 +646,8 @@ export class LandLayer extends FastGraphics {
     if (import.meta.env.DEV && this.commandBuffer.length > 0) throw new Error('LandLayer: a drawing call it does not support was made on it (see art/fastGraphics.ts)');
     this.closePart();
     if (!this.solidCount && !this.glassCount) return;
+    // What is made on a lost context stays dead when it comes back.
+    if (!this.card && renderer.gl.isContextLost()) return;
     camera.addToRenderList(src);
     renderer.pipelines.clear();
     const card = this.open();
@@ -622,12 +668,18 @@ export class LandLayer extends FastGraphics {
     this.upload(gl, card.moving);
     gl.vertexAttrib4f(1, 0, 0, 0, 0);
     gl.vertexAttrib4f(3, 8, 0, 0, 0);
+    const far = this.part === FAR_PART;
+    const target = renderer.currentFramebuffer?.renderTexture;
+    gl.depthRange(...this.part);
     // A layer that has nothing of the land in it is drawn in its own order.
     if (this.solidCount) {
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.depthMask(true);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
+      // In a bake nobody has cleared it.
+      const { frame } = renderer.game.loop;
+      if (target || (far && farDrawnOn === frame)) gl.clear(gl.DEPTH_BUFFER_BIT);
+      if (far) farDrawnOn = frame;
     }
     let bound: boolean | null = null;
     const use = (land: boolean) => {
@@ -657,21 +709,21 @@ export class LandLayer extends FastGraphics {
     }
     this.flush(card);
     gl.depthMask(true);
+    gl.depthRange(0, 1);
     if (card.arrays) card.arrays.bindVertexArrayOES(null);
     else for (let k = 0; k < ATTRIBUTES.length; k++) gl.disableVertexAttribArray(k);
-    renderer.pipelines.rebind();
+    rebind(this.scene, renderer, far);
     // Phaser takes up its own work again on the whole screen, whatever is drawn to.
     // In a bake (art/bake.ts) that is a texture of another size.
-    const target = renderer.currentFramebuffer?.renderTexture;
     if (target) gl.viewport(0, 0, target.width, target.height);
   }
 }
 
 // The terrain's own layer: this one, or a plain Graphics where the land is drawn
 // on the level (paint.ts's drawTerrain).
-export function addLandLayer(scene: Phaser.Scene, paint: LandPaint | null = null): Phaser.GameObjects.Graphics {
+export function addLandLayer(scene: Phaser.Scene, paint: LandPaint | null = null, room = ROOM): Phaser.GameObjects.Graphics {
   if (vectorsByPhaser(scene)) return scene.add.graphics();
-  const g = new LandLayer(scene, paint);
+  const g = new LandLayer(scene, paint, room);
   scene.add.existing(g);
   return g;
 }

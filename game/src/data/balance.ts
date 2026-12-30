@@ -159,12 +159,12 @@ export function superpositionEnemyStats(difficultyMultiplier = 1): Stats {
   return { quantumness: stat, velocity: stat, correlation: stat };
 }
 
-// --- Epochs (DESIGN.md §2/§3, the map below World 10's cliff) ---------------
+// --- Epochs (DESIGN.md §2/§3, the map at the end of World 10) ---------------
 
 // The post-game's own axis, independent of the difficulty tier above and
 // stacked on it: an epoch is one full pass over the ten worlds, the way a
 // training epoch is one full pass over a training set. Epoch 1 is the game
-// as every other constant in this file is written; the cliff's map
+// as every other constant in this file is written; the map there
 // (scenes/panels/overlook.ts) begins the next one once all ten rivals have
 // fallen. Each epoch keeps its own progress and the save is on one at a
 // time, the registry's `epoch` (data/epochs.ts holds that state; this file
@@ -589,7 +589,7 @@ export function lifetimeFactor(defenderCorrelation: number): number {
   return statLever(defenderCorrelation, MAX_STAT_LEVER);
 }
 
-// Crit ("coherent hit") chance: a flat rate every attacker shares, not
+// Critical hit chance: a flat rate every attacker shares, not
 // something any stat raises. Each of the three stats drives exactly one
 // lever (energyFactor/lifetimeFactor/MAX_MULTI_HIT), so a crit is the
 // battle's own texture rather than a fourth thing to build toward -- the two

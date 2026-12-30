@@ -9,7 +9,7 @@ import { groundFog } from '../color';
 import { facesCamera, facesOf } from '../bank';
 import { CANYON_END_ROWS, nextOf, openRows } from '../border';
 import type { EdgeFace } from '../bank';
-import { reliefInView, sample } from '../relief';
+import { reliefInView, rockHeightOf } from '../relief';
 import type { TerrainPlan, TerrainView } from '../types';
 
 // 'canyon' (the Entangled Canyon, world 7): a tensor network built of rock. The
@@ -108,7 +108,7 @@ function face(ink: RockInk, a: ContourPoint, b: ContourPoint, light: number, fro
   }
 }
 
-interface Pillar {
+export interface Pillar {
   x: number;
   y: number;
   r: number;
@@ -148,10 +148,41 @@ function canyonOf(view: TerrainView): Canyon {
   return c;
 }
 
+const pathOf = ({ tiles }: TerrainPlan) => (x: number, y: number) => tiles[y]?.[x]?.kind === 'path';
+
+// The pillar of a cell, or none.
+function pillarIn(cx: number, cy: number, [firstOpen, lastOpen]: [number, number], farEdgeRow: number, path: (x: number, y: number) => boolean): Pillar | null {
+  if (hash(cx, cy, 1) > 0.62) return null;
+  if ((cy + 0.25) * CELL < firstOpen || (cy + 0.75) * CELL > lastOpen - 0.5) return null;
+  const x = (cx + 0.25 + 0.5 * hash(cx, cy, 2)) * CELL;
+  const y = (cy + 0.25 + 0.5 * hash(cx, cy, 3)) * CELL;
+  const land = reliefInView();
+  const tall = land?.rocks ? Math.max(0, rockHeightOf(land, x, y)) : 0;
+  const r = (0.34 + 0.42 * hash(cx, cy, 4) ** 1.5) * (1 + 0.16 * tall);
+  for (let yy = Math.floor(y - r - 0.6); yy <= Math.ceil(y + r + 0.6); yy++) {
+    for (let xx = Math.floor(x - r - 0.6); xx <= Math.ceil(x + r + 0.6); xx++) {
+      if (path(xx, Math.max(farEdgeRow, yy)) && Math.abs(xx - x) < r + 0.62 && Math.abs(yy - y) < r + 0.62) return null;
+    }
+  }
+  return { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], rings: [], light: [] };
+}
+
+// The pillars that stand in the two rows of tiles from `y` on, for the country past the
+// rows (../farGround.ts), and what one of them looks like from there.
+export function* pillarsFrom(view: TerrainView, y: number, from: number, to: number): Generator<Pillar, void, void> {
+  const { plan } = view;
+  const [open, path] = [openRows(view)!, pathOf(plan)];
+  for (let cx = Math.floor(from / CELL); cx <= to / CELL; cx++) {
+    const p = pillarIn(cx, Math.floor(y / CELL), open, plan.farEdgeRow, path);
+    if (p) yield p;
+  }
+}
+export const FAR_ROCK = { top: TOP, light: blend(DARK, LIT, 0.72), dark: blend(DARK, LIT, 0.3) };
+
 function build(plan: TerrainPlan, [firstOpen, lastOpen]: [number, number]): Canyon {
   const { tiles, farEdgeRow } = plan;
   const cols = tiles[0].length;
-  const path = (x: number, y: number) => tiles[y]?.[x]?.kind === 'path';
+  const path = pathOf(plan);
 
   // A bridge is where the way is as narrow as the generator makes one.
   const narrow = Math.max(2, Math.round((2 * cols) / BASE_GRID_W));
@@ -188,28 +219,15 @@ function build(plan: TerrainPlan, [firstOpen, lastOpen]: [number, number]): Cany
   const byCell = new Map<string, Pillar>();
   for (let cy = Math.floor((farEdgeRow - DRAW_DISTANCE_TILES - 2) / CELL); cy <= tiles.length / CELL; cy++) {
     for (let cx = Math.floor(-MARGIN / CELL); cx <= (cols + MARGIN) / CELL; cx++) {
-      if (hash(cx, cy, 1) > 0.62) continue;
-      if ((cy + 0.25) * CELL < firstOpen || (cy + 0.75) * CELL > lastOpen - 0.5) continue;
-      const x = (cx + 0.25 + 0.5 * hash(cx, cy, 2)) * CELL;
-      const y = (cy + 0.25 + 0.5 * hash(cx, cy, 3)) * CELL;
-      const land = reliefInView();
-      const tall = land?.rocks ? Math.max(0, sample(land.rocks, land, x, y)) : 0;
-      const r = (0.34 + 0.42 * hash(cx, cy, 4) ** 1.5) * (1 + 0.16 * tall);
-      let free = true;
-      for (let yy = Math.floor(y - r - 0.6); yy <= Math.ceil(y + r + 0.6); yy++) {
-        for (let xx = Math.floor(x - r - 0.6); xx <= Math.ceil(x + r + 0.6); xx++) {
-          if (path(xx, Math.max(farEdgeRow, yy)) && Math.abs(xx - x) < r + 0.62 && Math.abs(yy - y) < r + 0.62) free = false;
-        }
-      }
-      if (!free) continue;
-      const p: Pillar = { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], rings: [], light: [] };
+      const p = pillarIn(cx, cy, [firstOpen, lastOpen], farEdgeRow, path);
+      if (!p) continue;
       for (const [dx, dy, salt] of [[-1, 0, 7], [0, -1, 8]]) {
         const other = byCell.get(`${cx + dx},${cy + dy}`);
         if (other && hash(cx, cy, salt) < 0.45) p.links.push(other);
       }
       byCell.set(`${cx},${cy}`, p);
       // The rock past the last row belongs to it.
-      const key = Math.min(tiles.length - 1, Math.round(y));
+      const key = Math.min(tiles.length - 1, Math.round(p.y));
       if (!rows.has(key)) rows.set(key, []);
       rows.get(key)!.push(p);
     }
@@ -241,19 +259,26 @@ const airOf = (view: TerrainView, far: number) => blend(hazeTarget(view, canyonB
 // The world whose canyon is in view: this one, or the next one seen from it.
 const canyonBiome = (view: TerrainView) => (view.biome.wallTheme === 'canyon' ? view.biome : nextOf(view)!);
 
-// The canyon's floor, far down in its own haze, behind all of the land.
-export function drawCanyonFloor(view: TerrainView) {
-  const g = view.gfx;
-  const haze = airOf(view, 0.8);
+// The canyon's floor, far down in its own haze, behind all of the land: the part of it
+// from one height of the frame to another. On the skyline it is the air that is over
+// everything there.
+export function drawCanyonFloor(g: Phaser.GameObjects.Graphics, view: TerrainView, from: number, to: number) {
   const deep = canyonBiome(view).ground;
-  const mid = blend(deep, haze, 0.42);
-  g.fillGradientStyle(haze, haze, mid, mid, 1);
-  g.fillRect(0, SKYLINE_Y - 2, CANVAS_W, 92);
-  // Under the land from which one looks out over it there is only land.
-  if (view.biome.wallTheme !== 'canyon') return;
-  g.fillGradientStyle(mid, mid, deep, deep, 1);
-  g.fillRect(0, SKYLINE_Y + 90, CANVAS_W, CANVAS_H - SKYLINE_Y - 90);
+  const mid = blend(deep, airOf(view, 0.8), 0.42);
+  const stops: [number, number][] = [[SKYLINE_Y, skylineAir(view)], [SKYLINE_Y + FLOOR_CLEARS, mid], [CANVAS_H, deep]];
+  const at = (y: number) => {
+    const i = y <= stops[1][0] ? 0 : 1;
+    const [[y0, a], [y1, b]] = [stops[i], stops[i + 1]];
+    return blend(a, b, Math.min(1, Math.max(0, (y - y0) / (y1 - y0))));
+  };
+  for (const [y0, y1] of [[from, Math.min(to, stops[1][0])], [Math.max(from, stops[1][0]), to]]) {
+    if (y1 <= y0) continue;
+    g.fillGradientStyle(at(y0), at(y0), at(y1), at(y1), 1);
+    g.fillRect(0, y0, CANVAS_W, y1 - y0);
+  }
 }
+// How far under the skyline the haze over it begins to clear.
+const FLOOR_CLEARS = 120;
 
 // How much of the rock is drawn: all of it near the camera, and fewer faces and
 // strata where they are only a few pixels.

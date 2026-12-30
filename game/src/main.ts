@@ -9,12 +9,13 @@ import { installCanvasRenderer } from './art/canvasRenderer';
 import { installGraphicsCache, setGraphicsCacheEnabled } from './art/graphicsCache';
 import { installGraphicsArcs, setSizedArcs } from './art/arcs';
 import { installArcSteps } from './art/shapes';
+import { makeAirPipelines } from './art/airPipeline';
 import { installCrispText } from './ui/crispText';
 import { installDisplayScale, followDisplayScale, displayScaleFromUrl } from './art/displayScale';
 import { installGameFont, loadGameFont } from './ui/gameFont';
 import { installTextPlates } from './ui/plates';
 import { installFingerReach } from './ui/touch';
-import { installFullscreenButton } from './ui/fullscreen';
+import { installFullscreenButton, keepPresses } from './ui/fullscreen';
 import { installTranslatedText } from './ui/translatedText';
 import { loadStoredLanguage, untranslated } from './i18n';
 import { editionFromAddress } from './data/edition';
@@ -107,6 +108,12 @@ const config: Phaser.Types.Core.GameConfig = {
 void Promise.all([loadGameFont(), loadStoredLanguage(), editionFromAddress()]).then(() => {
   const game = new Phaser.Game(config);
   game.events.once(Phaser.Core.Events.READY, installFullscreenButton);
+  game.events.once(Phaser.Core.Events.READY, () => makeAirPipelines(game));
+  // The sheet that asks for the phone to be turned covers a game that is still
+  // there (index.html), also where the game runs from its icon and has no button.
+  // In the single file the script runs before the body has been read, and Phaser
+  // is ready only after it.
+  game.events.once(Phaser.Core.Events.READY, () => keepPresses(document.getElementById('turn')!));
 
   // The frame is drawn with the display's own pixels rather than stretched up
   // from the canvas's: on a real GPU the drawing buffer follows the size the

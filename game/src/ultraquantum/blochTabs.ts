@@ -57,7 +57,7 @@ function showWayToLab(scene: GuardianPanelHost) {
   scene.dialogueActive = true;
   const container = scene.add.container(0, 0).setDepth(100).setData(PAGE, 'ultralab');
   scene.dialogueContainer = container;
-  const line = 'Behind the last pass the road goes on for one more step. I have never drawn it on my map, since it is on every page.';
+  const line = 'Behind the last pass lies a map of all the worlds, and behind it the road goes on. I have never drawn that part on my own map, since it is on every page.';
   let y = renderGuardianHeader(scene, container, { y: TOP, panelWidth: LIST_DETAIL_PANEL_W, avatar: bloch.avatar, quote: composed(`"${tr(line)}"`, `"${line}"`) });
   // Everything stands in the column of the map, under the buttons, so that the travel stays
   // where it is on the pages of the roads.
@@ -67,7 +67,7 @@ function showWayToLab(scene: GuardianPanelHost) {
     container.add(plate.setPosition(x - STORY_PLATE_W / 2, y + 4));
     y += STORY_PLATE_H + 14;
   }
-  const about = progressOf(registry).finished ? 'It is quiet there, and everybody is awake.' : 'The ten stand along the way, and at its end there is the Ultraquantum Core.';
+  const about = progressOf(registry).finished ? 'It is quiet there, and everybody is awake.' : 'One of the ten waits at the end of each corridor, and at the end of the middle one there is the Ultraquantum Core.';
   const said = scene.add
     .text(x, y, about, { fontSize: `${notePx(scene, 12, 1.3)}px`, color: STORY_LAVENDER_HEX, align: 'center', wordWrap: { width: rightColW } })
     .setOrigin(0.5, 0);

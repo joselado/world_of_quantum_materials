@@ -22,7 +22,7 @@ Build in this order. Each stage is shippable on its own.
 | **C** | Distant selves — per-world horizon profiles, composed into neighbours | retheme, A | **built** |
 | **D** | Gate apertures — state-signalled pass, ground seam | C | **built** |
 | **E** | Depth-projected flanks — the approach into the pass | D | **deferred** |
-| **F** | The Lab door, then the Qumatuomi map below World 10's cliff | D (Lab quotes its grammar) | **built** |
+| **F** | The Lab door, then the Qumatuomi map at the end of World 10 | D (Lab quotes its grammar) | **built** |
 
 E is the only speculative item; if it reads badly in the first world tried,
 stop — D alone is a complete gate.
@@ -171,11 +171,11 @@ all occupy the pass at different depths, and the rival is currently drawn as a
 special case rather than through the common depth sort. Until that is fixed the
 boss floats in front of walls it should be standing between.
 
-## F — The Lab door, and the Qumatuomi map below the cliff — built
+## F — The Lab door, and the Qumatuomi map — built
 
-`WORLDS.md` §4's "The Lab" and "The Qumatuomi map below" are the spec; `STYLE.md`'s
-"The Lab's two signals" and "The Qumatuomi map below" are the visual rule, and
-`CODEMAP.md`'s "The Lab's two signals" and "The Qumatuomi map below the cliff"
+`WORLDS.md` §4's "The Lab" and "The Qumatuomi map" are the spec; `STYLE.md`'s
+"The Lab's two signals" and "The open place at the end of World 10" are the visual rule, and
+`CODEMAP.md`'s "The Lab's two signals" and "The open place at the end of World 10"
 are the code.
 
 **The Lab** carries two signals and no more. Its door previews the current
@@ -186,21 +186,11 @@ selection re-points the door in the same gesture). Its accent lighting is the
 player's current crystal, repainted in place on transmutation. Everything else
 is said by absence: no window, no sky, nothing implying an outside.
 
-**The Qumatuomi map** lies below World 10's cliff, which is what that world's
-road ends at once its rival falls — it has no neighbour to put on a horizon.
-Nothing is drawn past the edge, so the gap between the lip and the horizon is
-free for the drop and the land below it. The land is a slab standing on a plane
-far below the cliff, drawn through the world's own camera in a layer under the
-terrain: it narrows toward its far coast, has a wall down to the plane and a
-glow in the plane under it, and the cliff covers whatever of it the cliff is in
-front of, so it rises over the lip on the walk up. It keeps the panel build's
-coastline, land colours, regions and texture marks, since the player has to
-recognise the country. Markers and labels stay off the land; standing at the
-edge, the land opens a menu of the ten worlds from which a beaten rival can be
-reset. The route trace runs through the worlds the player has actually walked,
-in visit order, with no marker at either end. The Espoo pulse is deliberately
-not built: it is the flourish §4 leaves out, since a single point pulsing on the
-land reads as a readout.
+**The Qumatuomi map** lies in an open place behind World 10's pass, where that world's road
+ends once its rival falls — it has no neighbour to put on a horizon. It is walked around. It keeps the
+panel build's painting, since the player has to recognise the country. Markers and labels stay off it;
+beside it a menu of the ten worlds opens, from which a beaten rival can be reset. A line runs through the
+ten worlds in their order, with no marker at either end.
 
 ---
 

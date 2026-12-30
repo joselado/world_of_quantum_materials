@@ -329,8 +329,8 @@ export class WorldLook {
   }
 
   // A layer of the scene that takes these colours.
-  layer(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-    const g = addLandLayer(scene, this.land);
+  layer(scene: Phaser.Scene, room?: number): Phaser.GameObjects.Graphics {
+    const g = addLandLayer(scene, this.land, room);
     if (!(g instanceof LandLayer)) this.dress(g);
     return g;
   }

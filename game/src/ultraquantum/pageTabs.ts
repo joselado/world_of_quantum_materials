@@ -21,11 +21,10 @@ export interface PageTab {
 }
 
 export function addEdgeTabs(scene: Phaser.Scene, container: Phaser.GameObjects.Container, tabs: PageTab[], top = TOP) {
-  let y = top;
-  for (const { label, on, press } of tabs) {
-    let px = notePx(scene, 12, 1.15);
-    const tab = scene.add
-      .text(CANVAS_W / 2 + LIST_DETAIL_PANEL_W / 2 + 3, y, label, {
+  let px = notePx(scene, 12, 1.15);
+  const made = tabs.map(({ label, on, press }) =>
+    scene.add
+      .text(CANVAS_W / 2 + LIST_DETAIL_PANEL_W / 2 + 3, 0, label, {
         fontSize: `${px}px`,
         fontStyle: 'bold',
         color: on ? ON_CHOSEN : ON_BUTTON,
@@ -39,10 +38,16 @@ export function addEdgeTabs(scene: Phaser.Scene, container: Phaser.GameObjects.C
         if (on || inPressGrace()) return;
         press();
         armPressGrace();
-      });
-    // A longer word in another language is set smaller.
-    while (tab.width > TAB_W && px > LEAST_PX) tab.setFontSize(--px);
-    forFinger(tab);
+      })
+  );
+  // A longer word in another language sets the whole column smaller.
+  while (px > LEAST_PX && made.some((tab) => tab.width > TAB_W)) {
+    px -= 1;
+    made.forEach((tab) => tab.setFontSize(px));
+  }
+  let y = top;
+  for (const tab of made) {
+    forFinger(tab.setY(y));
     tab.setFixedSize(TAB_W, tab.height);
     container.add(tab);
     y += tab.height + GAP;

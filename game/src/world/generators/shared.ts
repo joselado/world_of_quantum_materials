@@ -24,7 +24,7 @@ export interface GridPoint {
 // An impassable feature a generator built its shape around, as the terrain
 // receives it: the centre tile the feature is drawn at, and the radius of
 // the disc that was punched for it, in tiles (0 for a single-tile feature
-// such as one of the Stone Lattice's column bases). The radius comes from
+// such as one of the Stone Lattice's palms). The radius comes from
 // the generator rather than being measured off the finished grid, for the
 // same reason the core does: a blocked disc and an ordinary pinch of
 // corridor look alike from the outside.
@@ -306,7 +306,7 @@ export function paintBands(walkable: boolean[][], bands: GroundBand[]) {
 // Punches impassable islands into ground that has already been painted -- the
 // shape half of every world whose ground is a place rather than a route. The
 // world paints a wide field first, then hands this a list of candidate
-// islands; what survives is that world's feature (a column base, a vortex pit,
+// islands; what survives is that world's feature (a palm, a vortex pit,
 // a rock stack, a pool) standing *in* the floor, with the floor still open
 // around it.
 //

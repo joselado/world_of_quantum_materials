@@ -15,6 +15,7 @@ import type { MoveClass } from '../../data/types';
 import { hostableClasses, onSale } from './tunableMoveShop';
 import {
   LIST_DETAIL_PANEL_W,
+  PAGE_OF_SELECTED,
   listDetailColumns,
   renderListColumn,
   renderListColumnFooter,
@@ -133,7 +134,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
     leftY = renderTreeHeading(scene, container, columns, leftY + (i === 0 ? 0 : 4), moveShapeName(id), open, () => {
       scene.landauMovePreview = id;
       scene.landauClassPreview = null;
-      scene.landauClassPage = 0;
+      scene.landauClassPage = PAGE_OF_SELECTED;
       destroyPanel(scene);
       showLandauPanel(scene);
     });
@@ -154,7 +155,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
       signFor: (cls) => cls,
       selectedId: previewClass,
       page: scene.landauClassPage,
-      reserveBelow: i < ids.length - 1 ? treeHeadingHeight(scene) : 0,
+      reserveBelow: (ids.length - 1 - i) * treeHeadingHeight(scene),
       onPageChange: (page) => {
         scene.landauClassPage = page;
         destroyPanel(scene);

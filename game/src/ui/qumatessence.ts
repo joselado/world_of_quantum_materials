@@ -19,10 +19,26 @@ export function addQumatessenceIcon(label: Phaser.GameObjects.Text, size = 1.15)
   const room = Math.round(px * 1.15);
   label.setPadding({ left: left + room, right, top, bottom });
   const icon = new QumatessenceIcon(label.scene);
+  // Before the first word: the middle of the first line, and how far that line is
+  // set in from the widest one. Measured anew only when the label changes.
+  let seen = { width: 0, height: 0, text: '' };
+  let first = { x: 0, y: 0 };
+  const firstLine = () => {
+    const { width, height, text } = label;
+    if (width === seen.width && height === seen.height && text === seen.text) return first;
+    seen = { width, height, text };
+    const lines = label.getWrappedText();
+    const line = (label.height - top - bottom - label.lineSpacing * (lines.length - 1)) / lines.length;
+    const widths = lines.map((words) => label.context.measureText(words).width);
+    const inset = label.style.align === 'center' ? (Math.max(...widths) - widths[0]) / 2 : 0;
+    first = { x: left + inset + room / 2 - 1, y: top + line / 2 };
+    return first;
+  };
   decorateText(label, (mode, renderer, camera, parentMatrix) => {
+    const { x, y } = firstLine();
     icon.draw(mode, renderer, camera, parentMatrix, {
-      x: label.x - label.displayOriginX * label.scaleX + (left + room / 2 - 1) * label.scaleX,
-      y: label.y - label.displayOriginY * label.scaleY + (label.height / 2) * label.scaleY,
+      x: label.x + (x - label.displayOriginX) * label.scaleX,
+      y: label.y + (y - label.displayOriginY) * label.scaleY,
       size: Math.min(label.height, px * 1.6) * size * label.scaleY,
       alpha: label.alphaTopLeft,
       scrollFactorX: label.scrollFactorX,

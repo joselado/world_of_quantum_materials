@@ -133,7 +133,7 @@ export class GuardianFight implements Foe {
       ultraquantum: blow.ultraquantum,
       bonusMultiplier: blow.bonus,
     };
-    if (gathers) action.waits = say('{name} gathers light for {move}. It comes with its next turn, unless you take this part of its life first.', { name: this.name, move: this.fullName(blow) });
+    if (gathers) action.waits = say('{name} gathers light for {move}. It comes with its next swing, unless you take this part of its life first.', { name: this.name, move: this.fullName(blow) });
     return action;
   }
 

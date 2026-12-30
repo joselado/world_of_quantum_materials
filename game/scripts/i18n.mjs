@@ -173,17 +173,22 @@ function puttogether() {
   // ui/text.ts's labels, a word beside a sign.
   for (const turn of ['◀ Prev', 'Next ▶']) out.push([turn, 'ui', 'ui/text.ts']);
   const cloud = 'scenes/panels/cloudDescription.ts';
-  for (const m of src.matchAll(/description: '((?:[^'\\]|\\.)*)'/g)) {
-    const text = m[1].replace(/\\'/g, "'");
+  let corrected = 0;
+  // In either kind of quotes, since a text with an apostrophe stands in the other.
+  for (const m of src.matchAll(/description: (['"])((?:(?!\1)[^\\]|\\.)*)\1/g)) {
+    const text = m[2].replace(/\\(['"])/g, '$1');
     for (const [from, to] of [
       ['restores 5%', 'restores {percent}'],
       ['lean toward', 'always reach'],
       ['lean toward', 'lean {percent} of the way toward'],
       ['halves the damage of', 'takes {percent} off the damage of'],
     ]) {
-      if (text.includes(from)) out.push([text.replace(from, to), 'names', cloud]);
+      if (text.includes(from)) corrected += out.push([text.replace(from, to), 'names', cloud]) && 1;
     }
   }
+  // One for each cloud, and a second for the one whose chances can reach certainty.
+  const clouds = src.match(/class: 'screening'/g).length;
+  if (corrected !== clouds + 1) throw new Error(`${cloud}: ${corrected} sentences found for the corrected forms of ${clouds} clouds`);
   return out;
 }
 
@@ -279,7 +284,10 @@ function main() {
         }
         kept[source] = entry;
         pairs.set(source, entry);
-        for (const fault of faults(source, entry)) {
+        const found = faults(source, entry);
+        // Finnish joins two equal vowels of a compound with a hyphen, "rauta-atomi".
+        if (lang === 'fi' && forms(entry).some((text) => /aatom/i.test(text))) found.push('lacks the hyphen before "atomi"');
+        for (const fault of found) {
           problems.push(`${kind}.json: ${fault}: ${JSON.stringify(source.slice(0, 80))}`);
           broken += 1;
         }

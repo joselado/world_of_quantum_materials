@@ -5,7 +5,7 @@ import { CANVAS_H, CANVAS_W, FOCAL, HORIZON_Y, LANE_PX } from '../../../art/pers
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, projectStanding } from '../projection';
 import { hazeTarget, skylineAir } from '../sky';
 import { groundFog } from './color';
-import { eyeInView, reliefInView, sample, sinkAt } from './relief';
+import { eyeInView, reliefInView, sample } from './relief';
 import type { Relief } from './relief';
 import type { TerrainView } from './types';
 
@@ -18,7 +18,7 @@ import type { TerrainView } from './types';
 //
 // Only the terrain's own drawing object can do it (art/fastGraphics.ts). Under
 // the Canvas renderer the land is level and its air is laid over it as a ramp
-// down the screen (sky.ts's drawGroundFog).
+// down the screen (sky.ts's addGroundAir).
 
 const TILE_PX = TILE_SCALE * LANE_PX;
 const MIDDLE = CANVAS_W / 2;
@@ -44,7 +44,7 @@ const airGreen = new Uint8Array(AIR_ROWS);
 const airBlue = new Uint8Array(AIR_ROWS);
 for (let i = 0; i < AIR_ROWS; i++) {
   const ahead = aheadOf(Math.max(1e-3, i / AIR_STEPS / SPAN));
-  airShare[i] = groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES)));
+  airShare[i] = groundFog(ahead / DRAW_DISTANCE_TILES);
 }
 let airKey = '';
 
@@ -102,7 +102,7 @@ function bend(f32: Float32Array, u32: Uint32Array, i: number) {
   if (of) {
     const ahead = aheadOf(scale);
     const lane = (f32[i] - MIDDLE) / (TILE_PX * scale);
-    f32[i + 1] = y - (sample(of.height, of, camX + lane, camY - ahead) - down - eye) * sinkAt(ahead) * TILE_PX * scale;
+    f32[i + 1] = y - (sample(of.height, of, camX + lane, camY - ahead) - down - eye) * TILE_PX * scale;
   }
   if (airy) u32[i + 6] = shade(u32[i + 6], Math.min(AIR_ROWS - 1, ((y - HORIZON_Y) * AIR_STEPS) | 0));
 }

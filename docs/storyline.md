@@ -26,14 +26,13 @@ had to defeat, or something you fused out of two things you defeated.
 
 Ten worlds stand between you and whatever is doing this, each one a piece of
 real quantum physics with a landscape around it. A surveyor walked the road
-before you, and she pinned her notes at the gates. Follow her. The road gets
-darker as you go.
+before you, and she pinned her notes at the gates. Follow her.
 
 ---
 
 ## The road
 
-<img src="../screenshots/docs-storyline-map.png" width="420" alt="The map of the ten worlds, each marked in its own world's colour along one landmass">
+<img src="../screenshots/docs-storyline-map.png" width="420" alt="The map of the ten worlds, each marked in its own world's color along one landmass">
 
 That map is the one you travel by. The ten worlds are one road and not ten
 rooms. Walk toward the far end of any of them, and the next one rises out of
@@ -90,12 +89,12 @@ world too large to change its mind, and the Decoherence makes the field
 behave like a small one. Noise throws it from one branch to the other and
 back, and ripples die before they take a shape.
 
-Where the branches meet, a hill of grey silicon stands up, and it takes a
-while. The **Polycrystalline Silicon Golem** speaks in about a thousand
-voices. "Doubt cannot tunnel through me. It dies at my boundaries." Ask any
-grain which way the fields broke, and each will swear that the others say
-the same. Beat it, and a thousand choices settle into one. What lies down in
-the grass is plain silicon again.
+At the end of the wheat, a hill of grey silicon stands up, and it takes a
+while. The **Polycrystalline Silicon Golem** speaks in about a thousand voices.
+"Doubt cannot tunnel through me. It dies at my boundaries." Ask any grain which
+way the fields broke, and each will swear that the others say the same. Beat
+it, and a thousand choices settle into one. What lies down in the grass is
+plain silicon again.
 
 *You reached the far edge of the fields. The branches still hold.*
 
@@ -226,9 +225,9 @@ more each night. In the end they feel each other, join, and are one ordinary
 traveler who remembers nothing.
 
 The **Polycrystalline YBCO Golem** climbs out between the floes with frost
-in every seam. "A thousand pieces, and one phase agreed between them. There
-is a current I can carry, and not one drop more." Nobody has asked much of
-it in years. You are about to. Beat it, and the weak links fuse with a sound
+in every seam. "The ice keeps two halves far apart and calls that a secret.
+My thousand pieces lie side by side, agreed on one phase, and I have nothing
+to hide. Bring them as close as you like." Nobody has asked much of it in years. You are about to. Beat it, and the weak links fuse with a sound
 like a lake freezing over. There is no treaty between the pieces now,
 because there are no pieces.
 
@@ -274,8 +273,8 @@ iron and comes out on the other side in one piece.
 
 *Entanglement and tensor networks.*
 
-Where the beach ends, the rock turns gold and falls away. This is the last
-sun on the road.
+Where the beach ends, the rock turns gold and falls away. The sun stands low
+over it.
 
 Someone once tried to write a quantum magnet down, every spin, exactly. The
 list doubles with each spin you add. At forty spins it had a trillion numbers,
@@ -316,8 +315,8 @@ it comes apart into two halves, the **spinons**, and they drift away from
 each other over the water. Each carries half of that spin, and no charge.
 They can drift because these spins never settled. Each one pairs with a
 neighbor, but which neighbor is still open, and all the answers are true
-together. The Decoherence picks one. The pairs freeze, and the halves are
-dragged back into one dull flip.
+together. When the Decoherence comes, only one of them is left. The pairs
+freeze, and the halves are dragged back into one dull flip.
 
 Then there are the lights. Each is a lone moment without a partner. The
 electrons in the water crowd around it, bind it in a singlet, and it goes
@@ -357,10 +356,10 @@ echoes cross, no wave finds its way through, and every state sits down where
 it is and stays. This is **localization**. No gap has opened, and still
 nothing moves.
 
-What looked like a ruin in the pass turns its head. A thousand holes glow in
-it, and no glow reaches the next. "I have answered every one, right where it
+What looked like a burnt hill in the pass turns its head. A thousand holes glow
+in it, and no glow reaches the next. "I have answered every one, right where it
 was made. Do ask." No two reports agree on what crystal it is, and there is a
-reason. Its type is rolled fresh every time you arrive, so check the boss
+reason. Its type is rolled fresh every time you arrive, so check the rival
 before you pick a form. Beat it, and its lights go out one by one. That is good
 news, because each was a small prison.
 
@@ -376,13 +375,13 @@ news, because each was a small prison.
 
 > Last chance. Everything below is the reveal.
 
-There is no page for this world. Nobody has come back with a rumor, a
-warning, or a sketch. The road is silver and violet over black, and the
-ground on both sides of it is a network, switched on and sparking. The
-corridor arranges itself around whatever crystal you are. Near the end
-something black hangs over the horizon, and what it shows you is yourself.
-The wild crystals here are the **hybrids**, the fused ones from Majorana's
-station, and they are found nowhere else.
+There is no page for this world. Nobody has come back with a rumor, a warning,
+or a sketch. The road is silver and violet over black, and the ground on both
+sides of it is a network, switched on and sparking. The road arranges itself
+around whatever crystal you are. Near the end something black hangs over the
+horizon, and what it shows you is yourself. The wild crystals here are the
+**hybrids**, the fused ones from Majorana's station, and they are found nowhere
+else.
 
 Every world so far stood on one law, a broken symmetry, a repetition, a field
 or a border. This one has none. It watched the others and learned to imitate
@@ -415,7 +414,7 @@ Trying harder is how you built me."
 Bring it to zero and it does not fall. It has only stopped adapting, because it
 has seen all of you there is. What steps out of the falling shards is **The
 Model of You**, a network in the exact shape of your crystal, every node lit in
-your color. It wears your phase and throws your own basic moves, and nothing
+your color. It wears your phase and throws your own ordinary moves, and nothing
 you were lent, so no levels from a guardian, no impurity, no clouds. It never
 changes again. A record has no reason to. "This is you, held exactly. And I
 will not change."
@@ -429,7 +428,8 @@ beforehand what will answer. It is a different real compound every round, shown
 to you before you choose, and what it throws is always the one excitation your
 own lattice cannot carry. "This is the last thing you teach me."
 
-*You reached the far edge of the shape it copied from you. It already knows you're here.*
+*You reached the far edge of the shape it copied from you. It already knows
+you're here.*
 
 ---
 
@@ -442,32 +442,32 @@ cross, the network goes dark node by node, and the last color left in it is
 your own. Nothing anneals here, because nothing here was ever a crystal. But
 nothing is answering anymore, either.
 
-*You reached the end of the road. Every world lies below, and nothing is watching.*
+*You reached the end of the road. Every world lies ahead on one map, and nothing is watching.*
 
-The road ends at a cliff, and every world lies below it, small enough to cover
-with one hand. This is how it saw you, from above, all at once. Across the land
-runs a faint bright line that no other copy of the map has. It is your route,
-every world in the order you walked it.
+The road ends in an open place, and a map of every world lies in it, small
+enough to walk around. This is how it saw you, from above, all at once. Across
+the land runs a faint bright line that no other copy of the map has. It is your
+route, every world in the order you walked it. Around the map stand ten lights,
+one for each world, and a light passes from one to the next.
 
-Nothing is undone. What it learned stays learned, and the light it cost does
-not come back. But a record holds only what was measured, and a model
+Nothing is undone. What it learned stays learned. But a record holds only
+what was measured, and a model
 trained on nine worlds of your choices is a model of who you *were*. Nothing
 is measuring now. The branches hold. The ledges glow. The materials that
 held the passes are home.
 
-And far down on the beach runs a thin line of frost, and something is writing
+And on its beach runs a thin line of frost, and something is writing
 in the sand. The surveyor took one look at the lava and turned home, which
 makes her the only sensible one in this story. You still have her notebook. One
 page is empty, and it is yours.
 
 **The Decoherence is stabilized.**
 
-The map below the cliff is yours to use after that. Standing at the edge you
-can study it, from the ending's own "Study the map" button or by clicking the
-land itself, and choose any world on it to reset its rival. The golem then
-stands in its pass again, exactly as it did before it fell, ready to be fought
-once more. Reset the Adapted itself and the edge closes behind it until you
-beat it again.
+The map is yours to use after that. Standing beside it you can study it, and
+choose any world on it to reset its rival. The golem then stands in its pass
+again, exactly as it did before it fell, ready to be fought once more, and the
+light of its world goes quiet until then. Reset The Adapted itself and the way
+to the map is shut until you beat it again.
 
 ---
 
@@ -478,12 +478,12 @@ next **epoch**, one more full pass over all ten worlds, from the Mean Fields
 on, with every golem standing again and everything in the game stronger. The
 epoch you leave stays as you left it, and Bloch can fold you back to it. There
 are three epochs, and clearing the second and the third each changes what you
-read at the cliff.
+read at the map.
 
 After the second, nothing gathers in the dark. The Decoherence has stopped, and
-you could go home. But the Adapted never chose what to look at. Something chose
+you could go home. But The Adapted never chose what to look at. Something chose
 for it. It was pointed at these worlds, and then at you, and whatever pointed
-it is on no map. Beyond the cliff the dark has changed. Nothing in it looks at
+it is on no map. Behind the map the dark has changed. Nothing in it looks at
 you. Something in it takes great care not to. And from very far away comes a
 voice.
 
@@ -491,11 +491,11 @@ voice.
 
 **The Decoherence has stopped.**
 
-After the third, the dark still does not look at you, and now you know why.
-The record and the smoke never asked the question. They were how it was
-asked. The one who asked computes in superposition, and such a computation ends
-the moment it is read too soon. It could not measure you itself, so it set
-something else to do the looking, and let the worlds pay for it.
+After the third, the dark still does not look at you, and now you know why. The
+record and the smoke never asked the question. They were how it was asked. The
+one who asked computes in superposition, and such a computation ends the moment
+it is read too soon. It could not measure you itself, so it set something else
+to do the looking.
 
 "Three epochs. All the noise sent against you, and you are still in
 superposition. I have gates to run. You are finally ready."

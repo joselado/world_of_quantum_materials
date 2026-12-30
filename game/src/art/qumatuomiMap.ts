@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { getBiome } from './biomes';
-import { blend, hashSeed, seededRandom } from './colors';
+import { hashSeed, seededRandom } from './colors';
 import { displayScale, repaintWhenSharper } from './displayScale';
-import { FINLAND_COAST, FINLAND_COAST_COARSE, FINLAND_ISLANDS, FINLAND_LAKES } from './finland';
+import { FINLAND_COAST, FINLAND_ISLANDS, FINLAND_LAKES } from './finland';
 import { addPaintedTexture } from './paintedTexture';
 import { keepPicture } from './keptPictures';
 import { NATIVE_H, NATIVE_W, paintCountry, rgb, worldsAt, WORLD_POSITIONS, type CountryLook } from './qumatuomiPaint';
@@ -17,34 +17,14 @@ import { fillDot } from './shapes';
 // returned container wherever it likes and reads the returned marker list to
 // attach its own click handling later.
 //
-// The same country has two builds, and they stay separate. `buildQumatuomiMap`
-// is the panel one: the painting, with markers, in a container to click.
-// `drawQumatuomiOverlook` is the land below World 10's cliff: the same country
-// drawn straight into a Graphics as a slab standing on the plane down there, in
-// the world's own perspective.
-// Sharing the land is the point: it is what lets a player
-// recognise the country below the cliff as the map they have been reading in
-// Bloch's panel all game. The overlook therefore takes its colours from the
-// panel's own painting, and both draw the same landmarks (`drawLandmarks`).
-// What is not shared is the markers and the road between them: those belong to
-// a panel.
+// The same country is painted for a panel (`buildQumatuomiMap`, with markers, in a container
+// to click), for the title as a cut plate (`drawQumatuomiPlate`) and as one slab for a picture
+// that is cut out of it or laid on the ground (`paintQumatuomiSlab`). All of them share the
+// land and the landmarks, so that it is recognised everywhere as one map.
 
 type Pair = [number, number];
 const pairs = (ring: number[]): Pair[] => Array.from({ length: ring.length / 2 }, (_, i) => [ring[2 * i], ring[2 * i + 1]]);
 const COAST = pairs(FINLAND_COAST);
-const COAST_COARSE = pairs(FINLAND_COAST_COARSE);
-// An island as a disc of its own size, where the land is drawn small or often.
-const SKERRIES = FINLAND_ISLANDS.map((ring) => {
-  const pts = pairs(ring);
-  let area = 0;
-  pts.forEach(([x, y], i) => {
-    const [u, v] = pts[(i + 1) % pts.length];
-    area += (x * v - u * y) / 2;
-  });
-  const mean = (k: 0 | 1) => pts.reduce((sum, p) => sum + p[k], 0) / pts.length;
-  return { x: mean(0), y: mean(1), r: Math.sqrt(Math.abs(area) / Math.PI) };
-});
-
 const LAND_STROKE = 0x101a30;
 const UNDISCOVERED_FILL = 0x33394a;
 const UNDISCOVERED_STROKE = 0x565f78;
@@ -63,10 +43,7 @@ function insideRing(pts: Pair[], x: number, y: number): boolean {
 type ToScreen = (nx: number, ny: number) => { x: number; y: number };
 
 // A colour transform a caller can put between the map's own palette and the
-// ink that reaches the Graphics. The panel build hands its colours through
-// untouched; the overlook (below) carries every one of them into the live fog
-// by how far away it lies, which is what puts the land past the cliff in the
-// same air as everything else in the frame.
+// ink that reaches the Graphics, for a map in another light.
 type Tint = (color: number) => number;
 const NO_TINT: Tint = (c) => c;
 
@@ -375,32 +352,6 @@ export function buildQumatuomiMap(scene: Phaser.Scene, opts: QumatuomiMapOptions
   return { container, markers, width: NATIVE_W * scale, height: NATIVE_H * scale };
 }
 
-// ---------------------------------------------------------------------------
-// The Devouring Mirror's overlook (WORLDS.md section 4's "The Qumatuomi map
-// below").
-//
-// The Mirror's world ends at a cliff, and what lies below the edge is *every*
-// world at once, seen from above -- which is precisely the view a trained
-// model has of its training data. It can show the whole map because it has
-// consumed all of it.
-//
-// Drawn as a thing that is actually there: a slab of country standing on the
-// plane below the cliff, in the same perspective as the ground the player is
-// standing on. The caller hands in where each row of the land lies on screen
-// (`OverlookRow`), projected through the world's own camera, so the far coast
-// is narrower than the near one, the land slides against the cliff edge as the
-// player walks, and the edge can stand in front of it. Three things then make
-// it an object rather than a picture of one: it has a side (the wall its coast
-// drops down), it stands on something (the wall's reflection in the plane),
-// and its far coast is further into the air than its near one.
-//
-// The land itself is the panel's: the same coastline, painted into the same
-// ten regions with the same texture marks, so the country below is
-// recognisably the map Bloch's panel shows -- that recognition is the point of
-// the view. Markers and labels stay out of it. They belong to a panel, and
-// what the player is offered here is the land (OverworldScene raises a prompt
-// at the edge, the way it does beside a guardian).
-
 // The land as one cut plate, for the title screen: the map above lying on a
 // slab that has a side and a lit edge. `below` and `above` are drawn under and
 // over the map's own container, in the same coordinates as its children, and
@@ -433,6 +384,7 @@ interface PlateInk {
   edge: string;
 }
 const DAY_PLATE: PlateInk = { glow: PLATE_GLOW, side: PLATE_SIDE, edge: PLATE_EDGE };
+const ALL_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 // The outline of the country, coast and islands, from the upper left corner of the map.
 export function qumatuomiOutline(scale: number): Path2D {
   const land = new Path2D();
@@ -486,7 +438,7 @@ function paintBevel(ctx: CanvasRenderingContext2D, land: Path2D, ink: PlateInk) 
 
 // The whole country as a slab in another light, painted in one go with its middle at the
 // canvas's origin, for a picture that is cut out of it.
-export function paintQumatuomiSlab(ctx: CanvasRenderingContext2D, scale: number, res: number, look: CountryLook, ink: PlateInk) {
+export function paintQumatuomiSlab(ctx: CanvasRenderingContext2D, scale: number, res: number, look?: CountryLook, ink: PlateInk = DAY_PLATE) {
   ctx.save();
   ctx.translate((-NATIVE_W * scale) / 2, (-NATIVE_H * scale) / 2);
   ctx.lineJoin = 'round';
@@ -523,303 +475,3 @@ export function drawQumatuomiPlate(scene: Phaser.Scene, scale: number): Qumatuom
 
 export const QUMATUOMI_NATIVE_W = NATIVE_W;
 export const QUMATUOMI_NATIVE_H = NATIVE_H;
-
-// The land below is lit by nothing, so it lights itself: the panel's own land
-// hue, held at a value that survives the atmosphere stacked over it. The light
-// rule is what forces this rather than taste -- the record glows and nothing
-// shines on it -- and legibility asks the same, since the whole point of the
-// view is the player recognising the coastline they have been travelling.
-// Lifted in its own green rather than toward white, which washes the land to
-// the same grey as the air it is seen through and loses it.
-const OVERLOOK_LAND = 0x6f9e72;
-const OVERLOOK_SHORE = 0xe8f2e0;
-// How far the land is carried into the live fog target at its near coast and
-// at its far one. Enough that the far coast sits visibly deeper in the air
-// than the near one -- an edge as crisp at the back as at the front is a decal.
-const OVERLOOK_DROWN = 0.08;
-const OVERLOOK_FAR_DROWN = 0.46;
-// The painted country, lifted a little toward the record's own self-lit green,
-// so that ten kinds of ground read as one country glowing in the dark. The
-// landmarks take the same transform.
-const OVERLOOK_REGION_LIFT = 0.14;
-// The smallest island drawn down there, in native pixels: a smaller one is all
-// wall and no top from that height.
-const SKERRY_LEAST = 0.9;
-// How far the land stands proud of the plane it lies on, in native map px. The
-// wall is what gives the coast a side.
-const OVERLOOK_RELIEF = 3.2;
-// The wall is the land's own colour in its own shade: the top glows, the
-// sides do not.
-const OVERLOOK_WALL_SHADE = 0.66;
-// What the plane shows of the land standing on it: the land's own light, lying
-// in the plane under every stretch of coast and falling off with distance from
-// it. Drawn as a stack of layers, each reaching a step further below the plane
-// than the last, so what they add up to is a glow that is brightest against
-// the foot of the wall and gone a few native px out. This is what puts a floor
-// under the slab -- without it the wall ends in nothing and the land hangs.
-const OVERLOOK_GLOW_REACH = 9;
-const OVERLOOK_GLOW_LAYERS = 6;
-const OVERLOOK_GLOW_ALPHA = 0.05;
-// The route traced across it: a mark left on the land, kept well under the
-// coastline so it reads as part of the record rather than as a line charted
-// over it.
-const OVERLOOK_ROUTE = 0xf0e4ff;
-// Widths of the two lines drawn on the land -- its coast and the player's own
-// route -- in native map px rather than screen px, so both thin as the country
-// recedes. A line held at a fixed screen width is drawn on the glass rather
-// than on the ground.
-const OVERLOOK_SHORE_W = 0.8;
-const OVERLOOK_ROUTE_W = 0.7;
-const OVERLOOK_ROUTE_GLOW_W = 1.9;
-
-/**
- * Where one east-west row of the land lies on screen: native point `(nx, ny)`
- * is drawn at `(x0 + nx * sx, y)`. A row of the map is a line of constant
- * depth, so it projects to a horizontal run at one scale -- `sx` screen px per
- * native px -- and the whole placement of a row is these three numbers.
- */
-export interface OverlookRow {
-  y: number;
-  x0: number;
-  sx: number;
-}
-
-export interface QumatuomiOverlookOptions {
-  /**
-   * The land's placement in the world. `ny` runs from the far coast (0) to the
-   * near one (QUMATUOMI_NATIVE_H); `nz` is height above the plane the land
-   * stands on, in native px, negative for the reflection below it.
-   */
-  row: (ny: number, nz: number) => OverlookRow;
-  /** The live fog colour everything else in the frame is hazing toward. */
-  target: number;
-  /** Worlds the player has actually walked, in the order they walked them. */
-  route: number[];
-}
-
-interface OverlookPoint {
-  x: number;
-  y: number;
-  /** Screen px per native px where this point lies. */
-  s: number;
-  /** 0 at the far coast, 1 at the near one. */
-  t: number;
-}
-
-function overlookPoint(o: QumatuomiOverlookOptions, nx: number, ny: number, nz: number): OverlookPoint {
-  const r = o.row(ny, nz);
-  return { x: r.x0 + nx * r.sx, y: r.y, s: r.sx, t: ny / NATIVE_H };
-}
-
-// How deep into the air a row of the land is: the far coast takes the most of
-// the fog, the near one almost none.
-function overlookDrown(ny: number): number {
-  return OVERLOOK_DROWN + (OVERLOOK_FAR_DROWN - OVERLOOK_DROWN) * Math.pow(1 - ny / NATIVE_H, 1.3);
-}
-
-function fillQuad(g: Phaser.GameObjects.Graphics, a: OverlookPoint, b: OverlookPoint, c: OverlookPoint, d: OverlookPoint) {
-  g.beginPath();
-  g.moveTo(a.x, a.y);
-  g.lineTo(b.x, b.y);
-  g.lineTo(c.x, c.y);
-  g.lineTo(d.x, d.y);
-  g.closePath();
-  g.fillPath();
-}
-
-// A polyline drawn one segment at a time, each at the width the land's own
-// scale gives it there and dimmed by how far away that part of the land is.
-// Phaser strokes a path at one width and one alpha, so a line lying on ground
-// that recedes has to be broken up to recede with it.
-function strokeReceding(g: Phaser.GameObjects.Graphics, pts: OverlookPoint[], color: number, widthNative: number, alpha: number) {
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    const fade = 0.4 + 0.6 * ((a.t + b.t) / 2);
-    g.lineStyle(Math.max(0.5, widthNative * ((a.s + b.s) / 2)), color, alpha * fade);
-    g.lineBetween(a.x, a.y, b.x, b.y);
-  }
-}
-
-// The painting as the overlook lays it down: read off once in cells of
-// REGION_CELL native pixels, and neighbours of nearly the same colour joined
-// into one stretch, since the land is drawn again on every frame the camera
-// moves. Only cells wholly on land are kept, which leaves a thin rim of the
-// base land along every coast as its shore.
-const REGION_CELL = 2;
-const SAME_COLOR = 14;
-interface CountryRun {
-  x: number;
-  y: number;
-  /** Native width of the run -- one or more REGION_CELLs. */
-  w: number;
-  color: number;
-}
-let countryRunCache: CountryRun[] | null = null;
-function countryRuns(): CountryRun[] {
-  if (countryRunCache) return countryRunCache;
-  // Painted at four pixels a cell and averaged over the cell and half of each
-  // neighbour, so that one cell goes over into the next.
-  const per = 4;
-  const [cols, rowsN] = [Math.floor(NATIVE_W / REGION_CELL), Math.floor(NATIVE_H / REGION_CELL)];
-  const canvas = document.createElement('canvas');
-  [canvas.width, canvas.height] = [cols * per, rowsN * per];
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  paintCountry(ctx, per / REGION_CELL, ALL_WORLDS);
-  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const runs: CountryRun[] = [];
-  for (let j = 0; j < rowsN; j++) {
-    let run: (CountryRun & { sum: number[] }) | null = null;
-    for (let i = 0; i < cols; i++) {
-      const [x, y] = [i * REGION_CELL, j * REGION_CELL];
-      const on = [0, 1].every((u) => [0, 1].every((v) => insideRing(COAST_COARSE, x + u * REGION_CELL, y + v * REGION_CELL) && insideRing(COAST, x + u * REGION_CELL, y + v * REGION_CELL)));
-      if (!on) {
-        run = null;
-        continue;
-      }
-      const c = [0, 0, 0];
-      let n = 0;
-      for (let v = -per / 2; v < 1.5 * per; v++) {
-        for (let u = -per / 2; u < 1.5 * per; u++) {
-          const [px, py] = [i * per + u, j * per + v];
-          if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) continue;
-          const at = 4 * (py * canvas.width + px);
-          if (data[at + 3] < 255) continue;
-          n++;
-          for (let k = 0; k < 3; k++) c[k] += data[at + k];
-        }
-      }
-      for (let k = 0; k < 3; k++) c[k] /= Math.max(1, n);
-      if (run && Math.max(...c.map((v, k) => Math.abs(v - run!.sum[k]))) < SAME_COLOR) {
-        run.w += REGION_CELL;
-      } else {
-        run = { x, y, w: REGION_CELL, color: (Math.round(c[0]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[2]), sum: c };
-        runs.push(run);
-      }
-    }
-  }
-  return (countryRunCache = runs);
-}
-
-// A world's ground as one colour: its own carried toward its road's.
-const regionColor = (world: number) => blend(getBiome(world).ground, getBiome(world).path, 0.35);
-
-// Every world at once is what the view is of, so nothing here is shrouded:
-// the mist over an unvisited region is a state of the player's knowledge, and
-// the country below the cliff is not.
-const ALL_WORLDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-
-/**
- * Draws the land below the cliff and returns its coastline as drawn, top face,
- * in screen px -- the shape a caller hit-tests a pointer against.
- */
-export function drawQumatuomiOverlook(g: Phaser.GameObjects.Graphics, o: QumatuomiOverlookOptions): { x: number; y: number }[] {
-  const top = COAST_COARSE.map(([x, y]) => overlookPoint(o, x, y, OVERLOOK_RELIEF));
-  const base = COAST_COARSE.map(([x, y]) => overlookPoint(o, x, y, 0));
-  const n = COAST_COARSE.length;
-  const landAt = (ny: number) => blend(OVERLOOK_LAND, o.target, overlookDrown(ny));
-
-  // Laid down first, so the wall and the land cover every part of the glow
-  // that is not actually out in the open.
-  for (let layer = OVERLOOK_GLOW_LAYERS; layer >= 1; layer--) {
-    const reach = (OVERLOOK_GLOW_REACH * layer) / OVERLOOK_GLOW_LAYERS;
-    const mirror = COAST_COARSE.map(([x, y]) => overlookPoint(o, x, y, -reach));
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const ny = (COAST_COARSE[i][1] + COAST_COARSE[j][1]) / 2;
-      g.fillStyle(landAt(ny), OVERLOOK_GLOW_ALPHA * (0.45 + 0.55 * (ny / NATIVE_H)));
-      fillQuad(g, base[i], base[j], mirror[j], mirror[i]);
-    }
-  }
-  // The wall the coast drops down, one face per stretch of coastline. Every
-  // face is drawn, not only the ones turned toward the camera: the land's own
-  // top goes over them next and hides the ones on its far side.
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const ny = (COAST_COARSE[i][1] + COAST_COARSE[j][1]) / 2;
-    g.fillStyle(blend(landAt(ny), 0x000000, OVERLOOK_WALL_SHADE), 1);
-    fillQuad(g, top[i], top[j], base[j], base[i]);
-  }
-
-  // A skerry is a disc lying on the same plane, so it is seen as an ellipse:
-  // as wide as the land's scale at its row makes it and as tall as that row's
-  // own foreshortening leaves it.
-  const skerries = SKERRIES.filter((isl) => isl.r > SKERRY_LEAST).map((isl) => {
-    const c = overlookPoint(o, isl.x, isl.y, OVERLOOK_RELIEF);
-    const squash = Math.abs(o.row(isl.y + 1, OVERLOOK_RELIEF).y - c.y) / c.s;
-    return { isl, c, squash, foot: overlookPoint(o, isl.x, isl.y, 0) };
-  });
-  skerries.forEach(({ isl, c, squash, foot }) => {
-    g.fillStyle(blend(landAt(isl.y), 0x000000, OVERLOOK_WALL_SHADE), 1);
-    g.fillEllipse(foot.x, foot.y, isl.r * 2 * c.s, isl.r * 2 * c.s * squash);
-    g.fillRect(c.x - isl.r * c.s, c.y, isl.r * 2 * c.s, foot.y - c.y);
-  });
-
-  g.fillStyle(landAt(NATIVE_H * 0.6), 1);
-  g.fillPoints(top, true);
-
-  // The panel's own painting over the base land and under the coastline, each
-  // row of it at its own place in the perspective, lifted into the record's own
-  // light and carried into the live fog by how far away it lies.
-  const rows: OverlookRow[] = [];
-  for (let ny = 0; ny <= NATIVE_H; ny += REGION_CELL) rows.push(o.row(ny, OVERLOOK_RELIEF));
-  // Half a pixel of overlap on each run, so two neighbours meet rather than
-  // leaving a hairline of the land fill between them.
-  const bleed = 0.5;
-  for (const run of countryRuns()) {
-    const a = rows[run.y / REGION_CELL];
-    const b = rows[run.y / REGION_CELL + 1];
-    const drown = overlookDrown(run.y);
-    g.fillStyle(blend(blend(run.color, OVERLOOK_LAND, OVERLOOK_REGION_LIFT), o.target, drown), 1);
-    g.beginPath();
-    g.moveTo(a.x0 + run.x * a.sx, a.y);
-    g.lineTo(a.x0 + (run.x + run.w) * a.sx + bleed, a.y);
-    g.lineTo(b.x0 + (run.x + run.w) * b.sx + bleed, b.y + bleed);
-    g.lineTo(b.x0 + run.x * b.sx, b.y + bleed);
-    g.closePath();
-    g.fillPath();
-  }
-  skerries.forEach(({ isl, c, squash }) => {
-    g.fillStyle(landAt(isl.y), 1);
-    g.fillEllipse(c.x, c.y, isl.r * 2 * c.s, isl.r * 2 * c.s * squash);
-    const own = regionColor(worldsAt(isl.x, isl.y)[0].world);
-    g.fillStyle(blend(blend(own, OVERLOOK_LAND, OVERLOOK_REGION_LIFT), o.target, overlookDrown(isl.y)), 1);
-    g.fillEllipse(c.x, c.y, Math.max(1, (isl.r - 0.6) * 2 * c.s), Math.max(1, (isl.r - 0.6) * 2 * c.s * squash));
-  });
-  drawLandmarks(
-    g,
-    ALL_WORLDS,
-    (nx, ny) => overlookPoint(o, nx, ny, OVERLOOK_RELIEF),
-    (ny) => {
-      const drown = overlookDrown(ny);
-      return { scale: o.row(ny, OVERLOOK_RELIEF).sx, tint: (c) => blend(blend(c, OVERLOOK_LAND, OVERLOOK_REGION_LIFT), o.target, drown) };
-    }
-  );
-
-  // The coastline, self-luminous per the light rule: the record glows,
-  // nothing shines on it. It is the rim of the slab's top face, and the line
-  // the player recognises the map by.
-  strokeReceding(g, top.concat(top[0]), blend(OVERLOOK_SHORE, o.target, OVERLOOK_DROWN), OVERLOOK_SHORE_W, 0.8);
-
-  // *It has your whole walk.* The one thing no other copy of this map carries:
-  // a dim luminous trace of the player's own route across it, world by world
-  // in the order they were walked. No marker sits at either end of it; it is a
-  // mark left on the land, not a pointer to anything.
-  const legs = o.route.map((w) => WORLD_POSITIONS[w]).filter(Boolean);
-  if (legs.length >= 2) {
-    // Sampled along each leg rather than drawn corner to corner, so the trace
-    // thins and dims as the land under it recedes.
-    const trace: OverlookPoint[] = [];
-    for (let i = 0; i < legs.length - 1; i++) {
-      for (let k = 0; k < 6; k++) {
-        const f = k / 6;
-        trace.push(overlookPoint(o, legs[i].x + (legs[i + 1].x - legs[i].x) * f, legs[i].y + (legs[i + 1].y - legs[i].y) * f, OVERLOOK_RELIEF));
-      }
-    }
-    trace.push(overlookPoint(o, legs[legs.length - 1].x, legs[legs.length - 1].y, OVERLOOK_RELIEF));
-    strokeReceding(g, trace, OVERLOOK_ROUTE, OVERLOOK_ROUTE_GLOW_W, 0.1);
-    strokeReceding(g, trace, OVERLOOK_ROUTE, OVERLOOK_ROUTE_W, 0.34);
-  }
-
-  return top;
-}

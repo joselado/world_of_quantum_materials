@@ -1,6 +1,6 @@
 import { CHALK, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
-import { farRim, naturalArch, pillar } from './scenery';
+import { farRim, naturalArch, passShoulder, pillar } from './scenery';
 
 // The Broken Coast: night under a green aurora, a shingle beach between a sea
 // of swells and a field of checkered rock. The rock of this wall is nearly
@@ -401,21 +401,14 @@ const GOLEM_DOMAINS = [
 // The way each domain points. No two that share a wall agree.
 const GOLEM_ANGLES = [RIGHT, UP, DOWN, RIGHT, LEFT, UP, RIGHT, LEFT];
 
-// A standing stone of the pass, of the coast's grey rock.
-function rockStone(g: G, rnd: Rnd, x: number, base: number, height: number, w: number) {
-  const pts = [
-    { x: x - w / 2, y: base },
-    { x: x - w / 2 + 1.5, y: base - height * 0.8 },
-    { x: x + 0.5, y: base - height },
-    { x: x + w / 2, y: base - height * 0.72 },
-    { x: x + w / 2 + 0.5, y: base },
-  ];
-  wash(g, rnd, pts, ROCK_GREY, 0.4);
-  handPath(g, rnd, pts, 1.5, ROCK_GREY, 0.95, true);
+// A shoulder of the pass, a rough slope of the coast's grey rock.
+function rockSlope(g: G, rnd: Rnd, foot: number, base: number, reach: number, height: number) {
+  const top = passShoulder(g, rnd, foot, base, reach, height, ROCK_GREY, 0.4, { color: ROCK_GREY, width: 1.5, alpha: 0.95 });
+  for (const i of [1, 3, 5, 6]) handLine(g, rnd, top[i].x, top[i].y, top[i].x - reach * 0.05, base - (base - top[i].y) * 0.45, 1.1, ROCK_GREY, 0.7);
 }
 
 // The third chapter: the Polycrystalline Iron Golem risen off the beach,
-// between the two stones of its pass. Its body is cut into domains. Inside a
+// in its pass. Its body is cut into domains. Inside a
 // domain every arrow agrees, and no two neighbouring domains agree with each
 // other. The walls between them are lines, and one is drawn twice: push the
 // golem and the walls slide. A swell comes in from the sea at full height,
@@ -436,8 +429,8 @@ const paintIronGolem: PlatePainter = (g, r, rnd) => {
     water(g, rnd, r.x + 6, cx - 100, (x) => waveY + down + 2.2 * Math.sin(((x - bodyLeft) / 34 + drift) * Math.PI * 2), 9, 1.3);
   }
   shingle(g, rnd, r.x + 10, r.x + r.w - 10, beach + 2);
-  rockStone(g, rnd, cx - 84, beach + 1, 30, 13);
-  rockStone(g, rnd, cx + 86, beach + 1, 28, 13);
+  rockSlope(g, rnd, cx - 66, beach + 1, -44, 24);
+  rockSlope(g, rnd, cx + 70, beach + 1, 76, 34);
 
   // The swell: even over the sea, dying inside the iron.
   const height = (x: number) => (x < bodyLeft ? 6 : 6 * Math.exp(-(x - bodyLeft) / 27));

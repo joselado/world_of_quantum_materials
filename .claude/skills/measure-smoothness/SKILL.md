@@ -99,8 +99,8 @@ case that fails on purpose, a small circle enlarged six times.
 `ground-sweep.mjs` is not about speed. It is here because it shares
 `common.mjs`, and it is the check for any change to how the terrain is
 painted, a faster paint included: it moves the camera forward in small steps
-on a frozen clock, draws only the ground layers over two background colours,
-and reports every pixel the ground does not cover and every frame that pops.
+on a frozen clock, draws only the ground (the rows and the far country) over two background
+colours, and reports every pixel the ground does not cover and every frame that pops.
 `SAVE=dir` and `CMP=dir` compare two builds frame by frame. It exits 1 on
 uncovered ground and carries its own control. `dev_notes/DEVELOPMENT.md`'s
 "Checking the ground for holes" says how to read it and which scenes to run.
@@ -203,7 +203,7 @@ before optimizing: the three have different causes.
   shows at once: the canyon's rock drawn on every frame took 47 ms a frame at x4,
   and 10 ms as kept rows (2026-12-27).
 - Large translucent pictures over the frame: the landmarks painted in one pass
-  and cropped at the skyline, and the frame shade without its clear middle, took
+  and tested against the depth of the land before them, and the frame shade without its clear middle, took
   about 2 ms off the card (`farLand.ts`).
 - Phaser takes `MobilePipeline` as its default on a phone. Code that asks for
   `MULTI_PIPELINE` alone is off there. A mobile user agent in the headless
@@ -216,6 +216,15 @@ before optimizing: the three have different causes.
   put together on a canvas of its own and not on the one it is read from, the rival, the answer's fire and the
   Lab's guardians painted ahead (`dev_notes/CODEMAP.md`, "Painted ahead"). What is
   left at a world's door is the first rows of land, the relief and the landmarks.
+- Data can be made ahead too, not only pictures (2026-12-30, x4, both versions at once): the land of an
+  arena is worked out while the panel before the fight is read, and the start of a fight fell
+  by about a third (`dev_notes/CODEMAP.md`, "The arena made ready"). What is left of that frame is text, frames
+  and the first notes of the music.
+- Every setter of a `Text` draws and uploads all of it. The log of a fight was painted three
+  times in the frame an attack lands in, which was most of that frame. Set only what differs.
+- The third stage of the last fight is not slow by its script (9 ms a frame at x4). It lays about seven
+  screens of translucent pictures over each other, so there the graphics card is the limit and the governor of the display
+  scale is what helps.
 
 ## Tried, measured, and taken out again
 

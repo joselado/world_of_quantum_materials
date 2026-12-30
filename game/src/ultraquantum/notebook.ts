@@ -23,7 +23,8 @@ const EPOCHS: QuantumEpoch[] = [1, 2, 3];
 const WORLDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const HIDDEN = '???';
 const UNLOCK = { kind: 'lore', world: 0 } as const;
-const epochTab = (epoch: number) => say('Epoch {n}', { n: epoch });
+// On two lines, since a tab is narrow.
+const epochTab = (epoch: number) => say('Epoch\n{n}', { n: epoch });
 
 export function notebookPages(original: StoryLogRow[], registry: Registry): StoryLogRow[] {
   const { told, finished } = progressOf(registry);
@@ -37,7 +38,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
   // A page on which the three versions follow each other.
   const inTurn = (title: string, listLabel: string, plate: string, version: (epoch: QuantumEpoch) => string | null) => {
     const lines = EPOCHS.map((epoch) => [epoch, version(epoch)] as const);
-    return page(title, lines.map(([n, line]) => say('Epoch {n}. {line}', { n, line: line ?? HIDDEN })).join('\n\n'), plate, lines.some(([, line]) => line !== null), listLabel);
+    return page(title, lines.map(([n, line]) => say('Quantum epoch {n}. {line}', { n, line: line ?? HIDDEN })).join('\n\n'), plate, lines.some(([, line]) => line !== null), listLabel);
   };
 
   const golem = (world: number) =>
@@ -88,10 +89,11 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
     // about as long as the others.
     ...[
       { ...THIRD_STAGE, paragraphs: THIRD_STAGE.paragraphs.slice(0, 1) },
-      { ...THIRD_STAGE, title: 'Ten orbits', paragraphs: THIRD_STAGE.paragraphs.slice(1), plate: 'uq-orbits' },
+      { ...THIRD_STAGE, title: 'Ten Orbits', paragraphs: THIRD_STAGE.paragraphs.slice(1), plate: 'uq-orbits' },
     ].map((c) => chapter(c, c.title === THIRD_STAGE.title ? 'The Whole World' : 'Ten Orbits')),
     chapter(ANSWER, 'The Answer'),
-    chapter(FIRST_FIELD, 'The First Field'),
+    chapter({ ...FIRST_FIELD, paragraphs: FIRST_FIELD.paragraphs.slice(0, 1) }, 'The First Field'),
+    chapter({ ...FIRST_FIELD, title: 'The Empty Page', paragraphs: FIRST_FIELD.paragraphs.slice(1) }, 'The Empty Page'),
     page('Your Page', 'It began with small things.', 'uq-own', isUltraposition() || finished),
   ];
 

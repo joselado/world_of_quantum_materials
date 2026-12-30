@@ -38,11 +38,32 @@ export const TILE_SCALE = 0.6;
 // tile-widths. The ground plane does not use this -- how wide the ground has
 // to be painted to fill the frame depends on how far away it is (laneClipAt).
 export const LANE_CLIP = 8.5;
-// How far ahead the ground, and everything that stands on it, is drawn. It is
-// the country itself that runs into the distance: the road with its bends, the
-// water and the trees that the player will reach, down to rows about a pixel
-// tall.
+// How far ahead the ground is drawn tile by tile, with everything that stands on
+// it: the road with its bends, the water and the trees that the player will reach,
+// down to rows about a pixel tall.
 export const DRAW_DISTANCE_TILES = 28;
+// The same where the graphics card keeps the land and the country goes on behind it. The
+// farthest rows are the widest and hold the most vertices, and behind them there is land.
+export const KEPT_TILES = 24;
+// How far the country itself goes on past that, as one surface of the same heights
+// (terrain/farGround.ts). At this distance the air over it is all one sees of it
+// (terrain/color.ts's groundFog).
+export const COUNTRY_TILES = 76;
+// How far off a landmark is seen. The ones past the country rise out of the air.
+export const FARTHEST_TILES = 150;
+// The place of something in that country in the order from the farthest to the nearest,
+// which is its row: this many places to the tile. The land is drawn by it
+// (terrain/landMesh.ts), and the pictures that stand on it are held against it in the
+// depth buffer (art/airPipeline.ts), where farDepthAt is the same place.
+const FAR_PLACES = 2;
+const FAR_FROM = FARTHEST_TILES + 6;
+export const farOrderOf = (y: number) => Math.round(y * FAR_PLACES);
+export const farthestOrder = (camY: number) => (camY - FAR_FROM) * FAR_PLACES;
+export const farDepthAt = (ahead: number) => 1 - (FAR_PLACES * (FAR_FROM - ahead) + 1) / 256;
+// The parts of the depth buffer that belong to the rows drawn tile by tile and to the
+// country past them, so the rows are drawn over that country without a clearing between.
+export const NEAR_PART: readonly [number, number] = [0, 0.5];
+export const FAR_PART: readonly [number, number] = [0.5, 1];
 // How far ahead something of the player's own size, a wild crystal or a cloud
 // of qumatessence, is seen, in tiles. It comes out of the air over the last
 // SIGHT_FADE_TILES of that. OverworldScene's respawn placement stays beyond it
@@ -100,20 +121,7 @@ export function projectInto(out: ProjectedPoint, lane: number, depth: number): P
 // point `X` to the side and `H` below it at `f*X/Z` and `f*H/Z` on screen, and
 // `project` draws one world unit of lane at `LANE_PX * scale` and the ground
 // itself at `(CANVAS_H - HORIZON_Y) * scale`, so `H` is the ratio of the two.
-const CAMERA_HEIGHT_TILES = (CANVAS_H - HORIZON_Y) / (LANE_PX * TILE_SCALE);
-
-// A point on a horizontal plane lying `drop` tiles below the ground plane (a
-// negative `drop` lies above it), seen by the same camera. Lane and depth mean
-// what they mean in projectTile; only the height differs, which moves the
-// point down the screen by the ratio of the two heights under the camera and
-// leaves its x and its scale alone. That is what makes something drawn through
-// here lie *below* the ground rather than further along it: it slides against
-// the ground as the camera moves, slower the deeper it lies, and the nearer
-// ground can stand in front of it.
-export function projectBelow(lane: number, depth: number, drop: number): ProjectedPoint {
-  const p = projectTile(lane, depth);
-  return { x: p.x, y: HORIZON_Y + (p.y - HORIZON_Y) * (1 + drop / CAMERA_HEIGHT_TILES), scale: p.scale };
-}
+export const CAMERA_HEIGHT_TILES = (CANVAS_H - HORIZON_Y) / (LANE_PX * TILE_SCALE);
 
 // How far off-center the ground has to be painted, in tile-widths, for the
 // row at this depth to reach both sides of the frame. A fixed lane window
@@ -126,9 +134,9 @@ export function laneClipAt(depth: number): number {
   return CANVAS_W / 2 / (TILE_SCALE * LANE_PX * projectTile(0, depth).scale) + 1;
 }
 
-// Where the land ends on screen and the sky begins. The projection's own
-// horizon (HORIZON_Y) is where a plane without end would arrive. The ground is
-// drawn to DRAW_DISTANCE_TILES and curves away there, so the skyline lies on
-// its last row, a little under that line, and what is farther stands behind it
-// (farLand.ts's addHorizon).
-export const SKYLINE_Y = 149;
+// Where the land ends on screen and the sky begins: the row in which a plane at the
+// level of the road is FARTHEST_TILES away, nine pixels under the projection's own
+// horizon (HORIZON_Y). Nothing bends away toward it. A thing in the country has one
+// place and one height, and the camera alone moves it on the screen, so on a walk
+// toward it its foot goes down the screen from here and never up.
+export const SKYLINE_Y = Math.round(projectTile(0, FARTHEST_TILES).y);

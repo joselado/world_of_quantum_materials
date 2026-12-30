@@ -1,5 +1,6 @@
 import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, handRing, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
+import { passShoulder } from './scenery';
 
 // The Vortex Glacier: overcast twilight on an open sheet of ice. Its own
 // earths are a pale ice-cyan for the line work and a deeper one for the ice
@@ -430,17 +431,11 @@ const GOLEM_GRAINS = [
   [11, 12, 26, 27],
 ];
 
-// A standing stone of the pass, cut from the ice.
-function iceStone(g: G, rnd: Rnd, x: number, base: number, height: number, w: number) {
-  const pts = [
-    { x: x - w / 2, y: base },
-    { x: x - w / 2 + 1.5, y: base - height * 0.8 },
-    { x: x + 0.5, y: base - height },
-    { x: x + w / 2, y: base - height * 0.72 },
-    { x: x + w / 2 + 0.5, y: base },
-  ];
-  wash(g, rnd, pts, DEEP_ICE, 0.42);
-  handPath(g, rnd, pts, 1.5, ICE, 0.9);
+// A shoulder of the pass, a ridge that the ice has pushed up. The faces of its
+// broken slabs catch the light.
+function iceRidge(g: G, rnd: Rnd, foot: number, base: number, reach: number, height: number) {
+  const top = passShoulder(g, rnd, foot, base, reach, height, DEEP_ICE, 0.42, { color: ICE, width: 1.5 });
+  for (const i of [2, 4, 5, 7]) handLine(g, rnd, top[i].x, top[i].y, top[i].x + reach * 0.07, base - (base - top[i].y) * 0.35, 1.1, ICE, 0.6);
 }
 
 // A vortex pit seen from above: the dark bowl with its lit rim and the
@@ -462,7 +457,7 @@ function pit(g: G, rnd: Rnd, x: number, y: number) {
 }
 
 // The third chapter: the Polycrystalline YBCO Golem pulling itself out of
-// the frost, between the two stones of its pass. Its body is a mosaic of
+// the frost, in its pass. Its body is a mosaic of
 // black grains. Every grain carries one phase arrow and all the arrows point
 // the same way: one phase, agreed between a thousand pieces. Every seam is a
 // weak link, a bright line with a bridge across it where the current crosses
@@ -492,8 +487,8 @@ const paintCeramicGolem: PlatePainter = (g, r, rnd) => {
   pit(g, rnd, r.x + 78, frost - 14);
   dab(g, rnd, r.x + 78, frost - 14, 2.1, YELLOW_OCHRE, 1);
 
-  iceStone(g, rnd, cx - 76, frost + 2, 44, 13);
-  iceStone(g, rnd, cx + 77, frost + 2, 41, 13);
+  iceRidge(g, rnd, cx - 62, frost + 2, -60, 34);
+  iceRidge(g, rnd, cx + 62, frost + 2, 72, 30);
 
   paintMosaic(
     g,

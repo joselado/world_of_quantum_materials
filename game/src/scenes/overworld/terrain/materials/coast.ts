@@ -35,7 +35,7 @@ import type { AccentTile } from '../types';
 // included.
 //
 // The rock stands up off the ground plane the way the Stone Lattice's
-// columns and the Mean Fields' trees do: each rock is its tile's outline
+// palms and the Mean Fields' trees do: each rock is its tile's outline
 // pulled in toward the centre by a different amount at every corner, so it
 // is an irregular boulder sitting in its own tile with dark ground showing
 // between it and the next, its top lifted by its own height and its front
@@ -96,7 +96,7 @@ function lerp(a: ProjectedPoint, b: ProjectedPoint, t: number): ProjectedPoint {
 export function drawCoastAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   if (tile.detail <= 0) return;
   if (isSeaTint(tile.regionTint)) drawSea(g, tile);
-  else drawWall(g, tile);
+  else if (!tile.whole) drawWall(g, tile);
 }
 
 // What stands on it: the rock's boulder, the material's standing draw.
@@ -148,7 +148,8 @@ function boulder(fill: ProjectedPoint[], gx: number, gy: number): ProjectedPoint
 
 // The wall, on the ground between the rocks, along whichever of this tile's
 // far and left edges a domain boundary runs down (the near and right edges
-// belong to the neighbours on those sides): a wide crack with a lit lip. Only
+// belong to the neighbours on those sides): a wide crack with a lit lip. A land that is
+// whole has none, and there the slip of the two greys alone shows the wall. Only
 // a plain quad has edges to draw along; a tile on the beach's own boundary
 // carries the slip without the crack.
 function drawWall(g: Phaser.GameObjects.Graphics, tile: AccentTile) {

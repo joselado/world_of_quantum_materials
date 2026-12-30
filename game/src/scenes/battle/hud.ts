@@ -31,6 +31,7 @@ import { fillRoundedRect, strokeRoundedRect } from '../../art/shapes';
 import { BOSS_RED, BOSS_RED_HEX, GOLD_ACCENT, HUD_PLATE, REFERENCE_BLUE_GREY } from '../../ui/theme';
 import { addPanelFrame } from '../../ui/waveFrame';
 import { fontScale } from '../../ui/text';
+import { tr } from '../../i18n';
 import { CANVAS_W, CANVAS_H } from '../../config/screen';
 import type { Material } from '../../data/types';
 
@@ -298,9 +299,9 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
     .text(0, 0, '', { fontSize: `${Math.round(opts.namePx * 0.8)}px`, color: STATUS_PILL_COLOR, padding: { x: 4, y: 1 } })
     .setOrigin(0.5, 0);
 
-  // `useAdvancedWrap` lets Phaser break mid-word where it has to -- plain
-  // wordWrap only breaks at spaces, and a rival's name carries single words
-  // ('Polycrystalline') long enough to run past the plate on their own.
+  // `useAdvancedWrap` breaks a word that is wider than the plate, which plain
+  // wordWrap would let run past it. The loop below shrinks the name before it
+  // comes to that, so a word is cut only at the smallest size.
   const nameText = scene.add
     .text(0, 0, opts.name, {
       fontSize: `${opts.namePx}px`,
@@ -311,18 +312,21 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
     })
     .setOrigin(0.5, 0);
 
-  // Shrink-to-fit against the room the crystal's own head leaves above it,
-  // the same whole-px-steps-down-to-a-floor treatment every other text block
-  // in the game that has to live inside a fixed budget uses. It only ever
-  // bites for a long rival name at a large text-size preset, where the boss's
-  // head reaches highest and leaves least room.
+  // Shrink-to-fit against the width of the plate, which the longest word has to
+  // keep to, and against the room the crystal's own head leaves above it, the
+  // same whole-px-steps-down-to-a-floor treatment every other text block in the
+  // game that has to live inside a fixed budget uses. It only ever bites for a
+  // long name at a large text-size preset.
   const chipH = () => PLATE_PAD_Y * 2 + nameText.height + PLATE_ROW_GAP + HP_BAR_H;
   const stackH = () =>
     (note ? note.height + PLATE_ROW_GAP : 0) +
     chipH() +
     (opts.reserveStatus ? statusLabel.height + 2 : 0);
+  // Every line ends at a space of the name, or a word was cut there.
+  const words = new Set(tr(opts.name).split(/\s+/));
+  const cutsWord = () => nameText.getWrappedText().some((line) => line.trim().split(/\s+/).some((word) => word && !words.has(word)));
   let namePx = opts.namePx;
-  while (namePx > PLATE_MIN_NAME_PX && stackH() > room) {
+  while (namePx > PLATE_MIN_NAME_PX && (stackH() > room || cutsWord())) {
     namePx -= 1;
     nameText.setFontSize(`${namePx}px`);
   }

@@ -65,7 +65,7 @@ export interface MaterialQuestion {
 }
 
 // Analytic-move questions additionally carry the world number(s) whose course
-// topic they belong to, so getQuestions can restrict its pool to worlds
+// topic they belong to, so getQuestion can restrict its pool to worlds
 // the player has already visited (see the ANALYTIC_QUESTIONS comment below).
 export interface AnalyticQuestion extends MaterialQuestion {
   worlds: number[];
@@ -430,7 +430,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "Few-site tight-binding rings, the toy models used to build up Bloch's theorem, have actually been realized in the lab. How?",
-      correct: 'By positioning individual atoms with scanning tunnelling microscopy',
+      correct: 'By positioning individual atoms with scanning tunneling microscopy',
       incorrect: 'Only ever as abstract theoretical constructs, never built experimentally',
     },
     {
@@ -444,7 +444,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'The specific site index, which would break translational symmetry',
     },
     {
-      prompt: 'A symmetry operator S being unitary follows from requiring that relabelling the reference frame preserve...',
+      prompt: 'A symmetry operator S being unitary follows from requiring that relabeling the reference frame preserve...',
       correct: 'The norm of every quantum state',
       incorrect: 'The total energy of the system, regardless of basis',
     },
@@ -636,7 +636,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: 'What kind of state does bismuthene carry along its edge?',
       correct: 'A helical pair, spin-up and spin-down counter-propagating along the same edge',
-      incorrect: 'A single chiral channel travelling one way only',
+      incorrect: 'A single chiral channel traveling one way only',
     },
     // Jacutingaite -- the Kane-Mele model as a naturally occurring mineral.
     // Its monolayer quantum spin Hall state is predicted with supporting
@@ -2435,16 +2435,30 @@ export function getWorldQuestion(world: number, materialName?: string): Material
     materialName && isNativeToWorld(world, materialName) ? MATERIAL_QUESTIONS[materialName] : undefined;
   const useMaterialPool = !!materialPool && materialPool.length > 0 && Math.random() < 0.5;
 
-  if (world === 10) {
-    const pool = useMaterialPool ? materialPool! : ML_LECTURE_QUESTIONS;
-    if (pool.length === 0) return undefined;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  const worldPool = WORLD_QUESTIONS[world] ?? [];
+  const worldPool = world === 10 ? ML_LECTURE_QUESTIONS : WORLD_QUESTIONS[world] ?? [];
   const pool = useMaterialPool ? materialPool! : worldPool;
-  if (pool.length === 0) return undefined;
-  return pool[Math.floor(Math.random() * pool.length)];
+  return pool.length > 0 ? deal(pool) : undefined;
+}
+
+// What was asked out of each pool, the oldest first, for as long as the page
+// is open. Every question of the game is drawn through `deal`, so a question
+// comes back only once every other one that could be asked has been, and never
+// twice in a row, over all swings, encounters and streaks that share the pool.
+const askedOf = new Map<MaterialQuestion[], Set<MaterialQuestion>>();
+
+// One question of `pool`, out of the part `from` that may be asked now.
+function deal(pool: MaterialQuestion[], from = pool): MaterialQuestion {
+  const asked = askedOf.get(pool) ?? new Set();
+  askedOf.set(pool, asked);
+  let left = from.filter((q) => !asked.has(q));
+  if (left.length === 0) {
+    const last = [...asked].pop();
+    from.forEach((q) => asked.delete(q));
+    left = from.length > 1 ? from.filter((q) => q !== last) : from;
+  }
+  const question = left[Math.floor(Math.random() * left.length)];
+  asked.add(question);
+  return question;
 }
 
 // Landau's analytic moves (§5, World 4, BattleScene.showAnalyticQuestion):
@@ -2455,7 +2469,7 @@ export function getWorldQuestion(world: number, materialName?: string): Material
 // asking about, since an analytic move is usable from any crystal form. Each
 // entry's `worlds` tag lists the world whose session teaches it (the Stoner
 // criterion alone names two, since sessions 6 and 9 both derive it), and
-// getQuestions draws only from questions tagged with a world the
+// getQuestion draws only from questions tagged with a world the
 // player has already visited -- so an early player is quizzed on early-world
 // physics, not topics they haven't reached yet.
 export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
@@ -2699,40 +2713,15 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
 ];
 
-// `count` questions in a row out of one of the two pools behind a guardian's
-// gate: ANALYTIC_QUESTIONS (Landau's moves ask one, Feynman's streak up to
-// eight) or ULTIMATE_QUESTIONS (three, or the move whiffs). `visitedWorlds`
-// keeps the draw to questions tagged with a world the player has been to, or to
-// the whole pool while there is none. A question comes back only once every
-// other one of the pool has been asked, and never twice back to back.
-export function getQuestions(
-  pool: (MaterialQuestion & { worlds?: number[] })[],
-  count: number,
-  visitedWorlds?: number[]
-): MaterialQuestion[] {
+// The next question out of one of the two pools behind a guardian's gate:
+// ANALYTIC_QUESTIONS (Landau's moves ask one, Feynman's streak up to eight) or
+// ULTIMATE_QUESTIONS (three, or the move whiffs). A streak draws each one when it
+// asks it, since a drawn question counts as asked. `visitedWorlds` keeps the draw
+// to questions tagged with a world the player has been to, or to the whole pool
+// while there is none.
+export function getQuestion(pool: (MaterialQuestion & { worlds?: number[] })[], visitedWorlds?: number[]): MaterialQuestion {
   const seen = visitedWorlds ? pool.filter((q) => q.worlds?.some((w) => visitedWorlds.includes(w))) : pool;
-  const from = seen.length > 0 ? seen : pool;
-  const questions: MaterialQuestion[] = [];
-  while (questions.length < count) {
-    const pass = shuffled(from);
-    if (pass.length > 1 && pass[0] === questions[questions.length - 1]) pass.push(pass.shift()!);
-    questions.push(...pass);
-  }
-  return questions.slice(0, count);
-}
-
-// Fisher-Yates rather than `sort(() => Math.random() - 0.5)`: a comparator
-// that answers inconsistently does not give a uniform permutation, and which
-// questions the top slots are biased toward depends on the engine's own sort.
-// The data modules stay free of Phaser, since Node scripts load them, so the
-// shuffle is written out here rather than taken from its Utils.Array.
-function shuffled(pool: MaterialQuestion[]): MaterialQuestion[] {
-  const out = [...pool];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
+  return deal(pool, seen.length > 0 ? seen : pool);
 }
 
 // Skłodowska-Curie's two "Ultimate" moves (§5, World 10) -- using one asks
@@ -2741,9 +2730,9 @@ function shuffled(pool: MaterialQuestion[]): MaterialQuestion[] {
 // dedicated hard pool, deliberately not merged with WORLD_QUESTIONS/
 // MATERIAL_QUESTIONS/ANALYTIC_QUESTIONS above -- full breadth across every
 // world's topic, no visited-world restriction (unlike ANALYTIC_QUESTIONS),
-// since World 10 has no course topic of its own and its guardian's own gate
-// draws on everything the player has learned across every world, not one
-// topic's worth, at a uniformly harder tier than any single world's own pool.
+// since the last guardian's gate draws on everything the player has learned
+// across every world, not on session 10 alone, at a uniformly harder tier
+// than any single world's own pool.
 export const ULTIMATE_QUESTIONS: MaterialQuestion[] = [
   // -- World 1: second quantization, mean-field theory, Mott physics --
   {

@@ -91,7 +91,7 @@ export interface Spoils {
   // What the last screen says of an opponent that is no crystal.
   line?: string;
   // The texts of a lost last fight, in place of the usual ones.
-  words?: { flavor: string; payout: string; blurb: string };
+  words?: { flavor: string; payout: string; blurb: string; lesson?: string };
 }
 
 // Whether the state is the player's for good, and with it every fight on both
@@ -203,7 +203,8 @@ export class UltraquantumBattle {
     scene.events.on('update', paint);
     scene.events.once('shutdown', () => {
       scene.events.off('update', paint);
-      for (const color of this.enemyColors) if (color !== host.player.color) dropWhirl(scene.textures, color);
+      // The one of the last fight stays for the next try (art/keptPictures.ts).
+      for (const color of this.enemyColors) if (color !== host.player.color && !this.last) dropWhirl(scene.textures, color);
     });
     if (this.held) this.hold(true);
     this.foe?.begin(host);
@@ -306,7 +307,7 @@ export class UltraquantumBattle {
     this.askedThisRound = true;
     this.host.hold(true);
     this.host.coverField(true);
-    showOrderingQuestion(this.host.scene, nextQuestion(), (right) => {
+    showOrderingQuestion(this.host.scene, nextQuestion(this.foe ? this.world : undefined), (right) => {
       this.host.coverField(false);
       if (!right) {
         this.host.loseTurn();
@@ -314,7 +315,7 @@ export class UltraquantumBattle {
       }
       const before = this.level;
       this.level = Math.min(this.size, this.level + this.size * ANSWER_SHARE);
-      this.host.log(say('Right! The meter rises by {n}, and it is still your turn.', { n: Math.round(this.level - before) }));
+      this.host.log(say('Right! The meter rises by {n}, and the swing is still yours.', { n: Math.round(this.level - before) }));
       this.host.hold(false);
       this.host.freshMenu();
     });
@@ -379,6 +380,7 @@ export class UltraquantumBattle {
     this.held = true;
     this.level = this.size;
     if (!this.inState) this.raise(begun);
+    this.host.freshMenu();
   }
 
   // At the start of each round of the player, in the state and outside it. It is
@@ -508,7 +510,7 @@ export class UltraquantumBattle {
   // whole one, with the usual x2 of the advantage in it.
   worth(moveId: string, advantage: boolean): string {
     const takes = this.held ? '' : `  ${say('takes {n}', { n: meterCost(this.registry, moveId) })}`;
-    if (isCloud(moveId)) return `${say('{n} turns', { n: STATUS_DURATION })}${takes}`;
+    if (isCloud(moveId)) return `${say('{n} rounds', { n: STATUS_DURATION })}${takes}`;
     const factor = attackFactor(this.epoch, advantage) * (advantage ? 2 : 1);
     return `${advantage ? '!!' : ''}${factor}x${takes}`;
   }

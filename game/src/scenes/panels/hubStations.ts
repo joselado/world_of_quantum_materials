@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { LANGUAGES, byShownName, chooseLanguage, language, say, sayCount } from '../../i18n';
+import { LANGUAGES, byShownName, chooseLanguage, composed, language, say, sayCount, tr } from '../../i18n';
 import { changeScene } from '../../ui/sceneChange';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
-import { fontPx, fontScale, fitProseToBudget, measureOnly } from '../../ui/text';
+import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfSentences } from '../../ui/text';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
@@ -16,8 +16,10 @@ import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPla
 import { cloudDescription } from './cloudDescription';
 import {
   LIST_DETAIL_PANEL_W,
+  addPageTurns,
   carriedMoveRowLabel,
   listDetailColumns,
+  listRowHeight,
   renderListColumn,
   insertColumnDivider,
   renderListColumnFooter,
@@ -318,8 +320,7 @@ export function showMovesPanel(scene: HubScene) {
       detailBlock.add(factText);
       rightY += factText.height + 8;
 
-      // Shrink-only fitting, same budget arithmetic the Tutorial station's own
-      // pane uses: the only button in the panel is the left column's Close, so
+      // Shrink-only fitting: the only button in the panel is the left column's Close, so
       // nothing under this column has to be reserved for, and a long blurb at
       // the largest text-size preset has to be made to fit where it stands.
       const loreText = scene.add
@@ -724,18 +725,26 @@ export function showTutorialTopics(scene: HubScene) {
   const chromeBlock = scene.add.container(0, 0);
   container.add(chromeBlock);
 
+  // The panel's title, its hint and the topic itself are capped at the 1.5x preset, the
+  // cap of the story screens and the tips in play, so that a topic takes few pages. The
+  // list rows keep the player's full size.
+  const proseScale = Math.min(fontScale(scene), 1.5);
   let y = top;
   const title = scene.add
-    .text(CANVAS_W / 2, y, 'Tutorial', { fontSize: fontPx(scene, 15), color: TUTORIAL_CYAN_HEX, fontStyle: 'bold' })
+    .text(CANVAS_W / 2, y, 'Tutorial', { fontSize: `${Math.round(15 * proseScale)}px`, color: TUTORIAL_CYAN_HEX, fontStyle: 'bold' })
     .setOrigin(0.5, 0);
   container.add(title);
   y += title.height + 6;
 
-  const hint = scene.add
-    .text(CANVAS_W / 2, y, 'Pick a topic to read it.', { fontSize: fontPx(scene, 11), color: REFERENCE_BLUE_GREY_HEX })
-    .setOrigin(0.5, 0);
-  container.add(hint);
-  y += hint.height + 10;
+  // On a handheld the line's room goes to the topic's text.
+  if (isHandheldDevice()) y += 4;
+  else {
+    const hint = scene.add
+      .text(CANVAS_W / 2, y, 'Pick a topic to read it.', { fontSize: `${Math.round(11 * proseScale)}px`, color: REFERENCE_BLUE_GREY_HEX })
+      .setOrigin(0.5, 0);
+    container.add(hint);
+    y += hint.height + 10;
+  }
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
   const columns = listDetailColumns(panelLeft);
@@ -764,11 +773,14 @@ export function showTutorialTopics(scene: HubScene) {
     onSelect: (it) => {
       scene.tutorialSelectedIndex = Number(it.id);
       selected = it.id;
+      bodyPage = 0;
       listResult.setSelectedId(it.id);
       renderDetail();
     },
   });
   scene.tutorialPage = listResult.page;
+  // Which page of the chosen topic is shown.
+  let bodyPage = 0;
 
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
@@ -782,7 +794,7 @@ export function showTutorialTopics(scene: HubScene) {
 
     const titleText = scene.add
       .text(columns.rightColCenterX, rightY, page.title, {
-        fontSize: fontPx(scene, 15),
+        fontSize: `${Math.round(15 * proseScale)}px`,
         color: '#ffffff',
         fontStyle: 'bold',
         align: 'center',
@@ -792,28 +804,28 @@ export function showTutorialTopics(scene: HubScene) {
     detailBlock.add(titleText);
     rightY += titleText.height + 10;
 
-    // Shrink-only fitting (ui/text.ts's fitProseToBudget with the whole body
-    // as one entry): unlike the tutorial tip popup, this pane has no
-    // continue button of its own to carry a topic onto a second screen --
-    // the only button in the panel is the list column's shared "Close" --
-    // so a long topic has to be made to fit where it stands. The right
-    // column is narrower than the panel-width bodies elsewhere in the Lab,
-    // which is what makes the longest topics need this at all. Nothing sits
-    // under this column but the 14px gap and the panel's own bottom pad;
-    // the Close button is in the left column's footer, so it isn't reserved
-    // for here.
-    const bodyText = scene.add
-      .text(columns.rightColCenterX, rightY, '', {
-        fontSize: `${Math.round(12 * fontScale(scene))}px`,
-        color: '#cfd8ff',
-        align: 'center',
-        wordWrap: { width: columns.rightColW },
-        lineSpacing: 5,
-      })
-      .setOrigin(0.5, 0);
+    // A topic is read at its own size, so a long one goes on over further pages, turned
+    // by the arrows of a list at the foot of this column. Nothing else stands under it
+    // but the gap and the panel's own bottom pad: the Close button is the list column's.
+    const style = { fontSize: `${Math.round(12 * proseScale)}px`, color: '#cfd8ff', align: 'center', wordWrap: { width: columns.rightColW }, lineSpacing: 5 };
+    const budget = CANVAS_H - 16 - 14 - 14 - rightY;
+    const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
+    const body = tr(page.body);
+    const { rowH } = listRowHeight(scene);
+    let bodyPages = pagesOfSentences(probe, body, budget);
+    if (bodyPages.length > 1) bodyPages = pagesOfSentences(probe, body, budget - rowH);
+    probe.destroy();
+    const bodyText = scene.add.text(columns.rightColCenterX, rightY, composed(bodyPages[bodyPage], page.body), style).setOrigin(0.5, 0);
     detailBlock.add(bodyText);
-    fitProseToBudget(bodyText, [page.body], CANVAS_H - 16 - 14 - 14 - rightY);
-    rightY += bodyText.height + 14;
+    if (bodyPages.length > 1) {
+      // On the same spot on every page of the topic.
+      rightY += budget - rowH + 4;
+      addPageTurns(scene, detailBlock, columns.rightColCenterX - columns.leftColW / 2, rightY, columns.leftColW, bodyPage, bodyPages.length, (to) => {
+        bodyPage = to;
+        renderDetail();
+      });
+      rightY += rowH - 4 + 14;
+    } else rightY += bodyText.height + 14;
 
     const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
     const columnsBottom = Math.max(leftBottom, rightY);
@@ -1002,8 +1014,7 @@ export function showStoryLog(scene: HubScene) {
     // Every chapter is set in one size: the largest at which the longest
     // chapter of the whole arc fits under a picture (`storyBodyPx`), so
     // paging through the list never changes the size of the type. The body
-    // is still run through the shrink-only fit, same as the Tutorial
-    // station's own pane, as the guard for a chapter that outgrows its
+    // is still run through the shrink-only fit, as the guard for a chapter that outgrows its
     // room: this panel's only button is the list column's shared "Close,"
     // so a chapter has to fit where it stands. An unreached chapter
     // shows one short line in place of its body -- a masked row's pane owes
@@ -1110,7 +1121,7 @@ export function showSettingsPanel(scene: HubScene) {
   const panelWidth = CANVAS_W - 60;
   const top = 14;
   const container = scene.add.container(0, 0).setDepth(100);
-  scene.dialogueContainer = container;
+  scene.dialogueContainer = scene.settingsPanel = container;
 
   let y = top;
 
@@ -1223,8 +1234,9 @@ export function showSettingsPanel(scene: HubScene) {
         onPick: choose('fontScale', p.value),
       })),
     },
-    // Each language under its own name. What stands on screen was drawn in the
-    // old one, so the room is entered anew with this panel open.
+    // Each language under its own name. Its file can take a while, and the room is
+    // drawn anew once it is there (HubScene.update). A press on the present language
+    // takes back another one that is still on its way.
     {
       category: 'presentation',
       label: 'Language',
@@ -1233,10 +1245,7 @@ export function showSettingsPanel(scene: HubScene) {
         label: l.name,
         selected: l.id === language(),
         onPick: () => {
-          if (inPressGrace() || l.id === language()) return;
-          void chooseLanguage(l.id).then((changed) => {
-            if (changed && scene.dialogueContainer === container) scene.scene.restart({ settings: true });
-          });
+          if (!inPressGrace()) void chooseLanguage(l.id);
         },
       })),
     },
@@ -1478,7 +1487,7 @@ export function showTitleScreenPanel(scene: HubScene) {
   y += title.height + 10;
 
   const body = scene.add
-    .text(CANVAS_W / 2, y, 'Leave the lab and return to the title screen? Your progress is saved.', {
+    .text(CANVAS_W / 2, y, 'Leave the Lab and return to the title screen? Your progress is saved.', {
       fontSize: fontPx(scene, 12),
       color: '#ffffff',
       align: 'center',

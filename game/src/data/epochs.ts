@@ -14,8 +14,8 @@ import { onQuantumRoad, type UltraquantumProgress } from './edition';
 // `visitedWorlds`, always hold the *current* epoch's progress, so nothing
 // that reads them needs to know epochs exist. The other epochs' progress
 // waits in `epochProgress`, keyed by epoch, and switchEpoch swaps the two.
-// `epochUnlocked` is the highest epoch ever begun: the map below World 10's
-// cliff raises it (beginNextEpoch), and Bloch folds the player between the
+// `epochUnlocked` is the highest epoch ever begun: the map at the end of
+// World 10 raises it (beginNextEpoch), and Bloch folds the player between the
 // epochs up to it (scenes/panels/bloch.ts). In the modes with everything unlocked,
 // Superposition and Ultraposition, all epochs are open from the start.
 export interface EpochProgress {
@@ -61,7 +61,7 @@ export function epochProgressOf(registry: RegistryLike, epoch: Epoch): EpochProg
 }
 
 // Whether every world's rival has fallen in an epoch (the one the save is on
-// unless another is named). This is what the cliff's map asks for before it
+// unless another is named). This is what the map at the end of World 10 asks for before it
 // begins the next epoch, and what the after-story waits for (data/story.ts's
 // AFTER_STORY). All ten, not the last alone: Bloch folds the player to any
 // world already reached in the epoch, so The Adapted can be met with other
@@ -69,6 +69,21 @@ export function epochProgressOf(registry: RegistryLike, epoch: Epoch): EpochProg
 export function allRivalsFallen(registry: RegistryLike, epoch: Epoch = getEpoch(registry)): boolean {
   const defeated = epochProgressOf(registry, epoch).rivalDefeated;
   return Object.keys(WORLD_NAMES).every((world) => !!defeated[Number(world)]);
+}
+
+// Whether an epoch was ever cleared. A rival that the map stands up again does
+// not take that back: `clearedEpoch` keeps the highest epoch that was cleared before one
+// did (keepClearedEpoch), and an epoch that has begun says it of the ones before.
+export function wasEpochCleared(registry: RegistryLike, epoch: Epoch): boolean {
+  return getEpochUnlocked(registry) > epoch || clearedEpochOf(registry) >= epoch || allRivalsFallen(registry, epoch);
+}
+
+const clearedEpochOf = (registry: RegistryLike) => (registry.get('clearedEpoch') as number | undefined) ?? 0;
+
+// Before a rival is stood up again, which is the only way in which a cleared epoch gets
+// one back. Does not persist.
+export function keepClearedEpoch(registry: WritableRegistry): void {
+  if (allRivalsFallen(registry)) registry.set('clearedEpoch', Math.max(clearedEpochOf(registry), getEpoch(registry)));
 }
 
 // Every world the player has set foot in, in any epoch. What decides which
@@ -102,7 +117,7 @@ export function switchEpoch(registry: WritableRegistry, target: Epoch): void {
   registry.remove('mapState');
 }
 
-// Whether the cliff's map can begin a new epoch from here: the save is on
+// Whether the map at the end of World 10 can begin a new epoch from here: the save is on
 // the latest one it has unlocked, that one is cleared, and there is one left.
 export function canBeginNextEpoch(registry: RegistryLike): boolean {
   const epoch = getEpoch(registry);

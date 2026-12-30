@@ -8,7 +8,7 @@ import { addCanvasTexture } from '../art/paintedTexture';
 import { WORLD_CRYSTALS, allCrystals } from '../data/materials';
 import type { Material, MaterialType } from '../data/types';
 import { BOSS_OPPONENT_POS, PLAYER_POS } from '../scenes/battle/hud';
-import { WORLD_COLOR } from './golemSheet';
+import { WORLD_COLOR } from './worldColor';
 import { DUSK, type Mind } from './mind';
 
 // The quantum intelligence in the second stage of the last fight: a mind and not yet

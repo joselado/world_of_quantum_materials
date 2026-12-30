@@ -44,8 +44,8 @@ export const TIPS = {
   meter: {
     title: 'The UQ Meter',
     listLabel: 'UQ meter',
-    body: 'The wheel beside your crystal is your meter. Press the small ? on it and you get three things to put in the right order. A right answer fills a third of the meter, and it is still your turn. A mistake costs this turn. There is one question in each round. As soon as the meter holds something, press the wheel itself, and your ultraquantum state begins. What is left in the meter stays with you for the next fight.',
-    brief: 'The wheel beside your crystal is your meter. Its ? asks you to order three things. Right fills a third and keeps your turn, wrong costs the turn. Press the wheel itself to begin the ultraquantum state.',
+    body: 'The wheel beside your crystal is your meter. Press the small ? on it and you get three things to put in the right order. A right answer fills a third of the meter, and the swing is still yours. A mistake costs this swing. There is one question in each round. As soon as the meter holds something, press the wheel itself, and your ultraquantum state begins. What is left in the meter stays with you for the next fight.',
+    brief: 'The wheel beside your crystal is your meter. Its ? asks you to order three things. Right fills a third and keeps your swing, wrong costs the swing. Press the wheel itself to begin the ultraquantum state.',
   },
   state: {
     title: 'The Ultraquantum State',
@@ -56,8 +56,8 @@ export const TIPS = {
   guardian: {
     title: 'The AI Guardians',
     listLabel: 'AI guardians',
-    body: 'An AI guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. When it is beaten the road opens, and the real guardian has something new for you.',
-    brief: 'Its life has three parts, and it asks an ordering question at the end of each one. The line under its bar tells you its next attack, and !! means much more damage for your crystal. Beat it, and the real guardian has something new for you.',
+    body: 'An AI guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. The fight is worth double the qumatessence, won or lost, like the one with a golem. When it is beaten the road opens, and the real guardian has something new for you.',
+    brief: 'Its life has three parts, and it asks an ordering question at the end of each one. The line under its bar tells you its next attack, and !! means much more damage for your crystal. The fight is worth double the qumatessence, won or lost. Beat it, and the real guardian has something new for you.',
   },
   essence: {
     title: 'Quasiparticle Essence',
@@ -74,8 +74,8 @@ export const TIPS = {
   noether: {
     title: 'UQ Attacks and Coherence',
     listLabel: 'UQ attacks',
-    body: 'Noether gives your basic attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and twice as hard again when the target cannot host the quasiparticle. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more.',
-    brief: 'Noether gives basic attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger.',
+    body: 'Noether gives your ordinary attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and four times as hard again when the target cannot host the quasiparticle, with the usual double damage already counted. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more.',
+    brief: 'Noether gives ordinary attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger.',
   },
   bloch: {
     title: 'The Ultraportals',
@@ -86,19 +86,19 @@ export const TIPS = {
   dresselhaus: {
     title: 'Ultraquantum Crystals',
     listLabel: 'UQ crystals',
-    body: 'Dresselhaus can turn you into any ultraquantum crystal that you have beaten in the Ultraworlds, but not into a hybrid. In this form your own ultraquantum attacks take only half as much from the meter, 10 in place of 20 for a basic one. Your own attacks are those whose quasiparticle the crystal itself can host. What comes from an impurity takes the whole price. You pay for each crystal once.',
+    body: 'Dresselhaus can turn you into any ultraquantum crystal that you have beaten in the Ultraworlds, but not into a hybrid. In this form your own ultraquantum attacks take only half as much from the meter, 10 in place of 20 for an ordinary one. Your own attacks are those whose quasiparticle the crystal itself can host. What comes from an impurity takes the whole price. You pay for each crystal once.',
     brief: 'Become an ultraquantum crystal that you have beaten, and your own ultraquantum attacks take half as much from the meter. You pay for each crystal once.',
   },
   landau: {
     title: 'UQ Analytic Attacks and Maelstrom',
     listLabel: 'UQ Analytic',
-    body: 'Landau gives your Analytic attacks their ultraquantum form, one for each quasiparticle that they can carry. They ask one question, as before, and take 120 from the meter, or 60 in an ultraquantum crystal, so most crystals need more Coherence for them. He also has a third Analytic attack among his usual offers, Maelstrom. It is 50% stronger than the other two, and it works outside the ultraquantum state and on the first road too.',
+    body: 'Landau gives your Analytic attacks their ultraquantum form, one for each quasiparticle that they can carry. They ask one question, as before, and take 120 from the meter, or 60 in an ultraquantum crystal, so most crystals need more Coherence for them. The price is taken from the meter also when the answer is wrong. He also has a third Analytic attack among his usual offers, Maelstrom. It is 50% stronger than the other two, and it works outside the ultraquantum state and on the first road too.',
     brief: 'Analytic attacks get an ultraquantum form for each quasiparticle, and take 120 from the meter, or 60 in an ultraquantum crystal. Landau also has a new one among his usual offers, Maelstrom, 50% stronger than the others.',
   },
   majorana: {
     title: 'UQ Hybrids and Fibonacci Anyons',
     listLabel: 'UQ hybrids',
-    body: 'Majorana joins two ultraquantum crystals that you have beaten into an ultraquantum hybrid. Its own attacks take half as much from the meter, and its Hybrid Aura also holds against ultraquantum hits. She can also make three Fibonacci hybrids. Each one needs a recipe, whose parts are behind the ultraportals of Bloch, and its parent crystal, beaten in the Ultraworlds. A Fibonacci hybrid brings an attack of its own, Fibonacci Weave, and its aura fills a third of the meter in every round. Theory predicts such a phase, and nobody has measured it in a material yet.',
+    body: 'Majorana joins two ultraquantum crystals that you have beaten into an ultraquantum hybrid. Its own attacks take half as much from the meter, and its Hybrid Aura also holds against ultraquantum hits. He can also make three Fibonacci hybrids. Each one needs a recipe, whose parts are behind the ultraportals of Bloch, and its parent crystal, beaten in the Ultraworlds. A Fibonacci hybrid brings an attack of its own, Fibonacci Weave, and its aura fills a third of the meter in every round. Theory predicts such a phase, and nobody has measured it in a material yet.',
     brief: 'Join two beaten ultraquantum crystals into a hybrid that takes half as much from the meter. With the recipes from the ultraportals Majorana also makes Fibonacci hybrids, whose aura fills a third of the meter in every round.',
   },
   anderson: {
@@ -128,8 +128,8 @@ export const TIPS = {
   sklodowskaCurie: {
     title: 'UQ Ultimates and Cataclysm',
     listLabel: 'UQ Ultimates',
-    body: 'Skłodowska-Curie gives your Ultimates their ultraquantum form, one for each quasiparticle that you have for them. They ask three questions, as before, and take 400 from the meter, or 200 in an ultraquantum crystal, so the meter has to be large. She also has a third Ultimate among her usual offers, Cataclysm. It is 50% stronger than the other two, and it works outside the state and on the first road too.',
-    brief: 'Ultimates get an ultraquantum form for each quasiparticle, and take 400 from the meter, or 200 in an ultraquantum crystal. Skłodowska-Curie also has a new one among her usual offers, Cataclysm.',
+    body: 'Skłodowska-Curie gives your Ultimates their ultraquantum form, one for each quasiparticle that you have for them. They ask three questions, as before, and take 400 from the meter, or 200 in an ultraquantum crystal, so the meter has to be large. The price is taken from the meter also when an answer is wrong. She also has a third Ultimate among her usual offers, Cataclysm. It is 50% stronger than the other two, and it works outside the state and on the first road too.',
+    brief: 'Ultimates get an ultraquantum form for each quasiparticle, and take 400 from the meter, or 200 in an ultraquantum crystal, also when an answer is wrong. Skłodowska-Curie also has a new one among her usual offers, Cataclysm.',
   },
   portalLand: {
     title: 'Behind an Ultraportal',
@@ -141,19 +141,19 @@ export const TIPS = {
     title: 'The Quantum Epochs',
     listLabel: 'Quantum epochs',
     body: 'A new quantum epoch begins, with the same ten worlds, and each AI guardian and each golem stands there again. The ultraquantum state is stronger now for both sides. Your life and that of the wild crystals is eight times larger in the second epoch and twelve times in the third, and the attacks grow with it. A win pays more too. Everything that you have learned stays with you, and Bloch leads back to a quantum epoch that you have already begun.',
-    brief: 'The same ten worlds again, and the ultraquantum state is stronger now for both sides. A win pays more too. What you have learned stays with you, and Bloch leads back to the epochs before.',
+    brief: 'The same ten worlds again, and the ultraquantum state is stronger now for both sides. A win pays more too. What you have learned stays with you, and Bloch leads back to the quantum epochs before.',
   },
   lastLab: {
     title: 'The Ultralab',
     listLabel: 'Ultralab',
-    body: 'The ten AI guardians stand along this road, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end. When all ten are lit the Ultraquantum Core is open. The door of your own Lab leads back to the place where you stood.',
-    brief: 'Ten AI guardians stand along this road, in any order that you like. Their life has five parts here. When all ten are calm the Ultraquantum Core at the end is open.',
+    body: 'One of the ten AI guardians waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. When all ten are lit the Ultraquantum Core is open. The door of your own Lab leads back to the place where you stood.',
+    brief: 'One AI guardian waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. When all ten are calm the Ultraquantum Core at the end of the middle corridor is open.',
   },
   stage1: {
     title: 'It Learns From Each Hit',
     listLabel: 'Last fight, 1',
-    body: 'After each hit this golem becomes something that can host the quasiparticle that you have just used. So change it with every attack, and look for the !! in your moves. What a round does to it is healed at the end when it was only a little.',
-    brief: 'After each hit it can host the quasiparticle that you have just used, so change it every time. Weak hits are healed at the end of the round.',
+    body: 'After each hit this golem becomes something that can host the quasiparticle that you have just used. So change it with every attack, and look for the !! in your moves. What a round does to it is healed at the end when it was only a little. Nothing is lost here if you fall.',
+    brief: 'After each hit it can host the quasiparticle that you have just used, so change it every time. Weak hits are healed at the end of the round. Nothing is lost here if you fall.',
   },
   stage2: {
     title: 'Three Lights',
@@ -170,19 +170,27 @@ export const TIPS = {
   after: {
     title: 'After the Last Fight',
     listLabel: 'After the end',
-    body: 'Every road is open now, in all quantum epochs. You have the Ultraquantum Aura now, with which the ultraquantum state does not end, on the first road too. You switch it on and off in the Ultraquantum Core of the Ultralab, and there you can meet her once more. Each of the ten in the Ultralab can be asked to stand up again. Bloch has a button that leads there.',
-    brief: 'Every road is open. In the Ultraquantum Core of the Ultralab you switch the Ultraquantum Aura on and off, and there you can meet her once more. Bloch has a button that leads there.',
+    body: 'Every road is open now, in all quantum epochs. You have the Ultraquantum Aura now, with which the ultraquantum state does not end, on the first road too. You switch it on and off at the gate, at the end of the middle corridor of the Ultralab, and there you can meet her once more. Each of the ten in the Ultralab can be asked to stand up again. Bloch has a button that leads there.',
+    brief: 'Every road is open. At the gate, at the end of the middle corridor of the Ultralab, you switch the Ultraquantum Aura on and off, and there you can meet her once more. Bloch has a button that leads there.',
   },
   ultraposition: {
     title: 'Ultraposition Mode',
     listLabel: 'Ultraposition',
-    body: 'This is the third mode of the Title screen, with a save of its own. Everything is open in it from the start, both roads with all their epochs, the last fight and every upgrade. Your four stats are at their maximum. You wear the Ultraquantum Aura, so the ultraquantum state does not end, and you can switch it off in the Ultraquantum Core at the end of the Ultralab.',
+    body: 'This is the third mode of the title screen, with a save of its own. Everything is open in it from the start, both roads with all their epochs, the last fight and every upgrade. Your four stats are at their maximum. You wear the Ultraquantum Aura, so the ultraquantum state does not end, and you can switch it off at the gate, at the end of the middle corridor of the Ultralab.',
     brief: '',
   },
 } satisfies Record<string, Tip>;
 
 export type TipId = keyof typeof TIPS;
 export const ALL_TIPS = Object.keys(TIPS) as TipId[];
+
+// In Ultraposition Mode the Core is open from the start.
+const LAB_WITH_OPEN_CORE: Tip = {
+  ...TIPS.lastLab,
+  body: 'One of the ten AI guardians waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. The Ultraquantum Core is already open. The door of your own Lab leads back to the place where you stood.',
+  brief: 'One AI guardian waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. The Ultraquantum Core at the end of the middle corridor is already open.',
+};
+const tipOf = (id: TipId): Tip => (id === 'lastLab' && isUltraposition() ? LAB_WITH_OPEN_CORE : TIPS[id]);
 
 export const hasMetTip = (registry: Registry, id: TipId) => progressOf(registry).tips.includes(id);
 
@@ -192,7 +200,7 @@ export function meetTip(registry: Registry, id: TipId): { title: string; body: s
   if (hasMetTip(registry, id)) return null;
   changeProgress(registry, { tips: [...progressOf(registry).tips, id] });
   if (!tutorialTipsEnabled(registry)) return null;
-  const { title, body, brief }: Tip = TIPS[id];
+  const { title, body, brief } = tipOf(id);
   return { title, body: storyLength(registry) === 'brief' ? brief : body };
 }
 
@@ -235,5 +243,5 @@ export const offersTip = (registry: Registry, guardian: string): TipId | null =>
 export function tipPages(registry: Registry): TutorialPage[] {
   const walked = progressOf(registry).walking || wasTold(registry, GIFT.id);
   const reached = (id: TipId) => id === 'ultraposition' || (id === 'roads' && walked) || isUltraposition() || hasMetTip(registry, id);
-  return ALL_TIPS.filter(reached).map((id) => ({ title: TIPS[id].title, listLabel: TIPS[id].listLabel, body: TIPS[id].body, unlock: { kind: 'tip' } }));
+  return ALL_TIPS.filter(reached).map(tipOf).map(({ title, listLabel, body }) => ({ title, listLabel, body, unlock: { kind: 'tip' } }));
 }

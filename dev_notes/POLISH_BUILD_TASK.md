@@ -36,7 +36,7 @@ handled, so a fix that has only been read is not a fix that has been checked.
 | 13 | A broken score fails `component-check` | verification | **done** |
 | 14 | Playtesting with students | process | **open** |
 | 15 | Quiz subscript notation | feature | **done** (`ui/mathtext.ts`) |
-| 16 | One function for the quiz draws | cleanup | **done** (`getQuestions`) |
+| 16 | One function for the quiz draws | cleanup | **done** (`getQuestion`) |
 | 17 | Crystal habits still to reconcile with lattice | physics | **open** |
 | 18 | Subtype combination table | design | **closed**, not in this version |
 | 19 | Opponent debuffs | design | **closed**, not in this version |

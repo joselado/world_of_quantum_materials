@@ -33,6 +33,29 @@ function ovalPoints(x: number, y: number, rx: number, ry: number): P[] {
   return pts;
 }
 
+// A shoulder of a pass: low, wide and uneven ground that rises away from the way
+// through. `foot` is where it begins, at the opening, and `reach` how far it runs,
+// negative to the left. Returns the line of its top, from the foot outward, for what
+// grows on it.
+export function passShoulder(g: G, rnd: Rnd, foot: number, base: number, reach: number, height: number, color: number, alpha: number, line: { color: number; width?: number; alpha?: number }): P[] {
+  const rise: [number, number][] = [
+    [0, 0],
+    [0.09, 0.27],
+    [0.2, 0.38],
+    [0.31, 0.72],
+    [0.43, 0.79],
+    [0.54, 1],
+    [0.68, 0.9],
+    [0.79, 0.6],
+    [0.92, 0.47],
+    [1.04, 0],
+  ];
+  const top = rise.map(([dx, dy]) => ({ x: foot + reach * dx + (dy ? jitter(rnd, Math.abs(reach) * 0.03) : 0), y: base - height * dy + (dy ? jitter(rnd, height * 0.06) : 0) }));
+  patch(g, rnd, top, color, alpha);
+  handPath(g, rnd, top, line.width ?? 1.4, line.color, line.alpha ?? 0.9);
+  return top;
+}
+
 // A stroke of lightning, from (x, y) down `height`.
 export function strike(g: G, rnd: Rnd, x: number, y: number, height: number, color: number, width = 1.8) {
   const run: [number, number][] = [

@@ -4,7 +4,7 @@ import { blend } from '../../../art/colors';
 import { MAX_OFFSET } from '../../../art/contours';
 import type { TileContour } from '../../../art/contours';
 import { LANE_PX } from '../../../art/perspective';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, projectStanding } from '../projection';
+import { CAMERA_BACK_TILES, CAMERA_HEIGHT_TILES, DRAW_DISTANCE_TILES, TILE_SCALE, projectStanding } from '../projection';
 import { skylineAir } from '../sky';
 import { groundFog } from './color';
 import type { TerrainPlan, TerrainView } from './types';
@@ -112,9 +112,7 @@ export function drawBank(g: Phaser.GameObjects.Graphics, view: TerrainView, cont
   const { camX, camY } = view;
   const ahead = camY - gy;
   // The height that hides one tile of ground behind it, at this distance.
-  const eye = projectStanding(0, 0);
-  const eyeHeight = (eye.y - SKYLINE_Y) / (TILE_PX * eye.scale);
-  const cover = eyeHeight / Math.max(0.5, ahead + EYE_BACK);
+  const cover = CAMERA_HEIGHT_TILES / Math.max(0.5, ahead + EYE_BACK);
   const fog = groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES)));
   const air = skylineAir(view);
   const foot = blend(bank.foot, air, fog);

@@ -156,26 +156,26 @@ from those grains, each one a crystal of that compound, and a dark aura holds
 them together.
 
 World 9's rival is a golem like the others, but the Defect Scars are patched
-together from every world before them, so which compound it is, and with it
-its type, is rolled at random every time you reach World 9, and stays fixed
-only for that visit. It fights with that compound's own signature
-quasiparticle, decohered like every golem's, plus Phonon Beam.
-Check the boss preview on the goal tile before you commit to a form.
+together from every world before them, so which compound it is, and with it its
+type, is rolled at random every time you reach World 9, and stays fixed only
+for that visit. It fights with that compound's own signature quasiparticle,
+decohered like that of the golems from World 3 on, plus Phonon Beam. Check the rival's name on the
+goal tile before you commit to a form.
 
 <!-- SPOILER START -->
 World 10's rival, The Adapted, is "a model of you". It starts the fight
-mirroring whichever type you're currently wearing, then reshapes itself every
+mirroring whichever type you are currently wearing, then reshapes itself every
 time you land a hit, always taking on the type and look of a real compound that
-hosts whatever quasiparticle class you just attacked with, so repeating the
+hosts whatever quasiparticle you just attacked with, so repeating the
 same attack loses its edge, while varying your moves keeps it guessing. The
 battle log names the compound it has just become, but The Adapted keeps its own
 name through every form. Bring its bar to zero and the fight goes on. It comes
 apart into The Model of You, a network in the shape of your own crystal that
-wears your type for good and throws only the basic moves you have learned (none
+wears your type for good and throws only the ordinary moves you have learned (none
 of your levels, passives, clouds or doping), on a bar the size of your own.
 When that falls comes The Quantum Adapted, a lit smoke that answers as a
 different real compound every round, named in the log before you pick, and
-throws whichever basic move your own crystal cannot host. Your HP refills
+throws whichever ordinary move your own crystal cannot host. Your HP refills
 between the three, and losing at any of them starts the next attempt from the
 first.
 <!-- SPOILER END -->

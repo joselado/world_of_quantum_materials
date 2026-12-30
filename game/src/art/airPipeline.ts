@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { DRAW_DISTANCE_TILES, FAR_PART, farDepthAt } from '../scenes/overworld/projection';
+import { GROUND_FOG_GLSL } from '../scenes/overworld/terrain/color';
 
 // Draws images with a share of the air's colour mixed into their own, which is how
 // a thing far away goes into the distance: Phaser's own drawing can only multiply
@@ -12,7 +14,7 @@ const NAME = 'QmAir';
 // from, and Phaser's own asks through all that the card can hold. A card that holds
 // fewer draws them in two batches.
 const PICTURES = 9;
-const fragment = (pictures: number) => `
+const fragment = (pictures: number, declare = '', share = 'min(outTintEffect, 1.0)') => `
 #define SHADER_NAME QM_AIR_FS
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -24,20 +26,86 @@ varying vec2 outTexCoord;
 varying float outTexId;
 varying float outTintEffect;
 varying vec4 outTint;
-void main () {
+${declare}void main () {
   vec4 texture;
   ${Array.from({ length: pictures }, (_, i) => `${i ? 'else ' : ''}${i < pictures - 1 ? `if (outTexId < ${i}.5) ` : ''}texture = texture2D(uMainSampler[${i}], outTexCoord);`).join('\n  ')}
-  gl_FragColor = vec4(mix(texture.rgb, outTint.bgr * texture.a, min(outTintEffect, 1.0)), texture.a) * outTint.a;
+  gl_FragColor = vec4(mix(texture.rgb, outTint.bgr * texture.a, ${share}), texture.a) * outTint.a;
 }`;
 
-// Null under the Canvas renderer. `name` gives a second one, for a scene that draws with
-// it both behind the land and before it (see drawPlain).
-export function airPipeline(scene: Phaser.Scene, name = NAME): Phaser.Renderer.WebGL.WebGLPipeline | null {
-  const renderer = scene.sys.renderer;
+type InGame = Pick<Phaser.Scene, 'game'>;
+
+// Null under the Canvas renderer.
+export function airPipeline({ game }: InGame): Phaser.Renderer.WebGL.WebGLPipeline | null {
+  const { renderer } = game;
   if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return null;
   const { pipelines } = renderer;
-  if (!pipelines.has(name)) pipelines.add(name, new Phaser.Renderer.WebGL.Pipelines.MultiPipeline({ game: scene.game, fragShader: fragment(Math.min(PICTURES, renderer.maxTextures)) } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
-  return pipelines.get(name);
+  if (!pipelines.has(NAME)) pipelines.add(NAME, new Phaser.Renderer.WebGL.Pipelines.MultiPipeline({ game, fragShader: fragment(Math.min(PICTURES, renderer.maxTextures)) } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+  return pipelines.get(NAME);
+}
+
+// The same for what stands in the country past the rows of the land
+// (scenes/overworld/terrain/farGround.ts), which has written its distance into the depth
+// buffer: of a picture only that shows which no nearer land hides. The kind of tint holds
+// the distance as well, as a number below zero. One without a distance lies over all of it.
+// The share of the air is that at the picture's top. Toward its lower edge it goes over
+// into that of the land there, so the foot of a mountain is as far in the air as the
+// ground it stands on.
+const FAR_NAME = 'QmFarAir';
+const PLACES = 4;
+const farVertex = `
+#define SHADER_NAME QM_FAR_AIR_VS
+precision highp float;
+uniform mat4 uProjectionMatrix;
+attribute vec2 inPosition;
+attribute vec2 inTexCoord;
+attribute float inTexId;
+attribute float inTintEffect;
+attribute vec4 inTint;
+varying vec2 outTexCoord;
+varying float outTexId;
+varying float outTintEffect;
+varying vec4 outTint;
+varying float outFoot;
+${GROUND_FOG_GLSL}
+void main () {
+  gl_Position = uProjectionMatrix * vec4(inPosition, 1.0, 1.0);
+  bool far = inTintEffect < 0.0;
+  float ahead = floor(-inTintEffect) / ${PLACES.toFixed(1)};
+  gl_Position.z = far ? ${farDepthAt(0).toFixed(6)} + ahead * ${(farDepthAt(1) - farDepthAt(0)).toFixed(6)} : -1.0;
+  outTexCoord = inTexCoord;
+  outTexId = inTexId;
+  outTint = inTint;
+  outTintEffect = far ? fract(-inTintEffect) : min(inTintEffect, 1.0);
+  outFoot = far ? max(outTintEffect, groundFog(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)})) : outTintEffect;
+}`;
+class FarAir extends Phaser.Renderer.WebGL.Pipelines.MultiPipeline {
+  onBeforeFlush() {
+    const { gl } = this;
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthRange(...FAR_PART);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(false);
+  }
+  onAfterFlush() {
+    const { gl } = this;
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthRange(0, 1);
+    gl.depthMask(true);
+  }
+}
+export function farAirPipeline({ game }: InGame): Phaser.Renderer.WebGL.WebGLPipeline | null {
+  const { renderer } = game;
+  if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return null;
+  const { pipelines } = renderer;
+  if (!pipelines.has(FAR_NAME)) pipelines.add(FAR_NAME, new FarAir({ game, vertShader: farVertex, fragShader: fragment(Math.min(PICTURES, renderer.maxTextures), 'varying float outFoot;\n', 'mix(outTintEffect, outFoot, outTexCoord.y * outTexCoord.y * outTexCoord.y)') } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+  return pipelines.get(FAR_NAME);
+}
+
+// Makes both once the game is ready. A pipeline cannot be made while the graphics context
+// is lost, which can happen in the middle of a door, but Phaser brings back one that is there.
+export function makeAirPipelines(game: Phaser.Game) {
+  airPipeline({ game });
+  farAirPipeline({ game });
 }
 
 // Draws an image by Phaser's shader for one picture at a time, for one that covers
@@ -53,4 +121,9 @@ export function drawPlain(image: Phaser.GameObjects.Image): Phaser.GameObjects.I
 export function mixAir(image: Phaser.GameObjects.Image, color: number, share: number) {
   image.setTint(color);
   image.tintFill = share as unknown as boolean;
+}
+
+// The same for an image drawn by the pipeline of the far country, so many tiles ahead.
+export function mixFarAir(image: Phaser.GameObjects.Image, color: number, share: number, ahead: number) {
+  mixAir(image, color, -Math.round(Math.max(1, ahead) * PLACES) - Math.min(0.99, share));
 }

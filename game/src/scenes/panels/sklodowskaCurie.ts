@@ -27,6 +27,7 @@ import type { MoveClass } from '../../data/types';
 import { hostableClasses, onSale } from './tunableMoveShop';
 import {
   LIST_DETAIL_PANEL_W,
+  PAGE_OF_SELECTED,
   listDetailColumns,
   renderListColumn,
   renderListColumnFooter,
@@ -150,7 +151,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
     leftY = renderTreeHeading(scene, container, columns, leftY + (i === 0 ? 0 : 4), moveShapeName(id), open, () => {
       scene.curieMovePreview = id;
       scene.curieClassPreview = null;
-      scene.curieClassPage = 0;
+      scene.curieClassPage = PAGE_OF_SELECTED;
       destroyPanel(scene);
       showSklodowskaCuriePanel(scene);
     });
@@ -171,7 +172,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
       signFor: (cls) => cls,
       selectedId: previewClass,
       page: scene.curieClassPage,
-      reserveBelow: i < ids.length - 1 ? treeHeadingHeight(scene) : 0,
+      reserveBelow: (ids.length - 1 - i) * treeHeadingHeight(scene),
       onPageChange: (page) => {
         scene.curieClassPage = page;
         destroyPanel(scene);

@@ -169,7 +169,7 @@ const paintPremise: PlatePainter = (g, r, rnd) => {
   }
 };
 
-// The cliff the last world's road ends at: a ledge at the plate's left edge
+// The cliff that the ending is painted from: a ledge at the plate's left edge
 // with the crystal standing on it.
 function cliff(g: G, rnd: Rnd, r: Inner) {
   const ledge = r.y + r.h * 0.5;
@@ -251,7 +251,7 @@ function voice(g: G, rnd: Rnd, r: Inner, alpha: number) {
   });
 }
 
-// The ending. The road ends at the cliff, and every world lies below at
+// The ending. A cliff, and every world lies below it at
 // once, as the thing that trained on the crystal saw them. Nothing joins the
 // map to anything above it: nothing is measuring now.
 const paintEnding: PlatePainter = (g, r, rnd) => {

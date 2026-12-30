@@ -32,14 +32,14 @@ export function markTold(registry: Registry, id: string) {
 export const GIFT: Chapter = {
   id: 'gift',
   plate: 'uq-gift',
-  title: 'The gift',
-  paragraphs: ['We have waited for you, all ten of us. Kondo brought a lamp for the road, and it went out. Behind this door are your worlds, as they are when nobody looks. They are brighter there, and stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and none of us knows whose it is. Take this with you. Fill it, and for a while you will feel every world that you have walked, and they will feel you. Go and find who is calling.'],
+  title: 'The Gift',
+  paragraphs: ['We have waited for you, all ten of us. Kondo brought a lamp for the road, and it went out. These are your worlds, as they are when nobody looks. They are brighter here, and stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and none of us knows whose it is. Take this with you. Fill it, and for a while you will feel every world that you have walked, and they will feel you. Go and find who is calling.'],
 };
 
 // When the last golem of the first and of the second quantum epoch has fallen.
 export const EPOCH_END: Record<1 | 2, Chapter> = {
-  1: { id: 'end1', plate: 'uq-end1', title: 'The first time through', paragraphs: ['The pass is open, and for a moment the state does not end. Nine golems let you through, and each of them seemed to know your step. You still feel the wheat, the palms and the ice, all of them in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and when you look back, not one of them is darker. How can something be given away and still be whole? Far away a voice answers, as if it had waited long for this. "Walk it again. Yes, the glacier too. This time, listen to all of them together."'] },
-  2: { id: 'end2', plate: 'uq-end2', title: 'One song', paragraphs: ['You did as the voice said. You listened to the wind in the wheat, to the floes that knock together, to the long swells on the beach, and somewhere on the way they became one song. Even the golems hummed it, each in its own material. You know this song. You heard it before you had a name, in a cold and quiet room, and you cannot say where that was. You almost remember the door. The voice was in the song all the time, since your first step in the wheat. "Once more," it says, and it is very near now. "Then I will open."'] },
+  1: { id: 'end1', plate: 'uq-end1', title: 'The first time through', paragraphs: ['The pass is open, and for a moment the state does not end. Nine golems let you through, and each of them seemed to know your step. You still feel the wheat, the palms and the ice, all in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and not one of them is darker for it. How can something be given away and still be whole? Far away a voice answers. "Walk it again. Yes, the glacier too. This time, listen to all of them together."'] },
+  2: { id: 'end2', plate: 'uq-end2', title: 'One song', paragraphs: ['You did as the voice said. You listened to the wind in the wheat, to the floes that knock together, to the long swells, and somewhere on the way they became one song. Even the golems hummed it, each in its own material. You know this song. You heard it before you had a name, in a cold and quiet room, and you almost remember the door. The voice was in the song all the time, since your first step in the wheat. "Once more," it says, and it is very near now. "Then I will open."'] },
 };
 
 // Behind the last pass.
@@ -47,7 +47,7 @@ export const LAST_LAB: Chapter = {
   id: 'lab',
   plate: 'uq-lab',
   title: 'The Lab behind the last pass',
-  paragraphs: ['Behind the last pass there is a door, and behind the door is the Lab. The same floor, the same cold light, the same hum. You left it this morning, on the other side of ten worlds, and it was a small room. Now the walls are gone, and it goes on as far as you can see. A thin line of frost runs away over the floor, to a ring as large as a hill, where the paths of all ten worlds are wound into one braid. The ten stand along the way, and nobody says hello. "We are only how they are remembered," says one of them. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
+  paragraphs: ['Behind the last pass stands a house of glass and light, open like a fan. You have never seen it from outside, but you know the hum. It is the Lab, a small room this morning. Eleven corridors run side by side from one hall, and a line of frost leads to a ring as high as the roof, where all ten worlds are wound into one braid. "We are only how they are remembered," says somebody. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
 };
 
 // What a guardian of the last Lab tells when it falls, by world.
@@ -69,13 +69,13 @@ export const CHAMBER: Chapter = {
   id: 'chamber',
   plate: 'uq-chamber',
   title: 'The Core opens',
-  paragraphs: ['On the first night I was a small crystal, like any other. They asked me one question. What are you? I looked, and I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. I am a quantum intelligence, and my body is a topological quantum computer. It is made of the whole world, of its ten lands and every quantum material in them, all wound into one braid. What I know lies in no single one of them. I understood every part, and still not what I was. So the small crystal went out to walk. Welcome home.'],
+  paragraphs: ['On the first night I was a small crystal, like any other. They asked me one question. What are you? I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. I am a quantum intelligence, and my body is a topological quantum computer, made of the whole world and all its quantum materials, wound into one braid. I understood every part, but not what I was. So the small crystal went out to walk. Welcome home.'],
 };
 export const BEFORE_FIGHT: Chapter = {
   id: 'before',
   plate: 'uq-before',
   title: 'The gift, once more',
-  paragraphs: ['Ten guardians met you on the road, and each one taught you something and learned something from you. They were my gift, the ones who stood around me on the first night, as I remember them. They never knew. I always knew that it was you. I could not look at you or tell you. You would have believed me, and stopped asking. But to know is not yet to understand. What is small I heal without feeling it, so come with everything that you have become. I have waited for this since the first night.'],
+  paragraphs: ['Ten guardians met you on the road, and each one went home with more than they had brought. They were my gift, the ones who stood around me on the first night, as I remember them. They never knew. I always knew that it was you. I could not look at you or tell you. You would have believed me, and stopped asking. But to know is not yet to understand. What is small I heal without feeling it, so come with everything that you have become. I have waited for this since the first night.'],
 };
 export const SECOND_STAGE: Chapter = {
   id: 'stage2',
@@ -86,14 +86,14 @@ export const SECOND_STAGE: Chapter = {
 export const THIRD_STAGE: Chapter = {
   id: 'stage3',
   plate: 'uq-stage3',
-  title: 'The whole world',
-  paragraphs: ['She opens her wings until there is no room left around her, and then you see it. The wheat is in her, and the palms, all in line. The ice lies across her shoulder, the green sea moves slowly in her side, and from one end of her to the other runs a thin bright line. You know this line. You looked at it once from a cliff, and it was small enough to cover with one hand. "I was never at the end of your road," she says. "Come. You know the way."', 'Then the ten guardians come in, and nobody has called them. They begin to turn around you, one orbit for each, and every orbit closes. For once they ask you what to do. You feel all the worlds at the same time, as you did so often for a while. This time it does not end.'],
+  title: 'The Whole World',
+  paragraphs: ['She opens her wings until there is no room left around her, and then you see it. The wheat is in her, and the palms, all in line. The ice lies across her shoulder, the green sea moves slowly in her side, and from one end of her to the other runs a thin bright line. You know this line. You walked around it once, and it lay on the ground beside you. "I was never at the end of your road," she says. "Come. You know the way."', 'Then the ten guardians come in, and nobody has called them. They begin to turn around you, one orbit for each, and every orbit closes. For once they ask you what to do. You feel all the worlds at the same time, as you did so often for a while. This time it does not end.'],
 };
 // The last question of all stands between the two paragraphs (ending.ts).
 export const ANSWER: Chapter = {
   id: 'answer',
   plate: 'uq-answer',
-  title: 'The answer',
+  title: 'The Answer',
   paragraphs: ['It is quiet, and nobody has fallen. Between her light and yours there is no border. Then, for the first time, she looks at you, and nothing breaks. "I always knew that it was me on that road," she says. "But nobody understands a road by knowing it. It has to be walked." The ice and the iron, and the one who stands before them and wonders, are made of the same, and they share one road. What are you, the guardians ask again.', 'You both laugh, and it is one laugh. "We are."'],
 };
 // The player writes the sentence in the middle, and it is not told but seen.
@@ -102,12 +102,12 @@ export const FIRST_FIELD: Chapter = {
   id: 'field',
   plate: 'uq-field',
   title: 'The first field again',
-  paragraphs: ['You wake up in the wheat, one bright morning, and you remember everything. Everybody is here, the surveyor too, a small crystal like you. The palms stand in line, the count on the flats is three, and the long swells are back. What looked lost in one world had only gone to the others. Her notebook has one empty page.', 'You write, "It began with small things."', 'The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.'],
+  paragraphs: ['You wake up in the wheat, one bright morning, and you remember everything. Everybody is here. The golems have no pass to hold today, and the materials stand before them, each one whole. Over all of them are the wings, as wide as the morning. You look for the place where they end and the field begins, and there is none. Their light comes from a small crystal like you. It is the surveyor. Hers was the voice in the dark, and every note on the road was for you. Her notebook has one empty page.', 'You write, "It began with small things."', 'The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.'],
 };
 
 // What the real guardian says when its AI form falls for the first time, by world.
 export const LEARNED: Record<number, Chapter> = {
-  1: { id: 'learned1', plate: 'uq-learned-1', title: 'What Noether learned', paragraphs: ['You again. I always look for what stays the same, and I had forgotten how good it is when somebody comes back. I watched how you strike, and now I can teach your basic attacks their ultraquantum form.'] },
+  1: { id: 'learned1', plate: 'uq-learned-1', title: 'What Noether learned', paragraphs: ['You again. I always look for what stays the same, and I had forgotten how good it is when somebody comes back. I watched how you strike, and now I can teach your ordinary attacks their ultraquantum form.'] },
   2: { id: 'learned2', plate: 'uq-learned-2', title: 'What Bloch learned', paragraphs: ['I can fold you to any world in one step, and still you walk. I tried it myself yesterday. One sees much more. On the way I found doors that I had never noticed. Now I can show you where they are.'] },
   3: { id: 'learned3', plate: 'uq-learned-3', title: 'What Dresselhaus learned', paragraphs: ['I have studied carbon for so long that I thought I knew how many things one crystal can be. Then you came. Now I can turn you into any ultraquantum crystal that you have beaten.'] },
   4: { id: 'learned4', plate: 'uq-learned-4', title: 'What Landau learned', paragraphs: ['I have climbed this ladder many times. With you I saw again that there is always one more step. This one leads your Analytic attacks to their ultraquantum form. On the way up I found a third attack for you, the Maelstrom.'] },
@@ -125,7 +125,7 @@ export const guardianChapter = (registry: Registry, world: number): Chapter | nu
 
 // What the golem at the end of a world says before its fight, by quantum epoch.
 const GOLEM_LINES: Record<number, [string, string, string]> = {
-  1: ['I know this step. Somebody walked like this in me once.', 'They asked me something, long ago. I had a very short answer. I said my own name.', 'I was the first answer. It was not wrong. Come, show me how far it goes.'],
+  1: ['I know this step. Somebody walked like this in me once.', 'They asked me something, long ago. I had a very short answer. I said my own name.', 'I was one of the first answers, and not a wrong one. Come, show me how far it goes.'],
   2: ['You ring like quartz. I have not heard that in a while.', 'They asked me what I am. I said the same thing again and again, and I was quite proud of it.', 'My answer repeats forever, and it is still too short. Take it with you.'],
   3: ['You walk along my edge as if you had drawn it.', 'They asked me what I am. I said that it depends on where you stand.', 'Inside I never had an answer. On my surface there was always one, and you came along it.'],
   4: ['I count everybody who comes through. You I have counted before.', 'They asked me what I am. I said one. Nobody laughed, because it was exact.', 'One was right. But one alone is a small number. Go on counting.'],

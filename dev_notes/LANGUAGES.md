@@ -40,7 +40,8 @@ which is every visit to a device that keeps no choice yet, also one with a save 
 changed in Settings, Presentation. `?lang=fi` in the address picks a language for one visit, and
 `?lang=ask` asks again. On the development server a browser driven by a script is not asked, since
 every check starts with an empty one; `?lang=ask` shows it the menu. A language is one chunk that is fetched only when it is
-chosen, and the single-file build has all of them inside.
+chosen, and the single-file build has all of them inside. The language asked for last is the one that counts, also
+while a file is on its way, and the Lab is drawn anew when it has arrived (`HubScene.update`).
 
 ## A text that is new or rewritten
 

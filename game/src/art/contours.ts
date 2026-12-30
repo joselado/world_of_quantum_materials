@@ -1,3 +1,5 @@
+import type { Steps } from './steps';
+
 // Smoothed walkable/non-walkable boundary geometry for the overworld ground
 // plane. The grid itself stays a plain integer tile grid (OverworldScene's
 // movement and encounters read it unchanged) -- this module only decides what
@@ -49,7 +51,7 @@ export interface TileContour {
   // the darker mass beyond it. Empty on a solid tile.
   rim: ContourPoint[][];
   // Where this tile meets a tile of another ground without a walkable line
-  // between them (buildContourGrid's `ground`), a strip along its own side of
+  // between them (contourSteps's `ground`), a strip along its own side of
   // that seam, one per side, and the tile it faces, whose colour it takes a
   // part of. Empty wherever no such seam runs.
   fade: { points: ContourPoint[]; x: number; y: number }[];
@@ -111,8 +113,9 @@ interface BoundaryEdge {
 // different ground on one side of the walkable boundary is traced and smoothed
 // by the same rule as the boundary, after it, and without moving it: such a
 // seam ends on the boundary where the boundary has come to lie, and on the
-// grid's own sides.
-export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: number, ground?: (number | null)[][]): (TileContour | null)[][] {
+// grid's own sides. A `square` ground keeps the lines of the grid, as the floor of
+// a house does.
+export function* contourSteps(walkable: boolean[][], gridW: number, gridH: number, ground?: (number | null)[][], square = false): Steps<(TileContour | null)[][]> {
   const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < gridW && y < gridH && !!walkable[y]?.[x];
   const stride = gridW + 1;
   const idx = (i: number, j: number) => j * stride + i;
@@ -137,6 +140,8 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
     }
   }
   if (edges.length === 0 && !ground) return [];
+
+  yield;
 
   // Per-corner incidence is all the adjacency the smoothing needs: an ordinary
   // boundary corner has exactly two edges, while a diagonal pinch has four and
@@ -175,7 +180,7 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
   // Laplacian smoothing of a line's own corners, those `free` to move.
   function smoothLine(line: BoundaryEdge[], meets: number[][], free: (c: number) => boolean) {
     const across = (e: number, c: number) => (line[e].a === c ? line[e].b : line[e].a);
-    for (let pass = 0; pass < SMOOTH_ITERATIONS; pass++) {
+    for (let pass = 0; pass < (square ? 0 : SMOOTH_ITERATIONS); pass++) {
       const nextX = Float64Array.from(posX);
       const nextY = Float64Array.from(posY);
       for (let c = 0; c < cornerCount; c++) {
@@ -204,7 +209,8 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
       const p2 = { x: posX[edge.b], y: posY[edge.b] };
       const p3 = { x: posX[next], y: posY[next] };
       for (let k = 1; k < EDGE_SUBDIVISIONS; k++) {
-        const p = catmullRom(p0, p1, p2, p3, k / EDGE_SUBDIVISIONS);
+        const t = k / EDGE_SUBDIVISIONS;
+        const p = square ? { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t } : catmullRom(p0, p1, p2, p3, t);
         if (edge.ny !== 0) {
           p.x = clamp(p.x, Math.min(p1.x, p2.x), Math.max(p1.x, p2.x));
           p.y = edge.base + clamp(p.y - edge.base, -MAX_OFFSET, MAX_OFFSET);
@@ -219,6 +225,7 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
 
   smoothLine(edges, incident, (c) => isBoundary[c] === 1 && incident[c].length === 2);
   curveLine(edges, incident);
+  yield;
 
   const seams: BoundaryEdge[] = [];
   const horizontalSeam = new Int32Array(cornerCount).fill(-1);
@@ -289,6 +296,7 @@ export function buildContourGrid(walkable: boolean[][], gridW: number, gridH: nu
 
   const grid: (TileContour | null)[][] = [];
   for (let y = 0; y < gridH; y++) {
+    if (y % 8 === 0) yield;
     const row: (TileContour | null)[] = [];
     for (let x = 0; x < gridW; x++) {
       const corners = [idx(x, y), idx(x + 1, y), idx(x + 1, y + 1), idx(x, y + 1)];

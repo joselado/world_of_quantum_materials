@@ -137,6 +137,8 @@ export class TitleScene extends Phaser.Scene {
 
   // The version asked for last.
   private wanted = false;
+  // Whether the player has picked the mode, or comes back from playing it.
+  private modeChosen = false;
   // The baked sky and map with the sparks on it, and whether they are the edition's.
   private backdrop: Phaser.GameObjects.GameObject[] = [];
   private backdropExtended = false;
@@ -170,12 +172,14 @@ export class TitleScene extends Phaser.Scene {
     // "Continue" instead of an empty picker. Story Mode is the tiebreak when
     // both or neither have a save yet, since it's the primary progression and
     // Superposition Mode is an explicit testing/exploration extra layered on
-    // top of it.
+    // top of it. Ultraposition Mode is taken when it alone has a save.
     const live = registry.get('superpositionMode') as boolean | undefined;
     const storySaved = hasSave(false);
     const superpositionSaved = hasSave(true);
     const initialSuperposition = live ?? (!storySaved && superpositionSaved);
-    this.loadIntoRegistry(initialSuperposition, isUltraposition());
+    this.modeChosen = live !== undefined;
+    if (!this.modeChosen && this.onlyUltrapositionSaved()) this.loadIntoRegistry(true, true);
+    else this.loadIntoRegistry(initialSuperposition, isUltraposition());
 
     music.play('overworld:1');
 
@@ -232,10 +236,21 @@ export class TitleScene extends Phaser.Scene {
     }
     // An edition that could not be fetched leaves the original game.
     this.wanted = !!edition();
-    this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
+    if (!this.modeChosen && this.onlyUltrapositionSaved()) this.loadIntoRegistry(true, true);
+    else this.loadIntoRegistry(!!this.game.registry.get('superpositionMode'));
     if (this.backdropExtended !== !!edition()) this.drawBackdrop();
     this.redrawContent(this.game.registry);
     armPressGrace();
+  }
+
+  // Whether Ultraposition Mode is the only mode of the edition with a save. The name of
+  // its slot goes by the mode that is on.
+  private onlyUltrapositionSaved(): boolean {
+    if (!edition() || hasSave(false) || hasSave(true)) return false;
+    setUltraposition(true);
+    const saved = hasSave(true);
+    setUltraposition(false);
+    return saved;
   }
 
   update(time: number) {
@@ -255,6 +270,7 @@ export class TitleScene extends Phaser.Scene {
       part.destroy();
     });
     this.backdropExtended = !!edition();
+    edition()?.makeStripPipeline(this);
     const { layers, places } = this.paintBackdrop();
     const image = bakeLayers(this, 'title-backdrop', layers, { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
     const sparks = this.addWorldSparks(places);
@@ -354,6 +370,7 @@ export class TitleScene extends Phaser.Scene {
     registry.set('rivalDefeated', save.rivalDefeated);
     registry.set('epoch', save.epoch);
     registry.set('epochUnlocked', save.epochUnlocked);
+    registry.set('clearedEpoch', save.clearedEpoch);
     registry.set('epochProgress', save.epochProgress);
     registry.set('discoveredMaterials', save.discoveredMaterials);
     registry.set('playerStats', save.playerStats);
@@ -676,7 +693,7 @@ export class TitleScene extends Phaser.Scene {
 
   private addBeginHint(root: Phaser.GameObjects.Container, y: number, label: string): number {
     const hint = this.add
-      .text(CANVAS_W / 2, y, say(isHandheldDevice() ? 'Tap {label} to begin' : 'Press SPACE or click {label} to begin', { label }), {
+      .text(CANVAS_W / 2, y, say(isHandheldDevice() ? 'Tap {label} to begin' : 'Press Space or click {label} to begin', { label }), {
         fontSize: fontPx(this, 12),
         color: TITLE_WORDS,
         ...wordsOnMap(),
@@ -748,6 +765,7 @@ export class TitleScene extends Phaser.Scene {
       // out anew, and the erase link may now lie where the button was.
       button.on('pointerdown', () => {
         if (this.popup || chosen) return;
+        this.modeChosen = true;
         load();
         this.redrawContent(registry);
         armPressGrace();

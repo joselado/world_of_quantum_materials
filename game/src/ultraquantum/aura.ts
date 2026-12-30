@@ -7,7 +7,7 @@ import { addWhirl, paintWhirl } from './whirl';
 // ultraquantum state does not end: each fight begins in it and the meter stays full
 // (battle.ts). It is the whirl of the state itself, around the player's crystal in the
 // Lab and on the road too, and it stands among the abilities. It is given by the ending,
-// or by Ultraposition Mode from the start, and switched in the Ultraquantum Core (lastLab.ts).
+// or by Ultraposition Mode from the start, and switched at the great ring of the last Lab (ringPanel.ts).
 
 type Registry = Pick<Phaser.Data.DataManager, 'get'>;
 
@@ -19,7 +19,7 @@ export const AURA = {
   name: 'Ultraquantum Aura',
   description: 'All ten worlds keep step with you, and your superposition does not end. Each fight begins in the ultraquantum state, and the meter stays full.',
   slot: 'It takes no slot.',
-  where: 'Switch it on and off in the Ultraquantum Core, at the end of the Ultralab.',
+  where: 'Switch it on and off at the gate, at the end of the middle corridor of the Ultralab.',
 };
 
 // Puts it around a crystal of this size, once its film is painted. That takes one drawing

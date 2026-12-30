@@ -127,9 +127,10 @@ export const MOVES: Record<string, Move> = {
 
   // The golems' own moves (GOLEM_MOVE_IDS below). Same quasiparticle class
   // and same power as the move each one corrupts, so nothing about the
-  // type-interaction rule or the damage curve changes: what a rival throws
-  // is still its world's own excitation, and still lands double on a
-  // defender whose physics cannot host that class. What changed is the
+  // type-interaction rule or the damage curve changes: from World 3 on, what
+  // a rival throws is still its world's own excitation, and still lands
+  // double on a defender whose physics cannot host that class. The golems of
+  // Worlds 1 and 2 throw ordinary Phonon Beam and Electron Pulse. What changed is the
   // excitation itself. A golem's coherence was ground out of it, and the
   // quasiparticle it carries came out the other side decohered, which is
   // why it is named for what it used to be. Opponent-only: no shop sells
@@ -227,35 +228,35 @@ export const MOVES: Record<string, Move> = {
     name: 'Spin Screening',
     class: 'screening',
     power: 7,
-    description: 'Wraps you in a cloud of screening spins and halves the damage of incoming attacks whose quasiparticle carries spin, for 3 turns.',
+    description: 'Wraps you in a cloud of screening spins and halves the damage of incoming attacks whose quasiparticle carries spin, for 3 rounds.',
   },
   chargeScreening: {
     id: 'chargeScreening',
     name: 'Charge Screening',
     class: 'screening',
     power: 7,
-    description: 'Draws mobile charge around you and halves the damage of incoming attacks whose quasiparticle carries charge, for 3 turns.',
+    description: 'Draws mobile charge around you and halves the damage of incoming attacks that mobile charge can screen, plasmons and electric dipoles included, for 3 rounds.',
   },
   symmetryCloud: {
     id: 'symmetryCloud',
     name: 'Symmetry Cloud',
     class: 'screening',
     power: 7,
-    description: "Restores the symmetry a broken-symmetry state gave up and halves the damage of incoming attacks carried by an order parameter's own mode, for 3 turns.",
+    description: "Restores the symmetry a broken-symmetry state gave up and halves the damage of incoming attacks carried by an order parameter's own mode, for 3 rounds.",
   },
   restoringCloud: {
     id: 'restoringCloud',
     name: 'Restoring Cloud',
     class: 'screening',
     power: 7,
-    description: 'Binds the moment into a singlet, lets the electron sea settle back around you and restores 5% of your max HP on cast and each of its 3 turns.',
+    description: 'Binds the moment into a singlet, lets the electron sea settle back around you and restores 5% of your max HP on cast and each of its 3 rounds.',
   },
   anomalousCloud: {
     id: 'anomalousCloud',
     name: 'Anomalous Cloud',
     class: 'screening',
     power: 7,
-    description: 'Holds the cloud at a quantum critical point, where fluctuations run to extremes. Your crit chance, damage rolls and Franklin reflections lean toward their best outcome, for 3 turns.',
+    description: 'Holds the cloud at a quantum critical point, where fluctuations run to extremes. Critical hit chance, damage rolls and Franklin reflections lean toward their best outcome, for 3 rounds.',
   },
 };
 
@@ -824,7 +825,7 @@ export function getTunedMoveClass(registry: RegistryLike, moveId: string): MoveC
 // Fermion Meteor", not a truncated "Heavy Meteor". Stripping the label
 // rather than a fixed one word is what makes that work in both directions:
 // 'heavyFermion' is two words, so "Heavy Fermion Drag" has to yield the
-// shape "Pulse" and not a stray "Fermion Pulse". A name that does not begin
+// shape "Drag" and not a stray "Fermion Drag". A name that does not begin
 // with its own class's label falls back to dropping the first word; the one
 // class with no quasiparticle noun, Kondo's 'screening', never reaches here
 // at all, since moveDisplayName routes it to its static name instead.
@@ -837,7 +838,7 @@ export function tunedMoveDisplayName(registry: RegistryLike, moveId: string): st
 }
 
 // A move's own fixed shape word on its own -- "Lance", "Eruption", "Meteor",
-// "Nova", "Pulse" -- with no quasiparticle in front of it. This is how
+// "Nova", "Drag" -- with no quasiparticle in front of it. This is how
 // Landau's and Skłodowska-Curie's panels head the two moves each of them
 // sells: the quasiparticle is what the picker directly below the heading is
 // *for*, so naming one in the heading too would state the same thing twice
@@ -873,7 +874,7 @@ export function moveShapeName(moveId: string): string {
 // Restoring Cloud's heal (restoringHealFraction) and Anomalous Cloud's pull
 // on its caster's chance rolls (anomalousPull). MOVE_LEVEL_STREAKS
 // (balance.ts) is how many of Feynman's own quiz questions (data/quiz.ts's
-// getQuestions) the player must answer correctly in a row to land
+// getQuestion) the player must answer correctly in a row to land
 // that tier -- missing even one loses the attempt (the qumatessence
 // already spent per feynmanLevelCost included) without changing the move's
 // level, same no-partial-credit shape Skłodowska-Curie's Ultimate-move gate

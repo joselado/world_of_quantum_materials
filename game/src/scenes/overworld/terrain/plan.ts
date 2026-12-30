@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { getBiome } from '../../../art/biomes';
 import type { Biome } from '../../../art/biomes';
-import { buildContourGrid } from '../../../art/contours';
+import { contourSteps } from '../../../art/contours';
 import type { ContourPoint, TileContour } from '../../../art/contours';
+import { allOf } from '../../../art/steps';
+import type { Steps } from '../../../art/steps';
 import type { FeatureCore, GridPoint } from '../../../world/mapgen';
 import { isDomainTint } from '../../../world/generators/world3';
 import { isSeaTint } from '../../../world/generators/world6';
@@ -22,10 +24,12 @@ export interface TerrainSource {
   midTile: GridPoint;
   biome: Biome;
   // Whether the road stops at this world's far edge instead of running on
-  // past it -- the Devouring Mirror's cliff, once The Adapted has fallen. It
+  // past it -- the end of the original World 10, once The Adapted has fallen. It
   // decides whether the far edge row is drawn as a continuing road or as a
   // real edge with its own boundary curve, bank and rim light.
   endsAtCliff: boolean;
+  // The row that edge lies behind, where it is not the first one that is walked on.
+  edgeRow?: number;
   // Whether the ground is closed all around, and nothing runs on at the far edge (the
   // land behind a portal, src/ultraquantum/portalLand.ts).
   closed?: boolean;
@@ -42,20 +46,26 @@ export interface TerrainSource {
 // window -- a shape that spans the window edge (a wall run, a traced
 // boundary) stays one continuous shape instead of being cut at whatever the
 // camera happened to see when the plan was built.
-export function buildTerrainPlan(src: TerrainSource): TerrainPlan {
+export const buildTerrainPlan = (src: TerrainSource): TerrainPlan => allOf(planSteps(src));
+
+// The same a little at a time (battle/arenaLand.ts).
+export function* planSteps(src: TerrainSource): Steps<TerrainPlan> {
   const features = survivingFeatures(src);
   const tiles = continuedSouth(classifyTiles(src, features));
+  yield;
   // What is drawn as road: the walkable ground, and the ground a palm stands on.
   const road = src.walkable.map((row, y) => row.map((open, x) => open || tiles[y][x].planted));
-  const farEdgeRow = src.closed ? 0 : findFarEdgeRow(src.walkable);
+  const farEdgeRow = src.closed ? 0 : src.edgeRow ?? findFarEdgeRow(src.walkable);
   const next = src.endsAtCliff ? null : src.next;
   const seaAhead = next?.wallTheme === 'coast' && src.biome.wallTheme !== 'coast';
   if (seaAhead) layComingSea(tiles, farEdgeRow, src.walkable.length);
   fillMarginTints(tiles, farEdgeRow);
   const continued = <T>(rows: T[][]) => continuedSouth(src.endsAtCliff ? rows : depthContinued(rows, farEdgeRow));
   const patched = src.biomeOverride.some((row) => row.some((world) => world != null));
-  const contours = buildContourGrid(continued(road), gridW(), tiles.length, patched ? continued(src.biomeOverride) : undefined);
+  const contours = yield* contourSteps(continued(road), gridW(), tiles.length, patched ? continued(src.biomeOverride) : undefined, src.biome.wallTheme === 'rock');
+  yield;
   rampTints(tiles, contours);
+  yield;
   const seaFrom = seaAhead ? farEdgeRow + SEA_ROWS : null;
   const seaEnd = next && src.biome.wallTheme === 'coast' ? { row: farEdgeRow - SEA_END_ROWS, tiles: withoutSea(tiles[farEdgeRow]) } : null;
   return { tiles, farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow), marks: byRow(src.marks ?? []) };

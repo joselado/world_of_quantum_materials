@@ -13,17 +13,15 @@ has the full field-level detail behind everything referenced here).
 ## Before you start: ground it physically
 
 This is a physics-teaching game -- new content should be grounded in the
-actual course material, not invented. `lecture_notes/src/sessions/
-sessionNN.tex` (a local-only symlink, may be absent on this machine) maps to
-worlds as `quiz.ts`'s own header comment documents: world 1 and 2 both draw
-from `session01.tex`, world 2 additionally from `session02.tex` (Bloch's
-theorem/tight-binding/graphene), and so on through world 9 -> `session09.tex`
--- check `CLAUDE.md`'s topic table and `game/src/data/quiz.ts`'s header
-comment for the exact current mapping rather than assuming. A hybrid's
+actual course material, not invented. World N draws from
+`lecture_notes/src/sessions/sessionNN.tex` (a local-only symlink, may be
+absent on this machine) and from no other session: a topic belongs to exactly
+one world, the world of the session that teaches it. `CLAUDE.md`'s "Quiz
+questions in short" is the rule, and the table of worlds in
+`dev_notes/DESIGN.md` section 2 names each topic. A hybrid's
 result material draws from whichever session its *recipe* conceptually
-anchors to, which is often not the same session as either parent (`quiz.ts`'s
-own comment gives a worked example: doping magnetism into a topological
-material draws from the topological-band-theory session, not the doping
+anchors to, which is often not the same session as either parent (doping
+magnetism into a topological material draws from the topological-band-theory
 session). If the symlink is absent, say so and ground the content in
 `dev_notes/DESIGN.md`'s existing description of that world's topic instead of
 skipping grounding entirely.
@@ -98,18 +96,20 @@ section applies only when adding a world past 10 (`BUILT_WORLDS` in
 
 1. Extend `BUILT_WORLDS` and add a matching biome entry (`art/biomes.ts`)
    together (`dev_notes/CODEMAP.md`'s "World progression" section) -- also add
-   `WORLD_NAMES` and a `WORLD_RIVALS` entry that both read as "which course
-   topic is this," not a generic RPG name (check both tables together, a
-   mismatched rival name is easy to miss).
+   `WORLD_NAMES`, by the naming law of `dev_notes/WORLDS.md` section 1 (a
+   physics word and a terrain word that are both visible on the screen), and a
+   `WORLD_RIVALS` entry named "Polycrystalline `<real compound>` Golem" after a
+   compound of the world's topic (check both tables together, a mismatched
+   rival name is easy to miss).
 2. New avatar builder in its own file: `art/<name>.ts`'s
    `make<Name>Avatar()`. Never a shared parameterized builder -- check
    `dev_notes/CODEMAP.md`'s "Guardians" list of existing motifs/colors so the new one
    reads as visually distinct from all of them, not just its neighbors.
 3. New panel file: `scenes/panels/<name>.ts` exporting
-   `show<Name>Panel(scene)`, wired into `WORLD_GUARDIANS[N].open`. Pick a
-   panel stroke color that doesn't collide with the full assigned list in
-   `dev_notes/CODEMAP.md`'s "Panel/dialogue UI" section (it enumerates every color in
-   use) -- don't guess, that section is the source of truth.
+   `show<Name>Panel(scene)`, wired into `WORLD_GUARDIANS[N].open`. Pass
+   `ui/theme.ts`'s `MENU_BORDER` to `addPanelFrame`, as every menu does
+   (`dev_notes/CODEMAP.md`'s "Panel/dialogue UI" section). A panel says whose it
+   is by its title and picture, never by a border of its own.
 4. Decide the guardian's actual mechanic. If it needs new persisted state,
    add it to `data/save.ts`'s `SaveData`/`defaultSave()`/
    `persistFromRegistry()` **together**, in the same change as the code that

@@ -247,7 +247,8 @@ id, collides with no `PASSIVES` id, and is actually read by `BattleScene` as a
 `.has('<id>')` hook (check 12c -- one it never reads is listed on the pill and in the Lab
 while doing nothing),
 every phrase that `panels/cloudDescription.ts` swaps for a leveled cloud's number is in that
-cloud's description, and every Kondo cloud has one,
+cloud's description, and every Kondo cloud has one, Charge Screening does not ask for a carried
+charge while it screens neutral quasiparticles,
 every world 1-9 has a non-empty quiz pool, every formula span in a quiz
 prompt or answer is well-formed (`$...$` balanced, fences balanced inside a
 span, no dangling `_`/`^`/`√` -- a malformed span renders as literal `$` in
@@ -265,7 +266,7 @@ the story screens (`WORLD_LORE`, `RIVAL_TAUNTS`, `STORY_BEATS`, the finale's fiv
 tutorial popups (`TUTORIAL_TIP_BRIEF`), the guardian panels' prose (`STAT_LORE`,
 `WORLD_FLAVOR`, `GUARDIAN_QUOTES`), the Qumatex blurbs (`MATERIAL_BLURBS`,
 `TYPE_FALLBACK_BLURBS`) and the Moves station's quasiparticle paragraphs (`MOVE_CLASS_LORE`),
-each against its `_BRIEF` sibling. A text of `BRIEF_MIN_WORDS` words or more
+each against its `_BRIEF` sibling, and every wild crystal has a Qumatex blurb of its own. A text of `BRIEF_MIN_WORDS` words or more
 (`data/settings.ts`) needs a Brief sibling and a shorter one must not carry one; each Brief is
 between 0.25 and 0.45 of its Detailed words; and each table as a whole is at most 0.4, so a
 long table cannot hide a short one that drifted. The same check keeps the single-version
@@ -310,7 +311,7 @@ out, and comments and `dev_notes/` keep their dashes.
 `README.md` and `docs/` do not speak of it, every ordering question has
 three different options, and each world has at least six of them. component-check's
 `edition:` tests hold the rest: the switch, one run for both versions, the trial fight,
-the land of the last Lab with its ways in and out, what the guardians sell and what
+the land of the last Lab with its ways in and out and its ring that leads into the last fight, what the guardians sell and what
 it does in a fight, the new attacks with their camera, and the fit of every ordering question.
 
 Run this after any content addition -- pairs naturally with the
@@ -668,8 +669,8 @@ jumps directly into scenes/states via `scene.start(...)` and scene-private
 fields rather than playing through them, so each of its tests (`-- --list` names them) exercises one
 mechanism directly: world-entry dialogue termination for every world (the lore →
 goal/middle-tip → controls-tip chain), battle round-trips, all ten guardian
-panels' open/close, rival-gate win and loss paths, the map menu at World 10's
-cliff (reached from the finale panel's button and from a tap on the land,
+panels' open/close, rival-gate win and loss paths, the map menu at the end of World
+10 (reached on foot, from the finale panel's button and from a tap on the map,
 resetting another world's rival and then The Adapted itself, which has to bring
 the world back with it standing in the pass), World 10's Adapted actually
 transmuting (once per move class, with both sides topped up so the swap is
@@ -683,11 +684,14 @@ player's type cannot host, then the win: `rivalDefeated[10]` set and the summary
 dismissed), and
 a round trip of every save field through storage, fresh/corrupt/old-shape save boot
 resilience, a Canvas-renderer parity check,
-and one WebGL context loss/restore cycle forced on a live battle. The parity
+and three WebGL context loss/restore cycles, one forced on a live battle, one under the cover of a fight
+that begins, and one behind the door of the Lab. The parity
 check loads the game a second time with `?renderer=canvas`, stands up the same
 battle on both renderers with a red-tinted glow laid over it, and compares
 pixels: flat sky and open floor must agree to within 6 levels, and the glow
-must come out red. Phaser's stock Canvas renderer fails both, drawing the sky
+must come out red. It also draws World 7 and its arena under Canvas with the landmarks and without them:
+the pictures must differ over the skyline and agree on it, where the mist covers the landmarks' feet, and
+no landmark may come after the rows. Phaser's stock Canvas renderer fails both, drawing the sky
 black (`art/canvasRenderer.ts` explains why) and every tint white. The context
 loss/restore cycle guards a property
 rather than a code path: a browser can take the WebGL context away at any
@@ -709,7 +713,10 @@ before the loss and after the restore must match. A dynamic texture nobody
 repaints comes back transparent and fails it, with the remedy in the failure
 message. It finds them by `instanceof Phaser.Textures.DynamicTexture`, never by
 constructor name: Vite's pre-bundled Phaser renames the class
-(`DynamicTexture2`), and a name check matches nothing.
+(`DynamicTexture2`), and a name check matches nothing. In the other two cycles the scene is created while
+the context is away. The arena then has to be the picture that a sound context paints, the world has to
+come up with its loop running, and the pipelines of the game have to be there before the first world,
+since Phaser cannot make one on a lost context.
 
 **The input tests use the input a player uses.** Most tests call a scene's own
 method or emit on a button, which passes when nothing on the screen can be
@@ -720,7 +727,16 @@ is fought by its buttons, a held Space does not skip the summary, and a stat bou
 the save. `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
 reports a press that lands on something else. The one test about that grace, `the second press of
 a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
-lie further apart than the grace lasts. It also presses a station in the moment the Lab opens.
+lie further apart than the grace lasts. It also presses a station in the moment the Lab opens, and
+gives a second Enter to the Lab and to the world as each comes up. `World 10 waits for the same
+crystal` changes the form in the Lab and back, reads the door, and returns to the same tile.
+
+**The far country is measured on a walk.** `far things on a forward walk` moves the camera through
+Worlds 1, 5 and 8 in quarter steps and follows the foot of every landmark and eighteen points of the land.
+None may go up the frame, but for what is higher than the eye and while the player goes down a slope. It
+also reads the skyline of the far country from the picture and holds it against `relief.ts`, because the
+graphics card has the projection a second time. `a fight while the far country is built` draws another
+land after each step of a stretch, with a clock that it moves by hand, and holds every stretch to be whole.
 
 **The menu test measures every move at the largest text.** `move names at the largest text` lays
 each move out alone, with and without the `!!2x` tag, and requires its name to end before its
@@ -728,8 +744,8 @@ power begins.
 
 **The save tests cover what a player leaves empty and what an older build wrote.** `an emptied
 Superposition loadout` reloads the page with no impurity and no passive and enters a world, and
-`what an older save holds` loads a dopant off the roster, more passives than the slots carry and a
-save without `storyBeatsSeen`. `a release is told once` crosses the same pass twice, then enters a
+`what an older save holds` loads a dopant off the roster, more passives than the slots carry, a
+save without `storyBeatsSeen` and one with the mark `lastEpochCleared`. `a release is told once` crosses the same pass twice, then enters a
 world with the release before it still owed.
 
 **The panel tests measure the content.** `lab panels` opens and closes every
@@ -757,9 +773,11 @@ finger` and the same for a tablet touch each plate of the Settings panel, and lo
 that it is the lit one, that the save holds it and that the sound engine follows. A new row
 has to be added to the test's own list, which fails on a row it does not know. `phone and tablet:
 full screen` enters and leaves full screen by the button beside the picture and by the row,
-on four shapes of screen, looks that the button covers no other one in any panel, and that
-a browser without full screen gets the note. Chrome's emulation of a phone grants what a real
-browser may refuse, so a pass here does not replace a try on a real phone.
+on four shapes of screen, looks that the button covers no other one in any panel nor the
+balance of a shop, and that a browser without full screen gets the note. `phone: a press on
+the page stays there` presses the button, its note and the sheet of an upright phone with a
+question open under them, and wants none of it to reach the game. Chrome's
+emulation of a phone grants what a real browser may refuse, so a pass here does not replace a try on a real phone.
 
 **The names test holds names to a readable size.** `screen: names in a world can be read`
 puts a crystal at four distances and at every text size.
@@ -1452,15 +1470,18 @@ CMP=/tmp/before STEP=0.05 TILES=2 node ground-sweep.mjs ow3 ow3goal    # after i
 ```
 
 It moves the camera forward in small steps with the loop asleep, one pinned
-clock and the same random rolls before every frame, and draws only the two
-ground layers, each frame over a magenta and over a green background. A pixel
+clock and the same random rolls before every frame, and draws only the
+ground: the rows, and the country past them. What is painted behind that country in the
+same layer is left out, but in the canyon, where it is the depth behind the rock. Each frame is drawn over a magenta and over a green background. A pixel
 that differs between the two is ground that nothing covers, whatever its
-colour and however hazed. The rows above the end of the draw distance are left
-out, since the horizon's haze there is translucent on purpose. It also counts
+colour and however hazed. It looks from under the mist on the skyline, or from the end
+of the far country where that is lower, down to the bottom of the picture. A pixel of which at most half is open is left out (`SEAM`):
+where two edges meet there are such pixels for a frame, and ground in the colour of
+the air lies behind them (`paint.ts`'s `drawBackdrop`). It also counts
 pops, frames that change far more than the sweep's median, and exits 1 when
-any frame has uncovered ground. In every scene it first scrolls the camera by
-eight pixels and requires the test to see the bare strip this leaves, and
-exits 2 when it does not.
+any frame has uncovered ground. In every scene it first scrolls the camera up
+by 120 pixels and requires the test to see the bare strip this leaves over the
+land, and exits 2 when it does not.
 
 `SAVE` keeps every frame with its uncovered pixels and `CMP` compares against
 them: how many pixels differ, how many of those were covered in the saved

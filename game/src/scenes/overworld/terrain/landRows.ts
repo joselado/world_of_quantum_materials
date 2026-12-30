@@ -11,7 +11,7 @@ import { BANKS, facesOf } from './bank';
 import type { EdgeFace } from './bank';
 import { borderAt, borderKind, isOpen, openRows, rowAt, seaShare } from './border';
 import { GLOW_ALPHA, GLOW_HALF_WIDTH, LINE_HALF_WIDTH } from './borders';
-import { LandWriter, Layer, Look, OVER_ALL, orderAt } from './landMesh';
+import { LandWriter, Layer, Look, OVER_ALL, SEEN_TILES, orderAt } from './landMesh';
 import type { LandLayer, Piece } from './landMesh';
 import { TERRAIN_MATERIALS } from './materials';
 import { networkAhead } from './materials/consuming';
@@ -54,6 +54,11 @@ const RIM_ALPHA = 0.3;
 const FADE_ALPHA = 0.34;
 const RIM_PX = 0.8;
 
+interface Ground extends Piece {
+  // The part of its solid vertices that is a liquid.
+  liquid: [number, number];
+}
+
 interface Stand extends Piece {
   from: number;
   // The canyon's rock, which is drawn whole at every distance.
@@ -71,16 +76,16 @@ interface Stand extends Piece {
 interface Built {
   plan: TerrainPlan;
   playerColor: number;
-  grounds: Map<number, Piece>;
+  grounds: Map<number, Ground>;
   stands: Map<number, Stand>;
 }
 // The land in view, and the one before it: a fight is drawn on a land of its own,
 // and after it the player is back on the old one.
 const lands: Built[] = [];
 let on: LandLayer | null = null;
-let grounds = new Map<number, Piece>();
+let grounds = new Map<number, Ground>();
 let stands = new Map<number, Stand>();
-const ink = new LandWriter();
+let ink = new LandWriter();
 
 export const dropOf = (theme: WallTheme): number => BANKS[theme]?.height ?? 0;
 
@@ -129,7 +134,7 @@ function goOn(until: number): Piece | null {
   }
 }
 
-function groundRow(view: TerrainView, gy: number): Piece {
+function groundRow(view: TerrainView, gy: number): Ground {
   if (!grounds.has(gy)) goOn(Infinity);
   if (!grounds.has(gy)) {
     comeGround(view, gy);
@@ -139,7 +144,7 @@ function groundRow(view: TerrainView, gy: number): Piece {
 }
 
 function comeGround(view: TerrainView, gy: number) {
-  coming = { build: buildGround(view, gy), done: (piece) => grounds.set(gy, piece) };
+  coming = { build: buildGround(view, gy), done: (piece) => grounds.set(gy, piece as Ground) };
 }
 
 function comeStand(view: TerrainView, gy: number, size: number) {
@@ -150,7 +155,13 @@ function comeStand(view: TerrainView, gy: number, size: number) {
 // on them.
 export function addGround(view: TerrainView, layer: LandLayer, gy: number) {
   const row = groundRow(view, gy);
-  layer.addLand(row, 0, row.solid);
+  if (view.camY - gy > SEEN_TILES[0] && row.liquid[1] > row.liquid[0]) {
+    const [from, to] = row.liquid;
+    // What is solid is drawn from the last part to the first.
+    layer.addLand(row, to, row.solid);
+    layer.addLand(row, 0, from);
+    layer.addLand(row, from, to, true);
+  } else layer.addLand(row, 0, row.solid);
   layer.addLand(row, row.solid, row.end);
 }
 
@@ -168,10 +179,11 @@ export function addStanding(view: TerrainView, layer: LandLayer, gy: number) {
   const last = row.shadows.length - 1;
   const a = Math.min(last, Math.max(0, Math.floor(view.camX - clip) - row.from));
   const b = Math.min(last, Math.max(0, Math.ceil(view.camX + clip) + 1 - row.from));
-  layer.addLand(row, 0, row.solids[0]);
+  const thin = ahead > SEEN_TILES[0];
+  layer.addLand(row, 0, row.solids[0], thin);
   layer.addLand(row, row.shadows[a], row.shadows[b]);
   if (ahead <= NEAR_TILES && !row.rock) return;
-  layer.addLand(row, row.solids[a], row.solids[b]);
+  layer.addLand(row, row.solids[a], row.solids[b], thin);
   layer.addLand(row, row.others[a], row.others[b]);
 }
 
@@ -183,6 +195,39 @@ function standRow(view: TerrainView, gy: number, size: number): Stand {
     goOn(Infinity);
   }
   return stands.get(key)!;
+}
+
+// Builds the rows `first` to `last` of a land that will come into view at once, while
+// another one is still being drawn (battle/arenaLand.ts). It has an ink of its own, so
+// that neither disturbs the other, and `beginLand` finds what there is of it.
+export function* rowsAhead(view: TerrainView, first: number, last: number): Build<void> {
+  const { plan, playerColor, camY } = view;
+  const objects = `${view.world},${playerColor}`;
+  if (objects !== recordedFor) {
+    // The objects of the land in view are made anew after this, so that one goes first.
+    if (on?.active) return;
+    recordings.clear();
+    recordedFor = objects;
+  }
+  const own = new LandWriter();
+  const land: Built = { plan, playerColor, grounds: new Map(), stands: new Map() };
+  lands.splice(1, 1, land);
+  function* make<T extends Piece>(build: Build<T>): Build<T> {
+    for (;;) {
+      const usual = ink;
+      ink = own;
+      relief = reliefInView()!;
+      const step = build.next();
+      ink = usual;
+      if (step.done) return step.value;
+      yield;
+    }
+  }
+  for (let gy = first; gy <= last; gy++) {
+    const size = sizeAt(camY - gy);
+    land.grounds.set(gy, yield* make(buildGround(view, gy)));
+    land.stands.set(gy * 8 + size, yield* make(buildStand(view, gy, size)));
+  }
 }
 
 // Builds a little of the rows that will be wanted next, so that a step of
@@ -246,14 +291,27 @@ let relief: Relief;
 const heightAt = (x: number, y: number) => sample(relief.height, relief, x, y);
 const corner = (x: number, y: number) => (Math.min(relief.h - 1, Math.max(0, y - 0.5 - relief.y0)) * relief.w + Math.min(relief.w - 1, Math.max(0, x - 0.5 - relief.x0))) | 0;
 
-const solid = (color: number) => (color | 0xff000000) >>> 0;
-const clear = (color: number, alpha: number) => ((color & 0xffffff) | (Math.round(alpha * 255) << 24)) >>> 0;
-function lit(color: number, light: number): number {
+export const solid = (color: number) => (color | 0xff000000) >>> 0;
+// Never solid, so that it can go into the air.
+const clear = (color: number, alpha: number) => ((color & 0xffffff) | (Math.min(254, Math.round(alpha * 255)) << 24)) >>> 0;
+export function lit(color: number, light: number): number {
   const part = (at: number) => Math.min(255, Math.round(((color >> at) & 255) * light));
   return (0xff000000 | (part(16) << 16) | (part(8) << 8) | part(0)) >>> 0;
 }
 
-function* buildGround(view: TerrainView, gy: number): Build<Piece> {
+// The colour of the land beside the road at a height, before its light.
+export function risenOn(view: TerrainView, gy: number, { high: own, highAt }: Relief): (color: number, height: number) => number {
+  const border = borderAt(view, gy);
+  const other = border && highGroundOf(border.biome.wallTheme);
+  const high = border && (own !== null || other !== null) ? blend(own ?? view.biome.ground, other ?? border.biome.ground, border.share) : own;
+  return (color, height) => (high !== null && height > 0 ? blend(color, high, Math.min(1, height / highAt)) : color);
+}
+
+// How many rows deep one sees in under the road: a bank of 0.6 tiles, 28 tiles ahead,
+// hides 4.5 tiles of the ground behind it.
+const UNDER_ROAD = 5;
+
+function* buildGround(view: TerrainView, gy: number): Build<Ground> {
   forgetRowColors();
   const { plan } = view;
   const { wallTheme } = view.biome;
@@ -266,11 +324,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
   const reach = Math.ceil(laneClipAt(DRAW_DISTANCE_TILES));
   const isRoad = (tile: TerrainTile) => tile.kind === 'path' && (!beyond || roadRunsOn);
   const border = borderAt(view, gy);
-  const own = relief.high;
-  const other = border && highGroundOf(border.biome.wallTheme);
-  const high = border && (own !== null || other !== null) ? blend(own ?? view.biome.ground, other ?? border.biome.ground, border.share) : own;
-  // The colour of the land beside the road at a height, before its light.
-  const risen = (color: number, height: number) => (high !== null && height > 0 ? blend(color, high, Math.min(1, height / relief.highAt)) : color);
+  const risen = risenOn(view, gy, relief);
   const land = (x: number, y: number, color: number) => {
     const h = heightAt(x, y);
     ink.vertex(x, y, h - drop, lit(risen(color, h), sample(relief.light, relief, x, y)), Look.Ground);
@@ -298,12 +352,14 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
   // How much of `near` a point of the row has.
   const share = (y: number) => Math.min(1, Math.max(0, y - gy + 0.5));
 
-  // Past the corner of a bank one looks a little way in under the road. What is
-  // there lies under the land of the rows round it.
+  // Past the corner of a bank one looks some way in under the road, which at the far
+  // edge of the grid is under the road that runs on. What is there lies under the
+  // land of the rows round it.
   const foot = BANKS[wallTheme]?.foot;
-  if (foot !== undefined && wallTheme !== 'canyon' && gy >= plan.farEdgeRow - 1) {
+  if (foot !== undefined && wallTheme !== 'canyon' && gy >= plan.farEdgeRow - UNDER_ROAD) {
     ink.order = orderAt(gy - 3, Layer.Land);
-    const edge = (x: number) => [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => plan.contours[gy + dy]?.[x + dx]));
+    const traces = Math.max(gy, plan.farEdgeRow);
+    const edge = (x: number) => [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => plan.contours[traces + dy]?.[x + dx]));
     for (let x = 0; x < cols; x++) {
       if (!isRoad(row[x]) || !edge(x)) continue;
       const at = (dx: number, dy: number) => ink.vertex(x + dx, gy + dy, heightAt(x + dx, gy + dy) - drop, solid(foot), Look.Ground);
@@ -314,6 +370,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
   // The nearest of the rows past the grid lies a little under the far edge
   // row, whose traced corners can draw back from the line between them.
   const past = gy === plan.farEdgeRow - 1 ? MAX_OFFSET : 0;
+  const liquid: [number, number] = [0, 0];
   if (!isOpen(view, gy)) {
     if (!beyond) tucks(view, plan, gy + 1, land);
     if (gy === plan.farEdgeRow) tucks(view, plan, gy, land);
@@ -338,11 +395,13 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
     }
     squares(cols, cols + reach, ...colors(east, east.marginTint), false, past);
     yield;
-    for (const liquid of liquidsAt(view, gy)) {
-      eachPool(view, liquid, gy, -reach, cols + reach, (pts, color, air) => {
-        for (let i = 2; i < pts.length; i++) for (const p of [pts[0], pts[i - 1], pts[i]]) ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, solid(color), Look.Object, air);
+    liquid[0] = ink.solids;
+    for (const of of liquidsAt(view, gy)) {
+      eachPool(view, of, gy, -reach, cols + reach, (pts, color, air) => {
+        for (let i = 2; i < pts.length; i++) for (const p of [pts[0], pts[i - 1], pts[i]]) ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, solid(color), Look.Mark, air);
       });
     }
+    liquid[1] = ink.solids;
     borders((beyond ? (roadRunsOn ? plan.borders?.besideRoad : plan.borders?.pastRoad) : plan.borders?.rows[gy]) ?? [], rowGround(view, row[0].biome, gy).path, beyond ? gy : 0, drop, 1 - (border?.share ?? 0));
     marks(plan, gy, false, drop);
     ends(view, gy, reach, row, land);
@@ -378,7 +437,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Piece> {
   }
   marks(plan, gy, true, 0);
   ink.road = false;
-  return ink.take(gy);
+  return { ...ink.take(gy), liquid };
 }
 
 function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
@@ -422,7 +481,7 @@ function ends(view: TerrainView, gy: number, reach: number, row: TerrainTile[], 
       for (const [px, py] of [[x, y0], [x, y1], [x + 0.5, y2], [x, y0], [x + 0.5, y2], [x + 0.5, y3]]) tint(px, py);
     };
     strip(y, a, b, y, (px, py) => land(px, py, color));
-    if (shore) strip(a, a + 0.12, b + 0.12, b, (px, py) => ink.vertex(px, py, heightAt(px, py) - dropOf(view.biome.wallTheme), clear(FOAM, 0.7 * seaShare(plan, gy)), Look.Object));
+    if (shore) strip(a, a + 0.12, b + 0.12, b, (px, py) => ink.vertex(px, py, heightAt(px, py) - dropOf(view.biome.wallTheme), clear(FOAM, 0.7 * seaShare(plan, gy)), Look.Mark));
   }
 }
 
@@ -497,7 +556,7 @@ function borders(list: PhaseBorder[], color: number, shift: number, drop: number
         const y = a.y + (b.y - a.y) * t + shift;
         return [across ? x : x + s * half, across ? y + s * half * 1.3 : y, heightAt(x, y) - drop];
       };
-      for (let i = 0; i < steps; i++) for (const v of [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, -1), at(i + 1, 1), at(i, 1)]) ink.vertex(...v, clear(color, alpha * strength), Look.Object);
+      for (let i = 0; i < steps; i++) for (const v of [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, -1), at(i + 1, 1), at(i, 1)]) ink.vertex(...v, clear(color, alpha * strength), Look.Mark);
     }
   }
 }
@@ -512,7 +571,7 @@ function marks(plan: TerrainPlan, gy: number, onRoad: boolean, drop: number) {
     const [nx, ny] = [(-(b.y - a.y) / long) * half, ((b.x - a.x) / long) * half];
     const at = (p: ContourPoint, side: number): [number, number, number] => [p.x + side * nx, p.y + side * ny, heightAt(p.x, p.y) - drop];
     for (const v of [at(a, -1), at(b, -1), at(b, 1), at(a, -1), at(b, 1), at(a, 1)]) {
-      if (onRoad) ink.vertex(...v, clear(color, alpha), Look.Object, MARK_AIR);
+      if (onRoad) ink.vertex(...v, clear(color, alpha), Look.Mark, MARK_AIR);
       else ink.vertex(...v, clear(color, alpha), Look.Line);
     }
   }

@@ -52,6 +52,7 @@ const built = isMainThread && await esbuild.build({
       "export { isSeaTint } from './src/world/generators/world6';",
       "export { GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } from './src/ultraquantum/portalLand';",
       "export { freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } from './src/ultraquantum/labMap';",
+      "export { END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } from './src/world/worldsEnd';",
       "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
     ].join('\n'),
     resolveDir: gameDir,
@@ -65,7 +66,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } =
+const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -488,6 +489,7 @@ function roadBackFault(walkable, gridH, world, start) {
 
 let failures = 0;
 let totalLands = 0;
+let totalEnds = 0;
 let totalMaps = 0;
 
 function checkWorld(size, world, playerType) {
@@ -637,6 +639,7 @@ if (!isMainThread) {
   }
   checkPortalLands();
   checkLastLab();
+  checkWorldsEnd();
   report();
 }
 
@@ -667,9 +670,10 @@ function checkPortalLands() {
   }
 }
 
-// The land of the last Lab, whose map is always the same: closed all around, and with
-// all of the ten standing and the crystals wherever they fall, each of the ten and the
-// ring are reached on foot.
+// The land of the last Lab, whose map is always the same: closed all around, the same on
+// both sides of its axis, and a fork, whose eleven corridors run side by side from one hall,
+// with the ring at the end of the middle one. With all of the ten standing and the crystals
+// wherever they fall, each of the ten and the ring are reached on foot.
 function checkLastLab() {
   const map = labMap();
   const { walkable, start, gate, guardians } = map;
@@ -682,6 +686,28 @@ function checkLastLab() {
   const ten = Object.entries(guardians);
   if (ten.length !== 10) fault(`${ten.length} guardians stand in it`);
   for (const [world, g] of ten) if (!walkable[g.y][g.x]) fault(`the guardian of world ${world} does not stand on the floor`);
+  const axis = start.x;
+  if (gate.x !== axis) fault('the ring does not stand on the axis');
+  for (let y = gate.y; y <= start.y; y++) if (!walkable[y][axis]) fault(`the middle corridor is not straight at row ${y}`);
+  if (walkable.some((row) => row.some((open, x) => open !== !!row[2 * axis - x]))) fault('its two sides are not alike');
+  // From left to right: Worlds 1 to 5, the ring, and Worlds 6 to 10.
+  const order = [...ten].sort(([, a], [, b]) => a.x - b.x);
+  if (order.map(([world]) => world).join() !== '1,2,3,4,5,6,7,8,9,10' || order[4][1].x >= axis || order[5][1].x <= axis) fault('the ten do not stand in the order of their worlds');
+  for (const half of [order.slice(0, 5), order.slice(5)]) {
+    const steps = half.slice(1).map(([, g], i) => g.x - half[i][1].x);
+    if (steps.some((n) => n !== steps[0])) fault('the corridors are not at equal distances');
+  }
+  // A corridor goes straight south from the one who stands in it, closed on both sides, until
+  // it opens to the hall.
+  const mouth = ([, { x, y }]) => {
+    const wide = (row) => walkable[row]?.[x] && walkable[row][x - 2] !== true && walkable[row][x + 2] !== true;
+    let row = y;
+    while (wide(row)) row++;
+    return walkable[row]?.[x] ? row : -1;
+  };
+  const mouths = ten.map(mouth);
+  if (new Set(mouths).size !== 1 || new Set(ten.map(([, g]) => g.y)).size !== 1 || mouths[0] - ten[0][1].y < 6) fault('the corridors are not parallel and of one length');
+  else for (let x = order[0][1].x; x <= order[9][1].x; x++) if (!walkable[mouths[0]][x]) fault(`the hall is not open at lane ${x}`);
   for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
     const spots = freeTiles(map).map((spot) => ({ spot, at: Math.random() })).sort((a, b) => a.at - b.at).map(({ spot }) => spot);
     const wilds = placeWilds(map, spots);
@@ -695,6 +721,55 @@ function checkLastLab() {
   }
 }
 
+// The open place at the end of World 10 (world/worldsEnd.ts), at every size: shut it leaves
+// the generated world as it is with no way past the pass. Open it is reached through the pass,
+// all of it, with two ways round the map, each two tiles wide at least, and the land ends
+// behind it on every side. With the road it leads on to the second row, three tiles wide, and the first one stays shut.
+function checkWorldsEnd() {
+  for (const { label, scale, gridW, gridH, start } of SIZES) {
+    for (const type of WORLD10_TYPES) {
+      const made = generateWorldMap(gridW, gridH, start, 10, scale, type);
+      const { walkable, goal } = withEnd(made);
+      const fault = (what) => {
+        failures++;
+        console.error(`FAIL the end of World 10 (${label}, ${type}): ${what}`);
+      };
+      const text = (rows) => rows.map((row) => row.map(Number).join('')).join('\n');
+      const end = endOf(gridW, goal);
+      if (walkable.length !== gridH + END_ROWS || text(walkable.slice(END_ROWS)) !== text(made.walkable)) fault('the world itself is another one');
+      if (openEnd(walkable, goal, 'shut') !== walkable || walkable.slice(0, goal.y).flat().some(Boolean)) fault('there is a way past the pass while it is shut');
+      for (const state of ['open', 'road']) {
+        const land = openEnd(walkable, goal, state);
+        if (openEnd(land, goal, state) !== land || text(openEnd(land, goal, 'shut')) !== text(walkable)) fault(`${state}: it does not open and shut as one`);
+        if (text(land.slice(goal.y)) !== text(walkable.slice(goal.y))) fault(`${state}: the world itself is another one`);
+        const place = land.map((row, y) => row.map((open) => open && y <= goal.y));
+        const steps = stepsFrom(place, goal, { x: -1, y: -1 });
+        const tiles = place.flatMap((row, y) => row.flatMap((open, x) => (open ? [{ x, y }] : [])));
+        if (tiles.some(({ x, y }) => steps[y][x] < 0)) fault(`${state}: a part of it cannot be reached`);
+        if (tiles.some(({ x }) => x === 0 || x === gridW - 1)) fault(`${state}: it runs into the side of the world`);
+        if (tiles.some(({ x, y }) => inPool(end, x, y))) fault(`${state}: the map is walked on`);
+        // The nodes round the place stand beside all ground, each with room of its own.
+        const nodes = Object.entries(nodeAngles(end, (x, y) => !!land[y]?.[x])).map(([world, angle]) => ({ world, at: around(end, angle, NODE_OUTSIDE) }));
+        for (const { world, at: [x, y] } of nodes) {
+          if (land[Math.round(y)]?.[Math.round(x)]) fault(`${state}: the node of World ${world} stands on the ground that is walked on`);
+          if (nodes.some((other) => other.world !== world && Math.hypot(other.at[0] - x, other.at[1] - y) < 2)) fault(`${state}: the node of World ${world} touches another one`);
+        }
+        const beside = tiles.filter(({ x, y }) => atMap(end, x, y));
+        for (const side of [-1, 1]) if (!beside.some(({ x }) => Math.sign(x - end.x) === side) || !beside.some(({ y }) => Math.sign(y - end.y) === side)) fault(`${state}: the map is not reached from every side`);
+        const narrow = narrowTile(place.slice(0, goal.y), gridW, goal.y);
+        if (narrow) fault(`${state}: the ground is one tile wide at ${narrow}`);
+        const north = { x: end.x, y: end.y - end.half.y };
+        const cuts = cutTiles(place, gridW, place.length, { x: goal.x, y: goal.y - 1 }, north);
+        if ([...cuts].length) fault(`${state}: there is one way round the map only`);
+        const past = tiles.filter(({ y }) => y <= edgeOf(end));
+        if (state === 'open' && past.length) fault('open: the land does not end behind it');
+        if (state === 'road' && (past.some(({ y }) => y < 1) || [1, 2, 3].some((y) => past.filter((t) => t.y === y).length !== 3))) fault('road: it does not lead to the end of the land');
+      }
+      totalEnds++;
+    }
+  }
+}
+
 function report() {
 
 console.log(
@@ -704,6 +779,6 @@ if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
   process.exit(1);
 }
-console.log(`Checked ${totalLands} lands behind the portals of the ten worlds, and the land of the last Lab.`);
+console.log(`Checked ${totalLands} lands behind the portals of the ten worlds, the land of the last Lab, and the open place at the end of ${totalEnds} Worlds 10.`);
 console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds.');
 }

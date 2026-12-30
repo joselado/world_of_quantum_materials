@@ -81,8 +81,9 @@ import {
 // of its own to preview, so it doesn't get a list+detail treatment.
 // The second step offers two kinds of row. A *learn* row is a move of the
 // host's own moveset the player has not learned yet. The one *dope* row
-// (hostDoping below) brings the impurity in without a new move, always free:
-// an impurity opens every channel of its type, so a host can be worth having
+// (hostDoping below) brings the impurity in without a new move, for free,
+// where it opens a channel the player lacks or the host is paid for already.
+// An impurity opens every channel of its type, so a host can be worth having
 // for moves the player already knows, and an impurity taken out with Remove
 // can be put back. Superposition Mode grants every move id from the start, so
 // there the dope row is the whole step.

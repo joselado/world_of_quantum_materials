@@ -31,7 +31,7 @@ const CX = CANVAS_W / 2;
 export const RING = { x: CX, y: 216, r: 84, w: 17 };
 // Where the magnet begins, which the room's name and its line stay above.
 export const LAB_CLEAR_BOTTOM = RING.y - RING.r - RING.w;
-export const STAGE = { x: CX, y: 306, rx: 78, ry: 15 };
+const STAGE = { x: CX, y: 306, rx: 78, ry: 15 };
 const RACKS = [190, CANVAS_W - 190 - 66];
 export const RACK = { y: 158, w: 66, h: 142 };
 export const SCREEN = { dx: 7, dy: 10, w: 52, h: 42 };
@@ -69,11 +69,9 @@ function lightOf(color: number): number {
 export class LabRoom {
   private readonly light: Phaser.GameObjects.Image;
 
-  // `trace` is what the left screen shows, for the other Lab of the Ultraquantum
-  // edition (src/ultraquantum/lastLab.ts).
-  constructor(scene: Phaser.Scene, color: number, trace: (u: number) => number = ringing) {
+  constructor(scene: Phaser.Scene, color: number) {
     addPainting(scene, 'lab-room', CANVAS_W, CANVAS_H, paintStructure, { onGpu: true });
-    this.light = addPainting(scene, 'lab-light', CANVAS_W, CANVAS_H, (ctx) => paintLight(ctx, [trace, lineScan]), { onGpu: true }).setBlendMode(Phaser.BlendModes.ADD);
+    this.light = addPainting(scene, 'lab-light', CANVAS_W, CANVAS_H, (ctx) => paintLight(ctx, [ringing, lineScan]), { onGpu: true }).setBlendMode(Phaser.BlendModes.ADD);
     // The light breathes, slowly enough to be felt and not watched.
     scene.tweens.add({ targets: this.light, alpha: { from: 1, to: 0.84 }, duration: 3400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.relight(color);

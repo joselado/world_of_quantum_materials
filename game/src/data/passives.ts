@@ -55,7 +55,7 @@ export const PASSIVE_OWNER_LABELS: Record<PassiveOwner, string> = {
 // rather than a world-9 shopping trip. A one-slot passive costs about what a
 // first slot does (a 200-225 band, `cost` below), so learning a lesson and
 // making room for it are purchases of the same size. A passive that takes
-// all three slots is priced at ten times that band (2500-2750), since each
+// all three slots is priced at more than ten times that band (2500-2750), since each
 // one is a whole loadout by itself.
 export const PASSIVE_MAX_SLOTS = 3;
 export const PASSIVE_SLOT_COSTS: readonly number[] = [200, 800, 3200];
@@ -97,7 +97,7 @@ export const PASSIVES: Record<string, Passive> = {
     id: 'fractionalGuard',
     name: 'Diffraction Shadow',
     owner: 'franklin',
-    description: 'A defect-riddled lattice scatters and attenuates an incoming blow, the way porous carbon attenuates an X-ray beam.',
+    description: 'A lattice full of defects weakens an incoming blow, the way porous carbon attenuates an X-ray beam. Every hit you take is softened by 15%.',
     cost: 200,
     slots: 1,
   },
@@ -105,7 +105,7 @@ export const PASSIVES: Record<string, Passive> = {
     id: 'anyonEcho',
     name: 'Satellite Reflection',
     owner: 'franklin',
-    description: 'Coherent hits come twice as often, and each one throws off a secondary diffraction peak, a bonus follow-up damage tick.',
+    description: 'Critical hits come twice as often. Each one throws off a secondary diffraction peak, which strikes again with 30% of its damage.',
     cost: 225,
     slots: 1,
   },
@@ -113,7 +113,7 @@ export const PASSIVES: Record<string, Passive> = {
     id: 'edgeCurrent',
     name: 'Amorphous Halo',
     owner: 'franklin',
-    description: 'A diffuse, defect-broadened halo softens the quasiparticle-mismatch double damage to a smaller multiplier.',
+    description: 'A diffuse halo, broadened by defects, blurs what comes in. A hit that you have no natural defense against deals 1.5x and not 2x.',
     cost: 225,
     slots: 1,
   },
@@ -197,7 +197,7 @@ export function builtInPassiveIds(material: Pick<Material, 'name'>): string[] {
 
 // Display name for any passive id, Franklin's or built-in -- undefined for
 // a stale id left in an old save by a since-renamed passive, which callers
-// (BattleScene's pill, the Lab's Abilities panel) simply skip.
+// (the Lab's Abilities panel) simply skip.
 export function passiveName(id: string): string | undefined {
   return PASSIVES[id]?.name ?? BUILT_IN_PASSIVES[id]?.name;
 }
@@ -233,8 +233,7 @@ export function passiveSlotCount(registry: RegistryLike, owner: PassiveOwner): n
 }
 
 // How many slots a set of passive ids takes up together. A stale id from an
-// old save (no PASSIVES entry) weighs nothing, the same way BattleScene's
-// pill simply doesn't name it.
+// old save (no PASSIVES entry) weighs nothing.
 export function passiveSlotsUsed(ids: string[]): number {
   return ids.reduce((n, id) => n + (PASSIVES[id]?.slots ?? 0), 0);
 }

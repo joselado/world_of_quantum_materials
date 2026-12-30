@@ -27,8 +27,8 @@ import type { TerrainPlan, TerrainView } from '../types';
 // nearer the player comes, and inside the disc the player's own crystal shows
 // back, inverted and faint (OverworldScene places it, masked to the disc) --
 // the hole absorbs the player and becomes them at once, which is what a
-// trained model is. When The Adapted falls the horizon is gone, and what lies
-// past the edge is the map of everything it consumed (sky.ts's overlook).
+// trained model is. When The Adapted falls the horizon is gone, and the way
+// leads to the map of everything it consumed (scenes/overworld/worldsEnd.ts).
 //
 // The network is one connected object rather than a tile texture, so the
 // terrain draws it in its own pass (drawGroundNetwork) from a graph built
@@ -370,10 +370,10 @@ function quantGlow(glow: number): number {
 }
 
 // Where the event horizon hangs this frame, or null once The Adapted has
-// fallen and the world ends at its cliff instead. A battle has none: it belongs
+// fallen and the pass leads to the map of the worlds instead. A battle has none: it belongs
 // to the walk up to the pass, and half of it would lie behind the plates.
 export function eventHorizonAt(view: TerrainView): EventHorizon | null {
-  if (view.overlook || view.arena || view.plan.closed || view.gate?.intoLight) return null;
+  if (view.overlook || view.arena || view.plan.closed || view.gate?.open) return null;
   const rows = view.camY - view.plan.farEdgeRow;
   if (rows >= HOLE_REVEAL_ROWS) return null;
   const graph = graphFor(view);

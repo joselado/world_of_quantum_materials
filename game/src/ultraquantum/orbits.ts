@@ -47,11 +47,12 @@ interface Guardian {
 }
 
 // Has the figures of the ten painted before they come, a layer in a frame.
-export function paintOrbitsAhead(scene: Phaser.Scene, ring: boolean) {
+export const paintOrbitsAhead = (scene: Phaser.Scene, ring: boolean) => paintTenAhead(scene, ring ? RING.size : SIZE);
+export function paintTenAhead(scene: Phaser.Scene, size: number) {
   const waiting = [...TEN];
   paintFiguresAhead(scene, () => {
     const world = waiting.shift();
-    return world ? (on) => guardianFigure(on, guardianOf(world).avatar, ring ? RING.size : SIZE) : undefined;
+    return world ? (on) => guardianFigure(on, guardianOf(world).avatar, size) : undefined;
   });
 }
 

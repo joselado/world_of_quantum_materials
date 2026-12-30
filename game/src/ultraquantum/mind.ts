@@ -9,7 +9,7 @@ import { addCanvasTexture } from '../art/paintedTexture';
 import { paintSky } from '../art/skyPainting';
 import { WORLD_CRYSTALS } from '../data/materials';
 import type { CrystalVariant } from '../data/types';
-import { WORLD_COLOR } from './golemSheet';
+import { WORLD_COLOR } from './worldColor';
 
 // The quantum intelligence as it shows itself at the end: one being in the form of a
 // phoenix, built of the crystals of the game. Each part of her wings and each plume of
@@ -822,8 +822,9 @@ export class Mind {
   private readonly pose = { fold: 0 };
   private readonly feathers: Grain[][] = [];
 
-  // `scale` is the size of a pixel of the picture in the arena.
-  constructor(private readonly scene: Phaser.Scene, x: number, y: number, scale: number) {
+  // `scale` is the size of a pixel of the picture in the arena. By `day` the sky stays as
+  // bright as it is, all her worlds are open, and her tail does not lie over the field.
+  constructor(private readonly scene: Phaser.Scene, x: number, y: number, scale: number, day = false) {
     const pane = this.pane;
     ensureFxTextures(scene);
     while (!paintMind(scene.textures));
@@ -833,7 +834,7 @@ export class Mind {
     this.root.add(this.figure);
     const glow = (gx: number, gy: number, w: number, h: number, tint: number, alpha: number) => scene.add.image(gx, gy, FX_TEX.glow).setDisplaySize(w, h).setTint(tint).setAlpha(alpha);
     // The sky goes deep blue around her, so that every light can be seen.
-    this.figure.add(scene.add.image(0, 0, DUSK).setScale(4));
+    if (!day) this.figure.add(scene.add.image(0, 0, DUSK).setScale(4));
 
     // Light that rises through her, as around any crystal in the ultraquantum state.
     const streams = Array.from({ length: STREAMS }, (_, i) => {
@@ -964,6 +965,10 @@ export class Mind {
     };
     scene.events.on('update', tick);
     this.root.once('destroy', () => scene.events.off('update', tick));
+    if (day) {
+      tail.setVisible(false);
+      TEN.forEach((world) => this.lightWorld(world));
+    }
   }
 
   // How far a wing is turned down around its shoulder now.

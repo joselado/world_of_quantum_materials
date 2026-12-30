@@ -16,6 +16,7 @@ import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
 import { fontPx, fontScale, LIST_OPEN, TURN_BACK, TURN_ON } from '../../ui/text';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
+import { isHandheldDevice } from '../../data/settings';
 import { inPressGrace } from '../../ui/pressGrace';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { makePrimary } from '../../ui/plates';
@@ -287,6 +288,36 @@ export interface RenderListColumnResult {
   setSelectedId: (id: string | null) => void;
 }
 
+// The height of one row of a list with the gap under it, at the player's text size.
+export function listRowHeight(scene: Phaser.Scene): { rowH: number; slack: number } {
+  const sample = scene.add.text(-1000, -1000, 'Sample', { fontSize: fontPx(scene, 12), padding: { x: 8, y: 4 } });
+  const rowH = fingerHeight(sample.height) + 4;
+  const slack = rowH - 4 - sample.height;
+  sample.destroy();
+  return { rowH, slack };
+}
+
+// One row, as tall as a row of a list: back, where one is, and on. The two arrows
+// are plates as wide as `width` spares them, since their signs are small.
+export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.Container, x: number, y: number, width: number, page: number, pages: number, onPage: (page: number) => void) {
+  const { rowH } = listRowHeight(scene);
+  const turnW = Math.round(width * 0.31);
+  const turn = (sign: string, cx: number, to: number) => {
+    const btn = addColumnButton(scene, container, cx, y, sign, () => {
+      if (to >= 0 && to < pages) onPage(to);
+    });
+    const above = 4 + Math.round((rowH - 4 - btn.height) / 2);
+    btn.setPadding(8, above, 8, 0).setFixedSize(turnW, rowH - 4);
+    (btn.input!.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, turnW, rowH - 4);
+    if (to < 0 || to >= pages) btn.setAlpha(0.35);
+  };
+  turn(TURN_BACK, x + turnW / 2, page - 1);
+  turn(TURN_ON, x + width - turnW / 2, page + 1);
+  container.add(
+    scene.add.text(x + width / 2, y + (rowH - 4) / 2, `${page + 1}/${pages}`, { fontSize: fontPx(scene, 10), color: REFERENCE_BLUE_GREY_HEX }).setOrigin(0.5, 0.5)
+  );
+}
+
 // Renders the left "candidate name" column: as many rows as fit above the
 // panel's own trailing content (reserving two rows' worth of tail for it,
 // plus two more for this function's own Prev/Next/Page-N/M row, whether or
@@ -319,11 +350,8 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     signFor,
   } = params;
 
-  const sampleRow = scene.add.text(-1000, -1000, 'Sample', { fontSize: fontPx(scene, 12), padding: { x: 8, y: 4 } });
-  const rowH = fingerHeight(sampleRow.height) + 4;
-  // What the row is higher than its label asks for, half of it on each side.
-  const slack = rowH - 4 - sampleRow.height;
-  sampleRow.destroy();
+  // `slack` is what the row is higher than its label asks for, half of it on each side.
+  const { rowH, slack } = listRowHeight(scene);
   // What the escape button beneath the rows actually occupies: one button row
   // plus the gap every caller leaves above it. Reserving two full rows for it
   // costs a visible row of candidates at the largest text-size preset, which
@@ -408,24 +436,9 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     rowY += rowH;
   }
   if (totalPages > 1) {
-    // One row: back, where one is, and on. The two arrows are plates as wide
-    // as the column spares them, since their signs are small.
-    const turnW = Math.round(width * 0.31);
-    const turn = (sign: string, cx: number, to: number) => {
-      const btn = addColumnButton(scene, container, cx, rowY, sign, () => {
-        if (to >= 0 && to < totalPages) onPageChange(to);
-      });
-      const above = 4 + Math.round((rowH - 4 - btn.height) / 2);
-      btn.setPadding(8, above, 8, 0).setFixedSize(turnW, rowH - 4);
-      (btn.input!.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, turnW, rowH - 4);
-      if (to < 0 || to >= totalPages) btn.setAlpha(0.35);
-    };
-    turn(TURN_BACK, x + turnW / 2, clampedPage - 1);
-    turn(TURN_ON, x + width - turnW / 2, clampedPage + 1);
-    const pageLabel = scene.add
-      .text(x + width / 2, rowY + (rowH - 4) / 2, `${clampedPage + 1}/${totalPages}`, { fontSize: fontPx(scene, 10), color: REFERENCE_BLUE_GREY_HEX })
-      .setOrigin(0.5, 0.5);
-    container.add(pageLabel);
+    // Under a full page on every page, so that the arrows stay under the finger.
+    rowY = columnsTop + fitPerPage * rowH;
+    addPageTurns(scene, container, x, rowY, width, clampedPage, totalPages, onPageChange);
     rowY += rowH;
   }
   const setSelectedId = (id: string | null) => {
@@ -497,7 +510,7 @@ export function renderTreeHeading(
       onOpen();
     });
   container.add(row);
-  return y + row.height + 2;
+  return y + row.height + (isHandheldDevice() ? 0 : 2);
 }
 
 // Measured off a throwaway row rather than assumed, the same way
@@ -505,7 +518,7 @@ export function renderTreeHeading(
 // heading tracks the text-size preset.
 export function treeHeadingHeight(scene: GuardianPanelHost): number {
   const sample = scene.add.text(-1000, -1000, `${TURN_ON} SAMPLE`, { fontSize: fontPx(scene, 12), fontStyle: 'bold', padding: { x: 8, y: 4 } });
-  const h = fingerHeight(sample.height) + 6;
+  const h = fingerHeight(sample.height) + (isHandheldDevice() ? 4 : 6);
   sample.destroy();
   return h;
 }
@@ -529,7 +542,10 @@ export function renderListColumnFooter(
     },
     columns.leftColW
   );
-  return y + btn.height;
+  // At the largest text under a finger three headings fill the column, and the gap over
+  // the button gives way before the frame of the panel leaves the screen.
+  btn.y = y - Phaser.Math.Clamp(y + btn.height - (CANVAS_H - 20), 0, 8);
+  return btn.y + btn.height;
 }
 
 // Draws the vertical divider between the two columns, spanning from just
@@ -585,7 +601,7 @@ export function renderDetailCrystalHeader(
     dopant: opts?.dopant,
   });
   const crystalBlockH = opts?.stageH ?? DETAIL_STAGE_H;
-  crystal.setPosition(centerX, y + crystalBlockH / 2);
+  crystal.setPosition(centerX, y + crystalBlockH / 2).setScale(Math.min(1, crystalBlockH / (2 * DETAIL_CRYSTAL_SIZE)));
   container.add(crystal);
   let ny = y + crystalBlockH;
 
@@ -719,6 +735,8 @@ export interface StatusAndConfirmParams {
 // A status that opens with a price: the icon says what the number is of.
 // Alone, it is a price tag and takes no full stop.
 const PRICE = /^Costs (\d+) qumatessence(\.$)?/;
+// In every language: a price has two digits at least, a count of slots or an epoch one.
+const NAMES_PRICE = /\d\d/;
 
 // The cost/status line plus its confirm button -- the tail every guardian's
 // list+detail pane ends with, below whichever detail header (crystal, move,
@@ -740,6 +758,12 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
   if (PRICE.test(status)) addQumatessenceIcon(statusText.setWordWrapWidth(colW - 24));
   container.add(statusText);
   let ny = y + statusText.height + gapAfterStatus;
+  // The answer to a press that could do nothing: the line that says why swells for a
+  // moment, and with a price the balance does too.
+  const sayWhyNot = () => {
+    const lines = NAMES_PRICE.test(status) ? [statusText, scene.tokenText] : [statusText];
+    for (const line of lines) if (!scene.tweens.isTweening(line)) scene.tweens.add({ targets: line, scale: 1.12, duration: 110, yoyo: true, repeat: 1, ease: 'Sine.easeInOut' });
+  };
 
   if (confirm) {
     // Drawn at the size every other dialogue button reads at (13px at preset
@@ -756,7 +780,9 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
     const fullPx = Math.round(13 * fontScale(scene));
     const floorPx = Math.round(13 * Math.min(fontScale(scene), CONFIRM_FLOOR_SCALE));
     const onClick = () => {
-      if (!inPressGrace()) confirm.onClick();
+      if (inPressGrace()) return;
+      confirm.onClick();
+      if (confirm.dimmed && statusText.active) sayWhyNot();
     };
     const confirmBtn = makePrimary(scene.addDialogueButtonAt(container, centerX, ny, confirm.label, onClick, colW, `${fullPx}px`));
     const overruns = () => confirmBtn.getWrappedText().length > 1 || (maxBottom !== undefined && ny + confirmBtn.height > maxBottom);

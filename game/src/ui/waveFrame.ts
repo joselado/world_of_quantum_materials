@@ -160,17 +160,32 @@ interface Region {
   ch: number;
 }
 
-// The light of one phase. The density of the wave, squared once more so that
-// the bright places are short and the nodes between them stay dark. Only the
-// strokes that reach the cell are drawn, since each of a panel's four strips
-// holds about a quarter of them.
-function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: WaveStyle, phase: 0 | 1, cell: Region) {
+// The strokes that the light of one phase is made of, four numbers for the ends of each
+// and one for how bright it is: the density of the wave, squared once more so that the
+// bright places are short and the nodes between them stay dark.
+function strokesOf(w: number, h: number, style: WaveStyle, phase: 0 | 1): Float64Array {
   const r = Math.min(style.radius, w / 2, h / 2);
   const length = 2 * (w + h - 4 * r) + 2 * Math.PI * r;
   const wave = style.big ? WAVELENGTH_BIG : WAVELENGTH_SMALL;
   const n = 2 * Math.max(2, Math.round(length / wave / 2));
   const spot = length / n;
   const steps = Math.max(12, Math.round(spot / 3));
+  const at = (s: number) => edgePoint(((s % length) + length) % length, w, h, r);
+  const strokes: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const centre = (k + phase / 2) * spot;
+    for (let i = 0; i < steps; i++) {
+      const u = -0.5 + i / steps;
+      const d = Math.cos(Math.PI * (u + 0.5 / steps)) ** 4;
+      if (d >= 0.03) strokes.push(...at(centre + u * spot), ...at(centre + (u + 1.08 / steps) * spot), d);
+    }
+  }
+  return new Float64Array(strokes);
+}
+
+// Only the strokes that reach the cell are drawn, since each of a panel's four strips
+// holds about a quarter of them.
+function paintPhase(ctx: CanvasRenderingContext2D, strokes: Float64Array, style: WaveStyle, cell: Region) {
   ctx.lineCap = 'butt';
   for (const [width, strength] of passesOf(style)) {
     ctx.lineWidth = width;
@@ -181,22 +196,14 @@ function paintPhase(ctx: CanvasRenderingContext2D, w: number, h: number, style: 
     const top = cell.y - reach;
     const bottom = cell.y + cell.ch + reach;
     ctx.strokeStyle = width < 3 ? mixCss(style.color, 0xffffff, 0.62) : css(style.color);
-    for (let k = 0; k < n; k++) {
-      const centre = (k + phase / 2) * spot;
-      for (let i = 0; i < steps; i++) {
-        const u = -0.5 + i / steps;
-        const d = Math.cos(Math.PI * (u + 0.5 / steps)) ** 4;
-        if (d < 0.03) continue;
-        const at = (v: number) => edgePoint((((centre + v * spot) % length) + length) % length, w, h, r);
-        const [x0, y0] = at(u);
-        const [x1, y1] = at(u + 1.08 / steps);
-        if (Math.max(x0, x1) < left || Math.min(x0, x1) > right || Math.max(y0, y1) < top || Math.min(y0, y1) > bottom) continue;
-        ctx.globalAlpha = strength * d;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
-      }
+    for (let i = 0; i < strokes.length; i += 5) {
+      const [x0, y0, x1, y1] = [strokes[i], strokes[i + 1], strokes[i + 2], strokes[i + 3]];
+      if (Math.max(x0, x1) < left || Math.min(x0, x1) > right || Math.max(y0, y1) < top || Math.min(y0, y1) > bottom) continue;
+      ctx.globalAlpha = strength * strokes[i + 4];
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
     }
   }
   ctx.globalAlpha = 1;
@@ -264,8 +271,12 @@ function release(textures: Phaser.Textures.TextureManager, entry: Painted) {
 function paint(textures: Phaser.Textures.TextureManager, key: string, w: number, h: number, style: WaveStyle, res: number): Painted {
   const layers: (0 | 1 | 2)[] = style.calm ? [0] : [0, 1, 2];
   const entry: Painted = { key, textures: [], pieces: [], users: 0 };
-  const draw = (ctx: CanvasRenderingContext2D, layer: 0 | 1 | 2, cell: Region) =>
-    layer === 0 ? paintBase(ctx, w, h, style) : paintPhase(ctx, w, h, style, (layer - 1) as 0 | 1, cell);
+  const strokes = layers.map((layer) => (layer === 0 ? null : strokesOf(w, h, style, (layer - 1) as 0 | 1)));
+  const draw = (ctx: CanvasRenderingContext2D, layer: 0 | 1 | 2, cell: Region) => {
+    const of = strokes[layer];
+    if (of) paintPhase(ctx, of, style, cell);
+    else paintBase(ctx, w, h, style);
+  };
 
   // Cells of one texture: each shows the region (x, y, cw, ch) of one layer,
   // with a pixel of its surroundings painted around it so that a quad's edge

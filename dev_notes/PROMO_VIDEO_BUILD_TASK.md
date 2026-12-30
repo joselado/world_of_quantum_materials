@@ -113,7 +113,7 @@ identifies itself by.
 - The final raster is the canvas at full HD; no larger render is wanted.
 - The finale shows all three stages with their titles and no line that explains
   them, each stage's panel held long enough for its title and too short for its
-  text. The cliff with the map below is left out.
+  text. The open place with the map at the end of World 10 is left out.
 - The line over the ten worlds reads "Ten worlds to uncover the Decoherence."
 - The files are served from the GitHub Pages site beside the game, since the video
   has to be watchable wherever the game can be played, and YouTube is blocked or

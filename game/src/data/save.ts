@@ -1,6 +1,6 @@
 import type { Material, MaterialType, MoveClass, Stats } from './types';
 import { PLAYER_MATERIAL, DEFAULT_STATS, MOVES, TYPE_LOOK, findMaterialByName, findFormByName, allCrystals, isHybridMaterial } from './materials';
-import { wildHpForWorld, clampEpoch, DEFAULT_EPOCH } from './balance';
+import { wildHpForWorld, clampEpoch, DEFAULT_EPOCH, MAX_EPOCH } from './balance';
 import type { Epoch } from './balance';
 import {
   DEFAULT_ENCOUNTER_DENSITY,
@@ -79,12 +79,15 @@ export interface SaveData {
   // `visitedWorlds` below are the current epoch's, and `epochProgress` holds
   // the same pair for every other epoch entered, swapped in and out by
   // data/epochs.ts's switchEpoch. `epochUnlocked` is the highest epoch ever
-  // begun -- raised one at a time from the map below World 10's cliff once
+  // begun -- raised one at a time from the map at the end of World 10 once
   // all ten rivals of the latest one have fallen -- and Bloch folds the
   // player between the epochs up to it, or between all of them in Superposition Mode.
   epoch: Epoch;
   epochUnlocked: Epoch;
   epochProgress: EpochProgressMap;
+  // The highest epoch all ten rivals of which had fallen when one of them was stood up
+  // again (data/epochs.ts's keepClearedEpoch), 0 before that.
+  clearedEpoch: number;
   discoveredMaterials: DiscoveredMaterial[];
   // Added alongside the stats/teleport/transmutation batch:
   playerStats: Stats;
@@ -305,6 +308,7 @@ export function defaultSave(superposition: boolean): SaveData {
     epoch: DEFAULT_EPOCH,
     epochUnlocked: DEFAULT_EPOCH,
     epochProgress: {},
+    clearedEpoch: 0,
     discoveredMaterials: [],
     playerStats: { ...DEFAULT_STATS },
     visitedWorlds: [],
@@ -473,6 +477,13 @@ const MIGRATIONS: SaveMigration[] = [
     }
     return raw;
   },
+  // Which epoch was cleared before a rival was stood up again is a number
+  // (`clearedEpoch`), where `lastEpochCleared` says it of the last epoch alone.
+  (raw) => {
+    if (raw.lastEpochCleared === true) raw.clearedEpoch = MAX_EPOCH;
+    delete raw.lastEpochCleared;
+    return raw;
+  },
 ];
 const CURRENT_SCHEMA_VERSION = SCHEMA_BASELINE + MIGRATIONS.length;
 
@@ -570,6 +581,7 @@ export function loadSave(superposition: boolean): SaveData {
     data.epoch = clampEpoch(data.epoch);
     data.epochUnlocked = Math.max(clampEpoch(data.epochUnlocked), data.epoch) as Epoch;
     data.ultraquantum = progressFrom(data.ultraquantum);
+    data.clearedEpoch = Math.min(MAX_EPOCH, Math.max(0, data.clearedEpoch));
     if (!data.epochProgress || typeof data.epochProgress !== 'object') data.epochProgress = {};
     if (!MUSIC_STYLE_PRESETS.some((p) => p.value === data.musicStyle)) data.musicStyle = DEFAULT_MUSIC_STYLE;
     if (!MUSIC_VOLUME_PRESETS.some((p) => p.value === data.musicVolume)) data.musicVolume = DEFAULT_VOLUME;
@@ -622,6 +634,7 @@ export function persistFromRegistry(registry: RegistryLike) {
     epoch: clampEpoch(registry.get('epoch')),
     epochUnlocked: Math.max(clampEpoch(registry.get('epochUnlocked')), clampEpoch(registry.get('epoch'))) as Epoch,
     epochProgress: (registry.get('epochProgress') as EpochProgressMap) ?? {},
+    clearedEpoch: (registry.get('clearedEpoch') as number) ?? 0,
     discoveredMaterials: (registry.get('discoveredMaterials') as DiscoveredMaterial[]) ?? [],
     playerStats: (registry.get('playerStats') as Stats) ?? { ...DEFAULT_STATS },
     visitedWorlds: (registry.get('visitedWorlds') as number[]) ?? [],

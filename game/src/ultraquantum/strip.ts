@@ -33,13 +33,21 @@ void main () {
 // Whether strips are seen at all: the Canvas renderer has no triangles.
 export const drawsStrips = (scene: Phaser.Scene) => scene.sys.renderer.type === Phaser.WEBGL;
 
+// Called by the title of the edition too: a pipeline cannot be made while the graphics
+// context is lost, but Phaser brings back one that is there.
+export function makeStripPipeline(scene: Phaser.Scene) {
+  if (!drawsStrips(scene)) return;
+  const { pipelines } = scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+  if (pipelines.has(PIPELINE)) return;
+  const config = { game: scene.game, batchSize: CORNERS / 6, fragShader: FRAGMENT };
+  pipelines.add(PIPELINE, new Phaser.Renderer.WebGL.Pipelines.RopePipeline(config as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+}
+
 export function addStrip(scene: Phaser.Scene, key: string, points: number): Phaser.GameObjects.Rope {
   const places = Array.from({ length: points }, (_, i) => ({ x: i, y: 0 }));
   const rope = scene.add.rope(0, 0, key, undefined, places as Phaser.Math.Vector2[]);
   if (drawsStrips(scene)) {
-    const { pipelines } = scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
-    const config = { game: scene.game, batchSize: CORNERS / 6, fragShader: FRAGMENT };
-    if (!pipelines.has(PIPELINE)) pipelines.add(PIPELINE, new Phaser.Renderer.WebGL.Pipelines.RopePipeline(config as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+    makeStripPipeline(scene);
     rope.setPipeline(PIPELINE);
   }
   return rope;

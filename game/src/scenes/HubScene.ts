@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { byShownName, say } from '../i18n';
-import { changeScene } from '../ui/sceneChange';
+import { byShownName, language, say, type LanguageId } from '../i18n';
+import { changeScene, isLeaving } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
@@ -11,6 +11,7 @@ import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
 import { edition } from '../data/edition';
+import { epochProgressOf, getEpoch } from '../data/epochs';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
@@ -25,13 +26,14 @@ import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { hasMath, makeFormulaButton } from '../ui/mathtext';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
-import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks } from './OverworldScene';
+import { BUILT_WORLDS, OverworldScene, applySuperpositionUnlocks, mapFitsForm } from './OverworldScene';
 import type { GuardianPanelHost, GuardianRosterEntry } from './OverworldScene';
-import { showSettingsPanel, LAB_TITLE_COLOR, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
+import { showSettingsPanel, LAB_TITLE_PAD, LAB_STATIONS } from './panels/hubStations';
 import {
   DETAIL_CRYSTAL_SIZE,
   DETAIL_STAGE_H,
   LIST_DETAIL_PANEL_W,
+  PAGE_OF_SELECTED,
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
@@ -40,6 +42,7 @@ import {
 import { makeQumatexMotif, makeDoorMotif, setDoorMotifDestination } from '../art/labMotifs';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { PanelChrome } from './panels/scrim';
+import { showTipPopup } from './panels/tipPopup';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
 import { addQumatessenceCounter } from '../ui/qumatessence';
 import { makePrimary } from '../ui/plates';
@@ -236,6 +239,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // every time the Lab is entered, the same way the guardian shops' open
   // heading does.
   settingsCategory: SettingsCategoryId = DEFAULT_SETTINGS_CATEGORY;
+  // The last panel of that station. It is open while `dialogueContainer` is the same.
+  settingsPanel?: Phaser.GameObjects.Container;
+  // The language the room was drawn in.
+  private drawnIn: LanguageId = 'en';
 
   // GuardianPanelHost implementation (see OverworldScene.ts's GuardianPanelHost
   // and CODEMAP.md's "Guardian panels") -- lets any guardian's own panel
@@ -274,8 +281,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   curieMovePreview: string | null = null;
   landauClassPreview: MoveClass | null = null;
   curieClassPreview: MoveClass | null = null;
-  landauClassPage = 0;
-  curieClassPage = 0;
+  landauClassPage = PAGE_OF_SELECTED;
+  curieClassPage = PAGE_OF_SELECTED;
   kondoMovePage = 0;
   franklinPreview: string | null = null;
   franklinPage = 0;
@@ -302,13 +309,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // -- an unchanged signature means there is nothing to rebuild.
   private stationObjects: Phaser.GameObjects.GameObject[] = [];
   private stationSignature = '';
-  // A World 10 map left in progress was laid out for the form the player was
-  // carrying at the time (world/generators/world10.ts dispatches its shape on
-  // the player's own material type), so transmuting or fusing in the Lab
-  // invalidates it. Set by applyPlayerForm and spent by whichever way out of
-  // the room the player takes (takeWorld10Reshape), which then lays out a
-  // fresh map instead of resuming that one.
-  private world10NeedsRegenerate = false;
   // The painted room, whose light takes the colour of the player's crystal and
   // is lit anew whenever that changes (applyPlayerForm).
   private room!: LabRoom;
@@ -340,6 +340,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.shopTab = 'moves';
     music.play('overworld:1');
     this.dialogueContainer = undefined;
+    this.drawnIn = language();
     // Read before the room is lit: the Lab's accent lighting is the player's
     // own crystal colour, so the room changes as the player does.
     this.playerMaterial = getPlayerMaterial(this.game.registry);
@@ -353,7 +354,11 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       .text(
         CANVAS_W / 2,
         62,
-        edition()?.labLine(this.game.registry) ?? 'A Decoherence is spreading through the quantum material worlds. Master each phase of matter to stabilize it.',
+        edition()?.labLine(this.game.registry) ??
+          // Once the last rival has fallen the ending has been told (OverworldScene's showFinalePanel).
+          (epochProgressOf(this.game.registry, getEpoch(this.game.registry)).rivalDefeated[Math.max(...BUILT_WORLDS)]
+            ? 'The Decoherence is stabilized, and what you learned stays with you. The worlds are open to walk again.'
+            : 'A Decoherence is spreading through the quantum material worlds. Master each phase of matter to stabilize it.'),
         // Wrapped narrow enough to stay clear of the guardian clusters
         // standing in the two upper corners (spawnGuardianAvatars).
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#cfd8ff', align: 'center', wordWrap: { width: 420 } }
@@ -393,24 +398,11 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     this.buildStationGrid(true);
 
-    // Reverse direction of OverworldScene's own keydown-ENTER (which sends
-    // the player *to* the Hub, always via returnToHub()'s saveMapState()) --
-    // pressing Enter while standing in the Lab sends them back *out*, to
-    // exactly the world and position they left (resumeWorld() above), not
-    // necessarily the door station's own frontier-world target -- so opening
-    // and closing the Lab from *any* world (not just the player's furthest
-    // one) always lands them back exactly where they were. Same one-panel-
-    // at-a-time guard the door station's own click handler uses. A fresh
-    // save with nothing in progress yet (no resumable `mapState`) leaves
-    // Enter a no-op here. Resuming in place is the point of this key, so it
-    // regenerates only where the door does: a World 10 map whose shape the
-    // player's new form has outdated.
+    // The same way out as the door: back to exactly the world and the tile the
+    // player left, or a first trip where there is nothing to resume. So
+    // opening and closing the Lab with Enter leaves the player where they were.
     onKeyPress(this, 'ENTER', () => {
-      if (this.dialogueContainer) return;
-      if (this.inLastLab()) return this.enterWorld();
-      const world = this.resumeWorld();
-      if (world === undefined) return;
-      changeScene(this, 'Overworld', { world, regenerate: this.takeWorld10Reshape(world) });
+      if (!this.dialogueContainer && !inPressGrace()) this.enterWorld();
     });
     installFullscreenKey(this);
 
@@ -418,6 +410,15 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     armPressGrace(SCENE_GRACE_MS);
     if (data?.settings) showSettingsPanel(this);
     else this.maybeShowLabTip();
+  }
+
+  // A chosen language arrives when its file does, whatever the player does meanwhile. The
+  // room is then drawn anew, with the Settings open again if they are, and a panel of
+  // another station is left alone until it is closed.
+  update() {
+    if (language() === this.drawnIn || isLeaving(this)) return;
+    const settings = !!this.dialogueContainer && this.dialogueContainer === this.settingsPanel;
+    if (settings || !this.dialogueContainer) this.scene.restart({ settings });
   }
 
   // Every station in the room -- Qumatex and the door (which always exist),
@@ -580,7 +581,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // takes the cluster's full width, which still lands inside the frame at both
   // corners and is what lets the longest name hold the gallery's own size at
   // every text-size preset.
-  static guardianSlot(world: number): { x: number; y: number; labelRoom: number } {
+  private static guardianSlot(world: number): { x: number; y: number; labelRoom: number } {
     const leftIndex = GUARDIAN_LEFT_CLUSTER.indexOf(world);
     const onLeft = leftIndex >= 0;
     const index = onLeft ? leftIndex : GUARDIAN_RIGHT_CLUSTER.indexOf(world);
@@ -739,7 +740,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // off this tip, and they fill in on the same schedule for a player who
     // asked not to be stopped by it.
     if (!tutorialTipsEnabled(this.game.registry)) return;
-    this.showPanel(TUTORIAL_TIPS.lab.title, tipBodyFor('lab', storyLength(this.game.registry)));
+    showTipPopup(this, TUTORIAL_TIPS.lab.title, [tipBodyFor('lab', storyLength(this.game.registry))]);
   }
 
   private rivalDefeated(): Record<number, boolean> {
@@ -816,39 +817,20 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // onward.
   private doorTarget(): { world: number; resume: boolean } {
     const resumed = this.resumeWorld();
-    if (resumed !== undefined) return { world: resumed, resume: true };
+    if (resumed !== undefined) return { world: resumed, resume: mapFitsForm(this.game.registry.get('mapState'), this.game.registry) };
     return { world: this.isSuperpositionMode() ? 1 : this.highestUnlockedWorld(), resume: false };
   }
 
   private enterWorld() {
     if (this.inLastLab()) return edition()!.openLastLab(this);
     const { world, resume } = this.doorTarget();
-    const reshape = this.takeWorld10Reshape(world);
-    changeScene(this, 'Overworld', { world, regenerate: !resume || reshape });
+    changeScene(this, 'Overworld', { world, regenerate: !resume });
   }
 
   // Whether the player came here out of the land of the last Lab of the Ultraquantum
   // edition. The door then leads back into it, and the map of the road waits.
   private inLastLab(): boolean {
     return !!edition()?.isInLastLab(this.game.registry);
-  }
-
-  // Whether this trip out has to lay out a fresh map even though there is one
-  // to resume: only World 10, and only after a transmutation/fusion in the Lab
-  // has changed the type its shape was dispatched on.
-  //
-  // Consumed rather than merely read, and consumed on the way out rather than
-  // cleared on the way in: the mark has to outlive anything that re-enters
-  // this room (the Title Screen station and back, say) and be spent by the
-  // trip that actually acts on it, or the map it describes could be resumed
-  // later still wearing the old shape. Every exit spends it -- the door, the
-  // Enter key, and Bloch's `advanceToWorld` -- and it clears for any
-  // destination, since once the player has walked out to some other world
-  // there is no World 10 map left in `mapState` for the mark to be about.
-  private takeWorld10Reshape(world: number): boolean {
-    const stale = this.world10NeedsRegenerate;
-    this.world10NeedsRegenerate = false;
-    return world === 10 && stale;
   }
 
   // Where the door currently leads, and therefore what its opening shows:
@@ -904,10 +886,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // there, not a "resume" the way the Hub door's own `enterWorld` is.
   advanceToWorld(world: number, enterFrom: 'start' | 'goal' = 'start') {
     this.closeDialogue();
-    // Already regenerating, so the reshape mark has nothing left to ask for --
-    // but it still has to be spent here, or it would outlive this trip and
-    // force a spurious regeneration of a World 10 map that is already correct.
-    this.takeWorld10Reshape(world);
     changeScene(this, 'Overworld', { world, regenerate: true, enterFrom });
   }
 
@@ -917,9 +895,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // of which scene the player opened that guardian in. Redraws the Lab's own
   // floating crystal preview in place rather than an overworld sprite. The
   // World 10 map-shape rule OverworldScene.applyPlayerForm handles by
-  // regenerating on the spot is handled here by marking the map in progress
-  // stale (`world10NeedsRegenerate`), since the room the player is standing
-  // in is the Lab and the new shape is only owed on the way out.
+  // regenerating on the spot waits here for the way out (doorTarget, OverworldScene's
+  // mapFitsForm): a form tried and changed back leaves the map as it was.
   // HP is never intrinsic to a crystal form (see
   // that function's own comment) -- capped by `wildHpForWorld` for the world
   // the door will actually take the player to (`doorTarget()`), so
@@ -930,8 +907,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // stretch of Lab time between the transmutation and the trip out.
   applyPlayerForm(material: Material) {
     this.game.registry.set('playerForm', material);
-    const { world, resume } = this.doorTarget();
-    if (world === 10 && resume) this.world10NeedsRegenerate = true;
+    const { world } = this.doorTarget();
     const worldMaxHp = wildHpForWorld(world);
     const clampedHp = Math.min((this.game.registry.get('playerHp') as number) ?? worldMaxHp, worldMaxHp);
     this.game.registry.set('playerHp', clampedHp);
@@ -1334,7 +1310,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       // the bottom of the canvas.
       const blurb = discovered
         ? materialBlurb(material)
-        : 'Not yet discovered. Find and battle this quantum material out in the field to catalogue it.';
+        : 'Not yet discovered. Find and battle this quantum material out in the field to catalog it.';
       const scale = fontScale(this);
       let blurbBase = 12;
       const blurbText = this.add
@@ -1380,59 +1356,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // height.
   private insertMaterialdexPanelBg(container: Phaser.GameObjects.Container, panelW: number, top: number, height: number) {
     const panel = addPanelFrame(this, CANVAS_W / 2, top + height / 2, panelW, height, MENU_BORDER);
-    container.addAt(panel, 0);
-  }
-
-  // The Lab's one-off welcome tip (maybeShowLabTip) is this method's only
-  // caller -- Qumatex builds its own panel (renderMaterialdexPanel) since it
-  // isn't one of scenes/panels/hubStations.ts's seven stations. Kept on the
-  // same measured-top-down-layout/shrink-to-fit pattern as those anyway, so
-  // a one-off popup doesn't look like a different panel era.
-  private showPanel(title: string, body: string) {
-    const container = this.add.container(0, 0).setDepth(100);
-    this.dialogueContainer = container;
-
-    const panelWidth = 560;
-    const top = 20;
-    let y = top;
-
-    const titleText = this.add
-      .text(CANVAS_W / 2, y, title, {
-        fontSize: fontPx(this, 15),
-        color: LAB_TITLE_COLOR,
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: panelWidth - 60 },
-      })
-      .setOrigin(0.5, 0);
-    container.add(titleText);
-    y += titleText.height + 14;
-
-    const scale = fontScale(this);
-    let bodyBase = 12;
-    const bodyText = this.add
-      .text(CANVAS_W / 2, y, body, {
-        fontSize: `${Math.round(bodyBase * scale)}px`,
-        color: '#cfd8ff',
-        align: 'center',
-        wordWrap: { width: panelWidth - 60 },
-        lineSpacing: 6,
-      })
-      .setOrigin(0.5, 0);
-    container.add(bodyText);
-    const reservedBelow = 18 + 46 + 12; // gap + close-button estimate + bottom margin
-    while (y + bodyText.height + reservedBelow > CANVAS_H - 10 && bodyBase > 9) {
-      bodyBase -= 1;
-      bodyText.setFontSize(`${Math.round(bodyBase * scale)}px`);
-    }
-    y += bodyText.height + 18;
-
-    const closeBtn = this.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => this.closeDialogue(), 260);
-    y += closeBtn.height + 12;
-
-    const panelTop = top - LAB_TITLE_PAD;
-    const panelHeight = y - panelTop;
-    const panel = addPanelFrame(this, CANVAS_W / 2, panelTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
   }
 
@@ -1483,8 +1406,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.curieMovePreview = null;
     this.landauClassPreview = null;
     this.curieClassPreview = null;
-    this.landauClassPage = 0;
-    this.curieClassPage = 0;
+    this.landauClassPage = PAGE_OF_SELECTED;
+    this.curieClassPage = PAGE_OF_SELECTED;
     this.kondoMovePage = 0;
     this.franklinPreview = null;
     this.franklinPage = 0;

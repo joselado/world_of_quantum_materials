@@ -13,7 +13,7 @@ import { isLeaving } from '../../ui/sceneChange';
 import { allCrystals, combineMaterials, combinableHybridResults, MAJORANA_FUSE_COST, type HybridCombo } from '../../data/materials';
 import { HYBRID_FUSION_LORE } from '../../data/materialdex';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
-import { storyLength } from '../../data/settings';
+import { isHandheldDevice, storyLength } from '../../data/settings';
 import { persistFromRegistry } from '../../data/save';
 import { edition } from '../../data/edition';
 import type { Material, MaterialType } from '../../data/types';
@@ -27,6 +27,9 @@ import {
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
 } from './listDetail';
+
+// The room of the fused crystal, lower than elsewhere since its two parents stand over it.
+const STAGE_H = 92;
 
 // Majorana stands at world 5's middle tile (WORLD_GUARDIANS) and lets the
 // player fuse two crystals they've already defeated into a new
@@ -157,7 +160,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
 
-  const renderDetail = () => {
+  const renderDetail = (stageH = STAGE_H): void => {
     killTweensDeep(scene, detailBlock);
     detailBlock.removeAll(true);
     chromeBlock.removeAll(true);
@@ -165,7 +168,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     const combo = combos.find((c) => c.result.name === preview)!;
     let rightY = columnsTop;
     if ('parentA' in combo) rightY = renderParentCrystalsRow(scene, detailBlock, combo.parentA, combo.parentB, columns.rightColCenterX, rightY, columns.rightColW);
-    rightY = renderDetailCrystalHeader(scene, detailBlock, combo.result, columns.rightColCenterX, rightY, columns.rightColW, { stageH: 92 });
+    rightY = renderDetailCrystalHeader(scene, detailBlock, combo.result, columns.rightColCenterX, rightY, columns.rightColW, { stageH });
 
     const unlockedResults = (scene.game.registry.get('majoranaUnlockedResults') as string[]) ?? [];
     const isUnlocked = (resultName: string) => superposition || unlockedResults.includes(resultName);
@@ -201,6 +204,9 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
       .setOrigin(0.5, 0);
     detailBlock.add(descText);
     const reservedBelow = fingerHeight(38) + 38;
+    // On a handheld the text keeps its size and the crystal stands smaller.
+    const over = rightY + descText.height + reservedBelow - (CANVAS_H - 10);
+    if (over > 0 && isHandheldDevice() && stageH === STAGE_H) return renderDetail(STAGE_H - Math.min(over, 40));
     while (rightY + descText.height + reservedBelow > CANVAS_H - 10 && descPx > floorPx) {
       descPx -= 1;
       descText.setFontSize(`${descPx}px`);

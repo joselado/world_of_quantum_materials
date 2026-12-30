@@ -141,12 +141,17 @@ export interface TerrainView extends AtmosphereView {
   // without hiding it (standing.ts's standingLayer). Cleared with the ground.
   front: Phaser.GameObjects.Graphics;
   // The air over the ground, between `gfx` and `standing`, for the renderer that
-  // cannot give it to the ground itself (sky.ts's addGroundAir). Without it that
-  // renderer draws it.
-  groundAir?: GroundAir | null;
+  // cannot give it to the ground itself (sky.ts's addGroundAir).
+  groundAir: GroundAir | null;
+  // The layer of the mist on the skyline where it lies over the landmarks (farLand.ts's
+  // Horizon), and null where it is drawn behind them.
+  mist: Phaser.GameObjects.Graphics | null;
   avatar: AvatarBox | null;
   // Whether this is the still picture under a battle (battle/arenaLand.ts).
   arena?: boolean;
+  // Whether this is a land of the Ultraquantum edition, where nothing is cracked (WORLDS.md
+  // section 8).
+  whole?: boolean;
   plan: TerrainPlan;
   camX: number;
   camY: number;
@@ -207,6 +212,8 @@ export interface AccentTile {
   onRoad?: boolean;
   // Whether this is land that stands out of the liquid of its world (relief.ts).
   dry?: boolean;
+  // Whether the land has no cracks (TerrainView.whole).
+  whole?: boolean;
   // The tile's traced outline in grid coordinates where it lies on the
   // walkable boundary (art/contours.ts), null for a plain quad. `fill` is the
   // same outline on screen.

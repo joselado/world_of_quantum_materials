@@ -17,7 +17,7 @@ import { tellTip } from './tips';
 // until it is beaten. Each line hints at the ability that it fights with
 // (guardianFight.ts).
 const LINES: Record<number, string> = {
-  1: 'You look for what stays the same. So do I. Show me what is left of you when I am done.',
+  1: 'You look for what stays the same. So do I. I will change everything that I can, and you show me what is left.',
   2: 'I have all the worlds with me, and I bring a little of each one. Which one will it be this time?',
   3: 'One crystal can be many things. Count how many I am before you are through.',
   4: 'I climb in exact steps, and some of them are very high. Can you count with me?',

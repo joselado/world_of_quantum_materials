@@ -1,9 +1,10 @@
-import { allRivalsFallen } from '../data/epochs';
+import { wasEpochCleared } from '../data/epochs';
 import { MAX_EPOCH } from '../data/balance';
 import { PUBLISHED, isUltraposition, type QuantumRoad, type Road } from '../data/edition';
 import { persistFromRegistry } from '../data/save';
 import { leaveLastLab, progressOf } from './progress';
 import type { QuantumEpoch } from './rules';
+import { EPOCH_END, GIFT } from './story';
 
 // The road through the ten ultraquantum worlds: which road is walked, what has
 // fallen on it, and its three quantum epochs. The gates of a world, the door of
@@ -21,7 +22,7 @@ export const LAST_QUANTUM_EPOCH: QuantumEpoch = 3;
 // The ultraquantum worlds open when the last epoch of the original ones is over, and
 // from the start in the two modes that have everything unlocked.
 export function roadIsEarned(registry: Pick<Registry, 'get'>): boolean {
-  return isUltraposition() || !!registry.get('superpositionMode') || progressOf(registry).opened.length > 0 || progressOf(registry).told.length > 0 || progressOf(registry).walking || allRivalsFallen(registry, MAX_EPOCH);
+  return isUltraposition() || !!registry.get('superpositionMode') || progressOf(registry).opened.length > 0 || progressOf(registry).told.length > 0 || progressOf(registry).walking || wasEpochCleared(registry, MAX_EPOCH);
 }
 
 // Whether Bloch leads there. While the edition is hidden he does in every run, so that
@@ -109,25 +110,23 @@ export function chooseQuantumEpoch(registry: Registry, epoch: QuantumEpoch) {
 }
 
 // The last Lab is open once the golem of World 10 has fallen in the third quantum
-// epoch, and stays open.
+// epoch, and stays open for a player who was in it, also when that golem stands up again.
 export function lastLabIsOpen(registry: Registry): boolean {
   const progress = progressOf(registry);
-  if (isUltraposition() || progress.finished || progress.fallen.length > 0) return true;
+  if (isUltraposition() || progress.finished || progress.fallen.length > 0 || progress.told.includes('lab')) return true;
   return !!quantumRoadOf(registry, LAST_QUANTUM_EPOCH).rivalDefeated[10];
 }
 
-// Whether the last pass leads into a last Lab that the player has already been in. Before
-// that, nobody says what stands behind it.
-export const wayToLab = (registry: Registry): boolean => progressOf(registry).epoch === LAST_QUANTUM_EPOCH && progressOf(registry).told.includes('lab');
-
 // After the ending the player walks the ultraquantum worlds with every one of them
 // open, in each quantum epoch: the guardians and the golems have been met, and nobody
-// holds the way.
+// holds the way. The chapters of the road count as told, also for a player of Ultraposition
+// Mode who went straight to the last Lab: they ask who is calling, and the ending says it.
 export function openWholeRoad(registry: Registry) {
   const progress = progressOf(registry);
   const open: QuantumRoad = { rivalDefeated: allFallen(), visitedWorlds: EVERY_WORLD, passed: EVERY_WORLD };
   const epochs = Object.fromEntries([1, 2, 3].filter((epoch) => epoch !== progress.epoch).map((epoch) => [epoch, open]));
-  registry.set('ultraquantum', { ...progress, met: true, finished: true, epochs, passed: EVERY_WORLD, walking: true, away: progress.walking ? progress.away : standing(registry) });
+  const told = [...new Set([...progress.told, GIFT.id, EPOCH_END[1].id, EPOCH_END[2].id])];
+  registry.set('ultraquantum', { ...progress, told, met: true, finished: true, epochs, passed: EVERY_WORLD, walking: true, away: progress.walking ? progress.away : standing(registry) });
   walk(registry, { rivalDefeated: allFallen(), visitedWorlds: EVERY_WORLD });
   persistFromRegistry(registry);
 }

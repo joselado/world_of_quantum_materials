@@ -110,8 +110,7 @@ A field is wide by definition, and a 6.3-tile corridor was the worst mismatch in
 the set between a world's name and its ground. The two symmetry-broken branches
 are now two broad tinted **half-fields** divided by a hedgerow that opens out of
 nothing, widens, and closes again — the same split/merge physics at field scale
-instead of as two 3-tile lanes. The forest stays as the outer hem, which is what
-preserves the 1↔8 rhyme `WORLDS.md` guards.
+instead of as two 3-tile lanes. The forest stays as the outer hem.
 
 The hedgerow is punched as **one island, all of it or none**: a gap in it would
 be a way across, and a way across is the player unpicking a choice the world has

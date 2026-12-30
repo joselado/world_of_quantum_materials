@@ -1,8 +1,8 @@
 # Hybrid materials
 
-Some crystals in the game aren't a single, un-mixed compound. Majorana
-(World 5) lets you fuse two crystals you've already defeated into a new
-state, if the pairing matches one of the named recipes below.
+Some crystals in the game are not a single, un-mixed compound. Majorana (World
+5) lets you fuse two crystals you have already defeated into a new state, if
+the pairing matches one of the named recipes below.
 
 Every result is a real crystal, and every one is also found wild in World
 10 (worlds 1-9 never spawn one as an ordinary wild encounter), so a hybrid
@@ -19,9 +19,8 @@ you take is softened by 30%, for as long as you wear the hybrid form. Two
 phases coupled across one interface lend each other what neither has alone,
 which is the whole point of building a heterostructure. It is part of the
 crystal rather than something you buy. It takes none of Franklin's passive
-slots, can't be set aside, and is listed at the Lab's Abilities station and on
-your crystal's pill in battle like any other passive. The glow a hybrid wears
-is the aura, and there is nothing extra to look for.
+slots, cannot be set aside, and is listed at the Lab's Abilities station like
+any other passive. In battle you know it by the glow that every hybrid wears.
 
 The wild hybrids of World 10 carry it too, so they hit harder and hold out
 longer than their stats alone say. World 10's rival never carries it, whatever
@@ -31,7 +30,7 @@ it looks like, since it is not a fused material.
 
 Not every possible pairing works. This is a curated, physically grounded
 catalog of named parent pairs, not a generic "these two types always fuse into
-that type" rule. If a pairing isn't listed below, it can't be fused, even if
+that type" rule. If a pairing is not listed below, it cannot be fused, even if
 both crystals share the same type.
 
 <img src="../screenshots/docs-hybrids-majorana.png" width="300" alt="Majorana's fusion panel, previewing the HgTe/CdTe Quantum Well hybrid">

@@ -1,5 +1,7 @@
 import { BIOMES, getBiome } from '../../../art/biomes';
 import type { WallTheme } from '../../../art/biomes';
+import { allOf } from '../../../art/steps';
+import type { Steps } from '../../../art/steps';
 import { CANVAS_H, HORIZON_Y, LANE_PX } from '../../../art/perspective';
 import { DRAW_DISTANCE_TILES, TILE_SCALE, gridH } from '../projection';
 import { beforeShare, nextShare, rowAt } from './border';
@@ -48,6 +50,10 @@ export interface Relief {
   // How high the tops of the rocks stand where the land beside the road is open
   // air (materials/canyon.ts); the ground itself is level there.
   rocks: Float32Array | null;
+  // The first of the rows of corners that are worked out, and the height past them
+  // and past the sides, of the ground or of the rocks (`heightOf`).
+  north: number;
+  beyond: (x: number, y: number, rocks: boolean) => number;
 }
 
 // The hill the guardian stands on, in tiles: its height, and how far it reaches
@@ -90,8 +96,8 @@ interface Landform {
 const LEVEL: Landform = { swell: 0, swellTiles: 40, hills: 0, hillTiles: 12, hollow: 0, ridge: 0, reach: 10, terrace: 0, dunes: 0, shore: 0, high: null, highAt: 1 };
 
 const LANDFORMS: Record<WallTheme, Landform> = {
-  // The floor of the last Lab: broad levels, one step over the other.
-  rock: { ...LEVEL, swell: 0.55, swellTiles: 40, hills: 3, hillTiles: 16, reach: 14, terrace: 0.9 },
+  // The floor of the last Lab.
+  rock: LEVEL,
   // Wooded hills with a valley between them.
   forest: { ...LEVEL, swell: 0.9, swellTiles: 34, hills: 3.4, hillTiles: 11, hollow: 0.35, reach: 11, dunes: 0.25 },
   // One broad, slow slope under the open ground, since a lattice has to be seen as
@@ -113,8 +119,9 @@ const LANDFORMS: Record<WallTheme, Landform> = {
 };
 
 // Past the grid the land goes on as far as the frame reaches: to the sides by
-// the widest row drawn, north by the draw distance, south by the rows behind
-// the camera.
+// the widest row drawn tile by tile, north by the draw distance, south by the rows
+// behind the camera. What lies farther off is worked out where it is asked for
+// (`Relief.beyond`), of the same forms.
 const SIDE = 46;
 const NORTH = DRAW_DISTANCE_TILES + 2;
 const SOUTH = 4;
@@ -180,12 +187,13 @@ export const neighboursOf = (world: number, endsAtCliff: boolean): Neighbours =>
   before: BIOMES[world - 1]?.wallTheme ?? null,
 });
 
-// `eye` is the one place the land is seen from, where there is only one: then only
-// what lies in front of it is worked out.
-//
 // Over the border country (border.ts) the hills of one world go over into those
 // of the other, so the land beyond a pass already has the shape of the next one.
-export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbours, seed: number, eye?: { x: number; y: number }): Relief {
+export const buildRelief = (plan: TerrainPlan, neighbours: Neighbours, seed: number): Relief => allOf(reliefSteps(plan, neighbours, seed));
+
+// The same a little at a time (battle/arenaLand.ts). `eye` is the one place the land is
+// seen from, where there is only one: then only what lies in front of it is worked out.
+export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbours, seed: number, eye?: { x: number; y: number }): Steps<Relief> {
   const cols = plan.tiles[0].length;
   const rows = plan.tiles.length;
   const [x0, y0] = [-SIDE - 0.5, -NORTH - 0.5];
@@ -200,6 +208,7 @@ export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbou
   const road = new Uint8Array(w * h);
   const core = new Uint8Array(w * h);
   for (let j = 0; j < h; j++) {
+    if (j % 16 === 0) yield;
     for (let i = 0; i < w; i++) {
       const [gx, gy] = [i - SIDE, j - NORTH];
       const around = +isRoad(gx, gy) + +isRoad(gx - 1, gy) + +isRoad(gx, gy - 1) + +isRoad(gx - 1, gy - 1);
@@ -207,22 +216,27 @@ export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbou
       core[j * w + i] = +(around < 4);
     }
   }
+  yield;
   const out = distances(road, w, h);
+  yield;
   // The sea stays level, and the rocks beside it go up from the beach.
   const sea = theme === 'coast' || plan.seaFrom !== null ? distances(seaCorners(plan, w, h, cols), w, h) : null;
+  yield;
   const into = distances(core, w, h);
+  yield;
 
   const [swell, dunes, hills, knolls, shores, outline] = [0, 5, 11, 23, 31, 41].map((k) => noiseOf(seed + k));
-  // The height of one kind of land at a corner.
-  const landAt = (form: Landform, k: number, x: number, y: number): number => {
+  // The height of one kind of land at a corner, or `past` tiles beside the corner.
+  const landAt = (form: Landform, k: number, x: number, y: number, past = 0): number => {
     let v = form.swell * swell(x / form.swellTiles, y / form.swellTiles);
     if (form.dunes && into[k] > 0) v += form.dunes * smooth((into[k] - 0.5) / 3.5) * (0.55 + 0.45 * dunes(x / 6, y / 6));
-    if (form.hills && out[k] > 0) {
+    const off = out[k] + past;
+    if (form.hills && off > 0) {
       const big = hills(x / form.hillTiles, y / form.hillTiles);
       const small = knolls((2.3 * x) / form.hillTiles, (2.3 * y) / form.hillTiles);
       const shape = (1 - form.ridge) * big + form.ridge * (1 - 2 * Math.abs(big)) + 0.32 * small;
       const shore = form.shore * (1 + 0.45 * shores(x / 8, y / 8));
-      const far = smooth((out[k] - shore) / form.reach) * (sea ? smooth((sea[k] - 1) / 8) : 1);
+      const far = smooth((off - shore) / form.reach) * (sea ? smooth(((sea[k] && sea[k] + past) - 1) / 8) : 1);
       // Near the road as many hollows as hills, and the land rising as a whole
       // away from it.
       let rise = form.hills * far * (0.3 + 0.35 * far + 0.6 * shape);
@@ -236,17 +250,24 @@ export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbou
     return v;
   };
 
+  // The same with what comes in of the neighbouring worlds.
+  const countryAt = (k: number, x: number, y: number, past = 0): number => {
+    const [on, back] = [next ? nextShare(plan.farEdgeRow, y) : 0, before ? beforeShare(gridRows, y) : 0];
+    let v = on + back < 1 ? (1 - on - back) * landAt(form, k, x, y, past) : 0;
+    if (on > 0 && next !== 'canyon') v += on * landAt(LANDFORMS[next!], k, x, y, past);
+    if (back > 0 && before !== 'canyon') v += back * landAt(LANDFORMS[before!], k, x, y, past);
+    return v;
+  };
+
   let rocks: Float32Array | null = null;
   const [north, south] = eye ? [Math.max(0, Math.floor(eye.y)), Math.min(h, Math.ceil(eye.y) + NORTH + SOUTH + 2)] : [0, h];
   for (let j = north; j < south; j++) {
+    if (j % 4 === 0) yield;
     for (let i = 0; i < w; i++) {
       const k = j * w + i;
       const [x, y] = [x0 + i, y0 + j];
-      const [on, back] = [next ? nextShare(plan.farEdgeRow, y) : 0, before ? beforeShare(gridRows, y) : 0];
-      height[k] = (1 - on - back) * landAt(form, k, x, y);
-      if (on > 0 && next !== 'canyon') height[k] += on * landAt(LANDFORMS[next!], k, x, y);
-      if (back > 0 && before !== 'canyon') height[k] += back * landAt(LANDFORMS[before!], k, x, y);
-      if (next === 'canyon' && on > 0) (rocks ??= new Float32Array(w * h))[k] = landAt(LANDFORMS.canyon, k, x, y);
+      height[k] = countryAt(k, x, y);
+      if (next === 'canyon' && nextShare(plan.farEdgeRow, y) > 0) (rocks ??= new Float32Array(w * h))[k] = landAt(LANDFORMS.canyon, k, x, y);
     }
   }
   // The guardian's hill. It leaves level what has to be: the sea, a whirl or a
@@ -265,21 +286,33 @@ export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbou
       height[k] += up;
     }
   }
+  yield;
   if (form.hills || next || before) {
     keepRoadInSight(plan, height, road, w, cols, rows, eye);
+    yield;
     blur(height, road, w, h);
   }
 
+  // The canyon opens on level ground, and its own ground is level too.
+  const levels = (y: number) => (theme === 'canyon' ? 0 : next === 'canyon' ? smooth((y - plan.farEdgeRow + 8) / 8) : 1);
   if (theme === 'canyon') {
     rocks = height.slice();
     for (let k = 0; k < height.length; k++) if (!road[k]) height[k] = 0;
   } else if (next === 'canyon') {
-    // The canyon opens on level ground.
     for (let j = 0; j < h; j++) {
-      const level = smooth((y0 + j - plan.farEdgeRow + 8) / 8);
+      const level = levels(y0 + j);
       for (let i = 0; i < w; i++) height[j * w + i] *= level;
     }
   }
+  const beyond = (x: number, y: number, ofRocks: boolean): number => {
+    const share = ofRocks ? 1 : levels(y);
+    if (!share) return 0;
+    const i = Math.min(w - 1, Math.max(0, Math.round(x - x0)));
+    const k = Math.min(h - 1, Math.max(0, Math.round(y - y0))) * w + i;
+    const past = Math.abs(x - x0 - i) > 1 ? Math.abs(x - x0 - i) : 0;
+    return share * (ofRocks && theme !== 'canyon' ? landAt(LANDFORMS.canyon, k, x, y, past) : countryAt(k, x, y, past));
+  };
+  yield;
   let top = 0;
   for (let j = 1; j < h - 1; j++) {
     for (let i = 1; i < w - 1; i++) {
@@ -292,7 +325,7 @@ export function buildRelief(plan: TerrainPlan, { theme, next, before }: Neighbou
       light[k] = Math.min(1.35, Math.max(0.5, 1 - 0.95 * east + 0.4 * south));
     }
   }
-  return { x0, y0, w, h, height, light, top, high: form.high, highAt: form.highAt, wet: wetRows(form, next, before, plan.farEdgeRow, gridRows), dry: DRY, rocks };
+  return { x0, y0, w, h, height, light, top, high: form.high, highAt: form.highAt, wet: wetRows(form, next, before, plan.farEdgeRow, gridRows), dry: DRY, rocks, north, beyond };
 }
 
 // The half of the border country that belongs to a world of liquid is wet.
@@ -411,11 +444,6 @@ function blur(height: Float32Array, road: Uint8Array, w: number, h: number) {
   }
 }
 
-// The land goes down behind the skyline over the last rows drawn, so a hill
-// comes up over it as the player walks and is not there from one row to the next.
-const SINK_TILES = 7;
-export const sinkAt = (ahead: number) => smooth((DRAW_DISTANCE_TILES - ahead) / SINK_TILES);
-
 // The relief of the frame being painted, and where the camera is in it.
 let relief: Relief | null = null;
 let camX = 0;
@@ -433,6 +461,12 @@ export function setRelief(of: Relief | null, x: number, y: number) {
   eye = of ? sample(of.height, of, x, y) : 0;
 }
 
+// Takes note of the relief in view, and gives back what puts it there again.
+export function keepRelief(): () => void {
+  const [of, x, y] = [relief, camX, camY];
+  return () => setRelief(of, x, y);
+}
+
 export function sample(field: Float32Array, of: Relief, x: number, y: number): number {
   const fx = Math.min(of.w - 1.001, Math.max(0, x - of.x0));
   const fy = Math.min(of.h - 1.001, Math.max(0, y - of.y0));
@@ -442,13 +476,26 @@ export function sample(field: Float32Array, of: Relief, x: number, y: number): n
   return (field[k] * (1 - u) + field[k + 1] * u) * (1 - v) + (field[k + of.w] * (1 - u) + field[k + of.w + 1] * u) * v;
 }
 
+// The height at any point of the country, however far off.
+export function heightOf(of: Relief, x: number, y: number): number {
+  if (y < of.y0 + of.north || x < of.x0 || x > of.x0 + of.w - 1) return of.beyond(x, y, false);
+  return sample(of.height, of, x, y);
+}
+export function rockHeightOf(of: Relief, x: number, y: number): number {
+  if (!of.rocks || y < of.y0 + of.north || x < of.x0 || x > of.x0 + of.w - 1) return of.beyond(x, y, true);
+  return sample(of.rocks, of, x, y);
+}
+
 // How far above its place on a level plane a ground point is on screen, in
 // pixels, with `lane` and `ahead` meaning what they mean in projectTile and
 // `scale` the depth scale there. `drop` is how far under the road's level it is.
 export function riseAt(lane: number, ahead: number, scale: number, drop = 0): number {
   if (!relief) return 0;
-  return (sample(relief.height, relief, camX + lane, camY - ahead) - drop - eye) * sinkAt(ahead) * TILE_PX * scale;
+  return (heightOf(relief, camX + lane, camY - ahead) - drop - eye) * TILE_PX * scale;
 }
+
+// The height of a ground point that is seen from the camera, in tiles.
+export const heightInView = (lane: number, ahead: number) => (relief ? heightOf(relief, camX + lane, camY - ahead) : 0);
 
 export const reliefInView = () => relief;
 export const eyeInView = () => eye;

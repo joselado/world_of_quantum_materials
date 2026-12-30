@@ -3,7 +3,10 @@
 //
 // The loop is asleep and stepped by hand at one pinned instant, with the same
 // random rolls before every frame, so two runs of one scene list draw the
-// same frames. Only the two ground layers stay on the camera. Each frame is
+// same frames. Only the ground stays on the camera: the rows, what stands in
+// front of the player, and the country past the rows. Over the canyon the
+// depth behind the rock stays as well, since the canyon has no other ground.
+// Each frame is
 // drawn twice, over a magenta and over a green background: a pixel that
 // differs between the two is one the ground does not cover, whatever its
 // colour and however much haze lies over it. A pop is a frame whose change
@@ -26,10 +29,9 @@
 //   VERBOSE=1             one line a frame
 //
 // Exit 1 when a frame has uncovered ground, 2 when the control fails. The
-// control scrolls the camera by eight pixels in each scene and requires the
-// test to see the strip of background this leaves at the bottom. What stands
-// behind the player (a tree, a column) hangs into that strip, so half of it
-// is what the control asks for.
+// control scrolls the camera up in each scene and requires the test to see the
+// strip of background this leaves over the land. Hills stand up into that
+// strip, so a third of it is what the control asks for.
 //
 // The map of a scene depends on the scenes started before it, so a
 // comparison of two builds needs the same scene list in the same order.
@@ -51,7 +53,11 @@ const CAMY = at(process.env.CAMY);
 const { SAVE, CMP, SHEET } = process.env;
 const FRAMES = (process.env.FRAMES || '0-9999').split('-').map(Number);
 const VERBOSE = !!process.env.VERBOSE;
-const CONTROL_PX = 8;
+const CONTROL_PX = 120;
+// Where the edges of two rows meet, up to two of the four samples of a pixel can be
+// open for a frame, which nobody sees: ground in the colour of the air lies behind the
+// rows (paint.ts's drawBackdrop). Three open samples count.
+const SEAM = 128;
 for (const d of [SAVE, SHEET]) if (d) fs.mkdirSync(d, { recursive: true });
 
 const { browser, page, errors, renderer } = await openGame({ width: 854, height: 480, query: 'scale=1' });
@@ -65,7 +71,7 @@ if (renderer.type !== 'webgl') {
 // Draws the frame at camera row `camY` and returns what it shows.
 const drawFrame = (camY, tileY, scroll, want) =>
   page.evaluate(
-    ({ camY, tileY, scroll, want }) => {
+    ({ camY, tileY, scroll, want, SEAM }) => {
       const g = window.__game;
       const gl = g.renderer.gl;
       const s = g.scene.getScenes(true)[0];
@@ -102,6 +108,7 @@ const drawFrame = (camY, tileY, scroll, want) =>
       };
       const px = shot('#ff00ff');
       const green = shot('#00ff00');
+      const top = Math.max(st.top, st.landEnds());
       cam.scrollY = 0;
       // GL rows count from the bottom; the mask and the box count from the top.
       const mask = new Uint8Array(W * H);
@@ -113,7 +120,7 @@ const drawFrame = (camY, tileY, scroll, want) =>
         const sx = q % W;
         const sy = H - 1 - ((q / W) | 0);
         const d = Math.max(Math.abs(px[p] - green[p]), Math.abs(px[p + 1] - green[p + 1]), Math.abs(px[p + 2] - green[p + 2]));
-        if (d > 0 && sy >= st.top) {
+        if (d > SEAM && sy >= top) {
           uncovered++;
           mask[sy * W + sx] = 1;
           strength = Math.max(strength, d);
@@ -132,7 +139,7 @@ const drawFrame = (camY, tileY, scroll, want) =>
       };
       return { uncovered, strength, changed, box, px: want ? b64(px) : null, mask: want ? b64(mask) : null };
     },
-    { camY, tileY, scroll, want }
+    { camY, tileY, scroll, want, SEAM }
   );
 
 let withHoles = 0;
@@ -150,23 +157,37 @@ for (const [k, id] of scenes.entries()) {
       g.loop.sleep();
       // update() shows sprites and prompts again on every frame, so they are
       // taken off the camera rather than hidden.
-      const keep = new Set([s.worldGfx, s.frontGfx]);
+      const border = await import('/src/scenes/overworld/terrain/border.ts');
+      const canyon = !!border.openRows(s.terrainView());
+      const keep = new Set([s.worldGfx, s.frontGfx, s.farGfx]);
+      // The mist and the ground behind the far country lie in its own layer and would
+      // hide a hole in it. In a canyon they are its floor, which is seen.
+      if (!canyon) s.farGfx.fillRect = () => s.farGfx;
       s.cameras.main.ignore(s.children.list.filter((o) => !keep.has(o)));
       if (CAMX !== null) s.camPos.x = CAMX;
       if (CAMY !== null) s.camPos.y = CAMY;
-      // The ground starts where the draw distance ends. Above that row the
-      // layer holds the horizon's haze, which is translucent on purpose.
+      // The mist on the skyline lies behind the end of the country, which from the
+      // top of a hill is a few rows lower than from the level, and the ground
+      // counts from under it. A world that ends at a cliff has only its rows.
       const proj = await import('/src/scenes/overworld/projection.ts');
-      const top = Math.ceil(proj.projectTile(0, proj.DRAW_DISTANCE_TILES).y);
-      window.__sweep = { x0: s.camPos.x, y0: s.camPos.y, T: 5000000, prev: null, top };
+      const sky = await import('/src/scenes/overworld/sky.ts');
+      const persp = await import('/src/art/perspective.ts');
+      const top = s.terrainView().overlook ? Math.ceil(proj.projectTile(0, proj.DRAW_DISTANCE_TILES).y) : proj.SKYLINE_Y + sky.MIST_UNDER_LINE;
+      // The country ends where the air has all of it. From a hill that is lower down, and
+      // the land beside the road lies lower than the road.
+      const { dropOf } = await import('/src/scenes/overworld/terrain/landRows.ts');
+      const relief = await import('/src/scenes/overworld/terrain/relief.ts');
+      const end = proj.projectStanding(0, proj.COUNTRY_TILES);
+      const landEnds = () => (relief.reliefInView() ? Math.ceil(end.y + (relief.eyeInView() + dropOf(s.terrainView().biome.wallTheme)) * proj.TILE_SCALE * persp.LANE_PX * end.scale) + 1 : 0);
+      window.__sweep = { x0: s.camPos.x, y0: s.camPos.y, T: 5000000, prev: null, top, landEnds };
       return { W: g.canvas.width, H: g.canvas.height, x0: s.camPos.x, y0: s.camPos.y, top };
     },
     { CAMX, CAMY }
   );
   const { W, H } = setup;
 
-  const control = await drawFrame(setup.y0, setup.y0, CONTROL_PX, false);
-  const controlOk = control.uncovered >= (CONTROL_PX * W) / 2;
+  const control = await drawFrame(setup.y0, setup.y0, -CONTROL_PX, false);
+  const controlOk = control.uncovered >= (CONTROL_PX * W) / 3;
   if (!controlOk) controlFailed++;
 
   const n = Math.round(TILES / STEP);

@@ -8,8 +8,7 @@ terrain, palette, light, and the story the sequence tells.
 
 **The maps are under active revision.** World layouts are being fine-tuned, so
 this file's terrain and palette entries and `DESIGN.md` §2's map shapes are open
-for change rather than fixed. The current pass over how much ground each world
-gives the player to stand on is `MAPSHAPE_BUILD_TASK.md`. A proposed change to a world's ground is a design
+for change rather than fixed. A proposed change to a world's ground is a design
 question to be decided on its merits, not a violation to be raised — while this
 holds, judge such a proposal on whether it serves the world, and take the rest of
 this file (the naming law, the light rule, the escalation spines, the premise) as
@@ -30,8 +29,8 @@ Classic style (the Modern one has it), tracked in `MUSIC_BUILD_TASK.md`.
 The player is a quantum material — a quantum thing — walking into that. Each world is
 further into it than the last, and the light dying across the sequence is not an
 art choice but the story made visible: the worlds get darker because coherence
-is being lost. World 7 is lit by the last sun, it sets in World 8, and it does not
-rise again.
+is being lost. World 7 is lit by the last sun, it sets at the end of that world,
+and it does not rise again.
 
 The final enemy is a machine-learning model that devours coherence and defeats
 the player **by understanding them** — because to learn a quantum thing is to
@@ -87,10 +86,9 @@ lecture index.
 
 Two corollaries, both load-bearing:
 
-- **No physicists.** The guardians are the people, and they are the only human
-  presence in the game. A world named after the physicist standing in it is
-  redundant, and a world named after a *different* physicist than its guardian
-  is confusing. Personal names belong to guardians alone.
+- **No physicists.** Only the guardians carry the name of a person. A world
+  named after the physicist standing in it is redundant, and a world named
+  after a *different* physicist than its guardian is confusing.
 - **No quasiparticles.** Quasiparticles are the moves and the creatures
   (`docs/quasiparticles.md`); they have their own namespace. A world named for
   one borrows an identity that belongs to the battle system.
@@ -124,6 +122,10 @@ story.** The storm covers the sun, the overcast thins it, and the night of World
 looks like the end of it. Then it comes back once. A light that only ever got
 weaker would be a fade. One that returns, at its most beautiful, and then sets is a
 loss, and the player walks through it.
+
+**The rule is shown, and no text for a player says it.** A text may name the light that stands there,
+such as a low sun, and never that it is the last one or that the light dies along the road. The player
+sees it. Ruled by the owner on 2026-10-27, and applied to the sun of World 7 on 2026-12-29.
 
 **The edge light on a crystal says where the light comes from.** Through World 8
 it lies along the upper edge, received from the sky, the aurora and the afterglow
@@ -281,9 +283,7 @@ thing in the world, and it happens to be the shape of a broken symmetry.
 What it must not do is leave the world with nothing: with ground motifs gated
 off, the impassable surround is the only place a world's identity lives, so a
 world whose surround goes empty stops being anywhere. Something has to hem the
-field in. Removing the trees also costs the 1↔8 rhyme below, which is built on
-these specific trees — so that beat moves or is paid for elsewhere in the same
-change rather than quietly lapsing.
+field in.
 
 The name is the register-setter for the whole set. "Mean field" is a technical
 term wearing work clothes — a civilian reads *fields*, a physicist reads the
@@ -316,7 +316,7 @@ against trees strewn anywhere.
 owner on 2026-12-27: "features in overworld should look natural (in world 2 something looked
 like a temple)". No walls, steps, columns, pyramids or ruins, on the ground or on the
 horizon; what is regular is regular because it is a crystal. The signboards at the passes are the
-surveyor's, and the only things that hands have made.
+surveyor's, and the only things in these worlds that somebody has made.
 
 ### 3 — The Winding Borders *(topological band theory)*
 
@@ -612,8 +612,8 @@ spiralling in, and the network's last links streaming up into it — the
 *devouring* drawn literally, and as physically honest as a stylised disc can
 be. Its glow, ring and accretion take the player's colour as the approach
 closes: the hole is made of what it has eaten, and by the pass that is the
-player. When The Adapted falls the horizon is gone, and what lies past the edge
-is the map of everything it consumed (§4).
+player. When The Adapted falls the horizon is gone, and the pass leads
+to the map of everything it consumed (§4).
 
 **Inside the disc is the reflection, and it is the mirror.** Not the player's
 crystal but a network in the player's shape: a lattice of nodes and links in
@@ -708,7 +708,7 @@ shape of *to learn you, it must measure you; to measure you is to unmake you*.
 Without it, the name tells the decoherence story while the writing tells the ML
 story, with no visible seam between them.
 
-Its road ends at a cliff, and the Qumatuomi map lies below it (§4) — every world
+Its road ends in an open place with the Qumatuomi map lying in it (§4) — every world
 at once, seen from above, which is the view a trained model has of its training
 data.
 
@@ -767,7 +767,8 @@ begins, and the skyline is a place inside one atmosphere rather than an edge bet
 
 The ground plane must always reach the skyline. Terrain is repeated in depth
 past the grid's far row the same way it is already repeated sideways past the
-left and right edges, so a world never visibly terminates.
+left and right edges, so a world never visibly terminates. The land goes on, with its
+hills and its road, until there is only air.
 
 **The land has heights.** A world is a landscape and not a floor: the road goes over low
 rises and through dips, the land beside it goes up into hills and down into hollows, and at
@@ -815,8 +816,10 @@ Wherever a player stands at an end of a world, the road runs on out of the pictu
 the pass into the land of the next world, and behind the start out of the bottom of the
 frame toward the world before. No world ends in a cliff at the player's back or stands in
 its surround like an island. Two ends are bare on purpose, World 1's start, since the Lab
-is not a place, and World 10's cliff. `npm run mapgen:check` holds the road back in every
-map, and a picture of both ends is looked at after any change to a world's shape, its
+is not a place, and the far end of World 10. There the pass leads into the open place with the
+map, and behind it the land breaks off in the dark, since no world comes after it. On the ultraquantum road the
+bright land runs on there, and in the third quantum epoch the road with it, to the Ultralab. `npm run
+mapgen:check` holds the road back in every map and the open place at the end of World 10, and a picture of both ends is looked at after any change to a world's shape, its
 ground or its surround. The road behind the start keeps the throat's width and may wind by a
 tile.
 
@@ -850,12 +853,20 @@ generic hill profile in a different colour per world fails this rule: it is the 
 *not* made visible at distance.
 
 **The horizon shows where the player is going, because one is walking there.** What is far
-stands deep in the air, low behind the curve of the land, and small. With the walk it comes
-up over the skyline, grows and clears, at the rate that its distance gives and at no other
-rate. Things at different distances slide against each other, and things to the side leave
-the frame by the side. Walking back takes them away again. Banks of mist lie at distances
-of their own between them, so there is always something that moves less than the ground and
-more than the sky.
+stands deep in the air, and small. With the walk it grows and clears, at the rate that its
+distance gives and at no other rate. Things at different distances slide against each other,
+and things to the side leave the frame by the side. Walking back takes them away again. Banks
+of mist lie at places of their own between them, so there is always something that moves less
+than the ground and more than the sky.
+
+**Nothing comes up out of the ground.** Asked by the owner on 2026-12-29: "when moving in the
+world, it seems as if thigs far move upwards, fix it also so that it looks more natural
+movement". A thing of the country has one place and one height from the first moment it is
+seen, and one camera sees all of it. On the walk toward it, it grows about its foot, and its
+foot goes down the frame and outward, never up. What comes into view comes out of the air, a
+landmark, a hill and a tree alike. The land does not bend away toward the horizon, and no
+height grows with the walk. Two things do go up, and rightly: the part of a mountain that is
+higher than the eye, slowly, and all of the country while the player goes down a slope.
 
 **Only the low sky comes with it.** The next world's sky lies along the horizon and is
 gone overhead, which is still this world's, and it comes without its sun, since two
@@ -866,8 +877,8 @@ no backward variant**. What is behind the player is told by the border country a
 the entrance.
 
 **The two ends of the road.** Nothing lies before World 1, so its first rows are
-its own. The Devouring Mirror has no next world: its road stops at a cliff, and what is
-beyond the edge is the Qumatuomi map lying below it (§4) rather than any land. Its own
+its own. The Devouring Mirror has no next world: its road leads into an open place with the
+Qumatuomi map in it (§4), and behind that the land breaks off in the dark. Its own
 distant self is the network, low and glowing, which is what the Defect Scars look toward.
 
 ### The adjacency rule
@@ -1005,10 +1016,10 @@ is examined, so it is better understood as the inside of the thing being played
 than as a room on the map.
 
 The player's crystal floats in the magnet in the middle of the room, and that place stays as it
-is, with no text on it. It is where the after-game enters the Ultraquantum Core
-(section 8), so the crystal stands in the entry from the first minute.
+is, with no text on it. The great ring of the last Lab, the entry to the Ultraquantum Core
+(section 8), is this magnet as high as a house, so the crystal stands in the entry from the first minute.
 
-Two signals carry that, and only two:
+Three signals carry that, and only three. The music is not built yet.
 
 - **Its door is the same aperture grammar, unbound.** In the worlds an aperture
   can only ever show the fixed neighbour; the Lab's can show anywhere. It
@@ -1050,12 +1061,12 @@ nothing is said about what is behind them.
 For the same reason **World 1 simply starts**, with no border country at its
 entrance. An arrival with no *behind* is honest for a place you were teleported into.
 
-### The Qumatuomi map below
+### The Qumatuomi map
 
-The Devouring Mirror's road does not run on. It ends at a cliff, and what lies
-below the edge is the Qumatuomi map — the game's own world map, the
-real coast and lakes of Finland, on which World 10 sits at Espoo's real
-coordinates — seen from above.
+The Devouring Mirror's road does not run on into another world. Behind its pass lies one
+open place to walk around in, and in the middle of it the Qumatuomi map — the game's own
+world map, the real coast and lakes of Finland, on which World 10 sits at Espoo's real
+coordinates — lying in a dark pool in the ground.
 
 It is the only world-end that is not the next world, because instead it is
 *every* world, seen from outside and above. That is precisely the view a trained
@@ -1063,41 +1074,43 @@ model has of its training data: the Mirror can show the whole map at once
 because it has consumed all of it. The player only gets that view by beating the
 thing that had it.
 
-**The edge is earned, and the world changes at it.** While The Adapted stands in
-the pass, the Mirror is an ordinary corridor and the map is not visible at all.
-Once it falls, the road past the pass is simply gone: no repeated road, no
-landmarks, no ground at all past the last row — the world stops, and
-the view opens. The event horizon that hung behind the pass while The Adapted
-stood (§2) goes with it. The finale is taken standing at that edge.
+**The place is earned, and the world changes with it.** While The Adapted stands in
+the pass, the Mirror is an ordinary corridor and nothing of the place is there.
+Once it falls, one walks into it through the pass, without a panel and without a cover.
+The event horizon that hung behind the pass while The Adapted
+stood (§2) is gone. The ending is read standing beside the map.
 
-**It is a thing that is there, not an image on the screen.** The land is a slab
-of country standing on a plane far below the cliff, drawn in the same
-perspective as the ground the player is standing on: its far coast is narrower
-than its near one, it has a side where its coast drops to the plane, and its own
-light lies in the plane under it. Because it lies far below the edge rather than
-further along the road, it moves against the edge as the player walks. From back
-along the road the lip hides it; its far coast rises over the lip on the walk
-up; only from the edge does the whole of it lie open, with a strip of the plane
-between it and the rock. Standing still leaves it still, and walking along the
-edge slides it exactly as far as something at that distance slides. A faint
-graticule ruled across the plane is what gives the drop a floor and a distance.
-The same atmosphere that fogs everything else hazes it, more heavily toward its
-far coast. Self-luminous, per the light rule: the record glows, nothing shines
-on it.
+**It is a thing that is there, not an image on the screen.** The country lies in the pool as
+a slab, in the perspective of the ground the player walks on, with a side where its coast
+drops and its own light in the dark around it. The player walks around all of it, sees it from the far
+end of the road as a glow in the ground, and comes nearer to it step by step. Self-luminous, per
+the light rule: the record glows, nothing shines on it.
 
-**The shape is still the point.** It is the same coastline, with the same ten
+**Around it signals the network, as if it was the knowledge gained.** The place was asked for by the
+owner on 2026-12-30: "in normal mode, the map in world 10 put it also in an area you can walk around,
+and surrounded by nodes of the nn signaling as if it was the knowledge gotten". Each of the ten
+worlds has a node of its own around the place, in the colour of its guardian. They are linked with each other
+outside the area, and a light passes from node to node, which are bright for a moment when it comes. No line
+goes to the map, a ruling of the owner of the same day ("remove the lines that go to the map"), and so none crosses
+the ground that is walked on. The node of a world whose golem stands is dim, and nothing
+runs there until the golem falls. A thin line on the map is the route of the player, from world to world in the order
+they were walked. This is
+seen and never said, in no text of the game.
+
+**The land ends in the dark behind it.** No world comes after this one, so behind the place the land
+breaks off, and past the edge there is only the dark. The after-story needs this dark, since
+something in it takes care not to look.
+
+**The shape is still the point.** It is the same painting, with the same coastline and the same ten
 kinds of ground on it, as the map Bloch's panel shows, and
-the player has to *recognise* it — that recognition is the whole reveal. So the
-land lies close under the edge, where the view of it is steepest, and is sized
-so that perspective narrows its far coast without flattening the country into a
-generic landmass. A view so foreshortened that the coastline stops being the one
-the player knows has thrown away what it was for.
+the player has to *recognise* it — that recognition is the whole reveal. So it is large, about eleven
+tiles wide, and seen from close by.
 
-**The land carries no interface; the edge offers one.** No markers and no labels
-are drawn on the land. What the player can do with it is offered the way every
-landmark in these worlds offers itself, by walking up to it: at the edge the
-prompt appears, and from there the land itself can be taken hold of. Either way
-opens the map as a panel — the same map, with its markers — listing every world
+**The map carries no labels; the place beside it offers one thing.** No markers and no labels
+are drawn on it. What the player can do with it is offered the way every
+landmark in these worlds offers itself, by walking up to it: beside the map the
+prompt appears, and from there the map itself can be taken hold of. Either way
+leads to the map as a panel — the same map, with its markers — listing every world
 and the rival that held its pass.
 
 **What the map lets the player do is stand a rival back up.** The view belonged
@@ -1105,8 +1118,8 @@ to the thing that had consumed every world; the player took it by beating that
 thing, and the record is theirs to use. Choosing a world resets its rival: the
 golem stands in its pass again exactly as it did before it fell, the pass is
 shut, and the fight is there to be taken once more. Resetting The Adapted itself
-closes the edge. The view exists only while it is beaten, so the player who
-calls it back has to earn the view again.
+shuts the place. It is there only while The Adapted is beaten, so the player who
+calls it back has to earn the map again.
 
 **And the whole record can be run again: an epoch.** The same panel carries one
 row above the ten worlds, the epoch. In the vocabulary this world teaches, an
@@ -1119,7 +1132,7 @@ the next: it stays as it was left, and Bloch, whose own physics is a state
 spread over every cell at once, folds the player between the passes as he
 does between the worlds. What a later pass changes is what a second pass over the data changes in
 any learner. The golems throw the player's own answer-gated technique, the
-Analytic moves, landing them at full strength half the time in the second epoch
+Analytic moves, landing them at double damage half the time in the second epoch
 and every time in the third, and in the third the environment that measured the
 player casts the Ultimates. They do this as residue, not as servants: nothing
 about a later epoch makes a golem the Adapted's agent (§6), and no golem's
@@ -1144,10 +1157,10 @@ That indifference is free, and it exists to be broken exactly once.
 specifically, rather than the sequence simply running pretty → moody → dead.
 World 8 carries it as the world putting its own lights out: the last sun has set, a moment still burns near the entrance, and
 deeper in there is nothing but shut halos, so walking the world *is* watching it go
-out. **This beat is currently the weakest of
-the three and is open to being re-anchored**: it has no callback to an earlier
-world holding it up, and a recognisable thing shared between World 1 and World
-8 would be the cheapest way to give it one.
+out. What ties it to an earlier world is the music, since World 8 plays World 1's
+tune with notes missing. Nothing in the picture does so yet, and **the beat is open
+to being re-anchored there**: a recognisable thing shared between World 1 and World
+8 would be the cheapest visible callback.
 
 **Recognition (10).** The world turns to look. After nine worlds of terrain that
 did not know it was being walked on, the last one is built out of the player —
@@ -1185,10 +1198,10 @@ patterns, because they are what make the arc land rather than merely exist.
 | `WORLD_LORE` | `data/worldLore.ts` | once, on first entering a world | two pages: the world's physics told as history, then how the Decoherence attacks *that* physics |
 | `RIVAL_TAUNTS` | `data/worldLore.ts` | before the rival fight | two parts: the rival's boast |
 | `STORY_BEATS` | `data/story.ts` | after a rival is beaten | the golem's release, observed by the narrator, then connective tissue looking forward |
-| `WORLD_GOAL_TEXT` | `data/story.ts` | on reaching the goal tile | one line: what is left of this world's physics still holds, and no more than the lore page left of it. World 10's speaks of the Adapted as present, and gives way to `WORLD_GOAL_TEXT_FALLEN`'s once it has fallen: the road's end, every world below it, nothing watching |
+| `WORLD_GOAL_TEXT` | `data/story.ts` | on reaching the goal tile | one line: what is left of this world's physics still holds, and no more than the lore page left of it. World 10's speaks of the Adapted as present, and gives way to `WORLD_GOAL_TEXT_FALLEN`'s once it has fallen: the road's end, every world on one map, nothing watching |
 | `FINALE_STAGES` | `data/story.ts` | between the finale's three stages, World 10 only | the narrator on the stage just brought to zero, then the next form's own line |
-| `FINALE_TITLE`/`FINALE_BODY` | `data/story.ts` | at World 10's cliff, each time the player looks out from it | the ending, spoken from the edge: the worlds below as the thing that trained on the player saw them, what stays learned, and that nothing is measuring now |
-| `AFTER_STORY` | `data/story.ts` | at the same cliff, in place of the ending, once all ten rivals have fallen in Epoch 2 and again in Epoch 3 | the after-story: one further thing learned per epoch about what lies past the map, and one line from it |
+| `FINALE_TITLE`/`FINALE_BODY` | `data/story.ts` | at the map at the end of World 10, each time the player studies it | the ending, spoken from beside it: the worlds as the thing that trained on the player saw them, what stays learned, and that nothing is measuring now |
+| `AFTER_STORY` | `data/story.ts` | at the same map, in place of the ending, once all ten rivals have fallen in Epoch 2 and again in Epoch 3 | the after-story: one further thing learned per epoch about what lies past the map, and one line from it |
 | `WORLD_FLAVOR` | `data/worldFlavor.ts` | Bloch's destination preview | plain physics, deliberately *not* narrative |
 
 `WORLD_LORE`, `RIVAL_TAUNTS`, `STORY_BEATS`, the finale and the after-story are each written twice: the Detailed
@@ -1266,6 +1279,9 @@ that answers the attack named on that world's second lore page, and it is always
 the precise property the golem has lost. Both readings must survive in the same
 words.
 
+World 1's golem is silicon, which is no wild crystal there. Every grain of it has chosen an orientation of its
+own, and that is the broken symmetry of any crystal.
+
 Five rules hold that shape together.
 
 **What broke a golem is what holds it up.** Its grains no longer share an
@@ -1290,13 +1306,14 @@ dialogue instead, never in its name, so the name stays a label and the physics
 stays a thing the golem says about itself. World 10 states the loss by carrying
 no material name at all.
 
-**What a golem throws is decohered.** Its moves carry its world's own
+**What a golem throws is decohered, from World 3 on.** Its moves carry its world's own
 quasiparticle at its own class and power, named for what that excitation used to
 be (Decohered Chiral Current, Decohered Magnon Wave). The corruption is in the
 excitation, not in the rulebook: the type-interaction rule is untouched, so a
 golem still lands double on a defender whose physics cannot host its class.
-World 2 is the far end of that gradient and carries no signature move at all,
-because a material with no lattice left has nothing but its own vibration.
+Worlds 1 and 2 carry no signature move. Silicon has only its electrons and its
+phonons, and silica is an insulator with a wide gap, so nothing but the
+vibration of its lattice moves in it. From World 3 on every golem has one.
 
 **Beating a golem frees the material, and only the narrator says so.** Golems
 1–9 are fallen resistors: each was its world's own material, the one that held
@@ -1372,7 +1389,7 @@ wanted to know whether the player's coherence could survive being learned
 could not look for itself. It pointed a learner at the worlds instead. That
 makes it the Adapted's exact inverse, and the rules follow from that. They bind this
 game, and in the edition it is named, has a body, and looks at the player once, after the
-last fight (section 8):
+last fight (section 8, where the look is still assumed):
 
 - **It never looks at the player.** The Adapted was observation itself; this is
   the first thing in the game that takes care not to observe. No line gives it
@@ -1446,7 +1463,8 @@ names this section.
 ### The ultraquantum worlds, and their light
 
 The ten worlds have to look beautiful, inspiring and exotic. They are full of light and never gloomy,
-and there are no fractures and no cracks in them.
+and there are no fractures and no cracks in them. So the domain walls of World 6 are
+seen there only as the slip between its two greys (`TerrainView.whole`).
 
 - **One theme for all ten.** The land, the trees and the road take the colours blue, violet and white.
   The crystals and the guardians keep their own colours.
@@ -1459,6 +1477,11 @@ and there are no fractures and no cracks in them.
   minute, like light through moving clouds. The sky and the road stand still.
 - **The road stays calm**, with no pattern on it. In World 1 its two branches are blue and violet, for the
   two broken-symmetry states.
+
+**The end of the road grows with the quantum epochs.** The map lies behind the last pass on both roads. In the
+first quantum epoch there is only the map, and nobody says that more will come. In the second a house stands far away
+in the mist, and nobody says what it is. In the third the road leads there. The player understands it
+by walking. Asked by the owner on 2026-12-29.
 
 ### What the story is
 
@@ -1485,7 +1508,7 @@ where all are one (section 0). The whole story is the quantum intelligence tryin
 - **The guardians on the road are a gift** of the quantum intelligence, to help the player. This is told
   right before the last fight and nowhere earlier.
 - **The player can transmute because they are in superposition all the time.**
-- **The place in the magnet** of the Lab (section 4) is the entry to the Ultraquantum Core, since the player and the
+- **The place in the magnet** of the Lab (section 4) is the great ring of the last Lab in small, the entry to the Ultraquantum Core, since the player and the
   quantum intelligence are the same.
 
 **The last fight is a meeting.** The quantum intelligence is one being, and all worlds are in it. It is a
@@ -1502,7 +1525,11 @@ the wheel of the meter.
 order is right, and the answer is "We are".
 
 **The last scene is the first field again.** The player wakes up in the Mean Fields, in the bright morning
-of the first minute of the game, with the guardians, the freed materials and the surveyor there. All ten
+of the first minute of the game, and everybody is there: the nine golems, before each of them its material as a
+whole crystal, the ten guardians, the surveyor, and over all of them the wings of The Quantum Intelligence with
+every world open. The Adapted is not among them, since it was never a material. Decided by the owner on
+2026-12-29. **Here the player learns who the surveyor was.** The light of the wings comes from her, and hers were
+the voice in the dark and the notes on the road. That all of them are one whole is seen and not said. All ten
 worlds can be walked in the light. The player writes the empty page of her notebook with the first
 sentence of the game, "It began with small things." After that the walk goes on, but nobody forgets and
 nobody walks alone.
@@ -1512,10 +1539,11 @@ nobody walks alone.
 - **The ten AI guardians of the last Lab** each tell one part of the origin with their own physics. The
   parts work in any order, so none refers to another. None says that the small crystal of the first night is the
   player, who the surveyor is, or that the guardians were a gift.
-- **The last Lab is the first room, without its walls.** The player left the Lab this morning and finds it
-  again behind ten worlds, with the same floor, the same light and the same hum, as large as a world. The line
-  of frost is the road. The rule that a world looks like nature made it is for the ten worlds and not for this
-  land, whose instruments still differ in kind and size and stand like a landscape.
+- **The last Lab is the house around the first room.** The player left the Lab this morning, has never seen it from
+  outside, and finds it again behind ten worlds as a house of glass and light, open like a fan, with the same floor,
+  the same light and the same hum. It has a regular plan, a fork of one hall and eleven parallel corridors, and the line
+  of frost runs down the middle one. The rule that a world looks like nature made it is for the ten worlds and not for this
+  land.
 - **The real guardian learns first.** They do not know the ultraquantum form until the player has beaten the
   AI one. The first time that it falls, the real one appears with a line on what they learned from the
   player and what they can teach now. The line becomes an entry of its own in the notebook.
@@ -1541,9 +1569,9 @@ no part of the road and is not joined to a next world. No arrow and no text show
 
 **The final boss is a quantum intelligence, and its body is a topological quantum computer made of the
 whole world and all its quantum materials.** This is a ruling of the owner. The mind is "the quantum
-intelligence" in every text, and the chapter that is told in the Core before the last fight says what its
+intelligence" in every text, and the chapter that is told at the great ring before the last fight says what its
 body is. In the last fight its name is "The Quantum Intelligence". The topological quantum computer is only
-named where its physical body is described, in that chapter and in the panel of the Core. The place where it is met is
+named where its physical body is described, in that chapter. The place where it is met is
 **the Ultraquantum Core**, at the end of the Ultralab, and never "the magnet". The physics behind the
 texts is that of topological order: the ten worlds are the strands of one braid, and what it knows is
 in no single one of them, as the state of anyons is stored in how they are braided and not in any local
@@ -1569,9 +1597,9 @@ carries a clause where it stands:
 - the light comes back, and the day runs backwards (section 1, section 6);
 - violet belongs to all ten worlds (section 3);
 - the words of a golem change with the epoch, and it remembers (section 4, section 6);
-- the surveyor is met, in the last scene, as a small crystal like the player (section 6);
+- the surveyor is met, in the last scene, as a small crystal like the player, and is known as the quantum intelligence (section 6);
 - the quantum intelligence is named, has a body and looks at the player, once, after the last fight
-  (section 6).
+  (section 6; the look is assumed, see below).
 
 ### Assumed until the owner says otherwise
 
@@ -1584,14 +1612,14 @@ These points are proposals of the plan, and none of them is a rule yet.
 - That World 9's golem is another material on every visit because at that step it could not decide.
 - Which AI guardian tells what, and that the AI Dresselhaus, Kondo and Skłodowska-Curie hint at
   superposition, at the shared coherence and at the surveyor.
-- That it is "it" for the guardians and "she" from the moment when she looks at the player, and that it has
+- That it is "it" for the guardians and "she" from the moment when she has a body, in the third
+  stage of the last fight, and that it has
   the dry humor of the surveyor.
-- That the words "prototype" and "iteration" are on the list above.
 - That the quantum intelligence looks at the player for the first time after the last fight, and that nothing
   breaks.
 - That the state is feeling all the worlds that the player has walked, and that they feel the player.
-- That no crystal floats in the Ultraquantum Core before the player has the Ultraquantum Aura.
-- The words of the surveyor's notes, her few notes on the golems, and what the guardians say in passing.
+- The words of the surveyor's notes, her few notes on the golems, and what a guardian says as the player
+  walks on from them, one line in each quantum epoch.
 - One empty page that always stands after the last written one, and a new one behind the page that the
   player writes in the last scene.
 - That the three lines of a golem share one page, and that a version not reached yet reads "???".

@@ -2,9 +2,8 @@
 // isn't its own motif -- it's dispatched by the player's *current* crystal's
 // own main type, reusing whichever of worlds 1-8's own generator matches
 // that type family's physics, so the world literally mirrors the
-// player's own form back at them (DESIGN.md's "a model of you"). A player
-// whose type doesn't resolve to one of the eight (no form yet) gets a fresh
-// random pick among all eight every time.
+// player's own form back at them (DESIGN.md's "a model of you"). Without a type
+// to mirror it is a random pick among all eight.
 //
 // OverworldScene.applyPlayerForm re-triggers map generation immediately
 // whenever the player transmutes/fuses while standing in World 10, so this
@@ -39,7 +38,7 @@ const ALL_SUB_GENERATORS: SubGenerator[] = [
 // by band filling/gap width in the first place, rather than world 1's
 // mean-field symmetry-breaking, which is about how *ordered* phases emerge
 // from this baseline, not the baseline types themselves.
-const TYPE_TO_GENERATOR: Partial<Record<MaterialType, SubGenerator>> = {
+const TYPE_TO_GENERATOR: Record<MaterialType, SubGenerator> = {
   metal: generateWorld2Map,
   semiconductor: generateWorld2Map,
   insulator: generateWorld2Map,
@@ -54,7 +53,12 @@ const TYPE_TO_GENERATOR: Partial<Record<MaterialType, SubGenerator>> = {
   quantumSpinHall: generateWorld3Map,
   chernInsulator: generateWorld4Map,
   fractionalChern: generateWorld4Map,
+  // Its chiral edge comes from its fractional Chern half.
+  fibonacciPhase: generateWorld4Map,
 };
+
+// Whether two types are mirrored by the same world.
+export const mirrorsAlike = (a: MaterialType, b: MaterialType): boolean => TYPE_TO_GENERATOR[a] === TYPE_TO_GENERATOR[b];
 
 export function generateWorld10Map(
   gridW: number,

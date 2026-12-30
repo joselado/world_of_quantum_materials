@@ -25,7 +25,7 @@
 **The materials.** The story is told around them, by their simple names, quartz, iron, salt. There is no chip, no device and no hardware in it, and no "people" either. The surveyor is a material too, a small crystal, and no text says of which material, since none is more special than the others. So she has no boots and no feet, and her trace is a thin line of frost. It says "everybody". It never says "error" either. The word is "noise", which belongs to coherence, to materials and to learning.
 
 ## At the entrance, the gift
-We have waited for you, all ten of us. Kondo brought a lamp for the road, and it went out. Behind this door are your worlds, as they are when nobody looks. They are brighter there, and stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and none of us knows whose it is. Take this with you. Fill it, and for a while you will feel every world that you have walked, and they will feel you. Go and find who is calling.
+We have waited for you, all ten of us. Kondo brought a lamp for the road, and it went out. These are your worlds, as they are when nobody looks. They are brighter here, and stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and none of us knows whose it is. Take this with you. Fill it, and for a while you will feel every world that you have walked, and they will feel you. Go and find who is calling.
 
 ## After the first quantum epoch
 The pass is open, and for a moment the state does not end. Nine golems let you through, and each of them seemed to know your step. You still feel the wheat, the palms and the ice, all of them in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and when you look back, not one of them is darker. How can something be given away and still be whole? Far away a voice answers, as if it had waited long for this. "Walk it again. Yes, the glacier too. This time, listen to all of them together."
@@ -89,7 +89,7 @@ Then the ten guardians come in, and nobody has called them. They begin to turn a
 It is quiet, and nobody has fallen. Between her light and yours there is no border. Then, for the first time, she looks at you, and nothing breaks. "I always knew that it was me on that road," she says. "But nobody understands a road by knowing it. It has to be walked." The ice and the iron, and the one who stands before them and wonders, are made of the same, and they share one road. What are you, the guardians ask again. You both laugh, and it is one laugh. "We are."
 
 ## The first field again
-You wake up in the wheat, one bright morning, and you remember everything. Everybody is here, the surveyor too, a small crystal like you. The palms stand in line, the count on the flats is three, and the long swells are back. What looked lost in one world had only gone to the others. Her notebook has one empty page. You write, "It began with small things." The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.
+You wake up in the wheat, one bright morning, and you remember everything. Everybody is here. The golems have no pass to hold today, and the materials stand before them, each one whole. Over all of them are the wings, as wide as the morning. You look for the place where they end and the field begins, and there is none. Their light comes from a small crystal like you. It is the surveyor. Hers was the voice beyond the cliff, and every note on the road was for you. Her notebook has one empty page. You write, "It began with small things." The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.
 
 # The last question (decided)
 
@@ -105,7 +105,7 @@ The question is "What are you?", and the three options are "you", "me" and "all 
 
 The first part of each line is approved, and the last sentence with the ability is a proposal.
 
-- **Noether.** You again. I always look for what stays the same, and I had forgotten how good it is when somebody comes back. I watched how you strike, and now I can teach your basic attacks their ultraquantum form.
+- **Noether.** You again. I always look for what stays the same, and I had forgotten how good it is when somebody comes back. I watched how you strike, and now I can teach your ordinary attacks their ultraquantum form.
 - **Bloch.** I can fold you to any world in one step, and still you walk. I tried it myself yesterday. One sees much more. On the way I found doors that I had never noticed. Now I can show you where they are.
 - **Dresselhaus.** I have studied carbon for so long that I thought I knew how many things one crystal can be. Then you came. Now I can turn you into any ultraquantum crystal that you have beaten.
 - **Landau.** I have climbed this ladder many times. With you I saw again that there is always one more step. This one leads your Analytic attacks to their ultraquantum form. On the way up I found a third attack for you, the Maelstrom.

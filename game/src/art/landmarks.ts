@@ -2,7 +2,7 @@ import type { WallTheme } from './biomes';
 import { blend, seededRandom, hashSeed } from './colors';
 
 // The large things that stand on each world's land and are seen from far away:
-// wooded hills, a colonnade, ice peaks, buttes, volcanoes. They are its
+// wooded hills, dunes with palms, ice peaks, buttes, volcanoes. They are its
 // impassable surround at the size of a mountain, each one a painting of a
 // single object standing on its foot.
 //

@@ -1934,7 +1934,7 @@ function simulateBuild(build) {
 
 // --- The post-game epochs --------------------------------------------------
 // (data/balance.ts's Epoch: the two passes over the ten worlds that follow
-// the run above, begun from the map below World 10's cliff.)
+// the run above, begun from the map at the end of World 10.)
 //
 // Each build is carried on from the state it finished World 10 in, through
 // Epoch 2's ten worlds and then Epoch 3's, and what is reported is what the
@@ -1962,7 +1962,7 @@ function simulateBuild(build) {
 //   header comment). For a build that does not, a stage it is still behind
 //   in with MAX_STAT in every stat is reported and left out of the search.
 //
-// A build that robustly lost a rival in Epoch 1 never reached the cliff and
+// A build that robustly lost a rival in Epoch 1 never reached that map and
 // is not carried on.
 
 const POST_GAME_WIN_CEILING = 600;

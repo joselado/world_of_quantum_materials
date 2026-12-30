@@ -1,6 +1,6 @@
 import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
-import { palmTree } from './scenery';
+import { palmTree, passShoulder } from './scenery';
 
 // The Mean Fields: morning, wheat and a hedge, forest on both sides. Its own
 // earths are a spring green for the fields and a darker one for the hedge.
@@ -160,24 +160,17 @@ function leaningStalk(g: G, rnd: Rnd, x: number, foot: number, len: number, angl
   }
 }
 
-// The two standing stones of the pass, where the branches meet again: the
-// same pair in every plate that shows the place.
-function standingStones(g: G, rnd: Rnd, x: number, base: number, gap: number, height: number) {
-  const stone = (sx: number, h: number) => {
-    const w = Math.max(5.5, h * 0.23);
-    const pts = [
-      { x: sx - w / 2 - 0.7, y: base },
-      { x: sx - w / 2 + 0.7, y: base - h * 0.72 },
-      { x: sx - w * 0.08, y: base - h },
-      { x: sx + w / 2, y: base - h * 0.84 },
-      { x: sx + w / 2 + 0.7, y: base },
-    ];
-    g.fillStyle(CHALK, 0.4);
-    g.fillPoints(pts, true);
-    handPath(g, rnd, pts, 1.5, CHARCOAL, 0.9, true);
-  };
-  stone(x - gap / 2, height);
-  stone(x + gap / 2, height * 0.9);
+// The pass: two wooded slopes that close in on the way through, the same pair in
+// every plate that shows the place. `gap` is the open ground between their feet.
+function pass(g: G, rnd: Rnd, x: number, base: number, gap: number, height: number, reach: number) {
+  for (const side of [-1, 1]) {
+    const tall = side < 0 ? height : height * 0.86;
+    const top = passShoulder(g, rnd, x + (side * gap) / 2, base, side * reach, tall, HEDGE_GREEN, 0.5, { color: CHARCOAL });
+    for (const [i, share] of [[2, 0.3], [3, 0.36], [5, 0.34], [6, 0.4], [7, 0.32]]) {
+      if (side > 0 && i === 6) continue;
+      tree(g, rnd, top[i].x, top[i].y + 1.5, Math.max(6, tall * share), GREEN_EARTH);
+    }
+  }
 }
 
 const centre = (poly: Pt[]): Pt => ({
@@ -253,8 +246,8 @@ function siliconBlock(g: G, rnd: Rnd, corners: Pt[][], ox: number, oy: number, d
 // tilts along the rows, which is a spin wave and the first quasiparticle.
 // Then what the Decoherence does to it: the wave of tilts loses its pattern
 // before it has a shape, the stalks shorten and scatter, and only strokes
-// and dots are left, which is noise. Far down the field stand the two stones
-// where the branches meet again, and the dark thing that waits between them.
+// and dots are left, which is noise. Far down the field is the pass, and the
+// dark thing that waits in it.
 const paintRipple: PlatePainter = (g, r, rnd) => {
   const mid = r.y + r.h / 2;
   const right = r.x + r.w;
@@ -319,11 +312,11 @@ const paintRipple: PlatePainter = (g, r, rnd) => {
     g.fillCircle(x, y, 0.9 + rnd() * 0.5);
   }
 
-  // The stones, small with distance, and the mark between them: a few dark
+  // The pass, small with distance, and the mark in it: a few dark
   // blocks set on one another.
   const sx = right - 30;
   const base = mid + 15;
-  standingStones(g, rnd, sx, base, 34, 29);
+  pass(g, rnd, sx, base, 22, 19, 26);
   const block = (pts: Pt[]) => {
     g.fillStyle(CHARCOAL, 0.92);
     g.fillPoints(
@@ -406,8 +399,8 @@ const GOLEM_GRAINS: { corners: number[]; dir: -1 | 1 }[] = [
 
 // The Mean Fields' third chapter. The two branches come down the field as
 // they left the hedge, every stalk up in the yellow one and down in the green
-// one, and where the hedge ends they meet again. There, between the standing
-// stones, stands the Polycrystalline Silicon Golem: a body of angular grains
+// one, and where the hedge ends the field is one again. Past it, in the pass,
+// stands the Polycrystalline Silicon Golem: a body of angular grains
 // with dark boundaries, and inside each grain one stalk. Each grain has
 // chosen, and the grains do not agree, so the whole has no single choice.
 const paintSiliconGolem: PlatePainter = (g, r, rnd) => {
@@ -445,7 +438,7 @@ const paintSiliconGolem: PlatePainter = (g, r, rnd) => {
     0.42
   );
   // The forest opens at the pass, where the golem fills the field.
-  forest(g, rnd, r.x + 5, right - 2, top, bottom, (x) => Math.abs(x + 2 - cx) < 74);
+  forest(g, rnd, r.x + 5, right - 2, top, bottom, (x) => Math.abs(x + 2 - cx) < 104);
 
   const hedgeHalf = 7;
   for (let x = r.x + 9; x < meet - close - 4; x += 15) {
@@ -460,7 +453,7 @@ const paintSiliconGolem: PlatePainter = (g, r, rnd) => {
   }
 
   const feet = bottom - 5;
-  standingStones(g, rnd, cx, feet + 1, 112, 50);
+  pass(g, rnd, cx, feet + 1, 92, 36, 66);
   const corners = GOLEM_CORNERS.map((p) => ({ x: cx + (p.x + jitter(rnd, 0.9)) * 1.2, y: feet + (p.y + jitter(rnd, 0.9)) * 1.06 }));
   for (const piece of GOLEM_GRAINS) {
     grain(
@@ -492,7 +485,7 @@ const AGREED: (-1 | 1)[] = MIXED.map(() => -1);
 // grains with dark boundaries, their stalks up and down. Then the same block
 // after the boundaries let go: they are only dotted lines, and every stalk
 // points the same way, one choice held everywhere at once. No figure stands
-// between the stones: the ground there is open, and past it is the first
+// in the pass: the ground there is open, and past it is the first
 // sign of the next world, a row of identical palms.
 const paintAnneal: PlatePainter = (g, r, rnd) => {
   const mid = r.y + r.h / 2;
@@ -507,9 +500,9 @@ const paintAnneal: PlatePainter = (g, r, rnd) => {
   siliconBlock(g, rnd, corners, r.x + 142, blockTop, AGREED, true);
 
   const sx = r.x + r.w * 0.76;
-  // The forest hems the field as far as the stones; past them is the desert.
+  // The forest hems the field as far as the pass; past it is the desert.
   forest(g, rnd, r.x + 5, sx + 24, top, bottom);
-  standingStones(g, rnd, sx, mid + 16, 38, 31);
+  pass(g, rnd, sx, mid + 16, 26, 22, 30);
   for (let i = 0; i < 4; i++) {
     palmTree(g, rnd, right - 53 + i * 15, mid + 16, 22);
   }

@@ -301,7 +301,7 @@ function portalOffer(registry: Registry): Offer {
     label: say('Ultraportals'),
     title: say('Ultraportals'),
     picture: { portal: true },
-    about: say('Each world of the original road then has a place where the air shines in rings. A small land lies behind it, and somewhere in it a golem made of a hybrid that you have. It keeps a part of a recipe. You have {n} of {of}.', { n: recipes.length, of: RECIPES.length }),
+    about: say('Each world of the first road then has a place where the air shines in rings. A small land lies behind it, and somewhere in it a golem made of a hybrid that you have. It keeps a part of a recipe. You have {n} of {of}.', { n: recipes.length, of: RECIPES.length }),
     status: open ? say('The ultraportals are open.') : paid ? say('The ultraportals are closed, and free to open.') : undefined,
     price: paid ? undefined : { qumatessence: PORTALS_COST, essence: 0 },
     action: open ? say('Close the ultraportals') : say('Open the ultraportals'),
@@ -456,6 +456,11 @@ export function pay(registry: Registry, offer: Offer) {
   changeProgress(registry, { essence: held });
 }
 
+const WHERE: Record<string, string> = {
+  chargedAnyon: 'It lives in Worlds 4 and 10 of the Ultraworlds and behind the ultraportals.',
+  fibonacci: 'A golem behind the ultraportals leaves it when it is made of a Fibonacci hybrid.',
+};
+
 // The line over the button.
 export function statusOf(registry: Registry, offer: Offer): string {
   if (offer.status) return offer.status;
@@ -472,6 +477,7 @@ export function statusOf(registry: Registry, offer: Offer): string {
       : missing.length
         ? say('Costs {cost} qumatessence and {n} each of {quasiparticle} essence. You still need {missing}.', { ...words, missing: names(missing) })
         : say('Costs {cost} qumatessence and {n} each of {quasiparticle} essence. You have them all.', words);
-  // The one essence that is hard to find by walking, told when it is the last one.
-  return missing.join() === 'chargedAnyon' ? `${status} ${say('It lives in World 10 and behind the ultraportals.')}` : status;
+  // An essence that is hard to find by walking, told when it is the last one.
+  const where = WHERE[missing.join()];
+  return where ? `${status} ${tr(where)}` : status;
 }

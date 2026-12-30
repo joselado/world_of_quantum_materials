@@ -7,6 +7,7 @@ import { addPaintedTexture } from '../art/paintedTexture';
 import { STORY_PLATE_H, STORY_PLATE_W } from '../art/storyPlates/slab';
 import { OverworldScene } from '../scenes/OverworldScene';
 import { makeAiGuardian } from './aiGuardian';
+import { wave } from './labHouse';
 
 // The pictures over the chapters of the edition, in the size and the place of the
 // story plates (art/storyPlates). Those are earth on rock. These are drawn by the
@@ -368,15 +369,17 @@ const recipePlate = (draw: (h: Hand) => void) => (h: Hand) => {
 };
 
 const PAINTERS: Record<string, (h: Hand) => void> = {
-  // Ten lights around you, and the thing that they give.
+  // Ten lights around you, the thing that they give, and the first of the worlds
+  // behind them, brighter here.
   'uq-gift': (h) => {
     ground(h, { at: 220 });
+    PLACES[1](h, 372, 432);
+    bloom(h.ctx, 402, FLOOR - 4, 44, OWN[1], 0.5);
     const ten = tenAround(190, FLOOR + 2, 158, 58);
     rays(h, { x: 190, y: 62 }, ten, BLUE, 0.4);
     ten.forEach((p, i) => orb(h.ctx, p.x, p.y, 4, OWN[i + 1]));
     walker(h, 190, FLOOR + 2, 14);
     gift(h, 190, 38, 9, 0.35);
-    door(h, 392, FLOOR + 8, 52, OWN[1]);
   },
   // Every world gives a little of its light, and all stay as bright.
   'uq-end1': (h) => {
@@ -403,17 +406,43 @@ const PAINTERS: Record<string, (h: Hand) => void> = {
     orb(h.ctx, 424, 53 + 15 * Math.sin(364 / 17), 6, PALE);
     walker(h, 372, 25, 9);
   },
-  // The magnet without a crystal, the frost on the floor, and the ten.
+  // The house from the front, open like a fan, with the ring in its door and the light of
+  // two waves in its rows. The frost runs out of it, and the ten stand in pairs along it,
+  // each one smaller.
   'uq-lab': (h) => {
-    ground(h, { at: 220, tint: 0x6aa0ff });
-    magnet(h, 220, 46, 40, 0.15);
-    tenAround(220, FLOOR + 12, 190, 16, Math.PI * 1.02, Math.PI * 1.98).forEach((p, i) => {
-      if (Math.abs(p.x - 220) < 44) p.x += p.x < 220 ? -20 : 20;
-      bloom(h.ctx, p.x, p.y - 14, 17, OWN[i + 1], 0.55);
-      h.line(p.x, p.y, p.x, p.y - 22, 1.1, OWN[i + 1], 0.9);
-      glowLine(h.ctx, ring(h.ctx, p.x, p.y - 26, 3), 0.7, OWN[i + 1], PALE);
-    });
-    h.over(222, 436, (x) => FLOOR + 21 - 6 * Math.exp(-((x - 222) / 30)) + Math.sin(x / 9), 0.9, WHITE, 0.95);
+    const at = W / 2;
+    ground(h, { at, tint: 0x6aa0ff });
+    const dip = (x: number) => ((x - at) / 118) ** 2;
+    const row = (t: number) => (x: number) => 24 + 30 * t - (18 - 8 * t) * dip(x);
+    bloom(h.ctx, at, 40, 90, PALE, 0.4);
+    const rows = 5;
+    for (let k = 0; k <= rows; k++) h.over(at - 112, at + 112, row(k / rows), k ? 0.4 : 1, k ? VIOLET : BLUE, k ? 0.7 : 0.95);
+    for (let k = 0; k < rows; k++) {
+      for (let x = at - 108; x <= at + 108; x += 4) {
+        const y = row((k + 0.5) / rows)(x);
+        const strong = wave((x - at) / 7.4, (FLOOR - 17 - y) / 7.4)[1];
+        if (strong > 0.25) bloom(h.ctx, x, y, 5, mix(VIOLET, WHITE, strong), 0.75 * strong);
+      }
+    }
+    for (const side of [-1, 1]) {
+      const x = (d: number) => at + side * d;
+      const sweep = Array.from({ length: 13 }, (_, i) => i / 12).map((t) => ({ x: x(124 * (1 - t) ** 2 + 2 * 74 * t * (1 - t) + 30 * t * t), y: 5 * (1 - t) ** 2 + 2 * 62 * t * (1 - t) + FLOOR * t * t }));
+      pane(h, [...sweep, { x: x(106), y: FLOOR }], BLUE, 0.8);
+      for (const [y, a] of [[44, 0.9], [51, 0.6], [60, 0.6]]) h.line(x(114), y, x(206), y, 0.5, y === 44 ? BLUE : VIOLET, a);
+      h.stroke([{ x: x(19), y: FLOOR }, { x: x(19), y: 44 }, { x: x(-19), y: 44 }], 0.7, PALE, 0.9);
+    }
+    magnet(h, at, FLOOR - 15, 14, 0.12);
+    h.line(at, H - 2, at, FLOOR, 1, WHITE, 0.95);
+    for (let i = 4; i >= 0; i--) {
+      const t = (4.4 - i) / 4.4;
+      const [foot, out, size] = [FLOOR + 1 + (H - FLOOR - 3) * t ** 1.5, 24 + 150 * t ** 1.4, 0.34 + 0.6 * t];
+      for (const side of [-1, 1]) {
+        const [x, color] = [at + side * out, OWN[2 * i + (side < 0 ? 1 : 2)]];
+        bloom(h.ctx, x, foot - 14 * size, 18 * size, color, 0.55);
+        h.line(x, foot, x, foot - 18 * size, 1.2 * size, color, 0.9);
+        glowLine(h.ctx, ring(h.ctx, x, foot - 22 * size, 3.6 * size), 0.8 * size, color, PALE);
+      }
+    }
   },
   // The chamber opens, and what waited in it is small.
   'uq-chamber': (h) => {

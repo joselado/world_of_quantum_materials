@@ -173,7 +173,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
       status: !isLearned
         ? say('Costs {cost} qumatessence to learn.', { cost })
         : isActive
-        ? say('{move} is your active technique.', { move: displayName })
+        ? say('{move} is your active cloud.', { move: displayName })
         : 'Learned, but not currently active.',
       confirm: {
         label: say(!isLearned ? 'Learn {name}' : isActive ? '{name} (active)' : 'Make {name} active', { name: displayName }),

@@ -2,7 +2,7 @@ import { language, say, tr, withoutArticle } from '../i18n';
 import type { LanguageId } from '../i18n';
 import { worldName } from './materials';
 import { edition } from './edition';
-import { getEpochUnlocked, allRivalsFallen, epochProgressOf } from './epochs';
+import { getEpochUnlocked, wasEpochCleared, epochProgressOf } from './epochs';
 import type { Epoch } from './balance';
 import { PREMISE, STORY_BEATS, WORLD_GOAL_TEXT, FINALE_TITLE, FINALE_BODY, FINALE_STAGES, AFTER_STORY } from './story';
 import { WORLD_LORE, RIVAL_TAUNTS, worldLoreScreens } from './worldLore';
@@ -66,9 +66,8 @@ export interface StoryEntry {
 //             meets a little earlier, on reaching the pass mouth -- nothing
 //             persists that moment, and the whole pass sequence reads as one
 //             chapter either way.
-//   - `epoch` every rival has fallen in this epoch (data/epochs.ts): all ten
-//             are down in it now, or a later epoch is unlocked, which it can
-//             only be by this one having been cleared.
+//   - `epoch` every rival has fallen in this epoch, now or before one of them
+//             was stood up again (data/epochs.ts's wasEpochCleared).
 export type StoryUnlock =
   | { kind: 'tip'; id: TutorialTipId }
   | { kind: 'lore'; world: number }
@@ -283,7 +282,7 @@ export function storyLogIndex(registry: RegistryLike): StoryLogRow[] {
         reached = fallen(unlock.world);
         break;
       case 'epoch':
-        reached = epochUnlocked > unlock.epoch || (epochUnlocked === unlock.epoch && allRivalsFallen(registry, unlock.epoch));
+        reached = wasEpochCleared(registry, unlock.epoch);
         break;
     }
     return { entry, reached: superposition || reached };

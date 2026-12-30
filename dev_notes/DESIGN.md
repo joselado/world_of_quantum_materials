@@ -22,14 +22,13 @@ battle.
 
 ## 2. World map — 10 worlds + hub
 
-One world per course topic (see the topic table in the repo's top-level `CLAUDE.md`).
+One world per course topic, in the order of the sessions.
 Each world's name, terrain, palette, light and story are `WORLDS.md`'s; this table
 owns the topic mapping, the wild pools and the progression gates.
 
 **The maps are under active revision.** The map shapes below are being fine-tuned
 and are open for change rather than fixed; `WORLDS.md`'s header carries the same
-note for the terrain and palette side, and `MAPSHAPE_BUILD_TASK.md` is the
-current pass over how much ground each world gives the player to stand on. The topic mapping, the wild pools and the
+note for the terrain and palette side. The topic mapping, the wild pools and the
 progression gates are not part of that revision and still hold.
 
 **The gate out of a world is the same in all ten.** Each map has one goal tile at
@@ -42,21 +41,23 @@ to the world before it, or to the Lab from World 1. No world has a puzzle or a
 movement gate of its own.
 
 **A beaten rival can be stood back up, from the end of the road.** Once The Adapted has
-fallen, World 10's road ends at a cliff with the whole map lying below it (WORLDS.md §4), and
-that land is something the player can use. Standing at the edge, the finale panel's "Study the
-map" button, or a click or tap on the land itself, opens a menu of the ten worlds
-(`scenes/panels/overlook.ts`). Picking a world whose rival has fallen offers "Reset this
-rival", which clears that world's `rivalDefeated` entry and nothing else. The world is then
+fallen, World 10's road leads through the pass into an open place with the map of all worlds lying in
+the middle of it (WORLDS.md §4), and that map is something the player can use. Beside it the prompt
+offers to study it, and a click or tap on the map does the same. The finale panel's "Study the map"
+button opens a menu of the ten worlds (`scenes/panels/overlook.ts`). No wild crystal and no pickup is
+in this place. Picking a world whose rival has fallen offers "Reset this
+rival", which clears that world's `rivalDefeated` entry. A cleared epoch stays cleared, since
+the save keeps the highest one in `clearedEpoch`, and with it its after-story chapter and, after the third, the ultraquantum road. The world is then
 exactly as it was before the fight: its rival stands in the pass again, the pass is shut, and
 the fight is there to be taken once more, paying the rival stake again on a win (§4). The
-state is one flag, so everything that reads it follows: the Story station masks that world's
+passes follow that one flag: the Story station masks that world's
 pass and release chapters until the rival falls again (unless it stands beaten in another epoch,
 since a chapter once read is not lost by beginning the next), and the Lab door's first-trip destination
 (`HubScene.highestUnlockedWorld`) falls back to the earliest world whose rival stands. What the
 player has already reached stays reached: worlds beyond a reset pass remain visited, so Bloch
 still folds the player to them, and they can be walked back into through their own backward
-doors. Resetting The Adapted itself takes the cliff, the land below it and this menu away with
-it, since all three exist only while it is beaten; the player is put back at the pass mouth
+doors. Resetting The Adapted itself shuts the open place, with the map and this menu in it, since it
+is there only while The Adapted is beaten; the player is put back at the pass mouth
 facing it.
 
 **The whole road can be walked again: epochs.** The same menu carries one row above the ten
@@ -69,13 +70,13 @@ so the worlds are walked in order again, each pass opened by beating its rival. 
 all ten rather than The Adapted alone because Bloch folds the player to any world reached in
 the epoch: World 10 can be reached, and its rival beaten, with other passes still held. A
 later epoch makes every opponent stronger and longer lived, raises every stake, and changes
-what the rivals throw (§3, §4, §6); a cleared one is answered at the cliff by the after-story
+what the rivals throw (§3, §4, §6); a cleared one is answered at the map by the after-story
 (§5). After the third comes the Ultraquantum edition, with three quantum epochs of its own (§11).
 
 Each epoch keeps its own progress, and none is lost by beginning the next. Which rivals have
 fallen and which worlds have been reached are recorded per epoch (`rivalDefeated` and
 `visitedWorlds` are the current epoch's; the others wait in `epochProgress`), so the epoch
-left behind stays exactly as it was, cliff and all. Bloch is the way between them (§5): his
+left behind stays exactly as it was, its open place too. Bloch is the way between them (§5): his
 table shows one unlocked epoch at a time, and travelling to a world of another epoch moves
 the player onto that epoch. Everything else the player owns is theirs in every epoch: stats,
 moves, forms, passives, qumatessence, and the destinations already paid for at Bloch. Once a
@@ -87,13 +88,13 @@ label carries the epoch on a second line
 |---|---|---|---|
 | 0 (Hub) | — | "The Lab" — guardian's house, Qumatex | — |
 | 1 | Second quantization, mean-field, SSB | **The Mean Fields** | Free fermion, itinerant/local-moment magnets, ferroelectrics, a charge density wave, a superconductor, trivial ionic band insulators |
-| 2 | Symmetries, tight-binding, effective models | **The Stone Lattice** | Bloch-wave critters, lattice defect variants |
+| 2 | Symmetries, tight-binding, effective models | **The Stone Lattice** | Metals, semiconductors and band insulators |
 | 3 | Topological band theory | **The Winding Borders** | Quantum spin Hall insulators, bulk and monolayer alike |
 | 4 | Integer and fractional quantum Hall effect | **The Storm Flats** | Landau-level materials, an intrinsic zero-field Chern insulator |
 | 5 | Superconductivity, Nambu, Majorana | **The Vortex Glacier** | s-wave SC, triplet SC |
 | 6 | Classical magnetism, magnons | **The Broken Coast** | Ferro/antiferromagnets, magnon wave-riders, a multiferroic |
-| 7 | Entanglement, tensor networks | **The Entangled Canyon** | Entangled pairs (fought as a bonded duo) |
-| 8 | Quantum magnetism, spinons, Kondo | **The Screened Lakes** | Spin liquids, Kondo-screened critters, a genuine Kondo-lattice heavy-fermion compound |
+| 7 | Entanglement, tensor networks | **The Entangled Canyon** | Dimer, Haldane and kagome quantum magnets |
+| 8 | Quantum magnetism, spinons, Kondo | **The Screened Lakes** | Spin liquids and two Kondo-lattice heavy-fermion compounds |
 | 9 | Excitations and defects | **The Defect Scars** | Defect-bound states, impurity resonances, a couple of ferroelectrics with no course topic of their own, plus every non-hybrid material from worlds 1-8 |
 | 10 | ML for quantum materials | **The Devouring Mirror** | Every hybrid-recipe crystal, and only hybrid-recipe crystals, plus the final boss, fought in three stages (§6): the Adapted, which transmutes live in battle to mirror the player; the Model of You, the finished record of them; the Quantum Adapted, the environment that measured them |
 
@@ -165,8 +166,10 @@ thirds of the way, and nothing else is placed or spawns beside the guardian. No 
 the open ground in two (`world/wilds.ts`'s `keepsWayOpen`), so wilds can never close a way,
 neither at generation nor on a refill. World 10's shape is keyed off the player's own form, so transmuting
 (Dresselhaus) or fusing (Majorana) into a new one re-rolls it: immediately and without leaving
-the world when it happens while standing there, and on the next trip out of the Lab when it
-happens in the Lab with a World 10 map still in progress.
+the world when it happens while standing there. In the Lab, with a World 10 map still in
+progress, the form at the moment of going out decides: a form that gives another shape lays out
+a new map, and one that gives the same shape goes back to the old one, so a form tried and
+changed back costs nothing.
 
 **Respawning.** A world refills itself while the player walks it, so a map that has been
 picked clean doesn't stay a dead corridor: on every step the player takes, wild crystals
@@ -209,7 +212,8 @@ number even if it were wanted -- a battle's own stake (§5) pays 50 in World 1 a
 whole map of World 1 pickups is worth a fifth of one fight. Income comes from fighting, and
 fighting is the game.
 
-World names are meant to read as the lecture topic, not generic RPG terrain names (check
+World names follow the naming law of `WORLDS.md` §1, a physics word and a terrain word that are
+both visible on the screen (check
 `WORLD_NAMES` and `WORLD_RIVALS` together when naming a world -- a mismatched rival name is
 easy to miss if only one table is updated). Every rival 1-8's own name (and, per-type, World
 9's `RIVAL_9_NAMES`) instead follows "Polycrystalline `<real compound>` Golem" -- the world's
@@ -217,13 +221,14 @@ own topic anchors which compound, and "Golem" earns its place by literalizing th
 *polycrystalline* form as a humanoid mass of fused shards (`art/boss.ts`'s `makeBossCrystal`),
 not as a generic monster suffix.
 
-World 10 has no course notebook, which fits it being the finale rather than a taught
-topic: the boss is "a model of you," which is an honest metaphor for an ML surrogate.
+World 10 is session 10, machine learning for quantum materials. The boss is "a model of you",
+which is an honest metaphor for an ML surrogate. Its wilds are hybrids, so half of its questions
+are about the hybrid and half about the session (§4).
 
 World 0 ("The Lab") is built as a static single-room hub (`game/src/scenes/HubScene.ts`),
 not a walkable map -- up to nine stations, since none of its jobs need overworld movement
-of their own. Two always exist (Qumatex, the door to the
-next unbeaten world); seven are reference/settings stations (Moves, Stats, Abilities,
+of their own. Two always exist (Qumatex, the door back to the
+world the player left); seven are reference/settings stations (Moves, Stats, Abilities,
 Tutorial, Story, Settings, Title Screen, built in `game/src/scenes/panels/hubStations.ts`'s
 `LAB_STATIONS`) -- everything a player might want to check or adjust between worlds,
 reachable only by physically returning to the Lab rather than from an in-world menu,
@@ -239,10 +244,10 @@ met stands in the room as their own clickable avatar (§5) rather than being lis
 menu, so reopening one is a single click. `TitleScene` boots the game, asks for the language on the very first visit, and loads the currently selected mode's own
 localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` from any Overworld
 scene returns to it, resuming that world's own map and player position exactly rather than
-generating a fresh one. Pressing `Enter` again in the Lab is the exact reverse of that same
-trip: it sends the player back to precisely the world and position they left, regardless of
-how far their progress has otherwise advanced, so opening and closing the Lab from any world
-never moves the player. The door station leads to the same place, named rather than numbered:
+generating a fresh one. Pressing `Enter` in the Lab goes out by the door station, which leads
+back to precisely the world and position the player left, regardless of how far their progress has
+otherwise advanced, so opening and closing the Lab from any world never moves the player. The
+door names the place rather than numbering it:
 "Back to `<world name>`", resuming that world's map and position in place. Only when there is
 nothing to resume -- a save that has never left the Lab, or a page reload, the map snapshot
 being in-memory only -- does it fall back to a first trip out, reading "Enter `<world name>`"
@@ -262,14 +267,15 @@ except World 9's -- a golem like every other rival, but the Defect Scars are pat
 together from every world before them, so the material that held out longest there can be
 any of several hosts, and its type is rolled at random every time the player reaches World 9
 (`data/materials.ts`'s `RIVAL_9_TYPES`/`rollRival9Type`, cleared and re-rolled by
-`OverworldScene.create()` on every visit) and cached in the save (`rival9Type`,
+`OverworldScene.create()` on every visit, a walk behind a portal and back being part of the same
+one) and cached in the save (`rival9Type`,
 `OverworldScene.resolveRival9Type`) for the rest of that visit, so the goal-tile boss
 preview and the actual battle still agree on which type it turned out to be. Its name
 still follows the same "real compound, polycrystalline form" convention every other
 rival's does, looked up per rolled type (`data/materials.ts`'s `RIVAL_9_NAMES`) rather
 than fixed, since which real compound the golem is depends on which type got rolled. Its
 moveset is looked up the same way (`RIVAL_9_MOVES`): the rolled host's own signature
-quasiparticle, decohered like every other golem's (`GOLEM_MOVE_IDS`, WORLDS.md §6), plus
+quasiparticle, decohered like that of the golems from World 3 on (`GOLEM_MOVE_IDS`, WORLDS.md §6), plus
 Phonon Beam in the second slot since `phonon` is the one class every type hosts. A single
 shared moveset could not do that — three of the eight rollable types host no band
 electron at all, only `metal` and `metallicMagnet` host a plasmon, and `phonon` is the only
@@ -279,7 +285,7 @@ class all eight share.
 boss encounter is made of). What varies from world to world is the *map shape* above:
 each world has its own generator (`generators/world<N>.ts`), so the journey to the
 guardian and the goal reads as that world's own physics -- a Voronoi domain network, a
-tensor-network ladder, a vortex spiral -- and the world's own rival, carrying that
+tensor-network ladder, an ice sheet with vortex pits -- and the world's own rival, carrying that
 world's own excitation, is what waits at the pass.
 
 ## 3. Type system
@@ -382,7 +388,7 @@ rename would touch. This doc uses the player-facing names, with the field in bac
 
 Both curves are concave rather than straight so the full range stays meaningful while the benefit
 is front-loaded: the first few points already buy something a player can feel, which is what keeps
-an early, cheap stat purchase worth making at all. A crit ("a coherent critical hit") is not one of
+an early, cheap stat purchase worth making at all. A critical hit ("A critical hit!") is not one of
 the three levers -- it is a flat `BASE_CRIT_CHANCE` (20%) for every attacker, worth
 `CRIT_DAMAGE_MULTIPLIER` (1.5x) when it lands, and the two things that move it are Franklin's
 Satellite Reflection (§5), which doubles its holder's own rate (`ANYON_ECHO_CRIT_MULTIPLIER`), and
@@ -446,7 +452,7 @@ it, meant to be revisited mid-playthrough rather than picked once -- `BattleScen
 both read it live off the registry on every fight/re-level, so a change lands on the player's very
 next battle, no restart needed.
 
-**Epoch** (`data/balance.ts`'s `Epoch`, begun from the map below World 10's cliff, §2): the
+**Epoch** (`data/balance.ts`'s `Epoch`, begun from the map at the end of World 10, §2): the
 post-game's own axis, independent of the difficulty tier and stacked on it. Where the tier is a
 setting, the epoch is progress: a new one is unlocked only by clearing all ten rivals of the
 latest, one at a time, and the player can stand in any epoch they have unlocked. It does four
@@ -457,7 +463,7 @@ things, each one table in `data/balance.ts`:
 | Every opponent's Energy, Momentum and Lifetime (`epochStatMultiplier`) | x1 | x4 | x8 |
 | Every opponent's max HP (`epochHpMultiplier`; The Quantum Adapted's x8 again in Epoch 3, §6) | x1 | x2 | x3 |
 | Every battle stake and every cloud of qumatessence on the ground (`epochStakeMultiplier`) | x1 | x3 | x6 |
-| A rival's Analytic moves land at full power (`rivalAnalyticChance`, §6) | not thrown | 50% | always |
+| A rival's Analytic moves land at double damage (`rivalAnalyticChance`, §6) | not thrown | 50% | always |
 
 The stat multiplier is multiplied into the tier's and handed to the same curve
 (`enemyStatsForWorld(world, tier x epoch)`), so wilds and rivals scale alike. It is a multiplier
@@ -511,7 +517,7 @@ left to buy, so an opponent past it would out-swing them several times a round w
 to answer it. An ordinary wild's +/-15% specimen roll (below) stops at `MAX_STAT` too, so no
 wild acts before a maxed player: at equal Momentum the player goes first. A later epoch in this
 mode therefore meets the player at parity and is carried by its longer bars and what the rivals
-throw, which is what the cliff's epoch row says there in place of the stat multiplier.
+throw, which is what the map's epoch row says there in place of the stat multiplier.
 
 **Max HP is never intrinsic to a crystal** -- no `Material` (wild, rival, or the player's
 own current form) carries an HP number at all; it's purely a function of which world the
@@ -682,8 +688,10 @@ for the hexagonal/wurtzite/hcp ones, a thin floating sheet cut to its in-plane c
 structure is low-symmetry enough to have no characteristic habit. Every one of those is a
 single body: a crystal drawn from two separate pieces is a fused hybrid (§5) and nothing
 else, so the player reads "this is a fused state" off the shape alone, and a twisted or
-moiré-stacked compound is therefore always a hybrid rather than an ordinary crystal with a
-stacked look. A main type's `TYPE_LOOK` entry states the structure its members
+moiré-stacked compound is therefore a hybrid rather than an ordinary crystal with a
+stacked look. The one exception is the super-moiré graphene multilayer of the Ultraquantum edition
+(assumed, §11): it is met as a wild crystal, since it is the parent of a Fibonacci hybrid, and it
+is drawn as one sheet. A main type's `TYPE_LOOK` entry states the structure its members
 typically share and `data/materials.ts`'s `crystal()` `variantOverride` param states an
 individual compound's own where it differs (wurtzite GaN among the zinc-blende
 semiconductors, rhombohedral Bi₂Te₃ and BiFeO₃, monolayer CrI₃ among the bulk magnets) —
@@ -904,7 +912,7 @@ swing.
 Three of the clouds screen (below). The other two screen nothing coming in and act on the
 caster instead:
 - **Restoring Cloud** mends its caster `RESTORING_HEAL_FRACTION` (5%) of its max HP on the
-  cast itself and again on each of its three turns — four heals a cast — never past max. The
+  cast itself and again in each of its three rounds — four heals a cast — never past max. The
   physics is the Kondo effect carried through to its ground state: below the Kondo temperature
   the cloud binds the moment into a singlet, and the conduction sea the free moment was
   scattering settles back into a Fermi liquid around it (Nozières' local Fermi liquid).
@@ -1008,9 +1016,9 @@ out longer than their stats alone say -- and fusing at Majorana's is a real powe
 only a change of type. The Adapted never carries it (§6), whatever hybrid compound it
 reshapes into: it is a model of a material, not a fused one. A reflected hit (Full
 Reflection, §5) carries the number the hit resolved to, both aura terms included. Built into
-the form rather than bought: it takes no Franklin slot, is never set aside, sits first on the
-battle pill and in the Lab's Abilities station (the first row of its list, above Franklin's,
-with no slot diamonds), and lasts exactly as long as the player wears a hybrid form. The additive glow every
+the form rather than bought: it takes no Franklin slot, is never set aside, stands first in the Lab's
+Abilities station (above Franklin's, with no slot diamonds), and lasts exactly as long as the player
+wears a hybrid form. The additive glow every
 hybrid already wears (STYLE.md's **Hybrid materials**) is the aura's whole visual; there is
 no separate ground halo for it.
 
@@ -1041,9 +1049,9 @@ four sections -- **Attacks** (every ordinary physics-gated move -- any move that
 **Analytic** (Landau's two answer-gated moves, identified by move id rather than by any
 shared class, tagged `★` with their own "right=2x wrong=½x" legend line under the header),
 **Ultimate** (Skłodowska-Curie's two answer-gated moves, tagged `★★★` with their own
-"3/3 correct or it whiffs" legend line), and **Buffs** (Kondo's currently-active self-buff
+"3/3 right or no hit" legend line), and **Clouds** (Kondo's currently-active self-buff
 move, at most one, since `getBattleMoves` only ever surfaces whichever one is
-`kondoActiveMove`, §5, tagged with its own "self-buff, no damage, 3 turns" legend line)
+`kondoActiveMove`, §5, tagged with its own "on yourself, no damage, 3 rounds" legend line)
 -- but renders only the page the player is currently on (`movePageIndex`), not all of them
 stacked. A section only counts as a page at all if it has at least one usable move, so a
 player with no Landau/Skłodowska-Curie moves bought or no Kondo move active never sees an
@@ -1105,6 +1113,12 @@ has a "material" side to draw against in World 10's own picker, described next. 
 is sourced from the matching session's lecture notes, or, for materials whose topic has no
 session of its own, written directly from the compound's real physics.
 
+Every pool is asked in turn, the ones of the worlds and the materials as well as the Analytic and
+the Ultimate ones: a question comes back only once all the others that may be asked have been, and
+never twice in a row, for as long as the page stays open (`quiz.ts`'s `deal`). A streak draws each
+question when it asks it, so one that ends early uses up only what was shown. So a round of five
+Analytic swings asks five different questions, and a world with few questions does not repeat one early.
+
 World 10 draws differently from worlds 1-9, since its wilds are hybrid-recipe results rather
 than a course topic of their own: `getWorldQuestion(10, materialName)` coin-flips between the
 fought hybrid's own `MATERIAL_QUESTIONS` pool and `ML_LECTURE_QUESTIONS`, a dedicated pool
@@ -1154,12 +1168,14 @@ battle's opening line and its win/lose closing line are both flavor text from
 `game/src/data/greetings.ts`, likewise keyed by the wild material's type. After a loss one more
 line stands under the physics of the opponent, "You know it a little better now."
 (`DEFEAT_LESSON`), except in the finale's last two stages, which show no such physics.
+In the last fight of the Ultraquantum edition the third stage says "You know her a little better now."
+After a win a golem has a line of its own (`golemVictoryLine`).
 
 **Post-battle screen and Qumatex.** Every battle's end screen also shows one
 sentence tying the fight to the real physics of the material just fought
 (`game/src/data/materialdex.ts`'s `materialBlurbFor`, at the length the Settings station's
-Text Length row asks for (§5), falling back to a generic blurb per `MaterialType` for a
-compound without its own entry yet). The Qumatex station shows the same blurb in full
+Text Length row asks for (§5). Every wild crystal has an entry of its own, and the golems that
+World 9 rolls take a generic one per `MaterialType`). The Qumatex station shows the same blurb in full
 (`materialBlurb`). The first time a wild material is
 encountered (not per-battle, and not for rival crystals, which are gate encounters rather
 than collectible materials), it's
@@ -1238,8 +1254,8 @@ state can mark her met before the player has actually reached her.
   guardians (Bloch/Dresselhaus/Anderson/Majorana) since a single destination is pure
   convenience -- it grants no new battle power, only skips walking to one
   already-reachable world. Superposition Mode bypasses this per-destination cost
-  entirely (`isSuperpositionMode()`, not the persisted list), since that mode relies on
-  Bloch's hub being the *sole* way to move between worlds with no separate warp panel
+  entirely (`isSuperpositionMode()`, not the persisted list), since in that mode every
+  world is open from the start, and a price on the way there would close what the mode opens
 - **Dresselhaus** → world 3 middle → lets the player transmute into any *single* crystal
   they've already defeated, or back into the starting one (`scenes/panels/dresselhaus.ts`'s
   `showDresselhausPanel`/`transmuteInto`) -- fitting,
@@ -1287,7 +1303,7 @@ state can mark her met before the player has actually reached her.
   moves it out-hits at every quiz accuracy (a question has two options, so even a coin
   flip averages 1.25x). The price is also one World 4 wild win (`battleStakeForWorld`).
   Each question is tagged with the
-  world number(s) whose course topic it belongs to, and `getQuestions(ANALYTIC_QUESTIONS, 1, visitedWorlds)`
+  world number(s) whose course topic it belongs to, and `getQuestion(ANALYTIC_QUESTIONS, visitedWorlds)`
   draws only from questions tagged with a world the player has already visited (falling
   back to the full unfiltered pool if that intersection is ever empty) -- an early
   player is quizzed on early-world physics, not topics they haven't reached. Each move
@@ -1514,9 +1530,8 @@ state can mark her met before the player has actually reached her.
   decoupled: the qumatessence is spent the moment the attempt starts, before a single
   question is asked, and is never refunded regardless of outcome. Nothing but an answer leads
   away from such a question, so a stray Enter does not cost the price -- landing the whole
-  streak (`data/quiz.ts`'s `getQuestions`, on the same visited-world-filtered
-  Analytic pool Landau's own single question draws from, since world 7 has a course
-  topic of its own unlike World 10's topic-less finale) writes the new level; missing
+  streak (`data/quiz.ts`'s `getQuestion`, on the same visited-world-filtered
+  Analytic pool Landau's own single question draws from) writes the new level; missing
   even one question anywhere in the streak (the same "stop at the first wrong answer,
   no partial credit" shape Skłodowska-Curie's Ultimate-move gate uses, generalized to a
   variable streak length instead of a fixed 3) leaves the move at its previous level
@@ -1701,7 +1716,7 @@ state can mark her met before the player has actually reached her.
   via the same `tunedMoveDisplayName` Landau's Analytic moves use), each at power 100 --
   ten times an Analytic move's power, and the highest of any move in the game (§3).
   Landing one requires answering three quiz questions in a row, all correct
-  (`data/quiz.ts`'s `ULTIMATE_QUESTIONS`, drawn by `getQuestions` from a broad,
+  (`data/quiz.ts`'s `ULTIMATE_QUESTIONS`, drawn by `getQuestion` from a broad,
   any-topic pool rather than restricted to visited worlds the way Landau's Analytic
   pool is -- fitting a finale that asks the player to show mastery of everything, not
   one world's own topic); `BattleScene.showUltimateQuestions` stops at the first wrong
@@ -1965,7 +1980,8 @@ than one of those is due on the same entry, since it's the more establishing
 content. `RIVAL_TAUNTS` gives each world's rival gate a two-part taunt
 (`OverworldScene.showRivalEncounter`) — a narration-plus-dialogue opener, then a
 second part that raises the stakes, chained as two pages before the "Battle!"
-button. World 9's taunt is written to hold for whichever of its eight
+button. Beside it stands "Not yet", since a lost fight here costs double. It closes the panel and
+leaves the pass shut, on both roads. Decided by the owner on 2026-12-29. World 9's taunt is written to hold for whichever of its eight
 randomly-rolled rival types actually shows up rather than naming one; world 10's is
 the story's climax reveal. A world with no matching entry shows no lore screen, and
 its rival gate shows a single generic line, so it's never a dead end.
@@ -1981,22 +1997,22 @@ names, at the largest text) the name is hidden for as long, since the pass promp
 it.
 World 10's line speaks of the Adapted as present, so once it has fallen the banner
 reads `WORLD_GOAL_TEXT_FALLEN`'s line instead (`worldGoalTextFor`): the road's end,
-with every world lying below it and nothing watching.
+with every world lying ahead on one map and nothing watching.
 
-**The ending.** At World 10's cliff the pass prompt offers to look out over the
-worlds, and taking it opens the finale panel (`OverworldScene.showFinalePanel`,
+**The ending.** At the map in the open place at the end of World 10 the prompt offers to
+study it, and taking it opens the finale panel (`OverworldScene.showFinalePanel`,
 `data/story.ts`'s `FINALE_TITLE`/`FINALE_BODY`) every time. The panel is read standing
-at the edge, so its text speaks from there: the worlds below are how the thing that
-trained on the player saw them, nothing was undone (what it learned stays learned and
-the light it cost does not come back), and nothing is measuring now. It ends in two
+beside the map, so its text speaks from there: the worlds on it are how the thing that
+trained on the player saw them, nothing was undone (what it learned stays learned; that
+the light stays gone is seen and not said), and nothing is measuring now. It ends in two
 buttons: "Study the map" (§2) and "Farewell", which closes it and leaves the player at
-the edge. The narrator never steps outside the story to address the player as a
+the map. The narrator never steps outside the story to address the player as a
 player.
 
 **The after-story.** Once all ten rivals have fallen in Epoch 2, and again in Epoch 3
 (§2), the same panel reads that epoch's after-story in place of the ending
 (`data/story.ts`'s `AFTER_STORY`, keyed by the epoch just cleared, with the same two
-buttons): the ending was read at this edge an epoch ago, and what is new is what
+buttons): the ending was read at this map an epoch ago, and what is new is what
 answers from past the map. Each one tells something the one before did not. Epoch 2's:
 the Decoherence seems to have stopped, but the Adapted never chose what to learn, it
 was pointed, and whatever pointed it is out in the dark past the map, taking care not
@@ -2020,16 +2036,17 @@ can shop and prepare before ever facing the rival (§2).
 
 What makes one boss different from another is the physics it carries rather than a
 mechanic of its own. A rival fights with the same battle system a wild crystal does
-(§4), at rival stats, throwing its world's own excitation -- decohered, since a golem's
+(§4), at rival stats, throwing its world's own excitation -- from World 3 on decohered, since a golem's
 coherence was ground out of it (`GOLEM_MOVE_IDS`), so what it throws is named for what
-it used to be. Its type decides what the player's own quasiparticle lands double
+it used to be. The golems of Worlds 1 and 2 throw the plain phonon of their lattice, and silicon
+also its electron. A boss's type decides what the player's own quasiparticle lands double
 against, which is the preparation the fight actually asks for.
 
 Two of the ten answer to something other than a fixed row in `WORLD_RIVALS`:
 
 - **World 9's rival** is a golem like the rest, but its type is rolled on every visit,
-  and it throws the rolled host's own signature quasiparticle, decohered like every
-  other golem's (§2, `RIVAL_9_TYPES`/`RIVAL_9_MOVES`).
+  and it throws the rolled host's own signature quasiparticle, decohered like that
+  of the golems from World 3 on (§2, `RIVAL_9_TYPES`/`RIVAL_9_MOVES`).
 - **World 10's "The Adapted"** is three fights in one scene, on three bars, with a screen
   between them (`BattleScene.finaleStage`, `advanceFinaleStage`, `standFinaleForm`;
   the screens are `data/story.ts`'s `FINALE_STAGES`, WORLDS.md §6). A bar brought to zero on
@@ -2054,7 +2071,7 @@ Two of the ten answer to something other than a fixed row in `WORLD_RIVALS`:
     entry it is named as, once, before any reshape).
   - **Stage 2, The Model of You**, is the finished record: it wears the player's bare form
     -- type, habit and colour, with nothing doped in -- for the whole stage and never reshapes
-    (a record is definite), throws only the player's own *basic* moves (`unlockedMoves` ∩
+    (a record is definite), throws only the player's own *ordinary* moves (`unlockedMoves` ∩
     `ORDINARY_MOVE_IDS` ∩ what that bare form hosts, so no Feynman level, no passive -- a
     hybrid player's Hybrid Aura included, since what the Model wears is the player's type,
     not a fused material (§4) -- no Kondo cloud and no impurity's channel; an opponent's
@@ -2070,7 +2087,7 @@ Two of the ten answer to something other than a fixed row in `WORLD_RIVALS`:
     different one; the player's own is not excluded --
     rolled where the round ends and the menu goes live (`rollQuantumForm`, from
     `runNextSlot`), so the `!!2x` tags the player reads are the form they then fight; the
-    cloud takes the compound's colour. It holds every basic move (`ORDINARY_MOVE_IDS`) and
+    cloud takes the compound's colour. It holds every ordinary move (`ORDINARY_MOVE_IDS`) and
     throws, uniformly, one whose class the player's bare type cannot host, so every hit it
     lands takes the mismatch bonus: the last stage is the one opponent that never rolls
     blind. It stands at three times the golem's size with the arena held pulled back for
@@ -2088,11 +2105,11 @@ half the time in Epoch 2 and always in Epoch 3, and at the wrong-answer strength
 otherwise; the log line says which, except for a reflected
 swing, whose own line gives only the damage sent back. It is tuned the way the player's is, to the quasiparticle
 of one of the moves the rival would otherwise have thrown, rolled per cast, and named for it:
-a golem's is its world's own excitation, decohered ("Decohered Helical Lance"), so the mismatch
+a golem's is its world's own excitation, from World 3 on decohered ("Decohered Helical Lance"), so the mismatch
 rule reads exactly as it does for the golem's own move, and World 1's phonon-only rule (§4)
 still holds. This covers golems 1-9, The Adapted and, in Epoch 2, The Quantum Adapted, whose
 Analytic moves carry a class the player's type cannot host like everything else it throws. The Model of You
-is the exception: it is the record of the player's basic moves and throws nothing else in any
+is the exception: it is the record of the player's ordinary moves and throws nothing else in any
 epoch, on the player's own bar. Wild crystals never throw them. Neither id sits in any
 material's `moves` list (`data/integrity.ts` forbids it); they are supplied at battle time.
 
@@ -2106,7 +2123,7 @@ supplying what the other lacks:
 
 - **Last Scattering under a Restoring Cloud.** The floor leaves one point after the hit, but
   only for a holder with more than one, so on its own it buys a single Ultimate. The cloud's
-  heal (2 points at the base level, on the cast and on each of its turns) lifts the holder off
+  heal (2 points at the base level, on the cast and in each of its rounds) lifts the holder off
   that point before the stage's next slot, so the floor holds again. Raised again on the round
   after it lapses, it covers every slot of the stage in either turn order, as long as the
   stage is held to one swing a round (§4's Momentum ratio).
@@ -2155,10 +2172,9 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   which is exactly the kind of many-interacting-fields data that silently
   breaks without it. `game/` is the only build; there is no separate no-install
   single-file `demo/` prototype.
-- **Canvas size:** `854x480`, a 16:9 "laptop window" aspect ratio -- also the
-  aspect ratio a phone held sideways renders at, so this layout carries into
-  a future phone-landscape touch pass without a separate aspect ratio to
-  maintain. The single source of truth is `src/config/screen.ts`'s
+- **Canvas size:** `854x480`, a 16:9 "laptop window" aspect ratio -- also about the
+  aspect ratio of a phone held sideways, so one layout serves the computer, the phone and
+  the tablet. The single source of truth is `src/config/screen.ts`'s
   `CANVAS_W`/`CANVAS_H`,
   read directly by `main.ts`'s Phaser `GameConfig` and re-exported from
   `src/art/perspective.ts` for every scene/panel that already imports its
@@ -2183,8 +2199,8 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   rendering is projected (lane offset, depth) → screen point, with distance
   fog blending tiles toward a biome-specific haze color near the horizon. The
   picture gives the land heights (`scenes/overworld/terrain/relief.ts`) that no rule knows of. The
-  ground always reaches the skyline and both frame edges, and beyond it stand landmarks at
-  fixed places on the map (`art/landmarks.ts`), mist and a painted sky (`art/skyPainting.ts`), all in
+  ground always reaches the skyline and both frame edges, and on it stand landmarks at
+  fixed places on the map (`art/landmarks.ts`) and mist, before a painted sky (`art/skyPainting.ts`), all in
   the same air, so a world goes on past the end of sight and the next one is walked toward
   (`dev_notes/WORLDS.md` §4 for the spec, `STYLE.md`'s "Overworld path" and
   "The horizon" for the visual rules).
@@ -2237,8 +2253,9 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   calls) on first load and whenever the player switches worlds -- the Hub door, Bloch's
   teleport, a pass (§5), a debug warp, or (World 10 only) transmuting/fusing into a new form,
   either while already standing there or in the Lab with a World 10 map in progress, in which
-  case the trip back out lays out the new shape; World 10's shape is keyed off the player's own
-  current type. A round trip through battle instead restores the exact layout and player
+  case the trip back out lays out the new shape if the form gives another one; World 10's shape
+  is keyed off the player's own current type (`world10.ts`'s `mirrorsAlike` says which two types
+  share one). A round trip through battle instead restores the exact layout and player
   position it started from (`OverworldScene.saveMapState`/`restoreMap`, via the Phaser
   registry). The pre-battle encounter dialogue itself never leaves the overworld scene.
   Per-world visuals (sky/ceiling, off-path vs. path color, decoration style) live in
@@ -2281,9 +2298,11 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   registry-reload path, keeping the displayed "Continue"/"New Game" label, the "erase save"
   line, and the picker's own highlight always in sync with whichever mode is currently
   selected. Which mode is preselected when the title screen loads: on a cold boot, whichever
-  mode has an existing save if only one of the two does, Story Mode as the tiebreak when both
-  or neither do, since it's the primary progression and Superposition Mode is an explicit
-  testing/exploration extra layered on top of it. Coming back to the title mid-session (the
+  of Story and Superposition Mode has an existing save if only one of the two does, Story Mode as the
+  tiebreak when both or neither do, since it's the primary progression and Superposition Mode is an explicit
+  testing/exploration extra layered on top of it. While the edition is on, Ultraposition Mode (§11) is
+  preselected when it alone has a save, also when the switch turns the edition on and no mode has been
+  picked yet. Coming back to the title mid-session (the
   Lab's Title Screen station) instead keeps the mode already being played, read off the
   registry's live `superpositionMode` — a save in the other slot is not a reason to switch
   someone out of the mode they are in.
@@ -2491,8 +2510,9 @@ configuration; see `dev_notes/DEVELOPMENT.md`.
 
 ## 8. Art & content pipeline
 
-- Style target: GBA-era Pokemon/Golden Sun — small tile sprites, simple battle
-  sprites (player bottom-left, opponent top-right), portrait busts for dialogue.
+- Style target: painted natural landscapes under one light for each world, faceless guardians made
+  of light, and crystals as the brightest bodies, with the player at the bottom left and the opponent
+  at the top right in a battle. `STYLE.md` has the rules.
 - Tools: none — the game ships and loads no image assets at all. Every crystal, tile,
   effect and guardian portrait is drawn procedurally with Phaser `Graphics` from the
   builders in `game/src/art/` (crystals, biomes, trees, attack effects, one avatar
@@ -2552,8 +2572,9 @@ Not yet built:
   `MOVE_COMPATIBILITY` entry and not the "left off every list" shape of a cloud.
 - **No table of subtype combinations.** Which main and subtype pairs are sensible is decided per
   compound when it is added.
-- **What is chosen on the screen is chosen with the pointer.** The keyboard walks, confirms where
-  the player stands and pages the battle menu.
+- **What is chosen on the screen is chosen with the pointer today.** The keyboard walks, confirms where
+  the player stands and pages the battle menu. Playing on the keyboard alone is a standing goal and is
+  not built yet (`CODEMAP.md`, "Input").
 
 ## 11. The Ultraquantum edition
 
@@ -2579,12 +2600,29 @@ player. The player has no ultraquantum attack until the AI Noether is beaten and
 bought. The crystals before her are not made weaker, so the first fights are hard on purpose, long
 or won with Ultimates.
 
-**The first two quantum epochs end with the boss of World 10.** At the end of the third, and only
-then, the last Lab opens behind World 10, with the ten ultraquantum AI guardians in it. It is reached over
-the last pass of ultraquantum World 10, as if it were the next world, and its way back leads to that pass.
+**Behind the pass of World 10 lies the same open place as on the original road** (§2), with the map of all
+worlds in the middle of it. One walks into it once the golem of World 10 has fallen in that quantum epoch, and
+what stands behind it tells how far the player has come. This is a wish of the owner. The quantum epoch that is
+walked decides it, in every mode.
+
+| Quantum epoch | Behind the map |
+|---|---|
+| 1 | The bright land runs on. No text says that anything stands there |
+| 2 | The Ultralab, small and far away in the mist, with no road to it |
+| 3 | The road leads on out of the place to the Ultralab |
+
+**The map leads to the next quantum epoch.** It opens on the row of the quantum epoch, with the button "Begin
+quantum epoch N", or "Go to quantum epoch N" where that one is open already. The fall of the golem of World 10 is enough
+for it. **A golem of the ultraquantum road can be stood up again** with "Reset this rival", as on the map of the
+original World 10, for the golems of that quantum epoch only. The two roads and the other epochs are not
+touched, and a player who was in the Ultralab keeps the way to it. Ruled by the owner on 2026-12-29. With the
+golem of World 10 standing again the pass and the place are shut.
+
+**The last Lab opens at the end of the third quantum epoch, and only then**, with the ten ultraquantum AI
+guardians in it. The player walks into it at the end of the road, without a panel. Its way back leads onto that road,
+or to the pass while the golem stands there again.
 Bloch has a button for it once it is open, "Ultralab", the last one after "Worlds", "Ultraworlds" and "Ultraportals", and this is its name in every text for the player. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
-all ten are beaten the Ultraquantum Core opens, and the way into it is the place
-where the player's crystal floats in the Lab.
+all ten are beaten the Ultraquantum Core opens, behind the great ring at the end of the middle corridor.
 
 **There are two roads, and Bloch leads from one to the other.** Once Epoch 3 is over, his panel has a button
 for each road over the map, "Worlds" and "Ultraworlds" (names and place are rulings of the owner), with the same table of worlds, epochs and prices in both. A look at
@@ -2592,14 +2630,15 @@ the other table changes nothing, and the travel does. What has fallen and what w
 while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
 each keeps its own progress too. On the UQ road his map shows the country in the light of the ultraquantum
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
-buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save. The title screen has a button "Begin after
-Epoch 3", which starts a run of its own that stands at the beginning of the edition, with every attack at the
-third level of Feynman and the three small passives of Franklin active, as the simulation counts.
+buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save.
 
 **The AI guardian holds the row it stands on.** A step onto it opens a small panel with one line of the
 guardian and the buttons "Fight!" and "Not yet", and no step leads past it until it is beaten. After "Not yet"
 the player walks freely, takes the challenge from anywhere on the row, and is asked again the next time they
-come to the row.
+come to the row. The chapter of what the real guardian learned is told after the won fight. A player who
+leaves before reading it is told it the next time they come to the row. Once it has been read, the row opens
+no panel by itself. A player who came back over the pass stands behind the guardian and walks
+both ways there, so the way back north stays free. Who goes down to its row is held there like anybody else.
 
 **An AI guardian looks like a network**, nodes and links in the shape of the guardian. Once it is beaten,
 the real guardian has its own ultraquantum form everywhere in the game, the usual figure in a quiet
@@ -2607,8 +2646,7 @@ rising halo like the one of a crystal. Both are rulings of the owner.
 
 **The worlds have a light of their own.** World 1 is a deep blue and violet night full of light, World 10 is
 nearly white like snow, and the day runs backwards between them. The land, the maps and what stands on
-them are those of the original worlds. The last pass of World 10 opens on a door of light, and the road
-runs into it. After the ending the same road lies in the morning, where every world has its own colours
+them are those of the original worlds. After the ending the same road lies in the morning, where every world has its own colours
 again, brighter. A fight stands in the light of the place where it started.
 
 ### The state and the meter
@@ -2616,8 +2654,8 @@ again, brighter. A fight stands in the light of the place where it started.
 **The meter works like a magic bar, and an ordering question fills it.** The player presses it in
 their turn and gets one question, with three options to put in order.
 
-- A right answer fills one third of the full meter, and the player keeps the turn.
-- A mistake loses the turn.
+- A right answer fills one third of the full meter, and the player keeps the swing.
+- A mistake loses the swing.
 - After the answer, right or wrong, the panel shows the right order with a short explanation of why it is
   so, and it stays until the player closes it.
 - There is at most one question per turn, and it can be answered in the state too.
@@ -2637,11 +2675,13 @@ can still be used in the state, at their normal strength.
 | | Any crystal | An ultraquantum crystal |
 |---|---|---|
 | A round in the state | 10% of the full meter | 10% of the full meter |
-| Basic ultraquantum attack | 20 | 10 |
+| Ordinary ultraquantum attack | 20 | 10 |
 | Ultraquantum cloud | 20 | 10 |
 | Ultraquantum Analytic attack | 120 | 60 |
 | Ultraquantum Ultimate | 400 | 200 |
 | Ultraquantum passive | 0 | 0 |
+
+The price is taken with the throw, whatever the answers were.
 
 The half price holds for the player's own attacks, the ones of the quasiparticles that the form
 hosts. The attacks of an impurity from Anderson cost the full price.
@@ -2712,13 +2752,15 @@ The checks start the edition from places of their own, and no screen of the game
 (`ultraquantum/trial.ts`, `start.ts`). The first is one fight in World 4, niobium against graphene.
 Both sides have the same stats at M.Sc., both have one attack with the type advantage and one without,
 and the player has two upgraded attacks. The first trial starts with a full meter, and the next ones with
-what is left in it. The trial has a save of its own and ends at the title screen.
+what is left in it. The trial has a save of its own and ends at the title screen. The checks can also begin a
+run after Epoch 3, with every attack at the third level of Feynman and the three small passives of Franklin
+active, as the simulation counts.
 
 The trial Lab is the Lab with the ultraquantum offers of the guardians, 500 000
 qumatessence, 20 essence of each quasiparticle and every crystal beaten. What is bought there stays in the
 save of the trial. The trial fight is then fought with it, against a crystal of any world.
 
-Every attack has an ultraquantum animation of its own, the basic ones, Lance, Eruption, Maelstrom, Meteor,
+Every attack has an ultraquantum animation of its own, the ordinary ones, Lance, Eruption, Maelstrom, Meteor,
 Nova, Cataclysm and Fibonacci Weave. A golem's attack uses the one of its quasiparticle. Each level of
 Feynman adds a strike, and the damage lands once, with the last. The attack show is the
 arena of the trial with a list of them, three to a page, with one plate for the level (Once, Double, Triple, Infinite) and
@@ -2747,16 +2789,18 @@ answer the panel shows the right order and why it is so.
 - **In the last Lab** an ultraquantum AI guardian has 5 slots. A wrong answer gives it all of
   them back, so the fight is won with five right answers in a row. At B.Sc. it gives back only that slot.
 
-A guardian always asks from the session of its own world, which has six ordering questions, and its attacks are the ones of a material
+A guardian always asks from the session of its own world, which has six ordering questions that the meter leaves out in its fight, and its attacks are the ones of a material
 of that session. It also uses the ability that the real guardian teaches afterwards.
 
 A hit never reaches past the end of a slot, and an answer costs no turn. The guardian stands as a real crystal, another one in each quantum epoch, and the type
 advantage follows from it. The line "Next" under its bar tells the attack that comes, with `!!` when the
-player has no natural defense, so each fight can be answered:
+player has no natural defense, so each fight can be answered. On the road the plain attacks of an AI guardian
+are normal in the first quantum epoch, every second one is ultraquantum in the second, and all are in the
+third. In the last Lab all of them are ultraquantum.
 
 | Guardian | On the road |
 |---|---|
-| Noether | Every second attack is an ultraquantum one |
+| Noether | Every second attack is an ultraquantum one already in the first quantum epoch |
 | Bloch | Each attack comes from another world |
 | Dresselhaus | It becomes another crystal with each slot |
 | Landau | An ultraquantum Analytic attack in every third round |
@@ -2772,16 +2816,25 @@ The end of a won fight is a gift: the network lets go, and its light goes to the
 ### The last Lab and the last fight
 
 The Lab behind the last pass opens at the end of the third quantum epoch. It is a land that is walked
-through like a world: an endless Lab, with a winding road from the door in the south to the great ring of the
-Ultraquantum Core in the north, which is seen from the first step on. Its map is always the same.
+through like a world: a house with a regular plan, the same on both sides of its axis. The land begins outside,
+on a path that leads to the door in the middle of the front. Behind the door it is a fork: one hall runs across,
+and from it eleven corridors run north side by side, all parallel. The middle one is wider and leads to the
+great ring of the Ultraquantum Core, which is seen through the open door from the first step on. The other ten have one
+length and equal distances, five on the left and five on the right. From inside the door all eleven mouths are seen at one look.
+The plan and the house are the owner's wishes. Its map is always the same, 53 by 59 tiles, and a save on a tile that is no floor begins on the path outside.
 
-- **The ten AI guardians** stand in ten places beside the road, each place of its own shape. They are met in
-  any order, and one that stands never closes the way to another. A step beside one opens its challenge, once
+- **The ten AI guardians** stand one at the end of each corridor, from left to right Worlds 1 to 5, the ring, and
+  Worlds 6 to 10. They are met in
+  any order, and one that stands never closes the way to another. The mouth and the walls of a corridor show whose it is and
+  whether that one is calm, by lines and a lamp in its colour. A step beside one opens its challenge, once
   for each time the player comes near. When it falls it is calm and has its halo, a lamp in its colour is lit
-  on the ring, and it tells its origin chapter, again whenever it is asked.
-- **The Ultraquantum Core** at the end of the road opens when all ten have fallen, so nobody gets there without having
-  met everybody. In Ultraposition Mode it is open from the start. It is a small room
-  with the ones who have fallen around the open ring, and the last fight begins there.
+  on the ring, and it tells its origin chapter, again whenever it is asked. One that was left before it was
+  read, by a reload or for the own Lab, is told at the next entry.
+- **The Ultraquantum Core** at the end of the middle corridor opens when all ten have fallen, so nobody gets there without having
+  met everybody. In Ultraposition Mode it is open from the start. The ring leads straight into the last fight, with
+  no room before it (the owner). The two chapters before the fight are told at the ring, the first time only. Whoever
+  owns the Ultraquantum Aura gets a panel there first, with the switch of the aura, the way into the fight
+  and a step back from the ring.
 - **Seven wild crystals and six clouds** are scattered anew on each visit and never close a way. The place
   knows all the worlds, so a wild is of any of them and is asked about as in the world it comes from. Its
   numbers are those of World 10 in the third quantum epoch.
@@ -2790,7 +2843,7 @@ Ultraquantum Core in the north, which is seen from the first step on. Its map is
   door leads back to it, also after a reload, until the player leaves by the entrance or goes into a world.
 
 The last fight has three stages, and both lives are full at the start of each. A lost fight costs nothing and
-leads back to the open Core.
+leads back to the tile before the ring.
 
 The opponent is always in the state. What a round does to it is healed at the end of the round, unless it is
 at least 8% of its life (`LAST_THRESHOLD`). The type advantage has its own rule in each stage.
@@ -2815,18 +2868,21 @@ fight takes 20 to 35 rounds, with about 47 questions at B.Sc., 25 at M.Sc. and 1
 
 After the fight comes one more ordering question, in which every order is right (`WORLDS.md`
 section 8). The player writes the first sentence of the page and stands in World 1 with every road open, in all
-three quantum epochs. The
-Ultraquantum Core then holds the switch of the Ultraquantum Aura, and there the last opponent is met once
+three quantum epochs. The first chapter of the road and the ends of its epochs count as told then, since they ask
+who is calling. In Ultraposition Mode a player can come to the ending without them. The
+panel at the great ring then holds the switch of the Ultraquantum Aura, and through the ring the last opponent is met once
 more. Each of the ten can be asked to stand up again.
 
 ### Essence and prices
 
-An upgrade costs qumatessence and the essence of its quasiparticle, one kind for each quasiparticle.
+Every upgrade costs qumatessence, and most of them also essence, as the table below says. There is one kind
+of essence for each quasiparticle.
 A beaten wild crystal leaves one essence 1 time in 4, or 1 in 2 if the fight is won in the state, and a
-golem always leaves one. It is of one of the quasiparticles of its attacks.
+golem and an AI guardian always leave one. It is of one of the quasiparticles of its attacks.
 
 A win pays 10, 20 and 40 times the stake of Epoch 1 in the three quantum epochs, and a cloud of qumatessence on
-the ground is worth 10, 20 and 40 times its value of Epoch 1 (`quantumStakeFactor`). Over the six epochs of the two
+the ground is worth 10, 20 and 40 times its value of Epoch 1 (`quantumStakeFactor`). The rival at a
+pass counts double, won or lost, as in §4, and so does an AI guardian (assumed, see below). Over the six epochs of the two
 roads the factor is 1, 3, 6, 10, 20 and 40, so a higher epoch always pays more in the same world. The prices do not
 grow with the epoch.
 
@@ -2834,7 +2890,7 @@ An essence is named by its quasiparticle first, "Magnon essence".
 
 | Offer | Qumatessence | Essence |
 |---|---|---|
-| Ultraquantum form of a basic attack | 1000 | 1 |
+| Ultraquantum form of an ordinary attack | 1000 | 1 |
 | Ultraquantum form of Lance or Eruption, for each quasiparticle | 4000 | 2 |
 | Ultraquantum form of Meteor or Nova, for each quasiparticle | 15 000 | 3 |
 | Ultraquantum form of Maelstrom, Cataclysm | 6000, 22 500 | 2, 3 |
@@ -2862,8 +2918,9 @@ physics (`ESSENCES_OF` in `src/ultraquantum/progress.ts`):
 | Full Reflection | Electron, Higgs, Plasmon | the plasma of the electrons reflects, and so does a superconductor below its gap |
 | Elastic Scattering | Chiral, Helical, Anyon | quantum Hall and quantum spin Hall states carry a current without loss |
 
-Only two of the wild crystals of World 10 and the golems of a fractional hybrid behind a portal carry the Anyon.
-When it is the last essence that is missing, the panel says where it is.
+Only the super-moiré crystal of World 4, two of the wild crystals of World 10 and the golems of a
+fractional hybrid behind a portal carry the Anyon. The Fibonacci essence is left only by the golem of a
+Fibonacci hybrid behind a portal. When one of the two is the last essence that is missing, the panel says where it is.
 
 **Maelstrom and Cataclysm** are a third Analytic attack and a third Ultimate. They exist in the normal
 and in the ultraquantum form, like the other two of their kind, and are 50% more powerful.
@@ -2885,7 +2942,7 @@ offers and the ultraquantum ones. The chosen attack stays the same, and the pict
 animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
 ultraportals in every text for the player.
 
-- **Noether** gives basic attacks their ultraquantum form, and sells Coherence.
+- **Noether** gives ordinary attacks their ultraquantum form, and sells Coherence.
 - **Bloch** reveals portals in the normal worlds. A portal leads to a closed ultraquantum area,
   which the player has to explore, and somewhere in it stands an ultraquantum golem made of a hybrid that
   they already have. The reward is a part of a recipe
@@ -2896,7 +2953,8 @@ ultraportals in every text for the player.
 - **Landau** gives Analytic attacks their ultraquantum form, for each quasiparticle that the crystal hosts, and
   offers Maelstrom. An attack can be tuned on both of his pages.
 - **Majorana** makes ultraquantum hybrids. They have the half price of every ultraquantum crystal, and
-  their Hybrid Aura (§4) holds against ultraquantum hits too.
+  their Hybrid Aura (§4) holds against ultraquantum hits too. The three Fibonacci hybrids stand last in his
+  list, from the start, with the parts of the recipe that are found and the worlds where the others lie.
 - **Anderson** dopes in a defeated ultraquantum crystal. It teaches its own attacks and brings their ultraquantum
   form, for as long as it is doped in. With an ordinary impurity only its normal attacks can be thrown. Either page takes an impurity out again.
 - **Feynman** lets the player earn the levels of an ultraquantum attack again, with streaks of ordering
@@ -2913,12 +2971,12 @@ ultraportals in every text for the player.
 
 ### After the last fight
 
-The player can go back to the Ultraquantum Core at any time. The ending gives the **Ultraquantum Aura**, with
+The player can go back to the great ring of the last Lab at any time. The ending gives the **Ultraquantum Aura**, with
 which the ultraquantum state is permanent: each fight begins in it and the meter stays full, in the original
-worlds too. The Core is where it is switched on and off, as often as one likes. While it is on, the whirl of the
-state is around the player's crystal in the Lab, in the overworld and in the Core, and the aura is the first
+worlds too. The panel at the ring is where it is switched on and off, as often as one likes (the owner), and the crystal in the hall shows it at once. While it is on, the whirl of the
+state is around the player's crystal in the Lab and in the overworld, and the aura is the first
 of the abilities at the Lab's Abilities station, where it takes no slot. In the original game it is
-neither seen nor listed. In the Core the last opponent can also be met again.
+neither seen nor listed. From the same panel the last opponent can also be met again.
 
 ### Ultraposition Mode
 
@@ -2926,6 +2984,12 @@ The edition has a third mode beside Story and Superposition (§7), called Ultrap
 everything of the edition is open from the start. Superposition Mode stays as §7 describes it, and
 it is like having everything right before the edition. In the words of the owner, Superposition Mode has
 "everything accessible from the original" and Ultraposition Mode "everything accessible from the expansion".
+
+All four attributes are at their maximum and all upgrades are free. All ultraquantum worlds and every fight of
+the last Lab are open, and so are the original worlds, each road in all three of its epochs. The Ultraquantum
+Aura is worn from the start, and it can be switched off and on at the great ring before the last fight is
+won. Majorana's ordinary list ends with the three Fibonacci hybrids, as his ultraquantum one does. The mode has
+its own save.
 
 ### Two versions, one run
 
@@ -3015,7 +3079,7 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **The third stage.** Every attack above the threshold counts the same, and a weaker one is repaired and
   asks nothing. No round and no attack consumes the meter. A mistake never sends the player back to the
   first two stages.
-- **Stakes, essence and prices.** All numbers of "Essence and prices" but the price of the two new attacks, and
+- **Stakes, essence and prices.** The double stake of an AI guardian. All numbers of "Essence and prices" but the price of the two new attacks, and
   which essences each cloud and each passive takes. A
   win in the first quantum epoch pays 1000 in World 4 and 2000 in World 10, and those two are counted with it.
 - **The impurity** brings the ultraquantum form of its own attacks without a further price, and Elastic
@@ -3037,21 +3101,17 @@ These points of the plan are readings or proposals, and none of them is a rule y
   the entrance. It shows only within 9 tiles, and rings of light on the ground stand closer together near
   it. The portal leads back at any time, and a saved game begins in the Lab.
 - **The golem behind a portal.** A player has a hybrid when Majorana has unlocked it or when it is the
-  present form. Its essence is one of each quasiparticle that the hybrid hosts. The part of the recipe of
+  present form. The golem is made of the present form when that is a hybrid, and of another one of them,
+  at random, right after it, so no hybrid comes twice in a row and an essence can be looked for on purpose.
+  Its essence is one of each quasiparticle that the hybrid hosts. The part of the recipe of
   that world comes once. The fight changes no gate on either road. Without a hybrid the portal stays closed
   and points to Majorana.
 - **The Fibonacci hybrids** come from three recipes, twisted bilayer MoTe2 (Worlds 1 to 3), rhombohedral
   pentalayer graphene on hBN (4 to 6) and super-moiré graphene (7 to 10, a crystal met in ultraquantum
-  World 4). All three stand in her list from the
-  start, with the parts that are found and the worlds where the others lie. Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
+  World 4). Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
   and three essences of each phase, and the attack Fibonacci Weave comes with it. Its aura fills one third
   of the meter every round by itself. Its attack has the advantage on every crystal that cannot host it. The
   phase is predicted and not measured, and every text for the player says so.
-- **Ultraposition Mode.** All four attributes are at their maximum and all upgrades are free. All
-  ultraquantum worlds and every fight of the last Lab are open, and so are the original worlds, each road
-  in all three of its epochs. The
-  Ultraquantum Aura is worn from the start, and it can be switched off and on in the Ultraquantum Core before the last fight is won. Majorana's first list ends with the three Fibonacci
-  hybrids, as her ultraquantum one does. The mode has its own save.
 - **The two versions.** The permanent state and the portals reach the original worlds only while the edition
   is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent
   in the other. The stand-in for a Fibonacci hybrid is its parent crystal, and the first crystal of the game

@@ -7,11 +7,13 @@ import { guardianFigure } from '../art/guardians/figure';
 import { music } from '../audio/music';
 import { playAnswerSfx } from '../audio/sfx';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
-import { getPlayerDopantLook, getPlayerMaterial } from '../data/materials';
+import { findMaterialByName, getPlayerDopantLook, getPlayerMaterial, PLAYER_MATERIAL, WORLD_RIVALS } from '../data/materials';
 import { storyScreensEnabled } from '../data/settings';
 import { tr } from '../i18n';
-import { addArenaLand, ARENA_HORIZON_Y, somePlace } from '../scenes/battle/arenaLand';
-import { addPainting } from '../scenes/overworld/farLand';
+import { addArenaLand, ARENA_HORIZON_Y, readyArena, somePlace } from '../scenes/battle/arenaLand';
+import type { ArenaPlace } from '../scenes/battle/arenaLand';
+import { addPainting, paintLandmarkAhead } from '../scenes/overworld/farLand';
+import { sliceOf } from '../art/steps';
 import { paintSky } from '../art/skyPainting';
 import { changeScene } from '../ui/sceneChange';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
@@ -24,9 +26,9 @@ import { showChapter } from './chapterPanel';
 import { GOLEM_H, GOLEM_ORIGIN, SHEET, bodyFrame, dropGolemSheet, paintGolemSheet } from './golemSheet';
 import { addLastArena } from './lastArena';
 import { LAST_COLOR } from './lastFight';
-import { LAST_LAB_KEY } from './lastLab';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { Orbits } from './orbits';
+import { dropMind, Mind, paintMind } from './mind';
+import { Orbits, paintTenAhead } from './orbits';
 import { progressOf } from './progress';
 import { openWholeRoad } from './road';
 import { ENDING_SCORE } from './scores';
@@ -41,6 +43,14 @@ import { ANSWER, FIRST_FIELD, FIRST_SENTENCE, markTold } from './story';
 // stops after the answer and goes back to the last Lab.
 
 const TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// What the golems of Worlds 1 to 9 were made of, whole and in its own colour. Quartz
+// is no wild crystal, and the golem of World 9 has another material on every road, so
+// a crystal of that world stands for it. The Adapted was never a material.
+const freed = () => [
+  PLAYER_MATERIAL,
+  { ...WORLD_RIVALS[2]!, color: 0xb8c4cc },
+  ...['Bi₂Te₃', 'MnBi₂Te₄', 'YBCO', 'Iron', 'Herbertsmithite', 'α-Ruthenium Trichloride', 'Barium Titanate'].map((name) => findMaterialByName(name)!),
+];
 const CENTRE = { x: CANVAS_W / 2, y: 176 };
 const APART = 150;
 const { ADD } = Phaser.BlendModes;
@@ -48,14 +58,20 @@ const { ADD } = Phaser.BlendModes;
 const DAWN_MS = 2600;
 const BETWEEN_MS = 1300;
 const LETTER_MS = 95;
+// How long everybody is seen in the first field before a panel comes, and after the last one.
+const EVERYBODY_MS = 3600;
 const HAND = 'italic';
 const INK = '#4a3b78';
+// The size of the ten in the first field.
+const TEN_SIZE = 0.7;
 const PAGE = { w: 470, h: 190, y: 246 };
 
 export class Ending extends Phaser.Scene {
   private you!: Phaser.GameObjects.Container;
   private she!: Phaser.GameObjects.Container;
   private together!: Phaser.GameObjects.Image;
+  // Where on World 1 the morning is.
+  private place!: ArenaPlace;
 
   create() {
     music.play(ENDING_SCORE);
@@ -74,6 +90,10 @@ export class Ending extends Phaser.Scene {
     this.whiteOut(1, 0, DAWN_MS);
     armPressGrace();
     if (!progressOf(registry).finished) this.paintAhead();
+    this.events.once('shutdown', () => {
+      dropGolemSheet(this.textures);
+      dropMind(this.textures);
+    });
 
     const [before, after] = ANSWER.paragraphs;
     this.time.delayedCall(DAWN_MS, () =>
@@ -82,7 +102,7 @@ export class Ending extends Phaser.Scene {
           this.time.delayedCall(BETWEEN_MS * 1.6, () =>
             this.tell(ANSWER.title, after, 'Onward', () => {
               markTold(registry, ANSWER.id);
-              if (progressOf(registry).finished) return changeScene(this, LAST_LAB_KEY);
+              if (progressOf(registry).finished) return changeScene(this, 'Overworld', { lab: true });
               this.whiteOut(0, 1, DAWN_MS, () => this.morning());
             })
           )
@@ -91,15 +111,26 @@ export class Ending extends Phaser.Scene {
     );
   }
 
-  // The golems of the first field, which are most of what it takes to make it.
+  // The first field, a little in every frame: its landmarks, each of which is a long step,
+  // while the picture is still white, and its land, the golems and the ten once the panel
+  // of the answer has come. The wings over it are there from the last fight (lastFight.ts), if
+  // the player comes from it.
   private paintAhead() {
-    const paint = () => paintGolemSheet(this.textures) && this.events.off('update', paint);
-    // After the panel of the answer has come.
-    this.time.delayedCall(DAWN_MS + 500, () => this.events.on('update', paint));
-    this.events.once('shutdown', () => {
-      this.events.off('update', paint);
-      dropGolemSheet(this.textures);
+    const place = somePlace(1);
+    // At the beginning of the road, where the land has not divided.
+    this.place = { ...place, at: { x: place.source.walkable[0].length >> 1, y: place.entrance } };
+    const landmarks = () => paintLandmarkAhead(this, 1, null, place.source.walkable.length) && this.events.off('update', landmarks);
+    const golems = () => {
+      if (!paintGolemSheet(this.textures, sliceOf(this)) || !paintMind(this.textures, sliceOf(this))) return;
+      this.events.off('update', golems);
+      paintTenAhead(this, TEN_SIZE);
+    };
+    this.events.on('update', landmarks);
+    this.time.delayedCall(DAWN_MS + 500, () => {
+      this.events.on('update', golems);
+      readyArena(this, 1, this.place, LAST_COLOR, null, () => true);
     });
+    this.events.once('shutdown', () => this.events.off('update', landmarks).off('update', golems));
   }
 
   private light(side: number, crystal: Phaser.GameObjects.Container) {
@@ -199,14 +230,14 @@ export class Ending extends Phaser.Scene {
     this.field();
     this.whiteOut(1, 0, DAWN_MS);
     const [first, , last] = FIRST_FIELD.paragraphs;
-    this.time.delayedCall(DAWN_MS + BETWEEN_MS, () =>
+    this.time.delayedCall(DAWN_MS + EVERYBODY_MS, () =>
       this.tell(FIRST_FIELD.title, first, 'Open the page', () =>
         this.write(() =>
           this.tell(FIRST_FIELD.title, last, 'Go', () => {
             const { registry } = this.game;
             markTold(registry, FIRST_FIELD.id);
             openWholeRoad(registry);
-            this.whiteOut(0, 1, DAWN_MS * 0.7, () => changeScene(this, 'Overworld', { world: 1, regenerate: true }));
+            this.time.delayedCall(EVERYBODY_MS, () => this.whiteOut(0, 1, DAWN_MS * 0.7, () => changeScene(this, 'Overworld', { world: 1, regenerate: true })));
           })
         )
       )
@@ -219,37 +250,42 @@ export class Ending extends Phaser.Scene {
     const from = this.children.length;
     const sky = addPainting(this, 'ending-sky', CANVAS_W, ARENA_HORIZON_Y + 14, (ctx) => paintSky(ctx, { world: 1, biome, x0: 0, x1: CANVAS_W, horizonY: ARENA_HORIZON_Y, sunX: 0.5, top: 0 }));
     sky.setPosition(0, 0);
-    // At the beginning of the road, where the land has not divided.
-    const place = somePlace(1);
-    addArenaLand(this, 1, { ...place, at: { x: place.source.walkable[0].length >> 1, y: place.entrance } }, LAST_COLOR, TEN, 2620);
+    addArenaLand(this, 1, this.place, LAST_COLOR, 2620);
     const land = bakeLayers(this, 'ending-field', this.children.list.slice(from), { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
     land.once('destroy', () => this.textures.exists('ending-field') && this.textures.remove('ending-field'));
 
-    while (!paintGolemSheet(this.textures));
     const stand = (o: Phaser.GameObjects.Components.Transform, sway: number, i: number) =>
       this.tweens.add({ targets: o, y: o.y - sway, duration: 1700 + 130 * ((i * 7) % 5), delay: 90 * i, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    // The golems behind, in a wide bow, and the ten before them.
+    // The wings over all of them, in the light of the morning.
+    new Mind(this, CANVAS_W / 2, 112, 0.72, true);
+    // The golems, each with the material it was made of before it, and then the ten.
+    while (!paintGolemSheet(this.textures));
+    freed().forEach((material, i) => {
+      const u = (i - 4) / 4;
+      const [x, y] = [CANVAS_W / 2 + u * 384, 164 + 26 * u * u];
+      this.add.ellipse(x, y + 25, 48, 10, 0x1d2a16, 0.3);
+      stand(this.add.image(x, y, SHEET, bodyFrame(i + 1)).setOrigin(GOLEM_ORIGIN.x, GOLEM_ORIGIN.y).setScale(70 / GOLEM_H), 2, i);
+      const [near, low] = [CANVAS_W / 2 + u * 340, 211 + 30 * u * u];
+      this.add.ellipse(near, low + 23, 26, 6, 0x1d2a16, 0.3);
+      stand(makeCrystal(this, 17, material.color, material.variant, { seed: material.name, rim: biome.rim }).setPosition(near, low), 3, i + 2);
+    });
     for (const world of TEN) {
       const u = (world - 5.5) / 4.5;
-      const golem = this.add.image(CANVAS_W / 2 + u * 372, 176 + 34 * u * u, SHEET, bodyFrame(world)).setOrigin(GOLEM_ORIGIN.x, GOLEM_ORIGIN.y).setScale(92 / GOLEM_H);
-      this.children.moveBelow(this.add.ellipse(golem.x, golem.y + 32, 62, 13, 0x1d2a16, 0.3), golem);
-      stand(golem, 2, world);
-    }
-    for (const world of TEN) {
-      const u = (world - 5.5) / 4.5;
-      const guardian = guardianFigure(this, guardianOf(world).avatar, 0.78).setPosition(CANVAS_W / 2 + u * 330, 236 + 42 * u * u);
+      const guardian = guardianFigure(this, guardianOf(world).avatar, TEN_SIZE).setPosition(CANVAS_W / 2 + u * 372, 262 + 26 * u * u);
       stand(guardian, 6, world);
     }
     const { registry } = this.game;
     const mine = getPlayerMaterial(registry);
-    // The player, and the surveyor, who is an earlier walk of the same one.
+    // The player, and the surveyor, who is an earlier walk of the same one and stands in the
+    // light of the wings: it was the quantum intelligence that left the notes.
     const crystals = [
-      { material: mine, x: CANVAS_W / 2 - 46, size: 40, dopant: getPlayerDopantLook(registry) },
-      { material: mine, x: CANVAS_W / 2 + 48, size: 26, dopant: undefined },
+      { material: mine, x: CANVAS_W / 2 - 40, size: 34, dopant: getPlayerDopantLook(registry) },
+      { material: mine, x: CANVAS_W / 2 + 40, size: 23, dopant: undefined },
     ];
     crystals.forEach(({ material, x, size, dopant }, i) => {
-      this.add.ellipse(x, 292, size * 1.5, 11, 0x1d2a16, 0.35);
-      const crystal = makeCrystal(this, size, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents, dopant, rim: biome.rim }).setPosition(x, 292 - size);
+      this.add.ellipse(x, 338, size * 1.5, 10, 0x1d2a16, 0.35);
+      if (i) this.add.image(x, 338 - size, FX_TEX.glow).setDisplaySize(5.5 * size, 5.5 * size).setTint(LAST_COLOR).setBlendMode(ADD).setAlpha(0.9);
+      const crystal = makeCrystal(this, size, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents, dopant, rim: biome.rim }).setPosition(x, 338 - size);
       stand(crystal, 5, 3 * i);
     });
   }

@@ -44,8 +44,12 @@ const TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const LAB_WORLD = 10;
 const LAB_EPOCH = 3;
 const SCALE = 2;
-// How near one of the ten is before its figure is built, in tiles.
-const BUILT_AT = 27;
+// How near one of the ten is before its figure is built, in tiles: on the way, so that all
+// of them stand there as the player comes in, and those that are seen already at once.
+const BUILT_AT = 36;
+const SEEN_AT = 27;
+// The names of the ones in the next corridors are shown too, and no others.
+const NAMED_AT = 5;
 // The nodes of one light up in turn and signals run through it from here on.
 const LIT_AT = 14;
 // After so many tiles of walking the place of the player goes into the save.
@@ -81,6 +85,7 @@ export interface LabFigure extends GridPoint {
   foot: number;
   container: Phaser.GameObjects.Container;
   label?: Phaser.GameObjects.Text;
+  labelLanes?: number;
   seed: number;
   still?: boolean;
 }
@@ -110,7 +115,7 @@ export class LabLand {
   // `fought` is the world of the one that the player comes back from.
   constructor(
     private readonly scene: GuardianPanelHost,
-    private readonly fought: number | null
+    fought: number | null
   ) {
     this.registry = scene.game.registry;
     ({ map: this.map, marks: this.marks } = labGround());
@@ -128,10 +133,13 @@ export class LabLand {
 
   // --- Where the player is ------------------------------------------------------
 
-  // The tile the player was on, or the one at the door.
+  // The tile the player was on, or the one before the house. The ring opens on a step onto
+  // its row, so whoever left from there comes back to the row before it.
   place(): GridPoint {
     const { land } = progressOf(this.registry);
-    return land && this.map.walkable[land.y]?.[land.x] && !this.blocks(land.x, land.y) ? { x: land.x, y: land.y } : { ...this.map.start };
+    if (!land) return { ...this.map.start };
+    const tile = { x: land.x, y: land.y === this.map.gate.y ? land.y + 1 : land.y };
+    return this.map.walkable[tile.y]?.[tile.x] && !this.blocks(tile.x, tile.y) ? tile : { ...this.map.start };
   }
 
   // Keeps the tile, and writes it down now and then on the way.
@@ -159,7 +167,7 @@ export class LabLand {
 
   // A crystal is asked about as in the world it comes from.
   questionFor(name: string): MaterialQuestion | undefined {
-    const home = TEN.find((world) => world !== 9 && getWildPool(world).some((m) => m.name === name)) ?? 9;
+    const home = TEN.find((world) => world !== 9 && [...getWildPool(world), ...wildsOf(world)].some((m) => m.name === name)) ?? 9;
     return getWorldQuestion(home, name);
   }
 
@@ -178,12 +186,14 @@ export class LabLand {
 
   // --- What is seen and heard -------------------------------------------------------------
 
-  // The ceiling and what is far away lie between the painted light and the land.
+  // The ceiling and what is far away lie between the painted light and the land, over the
+  // far floor.
+  readonly behindAll = -9;
   raise(look: WorldLook | null) {
     addSky(this.scene, LAB_COUNTRY, LAB_BIOME, look).setDepth(-10);
     // The pictures of the ten are painted one in a frame, the nearest first.
-    const { y } = this.place();
-    const order = [...TEN].sort((a, b) => Math.abs(this.map.guardians[a].y - y) - Math.abs(this.map.guardians[b].y - y));
+    const { x } = this.place();
+    const order = [...TEN].sort((a, b) => Math.abs(this.map.guardians[a].x - x) - Math.abs(this.map.guardians[b].x - x));
     const ahead = order.flatMap((world) => [...aiGuardianAhead(world, SCALE), world]);
     paintFiguresAhead(this.scene, () => {
       if (typeof ahead[0] === 'number') this.painted.add(ahead.shift() as number);
@@ -208,7 +218,7 @@ export class LabLand {
   // The next of the ten that is near enough to be built, one in a frame, with the light
   // it stands in.
   comeNear(cam: GridPoint, atOnce = false): LabFigure[] {
-    const near = [...this.waiting].filter((world) => (atOnce || this.painted.has(world)) && Math.abs(this.map.guardians[world].y - cam.y) < BUILT_AT);
+    const near = [...this.waiting].filter((world) => (atOnce || this.painted.has(world)) && Math.abs(this.map.guardians[world].y - cam.y) < (atOnce ? SEEN_AT : BUILT_AT));
     return near.slice(0, atOnce ? near.length : 1).flatMap((world) => this.figure(world));
   }
 
@@ -228,7 +238,7 @@ export class LabLand {
       .setOrigin(0.5, 1);
     return [
       { x, y: y - 0.15, size: 0, foot: 0, container: light, seed: 0, still: true },
-      { x, y, size: SCALE * 38, foot: SCALE * 24, container: figure, label, seed: world },
+      { x, y, size: SCALE * 38, foot: SCALE * 24, container: figure, label, labelLanes: NAMED_AT, seed: world },
     ];
   }
 
@@ -278,10 +288,10 @@ export class LabLand {
     return pool[2 % pool.length];
   }
 
-  // What is told on the way in: the place itself, and the piece of one that has fallen.
+  // What is told on the way in: the place itself, and the pieces of the ones that have
+  // fallen. A chapter that was left by a reload or for the Lab is owed until it is read.
   news(): Chapter[] {
-    const { fought } = this;
-    return [LAST_LAB, ...(fought !== null && this.isCalm(fought) ? [ORIGIN[fought]] : [])].filter((c) => !wasTold(this.registry, c.id));
+    return [LAST_LAB, ...this.fallen.map((world) => ORIGIN[world])].filter((c) => !wasTold(this.registry, c.id));
   }
 
   // --- What it says -------------------------------------------------------------
@@ -291,13 +301,13 @@ export class LabLand {
   }
 
   countLine(): string {
-    return say('{n} of 10 are calm', { n: this.fallen.length });
+    return say('Calm guardians {n} of 10', { n: this.fallen.length });
   }
 
   gateLine(): string {
     const n = TEN.length - this.fallen.length;
     if (this.finished) return 'It is quiet, and everybody is awake.';
     if (this.open) return 'The Ultraquantum Core is open. There is a place in it, just as large as you.';
-    return n === 1 ? 'The Ultraquantum Core is closed. One of the ten still waits for you on the way.' : say('The Ultraquantum Core is closed. {n} of the ten still wait for you on the way.', { n });
+    return n === 1 ? 'The Ultraquantum Core is closed. One of the ten still waits for you in its corridor.' : say('The Ultraquantum Core is closed. {n} of the ten still wait for you in their corridors.', { n });
   }
 }

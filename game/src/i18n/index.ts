@@ -52,6 +52,8 @@ const PACKS: Record<Exclude<LanguageId, 'en'>, () => Promise<{ default: Pack }>>
 const STORAGE_KEY = 'wqm-language';
 
 let current: LanguageId = 'en';
+// The one asked for last, whose file may still be on its way.
+let wanted: LanguageId = 'en';
 let chosen = false;
 let pack: Map<string, Entry> | null = null;
 let plurals = new Intl.PluralRules('en');
@@ -101,7 +103,8 @@ export async function loadStoredLanguage(): Promise<void> {
 
 // Changes the language and keeps the choice. What is on screen was drawn in
 // the old one, so the caller draws its scene anew. False when the language
-// could not be fetched, and then nothing has changed.
+// could not be fetched, or another one was asked for meanwhile, and then this
+// call has changed nothing.
 export async function chooseLanguage(id: LanguageId): Promise<boolean> {
   if (!(await useLanguage(id))) return false;
   chosen = true;
@@ -114,6 +117,7 @@ export async function chooseLanguage(id: LanguageId): Promise<boolean> {
 }
 
 async function useLanguage(id: LanguageId): Promise<boolean> {
+  wanted = id;
   let next: Map<string, Entry> | null = null;
   if (id !== 'en') {
     try {
@@ -122,6 +126,7 @@ async function useLanguage(id: LanguageId): Promise<boolean> {
       return false;
     }
   }
+  if (id !== wanted) return false;
   pack = next;
   current = id;
   plurals = new Intl.PluralRules(id);

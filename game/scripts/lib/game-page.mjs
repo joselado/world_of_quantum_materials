@@ -8,18 +8,26 @@
 
 export const CANVAS_W = 854;
 export const CANVAS_H = 480;
-export const SCENES = ['Title', 'Hub', 'Overworld', 'Battle', 'LastLab', 'LastEnding'];
+export const SCENES = ['Title', 'Hub', 'Overworld', 'Battle', 'LastEnding'];
+
+const LONGEST_WAIT_MS = 20000;
 
 // Resolves once `fn(arg)` is truthy in the page, false if `timeout` real ms
 // pass first. Any error but the timeout itself is thrown on, so a dead
 // renderer is still seen as one.
 export async function until(page, fn, arg = null, timeout = 20000) {
-  try {
-    await page.waitForFunction(fn, { timeout, polling: 40 }, arg);
-    return true;
-  } catch (e) {
-    if (e && e.name === 'TimeoutError') return false;
-    throw e;
+  // In pieces shorter than the time one call to the browser may take
+  // (`protocolTimeout`). A single longer wait ends as a protocol error, which
+  // reads like a dead browser when only the game did not get there.
+  const end = Date.now() + timeout;
+  for (;;) {
+    try {
+      await page.waitForFunction(fn, { timeout: Math.max(1, Math.min(LONGEST_WAIT_MS, end - Date.now())), polling: 40 }, arg);
+      return true;
+    } catch (e) {
+      if (e?.name !== 'TimeoutError') throw e;
+      if (Date.now() >= end) return false;
+    }
   }
 }
 

@@ -103,7 +103,7 @@ export function renderGuardianHeader(
   const desiredPx = Math.round(INTRO_BASE_PX * fontScale(scene));
   const floorPx = Math.round(INTRO_BASE_PX * Math.min(fontScale(scene), INTRO_FLOOR_SCALE));
   const intro = scene.add
-    .text(quoteLeft, 0, (opts.trades !== false && edition()?.passingQuote(scene, opts.avatar)) || opts.quote, {
+    .text(quoteLeft, 0, opts.quote, {
       fontSize: `${desiredPx}px`,
       fontStyle: 'italic',
       color: '#cfd8ff',

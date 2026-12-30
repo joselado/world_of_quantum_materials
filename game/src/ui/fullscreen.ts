@@ -69,7 +69,11 @@ export function toggleFullscreen(): void {
     else page.webkitExitFullscreen?.();
     return;
   }
+  // Once for each press: a request can be refused and then run out of time as well.
+  let told = false;
   const refused = () => {
+    if (told) return;
+    told = true;
     if (isHandheldDevice() && !isFullscreen()) showHelp();
   };
   if (!fullscreenAvailable()) return refused();
@@ -119,6 +123,11 @@ const CORNERS = {
   leave: 'M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5',
 };
 
+// A line of text keeps out of that corner as well where it has to be read there
+// (scenes/panels/scrim.ts's counter), by this many canvas pixels: the button's
+// 44 CSS pixels and its margin on the smallest phone of the canvas's shape.
+export const fullscreenCorner = (): number => (isHandheldDevice() && fullscreenOffered() ? 64 : 0);
+
 export function installFullscreenButton(): void {
   if (!isHandheldDevice() || !fullscreenOffered()) return;
   const button = document.createElement('button');
@@ -135,7 +144,17 @@ export function installFullscreenButton(): void {
   });
   for (const event of CHANGE) document.addEventListener(event, draw);
   draw();
+  keepPresses(button);
   document.body.append(button);
+}
+
+// Phaser listens for the beginning of a press on the window as well, so one on
+// an element of the page that lies over the canvas would also press the game
+// under it. What stands over the canvas keeps its own. Only the two events a
+// press begins with are held back: the releases are what lets go of the walking
+// arrows, and the sound wakes on a pointer event (audio/music.ts).
+export function keepPresses(element: HTMLElement): void {
+  for (const event of ['touchstart', 'mousedown']) element.addEventListener(event, (e) => e.stopPropagation(), { passive: true });
 }
 
 // Where the browser keeps the screen to itself, the player is told the way
@@ -162,5 +181,6 @@ function showHelp(): void {
   close.textContent = tr('Close');
   close.addEventListener('click', () => help.remove());
   help.append(text, close);
+  keepPresses(help);
   document.body.append(help);
 }

@@ -16,6 +16,7 @@
 // when it is a touchscreen's only one (PanelChrome's `tapTarget`).
 import Phaser from 'phaser';
 import { CANVAS_W, CANVAS_H } from '../../config/screen';
+import { fullscreenCorner } from '../../ui/fullscreen';
 import { setQumatessenceBrief } from '../../ui/qumatessence';
 
 // Directly under every panel container, which all sit at depth 100.
@@ -49,8 +50,8 @@ export function showBalanceOver(panel: Phaser.GameObjects.Container) {
 }
 
 // Marks `panel` as one that takes no scrim, for a panel whose words are about
-// what lies behind it: the finale is read at the cliff's edge, over the worlds
-// it speaks of. Called on the container before it is assigned to
+// what lies behind it: the finale is read beside the map of the worlds it
+// speaks of. Called on the container before it is assigned to
 // `dialogueContainer`, since that write is where the scrim is decided.
 export function keepWorldLit(panel: Phaser.GameObjects.Container) {
   panel.setData(WORLD_STAYS_LIT, true);
@@ -88,6 +89,7 @@ export class PanelChrome {
   private readonly homeY: number;
   private readonly homeDepth: number;
   private readonly homePlate: string;
+  private readonly buttonCorner = fullscreenCorner();
   private readonly measured = new Phaser.Geom.Rectangle();
   // Left, top, right, bottom of every measurable piece of the open panel.
   private boxes: number[] = [];
@@ -177,7 +179,8 @@ export class PanelChrome {
     this.scrim = undefined;
   }
 
-  // Inside the panel first, then the canvas's top-right corner, then the two bottom corners, which the
+  // Inside the panel first, then the canvas's top-right corner, beside the
+  // full screen button of a phone or a tablet, then the two bottom corners, which the
   // hidden HUD leaves empty: at the counter's own margin from the canvas floor, and failing
   // that flush against it, which is what the tallest panels leave. The
   // top-left corner is not a candidate: a guardian's portrait stands there,
@@ -221,7 +224,7 @@ export class PanelChrome {
     const right = CANVAS_W - margin - w;
     const low = CANVAS_H - margin - h;
     const floor = CANVAS_H - h;
-    const spots = [right, margin, right, low, margin, low, right, floor, margin, floor];
+    const spots = [right - this.buttonCorner, margin, right, low, margin, low, right, floor, margin, floor];
     for (let i = 0; i < spots.length; i += 2) {
       if (this.isClear(spots[i], spots[i + 1], w, h, backdrop)) {
         this.counter.setPosition(spots[i], spots[i + 1]).setVisible(true);

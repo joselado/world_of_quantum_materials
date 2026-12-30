@@ -24,31 +24,43 @@ export const ENCOUNTER_GREETINGS = {
   multiferroic: '{name} hums with a polarization that shouldn\'t line up with its spins, and does anyway.',
 } satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
+// A wild crystal is won and not broken: it keeps its order and lets the player pass, since
+// the loss of that order is what the Decoherence does (worldLore.ts).
 export const VICTORY_LINES = {
-  metal: "The {name} runs out of ordinary tricks. Victory!",
-  insulator: "The {name}'s gap finally works against it. Victory!",
-  semiconductor: 'The {name} runs dry of carriers to cross its own gap. Victory!',
-  metallicMagnet: "The {name}'s moments scatter and its current dies away. Victory!",
-  insulatingMagnet: "The {name}'s ordered moments fall out of line. Victory!",
-  quantumSpinLiquid: 'The {name} finally, reluctantly, orders itself. You win!',
-  kondoHeavyFermion: "The {name}'s heavy quasiparticles finally break apart. Victory!",
-  superconductor: 'The {name} quenches, resistance and all. Victory!',
-  chernSuperconductor: "The {name}'s pairs come undone. Victory!",
-  chernInsulator: "The {name} drops out of its quantized state. Victory!",
-  quantumSpinHall: "The {name}'s helical edge finally scatters. Victory!",
-  fractionalChern: "The {name}'s fractional pieces finally recombine. Victory!",
-  ferroelectric: "The {name}'s polarization finally flips out of its favor. Victory!",
-  multiferroic: "The {name}'s polarization and spins fall out of lock. Victory!",
+  metal: 'The {name} has no gap to hide behind, and it lets you through. Victory!',
+  insulator: 'The {name} keeps its gap and shows you a way around it. Victory!',
+  semiconductor: 'The {name} lends you a carrier, and you cross its gap. Victory!',
+  metallicMagnet: 'The {name} keeps its moments in line and lets you pass with the current. Victory!',
+  insulatingMagnet: 'The {name} turns all its moments together and makes room for you. Victory!',
+  quantumSpinLiquid: 'The {name} still does not settle down, but it lets you pass. Victory!',
+  kondoHeavyFermion: 'The {name} steps aside, slowly, as heavy things do. Victory!',
+  superconductor: 'The {name} offers you no resistance at all. Victory!',
+  chernSuperconductor: 'The {name} lets you pass along its edge, and the braid stays tied. Victory!',
+  chernInsulator: 'The {name} shows you the way along its edge, and it goes in one direction only. Victory!',
+  quantumSpinHall: 'The {name} lets you run along its edge, and nothing throws you back. Victory!',
+  fractionalChern: 'The {name} keeps its fractions and lets you through in one piece. Victory!',
+  ferroelectric: 'The {name} turns its polarization and points the way for you. Victory!',
+  multiferroic: 'The {name} turns its spins and its polarization together, out of your way. Victory!',
 } satisfies Record<CourseType, string> as Record<MaterialType, string>;
+
+// A golem of Worlds 1 to 9 has a line of its own, since its order comes back when it
+// falls (story.ts's STORY_BEATS tells how), while the lines above say how a wild crystal
+// gives way. One stands in a pass of the first road, one in a pass of the ultraquantum
+// one, and one behind an ultraportal, where no pass is.
+const GOLEM_VICTORY_LINES = {
+  pass: 'The {name} goes still. Its grains stop pulling against each other, and the pass is open.',
+  quantumPass: 'The {name} goes quiet and lets you through. The pass is open.',
+  portal: 'The {name} goes quiet, and what it kept is yours.',
+};
 
 export const DEFEAT_LINES = {
   metal: 'You run out of ordinary tricks first. The {name} wins.',
   insulator: "The {name}'s gap shrugs off everything you throw at it. Defeat.",
   semiconductor: 'The {name} outlasts you from behind its own gap.',
-  metallicMagnet: "The {name}'s moments crush your resolve, current and all.",
-  insulatingMagnet: "The {name}'s moments hold their line while yours breaks. Defeat.",
+  metallicMagnet: "The {name}'s moments stand together, and this time the current is theirs.",
+  insulatingMagnet: "The {name}'s moments hold their line to the end. Defeat.",
   quantumSpinLiquid: 'The {name} outlasts you without ever settling down.',
-  kondoHeavyFermion: "The {name}'s heavy quasiparticles grind you down. Defeat.",
+  kondoHeavyFermion: 'The {name} is slow and heavy, and this time you cannot move it. Defeat.',
   superconductor: 'The {name} freezes you out at zero resistance.',
   chernSuperconductor: "The {name}'s braided pairs are impossible to untangle. Defeat.",
   chernInsulator: 'The {name} circles back around and wins.',
@@ -78,6 +90,10 @@ export function encounterGreeting(material: Material): string {
 
 export function victoryLine(material: Material): string {
   return fill(VICTORY_LINES[material.type], material.name);
+}
+
+export function golemVictoryLine(material: Material, place: keyof typeof GOLEM_VICTORY_LINES): string {
+  return fill(GOLEM_VICTORY_LINES[place], material.name);
 }
 
 export function defeatLine(material: Material): string {

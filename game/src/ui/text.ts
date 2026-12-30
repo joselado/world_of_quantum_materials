@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { defaultFontScale } from '../data/settings';
+import { composed } from '../i18n';
 
 // Every readable UI/dialogue font size in the game (titles, buttons, hints,
 // labels, logs) is authored as a base px number and passed through this
@@ -25,7 +26,7 @@ export function fontScale(scene: Phaser.Scene): number {
 // Fits a block of authored prose into a fixed vertical budget, for the
 // panels that render per-world/per-topic copy whose length the layout can't
 // assume anything about (the world-entry lore screen, the tutorial tip
-// popup, the Lab's Tutorial station). Two mechanisms, in order of how much
+// popup). Two mechanisms, in order of how much
 // they cost the reader: first drop trailing paragraphs, which the caller
 // continues on a further screen, so the text a reader does see stays at
 // full size; then, once only one paragraph is left and there's no break to
@@ -61,6 +62,24 @@ export function fitProseToBudget(
   }
 
   return paragraphs.slice(shown);
+}
+
+// Cuts prose that has no break of its own into pages of whole sentences, as many on each
+// as `probe`, a Text in the style it will be drawn in, holds within `budget`. `shown` is
+// the text as it is read, so a caller translates it first.
+export function pagesOfSentences(probe: Phaser.GameObjects.Text, shown: string, budget: number): string[] {
+  const fits = (text: string) => probe.setText(composed(text, shown)).height <= budget;
+  if (fits(shown)) return [shown];
+  const pages: string[] = [];
+  let page = '';
+  for (const sentence of shown.match(/.+?[.!?]["”)]*(?=\s+["“(]?\p{Lu}|$)|.+$/gsu) ?? [shown]) {
+    const longer = page ? `${page} ${sentence.trim()}` : sentence.trim();
+    if (page && !fits(longer)) {
+      pages.push(page);
+      page = sentence.trim();
+    } else page = longer;
+  }
+  return [...pages, page];
 }
 
 // Makes `text` a Text that is only measured: a change of it gives it its new width and

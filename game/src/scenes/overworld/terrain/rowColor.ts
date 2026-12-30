@@ -77,7 +77,7 @@ export function rowGround(view: TerrainView, biome: Biome, gy: number): RowGroun
   entry.biome = biome;
   entry.haze = hazeTarget(view, biome);
   // Without the air in it: that lies over the whole ground at once
-  // (sky.ts's drawGroundFog), as one ramp with no step from row to row.
+  // (sky.ts's addGroundAir), as one ramp with no step from row to row.
   entry.path = biome.path;
   entry.ground = biome.ground;
   entry.pathFar = entry.pathNear = entry.path;

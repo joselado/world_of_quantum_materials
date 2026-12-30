@@ -75,7 +75,7 @@ instrument is blind. Some real properties do not show up in the obvious metric.
 
 The builder is structurally the worst judge of its own visual work — this has
 been demonstrated repeatedly here, in both directions. Spawn a reviewer subagent
-(`model: "fable"` has been effective) and give it the screenshots.
+(`model: "opus"`, with the effort of the session) and give it the screenshots.
 
 - Hand it the **previous round's measurements** so it compares rather than
   re-eyeballs.
