@@ -6096,6 +6096,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const { registry } = window.__game;
         for (const [key, value] of Object.entries(finishedOriginal())) registry.set(key, value);
         registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        // The page has read the save of whatever test ran before, and the panels between the
+        // stages of the last golem are story screens.
+        registry.set('storyScreensEnabled', true);
       });
       const problems = [];
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
