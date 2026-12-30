@@ -8,7 +8,8 @@
 #                         the same site and playable offline afterwards
 #   trailer.mp4           the promotional video and its thirty-second cut,
 #   trailer-30s.mp4       served beside the game so they are watchable
-#                         wherever the game is playable
+#                         wherever the game is playable, with the two of the
+#                         Ultraquantum edition (ultraquantum-trailer*.mp4)
 #
 # One manual step this cannot do for itself: the repository's
 # Settings -> Pages -> Source has to be set to "GitHub Actions" once, or the
@@ -67,7 +68,7 @@ jobs:
       # `trailer` release (made by scripts/promo.mjs, see DEVELOPMENT.md's
       # "Capturing the promotional video") and is copied into dist/ here, so
       # every deploy serves it from the same address as the game.
-      - run: gh release download trailer --repo "$GITHUB_REPOSITORY" --pattern trailer.mp4 --pattern trailer-30s.mp4 --dir dist
+      - run: gh release download trailer --repo "$GITHUB_REPOSITORY" --pattern trailer.mp4 --pattern trailer-30s.mp4 --pattern ultraquantum-trailer.mp4 --pattern ultraquantum-trailer-30s.mp4 --dir dist
         env:
           GH_TOKEN: ${{ github.token }}
 

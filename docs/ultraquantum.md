@@ -24,11 +24,18 @@ comes on top of them.
 - **With a keyboard**, press Ctrl+Alt+U on the title screen. The picture
   changes, and you are in the Ultraquantum edition. The same keys bring you
   back to the original game.
-- **On a phone or a tablet**, add `?ultraquantum` to the address of the game
-  and open it. This works on a computer too.
+- **On a phone or a tablet**, open
+  [the address of the game with `?ultraquantum`](https://joselado.github.io/world_of_quantum_materials/?ultraquantum)
+  at its end. This works on a computer too.
 
 No button leads there. When you load the page again without the word in the
 address, the original game is back, and your run is still there in both.
+
+Its trailer is
+[ultraquantum-trailer.mp4](https://joselado.github.io/world_of_quantum_materials/ultraquantum-trailer.mp4),
+and there is a half-minute cut,
+[ultraquantum-trailer-30s.mp4](https://joselado.github.io/world_of_quantum_materials/ultraquantum-trailer-30s.mp4).
+The long one also shows a little of the last fight.
 
 ## Two versions and one run
 

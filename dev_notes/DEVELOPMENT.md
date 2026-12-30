@@ -105,7 +105,8 @@ Both are published by `.github/workflows/pages.yml` on every push to master:
 the site at `https://joselado.github.io/world_of_quantum_materials/` and the
 downloadable `world_of_quantum_materials.html` beside it. The same deploy copies
 in `trailer.mp4`, the promotional video, and `trailer-30s.mp4`, its
-thirty-second cut, from the assets of the GitHub release tagged `trailer`, so
+thirty-second cut, and `ultraquantum-trailer.mp4` and `ultraquantum-trailer-30s.mp4` of
+the edition, from the assets of the GitHub release tagged `trailer`, so
 the videos are served from the game's own address without
 the repository ever storing it (see "Capturing the promotional video"). The workflow runs the
 same `npm run build` (so `tsc -b` failing fails the deploy rather than
@@ -1297,8 +1298,10 @@ no `drawtext` and no `ffprobe`, which is why the lettering is drawn in the
 browser.
 
 The published trailer is a `preview.mp4`, and the published short cut is a
-`short.mp4`. The trailer of the edition has no asset, since the edition itself is
-not published (`PUBLISHED` in `src/data/edition.ts`). They live as the assets `trailer.mp4` and `trailer-30s.mp4` of the
+`short.mp4`. Those of the edition are an `ultra.mp4` and an `ultra-short.mp4`, and only
+`docs/ultraquantum.md` links to them while the edition is not published. They live as the
+assets `trailer.mp4`, `trailer-30s.mp4`, `ultraquantum-trailer.mp4` and
+`ultraquantum-trailer-30s.mp4` of the
 GitHub release tagged `trailer`, which the Pages deploy copies into the site;
 they are never committed. A new cut replaces its asset in place and is then
 redeployed (the Actions tab's "Run workflow" on the Pages deploy), from `game/`:
@@ -1306,7 +1309,9 @@ redeployed (the Actions tab's "Run workflow" on the Pages deploy), from `game/`:
 ```
 cp ../promo/preview.mp4 ../promo/trailer.mp4
 cp ../promo/short.mp4 ../promo/trailer-30s.mp4
-gh release upload trailer ../promo/trailer.mp4 ../promo/trailer-30s.mp4 --clobber
+cp ../promo/ultra.mp4 ../promo/ultraquantum-trailer.mp4
+cp ../promo/ultra-short.mp4 ../promo/ultraquantum-trailer-30s.mp4
+gh release upload trailer ../promo/{trailer,trailer-30s,ultraquantum-trailer,ultraquantum-trailer-30s}.mp4 --clobber
 ```
 
 ## Checking graphics performance
