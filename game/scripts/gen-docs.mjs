@@ -5,7 +5,10 @@
 // TypeScript compiler API rather than importing them, since materials.ts
 // pulls in Phaser (art/colors.ts) at module scope, which needs browser
 // globals (`navigator`, `window`) Node doesn't have -- static AST literals
-// are all this needs anyway.
+// are all this needs anyway. The numbers of the Ultraquantum edition are the
+// exception: src/ultraquantum/rules.ts is without Phaser and holds formulas, so
+// it is built and imported, and docs/ultraquantum.md quotes what the game
+// computes.
 //
 // Each docs/*.md file owns its own hand-written prose plus one or more
 // `<!-- GENERATED:<name> START -->` / `<!-- GENERATED:<name> END -->`
@@ -14,10 +17,12 @@
 // docs` (or `node scripts/gen-docs.mjs` directly) after any change to
 // MOVES/WORLD_CRYSTALS/WORLD_RIVALS/HYBRID_RECIPES/MOVE_COMPATIBILITY/
 // PASSIVES -- CLAUDE.md asks for this to be re-run whenever one of those
-// changes. `npm run docs:check` writes nothing and exits 1 when a table is
+// changes -- and after a change to the numbers, the essences, the recipes or the
+// AI guardians of src/ultraquantum/. `npm run docs:check` writes nothing and exits 1 when a table is
 // behind the data.
 
 import ts from 'typescript';
+import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -254,6 +259,156 @@ function applyGenerated(relPath, replacements) {
   console.log(`updated ${relPath}`);
 }
 
+// --- the Ultraquantum edition --------------------------------------------------
+
+// Everything of the edition stands in docs/ultraquantum.md and nowhere else: the
+// tables above are of the original game (content-lint, check 21).
+
+async function importRules() {
+  const { outputFiles } = await build({
+    entryPoints: [path.join(gameDir, 'src/ultraquantum/rules.ts')],
+    bundle: true,
+    format: 'esm',
+    write: false,
+    logLevel: 'error',
+  });
+  return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+}
+
+const textConst = (sf, name) => evalNode(findTopLevelConst(sf, name), sf);
+
+// The guardians by world, from OverworldScene's own list of them.
+function guardianNames() {
+  const sf = parseFile('src/scenes/OverworldScene.ts');
+  const names = {};
+  const visit = (node) => {
+    if (ts.isPropertyDeclaration(node) && node.name.getText(sf) === 'WORLD_GUARDIANS') {
+      for (const { name, initializer } of node.initializer.properties) {
+        const short = initializer.properties.find((p) => p.name?.getText(sf) === 'shortName');
+        names[name.getText(sf)] = evalNode(short.initializer, sf);
+      }
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return names;
+}
+
+// Four digits stand together, as in the tables of the original game.
+const thousands = (n) => (n < 10000 ? String(Math.round(n)) : String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' '));
+const EPOCHS = [1, 2, 3];
+const WORLDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+async function genUltraquantum() {
+  const rules = await importRules();
+  const progressSf = parseFile('src/ultraquantum/progress.ts');
+  const fibonacciSf = parseFile('src/ultraquantum/fibonacci.ts');
+  const { meterSize, ANSWER_SHARE, ROUND_SHARE, ATTACK_COST, QUANTUM_FORM_SHARE, UPGRADE_PRICE, NEW_ATTACK_UPGRADE } = rules;
+
+  const meterTable = table(
+    ['Coherence', 'Full meter', 'One right order fills', 'One round in the state takes'],
+    [1, 25, 50, 75, 100].map((c) => [String(c), ...[1, ANSWER_SHARE, ROUND_SHARE].map((share) => thousands(meterSize(c) * share))])
+  );
+
+  const costTable = table(
+    ['Thrown in the state', 'Takes from the meter', 'The own attacks of an ultraquantum crystal'],
+    [
+      ['Ordinary attack or cloud', 'basic'],
+      ['Analytic attack', 'analytic'],
+      ['Ultimate attack', 'ultimate'],
+    ].map(([name, kind]) => [name, thousands(ATTACK_COST[kind]), thousands(ATTACK_COST[kind] * QUANTUM_FORM_SHARE)])
+  );
+
+  const chance = (epoch) => (rules.wildAttackChance(epoch) === 1 ? 'Always' : `${Math.round(rules.wildAttackChance(epoch) * 3)} in 3`);
+  const epochsTable = table(
+    ['Quantum epoch', 'Your life in the state', 'Your ultraquantum hit', 'With the type advantage', 'A wild crystal throws one'],
+    EPOCHS.map((e) => [String(e), `${rules.lifeFactor(e)}x`, `${rules.attackFactor(e, false)}x`, `${rules.attackFactor(e, true) * 2}x`, chance(e)])
+  );
+
+  const stakesTable = table(
+    ['World', ...EPOCHS.map((e) => `Quantum epoch ${e}`)],
+    WORLDS.map((w) => [String(w), ...EPOCHS.map((e) => thousands(rules.quantumStake(w, e)))])
+  );
+
+  const planSf = parseFile('src/ultraquantum/guardianPlan.ts');
+  const guardians = guardianNames();
+  const guardiansTable = table(
+    ['World', 'AI guardian', ...EPOCHS.map((e) => `Quantum epoch ${e}`)],
+    Object.entries(textConst(planSf, 'CRYSTALS')).map(([w, crystals]) => [w, `AI ${guardians[w]}`, ...crystals])
+  );
+
+  const price = (name, { qumatessence, essence }, of) => [name, thousands(qumatessence), of(essence)];
+  const own = (n) => `${n} of the quasiparticle it carries`;
+  const none = () => 'None';
+  const dearer = (p) => ({ ...p, qumatessence: p.qumatessence * NEW_ATTACK_UPGRADE });
+  const flat = (qumatessence) => ({ qumatessence, essence: 0 });
+  const pricesTable = table(
+    ['What you take', 'Qumatessence', 'Essences'],
+    [
+      price('An ordinary attack in its ultraquantum form', UPGRADE_PRICE.basic, own),
+      price('Lance or Eruption, for one quasiparticle', UPGRADE_PRICE.analytic, own),
+      price('Maelstrom, for one quasiparticle', dearer(UPGRADE_PRICE.analytic), own),
+      price('Meteor or Nova, for one quasiparticle', UPGRADE_PRICE.ultimate, own),
+      price('Cataclysm, for one quasiparticle', dearer(UPGRADE_PRICE.ultimate), own),
+      price('An ultraquantum crystal at Dresselhaus', flat(rules.FORM_COST), none),
+      price('An ultraquantum hybrid at Majorana', flat(rules.HYBRID_COST), none),
+      price('An ultraquantum impurity at Anderson', flat(rules.IMPURITY_COST), none),
+      price('The ultraportals at Bloch, once', flat(rules.PORTALS_COST), none),
+      price('A Fibonacci hybrid at Majorana', rules.FIBONACCI_PRICE, (n) => `${n} ${classLabel('higgs')} and ${n} ${classLabel('chargedAnyon')}`),
+    ]
+  );
+
+  const levels = [1, 2, 3];
+  const levelsTable = table(
+    ['Attack', ...['Double', 'Triple', 'Infinite'].map((name, i) => `${name}, ${rules.LEVEL_STREAK[levels[i]]} in a row`)],
+    [
+      ['Ordinary', UPGRADE_PRICE.basic],
+      ['Lance or Eruption', UPGRADE_PRICE.analytic],
+      ['Maelstrom', dearer(UPGRADE_PRICE.analytic)],
+      ['Meteor or Nova', UPGRADE_PRICE.ultimate],
+      ['Cataclysm', dearer(UPGRADE_PRICE.ultimate)],
+    ].map(([name, p]) => [name, ...levels.map((level) => thousands(rules.levelPrice(p, level)))])
+  );
+
+  // The key of the passive that only the edition has is a constant.
+  const elastic = '[ELASTIC_SCATTERING]';
+  const essenceRows = Object.entries(textConst(progressSf, 'ESSENCES_OF')).map(([id, kinds]) => {
+    const cost = id === elastic ? rules.ELASTIC_SCATTERING_COST : PASSIVES[id] ? PASSIVES[id].slots * rules.PASSIVE_UPGRADE_PER_SLOT : UPGRADE_PRICE.cloud.qumatessence;
+    return [id === elastic ? 'Elastic Scattering' : (PASSIVES[id] ?? MOVES[id]).name, MOVES[id] ? 'Kondo' : 'Franklin', thousands(cost), kinds.map(classLabel).join(', ')];
+  });
+  const essencesTable = table(['Cloud or passive', 'At', 'Qumatessence', 'One essence of each'], essenceRows);
+
+  const superMoire = textConst(fibonacciSf, 'SUPER_MOIRE');
+  const hybrids = findTopLevelConst(fibonacciSf, 'FIBONACCI_HYBRIDS').elements.map((h) => {
+    const field = (name) => h.properties.find((p) => p.name.getText(fibonacciSf) === name).initializer;
+    return { name: evalNode(field('name'), fibonacciSf), parent: ts.isIdentifier(field('parent')) ? superMoire : evalNode(field('parent'), fibonacciSf), worlds: evalNode(field('worlds'), fibonacciSf) };
+  });
+  const list = (items) => `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+  const fibonacciTable = table(
+    ['Fibonacci hybrid', 'Made from', 'Recipe behind the portals of'],
+    hybrids.map((h) => [h.name, h.parent, `Worlds ${list(h.worlds)}`])
+  );
+
+  const recipesSf = parseFile('src/ultraquantum/recipes.ts');
+  const recipesBlock = textConst(recipesSf, 'RECIPES')
+    .map(({ args: [world, title, ...paragraphs] }) => `- **World ${world}, ${title.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.** ${paragraphs.join(' ')}`)
+    .join('\n');
+
+  return {
+    METER_TABLE: meterTable,
+    METER_COST_TABLE: costTable,
+    EPOCHS_TABLE: epochsTable,
+    STAKES_TABLE: stakesTable,
+    AI_GUARDIANS_TABLE: guardiansTable,
+    PRICES_TABLE: pricesTable,
+    LEVELS_TABLE: levelsTable,
+    ESSENCES_TABLE: essencesTable,
+    FIBONACCI_TABLE: fibonacciTable,
+    RECIPE_PARTS: recipesBlock,
+  };
+}
+
 const { movesTable, compatTable } = genQuasiparticles();
 applyGenerated('quasiparticles.md', { MOVES_TABLE: movesTable, COMPATIBILITY_TABLE: compatTable });
 
@@ -265,3 +420,5 @@ applyGenerated('hybrids.md', { RECIPES_TABLE: recipesTable });
 
 const { franklinTable } = genGuardianPassives();
 applyGenerated('guardians.md', { FRANKLIN_PASSIVES_TABLE: franklinTable });
+
+applyGenerated('ultraquantum.md', await genUltraquantum());

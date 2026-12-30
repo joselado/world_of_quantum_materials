@@ -21,10 +21,11 @@ mechanics/content decisions see `DESIGN.md`, for visual conventions see
 - `game/` -- **active development happens here.** A Vite + TypeScript +
   Phaser 3 project (see "Running the game" below).
 - `docs/` -- player-facing docs `README.md` links out to: four reference
-  pages (quasiparticles/moves, crystals, hybrid materials, guardians) plus
-  `storyline.md`, a hand-written spoiler walkthrough of the plot. The four
-  reference pages' tables are generated from
-  `game/src/data/materials.ts`/`passives.ts` -- see "Regenerating docs/
+  pages (quasiparticles/moves, crystals, hybrid materials, guardians),
+  `ultraquantum.md` with everything of the Ultraquantum edition, and
+  `storyline.md`, a hand-written spoiler walkthrough of the plot on both roads. The
+  reference pages' tables are generated from `game/src/data/materials.ts`/`passives.ts`
+  and from the edition's own data -- see "Regenerating docs/
   tables" below.
 - `bin/play.mjs` -- the cross-platform launcher behind `npm run play` (see
   "Running the game" below); the root `package.json` exists only to give it
@@ -129,7 +130,14 @@ are parsed straight out of `src/data/materials.ts` (`MOVES`, `WORLD_CRYSTALS`,
 `game/scripts/gen-docs.mjs`, using the TypeScript compiler API to read the
 literal values rather than importing the modules (`materials.ts` pulls in
 Phaser via `art/colors.ts`, which needs browser globals Node doesn't have).
-After changing any of those data structures:
+
+The tables of `docs/ultraquantum.md` are the ones of the Ultraquantum edition, and no other page
+has any. They come from `src/ultraquantum/`: the script builds `rules.ts`, which is without Phaser,
+and calls its formulas, and it reads the literals of `progress.ts` (`ESSENCES_OF`),
+`guardianPlan.ts` (`CRYSTALS`), `fibonacci.ts`, `recipes.ts` and the names in
+`OverworldScene.ts`'s `WORLD_GUARDIANS`.
+
+After changing any of these data:
 
 ```
 cd game
@@ -308,7 +316,7 @@ out, and comments and `dev_notes/` keep their dashes.
 
 **The hidden edition** (check 21): nothing outside `src/ultraquantum/` and
 `data/edition.ts` imports more than types from the Ultraquantum edition,
-`README.md` and `docs/` do not speak of it, every ordering question has
+no generated table of `docs/` outside `docs/ultraquantum.md` lists anything of it, every ordering question has
 three different options, and each world has at least six of them. component-check's
 `edition:` tests hold the rest: the switch, one run for both versions, the trial fight,
 the land of the last Lab with its ways in and out and its ring that leads into the last fight, what the guardians sell and what

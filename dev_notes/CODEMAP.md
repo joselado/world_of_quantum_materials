@@ -1283,7 +1283,9 @@ game/src/
 `game/scripts/gen-docs.mjs` (run via `npm run docs`) is outside `src/` -- it reads
 `materials.ts`/`passives.ts` with the TypeScript compiler API (not a normal import,
 since `materials.ts` pulls in Phaser at module scope) and regenerates the
-`<!-- GENERATED -->` table blocks in the top-level `docs/*.md` files.
+`<!-- GENERATED -->` table blocks in the top-level `docs/*.md` files. The tables of
+`docs/ultraquantum.md` (`genUltraquantum`) are the exception: they call the formulas of
+`src/ultraquantum/rules.ts`, which is without Phaser and is built and imported.
 
 `game/scripts/balance-sim.mjs` (run via `npm run balance-sim`, see
 DEVELOPMENT.md's "Balance simulator") is also outside `src/` -- it reads the
@@ -4736,7 +4738,7 @@ guardian panels above.
   that have an animation in the place of the menu, for either side. component-check's `edition: every attack
   has its animation` plays all of them for both sides, and fails when one is missing from the list, strikes
   twice, finds no room in the pen, or leaves something behind. Cataclysm
-  is not in `MOVES`, since the tables of `docs/` and the Qumatex are made from it.
+  is not in `MOVES`, since the tables of the original docs and the Qumatex are made from it.
 - What a run keeps of it is `SaveData.ultraquantum`. Both versions write to the same slot, and every other
   field of a save is one that the original game can read: `oneRun.ts`'s `layAside` moves what only the edition
   knows, and the ultraquantum road while it is walked, into `ultraquantum.aside` on each write, and `takeUp`

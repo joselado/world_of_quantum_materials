@@ -3024,8 +3024,10 @@ anywhere, also not after Epoch 3 is completed. One constant publishes it, `PUBLI
 the version chosen last is then kept when the page is loaded again, and the ultraquantum road has to be earned.
 How a player finds the edition then, above all on a phone, is open. Four things have to be held by a check until then:
 
-- the Qumatex, the tables in `docs/` and the guide list no crystal and no attack of the edition, since
-  they are made from the same data;
+- the Qumatex of the original game and the tables of its docs (`docs/quasiparticles.md`, `crystals.md`,
+  `hybrids.md`, `guardians.md`) list no crystal and no attack of the edition. The docs explain the edition to the
+  player in a page of its own, `docs/ultraquantum.md`, the only one with tables of it, in one section of
+  `README.md`, in a second part of `docs/storyline.md` and in a short section at the end of the other four;
 - the Story menu shows no empty place for a page of the edition;
 - the files of the edition are loaded only with the switch, so the present game starts as fast as
   without it;
