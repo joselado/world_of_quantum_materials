@@ -18,7 +18,7 @@
 // MOVES/WORLD_CRYSTALS/WORLD_RIVALS/HYBRID_RECIPES/MOVE_COMPATIBILITY/
 // PASSIVES -- CLAUDE.md asks for this to be re-run whenever one of those
 // changes -- and after a change to the numbers, the essences, the recipes or the
-// AI guardians of src/ultraquantum/. `npm run docs:check` writes nothing and exits 1 when a table is
+// mirages of src/ultraquantum/. `npm run docs:check` writes nothing and exits 1 when a table is
 // behind the data.
 
 import ts from 'typescript';
@@ -334,8 +334,8 @@ async function genUltraquantum() {
   const planSf = parseFile('src/ultraquantum/guardianPlan.ts');
   const guardians = guardianNames();
   const guardiansTable = table(
-    ['World', 'AI guardian', ...EPOCHS.map((e) => `Quantum epoch ${e}`)],
-    Object.entries(textConst(planSf, 'CRYSTALS')).map(([w, crystals]) => [w, `AI ${guardians[w]}`, ...crystals])
+    ['World', 'Mirage', ...EPOCHS.map((e) => `Quantum epoch ${e}`)],
+    Object.entries(textConst(planSf, 'CRYSTALS')).map(([w, crystals]) => [w, `${guardians[w]}'s mirage`, ...crystals])
   );
 
   const price = (name, { qumatessence, essence }, of) => [name, thousands(qumatessence), of(essence)];

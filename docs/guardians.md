@@ -343,7 +343,7 @@ and it plays the longest, most dramatic summoning animation in the game.
 ## In the Ultraquantum edition
 
 The ten guardians teach the same things there, and each of them has a second page
-of offers. It opens when you have beaten the AI form of that guardian, which holds
+of offers. It opens when you have beaten the mirage of that guardian, which holds
 the middle of the ultraquantum version of the same world. The buttons **Normal** and
 **Ultraquantum** at the top of the panel change between the two pages, and Bloch has
 **Ultraportals** in their place. See

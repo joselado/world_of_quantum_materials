@@ -30,36 +30,36 @@
 
   .card #ground { background: #000; }
   .card #box { left: 160px; right: 160px; top: 540px; transform: translateY(-62%); text-align: center; }
-  .card #text { font-size: 76px; line-height: 1.3; }
+  .card #text { font-size: 116px; line-height: 1.18; }
 
-  .line #box { left: 180px; right: 180px; bottom: 92px; text-align: center; }
-  .line #text { font-size: 60px; line-height: 1.24; }
-  .line #ground { background: linear-gradient(to top, rgba(4, 6, 18, 0.82), rgba(4, 6, 18, 0.5) 190px, rgba(4, 6, 18, 0) 380px); }
+  .line #box { left: 120px; right: 120px; bottom: 84px; text-align: center; }
+  .line #text { font-size: 84px; line-height: 1.16; }
+  .line #ground { background: linear-gradient(to top, rgba(4, 6, 18, 0.82), rgba(4, 6, 18, 0.5) 210px, rgba(4, 6, 18, 0) 440px); }
   .line.top #box { bottom: auto; top: 58px; }
   .line.top #ground { background: linear-gradient(to bottom, rgba(4, 6, 18, 0.82), rgba(4, 6, 18, 0.5) 170px, rgba(4, 6, 18, 0) 340px); }
 
-  .line.mid #box { left: 96px; right: 860px; bottom: auto; top: 178px; text-align: left; }
-  .line.mid #ground { background: radial-gradient(1050px 330px at 480px 270px, rgba(4, 6, 18, 0.74), rgba(4, 6, 18, 0.5) 45%, rgba(4, 6, 18, 0)); }
+  .line.mid #box { left: 96px; right: 760px; bottom: auto; top: 178px; text-align: left; }
+  .line.mid #ground { background: radial-gradient(1200px 380px at 520px 280px, rgba(4, 6, 18, 0.74), rgba(4, 6, 18, 0.5) 45%, rgba(4, 6, 18, 0)); }
 
   .big #box { left: 100px; right: 100px; bottom: 60px; text-align: center; }
-  .big #text { font-size: 128px; line-height: 1; text-transform: uppercase; }
+  .big #text { font-size: 156px; line-height: 1; text-transform: uppercase; }
   .big #ground { background: linear-gradient(to top, rgba(4, 6, 18, 0.72), rgba(4, 6, 18, 0) 330px); }
 
   .place #box { left: 84px; bottom: 74px; }
-  .place #text { font-size: 50px; line-height: 1; text-transform: uppercase; }
-  .place #ground { background: radial-gradient(900px 330px at 180px 1010px, rgba(4, 6, 18, 0.7), rgba(4, 6, 18, 0)); }
+  .place #text { font-size: 76px; line-height: 1; text-transform: uppercase; }
+  .place #ground { background: radial-gradient(1150px 380px at 240px 1010px, rgba(4, 6, 18, 0.7), rgba(4, 6, 18, 0)); }
 
   .guardian #box { top: 540px; transform: translateY(-50%); width: 900px; }
   .guardian.right #box { left: 960px; }
   .guardian.left #box { right: 960px; text-align: right; }
-  .guardian #text { font-size: 104px; line-height: 1.05; white-space: nowrap; }
-  .guardian #sub { font-size: 40px; margin-top: 46px; color: #c9d6ee; }
+  .guardian #text { font-size: 128px; line-height: 1.05; white-space: nowrap; }
+  .guardian #sub { font-size: 54px; margin-top: 46px; color: #c9d6ee; }
 
   .end #ground { background: linear-gradient(to top, rgba(4, 6, 18, 0.96), rgba(4, 6, 18, 0.88) 320px, rgba(4, 6, 18, 0) 500px); }
   .end #box { left: 100px; right: 100px; bottom: 84px; text-align: center; }
-  .end #text { font-size: 64px; line-height: 1.2; }
-  .end #sub { font-size: 54px; margin-top: 60px; color: #ffe066; }
-  .end #small { font-size: 32px; margin-top: 24px; color: #a9b9da; }
+  .end #text { font-size: 76px; line-height: 1.2; }
+  .end #sub { white-space: nowrap; font-size: 64px; margin-top: 58px; color: #ffe066; }
+  .end #small { font-size: 38px; margin-top: 24px; color: #a9b9da; }
 </style>
 </head>
 <body>
@@ -107,6 +107,10 @@
     $('small').textContent = s.small ?? '';
     $('text').style.color = s.color ?? '';
     $('box').style.transform = '';
+    // A guardian's name is on one line, as large as its half of the picture lets it be.
+    $('text').style.fontSize = '';
+    if (s.kind === 'guardian')
+      for (let px = 128; $('text').scrollWidth > $('box').clientWidth && px > 60; px -= 2) $('text').style.fontSize = `${px}px`;
     measure();
     const box = $('box').getBoundingClientRect();
     const text = $('text').getBoundingClientRect();

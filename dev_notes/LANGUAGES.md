@@ -117,7 +117,6 @@ quiet and concrete.
 | English | Finnish |
 |---|---|
 | adiabatic | adiabaattinen |
-| AI Noether, AI Bloch and the others | AI-Noether, AI-Bloch |
 | Anderson insulator, localization | Andersonin eriste, Andersonin lokalisaatio |
 | Andreev reflection | Andreevin heijastus |
 | angular momentum | pyörimismäärä |
@@ -229,6 +228,7 @@ quiet and concrete.
 | mean-field decoupling | keskikenttähajotelma |
 | mean-field theory, mean field | keskikenttäteoria, keskikenttä |
 | meter | mittari |
+| mirage, Noether's mirage | kangastus, Noetherin kangastus |
 | mobility edge | liikkuvuusreuna |
 | mode, soft mode | moodi, pehmeä moodi |
 | moiré superlattice | moiré-superhila |

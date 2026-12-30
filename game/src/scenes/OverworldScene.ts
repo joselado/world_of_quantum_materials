@@ -881,7 +881,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private gate: GateView | null = null;
   private reachedGoal = false;
   private reachedMiddle = false;
-  // Whether the AI guardian has made its offer since the player came to its row.
+  // Whether the mirage has made its offer since the player came to its row.
   // It makes the next one when they come again, so "Not yet" lets go of them.
   private challenged = false;
   // Public rather than private: read/written directly by the extracted
@@ -1990,7 +1990,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return null;
   }
 
-  // Whether the AI guardian of an ultraquantum world still holds the road.
+  // Whether the mirage of an ultraquantum world still holds the road.
   private guardianHolds(): boolean {
     return this.quantum && !this.apart && !!edition()?.guardianStands(this.game.registry, this.world);
   }
@@ -2003,7 +2003,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.lab) return !this.lab.blocks(nx, ny);
     // The rival physically holds the throat while it lives, so the throat
     // row is not walkable while it does. This is the state signal made
-    // literal -- the way is barred by the thing barring it. An AI guardian
+    // literal -- the way is barred by the thing barring it. A mirage
     // holds the row it stands on in the same way.
     // Whoever stands behind it, having come back over the pass, walks both ways there.
     if (this.guardianHolds() && ny < this.midTile.y && this.playerTile.y >= this.midTile.y) return false;
@@ -2769,7 +2769,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     avatar.setDepth(20);
 
     const label = this.add
-      .text(0, 0, this.guardianHolds() ? say('AI {guardian}', { guardian: guardian.shortName }) : guardian.name, {
+      .text(0, 0, this.guardianHolds() ? edition()!.mirageName(this.world) : guardian.name, {
         fontSize: fontPx(this, 11),
         color: guardian.labelColor,
         backgroundColor: HUD_PLATE,
@@ -2858,6 +2858,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const avatar = makeBossCrystal(this, BOSS_CRYSTAL_SIZE, boss.color, boss.variant, { learned });
     avatar.setDepth(20);
+    // A golem of the edition is in the ultraquantum state, here as in its fight.
+    if (this.quantum) edition()?.addGolemAura(this, avatar, boss.color, BOSS_CRYSTAL_SIZE);
 
     // Wrapped and centered (not just single-line) since a polycrystalline-
     // golem name (e.g. "Polycrystalline Manganese Bismuth Telluride Golem")
@@ -3601,7 +3603,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // the avatar and the player are plainly together on screen. Only after they
   // have been met -- the first meeting is the walk onto their row
   // (maybeReachMiddle/maybeAutoOpenMiddleDialogue), which is the introduction,
-  // and this is the way back to someone already introduced. An AI guardian holds
+  // and this is the way back to someone already introduced. A mirage holds
   // its whole row, and takes the challenge from anywhere on it.
   private guardianAtPlayer(): GuardianDef | null {
     const guardian = OverworldScene.WORLD_GUARDIANS[this.world];
@@ -3628,7 +3630,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: say('AI {guardian}', { guardian: guardian.shortName }) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
+    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: edition()!.mirageName(this.world) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
   }
 
   // Opening a met guardian's own panel from the world, the deliberate way in
@@ -3756,7 +3758,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.readyFight();
       return;
     }
-    // The first time that its AI form has fallen, the real one says what they learned.
+    // The first time that its mirage has fallen, the real one says what they learned.
     const learned = extended?.guardianChapter(this.game.registry, this.world);
     if (learned) {
       this.showChapters([learned], () => this.openGuardian(guardian));
@@ -3777,7 +3779,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     else open();
   }
 
-  // A crystal of this world stands for its AI guardian in the fight, another one in
+  // A crystal of this world stands for its mirage in the fight, another one in
   // each quantum epoch. World 10 has only hybrids, and there it is one of them.
   private guardianMaterial(): Material {
     const pool = getWildPool(this.world);
@@ -4648,7 +4650,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // a *missed* introduction (maybeReachMiddle, closeDialogue): the retries
   // fire on every step onto the row and every panel close, so without it an
   // already-introduced guardian's panel would pop open again each time the
-  // player crossed their row. An AI guardian that still holds the road makes its
+  // player crossed their row. A mirage that still holds the road makes its
   // offer once each time the player comes to its row (`challenged`), and after it has
   // fallen the row opens until the chapter of what the real one learned has been read.
   private maybeAutoOpenMiddleDialogue(onlyIfUnmet = false) {

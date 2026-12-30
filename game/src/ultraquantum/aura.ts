@@ -22,13 +22,30 @@ export const AURA = {
   where: 'Switch it on and off at the gate, at the end of the middle corridor of the Ultralab.',
 };
 
-// Puts it around a crystal of this size, once its film is painted. That takes one drawing
-// a frame, so no frame waits for it. `room` is what is free over the crystal, in a pane.
+// Puts it around a crystal of this size. `room` is what is free over the crystal, in a pane.
 export function addAura(scene: Phaser.Scene, crystal: Phaser.GameObjects.Container, color: number, size: number, room?: number) {
+  oncePainted(scene, crystal, color, () => addWhirl(scene, crystal, color, size, false, room));
+}
+
+// How much larger than the crystal of a golem its whirl is (art/boss.ts), in its fight and on the road.
+export const GOLEM_WHIRL = 74 / 64;
+const GOLEM_COMES_MS = 900;
+// The state around a golem that stands on the road, the ribbons and the ring without the
+// light between them, which costs more than both and would wash out the golem before a pale
+// sky. It comes slowly, since the golem is in sight before its film is painted.
+export function addGolemAura(scene: Phaser.Scene, golem: Phaser.GameObjects.Container, color: number, size: number) {
+  oncePainted(scene, golem, color, () => {
+    const { parts } = addWhirl(scene, golem, color, size * GOLEM_WHIRL, false, Infinity, false);
+    scene.tweens.add({ targets: parts, alpha: { from: 0, to: 1 }, duration: GOLEM_COMES_MS, ease: 'Sine.easeOut' });
+  });
+}
+
+// Painting the film takes one drawing a frame, so no frame waits for it.
+function oncePainted(scene: Phaser.Scene, crystal: Phaser.GameObjects.Container, color: number, add: () => void) {
   const show = () => {
     if (!paintWhirl(scene.textures, color)) return;
     scene.events.off('update', show);
-    addWhirl(scene, crystal, color, size, false, room);
+    add();
   };
   scene.events.on('update', show);
   const stop = () => scene.events.off('update', show);

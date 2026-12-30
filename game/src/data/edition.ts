@@ -96,7 +96,7 @@ export interface UltraquantumProgress {
   epoch: 1 | 2 | 3;
   unlocked: 1 | 2 | 3;
   epochs: Partial<Record<number, QuantumRoad>>;
-  // The worlds whose AI guardian has been beaten at least once, which is what
+  // The worlds whose mirage has been beaten at least once, which is what
   // opens the ultraquantum offers of the guardian of that world.
   opened: number[];
   // What has its ultraquantum form: an ordinary attack, a cloud or a passive by
@@ -123,7 +123,7 @@ export interface UltraquantumProgress {
   // walked wait in `away` (src/ultraquantum/road.ts).
   walking: boolean;
   away: Road;
-  // The worlds whose AI guardian has been beaten in this quantum epoch, which is
+  // The worlds whose mirage has been beaten in this quantum epoch, which is
   // what opens the road behind it.
   passed: number[];
   // The texts of the edition that were read, by id (src/ultraquantum/story.ts).
@@ -153,7 +153,7 @@ export interface Road {
   rivalDefeated: Record<number, boolean>;
   visitedWorlds: number[];
 }
-// The same for one quantum epoch, with the worlds whose AI guardian has been beaten in it.
+// The same for one quantum epoch, with the worlds whose mirage has been beaten in it.
 export interface QuantumRoad extends Road {
   passed: number[];
 }

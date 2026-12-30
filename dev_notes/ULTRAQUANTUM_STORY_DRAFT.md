@@ -1,6 +1,6 @@
 # ULTRAQUANTUM_STORY_DRAFT.md — the origin story, a draft
 
-**Status: draft of 2026-12-28 for the owner to correct. The texts in the game are in `game/src/ultraquantum/story.ts`, and where the two differ, the game is right.** The plan is `ULTRAQUANTUM_BUILD_TASK.md`, and the rules for the writing are in `WORLDS.md` section 6. Each part is told by the AI guardian when it falls in the Lab of the quantum intelligence. The ten parts work in any order, so none refers to another one. None of them says that the small crystal of the first night is the player, since that belongs to the chamber. None of them says who the surveyor is, since that belongs to the last scene. That the ten are memories is told when the Lab opens, so any of them can fall first. None of them says that the guardians on the road were a gift, since that is told before the last fight.
+**Status: draft of 2026-12-28 for the owner to correct. The texts in the game are in `game/src/ultraquantum/story.ts`, and where the two differ, the game is right.** The plan is `ULTRAQUANTUM_BUILD_TASK.md`, and the rules for the writing are in `WORLDS.md` section 6. Each part is told by the mirage when it falls in the Lab of the quantum intelligence. The ten parts work in any order, so none refers to another one. None of them says that the small crystal of the first night is the player, since that belongs to the chamber. None of them says who the surveyor is, since that belongs to the last scene. That the ten are memories is told when the Lab opens, so any of them can fall first. None of them says that the guardians on the road were a gift, since that is told before the last fight.
 
 **What it is about.** The story is an allegory. We and nature are parts of one whole, we are the same and we share a destiny, and to wonder about nature is nature wondering about itself. The text never says this openly and never speaks of humans. It lets the materials say it, and the player finds it alone.
 
@@ -99,7 +99,7 @@ The question is "What are you?", and the three options are "you", "me" and "all 
 
 # The same idea in other places (decided)
 
-**When an AI guardian falls (decided).** The real guardian does not know the ultraquantum form until you have beaten the AI one. Then the real one appears with the line below, the first time that you win, and it tells what they learned from you and what they can teach you now. After that the panel opens as always, and there each guardian speaks about themselves and their ability.
+**When a mirage falls (decided).** The real guardian does not know the ultraquantum form until you have beaten the mirage. Then the real one appears with the line below, the first time that you win, and it tells what they learned from you and what they can teach you now. After that the panel opens as always, and there each guardian speaks about themselves and their ability.
 
 **The journal (decided).** Each of these lines goes into the notebook, the Story menu, as a new entry of its own, "What Noether learned" and so on, with the guardian as its picture. So these ten pages are written by you. In the last scene, when all the pages are in the same handwriting, you know that at least ten of them are yours.
 

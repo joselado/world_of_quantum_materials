@@ -1782,7 +1782,7 @@ music keyed to the player's progress, is in the spec and is not built.
   itself, since it is copied whole for each such draw.
 - **The arena made ready.** Most of the frame that a fight begins in is its land, so it is worked out while the
   panel before the fight is read. `OverworldScene.readyFight` calls `readyArena` (`scenes/battle/arenaLand.ts`)
-  for a wild, a rival and an AI guardian of the road, and it goes on under the cover of the change of scene. It makes
+  for a wild, a rival and a mirage of the road, and it goes on under the cover of the change of scene. It makes
   data only and no object or texture: the clearing, the plan and the heights (`groundSteps`), then the rows of
   land and the far country (`terrain/paint.ts`'s `landAhead`). What takes long there is a generator that rests after each of
   its steps (`art/steps.ts`): `contourSteps`, `planSteps` and `reliefSteps`, with `allOf` for whoever wants
@@ -4587,7 +4587,7 @@ guardian panels above.
   `told`, and `OverworldScene.showChapters` shows a list of them one after the other.
 - `farHouse.ts` is the Ultralab seen from the end of World 10 (see "The open place at the end of World 10").
   `labHouse.ts`'s `paintWholeHouse` paints the front and both wings in one, so the far house has the shape of the near one.
-- `challengePanel.ts` is the panel of an AI guardian before the fight, and `aiGuardian.ts` draws the two
+- `challengePanel.ts` is the panel of a mirage before the fight, and `aiGuardian.ts` draws the two
   forms of a guardian. Whoever shows a real guardian calls `guardianFigure` (`art/guardians/figure.ts`)
   and not its avatar builder, so that the ultraquantum form appears by itself.
 - `look.ts` holds the light of the ten worlds. `OverworldScene.init` chooses `light` (`WorldLight`, null on
@@ -4651,7 +4651,7 @@ guardian panels above.
   that whirl stays for the next try.
 - `UltraquantumBattle.hold()` is the state that does not end: for a player whose state is permanent, and in
   the third stage of the last fight. It draws the move menu again, since the menu of a fight is drawn before `begin()`.
-- `guardianPlan.ts` decides what an AI guardian does and is free of Phaser, so `scripts/quantum-sim.mjs`
+- `guardianPlan.ts` decides what a mirage does and is free of Phaser, so `scripts/quantum-sim.mjs`
   plays the same plan as the game. `guardianFight.ts` shows it, asks the ordering questions of its world
   (`showOrderingQuestion`) and implements `Foe` (`foe.ts`), the interface of any opponent that is not a crystal. `slotBar.ts` draws its bar and `finale.ts` has the stages of World 10.
   BattleScene only asks `this.uq`. A golem away from a gate, as the one behind a portal, has
@@ -4699,8 +4699,7 @@ guardian panels above.
   `moveButtonContent` take a row id. `resolveHit`'s last argument says that a hit is ultraquantum. Then only
   a cloud with `ActiveStatus.ultraquantum` and the passives of `holding()` protect the defender.
 - `meter.ts` draws the chip, `orderingPanel.ts` the question, `orderingQuestions.ts` holds the questions
-  (`order` is the right order, `why` the explanation, and `nextQuestion(world)` leaves out the ones that an AI
-  guardian of that world asks itself), `whirl.ts` paints the aura as a film
+  (`order` is the right order, `why` the explanation, and `nextQuestion(world)` leaves out the ones that a mirage of that world asks itself), `whirl.ts` paints the aura as a film
   (`paintWhirlAhead` does it for the enemy while the panel before the fight is read),
   `sound.ts` the sounds of the state and of the attacks, `trial.ts` starts the trial fight, the attack show and the
   trial Lab, and `start.ts` a run after Epoch 3, all for the checks only.

@@ -3,18 +3,19 @@ import { killTweensDeep } from '../art/crystals';
 import { breathe, carry, floating, paintedLayer, paintedNow } from '../art/guardians/figure';
 import { bloom, css, glowLine, orb, ring, segment, type Pt } from '../art/guardians/light';
 import type { UltraquantumProgress } from '../data/edition';
+import { tr } from '../i18n';
 import { OverworldScene } from '../scenes/OverworldScene';
 import { addHalo } from './whirl';
 
 // The two forms a guardian has in the edition.
 //
-// Its AI form is a network in the shape of the guardian: nodes stand where the
+// Its mirage is a network in the shape of the guardian: nodes stand where the
 // real figure is brightest, links join the near ones, and signals run along them.
 // The nodes are read from the figure itself, so the ten are known at once and
 // follow their originals.
 //
 // Its ultraquantum form is the real figure in a quiet halo, the rising whirl that a
-// crystal has in the state. It has it once its AI form has been beaten.
+// crystal has in the state. It has it once its mirage has been beaten.
 const BLUE = 0x5a8cff;
 const VIOLET = 0xa66bff;
 const PALE = 0xe9e4ff;
@@ -27,6 +28,8 @@ const LEFT = -40;
 const TOP = -45;
 const MOST_NODES = 64;
 const NODE_GAP = 5.2;
+// The room that a node and its light need to the edge of the canvas they are painted on.
+const NODE_ROOM = 4;
 const LINK_REACH = 12.5;
 const LINKS_PER_NODE = 3;
 // How many groups of nodes light up in turn, and how many signals run.
@@ -39,6 +42,21 @@ interface Network {
   links: [number, number][];
 }
 const networks = new Map<number, Network>();
+
+// What each of them is called. Written out one by one, since a language may inflect the name.
+const MIRAGES = [
+  "Noether's mirage",
+  "Bloch's mirage",
+  "Dresselhaus's mirage",
+  "Landau's mirage",
+  "Majorana's mirage",
+  "Anderson's mirage",
+  "Feynman's mirage",
+  "Kondo's mirage",
+  "Franklin's mirage",
+  "Skłodowska-Curie's mirage",
+];
+export const mirageName = (world: number) => tr(MIRAGES[world - 1]);
 
 export const guardianOf = (world: number) => OverworldScene.guardianRoster().find((g) => g.world === world)!;
 
@@ -63,7 +81,7 @@ function readFigure(scene: Phaser.Scene, world: number): number[] {
   return Array.from({ length: READ * READ }, (_, i) => ((data[4 * i] + data[4 * i + 1] + data[4 * i + 2]) * data[4 * i + 3]) / (765 * 255));
 }
 
-// What has to be painted before the AI form of a guardian can be built without a pause,
+// What has to be painted before the mirage of a guardian can be built without a pause,
 // in this order (paintFiguresAhead): the figure that it is read from, and its own layers.
 export const aiGuardianAhead = (world: number, scale: number): ((scene: Phaser.Scene) => Phaser.GameObjects.Container)[] => [
   (scene) => guardianOf(world).avatar(scene, READ / 80),
@@ -81,6 +99,7 @@ function networkOf(scene: Phaser.Scene, world: number): Network {
   const bright = light.map((v, i) => ({ v, i })).filter(({ v }) => v > 0.22).sort((a, b) => b.v - a.v);
   for (const { i } of bright) {
     const p = at(i);
+    if (Math.min(p.x - LEFT, LEFT + 80 - p.x, p.y - TOP, TOP + 80 - p.y) < NODE_ROOM) continue;
     if (nodes.length < MOST_NODES && nodes.every((q) => apart(p, q) >= NODE_GAP)) nodes.push(p);
   }
   // A link along a bright part of the figure counts as shorter, so that the
@@ -191,7 +210,7 @@ export function showPart(scene: Phaser.Scene, figure: Phaser.GameObjects.Contain
 export const nodesOf = (scene: Phaser.Scene, world: number): Pt[] => networkOf(scene, world).nodes;
 
 // The ultraquantum form of the guardian this figure belongs to, or null while its
-// AI form stands.
+// mirage stands.
 export function guardianForm(scene: Phaser.Scene, avatar: (scene: Phaser.Scene, scale?: number) => Phaser.GameObjects.Container, scale = 1): Phaser.GameObjects.Container | null {
   const guardian = OverworldScene.guardianRoster().find((g) => g.avatar === avatar);
   const progress = scene.game.registry.get('ultraquantum') as UltraquantumProgress | undefined;

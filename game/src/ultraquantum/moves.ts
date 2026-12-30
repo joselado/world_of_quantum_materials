@@ -31,7 +31,7 @@ export function offerNewAttacks(on: boolean) {
   }
 }
 
-// On sale once the AI guardian of its world is beaten.
+// On sale once the mirage of its world is beaten.
 export function isNewAttackOnSale(registry: { get: (key: string) => unknown }, moveId: string): boolean {
   return NEW.some(({ move, world }) => move.id === moveId && progressOf(registry).opened.includes(world));
 }

@@ -166,7 +166,7 @@ export function playGlorySfx(ms: number) {
   rush(3600, 120, 2600, 0.32, 0.01);
 }
 
-// The light of an AI guardian goes over to the player: a slow chord that climbs,
+// The light of a mirage goes over to the player: a slow chord that climbs,
 // one note for each few of the nodes that arrive.
 export function playGiftSfx() {
   [293.7, 370, 440, 587.3, 740, 880, 1174.7].forEach((note, i) => voice('sine', note * 0.98, note, 250 + i * 210, 1500, 0.1, 0.35));

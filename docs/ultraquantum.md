@@ -54,17 +54,17 @@ on every world goes in the same order.
 
 1. **Wild crystals** stand on the way, all of them in the ultraquantum state.
    They ask a question before the fight, as you know it.
-2. **An AI guardian** holds the middle of the world. It offers you a fight when
-   you come to its row, and you can say "Not yet", but nobody passes until it
-   is beaten.
-3. **The real guardian** comes when the AI guardian has fallen, tells you what
-   they have learned from you, and shows you their ultraquantum offers.
+2. **The guardian's mirage** holds the middle of the world, a network of light in
+   the shape of the guardian. It offers you a fight when you come to its row, and
+   you can say "Not yet", but nobody passes until it is beaten.
+3. **The real guardian** comes when the mirage has fallen, tells you what they
+   have learned from you, and shows you their ultraquantum offers.
 4. **More wild crystals** stand behind the guardian, and at the end a **golem**
    holds the pass. It throws only ultraquantum attacks.
 
 <table>
 <tr>
-<td><img src="../screenshots/uq-ai-guardian.png" width="300" alt="AI Feynman, a network of light, holds the middle of the seventh Ultraworld"></td>
+<td><img src="../screenshots/uq-ai-guardian.png" width="300" alt="Feynman's mirage, a network of light, holds the middle of the seventh Ultraworld"></td>
 <td><img src="../screenshots/uq-golem.png" width="300" alt="A golem of iron in the pass of the sixth Ultraworld"></td>
 </tr>
 </table>
@@ -167,50 +167,50 @@ of an ultraquantum hybrid holds against ultraquantum hits too.
 </tr>
 </table>
 
-## The AI guardians
+## The mirages
 
-An AI guardian fights with the ability that the real one can teach. The line
+A mirage fights with the ability that the real guardian can teach. The line
 under its bar tells you its next attack, and `!!` means that your crystal cannot
 host it. So every one of them can be answered by a player who reads that line.
 
 Its life has three parts, and no hit reaches past the part it lands in. When a
-part is empty the guardian asks an ordering question about its own world. The
+part is empty the mirage asks an ordering question about its own world. The
 right order takes the part away. A wrong one fills it again, or only one third
 of it at B.Sc. difficulty.
 
-- **AI Noether** always throws the same two attacks in turn, and the second one
+- **Noether's mirage** always throws the same two attacks in turn, and the second one
   is an ultraquantum one from the start.
-- **AI Bloch** throws the attack of a crystal of another world each time.
-- **AI Dresselhaus** becomes another crystal of another type with each part of
+- **Bloch's mirage** throws the attack of a crystal of another world each time.
+- **Dresselhaus's mirage** becomes another crystal of another type with each part of
   its life.
-- **AI Landau** climbs a ladder of three steps, and the third one is an
+- **Landau's mirage** climbs a ladder of three steps, and the third one is an
   ultraquantum Maelstrom.
-- **AI Majorana** is a hybrid, and its attacks come from one half and the other
+- **Majorana's mirage** is a hybrid, and its attacks come from one half and the other
   half in turn.
-- **AI Anderson** has an impurity, and every second attack is one that its own
+- **Anderson's mirage** has an impurity, and every second attack is one that its own
   crystal could not host.
-- **AI Feynman** raises its attacks by one level with each part that is gone.
-- **AI Kondo** raises the cloud that fits your last hit, at the beginning of each
+- **Feynman's mirage** raises its attacks by one level with each part that is gone.
+- **Kondo's mirage** raises the cloud that fits your last hit, at the beginning of each
   part.
-- **AI Franklin** wears another passive in each part.
-- **AI Skłodowska-Curie** throws one attack, gathers light for one swing, and
+- **Franklin's mirage** wears another passive in each part.
+- **Skłodowska-Curie's mirage** throws one attack, gathers light for one swing, and
   then throws an Ultimate. Take the part away in time and the light is gone.
 
 Each one stands for one crystal in each quantum epoch.
 
 <!-- GENERATED:AI_GUARDIANS_TABLE START -->
-| World | AI guardian | Quantum epoch 1 | Quantum epoch 2 | Quantum epoch 3 |
+| World | Mirage | Quantum epoch 1 | Quantum epoch 2 | Quantum epoch 3 |
 | --- | --- | --- | --- | --- |
-| 1 | AI Noether | Nickel Oxide | Titanium Diselenide | Aluminum |
-| 2 | AI Bloch | Graphene | Gallium Nitride | Tungsten |
-| 3 | AI Dresselhaus | Bi₂Te₃ | Bismuthene | Jacutingaite |
-| 4 | AI Landau | Gallium Arsenide | Graphene | MnBi₂Te₄ |
-| 5 | AI Majorana | InAs/Al Majorana Wire | CrI₃/NbSe₂ Topological-SC Heterostructure | Fe/Pb Majorana Chain |
-| 6 | AI Anderson | Manganese Oxide | Iron | Yttrium Iron Garnet |
-| 7 | AI Feynman | Y₂BaNiO₅ | Strontium Copper Borate | Herbertsmithite |
-| 8 | AI Kondo | Cerium Cobalt Indide | YbRh₂Si₂ | α-Ruthenium Trichloride |
-| 9 | AI Franklin | Niobium Diselenide | GeTe | Fe(Te,Se) |
-| 10 | AI Skłodowska-Curie | Twisted Bilayer Graphene | Twisted Bilayer MoTe₂ | 1T/1H-TaS₂ Heterostructure |
+| 1 | Noether's mirage | Nickel Oxide | Titanium Diselenide | Aluminum |
+| 2 | Bloch's mirage | Graphene | Gallium Nitride | Tungsten |
+| 3 | Dresselhaus's mirage | Bi₂Te₃ | Bismuthene | Jacutingaite |
+| 4 | Landau's mirage | Gallium Arsenide | Graphene | MnBi₂Te₄ |
+| 5 | Majorana's mirage | InAs/Al Majorana Wire | CrI₃/NbSe₂ Topological-SC Heterostructure | Fe/Pb Majorana Chain |
+| 6 | Anderson's mirage | Manganese Oxide | Iron | Yttrium Iron Garnet |
+| 7 | Feynman's mirage | Y₂BaNiO₅ | Strontium Copper Borate | Herbertsmithite |
+| 8 | Kondo's mirage | Cerium Cobalt Indide | YbRh₂Si₂ | α-Ruthenium Trichloride |
+| 9 | Franklin's mirage | Niobium Diselenide | GeTe | Fe(Te,Se) |
+| 10 | Skłodowska-Curie's mirage | Twisted Bilayer Graphene | Twisted Bilayer MoTe₂ | 1T/1H-TaS₂ Heterostructure |
 <!-- GENERATED:AI_GUARDIANS_TABLE END -->
 
 Their usual attacks are normal ones in the first quantum epoch. In the second
@@ -219,7 +219,7 @@ one every second attack is ultraquantum, and in the third one all of them are.
 ## What a win pays
 
 A win against a wild crystal pays the following qumatessence, and a lost fight
-takes the same. A golem and an AI guardian count double. The clouds of
+takes the same. A golem and a mirage count double. The clouds of
 qumatessence on the ground grow with the epoch as well.
 
 <!-- GENERATED:STAKES_TABLE START -->
@@ -239,8 +239,8 @@ qumatessence on the ground grow with the epoch as well.
 
 **Essences.** Many upgrades also need quasiparticle essence, one kind for each
 quasiparticle. A beaten wild crystal leaves one essence in one fight of four,
-and in one of two when you win in the ultraquantum state. A golem and an AI
-guardian always leave one. It belongs to one of the quasiparticles of the
+and in one of two when you win in the ultraquantum state. A golem and a
+mirage always leave one. It belongs to one of the quasiparticles of the
 attacks of your opponent, so you choose whom to fight by what you need. The
 Lab's Stats station has a page called Essences that shows what you hold.
 
@@ -251,13 +251,13 @@ a golem behind a portal that is made of a Fibonacci hybrid.
 
 ## What each guardian offers
 
-When an AI guardian has fallen, the panel of the real one has two buttons at its
+When a mirage has fallen, the panel of the real guardian has two buttons at its
 top, **Normal** and **Ultraquantum**. The offers stand there in the Lab too.
 
 <img src="../screenshots/uq-offers.png" width="300" alt="Noether's page of ultraquantum offers">
 
 - **Noether** gives your ordinary attacks their ultraquantum form and raises
-  Coherence. Before her AI form is beaten you have no ultraquantum attack.
+  Coherence. Before her mirage is beaten you have no ultraquantum attack.
 - **Bloch** opens the ultraportals. His button for them stands beside Worlds and
   Ultraworlds.
 - **Dresselhaus** turns you into any ultraquantum crystal that you have beaten,
@@ -436,7 +436,7 @@ brings you back to the place in it where you stood.
 
 <img src="../screenshots/uq-ultralab.png" width="300" alt="The Ultralab from inside its door, with the ring at the end of the middle corridor">
 
-Eleven corridors run side by side from one hall. An AI guardian waits at the end
+Eleven corridors run side by side from one hall. A mirage waits at the end
 of ten of them, and you can meet the ten in any order. They are in the
 ultraquantum state here, and their life has five parts. A mistake at the end of a
 part gives all the parts back, or only that one at B.Sc. difficulty. Each one that

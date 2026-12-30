@@ -52,7 +52,7 @@ export function changeRoad(registry: Registry) {
   persistFromRegistry(registry);
 }
 
-// Whether the AI guardian of this world still stands on the road.
+// Whether the mirage of this world still stands on the road.
 export function guardianStands(registry: Registry, world: number): boolean {
   return !progressOf(registry).passed.includes(world);
 }

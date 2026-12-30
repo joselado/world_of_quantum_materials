@@ -1219,33 +1219,41 @@ content by those metrics.
 
 ## Capturing the promotional video
 
-**`npm run promo`** (`scripts/promo.mjs`) captures the trailer described in
-`PROMO_VIDEO_BUILD_TASK.md`, segment by segment, from the running game, and
-assembles it. Everything it writes goes to the repo's top-level `promo/`, which
+**`npm run promo`** (`scripts/promo.mjs`) captures the two trailers described in
+`PROMO_VIDEO_BUILD_TASK.md`, the one of the original game and the one of the
+Ultraquantum edition, segment by segment, from the running game, and assembles
+them. The segments of the edition are in `scripts/promo-ultra.mjs` and are filmed
+on a page of their own, loaded with `?ultraquantum`. Everything it writes goes to the repo's top-level `promo/`, which
 is gitignored; the video itself is hosted, never committed.
 
 ```
-npm run promo                       # every segment, about ten minutes on the GPU
+npm run promo                       # every segment, about twenty-five minutes on the GPU
 npm run promo -- worlds finale      # named segments only (--list prints them)
 npm run promo -- --cards --audio    # the lettering and the scores
-npm run promo -- --assemble         # promo/preview.mp4, the trailer
-npm run promo -- --assemble --short # promo/short.mp4, the thirty-second cut
+npm run promo -- --assemble         # all four cuts
+npm run promo -- --assemble --cut=ultra   # one of them
+npm run promo -- --music=classic --audio  # the Classic scores, then --assemble with the same word
 ```
+
+The cuts are `preview.mp4` and `short.mp4` of the original game, `ultra.mp4` and
+`ultra-short.mp4` of the edition. With the Classic scores a file has `-classic`
+at the end of its name.
 
 Segments do not depend on each other, so they can be captured by two or three
 processes at once, each given its own names.
 
 Each segment is driven like a `shots.mjs` shot, registry seeded and scene
 methods called, and gives a 1920x1080 clip and a sound track in
-`promo/segments/` and a contact sheet in `promo/sheets/` (every fifteenth frame,
-eight across), which is how a segment is checked by eye. A segment that comes out
+`promo/segments/` and a contact sheet in `promo/sheets/` (two frames a
+second, eight across), which is how a segment is checked by eye. A segment that comes out
 wrong is recaptured alone. Each cut also leaves a sheet of its own,
-`promo/sheets/cut-preview.png` and `cut-short.png`, two frames a second.
+`promo/sheets/cut-<name>.png`, two frames a second.
 
 What makes the frames trustworthy is worth knowing before editing the script.
-The game's loop is put to sleep and stepped by hand, a thirtieth of a second
-of game time per frame, so a segment runs at exactly 30 fps of game time
-however slowly the browser draws it. Phaser's tweens read `Date.now()`
+The game's loop is put to sleep and stepped by hand, a sixtieth of a second
+of game time per frame, so a segment runs at exactly 60 fps of game time
+however slowly the browser draws it. A segment counts its lengths in thirtieths
+of a second, and each of them is two pictures. Phaser's tweens read `Date.now()`
 rather than the loop's clock, so the page's `Date.now()` is replaced by a
 virtual clock that moves with the steps, and `Math.random()` is replaced by a
 generator seeded from the segment's name, so a recaptured segment draws the
@@ -1268,8 +1276,8 @@ context and starts at that context's `currentTime`, so while a segment records
 the bus is an offline context whose time is that of the frame being recorded, and
 closing the segment renders it.
 
-The cut is the `CUT` table of the script, and the thirty-second one is `SHORT_CUT`
-beside it. A `cue` names a score and its tempo, and every piece after it lasts a
+The four cuts are the tables `CUT`, `SHORT_CUT`, `ULTRA_CUT` and `ULTRA_SHORT_CUT`
+of the script. A `cue` names a score, its tempo and the beat it starts from, and every piece after it lasts a
 number of its beats; the timeline, the lettering and the seams of the music all
 follow from that, so moving a shot is an edit of one line. A cue's `level` is
 how loud its score is, and a piece's `hush` is what is left of the music in its
@@ -1279,8 +1287,9 @@ used is the static one `imageio_ffmpeg` ships (override with `FFMPEG=`), which h
 no `drawtext` and no `ffprobe`, which is why the lettering is drawn in the
 browser.
 
-The published trailer is `preview.mp4`, and the published short cut is
-`short.mp4`. They live as the assets `trailer.mp4` and `trailer-30s.mp4` of the
+The published trailer is a `preview.mp4`, and the published short cut is a
+`short.mp4`. The trailer of the edition has no asset, since the edition itself is
+not published (`PUBLISHED` in `src/data/edition.ts`). They live as the assets `trailer.mp4` and `trailer-30s.mp4` of the
 GitHub release tagged `trailer`, which the Pages deploy copies into the site;
 they are never committed. A new cut replaces its asset in place and is then
 redeployed (the Actions tab's "Run workflow" on the Pages deploy), from `game/`:

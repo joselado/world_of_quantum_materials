@@ -38,8 +38,8 @@ export const TIPS = {
   road: {
     title: 'The Ultraquantum Worlds',
     listLabel: 'Ultraworlds',
-    body: 'Every wild crystal here is in the ultraquantum state from the start of a fight. In the first quantum epoch this means four times its usual life, and one in three of its attacks is an ultraquantum one, with UQ in front of its name. An AI guardian holds the middle of each world, and the road goes on when it is beaten. The golem in the last pass throws only ultraquantum attacks. Bloch leads back to the first road at any time.',
-    brief: 'The crystals here have a life several times larger than usual, and some of their attacks are ultraquantum ones, marked UQ. An AI guardian holds the middle of each world and a golem the end. Bloch leads back at any time.',
+    body: 'Every wild crystal here is in the ultraquantum state from the start of a fight. In the first quantum epoch this means four times its usual life, and one in three of its attacks is an ultraquantum one, with UQ in front of its name. A mirage holds the middle of each world, and the road goes on when it is beaten. The golem in the last pass throws only ultraquantum attacks. Bloch leads back to the first road at any time.',
+    brief: 'The crystals here have a life several times larger than usual, and some of their attacks are ultraquantum ones, marked UQ. A mirage holds the middle of each world and a golem the end. Bloch leads back at any time.',
   },
   meter: {
     title: 'The UQ Meter',
@@ -54,22 +54,22 @@ export const TIPS = {
     brief: 'Your life is several times larger now, and your ultraquantum attacks have a page of their own. Each one takes from the meter, and each round takes a tenth of it. Press the wheel again to leave and keep the rest.',
   },
   guardian: {
-    title: 'The AI Guardians',
-    listLabel: 'AI guardians',
-    body: 'An AI guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. The fight is worth double the qumatessence, won or lost, like the one with a golem. When it is beaten the road opens, and the real guardian has something new for you.',
+    title: 'The Mirages',
+    listLabel: 'Mirages',
+    body: 'A mirage of its guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. The fight is worth double the qumatessence, won or lost, like the one with a golem. When it is beaten the road opens, and the real guardian has something new for you.',
     brief: 'Its life has three parts, and it asks an ordering question at the end of each one. The line under its bar tells you its next attack, and !! means much more damage for your crystal. The fight is worth double the qumatessence, won or lost. Beat it, and the real guardian has something new for you.',
   },
   essence: {
     title: 'Quasiparticle Essence',
     listLabel: 'Essence',
-    body: 'You have your first quasiparticle essence. A beaten crystal of these worlds leaves one of a quasiparticle that it carries, one time in four, and one time in two when you win in the ultraquantum state. A golem and an AI guardian always leave one. The guardians need it for their ultraquantum upgrades, each one of its own kind. Your Stats in the Lab have a page called Essences that shows how many you hold.',
+    body: 'You have your first quasiparticle essence. A beaten crystal of these worlds leaves one of a quasiparticle that it carries, one time in four, and one time in two when you win in the ultraquantum state. A golem and a mirage always leave one. The guardians need it for their ultraquantum upgrades, each one of its own kind. Your Stats in the Lab have a page called Essences that shows how many you hold.',
     brief: 'Beaten crystals sometimes leave a quasiparticle essence, more often when you win in the ultraquantum state. The guardians need it for ultraquantum upgrades. The page Essences of your Stats in the Lab shows what you hold.',
   },
   offers: {
     title: 'Ultraquantum Offers',
     listLabel: 'UQ offers',
-    body: 'The AI form of this guardian is beaten, so the panel of the real one has two buttons at its top. Press Ultraquantum to see the ultraquantum offers, and Normal to come back to the usual ones. They cost qumatessence, and many of them also a quasiparticle essence. The other guardians get them when you have beaten their AI form, and you find them in the Lab too.',
-    brief: 'The button Ultraquantum at the top of the panel shows what this guardian offers in ultraquantum form. It costs qumatessence and often a quasiparticle essence. Every guardian gets it once their AI form is beaten.',
+    body: 'The mirage of this guardian is beaten, so the panel of the real one has two buttons at its top. Press Ultraquantum to see the ultraquantum offers, and Normal to come back to the usual ones. They cost qumatessence, and many of them also a quasiparticle essence. The other guardians get them when you have beaten their mirage, and you find them in the Lab too.',
+    brief: 'The button Ultraquantum at the top of the panel shows what this guardian offers in ultraquantum form. It costs qumatessence and often a quasiparticle essence. Every guardian gets it once their mirage is beaten.',
   },
   noether: {
     title: 'UQ Attacks and Coherence',
@@ -140,14 +140,14 @@ export const TIPS = {
   epochs: {
     title: 'The Quantum Epochs',
     listLabel: 'Quantum epochs',
-    body: 'A new quantum epoch begins, with the same ten worlds, and each AI guardian and each golem stands there again. The ultraquantum state is stronger now for both sides. Your life and that of the wild crystals is eight times larger in the second epoch and twelve times in the third, and the attacks grow with it. A win pays more too. Everything that you have learned stays with you, and Bloch leads back to a quantum epoch that you have already begun.',
+    body: 'A new quantum epoch begins, with the same ten worlds, and each mirage and each golem stands there again. The ultraquantum state is stronger now for both sides. Your life and that of the wild crystals is eight times larger in the second epoch and twelve times in the third, and the attacks grow with it. A win pays more too. Everything that you have learned stays with you, and Bloch leads back to a quantum epoch that you have already begun.',
     brief: 'The same ten worlds again, and the ultraquantum state is stronger now for both sides. A win pays more too. What you have learned stays with you, and Bloch leads back to the quantum epochs before.',
   },
   lastLab: {
     title: 'The Ultralab',
     listLabel: 'Ultralab',
-    body: 'One of the ten AI guardians waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. When all ten are lit the Ultraquantum Core is open. The door of your own Lab leads back to the place where you stood.',
-    brief: 'One AI guardian waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. When all ten are calm the Ultraquantum Core at the end of the middle corridor is open.',
+    body: 'One of the ten mirages waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. When all ten are lit the Ultraquantum Core is open. The door of your own Lab leads back to the place where you stood.',
+    brief: 'One mirage waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. When all ten are calm the Ultraquantum Core at the end of the middle corridor is open.',
   },
   stage1: {
     title: 'It Learns From Each Hit',
@@ -187,8 +187,8 @@ export const ALL_TIPS = Object.keys(TIPS) as TipId[];
 // In Ultraposition Mode the Core is open from the start.
 const LAB_WITH_OPEN_CORE: Tip = {
   ...TIPS.lastLab,
-  body: 'One of the ten AI guardians waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. The Ultraquantum Core is already open. The door of your own Lab leads back to the place where you stood.',
-  brief: 'One AI guardian waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. The Ultraquantum Core at the end of the middle corridor is already open.',
+  body: 'One of the ten mirages waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. The Ultraquantum Core is already open. The door of your own Lab leads back to the place where you stood.',
+  brief: 'One mirage waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. The Ultraquantum Core at the end of the middle corridor is already open.',
 };
 const tipOf = (id: TipId): Tip => (id === 'lastLab' && isUltraposition() ? LAB_WITH_OPEN_CORE : TIPS[id]);
 

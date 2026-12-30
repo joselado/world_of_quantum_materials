@@ -430,7 +430,7 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
   },
 };
 
-// The offers of a guardian, once its AI form has been beaten.
+// The offers of a guardian, once its mirage has been beaten.
 export function shelfOf(registry: Registry, guardian: string): Shelf | null {
   const shelf = SHELVES[guardian as GuardianQuoteId];
   return shelf && progressOf(registry).opened.includes(shelf.world) ? shelf : null;

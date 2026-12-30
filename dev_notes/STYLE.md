@@ -3958,7 +3958,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 
 ### The two forms of a guardian
 
-- **The AI form is a network.** Its nodes stand where the real figure is brightest, each with a white
+- **The mirage is a network.** Its nodes stand where the real figure is brightest, each with a white
   heart and a ring in the guardian's own colour. Its links are blue and violet, groups of nodes light up in
   turn, and signals run along the links. The real figure itself is not drawn. It must be known at once from
   its shape.
@@ -3966,7 +3966,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   that wind up around it, mostly behind. It is the whirl of the state made quiet, about four times slower.
   It has no nodes and no links, and it stays inside the box of the figure, so no panel needs more room.
 
-### The bar of an AI guardian
+### The bar of a mirage
 
 It has one gauge for each slot, with the name of the crystal it stands as at the right. The line under it
 tells the next attack, at `notePx` size, and wraps before the figure. With each slot a part of the network
@@ -3975,7 +3975,7 @@ goes dark, and it lights up again when the slot comes back.
 ### The pages of the notebook
 
 The plates of the edition are light on a clear stone, in blue, violet and white. A page on a guardian shows
-the figure with its halo, and a page on an AI guardian shows the network. Versions of one page are tabs at the
+the figure with its halo, and a page on a mirage shows the network. Versions of one page are tabs at the
 right edge of the panel, `60` wide, so "Epoch" and its number stand on two lines and all tabs of a column have
 one size. An empty page always stands behind the last one that is written. The golden spiral is
 the sign of the Fibonacci anyon, on its button, on the ground and in its attack. The console of the Lab has
@@ -4126,6 +4126,10 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
   with the stage. In the Lab it ends under the title of the room.
+- **A golem of an Ultraworld or behind an ultraportal stands in the whirl of the state on the road too**, in the same proportion
+  as in its fight (`GOLEM_WHIRL`). It has the ribbons and the ring, without the glow and the shaft of
+  light, which cost more than both and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,
+  since the whirl is taller than the panel.
 - **The ten of the last Lab** are networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
   the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
 

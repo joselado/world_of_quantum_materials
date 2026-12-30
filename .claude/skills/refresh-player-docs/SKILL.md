@@ -140,17 +140,17 @@ reference; this is the order that worked.
 
 ```
 cd game
-npm run promo                        # every segment, about ten minutes on the GPU
-npm run promo -- --cards --audio
-npm run promo -- --assemble          # promo/preview.mp4
-npm run promo -- --assemble --short  # promo/short.mp4
+npm run promo                             # every segment, about half an hour on the GPU
+npm run promo -- --cards --audio          # again after every change of a line in a cut
+npm run promo -- --assemble               # the four cuts: preview, short, ultra, ultra-short
+npm run promo -- --assemble --cut=preview # one of them
 ```
 
 - Run the capture in the background and do not edit `game/src` while it runs.
 - Before assembling, check that every `promo/segments/*.mp4` is newer than the
   start of the capture. A mix of old and new segments assembles silently.
-- Read every contact sheet in `promo/sheets/`, not a sample, and the two sheets
-  of the assembled cuts (`cut-preview.png`, `cut-short.png`). Compare anything odd with the published
+- Read every contact sheet in `promo/sheets/`, not a sample, and the four sheets
+  of the assembled cuts (`cut-<name>.png`). Compare anything odd with the published
   cut before calling it a regression.
 - Keep the published files before anything else: `promo/trailer.mp4` and
   `promo/trailer-30s.mp4` are the local copies of the release assets (compare

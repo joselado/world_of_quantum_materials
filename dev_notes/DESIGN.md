@@ -2591,13 +2591,13 @@ The edition opens after Epoch 3 is completed (§2). It has three quantum epochs 
 each one is a pass through ultraquantum versions of the ten worlds, from World 1 to World 10. The
 roads are as long as those of the original worlds.
 
-**The road of a world** is ultraquantum crystals, the AI guardian in the middle, more crystals, and
-an ultraquantum golem at the end. The road stays closed until the AI guardian is beaten, and then
+**The road of a world** is ultraquantum crystals, the mirage in the middle, more crystals, and
+an ultraquantum golem at the end. The road stays closed until the mirage is beaten, and then
 the real guardian offers the upgrades. In World 10 the boss at the end is the ultraquantum version
 of the original one, with its three stages (§6).
 
 **The meter is a gift.** At the entrance of World 1 all the guardians together give it to the
-player. The player has no ultraquantum attack until the AI Noether is beaten and the first one is
+player. The player has no ultraquantum attack until Noether's mirage is beaten and the first one is
 bought. The crystals before her are not made weaker, so the first fights are hard on purpose, long
 or won with Ultimates.
 
@@ -2619,8 +2619,8 @@ original World 10, for the golems of that quantum epoch only. The two roads and 
 touched, and a player who was in the Ultralab keeps the way to it. Ruled by the owner on 2026-12-29. With the
 golem of World 10 standing again the pass and the place are shut.
 
-**The last Lab opens at the end of the third quantum epoch, and only then**, with the ten ultraquantum AI
-guardians in it. The player walks into it at the end of the road, without a panel. Its way back leads onto that road,
+**The last Lab opens at the end of the third quantum epoch, and only then**, with the ten ultraquantum mirages
+in it. The player walks into it at the end of the road, without a panel. Its way back leads onto that road,
 or to the pass while the golem stands there again.
 Bloch has a button for it once it is open, "Ultralab", the last one after "Worlds", "Ultraworlds" and "Ultraportals", and this is its name in every text for the player. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
 all ten are beaten the Ultraquantum Core opens, behind the great ring at the end of the middle corridor.
@@ -2633,7 +2633,7 @@ each keeps its own progress too. On the UQ road his map shows the country in the
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
 buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save.
 
-**The AI guardian holds the row it stands on.** A step onto it opens a small panel with one line of the
+**The mirage holds the row it stands on.** A step onto it opens a small panel with one line of the
 guardian and the buttons "Fight!" and "Not yet", and no step leads past it until it is beaten. After "Not yet"
 the player walks freely, takes the challenge from anywhere on the row, and is asked again the next time they
 come to the row. The chapter of what the real guardian learned is told after the won fight. A player who
@@ -2641,7 +2641,12 @@ leaves before reading it is told it the next time they come to the row. Once it 
 no panel by itself. A player who came back over the pass stands behind the guardian and walks
 both ways there, so the way back north stays free. Who goes down to its row is held there like anybody else.
 
-**An AI guardian looks like a network**, nodes and links in the shape of the guardian. Once it is beaten,
+**The one who holds the middle of a world is the mirage of its guardian**, and it goes by that name, Noether's
+mirage and so on for the ten (the owner, 2026-12-30). It is the guardian as the quantum intelligence remembers
+them, an image and not the person. The name is also physics, since a quantum mirage is the image of a Kondo
+state in the other focus of a quantum corral. The code calls the figure `aiGuardian`.
+
+**A mirage looks like a network**, nodes and links in the shape of the guardian. Once it is beaten,
 the real guardian has its own ultraquantum form everywhere in the game, the usual figure in a quiet
 rising halo like the one of a crystal. Both are rulings of the owner.
 
@@ -2661,8 +2666,7 @@ their turn and gets one question, with three options to put in order.
   so, and it stays until the player closes it.
 - There is at most one question per turn, and it can be answered in the state too.
 - The ordering questions of the meter come from the whole course in every world. This is the exception to
-  the session rule of §8. The two-option questions keep that rule, and so do the ordering questions of an AI
-  guardian.
+  the session rule of §8. The two-option questions keep that rule, and so do the ordering questions of a mirage.
 
 **The state can be activated with whatever the meter holds**, also when it is not full. It ends when
 the meter is empty, or when the player presses the plate again in their turn. Both presses are free and
@@ -2692,8 +2696,8 @@ of the meter, from 100 at the start to 1000 at the maximum. A right answer alway
 it is worth more with more Coherence.
 
 An ultraquantum Analytic attack asks one question and an Ultimate three, the same two-option
-questions as their normal forms (§5). The ordering questions belong to the meter, to the AI
-guardians, to Feynman's ultraquantum levels and to the last stage of the last fight.
+questions as their normal forms (§5). The ordering questions belong to the meter, to the mirages,
+to Feynman's ultraquantum levels and to the last stage of the last fight.
 
 ### Life and damage in the state
 
@@ -2739,8 +2743,8 @@ A player ends Epoch 3 with about 42 in each at M.Sc. The tier multiplies these n
 1 at M.Sc. and 1.2 at Ph.D. The step up to Ph.D. is half of the one of the original game, since this high
 up who moves first decides a fight. `npm run balance-sim` plays the wild fights of three reference players
 (`scripts/quantum-sim.mjs`). With these numbers the M.Sc. one wins 68% to 94% of them when it arrives in a
-world, and the Ph.D. one 71% to 98%. The same script plays the AI
-guardians, the golems and the last Lab. One try at a guardian is won at M.Sc. in 66% to 100% of the cases on the road and in
+world, and the Ph.D. one 71% to 98%. The same script plays the mirages, the golems
+and the last Lab. One try at a mirage is won at M.Sc. in 66% to 100% of the cases on the road and in
 70% to 87% in the Lab, and at Ph.D. in 54% to 100% and 52% to 83%. It takes 5 to 9 rounds.
 A golem falls in 2 to 5 attacks from the second quantum epoch on when the player buys the ultraquantum Ultimate
 before Coherence, which the reference players do later. The third stage of the last fight asks for ten right
@@ -2770,7 +2774,7 @@ one, for either side, and nobody loses life or a turn.
 
 ### The enemies
 
-Every enemy is always in the state, except the AI guardian in the middle of a world, whose life is
+Every enemy is always in the state, except the mirage in the middle of a world, whose life is
 the normal one. Wild crystals mix normal and ultraquantum attacks with the odds of the table above.
 The golems and the boss of World 10 always throw ultraquantum attacks.
 
@@ -2779,15 +2783,15 @@ the player, so an ultraquantum hit with the advantage beats a player outside the
 life. In the state the same hit takes more than half. A fight can then be lost before the first turn
 of the player, if the enemy is faster.
 
-### The fights with the AI guardians
+### The fights with the mirages
 
-The life of an AI guardian is divided into slots. When a slot is beaten, the guardian asks an
+The life of a mirage is divided into slots. When a slot is beaten, the mirage asks an
 ordering question, three options to put in order (decided by the owner), on the panel of the meter. After the
 answer the panel shows the right order and why it is so.
 
 - **In the middle of a world** it has 3 slots. A wrong answer gives it that slot back, and at B.Sc. a third
   of it.
-- **In the last Lab** an ultraquantum AI guardian has 5 slots. A wrong answer gives it all of
+- **In the last Lab** an ultraquantum mirage has 5 slots. A wrong answer gives it all of
   them back, so the fight is won with five right answers in a row. At B.Sc. it gives back only that slot.
 
 A guardian always asks from the session of its own world, which has six ordering questions that the meter leaves out in its fight, and its attacks are the ones of a material
@@ -2795,7 +2799,7 @@ of that session. It also uses the ability that the real guardian teaches afterwa
 
 A hit never reaches past the end of a slot, and an answer costs no turn. The guardian stands as a real crystal, another one in each quantum epoch, and the type
 advantage follows from it. The line "Next" under its bar tells the attack that comes, with `!!` when the
-player has no natural defense, so each fight can be answered. On the road the plain attacks of an AI guardian
+player has no natural defense, so each fight can be answered. On the road the plain attacks of a mirage
 are normal in the first quantum epoch, every second one is ultraquantum in the second, and all are in the
 third. In the last Lab all of them are ultraquantum.
 
@@ -2824,7 +2828,7 @@ great ring of the Ultraquantum Core, which is seen through the open door from th
 length and equal distances, five on the left and five on the right. From inside the door all eleven mouths are seen at one look.
 The plan and the house are the owner's wishes. Its map is always the same, 53 by 59 tiles, and a save on a tile that is no floor begins on the path outside.
 
-- **The ten AI guardians** stand one at the end of each corridor, from left to right Worlds 1 to 5, the ring, and
+- **The ten mirages** stand one at the end of each corridor, from left to right Worlds 1 to 5, the ring, and
   Worlds 6 to 10. They are met in
   any order, and one that stands never closes the way to another. The mouth and the walls of a corridor show whose it is and
   whether that one is calm, by lines and a lamp in its colour. A step beside one opens its challenge, once
@@ -2879,11 +2883,11 @@ more. Each of the ten can be asked to stand up again.
 Every upgrade costs qumatessence, and most of them also essence, as the table below says. There is one kind
 of essence for each quasiparticle.
 A beaten wild crystal leaves one essence 1 time in 4, or 1 in 2 if the fight is won in the state, and a
-golem and an AI guardian always leave one. It is of one of the quasiparticles of its attacks.
+golem and a mirage always leave one. It is of one of the quasiparticles of its attacks.
 
 A win pays 10, 20 and 40 times the stake of Epoch 1 in the three quantum epochs, and a cloud of qumatessence on
 the ground is worth 10, 20 and 40 times its value of Epoch 1 (`quantumStakeFactor`). The rival at a
-pass counts double, won or lost, as in §4, and so does an AI guardian (assumed, see below). Over the six epochs of the two
+pass counts double, won or lost, as in §4, and so does a mirage (assumed, see below). Over the six epochs of the two
 roads the factor is 1, 3, 6, 10, 20 and 40, so a higher epoch always pays more in the same world. The prices do not
 grow with the epoch.
 
@@ -2937,7 +2941,7 @@ same as the others of their kind, and half of it in an ultraquantum crystal.
 
 ### What each guardian offers
 
-Every offer has a cost, and it opens when the AI guardian of that world is beaten. From then on the panel of
+Every offer has a cost, and it opens when the mirage of that world is beaten. From then on the panel of
 the guardian has two buttons in its header, `Normal` and `Ultraquantum`, which change between the ordinary
 offers and the ultraquantum ones. The chosen attack stays the same, and the picture changes between its two
 animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
@@ -3045,7 +3049,7 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 | The first ultraquantum world, a later quantum epoch, the road after the ending | the world, the epoch, what is open now |
 | The first turn of a fight with a meter | the meter |
 | Pressing the wheel for the first time | the state, before it begins |
-| Standing before the first AI guardian | how it fights |
+| Standing before the first mirage | how it fights |
 | Coming into an ultraquantum world with the first essence in hand | essence |
 | The first real guardian with a button `Ultraquantum`, on either road or in the Lab | the button |
 | The first look at the offers of each guardian | what this guardian does with them, one text for each of the ten |
@@ -3073,7 +3077,7 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **Coherence** is sold by Noether like the other three, and the meter grows with it in a straight line.
 - **Amorphous Halo** in its ultraquantum form makes the usual x2 of the advantage x1.5, so an
   ultraquantum attack with the advantage does x9 in total in the first quantum epoch.
-- **The AI guardians.** Damage above what is left in a slot does not go into the next one. The last slot
+- **The mirages.** Damage above what is left in a slot does not go into the next one. The last slot
   asks a question too, and a mistake costs no turn. No question comes twice in one fight before all six
   have been asked, and the
   material changes from one quantum epoch to the next. A slot in the last Lab is the one of the
@@ -3082,7 +3086,7 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **The third stage.** Every attack above the threshold counts the same, and a weaker one is repaired and
   asks nothing. No round and no attack consumes the meter. A mistake never sends the player back to the
   first two stages.
-- **Stakes, essence and prices.** The double stake of an AI guardian. All numbers of "Essence and prices" but the price of the two new attacks, and
+- **Stakes, essence and prices.** The double stake of a mirage. All numbers of "Essence and prices" but the price of the two new attacks, and
   which essences each cloud and each passive takes. A
   win in the first quantum epoch pays 1000 in World 4 and 2000 in World 10, and those two are counted with it.
 - **The impurity** brings the ultraquantum form of its own attacks without a further price, and Elastic

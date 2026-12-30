@@ -95,9 +95,9 @@ export function essenceChance(inState: boolean): number {
 const GOLEM_TIER: Record<DifficultyTier, number> = { bsc: 0.16, msc: 1, phd: 1.7 };
 export const tierPower = (difficulty: number) => GOLEM_TIER[tierOf(difficulty)];
 
-// --- The AI guardians --------------------------------------------------------
+// --- The mirages --------------------------------------------------------
 
-// The parts of the life of an AI guardian, on the road and in the last Lab.
+// The parts of the life of a mirage, on the road and in the last Lab.
 export const ROAD_SLOTS = 3;
 export const LAB_SLOTS = 5;
 export type GuardianFightKind = QuantumEpoch | 'lab';
@@ -127,7 +127,7 @@ export const WRONG_ANSWER: Record<DifficultyTier, { road: number; lab: number | 
   phd: { road: 1, lab: 'all' },
 };
 
-// What an attack of an AI guardian does, as a share of the same attack thrown by
+// What an attack of a mirage does, as a share of the same attack thrown by
 // the player: a normal one on the road, and an ultraquantum one in each quantum
 // epoch of the road and in the last Lab. Their fights are long, and an
 // ultraquantum attack with the type advantage at its full strength would end them
@@ -137,8 +137,8 @@ export const ROAD_POWER: Record<QuantumEpoch, number> = { 1: 0.26, 2: 0.43, 3: 0
 export const LAB_POWER = 0.155;
 // The abilities differ in how hard they are to answer, and this evens them out.
 export const ABILITY_WEIGHT: Record<number, number> = { 1: 1, 2: 0.85, 3: 1.1, 4: 0.55, 5: 0.95, 6: 1.1, 7: 0.5, 8: 0.95, 9: 0.75, 10: 0.9 };
-// The Analytic attack of the AI Landau and the Ultimate of the AI
-// Skłodowska-Curie, which every player sees coming, as a share of that again.
+// The Analytic attack of Landau's mirage and the Ultimate of
+// Skłodowska-Curie's, which every player sees coming, as a share of that again.
 export const ANALYTIC_SHARE = 0.75;
 export const ULTIMATE_SHARE = 0.2;
 

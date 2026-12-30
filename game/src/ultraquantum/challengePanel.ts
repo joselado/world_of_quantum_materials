@@ -7,13 +7,13 @@ import { MENU_BORDER, STORY_LAVENDER_HEX } from '../ui/theme';
 import { fontPx } from '../ui/text';
 import { addPanelFrame } from '../ui/waveFrame';
 import { say, tr } from '../i18n';
-import { guardianOf, makeAiGuardian } from './aiGuardian';
+import { makeAiGuardian, mirageName } from './aiGuardian';
 import { givenBack } from './guardianPlan';
 import { difficultyOf } from './progress';
 import { ROAD_SLOTS } from './rules';
 import { tellTip } from './tips';
 
-// The AI guardian in the middle of an ultraquantum world, which holds the road
+// The mirage in the middle of an ultraquantum world, which holds the road
 // until it is beaten. Each line hints at the ability that it fights with
 // (guardianFight.ts).
 const LINES: Record<number, string> = {
@@ -32,8 +32,6 @@ const LINES: Record<number, string> = {
 const PANEL_W = 600;
 const TOP = 20;
 
-export const aiName = (world: number) => say('AI {guardian}', { guardian: guardianOf(world).shortName });
-
 export function showChallenge(scene: GuardianPanelHost, world: number, slots = ROAD_SLOTS, begin: () => void) {
   // In the last Lab the ten are explained on coming in.
   tellTip(scene, slots === ROAD_SLOTS ? 'guardian' : null, () => layChallenge(scene, world, slots, begin));
@@ -51,7 +49,7 @@ function layChallenge(scene: GuardianPanelHost, world: number, slots: number, be
     container.add(made);
     y += made.height + 10;
   };
-  line(aiName(world), 15, '#ffffff', true);
+  line(mirageName(world), 15, '#ffffff', true);
   const back = givenBack(slots === ROAD_SLOTS ? 'road' : 'lab', difficultyOf(scene.game.registry));
   line(
     back === 'all'

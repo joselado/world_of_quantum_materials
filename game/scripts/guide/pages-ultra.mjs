@@ -38,7 +38,7 @@ export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, t
   // A list with one guardian to an item, each beside its picture.
   const cards = (items, picture) => {
     const card = (html) => {
-      const g = data.guardians.find(({ shortName }) => html.startsWith(`<b>${shortName}</b>`) || html.startsWith(`<b>AI ${shortName}</b>`));
+      const g = data.guardians.find(({ shortName }) => html.startsWith(`<b>${shortName}</b>`) || html.startsWith(`<b>${shortName}'s mirage</b>`));
       if (!g) throw new Error(`${DOC} has an item about no guardian: ${html.slice(0, 60)}`);
       return `<div class="who">${img(`art/${picture}-${g.world}.jpg`)}<div><small>World ${g.world}</small><p>${html}</p></div></div>`;
     };
@@ -99,11 +99,11 @@ export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, t
     )
   );
 
-  // --- The AI guardians ---------------------------------------------------------------
-  const minds = section('The AI guardians');
+  // --- The mirages ---------------------------------------------------------------
+  const minds = section('The mirages');
   const list = minds.findIndex(isCards);
   out.push(
-    flow('ultra', `<h1 class="wide">The AI guardians</h1>${blocks(minds.slice(0, list))}${shot('uq-ai-guardian.png', 'AI Feynman holds the middle of World 7')}${cards(minds[list].items, 'uq-ai')}<div class="wide">${across(minds.slice(list + 1, list + 3))}</div>${across(minds.slice(list + 3))}`, { cls: 'ultra', toc: 'The AI guardians', head: 'The AI guardians', fill: ['art/uq-land-7.jpg'] })
+    flow('ultra', `<h1 class="wide">The mirages</h1>${blocks(minds.slice(0, list))}${shot('uq-ai-guardian.png', "Feynman's mirage holds the middle of World 7")}${cards(minds[list].items, 'uq-ai')}<div class="wide">${across(minds.slice(list + 1, list + 3))}</div>${across(minds.slice(list + 3))}`, { cls: 'ultra', toc: 'The mirages', head: 'The mirages', fill: ['art/uq-land-7.jpg'] })
   );
 
   // --- The offers, the attacks and the prices --------------------------------------------

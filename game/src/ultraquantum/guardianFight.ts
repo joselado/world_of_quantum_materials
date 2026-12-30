@@ -6,7 +6,7 @@ import { MOVES, MOVE_LEVEL_NAMES, canHost, getPlayerMaterial, moveShapeName, qua
 import { builtInPassiveIds, passiveName } from '../data/passives';
 import type { Material, MoveClass } from '../data/types';
 import { notePx } from '../ui/touch';
-import { guardianOf, makeAiGuardian, nodesOf, showPart } from './aiGuardian';
+import { guardianOf, makeAiGuardian, mirageName, nodesOf, showPart } from './aiGuardian';
 import type { BattleHost } from './battle';
 import type { Foe, FoeAction } from './foe';
 import { GuardianPlan, givenBack, slotLife, slotsAt, type Blow, type Change, type Place } from './guardianPlan';
@@ -19,7 +19,7 @@ import { SHAFT, ensureShaft } from './shaft';
 import { playGiftSfx } from './sound';
 import { lightOf } from './whirl';
 
-// The fight with an AI guardian, on the road and in the last Lab. Its life has
+// The fight with a mirage, on the road and in the last Lab. Its life has
 // parts. When a hit empties one, whatever the hit had left over is lost, and the
 // guardian asks an ordering question of its own session. A right answer takes the
 // part away, a wrong one gives it back, whole or a share of it, and in the last Lab
@@ -63,7 +63,7 @@ export class GuardianFight implements Foe {
     epoch: QuantumEpoch,
     readonly place: Place
   ) {
-    this.name = say('AI {guardian}', { guardian: guardianOf(world).shortName });
+    this.name = mirageName(world);
     this.plan = new GuardianPlan(world, epoch, place, getPlayerMaterial(registry).type, difficultyOf(registry));
     this.slots = slotsAt(place);
     this.each = slotLife(world, epoch, place, difficultyOf(registry));

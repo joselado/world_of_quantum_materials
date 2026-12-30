@@ -528,7 +528,7 @@ you comes from somewhere among them, and nobody knows whose it is. So the
 guardians give you the meter. "Fill it, and for a while you will feel every world
 that you have walked, and they will feel you. Go and find who is calling."
 
-An AI form of each guardian holds the middle of its world. When it falls the real
+A mirage of each guardian holds the middle of its world. When it falls the real
 one comes, and each of them has learned something from you. Noether had forgotten
 how good it is when somebody comes back. Feynman wanted to explain to you why it
 works, and halfway he saw that he did not understand it himself. "That was a good
@@ -578,7 +578,7 @@ Behind the map the road goes on now, and at its end stands a house of glass and
 light, open like a fan. You have never seen it from outside, but you know the hum.
 It is the Lab. Eleven corridors run side by side from one hall, and a line of
 frost leads to a ring as high as the roof, where all ten worlds are wound into one
-braid. The ten AI guardians wait here. "There was a first night, and each of us
+braid. The ten mirages wait here. "There was a first night, and each of us
 keeps a piece of it. You will have to win it."
 
 - **Noether** remembers a small crystal that turned like a sphere in the hand, and

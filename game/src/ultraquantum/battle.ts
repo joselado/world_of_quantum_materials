@@ -7,7 +7,8 @@ import { isUltraposition, type UltraquantumProgress } from '../data/edition';
 import type { KondoCloud } from '../data/materials';
 import { builtInPassiveIds, passiveName } from '../data/passives';
 import type { Material, MoveClass, Stats } from '../data/types';
-import { PLAYER_CRYSTAL_SIZE, WILD_CRYSTAL_SIZE } from '../scenes/battle/hud';
+import { BOSS_CRYSTAL_SIZE, PLAYER_CRYSTAL_SIZE, WILD_CRYSTAL_SIZE } from '../scenes/battle/hud';
+import { GOLEM_WHIRL } from './aura';
 import { ANIMATIONS } from './animations';
 import { paintLight, type Cast } from './attacks';
 import { WIDE, restAt, restCamera } from './camera';
@@ -99,7 +100,7 @@ export interface Spoils {
 export const stateIsPermanent = (registry: Phaser.Data.DataManager) => progressOf(registry).permanent;
 
 // The size of the whirl, by that of the body it stands around.
-const RIVAL_WHIRL = 74;
+const RIVAL_WHIRL = BOSS_CRYSTAL_SIZE * GOLEM_WHIRL;
 const FOE_WHIRL = 78;
 
 export class UltraquantumBattle {
@@ -122,7 +123,7 @@ export class UltraquantumBattle {
     const share = this.isBoss ? BOSS_SHARE : this.portal || builtInPassiveIds(golem).includes('hybridAura') ? HYBRID_GOLEM_SHARE : 1;
     return GOLEM_POWER[this.epoch] * tierPower(difficultyOf(this.registry)) * share;
   }
-  // The AI guardian, where it is the opponent.
+  // The mirage, where it is the opponent.
   readonly foe: Foe | null = null;
   // Whether a golem that falls opens the way behind it. A golem that is met
   // anywhere else than at the end of a world plays by the same rules, whatever
@@ -180,7 +181,7 @@ export class UltraquantumBattle {
     else if (guardian) this.foe = new GuardianFight(registry, world, this.epoch, guardian);
   }
 
-  // Whether the enemy stands in the state. The AI guardian of the road does not.
+  // Whether the enemy stands in the state. The mirage of the road does not.
   private get enemyInState(): boolean {
     return this.quantumEnemy && this.guardian !== 'road';
   }

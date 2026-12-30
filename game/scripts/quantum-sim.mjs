@@ -1,14 +1,14 @@
 // The numbers of the Ultraquantum edition, played out: three reference players,
 // one for each difficulty tier, walk the ten ultraquantum worlds in the three
 // quantum epochs, fight by fight with the real formulas (src/data/balance.ts,
-// src/ultraquantum/rules.ts) and the real AI guardians
+// src/ultraquantum/rules.ts) and the real mirages
 // (src/ultraquantum/guardianPlan.ts). `npm run balance-sim` runs it after the
 // original game.
 //
 // For each world it prints the chance to win a wild fight when the player
 // arrives, what the player has bought by then, and the fights that the world
 // took. A build that does not win often enough goes on farming the world, up to
-// its patience. Beside them stand one try at the AI guardian of the road, when the
+// its patience. Beside them stand one try at the mirage of the road, when the
 // player reaches it, at the golem and at a golem that is made of a hybrid, when the
 // world is left, and, after World 10 of the third quantum epoch, at the ten
 // guardians of the last Lab: the chance to win and the rounds it takes.
@@ -140,7 +140,7 @@ const CLASSES = [...new Set(game.ORDINARY_MOVE_IDS.map((id) => game.MOVES[id].cl
 const hosted = (type) => CLASSES.filter((c) => game.canHost(type, c));
 const SCREEN = 1 - game.SCREEN_REDUCTION_BY_LEVEL[0];
 
-// An AI guardian, played by the plan that the game plays (guardianPlan.ts).
+// A mirage, played by the plan that the game plays (guardianPlan.ts).
 function guardianFoe(rng, player, build, world, epoch, place) {
   const stats = game.quantumEnemyStats(world, epoch, game.DIFFICULTY_MULTIPLIERS[build.tier]);
   const mine = crystalAgainst(rng, build, new game.GuardianPlan(world, epoch, place, 'insulator', 1, rng).crystal);
@@ -469,7 +469,7 @@ export function run() {
   for (const build of BUILDS) {
     const p = { stat: build.stat, coherence: 1, owned: {}, form: false, elastic: false, purse: 0, bought: [] };
     console.log(`\n${build.id}: ordering questions ${Math.round(build.ordering * 100)}% right, others ${Math.round(build.accuracy * 100)}%, type advantage ${Math.round(build.advantage * 100)}%`);
-    console.log(['QE', 'World', 'enemy', 'on arrival', 'rounds', 'fights', 'at the end', 'AI guardian', 'golem', 'hybrid golem', 'stats', 'bought'].join('\t'));
+    console.log(['QE', 'World', 'enemy', 'on arrival', 'rounds', 'fights', 'at the end', 'mirage', 'golem', 'hybrid golem', 'stats', 'bought'].join('\t'));
     let reached = 0;
     for (const epoch of [1, 2, 3]) {
       let total = 0;

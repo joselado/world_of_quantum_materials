@@ -432,7 +432,7 @@ interface BattleInitData {
   // The light of the ultraquantum world it stands in. Without one the arena is the
   // original world.
   light?: WorldLight | null;
-  // The opponent is the AI guardian of the world, met on the road or in the last
+  // The opponent is the mirage of the world, met on the road or in the last
   // Lab, and `wild` is the crystal whose attacks it throws.
   guardian?: 'road' | 'lab' | 'last';
   // The golem of one of Bloch's portals, by the name of the hybrid that it is made of.
@@ -455,7 +455,7 @@ interface OpponentAction {
   name?: string;
   // Thrown in its ultraquantum form.
   ultraquantum?: boolean;
-  // Of an AI guardian: a level like the ones of Feynman, a share of the strength
+  // Of a mirage: a level like the ones of Feynman, a share of the strength
   // of the attack, and what is said when it throws nothing in this swing.
   level?: 0 | 1 | 2 | 3;
   power?: number;
@@ -770,7 +770,7 @@ export class BattleScene extends Phaser.Scene {
         : null;
     this.finaleStage = this.adaptedForm ? 1 : 0;
     this.finalePool = this.adaptedForm ? [...this.wild.moves] : [];
-    // An AI guardian goes by its own name, whatever crystal it stands for.
+    // A mirage goes by its own name, whatever crystal it stands for.
     if (foe) this.adaptedForm = { ...foe.crystal, name: foe.name };
     this.battleOver = false;
     this.lastOpponentMoveId = null;
@@ -1684,7 +1684,7 @@ export class BattleScene extends Phaser.Scene {
 
   private opponentShadow: Phaser.GameObjects.Image | null = null;
   private drawArenaShadows() {
-    // An AI guardian brings the light it stands in.
+    // A mirage brings the light it stands in.
     if (!this.uq?.foe) this.opponentShadow = this.softShadow(this.opponentPos.x, this.opponentPos.y + SHADOW_DROP, 150, 40);
     this.softShadow(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, 172, 46);
   }
@@ -2950,7 +2950,7 @@ export class BattleScene extends Phaser.Scene {
       if (foe && this.playerHp > 0 && foe.afterHit(this.opponentHp, isPlayer && !whiff && !reflected ? effectiveClass : null, onDone, () => this.endBattle(true))) return;
       if (this.opponentHp <= 0 || this.playerHp <= 0) {
         const end = () => {
-          // An AI guardian falls only by an answer (afterHit), so one that is still
+          // A mirage falls only by an answer (afterHit), so one that is still
           // here has won.
           if (this.opponentHp > 0 || foe) this.endBattle(false);
           else if (this.uq?.last) this.uq.last.fall();
@@ -3066,7 +3066,7 @@ export class BattleScene extends Phaser.Scene {
   // side without it. Read once per attack by resolveHit's applyResult, not
   // per applyDamage call, so a hit and its echo tick share one floor.
   //
-  // A part of the life of an AI guardian ends at a floor of its own, which every
+  // A part of the life of a mirage ends at a floor of its own, which every
   // hit stops at, and the passive then holds one point over it. `holds` is false
   // for a hit that the passive does not hold against.
   private damageFloor(toPlayer: boolean, holds: boolean): number {

@@ -5,9 +5,9 @@ import { registerWeave } from './weave';
 registerShapes();
 registerWeave();
 
-export { AURA, addAura, ownsAura, wearsAura } from './aura';
+export { AURA, addAura, addGolemAura, ownsAura, wearsAura } from './aura';
 export { UltraquantumBattle, stateIsPermanent } from './battle';
-export { guardianForm, makeAiGuardian } from './aiGuardian';
+export { guardianForm, makeAiGuardian, mirageName } from './aiGuardian';
 export { showChallenge } from './challengePanel';
 export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, guardianStands, lastLabIsOpen, quantumEpochOf, quantumEpochs, quantumRoadOf, roadIsOpen } from './road';
 export { quantumMap } from './mapLook';

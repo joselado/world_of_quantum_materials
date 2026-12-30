@@ -12,7 +12,7 @@ import type { KondoCloud } from '../data/materials';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { ABILITY_WEIGHT, ANALYTIC_SHARE, GUARDIAN_LIFE, GUARDIAN_POWER, LAB_POWER, LAB_SLOTS, NORMAL_POWER, ROAD_POWER, ROAD_SLOTS, ULTIMATE_SHARE, WRONG_ANSWER, tierOf, type QuantumEpoch } from './rules';
 
-// How each of the ten AI guardians fights: which crystal it stands for, what it
+// How each of the ten mirages fights: which crystal it stands for, what it
 // throws next, and what changes when one part of its life is gone. Without the
 // scene, so that scripts/quantum-sim.mjs plays the same guardians as the game
 // (guardianFight.ts puts them on the field).

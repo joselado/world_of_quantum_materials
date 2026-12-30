@@ -1590,8 +1590,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   // Every pool of questions is asked through before one of its questions comes
   // again, and none comes twice in a row, however the draws are made: one swing,
-  // one encounter or a streak at a time. The meter leaves the questions of an AI
-  // guardian to it.
+  // one encounter or a streak at a time. The meter leaves the questions of a
+  // mirage to it.
   async function testQuestionsInTurn() {
     await resetRegistryOnly();
     const wrong = await page.evaluate(async () => {
@@ -1610,7 +1610,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       seen('an Ultimate', () => getQuestion(ULTIMATE_QUESTIONS), ULTIMATE_QUESTIONS.length);
       for (const world of [1, 4, 7, 9]) seen(`the crystals of World ${world}`, () => getWorldQuestion(world), WORLD_QUESTIONS[world].length);
       seen('the crystals of World 10', () => getWorldQuestion(10), ML_LECTURE_QUESTIONS.length);
-      if (Array.from({ length: 200 }, () => nextQuestion(3)).some((q) => q.world === 3)) wrong.push('the meter asks a question of the AI guardian it fights');
+      if (Array.from({ length: 200 }, () => nextQuestion(3)).some((q) => q.world === 3)) wrong.push('the meter asks a question of the mirage it fights');
       return wrong;
     });
     return wrong.length ? { pass: false, detail: wrong.join(' | ') } : { pass: true, detail: 'every pool is asked through before a question comes again' };
@@ -6078,7 +6078,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return shown === now ? null : { shown, now };
     });
 
-  // The fights of the ultraquantum road: an AI guardian that loses its life part
+  // The fights of the ultraquantum road: a mirage that loses its life part
   // by part, with a question for each, on the road and in the last Lab, the boss
   // of World 10 with its whirl on every body, a golem that stands at no gate, and
   // the permanent state in a fight of the original road.
@@ -6171,11 +6171,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
       // On the road: three parts, a right answer takes one and a wrong one gives it
       // back, and Dresselhaus is another crystal in each.
-      if (!(await fight(3, { ultraquantum: true, guardian: 'road' }))) return { pass: false, detail: 'the fight with an AI guardian never offered a turn' };
+      if (!(await fight(3, { ultraquantum: true, guardian: 'road' }))) return { pass: false, detail: 'the fight with a mirage never offered a turn' };
       const first = await read();
       const each = first.life / 3;
       let now = await part(true);
-      if (!now) return { pass: false, detail: 'a part of an AI guardian that is empty brings no ordering question of its world' };
+      if (!now) return { pass: false, detail: 'a part of a mirage that is empty brings no ordering question of its world' };
       expect('a right answer', now.foe === 2 * each && now.type !== first.type && !now.whirl, now);
       // Without its parts the fight below has no turns to wait for.
       if (problems.length) return { pass: false, detail: problems.join(' | ') };
@@ -6199,9 +6199,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
       now = await part(false);
       expect('a wrong answer in the last Lab', now?.foe === whole.life, now);
 
-      // The cloud that the AI Kondo raises in the middle of a round is not counted down in
+      // The cloud that Kondo's mirage raises in the middle of a round is not counted down in
       // that round, also when its own swings come after the answer.
-      if (!(await fight(8, { ultraquantum: true, guardian: 'road' }))) return { pass: false, detail: 'the fight with the AI Kondo never offered a turn' };
+      if (!(await fight(8, { ultraquantum: true, guardian: 'road' }))) return { pass: false, detail: "the fight with Kondo's mirage never offered a turn" };
       await page.evaluate(() => {
         // One swing for each, and the player first.
         const s = window.__game.scene.getScene('Battle');
@@ -6330,7 +6330,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   };
 
   // The ultraquantum road: it opens after the last epoch, both roads keep their
-  // own progress, the AI guardian holds the row it stands on until it is beaten,
+  // own progress, the mirage holds the row it stands on until it is beaten,
   // the golem opens the pass, and after the third quantum epoch the last Lab opens.
   async function testQuantumRoad() {
     const desk = page;
@@ -6387,7 +6387,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         });
       const onward = () => page.evaluate(() => window.__game.scene.getScene('Overworld').canStep(0, -1));
       await enter(1);
-      expect('the AI guardian holds the road', !(await onward()), await onward());
+      expect('the mirage holds the road', !(await onward()), await onward());
       // It holds the way of one who comes from the south. Who came back over the pass
       // stands behind it, and is free to go north again.
       const behind = await page.evaluate(() => {
@@ -6402,7 +6402,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         s.playerTile = before;
         return { rows: rows.length, free: free.length };
       });
-      expect('who stands behind the AI guardian goes north', behind.rows > 0 && behind.free === behind.rows, behind);
+      expect('who stands behind the mirage goes north', behind.rows > 0 && behind.free === behind.rows, behind);
       // It asks on a step onto its row, "Not yet" lets go of the player, and it asks
       // again when they come back.
       const walk = async (dx, dy) => {
@@ -7221,15 +7221,18 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Hub'))) return { pass: false, detail: 'Ultraposition Mode never opened the Lab' };
       const problems = [];
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
-      // The pictures of the whirl's film in a scene.
-      const around = (key) =>
-        page.evaluate((key) => {
+      // The pictures of the whirl's film around the player's crystal in a scene, or around
+      // the golem of the road.
+      const around = (key, who = 'player') =>
+        page.evaluate((key, who) => {
           const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : [o]));
-          return walk(window.__game.scene.getScene(key).children.list).filter((o) => o.getData?.('turn')).length;
-        }, key);
-      const appears = async (key) => {
+          const s = window.__game.scene.getScene(key);
+          const body = who === 'golem' ? s.bossSprites[0]?.container : s.playerCrystalGfx;
+          return walk(body ? [body] : []).filter((o) => o.getData?.('turn')).length;
+        }, key, who);
+      const appears = async (key, who) => {
         for (let i = 0; i < 40; i++) {
-          if ((await around(key)) > 0) return true;
+          if ((await around(key, who)) > 0) return true;
           await sleep(200);
         }
         return false;
@@ -7305,6 +7308,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await road(1))) return { pass: false, detail: 'the road never opened again' };
       await settle(30);
       expect('no aura on the road once it is off', (await around('Overworld')) === 0, await around('Overworld'));
+      // The golem has the state whatever the player wears, and the one of the original road never.
+      expect('the golem in the state', await appears('Overworld', 'golem'), 0);
+      const walking = (on) => page.evaluate((on) => window.__game.registry.set('ultraquantum', { ...window.__game.registry.get('ultraquantum'), walking: on }), on);
+      await walking(false);
+      if (!(await road(1))) return { pass: false, detail: 'the original road never opened' };
+      expect('the golem of the original road', await until(() => window.__game.scene.getScene('Overworld').bossSprites.length === 1, null, 15000), 0);
+      await settle(60);
+      expect('no state around the golem of the original road', (await around('Overworld', 'golem')) === 0, 0);
+      await walking(true);
       const again = await ring();
       if (again) return { pass: false, detail: again };
       const on = await clickText(['Aura on']);
@@ -7799,7 +7811,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
-  // An AI guardian is read from the painted figure of the real one, also while the figures
+  // A mirage is read from the painted figure of the real one, also while the figures
   // of the last Lab are painted ahead, and the title keeps nothing of the version before.
   async function testReadFigure() {
     const desk = page;
@@ -7825,11 +7837,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
             return (scene) => makeAiGuardian(scene, world, 1);
           });
         });
-        return { before, after, nodes: worlds.map((world) => nodesOf(title, world).length) };
+        // The canvas of a figure goes from -40 to 40 and from -45 to 35.
+        const cut = Array.from({ length: 10 }, (_, i) => i + 1).filter((world) => nodesOf(title, world).some(({ x, y }) => Math.abs(x) > 37 || Math.abs(y + 5) > 37));
+        return { before, after, cut, nodes: worlds.map((world) => nodesOf(title, world).length) };
       });
       const problems = [];
       if (got.after !== got.before) problems.push(`the title grew from ${got.before} to ${got.after} objects`);
-      if (got.nodes.some((n) => n < 15)) problems.push(`an AI guardian of ${got.nodes.join(' and ')} nodes`);
+      if (got.cut.length) problems.push(`a node at the edge of the picture in the mirage of World ${got.cut.join(', ')}`);
+      if (got.nodes.some((n) => n < 15)) problems.push(`a mirage of ${got.nodes.join(' and ')} nodes`);
       return { pass: !problems.length, detail: problems.join(' | ') || `${got.nodes.join(' and ')} nodes, and the title as large as before` };
     } finally {
       await page.close().catch(() => {});
@@ -8609,14 +8624,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('large pictures are let go', testKeptPictures);
   add('edition: hidden without the switch', testEditionHidden);
   add('edition: a chapter is told once', testToldOnce);
-  add('edition: an AI guardian is read from its figure', testReadFigure);
+  add('edition: a mirage is read from its figure', testReadFigure);
   add('edition: one run for both versions', testOneRun);
   add('edition: any order of the two versions', testAnyOrder);
   add('edition: the shops in every mode', testShopsInEveryMode);
   add('edition: a paid question on a phone', testPaidQuestion);
   add('edition: the trial fight', testTrialFight);
   add('edition: the ultraquantum road', testQuantumRoad);
-  add('edition: the AI guardians and the golems', testRoadFights);
+  add('edition: the mirages and the golems', testRoadFights);
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);
   add('edition: what the guardians sell', testUpgrades);

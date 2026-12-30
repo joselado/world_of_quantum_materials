@@ -11,25 +11,32 @@
 //                      npm run promo -- worlds finale        named segments only
 //                      npm run promo -- --list               segment names
 //                      npm run promo -- --cards --audio      lettering and scores
-//                      npm run promo -- --assemble           the trailer
-//                      npm run promo -- --assemble --short   the thirty-second cut
+//                      npm run promo -- --assemble           all four cuts
+//                      npm run promo -- --assemble --cut=NAME   one of them (CUTS below)
+//                      npm run promo -- --music=classic ...  the Classic scores under it
+//
+// The scenes of the Ultraquantum edition are in promo-ultra.mjs. They are filmed on
+// a page of their own, loaded with `?ultraquantum`.
 //
 // Output goes to the repo's top-level promo/ (gitignored):
 //   promo/segments/<name>.mp4, .wav   a segment, 1920x1080, and its sounds
-//   promo/sheets/<name>.png           every fifteenth frame, eight across
+//   promo/sheets/<name>.png           every half second, eight across
 //   promo/cards/                      the lettering, frame by frame
 //   promo/audio/                      the scores and the one-shots
 //
 // The frozen clock. Drawing and saving a frame takes longer than the
 // frame lasts, so the game's own loop is put to sleep after boot and advanced by
-// hand, one thirtieth of a second of game time per frame, with a screenshot
+// hand, one sixtieth of a second of game time per frame, with a screenshot
 // after each. Phaser's tweens read Date.now() rather than the loop's time, so
 // the page's Date.now() is replaced by a virtual clock that advances with the
 // steps; Math.random() is replaced by a seeded generator, reseeded at the top
 // of every segment, so a segment recaptured alone comes out the same map, the
 // same wild crystals and the same rolls. Every tween, bob and effect then runs
-// at exactly 30 frames per second of game time no matter how slow the
+// at exactly 60 frames per second of game time no matter how slow the
 // machine, and a segment is the same length on every run.
+//
+// Lengths. A segment counts its time in thirtieths of a second, and each of them is
+// SUB pictures in the clip.
 //
 // The raster. The canvas is 854x480; a deviceScaleFactor alone yields a
 // blurred upscale. The game is loaded with `?scale=N`, which pins its own
@@ -45,6 +52,7 @@ import { fileURLToPath } from 'node:url';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { launchChrome, sleep, startGameServer } from './lib/harness.mjs';
+import { ULTRA_ATTACKS, ULTRA_ATTACK_FROM, ULTRA_ATTACK_FRAMES, ULTRA_GOLEM_FRAMES, ULTRA_PORTRAIT_FRAMES, ULTRA_SEGMENTS, ULTRA_TWIN_FRAMES, ULTRA_WORLD_FRAMES } from './promo-ultra.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = process.env.GAME_DIR || path.resolve(__dirname, '..');
@@ -58,7 +66,9 @@ const URL = gameServer.url;
 const GAME_URL = `${URL}${URL.includes('?') ? '&' : '?'}renderer=webgl`;
 const CANVAS_W = 854;
 const CANVAS_H = 480;
-const FPS = 30;
+const SUB = 2;
+const BEATEN = 30; // the unit a segment counts in, per second
+const FPS = BEATEN * SUB;
 // The static ffmpeg imageio_ffmpeg ships; this machine has none on the path.
 const FFMPEG =
   process.env.FFMPEG ||
@@ -112,7 +122,7 @@ function installPageHooks() {
 // ---------------------------------------------------------------------------
 
 async function installPromoHelpers(page) {
-  await page.evaluate(async () => {
+  await page.evaluate(async (FPS) => {
     const g = window.__game;
     g.loop.sleep();
     window.__promoClock.freeze();
@@ -124,13 +134,13 @@ async function installPromoHelpers(page) {
       }
     };
 
-    const DT = 1000 / 30;
+    const DT = 1000 / FPS;
     const { isArena } = await import('/src/art/attackFx.ts');
     const P = {
       frame: 0,
       actions: {},
       // One frame: the segment's per-frame action (walking, say), then one
-      // step of the game at exactly a thirtieth of a second.
+      // step of the game at exactly one frame of the clip.
       tick(action, look = {}) {
         if (action) P.actions[action[0]](...action.slice(1));
         P.soundAt = look.recorded ?? null;
@@ -313,16 +323,24 @@ async function installPromoHelpers(page) {
         if (l || r) keys[l > r ? 'left' : 'right'].isDown = true;
       }
     };
-    // Puts the player on row `y`, on the pass's column or the walkable tile
-    // nearest to it, the camera with them.
-    P.standOn = (y) => {
+    // Puts the player on row `y`, on the pass's column, or on `column`, or the
+    // walkable tile nearest to it, the camera with them.
+    P.standOn = (y, column) => {
       const s = g.scene.getScene('Overworld');
       const row = s.walkable[y];
-      let x = s.goalTile.x;
-      for (let d = 0; d < row.length && !row[x]; d++) x = s.goalTile.x + (d % 2 ? -1 : 1) * Math.ceil(d / 2);
+      const middle = column ?? s.goalTile.x;
+      let x = middle;
+      for (let d = 0; d < row.length && !row[x]; d++) x = middle + (d % 2 ? -1 : 1) * Math.ceil(d / 2);
       s.playerTile = { x, y };
       s.camPos.x = x;
       s.camPos.y = y;
+    };
+    // Whether the way straight up to a place is free over its last `rows` rows.
+    P.freeWay = (place, rows) => {
+      const s = g.scene.getScene('Overworld');
+      const { x, y } = s[place];
+      for (let i = 1; i <= rows; i++) if (!s.walkable[y + i]?.[x] || s.encounterTiles[y + i]?.[x]) return false;
+      return true;
     };
     P.actions.stand = () => {
       const s = g.scene.getScene('Overworld');
@@ -383,7 +401,7 @@ async function installPromoHelpers(page) {
     P.look = {};
     g.events.on('prerender', () => P.frameLook(P.look));
     window.__promo = P;
-  });
+  }, FPS);
 }
 
 // ---------------------------------------------------------------------------
@@ -396,9 +414,14 @@ class Recorder {
     this.look = {};
   }
 
+  // Thirtieths of a second recorded so far.
+  get count() {
+    return this.shown / SUB;
+  }
+
   open(name) {
     this.name = name;
-    this.count = 0;
+    this.shown = 0;
     this.renderMs = 0;
     this.shotMs = 0;
     this.dir = path.join(OUT_DIR, 'segments', name);
@@ -462,19 +485,19 @@ class Recorder {
 
   // Frames that advance the game without being recorded.
   async skip(n, action) {
-    for (let i = 0; i < n; i++) await this.tick(action);
+    for (let i = 0; i < n * SUB; i++) await this.tick(action);
   }
 
   // Frames that are recorded. `action` is a per-frame helper name and
   // arguments, run before each step; `from` and `of` place these frames in a
   // longer camera move.
   async record(n, action, from = 0, of = n) {
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n * SUB; i++) {
       const t0 = Date.now();
-      await this.tick(action, of > 1 ? Math.min(1, (from + i) / (of - 1)) : 0, this.count / FPS);
+      await this.tick(action, of > 1 ? Math.min(1, (from + i / SUB) / (of - 1)) : 0, this.shown / FPS);
       const t1 = Date.now();
-      this.count += 1;
-      const file = path.join(this.dir, `f${String(this.count).padStart(4, '0')}.jpg`);
+      this.shown += 1;
+      const file = path.join(this.dir, `f${String(this.shown).padStart(4, '0')}.jpg`);
       await this.page.screenshot({ path: file, type: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H }, optimizeForSpeed: true });
       this.renderMs += t1 - t0;
       this.shotMs += Date.now() - t1;
@@ -505,7 +528,7 @@ class Recorder {
   // The clip, the sounds the game made while it was recorded, and the contact
   // sheet.
   async finish() {
-    const n = this.count;
+    const n = this.shown;
     log(
       `  ${this.name}: ${n} frames (${(n / FPS).toFixed(2)} s), ` +
         `render ${(this.renderMs / Math.max(1, n)).toFixed(0)} ms/frame, screenshot ${(this.shotMs / Math.max(1, n)).toFixed(0)} ms/frame`
@@ -518,16 +541,16 @@ class Recorder {
     const frames = path.join(this.dir, 'f%04d.jpg');
     ffmpeg([
       '-framerate', String(FPS), '-i', frames,
-      '-vf', 'scale=1920:1080:flags=lanczos',
-      '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p',
+      '-vf', 'crop=1920:1080',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p',
       path.join(segments, `${this.name}.mp4`),
     ]);
     const sheets = path.join(OUT_DIR, 'sheets');
     fs.mkdirSync(sheets, { recursive: true });
-    const rows = Math.max(1, Math.ceil(Math.ceil(n / 15) / 8));
+    const rows = Math.max(1, Math.ceil(Math.ceil(n / 30) / 8));
     ffmpeg([
       '-framerate', String(FPS), '-i', frames,
-      '-vf', `select='not(mod(n\\,15))',scale=320:-1,tile=8x${rows}`,
+      '-vf', `select='not(mod(n\\,30))',scale=320:-1,tile=8x${rows}`,
       '-frames:v', '1', '-update', '1',
       path.join(sheets, `${this.name}.png`),
     ]);
@@ -614,29 +637,6 @@ async function seedBase(rec, extra = {}) {
 
 const ALL_GUARDIANS = ['noether', 'bloch', 'dresselhaus', 'landau', 'majorana', 'anderson', 'feynman', 'kondo', 'franklin', 'sklodowskaCurie'];
 
-// Opens the guardian standing at the world's middle, the way a returning
-// player reopens one (every guardian is met in these seeds): stood on the
-// middle row, the panel reopened. `preview` is set on the scene first, for the
-// panels that preview a row of their list (Dresselhaus's crystal, Majorana's
-// hybrid).
-async function openGuardianPanel(rec, preview = {}) {
-  const ok = await rec.run(async (P, preview) => {
-    const s = P.scene('Overworld');
-    const fx = await import('/src/art/moveEffectPreview.ts');
-    fx.stopMoveEffectPreview();
-    if (s.dialogueActive) s.closeDialogue();
-    Object.assign(s, preview);
-    const mid = s.midTile;
-    s.playerTile = { x: mid.x, y: mid.y };
-    s.camPos.x = mid.x;
-    s.camPos.y = mid.y;
-    s.reachedMiddle = true;
-    s.maybeAutoOpenMiddleDialogue();
-    return s.dialogueActive === true;
-  }, preview);
-  if (!ok) throw new Error('openGuardianPanel: the panel did not open');
-}
-
 // Steps, unrecorded, until the battle just asked for has opened and the cover
 // between the two scenes has lifted. The player is then set `speedRatio` times
 // as fast as the opponent: over one, the player's pick is the first thing that
@@ -667,15 +667,16 @@ async function startWildBattle(rec, world, foeName, speedRatio) {
   await intoBattle(rec, speedRatio);
 }
 
-// Puts the player `rowsBack` rows short of the world's pass.
-async function standBeforeGoal(rec, rowsBack) {
-  await rec.run((P, rowsBack) => P.standOn(P.scene('Overworld').goalTile.y + rowsBack), rowsBack);
+// Puts the player `rowsBack` rows short of the world's pass, or of the hill of its
+// guardian (`midTile`).
+async function standBeforeGoal(rec, rowsBack, place = 'goalTile') {
+  await rec.run((P, [place, rowsBack]) => P.standOn(P.scene('Overworld')[place].y + rowsBack, P.scene('Overworld')[place].x), [place, rowsBack]);
 }
 
 // A shot of the land without its interface: the player walking world `world`,
 // the camera moving slowly in. `rowsBack` starts it that many rows short of the
 // pass, where the golem stands.
-async function landscape(rec, world, frames, { push = [1, 1.1], rowsBack, form = null, beaten = world - 1, settle = 20, stand = false, epoch = 1 } = {}) {
+async function landscape(rec, world, frames, { push = [1, 1.1], rowsBack, place = 'goalTile', form = null, beaten = world - 1, settle = 20, stand = false, epoch = 1 } = {}) {
   await seedBase(rec, {
     playerForm: form,
     metGuardians: ALL_GUARDIANS,
@@ -683,10 +684,21 @@ async function landscape(rec, world, frames, { push = [1, 1.1], rowsBack, form =
     rivalDefeated: Object.fromEntries(Array.from({ length: beaten }, (_, i) => [i + 1, true])),
     epoch,
   });
-  await rec.start('Overworld', { world });
-  if (rowsBack !== undefined) await standBeforeGoal(rec, rowsBack);
+  // The way to a hill is walked straight, so its land is drawn anew until nothing lies on it.
+  for (let i = 0; i < 40; i++) {
+    if (i) {
+      await rec.reseed(`${rec.name} ${i}`);
+      await rec.run(() => window.__game.registry.remove('mapState'));
+    }
+    await rec.start('Overworld', { world, regenerate: i > 0 });
+    if (place !== 'midTile' || (await rec.run((P, rows) => P.freeWay('midTile', rows), rowsBack))) break;
+    if (i === 39) throw new Error(`${rec.name}: no land with a free way`);
+  }
+  if (rowsBack !== undefined) await standBeforeGoal(rec, rowsBack, place);
   rec.shoot({ clean: true, push });
   const act = [stand ? 'stand' : 'walk'];
+  // Whoever stands near fades in first.
+  if (rowsBack !== undefined) await rec.skip(24, ['stand']);
   await rec.skip(rowsBack === undefined ? settle : 5, act);
   await rec.record(frames, act);
   rec.shoot();
@@ -713,7 +725,7 @@ const ATTACK_FRAMES = 60;
 
 // The forms the player wears in turn, on the same step of the same road.
 const FORMS = ['Graphene', 'Bi₂Te₃', 'Yttrium Iron Garnet', 'Gallium Arsenide', 'Niobium', 'Herbertsmithite', 'Barium Titanate', 'Uranium Ditelluride'];
-const FORM_FRAMES = 40;
+const FORM_FRAMES = 26;
 
 const GOLEM_WORLDS = [2, 5, 7, 9];
 const GOLEM_FRAMES = 50;
@@ -726,10 +738,10 @@ const SEGMENTS = {
     await landscape(rec, 1, 180, { push: [1, 1.18] });
   },
   async scars(rec) {
-    await landscape(rec, 9, 100, { push: [1.05, 1.22, 427, 200] });
+    await landscape(rec, 9, 100, { push: [1, 1.14, 427, 290] });
   },
   async looming(rec) {
-    await landscape(rec, 4, 100, { push: [1.15, 1.6, 427, 150], rowsBack: 6, stand: true });
+    await landscape(rec, 4, 100, { push: [1, 1.3, 427, 300], rowsBack: 6, stand: true });
   },
 
   // The title without its buttons: the map, the crystals and the name.
@@ -761,9 +773,14 @@ const SEGMENTS = {
   },
 
   // Ten worlds in order, a forward walk in each. World 10's is taken near its
-  // far end, where its horizon is in frame.
+  // far end, where its horizon is in frame, and stands a little longer.
   async worlds(rec) {
-    for (let world = 1; world <= 10; world++) await landscape(rec, world, 45, { push: world % 2 ? [1, 1.08] : [1.08, 1], rowsBack: world === 10 ? 7 : undefined });
+    for (let world = 1; world <= 10; world++) await landscape(rec, world, world === 10 ? 75 : 45, { push: world % 2 ? [1, 1.1] : [1.1, 1], rowsBack: world === 10 ? 7 : undefined });
+  },
+
+  // The road up to a guardian, who stands in the light of their hill.
+  async hill(rec) {
+    await landscape(rec, 5, 120, { push: [1, 1.08, 427, 290], place: 'midTile', rowsBack: 14 });
   },
 
   // Silicon walking the Mean Fields, a wild Nickel Oxide and its question, the
@@ -771,15 +788,21 @@ const SEGMENTS = {
   async ambush(rec) {
     await seedBase(rec, { qumatessence: 140, metGuardians: ALL_GUARDIANS });
     await rec.start('Overworld', { world: 1 });
+    // The walk is without the counter and the prompt, where the line stands. The question keeps its panel.
+    await rec.run((P) => P.scene('Overworld').children.list.forEach((o) => o.type === 'Text' && o.depth >= 50 && o.setVisible(false)));
     await rec.skip(10, ['walk']);
-    await rec.record(75, ['walk']);
+    await rec.record(90, ['walk']);
+    rec.shoot({ push: [1, 1.3, 427, 170] });
     log(`  question: ${await rec.run(async (P) => {
       P.actions.stand();
       return P.openEncounter('Nickel Oxide', '\\bNiO\\b');
     })}`);
-    await rec.record(150, ['stand']);
+    await rec.record(100, ['stand']);
     await rec.answer('Overworld');
+    rec.shoot({ push: [1.3, 1.3, 427, 170] });
     await rec.recordUntil(() => window.__game.scene.isActive('Battle'), { max: 60 });
+    // The camera of the new scene, which took the zoom over with its first frame.
+    rec.shoot({ push: [1, 1] });
     await rec.split('battle-open');
     await rec.record(28);
     await attack(rec, 'thermalFluctuation');
@@ -810,11 +833,12 @@ const SEGMENTS = {
   // lands double and ends the fight on the summary with its physics note. The
   // menu's 2x tag is held long enough to read first.
   async battle2x(rec) {
-    await seedBase(rec, { playerForm: 'Yttrium Iron Garnet', unlockedMoves: ['thermalFluctuation', 'magneticField'], visitedWorlds: [1, 2, 3], playerStats: { quantumness: 3, velocity: 2, correlation: 3 } });
+    // Weak enough that the opponent stands after the hit, and the line has its time.
+    await seedBase(rec, { playerForm: 'Yttrium Iron Garnet', unlockedMoves: ['thermalFluctuation', 'magneticField'], visitedWorlds: [1, 2, 3], playerStats: { quantumness: 1, velocity: 2, correlation: 3 } });
     await startWildBattle(rec, 3, 'Bi₂Te₃');
-    await rec.record(40);
+    await rec.record(30);
     await attack(rec, 'magneticField');
-    await rec.record(175);
+    await rec.record(130);
   },
 
   // The player's crystal changing under the same walk: the same map, the same
@@ -836,16 +860,9 @@ const SEGMENTS = {
     }
   },
 
-  // Majorana's panel previewing the HgTe/CdTe Quantum Well; then the hybrid
-  // among the hybrids of the Devouring Mirror, throwing a Helical Lock, the
-  // quantum spin Hall edge mode.
-  async fuse(rec) {
-    await seedBase(rec, { metGuardians: ALL_GUARDIANS, defeatedMaterials: ['HgTe', 'CdTe', 'Aluminum', 'Indium Arsenide'], visitedWorlds: [1, 2, 3, 4, 5], qumatessence: 2400 });
-    await rec.start('Overworld', { world: 5 });
-    await openGuardianPanel(rec, { majoranaPreview: 'HgTe/CdTe Quantum Well' });
-    await rec.skip(14);
-    await rec.record(150);
-    await rec.split('hybrid');
+  // A hybrid of two crystals among the hybrids of the Devouring Mirror, throwing a
+  // Helical Lock, the quantum spin Hall edge mode.
+  async hybrid(rec) {
     await seedBase(rec, {
       playerForm: 'HgTe/CdTe Quantum Well',
       metGuardians: ALL_GUARDIANS,
@@ -854,19 +871,10 @@ const SEGMENTS = {
       playerStats: { quantumness: 4, velocity: 3, correlation: 4 },
     });
     await startWildBattle(rec, 10, 'Twisted Bilayer Graphene');
-    rec.shoot({ clean: true, push: [1.5, 1.02, 300, 320] });
-    await rec.record(45, null, 0, 150);
+    rec.shoot({ clean: true, push: [1.25, 1, 330, 300] });
+    await rec.record(45, null, 0, 100);
     await attack(rec, 'helicalCurrent');
-    await rec.record(105, null, 45, 150);
-  },
-
-  // The Lab, every guardian met.
-  async lab(rec) {
-    await seedBase(rec, { metGuardians: ALL_GUARDIANS, visitedWorlds: [1, 2, 3, 4, 5, 6], qumatessence: 900 });
-    await rec.start('Hub');
-    await rec.skip(14);
-    rec.shoot({ clean: true });
-    await rec.record(150);
+    await rec.record(105, null, 45, 100);
   },
 
   // Each guardian alone in the dark, large, in the light of its own colour, on
@@ -897,47 +905,16 @@ const SEGMENTS = {
     await rec.run((P) => P.portrait.destroy(true));
   },
 
-  // Bloch's map, the visited worlds named and one ringed, and the fold to it.
-  async bloch(rec) {
-    await seedBase(rec, { metGuardians: ALL_GUARDIANS, visitedWorlds: [1, 2, 3, 4, 5, 6], blochUnlockedWorlds: [5], qumatessence: 900 });
-    await rec.start('Overworld', { world: 2 });
-    await openGuardianPanel(rec, { blochPreview: 5 });
-    await rec.skip(14);
-    await rec.record(70);
-    await rec.press('Overworld', 'Travel to');
-    await rec.record(80);
-  },
-
-  // Landau's question in the middle of a fight, and the lance. The form is
-  // Silicon, which hosts the phonon that every guardian's move casts as here.
-  async landau(rec) {
-    await seedBase(rec, { metGuardians: ALL_GUARDIANS, visitedWorlds: [1, 2, 3, 4], unlockedMoves: ['thermalFluctuation', 'skyfallBeam'], moveClassTuning: { skyfallBeam: 'phonon' }, playerStats: { quantumness: 1, velocity: 3, correlation: 4 } });
-    await startWildBattle(rec, 4);
-    await rec.press('Battle', 'Lance');
-    await rec.record(80);
-    await rec.answer('Battle');
-    await rec.record(100);
-  },
-
-  async kondo(rec) {
-    await seedBase(rec, { metGuardians: ALL_GUARDIANS, visitedWorlds: [1, 2, 3, 4, 5, 6, 7, 8], unlockedMoves: ['thermalFluctuation', 'spinScreening'], kondoActiveMove: 'spinScreening', playerStats: { quantumness: 4, velocity: 3, correlation: 4 } });
-    await startWildBattle(rec, 8, 'YbRh₂Si₂');
-    rec.shoot({ clean: true, push: [1.25, 1.6, 260, 350] });
-    await rec.press('Battle', 'Spin Screening');
-    await rec.record(110);
-  },
-
-  // Three questions in a row, then the meteor out of the sky with the arena
-  // camera pulling back.
-  async curie(rec) {
+  // The meteor out of the sky, with the arena camera pulling back. Its three questions
+  // are answered off camera.
+  async meteor(rec) {
     await seedBase(rec, { metGuardians: ALL_GUARDIANS, visitedWorlds: [1, 2, 3, 4], unlockedMoves: ['thermalFluctuation', 'ultimateMeteor'], playerStats: { quantumness: 4, velocity: 3, correlation: 4 } });
     await startWildBattle(rec, 4, 'Gallium Arsenide');
     await rec.press('Battle', 'Meteor');
-    for (const hold of [45, 16, 16]) {
-      await rec.record(hold);
+    for (let i = 0; i < 3; i++) {
+      await rec.skip(16);
       await rec.answer('Battle');
     }
-    await rec.split('meteor');
     rec.shoot({ clean: true });
     await rec.recordUntil((P) => P.scene('Battle').logFrame?.visible === false, { max: 300, after: 20 });
   },
@@ -947,21 +924,13 @@ const SEGMENTS = {
     for (const [i, world] of GOLEM_WORLDS.entries()) await landscape(rec, world, GOLEM_FRAMES, { push: i % 2 ? [1.75, 1.45, 427, 160] : [1.45, 1.75, 427, 160], rowsBack: 3, stand: true });
   },
 
-  // World 3's golem: its taunt page, then, as its own segment, the fight under
-  // the boss banner, Yttrium Iron Garnet's magnon landing double on the
-  // Bi₂Te₃ golem as it did on the wild.
-  async boss(rec) {
+  // World 3's golem under the boss banner, Yttrium Iron Garnet's magnon landing double
+  // on the Bi₂Te₃ golem as it did on the wild.
+  async 'boss-fight'(rec) {
     await seedBase(rec, { playerForm: 'Yttrium Iron Garnet', metGuardians: ALL_GUARDIANS, visitedWorlds: [1, 2, 3], rivalDefeated: { 1: true, 2: true }, unlockedMoves: ['thermalFluctuation', 'magneticField'], playerStats: { quantumness: 3, velocity: 3, correlation: 3 }, qumatessence: 600 });
     await rec.start('Overworld', { world: 3 });
     await standBeforeGoal(rec, 2);
     await rec.skip(4);
-    await rec.run((P) => {
-      P.actions.stand();
-      P.scene('Overworld').showRivalEncounter();
-    });
-    await rec.skip(8);
-    await rec.record(100, ['stand']);
-    await rec.split('boss-fight');
     await rec.run((P) => P.scene('Overworld').startBattle(P.scene('Overworld').getWorldRival(), 1, true));
     await intoBattle(rec);
     await attack(rec, 'magneticField');
@@ -1012,7 +981,7 @@ const SEGMENTS = {
     await rec.start('Overworld', { world: 10 });
     await standBeforeGoal(rec, 14);
     rec.shoot({ clean: true, push: [1, 1.15, 427, 180] });
-    await rec.skip(6);
+    await rec.skip(26, ['stand']);
     await rec.record(150, ['walk']);
     await rec.split('finale-stand');
     await standBeforeGoal(rec, 4);
@@ -1060,8 +1029,8 @@ const SEGMENTS = {
 };
 
 // ---------------------------------------------------------------------------
-// The cut. A `cue` entry starts a score, whose tempo then sets the time: every
-// piece after it lasts a number of its beats, so every cut lands on one. A
+// The cuts. A `cue` entry starts a score, `from` beats into it, whose tempo then sets
+// the time: every piece after it lasts a number of its beats, so every cut lands on one. A
 // piece is a captured segment, from `from` seconds of its own clip on, or
 // `slices` of one, [start, beats] each; or a card on black, or black. `text`
 // lines lie over a piece from `at` to `until` seconds (to its end if left
@@ -1075,7 +1044,7 @@ const SEGMENTS = {
 // ---------------------------------------------------------------------------
 
 const WORLD_NAMES = ['The Mean Fields', 'The Stone Lattice', 'The Winding Borders', 'The Storm Flats', 'The Vortex Glacier', 'The Broken Coast', 'The Entangled Canyon', 'The Screened Lakes', 'The Defect Scars', 'The Devouring Mirror'];
-const every = (frames, beats, n, offset = 0) => Array.from({ length: n }, (_, i) => [(i * frames + offset) / FPS, beats]);
+const every = (frames, beats, n, offset = 0) => Array.from({ length: n }, (_, i) => [(i * frames + offset) / BEATEN, beats]);
 
 // A run of short shots out of one segment, each with a line of its own.
 const labelled = (beats, bpm, lines) => lines.map((line, i) => ({ ...line, at: (i * beats * 60) / bpm, until: ((i + 1) * beats * 60) / bpm }));
@@ -1105,84 +1074,120 @@ const ATTACK_LINES = [
   ['Majorana modes', '#f4f4ff'],
 ];
 
+const CLOSE = { kind: 'end', text: 'Play it in your browser.', sub: 'joselado.github.io/world_of_quantum_materials', small: "Built on Aalto University's Advanced Quantum Materials course.", at: 1 };
+
 const CUT = [
-  { cue: 'overworld:1', bpm: 96, fadeIn: 1.5, level: 0.42 },
-  { seg: 'dawn', beats: 8, fadeIn: 1.2 },
-  { card: 'A Decoherence is spreading', beats: 4 },
-  { seg: 'scars', beats: 4 },
-  { card: 'through the quantum material worlds.', beats: 4 },
+  { cue: 'overworld:1', bpm: 96, fadeIn: 1.2, level: 0.5 },
+  { seg: 'dawn', beats: 5, fadeIn: 1 },
+  { card: 'A Decoherence is spreading', beats: 3 },
+  { seg: 'scars', beats: 3 },
+  { card: 'through the quantum material worlds.', beats: 3 },
   { seg: 'looming', beats: 4, sound: 'rise', hush: 0.12 },
-  { seg: 'logo', beats: 8, sound: 'boom', flash: 0.35 },
-  { seg: 'hero', beats: 4, text: [{ kind: 'line', text: 'You are a quantum material.', at: 0.2 }] },
+  { seg: 'logo', beats: 5, sound: 'boom', flash: 0.35 },
+  { seg: 'hero', beats: 4, hush: 0.15, text: [{ kind: 'line', text: 'You are a quantum material.', at: 0.1 }] },
+
+  // The first battle's score: its verse under the worlds, its chorus under the quasiparticles.
+  { cue: 'battle:1', bpm: 160 },
   {
     seg: 'worlds',
-    slices: every(45, 2, 10, 3),
-    text: [{ kind: 'line', side: 'top', text: 'Ten worlds to uncover the Decoherence.', at: 0.1, until: 4.9 }, ...labelled(2, 96, WORLD_NAMES.map((text) => ({ kind: 'place', text })))],
-  },
-  { seg: 'ambush', beats: 12, hush: 0.15, text: [{ kind: 'line', text: 'Every wild crystal is a real compound, and it asks a question before it fights.', at: 2.7, until: 7 }] },
-
-  { cue: 'battle:1', bpm: 160 },
-  { seg: 'battle-open', beats: 12, sound: 'boom', flash: 0.25, text: [{ kind: 'line', side: 'mid', text: 'Every attack is a real quasiparticle.', at: 0.5, until: 4.2 }] },
-  { seg: 'attacks', slices: every(ATTACK_FRAMES, 3, 10), text: labelled(3, 160, ATTACK_LINES.map(([text, color]) => ({ kind: 'big', text, color }))) },
-  { seg: 'battle2x', beats: 12, text: [{ kind: 'line', side: 'mid', text: 'A crystal that cannot host it takes double damage.', at: 0.2, until: 3 }] },
-
-  { cue: 'overworld:6', bpm: 116, fadeIn: 0.4 },
-  { seg: 'forms', slices: every(FORM_FRAMES, 2, 8), text: [{ kind: 'line', side: 'top', text: 'Become any crystal you have defeated.', at: 0.3, until: 7.2 }] },
-  { seg: 'fuse', beats: 8 },
-  { seg: 'hybrid', beats: 8, text: [{ kind: 'line', text: 'Or fuse two into a crystal found nowhere else.', at: 0.2 }] },
-  { seg: 'lab', beats: 8, text: [{ kind: 'line', text: 'Ten guardians wait along the road, each bending one rule.', at: 0.3 }] },
-  { seg: 'portraits', slices: every(PORTRAIT_FRAMES, 2, 10, 2), text: labelled(2, 116, GUARDIAN_LINES.map(([text, color, sub], i) => ({ kind: 'guardian', text, color, sub, side: i % 2 ? 'left' : 'right' }))) },
-
-  { cue: 'battle:4', bpm: 172 },
-  { seg: 'bloch', beats: 12, sound: 'boom', flash: 0.2 },
-  { seg: 'landau', beats: 14, from: 0.4 },
-  { seg: 'kondo', beats: 8 },
-  { seg: 'curie', beats: 6 },
-  { seg: 'meteor', beats: 14 },
-  { seg: 'golems', slices: every(GOLEM_FRAMES, 4, 4), sound: 'boom', text: [{ kind: 'line', text: 'A golem holds every pass.', at: 0.3, until: 5.2 }] },
-  { seg: 'boss', beats: 9 },
-  { seg: 'boss-fight', beats: 9 },
-
-  { cue: 'overworld:10', bpm: 158, fadeIn: 0.5 },
-  { seg: 'finale', beats: 12, text: [{ kind: 'line', text: 'Something has watched you walk every world.', at: 0.3 }] },
-  { seg: 'finale-stand', beats: 8 },
-  { seg: 'finale-fight', beats: 16, text: [{ kind: 'line', side: 'mid', text: 'It is a model of you.', at: 1.4, until: 4.8 }] },
-  { seg: 'finale-model', from: 0.9, beats: 12 },
-  { seg: 'finale-quantum', beats: 20 },
-  { black: true, beats: 4, hush: 0 },
-
-  { cue: 'overworld:1', bpm: 96, fadeIn: 0.3 },
-  {
-    seg: 'logo',
-    beats: 14,
+    slices: [...every(45, 3, 9, 3), [9 * 1.5 + 0.1, 5]],
     sound: 'boom',
-    flash: 0.35,
-    fadeOut: 1,
-    text: [{ kind: 'end', text: 'Play it in your browser.', sub: 'joselado.github.io/world_of_quantum_materials', small: "Built on Aalto University's Advanced Quantum Materials course.", at: 1 }],
+    flash: 0.25,
+    text: [{ kind: 'line', side: 'top', text: 'Ten worlds to uncover the Decoherence.', at: 0.1, until: 5.6 }, ...labelled(3, 160, WORLD_NAMES.map((text) => ({ kind: 'place', text }))).map((l, i) => (i === 9 ? { ...l, until: 12 } : l))],
   },
+  { seg: 'ambush', from: 0.3, beats: 16, text: [{ kind: 'line', side: 'top', text: 'Every wild crystal is a real material.', at: 0.1, until: 2.65 }] },
+  { seg: 'battle-open', from: 0.2, beats: 8, sound: 'boom', flash: 0.2 },
+  { seg: 'forms', slices: every(FORM_FRAMES, 2, 8), text: [{ kind: 'line', side: 'top', text: 'Become the crystals you defeat.', at: 0.1 }] },
+  { seg: 'hybrid', from: 0.8, beats: 8, text: [{ kind: 'line', text: 'Fuse two into a new one.', at: 0.1 }] },
+  { seg: 'attacks', slices: every(ATTACK_FRAMES, 3, 10), sound: 'boom', flash: 0.2, text: labelled(3, 160, ATTACK_LINES.map(([text, color]) => ({ kind: 'big', text, color }))) },
+  { seg: 'battle2x', from: 0.2, beats: 10, text: [{ kind: 'line', side: 'mid', text: 'What a crystal cannot host hits it double.', at: 0.1 }] },
+  { seg: 'hill', beats: 8, text: [{ kind: 'line', side: 'top', text: 'Ten guardians teach you on the way.', at: 0.1 }] },
+  { seg: 'portraits', slices: every(PORTRAIT_FRAMES, 2, 10, 2), text: labelled(2, 160, GUARDIAN_LINES.map(([text, color], i) => ({ kind: 'guardian', text, color, side: i % 2 ? 'left' : 'right' }))) },
+  { seg: 'meteor', from: 1, beats: 10, hush: 0.1 },
+
+  // The last battle's score, from its organ on. The Adapted stands there when its verse begins.
+  { cue: 'battle:10', bpm: 150 },
+  { seg: 'golems', slices: every(GOLEM_FRAMES, 3, 4), sound: 'boom', text: [{ kind: 'line', side: 'top', text: 'A golem holds every pass.', at: 0.3, until: 4.5 }] },
+  { seg: 'boss-fight', beats: 8 },
+  { seg: 'finale', beats: 12, text: [{ kind: 'line', text: 'Something has watched you walk every world.', at: 0.2 }] },
+  { seg: 'finale-stand', beats: 6, sound: 'boom' },
+  { seg: 'finale-fight', beats: 8 },
+  { seg: 'finale-model', from: 0.9, beats: 8 },
+  { seg: 'finale-quantum', beats: 16 },
+  { black: true, beats: 2, hush: 0 },
+
+  // Its chorus.
+  { cue: 'battle:10', bpm: 150, from: 128 },
+  { seg: 'logo', beats: 18, sound: 'boom', flash: 0.35, fadeOut: 1.2, text: [CLOSE] },
 ];
 
-// The thirty-second cut, from the same segments.
+// The half-minute cut, from the same segments.
 const SHORT_CUT = [
-  { cue: 'overworld:1', bpm: 96, fadeIn: 0.5 },
+  { cue: 'overworld:1', bpm: 96, fadeIn: 0.3, level: 0.5 },
   { card: 'A Decoherence is spreading.', beats: 3 },
   { seg: 'looming', beats: 3, sound: 'rise', hush: 0.12 },
-  { seg: 'hero', beats: 4, text: [{ kind: 'line', text: 'You are a quantum material.', at: 0.1 }] },
-  { cue: 'battle:1', bpm: 160 },
-  { seg: 'battle-open', from: 0.6, beats: 7, sound: 'boom', flash: 0.25, text: [{ kind: 'line', side: 'mid', text: 'Every attack is a real quasiparticle.', at: 0.1 }] },
+  { seg: 'hero', beats: 4, hush: 0.15, text: [{ kind: 'line', text: 'You are a quantum material.', at: 0.1 }] },
+  { cue: 'battle:1', bpm: 160, from: 80 },
+  { seg: 'worlds', slices: every(45, 2, 10, 3), sound: 'boom', flash: 0.25, text: [{ kind: 'line', side: 'top', text: 'Ten worlds to uncover the Decoherence.', at: 0.1 }] },
   { seg: 'attacks', slices: every(ATTACK_FRAMES, 3, 5), text: labelled(3, 160, ATTACK_LINES.slice(0, 5).map(([text, color]) => ({ kind: 'big', text, color }))) },
-  { seg: 'worlds', slices: every(45, 2, 10, 10), text: [{ kind: 'line', side: 'top', text: 'Ten worlds to uncover the Decoherence.', at: 0.2, until: 5.5 }] },
-  { seg: 'boss-fight', beats: 6 },
-  { cue: 'overworld:1', bpm: 96, fadeIn: 0.4 },
-  {
-    seg: 'logo',
-    beats: 9,
-    sound: 'boom',
-    flash: 0.35,
-    fadeOut: 0.6,
-    text: [{ kind: 'end', text: 'Play it in your browser.', sub: 'joselado.github.io/world_of_quantum_materials', small: "Built on Aalto University's Advanced Quantum Materials course.", at: 0.8 }],
-  },
+  { seg: 'golems', slices: every(GOLEM_FRAMES, 2, 4) },
+  { seg: 'boss-fight', beats: 5, hush: 0.1 },
+  { cue: 'battle:10', bpm: 150, from: 128 },
+  { seg: 'logo', beats: 16, sound: 'boom', flash: 0.35, fadeOut: 0.8, text: [{ ...CLOSE, at: 0.6 }] },
 ];
+
+// The trailer of the Ultraquantum edition (promo-ultra.mjs has its scenes). Its music is
+// that of the last fight, which climbs from a minor to an anthem in C major.
+const ultraNames = WORLD_NAMES.map((text) => ({ kind: 'place', text }));
+const ultraAttacks = (n, beats) => ULTRA_ATTACK_FROM.slice(0, n).map((from, i) => [(i * ULTRA_ATTACK_FRAMES) / BEATEN + from, beats]);
+const ultraAttackLines = ULTRA_ATTACKS.map(([, , , , text, color]) => ({ kind: 'big', text, color }));
+// No button of the original game leads to the edition, so its address is the one that opens it.
+const ULTRA_CLOSE = { ...CLOSE, sub: 'joselado.github.io/world_of_quantum_materials/?ultraquantum' };
+const ULTRA_CUT = [
+  { cue: 'overworld:last', bpm: 63, fadeIn: 0.8, level: 0.6 },
+  { seg: 'uq-twin', beats: 3, fadeIn: 0.8, text: [{ kind: 'line', side: 'top', text: 'You know this road.', at: 0.5 }] },
+  { seg: 'uq-twin', from: ULTRA_TWIN_FRAMES / BEATEN, beats: 3, flash: 0.7, text: [{ kind: 'line', side: 'top', text: 'Now look again.', at: 0.6 }] },
+  { card: 'The ten worlds have another state.', beats: 3, sound: 'rise', hush: 0.12 },
+  { seg: 'uq-logo', beats: 5, sound: 'boom', flash: 0.35, hush: 0.15 },
+
+  { cue: 'battle:last1', bpm: 132 },
+  { seg: 'uq-worlds', slices: [...every(ULTRA_WORLD_FRAMES, 2, 9, 3), [9 * 1.5 + 0.1, 5]], sound: 'boom', text: labelled(2, 132, ultraNames).map((l, i) => (i === 9 ? { ...l, until: 10.45 } : l)) },
+  { seg: 'uq-state', beats: 9, text: [{ kind: 'line', side: 'top', text: 'Your crystal becomes ultraquantum.', at: 0.1 }] },
+  { seg: 'uq-attacks', slices: ultraAttacks(8, 3), sound: 'boom', flash: 0.2, text: labelled(3, 132, ultraAttackLines) },
+  { seg: 'uq-order', beats: 8, text: [{ kind: 'line', text: 'Put the physics in order.', at: 0.1, until: 2.4 }] },
+  { seg: 'uq-hill', from: 0.3, beats: 8, text: [{ kind: 'line', side: 'top', text: 'Ten mirages learned from the guardians.', at: 0.1 }] },
+  { seg: 'uq-portraits', slices: every(ULTRA_PORTRAIT_FRAMES, 2, 10, 1), text: labelled(2, 132, GUARDIAN_LINES.map(([text, color], i) => ({ kind: 'guardian', text: `${text}'s mirage`, color, side: i % 2 ? 'left' : 'right' }))) },
+  { seg: 'uq-portal', beats: 6, text: [{ kind: 'line', side: 'top', text: 'Ultraportals open for a hybrid.', at: 0.1 }] },
+  { seg: 'uq-weave', from: 0.9, beats: 8, hush: 0.1 },
+
+  { cue: 'battle:last3', bpm: 132 },
+  { seg: 'uq-golems', slices: every(ULTRA_GOLEM_FRAMES, 3, 4), sound: 'boom', text: [{ kind: 'line', side: 'top', text: 'The golems are back, and stronger.', at: 0.3, until: 5.1 }] },
+  { seg: 'uq-maelstrom', from: 1.1, beats: 6, sound: 'boom', flash: 0.2 },
+  { seg: 'uq-cataclysm', from: 2.7, beats: 8 },
+  { seg: 'uq-house', beats: 4 },
+  { seg: 'uq-hall', beats: 6, text: [{ kind: 'line', side: 'top', text: 'And this time something answers.', at: 0.1 }] },
+  { seg: 'uq-last1', from: 2.1, beats: 3 },
+  { seg: 'uq-last2', from: 0.7, beats: 3 },
+  { seg: 'uq-last3', from: 1.3, beats: 8, hush: 0.1 },
+  { cue: 'battle:last3', bpm: 132, from: 48 },
+  { seg: 'uq-logo', beats: 18, sound: 'boom', flash: 0.35, fadeOut: 1.2, text: [ULTRA_CLOSE] },
+];
+
+const ULTRA_SHORT_CUT = [
+  { cue: 'overworld:last', bpm: 63, fadeIn: 0.3, level: 0.6 },
+  { seg: 'uq-twin', from: 0.96, beats: 2, text: [{ kind: 'line', side: 'top', text: 'You know this road.', at: 0.1 }] },
+  { seg: 'uq-twin', from: ULTRA_TWIN_FRAMES / BEATEN, beats: 3, flash: 0.6, sound: 'rise', hush: 0.12, text: [{ kind: 'line', side: 'top', text: 'Now look again.', at: 0.4 }] },
+  { cue: 'battle:last3', bpm: 132, from: 16 },
+  { seg: 'uq-worlds', slices: every(ULTRA_WORLD_FRAMES, 2, 10, 3), sound: 'boom', flash: 0.25, text: [{ kind: 'line', side: 'top', text: 'The ten worlds have another state.', at: 0.1, until: 4.5 }] },
+  { seg: 'uq-attacks', slices: ultraAttacks(4, 3), text: labelled(3, 132, ultraAttackLines.slice(0, 4)) },
+  { seg: 'uq-golems', slices: every(ULTRA_GOLEM_FRAMES, 2, 4) },
+  { seg: 'uq-cataclysm', from: 2.7, beats: 8, hush: 0.1 },
+  { cue: 'battle:last3', bpm: 132, from: 48 },
+  { seg: 'uq-logo', beats: 14, sound: 'boom', flash: 0.35, fadeOut: 0.8, text: [{ ...ULTRA_CLOSE, at: 0.6 }] },
+];
+
+// The cuts by the name of their file.
+const CUTS = { preview: CUT, short: SHORT_CUT, ultra: ULTRA_CUT, 'ultra-short': ULTRA_SHORT_CUT };
 
 function clipSeconds(file) {
   // No ffprobe on this machine: the duration is read off ffmpeg's banner.
@@ -1235,7 +1240,7 @@ const ENTRANCE = { line: 1, big: 0.6, place: 0.6, guardian: 0.7, end: 1.6 };
 const letteringDir = (spec) => path.join(OUT_DIR, 'cards', `${spec.kind}-${hash(JSON.stringify(spec)).toString(36)}`);
 const letteringOf = ({ at, until, ...spec }) => spec;
 
-// Every line of both cuts, drawn frame by frame. A line whose frames are there
+// Every line of the cuts, drawn frame by frame. A line whose frames are there
 // already is left alone: its folder is named after all it says, how long it
 // stands, and the page that draws it.
 async function renderLettering(browser) {
@@ -1245,7 +1250,7 @@ async function renderLettering(browser) {
   fs.mkdirSync(path.join(OUT_DIR, 'cards'), { recursive: true });
   fs.writeFileSync(stamp, style);
   const wanted = [];
-  for (const cut of [CUT, SHORT_CUT])
+  for (const cut of Object.values(CUTS))
     for (const piece of timeline(cut).pieces) {
       if (piece.card) wanted.push({ kind: 'card', text: piece.card, frames: piece.frames });
       for (const line of piece.text ?? []) wanted.push(letteringOf(line));
@@ -1258,7 +1263,7 @@ async function renderLettering(browser) {
   for (const spec of wanted) {
     const dir = letteringDir(spec);
     if (fs.existsSync(path.join(dir, 'done'))) continue;
-    if (/[—–!]|--/.test(`${spec.text}${spec.sub ?? ''}${spec.small ?? ''}`)) throw new Error(`lettering breaks the text rules: ${spec.text}`);
+    if (/[—–!:;]|--/.test(`${spec.text}${spec.sub ?? ''}${spec.small ?? ''}`)) throw new Error(`lettering breaks the text rules: ${spec.text}`);
     fs.mkdirSync(dir, { recursive: true });
     const set = await page.evaluate((s) => window.show(s), spec);
     if (set.overflow) throw new Error(`lettering does not fit: ${spec.text}`);
@@ -1294,8 +1299,10 @@ async function checkNames(page) {
 // sound is the score, the game's own effects as each segment made them, and the
 // one-shots, mixed so that the open is quiet and the battles are not, under a
 // limiter that only catches the hardest hits.
-async function assemble(name, cut) {
-  const dir = path.join(OUT_DIR, `pieces-${name}`);
+async function assemble(cutName, style) {
+  const cut = CUTS[cutName];
+  const name = style === 'modern' ? cutName : `${cutName}-${style}`;
+  const dir = path.join(OUT_DIR, `pieces-${cutName}`);
   fs.mkdirSync(dir, { recursive: true });
   const segments = path.join(OUT_DIR, 'segments');
   const enc = ['-threads', '3', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-an'];
@@ -1380,8 +1387,10 @@ async function assemble(name, cut) {
   // about 3 dB hotter in the game than the others, and are brought level.
   const inputs = [];
   const graph = [];
+  // Every input is as long as the cut: where one ends before the next has begun, amix
+  // loses its clock and ends the whole mix there.
   const place = (file, chain, at) => {
-    graph.push(`[${inputs.length}:a]${chain},adelay=${Math.round(at * 1000)}|${Math.round(at * 1000)}[a${inputs.length}]`);
+    graph.push(`[${inputs.length}:a]${chain},adelay=${Math.round(at * 1000)}|${Math.round(at * 1000)},apad=whole_dur=${total.toFixed(3)}[a${inputs.length}]`);
     inputs.push(file);
   };
   cues.forEach((c, i) => {
@@ -1390,7 +1399,8 @@ async function assemble(name, cut) {
     const tail = i + 1 < cues.length && !silent ? 0.8 : 0;
     const len = end - c.start + tail;
     const fadeOut = tail || (silent ? 0.05 : 1.5);
-    place(scoreFile(c.cue), `atrim=0:${len.toFixed(3)},volume=${c.level ?? (/battle/.test(c.cue) ? 0.62 : 0.55)},afade=t=in:st=0:d=${c.fadeIn ?? 0.02},afade=t=out:st=${(len - fadeOut).toFixed(3)}:d=${fadeOut}`, c.start);
+    const from = ((c.from ?? 0) * 60) / c.bpm;
+    place(scoreFile(c.cue, style), `atrim=${from.toFixed(4)}:${(from + len).toFixed(4)},asetpts=PTS-STARTPTS,volume=${c.level ?? (/battle/.test(c.cue) ? 0.62 : 0.55)},afade=t=in:st=0:d=${c.fadeIn ?? 0.02},afade=t=out:st=${(len - fadeOut).toFixed(3)}:d=${fadeOut}`, c.start);
   });
   // Under a hushed piece the music holds its breath, and is back at once on
   // the piece that follows.
@@ -1409,15 +1419,17 @@ async function assemble(name, cut) {
   }
   const audio = path.join(dir, 'audio.wav');
   const effects = inputs.slice(scores).map((_, i) => `[a${scores + i}]`);
-  graph.push(`[music]${effects.join('')}amix=inputs=${effects.length + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(3)},alimiter=limit=0.8:attack=4:release=80:level=false,aresample=44100[mix]`);
+  graph.push(`[music]${effects.join('')}amix=inputs=${effects.length + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(3)},alimiter=limit=0.64:attack=4:release=80:level=false,aresample=44100[mix]`);
   ffmpeg([...inputs.flatMap((f) => ['-i', f]), '-filter_complex', graph.join(';'), '-map', '[mix]', audio]);
 
   const final = path.join(OUT_DIR, `${name}.mp4`);
   ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', final]);
+  const lasts = clipSeconds(final);
+  if (Math.abs(lasts - total) > 0.1) throw new Error(`${name}.mp4 lasts ${lasts} s and the cut ${total.toFixed(2)} s`);
   const sheets = path.join(OUT_DIR, 'sheets');
   fs.mkdirSync(sheets, { recursive: true });
   ffmpeg(['-i', final, '-vf', `fps=2,scale=320:-1,tile=8x${Math.ceil((total * 2) / 8)}`, '-frames:v', '1', '-update', '1', path.join(sheets, `cut-${name}.png`)]);
-  log(`  ${path.relative(REPO_DIR, final)}: ${total.toFixed(2)} s`);
+  log(`  ${path.relative(REPO_DIR, final)}: ${lasts.toFixed(2)} s`);
   for (const p of pieces) log(`    ${p.start.toFixed(2).padStart(6)} s  ${p.seg ?? p.card ?? 'black'}`);
 }
 
@@ -1431,25 +1443,34 @@ async function assemble(name, cut) {
 // How long the rise lasts, seconds.
 const RISE = 2.5;
 
-const scoreFile = (score) => path.join(OUT_DIR, 'audio', `${score.replace(':', '-')}.wav`);
+const scoreFile = (score, style) => path.join(OUT_DIR, 'audio', `${style}-${score.replace(':', '-')}.wav`);
 
-async function renderAudio(page) {
+async function renderAudio(page, style) {
   fs.mkdirSync(path.join(OUT_DIR, 'audio'), { recursive: true });
   const slots = {};
-  for (const cut of [CUT, SHORT_CUT]) {
+  for (const cut of Object.values(CUTS)) {
     const { cues, total } = timeline(cut);
-    cues.forEach((c, i) => (slots[c.cue] = Math.max(slots[c.cue] ?? 0, (cues[i + 1]?.start ?? total) - c.start + 2)));
+    cues.forEach((c, i) => {
+      const slot = (slots[c.cue] ??= { bpm: c.bpm, seconds: 0 });
+      slot.seconds = Math.max(slot.seconds, ((c.from ?? 0) * 60) / c.bpm + (cues[i + 1]?.start ?? total) - c.start + 2);
+    });
   }
-  for (const [score, seconds] of Object.entries(slots)) {
-    await page.evaluate(
-      async (score, seconds) => {
-        const { music } = await import('/src/audio/music.ts');
-        window.__promo.wav(await music.renderScore(score, 'classic', seconds), seconds);
+  for (const [score, { bpm, seconds }] of Object.entries(slots)) {
+    const played = await page.evaluate(
+      async (score, style, seconds) => {
+        const load = (p) => import(p);
+        const [{ music }, { addLastScores }] = await Promise.all([load('/src/audio/music.ts'), load('/src/ultraquantum/scores.ts')]);
+        addLastScores();
+        const [{ modernScore }, { SCORES }] = await Promise.all([load('/src/audio/modernScores.ts'), load('/src/audio/music.ts')]);
+        window.__promo.wav(await music.renderScore(score, style, seconds), seconds);
+        return (style === 'modern' ? modernScore(score) : SCORES?.[score])?.bpm;
       },
       score,
+      style,
       seconds
     );
-    await saveWav(page, scoreFile(score));
+    if (played && played !== bpm) throw new Error(`${score} runs at ${played} beats a minute, and the cut counts ${bpm}`);
+    await saveWav(page, scoreFile(score, style));
     log(`  ${score}, ${seconds.toFixed(1)} s`);
   }
   for (const name of ['boom', 'rise']) {
@@ -1500,21 +1521,23 @@ async function renderAudio(page) {
 async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes('--list')) {
-    console.log(Object.keys(SEGMENTS).join('\n'));
+    console.log([...Object.keys(SEGMENTS), ...Object.keys(ULTRA_SEGMENTS)].join('\n'));
     return;
   }
   const scaleArg = argv.find((a) => a.startsWith('--scale='));
   const scale = scaleArg ? Number(scaleArg.split('=')[1]) : 2.25;
+  const style = argv.includes('--music=classic') ? 'classic' : 'modern';
   const wanted = argv.filter((a) => !a.startsWith('--'));
-  for (const w of wanted) if (!SEGMENTS[w]) throw new Error(`unknown segment "${w}" (try --list)`);
+  for (const w of wanted) if (!SEGMENTS[w] && !ULTRA_SEGMENTS[w]) throw new Error(`unknown segment "${w}" (try --list)`);
   if (argv.includes('--assemble')) {
     log('=== assemble ===');
-    if (argv.includes('--short')) await assemble('short', SHORT_CUT);
-    else await assemble('preview', CUT);
+    const one = argv.find((a) => a.startsWith('--cut='))?.split('=')[1];
+    if (one && !CUTS[one]) throw new Error(`unknown cut "${one}" (${Object.keys(CUTS).join(', ')})`);
+    for (const name of one ? [one] : Object.keys(CUTS)) await assemble(name, style);
     await gameServer.close();
     return;
   }
-  const names = wanted.length ? wanted : Object.keys(SEGMENTS);
+  const names = wanted.length ? wanted : [...Object.keys(SEGMENTS), ...Object.keys(ULTRA_SEGMENTS)];
   log(`Scale ${scale}x, segments: ${names.join(', ')}`);
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -1524,32 +1547,49 @@ async function main() {
   });
   log(`Drawn by ${drawnBy}`);
   try {
-    const page = await browser.newPage();
-    page.on('pageerror', (e) => log(`  page error: ${e.message}`));
-    await page.setViewport({ width: CANVAS_W, height: CANVAS_H, deviceScaleFactor: scale });
-    await page.evaluateOnNewDocument(installPageHooks);
-    await page.goto(`${GAME_URL}&scale=${scale}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__game && window.__game.scene.getScenes(true).length, { timeout: 60000 });
-    await sleep(1500);
-    await installPromoHelpers(page);
-    if (argv.includes('--cards')) {
-      log('=== cards ===');
-      await checkNames(page);
-      await renderLettering(browser);
+    // The game, at rest and in the hands of the script. The Ultraquantum edition is a page
+    // of its own.
+    const open = async (query = '') => {
+      const page = await browser.newPage();
+      page.on('pageerror', (e) => log(`  page error: ${e.message}`));
+      await page.setViewport({ width: CANVAS_W, height: CANVAS_H, deviceScaleFactor: scale });
+      await page.evaluateOnNewDocument(installPageHooks);
+      await page.goto(`${GAME_URL}&scale=${scale}${query}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__game && window.__game.scene.getScenes(true).length, { timeout: 60000 });
+      await sleep(1500);
+      await installPromoHelpers(page);
+      return page;
+    };
+    const making = argv.includes('--audio') || argv.includes('--cards');
+    if (making) {
+      const page = await open();
+      if (argv.includes('--cards')) {
+        log('=== cards ===');
+        await checkNames(page);
+        await renderLettering(browser);
+      }
+      if (argv.includes('--audio')) {
+        log('=== audio ===');
+        await renderAudio(page, style);
+      }
+      await page.close();
+      if (!wanted.length) return;
     }
-    if (argv.includes('--audio')) {
-      log('=== audio ===');
-      await renderAudio(page);
-    }
-    if ((argv.includes('--audio') || argv.includes('--cards')) && !wanted.length) return;
-    const rec = new Recorder(page);
-    for (const name of names) {
-      log(`=== ${name} ===`);
-      // Seeded off the segment's name, so a segment draws the same map,
-      // wilds and questions however the list around it changes.
-      await rec.begin(name);
-      await SEGMENTS[name](rec);
-      await rec.finish();
+    for (const [segments, query] of [[SEGMENTS, ''], [ULTRA_SEGMENTS, '&ultraquantum']]) {
+      const some = names.filter((name) => segments[name]);
+      if (!some.length) continue;
+      const page = await open(query);
+      await page.bringToFront();
+      const rec = new Recorder(page);
+      for (const name of some) {
+        log(`=== ${name} ===`);
+        // Seeded off the segment's name, so a segment draws the same map,
+        // wilds and questions however the list around it changes.
+        await rec.begin(name);
+        await segments[name](rec);
+        await rec.finish();
+      }
+      await page.close();
     }
   } finally {
     await browser.close();

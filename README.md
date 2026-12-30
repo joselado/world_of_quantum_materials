@@ -327,8 +327,8 @@ know.
 - **The ultraquantum state.** Beside your crystal stands a meter, and you fill
   it by putting three things in the right order. Then the state begins, your
   life is several times larger, and your attacks get an ultraquantum form.
-- **AI guardians.** One of them holds the middle of every world and fights with
-  the ability that the real guardian teaches. Beat it, and the real one has
+- **Mirages.** The mirage of a guardian holds the middle of every world and fights
+  with the ability that the real guardian teaches. Beat it, and the real one has
   something new for you.
 - **New offers of all ten guardians**, among them stronger clouds and passives,
   crystals and hybrids in ultraquantum form, and two new attacks, Maelstrom and

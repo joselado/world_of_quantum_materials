@@ -18,7 +18,7 @@ import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
 // something.
 
 // The questions still to come before one comes twice, over all that is asked in
-// a visit. The ones of the world `except` stay in the bag: an AI guardian asks
+// a visit. The ones of the world `except` stay in the bag: a mirage asks
 // them itself in its fight.
 let bag: OrderingQuestion[] = [];
 export function nextQuestion(except?: number): OrderingQuestion {

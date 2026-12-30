@@ -105,7 +105,7 @@ export const FIRST_FIELD: Chapter = {
   paragraphs: ['You wake up in the wheat, one bright morning, and you remember everything. Everybody is here. The golems have no pass to hold today, and the materials stand before them, each one whole. Over all of them are the wings, as wide as the morning. You look for the place where they end and the field begins, and there is none. Their light comes from a small crystal like you. It is the surveyor. Hers was the voice in the dark, and every note on the road was for you. Her notebook has one empty page.', 'You write, "It began with small things."', 'The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.'],
 };
 
-// What the real guardian says when its AI form falls for the first time, by world.
+// What the real guardian says when its mirage falls for the first time, by world.
 export const LEARNED: Record<number, Chapter> = {
   1: { id: 'learned1', plate: 'uq-learned-1', title: 'What Noether learned', paragraphs: ['You again. I always look for what stays the same, and I had forgotten how good it is when somebody comes back. I watched how you strike, and now I can teach your ordinary attacks their ultraquantum form.'] },
   2: { id: 'learned2', plate: 'uq-learned-2', title: 'What Bloch learned', paragraphs: ['I can fold you to any world in one step, and still you walk. I tried it myself yesterday. One sees much more. On the way I found doors that I had never noticed. Now I can show you where they are.'] },
@@ -119,7 +119,7 @@ export const LEARNED: Record<number, Chapter> = {
   10: { id: 'learned10', plate: 'uq-learned-10', title: 'What Skłodowska-Curie learned', paragraphs: ['I called it our last lesson, and I was wrong. We talked about you the whole evening, all ten of us, and now we have more questions than before. The first one led me to the ultraquantum form of your Ultimates. The second one led me to a new Ultimate, the Cataclysm.'] },
 };
 
-// What is told when a world is entered, and when its AI guardian has fallen.
+// What is told when a world is entered, and when its mirage has fallen.
 export const entryChapters = (registry: Registry): Chapter[] => [GIFT].filter((c) => !wasTold(registry, c.id));
 export const guardianChapter = (registry: Registry, world: number): Chapter | null => (wasTold(registry, LEARNED[world].id) ? null : LEARNED[world]);
 

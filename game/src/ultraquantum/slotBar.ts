@@ -3,7 +3,7 @@ import { MENU_BORDER, HUD_PLATE, STORY_LAVENDER, STORY_LAVENDER_HEX } from '../u
 import { addPanelFrame } from '../ui/waveFrame';
 import { BOSS_BAR_LEFT, RIGHT_RAIL, STATUS_PILL_COLOR, TOP_RAIL, makeGauge, type Nameplate } from '../scenes/battle/hud';
 
-// The bar of an AI guardian: the place and the size of a golem's, with one gauge
+// The bar of a mirage: the place and the size of a golem's, with one gauge
 // for each part of its life. The parts empty from the right to the left, and one
 // that is gone stays there as an empty frame.
 const [PAD_X, PAD_Y, ROW_GAP] = [14, 7, 5];

@@ -1536,7 +1536,7 @@ nobody walks alone.
 
 ### Who tells it, and where
 
-- **The ten AI guardians of the last Lab** each tell one part of the origin with their own physics. The
+- **The ten mirages of the last Lab** each tell one part of the origin with their own physics. The
   parts work in any order, so none refers to another. None says that the small crystal of the first night is the
   player, who the surveyor is, or that the guardians were a gift.
 - **The last Lab is the house around the first room.** The player left the Lab this morning, has never seen it from
@@ -1545,7 +1545,7 @@ nobody walks alone.
   of frost runs down the middle one. The rule that a world looks like nature made it is for the ten worlds and not for this
   land.
 - **The real guardian learns first.** They do not know the ultraquantum form until the player has beaten the
-  AI one. The first time that it falls, the real one appears with a line on what they learned from the
+  mirage. The first time that it falls, the real one appears with a line on what they learned from the
   player and what they can teach now. The line becomes an entry of its own in the notebook.
 - **The Story menu is the notebook**, and its first chapter is the first page. The edition adds more pages
   to it, and what is told differently in each epoch stands there one version after the other
@@ -1610,7 +1610,7 @@ These points are proposals of the plan, and none of them is a rule yet.
 - That the learner was sent without knowing the price, and looked hardest where the quantum intelligence
   had been, which is why the materials of the golems were ground down.
 - That World 9's golem is another material on every visit because at that step it could not decide.
-- Which AI guardian tells what, and that the AI Dresselhaus, Kondo and Skłodowska-Curie hint at
+- Which mirage tells what, and that the mirages of Dresselhaus, Kondo and Skłodowska-Curie hint at
   superposition, at the shared coherence and at the surveyor.
 - That it is "it" for the guardians and "she" from the moment when she has a body, in the third
   stage of the last fight, and that it has

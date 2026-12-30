@@ -15,8 +15,8 @@ import { playGuardianChime } from '../audio/sfx';
 import { HUD_PLATE } from '../ui/theme';
 import { fontPx } from '../ui/text';
 import type { GridPoint } from '../world/generators/shared';
-import { aiGuardianAhead, guardianOf, makeAiGuardian, ownColour } from './aiGuardian';
-import { aiName, showChallenge } from './challengePanel';
+import { aiGuardianAhead, guardianOf, makeAiGuardian, mirageName, ownColour } from './aiGuardian';
+import { showChallenge } from './challengePanel';
 import { paintWhirlAhead } from './whirl';
 import { showChapter } from './chapterPanel';
 import { wildsOf } from './fibonacci';
@@ -234,7 +234,7 @@ export class LabLand {
     this.lit.push({ y, light: lit });
     if (this.isCalm(world)) addHalo(scene, figure, colour, SCALE);
     const label = scene.add
-      .text(0, 0, this.isCalm(world) ? guardianOf(world).shortName : aiName(world), { fontSize: fontPx(scene, 11), color: guardianOf(world).labelColor, backgroundColor: HUD_PLATE, padding: { x: 3, y: 1 } })
+      .text(0, 0, this.isCalm(world) ? guardianOf(world).shortName : mirageName(world), { fontSize: fontPx(scene, 11), color: guardianOf(world).labelColor, backgroundColor: HUD_PLATE, padding: { x: 3, y: 1 } })
       .setOrigin(0.5, 1);
     return [
       { x, y: y - 0.15, size: 0, foot: 0, container: light, seed: 0, still: true },
@@ -297,7 +297,7 @@ export class LabLand {
   // --- What it says -------------------------------------------------------------
 
   prompt(world: number, press: string): string {
-    return this.isCalm(world) ? say('{press} to talk with {guardian}', { press, guardian: guardianOf(world).shortName }) : say('{press} to challenge {rival}', { press, rival: aiName(world) });
+    return this.isCalm(world) ? say('{press} to talk with {guardian}', { press, guardian: guardianOf(world).shortName }) : say('{press} to challenge {rival}', { press, rival: mirageName(world) });
   }
 
   countLine(): string {
