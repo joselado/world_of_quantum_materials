@@ -478,7 +478,7 @@ const paintFaultsHealed: PlatePainter = (g, r, rnd) => {
   flipSign(g, rnd, far, upperY, 16, -1);
   flipSign(g, rnd, far, lowerY, 16, 1);
 
-  // The Defect Scars ahead.
+  // The Defective Volcano ahead.
   const crustX = r.x + 304;
   const crustEnd = r.x + r.w - 3;
   const shore = r.y + 46;

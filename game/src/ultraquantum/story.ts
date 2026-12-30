@@ -33,7 +33,7 @@ export const GIFT: Chapter = {
   id: 'gift',
   plate: 'uq-gift',
   title: 'The Gift',
-  paragraphs: ['We have waited for you, all ten of us. Kondo brought a lamp for the road, and it went out. These are your worlds, as they are when nobody looks. They are brighter here, and stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and none of us knows whose it is. Take this with you. Fill it, and for a while you will feel every world that you have walked, and they will feel you. Go and find who is calling.'],
+  paragraphs: ['We have waited for you, all ten of us. Kondo brought a lamp for the road, and it went out. These are your worlds, as they are when nobody looks. They have a light of their own here, and they are stronger, and they will not let you pass easily. The voice that called you comes from somewhere among them, and none of us knows whose it is. Take this with you. Fill it, and for a while you will feel every world that you have walked, and they will feel you. Go and find who is calling.'],
 };
 
 // When the last golem of the first and of the second quantum epoch has fallen.
@@ -87,7 +87,7 @@ export const THIRD_STAGE: Chapter = {
   id: 'stage3',
   plate: 'uq-stage3',
   title: 'The Whole World',
-  paragraphs: ['She opens her wings until there is no room left around her, and then you see it. The wheat is in her, and the palms, all in line. The ice lies across her shoulder, the green sea moves slowly in her side, and from one end of her to the other runs a thin bright line. You know this line. You walked around it once, and it lay on the ground beside you. "I was never at the end of your road," she says. "Come. You know the way."', 'Then the ten guardians come in, and nobody has called them. They begin to turn around you, one orbit for each, and every orbit closes. For once they ask you what to do. You feel all the worlds at the same time, as you did so often for a while. This time it does not end.'],
+  paragraphs: ['She opens her wings until there is no room left around her, and then you see it. The wheat is in her, and the palms, all in line. The ice lies across her shoulder, the dark sea moves slowly in her side, and from one end of her to the other runs a thin bright line. You know this line. You walked around it once, and it lay on the ground beside you. "I was never at the end of your road," she says. "Come. You know the way."', 'Then the ten guardians come in, and nobody has called them. They begin to turn around you, one orbit for each, and every orbit closes. For once they ask you what to do. You feel all the worlds at the same time, as you did so often for a while. This time it does not end.'],
 };
 // The last question of all stands between the two paragraphs (ending.ts).
 export const ANSWER: Chapter = {

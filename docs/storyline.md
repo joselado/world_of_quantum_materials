@@ -102,9 +102,9 @@ plain silicon again.
 
 ---
 
-## 2. The Stone Lattice
+## 2. The Periodic Desert
 
-<img src="../screenshots/storyline-world-2.png" width="420" alt="The Stone Lattice, with date palms in straight rows on both sides of pale sand">
+<img src="../screenshots/storyline-world-2.png" width="420" alt="The Periodic Desert, with date palms in straight rows on both sides of pale sand">
 
 *Symmetries, tight-binding, and Bloch states.*
 
@@ -237,13 +237,13 @@ because there are no pieces.
 
 ---
 
-## 6. The Broken Coast
+## 6. The Restless Coast
 
-<img src="../screenshots/storyline-world-6.png" width="420" alt="The Broken Coast at night under a green aurora, with dark rock on the left, a beach, and blue swells rolling in on the right">
+<img src="../screenshots/storyline-world-6.png" width="420" alt="The Restless Coast in a deep blue night, with dark rock on the left, a beach, and swells with glowing crests rolling in on the right">
 
 *Classical magnetism and magnons.*
 
-Night, green light, dark water. The surveyor slept on this beach, and for once
+Night, a pale light far out, dark water. The surveyor slept on this beach, and for once
 she filled a page. *"The first place that sounds alive."* The sea is a magnet,
 and every spin in it points the way its neighbors point. Tip one, and the
 neighbors lean after it, and theirs after them. The tilt runs off across the
@@ -335,14 +335,15 @@ and they do, through the whole crystal, and out over the lake.
 
 ---
 
-## 9. The Defect Scars
+## 9. The Defective Volcano
 
-<img src="../screenshots/storyline-world-9.png" width="420" alt="The Defect Scars, a plain of cooled dark rock in a sea of lava, with a volcano on the horizon">
+<img src="../screenshots/storyline-world-9.png" width="420" alt="The Defective Volcano, a plain of cooled dark rock in a sea of lava, with a great volcano over the pass">
 
 *Excitations and defects.*
 
-Far behind the reeds the sky was red, and it was not morning. Everything
-that is not road here is lava. The surveyor's trace ends here. A thin line of
+Far behind the reeds the sky was red, and it was not morning. A volcano
+stands over the pass, and a piece of its rim is missing. That is where the
+light comes out. Everything that is not road here is lava. The surveyor's trace ends here. A thin line of
 frost runs over the warm rock to the edge of the lava, and then it turns home.
 
 The ground is patched from places you know, a bit of wheat field, a strip of
@@ -365,7 +366,7 @@ reason. Its type is rolled fresh every time you arrive, so check the rival
 before you pick a form. Beat it, and its lights go out one by one. That is good
 news, because each was a small prison.
 
-*You reached the far scars. One missing atom still tells the truth.*
+*You reached the foot of the volcano. One missing atom still tells the truth.*
 
 ---
 
@@ -523,9 +524,9 @@ Ultraquantum edition.
 
 The ten guardians have waited for you, all of them, at the gate of World 1. Kondo
 brought a lamp for the road, and it went out. "These are your worlds, as they are
-when nobody looks." They are brighter here, and stronger. The voice that called
-you comes from somewhere among them, and nobody knows whose it is. So the
-guardians give you the meter. "Fill it, and for a while you will feel every world
+when nobody looks." They have a light of their own here, and they are stronger.
+The voice that called you comes from somewhere among them, and nobody knows whose
+it is. So the guardians give you the meter. "Fill it, and for a while you will feel every world
 that you have walked, and they will feel you. Go and find who is calling."
 
 A mirage of each guardian holds the middle of its world. When it falls the real

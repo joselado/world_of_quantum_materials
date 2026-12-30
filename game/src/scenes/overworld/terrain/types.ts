@@ -40,7 +40,7 @@ export interface TerrainTile {
   // world has none.
   featureCore: boolean;
   // Ground of the road with an object standing on it that blocks the way: a palm of
-  // the Stone Lattice. Its `kind` is 'path', since that is what is drawn under it.
+  // the Periodic Desert. Its `kind` is 'path', since that is what is drawn under it.
   planted: boolean;
   // Set on every tile of a feature's disc, the core included: where the tile
   // stands relative to the core and how far the feature reaches. The Vortex
@@ -179,7 +179,7 @@ export interface AvatarBox {
 // beyond its fill.
 //
 // `gx`/`gy` are what make a feature stand still in the world rather than on
-// the screen. Anything anchored to the map -- the Broken Coast's checkerboard
+// the screen. Anything anchored to the map -- the Restless Coast's checkerboard
 // keeping each square on its own sublattice up to the domain wall, the
 // Vortex Glacier's vortex turning about its fixed core -- must derive its
 // geometry from these; a feature phased off `cx`/`cy` swims across the ground

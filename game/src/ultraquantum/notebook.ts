@@ -1,6 +1,5 @@
 import { AFTER_STORY, FINALE_TITLE } from '../data/story';
 import type { StoryLogRow, StoryVersion } from '../data/storyLog';
-import { worldName } from '../data/materials';
 import { isUltraposition } from '../data/edition';
 import { composed, say, tr, withoutArticle } from '../i18n';
 import { FIBONACCI_HYBRIDS } from './fibonacci';
@@ -8,6 +7,7 @@ import { progressOf } from './progress';
 import { RECIPES } from './recipes';
 import { ANSWER, BEFORE_FIGHT, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LEARNED, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
 import type { QuantumEpoch } from './rules';
+import { ultraworldName } from './worldNames';
 
 // The pages that the edition adds to the notebook, the Story station of the Lab.
 // They follow the pages of the original story and are filled from what was read on
@@ -42,7 +42,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
   };
 
   const golem = (world: number) =>
-    inTurn(say('{world}, {chapter}', { world: worldName(world), chapter: 'The Golem' }), `${world}. ${withoutArticle('The Golem')}`, `uq-golem-${world}`, (epoch) => {
+    inTurn(say('{world}, {chapter}', { world: ultraworldName(world), chapter: 'The Golem' }), `${world}. ${withoutArticle('The Golem')}`, `uq-golem-${world}`, (epoch) => {
       if (!has(golemTold(world, epoch))) return null;
       const line = `"${tr(golemLine(world, epoch))}"`;
       const beside = golemNote(world, epoch);

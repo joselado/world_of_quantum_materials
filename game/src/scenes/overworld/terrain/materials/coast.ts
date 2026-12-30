@@ -9,7 +9,7 @@ import { TILE_SCALE, projectStanding } from '../../projection';
 import type { Block } from '../landRows';
 import type { AccentTile } from '../types';
 
-// 'coast' (the Broken Coast, world 6): the two impassable surrounds of a
+// 'coast' (the Restless Coast, world 6): the two impassable surrounds of a
 // coast walked along its beach, told apart by the tile's own region tint
 // (world/generators/world6.ts writes SEA_TINT on every tile seaward of the
 // beach and nothing on the rock).
@@ -34,7 +34,7 @@ import type { AccentTile } from '../types';
 // The water follows the tile's own outline (`fill`), the smoothed shoreline
 // included.
 //
-// The rock stands up off the ground plane the way the Stone Lattice's
+// The rock stands up off the ground plane the way the Periodic Desert's
 // palms and the Mean Fields' trees do: each rock is its tile's outline
 // pulled in toward the centre by a different amount at every corner, so it
 // is an irregular boulder sitting in its own tile with dark ground showing
@@ -50,12 +50,12 @@ const TILE_PX = TILE_SCALE * LANE_PX;
 const ROCK_A = 0x1e2328;
 const ROCK_B = 0x3d444e;
 const WALL = 0x06080a;
-const WALL_LIP = 0x6a8f7c;
-const FACET = 0x8fb8a0;
+const WALL_LIP = 0x5f8db4;
+const FACET = 0x8ab6d6;
 // How tall a rock stands, as a fraction of the tile's own width on screen,
 // between the lowest and the highest, and how much darker its front faces
-// are than its top: the aurora is overhead, so tops are lit and faces are
-// not.
+// are than its top: the light lies over the sea and the sky, so tops are lit
+// and faces are not.
 const ROCK_HEIGHT_MIN = 0.16;
 const ROCK_HEIGHT_MAX = 0.42;
 const FACE_SHADE = 0.55;
@@ -206,7 +206,7 @@ function drawRock(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
     fillPolygon(g, [p, q, raised[(i + 1) % base.length], raised[i]]);
   }
 
-  // The top, lifted whole, with one facet of it catching the aurora: the far
+  // The top, lifted whole, with one facet of it catching the light: the far
   // half of the top, drawn again a little lighter, so the rock has a lit
   // side and a shaded one rather than one flat colour.
   g.fillStyle(blend(top, haze, air), detail);

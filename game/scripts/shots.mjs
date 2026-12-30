@@ -95,14 +95,14 @@ const CANVAS_H = 480;
 // beside each world's own section. Names are only used in log output.
 const WORLDS = [
   [1, 'The Mean Fields'],
-  [2, 'The Stone Lattice'],
+  [2, 'The Periodic Desert'],
   [3, 'The Winding Borders'],
   [4, 'The Storm Flats'],
   [5, 'The Vortex Glacier'],
-  [6, 'The Broken Coast'],
+  [6, 'The Restless Coast'],
   [7, 'The Entangled Canyon'],
   [8, 'The Screened Lakes'],
-  [9, 'The Defect Scars'],
+  [9, 'The Defective Volcano'],
   [10, 'The Devouring Mirror'],
 ];
 

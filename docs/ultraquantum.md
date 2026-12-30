@@ -70,8 +70,24 @@ on every world goes in the same order.
 </table>
 
 The light changes along the road. World 1 lies in a deep blue and violet night,
-and from one world to the next it gets brighter, up to a pale and nearly white
-World 10.
+where the aurora, the crystals and one white light are all there is to see by. From
+one world to the next it gets brighter, up to World 10, which is like fresh snow
+in the first light of a morning.
+
+The land is the one you know, and in this light every world has a name of its own.
+
+| World | On the road you know | As an Ultraworld |
+|---|---|---|
+| 1 | The Mean Fields | The Broken Fields |
+| 2 | The Periodic Desert | The Endless Desert |
+| 3 | The Winding Borders | The Relentless Borders |
+| 4 | The Storm Flats | The Silent Flats |
+| 5 | The Vortex Glacier | The Flowing Glacier |
+| 6 | The Restless Coast | The Ordered Coast |
+| 7 | The Entangled Canyon | The Connected Canyon |
+| 8 | The Screened Lakes | The Coherent Lakes |
+| 9 | The Defective Volcano | The Resonant Volcano |
+| 10 | The Devouring Mirror | The Inner Reflection |
 
 When the ten worlds are done the same road begins again in the next **quantum
 epoch**. There are three of them. The state gets stronger in each one, for you

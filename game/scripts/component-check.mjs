@@ -6485,7 +6485,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const at = await openMap();
       expect('the map opens on the quantum epoch', at.prompt?.includes('study the map') && (await offers(['Epoch 1 of 3'])) && (await offers(['Go to quantum epoch 2'])), at);
       const steps = [];
-      for (const label of ['The Mean Fields', 'Reset this rival', 'Step back']) {
+      for (const label of ['The Broken Fields', 'Reset this rival', 'Step back']) {
         steps.push((await clickText([label])).clicked);
         await settle();
       }
@@ -8021,7 +8021,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
         expect(label.replace('\n', ' '), done, 'not on offer');
         return done;
       };
-      const go = async (label = 'Travel to The Mean Fields') => {
+      // World 1 has a name on each road, and the button carries the one of the road shown.
+      const WORLD_1 = ['Travel to The Mean Fields', 'Travel to The Broken Fields'];
+      const travelTo = async () => ((await words('Hub')).includes(WORLD_1[1]) ? WORLD_1[1] : WORLD_1[0]);
+      const go = async (label) => {
+        label ??= await travelTo();
         if (!(await press(label)) || !(await waitScene('Overworld'))) return { failed: label };
         await settle(4);
         return read();
@@ -8049,6 +8053,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('the map of the ultraquantum road', (await maps()) > 0, await maps());
       problems.push(...(await phoneFaults('the ultraquantum road')));
 
+      expect('the name of World 1 on the ultraquantum road', (await travelTo()) === WORLD_1[1], await words('Hub'));
       let now = await go();
       expect('onto the ultraquantum road', now.walking && now.quantum === 2 && now.passed === '1' && now.gates === 1 && now.world === 1 && now.light, now);
       await bloch();
@@ -8130,7 +8135,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('the epochs of Superposition Mode', epochs.join() === '3,2,1', epochs);
       await bloch();
       await press('Ultraworlds');
-      await press('Travel to The Mean Fields');
+      await press('Travel to The Broken Fields');
       const light = await until(() => window.__game.scene.isActive('Overworld') && window.__game.scene.getScene('Overworld').quantum, null, 15000);
       expect('the road in Superposition Mode', light, 'not walked');
       const earned = await page.evaluate(async () => {

@@ -5,7 +5,7 @@ import type { Biome } from '../../art/biomes';
 import { FOCAL, HORIZON_Y, CANVAS_W, CANVAS_H, LANE_PX } from '../../art/perspective';
 import { drawCloud } from '../../art/clouds';
 import type { CloudShape } from '../../art/clouds';
-import { DISTANT_SKIES, OVERHEAD_SKIES } from '../../art/horizons';
+import { DISTANT_SKIES } from '../../art/horizons';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../../art/stars';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, laneClipAt, projectTile } from './projection';
 import { FOG_CLOSE, groundFog } from './terrain/color';
@@ -72,11 +72,12 @@ export interface GateView {
 
 // The same, plus the scene's own biome, which is what the whole-screen washes
 // (as opposed to the per-tile fills) haze toward, the scene clock, which
-// drives what moves on the skyline (the Storm Flats' arc-flashes, the Broken
-// Coast's aurora), and this world's forward pass.
+// drives what moves on the skyline (the Storm Flats' arc-flashes), and this world's forward pass.
 export interface AtmosphereView extends HazeView {
   biome: Biome;
   now: number;
+  // A land without cracks has no storm either (terrain/types.ts's TerrainView).
+  whole?: boolean;
   // How far along the route the camera is, 0 at the entrance and 1 at the pass
   // (routeShare): what the horizon follows.
   ahead: number;
@@ -198,8 +199,7 @@ export function passReveal(gateOpen: boolean, camY: number, goalRow: number): nu
 }
 
 // What lives in the sky, in a layer of its own behind the landmarks
-// (farLand.ts's addHorizon): the stars, and the motifs of the next world and of
-// this one.
+// (farLand.ts's addHorizon): the stars, and the motif of the next world.
 export function drawSkyLife(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
   const target = hazeTarget(view, view.biome);
   const line = skylineOf(view);
@@ -210,8 +210,7 @@ export function drawSkyLife(g: Phaser.GameObjects.Graphics, view: AtmosphereView
 export function drawSkyMotifs(g: Phaser.GameObjects.Graphics, view: AtmosphereView) {
   const target = hazeTarget(view, view.biome);
   const line = skylineOf(view);
-  if (BIOMES[view.world + 1] && view.ahead > 0.6) DISTANT_SKIES[view.world + 1]?.({ g, horizonY: line, target, now: view.now });
-  OVERHEAD_SKIES[view.world]?.({ g, horizonY: line, target, now: view.now });
+  if (BIOMES[view.world + 1] && view.ahead > 0.6 && !view.whole) DISTANT_SKIES[view.world + 1]?.({ g, horizonY: line, target, now: view.now });
 }
 
 // The edge of a land that breaks off, from the camera. The lip is the far side of its last

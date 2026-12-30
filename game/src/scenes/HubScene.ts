@@ -6,11 +6,11 @@ import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
 import { LAB_CLEAR_BOTTOM, LabRoom } from '../art/labRoom';
-import { EDITION_CRYSTALS, getPlayerMaterial, getPlayerDopantLook, allCrystals, TYPE_LOOK, materialDisplayName, materialTypeLabel, worldName } from '../data/materials';
+import { EDITION_CRYSTALS, getPlayerMaterial, getPlayerDopantLook, allCrystals, TYPE_LOOK, materialDisplayName, materialTypeLabel } from '../data/materials';
 import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
-import { edition } from '../data/edition';
+import { edition, nameOnRoad, onQuantumRoad } from '../data/edition';
 import { epochProgressOf, getEpoch } from '../data/epochs';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
@@ -792,14 +792,14 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     return mapState?.world === world;
   }
 
-  // The label names the destination itself (data/materials.ts's WORLD_NAMES,
+  // The label names the destination itself (data/edition.ts's nameOnRoad,
   // the same names Bloch's destination rows and each world's own entry banner
   // use) rather than its number, so the door reads as a way back to a place
   // the player remembers walking rather than an index into a list.
   private doorLabel(): string {
     if (this.inLastLab()) return 'Back to the Ultralab';
     const { world, resume } = this.doorTarget();
-    return say(resume ? 'Back to {world}' : 'Enter {world}', { world: worldName(world) });
+    return say(resume ? 'Back to {world}' : 'Enter {world}', { world: nameOnRoad(world, onQuantumRoad(this.game.registry)) });
   }
 
   // Where the door station leads, and whether that trip resumes a map in

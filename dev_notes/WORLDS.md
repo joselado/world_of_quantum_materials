@@ -77,10 +77,10 @@ an old one, is judged against them before anything else.
 **No name promises anything the texture doesn't show.**
 
 Every world name is a physics word plus a terrain word, and both halves must be
-visible on screen. "The Broken Coast" works because the coast is *there* — a
-beach between checkered rock and open sea — and so is the breaking: the rock is
-broken along the walls where its checkerboard slips, and the order that makes a
-checkerboard at all is a broken symmetry. A name the player cannot
+visible on screen. "The Restless Coast" works because the coast is *there* — a
+beach between checkered rock and open sea — and so is the unrest: swell after swell
+rolls in, and they are the spin waves, the motion that an ordered magnet never
+loses. A name the player cannot
 verify by looking out the window is a name that has drifted into being a
 lecture index.
 
@@ -106,7 +106,7 @@ The sequence is one long day dying — and the day is coherence. This is the
 premise (§0) rendered as light, so the rule is diegetic rather than atmospheric:
 the player is watching decoherence arrive.
 
-Morning → midday → afternoon → storm → overcast twilight → night under an aurora →
+Morning → midday → afternoon → storm → overcast twilight → a night lit by the sea →
 **the last sun** → dusk → firelight → the network's glow.
 
 The ultraquantum worlds are the exception: they have a sky of their own, and there the day runs
@@ -128,8 +128,8 @@ such as a low sun, and never that it is the last one or that the light dies alon
 sees it. Ruled by the owner on 2026-10-27, and applied to the sun of World 7 on 2026-12-29.
 
 **The edge light on a crystal says where the light comes from.** Through World 8
-it lies along the upper edge, received from the sky, the aurora and the afterglow
-included. From World 9 on it lies along the lower edge, given off by the ground the
+it lies along the upper edge, received from the sky, the light over the sea and the
+afterglow included. From World 9 on it lies along the lower edge, given off by the ground the
 crystal hovers over.
 
 **Starlight is the one thing received from above after the dusk**, and it is
@@ -155,7 +155,7 @@ been looking at a picture of World 10's boss for three worlds.
 |---|---|---|
 | **7** The Entangled Canyon | **scattered** | Faint, ordinary stars, coming out toward the pass as the sun goes down. Unconnected points, nothing to read into them yet. |
 | **8** The Screened Lakes | **first links** | Strange connections appear between a few of them — lines no constellation would draw. |
-| **9** The Defect Scars | **occluded** | Cloud drifts across and hides part of the pattern, so what is being assembled cannot be seen whole. |
+| **9** The Defective Volcano | **occluded** | Cloud drifts across and hides part of the pattern, so what is being assembled cannot be seen whole. |
 | **10** The Devouring Mirror | **the network** | Every point joined. The thing that has been assembling itself is finished, and it is what the player is about to fight — and it has come down: the ground of this world carries the same network, switched on (§2). |
 
 Four rules hold it together.
@@ -256,14 +256,14 @@ where each world's character actually lives.
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
 | 1 | **The Mean Fields** | open wheat / mown grass, a hedgerow dividing it for a stretch | dense summer forest | bright morning |
-| 2 | **The Stone Lattice** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
+| 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
 | 3 | **The Winding Borders** | a network of lit ledges between domains, meeting at junctions | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
-| 6 | **The Broken Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | night, green aurora |
+| 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
 | 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
 | 8 | **The Screened Lakes** | a grassy shelf, wide at the entrance and closing to a bank by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
-| 9 | **The Defect Scars** | an open plain of scorched clay | lava, with currents and plates of crust on it, round the plain and in the vacancies punched through it | night, the lava's red glow |
+| 9 | **The Defective Volcano** | an open plain of scorched clay | lava, with currents and plates of crust on it, round the plain and in the vacancies punched through it, and one great volcano over the pass | night, the lava's red glow |
 | 10 | **The Devouring Mirror** | pale silver-violet floor | near-black ground carrying the network — glowing nodes, weighted links, sparking — and the event horizon hanging behind the pass | the network's own glow |
 
 ### 1 — The Mean Fields *(mean field, spontaneous symmetry breaking)*
@@ -291,7 +291,7 @@ approximation. Worlds 1 and 4 both carry their physics in the *noun* this way;
 every other world carries it in the modifier. That is a rhyme, not a
 duplication.
 
-### 2 — The Stone Lattice *(symmetries, tight-binding, effective models)*
+### 2 — The Periodic Desert *(symmetries, tight-binding, effective models)*
 
 A desert in hard midday sun, with date palms standing in it on a strict lattice. The
 stone of this country wore down to sand long ago and its lattice stayed: a palm on every
@@ -460,9 +460,12 @@ circling it. The world is *the place that
 pushes something invisible away from itself*, told by a blank sheet and by
 where the glow is left standing in it.
 
-### 6 — The Broken Coast *(classical magnetism, magnons)*
+### 6 — The Restless Coast *(classical magnetism, magnons)*
 
-Night under a green aurora, on a shingle beach walked north along the shore.
+A deep blue night, on a shingle beach walked north along the shore. The sky is dark but
+for a pale light low over the water, with no moon and no aurora in it, and the crests
+of the swells glow. They are the light of this world. Asked by the owner on 2026-12-30:
+the aurora belongs to the ultraquantum worlds, and "no moon".
 The topic stands on either side of it. To the right, the sea: the ordered
 medium, with spin waves running through it as swells that roll in toward the
 beach. The two signs of the transverse spin are the two colours of real water: a
@@ -471,8 +474,7 @@ the other, with foam where a crest breaks and a wash that runs up the sand. To t
 left, the rock: an antiferromagnet, a field of boulders in two greys, one per
 sublattice, every rock the opposite shade of its four neighbours. Every so often that
 checkerboard slips by one rock along a seam, two like rocks meet, and the field
-is broken along a domain wall — an antiphase boundary, drawn as the crack the
-name is about.
+is broken along a domain wall — an antiphase boundary, drawn as a crack in the rock.
 
 Tide pools of the same sea lie in the beach near the water, and the same swells
 run through them. Right of the walkable ground there is only sea, whatever the
@@ -481,11 +483,11 @@ tile to the grid's edge, so the way back to the glacier is visible from the
 beach.
 
 This is the **false calm**, and it is anatomically correct: the *mood* relaxes
-after ice and storm — the aurora is genuinely beautiful, and so is the sea —
+after ice and storm — the glowing sea is genuinely beautiful —
 while the *lethality* does not: the water beside the beach is open sea at
 night, and the rock is broken along every wall. A false calm the player cannot
-retrospectively recognize as false is just a pretty world, so it has its tell: the
-aurora stutters.
+retrospectively recognize as false is just a pretty world, so it has its tell: now
+and then the glow of the crests falters for a second, and comes back (`sea.ts`'s `glowAt`).
 
 It is also the first night of the light arc (§1), and the warm sky that rises over
 its horizon on the way to the pass is the last sun, one world ahead.
@@ -555,14 +557,20 @@ stars"), and it keeps World 8's low mist distinct from World 9's occluding
 cloud. The dusk is what is left of the last sun, and it fails while the moments go
 out: the two losses are one.
 
-### 9 — The Defect Scars *(excitations and defects)*
+### 9 — The Defective Volcano *(excitations and defects)*
 
 Damage past and damage present, in the same frame: the walkable scorched clay
 reads as old scars, closed and healed-over, while everything beside it is lava,
 wounds still open and glowing, with currents in it and plates of crust drifting on
-top. Volcanoes stand on the horizon. A lattice defect *is* frozen-in damage that never
+top. A lattice defect *is* frozen-in damage that never
 heals, and the contrast between the two carries it — the route is the damage that
 stopped, the surround is the damage that did not.
+
+**The volcano is the defect the world is named after.** One great cone stands over the pass, to
+the right of the road, in sight from the entrance and growing during the whole walk, and
+it is still there beside the first half of World 10. A piece of its rim is missing, and through
+that vacancy most of the lava comes out. Small volcanoes stand round it on the horizon. It
+is `art/landmarks.ts`'s `GREAT`, one painting placed once.
 
 The plain carries two kinds of defect, which is what makes it a *sample* rather
 than a ruin. Patches of worlds 1–8's own looks are embedded along it — borrowed
@@ -592,7 +600,7 @@ toward the pass, so every step the player takes is fed forward; links discharge
 continuously; the last dozen rows before the pass are the output layer, and
 take the player's own colour. That is the training loop drawn as terrain, and
 what the network is computing is the player. A single impassable tile standing
-in the road (the Stone Lattice's palms, when the map takes that shape) is a
+in the road (the Periodic Desert's palms, when the map takes that shape) is a
 node punched through the floor. Nothing stands up: the network lies flat on the
 plane, its nodes foreshortened with the ground.
 
@@ -730,15 +738,14 @@ Every world owns a hue, and unassigned colours are where collisions breed.
 | 3 | dead teal and dead ochre (the two domains), against a bright sky |
 | 4 | storm indigo, the water darker than the ground |
 | 5 | pale ice-cyan, desaturated, over dark melt water |
-| 6 | dark shingle and cool grey rock under pure green aurora; the sea a clear dark blue with light blue crests |
+| 6 | dark shingle and cool grey rock under a deep blue night; the sea a clear dark blue with glowing light blue crests |
 | 7 | red and gold sandstone in low sun, the warmest light in the game |
 | 8 | violet and rose of the evening sky, twice, above and in the water; grass gone olive |
 | 9 | scorched red, molten orange |
 | 10 | silver-violet on near-black — the network's light on black ground, and the black of the horizon behind the pass |
 
 Pure violet belongs to World 10 by right, as the finale — which is why World 4 is
-indigo rather than storm-violet, World 6's aurora is pure green rather than
-green-violet, and World 8's dusk never stands without its rose. The ultraquantum worlds are the
+indigo rather than storm-violet, World 6's night is a pure blue, and World 8's dusk never stands without its rose. The ultraquantum worlds are the
 exception, since blue, violet and white are the theme of all ten (section 8).
 
 World 7 and World 9 are both warm, and what keeps them apart is value and source:
@@ -775,13 +782,13 @@ rises and through dips, the land beside it goes up into hills and down into holl
 the two passes the hills close in on it. Each world has its own landform, and it is the
 world's own kind of country: wooded hills round the Mean Fields, stepped scree in the
 Winding Borders, ice ranges past the melt water, rocks above the coast, the tops of the
-pillars in the canyon. The lane of the Stone Lattice lies on one broad slow slope, because a lattice
+pillars in the canyon. The lane of the Periodic Desert lies on one broad slow slope, because a lattice
 has to be seen as one, and dunes rise to both sides of it. Four rules hold the heights in check. The road is never hidden by a
 hill. What is liquid is level. The walkable ground is one flat colour whatever its slope.
 And the rules of the game know nothing of any height, since the grid is flat.
 
 **No outline follows the grid.** Shores, headlands and clearings wind the way they do in nature,
-in every world. The one thing laid out by a grid is the Stone Lattice's palms, whose
+in every world. The one thing laid out by a grid is the Periodic Desert's palms, whose
 regularity is its physics.
 
 **The guardian stands on a hill, and nobody goes past.** Asked by the owner on 2026-12-27:
@@ -832,8 +839,8 @@ ground: a few seracs in the heath, the first palms among the trees.
 **What is one thing for a whole world is seen from the world before.** A sea, a canyon, a network or a
 lake of lava does not come in tile by tile, so it lies there already, past the pass, while
 the player still stands in the world before it: swells run to the horizon behind the last ice of the
-Vortex Glacier, the canyon opens behind the Broken Coast, lava glows past the Screened Lakes, the
-network lies behind the Defect Scars. At the other end it goes out the same way, behind the player's
+Vortex Glacier, the canyon opens behind the Restless Coast, lava glows past the Screened Lakes, the
+network lies behind the Defective Volcano. At the other end it goes out the same way, behind the player's
 back. A world whose own ground only starts at its pass looks cut off, and fails "The worlds are
 joined".
 
@@ -847,8 +854,8 @@ horizon is what one later walks past. No world authors its neighbours' horizons,
 world has two pictures to keep in sync.
 
 **A distant self is that world's impassable surround at the size of a mountain**: wooded
-hills for the Mean Fields, dunes with palms at their foot for the Stone Lattice, ice peaks for the Vortex
-Glacier, buttes for the Entangled Canyon, burning ridges and volcanoes for the Defect Scars. A
+hills for the Mean Fields, dunes with palms at their foot for the Periodic Desert, ice peaks for the Vortex
+Glacier, buttes for the Entangled Canyon, burning ridges and the great volcano for the Defective Volcano. A
 generic hill profile in a different colour per world fails this rule: it is the theming
 *not* made visible at distance.
 
@@ -879,7 +886,7 @@ the entrance.
 **The two ends of the road.** Nothing lies before World 1, so its first rows are
 its own. The Devouring Mirror has no next world: its road leads into an open place with the
 Qumatuomi map in it (§4), and behind that the land breaks off in the dark. Its own
-distant self is the network, low and glowing, which is what the Defect Scars look toward.
+distant self is the network, low and glowing, which is what the Defective Volcano look toward.
 
 ### The adjacency rule
 
@@ -891,9 +898,9 @@ exists to catch the case where hue is *all* that shifts. Two worked examples:
   low plateaus giving way to low rises. The differentiator is the **sky** — the Storm
   Flats come with their storm, a dark deck and arc-flashes over the flat line. Distant lightning over flatness against racing cloud over
   flatness is unmistakable, and honest, because the storm is that world's identity.
-- **Vortex Glacier → Broken Coast** are both cold and dark. The shape separates them:
+- **Vortex Glacier → Restless Coast** are both cold and dark. The shape separates them:
   the ice peaks are sharp and random, and the coast is regular blocks over a dead-flat
-  sea, under an aurora.
+  sea.
 
 ### Haze inheritance
 
@@ -1354,7 +1361,7 @@ gate, and it is the pattern any new rival must follow.
 
 **World 9 keeps the shape with one difference, and World 10 breaks it.** World
 9's golem is a fallen resistor like the eight before it, but its type is rolled
-on every visit: the Defect Scars are patched together from every world behind
+on every visit: the Defective Volcano is patched together from every world behind
 them, so the material that held out longest there is a different compound each
 time, and its taunt, lore and beat are written to hold for any of them. World
 10's rival is the reveal, and it turns on the golems rather than replacing them:
@@ -1447,9 +1454,6 @@ Recorded so they are not rediscovered as surprises:
   lateral rather than an escalation. The descent into cold and silence reads as its
   own kind of worse, so this is tolerated rather
   than fixed.
-- **"The Stone Lattice" is the one name that names an object rather than a
-  place.** Kept because it preserves the tight-binding topic word. "The Stone
-  Rows" is the alternative if place-ness ever matters more than the topic.
 
 ## 8. The Ultraquantum edition
 
@@ -1469,10 +1473,36 @@ seen there only as the slip between its two greys (`TerrainView.whole`).
 - **One theme for all ten.** The land, the trees and the road take the colours blue, violet and white.
   The crystals and the guardians keep their own colours.
 - **The sky.** One white light stands in it with soft interference rings around it.
-- **The aurora is a theme of all ten.** It hangs over the horizon of every ultraquantum world and over the
-  title of the edition. Asked by the owner on 2026-12-29.
-- **The day runs backwards.** World 1 is a deep blue and violet night full of light, and World 10 is
-  almost white, like snow. The worlds between them go from one to the other.
+- **The aurora is a theme of all ten, and of these worlds only.** It hangs over the horizon of every
+  ultraquantum world and over the title of the edition, and no world of the original road has one. Asked
+  by the owner on 2026-12-29 and 2026-12-30.
+- **The day runs backwards.** World 1 is a deep blue and violet night in which the aurora, the crystals
+  and the white light are what one sees by. Every world is one clear step brighter than the one before, and
+  World 10 is fresh snow in the first light of a morning, with blue shadows and a road that is whiter
+  than the land. No world is so bright that the road, the crystals or the edge between road and land
+  get lost in it. Asked by the owner on 2026-12-30.
+- **Each has a name of its own** (`ultraquantum/worldNames.ts`), under the naming law of section 1, chosen by
+  the owner on 2026-12-30. The original name says what is being lost in a world, and this one says
+  the same physics where it holds. The guardians, the map and the notebook use the name of the road
+  that is walked (`data/edition.ts`'s `nameOnRoad`).
+
+| World | Original road | Ultraquantum edition |
+|---|---|---|
+| 1 | The Mean Fields | The Broken Fields |
+| 2 | The Periodic Desert | The Endless Desert |
+| 3 | The Winding Borders | The Relentless Borders |
+| 4 | The Storm Flats | The Silent Flats |
+| 5 | The Vortex Glacier | The Flowing Glacier |
+| 6 | The Restless Coast | The Ordered Coast |
+| 7 | The Entangled Canyon | The Connected Canyon |
+| 8 | The Screened Lakes | The Coherent Lakes |
+| 9 | The Defective Volcano | The Resonant Volcano |
+| 10 | The Devouring Mirror | The Inner Reflection |
+
+- **The storm of World 4 rests there.** No bolt strikes and nothing flashes on the horizon, and that is the
+  silence in its name.
+- **The volcano of World 9 is whole there.** Its rim is closed, and rings of light stand over the crater,
+  like the waves around an impurity.
 - **The colours drift.** The blue and the violet move slowly over the land, once around in about a
   minute, like light through moving clouds. The sky and the road stand still.
 - **The road stays calm**, with no pattern on it. In World 1 its two branches are blue and violet, for the

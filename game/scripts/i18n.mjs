@@ -47,6 +47,7 @@ const KIND_OF = {
   'data/guardianQuotes.ts': 'story',
   'data/greetings.ts': 'story',
   'data/materials.ts': 'names',
+  'ultraquantum/worldNames.ts': 'names',
 };
 // Nothing in these is read by a player.
 const SKIP = [/^i18n\//, /^audio\//, /^art\/(?!passBoard)/, /^world\//, /^scenes\/overworld\//, /^data\/integrity\.ts$/, /^data\/save\.ts$/, /^main\.ts$/, /^scenes\/panels\/cloudDescription\.ts$/, /^ultraquantum\/(landPaint|strip|scores)\.ts$/, /\.d\.ts$/];

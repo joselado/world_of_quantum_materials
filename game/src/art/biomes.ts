@@ -12,13 +12,13 @@ export type DecorationKind = 'flowers' | 'mosaic' | 'edgeFlow' | 'crystalGlints'
 // terrain/plan.ts's offPathKindOf resolves this to the TerrainKind whose
 // module under terrain/materials/ draws it, so each world's impassable surround
 // reads as its own substance: 'forest' the Mean Fields' summer canopy,
-// 'palms' the Stone Lattice's date palms, 'deadFloor' the Winding Borders'
+// 'palms' the Periodic Desert's date palms, 'deadFloor' the Winding Borders'
 // boulders on the gapped bulk, 'charged' the Storm Flats' flood with its
 // heath islands, 'ice' the Vortex Glacier's melt water and its vortex pits,
-// 'coast' the Broken Coast's checkered rock and its sea, 'canyon' the
+// 'coast' the Restless Coast's checkered rock and its sea, 'canyon' the
 // Entangled Canyon's depth with its pillars and arches, 'lakes' the Screened
-// Lakes' water, its islets and the moments burning in it, 'lava' the Defect
-// Scars' lava, 'consuming' the Devouring Mirror's reconfiguring facets, and
+// Lakes' water, its islets and the moments burning in it, 'lava' the Defective
+// Volcano's lava, 'consuming' the Devouring Mirror's reconfiguring facets, and
 // 'rock' bare ground with no accent at all, which no world carries, only the floor of
 // the last Lab (src/ultraquantum/labCountry.ts).
 //
@@ -54,8 +54,8 @@ export interface Biome {
   cloudDrift: number;
   decoration: DecorationKind;
   // How much of the walkable route carries that decoration. A scatter (the
-  // Mean Fields' flowers, the Defect Scars' cracks) wants a fraction; a floor
-  // *pattern* wants all of it, since the Stone Lattice's aisle is an actual
+  // Mean Fields' flowers, the Defective Volcano's cracks) wants a fraction; a floor
+  // *pattern* wants all of it, since the Periodic Desert's aisle is an actual
   // repeating wallpaper group and a wallpaper group with holes in it is not
   // one.
   decorationChance: number;
@@ -86,7 +86,7 @@ const MEAN_FIELDS: Biome = {
   wallTheme: 'forest',
 };
 
-// World 2, the Stone Lattice (symmetries, tight-binding, effective models):
+// World 2, the Periodic Desert (symmetries, tight-binding, effective models):
 // a desert of sandstone and sand in hard midday sun, where date palms stand on a
 // strict lattice. The contrast against the Mean Fields is a dense wood against
 // open sand, green against ochre, and trees strewn anywhere against trees in
@@ -209,8 +209,8 @@ const VORTEX_GLACIER: Biome = {
   wallTheme: 'ice',
 };
 
-// World 6, the Broken Coast (classical magnetism, magnons): night under a
-// green aurora, walked along a shingle beach with the topic's two halves
+// World 6, the Restless Coast (classical magnetism, magnons): a deep
+// blue night, walked along a shingle beach with the topic's two halves
 // standing either side of it. Seaward, open water carrying the spin wave as one
 // swell that travels onto the beach, dark blue in its troughs and light blue
 // on its crests (terrain/materials/sea.ts); landward, an antiferromagnet as
@@ -218,7 +218,8 @@ const VORTEX_GLACIER: Biome = {
 // (terrain/materials/coast.ts).
 //
 // The darkest point of the light arc before the sun comes back low once more
-// in World 7: everything visible here is lit by the aurora.
+// in World 7: everything visible here is lit by the crests of the sea,
+// which glow as they roll in, and by a pale light low over the water.
 //
 // The false calm, and anatomically so -- the mood relaxes after ice and
 // storm while the lethality does not: the sea beside the beach is open water
@@ -227,16 +228,16 @@ const BROKEN_COAST: Biome = {
   name: 'brokenCoast',
   skyTop: 0x050a14,
   skyBottom: 0x0d1622,
-  // Aurora green rather than rock grey: the aurora on the rock's tops is what
-  // a world away can see of it.
-  hillColor: 0x6a8f7c,
+  // The blue of the sea's light on the rock's tops, which is what a world away can
+  // see of it.
+  hillColor: 0x5f86a8,
   // Cool dark rock, which the checkerboard straddles; the sea's own dark blue
   // comes from the generator (world/generators/world6.ts's SEA_TINT).
   ground: 0x262c33,
-  path: 0x858a80,
-  fogTarget: 0x18241f,
-  light: 0xa4e2c2,
-  rim: { color: 0x62e8a2, from: 'above' },
+  path: 0x7c8791,
+  fogTarget: 0x132336,
+  light: 0xa9cfee,
+  rim: { color: 0x7fd2ff, from: 'above' },
   clouds: false,
   cloudDrift: 0,
   decoration: 'ripples',
@@ -307,7 +308,7 @@ const SCREENED_LAKES: Biome = {
   wallTheme: 'lakes',
 };
 
-// World 9, the Defect Scars (excitations and defects): damage past and damage
+// World 9, the Defective Volcano (excitations and defects): damage past and damage
 // present in the same frame. The walkable scorched clay reads as old scars,
 // closed and healed over, while everything one cannot walk on is lava, wounds
 // still open and glowing -- and a lattice defect is exactly that, frozen-in
@@ -341,7 +342,7 @@ const DEFECT_SCARS: Biome = {
 // description rather than a boast, so the world must visibly take something.
 //
 // Violet belongs here by right, as the finale, which is why the Storm Flats
-// are indigo and the Broken Coast's aurora is pure green.
+// are indigo and the Restless Coast is a pure dark blue.
 const DEVOURING_MIRROR: Biome = {
   name: 'devouringMirror',
   skyTop: 0x2a1a3a,

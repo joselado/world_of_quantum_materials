@@ -2,17 +2,16 @@ import { CHALK, dab, handLine, handPath, jitter, wash } from './brush';
 import type { G, PlatePainter, Rnd } from './brush';
 import { farRim, naturalArch, passShoulder, pillar } from './scenery';
 
-// The Broken Coast: night under a green aurora, a shingle beach between a sea
+// The Restless Coast: a deep blue night, a shingle beach between a sea
 // of swells and a field of checkered rock. The rock of this wall is nearly
 // black, so every line is chalk or one of the coast's own pigments: the cool
-// grey of its rock, the light and the dark blue of its sea, and the green of
-// its aurora. A swell carries the two signs of the spin on it, light blue where
+// grey of its rock, the light and the dark blue of its sea, and the pale
+// light over its water. A swell carries the two signs of the spin on it, light blue where
 // the spins lean one way and dark blue where they lean the other.
 const ROCK_GREY = 0x8a9098;
 const SEA_BLUE = 0x5b7fbf;
 const SEA_LIGHT = 0xa6d6ee;
 const SEA_DARK = 0x4a6fd6;
-const AURORA_GREEN = 0x5fb86a;
 
 interface Pt {
   x: number;
@@ -103,12 +102,12 @@ function shingle(g: G, rnd: Rnd, x1: number, x2: number, y: number) {
   for (let x = x1; x < x2; x += 5.5) dab(g, rnd, x + jitter(rnd, 1.8), y + jitter(rnd, 1.6), 0.9 + rnd() * 0.6, ROCK_GREY, 0.6);
 }
 
-// The aurora: one thin green band, the only light this coast has. It is a
+// The light of this coast: one thin pale band low over the water. It is a
 // band and not a glow.
-function aurora(g: G, rnd: Rnd, x1: number, x2: number, y: number) {
+function seaLight(g: G, rnd: Rnd, x1: number, x2: number, y: number) {
   const pts: Pt[] = [];
-  for (let x = x1; x <= x2; x += 6) pts.push({ x, y: y + 1.6 * Math.sin((x - x1) / 13) });
-  handPath(g, rnd, pts, 2.6, AURORA_GREEN, 0.75);
+  for (let x = x1; x <= x2; x += 6) pts.push({ x, y: y + 0.5 * Math.sin((x - x1) / 21) });
+  handPath(g, rnd, pts, 2.2, SEA_LIGHT, 0.7);
 }
 
 // A piece of iron: corner points, and its domains as lists of corners. Two
@@ -229,7 +228,7 @@ const DOWN = Math.PI / 2;
 const RIGHT = 0;
 const LEFT = Math.PI;
 
-// The Broken Coast's first chapter. On the left the sea, a ferromagnet: a
+// The Restless Coast's first chapter. On the left the sea, a ferromagnet: a
 // row of spins that all point up, the choice the sea made long ago, standing
 // on flat water. Under it the same row with one spin tipped and the tilt
 // running down the coast: each spin leans a little more than the last, then
@@ -240,7 +239,7 @@ const LEFT = Math.PI;
 // squares of two greys, every square pointing against its four neighbours,
 // an antiferromagnet. Half way across, the pattern slips by one square, two
 // like squares meet, and the rock is broken along that wall. Over all of it
-// the aurora.
+// the pale light.
 const paintSeaAndRock: PlatePainter = (g, r, rnd) => {
   const top = r.y;
   const bottom = r.y + r.h;
@@ -251,7 +250,7 @@ const paintSeaAndRock: PlatePainter = (g, r, rnd) => {
   const first = seaLeft + 9;
   const seaRight = first + (count - 1) * step + 9;
 
-  aurora(g, rnd, r.x + 8, r.x + r.w - 8, top + 4);
+  seaLight(g, rnd, r.x + 8, r.x + r.w - 8, top + 4);
 
   wash(
     g,

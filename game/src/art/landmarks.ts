@@ -26,7 +26,8 @@ interface Look {
   h: number;
   // How large the copies of it are drawn, as a share of that box.
   size: [number, number];
-  paint: (ctx: Ctx, w: number, h: number, rand: Rand, variant: number) => void;
+  // `whole` is a land without cracks, the one of the Ultraquantum edition.
+  paint: (ctx: Ctx, w: number, h: number, rand: Rand, variant: number, whole: boolean) => void;
 }
 
 const css = (c: number, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -102,6 +103,63 @@ function palm(ctx: Ctx, x: number, y: number, tall: number, rand: () => number) 
     ctx.moveTo(cx, cy);
     ctx.quadraticCurveTo(cx + side * len * 0.6, cy - len * (0.62 - 0.25 * Math.abs(side)), cx + side * len, cy + len * (0.75 * Math.abs(side) - 0.38));
     ctx.stroke();
+  }
+}
+
+// A cone with long concave flanks, streams of lava down the side that is seen, and its
+// smoke on the wind. A piece of the rim is missing, and through that vacancy most of the
+// lava comes out. In a whole land the rim is closed, and rings of light stand over the
+// crater like the waves around an impurity.
+const GREAT_VOLCANO = 4;
+function greatVolcano(ctx: Ctx, w: number, h: number, rand: Rand, whole: boolean) {
+  const [x, top, lip] = [w / 2, 5, 2.6];
+  const [tall, half] = [h - top, w * 0.49];
+  const out = (t: number) => lip + (half - lip) * (0.35 * t + 0.65 * t ** 2.1);
+  if (whole) {
+    for (let i = 5; i > 0; i--) {
+      ctx.strokeStyle = css(0xffc890, 0.75 - 0.12 * i);
+      ctx.lineWidth = 0.3;
+      ctx.beginPath();
+      ctx.ellipse(x, top - 0.1, 1.5 * i + 0.7, 0.88 * i, 0, Math.PI, 2 * Math.PI);
+      ctx.stroke();
+    }
+  } else {
+    for (let i = 0; i < 26; i++) glow(ctx, x + 0.8 + 0.62 * i + 0.8 * rand(), top - 0.13 * i - 0.5 * rand(), 1.1 + 0.09 * i, i < 5 ? 0x8a3a20 : 0x3a1c18, 0.5 - 0.017 * i);
+  }
+  glow(ctx, x, top, 4.4, 0xff8a3a, 0.7);
+  const flank = (s: number) => Array.from({ length: 41 }, (_, i): [number, number] => [x + s * out(i / 40), top + (tall * i) / 40 + (i && i < 40 ? 0.3 * (rand() - 0.5) : 0)]);
+  const [left, right] = [flank(-1), flank(1)];
+  shape(ctx, [[x, top + 0.4], ...right, [x, h]], fall(ctx, top, h, 0x3c1712, 0x24100e));
+  shape(ctx, [[x, top + 0.4], ...left, [x, h]], fall(ctx, top, h, 0x64301f, 0x34140f));
+  // The gullies of the cone, dark on both sides.
+  for (let i = 0; i < 34; i++) {
+    const lean = 2 * rand() - 1;
+    const [a, b] = [0.05 + 0.3 * rand(), 0.45 + 0.5 * rand()];
+    ctx.strokeStyle = css(lean < 0 ? 0x9a5030 : 0x160807, 0.22);
+    ctx.lineWidth = 0.18;
+    ctx.beginPath();
+    ctx.moveTo(x + lean * out(a), top + tall * a);
+    ctx.lineTo(x + lean * out(b) * 1.04, top + tall * b);
+    ctx.stroke();
+  }
+  // The crater, and the gap in its rim.
+  shape(ctx, [[x - lip, top], [x + lip, top], [x + lip * 0.5, top + 0.7], [x - lip * 0.5, top + 0.7]], css(0xffc060));
+  if (!whole) shape(ctx, [[x + 0.1, top - 0.1], [x + 1.7, top - 0.1], [x + 1.35, top + 1.9], [x + 0.75, top + 2.3]], fall(ctx, top, top + 2.3, 0xffe6a0, 0xffa040));
+  ctx.lineCap = 'round';
+  const streams: [number, number, number][] = whole ? [[-0.6, 0.26, 1], [-0.2, 0.34, 0.9], [0.25, 0.34, 1], [0.62, 0.26, 0.85]] : [[0.36, 0.62, 1], [0.6, 0.3, 0.8], [-0.35, 0.26, 0.7], [-0.68, 0.2, 0.45]];
+  for (const [lean, wide, long] of streams) {
+    const seed = 6 * rand();
+    const at = (t: number): [number, number] => [x + lean * out(t) * 0.9 + 0.8 * Math.sin(t * 9 + seed) * t, top + 0.2 + tall * t];
+    for (const [k, c] of [[3.4, css(0xff6a20, 0.22)], [1, fall(ctx, top, h, 0xffe29a, 0xd8431a)]] as const) {
+      ctx.strokeStyle = c;
+      for (let i = 0; i < 30 * long; i++) {
+        ctx.lineWidth = wide * k * (0.7 + i / 30);
+        ctx.beginPath();
+        ctx.moveTo(...at(i / 30));
+        ctx.lineTo(...at((i + 1) / 30));
+        ctx.stroke();
+      }
+    }
   }
 }
 
@@ -274,7 +332,7 @@ const LOOKS: Record<WallTheme, Look | null> = {
     },
   },
   // Basalt standing in prisms, pale and dark by turns like the checkerboard of
-  // this shore, with the aurora on their tops.
+  // this shore, with the light of the sea on their tops.
   coast: {
     w: 20,
     h: 8,
@@ -294,7 +352,7 @@ const LOOKS: Record<WallTheme, Look | null> = {
           ctx.fillRect(i * cell, y, cell + 0.03, tall);
           ctx.fillStyle = css(0xffffff, 0.07);
           ctx.fillRect(i * cell, y, cell * 0.3, tall);
-          ctx.fillStyle = css(0x62e8a2, 0.55);
+          ctx.fillStyle = css(0x7fd2ff, 0.5);
           ctx.fillRect(i * cell, y, cell + 0.03, 0.1);
         }
       }
@@ -408,12 +466,14 @@ const LOOKS: Record<WallTheme, Look | null> = {
       }
     },
   },
-  // A burning ridge, and for the last two variants a volcano.
+  // A burning ridge, for the next two variants a volcano, and for the last one the great
+  // volcano that the world is named after.
   lava: {
     w: 40,
     h: 16,
     size: [0.7, 1.05],
-    paint(ctx, w, h, rand, variant) {
+    paint(ctx, w, h, rand, variant, whole) {
+      if (variant === GREAT_VOLCANO) return greatVolcano(ctx, w, h, rand, whole);
       if (variant < 2) {
         const pts: [number, number][] = [];
         for (let x = 0; x < w; x += 0.5 + 1.3 * rand()) pts.push([x, h - 6.5 * Math.sin((Math.PI * x) / w) ** 0.8 * (0.35 + 0.65 * rand())]);
@@ -510,12 +570,12 @@ export function landmarkBox(theme: WallTheme): { w: number; h: number } | null {
 
 // Paints one variant into a canvas of the box's size times LANDMARK_PX, its
 // foot on the lower edge.
-export function paintLandmark(ctx: Ctx, theme: WallTheme, variant: number) {
+export function paintLandmark(ctx: Ctx, theme: WallTheme, variant: number, whole = false) {
   const look = LOOKS[theme];
   if (!look) return;
   ctx.save();
   ctx.scale(LANDMARK_PX, LANDMARK_PX);
-  look.paint(ctx, look.w, look.h, seededRandom(hashSeed(`landmark-${theme}-${variant}`)), variant);
+  look.paint(ctx, look.w, look.h, seededRandom(hashSeed(`landmark-${theme}-${variant}`)), variant, whole);
   ctx.restore();
 }
 
@@ -525,12 +585,19 @@ export interface Landmark {
   rows: number;
   variant: number;
   size: number;
+  // It stands past the end of its world, and the next one shows it too.
+  beyond?: boolean;
 }
 
 // The country beside the road. Nothing stands nearer to it than OPEN tiles on
 // either side, so a landmark leaves the frame by its side before the walk
 // reaches the row it stands on.
 const OPEN = 46;
+
+// The great volcano, to the right of the road and so many rows past the end of its world. It is
+// in sight from the entrance on and grows during the whole walk, and it leaves the frame by
+// its side in the first half of the next world.
+const GREAT: Landmark = { lane: 88, rows: 80, variant: GREAT_VOLCANO, size: 2.4 };
 
 // Where the landmarks of a world stand, farthest first, over a road of `rows`
 // rows and `cols` tiles wide. The first ones stand `FIRST` rows past the
@@ -558,5 +625,6 @@ export function landmarksOf(world: number, theme: WallTheme, cols: number, rows:
       });
     }
   }
+  if (theme === 'lava') out.push({ ...GREAT, rows: rows + GREAT.rows, beyond: true });
   return out.sort((a, b) => b.rows - a.rows);
 }

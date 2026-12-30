@@ -9,7 +9,7 @@ import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale } from '../../ui/text';
 import { notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX } from '../../ui/theme';
-import { WORLD_RIVALS, worldName } from '../../data/materials';
+import { WORLD_RIVALS } from '../../data/materials';
 import { getEpoch, getEpochUnlocked, allRivalsFallen, canBeginNextEpoch, beginNextEpoch, keepClearedEpoch } from '../../data/epochs';
 import {
   MAX_EPOCH,
@@ -21,7 +21,7 @@ import {
 } from '../../data/balance';
 import type { Epoch } from '../../data/balance';
 import type { CountryLook } from '../../art/qumatuomiPaint';
-import { edition, onQuantumRoad } from '../../data/edition';
+import { edition, nameOnRoad, onQuantumRoad } from '../../data/edition';
 import { persistFromRegistry } from '../../data/save';
 import {
   LIST_DETAIL_PANEL_W,
@@ -179,7 +179,7 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
     width: columns.leftColW,
     items,
     idFor: (w) => String(w),
-    labelFor: (w) => (w === EPOCH_ROW ? say('Epoch {n} of {of}', { n: quantum ? quantumEpoch : epoch, of: MAX_EPOCH }) : discoveredWorlds.has(w) ? worldName(w) : '???'),
+    labelFor: (w) => (w === EPOCH_ROW ? say('Epoch {n} of {of}', { n: quantum ? quantumEpoch : epoch, of: MAX_EPOCH }) : discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),
     // A world whose rival stands is dimmed: there is nothing here to do to it.
     colorFor: (w) => (w === EPOCH_ROW ? GOLD_ACCENT_HEX : discoveredWorlds.has(w) && defeated[w] ? '#cfd8ff' : '#6a7396'),
     selectedId: String(preview),
@@ -249,10 +249,10 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
     const status = !discovered
       ? 'Mist covers this land. You have not walked it yet.'
       : !fallen
-      ? say('It stands in the pass of {world}, unbeaten. There is nothing to reset.', { world: worldName(preview) })
+      ? say('It stands in the pass of {world}, unbeaten. There is nothing to reset.', { world: nameOnRoad(preview, quantum) })
       : preview === scene.world
       ? 'Fallen. Reset it and it stands in the pass again. The way to this map is shut until you beat it once more.'
-      : say('Fallen. Reset it and it stands in the pass of {world} again. The way on is shut until you beat it once more.', { world: worldName(preview) });
+      : say('Fallen. Reset it and it stands in the pass of {world} again. The way on is shut until you beat it once more.', { world: nameOnRoad(preview, quantum) });
 
     const rightY = renderStatusAndConfirm({
       scene,
@@ -294,7 +294,7 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
       };
       return begun
         ? show(say('Quantum epoch {n} is open. You find it as you left it.', { n }), { label: say('Go to quantum epoch {n}', { n }), onClick })
-        : show(say('The last golem of this quantum epoch has fallen. The next one starts again from {world}, with every golem in its pass.', { world: worldName(1) }), { label: say('Begin quantum epoch {n}', { n }), onClick });
+        : show(say('The last golem of this quantum epoch has fallen. The next one starts again from {world}, with every golem in its pass.', { world: nameOnRoad(1, quantum) }), { label: say('Begin quantum epoch {n}', { n }), onClick });
     }
 
     const fallenCount = BUILT_WORLDS.filter((w) => defeated[w]).length;
@@ -313,7 +313,7 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
         : cleared
         ? say('All ten have fallen. Epoch {n} starts again from {world}, every pass shut. {summary}', {
             n: next,
-            world: worldName(1),
+            world: nameOnRoad(1, quantum),
             summary: epochSummary(next, superposition),
           })
         : `${fallenLine} ${say('All ten open Epoch {n}. {summary}', { n: next, summary: epochSummary(next, superposition) })}`;

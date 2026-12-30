@@ -12,7 +12,7 @@ import type { OffPathKind, TerrainPlan, TerrainTile, TerrainView } from './types
 // and the ground one arrives on are one ground.
 //
 // What is one thing for a whole world comes over the pass as well: its hills
-// (relief.ts), its liquid (materials/pools.ts), the sea of the Broken Coast, the
+// (relief.ts), its liquid (materials/pools.ts), the sea of the Restless Coast, the
 // open depth of the Entangled Canyon, and the network of the Devouring Mirror.
 const BORDER_ROWS = 7;
 
@@ -76,7 +76,7 @@ export function rowAt(plan: TerrainPlan, gy: number): TerrainTile[] {
   return plan.tiles[Math.min(plan.tiles.length - 1, Math.max(plan.farEdgeRow, gy))];
 }
 
-// The sea of the Broken Coast is there before one has come to it. Over the last
+// The sea of the Restless Coast is there before one has come to it. Over the last
 // rows of the world before, the water on its side of the road turns into it, all
 // of it by the pass, and it is the sea of the whole coast from the first row on.
 // In the coast's own world it ends a little past its pass, where the land of the

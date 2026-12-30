@@ -1476,6 +1476,14 @@ const FAULTS = [
     seenBy: '^input: World 10',
   },
   {
+    name: 'the worlds of the ultraquantum road keep the names of the original one',
+    because: /name of World 1/,
+    file: 'src/data/edition.ts',
+    find: 'quantum && code ? code.ultraworldName(world) : worldName(world)',
+    put: 'worldName(world)',
+    seenBy: '^edition: the tabs of Bloch',
+  },
+  {
     name: 'the golem of World 9 changes behind the portal',
     because: /golem of World 9/,
     file: 'src/scenes/OverworldScene.ts',

@@ -246,7 +246,7 @@ export function reeds(g: G, rnd: Rnd, x: number, base: number, count = 3) {
   }
 }
 
-// --- The Defect Scars: a sea of lava, cooled rock in it, volcanoes ---------
+// --- The Defective Volcano: a sea of lava, cooled rock in it, volcanoes ---------
 
 export const SCORCH_RED = 0x8a2c20;
 export const MOLTEN_ORANGE = 0xe07a2c;
@@ -318,7 +318,7 @@ export function cooledPlain(g: G, rnd: Rnd, outline: P[], lip: P[]) {
   handPath(g, rnd, lip, 1.5, MOLTEN_ORANGE, 0.85);
 }
 
-// The Stone Lattice's palm: a bent stroke of trunk with rings, and seven fronds that
+// The Periodic Desert's palm: a bent stroke of trunk with rings, and seven fronds that
 // arch out and hang, each a stroke with short leaflets under it. Its foot is at
 // `x`, and `tall` is the height to the crown.
 export const PALM_GREEN = 0x6f8a45;

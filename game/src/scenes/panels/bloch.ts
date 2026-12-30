@@ -12,13 +12,13 @@ import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale, fontPx, measureOnly } from '../../ui/text';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
-import { worldName, BLOCH_DESTINATION_COST } from '../../data/materials';
+import { BLOCH_DESTINATION_COST } from '../../data/materials';
 import { worldFlavorFor } from '../../data/worldFlavor';
 import { guardianQuoteFor } from '../../data/guardianQuotes';
 import { isHandheldDevice, storyLength } from '../../data/settings';
 import { persistFromRegistry } from '../../data/save';
 import { getEpoch, getEpochUnlocked, epochProgressOf, switchEpoch } from '../../data/epochs';
-import { edition, onQuantumRoad } from '../../data/edition';
+import { edition, nameOnRoad, onQuantumRoad } from '../../data/edition';
 import type { Epoch } from '../../data/balance';
 import {
   LIST_DETAIL_PANEL_W,
@@ -238,7 +238,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
     width: columns.leftColW,
     items,
     idFor: (w) => String(w),
-    labelFor: (w) => (discoveredWorlds.has(w) ? worldName(w) : '???'),
+    labelFor: (w) => (discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),
     colorFor: (w) => (discoveredWorlds.has(w) ? '#cfd8ff' : '#6a7396'),
     selectedId: String(preview),
     page: scene.blochPage,
@@ -319,7 +319,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
 
     const isCurrent = isStandingIn(preview);
     const discovered = discoveredWorlds.has(preview);
-    const name = worldName(preview);
+    const name = nameOnRoad(preview, quantum);
 
     // The previewed destination's own physics blurb -- masked to a short
     // fixed line for an undiscovered world (the table row already reads

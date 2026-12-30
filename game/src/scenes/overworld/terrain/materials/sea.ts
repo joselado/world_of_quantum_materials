@@ -10,10 +10,11 @@ import { seaShare } from '../border';
 import { groundFog } from '../color';
 import type { TerrainPlan, TerrainView } from '../types';
 
-// The swells of the Broken Coast's sea: one travelling wave for all of the
+// The swells of the Restless Coast's sea: one travelling wave for all of the
 // water, rolling in on the beach. A swell has the shape of a real one, a steep
 // front turned to the shore and a long back, light at the crest and dark in the
-// trough, with foam where the crest breaks. It breaks more the nearer it comes,
+// trough, with foam where the crest breaks. The crests glow, and they are the light of
+// this coast at night. It breaks more the nearer it comes,
 // and runs out over the last tile, where the wash on the sand takes over.
 
 // The wavelength in tiles, and how long one takes to pass.
@@ -22,9 +23,15 @@ const PERIOD_MS = 4400;
 // How much of a wavelength is the steep front.
 const FRONT = 0.2;
 
-const LIGHT = 0x6fc0ee;
+const LIGHT = 0x84d8ff;
 const DARK = 0x082046;
 const FOAM = 0xe6f6fc;
+
+// The glow falters now and then, for about a second, and comes back: the one sign that
+// the calm of this coast is a false one. In a whole land it is steady.
+const FALTERS_MS = 13000;
+const FALTER = 0.72;
+const glowAt = (now: number) => 1 - FALTER * Math.max(0, 1 - Math.abs(((now % FALTERS_MS) - FALTERS_MS / 2) / 700));
 
 function hash(a: number, b: number): number {
   const s = Math.sin(a * 63.7 + b * 211.9) * 43758.5453;
@@ -135,6 +142,7 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
   const shore = shoreOf(plan);
   const air = skylineAir(view);
   const roll = now / PERIOD_MS;
+  const crestLight = blend(DARK, LIGHT, view.whole ? 1 : glowAt(now));
   // The rows sampled along a crest: close together near by, where one is long
   // on screen.
   const rows: { y: number; ahead: number; from: number | null; light: number; dark: number; foam: number; fade: number; clip: number }[] = [];
@@ -145,7 +153,7 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
       y,
       ahead,
       from: seaFrom(shore, y),
-      light: blend(LIGHT, air, fog * 0.7),
+      light: blend(crestLight, air, fog * 0.7),
       dark: blend(DARK, air, fog * 0.7),
       foam: blend(FOAM, air, fog * 0.6),
       fade: strengthAt(plan, y) * Math.min(1, (SWELLS_TO - ahead) / 4),

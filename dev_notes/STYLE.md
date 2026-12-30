@@ -630,7 +630,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   from the grid it is about to draw. Each of the 10 worlds has its own map *shape*
   (`world/mapgen.ts` dispatching to
   `world/generators/world1.ts` .. `world10.ts`, see CODEMAP.md), with one motif that is its physics and outlines that wind like natural
-  ones in every world. In the Stone Lattice only the palms are periodic. Every shape still
+  ones in every world. In the Periodic Desert only the palms are periodic. Every shape still
   obeys the same two rules regardless: no walkable segment is ever narrower than 2 tiles (so
   a wild-encounter tile spawned on the path can never fully block it), and the world's
   guardian tile (`mid`) is a forced, verified articulation point -- every route from the
@@ -703,7 +703,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     density throughout: what recedes is how much shape each far crown is given, never how many
     trees there are. Most trees are the wood's plain green and some a lighter or a bluer one,
     each crown is lit on the sun's side, and bushes in flower fill some of the gaps.
-  - **'palms'** (the Stone Lattice, world 2): date palms (`art/palms.ts`), each with a ringed trunk that
+  - **'palms'** (the Periodic Desert, world 2): date palms (`art/palms.ts`), each with a ringed trunk that
     bends a little, a crown of nine fronds that arch out and hang and three young ones over them, and a
     short star of shade toward the camera. Far palms have fewer pieces and no shade (`LEVELS`), since
     a grove is some hundreds of them in view. The sun stands ahead and to the right, so the right of
@@ -759,11 +759,11 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     stands still in the world, and the streamlines are the only lines in the bowl. The field is expelled everywhere else in
     this world, so the pits are the only place it can be, and the glow is that field made
     visible where the physics puts it.
-  - **'coast'** (the Broken Coast, world 6): one material drawing two surrounds, told apart by
+  - **'coast'** (the Restless Coast, world 6): one material drawing two surrounds, told apart by
     the tile's region tint (`world/generators/world6.ts` tints every tile seaward of the beach
     and none of the rock). The rock is a boulder per tile -- the tile's own outline pulled in
     toward its centre by a different amount at every corner, lifted by its own height with
-    dark front faces dropped to the ground and one facet catching the aurora -- in two greys
+    dark front faces dropped to the ground and one facet catching the light -- in two greys
     by sublattice, so the field is a checkerboard made of stone; where the checkerboard slips
     by one rock a wide crack with a lit lip runs along the tile edge, the domain wall. The sea
     is one body of water with one wave travelling through it toward the beach
@@ -789,7 +789,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     generator marks the middle of each pool the shelf parts around as a feature core, so a moment
     is always burning inside a split. An occasional pool wavers with the player's own crystal
     colour, in a few soft shapes that never settle into a likeness.
-  - **'lava'** (the Defect Scars, world 9): everything beside the road is molten. The melt is
+  - **'lava'** (the Defective Volcano, world 9): everything beside the road is molten. The melt is
     dark red with brighter currents winding through it, and plates of cooled crust drift on it
     near the player, all of it one surface without a tile in it (`terrain/materials/pools.ts`).
     Crags of basalt stand in it with a glow round the foot, and nothing floats in it but its own crust. The value stays under that of the walkable clay
@@ -997,7 +997,7 @@ push names away from proper nouns, which cannot be drawn, and toward phenomena, 
 vocabulary stays short and plain: the rule polices obscurity, not intensity.
 
 **The light rule.** The sequence is one long day dying, and the day is coherence -- morning,
-midday, afternoon, storm, overcast twilight, night under an aurora, **the last sun**, dusk,
+midday, afternoon, storm, overcast twilight, a night lit by the sea, **the last sun**, dusk,
 firelight, the network's glow. World 7's sun hangs low and is the last one: World 8 is the dusk
 after it, and **from World 9 on every light is emitted by the world itself**, never received from
 above, starlight excepted. World 6 is the first night. This costs nothing but palette
@@ -1032,21 +1032,21 @@ rather than free style choices:
 | World | Biome | Sky/ceiling | Off-path ground | Path | Decoration | Clouds | Wall theme |
 |---|---|---|---|---|---|---|---|
 | 1 | The Mean Fields | pale morning blue (`0x8fd0ff`→`0xe8f6ff`) | dark canopy `0x16341c` | pale wheat `0xd9d295` | flowers | yes | **forest** |
-| 2 | The Stone Lattice | hard midday blue (`0x5aa6e0`→`0xd6e6f0`) | ochre sand `0x9c6a3e` | pale sand `0xdcc9a8` | mosaic (every tile) | no | **palms** |
+| 2 | The Periodic Desert | hard midday blue (`0x5aa6e0`→`0xd6e6f0`) | ochre sand `0x9c6a3e` | pale sand `0xdcc9a8` | mosaic (every tile) | no | **palms** |
 | 3 | The Winding Borders | bright afternoon (`0x4f9fd8`→`0xcfe6f2`) | dim slate `0x394349` under dead teal/ochre domain tints | lit ledge `0xdfe6e2` | edge flow (every tile) | yes, drifting | **deadFloor** |
 | 4 | The Storm Flats | storm (`0x151a3a`→`0x3a4270`) | flood water `0x22305c` under heath islands | bare wet ground `0x8488a4` | orbit rings | no | **charged** |
 | 5 | The Vortex Glacier | overcast twilight (`0x3c4a56`→`0x6e808c`) | melt water `0x26485a` | swept ice `0xa8c8d4` | flow lines (every tile) | no | **ice** |
-| 6 | The Broken Coast | night (`0x050a14`→`0x0d1622`) under a green aurora | cool dark rock `0x262c33`, sea tiles tinted toward `0x0e3263` | shingle `0x858a80` | ripples | no | **coast** |
+| 6 | The Restless Coast | deep blue night (`0x050a14`→`0x0d1622`) | cool dark rock `0x262c33`, sea tiles tinted toward `0x0e3263`, glowing crests | shingle `0x7c8791` | ripples | no | **coast** |
 | 7 | The Entangled Canyon | the last sun (`0x4f6f94`→`0xf4cf94`) | red rock in shade `0x4b3029`, open to the depth | pale sandstone `0xf0d9a6` | lanes and rungs (every tile) | no | **canyon** |
 | 8 | The Screened Lakes | dusk, violet to rose (`0x232b56`→`0xe39a94`) | water `0x2b3260` | dry grass `0x84906a` | mist motes | no | **lakes** |
-| 9 | The Defect Scars | scorched red-black (`0x1a0808`→`0x3a1414`) | lava `0xa8300f` | scorched clay `0x6e4c40` | cracks | no | **lava** |
+| 9 | The Defective Volcano | scorched red-black (`0x1a0808`→`0x3a1414`) | lava `0xa8300f` | scorched clay `0x6e4c40` | cracks | no | **lava** |
 | 10 | The Devouring Mirror | silver-violet (`0x2a1a3a`→`0x6a4a8a`) | near-black `0x0a0612` under the network | dissolving silver `0xd8c8ee` | dissolve (every tile) | no | **consuming** |
 
 Every world owns a hue, because unassigned colours are where collisions breed. Pure violet belongs
 to the Devouring Mirror by right, as the finale, which is why the Storm Flats are indigo
-rather than storm-violet, the Broken Coast's aurora is pure green rather than green-violet, and the
+rather than storm-violet, the Restless Coast's night is a pure blue, and the
 Screened Lakes' violet never stands without its rose. The coast's sea is blue in two values, light
-crests and dark troughs, clearer than World 4's indigo. The Entangled Canyon and the Defect Scars
+crests and dark troughs, clearer than World 4's indigo. The Entangled Canyon and the Defective Volcano
 are both warm, and value keeps them apart: sunlit pale rock under a bright sky against fire in the
 dark.
 
@@ -1089,17 +1089,18 @@ The sky is behind everything. The land, the landmarks and the banks of mist stan
 before what is farther away than itself, so a near hill hides the foot of a mountain.
 
 - **The sky** runs from the world's own zenith to a foot colour on the skyline, with what lights
-  it: a sun with its glow, clouds lit from the sun's side, a storm deck, an overcast, an aurora,
-  an afterglow. Worlds 1 to 3 have a high sun, the Vortex Glacier a pale disc behind the overcast, the
+  it: a sun with its glow, clouds lit from the sun's side, a storm deck, an overcast, a pale
+  light over the sea, an afterglow. The aurora belongs to the ultraquantum worlds. Worlds 1 to 3 have a high sun, the Vortex Glacier a pale disc behind the overcast, the
   Entangled Canyon the last one, low and gold. No other world has a sun.
   It is a painting, made once into a texture when the world is entered (`art/skyPainting.ts`),
   so it can be soft and detailed and costs one image a frame.
 - **The landmarks** (`art/landmarks.ts`, placed by `farLand.ts`'s `addHorizon`) are the world's
   surround at the size of a mountain: wooded hills, dunes with palms at their foot, broken shelves of rock, bare rises
-  with dead trees, ice peaks, basalt prisms with the aurora on their tops, buttes, low
+  with dead trees, ice peaks, basalt prisms with the light of the sea on their tops, buttes, low
   hills with spruce on their backs, burning ridges and volcanoes, the network grown up into the
   air. Each is a painting of one object standing on its foot, and there are four variants of
-  each. They stand beside the road at places counted from their world's entrance, in this
+  each. The great volcano of World 9 is a fifth one of its own, placed once past the end of the world
+  (`GREAT`), and it is the only landmark that the next world shows too. They stand beside the road at places counted from their world's entrance, in this
   world and past its pass in the next, and are drawn where the camera's projection puts them,
   with their foot on the land at that place. The lowest part of the painting goes over into the
   land, so no foot is a line. The colour of the air is mixed into each, more of it the farther off
@@ -1128,7 +1129,7 @@ never in hue alone.** The air already guarantees that hue shifts; this catches t
 is *all* that shifts, and it is checked in the middle third of each world, where both stand in one
 frame. Two pairs are requirements rather than suggestions. **Winding Borders to Storm Flats** are
 both low, so the difference is the sky: a dark deck with arc-flashes against
-stepped plateaus under racing cloud. **Vortex Glacier to Broken Coast** are both cold and dark, so
+stepped plateaus under racing cloud. **Vortex Glacier to Restless Coast** are both cold and dark, so
 the shape separates them: sharp random ice peaks against regular blocks over dead-flat sea.
 
 Three rules govern a landmark:
@@ -1141,9 +1142,8 @@ Three rules govern a landmark:
   pass, whose outline has to be the strongest thing in the upper half of the frame.
 
 An animated extra may stand on the skyline where a painting cannot say it (`art/horizons.ts`): the
-next world's (`DISTANT_SKIES`, near the pass: the Storm Flats' arc-flashes) and the one of the
-world the player *stands in* (`OVERHEAD_SKIES`: the Broken Coast's aurora). The Storm Flats' own
-storm is in neither table, because it is an event that lands, drawn with the terrain it strikes.
+next world's (`DISTANT_SKIES`, near the pass: the Storm Flats' arc-flashes). The Storm Flats' own
+storm is not in that table, because it is an event that lands, drawn with the terrain it strikes.
 
 ## Qumatuomi map (`art/qumatuomiMap.ts`, `art/qumatuomiPaint.ts`, `art/finland.ts`)
 
@@ -1165,7 +1165,7 @@ Gulf of Bothnia, the eastern bulge, the jagged south coast, the archipelago and 
   islands; ice with melt leads and a triangular lattice of vortices; checkered rock, shingle and
   sea; banded rock stepping down into the canyon; evening lakes between grass and spruce; crust
   on lava and scorched clay; the pale floor and the network. A large lake has the water of the
-  world it lies in, which in the Defect Scars is lava. One low relief, lit from the upper left,
+  world it lies in, which in the Defective Volcano is lava. One low relief, lit from the upper left,
   runs under all of it.
 - **Two areas go over into each other** over about `BORDER` native px. The distances to the
   worlds are bent by noise at three sizes (`worldsAt`), so no border is straight, and the
@@ -1412,9 +1412,9 @@ station motifs are deliberately not tunnels with a visible far end.
 - **The world lights one edge of a crystal** (`makeCrystal`'s `opts.rim`), in the overworld and in
   battle, in the colour of the world where it stands and
   from the side its light comes from (`Biome.rim`). Through World 8 that is the sky and the upper
-  right edge: pale blue on the Mean Fields, green under the Broken Coast's aurora, gold in the
+  right edge: pale blue on the Mean Fields, light blue on the Restless Coast, gold in the
   Entangled Canyon, rose over the Screened Lakes. From World 9 on it is the ground and the lower
-  right edge: orange on the Defect Scars (WORLDS.md's light rule).
+  right edge: orange on the Defective Volcano (WORLDS.md's light rule).
   It is light on the body and never a second outline: it lies inside the dark
   outline, only on the sides that face the light, 3.5% of the crystal's size wide with a
   soft fall-off, and the rest of every facet keeps the type's own colour. It comes from the side
@@ -3940,6 +3940,11 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 
 ### The light of the worlds
 
+- **Every world is one step brighter than the one before**, in the land, the road and the sky alike. In
+  lightness (0 black, 100 white) the road goes from about 45 in World 1 to 99 in World 10, and the brightest
+  of the land from 50 to 95 in World 9. In World 10 the land stays at 86, so that the road
+  is whiter than it. The dark tones are violet and blue and never a warm grey. The white light stands
+  clear of the great volcano in Worlds 9 and 10 (`SkyTones.sunX`).
 - The colours of an ultraquantum world are ramps of five colours, read by the brightness of what is drawn
   (`look.ts`). Crystals, guardians, golems and qumatessence keep their own colours.
 - An ultraquantum world is recognized by its own land: the palms, the glacier, the canyon, the lava as

@@ -155,7 +155,7 @@ has a fixed type. Every other rival is named for a real compound's
 from those grains, each one a crystal of that compound, and a dark aura holds
 them together.
 
-World 9's rival is a golem like the others, but the Defect Scars are patched
+World 9's rival is a golem like the others, but the Defective Volcano is patched
 together from every world before them, so which compound it is, and with it its
 type, is rolled at random every time you reach World 9, and stays fixed only
 for that visit. It fights with that compound's own signature quasiparticle,

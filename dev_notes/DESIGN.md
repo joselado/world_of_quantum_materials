@@ -88,14 +88,14 @@ label carries the epoch on a second line
 |---|---|---|---|
 | 0 (Hub) | — | "The Lab" — guardian's house, Qumatex | — |
 | 1 | Second quantization, mean-field, SSB | **The Mean Fields** | Free fermion, itinerant/local-moment magnets, ferroelectrics, a charge density wave, a superconductor, trivial ionic band insulators |
-| 2 | Symmetries, tight-binding, effective models | **The Stone Lattice** | Metals, semiconductors and band insulators |
+| 2 | Symmetries, tight-binding, effective models | **The Periodic Desert** | Metals, semiconductors and band insulators |
 | 3 | Topological band theory | **The Winding Borders** | Quantum spin Hall insulators, bulk and monolayer alike |
 | 4 | Integer and fractional quantum Hall effect | **The Storm Flats** | Landau-level materials, an intrinsic zero-field Chern insulator |
 | 5 | Superconductivity, Nambu, Majorana | **The Vortex Glacier** | s-wave SC, triplet SC |
-| 6 | Classical magnetism, magnons | **The Broken Coast** | Ferro/antiferromagnets, magnon wave-riders, a multiferroic |
+| 6 | Classical magnetism, magnons | **The Restless Coast** | Ferro/antiferromagnets, magnon wave-riders, a multiferroic |
 | 7 | Entanglement, tensor networks | **The Entangled Canyon** | Dimer, Haldane and kagome quantum magnets |
 | 8 | Quantum magnetism, spinons, Kondo | **The Screened Lakes** | Spin liquids and two Kondo-lattice heavy-fermion compounds |
-| 9 | Excitations and defects | **The Defect Scars** | Defect-bound states, impurity resonances, a couple of ferroelectrics with no course topic of their own, plus every non-hybrid material from worlds 1-8 |
+| 9 | Excitations and defects | **The Defective Volcano** | Defect-bound states, impurity resonances, a couple of ferroelectrics with no course topic of their own, plus every non-hybrid material from worlds 1-8 |
 | 10 | ML for quantum materials | **The Devouring Mirror** | Every hybrid-recipe crystal, and only hybrid-recipe crystals, plus the final boss, fought in three stages (§6): the Adapted, which transmutes live in battle to mirror the player; the Model of You, the finished record of them; the Quantum Adapted, the environment that measured them |
 
 Each world's overworld *map shape* (not just its biome skin) is its own physics motif too,
@@ -263,7 +263,7 @@ world's forward pass actually opens onto. The rival fight is deliberately
 once the goal is reached, so the player can shop/prep before ever facing the rival, rather
 than being stuck needing bought moves to beat a rival they can't reach the guardian to
 prepare for (`OverworldScene.confirmGate`). Every rival has a fixed main type
-except World 9's -- a golem like every other rival, but the Defect Scars are patched
+except World 9's -- a golem like every other rival, but the Defective Volcano is patched
 together from every world before them, so the material that held out longest there can be
 any of several hosts, and its type is rolled at random every time the player reaches World 9
 (`data/materials.ts`'s `RIVAL_9_TYPES`/`rollRival9Type`, cleared and re-rolled by
@@ -2458,7 +2458,7 @@ what makes the first half read as one light going out rather than six
 unrelated keys. Worlds 7–10 move a **tritone to F#** and stay there, because
 the sun that sets over World 7 is the last one and a tritone is the one interval with no
 pull back home. F# is planted twice before it takes over — as World 2's raised
-fourth and World 6's aurora drone — so the move sounds inevitable in
+fourth and World 6's held drone — so the move sounds inevitable in
 retrospect rather than arbitrary; C then returns as World 10's own raised
 fourth, the dead sun seen in the mirror.
 

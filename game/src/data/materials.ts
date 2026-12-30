@@ -1608,7 +1608,7 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
 };
 
 // World 9's rival is a golem like every other world's, with one difference:
-// the Defect Scars are patched together from every world before them, so the
+// the Defective Volcano is patched together from every world before them, so the
 // material that held out longest there can be any of several hosts, and its
 // type (and, via RIVAL_9_NAMES below, its name) is rolled at random rather
 // than authored. OverworldScene re-rolls it every time the player
@@ -2137,27 +2137,27 @@ export function combineMaterials(a: Material, b: Material): Material {
 // covers just from its name.
 export const WORLD_NAMES: Partial<Record<number, string>> = {
   1: 'The Mean Fields',
-  2: 'The Stone Lattice',
+  2: 'The Periodic Desert',
   3: 'The Winding Borders',
   4: 'The Storm Flats',
   5: 'The Vortex Glacier',
-  6: 'The Broken Coast',
+  6: 'The Restless Coast',
   7: 'The Entangled Canyon',
   8: 'The Screened Lakes',
-  9: 'The Defect Scars',
+  9: 'The Defective Volcano',
   10: 'The Devouring Mirror',
 };
 
-// The player-facing name of a world, for every place one is shown by name --
-// the Lab's door station, Bloch's destination rows, a world's own entry
-// banner. Falls back to "World N" for a number with no entry above.
+// The player-facing name of a world of the original road. A place that also shows the
+// ones of the Ultraquantum edition asks for the name on its road (nameOnRoad in
+// data/edition.ts). Falls back to "World N" for a number with no entry above.
 export function worldName(world: number): string {
   return WORLD_NAMES[world] ?? `World ${world}`;
 }
 
 // World 9 (defects/excitations) additionally spawns every non-hybrid
 // material from worlds 1-8 on top of its own dedicated defect compounds --
-// a defect can sit in any host crystal, and the Defect Scars are patched
+// a defect can sit in any host crystal, and the Defective Volcano is patched
 // together from every world before them (the same reason its rival's type is
 // rolled, RIVAL_9_TYPES/rollRival9Type), which is the reason World 9
 // can host any type rather than a single course-topic type the way worlds

@@ -33,14 +33,14 @@ column:
 | World | fill % | mean row width | of grid | runs/row | was |
 |---|---|---|---|---|---|
 | 1 Mean Fields | 38.0 | 11.4 | 42% | 1.29 | 23%, 1.16 |
-| 2 Stone Lattice | 38.2 | 11.5 | 42% | 1.66 | 19%, 1.00 |
+| 2 Periodic Desert | 38.2 | 11.5 | 42% | 1.66 | 19%, 1.00 |
 | 3 Winding Borders | 35.2 | 9.6 | 36% | 1.67 | 30%, 1.43 |
 | **4 Storm Flats** | **48.0** | **14.4** | **53%** | **1.08** | **unchanged — the reference** |
 | 5 Vortex Glacier | 37.7 | 11.3 | 42% | 1.29 | 40%, 1.14 |
-| 6 Broken Coast | 36.6 | 11.0 | 41% | 1.26 | 27%, 1.00 |
+| 6 Restless Coast | 36.6 | 11.0 | 41% | 1.26 | 27%, 1.00 |
 | **7 Entangled Canyon** | **36.1** | **10.8** | **40%** | **2.42** | **unchanged — the reference** |
 | 8 Screened Lakes | 35.3 | 10.6 | 39% | 1.44 | 21%, 1.14 |
-| 9 Defect Scars | 36.9 | 11.1 | 41% | 1.32 | 25%, 1.00 |
+| 9 Defective Volcano | 36.9 | 11.1 | 41% | 1.32 | 25%, 1.00 |
 | 10 Devouring Mirror | 39.1 | 11.6 | 43% | 1.50 | 34%, 1.37 |
 
 All ten are in band at Nano, Meso and Macro alike, and every fill sits under the
@@ -117,9 +117,9 @@ be a way across, and a way across is the player unpicking a choice the world has
 already made them make. It follows the field's own drift, and a map in which it
 finds no place is rolled again, so it stands in every map at every world size.
 
-### World 2 — The Stone Lattice — mode (a) — **built**
+### World 2 — The Periodic Desert — mode (a) — **built**
 
-<img src="../screenshots/storyline-world-2.png" width="420" alt="The Stone Lattice: an open cloister floor with columns standing in it, the dense column field beyond">
+<img src="../screenshots/storyline-world-2.png" width="420" alt="The Periodic Desert: an open cloister floor with columns standing in it, the dense column field beyond">
 
 Was the narrowest world in the game (5.0 tiles, and the only one with no
 randomness at all). The inversion was unusually clean here: **the walkable
@@ -184,9 +184,9 @@ for any named feature: `placeIsland` looks for a place on the finished ground, a
 the shared passes, and a shape that finds none is rolled again.
 `npm run mapgen:check` holds the motif of every world.
 
-### World 6 — The Broken Coast — mode (a) — **built**
+### World 6 — The Restless Coast — mode (a) — **built**
 
-<img src="../screenshots/storyline-world-6.png" width="420" alt="The Broken Coast: a shingle beach between checkered rock and the swelling sea">
+<img src="../screenshots/storyline-world-6.png" width="420" alt="The Restless Coast: a shingle beach between checkered rock and the swelling sea">
 
 A **coast**: a shingle beach `tiles(13)` wide walked along the shore, between
 checkered rock on the left and open sea on the right, with tide pools of the
@@ -217,9 +217,9 @@ goal, which is legible, monotonic, and cannot fail to place. The general lesson
 is in `DESIGN.md` §2: a denser scatter than the clearance allows does not produce
 more features, it produces features that reject each other.
 
-### World 9 — The Defect Scars — mode (a) — **built**
+### World 9 — The Defective Volcano — mode (a) — **built**
 
-<img src="../screenshots/storyline-world-9.png" width="420" alt="The Defect Scars: an open plain of scorched clay with molten crust beyond it">
+<img src="../screenshots/storyline-world-9.png" width="420" alt="The Defective Volcano: an open plain of scorched clay with molten crust beyond it">
 
 A wide plain carrying **two kinds of defect**, which reads the world's topic
 better than widening its corridor and stopping. The borrowed-biome patches stay

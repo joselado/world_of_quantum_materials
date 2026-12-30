@@ -338,22 +338,22 @@ const overworld5 = () => arrange({
 
 // World 6, C Ionian, the false calm. World 1's key, a tune made of World 1's,
 // a 3+3+2 lilt and the lightest band in the game. Over all of it one glass F#
-// holds, stutters, and holds again. It is the aurora, and it is the note the
+// holds, stutters, and holds again. It is the glow of the waves, and it is the note the
 // rest of the game moves to.
 const overworld6 = () => arrange({
   bpm: 116,
   introSections: 1,
   voices: {
-    aurora: glass(0.13, { attack: 1.5, release: 0.4, pan: -0.2 }),
+    glow: glass(0.13, { attack: 1.5, release: 0.4, pan: -0.2 }),
     strum: harp(0.3, { pan: -0.3 }), mallet: mallet(0.22, { pan: 0.35 }), flute: flute(0.42), high: strings(0.28), warm: pad(0.16), pad: strings(0.12, { attack: 0.4, release: 0.8 }),
     bass: bassGuitar(0.36), kick: drum('kick', 0.2), clap: drum('clap', 0.18, { hall: 0.3 }), shaker: drum('shaker', 0.36, { pan: 0.3 }), swell: drum('swell', 0.09),
   },
   sections: [
-    { chords: 'C G/B Am F', play: { aurora: pedal('x-------|-------.|x-------|-------.', 90), strum: arp('0..2..4.', 55), warm: harmony(3, 52, 62), shaker: 'x.ox.ox.', swell: breathe(116) } },
+    { chords: 'C G/B Am F', play: { glow: pedal('x-------|-------.|x-------|-------.', 90), strum: arp('0..2..4.', 55), warm: harmony(3, 52, 62), shaker: 'x.ox.ox.', swell: breathe(116) } },
     {
       chords: 'C G/B Am F Am F C/E G',
       play: {
-        aurora: pedal('x-------|--------|--------|-------.', 90),
+        glow: pedal('x-------|--------|--------|-------.', 90),
         flute: 'E5q. D5q. C5q | D5q. B4q. G4q | C5q. E5q. A5q | F5q. E5q. C5q | E5q. A5q. C6q | A5q. G5q. F5q | G5q. E5q. C5q | D5h. rq',
         strum: arp('0.12.34.', 55), warm: harmony(3, 52, 62), bass: bass('r--r--5-'), kick: 'x..x..x.', shaker: 'xoxxoxxo',
       },
@@ -361,7 +361,7 @@ const overworld6 = () => arrange({
     {
       chords: 'F G Em7 Am Dm7 G C C',
       play: {
-        aurora: pedal('x-------|--------|--------|-------.', 90),
+        glow: pedal('x-------|--------|--------|-------.', 90),
         high: 'A5q. C6q. A5q | B5q. D6q. B5q | G5q. B5q. G5q | A5h. E5q | F5q. A5q. D6q | B5q. A5q. G5q | E5h. G5q | C6h. rq',
         mallet: arp('02420242', 72), strum: arp('0.12.34.', 55), pad: harmony(4, 48, 60), bass: bass('r--r--5-|r--r--8-'),
         kick: 'x..x..x.', clap: '....x...', shaker: 'xoxxoxxo', swell: breathe(116),
@@ -370,7 +370,7 @@ const overworld6 = () => arrange({
     {
       chords: 'C G/B Am F Am F C/E G',
       play: {
-        aurora: pedal('x-------|--------|--------|-------.', 90),
+        glow: pedal('x-------|--------|--------|-------.', 90),
         high: 'E5q. D5q. C5q | D5q. B4q. G4q | C5q. E5q. A5q | F5q. E5q. C5q | E5q. A5q. C6q | A5q. G5q. F5q | G5q. E5q. C5q | D5h. rq',
         flute: 'G5h. E5q | D5h. B5q | A5h. C6q | C6h. A5q | C6h. E6q | F6h. C6q | G5h. C6q | B5h. rq',
         mallet: arp('02420242', 72), strum: arp('0.12.34.', 55), pad: harmony(4, 48, 60), bass: bass('r--r--5-|r--r--8-'), kick: 'x..x..x.', clap: '....x...', shaker: 'xoxxoxxo',

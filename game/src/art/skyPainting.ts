@@ -71,8 +71,9 @@ const LOOKS: Record<number, SkyLook> = {
     deck: { color: 0x465966, lit: 0xa5b8c1, count: 13, strength: 0.5, from: 0, to: 0.7 },
   },
   6: {
-    ramp: [[0, 0x030712], [0.5, 0x081a24], [0.85, 0x0f3033], [1, 0x1c4a42]],
-    glow: { x: 0.45, w: 520, h: 80, color: 0x3fd98a, strength: 0.28 },
+    ramp: [[0, 0x030714], [0.5, 0x0a1630], [0.85, 0x16355a], [1, 0x356b92]],
+    glow: { x: 0.8, w: 560, h: 74, color: 0x8fdcff, strength: 0.42 },
+    deck: { color: 0x070d1e, lit: 0x2c5578, count: 9, strength: 0.5, from: 0.1, to: 0.78 },
   },
   7: {
     ramp: [[0, 0x4a6d96], [0.42, 0x9fb0b4], [0.75, 0xf0cf98], [1, 0xffdf9e]],
@@ -146,7 +147,6 @@ export function paintSky(ctx: Ctx, o: SkyPaint) {
     ctx.restore();
   }
   const rand = seededRandom(hashSeed(`sky-${world}`));
-  if (world === 6) paintAurora(ctx, x0, x1, horizonY, rand);
   if (look.deck) paintDeck(ctx, look.deck, x0, x1, horizonY, rand);
   look.clouds?.forEach((c, i) => {
     const p = at(c.x, c.y);
@@ -252,31 +252,6 @@ function paintDeck(ctx: Ctx, d: NonNullable<SkyLook['deck']>, x0: number, x1: nu
       }
     }
   }
-}
-
-// Curtains of light: a lower edge that folds along the sky, and rays standing
-// up from it, bright at the foot and gone at the top.
-function paintAurora(ctx: Ctx, x0: number, x1: number, horizonY: number, rand: () => number) {
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (const [y, tall, a, phase] of [[0.66, 0.42, 0.1, 0.4], [0.74, 0.56, 0.14, 2.1], [0.56, 0.4, 0.07, 4]]) {
-    for (let x = x0; x < x1; x += 2) {
-      const u = x / FRAME_W;
-      const fold = Math.sin(u * 7 + phase) * 0.1 + Math.sin(u * 17 + phase * 2) * 0.035;
-      const foot = horizonY * (y + fold);
-      const ray = 0.55 + 0.45 * Math.sin(u * 60 + phase + 5 * Math.sin(u * 11)) * Math.sin(u * 23 + phase);
-      const h = horizonY * tall * (0.6 + 0.4 * ray) * (0.9 + 0.2 * rand());
-      const strength = a * ray * (0.45 + 0.55 * Math.sin(u * 5 + phase) ** 2);
-      const g = ctx.createLinearGradient(0, foot - h, 0, foot + 5);
-      g.addColorStop(0, css(0x2f9f8a, 0));
-      g.addColorStop(0.55, css(0x36c98a, strength * 0.6));
-      g.addColorStop(0.95, css(0x8affb4, strength * 1.5));
-      g.addColorStop(1, css(0x8affb4, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(x, foot - h, 3.2, h + 5);
-    }
-  }
-  ctx.restore();
 }
 
 // The colour a world's sky ends in on the skyline.

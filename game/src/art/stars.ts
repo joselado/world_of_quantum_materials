@@ -12,7 +12,7 @@ import { fillDot, fillOval } from './shapes';
 //
 //   7  The Entangled Canyon    scattered     faint unconnected points
 //   8  The Screened Lakes   first links   strange connections between a few
-//   9  The Defect Scars     occluded      cloud hides part of the pattern
+//   9  The Defective Volcano     occluded      cloud hides part of the pattern
 //  10  The Devouring Mirror the network   every point joined
 //
 // Three rules hold it together, and all three are structural rather than

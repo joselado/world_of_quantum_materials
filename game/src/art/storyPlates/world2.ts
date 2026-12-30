@@ -2,7 +2,7 @@ import { CHARCOAL, CHALK, YELLOW_OCHRE, handLine, handPath, jitter, wash } from 
 import type { G, PlatePainter, Rnd } from './brush';
 import { PALM_GREEN, palmTree } from './scenery';
 
-// The Stone Lattice: hard midday sun on a desert, identical palms at one
+// The Periodic Desert: hard midday sun on a desert, identical palms at one
 // spacing. Its own earths are the sandstone of the ground, the terracotta of its
 // shade and the green of the fronds; the cast shadow is charcoal.
 const SANDSTONE = 0xc9ad84;
@@ -135,7 +135,7 @@ function quartzGrains(g: G, rnd: Rnd, corners: Pt[], grains: { corners: number[]
   }
 }
 
-// The Stone Lattice's first chapter. A row of palms: the same palm at exactly
+// The Periodic Desert's first chapter. A row of palms: the same palm at exactly
 // the same spacing across the whole plate, running off both ends of it. And
 // through it one chalk wave, the Bloch state: it rises by the same amount in
 // every bay and belongs to none of them, and like the palms it does not
@@ -155,7 +155,7 @@ const paintPalms: PlatePainter = (g, r, rnd) => {
   chalkCurve(g, rnd, r.x + 1, right - 1, (x) => level + 11 * Math.cos((2 * Math.PI * (x - first)) / bay));
 };
 
-// The Stone Lattice's second chapter. First the cell: small
+// The Periodic Desert's second chapter. First the cell: small
 // palms seen from above, of two kinds in turn, and a tie over each pair, so the
 // thing that repeats is the pair and not the palm. Then the row with a dot on
 // the ground wherever the repetition asks for a palm. One palm stands a quarter of
@@ -267,7 +267,7 @@ const GOLEM_GRAINS: { corners: number[]; degrees: number }[] = [
   { corners: [9, 10, 22, 23], degrees: 80 },
 ];
 
-// The Stone Lattice's third chapter. The bays narrow: on both sides the
+// The Periodic Desert's third chapter. The bays narrow: on both sides the
 // palms close in, and where they are closest stands the Polycrystalline
 // Silica Golem. Its body is grains of quartz, each one a small perfect
 // lattice of dots, each turned at its own angle, with pale seams of glass
@@ -316,7 +316,7 @@ function grainCorners(rnd: Rnd, cols: number, rows: number, cw: number, ch: numb
 // modulo 90.
 const BLOCK_DEGREES = [8, 38, 68, 52, 82, 22];
 
-// The Stone Lattice's last chapter. A block of the quartz as it stood in the
+// The Periodic Desert's last chapter. A block of the quartz as it stood in the
 // pass: grains whose dot lattices are turned against one another, and blank
 // seams of glass. Then the same block after the glass has crystallized: no
 // seams, one lattice of dots from side to side, and a chalk wave crossing all

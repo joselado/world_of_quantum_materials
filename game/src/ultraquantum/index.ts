@@ -38,4 +38,5 @@ export { openEverything } from './ultraposition';
 export { entryTip, labTip, offersTip, tellTip, tipPages } from './tips';
 export { guardianPages } from './upgradePanel';
 export { paintWhirlAhead } from './whirl';
+export { ultraworldName } from './worldNames';
 export { coherenceOnSale, openHybrids } from './upgrades';

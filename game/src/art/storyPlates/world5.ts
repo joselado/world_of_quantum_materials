@@ -11,8 +11,8 @@ const ICE = 0xa9c8cc;
 const DEEP_ICE = 0x6f9aa3;
 
 // The two pigments of the coast ahead, for the one sign of it in the last
-// plate: the green of its aurora and the dim blue of its sea.
-const AURORA_GREEN = 0x5fb86a;
+// plate: the pale light over it and the dim blue of its sea.
+const SEA_LIGHT = 0xa6d6ee;
 const SEA_BLUE = 0x5b7fbf;
 
 interface Pt {
@@ -523,7 +523,7 @@ const paintCeramicGolem: PlatePainter = (g, r, rnd) => {
 // and out onto the ice on both sides. The phase is one thing, not an
 // agreement. No figure stands anywhere. On the right, ahead, the coast: long
 // swells with a row of spins standing on them, all pointing the same way,
-// under a thin band of green aurora.
+// under a thin band of pale light.
 const paintFusedLinks: PlatePainter = (g, r, rnd) => {
   const top = r.y + 19;
   const floor = top + 47;
@@ -558,9 +558,9 @@ const paintFusedLinks: PlatePainter = (g, r, rnd) => {
   // The coast ahead.
   const seaLeft = r.x + 312;
   const seaRight = r.x + r.w - 6;
-  const aurora: Pt[] = [];
-  for (let x = seaLeft; x <= seaRight; x += 6) aurora.push({ x, y: r.y + 9 + 1.6 * Math.sin((x - seaLeft) / 13) });
-  handPath(g, rnd, aurora, 2.6, AURORA_GREEN, 0.75);
+  const light: Pt[] = [];
+  for (let x = seaLeft; x <= seaRight; x += 6) light.push({ x, y: r.y + 9 + 0.5 * Math.sin((x - seaLeft) / 21) });
+  handPath(g, rnd, light, 2.2, SEA_LIGHT, 0.7);
   for (const [y, shift] of [
     [r.y + 46, 0],
     [r.y + 74, 7],

@@ -1,4 +1,5 @@
 import type * as Edition from '../ultraquantum';
+import { worldName } from './materials';
 import type { MoveClass } from './types';
 
 // The two versions of the game: the original one, and the Ultraquantum edition
@@ -163,6 +164,9 @@ export interface QuantumRoad extends Road {
 export function onQuantumRoad(registry: { get: (key: string) => unknown }): boolean {
   return on && !!(registry.get('ultraquantum') as UltraquantumProgress | null)?.walking;
 }
+
+// What a world is called on a road: the ten Ultraworlds have names of their own.
+export const nameOnRoad = (world: number, quantum: boolean): string => (quantum && code ? code.ultraworldName(world) : worldName(world));
 
 export function newProgress(): UltraquantumProgress {
   return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], levels: {}, carried: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,

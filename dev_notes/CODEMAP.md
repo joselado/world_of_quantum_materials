@@ -2708,7 +2708,7 @@ impassable tile asks `isPalmSite`, the grove's own lattice, in the same rows as 
 road with a palm on it and with no bank around it) -- and, on every tile of a
 feature's disc, the core included, a `feature` (`TileFeature`: its offset from the core in tiles and the
 feature's radius), which is how the melt water of the Vortex Glacier knows to carry no floe over the
-vortex painted whole across those tiles. An impassable tile of the Defect Scars is `molten`: lava
+vortex painted whole across those tiles. An impassable tile of the Defective Volcano is `molten`: lava
 whatever patch it would belong to, since a patch is a piece of the plain. The plan also carries
 `features`, the surviving cores themselves (`survivingFeatures`): each core the grid left blocked, with
 the largest radius around it the grid still has blocked whole (`discBlocked` over the same disc
@@ -2824,7 +2824,7 @@ smoothed corner with a walkable tile), and a strip of the same flat ground that 
 of the row *beyond*, whose outline and rim curve into this row's square: drawn with its own row it would
 cut a notch out of that rim. The near edge has its continuation in the plan itself: `plan.ts`'s
 `continuedSouth` repeats the grid's last row `SOUTH_ROWS` more times in `tiles` and in the walkability
-the contours are traced from, since the Broken Coast's beach (and a Devouring Mirror that borrows its
+the contours are traced from, since the Restless Coast's beach (and a Devouring Mirror that borrows its
 shape) is walkable down to that row and the camera there sees a little of what lies south of it. The lit
 borders between two bulk phases that touch (world 3's shape) come with their row: `terrain/borders.ts`'s
 `buildPhaseBorders` works them out once in the plan, per row, with one list each for the repeated rows
@@ -3082,7 +3082,9 @@ is the sky as data: its ramp, a sun, a glow on the skyline, cumulus or a deck.
 `skyFoot(world)` is the colour the finished sky has on the skyline, which everything distant ends
 in. `art/landmarks.ts` paints the large things that stand on the land and are seen from far away, the
 surround at the size of a mountain: its `LOOKS` has one painter per `wallTheme`, `paintLandmark` draws one
-of four variants, and `landmarksOf(world, theme, cols, rows)` says where they stand. The places are a fact
+of four variants, and `landmarksOf(world, theme, cols, rows)` says where they stand. World 9 has one more, the
+great volcano (`GREAT`, drawn by `greatVolcano`), which stands `beyond` the end of its world, so `addHorizon` shows it in
+World 10 too. It gives light of its own and takes less of the air (`LIT_THROUGH`). The places are a fact
 of the world, the same in every session and seen from both sides of a pass. Nothing stands nearer to the
 road than `OPEN` tiles, so a landmark leaves the frame by its side before the walk reaches its row.
 Skies and landmarks are painted when a scene opens, so they may use soft gradients and as many strokes as
@@ -3092,10 +3094,7 @@ neighbour is played, and `addHorizon` removes the others.
 
 **What moves on a skyline** lives in `art/horizons.ts`, drawn by `drawSkyMotifs` behind the landmarks.
 `DISTANT_SKIES[w]` is the *neighbour's* motif near the pass (the Storm Flats' arc-flashes).
-`OVERHEAD_SKIES[w]` is the separate table read from the world the
-player is **standing in** rather than from its neighbour -- the Broken Coast's aurora. The two
-tables answer different questions and must not be merged. The Storm Flats is deliberately absent
-from the second: overhead its storm is an event that lands rather than a sky motif, so it is drawn with the terrain
+The Storm Flats' own storm is no sky motif: overhead it is an event that lands, so it is drawn with the terrain
 it strikes (`drawStormStrikes` in `terrain/materials/charged.ts`, called at the end of `drawTerrain`,
 since a bolt has to be painted over the air it crosses, and it reads the terrain
 plan so it can only ever land on an impassable tile, the far edge row standing in for the repeated
@@ -3126,7 +3125,7 @@ land how a part can be built once:
 - `upright` and `uprightCast`: the part is a picture that stands on the points it asks `standingPoint`
   for, the same wherever across the frame it is, so `landRows.ts` can record it. Most standing parts are.
 - `solid`: the part as a `Block` with its corners on the ground, for an object that lies over its whole
-  tile and never moves (the Broken Coast's rock). It then belongs to the land at every distance.
+  tile and never moves (the Restless Coast's rock). It then belongs to the land at every distance.
 - `castInAir`: what is cast has a colour of its own (an islet and its mirror image), so it goes into the
   air and does not fade like a shadow.
 - `flatKept`: what of the flat part never moves (the Screened Lakes' glints). The rest of `flat` is drawn on
@@ -3195,7 +3194,7 @@ draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
 `refreshPlayerCrystal`). The network thins nodes with depth and pushes a fill/line style only when it
 changes, since `scripts/perf-check.mjs` counts style calls as draw ops against World 10's budget.
 
-`coast.ts` (the Broken Coast) is one module drawing two surrounds, told apart by the tile's region tint:
+`coast.ts` (the Restless Coast) is one module drawing two surrounds, told apart by the tile's region tint:
 `world/generators/world6.ts` writes `SEA_TINT` on every tile seaward of the beach (its `isSeaTint` reads
 it back) and nothing on the rock, and its `finishWorld6Map`, the shape's `finish`, settles that against
 the finished grid, so the impassable ground on the sea side of the way, the tide pools included, is
@@ -3238,8 +3237,8 @@ boundary part of the square is road,
 so `standingPoint` draws a thrown object back toward the middle of the tile's traced outline until
 its foot, and the `reach` the material passes to either side of it, lie on the tile's own ground; an
 object at the tile's centre, a palm on its lattice, is never moved. The standing parts are the
-Mean Fields' trees and bushes, the Stone Lattice's palms, the Winding Borders' boulders and slabs
-(each piece on a point of its own), the heath and the crags, the Broken Coast's rock, and the lakes'
+Mean Fields' trees and bushes, the Periodic Desert's palms, the Winding Borders' boulders and slabs
+(each piece on a point of its own), the heath and the crags, the Restless Coast's rock, and the lakes'
 islets and reeds. A boulder is built on its tile's whole outline
 rather than on one point, so on the level land `coast.ts` projects the outline itself
 (`AccentTile.outline` is the traced outline in grid coordinates on a boundary tile, null for a plain
@@ -3297,7 +3296,7 @@ each of the last three, and nothing in the paint pass itself changes, so two peo
 materials without touching the same module.
 
 **Ground motifs.** `terrain/decoration.ts`'s `decorateTile` holds one floor motif per world --
-the Stone Lattice's sublattice mosaic, the Storm Flats' orbit rings, the Broken Coast's spin-wave
+the Periodic Desert's sublattice mosaic, the Storm Flats' orbit rings, the Restless Coast's spin-wave
 ripples, and the rest. Whether the walkable floor draws any of them is a single default-off
 switch in that file, `GROUND_MOTIFS_ENABLED`; with
 it off the route is one flat colour in every world (`STYLE.md`'s "Overworld path"). The motifs
@@ -3365,7 +3364,7 @@ outline, x, y, scale)` writes those triangles straight from the stored outline, 
 crown builds no point list of its own. A shape that is convex by construction is a fan (`fillConvex`):
 every `fillOval`/`fillDot`, and `materials/deadFloor.ts`'s rubble, whose outline turns the same way at
 every lean. A shape whose every corner is seen from its middle is a fan about that middle (`fillStar`,
-which checks it and falls back on `fillPolygon`): the Broken Coast's boulders, whose corners are each
+which checks it and falls back on `fillPolygon`): the Restless Coast's boulders, whose corners are each
 pulled along their own ray. `FastGraphics.fillCircle` is a fan over the arc's own points. All of these
 apply under WebGL only; a Canvas frame fills the shape as a path, since the 2D context has no
 triangulator to save and antialiases a shared triangle edge from both sides, which leaves a hairline
@@ -4590,6 +4589,10 @@ guardian panels above.
 - `challengePanel.ts` is the panel of a mirage before the fight, and `aiGuardian.ts` draws the two
   forms of a guardian. Whoever shows a real guardian calls `guardianFigure` (`art/guardians/figure.ts`)
   and not its avatar builder, so that the ultraquantum form appears by itself.
+- `worldNames.ts` holds the names of the ten Ultraworlds. What shows the name of a world to the player calls
+  `nameOnRoad(world, quantum)` (`data/edition.ts`), which gives the name on the road that is meant:
+  `OverworldScene.nameOf`, the door of the Lab, Bloch's panel and the overlook's map. The story log is of the original
+  road and calls `worldName`, and the golem pages of the notebook call `ultraworldName`.
 - `look.ts` holds the light of the ten worlds. `OverworldScene.init` chooses `light` (`WorldLight`, null on
   the original road), `lookOf` gives the `WorldLook` of the scene, and a fight gets it through
   `BattleInitData.light`. Nothing that draws reads the registry for it. `WorldLook.layer` makes a `LandLayer`

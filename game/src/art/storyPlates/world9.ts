@@ -2,7 +2,7 @@ import { CHARCOAL, CHALK, RED_OCHRE, YELLOW_OCHRE, dab, handLine, handPath, hand
 import type { G, PlatePainter, Rnd } from './brush';
 import { MOLTEN_ORANGE, SCORCH_RED, cooledPlain, lava, palmTree, volcano } from './scenery';
 
-// The Defect Scars: firelight and no sun, a plain of cooled dark rock in a sea
+// The Defective Volcano: firelight and no sun, a plain of cooled dark rock in a sea
 // of lava, with volcanoes on the horizon. Its own earths are a scorched red
 // for the lava and a molten orange, which is also what a state of the crystal is
 // painted in on every plate here: the ripple round a hole, the pocket a state
@@ -129,7 +129,7 @@ function frostLine(g: G, rnd: Rnd, pts: Pt[]) {
   }
 }
 
-// The Defect Scars' first chapter. Left: the ground in patches, each a scrap
+// The Defective Volcano's first chapter. Left: the ground in patches, each a scrap
 // of a world behind (wheat stalks, three palms, a strip of lit ledge, swept
 // ice, checkered rock) set in a plain of cooled rock with lava all round it,
 // and over the rock between them the surveyor's trace, a thin line of frost that
@@ -291,7 +291,7 @@ function impurity(g: G, rnd: Rnd, x: number, y: number) {
   dab(g, rnd, x, y, 3, RED_OCHRE, 1);
 }
 
-// The Defect Scars' second chapter. Left: the same impurity, one dab of red
+// The Defective Volcano's second chapter. Left: the same impurity, one dab of red
 // ochre, in four hosts painted in four pigments, and four answers, each in its
 // host's pigment because the answer belongs to the host: rings of charge
 // spreading from it, a moment standing on it, a cloud gathered round it to
@@ -388,7 +388,7 @@ const paintThousandHoles: PlatePainter = (g, r, rnd) => {
   }
 };
 
-// The golem of the Defect Scars, rising out of the crust where the plain
+// The golem of the Defective Volcano, rising out of the crust where the plain
 // narrows between two seas of lava, the volcanoes standing over them. Its compound is a different one on every visit, so its body carries
 // no world's pigment: ash, a tarnished crystal of no kind. It is pocked with
 // vacancies, each a pit in shadow, and each has answered its own hole where it
@@ -507,7 +507,7 @@ function crystalBlock(g: G, rnd: Rnd, x: number, y: number, w: number, h: number
   return corners;
 }
 
-// The Defect Scars' release. Left: the crystal as the golem held it, full of
+// The Defective Volcano's release. Left: the crystal as the golem held it, full of
 // vacancies, every state shut in a ring round its own hole. Middle: the
 // vacancies have annealed out until too few are left to trap anything, and the
 // states run as waves across the whole of the block, passing between the holes

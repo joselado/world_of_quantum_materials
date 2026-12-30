@@ -48,7 +48,7 @@ rather than committed.
 ## What the original's shows, in order
 
 1. **The cold open.** The first morning, then the Decoherence named on black, the
-   magma of the Defect Scars, and a golem standing in the storm. Then the name, and
+   magma of the Defective Volcano, and a golem standing in the storm. Then the name, and
    the player's own crystal from close by.
 2. **The worlds.** The battle score begins, and the ten worlds go by in order with
    their names. World 10 is filmed near its far end, where its horizon is in frame.

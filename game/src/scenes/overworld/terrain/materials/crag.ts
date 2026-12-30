@@ -8,7 +8,7 @@ import type { AccentTile } from '../types';
 
 // A crag: a few sharp blocks of one stone leaning out of the ground together,
 // each with a lit face and a dark one. The Vortex Glacier's pressure ice, the
-// Defect Scars' basalt and the Storm Flats' low slate are the same shape in
+// Defective Volcano's basalt and the Storm Flats' low slate are the same shape in
 // three materials.
 const TILE_PX = TILE_SCALE * LANE_PX;
 

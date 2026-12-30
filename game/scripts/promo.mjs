@@ -732,7 +732,7 @@ const GOLEM_FRAMES = 50;
 const PORTRAIT_FRAMES = 40;
 
 const SEGMENTS = {
-  // The cold open: the first morning, the magma of the Defect Scars, a golem in
+  // The cold open: the first morning, the magma of the Defective Volcano, a golem in
   // the storm.
   async dawn(rec) {
     await landscape(rec, 1, 180, { push: [1, 1.18] });
@@ -1043,7 +1043,8 @@ const SEGMENTS = {
 // the spoiler side of docs/storyline.md.
 // ---------------------------------------------------------------------------
 
-const WORLD_NAMES = ['The Mean Fields', 'The Stone Lattice', 'The Winding Borders', 'The Storm Flats', 'The Vortex Glacier', 'The Broken Coast', 'The Entangled Canyon', 'The Screened Lakes', 'The Defect Scars', 'The Devouring Mirror'];
+const WORLD_NAMES = ['The Mean Fields', 'The Periodic Desert', 'The Winding Borders', 'The Storm Flats', 'The Vortex Glacier', 'The Restless Coast', 'The Entangled Canyon', 'The Screened Lakes', 'The Defective Volcano', 'The Devouring Mirror'];
+const ULTRAWORLD_NAMES = ['The Broken Fields', 'The Endless Desert', 'The Relentless Borders', 'The Silent Flats', 'The Flowing Glacier', 'The Ordered Coast', 'The Connected Canyon', 'The Coherent Lakes', 'The Resonant Volcano', 'The Inner Reflection'];
 const every = (frames, beats, n, offset = 0) => Array.from({ length: n }, (_, i) => [(i * frames + offset) / BEATEN, beats]);
 
 // A run of short shots out of one segment, each with a line of its own.
@@ -1138,7 +1139,7 @@ const SHORT_CUT = [
 
 // The trailer of the Ultraquantum edition (promo-ultra.mjs has its scenes). Its music is
 // that of the last fight, which climbs from a minor to an anthem in C major.
-const ultraNames = WORLD_NAMES.map((text) => ({ kind: 'place', text }));
+const ultraNames = ULTRAWORLD_NAMES.map((text) => ({ kind: 'place', text }));
 const ultraAttacks = (n, beats) => ULTRA_ATTACK_FROM.slice(0, n).map((from, i) => [(i * ULTRA_ATTACK_FRAMES) / BEATEN + from, beats]);
 const ultraAttackLines = ULTRA_ATTACKS.map(([, , , , text, color]) => ({ kind: 'big', text, color }));
 // No button of the original game leads to the edition, so its address is the one that opens it.
@@ -1282,13 +1283,15 @@ async function renderLettering(browser) {
 // The names the cut writes, checked against the game's own.
 async function checkNames(page) {
   const wrong = await page.evaluate(
-    async (worlds, guardians) => {
+    async (worlds, ultraworlds, guardians) => {
       const { worldName } = await import('/src/data/materials.ts');
+      const { ultraworldName } = await import('/src/ultraquantum/worldNames.ts');
       const { OverworldScene } = await import('/src/scenes/OverworldScene.ts');
       const roster = OverworldScene.guardianRoster().map((g) => g.shortName);
-      return [...worlds.filter((n, i) => n !== worldName(i + 1)), ...guardians.filter((n, i) => n !== roster[i])];
+      return [...worlds.filter((n, i) => n !== worldName(i + 1)), ...ultraworlds.filter((n, i) => n !== ultraworldName(i + 1)), ...guardians.filter((n, i) => n !== roster[i])];
     },
     WORLD_NAMES,
+    ULTRAWORLD_NAMES,
     GUARDIAN_LINES.map(([name]) => name)
   );
   if (wrong.length) throw new Error(`names the game does not have: ${wrong.join(', ')}`);

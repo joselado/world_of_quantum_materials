@@ -24,8 +24,8 @@ const TILE_PX = TILE_SCALE * LANE_PX;
 
 // The scatter of detail a decorated *walkable* tile carries when
 // GROUND_MOTIFS_ENABLED is on, one motif per biome (art/biomes.ts's
-// `decoration`) -- the Storm Flats' quantised orbit rings, the Broken Coast's
-// spin-wave ripples, the Defect Scars' cracks. Impassable terrain gets its
+// `decoration`) -- the Storm Flats' quantised orbit rings, the Restless Coast's
+// spin-wave ripples, the Defective Volcano's cracks. Impassable terrain gets its
 // material's own accent instead (materials/), and that is what carries a
 // world's identity while the floor is flat.
 //
@@ -35,7 +35,7 @@ const TILE_PX = TILE_SCALE * LANE_PX;
 export function decorateTile(g: Phaser.GameObjects.Graphics, biome: Biome, tile: AccentTile) {
   const { cx, cy, s } = tile;
 
-  // World 2 (the Stone Lattice): the aisle is an actual repeating wallpaper
+  // World 2 (the Periodic Desert): the aisle is an actual repeating wallpaper
   // pattern, with two alternating tile motifs carrying the two-atom basis --
   // a filled diamond on one sublattice, an open square on the other. Which
   // motif a tile gets is decided by the parity of its own grid coordinates,
@@ -144,7 +144,7 @@ export function decorateTile(g: Phaser.GameObjects.Graphics, biome: Biome, tile:
     return;
   }
 
-  // World 6 (the Broken Coast): spin-wave ripples running through the
+  // World 6 (the Restless Coast): spin-wave ripples running through the
   // shingle. They travel: tip one spin out of line and its neighbours lean to
   // follow, and the tilt runs off down the coast as a wave, which is the
   // whole of what a magnon is. Rings expand outward and fade, so the ground is
@@ -171,7 +171,7 @@ export function decorateTile(g: Phaser.GameObjects.Graphics, biome: Biome, tile:
     return;
   }
 
-  // World 9 (the Defect Scars): a crack in the clay. This is the old, closed
+  // World 9 (the Defective Volcano): a crack in the clay. This is the old, closed
   // half of the world's two-tense damage -- the walkable route reads as scars
   // that healed, against the lava beside it, which is a wound still
   // open. A lattice defect is frozen-in damage that never heals, so the

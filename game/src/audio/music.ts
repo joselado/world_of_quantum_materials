@@ -12,7 +12,7 @@
 // as the false calm; and World 7 moves a tritone to F# and stays there,
 // because the sun that sets there is the last one. That tritone is planted
 // twice before it takes over -- as World 2's raised fourth and World 6's
-// aurora drone -- and C returns inside it as World 10's raised fourth, the
+// glowing drone -- and C returns inside it as World 10's raised fourth, the
 // dead sun seen in the mirror. See the per-world comments below.
 //
 // The battle scores deliberately do *not* follow that arc: they stay bright,
@@ -332,7 +332,7 @@ function rotateNotes(notes: ToneNote[], beats: number): ToneNote[] {
 
 // A fixed pitch held across the whole loop, as its own voice -- used where a
 // world needs something that never changes with the harmony underneath it
-// (World 6's aurora, World 10's tritone). `gaps` breaks the hold into two
+// (World 6's glow, World 10's tritone). `gaps` breaks the hold into two
 // long notes with a beat of silence between them, so the drone stutters.
 function droneTrack(
   midi: number,
@@ -552,7 +552,7 @@ const OVERWORLD_SCORE_5 = makeOverworldScore({
 // the way back to C Ionian -- World 1's own key and its own I-V-vi-IV -- so
 // the relief is real rather than implied, which is what makes this the one
 // world the player relaxes into. The tell is a single F#5 that holds right
-// through the loop and stutters twice, exactly like the aurora it stands
+// through the loop and stutters twice, exactly like the glow of the waves it stands
 // for. Against C and G it is a bright raised fourth; against F it is a
 // semitone grind that never resolves, and it is the pitch the back half of
 // the game is about to move to permanently. The danger is audible before it
@@ -578,7 +578,7 @@ const OVERWORLD_SCORE_6 = makeOverworldScore({
 // space around it -- a road on narrow rock over a great depth; the ambience
 // send switches on for the first time anywhere in the game, so the only thing
 // answering the melody is the echo of the canyon; and there is no chord
-// progression at all. What is left below is one held F#, World 6's aurora
+// progression at all. What is left below is one held F#, World 6's glow
 // drone an octave and more down with nothing left to grind against. It is
 // there so that the melody is heard over a depth and not as wrong notes: a
 // collection with no home in it needs one pitch to be measured from.
@@ -1073,7 +1073,7 @@ function stabBarSparse(rootName: string, _quality: 'maj' | 'min'): ToneNote[] {
 
 // The same irregular-subdivision stumble as melodyBar's 'glitch' shape,
 // built from a chord's own root/third/fifth/sixth instead of scale degrees
-// -- the Defect Scars' battle vamp never quite locks into a steady groove.
+// -- the Defective Volcano's battle vamp never quite locks into a steady groove.
 function vampBarGlitch(rootName: string, quality: 'maj' | 'min'): ToneNote[] {
   const root = n(rootName);
   const third = root + (quality === 'maj' ? 4 : 3);
@@ -1087,7 +1087,7 @@ function vampBarGlitch(rootName: string, quality: 'maj' | 'min'): ToneNote[] {
 }
 
 // Kick hits with a syncopated double dropped into every other bar instead
-// of a straight backbeat -- a stumbling groove for the Defect Scars rather
+// of a straight backbeat -- a stumbling groove for the Defective Volcano rather
 // than the march every other battle track uses.
 function kickPulseGlitch(bars: number): PercNote[] {
   const notes: PercNote[] = [];
@@ -1151,7 +1151,7 @@ interface BattleScoreConfig {
   subBassGain?: number;
   // 'holdTonic' sustains the loop's opening root the whole way through
   // instead of following each bar's chord -- for worlds whose harmony
-  // deliberately clashes by a semitone (the Defect Scars), where a moving
+  // deliberately clashes by a semitone (the Defective Volcano), where a moving
   // sub-bass would just double the mud.
   subBassMode?: 'followChords' | 'holdTonic';
   kickGen?: (bars: number) => PercNote[];
@@ -1266,7 +1266,7 @@ function makeBattleScore(cfg: BattleScoreConfig): Score {
   return { bpm: cfg.bpm, loopBeats, tracks };
 }
 
-// World 2, the Stone Lattice: echoing minor arpeggios, no drive/grit on either
+// World 2, the Periodic Desert: echoing minor arpeggios, no drive/grit on either
 // voice for a hollow cave-echo timbre -- A minor, moderate-fast.
 const BATTLE_SCORE_2 = makeBattleScore({
   bpm: 150,
@@ -1346,7 +1346,7 @@ const BATTLE_SCORE_5 = makeBattleScore({
   crashGain: 0.16,
 });
 
-// World 6, the Broken Coast: bright and driving, a touch faster than the
+// World 6, the Restless Coast: bright and driving, a touch faster than the
 // default battle feel -- G minor.
 const BATTLE_SCORE_6 = makeBattleScore({
   bpm: 164,
@@ -1405,7 +1405,7 @@ const BATTLE_SCORE_8 = makeBattleScore({
   crashGain: 0.14,
 });
 
-// World 9, the Defect Scars: the glitchy vamp/kick shapes, square wave with
+// World 9, the Defective Volcano: the glitchy vamp/kick shapes, square wave with
 // heavy drive, and a harmony that deliberately clashes a semitone against
 // itself (D/D# and A/A#) instead of the clean diatonic bVII every other
 // world uses -- scorched and dissonant, the fastest tempo of the ten. The

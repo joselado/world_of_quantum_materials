@@ -71,7 +71,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
   },
   9: {
     page1:
-      'The surveyor\'s trace ends here. A thin line of frost runs over the warm rock to the edge of the lava, and then it turns home. The ground is patched from places you know, with a bit of wheat field, a strip of ledge and a slab of ice.\n\nIn the Lab they say that a perfect crystal keeps its secrets. Take one atom out, and listen. The electrons ring around the vacancy, like water around a stone, and the rings tell you what kind of crystal you are standing on. Every scar here is an honest answer.',
+      'The surveyor\'s trace ends here. A thin line of frost runs over the warm rock to the edge of the lava, and then it turns home. A volcano stands over the pass, and a piece of its rim is missing. That is where the light comes out. The ground is patched from places you know, with a bit of wheat field, a strip of ledge and a slab of ice.\n\nIn the Lab they say that a perfect crystal keeps its secrets. Take one atom out, and listen. The electrons ring around the vacancy, like water around a stone, and the rings tell you what kind of crystal you are standing on. Every missing piece here is an honest answer.',
     page2:
       'Put the same impurity into four crystals, and you hear four different songs. The pitch belongs to the crystal. The stone only decides how loud.\n\nOne vacancy is a question. The Decoherence asks ten thousand at once. The echoes cross, no wave finds its way through, and every state sits down where it is and stays. No gap has opened, and still nothing moves. Someone ahead has answered every question so far. No two reports agree on what crystal it is. They all agree that it was very helpful.',
   },

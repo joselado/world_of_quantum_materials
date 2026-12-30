@@ -94,11 +94,8 @@ Two things beyond the silhouette landed with it, because WORLDS.md §4 requires
 distant selves a filled outline cannot state. A per-world **sky extra** on the
 same entry carries the Storm Flats' arc-flashes (the resolved Winding Borders →
 Storm Flats adjacency, both worlds being flat by identity) and the Entangled
-Web's filament glints, which at swallow zero are its entire distant self. A
-separate `OVERHEAD_SKIES` table carries motifs read from the world the player
-is **standing in** rather than from its neighbour — the Broken Coast's aurora.
-The two answer different questions and are deliberately not one table. The
-Storm Flats' own storm is in neither: it is an event that lands, drawn with the
+Web's filament glints, which at swallow zero are its entire distant self. The
+Storm Flats' own storm is not in that table: it is an event that lands, drawn with the
 terrain it strikes (`terrain/materials/charged.ts`).
 
 Worlds 7, 8 and 10 are at swallow zero and show no silhouette; 7 still draws
@@ -246,11 +243,6 @@ For reference the rest are world 4's storm line 0.0 (flat by identity, carried
 by its arc-flashes instead), world 6's coast blocks (not re-measured since the coast rework), world 9's scar ridge
 27.4.
 
-**The Broken Coast's aurora is cramped at the short sky.** Rescaled to fit, it
-runs from just clear of the rock's crests to the top of the frame with no hard
-cut, but at 60px tall the sway and fold the slice structure is built for do not
-survive, and it reads closer to a few dim bands than to a curtain. Lifting its
-alpha or letting the lowest slices reach further down are both open.
 
 ## Verification
 

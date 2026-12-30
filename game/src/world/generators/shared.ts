@@ -24,7 +24,7 @@ export interface GridPoint {
 // An impassable feature a generator built its shape around, as the terrain
 // receives it: the centre tile the feature is drawn at, and the radius of
 // the disc that was punched for it, in tiles (0 for a single-tile feature
-// such as one of the Stone Lattice's palms). The radius comes from
+// such as one of the Periodic Desert's palms). The radius comes from
 // the generator rather than being measured off the finished grid, for the
 // same reason the core does: a blocked disc and an ordinary pinch of
 // corridor look alike from the outside.

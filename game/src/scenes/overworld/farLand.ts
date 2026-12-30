@@ -5,7 +5,7 @@ import { CANVAS_H, CANVAS_W } from '../../config/screen';
 import { addFastGraphics } from '../../art/fastGraphics';
 import { addPaintedTexture } from '../../art/paintedTexture';
 import { paintSky } from '../../art/skyPainting';
-import { LANDMARK_PX, landmarkBox, landmarksOf, paintLandmark } from '../../art/landmarks';
+import { LANDMARK_PX, landmarkBox, landmarksOf, paintLandmark, type Landmark } from '../../art/landmarks';
 import { hashSeed, seededRandom } from '../../art/colors';
 import { LANE_PX } from '../../art/perspective';
 import { drawPlain, farAirPipeline, mixFarAir } from '../../art/airPipeline';
@@ -123,6 +123,8 @@ interface Far {
   wide: number;
   size: number;
   image: Phaser.GameObjects.Image;
+  // How much of the air it lets show, 1 for all of it.
+  veiled: number;
   // How high its foot lies, and in which land that is.
   foot: number;
   on: Relief | null;
@@ -179,7 +181,7 @@ function landmarkTexture(scene: Phaser.Scene, world: number, look: WorldLook | n
     (ctx) => {
       ctx.save();
       ctx.translate(0, room - h);
-      paintLandmark(ctx, theme, variant);
+      paintLandmark(ctx, theme, variant, look !== null);
       ctx.restore();
       look?.dressPicture(ctx, w, room);
       thinFoot(ctx, room, h);
@@ -192,11 +194,11 @@ function landmarkTexture(scene: Phaser.Scene, world: number, look: WorldLook | n
 // Paints one of the landmarks that will be seen from a map of so many rows and is not
 // painted yet; true once there is none left (ultraquantum/ending.ts).
 export function paintLandmarkAhead(scene: Phaser.Scene, world: number, look: WorldLook | null, rows: number): boolean {
-  for (const w of [world, world + 1]) {
+  for (const w of [world - 1, world, world + 1]) {
     const theme = BIOMES[w]?.wallTheme;
     const box = theme && landmarkBox(theme);
     if (!box) continue;
-    const missing = landmarksOf(w, theme, gridW(), rows).find(({ variant }) => !scene.textures.exists(`${landmarkKey(w, look)}${variant}`));
+    const missing = landmarksOf(w, theme, gridW(), rows).find(({ variant, beyond }) => (beyond || w >= world) && !scene.textures.exists(`${landmarkKey(w, look)}${variant}`));
     if (!missing) continue;
     landmarkTexture(scene, w, look, theme, box, missing.variant);
     return false;
@@ -204,16 +206,19 @@ export function paintLandmarkAhead(scene: Phaser.Scene, world: number, look: Wor
   return true;
 }
 
-function addLandmarks(scene: Phaser.Scene, world: number, look: WorldLook | null, row: (rows: number) => Far['row']): Far[] {
+// What gives light of its own is seen farther through the air.
+const LIT_THROUGH = 0.74;
+
+function addLandmarks(scene: Phaser.Scene, world: number, look: WorldLook | null, row: (rows: number) => Far['row'], which = (_: Landmark) => true): Far[] {
   const theme = BIOMES[world]?.wallTheme;
   const box = theme && landmarkBox(theme);
   if (!box) return [];
   const air = farAirPipeline(scene);
-  return landmarksOf(world, theme, gridW(), gridH()).map((at) => {
+  return landmarksOf(world, theme, gridW(), gridH()).filter(which).map((at) => {
     const key = landmarkTexture(scene, world, look, theme, box, at.variant);
     const image = scene.add.image(0, 0, key, 'box').setOrigin(0.5, 1).setVisible(false);
     if (air) image.setPipeline(air);
-    return { row: row(at.rows), lane: at.lane, wide: box.w * at.size, foot: 0, on: null, size: at.size / LANDMARK_PX, image };
+    return { row: row(at.rows), lane: at.lane, wide: box.w * at.size, foot: 0, on: null, size: at.size / LANDMARK_PX, image, veiled: at.beyond ? LIT_THROUGH : 1 };
   });
 }
 
@@ -284,11 +289,14 @@ function addMist(scene: Phaser.Scene) {
 export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.GameObjects.Image | null, look: WorldLook | null): Horizon {
   // Those of the worlds left behind give their memory back.
   for (const key of scene.textures.getTextureKeys()) {
-    if (key.startsWith('landmark-') && ![world, world + 1].some((w) => key.slice(0, -1) === landmarkKey(w, look))) scene.textures.remove(key);
+    if (key.startsWith('landmark-') && ![world - 1, world, world + 1].some((w) => key.slice(0, -1) === landmarkKey(w, look))) scene.textures.remove(key);
   }
+  // What stands past the end of a world is the farthest there is, and it is seen from the next one.
   const lands = [
+    ...addLandmarks(scene, world - 1, look, (rows) => (view) => rows - gridH() - view.walked, ({ beyond }) => !!beyond),
+    ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked, ({ beyond }) => !!beyond),
     ...addLandmarks(scene, world + 1, look, (rows) => (view) => view.left + rows),
-    ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked),
+    ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked, ({ beyond }) => !beyond),
   ];
   const banks = addMist(scene);
   const mixed = farAirPipeline(scene) !== null;
@@ -311,7 +319,7 @@ export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.G
         f.image.setVisible(seen);
         if (!seen) continue;
         const edge = Math.min(1, (depth - NEAREST) / 5, (FARTHEST_TILES - depth) / COMES_OVER);
-        const air = airAt(depth);
+        const air = airAt(depth) * f.veiled;
         f.image.setPosition(x, y - (footOf(f, lane, depth) - eyeInView()) * tile).setScale(tile * f.size).setAlpha(mixed ? edge : edge * (1 - 0.8 * air));
         if (mixed) mixFarAir(f.image, view.air, air, depth);
       }

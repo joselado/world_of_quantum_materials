@@ -214,7 +214,7 @@ function graphFor(view: TerrainView): NetGraph {
 // road runs on; rows south of the grid are the plan's own (plan.ts's
 // continuedSouth); lanes past the side edges are always impassable. A tile the
 // generator built its shape around, or one standing alone in the floor (the
-// Stone Lattice's palms, when the map takes that shape), is always a node:
+// Periodic Desert's palms, when the map takes that shape), is always a node:
 // the network has punched through the road there.
 //
 // `ahead` is the network of the next world, seen from the one before it: it begins

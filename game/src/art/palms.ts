@@ -5,7 +5,7 @@ import { TILE_SCALE, projectStanding } from '../scenes/overworld/projection';
 import { standingAlpha, standingLayer, standingPoint } from '../scenes/overworld/terrain/standing';
 import type { AccentTile } from '../scenes/overworld/terrain/types';
 
-// The Stone Lattice's date palms (terrain/materials/palms.ts): a ringed trunk
+// The Periodic Desert's date palms (terrain/materials/palms.ts): a ringed trunk
 // that bends a little, and a crown of long fronds that arch out and hang. The sun
 // of this world stands ahead and to the right, so the right of everything is lit.
 const TILE_PX = TILE_SCALE * LANE_PX;

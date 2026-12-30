@@ -54,7 +54,6 @@ import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials
 import type { AvatarBox, TerrainPlan, TerrainView } from './overworld/terrain/types';
 import {
   PLAYER_MATERIAL,
-  worldName,
   getWildPool,
   getRival,
   rollRival9Type,
@@ -69,7 +68,7 @@ import {
 import { getEpoch, getEpochUnlocked, wasEpochCleared } from '../data/epochs';
 import { guardianFigure } from '../art/guardians/figure';
 import type { CountryLook } from '../art/qumatuomiPaint';
-import { edition, isUltraposition, onQuantumRoad } from '../data/edition';
+import { edition, isUltraposition, nameOnRoad, onQuantumRoad } from '../data/edition';
 import type { UltraquantumProgress, WorldLight } from '../data/edition';
 import type { Chapter, FarHouse, LabLand, RoadNotes, WorldLook } from '../ultraquantum';
 import { wildHpForWorld, MAX_STAT, DEFAULT_EPOCH, MAX_EPOCH, epochStakeMultiplier } from '../data/balance';
@@ -1374,7 +1373,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // Enter's world<->Lab shuttle is used far more often than the other
     // keys, so it stays visible on every screen rather than relying on the
     // one-time tip/replayable recap alone.
-    const name = worldName(this.world);
+    const name = this.nameOf(this.world);
     const worldLabel = this.add
       .text(8, 8, this.lab ? 'The Ultralab' : this.place ? say('Behind the ultraportal, {world}', { world: name }) : say('World {n}, {world}', { n: this.world, world: name }), {
         fontSize: fontPx(this, 16),
@@ -2940,7 +2939,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // from just behind the player, so anything sitting exactly on startTile
     // would only ever be visible stacked under the player's own crystal.
     if (this.world > 1) {
-      this.gateSprites.push(this.makeBoardSprite(this.startTile.x, this.startTile.y - 1, worldName(this.world - 1)));
+      this.gateSprites.push(this.makeBoardSprite(this.startTile.x, this.startTile.y - 1, this.nameOf(this.world - 1)));
     }
 
     if (!this.isRivalDefeated()) return;
@@ -2950,7 +2949,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // Whichever flank the grid actually has room for.
     const right = this.goalTile.x + PASS_HALF_WIDTH + 1;
     const boardX = right < gridW() ? right : this.goalTile.x - PASS_HALF_WIDTH - 1;
-    this.gateSprites.push(this.makeBoardSprite(boardX, this.goalTile.y + 1, worldName(this.world + 1)));
+    this.gateSprites.push(this.makeBoardSprite(boardX, this.goalTile.y + 1, this.nameOf(this.world + 1)));
   }
 
   private makeBoardSprite(x: number, y: number, destination: string): WorldSprite {
@@ -3584,6 +3583,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // The prompt names the input the player actually has: the key when there is
   // a keyboard, the tap on the prompt itself when the walking arrows are up.
   // Either one reaches confirmGate, so only the wording changes.
+  // The land behind an ultraportal lies in an original world and has its name.
+  private nameOf(world: number): string {
+    return nameOnRoad(world, onQuantumRoad(this.game.registry));
+  }
+
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
     const press = this.touchPad ? 'Tap here' : 'Press Space';
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
@@ -3591,11 +3595,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
     if (this.lab && gate === 'forward') return say('{press} to enter the Ultraquantum Core', { press });
-    if (this.lab) return say('{press} to go back to {world}', { press, world: whole(worldName(FINAL_WORLD)) });
+    if (this.lab) return say('{press} to go back to {world}', { press, world: whole(this.nameOf(FINAL_WORLD)) });
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
-    if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(worldName(this.world - 1)) });
+    if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(this.nameOf(this.world - 1)) });
     if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: this.getWorldRival()?.name ?? 'the rival' });
-    return say('{press} to cross into {world}', { press, world: whole(worldName(this.world + 1)) });
+    return say('{press} to cross into {world}', { press, world: whole(this.nameOf(this.world + 1)) });
   }
 
   // This world's guardian when the player is standing with them: on the
@@ -3857,7 +3861,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Renders as many of `paragraphs` as fit the canvas, then continues with
   // whatever is left over on a further screen; `lastLabel` is the button on
   // the screen that exhausts the list, intermediate screens read "Next".
-  private renderWorldLorePage(paragraphs: string[], lastLabel: string, onDone: () => void, plateId?: string, name = worldName(this.world)) {
+  private renderWorldLorePage(paragraphs: string[], lastLabel: string, onDone: () => void, plateId?: string, name = this.nameOf(this.world)) {
     this.dialogueContainer?.destroy(true);
     this.dialogueActive = true;
 

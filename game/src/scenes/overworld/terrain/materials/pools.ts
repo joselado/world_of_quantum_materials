@@ -13,8 +13,8 @@ import { DRY, isWet, onDryLand, reliefInView, sample } from '../relief';
 import type { OffPathKind, TerrainPlan, TerrainView } from '../types';
 
 // A liquid lying over all of a world's impassable ground: the flood of the
-// Storm Flats, the melt water of the Vortex Glacier and the lava of the Defect
-// Scars. The liquid itself is the ground's own colour (art/biomes.ts). What is
+// Storm Flats, the melt water of the Vortex Glacier and the lava of the Defective
+// Volcano. The liquid itself is the ground's own colour (art/biomes.ts). What is
 // drawn here is what varies on it, the currents of the lava and the islands in
 // the flood: the parts of one smooth landscape above a few levels, so their
 // outlines are contour lines that run on from tile to tile and show none of

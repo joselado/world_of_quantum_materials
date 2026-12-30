@@ -18,6 +18,8 @@ export interface SkyTones {
   ringLight: number;
   // How large the light is, against the one of World 1.
   sun: number;
+  // Where it stands across the frame, for a sky with something in the usual place.
+  sunX?: number;
   stars: number;
 }
 interface Veil {
@@ -107,7 +109,7 @@ export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizo
   ctx.save();
   if (tones.glowing) ctx.globalCompositeOperation = 'lighter';
   if (!sunless) {
-    const [sx, sy, reach] = [(sunX ?? SUN.x) * FRAME_W, SUN.y * h, h * 1.1 * tones.sun];
+    const [sx, sy, reach] = [(sunX ?? tones.sunX ?? SUN.x) * FRAME_W, SUN.y * h, h * 1.1 * tones.sun];
     const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, reach);
     for (let i = 0; i <= 120; i++) {
       const r = i / 120;

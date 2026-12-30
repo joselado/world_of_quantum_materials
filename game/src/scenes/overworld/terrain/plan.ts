@@ -83,7 +83,7 @@ function byRow(marks: GroundMark[]): TerrainPlan['marks'] {
 }
 
 // How many rows the plan runs on past the grid's near edge, each one the last
-// row again. The Broken Coast's beach is walkable down to that last row, and
+// row again. The Restless Coast's beach is walkable down to that last row, and
 // the camera stands behind the player, so a little of the ground south of the
 // grid is in the frame there. The paint pass visits three rows behind the
 // player's own (paint.ts's PAST_CAMERA_ROWS), and the trace smooths a boundary
@@ -237,7 +237,7 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
       // this scene's own -- every other world leaves this null.
       const overrideWorld = src.biomeOverride[y]?.[x];
       const walkable = !!src.walkable[y]?.[x];
-      // The Defect Scars' plain stands in lava. A patch borrowed from another
+      // The Defective Volcano's plain stands in lava. A patch borrowed from another
       // world is a piece of the plain, and past the plain's edge there is
       // nothing but the lava.
       const molten = !walkable && src.biome.wallTheme === 'lava';

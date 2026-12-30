@@ -91,8 +91,8 @@ and dips into hollows, hills close in on it at both ends of a world, and it
 stands a step above the land beside it. That land looks less survivable with
 every world. First comes summer forest, then a desert of palms in straight
 rows, sunken plains of broken rock, a flood under a storm, black water between
-ice floes, broken rock and open sea, a canyon, lakes at dusk, a sea of lava,
-and at the end terrain that reshapes itself around you. The next world already
+ice floes, broken rock and open sea, a canyon, lakes at dusk, a sea of lava under a
+volcano, and at the end terrain that reshapes itself around you. The next world already
 stands on the horizon ahead, pale in the mist, and you walk toward it until you
 are in it.
 
@@ -103,7 +103,7 @@ are in it.
 </tr>
 <tr>
 <td><img src="screenshots/biome-network.png" width="300" alt="World 7, the Entangled Canyon"></td>
-<td><img src="screenshots/biome-cracked.png" width="300" alt="World 9, the Defect Scars"></td>
+<td><img src="screenshots/biome-cracked.png" width="300" alt="World 9, the Defective Volcano"></td>
 </tr>
 </table>
 
@@ -237,14 +237,14 @@ and a rival standing between you and the next.
 | # | World | Course topic |
 |---|---|---|
 | 1 | The Mean Fields | Second quantization, mean-field, symmetry breaking |
-| 2 | The Stone Lattice | Symmetries, tight-binding band structure |
+| 2 | The Periodic Desert | Symmetries, tight-binding band structure |
 | 3 | The Winding Borders | Topological band theory |
 | 4 | The Storm Flats | Integer and fractional quantum Hall effect |
 | 5 | The Vortex Glacier | Superconductivity, Nambu representation, Majoranas |
-| 6 | The Broken Coast | Classical magnetism and magnons |
+| 6 | The Restless Coast | Classical magnetism and magnons |
 | 7 | The Entangled Canyon | Quantum entanglement and tensor networks |
 | 8 | The Screened Lakes | Quantum magnetism, spinons, Kondo physics |
-| 9 | The Defect Scars | Excitations and defects |
+| 9 | The Defective Volcano | Excitations and defects |
 | 10 | The Devouring Mirror | Machine learning for quantum materials |
 
 The wild crystals of the last world are the hybrids, real compounds in their
@@ -320,9 +320,9 @@ sealed part at the back.
 
 When you have walked the whole road, there is a second one. The **Ultraquantum
 edition** is an extension of the game, with the same ten worlds in an
-ultraquantum version. They lie under a night sky at first and get brighter from
-world to world, and the crystals in them are much stronger than the ones you
-know.
+ultraquantum version. They lie in a deep night at first and get brighter from
+world to world, and each one has a name of its own there. The crystals in them are
+much stronger than the ones you know.
 
 - **The ultraquantum state.** Beside your crystal stands a meter, and you fill
   it by putting three things in the right order. Then the state begins, your

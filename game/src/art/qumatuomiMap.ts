@@ -95,8 +95,8 @@ const dotOf = (g: Ink, x: number, y: number, r: number) => (g instanceof CanvasI
 
 // What stands up from the ground of a world, drawn on the map the way an old
 // atlas draws a few trees for a forest and a cone for a volcano: crowns in the
-// Mean Fields, palms of the Stone Lattice, a boulder of the Winding Borders,
-// a strike over the Storm Flats, a serac, rocks on the Broken Coast, an arch of
+// Mean Fields, palms of the Periodic Desert, a boulder of the Winding Borders,
+// a strike over the Storm Flats, a serac, rocks on the Restless Coast, an arch of
 // the canyon, spruces by the lakes, a volcano, a node of the network.
 function drawLandmark(g: Ink, world: number, p: { x: number; y: number }, s: number, tint: Tint) {
   const fill = (color: number, alpha = 1) => g.fillStyle(tint(color), alpha);

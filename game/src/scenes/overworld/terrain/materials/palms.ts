@@ -1,6 +1,6 @@
 import type { TerrainView } from '../types';
 
-// 'palms' (the Stone Lattice, world 2): date palms in the desert, on a strict
+// 'palms' (the Periodic Desert, world 2): date palms in the desert, on a strict
 // lattice.
 //
 // Two lattices meet, and both are strict. The generator's own palms -- the ones

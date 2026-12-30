@@ -83,8 +83,8 @@ export function drawTerrain(view: TerrainView) {
 
   const { wallTheme } = view.biome;
   // The Storm Flats' strikes cross the air as well as the ground, so they are
-  // drawn over everything on it.
-  if (wallTheme === 'charged') drawStormStrikes(view.standing, view);
+  // drawn over everything on it. A land without cracks is silent (WORLDS.md section 8).
+  if (wallTheme === 'charged' && !view.whole) drawStormStrikes(view.standing, view);
   // The Devouring Mirror's event horizon hangs behind the pass, over the
   // atmosphere for the same reason: a black disc the mist has softened is
   // not black.
@@ -409,8 +409,8 @@ const TINT_STEPS_MIN_PX = 8;
 
 // How many rows behind the player's own the sweep still visits. The ground of
 // a level row leaves the frame about a row and a half back; land that stands
-// higher than the player, and the tallest thing that stands on a row, a Stone
-// Lattice palm 2.4 tile-widths high, stay in it until the row is 2.7 back.
+// higher than the player, and the tallest thing that stands on a row, a Periodic
+// Desert palm 2.4 tile-widths high, stay in it until the row is 2.7 back.
 // Nothing on these rows is as far back as the camera's eye, so they are
 // projected like all the others and end below the frame.
 const PAST_CAMERA_ROWS = 3;
