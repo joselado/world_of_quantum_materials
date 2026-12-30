@@ -1232,11 +1232,11 @@ npm run promo -- worlds finale      # named segments only (--list prints them)
 npm run promo -- --cards --audio    # the lettering and the scores
 npm run promo -- --assemble         # all four cuts
 npm run promo -- --assemble --cut=ultra   # one of them
-npm run promo -- --music=classic --audio  # the Classic scores, then --assemble with the same word
+npm run promo -- --music=modern --audio   # the Modern scores, then --assemble with the same word
 ```
 
 The cuts are `preview.mp4` and `short.mp4` of the original game, `ultra.mp4` and
-`ultra-short.mp4` of the edition. With the Classic scores a file has `-classic`
+`ultra-short.mp4` of the edition. With the Modern scores a file has `-modern`
 at the end of its name.
 
 Segments do not depend on each other, so they can be captured by two or three

@@ -13,7 +13,7 @@
 //                      npm run promo -- --cards --audio      lettering and scores
 //                      npm run promo -- --assemble           all four cuts
 //                      npm run promo -- --assemble --cut=NAME   one of them (CUTS below)
-//                      npm run promo -- --music=classic ...  the Classic scores under it
+//                      npm run promo -- --music=modern ...   the Modern scores under it
 //
 // The scenes of the Ultraquantum edition are in promo-ultra.mjs. They are filmed on
 // a page of their own, loaded with `?ultraquantum`.
@@ -1304,7 +1304,7 @@ async function checkNames(page) {
 // limiter that only catches the hardest hits.
 async function assemble(cutName, style) {
   const cut = CUTS[cutName];
-  const name = style === 'modern' ? cutName : `${cutName}-${style}`;
+  const name = style === 'classic' ? cutName : `${cutName}-${style}`;
   const dir = path.join(OUT_DIR, `pieces-${cutName}`);
   fs.mkdirSync(dir, { recursive: true });
   const segments = path.join(OUT_DIR, 'segments');
@@ -1537,7 +1537,7 @@ async function main() {
   }
   const scaleArg = argv.find((a) => a.startsWith('--scale='));
   const scale = scaleArg ? Number(scaleArg.split('=')[1]) : 2.25;
-  const style = argv.includes('--music=classic') ? 'classic' : 'modern';
+  const style = argv.includes('--music=modern') ? 'modern' : 'classic';
   const wanted = argv.filter((a) => !a.startsWith('--'));
   for (const w of wanted) if (!SEGMENTS[w] && !ULTRA_SEGMENTS[w]) throw new Error(`unknown segment "${w}" (try --list)`);
   if (argv.includes('--assemble')) {

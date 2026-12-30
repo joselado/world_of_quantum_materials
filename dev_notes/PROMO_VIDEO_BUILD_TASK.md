@@ -113,8 +113,8 @@ that the game does not have.
 ## The music
 
 The scores (`game/src/audio/`) are rendered offline by the same code that plays them.
-The trailers have the Modern arrangement, the orchestra, and `--music=classic` puts the
-Classic one under the same cut.
+The trailers have the Classic arrangement, chosen by the owner on 2026-12-30, and
+`--music=modern` puts the Modern one, the orchestra, under the same cut.
 
 | Where | Score | Why |
 |---|---|---|
