@@ -63,7 +63,7 @@ so backtracking never means walking a whole road again.
 - After the ending, once you have begun a second epoch, his panel has a tab for
   each epoch you have unlocked. Pick the epoch, then a world you have reached
   in it, and he folds you there. A world paid for once is free in every epoch.
-  In Superposition Mode all epochs are open from the start
+  In Superposition Mode all epochs are open from the start.
 <!-- SPOILER END -->
 
 <img src="../screenshots/docs-guardians-bloch-panel.png" width="300" alt="Bloch's destination list, with visited worlds named, unvisited ones masked, and the chosen one ringed on the Qumatuomi map above its 15-qumatessence first trip">
@@ -98,9 +98,10 @@ costs anything.
 
 Teaches two quiz-gated Analytic moves. Each one asks a physics-equation
 question before it lands. Answer right and it hits for double damage, answer
-wrong and the damage is halved. Its effect is flashier than that of an ordinary
-move. The question pool only draws from worlds you have already visited, so
-early on you will only be asked things you could plausibly already know.
+wrong and the damage is halved, and the right answer is shown before the fight
+goes on. Its effect is flashier than that of an ordinary move. The question
+pool only draws from worlds you have already visited, so early on you will only
+be asked things you could plausibly already know.
 
 Learning one (or later revisiting Landau) also lets you pick which
 quasiparticle the move should carry, filtered to whatever your *current* form
@@ -193,10 +194,10 @@ You can only attempt the next level once you have reached the one before it.
 
 You pay the qumatessence first, and then Feynman asks you a few questions in a
 row, 2 for Double, 4 for Triple and 8 for Infinite. Answer all of them right
-and the level is yours for good. After a mistake the payment is spent and the
-move keeps the level it had, and you can try again for the same price. The
-price depends on the power of the move and on the level, so a weak move costs
-little to push and a strong one costs more.
+and the level is yours for good. After a mistake you see the right answer, the
+payment is spent and the move keeps the level it had, and you can try again for
+the same price. The price depends on the power of the move and on the level, so a
+weak move costs little to push and a strong one costs more.
 
 Reaching a level does not lock you into it. Every level you have already
 reached stays available as a free choice, so a move sitting at Triple can be
@@ -338,3 +339,13 @@ move summoned in it on the stage before you unlock it. Land a full 3-for-3 hit
 and it plays the longest, most dramatic summoning animation in the game.
 
 <img src="../screenshots/docs-guardians-curie-panel.png" width="300" alt="Skłodowska-Curie's panel, with Phonon Meteor striking its stage mid-summoning, its phonon unlocked and carried, and other quasiparticles at 1000 qumatessence each">
+
+## In the Ultraquantum edition
+
+The ten guardians teach the same things there, and each of them has a second page
+of offers. It opens when you have beaten the AI form of that guardian, which holds
+the middle of the ultraquantum version of the same world. The buttons **Normal** and
+**Ultraquantum** at the top of the panel change between the two pages, and Bloch has
+**Ultraportals** in their place. See
+[What each guardian offers](ultraquantum.md#what-each-guardian-offers) for the list,
+and [Prices](ultraquantum.md#prices) for what it costs.

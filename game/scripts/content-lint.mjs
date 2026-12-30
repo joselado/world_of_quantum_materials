@@ -11,7 +11,8 @@
 // and source-level assertions the compiler is deliberately told not to make
 // (check 17, orphan definite-assignment fields). Check 20 reads what a player
 // reads, the game's own strings and the docs, for the dashes, colons and
-// semicolons STYLE.md bans. Check 21 holds the hidden edition back.
+// semicolons STYLE.md bans. Check 21 holds the hidden edition back from the
+// original game's code and tables.
 // This project has shipped exactly these kinds of bug before (a move name
 // collision, "fix Beam/Beam name collision"; a never-assigned `!` field that
 // froze World 10) -- this script exists so the next one gets caught before a
@@ -1112,7 +1113,9 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
 
 // 21. The Ultraquantum edition stays hidden until it is published. Its files
 // are fetched only through data/edition.ts, so nothing else imports more than
-// types of them, and no page a player opens speaks of it. Its ordering
+// types of them. The docs explain it in sections of its own, and only
+// docs/ultraquantum.md has tables of it, so no table of the original game lists
+// a crystal, an attack or a passive of it. Its ordering
 // questions have three different options each, and each world has at least six,
 // so that a new try of the last fight does not repeat them.
 {
@@ -1125,8 +1128,10 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
     }
   }
   const root = path.resolve(gameDir, '..');
-  for (const page of ['README.md', ...fs.readdirSync(path.join(root, 'docs')).map((f) => path.join('docs', f))]) {
-    if (/ultraquantum|ultraposition/i.test(fs.readFileSync(path.join(root, page), 'utf8'))) flag(`${page} speaks of the edition that is still hidden`);
+  for (const page of fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md') && f !== 'ultraquantum.md')) {
+    for (const [block, name] of fs.readFileSync(path.join(root, 'docs', page), 'utf8').matchAll(/<!-- GENERATED:(\w+) START -->[\s\S]*?<!-- GENERATED:\1 END -->/g)) {
+      if (/ultra|fibonacci|maelstrom|cataclysm|super-moir|elastic scattering/i.test(block)) flag(`docs/${page} lists something of the edition in ${name}`);
+    }
   }
   const questions = findTopLevelConst(parseFile('src/ultraquantum/orderingQuestions.ts'), 'ORDERING_QUESTIONS');
   const perWorld = new Map();

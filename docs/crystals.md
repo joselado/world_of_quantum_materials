@@ -193,6 +193,14 @@ first.
 | 8 | Polycrystalline Ruthenium Trichloride Golem | Quantum Spin Liquid |
 <!-- GENERATED:RIVALS_TABLE END -->
 
+## In the Ultraquantum edition
+
+The Ultraworlds have the same wild crystals as the worlds above, all of them in the
+ultraquantum state, and the golems of the passes are the same too. Only one crystal
+is new, the Super-Moiré Graphene Multilayer, a Fractional Chern Insulator of World 4.
+See [The Ultraquantum edition](ultraquantum.md) for how they fight and what they
+leave behind.
+
 See [Hybrids](hybrids.md) for the fused materials that sit alongside these,
 and [Guardians](guardians.md) for how Dresselhaus, Majorana, and Anderson
 each let you borrow another crystal's physics.

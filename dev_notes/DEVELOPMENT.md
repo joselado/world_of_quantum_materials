@@ -21,10 +21,11 @@ mechanics/content decisions see `DESIGN.md`, for visual conventions see
 - `game/` -- **active development happens here.** A Vite + TypeScript +
   Phaser 3 project (see "Running the game" below).
 - `docs/` -- player-facing docs `README.md` links out to: four reference
-  pages (quasiparticles/moves, crystals, hybrid materials, guardians) plus
-  `storyline.md`, a hand-written spoiler walkthrough of the plot. The four
-  reference pages' tables are generated from
-  `game/src/data/materials.ts`/`passives.ts` -- see "Regenerating docs/
+  pages (quasiparticles/moves, crystals, hybrid materials, guardians),
+  `ultraquantum.md` with everything of the Ultraquantum edition, and
+  `storyline.md`, a hand-written spoiler walkthrough of the plot on both roads. The
+  reference pages' tables are generated from `game/src/data/materials.ts`/`passives.ts`
+  and from the edition's own data -- see "Regenerating docs/
   tables" below.
 - `bin/play.mjs` -- the cross-platform launcher behind `npm run play` (see
   "Running the game" below); the root `package.json` exists only to give it
@@ -129,7 +130,14 @@ are parsed straight out of `src/data/materials.ts` (`MOVES`, `WORLD_CRYSTALS`,
 `game/scripts/gen-docs.mjs`, using the TypeScript compiler API to read the
 literal values rather than importing the modules (`materials.ts` pulls in
 Phaser via `art/colors.ts`, which needs browser globals Node doesn't have).
-After changing any of those data structures:
+
+The tables of `docs/ultraquantum.md` are the ones of the Ultraquantum edition, and no other page
+has any. They come from `src/ultraquantum/`: the script builds `rules.ts`, which is without Phaser,
+and calls its formulas, and it reads the literals of `progress.ts` (`ESSENCES_OF`),
+`guardianPlan.ts` (`CRYSTALS`), `fibonacci.ts`, `recipes.ts` and the names in
+`OverworldScene.ts`'s `WORLD_GUARDIANS`.
+
+After changing any of these data:
 
 ```
 cd game
@@ -308,7 +316,7 @@ out, and comments and `dev_notes/` keep their dashes.
 
 **The hidden edition** (check 21): nothing outside `src/ultraquantum/` and
 `data/edition.ts` imports more than types from the Ultraquantum edition,
-`README.md` and `docs/` do not speak of it, every ordering question has
+no generated table of `docs/` outside `docs/ultraquantum.md` lists anything of it, every ordering question has
 three different options, and each world has at least six of them. component-check's
 `edition:` tests hold the rest: the switch, one run for both versions, the trial fight,
 the land of the last Lab with its ways in and out and its ring that leads into the last fight, what the guardians sell and what
@@ -977,7 +985,7 @@ absolute loudness.
 ## Building the player's guide
 
 **`npm run guide`** (`scripts/guide.mjs`, a few minutes) builds `guide.pdf` at the repo
-root: an illustrated A4 book of some sixty pages, laid out in HTML with the game's own faces
+root: an illustrated A4 book of some eighty pages, laid out in HTML with the game's own faces
 and printed to PDF by the headless Chrome the other scripts use. The PDF is
 committed, and `README.md` links to it.
 
@@ -994,6 +1002,17 @@ The guide holds no facts of its own, so nothing in it can drift from the game:
   Lab and a fight with the places the numbered captions point at.
 - **Screenshots** are `shots.mjs`'s own, taken again at two pixels to a game pixel.
 
+**The Ultraquantum edition** is a part of its own behind the original chapters
+(`guide/pages-ultra.mjs`), from `docs/ultraquantum.md` and the short sections of the
+other docs. Its data and art come from a page that is loaded with `?ultraquantum`
+(`guide/art-ultra.mjs`), since the edition adds to the tables the original chapters
+are made of. There it draws the crystals in the state, the ten guardians in both
+of their forms, the map and the ten worlds in their light, and four attacks. `ATTACKS`
+says how long after the throw each picture is taken, so look at them again when an
+animation changes. The end of the second road stands behind a second seal, with one
+painting of the notebook over each part of its story (`PAINTING`). A new heading of
+that story stops the build until it has one.
+
 `guide/pages.mjs` says what stands on which page, `guide/guide.css` how it looks,
 and `guide/layout.js` runs inside the page: it breaks a flow of text into sheets,
 puts world openers on a left-hand page, writes the tabs, page numbers, contents and
@@ -1001,6 +1020,10 @@ page references, and then checks the result. The build fails when a text leaves 
 box or its page, when a picture is missing, when a reference points at nothing, when
 a character is drawn in a face that is not the guide's own, or when the file grows past
 15 MB. It also notes a last page that stays half open.
+
+For the size, the layout draws a picture again with fewer pixels where it has more than
+the paper shows (230 to the inch for a screen, 180 for a landscape). The two maps are
+the largest pictures left, since they are cut out and so are no JPEG.
 
 The art and the page itself stay in `game/.check-artifacts/guide/`; open its
 `index.html` in Chrome to look at the layout. `npm run guide -- --layout` lays the
@@ -1013,7 +1036,8 @@ npm run docs && npm run shots && npm run guide
 
 What gives away the ending stands between `<!-- SPOILER START -->` and
 `<!-- SPOILER END -->` in the docs. The guide leaves it out of its chapters and
-prints it in the sealed part at the back, with World 10's story and the ending.
+prints it in the sealed part at the back, with World 10's story and the ending. The end of
+the ultraquantum road follows behind its own seal.
 
 Exo 2 is set at three weights: the game's own `display.woff2`, and a reading weight, its
 italic and a heavy cut that only the guide uses, in `scripts/guide/fonts/`. They are made as "The
@@ -1028,11 +1052,12 @@ lacks falls to the game's monospace face.
 empty scene of the running game, on black and on white, and works
 the transparency out of the difference, additive light included. Its page has a clock
 and dice of its own, so two runs give the same picture. `shots.mjs` takes the
-guardians' portraits with it and `guide/art.mjs` everything else.
+guardians' portraits and the pictures of the Ultraquantum edition with it, and `guide/art.mjs` and
+`guide/art-ultra.mjs` everything else.
 
 ## Regenerating the doc screenshots
 
-**`npm run shots`** (`scripts/shots.mjs`, about two minutes on a GPU) rewrites the PNGs in the
+**`npm run shots`** (`scripts/shots.mjs`, about three minutes on a GPU) rewrites the PNGs in the
 repo's top-level `screenshots/` that `README.md` and `docs/` embed — every one
 of them; nothing in that directory is hand-captured. Run it after
 any change that alters what the game looks like, the same way `npm run docs` is
@@ -1040,8 +1065,8 @@ run after a change to the content tables — a screenshot is the one part of the
 docs that cannot be kept true by reading it.
 
 Run a subset with `npm run shots -- worlds guardians`. The groups are `title`,
-`site`, `hub`, `worlds`, `guardians`, `battle` and `encounters`; no argument runs all
-of them. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs and
+`site`, `hub`, `worlds`, `guardians`, `battle`, `encounters` and `ultraquantum`; no
+argument runs all of them. `--scale N`, `--jpeg` and `--out DIR` take the same set finer, as JPEGs and
 somewhere else, which is how the guide gets its own.
 
 The `site` group writes to `game/public/` and not to `screenshots/`: `preview.jpg`,
@@ -1071,6 +1096,18 @@ compound and the panel are what those shots illustrate and what the docs'
 captions name, never the particular question, so this is the same
 reproducibility the rest of the framing rules aim at rather than a claim about
 which question a player will see.
+
+The `ultraquantum` group takes the pictures of the Ultraquantum edition, `uq-*.png`, and the
+other groups show the original game with nothing of the edition in it (`world10-map.png`, the
+map in the ground behind the last pass, is one of `worlds`). It has a page of its own
+(`openStudio` in `lib/game-art.mjs`) with `?ultraquantum`, whose loop is stepped by hand, and
+`begin` in `ultraquantumShots` gives each picture a seed, an hour of the clock and the save it
+starts from. So a second run gives the same picture, up to the outline of a far golem. The
+save is the one of `src/ultraquantum/start.ts` with the progress that the picture is about, and
+the last fight is really fought up to its third stage, with three right orders. A new picture
+takes a seed that no other one has: Phaser names its textures with the same dice, and a seed
+used twice gives two textures one name. `uq-ultralab.png` and `uq-last.png` give away the end of
+the edition, so they stand only in the sealed parts of the docs and the guide.
 
 Framing rules baked in: a world is shot from the **middle of its corridor**,
 walked in with the game's own movement so the camera follows — from the

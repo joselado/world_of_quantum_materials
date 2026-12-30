@@ -6,8 +6,9 @@
 // docs/*.md (guide/markdown.mjs reads them section by section), its lists and
 // prices are the game's data tables, and its art is drawn by the running game
 // (guide/art.mjs), so a move's power cannot be right in the game and wrong in
-// the guide. guide/pages.mjs says what stands on which page, guide/guide.css
-// how it looks, and guide/layout.js breaks the text into sheets inside the
+// the guide. guide/pages.mjs says what stands on which page, with the
+// Ultraquantum edition in files of its own (guide/art-ultra.mjs and
+// guide/pages-ultra.mjs), guide/guide.css how it looks, and guide/layout.js breaks the text into sheets inside the
 // page and checks the result.
 //
 // The build stops when a section of the docs is printed nowhere, when a
@@ -30,6 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { GAME_DIR, launchChrome } from './lib/harness.mjs';
 import { exportArt } from './guide/art.mjs';
+import { exportUltraArt } from './guide/art-ultra.mjs';
 import { buildGuide, CHAPTERS } from './guide/pages.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -38,15 +40,19 @@ const WORK = path.join(GAME_DIR, '.check-artifacts', 'guide');
 const OUT = path.join(REPO, 'guide.pdf');
 const MAX_MB = 15;
 // Landscapes for the sheets that stand before a chapter on the wrong side.
-const PLATES = [6, 9, 3, 5].map((w) => `art/land-${w}.jpg`);
+const PLATES = { any: [6, 9, 3, 5].map((w) => `art/land-${w}.jpg`), ultra: [3, 6, 7].map((w) => `art/uq-land-${w}.jpg`), end: ['art/uq-house.jpg'] };
 
 const log = (msg) => console.log(`[${new Date().toTimeString().slice(0, 8)}] ${msg}`);
 
 function takeShots() {
   const dir = path.join(WORK, 'shots');
   fs.rmSync(dir, { recursive: true, force: true });
-  const run = spawnSync(process.execPath, [path.join(HERE, 'shots.mjs'), '--scale', '2', '--jpeg', '--out', dir], { stdio: 'inherit' });
-  if (run.status) throw new Error('the screenshots failed');
+  // The fights are taken once more in a browser of their own: at the end of the long
+  // run through all groups they can come out as an empty Lab.
+  for (const groups of [[], ['battle']]) {
+    const run = spawnSync(process.execPath, [path.join(HERE, 'shots.mjs'), ...groups, '--scale', '2', '--jpeg', '--out', dir], { stdio: 'inherit' });
+    if (run.status) throw new Error('the screenshots failed');
+  }
 }
 
 async function main() {
@@ -54,19 +60,20 @@ async function main() {
   if (!process.argv.includes('--layout')) {
     log('=== art ===');
     await exportArt(path.join(WORK, 'art'), { log });
+    await exportUltraArt(path.join(WORK, 'art'), { log });
     log('=== screenshots ===');
     takeShots();
   }
-  if (!fs.existsSync(path.join(WORK, 'art', 'data.json'))) throw new Error('no art yet: run npm run guide without --layout');
+  if (!fs.existsSync(path.join(WORK, 'art', 'ultra.json'))) throw new Error('no art yet: run npm run guide without --layout');
 
   log('=== pages ===');
-  const data = JSON.parse(fs.readFileSync(path.join(WORK, 'art', 'data.json'), 'utf8'));
+  const [data, ultra] = ['data', 'ultra'].map((name) => JSON.parse(fs.readFileSync(path.join(WORK, 'art', `${name}.json`), 'utf8')));
   for (const file of ['guide.css', 'layout.js']) fs.copyFileSync(path.join(HERE, 'guide', file), path.join(WORK, file));
   for (const dir of [path.join(HERE, 'guide', 'fonts'), path.join(GAME_DIR, 'src', 'ui', 'fonts')]) fs.cpSync(dir, path.join(WORK, 'fonts'), { recursive: true });
   const json = (id, value) => `<script type="application/json" id="${id}">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`;
   fs.writeFileSync(
     path.join(WORK, 'index.html'),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>World of Quantum Materials: the player’s guide</title><link rel="stylesheet" href="guide.css"></head><body>${buildGuide({ repo: REPO, data })}${json('chapters', CHAPTERS)}${json('plates', PLATES)}<script src="layout.js"></script></body></html>`
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>World of Quantum Materials, the player’s guide</title><link rel="stylesheet" href="guide.css"></head><body>${buildGuide({ repo: REPO, data, ultra })}${json('chapters', CHAPTERS)}${json('plates', PLATES)}<script src="layout.js"></script></body></html>`
   );
 
   const { browser } = await launchChrome(puppeteer, { args: ['--allow-file-access-from-files'] });

@@ -20,7 +20,7 @@ change in flight, `docs-sync-check` is the right tool.
 ```
 cd game
 npm run docs     # tables  <- game data
-npm run shots    # images  <- running game        (~2 min, 65 files)
+npm run shots    # images  <- running game        (a few minutes)
 # ...prose audit (below)...
 npm run guide    # PDF     <- README + docs/ + running game
 ```
@@ -40,7 +40,8 @@ current — the script rewrites unconditionally.
 
 `npm run shots` regenerates every image `README.md` and `docs/` embed, driving
 the game headlessly. Groups: `title`, `hub`, `worlds`, `guardians`, `battle`,
-`encounters`; `npm run shots -- worlds guardians` runs a subset.
+`encounters`, `ultraquantum` (the edition); `npm run shots -- worlds guardians`
+runs a subset.
 
 **Look at what it produced.** A shot that "worked" can still be useless, and
 the script only catches the crude failure (a PNG under 5 kB is an empty frame

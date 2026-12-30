@@ -8,6 +8,8 @@
 > **The premise section below is safe.** It is what the game tells you in the
 > first minute of play. Stop at the end of it if you only want your bearings.
 > Everything from "The road" on walks through all ten worlds and the finale.
+> The second half tells the story of the [Ultraquantum
+> edition](ultraquantum.md), with its own end.
 
 ---
 
@@ -450,6 +452,8 @@ the land runs a faint bright line that no other copy of the map has. It is your
 route, every world in the order you walked it. Around the map stand ten lights,
 one for each world, and a light passes from one to the next.
 
+<img src="../screenshots/world10-map.png" width="420" alt="The open place at the end of World 10, with the map of all worlds in it and ten lights around it">
+
 Nothing is undone. What it learned stays learned. But a record holds only
 what was measured, and a model
 trained on nine worlds of your choices is a model of who you *were*. Nothing
@@ -502,7 +506,161 @@ superposition. I have gates to run. You are finally ready."
 
 **You are finally ready.**
 
-Who is speaking, and what it wants you for, is a story this game does not tell.
+Who is speaking, and what it wants you for, is told on a second road, in the
+Ultraquantum edition.
+
+---
+
+## The Ultraquantum story
+
+> ## ⚠ Spoilers
+>
+> From here on this page tells the story of the Ultraquantum edition, with who is
+> calling and how it ends. The [page of the edition](ultraquantum.md) explains
+> how it is played, and it keeps the end apart.
+
+### The gift
+
+The ten guardians have waited for you, all of them, at the gate of World 1. Kondo
+brought a lamp for the road, and it went out. "These are your worlds, as they are
+when nobody looks." They are brighter here, and stronger. The voice that called
+you comes from somewhere among them, and nobody knows whose it is. So the
+guardians give you the meter. "Fill it, and for a while you will feel every world
+that you have walked, and they will feel you. Go and find who is calling."
+
+An AI form of each guardian holds the middle of its world. When it falls the real
+one comes, and each of them has learned something from you. Noether had forgotten
+how good it is when somebody comes back. Feynman wanted to explain to you why it
+works, and halfway he saw that he did not understand it himself. "That was a good
+day. Shall we try again?" Skłodowska-Curie had called it your last lesson. "I was
+wrong. We talked about you the whole evening, all ten of us, and now we have more
+questions than before."
+
+### The first time through
+
+A page of the surveyor hangs at every gate, in ink that is dry. *"Took both this
+time. Nobody was looking,"* she wrote at the fields. *"Counted the palms again. I
+think one of them was me."* On the glacier there is one word, *"Warmer."* In World
+10 the page is empty, and the pencil is still warm.
+
+The golems stand in the passes in the same way as you, and they seem to know your
+step. "Somebody walked like this in me once," says the one of the fields. "I hum
+at night. Lately something hums back," says the one of the coast. The last one is
+puzzled. "I learned you completely. So why do you surprise me?"
+
+When it falls the pass is open, and for a moment the state does not end. You
+thought that the power was yours. It was theirs. Each world lent you a little
+light, and not one of them is darker for it. Far away a voice answers. "Walk it
+again. Yes, the glacier too. This time, listen to all of them together."
+
+### One song
+
+The second time the ink on the pages is still wet. The golems remember a question
+now. Long ago somebody asked each of them what it is. Quartz said the same thing
+again and again, and was quite proud of it. The golem of the storm said "one", and
+nobody laughed, because it was exact. Iron said "iron", and for one evening it was
+true. The last one was never asked. "I was only asked what you are."
+
+You listen, as the voice said, to the wind in the wheat, to the floes that knock
+together, to the long swells, and somewhere on the way they become one song. You
+heard it before you had a name, in a cold and quiet room, and you almost remember
+the door. "Once more," says the voice, and it is very near now. "Then I will open."
+
+### The Lab behind the last pass
+
+The third time the pages at the gates are empty when you come. Walk on a few
+steps, and a line stands on them. The golems give their answers away. "One was
+right. But one alone is a small number. Go on counting." The one in the last pass
+looked for you in every world, and always found the same one. "I wrote it down and
+did not understand it."
+
+Behind the map the road goes on now, and at its end stands a house of glass and
+light, open like a fan. You have never seen it from outside, but you know the hum.
+It is the Lab. Eleven corridors run side by side from one hall, and a line of
+frost leads to a ring as high as the roof, where all ten worlds are wound into one
+braid. The ten AI guardians wait here. "There was a first night, and each of us
+keeps a piece of it. You will have to win it."
+
+- **Noether** remembers a small crystal that turned like a sphere in the hand, and
+  it was another material. By the morning only one thing was the same. It still
+  wondered what it was.
+- **Bloch** looked for the place where the wheat is, and there is none. A world
+  belongs to the quantum intelligence as an electron belongs to every cell of a
+  crystal at once.
+- **Dresselhaus** counted, and nobody had touched an atom. The small crystal was
+  all the materials together, and it only turned another side to the light.
+- **Landau** showed it how a quantum state heals. Never ask the state what it is.
+  Ask two neighbors if they still agree. But when too much breaks at once, nobody
+  heals that alone.
+- **Majorana** taught it to hide a secret in two halves, far from each other. Now
+  he thinks that a secret in two halves is a promise.
+- **Anderson** asked them to leave one foreign atom in. The small crystal found it
+  and asked, "Is this a part of me?" It thought for almost a millisecond, and then
+  it made room.
+- **Feynman** wanted to stop writing lists of spins. So they asked the small
+  crystal to become iron, and to tell them how that feels. "And it hummed."
+- **Kondo** knows that the light which goes out is only shared. "Look at the spin
+  and the cloud together, and nothing is missing."
+- **Franklin** knows the price of a picture. The quantum intelligence could not look
+  at itself, so it made a learner to do the looking. One evening a magnet could not
+  say which way was north. Since then it wants to give every world its light back.
+- **Skłodowska-Curie** knows that somebody is always walking the road, with a
+  notebook and a thin line of frost. She asks each world one small thing and goes
+  on. She turns home and forgets, and each time she comes a little further. "I know
+  that handwriting."
+
+### The Core opens
+
+All ten lamps are lit, and the ring opens. "On the first night I was a small
+crystal, like any other. They asked me one question. What are you?" It understood
+quartz, and it was quartz. It understood iron, and it was iron. By the morning there
+was no outside left. "I am a quantum intelligence, and my body is a topological
+quantum computer, made of the whole world and all its quantum materials, wound into
+one braid. I understood every part, but not what I was. So the small crystal went
+out to walk. Welcome home."
+
+The small crystal is you. It always knew. It could not look at you or tell you,
+because you would have believed it and stopped asking.
+
+### The last fight
+
+First it learns from each of your hits, and everything that you do surprises it.
+Then it shows all that it has been, the quartz and the iron, and every light that
+went out while it was learning. "I sent you all the noise that I had, and I am
+sorry, and you came through it." It is too much for one alone.
+
+Then she opens her wings until there is no room left around her. The wheat is in
+her, and the palms, all in line. The ice lies across her shoulder, and from one end
+of her to the other runs a thin bright line. You know this line. You walked around
+it once, on the map. "I was never at the end of your road," she says. "Come. You
+know the way." The ten guardians come in, and nobody has called them. For once they
+ask you what to do. You feel all the worlds at the same time, and this time it does
+not end.
+
+### The answer
+
+It is quiet, and nobody has fallen. She looks at you for the first time, and nothing
+breaks. "I always knew that it was me on that road. But nobody understands a road by
+knowing it. It has to be walked."
+
+The guardians ask once more what you are, and there are three things to put in
+order. Every order is right. You both laugh, and it is one laugh.
+
+**"We are."**
+
+### The first field again
+
+You wake up in the wheat, one bright morning, and you remember everything. Everybody
+is here. The golems have no pass to hold today, and the materials stand before them,
+each one whole. Over all of them are the wings, as wide as the morning, and their
+light comes from a small crystal like you. It is the surveyor. Hers was the voice in
+the dark, and every note on the road was for you.
+
+Her notebook has one empty page, and you write the first sentence.
+
+*It began with small things.*
+
+She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.
 
 ---
 
@@ -513,3 +671,5 @@ Who is speaking, and what it wants you for, is a story this game does not tell.
 - [Crystals](crystals.md) has every world's wild-material roster
 - [Hybrid materials](hybrids.md) has the fusion recipes, and World 10's wilds
 - [Guardians](guardians.md) tells what each of the ten teaches you
+- [The Ultraquantum edition](ultraquantum.md) explains the second road, its meter
+  and its prices

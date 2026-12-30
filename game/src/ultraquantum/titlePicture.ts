@@ -7,8 +7,8 @@ import { quantumMap } from './mapLook';
 import { paintAurora, paintQuantumSky, veil, type SkyTones } from './quantumSky';
 
 // The title picture of the edition, in the light of the ultraquantum state at dusk: an
-// aurora over the sky, and the country in two parts. Above it is the one of the original
-// game, and below the same country on the ultraquantum road. The interface between them
+// aurora over the sky, and the country in two parts. Above it is the one of the ultraquantum
+// road, and below the same country in the original game. The interface between them
 // is rough on every scale, as a noisy one is, with small grains of each world in the other
 // and a thin line of light along it. It bends along the middle of the country, so that
 // half of every world is in each.
@@ -94,10 +94,10 @@ export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameOb
     const line = interfaceLine(place, rand);
     const teeth = new Path2D();
     line.forEach((p, i) => (i ? teeth.lineTo(p.x, p.y) : teeth.moveTo(p.x, p.y)));
-    const below = new Path2D(teeth);
-    below.lineTo(CANVAS_W + 40, CANVAS_H + 40);
-    below.lineTo(-40, CANVAS_H + 40);
-    below.closePath();
+    const above = new Path2D(teeth);
+    above.lineTo(CANVAS_W + 40, -40);
+    above.lineTo(-40, -40);
+    above.closePath();
     // The grains, small rhombi that are denser and larger near the line. Each turns the
     // ground under it over to the other world.
     const grains = new Path2D();
@@ -115,12 +115,12 @@ export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameOb
       grains.lineTo(gx - size, gy);
       grains.closePath();
     }
-    below.addPath(grains);
+    above.addPath(grains);
     ctx.save();
-    ctx.clip(below, 'evenodd');
+    ctx.clip(above, 'evenodd');
     ctx.translate(x, y);
     paintQumatuomiSlab(ctx, scale, res, quantumMap(), { glow: '#d8ccff', side: ['#7a6cd8', '#352a8c'], edge: 'rgba(226,230,255,0.85)' });
-    // Dusk on the lower half, so that the words and the line are the brightest there.
+    // Dusk on this half, so that the name and the line are the brightest there.
     ctx.globalCompositeOperation = 'source-atop';
     ctx.fillStyle = 'rgba(22,16,92,0.34)';
     ctx.fillRect(-CANVAS_W, -CANVAS_H, 2 * CANVAS_W, 2 * CANVAS_H);

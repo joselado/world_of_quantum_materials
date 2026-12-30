@@ -6,6 +6,7 @@
 
 import { Docs, escape } from './markdown.mjs';
 import { fileName, hex, ink, mix } from './art.mjs';
+import { ultraPages, ultraSealed } from './pages-ultra.mjs';
 
 const REPO = 'https://github.com/joselado/world_of_quantum_materials';
 const PLAY = 'https://joselado.github.io/world_of_quantum_materials/';
@@ -19,22 +20,25 @@ export const CHAPTERS = [
   { id: 'moves', tab: 'Moves', color: '#c2417c' },
   { id: 'crystals', tab: 'Crystals', color: '#7446c9' },
   { id: 'hybrids', tab: 'Hybrids', color: '#0d8f86' },
+  { id: 'ultra', tab: 'Ultraquantum', color: '#9a2be0' },
   { id: 'sealed', tab: 'Sealed', color: '#3a3550' },
 ];
 
 // The docs the guide is made of, and where a link from one to another lands.
-export const FILES = ['README.md', 'docs/storyline.md', 'docs/quasiparticles.md', 'docs/crystals.md', 'docs/hybrids.md', 'docs/guardians.md'];
+export const FILES = ['README.md', 'docs/storyline.md', 'docs/quasiparticles.md', 'docs/crystals.md', 'docs/hybrids.md', 'docs/guardians.md', 'docs/ultraquantum.md'];
 const LANDING = {
   'quasiparticles.md': 'moves', 'crystals.md': 'crystals', 'hybrids.md': 'hybrids', 'guardians.md': 'guardians', 'storyline.md': 'sealed',
-  'hybrids.md#hybrid-aura': 'hybrid-aura',
+  'hybrids.md#hybrid-aura': 'hybrid-aura', 'storyline.md#the-ultraquantum-story': 'sealed-ultra',
+  'ultraquantum.md': 'ultra', 'ultraquantum.md#what-each-guardian-offers': 'ultra-offers', 'ultraquantum.md#prices': 'ultra-prices', 'ultraquantum.md#the-three-fibonacci-hybrids': 'ultra-fibonacci',
 };
 // Sections that only make sense on the web page they stand on.
 const NOT_PRINTED = [
   'README.md#World of Quantum Materials', 'README.md#The premise', 'storyline.md#The story', 'storyline.md#The premise', 'storyline.md#Where to look things up',
   'quasiparticles.md#Quasiparticles & moves', 'crystals.md#Crystals', 'hybrids.md#Hybrid materials', 'guardians.md#Guardians',
+  'guardians.md#In the Ultraquantum edition', 'ultraquantum.md#Where to look things up',
 ];
 
-export function buildGuide({ repo, data }) {
+export function buildGuide({ repo, data, ultra }) {
   const link = (file, anchor) => {
     if (file === 'guardians.md' && anchor) {
       const g = data.guardians.find((x) => anchor === x.name.toLowerCase().replace(/['’]/g, '').replace(/\s+/g, '-'));
@@ -74,6 +78,7 @@ export function buildGuide({ repo, data }) {
         if (b.kind === 'heading') return `<h${Math.min(4, b.level - 2 + top)}>${b.html}</h${Math.min(4, b.level - 2 + top)}>`;
         if (b.kind === 'text') return /^<i>[^<]*<\/i>$/.test(b.html) ? `<p class="closing">${b.html}</p>` : `<p>${b.html}</p>`;
         if (isPrices(b)) return prices(b.items);
+        if (b.kind === 'list' && b.ordered) return b.items.map((i, n) => `<p class="item numbered"><b class="dot">${n + 1}</b>${i}</p>`).join('');
         if (b.kind === 'list') return b.items.map((i) => `<p class="item">${i}</p>`).join('');
         if (b.kind === 'table') return table(b);
         if (b.kind === 'code') return `<pre>${escape(b.text)}</pre>`;
@@ -110,9 +115,9 @@ export function buildGuide({ repo, data }) {
 
   // --- Cover and contents ---------------------------------------------------
   out.push(
-    page('', `${img('art/cover.jpg', 'bleed')}<div class="cover">${logo}<p class="official">The player’s guide</p><div class="blurbs"><b>10</b> worlds<b>10</b> guardians<b>${Object.keys(data.crystals).length - 1}</b> crystals<b>${data.recipes.length}</b> hybrids</div></div>`, { cls: 'full dark nofoot' }),
+    page('', `${img('art/cover.jpg', 'bleed')}<div class="cover">${logo}<p class="official">The player’s guide</p><p class="with">With the Ultraquantum edition</p><div class="blurbs"><b>10</b> worlds<b>10</b> guardians<b>${Object.keys(data.crystals).length - 1}</b> crystals<b>${data.recipes.length}</b> hybrids</div></div>`, { cls: 'full dark nofoot' }),
     page('', `<div class="below" style="height:112mm">${img('art/land-7.jpg')}</div><div class="contents" data-part="0"></div>`, { cls: 'dark nofoot contentspage' }),
-    page('', `<div class="below" style="height:150mm">${img('art/away-9.jpg')}</div><div class="contents" data-part="1"></div>`, { cls: 'dark nofoot contentspage' })
+    page('', `<div class="below veiled" style="height:150mm">${img('art/away-9.jpg')}</div><div class="contents" data-part="1"></div>`, { cls: 'dark nofoot contentspage' })
   );
 
   // --- Start ------------------------------------------------------------------
@@ -132,7 +137,7 @@ export function buildGuide({ repo, data }) {
     flow('start', `<h1 class="wide">Controls</h1>${keyTable}${blocks(controls.filter((b) => b.kind !== 'table' && b.html !== '<b>With the keyboard.</b>'))}`, { toc: 'Controls', head: 'Controls', fill: ['art/land-3.jpg'] }),
     flow(
       'start',
-      `<h1 class="wide">How it plays</h1>${part('Explore')}${shot('overworld.png', 'The road, with qumatessence and a wild crystal on it')}${part('Get ambushed')}${shot('encounter.png', 'A wild crystal asks before it fights')}${shot('encounter-supercon.png', 'Every world asks about its own physics')}${part('Grow')}${shot('mentor-dresselhaus.png', 'A guardian and what they offer')}${part('Face the boss')}${shot('battle-boss.png', 'A golem holds the pass')}${part('Walk back anytime')}`,
+      `<h1 class="wide">How it plays</h1>${part('Explore')}${shot('overworld.png', 'The road, with qumatessence and a wild crystal on it')}${part('Get ambushed')}${shot('encounter.png', 'A wild crystal asks before it fights')}${shot('encounter-supercon.png', 'Every world asks about its own physics')}${part('Grow')}${shot('mentor-dresselhaus.png', 'A guardian and what they offer')}${part('Face the rival')}${shot('battle-boss.png', 'A golem holds the pass')}${part('Walk back anytime')}`,
       { toc: 'How it plays', head: 'How it plays', fill: ['art/land-6.jpg'] }
     ),
     flow('start', `<h1 class="wide">Two ways to play</h1>${blocks(readme('Story Mode vs. Superposition Mode'), { pictures: false })}${shot('superposition-bloch.png', 'In Superposition Mode every world is open at once')}<h2>Tutorial</h2>${blocks(readme('Tutorial'))}`, { toc: 'The two modes', head: 'The two modes', fill: ['art/land-8.jpg'] })
@@ -263,7 +268,7 @@ export function buildGuide({ repo, data }) {
   const moveRow = (m) =>
     `<div class="wide move" style="--c:${ink(m.color)}">${sign(m.cls)}<div class="what"><h4>${m.name}</h4><p>${escape(m.text)}</p></div><div class="power"><small>Power</small><b>${m.power}</b><i style="width:${(m.power / strongest) * 100}%"></i></div><div class="cost">${data.free.includes(m.id) ? 'yours from<br>the start' : `${m.cost}<em></em>`}</div></div>`;
   out.push(
-    flow('moves', `<h1 class="wide">Quasiparticles and moves</h1>${blocks(movesIntro.filter((b) => b.kind === 'text')).replace('<p>', '<p class="lead wide">')}<h2 class="wide">Ordinary moves</h2>${ordinary.map(moveRow).join('')}<h1 class="wide">Moves beyond the list</h1>${["Landau's Analytic moves", "Skłodowska-Curie's Ultimate moves", "Kondo's self-buffs", 'Watching your own moves'].map((t) => `<h2>${t.replace("'", '’')}</h2>${blocks(docs.section('quasiparticles.md', t), { pictures: false })}`).join('')}${shot('docs-quasiparticles-moves.png', 'The Moves station in the Lab')}`, { toc: 'Quasiparticles and moves', level: 1, id: 'moves', head: 'Quasiparticles and moves', fill: ['shots/battle-analytic-move.jpg'] })
+    flow('moves', `<h1 class="wide">Quasiparticles and moves</h1>${blocks(movesIntro.filter((b) => b.kind === 'text')).replace('<p>', '<p class="lead wide">')}<h2 class="wide">Ordinary moves</h2>${ordinary.map(moveRow).join('')}<h1 class="wide">Moves beyond the list</h1>${["Landau's Analytic moves", "Skłodowska-Curie's Ultimate moves", "Kondo's clouds", 'Watching your own moves'].map((t) => `<h2>${t.replace("'", '’')}</h2>${blocks(docs.section('quasiparticles.md', t), { pictures: false })}`).join('')}${shot('docs-quasiparticles-moves.png', 'The Moves station in the Lab')}`, { toc: 'Quasiparticles and moves', level: 1, id: 'moves', head: 'Quasiparticles and moves', fill: ['shots/battle-analytic-move.jpg'] })
   );
 
   // --- The Qumatex ----------------------------------------------------------------------
@@ -288,6 +293,10 @@ export function buildGuide({ repo, data }) {
     flow('hybrids', `<h1 class="wide">Hybrid materials</h1>${blocks(docs.section('hybrids.md', 'Hybrid materials', { deep: false }).filter((b) => b.kind === 'text'))}<h2 id="hybrid-aura">Hybrid Aura</h2>${blocks(docs.section('hybrids.md', 'Hybrid Aura'))}<h2>The recipes</h2>${blocks(recipes.filter((b) => b.kind === 'text' && !b.text.startsWith('See ')))}${raw.map(recipe).join('')}`, { toc: 'Hybrid materials', level: 1, id: 'hybrids', head: 'Fusion recipes', fill: ['shots/docs-hybrids-majorana.jpg'] })
   );
 
+  // --- The Ultraquantum edition, and its end behind the one of the original game --------------
+  const kit = { docs, data, ultra, page, flow, blocks, shot, img, table, crystal, sign, chapter };
+  out.push(...ultraPages(kit));
+
   // --- The sealed part ------------------------------------------------------------------------
   const last = docs.section('storyline.md', '10. The Devouring Mirror').filter((b) => b.kind !== 'pictures');
   const storyBlocks = last.filter((b) => b.kind !== 'quote');
@@ -299,6 +308,7 @@ export function buildGuide({ repo, data }) {
       `<h1 class="wide">The Devouring Mirror</h1>${blocks(storyBlocks)}<div class="wide forms">${forms.map(([f, name]) => `<figure>${img(`art/${f}.jpg`)}<figcaption>${name}</figcaption></figure>`).join('')}</div><h2>How the last fight works</h2>${blocks(docs.spoilers('crystals.md'))}<h2>Bloch and the epochs</h2>${blocks(docs.spoilers('guardians.md').map((b) => (b.kind === 'list' ? { kind: 'text', html: b.items[0] } : b)))}<h1 class="wide">The ending</h1>${blocks(docs.section('storyline.md', 'The ending'))}<h1 class="wide">After the ending</h1>${blocks(docs.section('storyline.md', 'After the ending'))}`,
       { cls: 'dark night', head: 'Sealed, how it ends', side: '', fill: ['art/world-10.jpg'] }
     ),
+    ...ultraSealed(kit),
     page('', `${img('art/world-1.jpg', 'bleed')}<div class="back">${logo}<p>${blocksText(docs)}</p><p class="url"><a href="${PLAY}">${PLAY.replace('https://', '')}</a></p><p class="url small"><a href="${REPO}">${REPO.replace('https://', '')}</a></p></div>`, { cls: 'full dark nofoot', side: 'left' })
   );
   function blocksText(d) {

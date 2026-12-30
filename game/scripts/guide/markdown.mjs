@@ -29,7 +29,8 @@ export function inline(text, { file, link }) {
       .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
       .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<i>$2</i>')
       .replace(/"([^"]*)"/g, '“$1”')
-      .replace(/'/g, '’');
+      .replace(/'/g, '’')
+      .replace(/(\d) (?=\d{3}\b)/g, '$1\u00a0');
   let out = style(
     text
       .replace(/`([^`]+)`/g, (_, code) => keep(`<code>${escape(code)}</code>`))
@@ -92,7 +93,7 @@ function parse(source, options) {
         else items.push(lines[i].replace(/^([-*]|\d+\.) /, ''));
         i++;
       }
-      add({ kind: 'list', items: items.map(say), raw: items });
+      add({ kind: 'list', items: items.map(say), raw: items, ordered: /^\d/.test(line) });
     } else if (/^<table/.test(line)) add({ kind: 'pictures', items: pictures(until((l) => /^<\/table/.test(l)).join('\n')) });
     else if (/^<img/.test(line)) add({ kind: 'pictures', items: pictures(until((l) => !l.trim()).join('\n')) });
     else if (/^<\/?\w/.test(line)) i++;

@@ -51,6 +51,14 @@ both crystals share the same type.
 | Graphene | Monolayer Boron Nitride | Rhombohedral Pentalayer Graphene/hBN Moiré |
 <!-- GENERATED:RECIPES_TABLE END -->
 
+## In the Ultraquantum edition
+
+Majorana joins two ultraquantum crystals there with the same recipes. The hybrid that
+you get takes less from the meter for its own attacks, and its Hybrid Aura also holds
+against ultraquantum hits. Three more hybrids exist only in the edition, and they are
+predicted to host the Fibonacci anyon. Their recipes lie behind the ultraportals. See
+[The three Fibonacci hybrids](ultraquantum.md#the-three-fibonacci-hybrids).
+
 See [Guardians](guardians.md#majoranas-fusion) for how the fuse mechanic
 itself works, and [Crystals](crystals.md) for the full per-world material
 list.

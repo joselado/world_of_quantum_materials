@@ -11,8 +11,8 @@
 //
 // Usage (from game/): npm run shots
 // Or a subset:        npm run shots -- worlds guardians
-// Groups: title, site, hub, worlds, guardians, battle, encounters. No argument runs
-// all of them.
+// Groups: title, site, hub, worlds, guardians, battle, encounters, ultraquantum. No
+// argument runs all of them.
 //
 // `--scale N` draws N pixels to a game pixel, `--jpeg` writes JPEGs and
 // `--out DIR` writes elsewhere, which is how scripts/guide.mjs takes the finer
@@ -43,6 +43,10 @@
 // CHROME_BIN and QM_URL name another Chrome or a server that is already up;
 // otherwise the run finds Puppeteer's cached Chrome and serves this checkout
 // itself on a free port (lib/harness.mjs).
+//
+// The `ultraquantum` group takes the pictures of the Ultraquantum edition, `uq-*.png`,
+// from a page of its own that is loaded with `?ultraquantum` (ultraquantumShots below).
+// Every other group shows the original game, with nothing of the edition in it.
 //
 // The `site` group writes to `game/public/` instead: the picture a shared link
 // to the game shows and the icons it is installed under (index.html,
@@ -134,7 +138,255 @@ const ENCOUNTERS = [
 // Drawn pixels per game pixel in `title.png`: 3416x1920.
 const TITLE_SCALE = JPEG ? SCALE : 4;
 
-const SHOT_GROUPS = ['title', 'site', 'hub', 'worlds', 'guardians', 'battle', 'encounters'];
+const SHOT_GROUPS = ['title', 'site', 'hub', 'worlds', 'guardians', 'battle', 'encounters', 'ultraquantum'];
+
+// The pictures of the Ultraquantum edition. The page has a clock and dice of its own
+// (openStudio in lib/game-art.mjs): the game's loop sleeps and goes on by hand, a
+// thirtieth of a second at a time, and each picture begins from a seed of its own, so
+// a second run gives the same land, the same crystals and the same moment of an attack.
+// What a scene is started with is the save of a run that has finished the original game
+// (src/ultraquantum/start.ts), with the progress in the edition that the picture is about.
+async function ultraquantumShots(browser, write) {
+  const { page, close } = await openStudio(browser, `${URL}?ultraquantum&renderer=webgl`, { scale: SCALE });
+  const TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const shoot = async (name) => write(name, Buffer.from(await page.screenshot(AS)));
+
+  // Game time by hand, with a real frame after each step for what the game loads and
+  // paints in between.
+  const run = (ms) =>
+    page.evaluate(async (ms) => {
+      for (let t = 0; t < ms; t += 1000 / 30) {
+        window.__studio.step(1000 / 30);
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    }, ms);
+  const until = async (what, fn, arg = null, ms = 40000) => {
+    for (let t = 0; t < ms; t += 100) {
+      if (await page.evaluate(fn, arg)) return;
+      await run(100);
+    }
+    throw new Error(`ultraquantum: ${what} never came`);
+  };
+
+  // A seed is used for one picture only: Phaser names its textures with these dice too.
+  // The clock starts each picture at the same hour as well, one far day after another,
+  // since what shines and drifts in the game reads it.
+  let day = 50000;
+  const begin = (seed, progress, fields = {}) =>
+    page.evaluate(
+      async ({ seed, morning, progress, fields }) => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        window.__studioClock.seed(seed);
+        window.__studioClock.advance(morning - Date.now());
+        const { registry } = window.__game;
+        registry.remove('mapState');
+        for (const [key, value] of Object.entries({ ...finishedOriginal(), storyScreensEnabled: false, playerHp: 0, ...fields })) registry.set(key, value);
+        registry.set('ultraquantum', { ...registry.get('ultraquantum'), ...progress });
+      },
+      { seed, morning: ++day * 86400000, progress, fields }
+    );
+  const start = async (key, data) => {
+    await page.evaluate(
+      ({ key, data }) => {
+        window.__studio.stopAll();
+        window.__game.scene.start(key, data);
+      },
+      { key, data }
+    );
+    await until(key, (key) => window.__game.scene.isActive(key), key);
+    await run(500);
+  };
+
+  // A world, seen from `[x, y]` tiles beside one of its places: the tile of its guardian
+  // (`midTile`), of its golem (`goalTile`) or of its ultraportal (`portal`). The page of the
+  // surveyor at the gate has been read, since it would lie over the land.
+  const world = async (n, { place, from, seed, progress, fields }) => {
+    await begin(seed, { walking: true, opened: TEN, ...progress }, { rivalDefeated: {}, ...fields });
+    await page.evaluate(async (n) => {
+      const { noteTold } = await import('/src/ultraquantum/story.ts');
+      const { registry } = window.__game;
+      const uq = registry.get('ultraquantum');
+      registry.set('ultraquantum', { ...uq, told: [...uq.told, noteTold(n, uq.epoch)] });
+    }, n);
+    await start('Overworld', { world: n, regenerate: true });
+    await standAt({ place, from });
+  };
+  const standAt = async ({ place, from: [dx, dy] }) => {
+    await page.evaluate(
+      ({ place, dx, dy }) => {
+        const s = window.__game.scene.getScene('Overworld');
+        if (s['dialogueActive']) s['closeDialogue']();
+        const at = typeof place === 'string' ? s[place] : place;
+        const y = at.y + dy;
+        // The nearest tile of the row that is ground.
+        const open = s['walkable'][y].flatMap((ground, x) => (ground ? [x] : []));
+        const x = open.sort((a, b) => Math.abs(a - at.x - dx) - Math.abs(b - at.x - dx))[0];
+        s['playerTile'] = { x, y };
+        s['camPos'].x = x;
+        s['camPos'].y = y;
+      },
+      { place, dx, dy }
+    );
+    await run(1500);
+  };
+
+  // A fight in the light of its world, up to the player's turn.
+  const myTurn = () =>
+    until('the turn', () => {
+      const s = window.__game.scene.getScene('Battle');
+      return s.scene.isActive() && !s['turnLock'] && s['moveMenu']?.visible;
+    });
+  const fight = async (n, name) => {
+    await page.evaluate(
+      async ({ n, name }) => {
+        const wild = (await import('/src/data/materials.ts')).findMaterialByName(name);
+        window.__studio.stopAll();
+        window.__game.scene.start('Battle', { wild, world: n, attackMultiplier: 1, isRival: false, ultraquantum: true, light: 'own' });
+      },
+      { n, name }
+    );
+    await run(600);
+    await myTurn();
+  };
+  // Into the state, past the light that it begins with.
+  const enterState = async () => {
+    await page.evaluate(() => window.__game.scene.getScene('Battle')['uq'].toggle());
+    await run(4000);
+  };
+
+  // Presses the buttons with these texts, one after the other. The press grace of a new
+  // panel (src/ui/pressGrace.ts) runs in real time.
+  const press = async (...texts) => {
+    for (const text of texts) {
+      await sleep(400);
+      await page.evaluate((text) => {
+        const find = (list) => {
+          for (const o of list) {
+            if (o.input && o.text === text) return o;
+            const inside = o.list && find(o.list);
+            if (inside) return inside;
+          }
+          return null;
+        };
+        const button = window.__game.scene.getScenes(true).map((s) => find(s.children.list)).find(Boolean);
+        if (!button) throw new Error(`no button "${text}"`);
+        button.emit('pointerdown');
+      }, text);
+      await run(100);
+    }
+  };
+
+  await begin(8100, {});
+  await start('Title');
+  await run(3000);
+  await shoot('uq-title');
+
+  await world(1, { place: 'midTile', from: [0, 9], seed: 8101 });
+  await shoot('uq-world');
+  await world(7, { place: 'midTile', from: [0, 3], seed: 2014 });
+  await shoot('uq-ai-guardian');
+  await world(6, { place: 'goalTile', from: [0, 4], seed: 2024, progress: { passed: TEN } });
+  await shoot('uq-golem');
+  await world(3, { place: 'portal', from: [-1, 3], seed: 2033, progress: { walking: false, portals: 'on' }, fields: { rivalDefeated: Object.fromEntries(TEN.map((w) => [w, true])) } });
+  await shoot('uq-portal');
+
+  const upgraded = ['tunnelStrike', 'thermalFluctuation', 'higgsOscillation'];
+  await begin(4000, { walking: true, coherence: 40, meter: 400, upgraded });
+  await fight(1, 'Nickel Oxide');
+  await enterState();
+  await shoot('uq-battle');
+
+  // One of the questions that are asked with formulas, before the state is begun.
+  await begin(4001, { walking: true, coherence: 40, meter: 150, upgraded });
+  await fight(4, 'Graphene');
+  await page.evaluate(async () => {
+    const [{ showOrderingQuestion }, { ORDERING_QUESTIONS }] = await Promise.all([import('/src/ultraquantum/orderingPanel.ts'), import('/src/ultraquantum/orderingQuestions.ts')]);
+    const scene = window.__game.scene.getScene('Battle');
+    scene['uq'].host.coverField(true);
+    showOrderingQuestion(scene, ORDERING_QUESTIONS.find((q) => q.order[0] === '$E(k) = ħv|k|$'), () => {});
+  });
+  await run(900);
+  await shoot('uq-ordering');
+
+  // Cataclysm, the third Ultimate, which only the edition has, a moment before it strikes.
+  await begin(
+    4002,
+    { walking: true, coherence: 100, meter: 1000, upgraded: ['ultimateCataclysm electron'] },
+    { moveClassTuning: { ultimateCataclysm: 'electron' }, unlockedMoves: ['thermalFluctuation', 'ultimateCataclysm'], ultimateClassesUnlocked: { ultimateCataclysm: ['electron'] } }
+  );
+  await fight(1, 'Nickel Oxide');
+  await enterState();
+  await page.evaluate(() => window.__game.scene.getScene('Battle')['playerAttack']('ultimateCataclysm', 1, true));
+  await run(4300);
+  await shoot('uq-attack');
+
+  // Noether's Ultraquantum page as her panel in the Lab opens it, with the attack on the
+  // stage at its height.
+  await begin(4003, { opened: TEN, essence: { electron: 2, phonon: 3 } });
+  await start('Hub');
+  await page.evaluate(async () => {
+    const { OverworldScene } = await import('/src/scenes/OverworldScene.ts');
+    const s = window.__game.scene.getScene('Hub');
+    s['noetherMovePreview'] = 'tunnelStrike';
+    OverworldScene.guardianRoster().find((g) => g.id === 'noether').open(s);
+  });
+  await run(300);
+  await press('Ultraquantum');
+  await run(1500);
+  await shoot('uq-offers');
+
+  // The Ultralab, a few steps behind its door, with three of the ten calm.
+  const told = ['gift', 'lab', 'chamber', 'before', 'stage2', 'stage3', ...TEN.map((w) => `origin${w}`)];
+  const atTheEnd = { walking: true, epoch: 3, unlocked: 3, opened: TEN, passed: TEN, told };
+  await begin(6001, { ...atTheEnd, fallen: [1, 2, 3] });
+  await page.evaluate(async () => (await import('/src/ultraquantum/lab.ts')).openLastLab(window.__game.scene.getScenes(true)[0]));
+  await until('the Ultralab', () => window.__game.scene.isActive('Overworld') && !!window.__game.scene.getScene('Overworld')['lab']);
+  await run(4000);
+  const { door, middle } = await page.evaluate(async () => {
+    const { DOOR_ROW, MIDDLE } = await import('/src/ultraquantum/labMap.ts');
+    return { door: DOOR_ROW, middle: MIDDLE };
+  });
+  await standAt({ place: { x: middle, y: door }, from: [0, -8] });
+  await shoot('uq-ultralab');
+
+  // The last fight in its third stage, with the first three worlds lit. Each stage falls to
+  // the player's own attack, with next to nothing left of its life, and each world is lit
+  // by a right order.
+  await begin(7001, { ...atTheEnd, coherence: 60, meter: 640, fallen: TEN, upgraded: ['tunnelStrike', 'higgsOscillation', 'magneticField'] }, { playerStats: { quantumness: 78, velocity: 78, correlation: 78 } });
+  await page.evaluate(async () => (await import('/src/ultraquantum/lab.ts')).startLastFight(window.__game.scene.getScenes(true)[0]));
+  await until('the last fight', () => window.__game.scene.isActive('Battle'));
+  await myTurn();
+  const attack = (ending) =>
+    page.evaluate((ending) => {
+      const s = window.__game.scene.getScene('Battle');
+      if (ending) s['opponentHp'] = 1;
+      s['playerHp'] = s['playerMaxHp'];
+      s['enemyStats'] = { quantumness: 1, velocity: 78, correlation: 1 };
+      s['playerStats'] = { ...s['playerStats'], quantumness: ending ? 78 : 4000 };
+      const open = [['higgsOscillation', 'higgs'], ['magneticField', 'magnon'], ['tunnelStrike', 'electron']].find(([, carried]) => !s['opponentHosts'](carried));
+      s['playerAttack'](ending ? 'tunnelStrike' : open[0], 1, !ending);
+    }, ending);
+  for (const stage of [2, 3]) {
+    await attack(true);
+    await until(`stage ${stage}`, (stage) => window.__game.scene.getScene('Battle')['uq'].last.stage === stage, stage);
+    await myTurn();
+  }
+  for (let lit = 1; lit <= 3; lit++) {
+    await attack(false);
+    await until('a question', async () => {
+      const walk = (list) => list.flatMap((o) => [...(o.input && typeof o.text === 'string' ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
+      const shown = walk(window.__game.scene.getScene('Battle').children.list);
+      const [{ ORDERING_QUESTIONS }, { stripMath }] = await Promise.all([import('/src/ultraquantum/orderingQuestions.ts'), import('/src/ui/mathtext.ts')]);
+      window.__order = ORDERING_QUESTIONS.map((q) => q.order.map(stripMath)).find((o) => o.every((t) => shown.includes(t)));
+      return !!window.__order;
+    });
+    await press(...(await page.evaluate(() => window.__order)), 'Go on');
+    await myTurn();
+  }
+  await run(1000);
+  await shoot('uq-last');
+  await close();
+}
 
 async function main() {
   const started = Date.now();
@@ -567,6 +819,29 @@ async function main() {
         if (world === 7) await shoot('biome-network');
         if (world === 9) await shoot('biome-cracked');
       }
+
+      // The open place behind the last pass, with the map of the worlds in the ground,
+      // for a run whose ten rivals have fallen. Taken from the south of the map, where it
+      // lies whole in the picture.
+      await page.evaluate(() => {
+        const ten = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const r = window.__game.registry;
+        r.set('visitedWorlds', ten);
+        r.set('rivalDefeated', Object.fromEntries(ten.map((w) => [w, true])));
+        window.__game.scene.start('Overworld', { world: 10, regenerate: true });
+      });
+      await sleep(1400);
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        if (s['dialogueActive']) s['closeDialogue']();
+        const { x, y } = s['end']();
+        s['playerTile'] = { x, y: y + 6 };
+        s['camPos'].x = x;
+        s['camPos'].y = y + 6;
+      });
+      await sleep(700);
+      await shoot('world10-map');
+      await page.evaluate(() => window.__game.registry.set('rivalDefeated', {}));
     }
 
     if (groups.includes('guardians')) {
@@ -697,6 +972,12 @@ async function main() {
       }
       // Back to the Story Mode seed for any group still to run.
       await seedProgress();
+    }
+
+    if (groups.includes('ultraquantum')) {
+      log('=== ultraquantum ===');
+      await ultraquantumShots(browser, write);
+      await page.bringToFront();
     }
 
     if (groups.includes('encounters')) {

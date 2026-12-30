@@ -196,7 +196,7 @@ export async function exportArt(dir, { log = console.log } = {}) {
     const classes = Object.keys(classColor);
     const signs = await studio.figures('sign', classes.map((cls) => ({ cls, px: 40 })), { w: 46, h: 46 });
     for (const [i, cls] of classes.entries()) for (const [name, tint] of [[`sign-${cls}`, ink(classColor[cls])], [`sign-${cls}-light`, '#ffd65c']]) put(`${name}.png`, await studio.plate([{ png: signs[i], tint }], { width: 96, height: 96, type: 'image/png' }));
-    await cutout('map', await studio.figure('map', { width: 800, height: 420, unmarked: true }, { w: 840, h: 440 }), 1500, 786);
+    await cutout('map', await studio.figure('map', { width: 800, height: 420, unmarked: true }, { w: 840, h: 440 }), 1240, 650);
     data.map = await studio.page.evaluate(async () => {
       const { container, markers, width, height } = window.__studio.plates && (await import('/src/art/qumatuomiMap.ts')).buildQumatuomiMap(window.__studio.studioScene, { width: 800, height: 420, discoveredWorlds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
       const places = markers.map(({ world, marker }) => ({ world, x: (marker.x + 420) / 840, y: (marker.y + 220) / 440 }));
