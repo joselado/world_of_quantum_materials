@@ -111,11 +111,15 @@
     $('text').style.fontSize = '';
     if (s.kind === 'guardian')
       for (let px = 128; $('text').scrollWidth > $('box').clientWidth && px > 60; px -= 2) $('text').style.fontSize = `${px}px`;
+    // The address under the last line stays whole too, at the size that the picture has room for.
+    $('sub').style.fontSize = '';
+    if (s.kind === 'end')
+      for (let px = 64; $('sub').scrollWidth > $('box').clientWidth && px > 40; px -= 1) $('sub').style.fontSize = `${px}px`;
     measure();
     const box = $('box').getBoundingClientRect();
     const text = $('text').getBoundingClientRect();
     window.at(0);
-    return { overflow: box.left < 0 || box.right > 1920 || box.top < 0 || box.bottom > 1080 || $('text').scrollWidth > text.width + 1, lines: Math.round(text.height / parseFloat(getComputedStyle($('text')).lineHeight)) };
+    return { overflow: box.left < 0 || box.right > 1920 || box.top < 0 || box.bottom > 1080 || $('text').scrollWidth > text.width + 1 || $('sub').scrollWidth > $('box').clientWidth + 1, lines: Math.round(text.height / parseFloat(getComputedStyle($('text')).lineHeight)) };
   };
 
   const clamp = (v) => Math.max(0, Math.min(1, v));

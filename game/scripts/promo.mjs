@@ -1364,6 +1364,11 @@ async function assemble(cutName, style) {
     // A piece is named after what it is made of, so that a second assembly
     // encodes only what has changed.
     const made = args.filter((a) => a.endsWith('.mp4')).map((f) => fs.statSync(f).mtimeMs);
+    for (const frames of args.filter((a) => a.endsWith('f%03d.png'))) {
+      const dir = path.dirname(frames);
+      const last = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort().at(-1);
+      made.push(hash(fs.readFileSync(path.join(dir, last), 'latin1')));
+    }
     const out = path.join(dir, `${piece.seg ?? (piece.card ? 'card' : 'black')}-${hash(JSON.stringify([args, made])).toString(36)}.mp4`);
     if (!fs.existsSync(out)) jobs.push([...args, `${out}.part.mp4`]);
     // The rise is as long as it is, and ends where its piece does.
@@ -1424,7 +1429,8 @@ async function assemble(cutName, style) {
   }
   const audio = path.join(dir, 'audio.wav');
   const effects = inputs.slice(scores).map((_, i) => `[a${scores + i}]`);
-  graph.push(`[music]${effects.join('')}amix=inputs=${effects.length + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(3)},alimiter=limit=0.64:attack=4:release=80:level=false,aresample=44100[mix]`);
+  // The limiter works at four times the rate, since a peak can lie between two samples.
+  graph.push(`[music]${effects.join('')}amix=inputs=${effects.length + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(3)},aresample=176400,alimiter=limit=0.64:attack=4:release=80:level=false,aresample=44100[mix]`);
   ffmpeg([...inputs.flatMap((f) => ['-i', f]), '-filter_complex', graph.join(';'), '-map', '[mix]', audio]);
 
   const final = path.join(OUT_DIR, `${name}.mp4`);
