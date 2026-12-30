@@ -1013,6 +1013,15 @@ animation changes. The end of the second road stands behind a second seal, with 
 painting of the notebook over each part of its story (`PAINTING`). A new heading of
 that story stops the build until it has one.
 
+The guide has this part when `README.md` has its section "The Ultraquantum edition", and
+is a guide to the original game when it has not. While `PUBLISHED` in
+`game/src/data/edition.ts` is false, `master` is the original game: its `README.md`, the
+other docs and its `guide.pdf` say nothing of the edition, the code is there without a
+button, and `docs/ultraquantum.md` stands alone, with no link to it, as the page to send
+to somebody who is given the way in. It links to `docs/ultraquantum-guide.pdf`, the guide
+with the part about the edition, which is the `guide.pdf` of the branch `ultraquantum`.
+That branch has all the texts.
+
 `guide/pages.mjs` says what stands on which page, `guide/guide.css` how it looks,
 and `guide/layout.js` runs inside the page: it breaks a flow of text into sheets,
 puts world openers on a left-hand page, writes the tabs, page numbers, contents and

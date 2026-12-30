@@ -4,6 +4,8 @@
 // picture from the game (art.mjs); what is written here is the names of the
 // chapters and the order of things.
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { Docs, escape } from './markdown.mjs';
 import { fileName, hex, ink, mix } from './art.mjs';
 import { ultraPages, ultraSealed } from './pages-ultra.mjs';
@@ -38,7 +40,12 @@ const NOT_PRINTED = [
   'guardians.md#In the Ultraquantum edition', 'ultraquantum.md#Where to look things up',
 ];
 
+// The guide has its part about the Ultraquantum edition when the README has one.
+export const hasEdition = (repo) => /^## The Ultraquantum edition$/m.test(fs.readFileSync(path.join(repo, 'README.md'), 'utf8'));
+export const chaptersOf = (edition) => CHAPTERS.filter(({ id }) => edition || id !== 'ultra');
+
 export function buildGuide({ repo, data, ultra }) {
+  const edition = hasEdition(repo);
   const link = (file, anchor) => {
     if (file === 'guardians.md' && anchor) {
       const g = data.guardians.find((x) => anchor === x.name.toLowerCase().replace(/['’]/g, '').replace(/\s+/g, '-'));
@@ -46,7 +53,7 @@ export function buildGuide({ repo, data, ultra }) {
     }
     return LANDING[`${file}#${anchor}`] ?? LANDING[file];
   };
-  const docs = new Docs(repo, FILES, link);
+  const docs = new Docs(repo, FILES.filter((file) => edition || !file.endsWith('ultraquantum.md')), link);
   const readme = (title, o) => docs.section('README.md', title, o);
 
   const img = (src, cls = '', alt = '') => `<img src="${src}" class="${cls}" alt="${escape(alt)}">`;
@@ -115,7 +122,7 @@ export function buildGuide({ repo, data, ultra }) {
 
   // --- Cover and contents ---------------------------------------------------
   out.push(
-    page('', `${img('art/cover.jpg', 'bleed')}<div class="cover">${logo}<p class="official">The player’s guide</p><p class="with">With the Ultraquantum edition</p><div class="blurbs"><b>10</b> worlds<b>10</b> guardians<b>${Object.keys(data.crystals).length - 1}</b> crystals<b>${data.recipes.length}</b> hybrids</div></div>`, { cls: 'full dark nofoot' }),
+    page('', `${img('art/cover.jpg', 'bleed')}<div class="cover">${logo}<p class="official">The player’s guide</p>${edition ? '<p class="with">With the Ultraquantum edition</p>' : ''}<div class="blurbs"><b>10</b> worlds<b>10</b> guardians<b>${Object.keys(data.crystals).length - 1}</b> crystals<b>${data.recipes.length}</b> hybrids</div></div>`, { cls: 'full dark nofoot' }),
     page('', `<div class="below" style="height:112mm">${img('art/land-7.jpg')}</div><div class="contents" data-part="0"></div>`, { cls: 'dark nofoot contentspage' }),
     page('', `<div class="below veiled" style="height:150mm">${img('art/away-9.jpg')}</div><div class="contents" data-part="1"></div>`, { cls: 'dark nofoot contentspage' })
   );
@@ -295,7 +302,7 @@ export function buildGuide({ repo, data, ultra }) {
 
   // --- The Ultraquantum edition, and its end behind the one of the original game --------------
   const kit = { docs, data, ultra, page, flow, blocks, shot, img, table, crystal, sign, chapter };
-  out.push(...ultraPages(kit));
+  if (edition) out.push(...ultraPages(kit));
 
   // --- The sealed part ------------------------------------------------------------------------
   const last = docs.section('storyline.md', '10. The Devouring Mirror').filter((b) => b.kind !== 'pictures');
@@ -308,7 +315,7 @@ export function buildGuide({ repo, data, ultra }) {
       `<h1 class="wide">The Devouring Mirror</h1>${blocks(storyBlocks)}<div class="wide forms">${forms.map(([f, name]) => `<figure>${img(`art/${f}.jpg`)}<figcaption>${name}</figcaption></figure>`).join('')}</div><h2>How the last fight works</h2>${blocks(docs.spoilers('crystals.md'))}<h2>Bloch and the epochs</h2>${blocks(docs.spoilers('guardians.md').map((b) => (b.kind === 'list' ? { kind: 'text', html: b.items[0] } : b)))}<h1 class="wide">The ending</h1>${blocks(docs.section('storyline.md', 'The ending'))}<h1 class="wide">After the ending</h1>${blocks(docs.section('storyline.md', 'After the ending'))}`,
       { cls: 'dark night', head: 'Sealed, how it ends', side: '', fill: ['art/world-10.jpg'] }
     ),
-    ...ultraSealed(kit),
+    ...(edition ? ultraSealed(kit) : []),
     page('', `${img('art/world-1.jpg', 'bleed')}<div class="back">${logo}<p>${blocksText(docs)}</p><p class="url"><a href="${PLAY}">${PLAY.replace('https://', '')}</a></p><p class="url small"><a href="${REPO}">${REPO.replace('https://', '')}</a></p></div>`, { cls: 'full dark nofoot', side: 'left' })
   );
   function blocksText(d) {

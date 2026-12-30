@@ -32,7 +32,7 @@ import puppeteer from 'puppeteer-core';
 import { GAME_DIR, launchChrome } from './lib/harness.mjs';
 import { exportArt } from './guide/art.mjs';
 import { exportUltraArt } from './guide/art-ultra.mjs';
-import { buildGuide, CHAPTERS } from './guide/pages.mjs';
+import { buildGuide, chaptersOf, hasEdition } from './guide/pages.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(GAME_DIR, '..');
@@ -73,7 +73,7 @@ async function main() {
   const json = (id, value) => `<script type="application/json" id="${id}">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`;
   fs.writeFileSync(
     path.join(WORK, 'index.html'),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>World of Quantum Materials, the player’s guide</title><link rel="stylesheet" href="guide.css"></head><body>${buildGuide({ repo: REPO, data, ultra })}${json('chapters', CHAPTERS)}${json('plates', PLATES)}<script src="layout.js"></script></body></html>`
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>World of Quantum Materials, the player’s guide</title><link rel="stylesheet" href="guide.css"></head><body>${buildGuide({ repo: REPO, data, ultra })}${json('chapters', chaptersOf(hasEdition(REPO)))}${json('plates', PLATES)}<script src="layout.js"></script></body></html>`
   );
 
   const { browser } = await launchChrome(puppeteer, { args: ['--allow-file-access-from-files'] });
