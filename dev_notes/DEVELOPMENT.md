@@ -985,7 +985,7 @@ absolute loudness.
 ## Building the player's guide
 
 **`npm run guide`** (`scripts/guide.mjs`, a few minutes) builds `guide.pdf` at the repo
-root: an illustrated A4 book of some sixty pages, laid out in HTML with the game's own faces
+root: an illustrated A4 book of some eighty pages, laid out in HTML with the game's own faces
 and printed to PDF by the headless Chrome the other scripts use. The PDF is
 committed, and `README.md` links to it.
 
@@ -1002,6 +1002,17 @@ The guide holds no facts of its own, so nothing in it can drift from the game:
   Lab and a fight with the places the numbered captions point at.
 - **Screenshots** are `shots.mjs`'s own, taken again at two pixels to a game pixel.
 
+**The Ultraquantum edition** is a part of its own behind the original chapters
+(`guide/pages-ultra.mjs`), from `docs/ultraquantum.md` and the short sections of the
+other docs. Its data and art come from a page that is loaded with `?ultraquantum`
+(`guide/art-ultra.mjs`), since the edition adds to the tables the original chapters
+are made of. There it draws the crystals in the state, the ten guardians in both
+of their forms, the map and the ten worlds in their light, and four attacks. `ATTACKS`
+says how long after the throw each picture is taken, so look at them again when an
+animation changes. The end of the second road stands behind a second seal, with one
+painting of the notebook over each part of its story (`PAINTING`). A new heading of
+that story stops the build until it has one.
+
 `guide/pages.mjs` says what stands on which page, `guide/guide.css` how it looks,
 and `guide/layout.js` runs inside the page: it breaks a flow of text into sheets,
 puts world openers on a left-hand page, writes the tabs, page numbers, contents and
@@ -1009,6 +1020,10 @@ page references, and then checks the result. The build fails when a text leaves 
 box or its page, when a picture is missing, when a reference points at nothing, when
 a character is drawn in a face that is not the guide's own, or when the file grows past
 15 MB. It also notes a last page that stays half open.
+
+For the size, the layout draws a picture again with fewer pixels where it has more than
+the paper shows (230 to the inch for a screen, 180 for a landscape). The two maps are
+the largest pictures left, since they are cut out and so are no JPEG.
 
 The art and the page itself stay in `game/.check-artifacts/guide/`; open its
 `index.html` in Chrome to look at the layout. `npm run guide -- --layout` lays the
@@ -1021,7 +1036,8 @@ npm run docs && npm run shots && npm run guide
 
 What gives away the ending stands between `<!-- SPOILER START -->` and
 `<!-- SPOILER END -->` in the docs. The guide leaves it out of its chapters and
-prints it in the sealed part at the back, with World 10's story and the ending.
+prints it in the sealed part at the back, with World 10's story and the ending. The end of
+the ultraquantum road follows behind its own seal.
 
 Exo 2 is set at three weights: the game's own `display.woff2`, and a reading weight, its
 italic and a heavy cut that only the guide uses, in `scripts/guide/fonts/`. They are made as "The
@@ -1036,7 +1052,8 @@ lacks falls to the game's monospace face.
 empty scene of the running game, on black and on white, and works
 the transparency out of the difference, additive light included. Its page has a clock
 and dice of its own, so two runs give the same picture. `shots.mjs` takes the
-guardians' portraits with it and `guide/art.mjs` everything else.
+guardians' portraits and the pictures of the Ultraquantum edition with it, and `guide/art.mjs` and
+`guide/art-ultra.mjs` everything else.
 
 ## Regenerating the doc screenshots
 

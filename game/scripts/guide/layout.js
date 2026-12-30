@@ -145,12 +145,13 @@
   // The first sheet is a right-hand one. A sheet that asks for a side gets a
   // landscape before it when it would land on the other.
   const plates = JSON.parse(document.getElementById('plates').textContent);
+  const plateAfter = ({ dataset, classList }) => plates[!classList.contains('ultra') ? 'any' : dataset.chapter === 'sealed' ? 'end' : 'ultra'].shift();
   for (let i = 0; i < sheets().length; i++) {
     const page = sheets()[i];
     const side = i % 2 ? 'left' : 'right';
     if (page.dataset.side && page.dataset.side !== side) {
       const before = sheets()[i - 1];
-      const art = make('section', 'page full dark plain', `<img class="bleed" src="${plates.shift() ?? 'art/world-7.jpg'}">`);
+      const art = make('section', 'page full dark plain', `<img class="bleed" src="${plateAfter(before) ?? 'art/world-7.jpg'}">`);
       art.dataset.chapter = before.dataset.chapter;
       art.setAttribute('style', before.getAttribute('style') ?? '');
       page.before(art);
@@ -223,6 +224,30 @@
       if (p.scrollWidth > p.clientWidth + 1) errors.push(`${at}: a line does not fit: "${p.textContent.slice(0, 50)}"`);
   });
   for (const i of document.images) if (!i.complete || !i.naturalWidth) errors.push(`picture missing: ${i.getAttribute('src')}`);
+
+  // --- Lighter pictures -----------------------------------------------------------------------
+  // A picture that has more pixels than the paper shows is drawn again with fewer: a
+  // screen of the game in one column would carry twice what a printer can use. A
+  // landscape is soft and needs fewer than a screen with text.
+  const ppi = (src) => (/\/(uq-)?(world|land|away|pass|house)(-\d+)?\.jpg$/.test(src) ? 180 : 230);
+  const uses = new Map();
+  for (const i of document.images) {
+    if (!/\.jpg$/.test(i.src) || !i.naturalWidth) continue;
+    const shown = Math.max(i.clientWidth / i.naturalWidth, i.clientHeight / i.naturalHeight);
+    uses.set(i.src, { of: [...(uses.get(i.src)?.of ?? []), i], scale: Math.max(uses.get(i.src)?.scale ?? 0, (shown * ppi(i.src)) / 96) });
+  }
+  for (const { of, scale } of uses.values()) {
+    if (scale > 0.9) continue;
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(of[0].naturalWidth * scale), height: Math.round(of[0].naturalHeight * scale) });
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(of[0], 0, 0, canvas.width, canvas.height);
+    const src = canvas.toDataURL('image/jpeg', 0.82);
+    await Promise.all(of.map((i) => {
+      i.src = src;
+      return i.decode();
+    }));
+  }
   window.__guide = { pages: all.length, errors: [...new Set(errors)], notes };
 })().catch((e) => {
   window.__guide = { pages: 0, errors: [`layout stopped: ${e.stack}`], notes: [] };
