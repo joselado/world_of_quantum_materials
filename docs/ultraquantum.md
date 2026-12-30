@@ -62,6 +62,13 @@ on every world goes in the same order.
 4. **More wild crystals** stand behind the guardian, and at the end a **golem**
    holds the pass. It throws only ultraquantum attacks.
 
+<table>
+<tr>
+<td><img src="../screenshots/uq-ai-guardian.png" width="300" alt="AI Feynman, a network of light, holds the middle of the seventh Ultraworld"></td>
+<td><img src="../screenshots/uq-golem.png" width="300" alt="A golem of iron in the pass of the sixth Ultraworld"></td>
+</tr>
+</table>
+
 The light changes along the road. World 1 lies in a deep blue and violet night,
 and from one world to the next it gets brighter, up to a pale and nearly white
 World 10.
@@ -153,7 +160,12 @@ moves, so only in the state, and it lasts as long as a normal one. An
 ultraquantum passive works at any time, also outside the state. The Hybrid Aura
 of an ultraquantum hybrid holds against ultraquantum hits too.
 
-<img src="../screenshots/uq-battle.png" width="300" alt="A fight in the ultraquantum state, with the meter beside the crystal of the player">
+<table>
+<tr>
+<td><img src="../screenshots/uq-battle.png" width="300" alt="A fight in the ultraquantum state, with the meter beside the crystal of the player"></td>
+<td><img src="../screenshots/uq-attack.png" width="300" alt="An ultraquantum Ultimate lands in the state"></td>
+</tr>
+</table>
 
 ## The AI guardians
 
@@ -241,6 +253,8 @@ a golem behind a portal that is made of a Fibonacci hybrid.
 
 When an AI guardian has fallen, the panel of the real one has two buttons at its
 top, **Normal** and **Ultraquantum**. The offers stand there in the Lab too.
+
+<img src="../screenshots/uq-offers.png" width="300" alt="Noether's page of ultraquantum offers">
 
 - **Noether** gives your ordinary attacks their ultraquantum form and raises
   Coherence. Before her AI form is beaten you have no ultraquantum attack.
@@ -335,6 +349,8 @@ place off the way where the air shines in rings. Step onto it, and a small close
 land lies behind it, a new one each time. You need a hybrid of Majorana for
 this, since the portals answer to nothing else.
 
+<img src="../screenshots/uq-portal.png" width="300" alt="An ultraportal beside the road of the Winding Borders">
+
 A golem stands somewhere in this land, and you see it only when you are near.
 Rings of light lie on the ground, and they are closer together where the golem
 is. It is made of one of the hybrids that you have. The fight is an ultraquantum
@@ -418,6 +434,8 @@ goes on past the map and leads there. This is the **Ultralab**, a house of glass
 and light. Bloch has a button for it from then on, and the door of your own Lab
 brings you back to the place in it where you stood.
 
+<img src="../screenshots/uq-ultralab.png" width="300" alt="The Ultralab from inside its door, with the ring at the end of the middle corridor">
+
 Eleven corridors run side by side from one hall. An AI guardian waits at the end
 of ten of them, and you can meet the ten in any order. They are in the
 ultraquantum state here, and their life has five parts. A mistake at the end of a
@@ -445,6 +463,8 @@ the meter is given back as it was.
    and gives back one fifth of yours. After a mistake all the worlds go dark and
    the row begins again. The questions come back, so each try teaches you the
    road.
+
+<img src="../screenshots/uq-last.png" width="300" alt="The third stage of the last fight, with three worlds lit in her wings">
 
 ## The Ultraquantum Aura
 

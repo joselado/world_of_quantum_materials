@@ -452,6 +452,8 @@ the land runs a faint bright line that no other copy of the map has. It is your
 route, every world in the order you walked it. Around the map stand ten lights,
 one for each world, and a light passes from one to the next.
 
+<img src="../screenshots/world10-map.png" width="420" alt="The open place at the end of World 10, with the map of all worlds in it and ten lights around it">
+
 Nothing is undone. What it learned stays learned. But a record holds only
 what was measured, and a model
 trained on nine worlds of your choices is a model of who you *were*. Nothing
