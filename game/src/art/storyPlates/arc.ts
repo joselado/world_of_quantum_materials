@@ -169,63 +169,76 @@ const paintPremise: PlatePainter = (g, r, rnd) => {
   }
 };
 
-// The cliff that the ending is painted from: a ledge at the plate's left edge
-// with the crystal standing on it.
-function cliff(g: G, rnd: Rnd, r: Inner) {
-  const ledge = r.y + r.h * 0.5;
-  wash(
-    g,
-    rnd,
-    [
-      { x: r.x, y: ledge },
-      { x: r.x + 44, y: ledge },
-      { x: r.x + 50, y: r.y + r.h },
-      { x: r.x, y: r.y + r.h },
-    ],
-    CHALK,
-    0.09
-  );
-  handPath(
-    g,
-    rnd,
-    [
-      { x: r.x, y: ledge },
-      { x: r.x + 22, y: ledge - 1 },
-      { x: r.x + 44, y: ledge },
-      { x: r.x + 47, y: ledge + 18 },
-      { x: r.x + 50, y: r.y + r.h },
-    ],
-    1.8,
-    CHALK,
-    0.8
-  );
-  lozenge(g, rnd, r.x + 28, ledge - 12, 10, CHALK);
+// The open place behind the last pass, as seen from above: the road comes in
+// from the left, the crystal stands beside the map, and the map takes the rest.
+// `x0`..`x1` is the room the ten signs of the map get.
+//
+// Ten nodes stand around it, one for each world in that world's earth, along
+// the side its sign lies on. They are joined to their neighbours, and nothing
+// joins them to the map: nothing is measuring now.
+function openPlace(g: G, rnd: Rnd, r: Inner, x0: number, x1: number, signSize: number) {
+  const mid = r.y + r.h / 2;
+  const left = r.x + 40;
+  const right = x1 + 26;
+  const half = r.h / 2 - 10;
+  const place: { x: number; y: number }[] = [];
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * Math.PI * 2;
+    // Between an ellipse and a rectangle, so the long sides run beside the map.
+    const flat = (v: number) => Math.sign(v) * Math.abs(v) ** 0.55;
+    place.push({ x: (left + right) / 2 + (flat(Math.cos(a)) * (right - left)) / 2 + jitter(rnd, 1), y: mid + flat(Math.sin(a)) * half + jitter(rnd, 0.8) });
+  }
+  wash(g, rnd, place, CHALK, 0.09);
+  handPath(g, rnd, place, 1.6, CHALK, 0.75, true);
+  for (let x = r.x + 2; x < left - 3; x += 6) dab(g, rnd, x + jitter(rnd, 1), mid + jitter(rnd, 1.5), 1.1, CHALK, 0.6);
+  lozenge(g, rnd, left + 22, mid, 10, CHALK);
+
+  const step = (x1 - x0) / 9;
+  for (const side of [-1, 1]) {
+    const nodes = [0, 1, 2, 3, 4].map((i) => ({
+      world: 2 * i + (side < 0 ? 1 : 2),
+      x: x0 + (2 * i + (side < 0 ? 0 : 1)) * step,
+      y: mid + side * (r.h / 2 - 3) + jitter(rnd, 1),
+    }));
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = [nodes[i], nodes[i + 1]];
+      handLine(g, rnd, a.x + 6, a.y, b.x - 6, b.y, 1, CHALK, 0.4);
+      // The signal on its way from the one to the other.
+      const t = 0.3 + rnd() * 0.4;
+      g.fillStyle(CHALK, 0.95);
+      g.fillCircle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 1.5);
+    }
+    for (const n of nodes) dab(g, rnd, n.x, n.y, 3.4, WORLD_EARTH[n.world], 0.95);
+  }
+  mapOfWorlds(g, rnd, r, x0, x1, signSize);
 }
 
-// The ten worlds seen from that cliff, all at once: one landmass inside a
-// drawn coast, the road winding through it from the first world to the last,
-// each world its sign in its own earth. `x0`..`x1` is the room the map gets.
-function mapBelow(g: G, rnd: Rnd, r: Inner, x0: number, x1: number, signSize: number) {
+// The ten worlds on that map, all at once: one landmass inside a drawn coast,
+// the road winding through it from the first world to the last, each world its
+// sign in its own earth.
+function mapOfWorlds(g: G, rnd: Rnd, r: Inner, x0: number, x1: number, signSize: number) {
   const mid = r.y + r.h / 2;
   const step = (x1 - x0) / 9;
-  const at = (world: number) => ({ x: x0 + (world - 1) * step, y: mid + (world % 2 === 1 ? -15 : 15) });
+  const at = (world: number) => ({ x: x0 + (world - 1) * step, y: mid + (world % 2 === 1 ? -9.5 : 9.5) });
 
   const coast: { x: number; y: number }[] = [];
   const cx = (x0 + x1) / 2;
-  const rx = (x1 - x0) / 2 + 17;
-  const ry = r.h / 2 - 3;
+  const rx = (x1 - x0) / 2 + 15;
+  const ry = r.h / 2 - 17;
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2;
     const bulge = 1 + Math.sin(a * 3 + 1) * 0.07 + jitter(rnd, 0.04);
-    coast.push({ x: cx + Math.cos(a) * rx * bulge, y: mid + Math.sin(a) * ry * Math.min(1, bulge) });
+    const flat = (v: number) => Math.sign(v) * Math.abs(v) ** 0.7;
+    coast.push({ x: cx + flat(Math.cos(a)) * rx * Math.min(1, bulge), y: mid + flat(Math.sin(a)) * ry * Math.min(1, bulge) });
   }
-  handPath(g, rnd, coast, 1.3, CHALK, 0.45, true);
+  wash(g, rnd, coast, CHARCOAL, 0.4);
+  handPath(g, rnd, coast, 1.3, CHALK, 0.5, true);
 
   for (let world = 1; world < 10; world++) {
     const a = at(world);
     const b = at(world + 1);
     for (let t = 0.3; t < 0.75; t += 0.2) {
-      g.fillStyle(CHALK, 0.5);
+      g.fillStyle(CHALK, 0.55);
       g.fillCircle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 0.9);
     }
   }
@@ -251,21 +264,17 @@ function voice(g: G, rnd: Rnd, r: Inner, alpha: number) {
   });
 }
 
-// The ending. A cliff, and every world lies below it at
-// once, as the thing that trained on the crystal saw them. Nothing joins the
-// map to anything above it: nothing is measuring now.
+// The ending. The crystal stands beside the map of every world, which is how
+// the thing that trained on it saw them, all at once.
 const paintEnding: PlatePainter = (g, r, rnd) => {
-  cliff(g, rnd, r);
-  mapBelow(g, rnd, r, r.x + 104, r.x + r.w - 30, 7);
+  openPlace(g, rnd, r, r.x + 106, r.x + r.w - 36, 6.5);
 };
 
-// After the second epoch. The same cliff and the same map, drawn smaller,
-// and past the map's coast the rock is bare: what pointed the Adapted at
-// these worlds is nowhere on the map. From beyond the slab's edge comes the
-// voice.
+// After the second epoch. The same place and the same map, drawn smaller,
+// and behind it the rock is bare: what pointed the Adapted at these worlds is
+// nowhere on the map. From beyond the slab's edge comes the voice.
 const paintAfterSecond: PlatePainter = (g, r, rnd) => {
-  cliff(g, rnd, r);
-  mapBelow(g, rnd, r, r.x + 92, r.x + r.w * 0.6, 6);
+  openPlace(g, rnd, r, r.x + 100, r.x + r.w * 0.64, 6);
   voice(g, rnd, r, 0.5);
 };
 
