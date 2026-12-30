@@ -1637,19 +1637,31 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const { stripMath } = await import('/src/ui/mathtext.ts');
           const { composed, tr } = await import('/src/i18n/index.ts');
           const all = [quiz.ANALYTIC_QUESTIONS, quiz.ULTIMATE_QUESTIONS, ...Object.values(quiz.WORLD_QUESTIONS), ...Object.values(quiz.MATERIAL_QUESTIONS)].flat();
-          window.__rights = new Set(all.flatMap((q) => [stripMath(q.correct), stripMath(tr(q.correct))]));
           window.__answered = undefined;
           const s = window.__game.scene.getScene(scene);
           const before = new Set(s.children.list);
           new Function('s', 'foe', `(${open})(s, foe)`)(s, foe);
           window.__asking = () => s.dialogueContainer ?? s.children.list.find((o) => o.list && o.depth === 100 && !before.has(o));
+          // The right answer of the question on the panel. The wrong option of one question
+          // can be the right one of another, so the question is known by its two options,
+          // and by its prompt where two questions share them.
+          const bare = (text) => stripMath(text).replace(/\s+/g, '');
+          const said = (shown, text) => shown.includes(bare(text)) || shown.includes(bare(tr(text)));
+          window.__rightOf = () => {
+            const shown = (window.__asking()?.list ?? []).filter((o) => typeof o.text === 'string').map((o) => bare(o.text));
+            const pair = all.filter((q) => said(shown, q.correct) && said(shown, q.incorrect));
+            const alike = pair.every((q) => q.correct === pair[0].correct);
+            const q = alike ? pair[0] : pair.find((q) => said(shown, q.prompt));
+            return q && [stripMath(q.correct), stripMath(tr(q.correct))];
+          };
           window.__plates = () => (window.__asking()?.list ?? []).filter((o) => typeof o.text === 'string' && (o.input || o.alpha < 1) && !/Let me pass/.test(o.text));
         },
         { scene, open: open.toString(), foe }
       );
       await game.pressable(page);
       const wrongAt = await page.evaluate(() => {
-        const b = window.__plates().find((o) => o.input?.enabled && !window.__rights.has(o.text))?.getBounds();
+        window.__rights = window.__rightOf();
+        const b = window.__rights && window.__plates().find((o) => o.input?.enabled && !window.__rights.includes(o.text))?.getBounds();
         return b && [b.centerX, b.centerY];
       });
       if (!wrongAt) {
@@ -1659,7 +1671,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await page.mouse.click(...wrongAt);
       await page.mouse.click(...wrongAt);
       await game.pressable(page);
-      const lit = await page.evaluate(() => window.__plates().filter((o) => o.input?.enabled && o.alpha === 1).map((o) => window.__rights.has(o.text)));
+      const lit = await page.evaluate(() => window.__plates().filter((o) => o.input?.enabled && o.alpha === 1).map((o) => window.__rights.includes(o.text)));
       if (lit.length !== 1 || !lit[0]) {
         problems.push(`${name}: after a wrong answer ${lit.length} plates are lit`);
         continue;
