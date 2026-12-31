@@ -2404,8 +2404,8 @@ const FAULTS = [
     name: 'map: the larger grid is crowded with wilds',
     because: /wilds (to a hundred tiles|near the way)/,
     file: 'src/data/settings.ts',
-    find: '{ 1: 1.4, 3: 1.5,',
-    put: '{ 1: 2, 3: 2.3,',
+    find: '{ 1: 1.4, 2: 1.6, 3: 1.5,',
+    put: '{ 1: 2, 2: 1.6, 3: 2.3,',
   },
   {
     name: 'map: the network of the canyon is nearly one lane',
@@ -2416,7 +2416,7 @@ const FAULTS = [
   },
   {
     name: 'map: the wood leaves one of the two fields narrow',
-    because: /one of the two states has/,
+    because: /one of the two states has|falling back/,
     file: 'src/world/generators/world1.ts',
     find: 'const middle = (lo + hi) / 2 +',
     put: 'const middle = (lo + hi) / 2 + 3 * scale.factor +',
