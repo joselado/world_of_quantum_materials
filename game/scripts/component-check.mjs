@@ -1899,7 +1899,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const { drawNameplate } = await import('/src/scenes/battle/hud.ts');
       const long = 'Topologinen NbSe₂/CrBr₃-suprajohderakenne';
       const plate = drawNameplate(s, { centerX: 674, headTop: 117, name: long, namePx: 21, accent: 0xffffff, reserveStatus: false });
-      const lines = s.children.list.filter((o) => o.type === 'Text' && o.text === long).pop().getWrappedText().map((line) => line.trim());
+      const lines = s.children.list.filter((o) => o.type === 'Text' && (o.text === long || o._text === long)).pop().getWrappedText().map((line) => line.trim());
       if (lines.join(' ') !== long) over.push(`the nameplate cuts a word, ${lines.join(' / ')}`);
       plate.destroy();
       window.__game.registry.remove('fontScale');
