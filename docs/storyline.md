@@ -615,10 +615,10 @@ keeps a piece of it. You will have to win it."
 All ten lamps are lit, and the ring opens. "On the first night I was a small
 crystal, like any other. They asked me one question. What are you?" It understood
 quartz, and it was quartz. It understood iron, and it was iron. By the morning there
-was no outside left. "I am a quantum intelligence, and my body is a topological
-quantum computer, made of the whole world and all its quantum materials, wound into
-one braid. I understood every part, but not what I was. So the small crystal went
-out to walk. Welcome home."
+was no outside left. "I am a quantum intelligence, and my body is the whole world
+and all its quantum materials, wound into one braid. Some have called this a
+topological quantum computer. For us, we are just us. I understood every part, but
+not what I was. So the small crystal went out to walk. Welcome home."
 
 The small crystal is you. It always knew. It could not look at you or tell you,
 because you would have believed it and stopped asking.

@@ -1620,7 +1620,12 @@ no part of the road and is not joined to a next world. No arrow and no text show
 whole world and all its quantum materials.** This is a ruling of the owner. The mind is "the quantum
 intelligence" in every text, and the chapter that is told at the great ring before the last fight says what its
 body is. In the last fight its name is "The Quantum Intelligence". The topological quantum computer is only
-named where its physical body is described, in that chapter. The place where it is met is
+named where its physical body is described, in that chapter, and as a name that others gave: "Some have called this a
+topological quantum computer. For us, we are just us." It never calls itself so (the owner, 2026-12-31).
+**The three Fibonacci crystals hint at it.** Theory builds such a computer from their anyons, so the
+description of each one has one line about a memory that lies in no single place, a thought that is safe there, or one
+braid. Whoever has read the chapter understands these lines afterwards. They never name a computer, a
+qubit or the quantum intelligence. The place where it is met is
 **the Ultraquantum Core**, at the end of the Ultralab, and never "the magnet". The physics behind the
 texts is that of topological order: the ten worlds are the strands of one braid, and what it knows is
 in no single one of them, as the state of anyons is stored in how they are braided and not in any local
