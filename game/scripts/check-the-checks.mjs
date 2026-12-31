@@ -2011,6 +2011,14 @@ const FAULTS = [
     seenBy: '^input: Space presses',
   },
   {
+    name: 'the whole price stands under the outcome of a streak',
+    because: /missed at tier \d in en: bottom/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: 'outcome ? [NEXT_OF_AN_ATTACK, NEXT_OF_A_CLOUD] : ',
+    put: '',
+    seenBy: '^phone: the panel after a streak',
+  },
+  {
     name: 'lint: a tip names a key to a finger',
     because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
     file: 'src/data/tutorial.ts',

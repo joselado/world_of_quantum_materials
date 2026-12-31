@@ -2164,9 +2164,12 @@ station motifs are deliberately not tunnels with a visible far end.
   canvas. A move already at tier 3 still previews -- its cascade at full level is the reward
   for having leveled it -- with a status line saying so and no confirm button, the picker
   above it still live; an unaffordable one dims the confirm, not the row. When a streak ends the
-  pane says how, in one amber line above the status line (`Wrong answer at question 3 of 8: still
-  at "Triple".`, or `All 8 right. The move is now at "Infinite".`), until the next click in the
-  panel. It is kept to one line at every text size, since the tallest case has no room for two.
+  pane says how, in amber above the status line (`Not right at question 3 of 8. Good, now we both know
+  where to look. Still at "Triple".`, or `All 8 right. The move is now at "Infinite".`), until the next
+  click in the panel. The status line under it is then the short one, `Power <then> takes <N> questions and
+  <cost> qumatessence.` (`Effect` for a cloud), since the player has just read the whole of it. A phone at
+  the largest text has room for three lines there, two of the outcome and one of the status, and the
+  Finnish texts keep to that too. The ultraquantum page shows the outcome in the place of what the level takes.
   Owning no moves at
   all leaves the panel a single line and a Farewell button.
 - The pane opens the way that move's own guardian's pane opens. A travelling attack gets

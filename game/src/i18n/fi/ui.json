@@ -249,6 +249,8 @@
  "Level to \"{level}\"": "Korota tasolle \"{level}\"",
  "Base": "Perustaso",
  "Swing it at": "Käytä tasolla",
+ "Power {then} takes {streak} questions and {cost} qumatessence.": "Teho {then} vaatii {streak} kysymystä ja {cost} kumatessenssia.",
+ "Effect {then} takes {streak} questions and {cost} qumatessence.": "Vaikutus {then} vaatii {streak} kysymystä ja {cost} kumatessenssia.",
  "All {n} right. The move is now at \"{level}\".": "Kaikki {n} oikein. Iskun taso on nyt \"{level}\".",
  "Not right at question {n} of {of}. Good, now we both know where to look. Still at \"{level}\".": "Ei aivan oikein kysymyksessä {n}/{of}. Hyvä, nyt tiedämme molemmat, mistä etsiä. Taso on yhä \"{level}\".",
  "{move} to {level}, question {n} of {of}": "{move}, taso {level}, kysymys {n}/{of}",

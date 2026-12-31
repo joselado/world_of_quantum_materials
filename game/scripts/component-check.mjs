@@ -3843,6 +3843,66 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return wrong.length ? { pass: false, detail: wrong.join(' | ') } : { pass: true, detail: 'the power of an attack and of the next level, in the numbers of a fight' };
   }
 
+  // Feynman's panel comes up again with a line on how the streak went. It is fullest there, at a
+  // middle tier and at the largest text, so real streaks are missed and answered in both languages.
+  async function testAfterStreak() {
+    const problems = [];
+    try {
+      for (const lang of ['en', 'fi']) {
+        await page.evaluate(async (lang) => (await import('/src/i18n/index.ts')).chooseLanguage(lang), lang);
+        if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+        for (const move of ['ultimateMeteor', 'anomalousCloud']) {
+          for (const [tier, right] of [[0, true], [1, false], [1, true], [2, false]]) {
+            const said = await page.evaluate(
+              async ({ move, tier, right }) => {
+                const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+                const { ANALYTIC_QUESTIONS } = await import('/src/data/quiz.ts');
+                const { stripMath } = await import('/src/ui/mathtext.ts');
+                const { MOVE_LEVEL_STREAKS } = await import('/src/data/balance.ts');
+                const { showFeynmanPanel } = await import('/src/scenes/panels/feynman.ts');
+                const hub = window.__game.scene.getScene('Hub');
+                const r = window.__game.registry;
+                hub.closeDialogue();
+                r.set('storyLength', 'detailed');
+                r.set('unlockedMoves', [move]);
+                r.set('moveLevels', { [move]: tier });
+                r.set('carriedMoveLevels', { [move]: tier });
+                showFeynmanPanel(hub);
+                const plates = () => hub.dialogueContainer.list.filter((o) => o.input?.enabled && typeof o.text === 'string');
+                const press = async (plate) => {
+                  while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+                  plate.emit('pointerdown', { id: 0 });
+                };
+                await press(plates().find((o) => o.text.startsWith('Level to')));
+                for (let n = 0; n < (right ? MOVE_LEVEL_STREAKS[tier + 1] : 1); n++) {
+                  // The wrong option of one question can be the right one of another, and then the
+                  // prompt tells them apart.
+                  const bare = (text) => stripMath(text ?? '').replace(/\s+/g, '');
+                  const texts = hub.dialogueContainer.list.map((o) => bare(o.text));
+                  const alike = ANALYTIC_QUESTIONS.filter((q) => texts.includes(bare(q.correct)) && texts.includes(bare(q.incorrect)));
+                  const asked = alike.find((q) => texts.includes(bare(q.prompt))) ?? alike[0];
+                  if (!asked) return `no question among ${texts.join(' / ')}`;
+                  await press(plates().find((o) => bare(o.text) === bare(right ? asked.correct : asked.incorrect)));
+                }
+                // The right answer stands lit until it is pressed.
+                if (!right) await press(plates()[0]);
+                return hub.dialogueContainer.list.some((o) => typeof o.text === 'string' && /^(Not right at|All \d right)/.test(o.text)) ? '' : 'no line on how it went';
+              },
+              { move, tier, right }
+            );
+            const where = `${move} ${right ? 'raised from' : 'missed at'} tier ${tier} in ${lang}`;
+            if (said) problems.push(`${where}: ${said}`);
+            await settle(2);
+            problems.push(...(await game.panelOverflow(page)).map((o) => `${where}: ${o}`), ...(await phoneFaultsIf(where)));
+          }
+        }
+      }
+    } finally {
+      await page.evaluate(async () => (await import('/src/i18n/index.ts')).chooseLanguage('en'));
+    }
+    return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'the panel stays on the screen after a streak, missed or answered, in English and Finnish' };
+  }
+
   // Anderson dopes a crystal in for free where it opens a channel or is paid for, which is
   // what his tip says.
   async function testFreeImpurity() {
@@ -7174,6 +7234,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await press('Level to "Triple"');
       await order(true);
       await order(false);
+      problems.push(...(await phoneFaults('Feynman after a miss')), ...(await game.panelOverflow(page)).map((o) => `Feynman after a miss: ${o}`));
       now = await saved();
       expect('a level that was lost', now.levels.tunnelStrike === 1 && before.qumatessence - now.qumatessence === 1000, { levels: now.levels, paid: before.qumatessence - now.qumatessence });
 
@@ -8226,6 +8287,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (!rows.length || rows.some((words) => /\)\)/.test(words))) problems.push(`the row of 1H-TaS₂ at ${id}: ${rows.join(', ') || 'none'}`);
         }
       }
+      // Feynman's page with the row of levels in it.
+      await page.evaluate(() => {
+        const r = window.__game.registry;
+        const own = r.get('ultraquantum');
+        r.set('ultraquantum', { ...own, levels: { tunnelStrike: 1 }, upgraded: [...own.upgraded, 'tunnelStrike'] });
+      });
+      await open('feynman', { feynmanPreview: 'tunnelStrike' }, true);
       // Anderson's second step with more rows than one page holds.
       await page.evaluate(() => {
         const r = window.__game.registry;
@@ -9457,6 +9525,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: Space presses the only button of a panel', testSpaceForOnlyButton);
   add('purchase: from the press to the save', testPurchase);
   add('purchase: what it is worth stands before the price', testWorthBeforePrice);
+  add('purchase: the panel after a streak', testAfterStreak);
+  add('phone: the panel after a streak', () => onPhone(testAfterStreak));
   add('anderson: when an impurity is free', testFreeImpurity);
   for (const scale of [1, 1.5, 2]) add(`lab panels at text size ${scale}`, () => testLabPanels(scale));
   for (const scale of [1, 1.5, 2]) add(`every row at text size ${scale}`, () => testEveryRow(scale));

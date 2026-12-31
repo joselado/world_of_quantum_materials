@@ -191,12 +191,14 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
   });
 
   let rightY = columnsTop;
+  // A row of levels leaves less room under it on a phone, so the lines stand closer there.
+  const gap = offer?.levels ? 2 : 6;
   const say1 = (text: string, color: string) => {
     const said = scene.add
       .text(columns.rightColCenterX, rightY, text, { fontSize: `${notePx(scene, 11, 1.2)}px`, color, align: 'center', wordWrap: { width: columns.rightColW } })
       .setOrigin(0.5, 0);
     container.add(said);
-    rightY += said.height + 6;
+    rightY += said.height + gap;
   };
   if (offer) {
     rightY = drawPicture(scene, container, offer, columns.rightColCenterX, rightY, columns.rightColW);
@@ -209,8 +211,9 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
       };
       rightY = renderCarriedLevelRow(scene, container, pick, earned, now, columns.rightColCenterX, rightY, columns.rightColW);
     }
-    say1(offer.about, STORY_LAVENDER_HEX);
+    // How a streak went stands in the place of what it takes, which was read before it.
     if (outcome) say1(outcome, '#ffa64a');
+    else say1(offer.about, STORY_LAVENDER_HEX);
     rightY = renderStatusAndConfirm({
       scene,
       container,

@@ -95,6 +95,9 @@ export function showFeynmanPanel(scene: GuardianPanelHost, outcome?: string) {
 // What the next tier gives, in the number a fight shows, before what it takes.
 const LEVEL_OF_AN_ATTACK = 'Power {now} now, {then} at "{level}". It takes {streak} questions in a row, and {cost} qumatessence is paid whether it lands or not.';
 const LEVEL_OF_A_CLOUD = 'Effect {now} now, {then} at "{level}". It takes {streak} questions in a row, and {cost} qumatessence is paid whether it lands or not.';
+// The same in one line, for the pane that comes up again with the outcome of a streak on it.
+const NEXT_OF_AN_ATTACK = 'Power {then} takes {streak} questions and {cost} qumatessence.';
+const NEXT_OF_A_CLOUD = 'Effect {then} takes {streak} questions and {cost} qumatessence.';
 
 // One row per unlocked move **the player's current crystal can actually
 // host** -- the unlocked list filtered by `hostableMoveIds`: the form they
@@ -228,8 +231,8 @@ function renderMoveLevelList(
 
   rightY = renderCarriedLevelRow(scene, container, (level) => carryMoveLevel(scene, move.id, level), unlocked, carried, columns.rightColCenterX, rightY, columns.rightColW);
 
-  // One line at every text size: a move at a middle tier with the Detailed
-  // quote above it leaves this pane no room for a second one at Large.
+  // Two lines at the most: on a phone at Large they and the one of the status under them
+  // are all that this pane has room for.
   if (outcome) {
     const outcomeText = scene.add
       .text(columns.rightColCenterX, rightY, outcome, {
@@ -240,7 +243,7 @@ function renderMoveLevelList(
       })
       .setOrigin(0.5, 0);
     container.add(outcomeText);
-    rightY += outcomeText.height + 4;
+    rightY += outcomeText.height + 2;
   }
 
   if (unlocked >= 3) {
@@ -258,13 +261,14 @@ function renderMoveLevelList(
     const streak = MOVE_LEVEL_STREAKS[nextLevel];
     const cloud = KONDO_CLOUD_BY_MOVE[move.id];
     const worth = (level: MoveLevel) => (cloud ? percentage(cloudStrength(cloud, level)) : Math.round(move.power * MOVE_LEVEL_MULTIPLIERS[level]));
+    const [ofAnAttack, ofACloud] = outcome ? [NEXT_OF_AN_ATTACK, NEXT_OF_A_CLOUD] : [LEVEL_OF_AN_ATTACK, LEVEL_OF_A_CLOUD];
     rightY = renderStatusAndConfirm({
       scene,
       container,
       centerX: columns.rightColCenterX,
       y: rightY,
       colW: columns.rightColW,
-      status: say(cloud ? LEVEL_OF_A_CLOUD : LEVEL_OF_AN_ATTACK, {
+      status: say(cloud ? ofACloud : ofAnAttack, {
         now: worth(carried),
         then: worth(nextLevel),
         level: MOVE_LEVEL_NAMES[nextLevel],

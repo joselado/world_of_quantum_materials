@@ -3849,8 +3849,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   mid-battle -- stops at the first wrong answer (writing nothing) or, on a full streak, writes
   the new tier to registry/save `moveLevels` *and* carries it (`carriedMoveLevels`, so a tier
   just paid and answered for is the one the player walks away swinging) before returning to
-  `showFeynmanPanel(scene, outcome)`, whose optional `outcome` is the one line above the status
-  that says how the streak ended; it is no saved state, so the panel's next rebuild clears it.
+  `showFeynmanPanel(scene, outcome)`, whose optional `outcome` is the text above the status
+  that says how the streak ended, with the status in its short form under it; it is no saved state, so the panel's next rebuild clears it.
   Every question, and the list the streak ends on, arms the press grace (`ui/pressGrace.ts`), so
   a double click cannot answer the next question or pay for another attempt. See "Stats
   and battle resolution" above for `effectiveMovePower`/`moveDisplayName`, the two places a
