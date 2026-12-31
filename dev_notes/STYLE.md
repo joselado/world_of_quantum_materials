@@ -3957,8 +3957,9 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   row "Swing it at", the quasiparticles under a heading for each attack of Landau and Skłodowska-Curie, the
   active cloud and the active passives, and "Remove" for an impurity.
 - An attack is shown in its ultraquantum animation, looping inside the stage, seen by a camera that stands
-  still (`ultraquantum/smallStage.ts`). The stage is `TUNED_MOVE_STAGE_H` tall, and lower where a row of levels or a long text stands under it. The buttons change between the
-  two animations of the same attack, since the row that is chosen stays chosen. A cloud and a passive around the player's crystal, a crystal as
+  still (`ultraquantum/smallStage.ts`). The stage is `TUNED_MOVE_STAGE_H` tall. It is
+  lower where a row of levels or a long text stands under it and at the largest text size, and `DETAIL_STAGE_H` on a
+  phone and a tablet, where the button for a finger is higher. The buttons change between the two animations of the same attack, since the row that is chosen stays chosen. A cloud and a passive around the player's crystal, a crystal as
   itself, and an impurity inside the player's crystal.
 
 ### The light of the worlds
