@@ -5,6 +5,7 @@ import { playEncounterSfx, playNearerSfx } from '../../audio/sfx';
 import { CANVAS_H, CANVAS_W } from '../../config/screen';
 import type { Meeting } from '../../data/story';
 import { tr } from '../../i18n';
+import { spaceForOnlyButton } from '../../ui/onlyButton';
 import { makePrimary } from '../../ui/plates';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fontScale } from '../../ui/text';
@@ -179,5 +180,6 @@ function speak(scene: Phaser.Scene, speaker: string, says: string, reply: string
   words.setAlpha(0);
   scene.tweens.add({ targets: words, alpha: 1, duration: WORDS_MS, ease: 'Sine.easeOut' });
   armPressGrace();
+  spaceForOnlyButton(scene, container);
   return container;
 }

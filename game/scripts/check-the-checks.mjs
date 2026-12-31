@@ -2027,6 +2027,22 @@ const FAULTS = [
     seenBy: '^tips: the keys',
   },
   {
+    name: 'Space does nothing on the right order',
+    because: /Space does not close the right order/,
+    file: 'src/ultraquantum/orderingPanel.ts',
+    find: '    armPressGrace();\n    spaceForOnlyButton(scene, panel);\n',
+    put: '    armPressGrace();\n',
+    seenBy: '^edition: ordering questions',
+  },
+  {
+    name: 'Space does nothing on the last line before a last fight',
+    because: /Space does nothing on line 4/,
+    file: 'src/scenes/battle/meeting.ts',
+    find: '  spaceForOnlyButton(scene, container);\n',
+    put: '',
+    seenBy: '^battle: the talk before The Adapted',
+  },
+  {
     name: 'lint: a tip names a key to a finger',
     because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
     file: 'src/data/tutorial.ts',

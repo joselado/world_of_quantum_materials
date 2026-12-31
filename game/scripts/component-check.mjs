@@ -6480,6 +6480,17 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const answers = await page.evaluate(() => window.__heard.list.filter((o) => o.input).map((o) => o.text));
       if (answers.length !== (i === lines - 1 ? 1 : 2)) problems.push(`the buttons of line ${i + 1}: ${answers.join(', ')}`);
       problems.push(...(await phoneFaultsIf(`line ${i + 1}`)));
+      // Where the keys are, Space gives the last answer, and it chooses nothing where the
+      // talk can also be skipped.
+      const keys = await page.evaluate(() => !navigator.maxTouchPoints);
+      if (keys && (i === 0 || i === lines - 1)) {
+        await game.pressable(page);
+        await page.keyboard.press('Space');
+        await settle(3);
+        const closed = await page.evaluate(() => !window.__heard.active);
+        if (closed !== (answers.length === 1)) problems.push(`Space ${closed ? 'chooses' : 'does nothing'} on line ${i + 1}, with ${answers.join(', ')}`);
+        if (closed) continue;
+      }
       const press = await clickText([i === leave - 1 && leave < lines ? answers[1] : answers[0]]);
       if (!press.clicked) return [...problems, why(press)];
     }
@@ -9466,7 +9477,25 @@ async function runSuite(url, { list = false, names = null } = {}) {
         },
         { target: LEAST_TARGET, text: LEAST_TEXT }
       );
-      return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'every ordering question fits' };
+      // Space chooses no answer, and closes the right order once it is there to be read.
+      const space = async () => {
+        await game.pressable(page);
+        await page.keyboard.press('Space');
+        await settle(3);
+        return page.evaluate(() => window.__ordered);
+      };
+      await page.evaluate(async () => {
+        const { nextQuestion, showOrderingQuestion } = await import('/src/ultraquantum/orderingPanel.ts');
+        window.__ordered = 0;
+        showOrderingQuestion(window.__game.scene.getScene('Battle'), nextQuestion(), () => window.__ordered++);
+      });
+      if ((await space()) !== 0) problems.push('Space answers an ordering question');
+      await page.evaluate(() => {
+        const panel = window.__game.scene.getScene('Battle').children.list.find((o) => o.type === 'Container' && o.depth === 100);
+        panel.list.filter((o) => o.input).forEach((o) => o.emit('pointerdown'));
+      });
+      if ((await space()) !== 1) problems.push('Space does not close the right order');
+      return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'every ordering question fits, and Space closes the right order' };
     }, shape);
   }
 

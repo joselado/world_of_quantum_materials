@@ -76,6 +76,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
       made.forEach((row, place) => row.mark(place + 1))
     );
     armPressGrace();
+    spaceForOnlyButton(scene, panel);
   }
 
   function close(right: boolean) {

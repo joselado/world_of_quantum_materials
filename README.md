@@ -375,7 +375,7 @@ world that takes you back to the Lab.
 | Key | Action |
 |---|---|
 | Arrow keys | Walk (Up/Down forward and back, Left/Right sideways) |
-| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a panel with one single button, such as "Got it", "Next" or "Onward", press it. On the title screen, begin |
+| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page that is only read and has one single button, such as "Got it", "Next", "Onward" or "Go on", press it. On the title screen, begin |
 | Enter | Return to the Lab (World 0) |
 | Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
 | Left / Right, in battle | Page between kinds of move |

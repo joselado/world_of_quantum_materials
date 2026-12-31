@@ -7,9 +7,10 @@ const pressable = (list: Phaser.GameObjects.GameObject[]): Phaser.GameObjects.Ga
   list.flatMap((o) => [...(o.input?.enabled ? [o] : []), ...(o instanceof Phaser.GameObjects.Container ? pressable(o.list) : [])]);
 
 // Lets Space press the bright button of a panel that is only read: a tip, the
-// lore, a page of a taunt, a chapter. Counted at the press, so a panel that
+// lore, a page of a taunt, a chapter, the right order after a question, the last
+// line before a last fight. Counted at the press, so a panel that
 // offers anything else beside it (another choice, a page to turn, an answer)
-// leaves the key alone, and a panel that sells or asks never comes here. The
+// leaves the key alone, and a panel that sells or still asks never comes here. The
 // grace keeps out a press that comes too early (ui/pressGrace.ts), and
 // `onKeyPress` a key that is held. After a press the grace is the longer one of
 // a scene: somebody who goes through the pages with the key presses in a steady

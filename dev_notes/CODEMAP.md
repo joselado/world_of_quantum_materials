@@ -2411,10 +2411,11 @@ device: walking is `OverworldScene`'s `createCursorKeys()` arrows plus the on-sc
 below, while choosing anything (a Lab station, a guardian, a panel button, a battle move) is a
 `pointerdown` and nothing else. `Space` takes whatever the current tile offers, and presses the
 bright button of a panel that is only read and has no other (`ui/onlyButton.ts`'s
-`spaceForOnlyButton`, which a tip, the lore, the release beat, a page of the rival's taunt, a chapter
-of the edition and its notes in a fight call as they open). It counts what can be pressed at the
+`spaceForOnlyButton`, which a tip, the lore, the release beat, a page of the rival's taunt, the lines
+before a last fight, and in the edition a chapter, a note in a fight and the right order after an ordering
+question call as they open). It counts what can be pressed at the
 moment of the press, so a page with a choice on it leaves the key alone, and a panel that sells
-something or asks a question never calls it. A new panel of the first kind calls it too. `Enter`
+something or still asks a question never calls it. A new panel of the first kind calls it too. `Enter`
 reaches the Lab (as does clicking the Lab hint in the world's bottom-right corner),
 `Left`/`Right` page the battle move menu, and `F` fills the screen or leaves it again
 (`ui/fullscreen.ts`'s `installFullscreenKey`, called from all four scenes' `create()`, so the
