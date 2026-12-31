@@ -1197,7 +1197,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'gameplay',
       label: 'Difficulty',
-      when: 'On your next battle.',
+      when: 'How strong the enemies are. On your next battle.',
       options: DIFFICULTY_TIER_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === tier,
@@ -1265,7 +1265,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'gameplay',
       label: 'World Size',
-      when: 'On the next world.',
+      when: 'How large a world is. On the next world.',
       options: WORLD_SIZE_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === size,

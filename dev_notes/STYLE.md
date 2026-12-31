@@ -3313,7 +3313,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - Same frame as the Lab's other reference stations, sized
   `(CANVAS_W - 60)` wide with height grown to fit. A table: one row per setting, the setting's
   name and a muted blue-grey line saying when a change to it lands ("On the next map.",
-  "Immediately.", "On your next battle.", "On the next world.") in a `300`-wide left column,
+  "Immediately."), after what it changes where the name alone does not say it ("How strong the
+  enemies are. On your next battle.", "How large a world is. On the next world."), in a `300`-wide left column,
   and every value that setting can take as its own small plate along the row. The current
   value is a chosen plate, the others idle ones --
   the same pair a list+detail panel's rows use. Clicking a value picks it
