@@ -539,7 +539,7 @@ game/src/
                                   opponent-crystal swap and turn-preview redraw), since Phaser's own
                                   destroy() leaves tweens targeting a dead object running and the
                                   sparkle/glow tweens handed out here repeat forever
-    noether.ts                    makeNoetherAvatar() -- a conserved current: a fan of closed wings of light through two counter-turning wheels, world 1
+    noether.ts                    makeNoetherAvatar() -- a landscape that every turn leaves unchanged, with charges going round its valley, and the valley from above about the head, world 1
     bloch.ts                    makeBlochAvatar() -- lattice body under an arch of envelope and travelling wave, world 2
     dresselhaus.ts               makeDresselhausAvatar() -- fullerene head on a rolled honeycomb tube, world 3
     landau.ts                  makeLandauAvatar() -- stack of cyclotron rings, one electron jumping between them, world 4
@@ -547,7 +547,7 @@ game/src/
     anderson.ts                   makeAndersonAvatar() -- scatter of splinters around a localized heart, world 6
     feynman.ts                   makeFeynmanAvatar() -- vertex/propagator diagram crossed by a bundle of paths, world 7
     kondo.ts                     makeKondoAvatar() -- one spin inside a round cloud of opposite spins, world 8
-    franklin.ts                   makeFranklinAvatar() -- beam, porous sample and a square film with soft rings, world 9
+    franklin.ts                   makeFranklinAvatar() -- waves from two scatterers, light where their crests meet, and soft diffraction rings about the head, world 9
     sklodowskaCurie.ts            makeSklodowskaCurieAvatar() -- radium star over a decay curve, world 10
     guardians/                   What the ten avatar builders above share: light.ts (the brush: glowLine,
                                   curve, orb, ring, bloom, mind, runningLine) and figure.ts (paintedLayer,
