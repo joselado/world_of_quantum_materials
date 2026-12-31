@@ -1752,7 +1752,7 @@ const FAULTS = [
     because: /"otherCopy":false/,
     file: 'src/data/save.ts',
     find: 'copies.includes(own) ? own : copies[0]',
-    put: 'copies.find((k) => k !== own) ?? own',
+    put: 'copies.find((k) => k !== own) ?? copies[0]',
     seenBy: '^save: an almost full',
   },
   {
