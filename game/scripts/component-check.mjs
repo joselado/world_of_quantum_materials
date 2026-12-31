@@ -1582,7 +1582,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const { getWildPool } = await import('/src/data/materials.ts');
       const s = window.__game.scene.getScene('Overworld');
       s['saveMapState']();
-      s['leaveTo']('Battle', { wild: getWildPool(2)[0], world: 2 });
+      s['leaveTo']('Battle', { wild: getWildPool(2)[0], world: 2, place: s['battlePlace']() });
     });
     if (!(await waitScene('Battle'))) return { pass: false, detail: 'the fight never opened' };
     await game.arrived(page);
