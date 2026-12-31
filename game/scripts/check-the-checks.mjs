@@ -585,6 +585,14 @@ const FAULTS = [
     seenBy: '^edition: the tabs of Bloch',
   },
   {
+    name: 'Bloch keeps the road that was looked at before the Ultralab',
+    because: /the table on coming back from the last Lab/,
+    file: 'src/ultraquantum/blochTabs.ts',
+    find: '[scene.blochPreview, scene.blochEpoch, scene.blochRoad, scene.blochPage] = [null, null, null, 0]',
+    put: '[scene.blochPreview, scene.blochEpoch, scene.blochPage] = [null, null, 0]',
+    seenBy: '^edition: the tabs of Bloch',
+  },
+  {
     name: 'an epoch passed over in Ultraposition Mode counts as finished',
     because: /an epoch passed over/,
     file: 'src/ultraquantum/road.ts',

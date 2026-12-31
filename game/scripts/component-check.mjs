@@ -8469,7 +8469,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const whole = { rivalDefeated: Object.fromEntries(ten.map((w) => [w, true])), visitedWorlds: ten };
         r.set('ultraquantum', { ...r.get('ultraquantum'), unlocked: 3, epoch: 3, passed: ten, told: ['gift', 'lab'], epochs: {}, away: whole });
       });
+      // A look at the other road before it says nothing of the next visit.
       await bloch();
+      await press('Ultraworlds');
+      await press('Worlds');
       await press('Ultralab');
       problems.push(...(await phoneFaults('the way to the last Lab')));
       await go('Travel to the Ultralab');
@@ -8499,6 +8502,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       });
       const inside = await stands(true);
       expect('along the road into the last Lab', inside, await read());
+      await bloch();
+      expect('the table on coming back from the last Lab', (await travelTo()) === WORLD_1[1], await words('Hub'));
       // A run in the middle of the first epoch goes there and back while the edition is hidden.
       await page.evaluate(async () => {
         const { defaultSave } = await import('/src/data/save.ts');
