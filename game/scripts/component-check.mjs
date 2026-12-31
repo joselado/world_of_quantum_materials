@@ -1610,26 +1610,50 @@ async function runSuite(url, { list = false, names = null } = {}) {
   }
 
   // The road past the pass is all there where one stands at the end of a world, and from
-  // the middle it has gone into the land beside it, step by step on the way.
+  // the middle it is one ground with the land beside it. It is read off the picture of the
+  // land alone: how far the colours on the two sides of each edge of the road are apart.
   async function testRoadPastThePass() {
-    await resetRegistryOnly();
-    await jumpToScene('Overworld', { world: 4, regenerate: true });
-    if (!(await waitOverworldActive(4))) return { pass: false, detail: 'Overworld never active' };
-    const away = await page.evaluate(async () => {
-      const s = window.__game.scene.getScene('Overworld');
-      if (s['dialogueActive']) s['closeDialogue']();
-      const out = [];
-      for (const rows of [4, 8, 12, 16, 20, 26]) {
-        Object.assign(s.camPos, { y: s.goalTile.y + rows });
-        s.playerTile = { ...s.playerTile, y: s.goalTile.y + rows };
-        for (let drawn = 0; drawn < 2; drawn++) await new Promise((done) => s.game.events.once('postrender', done));
-        out.push(s['worldGfx'].camera.away);
-      }
-      return out;
-    });
-    if (away[0] !== 0 || away[1] !== 0) return { pass: false, detail: `the road past the pass is not all there at the end of the world: ${away}` };
-    if (away.at(-1) < 0.8 || away.some((v, i) => i > 0 && v < away[i - 1])) return { pass: false, detail: `the road past the pass stands on the horizon from the middle of the world: ${away}` };
-    return { pass: true, detail: `all there up to eight rows away, gone into the land from the middle (${away.map((v) => v.toFixed(2)).join(', ')})` };
+    const seen = [];
+    for (const world of [3, 8, 9]) {
+      const bad = await standInWorld(world);
+      if (bad) return { pass: false, detail: bad };
+      const steps = await page.evaluate(async () => {
+        const { projectTile } = await import('/src/scenes/overworld/projection.ts');
+        const { riseAt } = await import('/src/scenes/overworld/terrain/relief.ts');
+        const { PASS_HALF_WIDTH } = await import('/src/world/generators/shared.ts');
+        const s = window.__game.scene.getScene('Overworld');
+        const { renderer, events } = window.__game;
+        const { x, y } = s['goalTile'];
+        const land = [s['farGfx'], s['worldGfx']];
+        s.cameras.main.ignore(s.children.list.filter((o) => !land.includes(o)));
+        const out = [];
+        for (const rows of [4, 8, 26, 32]) {
+          s['camPos'] = { x, y: y + rows };
+          for (let drawn = 0; drawn < 2; drawn++) await new Promise((done) => events.once('postrender', done));
+          const image = await new Promise((done) => renderer.snapshot(done));
+          const canvas = document.createElement('canvas');
+          [canvas.width, canvas.height] = [854, 480];
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0, 854, 480);
+          const px = ctx.getImageData(0, 0, 854, 480).data;
+          const apart = [];
+          for (const past of [6, 9, 12, 16]) {
+            const at = projectTile(PASS_HALF_WIDTH + 0.5, rows + past);
+            const line = Math.round(at.y - riseAt(0, rows + past, at.scale));
+            for (const side of [-1, 1]) {
+              const [on, off] = [-4, 5].map((d) => (line * 854 + Math.round(427 + side * (at.x - 427 + d))) * 4);
+              apart.push(Math.max(...[0, 1, 2].map((c) => Math.abs(px[on + c] - px[off + c]))));
+            }
+          }
+          out.push(Math.max(...apart));
+        }
+        return out;
+      });
+      seen.push(`World ${world}: ${steps.join(', ')}`);
+      if (Math.min(steps[0], steps[1]) < 12) return { pass: false, detail: `the road past the pass is not all there at the end of the world: ${seen.at(-1)}` };
+      if (Math.max(steps[2], steps[3]) > 5) return { pass: false, detail: `the road past the pass stands on the horizon from the middle of the world: ${seen.at(-1)}` };
+    }
+    return { pass: true, detail: `the edge of the road from 4, 8, 26 and 32 rows away, in levels of 255. ${seen.join('. ')}` };
   }
 
   // Every pool of questions is asked through before one of its questions comes

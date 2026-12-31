@@ -14,7 +14,7 @@ import type { OffPathKind, TerrainPlan, TerrainTile, TerrainView } from './types
 // What is one thing for a whole world comes over the pass as well: its hills
 // (relief.ts), its liquid (materials/pools.ts), the sea of the Restless Coast, the
 // open depth of the Entangled Canyon, and the network of the Devouring Mirror.
-const BORDER_ROWS = 7;
+export const BORDER_ROWS = 7;
 
 export interface Border {
   biome: Biome;
