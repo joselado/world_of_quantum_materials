@@ -7634,7 +7634,26 @@ async function runSuite(url, { list = false, names = null } = {}) {
         }
         return false;
       };
+      // The player goes before one of them and back after: on a random map they may all stand
+      // out of sight of the start, and from the ring of the Ultralab no mirage is in sight.
+      const goBefore = (of) =>
+        page.evaluate((of) => {
+          const s = window.__game.scene.getScene('Overworld');
+          const from = { ...s.playerTile };
+          const { x, y } = of === 'wild' ? s.crystalSprites[0] : s.lab.map.guardians[3];
+          s.playerTile = { x, y: y + 5 };
+          s.camPos = { ...s.playerTile };
+          return from;
+        }, of);
+      const goBack = (from) =>
+        page.evaluate((from) => {
+          const s = window.__game.scene.getScene('Overworld');
+          s.playerTile = { ...from };
+          s.camPos = { ...from };
+        }, from);
+      const start = await goBefore('wild');
       expect('the wild crystals in the state', await allIn('wild'), await crowd('wild'));
+      await goBack(start);
       const walking = (on) => page.evaluate((on) => window.__game.registry.set('ultraquantum', { ...window.__game.registry.get('ultraquantum'), walking: on }), on);
       await walking(false);
       if (!(await road(1))) return { pass: false, detail: 'the original road never opened' };
@@ -7646,20 +7665,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await walking(true);
       const again = await ring();
       if (again) return { pass: false, detail: again };
-      // From the ring none of them is in sight, so the player goes before one.
-      const ringTile = await page.evaluate(() => {
-        const s = window.__game.scene.getScene('Overworld');
-        const from = { ...s.playerTile };
-        s.playerTile = { x: s.lab.map.guardians[3].x, y: s.lab.map.guardians[3].y + 5 };
-        s.camPos = { ...s.playerTile };
-        return from;
-      });
+      const ringTile = await goBefore('mirage');
       expect('the mirages of the Ultralab in the state', await allIn('mirage'), await crowd('mirage'));
-      await page.evaluate((from) => {
-        const s = window.__game.scene.getScene('Overworld');
-        s.playerTile = { ...from };
-        s.camPos = { ...from };
-      }, ringTile);
+      await goBack(ringTile);
       const on = await clickText(['Aura on']);
       expect('the aura switched on again', on.clicked && (await kept()) === true && (await appears('Overworld')), on);
       // The way into the fight stands on the same panel. The mode has told every chapter.
