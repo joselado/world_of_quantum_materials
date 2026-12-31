@@ -439,14 +439,25 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows, playerType) {
     }
     const holes = islandsOf(walkable);
     if (holes.length < 3) return `there are ${holes.length} things to walk around`;
-    // Two pits or two thickets with one below them are a lattice.
-    if (![2, 4, 5].includes(mirroredWorld(playerType))) {
-      const large = holes.filter(({ tiles }) => tiles.length >= 8 * f * f);
-      for (const half of [large.filter(({ tiles }) => tiles[0][1] < mid.y), large.filter(({ tiles }) => tiles[0][1] > mid.y)]) {
-        const height = ({ tiles }) => (Math.min(...tiles.map(([, y]) => y)) + Math.max(...tiles.map(([, y]) => y))) / 2;
-        const [eyes, mouths] = [true, false].map((aside) => half.filter(({ tiles }) => tiles.every(([x]) => x !== start.x) === aside));
-        const mouth = eyes.length === 2 && mouths.find((hole) => height(hole) > height(eyes[0]) + 2 * f);
-        if (mouth) return `there is a face about ${key(...mouth.tiles[0])}`;
+    // Two hollows side by side, apart or grown together, with one on the middle line below them are a
+    // face, whatever else is around. Two pits or two thickets with one below them are a lattice, and the
+    // canyon is a net of windows, where only a lone pair is two eyes.
+    if (![2, 5].includes(mirroredWorld(playerType))) {
+      const net = mirroredWorld(playerType) === 7;
+      const seen = holes.map(({ tiles }) => {
+        const rows = tiles.map(([, y]) => y);
+        const [top, foot] = [Math.min(...rows), Math.max(...rows)];
+        const lanes = {};
+        for (const [x] of tiles) lanes[x] = (lanes[x] ?? 0) + 1;
+        const across = lanes[start.x] ?? 0;
+        return { at: tiles[0], side: Math.sign(tiles[0][0] - start.x), across, apart: (2 * (start.x - Math.max(...tiles.map(([x]) => x)))) / Object.keys(lanes).length, top, foot, waist: across / Math.max(...Object.values(lanes)), middle: (top + foot) / 2, tall: foot - top + 1, large: tiles.length >= 8 * f * f, front: top > mid.y };
+      });
+      for (const eye of seen.filter(({ large, across, side, waist, apart }) => large && (across ? !net && waist <= 0.6 : side < 0 && apart <= 4))) {
+        if (!eye.across && seen.some((other) => other !== eye && other.large && !other.across && other.side < 0 && Math.abs(other.middle - eye.middle) < (net ? Infinity : 2 * f))) continue;
+        const under = (hole) => hole.front === eye.front && hole.top - eye.foot <= eye.tall && hole.middle - eye.middle > Math.max(2 * f, eye.tall / 4);
+        const mouth = seen.find((hole) => hole.across && under(hole));
+        if (mouth) return `there is a face about ${key(...mouth.at)}`;
+        if (eye.across && seen.some((hole) => hole.side < 0 && !hole.across && under(hole))) return `there is a skull about ${key(...eye.at)}`;
       }
     }
   }

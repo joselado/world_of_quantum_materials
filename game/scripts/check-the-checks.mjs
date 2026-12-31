@@ -2755,8 +2755,8 @@ const FAULTS = [
     name: 'map: World 10 looks back with a face',
     because: /there is a face/,
     file: 'src/world/generators/world10.ts',
-    find: '  return holes < HOLES_LEAST || halves.some(face)',
-    put: '  return holes < HOLES_LEAST',
+    find: '  if (!lattice && things.some((half) => looksBack(half, borrowed === 7 ? Infinity : 2 * scale.factor, scale))) return true;\n',
+    put: '',
   },
   {
     name: 'map: the sea of a folded coast is on one side',

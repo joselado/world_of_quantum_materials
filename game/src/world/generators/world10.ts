@@ -115,6 +115,12 @@ const HOLES_LEAST = 3;
 // And thickets or pits alike within this ratio of their ground are a lattice and no face.
 const MOUTH = 1.2;
 const ALIKE = 1.4;
+// One hole across the middle is two hollows grown together where it is so much lower on the
+// middle line than beside it, at most.
+const WAIST = 0.6;
+// Two holes farther from each other than so many times their width are no pair of eyes, and one that
+// lies farther below them than they are tall is no mouth.
+const EYES_APART = 4;
 
 // The mirror image: the half of a finished map on one side of its guardian, and the same
 // half again on the other, about the column of the entrance. The ground before the guardian and
@@ -368,10 +374,42 @@ function holesOf(walkable: boolean[][], start: GridPoint, goal: GridPoint): Grid
   return holes;
 }
 
-// Whether the image has too little to walk around, or looks back: a pair of lone holes, and a single one across the middle below
+// A hole of one half, or a pair of them with one on either side.
+interface Thing {
+  y1: number;
+  y2: number;
+  // How far the two of a pair stand from each other, in their own width.
+  apart: number;
+  large: boolean;
+  aside: boolean;
+  joined: boolean;
+}
+
+// How low a hole across the middle is on the middle line, against where it is tallest.
+function waistOf(hole: GridPoint[], middle: number): number {
+  const rows = new Map<number, number>();
+  for (const { x } of hole) rows.set(x, (rows.get(x) ?? 0) + 1);
+  return rows.get(middle)! / Math.max(...rows.values());
+}
+
+// Two eyes with something under them on the middle line, whatever else is around. The eyes are two
+// large hollows, grown together or the only ones within `level` rows of their height. Under two that
+// are grown together a pair is teeth. The canyon is a net of windows, so there only a lone pair is two eyes.
+function looksBack(half: Thing[], level: number, scale: WorldScale): boolean {
+  const height = ({ y1, y2 }: Thing) => (y1 + y2) / 2;
+  const under = (eyes: Thing, thing: Thing) => thing.y1 - eyes.y2 <= eyes.y2 - eyes.y1 + 1 && height(thing) - height(eyes) > Math.max(2 * scale.factor, (eyes.y2 - eyes.y1 + 1) / 4);
+  return half.some((eyes) => {
+    if (!eyes.joined && !(eyes.aside && eyes.large && eyes.apart <= EYES_APART)) return false;
+    if (!eyes.joined && half.some((other) => other !== eyes && other.aside && other.large && Math.abs(height(other) - height(eyes)) < level)) return false;
+    return half.some((thing) => (eyes.joined || !thing.aside) && under(eyes, thing));
+  });
+}
+
+// Whether the image has too little to walk around, or looks back: a pair of holes, and a single one across the middle below
 // them in the same half or alone in the other.
 function isPlainOrFace({ walkable, start, goal, mid }: GeneratedMap, scale: WorldScale, borrowed: Mirrored): boolean {
   const lattice = borrowed === 2 || borrowed === 5;
+  const things: Thing[][] = [[], []];
   let holes = 0;
   const halves = [
     { pairs: 0, across: 0, wide: false, eye: { y: 0, ground: 1 }, mouth: { y: 0, ground: 1 } },
@@ -382,7 +420,9 @@ function isPlainOrFace({ walkable, start, goal, mid }: GeneratedMap, scale: Worl
     const rows = hole.map(({ y }) => y);
     const [x1, x2, y1, y2] = [Math.min(...columns), Math.max(...columns), Math.min(...rows), Math.max(...rows)];
     holes += x2 < start.x ? 2 : 1;
-    if (hole.length < 8 * scale.factor ** 2) continue;
+    const large = hole.length >= 8 * scale.factor ** 2;
+    things[+(y1 > mid.y)].push({ y1, y2, apart: (2 * (start.x - x2)) / (x2 - x1 + 1), large, aside: x2 < start.x, joined: large && x2 >= start.x && borrowed !== 7 && waistOf(hole, start.x) <= WAIST });
+    if (!large) continue;
     const half = halves[+(y1 > mid.y)];
     if (x2 < start.x) {
       half.pairs++;
@@ -398,7 +438,8 @@ function isPlainOrFace({ walkable, start, goal, mid }: GeneratedMap, scale: Worl
   const face = ({ pairs, across, wide, eye, mouth }: (typeof halves)[number]): boolean => {
     if (pairs !== 1 || !across || mouth.y <= eye.y) return false;
     const ratio = mouth.ground / eye.ground;
-    return !lattice || (ratio > ALIKE && wide) || ratio < 1 / ALIKE;
+    return (ratio > ALIKE && wide) || ratio < 1 / ALIKE;
   };
-  return holes < HOLES_LEAST || halves.some(face) || (eyes(halves[0]) && mouth(halves[1])) || (eyes(halves[1]) && mouth(halves[0]));
+  if (!lattice && things.some((half) => looksBack(half, borrowed === 7 ? Infinity : 2 * scale.factor, scale))) return true;
+  return holes < HOLES_LEAST || (lattice && halves.some(face)) || (eyes(halves[0]) && mouth(halves[1])) || (eyes(halves[1]) && mouth(halves[0]));
 }
