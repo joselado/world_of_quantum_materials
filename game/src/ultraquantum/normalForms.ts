@@ -150,7 +150,7 @@ function playMaelstromForm(
         },
         onComplete: () => {
           [whirl, crest, behind, before, pool, halo, core, flare, ring].forEach((o) => o?.destroy());
-          wreck.linger(1900);
+          wreck.linger();
         },
       });
       onImpact?.();

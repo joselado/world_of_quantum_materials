@@ -1,13 +1,16 @@
 import Phaser from 'phaser';
+import { addStrip, drawsStrips } from './strip';
 import { fxCounter, fxDelayedCall, fxPlace } from './attackFx';
 import { GROUND_ASPECT } from './attackShapes';
 import { blend, darken } from './colors';
-import { BILLOW_FRAMES, ensureGroundTextures, FX_TEX, ROCK_FRAMES, ROCK_PX, type CrackPattern } from './fxTextures';
+import { BILLOW_FRAMES, ensureGroundTextures, FX_TEX, ringDisplaySize, ROCK_FRAMES, ROCK_PX, type CrackPattern } from './fxTextures';
 
 // What an Ultimate does to the ground it strikes: the light goes out of the land
 // for a held breath, the floor splits with light in the cracks, slabs of it are
 // thrown up and come down again, a wall of dust runs outward, and a column of
-// smoke stands over a crater that cools.
+// smoke stands over a crater that cools. And then it heals: light comes back into
+// the cracks, they close from their far ends toward the middle, the slabs sink into
+// their places, and one ring of light runs out over whole ground.
 //
 // Everything is made hidden while the attack still gathers (the constructor), so
 // the frame of the hit only places pictures. Nothing here is a particle emitter:
@@ -55,6 +58,16 @@ export const BREAKS = {
 const GRAVITY = 1250;
 const FLASH_MS = 50;
 const WARM_FRAMES = 8;
+// When the ground begins to heal after the hit, where smoke and dust stand over it
+// and where the air is clear, how long it takes to close, and the ring that runs out.
+const HEALS_FROM = { smoke: 1150, clear: 560 };
+const HEAL_MS = 1750;
+const RING_FROM = 0.94;
+const RING_MS = 600;
+// The strikes of a cascade before the last give way to the next one, after this time.
+const GIVES_WAY_MS = 650;
+const GIVING_MS = 220;
+const WALL_MS = 1250;
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (v: number) => clamp01(v) ** 2 * (3 - 2 * clamp01(v));
 const outCubic = (v: number) => 1 - (1 - clamp01(v)) ** 3;
@@ -74,6 +87,7 @@ interface Rock {
   size: number;
   spin: number;
   angle: number;
+  stone: number;
   // When it first comes down, and when it has bounced and lies still.
   lands: number;
   rests: number;
@@ -94,11 +108,59 @@ export interface WreckPlace {
   size?: number;
   depthOffset?: number;
   // Lays a piece on the land under the crystals (fxGround, or a Stage's onLand).
-  onGround: (obj: Phaser.GameObjects.Image) => Phaser.GameObjects.Image;
+  onGround: <T extends Phaser.GameObjects.GameObject>(obj: T) => T;
   // Less of it, for a strike that is followed by a greater one.
   early?: boolean;
   // Neither smoke nor dust, for an ultraquantum attack, whose air stays clear.
   clear?: boolean;
+}
+
+// One of the two pictures of a pattern of cracks, as a round sheet of triangles whose
+// light can be set from the middle to the rim. This is what lets the cracks close from
+// their ends. The Canvas renderer has no triangles, and there the picture is drawn in.
+const [SHEET_COLUMNS, SHEET_ROWS] = [30, 11];
+class CrackSheet {
+  readonly rope: Phaser.GameObjects.Rope;
+  // The distance from the middle of each corner, and how much sooner it closes there.
+  private readonly out: Float32Array;
+
+  constructor(scene: Phaser.Scene, pattern: CrackPattern, frame: 0 | 1, private readonly x: number, private readonly y: number, blendMode: Phaser.BlendModes, onGround: WreckPlace['onGround']) {
+    const corners: [row: number, column: number][] = [];
+    for (let row = 0; row < SHEET_ROWS; row++) {
+      corners.push([row, 0]);
+      for (let i = 0; i <= SHEET_COLUMNS; i++) corners.push([row, i], [row + 1, i]);
+      corners.push([row + 1, SHEET_COLUMNS]);
+    }
+    const rope = addStrip(scene, FX_TEX[pattern], corners.length / 2).setBlendMode(blendMode);
+    this.rope = onGround(rope).setVisible(false);
+    this.out = new Float32Array(corners.length);
+    corners.forEach(([row, column], i) => {
+      const [r, angle] = [(0.985 * row) / SHEET_ROWS, (2 * Math.PI * column) / SHEET_COLUMNS];
+      const [across, down] = [r * Math.cos(angle), r * Math.sin(angle)];
+      rope.uv[2 * i] = (frame + 0.5 + 0.5 * across) / 2;
+      rope.uv[2 * i + 1] = 0.5 + 0.5 * down;
+      rope.vertices[2 * i] = across;
+      rope.vertices[2 * i + 1] = down;
+      this.out[i] = r + 0.08 * Math.sin(3 * angle + 0.7) + 0.05 * Math.sin(5 * angle + 2);
+    });
+    rope.dirty = false;
+  }
+
+  // Seen out to `rim` (1 is where the longest cracks end), and softly gone over there.
+  draw(half: number, rim: number, tint: number, alpha: number) {
+    const { rope, out } = this;
+    rope.setPosition(this.x, this.y).setScale(half, half * GROUND_ASPECT).setVisible(true);
+    rope.colors.fill(tint);
+    for (let i = 0; i < out.length; i++) rope.alphas[i] = alpha * smooth((rim - out[i]) / 0.14);
+  }
+
+  hide() {
+    this.rope.setVisible(false);
+  }
+
+  destroy() {
+    this.rope.destroy();
+  }
 }
 
 export class Wreck {
@@ -107,6 +169,9 @@ export class Wreck {
   private readonly dark: Phaser.GameObjects.Image[];
   private readonly lit: Phaser.GameObjects.Image;
   private readonly bed: Phaser.GameObjects.Image;
+  private readonly ring?: Phaser.GameObjects.Image;
+  private sheets?: CrackSheet[];
+  private readonly healsFrom: number;
   private readonly flash: Phaser.GameObjects.Image;
   private readonly rocks: Rock[];
   private readonly column: Puff[];
@@ -141,6 +206,9 @@ export class Wreck {
     this.dark = [0, 1].map(() => make(FX_TEX[kind.cracks], 0x0c0a12, NORMAL, 'ground', '0'));
     this.bed = make(FX_TEX.glow, color, ADD, 'ground');
     this.lit = make(FX_TEX[kind.cracks], this.hot, ADD, 'ground', '1');
+    // On a panel's stage the next loop begins before the ground would heal.
+    this.healsFrom = early || depthOffset ? Infinity : !clear && (kind.column || kind.wall) ? HEALS_FROM.smoke : HEALS_FROM.clear;
+    if (this.healsFrom < Infinity) this.ring = make(FX_TEX.ring, blend(color, 0xffffff, 0.35), ADD, 'ground');
     const puffs = (n: number, on: (i: number) => number | 'ground', of: (i: number) => Omit<Puff, 'img'>) =>
       Array.from({ length: Math.round(n * share) }, (_, i) => ({ img: make(FX_TEX.billow, this.dust, NORMAL, on(i), String(i % BILLOW_FRAMES)), ...of(i) }));
     const turn = 2 * Math.PI;
@@ -180,6 +248,7 @@ export class Wreck {
       size: ((big ? 34 : 9) + 12 * Math.random()) * Math.sqrt(size),
       spin: (Math.random() - 0.5) * (big ? 300 : 900),
       angle: 360 * Math.random(),
+      stone,
       lands,
       rests: lands + 0.36 * lands,
     };
@@ -193,13 +262,39 @@ export class Wreck {
     const jump = 0.18 * GRAVITY * lands;
     const h = s <= 0 ? lift * held : s < lands ? lift + up * s - 0.5 * GRAVITY * s * s : s < rests ? Math.max(0, jump * back - 0.5 * GRAVITY * back * back) : 0;
     const [px, pz] = [x + vx * flown, z + vz * flown];
+    this.place3d(rock, px, pz, h, rock.angle + rock.spin * flown * 0.9, alpha);
+  }
+
+  private place3d(rock: Rock, px: number, pz: number, h: number, angle: number, alpha: number) {
     const near = 1 + Phaser.Math.Clamp(pz / 420, -0.4, 1.1);
-    const wide = (rock.size * near) / ROCK_PX;
     rock.img
       .setPosition(this.x + px, this.y + pz * GROUND_ASPECT - h - 0.2 * rock.size * near)
-      .setScale(wide)
-      .setAngle(rock.angle + rock.spin * flown * 0.9)
+      .setScale((rock.size * near) / ROCK_PX)
+      .setAngle(angle)
       .setAlpha(alpha);
+  }
+
+  // The light takes a slab where it is, in the air or on the ground, brings it upright
+  // to where it broke out, and lets it down into the ground there.
+  private rockHome(rock: Rock, ms: number) {
+    const { img, lands, stone } = rock;
+    const down = this.healsFrom + 0.86 * HEAL_MS;
+    const from = Math.max(this.healsFrom, 750 * lands);
+    const way = smooth((ms - from) / (down - from));
+    if (way <= 0) return;
+    // Where it is on its own path, in the units of that path.
+    const { img: { x, y, angle, scaleX } } = rock;
+    const [px, half] = [x - this.x, 0.2 * scaleX * ROCK_PX];
+    const s = Math.min(ms / 1000, lands) + 0.4 * Math.max(0, Math.min(ms / 1000, rock.rests) - lands);
+    const pz = rock.z + rock.vz * s;
+    const h = pz * GROUND_ASPECT - half - (y - this.y);
+    this.place3d(rock, px + (rock.x - px) * way, pz + (rock.z - pz) * way, h * (1 - way) + 10 * Math.sin(Math.PI * way), angle * (1 - way), img.alpha);
+    img.setTint(blend(stone, this.hot, 0.45 * Math.sin(Math.PI * Math.min(1, way * 0.75))));
+    const sunk = smooth((ms - down) / (0.16 * HEAL_MS));
+    if (sunk <= 0) return;
+    // Its lower edge stays on the ground, and what is under it is not seen.
+    img.setCrop(0, 0, ROCK_PX, ROCK_PX * (1 - sunk)).setAlpha(sunk < 1 ? img.alpha : 0);
+    img.y += sunk * img.displayHeight;
   }
 
   // The moment before: `held` runs from 0 to 1, the light goes out of the land, and
@@ -211,6 +306,7 @@ export class Wreck {
       this.drawn++;
       this.draw(this.drawn * 30);
       const over = this.drawn === WARM_FRAMES;
+      if (this.drawn > WARM_FRAMES / 2) for (const sheet of this.closing()) over ? sheet.hide() : sheet.draw(this.kind.reach, 2, 0xffffff, 0.003);
       for (const part of this.parts) part.setAlpha(over ? 0 : 0.003);
       return;
     }
@@ -237,9 +333,10 @@ export class Wreck {
   }
 
   // The wreck at `ms` after the hit.
-  draw(ms: number, fade = 1) {
+  draw(ms: number) {
     const { kind, size, x, y } = this;
     this.last = ms;
+    const fade = this.place.early ? 1 - smooth((ms - GIVES_WAY_MS) / GIVING_MS) : 1;
     this.veil.setAlpha((this.place.early ? 0.3 : 0.7) * (1 - smooth((ms - 30) / 420)));
     const open = 0.42 + 0.58 * outCubic(ms / 210);
     const wide = 2 * kind.reach * size;
@@ -253,13 +350,60 @@ export class Wreck {
     flat(this.bed, wide * open * 0.95, 0.75 * Math.exp(-ms / 700) + 0.1 * (1 - clamp01(ms / 3000)));
     if (this.crater) flat(this.crater, 2 * kind.crater! * size * (0.7 + 0.3 * outCubic(ms / 160)), clamp01(0.4 + ms / 60));
     for (const rock of this.rocks) this.rockAt(rock, ms / 1000, 1, fade);
+    if (ms > this.healsFrom) this.heal(ms, wide);
     this.drawWall(ms);
     this.drawColumn(ms);
   }
 
+  // The dark and the light of the cracks as sheets, right over their pictures. They are
+  // made after the frame of the cast, which has the whole attack to make.
+  private closing(): CrackSheet[] {
+    const { scene, place, kind, lit } = this;
+    if (this.sheets || this.healsFrom === Infinity || !drawsStrips(scene)) return this.sheets ?? [];
+    const above = (frame: 0 | 1, blendMode: Phaser.BlendModes, below: Phaser.GameObjects.GameObject) => {
+      const sheet = new CrackSheet(scene, kind.cracks, frame, this.x, this.y, blendMode, place.onGround);
+      scene.children.moveTo(sheet.rope, scene.children.getIndex(below) + 1);
+      return sheet;
+    };
+    const dark = above(0, Phaser.BlendModes.NORMAL, lit);
+    return (this.sheets = [dark, above(1, Phaser.BlendModes.ADD, dark.rope)]);
+  }
+
+  // Draws over what `draw` has placed. First the light comes back, then the dark of the
+  // cracks closes from the rim inward, and their light, which is narrower and goes after
+  // it, so that each crack is seen to grow thin before it is gone.
+  private heal(ms: number, wide: number) {
+    const { x, y, kind, size, crater, ring } = this;
+    const [dark, light] = this.closing();
+    const t = clamp01((ms - this.healsFrom) / HEAL_MS);
+    const come = smooth(t / 0.22);
+    const on = clamp01((t - 0.12) / 0.88);
+    const shut = (on + smooth(on)) / 2;
+    const rim = 1.25 - 1.68 * shut;
+    const tint = blend(blend(this.lit.tintTopLeft, this.hot, come), 0xffffff, 0.35 * come);
+    const alpha = this.lit.alpha + (1 - this.lit.alpha) * come;
+    if (dark) {
+      dark.draw(wide / 2, rim, 0x0c0a12, 0.94);
+      light.draw(wide / 2, rim + 0.24, tint, alpha);
+      for (const img of [...this.dark, this.lit]) img.setAlpha(0);
+    } else {
+      for (const img of [...this.dark, this.lit]) img.setDisplaySize(wide * (1 - shut), wide * (1 - shut) * GROUND_ASPECT);
+      this.lit.setTint(tint).setAlpha(alpha);
+    }
+    const [bed, open] = [(1 - 0.7 * shut) * wide, 1 - shut];
+    this.bed.setDisplaySize(bed, bed * GROUND_ASPECT).setAlpha(Math.max(this.bed.alpha * open, 0.6 * Math.sin(Math.PI * t)));
+    const bowl = 2 * (kind.crater ?? 0) * size * open;
+    crater?.setDisplaySize(bowl, bowl * GROUND_ASPECT).setAlpha(clamp01(5 * open));
+    for (const rock of this.rocks) this.rockHome(rock, ms);
+    const out = clamp01((ms - this.healsFrom - RING_FROM * HEAL_MS) / RING_MS);
+    const r = ringDisplaySize(kind.reach * size * (0.08 + 1.25 * outCubic(out)));
+    ring?.setPosition(x, y).setDisplaySize(r, r * GROUND_ASPECT).setAlpha(out > 0 ? 0.5 * smooth(out / 0.12) * (1 - out) ** 1.2 : 0);
+    if (t >= 1) for (const sheet of this.closing()) sheet.hide();
+  }
+
   // A blast wave's pace, the two-fifths power of time: it leaps out and slows.
   private drawWall(ms: number) {
-    const t = ms / 1250;
+    const t = ms / WALL_MS;
     for (const { img, a, b, c } of this.wall) {
       if (t <= 0 || t >= 1) {
         img.setAlpha(0);
@@ -297,25 +441,25 @@ export class Wreck {
     }
   }
 
-  // The ground goes on cooling after the attack has ended and the turn has gone on.
+  // The ground goes on healing after the attack has ended and the turn has gone on.
   // On a panel's stage the next loop begins there instead.
-  linger(ms = 2600) {
-    if (this.place.depthOffset) return this.destroy();
+  linger() {
     const from = this.last;
-    fxCounter(this.scene, this.place.depthOffset ?? 0, {
-      from: 0,
-      to: ms,
-      duration: ms,
-      onUpdate: (tw) => {
-        const now = tw.getValue() ?? ms;
-        this.draw(from + now, 1 - smooth(now / ms));
-      },
+    const until = this.place.early ? Math.max(GIVES_WAY_MS + GIVING_MS, this.wall.length && WALL_MS) : this.healsFrom + RING_FROM * HEAL_MS + RING_MS;
+    if (this.place.depthOffset || from >= until) return this.destroy();
+    fxCounter(this.scene, 0, {
+      from,
+      to: until,
+      duration: until - from,
+      ease: 'Linear',
+      onUpdate: (tw) => this.draw(tw.getValue() ?? until),
       onComplete: () => this.destroy(),
     });
   }
 
   destroy() {
     for (const part of this.parts) part.destroy();
+    this.sheets?.forEach((sheet) => sheet.destroy());
   }
 }
 
@@ -341,7 +485,7 @@ export class Wrecks {
     this.wrecks = hits.map((_, i) => new Wreck(scene, kind, { ...place, size: size * (1 + 0.12 * i), early: i < hits.length - 1, clear: true }));
   }
 
-  draw(now: number, fade = 1) {
+  draw(now: number) {
     this.wrecks.forEach((wreck, i) => {
       const past = now - this.hits[i];
       if (past < 0) return wreck.hold(i ? 0 : 1 + past / 520);
@@ -349,7 +493,7 @@ export class Wrecks {
         this.struck++;
         wreck.strike(this.room);
       }
-      wreck.draw(past, fade);
+      wreck.draw(past);
     });
   }
 

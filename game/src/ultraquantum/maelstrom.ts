@@ -141,7 +141,7 @@ export function playMaelstrom(stage: Stage, { from, to, color, level, onImpact, 
         }
       }
 
-      broken.draw(now, fading);
+      broken.draw(now);
       const gathered = after < 0 ? smooth((now - 1200) / (last - 1200)) : 0;
       const ember = after < 0 ? 0 : Math.exp(-after / 900) * fading;
       layFlat(pool, to.x, foot, 260 + 420 * Math.max(flash, 0.4 * gathered), clamp01(0.4 * gathered + 0.6 * flash + 0.4 * ember));

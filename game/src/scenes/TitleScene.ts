@@ -15,6 +15,7 @@ import { makeHalo } from '../art/tokens';
 import { DISPLAY_FONT_FAMILY, LOGO_FONT_FAMILY } from '../ui/gameFont';
 import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
 import { drawStarNetwork } from '../art/stars';
+import { makeStripPipeline } from '../art/strip';
 import { ensureFxTextures, FX_TEX, paintGroundAhead } from '../art/fxTextures';
 import { PLAYER_MATERIAL, findMaterialByName } from '../data/materials';
 import { fontPx, fontScale } from '../ui/text';
@@ -152,6 +153,7 @@ export class TitleScene extends Phaser.Scene {
     // here at boot so no battle pays for them on a first cast.
     ensureFxTextures(this);
     paintGroundAhead(this);
+    makeStripPipeline(this);
     const registry = this.game.registry;
     // Phaser reuses the scene instance, so a popup left open when the player
     // last started from here was destroyed with that visit's display list.
@@ -271,7 +273,6 @@ export class TitleScene extends Phaser.Scene {
       part.destroy();
     });
     this.backdropExtended = !!edition();
-    edition()?.makeStripPipeline(this);
     const { layers, places } = this.paintBackdrop();
     const image = bakeLayers(this, 'title-backdrop', layers, { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
     const sparks = this.addWorldSparks(places);

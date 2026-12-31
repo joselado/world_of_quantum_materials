@@ -149,7 +149,9 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
       const roseR = after < 0 ? (now < FIRST ? 470 * opened * close : 300) : 300 + 560 * outQuad(clamp01(after / 1900));
       const roseA = after < 0 ? opened * (now < FIRST ? 0.5 + 0.5 * still : 0.8) : fading;
       roses.sky.set(to.x, SUN_Y, roseR, 0.36, turn, roseA);
-      roses.land.set(to.x, foot, 0.8 * roseR, 0.25, -turn, 0.85 * roseA);
+      // The rose of the land gives its light to the cracks while they close.
+      const healing = smooth((after - 420) / 420) * (1 - smooth((after - 2150) / 500));
+      roses.land.set(to.x, foot, 0.8 * roseR, 0.25, -turn, 0.85 * roseA * (1 - 0.8 * healing));
 
       // The sun, fed by the light, then one point, and then it falls.
       const grown = smooth((now - 2100) / (HOLD_AT - 2100));
@@ -190,7 +192,7 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
       const wide = clamp01(after / 2100);
       placeAt(dome, to.x, to.y, shellDisplaySize(40 + 960 * outQuad(wide)), after < 0 ? 0 : 0.9 * Math.pow(1 - wide, 1.2));
 
-      broken.draw(now, fading);
+      broken.draw(now);
       const crest = to.y + 14;
       pillar.forEach((part, i) => part.setPosition(to.x, crest).setDisplaySize([300, 170, 64][i] * (0.3 + beam), crest - WIDE.top + 20).setAlpha(clamp01(beam * [0.75, 0.8, 1][i])));
       layFlat(pool, to.x, foot, 220 + 460 * beam, clamp01(0.25 * called * still + beam) * fading);

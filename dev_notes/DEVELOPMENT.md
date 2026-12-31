@@ -788,7 +788,10 @@ Ultimate over that, each ultraquantum form over its ordinary one, and the build-
 silent before the hit. A cue is rendered half a second into its context, since the compressor of
 the mix holds everything down at the very start of one. `battle: an Ultimate breaks the ground`
 casts a Meteor, a Nova and a Meteor that fails, and looks that the broken ground is made before the
-hit and never in its frame, lies under the crystal and is gone in the end.
+hit and never in its frame, lies under the crystal and is gone in the end. `battle: the broken ground heals`
+and `edition: the broken ground heals` follow the cracks of an ordinary Meteor and of the ultraquantum
+Cataclysm and Meteor frame by frame. The cracks have to close toward the middle, no crack or stone may be seen
+when the pieces are taken away, and an ultraquantum attack keeps the turn until then.
 
 **The settings tests press every value of every setting.** `phone: every setting under a
 finger` and the same for a tablet touch each plate of the Settings panel, and look

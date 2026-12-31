@@ -3904,10 +3904,20 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   kicked by up to 24 px of the arena, a kick that dies away and never shows what lies past the
   painting (`kick`). The struck crystal is thrown back, turned and pressed down, and comes home over
   760 ms (`flashHit`). The cracks cool from white through the move's color to a dark split with an
-  ember in it, and go on for 2.6 s into the next turn (`linger`). There is one flash to a strike, and
+  ember in it. There is one flash to a strike, and
   the strikes of a cascade before the last have less than half of its strength. With `prefers-reduced-motion`
   the flash and the kick are a quarter of theirs.
-  Each breaks the ground in its own way (`BREAKS`). **Meteor**: jagged rays from one point, a crater,
+- **The ground heals with light** (the owner), the same way in the original worlds and in the
+  ultraquantum ones (`Wreck.heal`). The light comes back into the cracks, they close from their far
+  ends toward the middle, the dark first and the thin light after it, the slabs go back upright to
+  where they broke out and sink into the ground, and one soft ring of light runs out over whole
+  ground. It begins 560 ms after the hit, or 1150 ms where smoke and dust stand over it, and the ground is
+  closed 1750 ms later. No crack is cut off or only fades. The Canvas renderer has no triangles to close a picture
+  from its rim, and there the cracks are drawn in toward the middle. An ultraquantum attack keeps the
+  turn until its ground is whole, and after an ordinary one the healing may go on into the next turn
+  (`linger`). In a cascade the last strike heals, and the earlier ones give way to the next. On a panel's
+  stage the next loop begins before it.
+- **How each of them breaks it.** Each breaks the ground in its own way (`BREAKS`). **Meteor**: jagged rays from one point, a crater,
   stone thrown up, a column of fire that turns into smoke, and a wall of dust. **Nova**: the slabs
   come loose and hang in the air while it gathers, and are blown away to all sides, over two rings of
   cracks. **Cataclysm**: six long chasms with light in them across the land, and slabs that stand up
@@ -4053,7 +4063,9 @@ The edition is hidden behind a switch until the owner has played it. The mechani
 are `DESIGN.md` section 11, and the look of the worlds and their light are `WORLDS.md` section 8.
 
 - **It is beautiful, inspiring and exotic**, full of light and never gloomy.
-- **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack.
+- **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack, with one
+  exception that the owner decided on 2026-12-31. The strike of an Ultimate, of the Maelstrom or of the Weave breaks the
+  ground of an ultraquantum world, and the ground heals with light at once ("The ground heals with light").
 - **Smoothness comes first** ("The cost rule" above). Everything here that draws on each frame is measured
   before and after, also with the processor slowed like a phone.
 - **A page on the road never lies across the line at the far edge.** The surveyor's notes and a guardian's words in passing hang
@@ -4214,7 +4226,8 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   is 2 to 5 dB over the ordinary form. The launch comes as long before the strike as in the ordinary attack, and the song
   of the form (`sound.ts`) lies under both.
 - **The great ones break the ground too**, with the same cracks, slabs and kick as their ordinary form
-  ("An Ultimate breaks the ground"), larger and without smoke and dust, since the air stays clear.
+  ("An Ultimate breaks the ground"), larger and without smoke and dust, since the air stays clear. It heals
+  before the turn goes on.
 - **The camera takes part in it.** It comes close while the light gathers (zoom `1.3` to `1.4`), goes far
   back at the strike (`FAR_ZOOM`, `0.55`, where a normal Ultimate stops at `0.72`) and returns before the
   turn goes on. When the enemy is hit, the far view stands a little to the right, so that the crystal is
