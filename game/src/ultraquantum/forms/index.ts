@@ -1,3 +1,5 @@
+import { ANALYTIC_SHAPES, ULTIMATE_SHAPES, resolveAttackShape } from '../../art/attackStyles';
+import { MOVES } from '../../data/materials';
 import type { Cast, Stage } from '../attacks';
 import { chargedAnyon } from './chargedAnyon';
 import { chiral } from './chiral';
@@ -50,6 +52,9 @@ const FORMS: Record<string, Form> = {
   ultimateNova: nova,
 };
 
+// The silhouette of its ordinary form, which it sounds like.
+const shapeOf = (id: string) => ANALYTIC_SHAPES[id] ?? ULTIMATE_SHAPES[id] ?? resolveAttackShape(MOVES[id].class);
+
 export const FORM_ANIMATIONS: Record<string, (stage: Stage, cast: Cast) => void> = Object.fromEntries(
-  Object.entries(FORMS).map(([id, form]) => [id, (stage: Stage, cast: Cast) => perform(form, stage, cast)])
+  Object.entries(FORMS).map(([id, form]) => [id, (stage: Stage, cast: Cast) => perform(form, shapeOf(id), stage, cast)])
 );

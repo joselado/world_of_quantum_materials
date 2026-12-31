@@ -1,17 +1,18 @@
 import Phaser from 'phaser';
 import { music } from '../../audio/music';
-import { playImpactSfx } from '../../audio/sfx';
+import type { AttackShape } from '../../audio/sfx';
 import { fxImage, fxPlace } from '../../art/attackFx';
 import { layFlat, placeAt } from '../../art/attackAnalytics';
 import { GROUND_DROP } from '../../art/attackShapes';
 import { blend } from '../../art/colors';
 import { ensureFxTextures, FX_TEX } from '../../art/fxTextures';
+import { BREAKS, Wrecks } from '../../art/wreck';
 import { FIELD_H } from '../../scenes/battle/hud';
 import { LitArena, clamp01, farX, outQuad, smooth, timeline, type Cast, type Stage } from '../attacks';
 import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from '../camera';
 import { ARENA_VIEW, Fronts, onGround } from '../fronts';
 import { Pen } from '../pen';
-import { playGatherSong, playStrikeSong, type Song } from '../sound';
+import { playGatherSong, playStrikeSong, quantumCue, type Song } from '../sound';
 import { lightOf } from '../whirl';
 
 // The common part of the ultraquantum attacks: the times, the camera, the strike,
@@ -33,6 +34,8 @@ export interface Form {
   // The trains of waves that a strike sends over the land and over the sky, in
   // crests. None where the form sends its own.
   waves?: { land?: number; sky?: number };
+  // What the strikes do to the ground, for the greatest ones (art/wreck.ts).
+  breaks?: keyof typeof BREAKS;
   // The way of the camera until the first strike, in the place of the common one.
   camera?: (kit: Kit) => [at: number, x: number, y: number, zoom: number, ms: number][];
   song: Song;
@@ -255,10 +258,10 @@ export const swell = (t: number) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t
 
 const HOME_MS = 700;
 
-export function perform(form: Form, stage: Stage, cast: Cast) {
+export function perform(form: Form, shape: AttackShape, stage: Stage, cast: Cast) {
   const { scene } = stage;
   const { level, onImpact, onComplete } = cast;
-  const { gather, strike, fallout, ember = 700, power = 1, waves = { land: 5 }, song } = form;
+  const { gather, strike, fallout, ember = 700, power = 1, waves = { land: 5 }, breaks, song } = form;
   const kit = new Kit(stage, cast, form);
   const { hits, light, end, start } = kit;
   const last = hits[level];
@@ -269,6 +272,7 @@ export function perform(form: Form, stage: Stage, cast: Cast) {
   const arena = kit.keep(new LitArena(stage, light, 2));
   const land = waves.land ? kit.waves('ground', level + waves.land) : null;
   const sky = waves.sky ? kit.waves('sky', level + waves.sky) : null;
+  const broken = breaks && kit.keep(new Wrecks(scene, BREAKS[breaks], hits, { color: light, x: end.x, y: kit.foot, size: 1.65 * kit.unit ** 0.5, onGround: stage.onLand }, WIDE));
   const pool = kit.image(FX_TEX.glow, 59, light);
   const halo = kit.image(FX_TEX.glow, 60, light);
   const core = kit.image(FX_TEX.glow, 61);
@@ -281,6 +285,7 @@ export function perform(form: Form, stage: Stage, cast: Cast) {
     [gather, end.x - 50, end.y + 40, 1.1, strike - gather],
   ];
   playGatherSong(song, strike);
+  const cue = quantumCue(shape, strike);
 
   let done = false;
   timeline(
@@ -288,15 +293,16 @@ export function perform(form: Form, stage: Stage, cast: Cast) {
     free + ember,
     [
       ...way.map(([at, x, y, zoom, ms]): [number, () => void] => [at, () => moveCamera(scene, x, y, zoom, ms, at ? 'Sine.easeIn' : 'Sine.easeInOut')]),
+      ...cue.beats,
       ...hits.map((at, i): [number, () => void] => [
         at,
         () => {
           playStrikeSong(song, i, i === level, fallout);
-          playImpactSfx(0.9 + 0.25 * power + 0.15 * i);
+          cue.land(1 + 0.15 * i);
           if (i === 0) moveCamera(scene, farX(end), FIELD_H / 2 - 82, FAR_ZOOM, 600 + 0.7 * (last - at), 'Cubic.easeOut');
           if (i < level) return;
           onImpact();
-          if (power > 1) scene.cameras.main.shake(260 * power, 0.004 * power, true);
+          if (power > 1 && !breaks) scene.cameras.main.shake(260 * power, 0.004 * power, true);
         },
       ]),
       [free - HOME_MS * Math.max(1, 0.8 * power), () => returnCamera(scene, HOME_MS * Math.max(1, 0.8 * power))],
@@ -340,6 +346,7 @@ export function perform(form: Form, stage: Stage, cast: Cast) {
         rays.setAngle(now * 0.016);
         layFlat(pool, end.x, kit.foot, (320 + 260 * glow) * wide, since < 0 ? 0 : 0.5 * clamp01(glow) * fading);
       }
+      broken?.draw(now, smooth((free + ember - now) / 1500));
       draw({ now, gathered, flown, since, after, fading, flash, glow });
       kit.show();
       const lit = since < 0 ? 0.22 * smooth(gathered) + 0.12 * flown : clamp01(0.28 * glow + 0.62 * smooth(since / 220)) * smooth((free + ember - now) / (fallout + ember - 300));

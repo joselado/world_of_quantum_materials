@@ -55,7 +55,7 @@ const BURST_FAMILY = new Set<AttackShape>(['burst', 'mass', 'braid', 'split', 'v
 // A fast upward-sweeping, high-passed sawtooth "zap" -- the bolt family's
 // launch cue (the focused/discrete travellers: bolt, lattice, hop, sever,
 // rail, flip).
-function playBoltSfx(ctx: AudioContext, dest: GainNode, t: number) {
+function playBoltSfx(ctx: BaseAudioContext, dest: AudioNode, t: number) {
   const osc = ctx.createOscillator();
   osc.type = 'sawtooth';
   osc.frequency.setValueAtTime(220, t);
@@ -80,7 +80,7 @@ function playBoltSfx(ctx: AudioContext, dest: GainNode, t: number) {
 // A bandpassed noise sweep plus a low sine "whomp" underneath -- the ring
 // family's launch cue (the wave/wavefront shapes: ring, buffring, wave,
 // combwave, helix, swell).
-function playRingSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, t: number) {
+function playRingSfx(ctx: BaseAudioContext, dest: AudioNode, noiseBuffer: AudioBuffer, t: number) {
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer;
   const bandpass = ctx.createBiquadFilter();
@@ -113,9 +113,23 @@ function playRingSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer
 }
 
 // A scatter of short bandpassed noise clicks at randomized pitches/offsets
+// over a low, short tone that sinks
 // -- the burst family's launch cue (the massive/many-body cluster shapes:
 // burst, mass, braid, split, vortex).
-function playBurstSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, t: number) {
+function playBurstSfx(ctx: BaseAudioContext, dest: AudioNode, noiseBuffer: AudioBuffer, t: number) {
+  // The body under them, so that it has weight on any loudspeaker.
+  const body = ctx.createOscillator();
+  body.type = 'triangle';
+  body.frequency.setValueAtTime(340, t);
+  body.frequency.exponentialRampToValueAtTime(150, t + 0.26);
+  const bg = ctx.createGain();
+  bg.gain.setValueAtTime(0.001, t);
+  bg.gain.exponentialRampToValueAtTime(0.2, t + 0.05);
+  bg.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  body.connect(bg).connect(dest);
+  body.start(t);
+  body.stop(t + 0.32);
+
   const hits = 6;
   for (let i = 0; i < hits; i++) {
     const st = t + (i / hits) * 0.22 + Math.random() * 0.03;
@@ -127,7 +141,7 @@ function playBurstSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffe
     bp.Q.value = 3;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.001, st);
-    g.gain.exponentialRampToValueAtTime(0.2, st + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.55, st + 0.01);
     g.gain.exponentialRampToValueAtTime(0.001, st + 0.09);
     src.connect(bp);
     bp.connect(g);
@@ -139,7 +153,7 @@ function playBurstSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffe
 
 // A descending high whistle (something falling from a height) plus a
 // high-passed noise trail -- the beam move (`skyfallBeam`).
-function playBeamSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, t: number) {
+function playBeamSfx(ctx: BaseAudioContext, dest: AudioNode, noiseBuffer: AudioBuffer, t: number) {
   const osc = ctx.createOscillator();
   osc.type = 'sine';
   osc.frequency.setValueAtTime(2200, t);
@@ -172,7 +186,7 @@ function playBeamSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer
 // A rising, low-passed rumble (the ground itself building up) followed by a
 // scatter of noise cracks (shards bursting up out of it) -- the eruption move
 // (`groundEruption`).
-function playEruptionSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, t: number) {
+function playEruptionSfx(ctx: BaseAudioContext, dest: AudioNode, noiseBuffer: AudioBuffer, t: number) {
   const osc = ctx.createOscillator();
   osc.type = 'sawtooth';
   osc.frequency.setValueAtTime(50, t);
@@ -211,127 +225,109 @@ function playEruptionSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBu
   }
 }
 
-// A layered rising tone (two detuned sawtooths sweeping up together) plus a
-// sub-bass rumble underneath -- the launch cue for `ultimateMeteor`'s
-// multi-second summon-circle buildup (art/attackEffects.ts's playMeteor).
-// Deliberately bigger and slower-building than playBeamSfx: this plays once,
-// up front, the instant the whole sequence starts (same convention every
-// other shape's launch sfx follows), so it has to carry the "something huge
-// is charging" feeling on its own well before the visual payoff lands.
-function playMeteorSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, t: number) {
-  [0, 6].forEach((detune) => {
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.detune.value = detune;
-    osc.frequency.setValueAtTime(70, t);
-    osc.frequency.exponentialRampToValueAtTime(680, t + 1.3);
+// How long before the hit the build-up of an Ultimate breaks off. The blast comes out
+// of that silence, and is the larger for it.
+export const BREATH_MS = 150;
+
+// The build-up of an Ultimate, all of the way to the hit: `ms` is the time until it,
+// and everything stops BREATH_MS earlier as if it were cut.
+function buildUp(ctx: AudioContext, dest: AudioNode, noiseBuffer: AudioBuffer, ms: number) {
+  const [t, end] = [ctx.currentTime, ctx.currentTime + (ms - BREATH_MS) / 1000];
+  const cut = ctx.createGain();
+  cut.gain.value = 0.55;
+  cut.gain.setValueAtTime(0.55, end - 0.025);
+  cut.gain.linearRampToValueAtTime(0, end);
+  cut.connect(dest);
+  const swell = (from: number, peak: number) => {
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.exponentialRampToValueAtTime(0.2, t + 0.7);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
-    osc.connect(g);
-    g.connect(dest);
-    osc.start(t);
-    osc.stop(t + 1.42);
-  });
-
-  const sub = ctx.createOscillator();
-  sub.type = 'sine';
-  sub.frequency.setValueAtTime(36, t);
-  sub.frequency.linearRampToValueAtTime(58, t + 1.5);
-  const subGain = ctx.createGain();
-  subGain.gain.setValueAtTime(0.001, t);
-  subGain.gain.exponentialRampToValueAtTime(0.42, t + 0.35);
-  subGain.gain.exponentialRampToValueAtTime(0.06, t + 1.5);
-  sub.connect(subGain);
-  subGain.connect(dest);
-  sub.start(t);
-  sub.stop(t + 1.55);
-
-  const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer;
-  src.loop = true; // the buffer is one second long, this layer 1.4
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(180, t);
-  lp.frequency.exponentialRampToValueAtTime(2600, t + 1.1);
-  const ng = ctx.createGain();
-  ng.gain.setValueAtTime(0.001, t);
-  ng.gain.exponentialRampToValueAtTime(0.16, t + 0.8);
-  ng.gain.exponentialRampToValueAtTime(0.001, t + 1.35);
-  src.connect(lp);
-  lp.connect(ng);
-  ng.connect(dest);
-  src.start(t);
-  src.stop(t + 1.4);
+    g.gain.setValueAtTime(0.001, from);
+    g.gain.exponentialRampToValueAtTime(peak, end);
+    g.connect(cut);
+    return g;
+  };
+  return {
+    end,
+    // `share` is where on the way a voice comes in.
+    note(type: OscillatorType, from: number, to: number, peak: number, share = 0) {
+      const at = t + share * (end - t);
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(from, at);
+      osc.frequency.exponentialRampToValueAtTime(to, end);
+      osc.connect(swell(at, peak));
+      osc.start(at);
+      osc.stop(end + 0.02);
+    },
+    air(type: BiquadFilterType, from: number, to: number, peak: number, share = 0) {
+      const at = t + share * (end - t);
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.loop = true; // the buffer is one second long
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.setValueAtTime(from, at);
+      filter.frequency.exponentialRampToValueAtTime(to, end);
+      src.connect(filter).connect(swell(at, peak));
+      src.start(at);
+      src.stop(end + 0.02);
+    },
+    // Beats that come faster and faster.
+    pulse(pitch: number, peak: number) {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = pitch;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      for (let at = t + 0.1, gap = 0.44; at < end - 0.05; at += gap, gap = Math.max(0.055, 0.84 * gap)) {
+        const share = (at - t) / (end - t);
+        g.gain.setValueAtTime(peak * (0.25 + 0.75 * share), at);
+        g.gain.exponentialRampToValueAtTime(0.004, at + 0.85 * gap);
+      }
+      osc.connect(g).connect(cut);
+      osc.start(t);
+      osc.stop(end + 0.02);
+    },
+  };
 }
 
-// A shimmering, slowly widening cluster of tones (a chord blooming outward
-// rather than meteor's single sweeping line) plus the same sub-bass rumble --
-// the launch cue for `ultimateNova`'s outward-building summon sequence.
-// Voiced as a spreading interval (root/fifth/octave staggered in) rather than
-// meteor's unison-detuned pair, so the two moves' cues are distinguishable by
-// ear alone.
-function playNovaSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, t: number) {
-  const partials = [220, 330, 440];
-  partials.forEach((freq, i) => {
-    const start = t + i * 0.18;
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, start);
-    osc.frequency.exponentialRampToValueAtTime(freq * 2.1, start + 1.1);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, start);
-    g.gain.exponentialRampToValueAtTime(0.16, start + 0.5);
-    g.gain.exponentialRampToValueAtTime(0.001, start + 1.3);
-    osc.connect(g);
-    g.connect(dest);
-    osc.start(start);
-    osc.stop(start + 1.35);
-  });
-
-  const sub = ctx.createOscillator();
-  sub.type = 'sine';
-  sub.frequency.setValueAtTime(40, t);
-  sub.frequency.linearRampToValueAtTime(64, t + 1.5);
-  const subGain = ctx.createGain();
-  subGain.gain.setValueAtTime(0.001, t);
-  subGain.gain.exponentialRampToValueAtTime(0.4, t + 0.4);
-  subGain.gain.exponentialRampToValueAtTime(0.06, t + 1.5);
-  sub.connect(subGain);
-  subGain.connect(dest);
-  sub.start(t);
-  sub.stop(t + 1.55);
-
-  const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer;
-  src.loop = true; // the buffer is one second long, this layer 1.45
-  const bp = ctx.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.frequency.setValueAtTime(600, t);
-  bp.frequency.exponentialRampToValueAtTime(3400, t + 1.2);
-  bp.Q.value = 0.8;
-  const ng = ctx.createGain();
-  ng.gain.setValueAtTime(0.001, t);
-  ng.gain.exponentialRampToValueAtTime(0.15, t + 0.9);
-  ng.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
-  src.connect(bp);
-  bp.connect(ng);
-  ng.connect(dest);
-  src.start(t);
-  src.stop(t + 1.45);
+// Something huge comes down out of the sky: two rising tones a little out of tune
+// under the circle that is drawn, a whistle that falls as it comes nearer, and a roar
+// that opens over the last stretch.
+function playMeteorSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, ms: number) {
+  const { note, air, pulse } = buildUp(ctx, dest, noiseBuffer, ms);
+  note('sawtooth', 70, 330, 0.11);
+  note('sawtooth', 70.3, 331.5, 0.11);
+  note('sine', 2300, 420, 0.13, 0.3);
+  air('lowpass', 160, 3400, 0.42);
+  pulse(116, 0.2);
 }
 
-export function playAttackSfx(shape: AttackShape) {
-  const { ctx, dest, noiseBuffer } = music.getSfxBus();
-  const t = ctx.currentTime;
+// Everything is drawn into one point: a chord (root, fifth, octave, coming in one
+// after the other) that narrows as it climbs, and air sucked in faster and faster.
+function playNovaSfx(ctx: AudioContext, dest: GainNode, noiseBuffer: AudioBuffer, ms: number) {
+  const { note, air, pulse } = buildUp(ctx, dest, noiseBuffer, ms);
+  note('triangle', 220, 880, 0.13);
+  note('triangle', 330, 890, 0.11, 0.12);
+  note('triangle', 440, 900, 0.1, 0.24);
+  air('bandpass', 320, 5200, 0.5);
+  pulse(130, 0.17);
+}
+
+// The launch of a single-beat attack, laid into any context at `t`.
+export function layLaunch(ctx: BaseAudioContext, dest: AudioNode, noiseBuffer: AudioBuffer, t: number, shape: AttackShape) {
   if (RING_FAMILY.has(shape)) playRingSfx(ctx, dest, noiseBuffer, t);
   else if (BURST_FAMILY.has(shape)) playBurstSfx(ctx, dest, noiseBuffer, t);
   else if (shape === 'beam') playBeamSfx(ctx, dest, noiseBuffer, t);
   else if (shape === 'eruption') playEruptionSfx(ctx, dest, noiseBuffer, t);
-  else if (shape === 'meteor') playMeteorSfx(ctx, dest, noiseBuffer, t);
-  else if (shape === 'nova') playNovaSfx(ctx, dest, noiseBuffer, t);
   else playBoltSfx(ctx, dest, t);
+}
+
+// `ms` is the time until the strike, which only an Ultimate's build-up needs.
+export function playAttackSfx(shape: AttackShape, ms: number) {
+  const { ctx, dest, noiseBuffer } = music.getSfxBus();
+  if (shape === 'meteor') playMeteorSfx(ctx, dest, noiseBuffer, ms);
+  else if (shape === 'nova') playNovaSfx(ctx, dest, noiseBuffer, ms);
+  else layLaunch(ctx, dest, noiseBuffer, ctx.currentTime, shape);
 }
 
 // A short descending noise/tone cue, clearly reading as "failed" rather than
@@ -373,13 +369,15 @@ export function playFizzleSfx() {
   src.stop(t + 0.34);
 }
 
-// A punchy pitch-dropping thump plus a short high-passed noise crack, on
-// arrival -- scaled by the hit's relative power so a big move lands heavier
-// than a weak one. `power` is the move's damage relative to a "typical" hit
-// (1 = average).
+// A punchy pitch-dropping thump, a knock over it that a small loudspeaker gives too,
+// and a short high-passed noise crack, on arrival -- scaled by the hit's relative power
+// so a big move lands heavier than a weak one. `power` is the move's damage relative to
+// a "typical" hit (1 = average).
 export function playImpactSfx(power = 1) {
   const { ctx, dest, noiseBuffer } = music.getSfxBus();
-  const t = ctx.currentTime;
+  layBlow(ctx, dest, noiseBuffer, ctx.currentTime, power);
+}
+export function layBlow(ctx: BaseAudioContext, dest: AudioNode, noiseBuffer: AudioBuffer, t: number, power: number) {
   const p = Math.min(1.6, Math.max(0.6, power));
 
   const osc = ctx.createOscillator();
@@ -388,12 +386,24 @@ export function playImpactSfx(power = 1) {
   osc.frequency.exponentialRampToValueAtTime(40, t + 0.16);
   const og = ctx.createGain();
   og.gain.setValueAtTime(0.001, t);
-  og.gain.exponentialRampToValueAtTime(0.5 * p, t + 0.008);
+  og.gain.exponentialRampToValueAtTime(0.46 * p, t + 0.008);
   og.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
   osc.connect(og);
   og.connect(dest);
   osc.start(t);
   osc.stop(t + 0.22);
+
+  const knock = ctx.createOscillator();
+  knock.type = 'triangle';
+  knock.frequency.setValueAtTime(620, t);
+  knock.frequency.exponentialRampToValueAtTime(210, t + 0.09);
+  const kg = ctx.createGain();
+  kg.gain.setValueAtTime(0.001, t);
+  kg.gain.exponentialRampToValueAtTime(0.32 * p, t + 0.004);
+  kg.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  knock.connect(kg).connect(dest);
+  knock.start(t);
+  knock.stop(t + 0.13);
 
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer;

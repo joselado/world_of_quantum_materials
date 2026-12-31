@@ -718,17 +718,25 @@ game/src/
                                   the last Lab), and dropOldPictures lets the longest unused go at each
                                   change of scene (ui/sceneChange.ts) until the rest fits KEEP_PIXELS.
                                   A new large texture that is painted once and kept has to call it
-    fxTextures.ts               ensureFxTextures() paints the twelve FX_TEX canvas textures the
+    fxTextures.ts               ensureFxTextures() paints the FX_TEX canvas textures the
                                   spectacle moves draw with (glow, spark, ring, smoke, orb -- a
                                   ball of energy, ORB_PX = 192 so a leveled meteor keeps its skin
                                   -- shell -- a hollow sphere, the nova's shockwave's limb --
                                   plasma -- a disc of bright filaments, the sphere's skin --
-                                  column, streak, flare, rays, flow) once per Game, with 2D-canvas
+                                  column, streak, flare, rays, flow, and for wreck.ts the five
+                                  patterns of cracks, the crater, and the billow and the rock,
+                                  which have several frames side by side) once per Game, with 2D-canvas
                                   gradients and seeded value noise; called at boot from
                                   TitleScene.create and guarded again by every play function.
                                   ringDisplaySize()/shellDisplaySize()/orbDisplaySize() convert a
                                   wanted radius to the image size that puts the texture's
                                   crest/limb/skin there
+    wreck.ts                    What an Ultimate does to the ground: `Wreck` (hold/strike/draw/
+                                  linger), made hidden while the attack gathers, `BREAKS` (one entry
+                                  to each way of breaking), `Wrecks` for the cascades of the
+                                  ultraquantum attacks, and `kick`, the camera's. attackUltimates.ts's
+                                  `wreckUnder` makes one for a normal form, and a Form names its own
+                                  as `breaks`
     attackUltimates.ts          Skłodowska-Curie's Ultimate tier: playMeteor/playNova and their
                                   summon->charge->impact->aftermath phase functions,
                                   METEOR_TOTAL_MS/NOVA_TOTAL_MS, plus the whiff path's
@@ -897,6 +905,14 @@ game/src/
                                   On WebGL it goes into the same batch as other images, 8 columns to a
                                   strip, since one quad would bend the picture.
   audio/
+    blasts.ts                   BLASTS: the landings of the great attacks as stacks of layers, laid
+                                  into any audio context by layBlast
+    cueBank.ts                  Renders the large cues ahead in an OfflineAudioContext, off the main
+                                  thread, and starts one buffer in the frame of the hit:
+                                  prepareLanding/playLanding for every attack (a shape without a blast
+                                  has playImpactSfx, and so has one that is not ready), and
+                                  prepareQuantum/playQuantumLaunch with the layer of the
+                                  ultraquantum forms
     sfx.ts                      Procedural sound effects: attack/impact/fizzle, playGuardianChime, and
                                   the short cues of the interface -- playPressSfx (every plate, from
                                   ui/plates.ts), playAnswerSfx (with the answer's fire in battle, and
@@ -4801,7 +4817,8 @@ guardian panels above.
   camera, song, `compose`), the class `Kit` with the parts to compose from (`waves`, `ring`, `hoop`, `beam`,
   `image`, `over`, `clearOf`), and `perform`, the common timeline. A new form is one file and one line in the
   table of `forms/index.ts`, keyed by move id, which `animations.ts` spreads into `ANIMATIONS`. The song of a form
-  is data in its file, played by `playGatherSong` and `playStrikeSong` of `sound.ts`.
+  is data in its file, played by `playGatherSong` and `playStrikeSong` of `sound.ts`. The sound of the attack itself,
+  its ordinary cue with the layer of the edition, is `quantumCue` of `sound.ts`.
 - `pen.ts` is the pen of a form: `line` and `mark` fill one strip per frame, with room for 4800 pairs of
   corners, and on Canvas they are stroked. `strip.ts` draws a strip of light in one pass, body and white core
   together, through its own pipeline, which the title of the edition makes ahead (`makeStripPipeline`).

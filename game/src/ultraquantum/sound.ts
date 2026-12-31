@@ -1,4 +1,27 @@
+import { landsAfterMs, isUltimateShape } from '../art/attackEffects';
+import { playLanding, playQuantumLaunch, prepareQuantum } from '../audio/cueBank';
 import { music } from '../audio/music';
+import { BREATH_MS, playAttackSfx, type AttackShape } from '../audio/sfx';
+
+// The ultraquantum form of an attack is heard as its ordinary one with a layer added
+// (audio/cueBank.ts), and the songs below lie under it. The launch comes as long before
+// the strike as in the ordinary attack, and an Ultimate builds up all of the way to it.
+// `beats` go into the timeline of the attack, and `land` is for each strike.
+export function quantumCue(shape: AttackShape, strike: number): { beats: [number, () => void][]; land: (power?: number) => void } {
+  const long = isUltimateShape(shape);
+  // These two bring the sound of their coming with them.
+  const own = long || shape === 'maelstrom' || shape === 'weave';
+  prepareQuantum(shape, !own);
+  if (shape === 'meteor' || shape === 'nova') playAttackSfx(shape, strike);
+  return {
+    beats: long
+      ? [[strike - BREATH_MS, () => music.duck(2600, 0.06)]]
+      : own
+      ? []
+      : [[Math.max(0, strike - landsAfterMs(shape)), () => playQuantumLaunch(shape)]],
+    land: (power = 1) => playLanding(shape, power, true),
+  };
+}
 
 // The state taking hold: an open chord that climbs and widens, over a rush of
 // air that turns with the whirl.
@@ -93,12 +116,11 @@ export function playRiseSfx(ms: number) {
   rush(180, 3200, ms, 0.14, 0.93);
 }
 
-// They meet: a deep swell under an open chord, higher with each wave.
+// They meet: an open chord over the blow itself, higher with each wave.
 export function playMeetingSfx(wave: number) {
   const step = [1, 9 / 8, 5 / 4, 3 / 2][wave];
-  voice('sine', 82, 34, 0, 800, 0.45, 0.01);
   [146.8, 220, 293.7, 440, 587.3].forEach((note, i) => voice(i < 2 ? 'triangle' : 'sine', note * step, note * step, i * 22, 1300, 0.09, 0.03));
-  rush(2600, 160, 1000, 0.24, 0.02);
+  rush(2600, 160, 1000, 0.14, 0.02);
 }
 
 // A whirl closes: air that turns faster and faster, and two notes that run into
@@ -152,10 +174,9 @@ export function playFallSfx(ms: number) {
   rush(5200, 500, ms, 0.2, 0.8);
 }
 
-// The last wave: the deepest swell, and over it a chord that opens upward note
+// The last wave: over the blow a chord that opens upward note
 // after note, over five octaves, and stays while the sky does.
 export function playGlorySfx(ms: number) {
-  voice('sine', 98, 27, 0, 2400, 0.6, 0.004);
   voice('triangle', 73.4, 73.4, 60, ms, 0.12, 0.05);
   [110, 146.8, 220, 293.7, 370, 440, 587.3, 740, 880, 1174.7].forEach((note, i) => {
     const at = 90 + i * 150;
@@ -163,7 +184,7 @@ export function playGlorySfx(ms: number) {
     // A second voice a little beside it, so that the chord moves.
     voice('sine', note * 1.004, note * 1.004, at + 40, ms - at - 40, 0.035, 0.3);
   });
-  rush(3600, 120, 2600, 0.32, 0.01);
+  rush(3600, 120, 2600, 0.16, 0.01);
 }
 
 // The light of a mirage goes over to the player: a slow chord that climbs,
@@ -205,16 +226,15 @@ export function playGatherSong({ root, chord, type = 'sine', glide = 0.5, beats,
 
 export function playStrikeSong({ root, chord, type = 'sine', air = [240, 2200] }: Song, wave: number, last: boolean, ms: number) {
   const step = [1, 9 / 8, 5 / 4, 3 / 2][wave];
-  voice('sine', 88, 32, 0, last ? 1100 : 600, last ? 0.5 : 0.36, 0.01);
   // The notes climb one after the other, and the last strike goes on an octave
   // higher.
   const notes = last ? [...chord, ...chord.map((c) => 2 * c)] : chord;
   const long = last ? Math.min(2600, 0.75 * ms) : 520;
   notes.forEach((c, i) => {
     const at = i * (last ? 70 : 34);
-    voice(i ? type : 'triangle', root * c * step, root * c * step, at, long, 0.42 / (notes.length + 1), 0.05);
+    voice(i ? type : 'triangle', root * c * step, root * c * step, at, long, 0.36 / (notes.length + 1), 0.05);
   });
-  rush(air[1] * 1.3, 170, last ? 1300 : 650, 0.2, 0.02);
+  rush(air[1] * 1.3, 170, last ? 1300 : 650, 0.12, 0.02);
 }
 
 // A giant of the last fight stands up: a low swell that opens into a wide chord.
