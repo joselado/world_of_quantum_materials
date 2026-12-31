@@ -785,7 +785,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     (`terrain/materials/sea.ts`): a steep front and a long back, light blue at the crest and dark
     blue in the trough, which are the two signs of the transverse spin. Foam stands where a crest breaks,
     more of it the nearer the shore, and a wash runs up the wet sand with every swell and back.
-    There is no other colour in it. A tide pool is the same water with ripples and no swell.
+    There is no other colour in it. A lagoon is the same water with ripples and no swell.
   - **'canyon'** (the Entangled Canyon, world 7): the depth under the road, with all of its rock
     under the road's own surface (`terrain/materials/canyon.ts`). The walkable islands stand on columns of banded
     sandstone, the bridges between them are rock, and free pillars stand round the road, some

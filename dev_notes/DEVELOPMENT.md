@@ -371,7 +371,7 @@ Two scripts, one a gate and one a reading, both pure Node -- the generator
 side (`src/world/mapgen.ts` and `generators/`) deliberately imports no Phaser,
 so each bundles just that slice with esbuild and runs it headless.
 
-**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~45s, on up to eight
+**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~1.5 minutes, on up to eight
 threads) is the gate.
 It generates every world hundreds of times at every world size the Settings
 station offers (a quarter as often at Macro, where a map takes the most time) and independently re-verifies DESIGN.md §2's two invariants:

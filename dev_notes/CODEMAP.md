@@ -367,7 +367,7 @@ game/src/
                                   (mirrorImage()), and one with no image worth walking is rolled again.
                                   `network` (Worlds 3 and 7) tells the shared passes that its
                                   ground already leads into them. `punch` places the shape's
-                                  features (palms, vortex pits, tide pools, lakes,
+                                  features (palms, vortex pits, lagoons, lakes,
                                   vacancies) once the passes have shaped the ground, so a feature keeps
                                   its clearance against the ground as it is walked and no pass cuts into
                                   it; it answers false when a feature the shape cannot be without found
@@ -3294,7 +3294,7 @@ changes, since `scripts/perf-check.mjs` counts style calls as draw ops against W
 `coast.ts` (the Restless Coast) is one module drawing two surrounds, told apart by the tile's region tint:
 `world/generators/world6.ts` writes `SEA_TINT` on every tile seaward of the beach (its `isSeaTint` reads
 it back) and nothing on the rock, and its `finishWorld6Map`, the shape's `finish`, settles that against
-the finished grid, so the impassable ground on the sea side of the way, the tide pools included, is
+the finished grid, so the impassable ground on the sea side of the way, the lagoons included, is
 water and no walkable tile carries the tint. The rock is a boulder per tile (`boulder`: the tile's
 outline pulled in toward its centre by a per-corner amount, lifted by its own height with front faces
 dropped to the ground), shaded by `sublattice`, with the domain wall a crack along the tile edge where
