@@ -1652,6 +1652,14 @@ const FAULTS = [
     seenBy: '^layout: move names',
   },
   {
+    name: 'the copy of the original run keeps the room that the run needs',
+    because: /took the room of the run/,
+    file: 'src/data/save.ts',
+    find: '    localStorage.removeItem(originalKeyFor(key));\n',
+    put: '',
+    seenBy: '^save: an almost full',
+  },
+  {
     name: 'a removed impurity comes back',
     because: /after a reload the Lab found/,
     file: 'src/data/save.ts',

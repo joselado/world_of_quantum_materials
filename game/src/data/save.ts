@@ -609,12 +609,25 @@ interface RegistryLike {
 
 // The run as it was before it first met the Ultraquantum edition, kept once beside the
 // slot. Nothing reads it. It is there for a repair by hand.
+const originalKeyFor = (key: string) => `${key}-before-ultraquantum`;
+
 function keepOriginal(key: string) {
   try {
-    const [stored, copy] = [localStorage.getItem(key), `${key}-before-ultraquantum`];
+    const [stored, copy] = [localStorage.getItem(key), originalKeyFor(key)];
     if (stored && localStorage.getItem(copy) === null && !(JSON.parse(stored) as Partial<SaveData>).ultraquantum) localStorage.setItem(copy, stored);
   } catch {
-    // No room for a second copy, and the run itself comes first.
+    // No room for a second copy.
+  }
+}
+
+// In a storage that is almost full the run comes first: the copy of the original gives
+// its room back, now or whenever the run has grown.
+function writeSlot(key: string, raw: string) {
+  try {
+    localStorage.setItem(key, raw);
+  } catch {
+    localStorage.removeItem(originalKeyFor(key));
+    localStorage.setItem(key, raw);
   }
 }
 
@@ -679,7 +692,7 @@ export function persistFromRegistry(registry: RegistryLike) {
   const raw = JSON.stringify({ ...(edition()?.layAside(data, findMaterialByName) ?? data), schemaVersion: CURRENT_SCHEMA_VERSION });
   try {
     if (data.ultraquantum) keepOriginal(key);
-    localStorage.setItem(key, raw);
+    writeSlot(key, raw);
     unwritten.delete(key);
   } catch {
     // localStorage unavailable (private browsing, quota) -- progress just

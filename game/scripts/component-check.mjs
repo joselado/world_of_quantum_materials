@@ -3907,6 +3907,55 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${r.fields} fields written and read back, ${r.damaged} damaged values each fell back alone, refused storage kept the session` };
   }
 
+  // With a storage that is almost full the run is what stays, both when the copy of the
+  // original run takes the last room (`first`) and when the run grows after it (`later`).
+  async function testFullStorage() {
+    const r = await page.evaluate(async (slot) => {
+      const save = await import('/src/data/save.ts');
+      const { newProgress } = await import('/src/data/edition.ts');
+      const reg = window.__game.registry;
+      const copy = `${slot}-before-ultraquantum`;
+      const store = (values) => {
+        for (const [k, v] of Object.entries(values)) reg.set(k, v);
+        save.persistFromRegistry(reg);
+        const { qumatessence, ultraquantum } = JSON.parse(localStorage.getItem(slot));
+        return { stored: qumatessence, met: !!ultraquantum, copy: localStorage.getItem(copy) !== null };
+      };
+      // Another page of the same address leaves room for the copy and `more` characters.
+      const fill = (more) => {
+        const size = localStorage.getItem(slot).length + copy.length;
+        let pad = '';
+        for (let step = 2 ** 23; step >= 1; step /= 2) {
+          try {
+            localStorage.setItem('another-page', pad + 'x'.repeat(step));
+            pad += 'x'.repeat(step);
+          } catch {}
+        }
+        localStorage.setItem('another-page', pad.slice(0, pad.length - size - more));
+      };
+      const got = {};
+      try {
+        for (const [when, more, later] of [['first', 100, {}], ['later', 1500, { told: Array(200).fill('page') }]]) {
+          reg.reset();
+          localStorage.clear();
+          store({ ...save.defaultSave(false), qumatessence: 100 });
+          fill(more);
+          const met = store({ ultraquantum: newProgress(), qumatessence: 200 });
+          got[when] = [met, store({ ultraquantum: { ...newProgress(), ...later }, qumatessence: 300 })];
+        }
+      } finally {
+        localStorage.clear();
+        save.clearSave(false);
+        reg.reset();
+      }
+      return got;
+    }, STORY_SLOT);
+    const kept = (s, qumatessence, copy) => s.stored === qumatessence && s.met && s.copy === copy;
+    if (!kept(r.first[0], 200, false) || !kept(r.first[1], 300, false)) return { pass: false, detail: `the copy of the original run took the room of the run: ${JSON.stringify(r.first)}` };
+    if (!kept(r.later[0], 200, true) || !kept(r.later[1], 300, false)) return { pass: false, detail: `the run that grew was not saved beside the copy: ${JSON.stringify(r.later)}` };
+    return { pass: true, detail: 'the run is written each time, and the copy of the original gives its room back' };
+  }
+
   // What a player of Superposition Mode sets aside stays set aside: the
   // impurity removed at Anderson's and the last of Franklin's passives, over a
   // reload and the way into a world and back.
@@ -9181,6 +9230,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('finale: Adapted -> Model of You -> Quantum Adapted -> win', () => testFinaleStages());
 
   add('save: every field', testSaveFields);
+  add('save: an almost full storage', testFullStorage);
   add('save: an emptied Superposition loadout', testSuperpositionEmptied);
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
