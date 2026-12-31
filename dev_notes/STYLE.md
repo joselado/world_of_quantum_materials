@@ -27,6 +27,10 @@ that ends with a full stop. What is not punctuation stays: a web address, Markdo
 and in Finnish the colon inside a word that joins an ending to a formula or an abbreviation
 ("NiO:n", "HP:stä"), which is spelling.
 
+**A label is words, not code.** No arrow made of a dash and a sign, and no equation for a rule of the
+game ("Electron Pulse to Double, question 1 of 2", "right doubles it, wrong halves it").
+`content-lint` holds the arrow.
+
 The line is drawn by audience, not by file. A string literal in `game/src/` is player-facing
 and in scope; the comment above it is not. Code comments, `dev_notes/**` (this file
 included) and `game/scripts/**` keep the repo's existing `--` style, and most `--` in the
@@ -1814,7 +1818,10 @@ station motifs are deliberately not tunnels with a visible far end.
     costs nothing regardless of how many moves are looked at. **The demonstration always runs at
     level 0**, the move's uncorrected form: Noether deals in the move itself, and the
     higher-order corrections that make it cascade are Feynman's, shown on his own stage at
-    whatever tier the player has landed.
+    whatever tier the player has landed. Under the name stands what the attack is worth, the gold
+    `<quasiparticle> carrier. Power N.` of the Lab's Moves station (`listDetail.ts`'s `moveFact`
+    and `renderFactLine`), so it is read before the price. Landau's and Skłodowska-Curie's panes
+    have `Power N.` alone (`powerFact`) in the same place, since their rows and prices name the carrier.
   - **Stats**: the entries name the three stats (Energy/Momentum/Lifetime, `data/balance.ts`'s
     `STAT_LABELS`), no value or cost suffix, and clicking a row only *previews* it
     (`scene.noetherStatPreview`). A stat has no art to open its detail pane
@@ -1989,7 +1996,7 @@ station motifs are deliberately not tunnels with a visible far end.
   `renderMoveDetailHeader` caller can. The pane's own name text is `moveDisplayName` with that
   previewed class passed as `carrying`, not the bare `tunedMoveDisplayName` -- it folds in
   Feynman's own Double/Triple/Infinite level prefix, so once a pick is committed the preview
-  title and the real battle-menu name read identically. Below that: a status line -- for a
+  title and the real battle-menu name read identically. Below that: the gold power line, then a status line -- for a
   still-unbought move, "Costs `<cost>` qumatessence to learn, carried by `<quasiparticle>`."
   (`ANALYTIC_MOVE_COST`); for an already-bought one, "Already tuned to `<quasiparticle>`." on the
   tuned row, otherwise "Tuned to `<quasiparticle>`. Retuning is free." (or, if the player has
@@ -2153,8 +2160,10 @@ station motifs are deliberately not tunnels with a visible far end.
   prefix -- the prefix is the same
   word on every row once a save is well leveled, and it alone fills the column at the largest
   text-size preset. Selecting a row previews that move in the right pane at the tier it is
-  currently *carried* at, over a status line reading `Level to "<next tier>" takes <N> questions in
-  a row, and <cost> qumatessence is paid whether it lands or not.` and a confirm button. Between the
+  currently *carried* at, over a status line reading `Power <now> now, <then> at "<next tier>". It takes
+  <N> questions in a row, and <cost> qumatessence is paid whether it lands or not.` and a confirm
+  button. The numbers are the ones of the battle menu. For a cloud the line opens with `Effect`
+  and the share it takes off, restores or pulls (`cloudDescription.ts`'s `cloudStrength`). Between the
   preview and that status line sits the tier picker: a "Swing it at" caption over one small
   button per tier the move has already unlocked (Base / Double / Triple / Infinite), laid
   across the pane's full width as a plain fixed row rather than a paged list, since there are
@@ -2166,9 +2175,12 @@ station motifs are deliberately not tunnels with a visible far end.
   canvas. A move already at tier 3 still previews -- its cascade at full level is the reward
   for having leveled it -- with a status line saying so and no confirm button, the picker
   above it still live; an unaffordable one dims the confirm, not the row. When a streak ends the
-  pane says how, in one amber line above the status line (`Wrong answer at question 3 of 8: still
-  at "Triple".`, or `All 8 right. The move is now at "Infinite".`), until the next click in the
-  panel. It is kept to one line at every text size, since the tallest case has no room for two.
+  pane says how, in amber above the status line (`Not right at question 3 of 8. Good, now we both know
+  where to look. Still at "Triple".`, or `All 8 right. The move is now at "Infinite".`), until the next
+  click in the panel. The status line under it is then the short one, `Power <then> takes <N> questions and
+  <cost> qumatessence.` (`Effect` for a cloud), since the player has just read the whole of it. A phone at
+  the largest text has room for three lines there, two of the outcome and one of the status, and the
+  Finnish texts keep to that too. The ultraquantum page shows the outcome in the place of what the level takes.
   Owning no moves at
   all leaves the panel a single line and a Farewell button.
 - The pane opens the way that move's own guardian's pane opens. A travelling attack gets
@@ -2326,7 +2338,7 @@ station motifs are deliberately not tunnels with a visible far end.
   (`getMoveLevel`) -- a leveled Ultimate's preview genuinely runs its own full multi-phase
   cascade once per repeat, same as a real leveled cast (see "Attack effects" below). The pane's
   name text is `moveDisplayName` with the previewed class as `carrying` (level prefix folded
-  in), not the bare `tunedMoveDisplayName`. Below that: a status line -- "Not yet unlocked.
+  in), not the bare `tunedMoveDisplayName`. Below that: the gold power line, then a status line -- "Not yet unlocked.
   `<quasiparticle>` costs `<cost>` qumatessence." if the move isn't in `unlockedMoves` yet,
   "Already carrying `<quasiparticle>`." on the tuned row, "Carrying `<quasiparticle>`, reverted
   to Phonon (this form can't host it)." on the Phonon row when the tuned class is one the
@@ -2351,7 +2363,7 @@ station motifs are deliberately not tunnels with a visible far end.
 - Using an Ultimate move in battle opens `BattleScene.showUltimateQuestions` instead of
   `showAnalyticQuestion` -- up to three sequential question panels, same visual family as
   the Analytic question panel below, tagged `★★★` in the move menu instead of `★`, with
-  its own "3/3 right or no hit" legend line. Landing a 3-for-3 hit plays a
+  its own "all three right or no hit" legend line. Landing a 3-for-3 hit plays a
   multi-phase "summon" animation dramatically longer than any other move's effect (see
   "Attack effects" below) rather than the shared windup/travel/impact beat every other
   move uses.
@@ -3124,10 +3136,10 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   once cast. A form with zero currently-usable moves (shouldn't normally happen, since
   Phonon Beam is universal) shows "No usable moves" instead of an empty panel. Landau's two
   Analytic moves (`skyfallBeam`/`groundEruption`) get a gold `★` tag appended to their own
-  label, with a "right=2x wrong=½x" legend living as its own dim sub-line directly under the
+  label, with a "right doubles it, wrong halves it" legend living as its own dim sub-line directly under the
   `ANALYTIC` header; Skłodowska-Curie's two Ultimate
-  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with a "3/3 right
-  or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
+  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with an "all three
+  right or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
   defense`) explains the mismatch tag, whose factor stands in the row, and shows only on a page where a move carries it,
   so the other pages leave its height to their rows.
 - **Pager**: when more than one page exists, a bold gold `◀` and `▶` (`Text`, hand cursor,
@@ -3321,7 +3333,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - Same frame as the Lab's other reference stations, sized
   `(CANVAS_W - 60)` wide with height grown to fit. A table: one row per setting, the setting's
   name and a muted blue-grey line saying when a change to it lands ("On the next map.",
-  "Immediately.", "On your next battle.", "On the next world.") in a `300`-wide left column,
+  "Immediately."), after what it changes where the name alone does not say it ("How strong the
+  enemies are. On your next battle.", "How large a world is. On the next world."), in a `300`-wide left column,
   and every value that setting can take as its own small plate along the row. The current
   value is a chosen plate, the others idle ones --
   the same pair a list+detail panel's rows use. Clicking a value picks it
@@ -3373,10 +3386,17 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   measured from the popup's own title and button plus a 16px bottom margin. Every current tip
   is a single paragraph, so that fitting only ever shrinks; a tip written with a paragraph
   break would instead continue on a further screen whose button reads "Next ▶", and `onClose`
-  fires only once the last screen is dismissed.
-  The body is `data/tutorial.ts`'s `tipBodyFor(id, length)`: the Brief body from
+  fires only once the last screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
+  the one bright button of the lore, the release beat, a page of a taunt, the right order after an ordering
+  question and the last line of the talk before a last fight (`ui/onlyButton.ts`).
+  The body is `data/tutorial.ts`'s `tipBodyFor(id, length, registry)`: the Brief body from
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body
   on Detailed. The Tutorial station's own pane always shows the full body.
+  A topic that names a key or a click ("Walking the Path", "Reaching the Goal") has a second pair of
+  bodies in `TUTORIAL_TIP_FINGER`, which the popup and the station both take on a phone or a tablet with
+  the walking arrows up (`data/settings.ts`'s `isHandheldDevice` and `fingerWalks`). A computer has the keys,
+  so it always reads of them. With the arrows up as well, as on a laptop with a touchscreen, "Walking the
+  Path" gets one paragraph more, the entry's `beside`, which says that the arrows on screen walk too.
   The Lab's version (`HubScene.maybeShowLabTip`) is the same popup.
 - Fires automatically the first time its own feature becomes relevant (`tutorialTipsSeen`,
   data/tutorial.ts's `TutorialTipId`) -- walking into the Lab, taking your first steps in a

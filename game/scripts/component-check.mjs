@@ -3557,6 +3557,81 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'held through the summary, closed by a fresh press' };
   }
 
+  // Space presses the bright button of a panel that is only read, once per press and not before
+  // the grace is over, and it never chooses, answers or buys.
+  async function testSpaceForOnlyButton() {
+    const problems = [];
+    const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+    const panel = () =>
+      page.evaluate(() => {
+        const s = window.__game.scene.getScenes(true).find((s) => s.dialogueContainer);
+        const walk = (list) => list.flatMap((o) => [o, ...(o.list ? walk(o.list) : [])]);
+        return s ? walk(s.dialogueContainer.list).filter((o) => o.input?.enabled).map((o) => o.text) : null;
+      });
+    const press = async () => {
+      await game.pressable(page);
+      await page.keyboard.press('Space');
+      await settle(3);
+      return panel();
+    };
+    await resetRegistryOnly();
+    await jumpToScene('Hub', {});
+    if (!(await waitScene('Hub')) || !(await until(() => !!window.__game.scene.getScene('Hub').dialogueContainer))) return { pass: false, detail: 'the welcome never opened' };
+    // Too early: the scene has just come up.
+    await page.evaluate(async () => (await import('/src/ui/pressGrace.ts')).armPressGrace(3000));
+    await page.keyboard.press('Space');
+    await settle(3);
+    expect('a press inside the grace', (await panel())?.join() === 'Got it', await panel());
+    expect('the welcome', (await press()) === null, await panel());
+
+    await jumpToScene('Overworld', { world: 1, regenerate: true });
+    if (!(await waitOverworldActive(1))) return { pass: false, detail: 'World 1 never opened' };
+    expect('the lore', (await panel())?.join() === 'Next ▶', await panel());
+    // The key goes down once and stays down.
+    await game.pressable(page);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.down('Space');
+      await sleep(120);
+    }
+    await page.keyboard.up('Space');
+    expect('a held key turns one page', (await panel())?.join() === 'Onward', await panel());
+    for (let i = 0; i < 5 && (await panel()); i++) await press();
+    expect('the panels on coming in', (await panel()) === null, await panel());
+    expect('still in World 1', (await getActiveScenes()).includes('Overworld'), await getActiveScenes());
+
+    // Where something is chosen, answered or bought the key does nothing.
+    const holds = async (what, open) => {
+      const before = await page.evaluate(open);
+      await settle(2);
+      const had = await panel();
+      const after = await press();
+      const [money, scenes] = [await page.evaluate(() => window.__game.registry.get('qumatessence')), await getActiveScenes()];
+      expect(what, had?.length > 1 && after?.join() === had.join() && money === before && scenes.includes('Overworld'), { had, after, before, money, scenes });
+    };
+    await holds('the last page of a taunt', () => {
+      const s = window.__game.scene.getScene('Overworld');
+      s.closeDialogue();
+      s['renderRivalTauntPage'](s['getWorldRival'](), 'So.', 'Battle!', () => s['startBattle'](s['getWorldRival'](), 1, true));
+      return window.__game.registry.get('qumatessence');
+    });
+    await holds('a question', async () => {
+      const s = window.__game.scene.getScene('Overworld');
+      s.closeDialogue();
+      const { findMaterialByName } = await import('/src/data/materials.ts');
+      window.__game.registry.set('tutorialTipsSeen', Object.keys((await import('/src/data/tutorial.ts')).TUTORIAL_TIPS));
+      s['showEncounter'](findMaterialByName('Nickel Oxide'));
+      return window.__game.registry.get('qumatessence');
+    });
+    await holds('a purchase', () => {
+      const s = window.__game.scene.getScene('Overworld');
+      s.closeDialogue();
+      window.__game.registry.set('qumatessence', 5000);
+      s.constructor['WORLD_GUARDIANS'][1].open(s);
+      return 5000;
+    });
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the pages that are only read, one for each press, and no choice, answer or purchase' };
+  }
+
   // =====================================================================
   // Test 7: every panel the Lab opens, at one text size
   // =====================================================================
@@ -3795,6 +3870,156 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (after.stats !== before.stats + 1 || !(after.tokens < before.tokens)) return { pass: false, detail: `"${buy.clicked}": ${JSON.stringify(before)} -> ${JSON.stringify(after)}` };
     if (after.savedTokens !== after.tokens || after.savedStats !== after.stats) return { pass: false, detail: `bought but not saved: ${JSON.stringify(after)}` };
     return { pass: true, detail: `"${buy.clicked}" cost ${before.tokens - after.tokens}, and the save holds it` };
+  }
+
+  // What an attack is worth stands over its price, and what a level gives over what it takes, in
+  // the numbers that the menu of a fight shows.
+  async function testWorthBeforePrice() {
+    if (!(await openRichLab(1))) return { pass: false, detail: 'the Lab never opened' };
+    const wrong = await page.evaluate(async () => {
+      const { MOVES, getPlayerMaterial, quasiparticleLabel } = await import('/src/data/materials.ts');
+      const { MOVE_LEVEL_MULTIPLIERS } = await import('/src/data/balance.ts');
+      const hub = window.__game.scene.getScene('Hub');
+      const r = window.__game.registry;
+      const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
+      const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
+      const texts = (id) => {
+        hub.closeDialogue();
+        guardians.find((g) => g.id === id).open(hub);
+        return walk(hub.dialogueContainer.list);
+      };
+      const out = [];
+      const wants = (who, all, line) => all.some((t) => t.startsWith(line)) || out.push(`${who} does not say "${line}" but ${all.slice(-4).join(' / ')}`);
+      const power = (id, level = 0) => Math.round(MOVES[id].power * MOVE_LEVEL_MULTIPLIERS[level]);
+      r.set('playerForm', null);
+      r.set('moveLevels', {});
+      const silicon = getPlayerMaterial(r).name;
+      r.set('unlockedMoves', ['phononBeam']);
+      wants(`Noether to ${silicon}`, texts('noether'), `${quasiparticleLabel('electron')} carrier. Power ${power('tunnelStrike')}.`);
+      for (const [id, move] of [['landau', 'skyfallBeam'], ['sklodowskaCurie', 'ultimateMeteor']]) wants(id, texts(id), `Power ${power(move)}.`);
+      r.set('unlockedMoves', ['tunnelStrike']);
+      wants('Feynman', texts('feynman'), `Power ${power('tunnelStrike')} now, ${power('tunnelStrike', 1)} at "Double".`);
+      r.set('moveLevels', { tunnelStrike: 1 });
+      wants('Feynman at Double', texts('feynman'), `Power ${power('tunnelStrike', 1)} now, ${power('tunnelStrike', 2)} at "Triple".`);
+      r.set('unlockedMoves', ['spinScreening']);
+      wants('Feynman on a cloud', texts('feynman'), 'Effect 50% now, 62% at "Double".');
+      hub.closeDialogue();
+      return out;
+    });
+    return wrong.length ? { pass: false, detail: wrong.join(' | ') } : { pass: true, detail: 'the power of an attack and of the next level, in the numbers of a fight' };
+  }
+
+  // Feynman's panel comes up again with a line on how the streak went. It is fullest there, at a
+  // middle tier and at the largest text, so real streaks are missed and answered in both languages.
+  async function testAfterStreak() {
+    const problems = [];
+    try {
+      for (const lang of ['en', 'fi']) {
+        await page.evaluate(async (lang) => (await import('/src/i18n/index.ts')).chooseLanguage(lang), lang);
+        if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+        for (const move of ['ultimateMeteor', 'anomalousCloud']) {
+          for (const [tier, right] of [[0, true], [1, false], [1, true], [2, false]]) {
+            const said = await page.evaluate(
+              async ({ move, tier, right }) => {
+                const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+                const { ANALYTIC_QUESTIONS } = await import('/src/data/quiz.ts');
+                const { stripMath } = await import('/src/ui/mathtext.ts');
+                const { MOVE_LEVEL_STREAKS } = await import('/src/data/balance.ts');
+                const { showFeynmanPanel } = await import('/src/scenes/panels/feynman.ts');
+                const hub = window.__game.scene.getScene('Hub');
+                const r = window.__game.registry;
+                hub.closeDialogue();
+                r.set('storyLength', 'detailed');
+                r.set('unlockedMoves', [move]);
+                r.set('moveLevels', { [move]: tier });
+                r.set('carriedMoveLevels', { [move]: tier });
+                showFeynmanPanel(hub);
+                const plates = () => hub.dialogueContainer.list.filter((o) => o.input?.enabled && typeof o.text === 'string');
+                const press = async (plate) => {
+                  while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+                  plate.emit('pointerdown', { id: 0 });
+                };
+                await press(plates().find((o) => o.text.startsWith('Level to')));
+                for (let n = 0; n < (right ? MOVE_LEVEL_STREAKS[tier + 1] : 1); n++) {
+                  // The wrong option of one question can be the right one of another, and then the
+                  // prompt tells them apart.
+                  const bare = (text) => stripMath(text ?? '').replace(/\s+/g, '');
+                  const texts = hub.dialogueContainer.list.map((o) => bare(o.text));
+                  const alike = ANALYTIC_QUESTIONS.filter((q) => texts.includes(bare(q.correct)) && texts.includes(bare(q.incorrect)));
+                  const asked = alike.find((q) => texts.includes(bare(q.prompt))) ?? alike[0];
+                  if (!asked) return `no question among ${texts.join(' / ')}`;
+                  await press(plates().find((o) => bare(o.text) === bare(right ? asked.correct : asked.incorrect)));
+                }
+                // The right answer stands lit until it is pressed.
+                if (!right) await press(plates()[0]);
+                return hub.dialogueContainer.list.some((o) => typeof o.text === 'string' && /^(Not right at|All \d right)/.test(o.text)) ? '' : 'no line on how it went';
+              },
+              { move, tier, right }
+            );
+            const where = `${move} ${right ? 'raised from' : 'missed at'} tier ${tier} in ${lang}`;
+            if (said) problems.push(`${where}: ${said}`);
+            await settle(2);
+            problems.push(...(await game.panelOverflow(page)).map((o) => `${where}: ${o}`), ...(await phoneFaultsIf(where)));
+          }
+        }
+      }
+    } finally {
+      await page.evaluate(async () => (await import('/src/i18n/index.ts')).chooseLanguage('en'));
+    }
+    return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'the panel stays on the screen after a streak, missed or answered, in English and Finnish' };
+  }
+
+  // The tips that name a key: a phone reads of its arrows and no key, a computer of its keys, and
+  // one with the arrows on screen, such as a laptop with a touchscreen, of both. In the popup and
+  // at the Tutorial station.
+  async function testTipsOnEveryDevice() {
+    const problems = [];
+    const LAPTOP = { width: 1280, height: 720, hasTouch: true, isMobile: false };
+    for (const [device, shape, keys, arrows] of [['a computer', { width: 1280, height: 720 }, true, false], ['a laptop with a touchscreen', LAPTOP, true, true], ['a phone', PHONE, false, true]]) {
+      // English comes last below, since the pages of one browser share the language.
+      const run = await onPhone(async () => {
+        // A screen that is touched is a phone's to the emulation, and a laptop has a mouse too.
+        if (shape === LAPTOP) {
+          await page.evaluate(() => {
+            const asks = window.matchMedia.bind(window);
+            window.matchMedia = (query) => (/pointer|hover/.test(query) ? { matches: false, addEventListener() {}, removeEventListener() {} } : asks(query));
+          });
+        }
+        const read = await page.evaluate(async () => {
+          const { tipBodyFor, visibleTutorialPages } = await import('/src/data/tutorial.ts');
+          const r = window.__game.registry;
+          r.set('superpositionMode', true);
+          const station = visibleTutorialPages(r);
+          r.set('superpositionMode', false);
+          return ['controls', 'goal'].flatMap((id) => [
+            ...['brief', 'detailed'].map((length) => [id, length, tipBodyFor(id, length, r)]),
+            [id, 'at the station', station.find((p) => p.id === id).body],
+          ]);
+        });
+        for (const [id, where, body] of read) {
+          if (/\b(Enter|Space|arrow keys)\b/i.test(body) !== keys) problems.push(`${device}, ${id} ${where}: ${keys ? 'no key' : 'a key'} in "${body.slice(0, 80)}"`);
+          if (id === 'controls' && /bottom left corner/.test(body) !== arrows) problems.push(`${device}, ${id} ${where}: ${arrows ? 'nothing' : 'a word'} of the arrows on screen`);
+        }
+        await jumpToScene('Overworld', { world: 1, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: `World 1 never opened on ${device}` };
+        await settle(4);
+        for (const lang of ['fi', 'en']) for (const scale of [1, 2]) for (const length of ['brief', 'detailed']) {
+          await page.evaluate(async ({ lang, scale, length }) => {
+            await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
+            const s = window.__game.scene.getScene('Overworld');
+            const r = window.__game.registry;
+            s.closeDialogue();
+            for (const [key, value] of Object.entries({ fontScale: scale, storyLength: length, tutorialTipsSeen: [], tutorialTipsEnabled: true })) r.set(key, value);
+            s['showTutorialTip']('controls');
+          }, { lang, scale, length });
+          await settle(2);
+          problems.push(...(await game.panelOverflow(page)).map((o) => `${device}, ${lang} ${length} at ${scale}: ${o}`));
+        }
+        return { pass: true };
+      }, shape);
+      if (!run.pass) return run;
+    }
+    return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'keys on a computer, arrows on a phone, both on a laptop with a touchscreen' };
   }
 
   // Anderson dopes a crystal in for free where it opens a channel or is paid for, which is
@@ -6321,6 +6546,17 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const answers = await page.evaluate(() => window.__heard.list.filter((o) => o.input).map((o) => o.text));
       if (answers.length !== (i === lines - 1 ? 1 : 2)) problems.push(`the buttons of line ${i + 1}: ${answers.join(', ')}`);
       problems.push(...(await phoneFaultsIf(`line ${i + 1}`)));
+      // Where the keys are, Space gives the last answer, and it chooses nothing where the
+      // talk can also be skipped.
+      const keys = await page.evaluate(() => !navigator.maxTouchPoints);
+      if (keys && (i === 0 || i === lines - 1)) {
+        await game.pressable(page);
+        await page.keyboard.press('Space');
+        await settle(3);
+        const closed = await page.evaluate(() => !window.__heard.active);
+        if (closed !== (answers.length === 1)) problems.push(`Space ${closed ? 'chooses' : 'does nothing'} on line ${i + 1}, with ${answers.join(', ')}`);
+        if (closed) continue;
+      }
       const press = await clickText([i === leave - 1 && leave < lines ? answers[1] : answers[0]]);
       if (!press.clicked) return [...problems, why(press)];
     }
@@ -7128,6 +7364,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await press('Level to "Triple"');
       await order(true);
       await order(false);
+      problems.push(...(await phoneFaults('Feynman after a miss')), ...(await game.panelOverflow(page)).map((o) => `Feynman after a miss: ${o}`));
       now = await saved();
       expect('a level that was lost', now.levels.tunnelStrike === 1 && before.qumatessence - now.qumatessence === 1000, { levels: now.levels, paid: before.qumatessence - now.qumatessence });
 
@@ -8180,6 +8417,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (!rows.length || rows.some((words) => /\)\)/.test(words))) problems.push(`the row of 1H-TaS₂ at ${id}: ${rows.join(', ') || 'none'}`);
         }
       }
+      // Feynman's page with the row of levels in it.
+      await page.evaluate(() => {
+        const r = window.__game.registry;
+        const own = r.get('ultraquantum');
+        r.set('ultraquantum', { ...own, levels: { tunnelStrike: 1 }, upgraded: [...own.upgraded, 'tunnelStrike'] });
+      });
+      await open('feynman', { feynmanPreview: 'tunnelStrike' }, true);
       // Anderson's second step with more rows than one page holds.
       await page.evaluate(() => {
         const r = window.__game.registry;
@@ -9405,7 +9649,25 @@ async function runSuite(url, { list = false, names = null } = {}) {
         },
         { target: LEAST_TARGET, text: LEAST_TEXT }
       );
-      return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'every ordering question fits' };
+      // Space chooses no answer, and closes the right order once it is there to be read.
+      const space = async () => {
+        await game.pressable(page);
+        await page.keyboard.press('Space');
+        await settle(3);
+        return page.evaluate(() => window.__ordered);
+      };
+      await page.evaluate(async () => {
+        const { nextQuestion, showOrderingQuestion } = await import('/src/ultraquantum/orderingPanel.ts');
+        window.__ordered = 0;
+        showOrderingQuestion(window.__game.scene.getScene('Battle'), nextQuestion(), () => window.__ordered++);
+      });
+      if ((await space()) !== 0) problems.push('Space answers an ordering question');
+      await page.evaluate(() => {
+        const panel = window.__game.scene.getScene('Battle').children.list.find((o) => o.type === 'Container' && o.depth === 100);
+        panel.list.filter((o) => o.input).forEach((o) => o.emit('pointerdown'));
+      });
+      if ((await space()) !== 1) problems.push('Space does not close the right order');
+      return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'every ordering question fits, and Space closes the right order' };
     }, shape);
   }
 
@@ -9516,7 +9778,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: the talk before The Adapted', () => onPhone(testAdaptedTalk));
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
   add('input: the second press of a double click', testSecondPress);
+  add('input: Space presses the only button of a panel', testSpaceForOnlyButton);
   add('purchase: from the press to the save', testPurchase);
+  add('purchase: what it is worth stands before the price', testWorthBeforePrice);
+  add('purchase: the panel after a streak', testAfterStreak);
+  add('phone: the panel after a streak', () => onPhone(testAfterStreak));
+  add('tips: the keys and the arrows of each device', testTipsOnEveryDevice);
   add('anderson: when an impurity is free', testFreeImpurity);
   for (const scale of [1, 1.5, 2]) add(`lab panels at text size ${scale}`, () => testLabPanels(scale));
   for (const scale of [1, 1.5, 2]) add(`every row at text size ${scale}`, () => testEveryRow(scale));

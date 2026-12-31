@@ -33,6 +33,8 @@ import {
   insertColumnDivider,
   renderListColumnFooter,
   PAGE_OF_SELECTED,
+  moveFact,
+  renderFactLine,
   renderMoveDetailHeader,
   renderStatusAndConfirm,
   renderTreeHeading,
@@ -246,6 +248,7 @@ function renderMoveDetail(
 
   const move = MOVES[effectiveMovePreview(scene, browsable)];
   let rightY = renderMoveDetailHeader(scene, container, move.name, move.class, undefined, columns.rightColCenterX, y, columns.rightColW);
+  rightY = renderFactLine(scene, container, moveFact(scene.game.registry, move.id, move.class), columns.rightColCenterX, rightY, columns.rightColW) + 4;
 
   if (scene.getUnlockedMoves().includes(move.id)) {
     return renderStatusAndConfirm({

@@ -375,16 +375,16 @@ world that takes you back to the Lab.
 | Key | Action |
 |---|---|
 | Arrow keys | Walk (Up/Down forward and back, Left/Right sideways) |
-| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On the title screen, begin |
+| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page that is only read and has one single button, such as "Got it", "Next", "Onward" or "Go on", press it. On the title screen, begin |
 | Enter | Return to the Lab (World 0) |
 | Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
 | Left / Right, in battle | Page between kinds of move |
 | F | Fill the screen with the game, or leave it again |
 
-The keyboard walks and accepts what is offered where you stand. Choosing
-between things on screen is the pointer's job, whether it is a move in battle,
-an answer to a wild crystal's question, a station in the Lab or a button in a
-guardian's panel.
+The keyboard walks, turns the pages that are only read, and accepts what is
+offered where you stand. Choosing between things on screen is the pointer's
+job, whether it is a move in battle, an answer to a wild crystal's question, a
+station in the Lab or a button in a guardian's panel.
 
 **On a touchscreen.** Four arrows sit in the bottom left corner of every world.
 Hold one and you walk, exactly as if you were holding the matching key, and

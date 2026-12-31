@@ -1,7 +1,8 @@
 // Proves that component-check and mapgen-check can fail. Each entry below is a
 // fault a real change could introduce; it is put into a temporary copy of the
 // game, the tests meant to see it are run on that copy, and they have to go red.
-// An entry without `seenBy` is one for mapgen-check, on a tenth of its maps.
+// An entry without `seenBy` is one for mapgen-check, on a tenth of its maps, and one
+// with `lint` is one for content-lint.
 //
 // A test that cannot fail reads exactly like a test that passes, so run this
 // after changing component-check or the helpers it drives the game with, and
@@ -2074,6 +2075,78 @@ const FAULTS = [
     put: 'const THROAT_ROWS = 1;',
   },
   {
+    name: 'a level is offered with the power it has already',
+    because: /Feynman does not say/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: 'then: worth(nextLevel)',
+    put: 'then: worth(carried)',
+    seenBy: '^purchase: what it is worth',
+  },
+  {
+    name: 'Space takes the first of two buttons',
+    because: /the last page of a taunt/,
+    file: 'src/ui/onlyButton.ts',
+    find: 'if (more || ',
+    put: 'if (',
+    seenBy: '^input: Space presses',
+  },
+  {
+    name: 'Space does nothing on a tip',
+    because: /the welcome/,
+    file: 'src/scenes/panels/tipPopup.ts',
+    find: '  spaceForOnlyButton(scene, container);\n',
+    put: '',
+    seenBy: '^input: Space presses',
+  },
+  {
+    name: 'the whole price stands under the outcome of a streak',
+    because: /missed at tier \d in en: bottom/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: 'outcome ? [NEXT_OF_AN_ATTACK, NEXT_OF_A_CLOUD] : ',
+    put: '',
+    seenBy: '^phone: the panel after a streak',
+  },
+  {
+    name: 'a laptop with a touchscreen reads the tips of a phone',
+    because: /a laptop with a touchscreen, controls brief: no key/,
+    file: 'src/data/tutorial.ts',
+    find: 'if (finger && isHandheldDevice())',
+    put: 'if (finger)',
+    seenBy: '^tips: the keys',
+  },
+  {
+    name: 'Space does nothing on the right order',
+    because: /Space does not close the right order/,
+    file: 'src/ultraquantum/orderingPanel.ts',
+    find: '    armPressGrace();\n    spaceForOnlyButton(scene, panel);\n',
+    put: '    armPressGrace();\n',
+    seenBy: '^edition: ordering questions',
+  },
+  {
+    name: 'Space does nothing on the last line before a last fight',
+    because: /Space does nothing on line 4/,
+    file: 'src/scenes/battle/meeting.ts',
+    find: '  spaceForOnlyButton(scene, container);\n',
+    put: '',
+    seenBy: '^battle: the talk before The Adapted',
+  },
+  {
+    name: 'lint: a tip names a key to a finger',
+    because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
+    file: 'src/data/tutorial.ts',
+    find: "At the mouth of the pass, tap the prompt to challenge it",
+    put: "At the mouth of the pass, press Space to challenge it",
+    lint: true,
+  },
+  {
+    name: 'lint: a heading has an arrow of code',
+    because: /an arrow of code/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: "say('{move} to {level}, question",
+    put: "say('{move} -> {level}, question",
+    lint: true,
+  },
+  {
     name: 'map: the road back does not meet the start',
     because: /road back/,
     file: 'src/world/generators/shared.ts',
@@ -2144,6 +2217,8 @@ const only = i === -1 ? null : new RegExp(process.argv[i + 1], 'i');
 const AT_ONCE = 4;
 
 const root = tempDir('qm-faults-');
+// content-lint reads the player's documents beside the game.
+for (const name of ['docs', 'README.md']) fs.symlinkSync(path.join(GAME_DIR, '..', name), path.join(root, name));
 
 function plant(fault, n) {
   const text = fs.readFileSync(path.join(GAME_DIR, fault.file), 'utf8');
@@ -2160,9 +2235,9 @@ function plant(fault, n) {
   return dir;
 }
 
-function run(dir, pattern) {
+function run(dir, { seenBy: pattern, lint }) {
   return new Promise((resolve) => {
-    const args = pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
+    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
     const child = spawn(process.execPath, args, {
       env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40' },
     });
@@ -2188,13 +2263,13 @@ async function worker() {
       console.log(`STALE   ${fault.name} -- its text is not in ${fault.file} exactly once`);
       continue;
     }
-    const { code, out } = await run(dir, fault.seenBy);
+    const { code, out } = await run(dir, fault);
     const reasons = [...out.matchAll(/^(?: {2}- |FAIL )(.*)$/gm)].map((m) => m[1]);
     const reason = reasons.find((r) => fault.because.test(r));
     if (code === 1 && reason) console.log(`seen    ${fault.name}\n          ${reason.slice(0, 200)}`);
     else {
       missed++;
-      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? 'mapgen-check'} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
+      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }

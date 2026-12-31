@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { storyScreensEnabled } from '../data/settings';
+import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { ON_BUTTON, MENU_BORDER, PLATE_BUTTON } from '../ui/theme';
@@ -91,6 +92,7 @@ export function showChapter(scene: Phaser.Scene, chapter: Pick<Chapter, 'title' 
   scene.tweens.add({ targets: title, alpha: 1, duration: COMES_MS, ease: 'Sine.easeOut' });
   scene.tweens.add({ targets: text, alpha: 1, duration: COMES_MS * 1.5, delay: 250, ease: 'Sine.easeOut' });
   armPressGrace();
+  spaceForOnlyButton(scene, container);
   open(container);
   return container;
 }

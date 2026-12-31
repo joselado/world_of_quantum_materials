@@ -1,5 +1,6 @@
 import { killTweensDeep } from '../../art/crystals';
 import { CANVAS_H, CANVAS_W } from '../../config/screen';
+import { spaceForOnlyButton } from '../../ui/onlyButton';
 import { makePrimary } from '../../ui/plates';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fitProseToBudget, fontScale, NEXT_LABEL } from '../../ui/text';
@@ -99,4 +100,5 @@ export function showTipPopup(scene: GuardianPanelHost, title: string, paragraphs
   const panel = addPanelFrame(scene, CANVAS_W / 2, frameTop + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
   armPressGrace();
+  spaceForOnlyButton(scene, container);
 }

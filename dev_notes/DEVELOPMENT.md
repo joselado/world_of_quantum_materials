@@ -272,7 +272,8 @@ and follows the ones unlocked in earlier worlds). Check 18 holds a compound
 that spawns in several world pools to one look and one moveset across all of them, and check 19
 holds every text the Settings station's Text Length row governs to one rule, table by table:
 the story screens (`WORLD_LORE`, `RIVAL_TAUNTS`, `STORY_BEATS`, the finale's five texts), the
-tutorial popups (`TUTORIAL_TIP_BRIEF`), the guardian panels' prose (`STAT_LORE`,
+tutorial popups (`TUTORIAL_TIP_BRIEF`, and `TUTORIAL_TIP_FINGER` for a topic that names a key, whose
+own texts name none), the guardian panels' prose (`STAT_LORE`,
 `WORLD_FLAVOR`, `GUARDIAN_QUOTES`), the Qumatex blurbs (`MATERIAL_BLURBS`,
 `TYPE_FALLBACK_BLURBS`) and the Moves station's quasiparticle paragraphs (`MOVE_CLASS_LORE`),
 each against its `_BRIEF` sibling, and every wild crystal has a Qumatex blurb of its own. A text of `BRIEF_MIN_WORDS` words or more
@@ -733,7 +734,10 @@ pressed. The `input:` and `purchase:` tests go through real key and mouse events
 the arrow keys walk, a step onto a wild, a cloud, the guardian's row or the mouth
 of the pass sets off what stands there, Enter goes to the Lab and back, a battle
 is fought by its buttons, a held Space does not skip the summary, and a stat bought in Noether's panel is in
-the save. `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
+the save. `the panel after a streak` pays Feynman, misses and answers real streaks and measures the panel that
+comes up again, in English and Finnish, on a computer and on a phone, and `tips: the keys and the arrows of
+each device` reads the tips that name a key on a computer, on a laptop with a touchscreen and on a phone.
+`clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
 reports a press that lands on something else. The one test about that grace, `the second press of
 a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
 lie further apart than the grace lasts. It also presses a station in the moment the Lab opens, and
@@ -930,7 +934,7 @@ after the key.
 whether `component-check` and `mapgen:check` can fail. It plants one fault at a time in a temporary
 copy of the game (the arrow keys do nothing, a save field is not written, a panel
 is laid out past the edge, a field without its hedgerow) and runs the tests meant to see it, which have to go
-red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone), and add a
+red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees), and add a
 fault together with any new test. It is not part of the gate, since it says
 nothing about the game.
 

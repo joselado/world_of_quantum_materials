@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { capitals, composed, tr } from '../../i18n';
+import { capitals, composed, say, tr } from '../../i18n';
 import { makeMoveIcon } from '../../art/moveIcons';
 import { addQumatessenceIcon } from '../../ui/qumatessence';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -10,7 +10,7 @@ import { startMoveEffectPreview, stopMoveEffectPreview, type PreviewClipRect } f
 import { addPassiveHalos } from '../../art/passiveHalos';
 import { addScreeningAura } from '../../art/screeningAuras';
 import { PLAYER_CRYSTAL_SIZE, PLAYER_HEAD_RISE } from '../battle/hud';
-import { MOVES, materialDisplayName, getPlayerDopantLook, tunedMoveDisplayName } from '../../data/materials';
+import { MOVES, effectiveMovePower, materialDisplayName, getPlayerDopantLook, quasiparticleLabel, tunedMoveDisplayName } from '../../data/materials';
 import type { KondoCloud, MoveLevel } from '../../data/materials';
 import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
@@ -18,7 +18,7 @@ import { fontPx, fontScale, LIST_OPEN, TURN_BACK, TURN_ON } from '../../ui/text'
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { isHandheldDevice } from '../../data/settings';
 import { inPressGrace } from '../../ui/pressGrace';
-import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { makePrimary } from '../../ui/plates';
 import { addPanelFrame } from '../../ui/waveFrame';
 
@@ -695,6 +695,23 @@ export function renderMoveDetailHeader(
     .setOrigin(0.5, 0);
   container.add(nameText);
   return ny + nameText.height + 6;
+}
+
+// What a move is worth in a fight, under its name on every pane that has one:
+// what carries it and the power its button in the menu shows.
+export const moveFact = (registry: Phaser.Data.DataManager, moveId: string, moveClass: MoveClass): string =>
+  say('{particle} carrier. Power {power}.', { particle: quasiparticleLabel(moveClass), power: Math.round(effectiveMovePower(registry, moveId)) });
+
+// The same on a pane whose row and price name the carrier already.
+export const powerFact = (registry: Phaser.Data.DataManager, moveId: string): string =>
+  say('Power {power}.', { power: Math.round(effectiveMovePower(registry, moveId)) });
+
+export function renderFactLine(scene: Phaser.Scene, container: Phaser.GameObjects.Container, fact: string, centerX: number, y: number, colW: number): number {
+  const text = scene.add
+    .text(centerX, y, fact, { fontSize: `${notePx(scene, 11, 1.2)}px`, color: GOLD_ACCENT_HEX, align: 'center', wordWrap: { width: colW } })
+    .setOrigin(0.5, 0);
+  container.add(text);
+  return y + text.height;
 }
 
 export interface StatusAndConfirmParams {

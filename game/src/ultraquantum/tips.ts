@@ -57,7 +57,7 @@ export const TIPS = {
     title: 'The Mirages',
     listLabel: 'Mirages',
     body: 'A mirage of its guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part and takes its next swing away. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. The fight is worth double the qumatessence, won or lost, like the one with a golem. When it is beaten the road opens, and the real guardian has something new for you.',
-    brief: 'Its life has three parts, and it asks an ordering question at the end of each one. A right answer takes its next swing away. The line under its bar tells you its next attack, and !! means much more damage for your crystal. The fight is worth double the qumatessence, won or lost. Beat it, and the real guardian has something new for you.',
+    brief: 'The line under the life bar of a mirage tells you its next attack, and !! means much more damage for your crystal. The fight is worth double the qumatessence, won or lost. Beat it, and the real guardian has something new for you.',
   },
   essence: {
     title: 'Quasiparticle Essence',

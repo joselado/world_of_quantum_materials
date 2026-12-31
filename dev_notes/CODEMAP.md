@@ -1129,7 +1129,10 @@ game/src/
     tutorial.ts                    TUTORIAL_TIPS (copy + per-topic `unlock`)/visibleTutorialPages() --
                                     contextual + replayable tutorial copy. TUTORIAL_TIP_BRIEF is the
                                     Brief body of every popup topic, read through tipBodyFor(); the
-                                    Tutorial station always shows the full body
+                                    Tutorial station always shows the full body. TUTORIAL_TIP_FINGER
+                                    holds both bodies of a topic that names a key, for a phone or a
+                                    tablet with the walking arrows up, and `beside`, what a computer
+                                    with the arrows up adds to its own; content-lint asks for it
     edition.ts                     the two versions of the game: edition() (null in the original one),
                                  switchEdition/editionFromAddress, which fetch
                                  src/ultraquantum/, PUBLISHED, saveSuffix() for the slots of trials,
@@ -1142,7 +1145,7 @@ game/src/
                                     DIFFICULTY_TIER_PRESETS/DEFAULT_DIFFICULTY_TIER -- B.Sc./M.Sc./
                                     Ph.D. difficulty tier, data/balance.ts's DIFFICULTY_MULTIPLIERS
                                     applied to enemyStatsForWorld -- WORLD_SIZE_PRESETS,
-                                    TOUCH_CONTROLS_PRESETS/touchControlsActive(), ON_OFF_PRESETS with
+                                    TOUCH_CONTROLS_PRESETS/touchControlsActive()/fingerWalks(), ON_OFF_PRESETS with
                                     tutorialTipsEnabled()/storyScreensEnabled() (the registry readers every
                                     scene asks "does this screen play", and defaultStoryScreens(superposition),
                                     the one setting whose default differs per save slot),
@@ -1211,6 +1214,8 @@ game/src/
                                    combinations to the browser (see "Input" below)
     enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
                                    holds only where its offer needs more than one line
+    onlyButton.ts                 spaceForOnlyButton(scene, panel) -- Space presses the bright button of
+                                   a panel that is only read and has no other (see "Input" below)
     pressGrace.ts                 armPressGrace(ms?)/inPressGrace() -- the moment after a panel or
                                    a scene has taken the place of another in which the buttons
                                    that spend, answer or leave take no press, against the second
@@ -2263,8 +2268,8 @@ times over.
 sections (a module-level `MoveSection[]`, filtered to only the ones with at least one usable
 move): **Attacks** (every move whose id isn't in `ANALYTIC_MOVE_IDS` or `ULTIMATE_MOVE_IDS`, and
 whose `class` isn't `'screening'`), **Analytic** (Landau's two moves, identified by id rather
-than by a shared class, `★` tag, own "right=2x wrong=½x" legend sub-line under its own header),
-**Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "3/3 right or no hit" legend
+than by a shared class, `★` tag, own "right doubles it, wrong halves it" legend sub-line under its own header),
+**Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "all three right or no hit" legend
 sub-line), **Clouds** (Kondo's currently-active self-buff move, at most one, own "on yourself, no
 damage, 3 rounds" legend sub-line -- `moveButtonContent` special-cases `KONDO_MOVE_IDS` to skip
 the mismatch check and `Pwr <n>` label entirely, showing "`<n>` rounds" instead).
@@ -2410,7 +2415,13 @@ looked at from.
 **Input, and the README's Controls section.** What the player can press or click is split by
 device: walking is `OverworldScene`'s `createCursorKeys()` arrows plus the on-screen arrows
 below, while choosing anything (a Lab station, a guardian, a panel button, a battle move) is a
-`pointerdown` and nothing else. `Space` takes whatever the current tile offers, `Enter`
+`pointerdown` and nothing else. `Space` takes whatever the current tile offers, and presses the
+bright button of a panel that is only read and has no other (`ui/onlyButton.ts`'s
+`spaceForOnlyButton`, which a tip, the lore, the release beat, a page of the rival's taunt, the lines
+before a last fight, and in the edition a chapter, a note in a fight and the right order after an ordering
+question call as they open). It counts what can be pressed at the
+moment of the press, so a page with a choice on it leaves the key alone, and a panel that sells
+something or still asks a question never calls it. A new panel of the first kind calls it too. `Enter`
 reaches the Lab (as does clicking the Lab hint in the world's bottom-right corner),
 `Left`/`Right` page the battle move menu, and `F` fills the screen or leaves it again
 (`ui/fullscreen.ts`'s `installFullscreenKey`, called from all four scenes' `create()`, so the
@@ -2475,7 +2486,8 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   set after a right press whose release went to the browser's own menu.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
   the Lab" with a finger-sized padding when the arrows are up.
-- `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`, and says so.
+- `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`. It names the key
+  where no arrows are up, the tap on a handheld, and both on a computer with a touchscreen.
   Both listeners are armed inside a `time.delayedCall(VICTORY_DISMISS_GRACE_MS, ...)` rather
   than directly in `endBattle`, which covers a stray double-click on the move button that ended
   the fight: it would otherwise dismiss the summary (the one place the fight's physics is stated)
@@ -2488,7 +2500,8 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   immediately. Any other such listener needs the same treatment.
 
 Whether the arrows are drawn is the Settings station's Touch Controls row (`data/settings.ts`'s
-`TOUCH_CONTROLS_PRESETS`, `touchControlsActive()` resolving `'auto'` through `isTouchDevice()`),
+`TOUCH_CONTROLS_PRESETS`, `touchControlsActive()` resolving `'auto'` through `isTouchDevice()`,
+`fingerWalks(registry)` the answer for the save in play, which every hint that names a key or a tap asks),
 persisted as `SaveData.touchControls` and read fresh on each world entry. `main.ts` asks for
 three active pointers so an arrow can be held while the other hand taps, and `index.html` sets
 `touch-action: none` so a drag on the arrows walks rather than scrolling the page.
@@ -3824,7 +3837,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   identical "Infinite ...". The detail pane, which has the width for the full leveled name,
   previews the selected move at the tier it is currently *carried* at (`renderMoveDetailHeader` +
   `getMoveLevel`, so the cascade matches what a real cast plays) over a `renderStatusAndConfirm`
-  block naming the next tier, that tier's streak length (`MOVE_LEVEL_STREAKS`) and its cost
+  block naming what the move is worth now and at the next tier, that tier's streak length (`MOVE_LEVEL_STREAKS`) and its cost
   (`feynmanLevelCost`). The pane reads *two* levels, and the distinction is the whole of this
   panel's own state: `getUnlockedMoveLevel` (registry/save `moveLevels`, the ceiling this move
   has ever reached) decides what the next attempt targets, while `getMoveLevel` (registry/save
@@ -3847,8 +3860,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   mid-battle -- stops at the first wrong answer (writing nothing) or, on a full streak, writes
   the new tier to registry/save `moveLevels` *and* carries it (`carriedMoveLevels`, so a tier
   just paid and answered for is the one the player walks away swinging) before returning to
-  `showFeynmanPanel(scene, outcome)`, whose optional `outcome` is the one line above the status
-  that says how the streak ended; it is no saved state, so the panel's next rebuild clears it.
+  `showFeynmanPanel(scene, outcome)`, whose optional `outcome` is the text above the status
+  that says how the streak ended, with the status in its short form under it; it is no saved state, so the panel's next rebuild clears it.
   Every question, and the list the streak ends on, arms the press grace (`ui/pressGrace.ts`), so
   a double click cannot answer the next question or pay for another attempt. See "Stats
   and battle resolution" above for `effectiveMovePower`/`moveDisplayName`, the two places a
@@ -4150,8 +4163,9 @@ move's real battle-effect animation looping on a stage at the tier it is actuall
 `ANALYTIC_SHAPES`/`ULTIMATE_SHAPES` and coloring it by `getTunedMoveClass` for a tunable move,
 exactly as `BattleScene` does; a `screening`-class move is raised on the caster rather than
 thrown, so it uses `renderSelfBuffMoveDetailHeader` over the player's own crystal instead.
-Below the animation: a `<quasiparticle> carrier. Power N.` line (`quasiparticleLabel`/
-`effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud,
+Below the animation: a `<quasiparticle> carrier. Power N.` line (`listDetail.ts`'s `moveFact`/
+`renderFactLine`, which Noether's pane shows over the price too, and Landau's and Skłodowska-Curie's
+as `powerFact`, without the carrier that their rows name; the number is `effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud,
 `cloudDescription` at its carried level, the text Kondo's own pane shows; then `data/moveLore.ts`'s `moveClassLoreFor` paragraph on what
 the quasiparticle is in physics (`MOVE_CLASS_LORE_BRIEF` at the Text Length row's Brief,
 `MOVE_CLASS_LORE` at Detailed), shrink-fitted with `fitProseToBudget`. A row click is a
@@ -4612,7 +4626,8 @@ guardian panels above.
   `told`, and `OverworldScene.showChapters` shows a list of them one after the other.
 - `farHouse.ts` is the Ultralab seen from the end of World 10 (see "The open place at the end of World 10").
   `labHouse.ts`'s `paintWholeHouse` paints the front and both wings in one, so the far house has the shape of the near one.
-- `challengePanel.ts` is the panel of a mirage before the fight, and `aiGuardian.ts` draws the two
+- `challengePanel.ts` is the panel of a mirage before the fight, which tells the rules of its life at every
+  mirage, so the Brief tip that comes before it the first time leaves them out, and `aiGuardian.ts` draws the two
   forms of a guardian. Whoever shows a real guardian calls `guardianFigure` (`art/guardians/figure.ts`)
   and not its avatar builder, so that the ultraquantum form appears by itself.
 - `worldNames.ts` holds the names of the ten Ultraworlds. What shows the name of a world to the player calls
