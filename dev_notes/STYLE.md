@@ -2851,7 +2851,8 @@ world are shaped, since world N's start is world N-1's exit.
   and the part that was lost stays pale for `320` ms before it runs out after it, so the size of a
   hit is seen on the bar and not only its result. A gain slides up whole. The number itself
   rises from the struck crystal (`BattleScene.popNumber`), larger for a critical, a mismatch, a right
-  Analytic answer or an Ultimate, green for recovered health. On such a strong hit the scene's tweens also stand still for
+  Analytic answer or an Ultimate, green for recovered health. It keeps its size on the screen wherever the
+  camera of the arena goes, and stands twice as long over the light of an ultraquantum strike. On such a strong hit the scene's tweens also stand still for
   `HIT_HOLD_MS` (60 ms), just long enough to be felt.
 - **A rival carries a boss banner instead** (`drawBossBar`), the one combatant
   readout seated on the frame: a boss's bar is the stake of the whole fight
