@@ -708,7 +708,10 @@ game/src/
                                   (see "Panel frames" below), `mips` for one shown much smaller
                                   than painted, a crystal far down the road. oncePainted(scene,
                                   owner, paint, add) asks `paint` once in a frame until its large
-                                  pictures are there, and then runs `add`
+                                  pictures are there, and then runs `add`. paintRows(textures,
+                                  key, w, h, atOnce, begin) paints a texture worked out pixel by
+                                  pixel, `atOnce` rows in each call, as the light of the
+                                  ultraquantum attacks (`paintLight` of ultraquantum/attacks.ts)
     keptPictures.ts             keepPicture(group, ...keys) says that a scene takes a large picture that
                                   outlives it (guardian layers, whirls, plates of the map, the sheets of
                                   the last Lab), and dropOldPictures lets the longest unused go at each

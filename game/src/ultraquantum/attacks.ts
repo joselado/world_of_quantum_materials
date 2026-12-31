@@ -8,13 +8,13 @@ import { blend } from '../art/colors';
 import { ensureFxTextures, FX_TEX, shellDisplaySize } from '../art/fxTextures';
 import { ARENA_HORIZON_Y } from '../scenes/battle/arenaLand';
 import { FIELD_H, FIELD_W } from '../scenes/battle/hud';
-import { addCanvasTexture } from '../art/paintedTexture';
+import { paintRows } from '../art/paintedTexture';
 import { FAR_ZOOM, moveCamera, returnCamera } from './camera';
 import { Fronts, onGround } from './fronts';
-import { PEN, ensurePen } from './pen';
+import { PEN, paintPen } from './pen';
 import { paintRose } from './rose';
 import { SHAFT, ensureShaft } from './shaft';
-import { ARMS, ensureArms } from './swirl';
+import { ARMS, paintArms } from './swirl';
 import { playBreathSfx } from './sound';
 import { lightOf } from './whirl';
 
@@ -78,37 +78,37 @@ export function timeline(scene: Phaser.Scene, total: number, beats: [number, () 
 // The sky lit by an attack: veils of its light over the horizon, like an aurora,
 // and a glow that fills the rest. The land takes the same light.
 const VEIL = 'uq-veil';
-function ensureVeil(textures: Phaser.Textures.TextureManager) {
-  if (textures.exists(VEIL)) return;
-  const [w, h] = [512, 128];
-  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const ctx = canvas.getContext('2d')!;
-  const pixels = ctx.createImageData(w, h);
-  for (let x = 0; x < w; x++) {
-    const u = (2 * Math.PI * x) / w;
-    // Folds of the curtain, and where its lower hem runs.
-    const fold = 0.5 + 0.5 * Math.sin(7 * u + 1.6 * Math.sin(3 * u) + 0.8 * Math.sin(11 * u));
-    const broad = 0.55 + 0.45 * Math.sin(2 * u + 0.9);
-    const hem = 0.2 + 0.07 * Math.sin(3 * u + 0.6) + 0.03 * Math.sin(8 * u);
-    const tall = 0.45 + 0.4 * broad;
-    const side = smooth(x / 60) * smooth((w - 1 - x) / 60);
-    for (let y = 0; y < h; y++) {
-      const up = (h - y - 0.5) / h - hem;
-      const body = up < 0 ? smooth(1 + up / 0.1) : Math.pow(Math.max(0, 1 - up / tall), 1.7);
-      pixels.data.set([255, 255, 255, Math.round(255 * side * body * smooth((y + 0.5) / 12) * (0.25 + 0.75 * fold * broad))], 4 * (y * w + x));
-    }
-  }
-  ctx.putImageData(pixels, 0, 0);
-  addCanvasTexture(textures, VEIL, canvas);
-}
+const [VEIL_W, VEIL_H] = [512, 128];
+const paintVeil = (textures: Phaser.Textures.TextureManager) =>
+  paintRows(textures, VEIL, VEIL_W, VEIL_H, 64, () => {
+    const columns = Array.from({ length: VEIL_W }, (_, x) => {
+      const u = (2 * Math.PI * x) / VEIL_W;
+      // Folds of the curtain, and where its lower hem runs.
+      const fold = 0.5 + 0.5 * Math.sin(7 * u + 1.6 * Math.sin(3 * u) + 0.8 * Math.sin(11 * u));
+      const broad = 0.55 + 0.45 * Math.sin(2 * u + 0.9);
+      const hem = 0.2 + 0.07 * Math.sin(3 * u + 0.6) + 0.03 * Math.sin(8 * u);
+      const side = smooth(x / 60) * smooth((VEIL_W - 1 - x) / 60);
+      return { hem, tall: 0.45 + 0.4 * broad, bright: 255 * side * (0.25 + 0.75 * fold * broad) };
+    });
+    return (data, y, at) => {
+      const top = smooth((y + 0.5) / 12);
+      for (const { hem, tall, bright } of columns) {
+        const up = (VEIL_H - y - 0.5) / VEIL_H - hem;
+        const body = up < 0 ? smooth(1 + up / 0.1) : Math.pow(Math.max(0, 1 - up / tall), 1.7);
+        data[at] = data[at + 1] = data[at + 2] = 255;
+        data[at + 3] = Math.round(bright * body * top);
+        at += 4;
+      }
+    };
+  });
 
 // Paints the light of the attacks piece by piece, and true once all is there: BattleScene's
 // opening is read meanwhile, so the first attack does not wait for them.
 export function paintLight(textures: Phaser.Textures.TextureManager): boolean {
   if (!textures.exists(SHAFT)) ensureShaft(textures);
-  else if (!textures.exists(VEIL)) ensureVeil(textures);
-  else if (!textures.exists(ARMS)) ensureArms(textures);
-  else if (!textures.exists(PEN)) ensurePen(textures);
+  else if (!textures.exists(VEIL)) paintVeil(textures);
+  else if (!textures.exists(ARMS)) paintArms(textures);
+  else if (!textures.exists(PEN)) paintPen(textures);
   else return paintRose(textures);
   return false;
 }
@@ -121,7 +121,7 @@ export class LitArena {
   // Each layer covers most of the picture, so the attacks of forms/ take two of the
   // four: the glow over all of it and one veil.
   constructor({ scene, onLand }: Stage, light: number, layers: 2 | 4 = 4) {
-    ensureVeil(scene.textures);
+    while (!paintVeil(scene.textures));
     const [r, g, b] = [light >> 16, (light >> 8) & 255, light & 255];
     this.most = 1.12 - (0.68 * (0.3 * r + 0.59 * g + 0.11 * b)) / 255;
     const of = (key: string, tint: number) => onLand(fxImage(scene, 0, 0, key)).setTint(tint).setDepth(0).setAlpha(0);

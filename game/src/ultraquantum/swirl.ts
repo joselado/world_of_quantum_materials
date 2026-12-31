@@ -19,21 +19,23 @@ const line = (u: number, at: number, steep: number, long: number) => {
   return Math.exp(-((off / (off < 0 ? steep : long)) ** 2));
 };
 
-export function ensureArms(textures: Phaser.Textures.TextureManager) {
-  if (textures.exists(ARMS)) return;
-  // What depends on the way across is worked out once for all rows.
-  const [w, h] = [128, 256];
-  const across = Array.from({ length: w }, (_, x) => {
-    const u = (x + 0.5) / w;
-    return [line(u, 0.4, 0.09, 0.26), line(u, 0.86, 0.05, 0.1), line(u, 0.4, 0.028, 0.07), line(u, 0.86, 0.02, 0.03), line(u, 0.62, 0.015, 0.02)];
-  });
-  paintStripLight(textures, ARMS, w, h, (u, along) => {
+// What depends on the way across is worked out once for all rows.
+const [ARMS_W, ARMS_H] = [128, 256];
+const across = Array.from({ length: ARMS_W }, (_, x) => {
+  const u = (x + 0.5) / ARMS_W;
+  return [line(u, 0.4, 0.09, 0.26), line(u, 0.86, 0.05, 0.1), line(u, 0.4, 0.028, 0.07), line(u, 0.86, 0.02, 0.03), line(u, 0.62, 0.015, 0.02)];
+});
+
+export const paintArms = (textures: Phaser.Textures.TextureManager) =>
+  paintStripLight(textures, ARMS, ARMS_W, ARMS_H, 64, (along) => {
     const v = 2 * Math.PI * along;
     const [surge, ripple] = [Math.sin(v + 0.7 * Math.sin(2 * v)), Math.sin(2 * v + 2)];
-    const [arm, second, core, secondCore, thread] = across[Math.floor(u * w)];
-    return [0.1 + 0.86 * (0.72 + 0.28 * surge) * arm + 0.36 * (0.6 + 0.4 * ripple) * second, (0.62 + 0.38 * surge) * core + 0.4 * (0.5 + 0.5 * ripple) * secondCore + 0.22 * (0.5 + 0.5 * Math.sin(3 * v)) * thread];
+    const [a, b, c, d, e] = [0.86 * (0.72 + 0.28 * surge), 0.36 * (0.6 + 0.4 * ripple), 0.62 + 0.38 * surge, 0.4 * (0.5 + 0.5 * ripple), 0.22 * (0.5 + 0.5 * Math.sin(3 * v))];
+    return (u) => {
+      const [arm, second, core, secondCore, thread] = across[Math.floor(u * ARMS_W)];
+      return [0.1 + a * arm + b * second, c * core + d * secondCore + e * thread];
+    };
   });
-}
 
 // A sheet of `columns` by `rows` cells. Its owner sets the nodes, row after row,
 // and hands them over.
@@ -49,7 +51,7 @@ export class LightSheet {
   private readonly corners: Float32Array;
 
   constructor({ scene, onLand }: Stage, readonly columns: number, readonly rows: number) {
-    ensureArms(scene.textures);
+    while (!paintArms(scene.textures));
     const nodes = (columns + 1) * (rows + 1);
     [this.x, this.y, this.u, this.v, this.light] = Array.from({ length: 5 }, () => new Float32Array(nodes));
     this.tint = new Uint32Array(nodes);
