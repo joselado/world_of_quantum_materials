@@ -29,6 +29,7 @@ import {
   WorldScale,
   blobIsland,
   clamp,
+  cutBay,
   groundBands,
   landmarkOnRow,
   makeColorGrid,
@@ -44,10 +45,22 @@ const FIELD_WIDTH = 32;
 // The plain's edge is a broken one: straight pieces of some rows, from one point to the next,
 // that stand out from its mean line by up to so many tiles.
 const EDGE = { bends: 0.4, bights: 0 };
-const JAG_OUT = 2.6;
-const JAG_IN = 4.4;
+const JAG_OUT = 1.6;
+const JAG_IN = 1.6;
 const JAG_ROWS_MIN = 2;
 const JAG_ROWS_MAX = 7;
+// Lava comes in from both sides as well, along the same direction as the streams, and leaves
+// slanted spurs of the plain between: how many rows from one gulf to the next, how long and
+// how thick they are at the shore.
+const GULF_ROWS_MIN = 8;
+const GULF_ROWS_MAX = 12;
+const GULF_LENGTH_MIN = 8;
+const GULF_LENGTH_MAX = 17;
+const GULF_HALF = 2.1;
+// The plain breaks off along that direction at both ends too: abruptly on one side of the
+// pass and slowly on the other, and the other way round at the entrance.
+const [BLUNT, SLOW] = [0.35, 1.7];
+const HEADLANDS = 0.6;
 const PATCH_COUNT_MIN = 5;
 const PATCH_COUNT_MAX = 9;
 const PATCH_RADIUS_MIN = 2;
@@ -64,7 +77,7 @@ const STREAM_HALF_MIN = 0.7;
 const STREAM_HALF_MAX = 1.5;
 const LEAN_MIN = 0.62;
 const LEAN_MAX = 1;
-const ROADS: Roads = { least: { rows: 3, cols: 2.5 }, islands: 1, straight: 0.72 };
+const ROADS: Roads = { least: { rows: 3, cols: 2.5 }, islands: 1, straight: 0.72, pocket: 4 };
 const STRETCH_MAX = 1.7;
 const SOURCE_WORLDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -78,6 +91,16 @@ export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint
   });
   const walkable = makeGrid(gridW, gridH);
   paintBands(walkable, bands);
+  // The direction of the crystal along which its vacancies line up.
+  const lean = (Math.random() < 0.5 ? -1 : 1) * (LEAN_MIN + (LEAN_MAX - LEAN_MIN) * Math.random());
+  for (const side of [-1, 1]) {
+    const f = scale.factor;
+    for (let i = GULF_ROWS_MIN * f * (0.5 + 0.7 * Math.random()); i < bands.length - 4 * f; i += (GULF_ROWS_MIN + (GULF_ROWS_MAX - GULF_ROWS_MIN) * Math.random()) * f) {
+      const { y, left, right } = bands[Math.round(i)];
+      const length = (GULF_LENGTH_MIN + (GULF_LENGTH_MAX - GULF_LENGTH_MIN) * Math.random()) * f;
+      cutBay(walkable, { x: side < 0 ? left : right, y }, streakIsland(length, lean, 0.04 * length, (t) => GULF_HALF * f * (side < 0 ? 1 - 0.75 * t : 0.25 + 0.75 * t)));
+    }
+  }
   const midY = Math.round(start.y - (start.y - goalY) * (0.46 + 0.08 * Math.random()));
 
   const biomeOverride = makeColorGrid(gridW, gridH);
@@ -98,7 +121,6 @@ export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint
   }
 
   // The streams, one long one in each half first and then the others wherever there is room.
-  const lean = (Math.random() < 0.5 ? -1 : 1) * (LEAN_MIN + (LEAN_MAX - LEAN_MIN) * Math.random());
   const punch = (map: GeneratedMap): boolean => {
     const { mid, goal } = map;
     const room = roomFor(map, scale, scale.tiles(1, MIN_SEGMENT_WIDTH));
@@ -126,6 +148,8 @@ export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint
     regionColor: makeColorGrid(gridW, gridH),
     biomeOverride,
     featureCores: [],
+    ends: { over: lean < 0 ? [BLUNT, SLOW] : [SLOW, BLUNT], curve: [0.9, 0.9], turned: true },
+    headlands: HEADLANDS,
     punch,
     finish: (map) => keepsRoads(map, scale, ROADS),
   };

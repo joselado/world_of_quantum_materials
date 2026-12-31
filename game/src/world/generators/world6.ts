@@ -59,9 +59,17 @@ export function isSeaTint(tint: number | null): boolean {
 const BEACH_WIDTH = 25;
 // Three strands and two lagoons have to lie side by side on it, on the smallest map too.
 const BEACH_LEAST = 20;
-// How far the coast slants to one side over the length of the map.
-const SLANT_MIN = 5;
-const SLANT_MAX = 9;
+// How far the coast slants to one side over the length of the map, and how far it bows.
+const SLANT_MIN = 7;
+const SLANT_MAX = 11;
+const BOW = 4;
+// The rock is a nearly straight wall and the sea comes in and goes out in wide bays, so the
+// beach opens at once from the pass along the rock, and slowly along the water. The guardian
+// stands nearer to the rock, at this share of the beach, and the sea reaches in to it.
+const ROCK = { bends: 0.15, bights: 0.5 };
+const WATER = { bends: 1.5, bights: 0.9 };
+const ENDS: GeneratedMap['ends'] = { over: [0.6, 1.5], curve: [0.4, 1] };
+const GUARDIAN_ACROSS = 0.36;
 // The lagoons of each half: which of the two lines along the beach one lies on, a landward and
 // a seaward one, how far off the middle of the beach that is, and its length as a share of the
 // half.
@@ -82,28 +90,32 @@ export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint
   const bands = groundBands(gridW, start, goalY, {
     width: () => Math.max(BEACH_LEAST, BEACH_WIDTH * scale.factor),
     scale,
-    sway: 1.5,
-    left: { bends: 0.7, bights: 1.3 },
-    right: { bends: 1.3, bights: 0.8 },
+    sway: 0.5,
+    left: ROCK,
+    right: WATER,
   });
   const slant = (Math.random() < 0.5 ? -1 : 1) * (SLANT_MIN + (SLANT_MAX - SLANT_MIN) * Math.random()) * scale.factor;
+  const bow = BOW * scale.factor * (2 * Math.random() - 1);
   bands.forEach((band, i) => {
-    const aside = Math.round(slant * (i / (bands.length - 1) - 0.5));
+    const t = i / (bands.length - 1);
+    const aside = Math.round(slant * (t - 0.5) + bow * (Math.sin(Math.PI * t) - 0.6));
     band.left = clamp(band.left + aside, 1, gridW - 2);
     band.right = clamp(band.right + aside, 1, gridW - 2);
   });
   const walkable = makeGrid(gridW, gridH);
   paintBands(walkable, bands);
   const midY = Math.round(start.y - (start.y - goalY) * (0.46 + 0.08 * Math.random()));
+  const across = bands[start.y - midY];
 
   return {
     walkable,
     start,
     goal: { x: landmarkOnRow(walkable, gridW, goalY)!, y: goalY },
-    mid: { x: landmarkOnRow(walkable, gridW, midY)!, y: midY },
+    mid: { x: Math.round(across.left + GUARDIAN_ACROSS * (across.right - across.left)), y: midY },
     regionColor: makeColorGrid(gridW, gridH),
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
+    ends: ENDS,
     punch: (map) => leaveLagoons(map, scale, bands),
     finish: (map) => finishWorld6Map(map) && keepsRoads(map, scale, ROADS),
   };

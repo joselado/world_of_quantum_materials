@@ -2450,6 +2450,20 @@ const FAULTS = [
     put: 'const wanted = 2.4 * scale.factor;',
   },
   {
+    name: 'map: the rock of the coast winds like the water',
+    because: /rock/,
+    file: 'src/world/generators/world6.ts',
+    find: '    left: ROCK,\n    right: WATER,\n',
+    put: '    left: WATER,\n    right: ROCK,\n',
+  },
+  {
+    name: 'map: the plain of the volcano leans against its streams',
+    because: /plain leans/,
+    file: 'src/world/generators/world9.ts',
+    find: 'over: lean < 0 ? [BLUNT, SLOW] : [SLOW, BLUNT]',
+    put: 'over: lean > 0 ? [BLUNT, SLOW] : [SLOW, BLUNT]',
+  },
+  {
     name: 'map: the streams of lava lean to both sides',
     because: /lean/,
     file: 'src/world/generators/world9.ts',

@@ -104,7 +104,7 @@ const ROAD_WORLDS = {
   6: { rule: { island: { rows: 5, cols: 1.8 }, roads: [2, 2], apart: 3, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.65, 0.564], Meso: [0.96, 0.339], Macro: [0.34, 0.131] } },
   7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
   8: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.71, steps: 1.65, pocket: 5 }, wilds: { Nano: [1.68, 0.475], Meso: [1.06, 0.312], Macro: [0.37, 0.124] } },
-  9: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.73, steps: 1.65, pocket: 4 }, wilds: { Nano: [1.6, 0.515], Meso: [0.97, 0.324], Macro: [0.34, 0.123] } },
+  9: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.6, straight: 0.73, steps: 1.65, pocket: 4 }, wilds: { Nano: [1.6, 0.515], Meso: [0.97, 0.324], Macro: [0.34, 0.123] } },
 };
 // How far the next of a pit may lie off the directions of its lattice, in degrees, since both
 // stand on whole tiles.
@@ -453,6 +453,17 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
     if (dry) return `the hole in the beach at ${key(...dry)} is not sea`;
     const wet = band.find((y) => isSeaTint(regionColor[y][walkable[y].indexOf(true) - 1] ?? null));
     if (wet !== undefined) return `there is sea landward of the beach on row ${wet}`;
+    // The rock is the straight side, but for the slant of the whole coast. On the smallest map
+    // a bay of the sea can be a tile or two.
+    const rows = band.filter((y) => y > goal.y + 9 * f && y < start.y - 6 * f && Math.abs(y - mid.y) > 6 * f);
+    const mean = (all) => all.reduce((sum, v) => sum + v, 0) / all.length;
+    const winding = (edge) => {
+      const [y0, x0] = [mean(rows), mean(rows.map(edge))];
+      const slant = mean(rows.map((y) => (y - y0) * (edge(y) - x0))) / mean(rows.map((y) => (y - y0) ** 2));
+      return Math.sqrt(mean(rows.map((y) => (edge(y) - x0 - slant * (y - y0)) ** 2)));
+    };
+    const [rock, water] = [winding((y) => walkable[y].indexOf(true)), winding((y) => walkable[y].lastIndexOf(true))];
+    if (f >= 1 && rock > 1.6 * water) return `the rock winds more than the water, by ${rock.toFixed(1)} tiles against ${water.toFixed(1)}`;
   }
   if (world === 7) {
     // A network and not one road: rows of it cross several lanes.
@@ -479,6 +490,15 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
       return tiles.length >= 12 * f && Math.hypot(xx - yy, 2 * xy) > 0.6 * (xx + yy) ? [Math.sign(xy)] : [];
     });
     if (new Set(lean).size > 1) return `the streams of lava do not all lean one way: ${lean.join(' ')}`;
+    // And so does the ground on both sides of the guardian.
+    const slanted = [[goal.y + 3, mid.y - 2], [mid.y + 2, start.y - 3]].reduce((sum, [top, bottom]) => {
+      const tiles = [];
+      for (let y = top; y <= bottom; y++) walkable[y].forEach((open, x) => open && tiles.push([x, y]));
+      const [x0, y0] = [0, 1].map((k) => tiles.reduce((all, t) => all + t[k], 0) / tiles.length);
+      const [xx, yy, xy] = [[0, 0], [1, 1], [0, 1]].map(([a, b]) => tiles.reduce((all, t) => all + (t[a] - [x0, y0][a]) * (t[b] - [x0, y0][b]), 0));
+      return sum + xy / Math.sqrt(xx * yy);
+    }, 0);
+    if (f >= 1 && lean.length && slanted * lean[0] < -0.1) return 'the plain leans against its streams';
   }
   return null;
 }

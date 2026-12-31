@@ -125,6 +125,11 @@ export interface GeneratedMap {
   // (World 7's islands): the passes then shape their throats and leave the
   // ground behind them whole.
   network?: boolean;
+  // How the ground opens from the passes, where the shape has a way of its own: over how
+  // much of the usual depth, and along which curve, 1 for a straight funnel and less for a blunt
+  // end, on the left and on the right, which change sides at the pass if `turned`. And how far the two headlands at the guardian's row grow, as a share of the usual.
+  ends?: { over: [number, number]; curve: [number, number]; turned?: boolean };
+  headlands?: number;
   // Punches this shape's own features into the ground. Run by mapgen.ts once
   // the shared passes have shaped the two mouths and the headlands, so that
   // the clearance a feature keeps is kept against the ground as it will be
@@ -443,6 +448,15 @@ export function streakIsland(length: number, turn: number, bend: number, half: (
   return tiles;
 }
 
+// Takes the tiles of an island, given relative to its middle, out of the ground, for a bay that
+// reaches in from beyond the shore.
+export function cutBay(walkable: boolean[][], at: GridPoint, tiles: GridPoint[]) {
+  for (const t of tiles) {
+    const row = walkable[at.y + t.y];
+    if (row?.[at.x + t.x]) row[at.x + t.x] = false;
+  }
+}
+
 // Fills the notches in the rim of an island, given as the tiles it holds on a
 // grid (`y * gridW + x`), with none of them on the grid's own edge: a tile beside
 // it that no walkable block of two by two could hold is part of it, or the ground
@@ -753,7 +767,7 @@ export const inGlade = (mid: GridPoint, scale: WorldScale, x: number, y: number,
 const HEADLAND_MIN = 2;
 const HEADLAND_MAX = 4.4;
 export function openGlade(map: GeneratedMap, scale: WorldScale) {
-  const { walkable, mid, start, goal, domains } = map;
+  const { walkable, mid, start, goal, domains, headlands = 1 } = map;
   const gridW = walkable[0].length;
   const f = scale.factor;
   const open = gladeHalf(scale);
@@ -770,7 +784,7 @@ export function openGlade(map: GeneratedMap, scale: WorldScale) {
     }
     for (const [dir, end] of [[-1, goal], [1, start]] as [number, GridPoint][]) {
       const most = Math.floor((Math.abs(end.y - mid.y) - 1) / 2);
-      const size = (HEADLAND_MIN + (HEADLAND_MAX - HEADLAND_MIN) * Math.random()) * f;
+      const size = headlands * (HEADLAND_MIN + (HEADLAND_MAX - HEADLAND_MIN) * Math.random()) * f;
       const flare = 0.7 + 0.7 * Math.random();
       const bights = meander(length, BIGHT_ROWS * Math.min(f, 1.5));
       for (let d = 0; d < length; d++) {
@@ -1023,7 +1037,7 @@ export function carryEntryRoad({ walkable, start }: GeneratedMap) {
 // one side would be severed, so a road from the throat to the nearest ground
 // behind the mouth is opened explicitly.
 function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: WorldScale) {
-  const { walkable, mid, network } = map;
+  const { walkable, mid, network, ends } = map;
   const gridW = walkable[0].length;
   const depth = passDepth(throat, mid, scale);
   if (depth < THROAT_ROWS) return;
@@ -1031,13 +1045,14 @@ function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: 
   const openHalf = scale.tiles(BASE_PASS_OPEN_HALF_WIDTH);
 
   for (const side of [-1, 1]) {
-    const opensOver = network ? THROAT_ROWS : clamp(depth * (0.8 + 0.7 * Math.random()), THROAT_ROWS, furthest);
-    const curve = 0.6 + 0.9 * Math.random();
+    const hand = +(side * (ends?.turned ? -inward : 1) > 0);
+    const opensOver = network ? THROAT_ROWS : clamp((ends?.over[hand] ?? 1) * depth * (0.8 + 0.7 * Math.random()), THROAT_ROWS, furthest);
+    const curve = ends ? ends.curve[hand] * (0.8 + 0.4 * Math.random()) : 0.6 + 0.9 * Math.random();
     const bights = meander(opensOver, BIGHT_ROWS * Math.min(scale.factor, 1.5));
     for (let i = 0; i < opensOver; i++) {
       const row = walkable[throat.y + inward * i];
       let edge = PASS_HALF_WIDTH;
-      for (let half = PASS_HALF_WIDTH; half <= 1.6 * openHalf; half++) if (row[throat.x + side * half]) edge = half;
+      for (let half = PASS_HALF_WIDTH; half <= (ends ? gridW : 1.6 * openHalf); half++) if (row[throat.x + side * half]) edge = half;
       if (edge === PASS_HALF_WIDTH) edge = openHalf;
       const t = clamp((i - THROAT_ROWS + 1) / (opensOver - THROAT_ROWS + 1), 0, 1);
       const open = t ** curve;

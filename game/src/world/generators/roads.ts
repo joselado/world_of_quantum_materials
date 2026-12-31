@@ -87,16 +87,56 @@ export function longestStraight({ walkable, start, goal }: GeneratedMap): number
   return most / (start.y - goal.y);
 }
 
+// How many rows a player who came to some tile without ever going south has to go back from
+// there at most: how deep the deepest pocket is.
+export function deepestPocket({ walkable, start, goal }: GeneratedMap): number {
+  const { tiles, w, at } = flatGround(walkable, walkable[0].length, walkable.length);
+  // From the goal, the fewest rows of going back, where a step north costs one, walked backward.
+  const back = new Int32Array(tiles.length).fill(tiles.length);
+  const reach = (i: number, cost: number, level: number[]) => {
+    if (tiles[i] !== 1 || back[i] <= cost) return;
+    back[i] = cost;
+    level.push(i);
+  };
+  let level: number[] = [];
+  reach(at(goal.x, goal.y), 0, level);
+  for (let cost = 0; level.length; cost++) {
+    const next: number[] = [];
+    for (const i of level) {
+      if (back[i] < cost) continue;
+      for (const step of [1, -1, w]) reach(i + step, cost, level);
+      reach(i - w, cost + 1, next);
+    }
+    level = next;
+  }
+  let deepest = 0;
+  const seen = new Uint8Array(tiles.length);
+  const come = [at(start.x, start.y)];
+  seen[come[0]] = 1;
+  for (const i of come) {
+    deepest = Math.max(deepest, back[i]);
+    for (const n of [i + 1, i - 1, i - w]) {
+      if (tiles[n] !== 1 || seen[n]) continue;
+      seen[n] = 1;
+      come.push(n);
+    }
+  }
+  return deepest;
+}
+
 // What a world asks of its roads: so many islands of some size to go round on either side of
-// the guardian, and no way that one key held carries along for longer than a share of it.
+// the guardian, no way that one key held carries along for longer than a share of it, and,
+// where its shores leave slanted corners, no pocket deeper than so many rows at Meso.
 export interface Roads {
   least: LeastIsland;
   islands: number;
   straight: number;
+  pocket?: number;
 }
 
-export function keepsRoads(map: GeneratedMap, scale: WorldScale, { least, islands, straight }: Roads): boolean {
+export function keepsRoads(map: GeneratedMap, scale: WorldScale, { least, islands, straight, pocket }: Roads): boolean {
   const { walkable, start, mid, goal } = map;
+  if (pocket !== undefined && deepestPocket(map) > pocket * scale.factor) return false;
   return partings(walkable, start, mid, least, scale) >= islands && partings(walkable, mid, goal, least, scale) >= islands && longestStraight(map) <= straight;
 }
 

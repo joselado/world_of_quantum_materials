@@ -260,10 +260,10 @@ where each world's character actually lives.
 | 3 | **The Winding Borders** | a net of winding lit ledges round the domains | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | a broad sheet of pale ice, a lattice of round pits in it | dark melt water with floes and seracs; the vortex pits, trapped flux glowing in them | overcast twilight |
-| 6 | **The Restless Coast** | a shingle beach walked along the shore, parted into strands by long lagoons | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
+| 6 | **The Restless Coast** | a shingle beach walked along the shore, one leaning strip parted into strands by long lagoons | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
 | 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges into a network | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
 | 8 | **The Screened Lakes** | a grassy shelf with round lakes of every size in it, wide at the entrance and closing by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
-| 9 | **The Defective Volcano** | an open plain of scorched clay with a jagged edge | lava, with currents and plates of crust on it, round the plain and in the rows of vacancies that cross it, and one great volcano over the pass | night, the lava's red glow |
+| 9 | **The Defective Volcano** | a slanted plain of scorched clay with a jagged edge | lava, with currents and plates of crust on it, round the plain and in the rows of vacancies that cross it, and one great volcano over the pass | night, the lava's red glow |
 | 10 | **The Devouring Mirror** | pale silver-violet floor | near-black ground carrying the network — glowing nodes, weighted links, sparking — and the event horizon hanging behind the pass | the network's own glow |
 
 ### 1 — The Mean Fields *(mean field, spontaneous symmetry breaking)*
@@ -486,7 +486,8 @@ checkerboard slips by one rock along a seam, two like rocks meet, and the field
 is broken along a domain wall — an antiphase boundary, drawn as a crack in the rock.
 
 Long lagoons of the same sea lie in the beach along the shore and part it into strands of
-sand, and the same swells run through them. Right of the walkable ground there is only sea, whatever the
+sand, and the same swells run through them. The foot of the rock is nearly straight and the sea comes in in
+wide bays, so the coast leans across the land as one shore. Right of the walkable ground there is only sea, whatever the
 passes block; left of it only rock. The entry throat runs on behind the start
 tile to the grid's edge, so the way back to the glacier is visible from the
 beach.
@@ -590,7 +591,8 @@ ground but how it looks. And vacancies: holes punched clean out of the plain wit
 lava in the gap, sites not occupied at all, which the player has to walk around
 rather than over. They have gathered into rows, as vacancies in a real crystal often do, and
 every row runs along the same direction of the lattice, so the plain is crossed by broken streams of lava
-that all lean one way.
+that all lean one way. The lava around it comes in along that direction too, and the plain breaks off in
+slanted spurs.
 
 Both need the plain to be mostly *good* crystal to read at all. A defect is a
 local disturbance in something otherwise regular, so the ground is wide and

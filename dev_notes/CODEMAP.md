@@ -332,7 +332,8 @@ game/src/
                                   detourGround (the ground that costs a detour to visit, where
                                   pickups belong, measured in steps walked),
                                   and the pass (narrowGoalPass/openStartMouth/carryEntryRoad/
-                                  passZoneRows) that
+                                  passZoneRows; a shape may say in `ends` how fast its ground opens
+                                  from a pass and in `headlands` how far those at the guardian grow) that
                                   makes world N's entry the same geography as world N-1's exit
       roads.ts                   partings(walkable, from, to, least, scale) -- how many islands between two
                                   landmarks can be passed on either side without walking back -- and
