@@ -1,36 +1,27 @@
 # World of Quantum Materials
 
-**You are a quantum material.** A browser-based role-playing game that teaches
-Aalto University's [*Advanced Quantum
-Materials*](https://github.com/joselado/Advanced_Quantum_Materials_2027) course
-from the inside. You start as Silicon, walk ten worlds (one per course topic),
-and battle the real compounds that ambush you, using only the quasiparticles
-your own lattice can host. Every attack is a genuine excitation (magnons,
-phonons, spinons, Majorana modes), and it lands at **double damage** on a
-material whose physics cannot host it, so winning means knowing which phase you
-are facing. Meanwhile a "Decoherence" is stripping the worlds of their
-protected properties, and you are the one walking each phase of matter back
-into shape.
+**You are a quantum material.** This is a role-playing game for the browser that
+teaches the physics of Aalto University's course [*Advanced Quantum
+Materials*](https://github.com/joselado/Advanced_Quantum_Materials_2027). You
+start as a crystal of silicon and walk through ten worlds, one for each topic of
+the course. The crystals that you meet are real compounds, and your attacks are
+the quasiparticles that your own lattice can host.
+
+**[Play it in your browser](https://joselado.github.io/world_of_quantum_materials/)** ·
+[Watch the trailer](https://joselado.github.io/world_of_quantum_materials/trailer.mp4) ·
+[Read the guide](https://joselado.github.io/world_of_quantum_materials/guide/)
 
 ![Title screen](screenshots/title.png)
 
-## Play it
-
-**https://joselado.github.io/world_of_quantum_materials/**
-
-The game opens in the browser of a computer, a phone or a tablet. It is free,
-there is nothing to install, and nobody asks you for an account. To see it
-first, watch the
-[trailer](https://joselado.github.io/world_of_quantum_materials/trailer.mp4) or
-its [thirty-second cut](https://joselado.github.io/world_of_quantum_materials/trailer-30s.mp4).
+The game runs on a computer, a phone and a tablet, with nothing to install and
+no account.
 
 ## The premise
 
-**You are a quantum material yourself**, the same kind of matter as the wild
-crystals that you meet. A "Decoherence" is spreading through the ten worlds, and
-they are losing the properties that made each of them special. You walk through
-one phase of matter after the other to bring them back. The Decoherence has a
-source, and it waits at the end of the road.
+A "Decoherence" is spreading through the ten worlds, and they are losing the
+properties that made each of them special. You are made of the same matter as
+they are, and you walk through one phase of matter after the other to bring
+them back. The Decoherence has a source, and it waits at the end of the road.
 
 ## How it plays
 
@@ -107,8 +98,8 @@ edition](docs/ultraquantum.md) tells how to get there and what is new.
 
 - **[How to play](docs/playing.md)** has the controls, the rules of a battle,
   the settings, the two modes, and how to play offline or as an app.
-- **[The player's guide](guide.pdf)** is an illustrated book with all of it. You
-  can also [read it online](https://joselado.github.io/world_of_quantum_materials/guide/).
+- **[The player's guide](guide.pdf)** is an illustrated book with all of it, to
+  print or to keep.
 - **[Moves](docs/quasiparticles.md)**, **[crystals](docs/crystals.md)**,
   **[hybrids](docs/hybrids.md)** and **[guardians](docs/guardians.md)** each have
   a page with the full lists.
