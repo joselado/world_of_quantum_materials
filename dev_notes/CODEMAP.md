@@ -2579,7 +2579,8 @@ no landmark at all, because it leads to the Lab and the Lab is not a place, so t
 world there to name. Only a crystal, a guardian and a cloud of qumatessence hover over the
 ground in this game, so a structure floating at the world's edge would read as a misplaced
 creature rather than as a way out; the approach prompt is what says the Lab is back there. Forward: a board
-naming World N+1, spawned only once the rival is beaten, and never in World 10. Boards set
+naming World N+1 on the right edge of the throat's own row (`PASS_BOARD_LANE`, worked out from how far apart the
+posts are, `BOARD_POSTS`), spawned only once the rival is beaten, and never in World 10. Boards set
 `WorldSprite.still`, which suppresses the wander/bob a loose hovering crystal carries -- a
 signboard nailed to two posts does not drift. (The goal-tile golem sets it too, for its own
 reason: see above.) The name is a `Text` *inside* the container rather than a
@@ -2786,7 +2787,9 @@ for the kept land and `DRAW_DISTANCE_TILES` (28) for the level one, or the first
   At one row the order is `Layer`: the land of the row, then what lies flat and what stands on the row
   beyond, then the bank and the road of the row, which lie higher and nearer than both. So a hill hides
   what is behind it, and the road hides the foot of what stands behind it. `Look` says how a vertex takes
-  the air: ground, object, shadow, line, bank or the canyon's rock. `addLandLayer(scene)` gives a plain Graphics where
+  the air: ground, object, shadow, line, bank or the canyon's rock. The road past the pass goes down to
+  the height of the land beside it and over to its colour with the camera's distance to the pass (`ROAD_FROM`),
+  in the same shader, so no row is built again for it. `addLandLayer(scene)` gives a plain Graphics where
   `vectorsByPhaser` holds.
 - `terrain/landRows.ts` builds the rows. `addGround` gives the ground of a row, one for all distances: the
   land, the bank, the road with its rim, seams and phase borders, the shores and the pieces of the
@@ -2990,12 +2993,11 @@ each frame by `OverworldScene.gateView()` and hung off `AtmosphereView`. Two con
 it:
 
 - `sky.ts`'s `drawPassAperture`, called from `drawTerrain`: the light through the notch, drawn
-  only when `open`, at its `reveal`. `APERTURE_ROWS` (48) abutting rows, each exactly as tall as its
-  own step so that no two share a scanline, from `APERTURE_H` above the skyline down to
-  `APERTURE_DEPTH`. Above the line they take the *next* world's `skyBottom` and below it its `path`,
-  both drowned toward the live fog target. The strength peaks at the line and falls to nothing at
-  both ends, so the opening has no edge. Its width at the foot is the throat's own at that depth, so
-  the opening continues the road rather than floating over it.
+  only when `open`, at its `reveal`. It is one fan of triangles (`APERTURE_FAN`, worked out once)
+  around the point where the road goes into the skyline, from `APERTURE_H` above the line down to
+  `APERTURE_DEPTH`, and its strength falls to nothing at the rim on every side. Its colour is the *next*
+  world's `skyBottom` gone into the air of the skyline, and never darker than that air (`brighter`). It
+  lies over the road, wherever the road has its place in the order (`landRows.ts`'s `roadOrder`).
 - `roadRunsOn` (above), the repeated road, which runs whenever `next` is
   non-null, shut gate or open, and reads neither `open` nor `reveal`.
 

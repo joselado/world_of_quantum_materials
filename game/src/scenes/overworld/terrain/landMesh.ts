@@ -1,14 +1,17 @@
 import Phaser from 'phaser';
 import { farAirPipeline } from '../../../art/airPipeline';
+import { blend } from '../../../art/colors';
 import { FastGraphics, vectorsByPhaser } from '../../../art/fastGraphics';
 import { CANVAS_H, CANVAS_W, FOCAL, HORIZON_Y, LANE_PX } from '../../../art/perspective';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, FAR_PART, NEAR_PART, SKYLINE_Y, TILE_SCALE, farthestOrder } from '../projection';
 import { hazeTarget, skylineAir } from '../sky';
-import { EYE_BACK } from './bank';
+import { BANKS, EYE_BACK } from './bank';
+import { BORDER_ROWS, nextOf } from './border';
 import { GROUND_FOG_GLSL } from './color';
 import { eyeInView } from './relief';
+import { offPathColor } from './rowColor';
 import { WIND_MS } from './standing';
-import type { TerrainView } from './types';
+import type { TerrainPlan, TerrainView } from './types';
 
 // The land as the graphics card keeps it. Nearly all of what a frame of the
 // overworld shows is the same from one frame to the next, only seen from another
@@ -56,6 +59,13 @@ export const enum Look {
 // Up to how far ahead what stands on the land is all there, and where it has gone
 // into the air, in tiles. In between one sees through it.
 export const SEEN_TILES = [21, 23.4] as const;
+
+// The road that runs on past the pass is all there up to so many tiles from it, and
+// farther than the second number it has gone into the land on its two sides: down the
+// height of its bank and into the colour there, so that it is one ground with it. Seen from
+// the middle of a world, a strip between the wide ground that ends there and the
+// skyline reads as a sheet that stands on the horizon, pale or dark.
+const ROAD_FROM = [10, 22] as const;
 
 // What a row of the land is made of, from the bottom up. The things that stand on
 // a row lie behind the bank and the road of the row in front of it, and over its
@@ -220,7 +230,7 @@ interface Dress {
   land: string;
   drawn: string;
 }
-export const landVertex = ({ declare, land, drawn }: Dress = { declare: '', land: 'mix(color.bgr, air, share)', drawn: 'color.bgr' }) => `
+export const landVertex = ({ declare, land, drawn }: Dress = { declare: '', land: 'mix(own, air, share)', drawn: 'color.bgr' }) => `
 precision highp float;
 attribute vec3 place;
 attribute vec2 offset;
@@ -235,6 +245,8 @@ uniform vec3 haze;
 uniform float top;
 uniform float first;
 uniform float wind;
+uniform vec4 past;
+uniform vec2 pass;
 varying vec4 tint;
 ${declare}${GROUND_FOG_GLSL}
 float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
@@ -253,9 +265,10 @@ void main() {
   bool bank = look.x > 3.5 && !mark;
   bool turned = dot(offset, eye.xy + vec2(0.0, ${EYE_BACK.toFixed(4)}) - place.xy) < 0.0;
   vec2 shift = offset;
-  float height = place.z;
+  float gone = past.a * look.w * clamp((pass.x - place.y) * 0.5, 0.0, 1.0);
+  float height = place.z - pass.y * gone;
   if (bank) {
-    if (!turned) height -= look.z / 255.0;
+    if (!turned) height -= look.z / 255.0 * (1.0 - gone);
     shift = vec2(0.0);
   }
   float rise = height - eye.z;
@@ -280,6 +293,7 @@ void main() {
     if (!bank) alpha *= seen;
     if (look.x > 1.5 && !bank && !mark) { alpha *= 1.0 - share; share = 0.0; }
   }
+  vec3 own = mix(color.bgr, past.rgb, gone);
   tint = vec4(${land} * alpha, alpha);
   if (rock && turned) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -289,7 +303,7 @@ varying vec4 tint;
 void main() { gl_FragColor = tint; }`;
 
 const ATTRIBUTES = ['place', 'offset', 'color', 'look', 'order'];
-const UNIFORMS = ['projection', 'camera', 'eye', 'foot', 'haze', 'top', 'first', 'wind'] as const;
+const UNIFORMS = ['projection', 'camera', 'eye', 'foot', 'haze', 'top', 'first', 'wind', 'past', 'pass'] as const;
 
 export interface LandProgram {
   program: WebGLProgram;
@@ -399,7 +413,9 @@ export class LandLayer extends FastGraphics {
   private readonly counts = new Int32Array(512);
   private batched = 0;
   private part = NEAR_PART;
-  private camera = { x: 0, y: 0, height: 0, foot: 0, haze: 0, top: SKYLINE_Y, wind: 0 };
+  private camera = { x: 0, y: 0, height: 0, foot: 0, haze: 0, top: SKYLINE_Y, wind: 0, past: 0, away: 0, pass: 0, drop: 0 };
+  // The plan whose land `past` is the colour of.
+  private pastOf: TerrainPlan | null = null;
   // At the loss and not at the return: Phaser asks for what is drawn once to be
   // drawn again (art/bake.ts) before anybody else hears of the return.
   private onLost = () => this.forget();
@@ -464,6 +480,17 @@ export class LandLayer extends FastGraphics {
     camera.wind = (view.now / WIND_MS) % (2 * Math.PI);
     camera.haze = view.look?.haze ?? hazeTarget(view, view.biome);
     camera.foot = view.look?.air ?? (view.overlook ? camera.haze : skylineAir(view));
+    const { farEdgeRow, tiles } = view.plan;
+    const next = nextOf(view);
+    // Where a canyon comes, the road runs over the open depth and there is no such land.
+    camera.away = !this.paint && next && next.wallTheme !== 'canyon' ? Math.min(1, Math.max(0, (view.camY - farEdgeRow - ROAD_FROM[0]) / (ROAD_FROM[1] - ROAD_FROM[0]))) : 0;
+    if (camera.away && this.pastOf !== view.plan) {
+      this.pastOf = view.plan;
+      const [west, east] = [0, tiles[farEdgeRow].length - 1].map((x) => offPathColor(view, tiles[farEdgeRow][x].biome, tiles[farEdgeRow][x].marginTint, farEdgeRow - BORDER_ROWS));
+      camera.past = blend(west, east, 0.5);
+    }
+    camera.pass = farEdgeRow - 0.5;
+    camera.drop = BANKS[view.biome.wallTheme]?.height ?? 0;
     camera.top = view.overlook ? Math.max(HORIZON_Y, view.overlook.lipY) : SKYLINE_Y;
   }
 
@@ -656,12 +683,14 @@ export class LandLayer extends FastGraphics {
     gl.useProgram(card.program);
     gl.uniformMatrix4fv(at.projection, false, renderer.projectionMatrix.val);
     gl.uniformMatrix3fv(at.camera, false, [m.a, m.b, 0, m.c, m.d, 0, m.e, m.f, 1]);
-    const { x, y, height, foot, haze, top, wind } = this.camera;
+    const { x, y, height, foot, haze, top, wind, past, away, pass, drop } = this.camera;
     gl.uniform4f(at.eye, x, y, height, 0);
     gl.uniform3f(at.foot, (foot >> 16) / 255, ((foot >> 8) & 255) / 255, (foot & 255) / 255);
     gl.uniform3f(at.haze, (haze >> 16) / 255, ((haze >> 8) & 255) / 255, (haze & 255) / 255);
     gl.uniform1f(at.top, top);
     gl.uniform1f(at.wind, wind);
+    gl.uniform4f(at.past, (past >> 16) / 255, ((past >> 8) & 255) / 255, (past & 255) / 255, away);
+    gl.uniform2f(at.pass, pass, drop);
     gl.uniform1f(at.first, this.first);
     this.paint?.set(gl);
     this.write(card);

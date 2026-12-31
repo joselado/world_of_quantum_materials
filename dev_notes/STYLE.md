@@ -879,6 +879,10 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     it is walkable (the throat row refuses the step until the rival falls). It is scenery, not
     passage: movement still collides against the real grid, and the player leaves through the
     goal tile.
+    From far away it goes into the land on its two sides (`terrain/landMesh.ts`'s `ROAD_FROM`: all there up to
+    ten tiles from the pass, gone from 22 on), because from the middle of a world the strip stands on the horizon
+    like a sheet. It goes down the height of its bank and takes the colour there, both together. With the colour
+    alone it still stands before the land that is farther away and paler, as a dark sheet. In the ultraquantum worlds and toward the canyon it is always there.
   - **The land becomes the next world's before the pass does** (`terrain/border.ts`). Over the
     last seven rows the ground, the road and what stands beside it go over to the next world's,
     half and half at the pass, and the next world's first rows start from that half. The colour runs through
@@ -2511,7 +2515,10 @@ world are shaped, since world N's start is world N-1's exit.
 - **Scenery never spawns in.** A board is present from the moment its pass is,
   at whatever size distance gives it. What arrives at the threshold is
   *interactivity*, not the object.
-- **A board is planted, not alive.** `WorldSprite.still` suppresses the
+- **A board is planted, not alive.** Its two posts stand on the ground of the road, each in a small
+  shadow, since the sea, a canyon or lava can lie right beside it. The one of the forward pass stands
+  on the edge of the throat (`PASS_BOARD_LANE`), so the middle of the way stays free and the plate of the prompt
+  does not cover its posts. `WorldSprite.still` suppresses the
   wander/bob a loose hovering crystal carries; a signboard nailed to two posts
   that drifts around its tile reads as a prop. (The rival's golem is planted
   too, for a different reason -- "The contact rule" above.)
@@ -2528,10 +2535,10 @@ world are shaped, since world N's start is world N-1's exit.
   state: a body in the way is a plainer statement than any weather over the gap. The next
   world's land and sky stand on the horizon behind it, and the ground at its feet is already
   half the next world's ("The horizon" and "Overworld path" above).
-- **Open** -- the pass clears, the next world's palette shows through the notch
-  where the road runs out (light through a doorway, and diegetic: what is
-  visible through the gap is the destination), coming up only over the last twelve rows, and a
-  board names the destination.
+- **Open** -- the pass clears, the light of the next world stands where the road
+  runs out, one soft glow in the colour of that world's low sky. It has no edge and is never darker than
+  the air behind it, since a shape with sides there reads as a tower. It comes up only over the last
+  twelve rows, and a board names the destination.
 - **The backward exit is a pass with a board and no guard**, carrying no state
   -- the way back is open from the moment the player arrives, having walked in
   through it. **World 1's carries nothing at all**: it leads to the Lab, which
@@ -3971,7 +3978,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   lightness (0 black, 100 white) the road goes from about 45 in World 1 to 99 in World 10, and the brightest
   of the land from 50 to 95 in World 9. In World 10 the land stays at 86, so that the road
   is whiter than it. The dark tones are violet and blue and never a warm grey. The white light stands
-  clear of the great volcano in Worlds 9 and 10 (`SkyTones.sunX`).
+  clear of the great volcano in Worlds 8, 9 and 10 (`SkyTones.sunX`).
 - The colours of an ultraquantum world are ramps of five colours, read by the brightness of what is drawn
   (`look.ts`). Crystals, guardians, golems and qumatessence keep their own colours.
 - An ultraquantum world is recognized by its own land: the palms, the glacier, the canyon, the lava as

@@ -1590,6 +1590,72 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'no guardian met and no release told under the cover, and Enter works on every return' };
   }
 
+  // The sign of the next world has both posts on the road and leaves its middle free. Beside
+  // the road of World 5 there is only the sea.
+  async function testBoardOnTheRoad() {
+    await resetRegistryOnly();
+    await page.evaluate(() => window.__game.registry.set('rivalDefeated', { 5: true }));
+    await jumpToScene('Overworld', { world: 5, regenerate: true });
+    if (!(await waitOverworldActive(5))) return { pass: false, detail: 'Overworld never active' };
+    const { posts, middle } = await page.evaluate(async () => {
+      const [{ BOARD_FOOT, BOARD_POSTS }, { TILE_SCALE }, { LANE_PX }] = await Promise.all([import('/src/art/passBoard.ts'), import('/src/scenes/overworld/projection.ts'), import('/src/art/perspective.ts')]);
+      const s = window.__game.scene.getScene('Overworld');
+      const board = s.gateSprites.find((b) => b.y <= s.goalTile.y + 2);
+      const reach = ((board.foot / BOARD_FOOT) * BOARD_POSTS) / (TILE_SCALE * LANE_PX);
+      return { posts: [-1, 1].map((side) => ({ x: board.x + side * reach, on: !!s.walkable[board.y]?.[Math.round(board.x + side * (reach + 0.08))] })), middle: s.goalTile.x };
+    });
+    if (posts.some((p) => !p.on)) return { pass: false, detail: `a post of the sign stands beside the road: ${JSON.stringify(posts)}` };
+    if (posts[0].x - middle < 0.3) return { pass: false, detail: `the sign stands in the middle of the way: ${JSON.stringify(posts)}, the middle at ${middle}` };
+    return { pass: true, detail: 'both posts on the road, and its middle is free' };
+  }
+
+  // The road past the pass is all there where one stands at the end of a world, and from
+  // the middle it is one ground with the land beside it. It is read off the picture of the
+  // land alone: how far the colours on the two sides of each edge of the road are apart.
+  async function testRoadPastThePass() {
+    const seen = [];
+    for (const world of [3, 8, 9]) {
+      const bad = await standInWorld(world);
+      if (bad) return { pass: false, detail: bad };
+      const steps = await page.evaluate(async () => {
+        const { projectTile } = await import('/src/scenes/overworld/projection.ts');
+        const { riseAt } = await import('/src/scenes/overworld/terrain/relief.ts');
+        const { PASS_HALF_WIDTH } = await import('/src/world/generators/shared.ts');
+        const s = window.__game.scene.getScene('Overworld');
+        const { renderer, events } = window.__game;
+        const { x, y } = s['goalTile'];
+        const land = [s['farGfx'], s['worldGfx']];
+        s.cameras.main.ignore(s.children.list.filter((o) => !land.includes(o)));
+        const out = [];
+        for (const rows of [4, 8, 26, 32]) {
+          s['camPos'] = { x, y: y + rows };
+          for (let drawn = 0; drawn < 2; drawn++) await new Promise((done) => events.once('postrender', done));
+          const image = await new Promise((done) => renderer.snapshot(done));
+          const canvas = document.createElement('canvas');
+          [canvas.width, canvas.height] = [854, 480];
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0, 854, 480);
+          const px = ctx.getImageData(0, 0, 854, 480).data;
+          const apart = [];
+          for (const past of [6, 9, 12, 16]) {
+            const at = projectTile(PASS_HALF_WIDTH + 0.5, rows + past);
+            const line = Math.round(at.y - riseAt(0, rows + past, at.scale));
+            for (const side of [-1, 1]) {
+              const [on, off] = [-4, 5].map((d) => (line * 854 + Math.round(427 + side * (at.x - 427 + d))) * 4);
+              apart.push(Math.max(...[0, 1, 2].map((c) => Math.abs(px[on + c] - px[off + c]))));
+            }
+          }
+          out.push(Math.max(...apart));
+        }
+        return out;
+      });
+      seen.push(`World ${world}: ${steps.join(', ')}`);
+      if (Math.min(steps[0], steps[1]) < 12) return { pass: false, detail: `the road past the pass is not all there at the end of the world: ${seen.at(-1)}` };
+      if (Math.max(steps[2], steps[3]) > 5) return { pass: false, detail: `the road past the pass stands on the horizon from the middle of the world: ${seen.at(-1)}` };
+    }
+    return { pass: true, detail: `the edge of the road from 4, 8, 26 and 32 rows away, in levels of 255. ${seen.join('. ')}` };
+  }
+
   // Every pool of questions is asked through before one of its questions comes
   // again, and none comes twice in a row, however the draws are made: one swing,
   // one encounter or a streak at a time. The meter leaves the questions of a
@@ -9332,6 +9398,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   add('input: arrow keys walk', testArrowKeysWalk);
   add('input: a step meets what stands there', testStepMeets);
+  add('overworld: the sign of an open pass stands on the road', testBoardOnTheRoad);
+  add('overworld: the road past the pass', testRoadPastThePass);
   add('overworld: far things on a forward walk', testFarThings);
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
   add('battle: the arena made ready while the panel is read', testArenaAhead);

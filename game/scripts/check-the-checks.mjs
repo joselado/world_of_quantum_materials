@@ -25,6 +25,46 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'the road past the pass goes while one stands at the end of the world',
+    because: /not all there at the end of the world/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'const ROAD_FROM = [10, 22] as const;',
+    put: 'const ROAD_FROM = [0, 4] as const;',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the road past the pass stands on the horizon from the middle',
+    because: /stands on the horizon from the middle/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'float gone = past.a * look.w',
+    put: 'float gone = past.a * 0.0',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the road past the pass takes the colour of the land and not its height',
+    because: /stands on the horizon from the middle/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'place.z - pass.y * gone',
+    put: 'place.z',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the land does not know what of it is road',
+    because: /stands on the horizon from the middle/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: '(this.road ? 1 << 24 : 0)',
+    put: '0',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the sign of the next world stands beside the road',
+    because: /a post of the sign stands beside the road/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'const PASS_BOARD_LANE = PASS_HALF_WIDTH + 0.3 -',
+    put: 'const PASS_BOARD_LANE = PASS_HALF_WIDTH + 1.4 -',
+    seenBy: '^overworld: the sign of an open pass',
+  },
+  {
     name: 'the stage of an upgrade pushes its button off a phone',
     because: /noether on .* bottom/,
     file: 'src/ultraquantum/upgradePanel.ts',
