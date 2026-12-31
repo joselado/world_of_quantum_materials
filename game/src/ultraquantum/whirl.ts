@@ -248,6 +248,9 @@ function drawCell({ canvases, body }: Film, frame: number, color: number) {
     drawRibbons(ctx, now, front, strokes);
     drawRings(ctx, now, front, color, color === HALO ? HALO_INFLOW : INFLOW);
     ctx.restore();
+    // The browser fills what was drawn only when the pixels are asked for. Asked here, half of the
+    // cells at a time, that work is spread over the drawings and does not wait for the sheets.
+    if (front === (frame % 2 === 1)) ctx.getImageData(0, 0, 1, 1);
   }
 }
 
