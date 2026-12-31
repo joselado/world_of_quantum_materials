@@ -9,16 +9,21 @@
 export interface DensityPreset {
   label: string;
   value: number;
+  // The fewest wilds a map stands up, whatever its rolls came to. A visit keeps
+  // the population its map began with, so a poor roll would be a poor visit.
+  atLeast: number;
 }
 
 export const DENSITY_PRESETS: DensityPreset[] = [
-  { label: 'Low', value: 0.08 },
-  { label: 'Normal', value: 0.12 },
-  { label: 'High', value: 0.22 },
-  { label: 'Very High', value: 0.35 },
+  { label: 'Low', value: 0.08, atLeast: 1 },
+  { label: 'Normal', value: 0.17, atLeast: 4 },
+  { label: 'High', value: 0.22, atLeast: 4 },
+  { label: 'Very High', value: 0.35, atLeast: 4 },
 ];
 
 export const DEFAULT_ENCOUNTER_DENSITY = DENSITY_PRESETS[1].value; // Normal
+
+export const leastWilds = (density: number): number => DENSITY_PRESETS.find((p) => p.value === density)?.atLeast ?? 1;
 
 // UI text-size presets for the same Settings panel -- a multiplier applied
 // to every scene's authored base px size via ui/text.ts's fontPx(), read

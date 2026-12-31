@@ -2,8 +2,8 @@ import { BIOMES, getBiome } from '../../../art/biomes';
 import type { WallTheme } from '../../../art/biomes';
 import { allOf } from '../../../art/steps';
 import type { Steps } from '../../../art/steps';
-import { CANVAS_H, HORIZON_Y, LANE_PX } from '../../../art/perspective';
-import { DRAW_DISTANCE_TILES, TILE_SCALE, gridH } from '../projection';
+import { CANVAS_H, CANVAS_W, HORIZON_Y, LANE_PX } from '../../../art/perspective';
+import { DRAW_DISTANCE_TILES, TILE_SCALE, frame, gridH } from '../projection';
 import { beforeShare, nextShare, rowAt } from './border';
 import { isSeaTint } from '../../../world/generators/world6';
 import type { TerrainPlan, TerrainTile } from './types';
@@ -123,6 +123,8 @@ const LANDFORMS: Record<WallTheme, Landform> = {
 // behind the camera. What lies farther off is worked out where it is asked for
 // (`Relief.beyond`), of the same forms.
 const SIDE = 46;
+// Wider for the strip beside the screen (projection.ts's `frame`).
+const sideOf = () => Math.ceil((SIDE * Math.max(CANVAS_W / 2 - frame.x0, frame.x1 - CANVAS_W / 2)) / (CANVAS_W / 2));
 const NORTH = DRAW_DISTANCE_TILES + 2;
 const SOUTH = 4;
 // The eye over the player's own ground, and how far behind the player it is.
@@ -196,8 +198,9 @@ export const buildRelief = (plan: TerrainPlan, neighbours: Neighbours, seed: num
 export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbours, seed: number, eye?: { x: number; y: number }): Steps<Relief> {
   const cols = plan.tiles[0].length;
   const rows = plan.tiles.length;
-  const [x0, y0] = [-SIDE - 0.5, -NORTH - 0.5];
-  const [w, h] = [cols + 2 * SIDE + 1, rows + NORTH + SOUTH + 1];
+  const side = sideOf();
+  const [x0, y0] = [-side - 0.5, -NORTH - 0.5];
+  const [w, h] = [cols + 2 * side + 1, rows + NORTH + SOUTH + 1];
   const height = new Float32Array(w * h);
   const light = new Float32Array(w * h).fill(1);
   const form = LANDFORMS[theme];
@@ -210,7 +213,7 @@ export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbo
   for (let j = 0; j < h; j++) {
     if (j % 16 === 0) yield;
     for (let i = 0; i < w; i++) {
-      const [gx, gy] = [i - SIDE, j - NORTH];
+      const [gx, gy] = [i - side, j - NORTH];
       const around = +isRoad(gx, gy) + +isRoad(gx - 1, gy) + +isRoad(gx, gy - 1) + +isRoad(gx - 1, gy - 1);
       road[j * w + i] = +(around > 0);
       core[j * w + i] = +(around < 4);
@@ -342,12 +345,13 @@ export const isWet = (of: Relief, y: number) => y >= of.wet[0] && y <= of.wet[1]
 // The corners of the tiles that `is` holds for, or null where there are none.
 function marked(plan: TerrainPlan, w: number, h: number, is: (tile: TerrainTile) => boolean): Uint8Array | null {
   let any = false;
+  const side = sideOf();
   const out = new Uint8Array(w * h);
   plan.tiles.forEach((row, y) =>
     row.forEach((tile, x) => {
       if (tile.kind === 'path' || !is(tile)) return;
       any = true;
-      const k = (y + NORTH) * w + x + SIDE;
+      const k = (y + NORTH) * w + x + side;
       out[k] = out[k + 1] = out[k + w] = out[k + w + 1] = 1;
     })
   );
@@ -355,11 +359,12 @@ function marked(plan: TerrainPlan, w: number, h: number, is: (tile: TerrainTile)
 }
 
 function seaCorners(plan: TerrainPlan, w: number, h: number, cols: number): Uint8Array {
+  const side = sideOf();
   const sea = new Uint8Array(w * h);
   for (let j = 0; j < h; j++) {
     const row = rowAt(plan, j - NORTH);
     for (let i = 0; i < w; i++) {
-      const x = i - SIDE;
+      const x = i - side;
       const wet = (gx: number) => (gx < 0 || gx >= cols ? isSeaTint(row[gx < 0 ? 0 : cols - 1].marginTint) : row[gx].kind !== 'path' && isSeaTint(row[gx].regionTint));
       sea[j * w + i] = +(wet(x) || wet(x - 1));
     }
@@ -409,7 +414,8 @@ function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Arr
   else for (let y = north; y < rows; y++) for (let x = 0; x < cols; x++) if (plan.tiles[y][x].kind === 'path') places.push(x, y);
   // The line from two neighbouring tiles is almost the same line.
   const every = places.length > 3000 ? 3 : 2;
-  const at = (x: number, y: number) => (y + NORTH) * w + x + SIDE;
+  const side = sideOf();
+  const at = (x: number, y: number) => (y + NORTH) * w + x + side;
   for (let c = 0; c < places.length; c += 2) {
     const [cx, cy] = [places[c], places[c + 1]];
     if (!from && (cx + cy * 2) % every) continue;

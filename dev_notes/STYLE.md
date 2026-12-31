@@ -1681,7 +1681,8 @@ station motifs are deliberately not tunnels with a visible far end.
 - **Approach, read, press**, the same way a pass offers itself ("Gates as passes" below).
   Standing on a met guardian's tile or any of the eight around it raises the same HUD plate
   the pass prompt uses, in the same place and in the same words ("Press Space to talk with
-  X", "Tap here" with the walking arrows up), and Space or a click on the plate opens that
+  Noether", since "Noether's Currents" is the name of her store and Noether the person in it,
+  "Tap here" with the walking arrows up), and Space or a click on the plate opens that
   guardian's own panel. Neither plate ever covers the player's own crystal: it lies centred
   under the crystal where it fits there, and to the right of it where the text size, a long name
   or a finger-sized plate makes it too tall (`OverworldScene.showPrompt`). A single word longer
@@ -3035,7 +3036,9 @@ world are shaped, since world N's start is world N-1's exit.
   cloud's expiry line), then Satellite Reflection's echo ("It strikes again for 15!") and Last
   Scattering's hold ("One point of life holds!") -- in that
   fixed order, each one short. These clauses do not name the passive, and neither does the line of a hit
-  that Full Reflection sends back ("It goes straight back for 15!"). An Analytic move's strength comes first of all: "Right answer,
+  that Full Reflection sends back ("It goes straight back for 15!"). Two lines of the
+  Ultraquantum edition do name one, since they announce something new and the name is what the player looks up:
+  a mirage that changes its passive, and the first time in a fight that the Fibonacci Aura fills the meter. An Analytic move's strength comes first of all: "Right answer,
   double damage!" or "Wrong answer, half damage." for the player, and "It lands at double damage!" or
   "It lands scattered, at half damage." for a rival, which is asked nothing. An Analytic move of The Quantum
   Intelligence has neither strength and no such clause. A clause about the player reads "You"/"Your"
@@ -4122,11 +4125,16 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   turn goes on. When the enemy is hit, the far view stands a little to the right, so that the crystal is
   nearer to the middle. It returns to the zoom at which the fight rests, which is `0.7` in the last stage of the
   finale (`restAt` in `camera.ts`).
-- **The arena goes on past its painting as its own mirror image**, the land at both sides and the sky
-  above. The mirrored sky goes over into the plain colour of its top (`SKY_FADE`), so there is never a second sun.
+- **The arena goes on past its painting.** To the right, where the camera goes farthest, it is the land itself, in the
+  same perspective: a mirror there gives the sea a vertex. To the left and above it is the mirror image of
+  the painting, and so it is on the right in the land of the last Lab and where the land is level. The mirrored sky goes over into the plain colour of its top (`SKY_FADE`), so there is never a second sun.
   The camera never looks past it (`WIDE`), a shake included. These pieces show only during an attack. What a stage
   lays over the arena has to reach as far: the dark corners and the smoke of The Quantum Adapted go out with the view, and its
   network goes on over the mirrored land.
+- **Mist rises over the land during an ultraquantum attack** (the owner). It lies thick on the horizon, at the sides and in front, and is
+  open around the two crystals, so the light of the attack stands out and the far land sinks into the air. It has the colour
+  of the air of the world on the horizon and is deeper in front. It is under the crystals and under all light, comes as the
+  camera leaves its rest and goes as it returns. The air of a world and of a normal attack stays clear.
 - **The attack has the whole screen.** Menu, bars, text, meter and turns fade at the cast. The bars and the text are back
   with the hit that they show, and the menu with the next pick ("Battle move menu" has the rule for all attacks). None of them moves or
   changes its size, also on a phone.

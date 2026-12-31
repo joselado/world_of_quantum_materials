@@ -14,6 +14,8 @@ export interface SkyFrame {
   x0: number;
   x1: number;
   horizonY: number;
+  // A strip past `x1` to paint, which goes on with the picture of the frame.
+  beside?: { from: number; to: number };
   // Where the sun stands across the frame, for a frame whose own plates would
   // cover it.
   sunX?: number;
@@ -111,7 +113,7 @@ export const skyEnd = (world: number) => shade((LOOKS[world] ?? LOOKS[1]).ramp[0
 export function paintSky(ctx: Ctx, o: SkyPaint) {
   const { world, x0, x1, top, horizonY } = o;
   const look = LOOKS[world] ?? LOOKS[1];
-  const w = x1 - x0;
+  const { from, to } = o.beside ?? { from: x0, to: x1 };
   const at = (x: number, y: number) => ({ x: x * FRAME_W, y: y * horizonY });
 
   // The ramp belongs to the stretch from the frame's own top; above that, for a
@@ -123,10 +125,10 @@ export function paintSky(ctx: Ctx, o: SkyPaint) {
     above.addColorStop(0, css(skyEnd(world)));
     above.addColorStop(1, css(look.ramp[0][1]));
     ctx.fillStyle = above;
-    ctx.fillRect(x0, top, w, 1 - top);
+    ctx.fillRect(from, top, to - from, 1 - top);
   }
   ctx.fillStyle = ramp;
-  ctx.fillRect(x0, 0, w, horizonY + 14);
+  ctx.fillRect(from, 0, to - from, horizonY + 14);
 
   if (look.sun && !o.sunless) {
     const s = look.sun;

@@ -11,7 +11,7 @@ import { hashSeed, seededRandom } from '../../art/colors';
 import { LANE_PX } from '../../art/perspective';
 import { drawPlain, farAirPipeline, mixFarAir } from '../../art/airPipeline';
 import type { WorldLook } from '../../ultraquantum';
-import { DRAW_DISTANCE_TILES, FARTHEST_TILES, SKYLINE_Y, TILE_SCALE, gridH, gridW, projectTile } from './projection';
+import { DRAW_DISTANCE_TILES, FARTHEST_TILES, SKYLINE_Y, TILE_SCALE, frame, gridH, gridW, projectTile } from './projection';
 import { eyeInView, heightInView, reliefInView } from './terrain/relief';
 import type { Relief } from './terrain/relief';
 
@@ -74,16 +74,19 @@ export function addNextSky(scene: Phaser.Scene, world: number, look: WorldLook |
   const biome = BIOMES[world + 1];
   if (!biome) return null;
   const paint = look?.paintSky ?? paintSky;
-  return addPainting(scene, 'overworld-next-sky', CANVAS_W, SKY_H, (ctx) => {
-    paint(ctx, { world: world + 1, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y, sunless: true });
+  const { x0: from, x1: to } = frame;
+  const beside = to > CANVAS_W;
+  return addPainting(scene, beside ? 'overworld-next-sky-beside' : 'overworld-next-sky', to - from, SKY_H, (ctx) => {
+    ctx.translate(-from, 0);
+    paint(ctx, { world: world + 1, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y, sunless: true, ...(beside ? { beside: { from, to } } : {}) });
     // It lies along the horizon and is gone overhead, which is still this
     // world's sky.
     ctx.globalCompositeOperation = 'destination-in';
     const low = ctx.createLinearGradient(0, 0, 0, SKYLINE_Y);
     for (const [y, a] of [[0, 0], [0.25, 0.06], [0.5, 0.32], [0.75, 0.76], [1, 1]]) low.addColorStop(y, `rgba(0,0,0,${a})`);
     ctx.fillStyle = low;
-    ctx.fillRect(0, 0, CANVAS_W, SKY_H);
-  }, { onGpu: true });
+    ctx.fillRect(from, 0, to - from, SKY_H);
+  }, { onGpu: true }).setPosition(from, 0);
 }
 
 const ease = (from: number, to: number, t: number) => {
@@ -314,7 +317,7 @@ export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.G
         const { x, y, scale } = projectTile(lane, depth);
         const tile = TILE_PX * scale;
         const half = 0.5 * f.wide * tile;
-        const seen = depth > NEAREST && depth < FARTHEST_TILES && x + half > 0 && x - half < CANVAS_W;
+        const seen = depth > NEAREST && depth < FARTHEST_TILES && x + half > frame.x0 && x - half < frame.x1;
         f.image.setVisible(seen);
         if (!seen) continue;
         const edge = Math.min(1, (depth - NEAREST) / 5, (FARTHEST_TILES - depth) / COMES_OVER);

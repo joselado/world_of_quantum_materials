@@ -123,6 +123,15 @@ export function projectInto(out: ProjectedPoint, lane: number, depth: number): P
 // itself at `(CANVAS_H - HORIZON_Y) * scale`, so `H` is the ratio of the two.
 export const CAMERA_HEIGHT_TILES = (CANVAS_H - HORIZON_Y) / (LANE_PX * TILE_SCALE);
 
+// What of the land is painted, from side to side. That is the screen, and for the arena
+// of an ultraquantum fight once more a strip beside it (battle/arenaLand.ts's
+// `landBeyond`). The middle of the projection stays where it is.
+export const frame = { x0: 0, x1: CANVAS_W };
+export function setFrame(x0: number, x1: number) {
+  frame.x0 = x0;
+  frame.x1 = x1;
+}
+
 // How far off-center the ground has to be painted, in tile-widths, for the
 // row at this depth to reach both sides of the frame. A fixed lane window
 // cannot do this job: the projection shrinks a tile-width toward the
@@ -131,7 +140,7 @@ export const CAMERA_HEIGHT_TILES = (CANVAS_H - HORIZON_Y) / (LANE_PX * TILE_SCAL
 // backdrop. One tile of slack past the frame edge keeps the outermost tile's
 // own width in play rather than ending exactly on it.
 export function laneClipAt(depth: number): number {
-  return CANVAS_W / 2 / (TILE_SCALE * LANE_PX * projectTile(0, depth).scale) + 1;
+  return Math.max(CANVAS_W / 2 - frame.x0, frame.x1 - CANVAS_W / 2) / (TILE_SCALE * LANE_PX * projectTile(0, depth).scale) + 1;
 }
 
 // Where the land ends on screen and the sky begins: the row in which a plane at the

@@ -41,6 +41,7 @@ import {
   passivePrice,
   progressOf,
   quantumLevel,
+  quantumPower,
   quantumName,
   throwsQuantum,
   upgradeKey,
@@ -244,6 +245,7 @@ function levelOffer(registry: Registry, id: string): Offer {
   const next = Math.min(3, earned + 1) as 1 | 2 | 3;
   const name = MOVE_LEVEL_NAMES[next];
   const kind = getTunedMoveClass(registry, id);
+  const power = (level: MoveLevel) => Math.round(quantumPower(id, level, progressOf(registry).epoch));
   return {
     id,
     label: quantumName(registry, id, 0),
@@ -258,7 +260,7 @@ function levelOffer(registry: Registry, id: string): Offer {
     about:
       earned === 3
         ? say('Already at "{level}", the highest correction I can draw.', { level: tr(name) })
-        : say('"{level}" takes ordering questions, {n} right in a row. The price is paid whether it lands or not.', { level: tr(name), n: LEVEL_STREAK[next] }),
+        : say('Power {now} now, {then} at "{level}". It takes ordering questions, {n} right in a row, and is paid either way.', { now: power(quantumLevel(registry, id)), then: power(next), level: tr(name), n: LEVEL_STREAK[next] }),
     price: earned === 3 ? undefined : { qumatessence: levelPrice(upgradePrice(id), next), essence: 0 },
     action: earned === 3 ? undefined : say('Level to "{level}"', { level: tr(name) }),
     streak: LEVEL_STREAK[next],

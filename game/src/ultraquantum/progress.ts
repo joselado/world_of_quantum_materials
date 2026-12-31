@@ -1,4 +1,4 @@
-import { DIFFICULTY_MULTIPLIERS } from '../data/balance';
+import { DIFFICULTY_MULTIPLIERS, MOVE_LEVEL_MULTIPLIERS } from '../data/balance';
 import { DEFAULT_DIFFICULTY_TIER, type DifficultyTier } from '../data/settings';
 import { newProgress, type UltraquantumProgress } from '../data/edition';
 import {
@@ -20,7 +20,7 @@ import {
 import { persistFromRegistry } from '../data/save';
 import type { MoveClass } from '../data/types';
 import { say, tr } from '../i18n';
-import { ATTACK_COST, ELASTIC_SCATTERING_COST, NEW_ATTACK_UPGRADE, PASSIVE_ESSENCE, PASSIVE_UPGRADE_PER_SLOT, QUANTUM_FORM_SHARE, UPGRADE_PRICE, type AttackKind, type Price } from './rules';
+import { ATTACK_COST, ELASTIC_SCATTERING_COST, NEW_ATTACK_UPGRADE, PASSIVE_ESSENCE, PASSIVE_UPGRADE_PER_SLOT, QUANTUM_FORM_SHARE, UPGRADE_PRICE, attackFactor, type AttackKind, type Price, type QuantumEpoch } from './rules';
 import { PASSIVES } from '../data/passives';
 
 // What a run has of the edition, read and written in the registry, and what
@@ -108,6 +108,11 @@ export const ESSENCES_OF: Record<string, MoveClass[]> = {
   // Quantum Hall and quantum spin Hall states, which carry a current without loss.
   [ELASTIC_SCATTERING]: ['chiral', 'helical', 'chargedAnyon'],
 };
+
+// The power of the ultraquantum form of an attack at a level of Feynman, before the usual x2.
+export function quantumPower(moveId: string, level: number, epoch: QuantumEpoch, advantage = false): number {
+  return MOVES[moveId].power * MOVE_LEVEL_MULTIPLIERS[level] * attackFactor(epoch, advantage);
+}
 
 // The level that an ultraquantum attack is thrown at, which is the player's choice
 // among the ones it has earned. An ultraquantum cloud is as strong as the cloud itself.

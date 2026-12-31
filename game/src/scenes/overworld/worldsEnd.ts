@@ -13,8 +13,8 @@ import type { CountryLook } from '../../art/qumatuomiPaint';
 import { fillOval } from '../../art/shapes';
 import { NODE_OUTSIDE, around, nodeAngles } from '../../world/worldsEnd';
 import type { End } from '../../world/worldsEnd';
-import { CANVAS_H, CANVAS_W } from '../../config/screen';
-import { CAMERA_HEIGHT_TILES, TILE_SCALE, projectInto } from './projection';
+import { CANVAS_H } from '../../config/screen';
+import { CAMERA_HEIGHT_TILES, TILE_SCALE, frame, projectInto } from './projection';
 import { EYE_BACK } from './terrain/bank';
 import { eyeInView, riseAt } from './terrain/relief';
 
@@ -379,7 +379,7 @@ export class WorldsEnd {
       const { x, y, alpha: a } = seen[i];
       const [dx, dy] = [share * sides[2 * i], share * sides[2 * i + 1]];
       const [u, v, s, t] = [x + dx, y + dy, x - dx, y - dy];
-      const inView = i > 0 && !hidden[i] && !hidden[i - 1] && Math.min(a0, a) > 0.02 && Math.min(y0, v) < CANVAS_H && Math.max(x0, u) > -20 && Math.min(x0, u) < CANVAS_W + 20;
+      const inView = i > 0 && !hidden[i] && !hidden[i - 1] && Math.min(a0, a) > 0.02 && Math.min(y0, v) < CANVAS_H && Math.max(x0, u) > frame.x0 - 20 && Math.min(x0, u) < frame.x1 + 20;
       if (inView) g.fillStyle(from === to ? from : blend(from, to, (i - 0.5) / (seen.length - 1)), (alpha * (a0 + a)) / 2).fillTriangle(x0, y0, x1, y1, u, v).fillTriangle(x1, y1, s, t, u, v);
       [x0, y0, x1, y1, a0] = [u, v, s, t, a];
     }

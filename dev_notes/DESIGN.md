@@ -195,10 +195,10 @@ up.** Both kinds carry exactly one ceiling, and it is a *concurrent* one: wilds 
 the population that map was generated with, which is what the Settings station's
 encounter-density preset sets, and qumatessence toward its own initial scatter count.
 Respawns replace what was taken rather than outpacing the setting, and a player walking the
-same corridor long enough can always find more of both. The wild ceiling is floored at one:
-the density preset is a per-row chance, so a short map at a low density can roll its way to
-an empty scatter, and since the ceiling is read off that scatter an empty one would be a
-world that never refills at all. A map that rolls no wilds is therefore given one outright.
+same corridor long enough can always find more of both. The wild ceiling has a floor, four
+wilds at Normal and above and one at Low: the density preset is a per-row chance, so a map can
+roll few wilds or none, and since the ceiling is read off that scatter such a map would stay
+poor for the whole visit. What the rolls left short of the floor is stood up outright.
 Both ceilings live in the map snapshot (§7's `saveMapState`/`restoreMap`), so a round trip
 through battle or the Lab resumes the same half-refilled world rather than a fresh one.
 
@@ -1796,8 +1796,9 @@ screen has neither, being read live from the browser (below).
 
 **Wild-encounter density.** That station lets the player choose how often ordinary wild
 crystals spawn per corridor row -- Low/Normal/High/Very High
-(`data/settings.ts`'s `DENSITY_PRESETS`), persisted like every other save field. Even the
-lowest preset leaves a world with at least one wild in it (§2's floored ceiling).
+(`data/settings.ts`'s `DENSITY_PRESETS`), persisted like every other save field. Every
+preset has a least number of wilds a map stands up, one at Low and four from Normal on
+(§2's floored ceiling).
 Takes effect the next time a world map is generated (a fresh world entry or an
 explicit regenerate), not retroactively on the map the player is currently
 standing on.
@@ -2786,7 +2787,9 @@ one, for either side, and nobody loses life or a turn.
 
 Every enemy is always in the state, except the mirage in the middle of a world, whose life is
 the normal one. Wild crystals mix normal and ultraquantum attacks with the odds of the table above.
-The golems and the boss of World 10 always throw ultraquantum attacks.
+The golems and the boss of World 10 always throw ultraquantum attacks. Nothing that a golem throws there is
+decohered (the owner): it is the whole quasiparticle, "UQ Helical Lock" where the golem of the original road
+throws "Decohered Helical Lock", with the same class and power (`withWholeMoves`).
 
 Enemies use the full rule from the first round. A wild crystal needs about five normal hits to beat
 the player, so an ultraquantum hit with the advantage beats a player outside the state from full
@@ -2823,7 +2826,7 @@ third. In the last Lab all of them are ultraquantum.
 | Majorana | A hybrid with the attacks of both halves and the Hybrid Aura |
 | Anderson | One attack of an impurity that its crystal could not host |
 | Feynman | Its attacks gain a level with each slot |
-| Kondo | A cloud at the start of each slot |
+| Kondo | A cloud at the start of each slot, which meets the player's attacks of three rounds whoever is faster |
 | Franklin | A passive, another one in each slot. Full Reflection stays out of the last Lab, where one reflected hit would end the fight |
 | Skłodowska-Curie | An Ultimate, announced one round ahead |
 
@@ -2987,7 +2990,8 @@ ultraportals in every text for the player.
   form, for as long as it is doped in. With an ordinary impurity only its normal attacks can be thrown. Either page takes an impurity out again.
 - **Feynman** lets the player earn the levels of an ultraquantum attack again, with streaks of ordering
   questions, 1, 2 and 3 in a row. The price is paid whether the level lands or not, and nothing but an
-  answer leads away from a question that is paid for. Maelstrom and Cataclysm
+  answer leads away from a question that is paid for. The page says the power of the attack now and at the next
+  level, with the factor of the quantum epoch in it and without the x2 of the advantage (`quantumPower`). Maelstrom and Cataclysm
   have his levels like the others: Double, Triple and Infinite. An ultraquantum cloud is as strong as the
   level of the cloud itself. The player picks the level at which an ultraquantum attack is thrown among the
   earned ones, from Base on, apart from the level of its normal form.

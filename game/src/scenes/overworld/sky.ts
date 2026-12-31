@@ -7,7 +7,7 @@ import { drawCloud } from '../../art/clouds';
 import type { CloudShape } from '../../art/clouds';
 import { DISTANT_SKIES } from '../../art/horizons';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../../art/stars';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, laneClipAt, projectTile } from './projection';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, laneClipAt, projectTile } from './projection';
 import { FOG_CLOSE, groundFog } from './terrain/color';
 import { reliefInView, riseAt } from './terrain/relief';
 import { skyFoot } from '../../art/skyPainting';
@@ -233,7 +233,7 @@ export function drawSkylineMist(g: Phaser.GameObjects.Graphics, view: Atmosphere
   // The far end of the land lies a little lower where the player stands on a rise.
   if (!view.overlook) {
     g.fillStyle(mist, 1);
-    g.fillRect(0, line, CANVAS_W, MIST_UNDER_LINE);
+    g.fillRect(frame.x0, line, frame.x1 - frame.x0, MIST_UNDER_LINE);
   }
   if (over) fillVerticalFade(g, () => mist, line + MIST_UNDER_LINE, MIST_CLEARS, (t) => 1 - smoothstep(t));
 }
@@ -328,7 +328,7 @@ export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereVie
   const deep = Math.max(60, Math.min(160, foot - HORIZON_Y));
   for (let y = HORIZON_Y; y < foot + bandH; y += bandH) {
     g.fillStyle(blend(target, DARK, DARK_MIX * smoothstep(Math.min(1, (y - HORIZON_Y) / deep))), 1);
-    g.fillRect(0, y, CANVAS_W, bandH);
+    g.fillRect(frame.x0, y, frame.x1 - frame.x0, bandH);
   }
 }
 
@@ -441,7 +441,7 @@ function fillVerticalFade(
     const cTop = colorAt(y0);
     const cBot = colorAt(y1);
     g.fillGradientStyle(cTop, cTop, cBot, cBot, alphaAt(t0), alphaAt(t0), alphaAt(t1), alphaAt(t1));
-    g.fillRect(0, y0, CANVAS_W, y1 - y0);
+    g.fillRect(frame.x0, y0, frame.x1 - frame.x0, y1 - y0);
   }
 }
 

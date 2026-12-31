@@ -83,6 +83,11 @@ interface Built {
 // and after it the player is back on the old one.
 const lands: Built[] = [];
 let on: LandLayer | null = null;
+// Takes note of them, and gives back what puts them there again.
+export function keepLands(): () => void {
+  const kept = [...lands];
+  return () => void lands.splice(0, lands.length, ...kept);
+}
 let grounds = new Map<number, Ground>();
 let stands = new Map<number, Stand>();
 let ink = new LandWriter();

@@ -177,8 +177,14 @@ export function generateFallbackWorld(gridW: number, gridH: number, start: GridP
     const corridor = generateFallbackMap(gridW, gridH, start, scale, Math.max(0, 1 - attempt / MAX_ATTEMPTS));
     shapeEnds(corridor, world, scale);
     tidyGround(corridor, scale);
-    if (isSound(corridor, gridW, gridH, scale) || attempt === 2 * MAX_ATTEMPTS) return furnish(corridor, world, scale);
+    if ((isSound(corridor, gridW, gridH, scale) && isWide(corridor, scale)) || attempt === 2 * MAX_ATTEMPTS) return furnish(corridor, world, scale);
   }
+}
+
+// The corridor stands in for a whole world, so at least half of its rows are wide.
+function isWide({ walkable }: GeneratedMap, scale: WorldScale): boolean {
+  const widths = walkable.map((row) => row.filter(Boolean).length).filter((n) => n > 0).sort((a, b) => a - b);
+  return widths[widths.length >> 1] >= scale.tiles(4);
 }
 
 // What stands on a finished ground: the rows wilds are rolled on and the

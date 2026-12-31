@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
+import type { Steps } from '../art/steps';
 import { say } from '../i18n';
-import { MOVE_LEVEL_MULTIPLIERS, STATUS_DURATION, rivalHpForWorld, superpositionEnemyStats } from '../data/balance';
+import { STATUS_DURATION, rivalHpForWorld, superpositionEnemyStats } from '../data/balance';
 import type { FinaleStage } from '../data/story';
 import { MOVES, getPlayerMaterial, getTunedMoveClass } from '../data/materials';
 import { isUltraposition, type UltraquantumProgress } from '../data/edition';
@@ -11,6 +12,7 @@ import { BOSS_CRYSTAL_SIZE, PLAYER_CRYSTAL_SIZE, WILD_CRYSTAL_SIZE } from '../sc
 import { GOLEM_WHIRL } from './aura';
 import { ANIMATIONS } from './animations';
 import { paintLight, type Cast } from './attacks';
+import { AttackMist } from './attackMist';
 import { WIDE, restAt, restCamera } from './camera';
 import { FALL_LINES, STAGES, TURNS } from './finale';
 import type { Foe } from './foe';
@@ -21,7 +23,7 @@ import { LastFight, type LastHost } from './lastFight';
 import { AMONG_THE_TEN, MeterChip } from './meter';
 import { nextQuestion, showNote, showOrderingQuestion } from './orderingPanel';
 import { essenceName } from './essences';
-import { difficultyOf, ELASTIC_SCATTERING, isCloud, isQuantumCrystal, meterCost, progressOf, quantumLevel, quantumName, throwsQuantum } from './progress';
+import { difficultyOf, ELASTIC_SCATTERING, isCloud, isQuantumCrystal, meterCost, progressOf, quantumLevel, quantumName, quantumPower, throwsQuantum } from './progress';
 import { ANSWER_SHARE, BOSS_SHARE, GOLEM_POWER, HAIR, HYBRID_GOLEM_SHARE, ROUND_SHARE, STAGE_LIFE, attackFactor, essenceChance, golemLife, lifeFactor, meterSize, quantumEnemyStats, quantumStake, tierPower, wildAttackChance, type QuantumEpoch } from './rules';
 import { playLeaveSfx, playStateSfx } from './sound';
 import { isShow, openShow } from './show';
@@ -68,6 +70,10 @@ export interface BattleHost {
   backdrop: Phaser.GameObjects.Image;
   // The colour in which its sky ends at the top.
   skyTop: number;
+  // The colours of its air and of the shade at the corners of the frame.
+  air: { sky: number; shade: number };
+  // Paints more of the land past the right edge of it, in steps; null where there is none.
+  paintBeside: (to: number) => Steps<Phaser.GameObjects.Image | null>;
   // Gives the bars, the menu and the text a camera of their own, so that the one
   // of the arena can move, and takes it back.
   hudApart: (on: boolean) => void;
@@ -157,6 +163,7 @@ export class UltraquantumBattle {
   private roundInState = false;
   // The arena of the last fight is painted wide enough by itself.
   private wide: WideArena | null = null;
+  private mist: AttackMist | null = null;
   // The last fight, when this is it.
   readonly last: LastFight | null = null;
 
@@ -195,6 +202,7 @@ export class UltraquantumBattle {
     if (this.enemyInState) this.enemyWhirl = this.raiseEnemyWhirl();
     this.restsAt(1);
     this.wide = this.last ? null : new WideArena(scene, host.backdrop, host.arena, host.skyTop);
+    this.mist = this.last ? null : new AttackMist(scene, host.backdrop, host.arena, host.air);
     this.last?.begin(host);
     this.chip = new MeterChip(scene, () => this.ask(), () => this.toggle());
     // The player's own whirl is painted one drawing a frame while the opening is
@@ -204,6 +212,7 @@ export class UltraquantumBattle {
       if (!paintWhirl(scene.textures, host.player.color) || !paintLight(scene.textures)) return;
       scene.events.off('update', paint);
       this.last?.paintAhead();
+      this.wide?.goOn(scene, host.paintBeside(WIDE.x1), isShow() ? () => true : host.free);
     };
     scene.events.on('update', paint);
     scene.events.once('shutdown', () => {
@@ -488,9 +497,10 @@ export class UltraquantumBattle {
     };
   }
 
-  // The last fight is won, and the ending comes next.
+  // The last fight is won, and the ending comes next, with the crystal that won it.
   private keepEnding() {
-    this.registry.set('ultraquantum', { ...progressOf(this.registry), met: true });
+    const winner = { crystal: getPlayerMaterial(this.registry).name, dopant: (this.registry.get('andersonDopant') as string | null) ?? null };
+    this.registry.set('ultraquantum', { ...progressOf(this.registry), met: true, winner });
   }
 
   // --- The attacks -----------------------------------------------------------
@@ -529,7 +539,7 @@ export class UltraquantumBattle {
   // Feynman that count here are the ones it has earned itself. The one of an enemy
   // is what its own action says.
   power(moveId: string, advantage: boolean, level: 0 | 1 | 2 | 3): number {
-    return MOVES[moveId].power * MOVE_LEVEL_MULTIPLIERS[level] * attackFactor(this.epoch, advantage);
+    return quantumPower(moveId, level, this.epoch, advantage);
   }
   playerLevel(moveId: string): 0 | 1 | 2 | 3 {
     return quantumLevel(this.registry, moveId);
@@ -563,11 +573,13 @@ export class UltraquantumBattle {
     const { scene, backdrop, hudApart } = this.host;
     hudApart(true);
     this.wide?.show(true);
+    this.mist?.show(true);
     // Right over the land and under the crystals, each one above the last.
-    let below: Phaser.GameObjects.GameObject = backdrop;
+    const land = this.mist?.layer ?? backdrop;
+    let below: Phaser.GameObjects.GameObject = land;
     const onLand = <T extends Phaser.GameObjects.GameObject>(obj: T): T => {
       this.host.arena(obj);
-      scene.children.moveTo(obj as Phaser.GameObjects.GameObject, scene.children.getIndex(below.scene ? below : backdrop) + 1);
+      scene.children.moveTo(obj as Phaser.GameObjects.GameObject, scene.children.getIndex(below.scene ? below : land) + 1);
       below = obj;
       return obj;
     };
@@ -576,6 +588,7 @@ export class UltraquantumBattle {
       onComplete: () => {
         restCamera(scene);
         this.wide?.show(false);
+        this.mist?.show(false);
         hudApart(false);
         cast.onComplete();
       },

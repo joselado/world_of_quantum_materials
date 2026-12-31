@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { nextOf, nextShare } from '../border';
 import { blend } from '../../../../art/colors';
-import { CANVAS_H, CANVAS_W, LANE_PX } from '../../../../art/perspective';
+import { allOf } from '../../../../art/steps';
+import type { Steps } from '../../../../art/steps';
+import { CANVAS_H, LANE_PX } from '../../../../art/perspective';
 import { fillDot, fillOval } from '../../../../art/shapes';
-import { DRAW_DISTANCE_TILES, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE, SKYLINE_Y } from '../../projection';
+import { DRAW_DISTANCE_TILES, frame as shown, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE, SKYLINE_Y } from '../../projection';
 import { hazeTarget } from '../../sky';
 import { BANKS } from '../bank';
 import { reliefInView, riseAt } from '../relief';
@@ -101,7 +103,7 @@ const NET_FADE_FROM = NET_MAX_DEPTH * 0.62;
 // Lanes past the grid's side edges that still carry nodes: as many as the
 // frame shows at the network's last row from the grid's own edge column, so
 // the network runs to the frame edge with the margin ground it lies on.
-const SIDE_MARGIN = Math.ceil(laneClipAt(NET_MAX_DEPTH * DRAW_DISTANCE_TILES));
+const sideMargin = () => Math.ceil(laneClipAt(NET_MAX_DEPTH * DRAW_DISTANCE_TILES));
 // How many rows behind the player's own still carry something into the frame.
 // A row's ground is gone after about a row, and a link reaches LINK_REACH rows
 // on from there.
@@ -199,13 +201,14 @@ function mirrorAt(y: number, farEdgeRow: number): number {
 // looked up by the plan itself.
 const graphs = new WeakMap<TerrainPlan, NetGraph>();
 
-function graphFor(view: TerrainView): NetGraph {
+// In steps, for an arena that is worked out before it is drawn (paint.ts's landAhead).
+export function* networkSteps(view: TerrainView): Steps<void> {
   const { plan } = view;
-  const cached = graphs.get(plan);
-  if (cached) return cached;
-  const graph = buildGraph(plan, networkAhead(view));
-  graphs.set(plan, graph);
-  return graph;
+  if (!graphs.has(plan)) graphs.set(plan, yield* graphSteps(plan, networkAhead(view)));
+}
+function graphFor(view: TerrainView): NetGraph {
+  if (!graphs.has(view.plan)) allOf(networkSteps(view));
+  return graphs.get(view.plan)!;
 }
 
 // Nodes go on impassable ground only. Rows past the far edge repeat the far
@@ -222,7 +225,7 @@ function graphFor(view: TerrainView): NetGraph {
 // It is thinner than the network one walks through, since it comes on top of all that
 // World 9 draws.
 const AHEAD_SHARE = 0.55;
-function buildGraph(plan: TerrainPlan, ahead: boolean): NetGraph {
+function* graphSteps(plan: TerrainPlan, ahead: boolean): Steps<NetGraph> {
   const cols = gridW();
   const rows = plan.tiles.length;
   const farEdgeRow = plan.farEdgeRow;
@@ -248,11 +251,13 @@ function buildGraph(plan: TerrainPlan, ahead: boolean): NetGraph {
   }
   const throatX = throatCount ? throatSum / throatCount : cols / 2;
 
+  const aside = sideMargin();
   const byKey = new Map<string, NetNode>();
   const rowsMap = new Map<number, NetNode[]>();
   for (let y = minRow; y < (ahead ? farEdgeRow : rows); y++) {
+    yield;
     const density = ahead ? AHEAD_SHARE * NODE_DENSITY_NEAR * nextShare(farEdgeRow, y) : densityAt(y, farEdgeRow);
-    for (let x = -SIDE_MARGIN; x < cols + SIDE_MARGIN; x++) {
+    for (let x = -aside; x < cols + aside; x++) {
       if (isPath(x, y) || !(isNodeAt(x, y, density) || alwaysNode(x, y))) continue;
       const node: NetNode = {
         x,
@@ -287,7 +292,8 @@ function buildGraph(plan: TerrainPlan, ahead: boolean): NetGraph {
     return false;
   };
 
-  rowsMap.forEach((row) => {
+  for (const row of rowsMap.values()) {
+    yield;
     for (const a of row) {
       const candidates: { node: NetNode; d2: number }[] = [];
       for (let dy = -LINK_REACH; dy <= 0; dy++) {
@@ -307,7 +313,7 @@ function buildGraph(plan: TerrainPlan, ahead: boolean): NetGraph {
         a.weights.push(w < 0.55 ? 0.65 : w < 0.85 ? 1.1 : 2.1);
       }
     }
-  });
+  }
 
   return { rows: rowsMap, minRow, throatX };
 }
@@ -508,7 +514,7 @@ export function drawGroundNetwork(view: TerrainView) {
   for (const n of visible) {
     // None of its halo is in the frame.
     const reach = HALO_REACH_MAX * TILE_PX * n.scale;
-    if (n.sy - reach > CANVAS_H || Math.abs(n.sx - CANVAS_W / 2) - reach > CANVAS_W / 2) continue;
+    if (n.sy - reach > CANVAS_H || n.sx + reach < shown.x0 || n.sx - reach > shown.x1) continue;
     drawNode(g, n.sx, n.sy, n.scale, n.depth, haze, n.hash, Math.max(n.glow, n.spark), next ? 0 : mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
   }
 }
@@ -518,7 +524,7 @@ export function drawGroundNetwork(view: TerrainView) {
 function linkInFrame(a: NetNode, b: NetNode): boolean {
   const slack = 8 + 0.15 * (Math.abs(a.sx - b.sx) + Math.abs(a.sy - b.sy));
   if (Math.min(a.sy, b.sy) > CANVAS_H + slack) return false;
-  return Math.max(a.sx, b.sx) > -slack && Math.min(a.sx, b.sx) < CANVAS_W + slack;
+  return Math.max(a.sx, b.sx) > shown.x0 - slack && Math.min(a.sx, b.sx) < shown.x1 + slack;
 }
 
 function rollLinks(a: NetNode, slice: number) {

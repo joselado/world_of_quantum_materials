@@ -3,8 +3,7 @@ import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import { fillConvex } from '../../../../art/shapes';
 import { invariantOfTint } from '../../../../world/generators/world3';
-import { CANVAS_W } from '../../../../config/screen';
-import { TILE_SCALE } from '../../projection';
+import { TILE_SCALE, frame } from '../../projection';
 import { outOfFrame, standingPoint } from '../standing';
 import type { AccentTile } from '../types';
 
@@ -124,7 +123,7 @@ function drawFarRock(g: Phaser.GameObjects.Graphics, tile: AccentTile, tint: num
   const size = 0.22 + hash(gx, gy, 13) * 0.34;
   const at = standingPoint(tile, (hash(gx, gy, 0) - 0.5) * 0.92, (hash(gx, gy, 7) - 0.5) * ROCK_THROW, 0.5 * size);
   const w = size * TILE_PX * at.scale;
-  if (at.x + w < 0 || at.x - w > CANVAS_W) return;
+  if (at.x + w < frame.x0 || at.x - w > frame.x1) return;
   const top = at.y - 0.17 * w;
   const foot = at.y + 0.17 * w;
   g.fillStyle(blend(blend(tint, 0x000000, 0.55), haze, air), detail);

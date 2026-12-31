@@ -653,11 +653,12 @@ order. Every order is right. You both laugh, and it is one laugh.
 
 You wake up in the fields, one bright morning, and you remember everything. Everybody
 is here. The golems have no pass to hold today, and the materials stand before them,
-each one whole. Over all of them are the wings, as wide as the morning, and their
-light comes from a small crystal like you. It is the surveyor. Hers was the voice in
-the dark, and every note on the road was for you.
+each one whole. In the middle stands your own crystal, the one that came through the
+last fight. Over all of them are the wings, as wide as the morning. Their light is
+hers, and you know it. Hers was the voice in the dark, and hers was every note of the
+surveyor, left on the road for you.
 
-Her notebook has one empty page, and you write the first sentence.
+The notebook has one empty page, and you write the first sentence.
 
 *It began with small and cold things.*
 

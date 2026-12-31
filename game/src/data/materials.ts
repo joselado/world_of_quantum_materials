@@ -308,6 +308,10 @@ export const GOLEM_MOVE_IDS = [
   'decoheredElectromagnon',
 ];
 
+// The move that each of them was before. The golems of the ultraquantum road throw these.
+const WHOLE_MOVES = new Map(GOLEM_MOVE_IDS.map((id) => [id, Object.keys(MOVES).find((whole) => `Decohered ${MOVES[whole].name}` === MOVES[id].name)!]));
+export const withWholeMoves = (golem: Material): Material => ({ ...golem, moves: golem.moves.map((id) => WHOLE_MOVES.get(id) ?? id) });
+
 // Every move a player can ever end up holding: the whole roster minus the
 // opponent-only decohered ones above. Ordinary play never reaches for this,
 // since a move only enters `unlockedMoves` by being bought from the guardian

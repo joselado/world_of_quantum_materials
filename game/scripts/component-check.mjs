@@ -3443,6 +3443,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     await settle();
     now = await state();
     if (!/to talk with/.test(now.guardian ?? '')) return { pass: false, detail: `no prompt to talk with a guardian already met: ${JSON.stringify(now)}` };
+    if (!/to talk with \S+$/.test(now.guardian.trim())) return { pass: false, detail: `the prompt names more than the person: ${now.guardian}` };
     await game.pressable(page);
     await page.keyboard.press('Space');
     if (!(await until(() => window.__game.scene.getScene('Overworld')['dialogueActive'], null, 5000))) return { pass: false, detail: 'Space beside a met guardian opened nothing' };
@@ -3781,6 +3782,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
     await page.keyboard.press('Space');
     if (!(await waitOverworldActive(2))) problems.push(`back at the pass of World 1 Space does not cross it: ${JSON.stringify(await at())}`);
 
+    // From a won fight at a pass Space stops there, until it has rested.
+    if (!(await enter(1))) return { pass: false, detail: 'World 1 never opened for the pass' };
+    await resolveOverworldDialogue(15);
+    await page.evaluate(() => window.__game.registry.set('rivalDefeated', { 1: true }));
+    await jumpToScene('Overworld', { world: 1, regenerate: true, enterFrom: 'goal', afterBattle: true, won: true });
+    if (!(await waitOverworldActive(1))) return { pass: false, detail: 'World 1 never came back from the fight' };
+    await mash();
+    const stays = await at();
+    if (stays.scene !== 1 || !/^Click here to cross/.test(stays.offer ?? '')) problems.push(`after a won fight a steady Space ends in ${JSON.stringify(stays)}`);
+    else {
+      const rested = await until(() => /^Press Space to cross/.test(window.__game.scene.getScene('Overworld')['gatePrompt'].text), null, 6000);
+      await page.keyboard.press('Space');
+      // The story of the freed world comes on the way over.
+      await until(() => window.__game.scene.getScene('Overworld')['dialogueActive'], null, 5000);
+      await resolveOverworldDialogue(5);
+      if (!rested || !(await waitOverworldActive(2))) problems.push(`after a won fight and a pause Space does not cross: ${JSON.stringify(await at())}`);
+    }
+
     if (!(await enter(1))) return { pass: false, detail: 'World 1 never opened again' };
     await mash();
     await game.pressable(page);
@@ -3790,7 +3809,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
     await page.mouse.click(box.x, box.y);
     if (!(await waitScene('Hub'))) problems.push('a click on the way back before a step does not take it');
-    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'a steady Space stays in Worlds 1 and 2, and takes the way back after a step and the pass at once' };
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'a steady Space stays in Worlds 1 and 2, at the pass of a won fight too, and takes the way back after a step' };
   }
 
   // =====================================================================
@@ -4303,7 +4322,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           meter: 12, coherence: 3, epoch: 2, unlocked: 3, epochs: { 1: { rivalDefeated: { 5: true }, visitedWorlds: [5], passed: [5] } }, opened: [1], upgraded: [move], normal: [move], levels: { [move]: 2 }, carried: { [move]: 0 }, essence: { phonon: 3 },
           crystals: [crystal.name], forms: [crystal.name], impurities: [crystal.name], form: crystal.name, impurity: crystal.name,
           walking: true, away: { rivalDefeated: { 4: true }, visitedWorlds: [4] }, passed: [1], told: ['gift'], tips: ['meter'], fallen: [2],
-          met: true, finished: true, land: { x: 4, y: 7, inside: true }, permanent: true, portals: 'on', recipes: ['a'],
+          met: true, finished: true, winner: { crystal: crystal.name, dopant: crystal.name }, land: { x: 4, y: 7, inside: true }, permanent: true, portals: 'on', recipes: ['a'],
         },
       };
       for (const [k, v] of Object.entries(base)) {
@@ -4492,6 +4511,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('a release still owed to an old save', load({ ...old, rivalDefeated: { 1: true, 2: true }, worldLoreSeen: [1, 2] }).storyBeatsSeen, [1]);
       expect('a world folded past with its rival standing', load({ ...old, rivalDefeated: { 1: true }, worldLoreSeen: [1, 2, 5] }).storyBeatsSeen, [1]);
       expect('a rival beaten in an earlier epoch', load({ ...old, epoch: 2, epochUnlocked: 2, rivalDefeated: {}, epochProgress: { 1: { rivalDefeated: { 1: true }, visitedWorlds: [1, 2] } }, worldLoreSeen: [1, 2] }).storyBeatsSeen, [1]);
+      expect('a density that is not offered', load({ encounterDensity: 0.12 }).encounterDensity, save.defaultSave(false).encounterDensity);
       const cleared = (lastEpochCleared) => load({ schemaVersion: 4, clearedEpoch: undefined, lastEpochCleared }).clearedEpoch;
       expect('the last epoch cleared in an old save', [cleared(true), cleared(false)], [3, 0]);
       expect('the rest of the run', save.loadSave(false).qumatessence, 4242);
@@ -4780,6 +4800,49 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
     if (problems.length) return { pass: false, detail: problems.slice(0, 6).join(' | ') };
     return { pass: true, detail: 'names at 2 and 4 tiles are read at every text size, none stands at 9 or 14' };
+  }
+
+  // A world has crystals to meet on every map: at least the number its density
+  // promises, one in a row at most, on the smallest maps too, and Normal more
+  // of them than Low.
+  async function testEnoughWilds() {
+    const problems = [];
+    const seen = [];
+    for (const world of [1, 5, 8, 10]) {
+      await page.evaluate(() => window.__game.registry.set('worldSize', 'nano'));
+      await jumpToScene('Overworld', { world, regenerate: true });
+      if (!(await waitScene('Overworld'))) return { pass: false, detail: `World ${world} never opened` };
+      const r = await page.evaluate(async () => {
+        const { DENSITY_PRESETS } = await import('/src/data/settings.ts');
+        const s = window.__game.scene.getScene('Overworld');
+        const out = [];
+        for (const { label, value } of DENSITY_PRESETS.slice(0, 2)) {
+          s.registry.set('encounterDensity', value);
+          const counts = [];
+          let crowded = 0;
+          for (let i = 0; i < 25; i++) {
+            s.generateMap();
+            const rows = s.encounterTiles.map((row) => row.filter(Boolean).length);
+            counts.push(rows.reduce((a, b) => a + b, 0));
+            if (Math.max(...rows) > 1) crowded++;
+          }
+          out.push({ label, least: Math.min(...counts), mean: counts.reduce((a, b) => a + b, 0) / counts.length, crowded });
+        }
+        return out;
+      });
+      const [low, normal] = r;
+      if (low.least < 1) problems.push(`World ${world} at Low has a map without a crystal`);
+      if (normal.least < 4) problems.push(`World ${world} at Normal has a map with ${normal.least} crystals`);
+      if (!(normal.mean > low.mean)) problems.push(`World ${world} has ${normal.mean} at Normal and ${low.mean} at Low`);
+      for (const { label, crowded } of r) if (crowded) problems.push(`World ${world} at ${label} has two crystals in a row on ${crowded} maps`);
+      seen.push(normal.mean.toFixed(1));
+    }
+    await page.evaluate(() => {
+      window.__game.registry.remove('encounterDensity');
+      window.__game.registry.remove('worldSize');
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: `at least four on every small map at Normal, ${seen.join(', ')} on average` };
   }
 
   // A phone turned from side to side: the canvas has to end at the size that
@@ -6369,7 +6432,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
       if (!(await waitScene('LastEnding', 30000))) return { pass: false, detail: [...problems, 'the tenth answer did not lead to the ending'].join(' | ') };
       const kept = await page.evaluate(() => window.__game.registry.get('ultraquantum'));
-      expect('what the won fight keeps', kept.met && !kept.finished, { met: kept.met, finished: kept.finished });
+      const won = await page.evaluate(() => {
+        const r = window.__game.registry;
+        const mine = r.get('playerForm');
+        // Another crystal is worn from here on, and the ending still shows the one that won.
+        r.set('playerForm', null);
+        return mine;
+      });
+      expect('what the won fight keeps', kept.met && !kept.finished && !!won && kept.winner?.crystal === won.name, { met: kept.met, finished: kept.finished, winner: kept.winner, won: won?.name });
       // Every order is right, so this one is taken.
       for (const text of ['Onward', 'all of us', 'you', 'me', 'Onward', 'Open the page', 'Write', 'Go']) {
         const there = await until((text) => {
@@ -6377,6 +6447,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
           return walk(window.__game.scene.getScene('LastEnding').children.list);
         }, text, 60000);
         await settle(2);
+        if (text === 'Open the page') {
+          const stands = await page.evaluate((name) => window.__game.scene.getScene('LastEnding').children.list.filter((o) => o.name === name).map((o) => Math.round(o.x)), won.name);
+          expect('who stands in the middle of the last picture', stands.length === 1 && stands[0] === 427, stands);
+        }
         const press = there && (await clickText([text]));
         if (!press?.clicked) return { pass: false, detail: [...problems, `the ending stops before "${text}"`].join(' | ') };
       }
@@ -7093,6 +7167,33 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await waitTurnFree(TURN_FREE_BUDGET_MS);
       const cloud = await page.evaluate(async () => ({ left: window.__game.scene.getScene('Battle')['opponentStatus']?.turnsLeft, whole: (await import('/src/data/balance.ts')).STATUS_DURATION }));
       expect('the cloud raised in the middle of a round', now && cloud.left === cloud.whole, cloud);
+      // It meets as many attacks of the player as it has rounds, whoever swings first.
+      for (const first of ['mirage', 'player']) {
+        await page.evaluate((first) => {
+          const s = window.__game.scene.getScene('Battle');
+          for (const [side, faster] of [['enemyStats', first === 'mirage'], ['playerStats', first === 'player']]) s[side] = { ...s[side], velocity: faster ? 60 : 50 };
+          s['enemyStats'].quantumness = 1;
+          s['attackMultiplier'] = 0;
+          s['uq'].foe.host.raiseCloud('spin', false);
+          window.__met = [];
+          const hit = Object.getPrototypeOf(s).resolveHit;
+          s['resolveHit'] = function (isPlayer, ...rest) {
+            window.__met.push([isPlayer, !!this['opponentStatus']]);
+            return hit.call(this, isPlayer, ...rest);
+          };
+        }, first);
+        for (let round = 0; round < 5; round++) {
+          await page.evaluate(() => {
+            const s = window.__game.scene.getScene('Battle');
+            s['playerHp'] = s['playerMaxHp'];
+            s['playerAttack']('higgsOscillation');
+          });
+          if (!(await waitTurnFree(TURN_FREE_BUDGET_MS))) break;
+        }
+        const met = await page.evaluate(() => (delete window.__game.scene.getScene('Battle')['resolveHit'], window.__met));
+        const mine = met.filter(([isPlayer]) => isPlayer).map(([, cloud]) => cloud);
+        expect(`the attacks that the cloud meets with the ${first} first`, met[0]?.[0] === (first === 'player') && mine.length === 5 && mine.filter(Boolean).length === cloud.whole && mine.lastIndexOf(true) === cloud.whole - 1, met);
+      }
 
       // What is mended is said in whole points, also after the state has left a fraction.
       const mended = await page.evaluate(() => {
@@ -7693,6 +7794,133 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // largest text: the camera comes close and goes far back without a look past
   // the painting, the bars and the plates stay on a camera at rest, and nothing
   // is left behind. The tweens run four times faster than for a player.
+  // What a golem throws is whole and ultraquantum on the ultraquantum road, and decohered on
+  // the original one.
+  async function testGolemThrows() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await page.evaluate(async () => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
+        const { registry } = window.__game;
+        for (const [key, value] of Object.entries(finishedOriginal())) registry.set(key, value);
+        registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        registry.set('ultraquantum', { ...registry.get('ultraquantum'), tips: ALL_TIPS, walking: true });
+      });
+      const problems = [];
+      for (const world of [3, 8, 9]) {
+        for (const quantum of [true, false]) {
+          await page.evaluate(async ({ world, quantum }) => {
+            const { getRival } = await import('/src/data/materials.ts');
+            const g = window.__game;
+            g.registry.set('ultraquantum', { ...g.registry.get('ultraquantum'), walking: quantum });
+            g.scene.getScenes(true).forEach((s) => g.scene.stop(s.scene.key));
+            g.scene.start('Battle', { wild: getRival(world, 'quantumSpinHall'), world, attackMultiplier: 1, isRival: true, ...(quantum && { ultraquantum: true, light: 'own' }) });
+          }, { world, quantum });
+          if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: `the golem of World ${world} never offered a turn` };
+          const thrown = await page.evaluate(async () => {
+            const { MOVES } = await import('/src/data/materials.ts');
+            const s = window.__game.scene.getScene('Battle');
+            return Array.from({ length: 40 }, () => s['opponentAction']()).map((a) => `${a.ultraquantum ? 'UQ ' : ''}${a.name ?? MOVES[a.moveId].name}`);
+          });
+          const broken = thrown.some((name) => /Decohered/.test(name));
+          if (broken === quantum || thrown.some((name) => name.startsWith('UQ ') !== quantum)) problems.push(`what the golem of World ${world} throws on the ${quantum ? 'ultraquantum' : 'original'} road: ${[...new Set(thrown)].join(', ')}`);
+        }
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'whole in the state and decohered without it, Worlds 3, 8 and 9' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The far camera of an ultraquantum attack sees the land itself to the right of the painted
+  // arena, and the mist over it. The land is painted while the player chooses, out of view.
+  async function testLandBeside() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await page.evaluate(async () => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
+        const { registry } = window.__game;
+        for (const [key, value] of Object.entries(finishedOriginal())) registry.set(key, value);
+        registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        registry.set('ultraquantum', { ...registry.get('ultraquantum'), tips: ALL_TIPS, walking: true });
+      });
+      const problems = [];
+      for (const [world, light] of [[6, 'own'], [10, 'own'], [2, undefined]]) {
+        await page.evaluate(async ({ world, light }) => {
+          const { getWildPool } = await import('/src/data/materials.ts');
+          const g = window.__game;
+          g.scene.getScenes(true).forEach((s) => g.scene.stop(s.scene.key));
+          g.scene.start('Battle', { wild: getWildPool(world)[0], world, attackMultiplier: 1, ultraquantum: true, light });
+          const s = g.scene.getScene('Battle');
+          const rec = (window.__beside = { seen: 0 });
+          rec.look = () => (rec.seen += s.children.list.some((o) => o.visible && (o.texture?.key === 'arena-sky-beside' || (o.texture?.key === 'battle-backdrop-beside' && !rec.attack))) ? 1 : 0);
+          s.events.on('postupdate', rec.look);
+        }, { world, light });
+        if (!(await until(() => window.__game.textures.exists('battle-backdrop-beside'), null, 60000))) return { pass: false, detail: `World ${world}: the land beside the arena never came` };
+        await waitTurnFree(TURN_FREE_BUDGET_MS);
+        const got = await page.evaluate(async () => {
+          const { frame } = await import('/src/scenes/overworld/projection.ts');
+          const s = window.__game.scene.getScene('Battle');
+          const rec = window.__beside;
+          const mist = () => s.children.list.find((o) => o.texture?.key === 'attack-mist');
+          const out = { early: mist().visible, frame: [frame.x0, frame.x1] };
+          rec.attack = true;
+          let far = 1;
+          await new Promise((done) => {
+            const look = () => {
+              const { zoom } = s.cameras.main;
+              if (zoom >= far) return;
+              far = zoom;
+              const land = s.children.list.filter((o) => o.visible && o.texture?.key.startsWith('battle-backdrop') && !o.flipY);
+              const right = land.filter((o) => o.getBounds().right > 1050);
+              out.right = right.map((o) => [o.texture.key, Math.round(o.getBounds().left), Math.round(o.getBounds().right)]);
+              const order = [land[0], mist(), s['opponentCrystal']].map((o) => s.children.getIndex(o));
+              Object.assign(out, { far, mist: mist().visible && mist().alpha, order: order[0] < order[1] && order[1] < order[2] });
+            };
+            s.events.on('postupdate', look);
+            s['uq'].level = s['uq'].size;
+            s['uq']['enter']();
+            s['uq'].level = s['uq'].size;
+            const { mergeCameras } = s;
+            s['mergeCameras'] = function () {
+              mergeCameras.call(s);
+              delete s['mergeCameras'];
+              s.events.off('postupdate', look);
+              done();
+            };
+            s['turnLock'] = false;
+            s['playerAttack'](s['currentMoveIds'][0], 1, true);
+          });
+          return out;
+        });
+        await until(() => !window.__game.scene.getScene('Battle').children.list.some((o) => o.visible && o.texture?.key === 'attack-mist'), null, 10000);
+        const after = await page.evaluate(() => ({ seen: window.__beside.seen, mist: window.__game.scene.getScene('Battle').children.list.some((o) => o.visible && o.texture?.key === 'attack-mist') }));
+        const at = `World ${world}${light ? '' : ' without its light'}`;
+        if (after.seen) problems.push(`${at}: the land is seen while it is painted (${after.seen} frames)`);
+        if (got.frame.join() !== '0,854') problems.push(`${at}: the edges of the painted land stay moved (${got.frame})`);
+        if (got.right?.length !== 1 || got.right[0][0] !== 'battle-backdrop-beside' || got.right[0][1] > 1044 || got.right[0][2] < 1330) problems.push(`${at}: right of the arena lies ${JSON.stringify(got.right)}`);
+        if (got.early || after.mist) problems.push(`${at}: the mist stays without an attack`);
+        if (!(got.mist > 0.4)) problems.push(`${at}: the mist is ${got.mist} at the far view (${got.far})`);
+        if (!got.order) problems.push(`${at}: the mist does not lie between the land and the crystals`);
+      }
+      return problems.length ? { pass: false, detail: problems.slice(0, 5).join(' | ') } : { pass: true, detail: 'the land and the mist in Worlds 6, 10 and 2' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   async function testAttackShow() {
     const desk = page;
     await wirePage();
@@ -7730,6 +7958,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
         for (let i = 0; i < 20 && !(await shown(name)); i++) await tap('More attacks');
         return (await shown(level)) && (await shown(name)) ? '' : `the list does not offer "${name}" at "${level}"`;
       };
+      // Its layers would be counted as something that an attack leaves behind.
+      if (!(await until(() => window.__game.textures.exists('battle-backdrop-beside'), null, 60000))) return { pass: false, detail: 'the land beside the arena never came' };
       const plays = [];
       for (const from of ['You attack', 'The enemy attacks']) {
         for (const [level, name] of [['Once', 'UQ Higgs'], ['Infinite', 'UQ Inf. Magnon Cataclysm']]) {
@@ -7750,7 +7980,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
               rec.near = Math.max(rec.near, zoom);
               rec.far = Math.min(rec.far, zoom);
               if (hud && (hud.zoom !== 1 || hud.scrollX || hud.scrollY)) rec.hud += 1;
-              const land = s.children.list.filter((o) => o.visible && o.texture?.key === 'battle-backdrop').map((o) => o.getBounds());
+              const land = s.children.list.filter((o) => o.visible && o.texture?.key.startsWith('battle-backdrop')).map((o) => o.getBounds());
               const edge = (side, best) => best(...land.map((b) => b[side]));
               const [w, h] = [width / 2 / zoom, height / 2 / zoom];
               const [x, y] = [scrollX + width / 2, scrollY + height / 2];
@@ -7825,6 +8055,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
       await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
       await settle(4);
+      // The land beside the arena is painted while no attack plays, and its layers would count
+      // as left behind.
+      if (!(await until(() => window.__game.textures.exists('battle-backdrop-beside'), null, 60000))) return { pass: false, detail: 'the land beside the arena never came' };
       const problems = [];
       const listed = new Set();
       let first = null;
@@ -8441,6 +8674,21 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const back = await look();
         expect(`the ordinary page of ${id}`, !back.playing && back.left === 0 && (await page.evaluate((f) => window.__game.scene.getScene('Hub')[f], field)) === move, back);
       }
+      // Feynman says what a level gives, with the factor of the quantum epoch in it.
+      const whole = await page.evaluate(() => window.__game.registry.get('ultraquantum'));
+      for (const [epoch, says] of [[1, 'Power 21 now, 32 at "Double"'], [3, 'Power 63 now, 95 at "Double"']]) {
+        await page.evaluate((epoch) => {
+          const r = window.__game.registry;
+          r.set('ultraquantum', { ...r.get('ultraquantum'), epoch, levels: {}, carried: {} });
+        }, epoch);
+        await open('feynman', { feynmanPreview: 'tunnelStrike' });
+        await settle(2);
+        await clickText(['Ultraquantum']);
+        await settle(2);
+        const { text } = await look();
+        expect(`what a level gives in quantum epoch ${epoch}`, text.includes(says), text);
+      }
+      await page.evaluate((whole) => window.__game.registry.set('ultraquantum', whole), whole);
       // Three attacks under three headings fit at the largest text, on the page that
       // holds the quasiparticle that is carried.
       await page.evaluate(() => window.__game.registry.set('fontScale', 2));
@@ -10081,6 +10329,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the trial fight', testTrialFight);
   add('edition: the ultraquantum road', testQuantumRoad);
   add('edition: the mirages and the golems', testRoadFights);
+  add('edition: what a golem throws', testGolemThrows);
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);
   add('edition: the talk before the last fight', testLastTalk);
@@ -10091,6 +10340,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the aura that stays', testAura);
   add('edition: an attack has the whole screen', testClearView);
   add('edition: the new attacks and their camera', testAttackShow);
+  add('edition: the land beside the arena', testLandBeside);
   add('edition: every attack has its animation', testEveryAnimation);
   add('edition: the light of the worlds', testWorldLook);
   add('edition: the notebook, the portals and Ultraposition Mode', testNotebookAndPortals);
@@ -10146,6 +10396,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('music: every Modern score', testModernScores);
   add('sound: the interface and its volumes', testSounds);
   add('screen: names in a world can be read', testNamesCanBeRead);
+  add('overworld: enough wild crystals on every map', testEnoughWilds);
   add('screen: abilities show in a world', testHalosInAWorld);
   add('screen: turning a phone', testScreenTurns);
   if (!LANG) add('language: asked on the first visit, kept, and given back', testLanguage);

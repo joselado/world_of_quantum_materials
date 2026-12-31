@@ -125,13 +125,13 @@
 //   from the game's own map generation rather than a bare guess:
 //   OverworldScene.generateMap rolls one wild encounter per corridor row
 //   at the Settings station's default density, so a fresh corridor holds
-//   ~(GRID_H - 1) * DEFAULT_ENCOUNTER_DENSITY ~= 6 wild fights (both
+//   ~(GRID_H - 1) * DEFAULT_ENCOUNTER_DENSITY ~= 8 wild fights (both
 //   values read live from the game source -- see the grind-patience
 //   section below), and grinding N wins means re-walking the whole
-//   ~50-row corridor about N/6 times. B.Sc. tolerates ~2 extra re-walks
+//   ~50-row corridor about N/8 times. B.Sc. tolerates ~2 extra re-walks
 //   per world (a real low-effort player pushes on or stalls rather than
 //   lapping a corridor all evening), M.Sc. ~4, Ph.D. GRIND_CAP (50 wins,
-//   ~8.5 re-walks -- grinding is exactly what a high-optimization player
+//   ~6 re-walks -- grinding is exactly what a high-optimization player
 //   does happily, so its patience is bounded by the model's own hard
 //   anti-runaway ceiling rather than by temperament). A world whose rival
 //   isn't beatable within the budget is reported grind-capped, a direct
@@ -1478,7 +1478,7 @@ const GRIND_CAP = 50;
 // OverworldScene.generateMap rolls one wild encounter per corridor row
 // (never the player's own start row) at the Settings station's default
 // density, so one full walk of a freshly generated corridor meets about
-// this many wild fights -- ~6 at current values (the grid's own height and the
+// this many wild fights -- ~8 at current values (the grid's own height and the
 // encounter density both read live off data/settings.ts, which is where both
 // now live: the overworld's grid dimensions became a property of the map
 // currently standing rather than a constant in the scene, once the Settings
@@ -1541,7 +1541,7 @@ const BUILDS = [
     tier: 'bsc', // data/settings.ts's DifficultyTier -- this archetype's own real in-game difficulty pick, DIFFICULTY_MULTIPLIERS applied via activeDifficultyMultiplier
     accuracy: 0.5, // exactly chance: every quiz is one correct answer shuffled against one authored-to-be-plausible distractor (OverworldScene.showEncounter), so a skim-and-click player lands at the coin flip -- and can't do worse than it. See header comment on why accuracy stays flat per build.
     transmutes: false, // low effort: never visits Dresselhaus at all, let alone the "last 3 defeated" grinding this model's own transmutation search assumes -- see header comment
-    grindCap: grindWinsForWalks(2), // ~2 extra whole-corridor re-walks per world (~12 wild wins) before giving up -- a low-effort player retries a bit, but doesn't lap a 50-row corridor all evening; see the grind-patience section above
+    grindCap: grindWinsForWalks(2), // ~2 extra whole-corridor re-walks per world (~17 wild wins) before giving up -- a low-effort player retries a bit, but doesn't lap a 50-row corridor all evening; see the grind-patience section above
     // Reactive only: never spends while winning, and when losing patches the
     // matchup with whatever's cheapest among the zero-ongoing-engagement
     // options -- Tunnel Strike (one-time), the cheapest of the three stat
@@ -1613,7 +1613,7 @@ const BUILDS = [
     tier: 'msc', // this archetype's own real in-game difficulty pick -- DIFFICULTY_MULTIPLIERS.msc is 1, so this reproduces the raw curve
     accuracy: 0.75, // midway between the coin-flip floor (0.5, two-option quizzes) and mastery: engaged with the course material but imperfect on it, which is exactly the "intended default" player
     transmutes: true, // transmuting into a mismatch-hosting form (and buying whatever it newly unlocks from Noether) is treated as ordinary, expected-tier play, not Ph.D.-only optimization -- see maybeTransmuteAndShop
-    grindCap: grindWinsForWalks(4), // ~4 extra whole-corridor re-walks per world (~24 wild wins): a typical player grinds when visibly stuck, but not indefinitely -- see the grind-patience section above
+    grindCap: grindWinsForWalks(4), // ~4 extra whole-corridor re-walks per world (~33 wild wins): a typical player grinds when visibly stuck, but not indefinitely -- see the grind-patience section above
     postGameFeynman: true,
     finalePairing: true,
     spend(state, world, hitFn) {
@@ -1687,7 +1687,7 @@ const BUILDS = [
     tier: 'phd', // this archetype's own real in-game difficulty pick
     accuracy: 0.95, // near-mastery, not literal infallibility: the quiz pool spans all ten worlds' course content with authored-to-be-plausible distractors, and even a player who knows the material misreads occasionally -- which matters most exactly where a flat 1.0 would erase real risk, the Ultimate's all-3-or-nothing gate (0.95^3 ~= 0.86, not 1) and Feynman's tier-3 8-streak (expected cost x1.5, not x1). See header comment.
     transmutes: true, // near-optimal, aggressive: chases the same transmute-and-shop play as M.Sc. -- see maybeTransmuteAndShop -- plus everything else this build's own priority list below adds on top
-    grindCap: GRIND_CAP, // grinding is what a high-optimization player does happily -- patience bounded only by the model's own hard anti-runaway ceiling (50 wins, ~8.5 corridor re-walks per world), not by temperament
+    grindCap: GRIND_CAP, // grinding is what a high-optimization player does happily -- patience bounded only by the model's own hard anti-runaway ceiling (50 wins, ~6 corridor re-walks per world), not by temperament
     postGameFeynman: true,
     finalePairing: true,
     spend(state, world, hitFn) {

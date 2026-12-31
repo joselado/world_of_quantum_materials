@@ -52,7 +52,7 @@ function rayOf(color: number): HTMLCanvasElement {
 // The veils of an aurora over a sky of height `h`: curtains of rays, hanging one before
 // the other. Each is one long band laid in folds, so it is brighter where it turns back
 // and is seen through twice. Light that is added on a dark sky, and colour on a bright one.
-export function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing }: { x0: number; x1: number; h: number; glowing: boolean }) {
+export function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing, beside }: { x0: number; x1: number; h: number; glowing: boolean; beside?: SkyPaint['beside'] }) {
   const w = x1 - x0;
   ctx.save();
   if (glowing) ctx.globalCompositeOperation = 'lighter';
@@ -61,15 +61,16 @@ export function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing }: { x
     const rand = seededRandom(hashSeed(`veil-${v.seed}`));
     // How long the rays are and how bright, wandering from one to the next.
     let [long, bright] = [0.5, 0.5];
-    for (let s = x0 - 80; s < x1 + 80; s += 1) {
+    for (let s = x0 - 80; s < (beside?.to ?? x1) + 80; s += 1) {
       long += 0.22 * (rand() - long) + 0.1 * (rand() - 0.5);
       bright += 0.16 * (rand() - bright);
+      if (beside && s < beside.from - 80) continue;
       const u = s / FRAME_W;
       const x = s + 34 * Math.sin(13 * u + v.seed) + 13 * Math.sin(37 * u + 2.1 * v.seed);
       const foot = h * (v.foot + 0.08 * Math.sin(5.1 * u + v.seed) + 0.035 * Math.sin(13 * u + v.seed + 1.4) + 0.012 * Math.sin(37 * u + 2.1 * v.seed + 1.4));
       const up = h * v.tall * (0.62 + 0.2 * Math.sin(9 * u + 1.7 * v.seed) + 0.62 * (long - 0.25));
       const fold = 0.6 + 0.4 * Math.sin(7 * u + 3 * Math.sin(4 * u + v.seed) + v.seed);
-      const edge = Math.min(1, Math.max(0, (6 * (x - x0)) / w + 0.3), Math.max(0, (6 * (x1 - x)) / w + 0.3));
+      const edge = Math.min(1, Math.max(0, (6 * (x - x0)) / w + 0.3), Math.max(beside ? 0.3 : 0, (6 * (x1 - x)) / w + 0.3));
       // How far the band runs on over the sky for a step along it: where it turns back many
       // rays fall on one place, and each is weaker there.
       const run = Math.abs(1 + ((34 * 13) / FRAME_W) * Math.cos(13 * u + v.seed) + ((13 * 37) / FRAME_W) * Math.cos(37 * u + 2.1 * v.seed));
@@ -83,12 +84,12 @@ export function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing }: { x
 // The colour in which the painting ends far above the frame.
 export const quantumSkyEnd = (tones: SkyTones) => shade(tones.ramp[0][1], -10);
 
-export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizonY, sunX, sunless }: Omit<SkyPaint, 'world' | 'biome'>) {
+export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizonY, sunX, sunless, beside }: Omit<SkyPaint, 'world' | 'biome'>) {
   const h = horizonY;
   const w = x1 - x0;
   const fill = (paint: CanvasGradient) => {
     ctx.fillStyle = paint;
-    ctx.fillRect(x0, top, w, h + 14 - top);
+    ctx.fillRect(beside?.from ?? x0, top, beside ? beside.to - beside.from : w, h + 14 - top);
   };
   const sky = ctx.createLinearGradient(0, top, 0, h);
   const at = (t: number) => Math.max(0, (t * h - top) / (h - top));
@@ -96,16 +97,17 @@ export function paintQuantumSky(ctx: Ctx, tones: SkyTones, { x0, x1, top, horizo
   for (const [t, c] of tones.ramp) sky.addColorStop(at(t), css(c, 1));
   fill(sky);
 
-  const rand = seededRandom(hashSeed('quantum-sky'));
-  for (let i = 0; i < (sunless ? 0 : tones.stars * (w / FRAME_W)); i++) {
+  const rand = seededRandom(hashSeed(beside ? 'quantum-sky-beside' : 'quantum-sky'));
+  const [left, wide] = beside ? [x1, beside.to - x1] : [x0, w];
+  for (let i = 0; i < (sunless ? 0 : tones.stars * (wide / FRAME_W)); i++) {
     const y = top + Math.pow(rand(), 1.5) * (h * 0.8 - top);
     ctx.fillStyle = css(0xffffff, (0.25 + 0.65 * rand()) * Math.min(1, 1 - y / h));
     ctx.beginPath();
-    ctx.arc(x0 + rand() * w, y, 0.35 + 1.1 * rand() * rand(), 0, 2 * Math.PI);
+    ctx.arc(left + rand() * wide, y, 0.35 + 1.1 * rand() * rand(), 0, 2 * Math.PI);
     ctx.fill();
   }
 
-  paintAurora(ctx, tones.veils, { x0, x1, h, glowing: tones.glowing });
+  paintAurora(ctx, tones.veils, { x0, x1, h, glowing: tones.glowing, beside });
   ctx.save();
   if (tones.glowing) ctx.globalCompositeOperation = 'lighter';
   if (!sunless) {
