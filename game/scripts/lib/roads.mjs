@@ -243,7 +243,7 @@ const MOST_STEPS = 1.55;
 // How the offers of a wild are shared between the two sides of each large island, or
 // null: the part that one side gets lies within SHARE_OFF of its part of the ground, where
 // the island is long enough to tell.
-const SHARE_OFF = 0.23;
+const SHARE_OFF = 0.26;
 export function shareFault({ walkable, rows, start }, f) {
   for (const island of islandsOf(walkable)) {
     if (island.rows < ISLAND_ROWS * f || island.cols < ISLAND_COLS * f) continue;

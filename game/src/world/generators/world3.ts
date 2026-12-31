@@ -43,11 +43,11 @@ import { layRoads, partsWell } from './roads';
 // one. The edge state is the only place you can stand, and widening the seam into a field
 // would say the bulk is walkable, which is the opposite of what bulk-boundary
 // correspondence means. So what opens this world up is the *number* of seams.
-const SEAM_JOINED = 8.5;
+const SEAM_JOINED = 8;
 // The islands of another phase between them, for two roads and for three.
 const PARTINGS = {
-  2: { roads: 2, bights: 0.6, width: 4.5, island: 7.5, swing: 3 },
-  3: { roads: 3, bights: 0.4, width: 4.1, island: 5.4, swing: 0.5, weave: 3.6 },
+  2: { roads: 2, bights: 0.6, width: 4.3, island: 7.5, swing: 3 },
+  3: { roads: 3, bights: 0.4, width: 3.9, island: 5.4, swing: 0.5, weave: 3.6 },
   small: { roads: 2, bights: 0.6, width: 7.8, joined: 10, island: 6.2, swing: 2.5 },
 } as const;
 // How far off the middle of the grid the guardian and the goal may stand, at Meso.
