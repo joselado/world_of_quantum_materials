@@ -8675,7 +8675,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
         expect(`the ordinary page of ${id}`, !back.playing && back.left === 0 && (await page.evaluate((f) => window.__game.scene.getScene('Hub')[f], field)) === move, back);
       }
       // Feynman says what a level gives, with the factor of the quantum epoch in it.
-      const whole = await page.evaluate(() => window.__game.registry.get('ultraquantum'));
+      // The run begins with a crystal at random, so this one is given a metal, which carries it.
+      const whole = await page.evaluate(async () => {
+        const { findMaterialByName } = await import('/src/data/materials.ts');
+        const r = window.__game.registry;
+        const [ultraquantum, playerForm] = [r.get('ultraquantum'), r.get('playerForm')];
+        r.set('playerForm', findMaterialByName('Niobium'));
+        return { ultraquantum, playerForm };
+      });
       for (const [epoch, says] of [[1, 'Power 21 now, 32 at "Double"'], [3, 'Power 63 now, 95 at "Double"']]) {
         await page.evaluate((epoch) => {
           const r = window.__game.registry;
@@ -8688,7 +8695,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const { text } = await look();
         expect(`what a level gives in quantum epoch ${epoch}`, text.includes(says), text);
       }
-      await page.evaluate((whole) => window.__game.registry.set('ultraquantum', whole), whole);
+      await page.evaluate((whole) => Object.entries(whole).forEach(([key, value]) => window.__game.registry.set(key, value)), whole);
       // Three attacks under three headings fit at the largest text, on the page that
       // holds the quasiparticle that is carried.
       await page.evaluate(() => window.__game.registry.set('fontScale', 2));
