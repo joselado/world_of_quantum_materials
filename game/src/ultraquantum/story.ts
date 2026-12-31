@@ -118,7 +118,7 @@ export const FIRST_FIELD: Chapter = {
   id: 'field',
   plate: 'uq-field',
   title: 'The first field again',
-  paragraphs: ['You wake up in the fields, one bright morning, and you remember everything. Everybody is here. The golems have no pass to hold today, and the materials stand before them, each one whole. Over all of them are the wings, as wide as the morning. You look for the place where they end and the field begins, and there is none. Their light comes from a small crystal like you. It is the surveyor. Hers was the voice in the dark, and every note on the road was for you. Her notebook has one empty page.', 'You write, "It began with small and cold things."', 'The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.'],
+  paragraphs: ['You wake up in the fields, one bright morning, and you remember everything. Everybody is here. The golems have no pass to hold today, and the materials stand before them, each one whole. Over all of them are the wings, as wide as the morning. You look for the place where they end and the field begins, and there is none. Their light is hers, and you know it. Hers was the voice in the dark, and hers was every note of the surveyor, left on the road for you. The notebook has one empty page.', 'You write, "It began with small and cold things."', 'The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.'],
 };
 
 // What the real guardian says when its mirage falls for the first time, by world.

@@ -139,6 +139,8 @@ export interface UltraquantumProgress {
   fallen: number[];
   met: boolean;
   finished: boolean;
+  // The crystal that won the last fight, and what was doped into it. The ending shows it.
+  winner: { crystal: string; dopant: string | null } | null;
   // The tile of the land of the last Lab the player was on last, and whether the door of
   // the player's own Lab leads back to it. Null before the first visit.
   land: { x: number; y: number; inside: boolean } | null;
@@ -173,7 +175,7 @@ export const nameOnRoad = (world: number, quantum: boolean): string => (quantum 
 
 export function newProgress(): UltraquantumProgress {
   return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], normal: [], levels: {}, carried: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
-    walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], tips: [], fallen: [], met: false, finished: false, land: null, permanent: false, portals: 'unpaid', recipes: [] };
+    walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], tips: [], fallen: [], met: false, finished: false, winner: null, land: null, permanent: false, portals: 'unpaid', recipes: [] };
 }
 
 // What a save holds of it, each damaged field at its default. Null for a save
@@ -218,6 +220,7 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
     fallen: worlds(p.fallen),
     met: p.met === true,
     finished: p.finished === true,
+    winner: typeof p.winner?.crystal === 'string' ? { crystal: p.winner.crystal, dopant: oneOf(p.winner.dopant) } : null,
     land: Number.isInteger(p.land?.x) && Number.isInteger(p.land?.y) ? { x: p.land!.x, y: p.land!.y, inside: p.land!.inside === true } : null,
     permanent: p.permanent === true,
     portals: p.portals === 'on' || p.portals === 'off' ? p.portals : 'unpaid',

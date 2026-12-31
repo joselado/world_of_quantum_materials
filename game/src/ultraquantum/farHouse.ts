@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
 import { farAirPipeline, mixFarAir } from '../art/airPipeline';
 import { keepPicture } from '../art/keptPictures';
-import { CANVAS_W } from '../config/screen';
 import { LANE_PX } from '../art/perspective';
 import { addPaintedTexture } from '../art/paintedTexture';
-import { DRAW_DISTANCE_TILES, FARTHEST_TILES, TILE_SCALE, projectTile } from '../scenes/overworld/projection';
+import { DRAW_DISTANCE_TILES, FARTHEST_TILES, TILE_SCALE, frame, projectTile } from '../scenes/overworld/projection';
 import { eyeInView, heightInView } from '../scenes/overworld/terrain/relief';
 import { DOOR, HOUSE, WHOLE_HALF, paintWholeHouse } from './labHouse';
 import type { QuantumEpoch } from './rules';
@@ -71,7 +70,7 @@ export class FarHouse {
     const { x, y, scale } = projectTile(lane, ahead);
     const tile = TILE_PX * scale;
     const come = Math.min(1, (FARTHEST_TILES - ahead) / COMES_OVER);
-    const seen = ahead > DRAW_DISTANCE_TILES && come > 0 && Math.abs(x - CANVAS_W / 2) < CANVAS_W / 2 + WHOLE_HALF * tile;
+    const seen = ahead > DRAW_DISTANCE_TILES && come > 0 && x + WHOLE_HALF * tile > frame.x0 && x - WHOLE_HALF * tile < frame.x1;
     image.setVisible(seen);
     if (!seen) return;
     // The ground keeps its height, so it is asked for once.

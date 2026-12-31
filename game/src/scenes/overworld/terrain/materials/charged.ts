@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
-import { CANVAS_W } from '../../../../art/perspective';
 import { fillOval } from '../../../../art/shapes';
-import { DRAW_DISTANCE_TILES, gridW, projectTile } from '../../projection';
+import { DRAW_DISTANCE_TILES, frame, gridW, projectTile } from '../../projection';
 import type { TerrainPlan, TerrainView } from '../types';
 
 // 'charged' (the Storm Flats, world 4): the flooded plain the storm strikes.
@@ -89,7 +88,7 @@ export function drawStormStrikes(g: Phaser.GameObjects.Graphics, view: TerrainVi
     // Dropped once neither its light on the ground nor its bolt can show, so a
     // strike the player walks past leaves by the frame's side.
     const reach = Math.max(BOLT_WANDER_PX, (LIGHT_PX * LIGHT_WIDTH * p.scale) / 2);
-    if (p.x < -reach || p.x > CANVAS_W + reach) continue;
+    if (p.x < frame.x0 - reach || p.x > frame.x1 + reach) continue;
     // A discharge is self-luminous, so it takes only a light touch of the air
     // it crosses -- hazed at the rate the ground is, it would arrive at the
     // fog colour and stop being the brightest thing in the frame, which is the

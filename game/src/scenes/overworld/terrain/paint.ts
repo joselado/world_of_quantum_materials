@@ -4,9 +4,9 @@ import { BIOMES } from '../../../art/biomes';
 import type { Biome } from '../../../art/biomes';
 import { MAX_OFFSET } from '../../../art/contours';
 import type { ContourPoint, TileContour } from '../../../art/contours';
-import { CANVAS_H, CANVAS_W, FOCAL, LANE_PX } from '../../../art/perspective';
+import { CANVAS_H, FOCAL, LANE_PX } from '../../../art/perspective';
 import type { ProjectedPoint } from '../../../art/perspective';
-import { DRAW_DISTANCE_TILES, KEPT_TILES, SKYLINE_Y, TILE_SCALE, gridW, laneClipAt, projectInto, projectStanding } from '../projection';
+import { DRAW_DISTANCE_TILES, KEPT_TILES, SKYLINE_Y, TILE_SCALE, frame, gridW, laneClipAt, projectInto, projectStanding } from '../projection';
 import { APERTURE_DEPTH, MIST_UNDER_LINE, drawPassAperture, drawSkylineMist, skylineAir } from '../sky';
 import type { Steps } from '../../../art/steps';
 import { drawPhaseBorders } from './borders';
@@ -23,7 +23,7 @@ import { floorColor, forgetRowColors, groundColors, offPathColor, rowGround } fr
 import { eyeInView, onDryLand, reliefInView } from './relief';
 import { setStandingFront, setStandingOnLand, windPhase } from './standing';
 import { drawStormStrikes } from './materials/charged';
-import { drawEventHorizon, drawGroundNetwork, networkInView } from './materials/consuming';
+import { drawEventHorizon, drawGroundNetwork, networkInView, networkSteps } from './materials/consuming';
 import { drawCanyonFloor, drawCanyonRock } from './materials/canyon';
 import { drawBank } from './bank';
 import { drawVortices } from './materials/ice';
@@ -105,6 +105,7 @@ const lastRow = (view: TerrainView) => Math.min(view.plan.tiles.length - 1, Math
 export function* landAhead(view: TerrainView): Steps<void> {
   yield* rowsAhead(view, firstRow(view, MIN_ROW_PX), lastRow(view));
   if (!view.overlook) yield* farGroundAhead(view);
+  if (networkInView(view)) yield* networkSteps(view);
 }
 
 // The row before which the canyon's rock is drawn: the next world's land begins
@@ -135,13 +136,13 @@ export function drawBackdrop(g: Phaser.GameObjects.Graphics, view: TerrainView) 
   if (openRows(view)) drawCanyonFloor(g, view, SKYLINE_Y, to);
   else if (reliefInView()) {
     const [air, ground] = [skylineAir(view), farColor(view)];
-    g.fillGradientStyle(air, air, ground, ground, 1).fillRect(0, SKYLINE_Y + MIST_UNDER_LINE, CANVAS_W, to - SKYLINE_Y - MIST_UNDER_LINE);
+    g.fillGradientStyle(air, air, ground, ground, 1).fillRect(frame.x0, SKYLINE_Y + MIST_UNDER_LINE, frame.x1 - frame.x0, to - SKYLINE_Y - MIST_UNDER_LINE);
   } else {
     beginGround(view, 0);
     layOnLand(g, 'ground');
     // In strips, since the drawing gives the air to its corners.
     g.fillStyle(view.biome.ground, 1);
-    for (let y = SKYLINE_Y; y < to; y += 6) g.fillRect(0, y, CANVAS_W, 6);
+    for (let y = SKYLINE_Y; y < to; y += 6) g.fillRect(frame.x0, y, frame.x1 - frame.x0, 6);
     layOnLand(g, 'off');
   }
 }
@@ -168,8 +169,8 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
   else if (wallTheme === 'canyon') drawCanyonFloor(g, view, to, CANVAS_H);
   else {
     const [far, { ground }] = [farColor(view), view.biome];
-    g.fillGradientStyle(far, far, ground, ground, 1).fillRect(0, to, CANVAS_W, CLEARS);
-    g.fillStyle(ground, 1).fillRect(0, to + CLEARS, CANVAS_W, CANVAS_H - to - CLEARS);
+    g.fillGradientStyle(far, far, ground, ground, 1).fillRect(frame.x0, to, frame.x1 - frame.x0, CLEARS);
+    g.fillStyle(ground, 1).fillRect(frame.x0, to + CLEARS, frame.x1 - frame.x0, CANVAS_H - to - CLEARS);
   }
   const lightRow = Math.min(last, Math.max(first, Math.round(camY - APERTURE_DEPTH)));
   // The Devouring Mirror's surround is one connected network and not a tile

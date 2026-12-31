@@ -12,7 +12,9 @@ import { makeQuantumReach } from '../art/quantumReach';
 import { addAnswerAura } from '../art/answerAuras';
 import { addScreeningAura, removeScreeningAura } from '../art/screeningAuras';
 import { getBiome } from '../art/biomes';
-import { ARENA_HORIZON_Y, addArenaLand, somePlace } from './battle/arenaLand';
+import type { Steps } from '../art/steps';
+import { ARENA_HORIZON_Y, addArenaLand, aside, goesOn, landBeside, outOfView, somePlace } from './battle/arenaLand';
+import type { ArenaGround } from './battle/arenaLand';
 import type { ArenaPlace } from './battle/arenaLand';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../art/stars';
 import { effectStyle, playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
@@ -57,6 +59,7 @@ import {
   compatibleMoves,
   ORDINARY_MOVE_IDS,
   GOLEM_MOVE_IDS,
+  withWholeMoves,
   quasiparticleLabel,
   moveShapeName,
 } from '../data/materials';
@@ -244,6 +247,9 @@ type StatusKind = KondoCloud;
 interface ActiveStatus {
   kind: StatusKind;
   turnsLeft: number;
+  // A cloud that came between the swings (Kondo's mirage) is spent as each
+  // round ends, so it meets the same number of rounds whoever is faster.
+  byRound?: boolean;
   // Raised in its ultraquantum form, so it holds against ultraquantum hits too.
   ultraquantum?: boolean;
 }
@@ -690,6 +696,7 @@ export class BattleScene extends Phaser.Scene {
         ? new extended.UltraquantumBattle(this.game.registry, this.world, data.guardian, !!data.ultraquantum, data.portal, data.epoch)
         : null;
     if (this.uq?.foe) this.wild = this.uq.foe.crystal;
+    else if (this.uq?.quantumEnemy) this.wild = withWholeMoves(this.wild);
     this.look = (data.light && extended?.lookOf(this, this.world, data.light)) || null;
   }
 
@@ -959,6 +966,8 @@ export class BattleScene extends Phaser.Scene {
       liftField: (ms, color, strength) => this.liftField(ms, color, strength),
       backdrop: this.backdropImage!,
       skyTop: this.skyTop,
+      air: this.airTones,
+      paintBeside: (to) => this.paintBeside(to),
       hudApart: (on) => (on ? this.splitHud() : this.arenaZoom === 1 && this.mergeCameras()),
       setFoeLife: (life) => {
         this.opponentHp = life;
@@ -973,7 +982,7 @@ export class BattleScene extends Phaser.Scene {
         this.drawTurnPreview();
       },
       raiseCloud: (kind, ultraquantum) => {
-        this.setStatus(false, { kind, turnsLeft: STATUS_DURATION, ultraquantum });
+        this.setStatus(false, { kind, turnsLeft: STATUS_DURATION, ultraquantum, byRound: true });
         this.buffCastThisRound.enemy = true;
         return raiseClause(false, this.opponentView().name, kind);
       },
@@ -1716,6 +1725,7 @@ export class BattleScene extends Phaser.Scene {
   // (art/bake.ts), so a frame pays for one image. The haze and the
   // shade at the frame's corners stay live above it.
   private skyTop = 0;
+  private airTones = { sky: 0, shade: 0 };
   private drawBackground() {
     const biome = this.place?.source.biome ?? getBiome(this.world);
     const lastArena = this.uq?.last?.arena(this);
@@ -1725,21 +1735,56 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     const paintedFrom = this.children.length;
-    const frame = { world: this.world, biome, x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, horizonY: ARENA_HORIZON_Y, sunX: ARENA_SUN_X };
-    this.arenaPainting('arena-sky', -OVERSCAN_Y, OVERSCAN_Y + ARENA_HORIZON_Y + 14, (ctx) => (this.look?.paintSky ?? paintSky)(ctx, { ...frame, top: -OVERSCAN_Y }));
+    this.paintArenaSky('arena-sky', ARENA_X0, ARENA_W);
     const stars = this.arena(this.look?.layer(this) ?? this.add.graphics());
-    const { layers, air, horizonY } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, FROZEN_NOW, this.look);
-    for (const layer of layers) this.arena(layer);
-    // The star network that the last four worlds carry (art/stars.ts), out to the
-    // edge of what a pulled-back camera sees.
-    if (!this.place.country) drawStarNetwork({ g: stars, world: this.world, horizonY, now: FROZEN_NOW, ...ARENA_SKY, target: this.look?.held ?? air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
-    this.backdropImage = this.arena(
-      bakeLayers(this, BACKDROP_TEXTURE, this.children.list.slice(paintedFrom), { x: ARENA_X0, y: -OVERSCAN_Y, w: ARENA_W, h: FIELD_H + OVERSCAN_Y * 2 }, ARENA_ZOOM_OUT)
-    );
+    const { ground, ...land } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, FROZEN_NOW, this.look);
+    const { air, horizonY } = land;
+    this.arenaGround = ground;
+    this.drawArenaStars(stars, land, ARENA_X0, ARENA_W);
+    this.backdropImage = this.bakeArena(BACKDROP_TEXTURE, this.children.list.slice(paintedFrom), ARENA_X0, ARENA_W);
     this.drawArenaHaze(air, horizonY);
     this.skyTop = (this.look?.skyEnd ?? skyEnd)(this.world);
-    addFrameShade(this, this.look?.shade.color ?? biome.skyTop, this.look?.shade.strength).setDepth(0);
+    this.airTones = { sky: air, shade: this.look?.shade.color ?? biome.skyTop };
+    addFrameShade(this, this.airTones.shade, this.look?.shade.strength).setDepth(0);
     this.drawArenaShadows();
+  }
+
+  private arenaGround?: ArenaGround;
+  private paintArenaSky(key: string, x: number, w: number) {
+    const biome = this.place?.source.biome ?? getBiome(this.world);
+    const beside = x === ARENA_X0 ? undefined : { from: x, to: x + w };
+    const sky = { world: this.world, biome, x0: ARENA_X0, x1: ARENA_X0 + ARENA_W, top: -OVERSCAN_Y, horizonY: ARENA_HORIZON_Y, sunX: ARENA_SUN_X, beside };
+    return this.arenaPainting(key, x, -OVERSCAN_Y, w, OVERSCAN_Y + ARENA_HORIZON_Y + 14, (ctx) => (this.look?.paintSky ?? paintSky)(ctx, sky));
+  }
+
+  // The star network that the last four worlds carry (art/stars.ts).
+  private drawArenaStars(stars: Phaser.GameObjects.Graphics, { air, horizonY }: { air: number; horizonY: number }, x: number, w: number) {
+    if (!this.place?.country) drawStarNetwork({ g: stars, world: this.world, horizonY, now: FROZEN_NOW, x0: x, x1: x + w, top: ARENA_SKY.top, target: this.look?.held ?? air, out: this.world === STARS_FROM_WORLD ? 0 : 1 });
+  }
+
+  private bakeArena(key: string, layers: Phaser.GameObjects.GameObject[], x: number, w: number) {
+    for (const layer of layers) this.arena(layer);
+    return this.arena(bakeLayers(this, key, layers, { x, y: -OVERSCAN_Y, w, h: FIELD_H + OVERSCAN_Y * 2 }, ARENA_ZOOM_OUT));
+  }
+
+  // The arena past the right edge of its painting, as far as `to`, for the camera of an
+  // ultraquantum attack (ultraquantum/wideArena.ts). It is made in steps, and lies under the
+  // painting by a little, so that no line shows between them.
+  private *paintBeside(to: number): Steps<Phaser.GameObjects.Image | null> {
+    const ground = this.arenaGround;
+    if (!ground || !goesOn(ground)) return null;
+    const x = ARENA_X0 + ARENA_W - 2;
+    const w = to - x;
+    const sky = this.paintArenaSky('arena-sky-beside', x, w);
+    const stars = this.arena(this.look?.layer(this) ?? this.add.graphics());
+    for (const layer of [sky, stars]) layer.setVisible(false);
+    yield;
+    const land = yield* aside(landBeside(this, ground, this.playerMaterial.color, FROZEN_NOW, this.look, x, to));
+    this.drawArenaStars(stars, land, x, w);
+    yield* outOfView(land.layers);
+    const layers = [sky, stars, ...land.layers];
+    for (const layer of [sky, stars]) layer.setVisible(true);
+    return this.bakeArena(`${BACKDROP_TEXTURE}-beside`, layers, x, w);
   }
 
   private opponentShadow: Phaser.GameObjects.Image | null = null;
@@ -1767,20 +1812,20 @@ export class BattleScene extends Phaser.Scene {
     return this.arena(this.add.image(x, y, 'soft-shadow').setDisplaySize(w, h));
   }
 
-  // A painting laid across the whole arena, from `y` down.
-  private arenaPainting(key: string, y: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+  // A painting laid on the arena, from (x, y) down.
+  private arenaPainting(key: string, x: number, y: number, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
     const image = addPainting(
       this,
       key,
-      ARENA_W,
+      w,
       h,
       (ctx) => {
-        ctx.translate(-ARENA_X0, -y);
+        ctx.translate(-x, -y);
         paint(ctx);
       },
       { onGpu: true }
     );
-    return this.arena(image.setPosition(ARENA_X0, y));
+    return this.arena(image.setPosition(x, y));
   }
 
   // Two slow banks of air drifting along the horizon, since still air over a still
@@ -2515,7 +2560,7 @@ export class BattleScene extends Phaser.Scene {
     if (pool.length === 0) pool = moves;
 
     // A quiz-gated move tuned to the quasiparticle of one of the pool's own
-    // moves, and named for it: decohered when that move is a golem's.
+    // moves, and named for it: decohered when that move is one of GOLEM_MOVE_IDS.
     const tuned = (moveId: string, bonusMultiplier: number): OpponentAction => {
       const source = Phaser.Utils.Array.GetRandom(pool);
       const carrying = MOVES[source].class;
@@ -2599,6 +2644,8 @@ export class BattleScene extends Phaser.Scene {
   private runNextSlot() {
     const roundOver = this.roundSlot >= this.roundSlots.length;
     this.uq?.betweenSlots(roundOver);
+    const spent = roundOver ? this.tickBuff(false, true) : '';
+    if (spent) this.addToLog(spent);
     // rollQuantumForm below draws the row itself, for the form it rolls.
     if (!(roundOver && this.finaleStage === 3)) this.drawTurnPreview();
     if (roundOver) {
@@ -3404,12 +3451,14 @@ export class BattleScene extends Phaser.Scene {
   // way a cloud lasts exactly STATUS_DURATION rounds past the one it was cast
   // in. A Restoring Cloud mends its caster on each turn it spends, the last
   // one included, so with the cast's own heal a cast mends four times.
+  // A cloud of the round itself (`byRound`) is the one kind spent at
+  // `roundOver`, and at no swing.
   // Returns the log clause to append, empty when there is nothing to
   // report.
-  private tickBuff(isPlayer: boolean): string {
+  private tickBuff(isPlayer: boolean, roundOver = false): string {
     if (isPlayer ? this.buffCastThisRound.player : this.buffCastThisRound.enemy) return '';
     const status = this.getStatus(isPlayer);
-    if (!status) return '';
+    if (!status || !!status.byRound !== roundOver) return '';
     const healText = status.kind === 'restoring' ? this.restore(isPlayer) : '';
     status.turnsLeft -= 1;
     if (status.turnsLeft <= 0) {

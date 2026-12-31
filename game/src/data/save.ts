@@ -4,6 +4,7 @@ import { wildHpForWorld, clampEpoch, DEFAULT_EPOCH, MAX_EPOCH } from './balance'
 import type { Epoch } from './balance';
 import {
   DEFAULT_ENCOUNTER_DENSITY,
+  DENSITY_PRESETS,
   defaultFontScale,
   DEFAULT_MUSIC_STYLE,
   DEFAULT_VOLUME,
@@ -583,6 +584,7 @@ export function loadSave(superposition: boolean): SaveData {
     data.ultraquantum = progressFrom(data.ultraquantum);
     data.clearedEpoch = Math.min(MAX_EPOCH, Math.max(0, data.clearedEpoch));
     if (!data.epochProgress || typeof data.epochProgress !== 'object') data.epochProgress = {};
+    if (!DENSITY_PRESETS.some((p) => p.value === data.encounterDensity)) data.encounterDensity = DEFAULT_ENCOUNTER_DENSITY;
     if (!MUSIC_STYLE_PRESETS.some((p) => p.value === data.musicStyle)) data.musicStyle = DEFAULT_MUSIC_STYLE;
     if (!MUSIC_VOLUME_PRESETS.some((p) => p.value === data.musicVolume)) data.musicVolume = DEFAULT_VOLUME;
     if (!SFX_VOLUME_PRESETS.some((p) => p.value === data.sfxVolume)) data.sfxVolume = DEFAULT_VOLUME;

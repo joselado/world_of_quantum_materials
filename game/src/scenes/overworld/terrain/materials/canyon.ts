@@ -2,8 +2,8 @@ import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import type { ContourPoint } from '../../../../art/contours';
 import { BASE_GRID_W } from '../../../../data/settings';
-import { CANVAS_H, CANVAS_W } from '../../../../config/screen';
-import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, laneClipAt, projectStanding } from '../../projection';
+import { CANVAS_H } from '../../../../config/screen';
+import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, laneClipAt, projectStanding } from '../../projection';
 import { hazeTarget, skylineAir } from '../../sky';
 import { groundFog } from '../color';
 import { facesCamera, facesOf } from '../bank';
@@ -274,7 +274,7 @@ export function drawCanyonFloor(g: Phaser.GameObjects.Graphics, view: TerrainVie
   for (const [y0, y1] of [[from, Math.min(to, stops[1][0])], [Math.max(from, stops[1][0]), to]]) {
     if (y1 <= y0) continue;
     g.fillGradientStyle(at(y0), at(y0), at(y1), at(y1), 1);
-    g.fillRect(0, y0, CANVAS_W, y1 - y0);
+    g.fillRect(frame.x0, y0, frame.x1 - frame.x0, y1 - y0);
   }
 }
 // How far under the skyline the haze over it begins to clear.
@@ -345,7 +345,7 @@ export function drawCanyonRock(view: TerrainView) {
     tri(a, b, c, color, facing) {
       if (facing && !facesCamera(facing, camX, camY)) return;
       const [p, q, r] = [at(a), at(b), at(c)];
-      if (Math.min(p.y, q.y, r.y) > CANVAS_H || Math.min(p.x, q.x, r.x) > CANVAS_W || Math.max(p.x, q.x, r.x) < 0) return;
+      if (Math.min(p.y, q.y, r.y) > CANVAS_H || Math.min(p.x, q.x, r.x) > frame.x1 || Math.max(p.x, q.x, r.x) < frame.x0) return;
       const solid = a.a + b.a + c.a > 2.99;
       if (!solid) g.fillGradientStyle(color, color, color, color, a.a, b.a, c.a, c.a);
       else if (color !== last) g.fillStyle(color, 1);

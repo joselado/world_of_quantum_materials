@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import { bakeLayers } from '../art/bake';
 import { getBiome } from '../art/biomes';
-import { makeCrystal } from '../art/crystals';
+import { makeCrystal, type DopantLook } from '../art/crystals';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { guardianFigure } from '../art/guardians/figure';
 import { music } from '../audio/music';
 import { playAnswerSfx } from '../audio/sfx';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
-import { findMaterialByName, getPlayerDopantLook, getPlayerMaterial, PLAYER_MATERIAL, WORLD_RIVALS } from '../data/materials';
+import { findFormByName, findMaterialByName, getPlayerDopantLook, getPlayerMaterial, PLAYER_MATERIAL, WORLD_RIVALS } from '../data/materials';
 import { storyScreensEnabled } from '../data/settings';
+import type { Material } from '../data/types';
 import { tr } from '../i18n';
 import { addArenaLand, ARENA_HORIZON_Y, readyArena, somePlace } from '../scenes/battle/arenaLand';
 import type { ArenaPlace } from '../scenes/battle/arenaLand';
@@ -51,6 +52,14 @@ const freed = () => [
   { ...WORLD_RIVALS[2]!, color: 0xb8c4cc },
   ...['Bi₂Te₃', 'MnBi₂Te₄', 'YBCO', 'Iron', 'Herbertsmithite', 'α-Ruthenium Trichloride', 'Barium Titanate'].map((name) => findMaterialByName(name)!),
 ];
+// The crystal that won the last fight. The player can have changed it since, when the
+// game was closed before the end.
+function winnerOf(registry: Phaser.Data.DataManager): { material: Material; dopant: DopantLook | undefined } {
+  const { winner } = progressOf(registry);
+  const material = winner && findFormByName(winner.crystal);
+  if (!material) return { material: getPlayerMaterial(registry), dopant: getPlayerDopantLook(registry) };
+  return { material, dopant: winner.dopant ? findMaterialByName(winner.dopant) : undefined };
+}
 const CENTRE = { x: CANVAS_W / 2, y: 176 };
 const APART = 150;
 const { ADD } = Phaser.BlendModes;
@@ -81,9 +90,9 @@ export class Ending extends Phaser.Scene {
     const { registry } = this.game;
     this.together = this.add.image(CENTRE.x, CENTRE.y, FX_TEX.glow).setDisplaySize(620, 330).setTint(LAST_COLOR).setBlendMode(ADD).setAlpha(0.7);
     this.tweens.add({ targets: this.together, alpha: 0.95, duration: 3400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const material = getPlayerMaterial(registry);
+    const { material, dopant } = winnerOf(registry);
     const look = { seed: material.name, hybrid: material.hybridParents };
-    this.you = this.light(-1, makeCrystal(this, 58, material.color, material.variant, { ...look, dopant: getPlayerDopantLook(registry) }));
+    this.you = this.light(-1, makeCrystal(this, 58, material.color, material.variant, { ...look, dopant }));
     // The same crystal, out of her light.
     this.she = this.light(1, makeCrystal(this, 58, LAST_COLOR, material.variant, look).setScale(-1, 1));
     new Orbits(this, { x: CENTRE.x, y: CENTRE.y + 12 }, false, 1.45);
@@ -271,23 +280,17 @@ export class Ending extends Phaser.Scene {
     });
     for (const world of TEN) {
       const u = (world - 5.5) / 4.5;
-      const guardian = guardianFigure(this, guardianOf(world).avatar, TEN_SIZE).setPosition(CANVAS_W / 2 + u * 372, 262 + 26 * u * u);
+      // The row has room in the middle, so that nobody stands behind the crystal there.
+      const x = CANVAS_W / 2 + Math.sign(u) * (68 + 341 * (Math.abs(u) - 1 / 9));
+      const guardian = guardianFigure(this, guardianOf(world).avatar, TEN_SIZE).setPosition(x, 262 + 26 * u * u);
       stand(guardian, 6, world);
     }
-    const { registry } = this.game;
-    const mine = getPlayerMaterial(registry);
-    // The player, and the surveyor, who is an earlier walk of the same one and stands in the
-    // light of the wings: it was the quantum intelligence that left the notes.
-    const crystals = [
-      { material: mine, x: CANVAS_W / 2 - 40, size: 34, dopant: getPlayerDopantLook(registry) },
-      { material: mine, x: CANVAS_W / 2 + 40, size: 23, dopant: undefined },
-    ];
-    crystals.forEach(({ material, x, size, dopant }, i) => {
-      this.add.ellipse(x, 338, size * 1.5, 10, 0x1d2a16, 0.35);
-      if (i) this.add.image(x, 338 - size, FX_TEX.glow).setDisplaySize(5.5 * size, 5.5 * size).setTint(LAST_COLOR).setBlendMode(ADD).setAlpha(0.9);
-      const crystal = makeCrystal(this, size, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents, dopant, rim: biome.rim }).setPosition(x, 338 - size);
-      stand(crystal, 5, 3 * i);
-    });
+    // In the middle of the ten stands the crystal that won, in the light of the wings.
+    const { material, dopant } = winnerOf(this.game.registry);
+    const [x, foot, size] = [CANVAS_W / 2, 342, 38];
+    this.add.image(x, foot - size, FX_TEX.glow).setDisplaySize(5 * size, 5 * size).setTint(LAST_COLOR).setBlendMode(ADD).setAlpha(0.8);
+    this.add.ellipse(x, foot, size * 1.5, 11, 0x1d2a16, 0.35);
+    stand(makeCrystal(this, size, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents, dopant, rim: biome.rim }).setPosition(x, foot - size).setName(material.name), 5, 0);
   }
 
   // The empty page, and the first sentence letter after letter.

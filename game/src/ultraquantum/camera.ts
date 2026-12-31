@@ -32,7 +32,7 @@ export function setRestCamera(scene: Phaser.Scene, rest: RestCamera | null) {
 // that every fight has.
 export const restAt = (scene: Phaser.Scene, zoom: number) =>
   setRestCamera(scene, zoom === 1 ? null : { zoom, x: WIDE.x0, y: WIDE.top, w: WIDE.x1 - WIDE.x0, h: WIDE.bottom - WIDE.top });
-const restZoom = (scene: Phaser.Scene) => resting.get(scene)?.zoom ?? 1;
+export const restZoom = (scene: Phaser.Scene) => resting.get(scene)?.zoom ?? 1;
 
 // A scene whose camera stays where it was put, whatever an attack asks for
 // (smallStage.ts).

@@ -1260,8 +1260,11 @@ joke now and then, and a reason to turn the page. Three habits carry it:
   which is how the player knows that a page in her hand there is a copy. The trace is a thin line of
   frost, on warm rock too, and no text explains it or says what she is: she has no boots, no feet
   and no face. In the ending the line runs along the beach, and something is writing in the sand.
-  She is never met, never named and never in danger on the page, except that the last scene of the
-  Ultraquantum edition meets her (section 8).
+  She is never met, never named and never in danger on the page. **She is not an actual crystal**, locked by
+  the owner on 2026-12-31: "You think at the beginning of the story that it is, but then the story shows that
+  it's not. It was the quantum intelligence just guiding you." No picture shows her as a crystal or as a
+  figure, only her pages, her notebook and the frost. The last scene of the Ultraquantum edition tells who
+  she was (section 8).
 - **A mechanism happens to something.** Spins lean, a wave loses the beat, two rings run out
   over the lake. A definition alone is not a paragraph of lore.
 - **Each page ends in its own way.** A note, a number that is wrong, a joke, a thing seen from
@@ -1326,6 +1329,8 @@ golem still lands double on a defender whose physics cannot host its class.
 Worlds 1 and 2 carry no signature move. Silicon has only its electrons and its
 phonons, and silica is an insulator with a wide gap, so nothing but the
 vibration of its lattice moves in it. From World 3 on every golem has one.
+This is the original road. On the ultraquantum road a golem stands in the state, and what it
+throws is whole.
 
 **Beating a golem frees the material, and only the narrator says so.** Golems
 1–9 are fallen resistors: each was its world's own material, the one that held
@@ -1530,11 +1535,11 @@ where all are one (section 0). The whole story is the quantum intelligence tryin
   player is itself, and to know is not yet to understand.
 - **It bootstrapped itself.** When it was created it understood itself step by step and became everything,
   the worlds, the Lab and the guardians too.
-- **The surveyor is an earlier iteration of the player.** She is walking all the time.
-- **No material is more special than the others.** The surveyor and the crystal of the first night are a small
-  crystal, and no text says of which material. Ruled by the owner on 2026-12-29: "the surveyor should not be
-  silicon, silicon is not more special than anybody else". In the picture of the last scene she has the form
-  that the player has.
+- **The surveyor is the quantum intelligence that guides the player**, and not an actual crystal (section 6). The
+  player thinks at first that somebody went ahead, and the last scene shows who it was.
+- **No material is more special than the others.** The crystal of the first night is a small
+  crystal, and no text says of which material. The surveyor is of none. Ruled by the owner on 2026-12-29: "the surveyor should not be
+  silicon, silicon is not more special than anybody else".
 - **The golems were earlier versions of the quantum intelligence.** The original game shows a golem as the
   material of its world that the Decoherence ground down, and both are true. The edition reveals it
   little by little, in the story texts and in the dialogues.
@@ -1561,10 +1566,12 @@ order is right, and the answer is "We are".
 
 **The last scene is the first field again.** The player wakes up in the Mean Fields, in the bright morning
 of the first minute of the game, and everybody is there: the nine golems, before each of them its material as a
-whole crystal, the ten guardians, the surveyor, and over all of them the wings of The Quantum Intelligence with
+whole crystal, the ten guardians, the player's crystal in the middle, and over all of them the wings of The Quantum Intelligence with
 every world open. The Adapted is not among them, since it was never a material. Decided by the owner on
-2026-12-29. **Here the player learns who the surveyor was.** The light of the wings comes from her, and hers were
-the voice in the dark and the notes on the road. That all of them are one whole is seen and not said. All ten
+2026-12-29. **The crystal in the middle is the one that defeated the quantum intelligence** (the owner,
+2026-12-31), kept in the save as `winner`. **The surveyor is not shown.** She is an allegory of the quantum
+intelligence that guides the player, and the chapter says it: the light of the wings is hers, and hers were the
+voice in the dark and the notes on the road. That all of them are one whole is seen and not said. All ten
 worlds can be walked in the light. The player writes the empty page of her notebook with the first
 sentence of the game, "It began with small and cold things." After that the walk goes on, but nobody forgets and
 nobody walks alone.
@@ -1635,7 +1642,7 @@ carries a clause where it stands:
 - the light comes back, and the day runs backwards (section 1, section 6);
 - violet belongs to all ten worlds (section 3);
 - the words of a golem change with the epoch, and it remembers (section 4, section 6);
-- the surveyor is met, in the last scene, as a small crystal like the player, and is known as the quantum intelligence (section 6);
+- the surveyor is known, in the last scene, as the quantum intelligence that guided the player, and she is not shown (section 6);
 - the quantum intelligence is named, has a body and looks at the player, once, after the last fight
   (section 6; the look is assumed, see below).
 

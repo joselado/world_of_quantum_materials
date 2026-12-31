@@ -202,6 +202,15 @@ columns, walls or ruins. Asked by the owner on 2026-12-27: "features in overworl
 natural (in world 2 something looked like a temple)". World 2's lattice is a grove of
 desert palms, each exactly on its site.
 
+## The surveyor is not a crystal
+The surveyor is not an actual crystal. Locked by the owner on 2026-12-31: "lock that the surveyor is not an
+actual crystal. You think at the beginning of the story that it is, but then the story shows that it's not.
+It was the quantum intelligence just guiding you." No picture, plate or scene shows her as a crystal or as a
+walking figure. What one sees of her is her pages, her notebook and the line of frost. The early texts may
+let the player think that somebody went ahead, and the last scene tells who it was. The crystal in the
+middle of that scene is the one that defeated the quantum intelligence. The rule is in
+`dev_notes/WORLDS.md` (sections 6 and 8).
+
 ## Wonder, learning, community, feeling good
 The game as a whole reflects an idea of wonder, of learning, of community and of feeling good.
 Locked by the owner on 2026-12-28: "the game should reflect an idea of wonder, of learning, of

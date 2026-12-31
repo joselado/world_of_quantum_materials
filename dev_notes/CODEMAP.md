@@ -82,7 +82,8 @@ game/src/
                                  projectStanding()/projectInto()
                                  (the ground point with no clamp at the
                                  camera's plane) and
-                                 laneClipAt(). The one place the camera pullback is applied
+                                 laneClipAt(), and `frame`, the
+                                 edges of what is painted. The one place the camera pullback is applied
       sky.ts                   The painted sky's placement (drawSky, with the Winding Borders'
                                  racing clouds) and the per-frame atmosphere: drawSkyLife (stars and
                                  sky motifs, behind the landmarks), drawSkylineMist,
@@ -1140,7 +1141,7 @@ game/src/
                                  switchEdition/editionFromAddress, which fetch
                                  src/ultraquantum/, PUBLISHED, saveSuffix() for the slots of trials,
                                  UltraquantumProgress. See "The Ultraquantum edition"
-    settings.ts                    DENSITY_PRESETS/DEFAULT_ENCOUNTER_DENSITY -- wild-encounter density presets,
+    settings.ts                    DENSITY_PRESETS/DEFAULT_ENCOUNTER_DENSITY/leastWilds() -- wild-encounter density presets,
                                     FONT_SCALE_PRESETS/defaultFontScale() -- text-size presets whose
                                     default is per device, Large on a handheld (isHandheldDevice(),
                                     a coarse pointer that cannot hover) and Normal elsewhere --
@@ -1806,7 +1807,7 @@ music keyed to the player's progress, is in the spec and is not built.
   panel before the fight is read. `OverworldScene.readyFight` calls `readyArena` (`scenes/battle/arenaLand.ts`)
   for a wild, a rival and a mirage of the road, and it goes on under the cover of the change of scene. It makes
   data only and no object or texture: the clearing, the plan and the heights (`groundSteps`), then the rows of
-  land and the far country (`terrain/paint.ts`'s `landAhead`). What takes long there is a generator that rests after each of
+  land, the far country and the network of World 10 (`terrain/paint.ts`'s `landAhead`). What takes long there is a generator that rests after each of
   its steps (`art/steps.ts`): `contourSteps`, `planSteps` and `reliefSteps`, with `allOf` for whoever wants
   all of it at once. In every frame it takes `sliceOf(scene)` milliseconds, a share of the frame. The world behind the
   panel is drawn all the while, with the same module state, so each slice brings the size of the map
@@ -2149,7 +2150,8 @@ The two guards are what make a cloud last
 exactly `STATUS_DURATION` rounds past the one it was raised in: ticking on a side's last slot
 rather than its first lets a cloud on its final turn keep screening through every one of that
 side's earlier slots, and the cast flag stops the same round that raised it from also spending
-it. Both return a log-line clause (`raiseClause`/`expireClause` over `STATUS_INFO[kind]`'s `raised`/`expired`, plus
+it. A cloud that came between the swings, raised by Kondo's mirage through `raiseCloud`, is
+marked `byRound` and spent by `runNextSlot` as each round ends instead. Both return a log-line clause (`raiseClause`/`expireClause` over `STATUS_INFO[kind]`'s `raised`/`expired`, plus
 `restoreClause` for a heal) appended to that
 hit's own message, the same "stack a clause onto the existing line" pattern
 `mismatchText`/`critText` already use. `setStatus` also calls `renderStatusLabel`, which updates a small
@@ -2573,9 +2575,8 @@ through the entry's pages with a steady Space would leave with the press after t
 "Click here" for as long, and a click or a tap on it works at once. Every other offer takes Space without
 a step, so a player who came back over a pass can turn around in its mouth. A rival's challenge and a
 mirage's end on a panel that Space does not press, so the rhythm stops there, also after a lost fight
-at a pass. After a won one it runs on: Space closes the summary, crosses the open pass, turns the page of
-`showStoryBeat` on the original road, goes through the pages at the entry of the next world and stops at its
-"Click here". Nothing is lost there, since a step and one Space lead back.
+at a pass. After a won one (`justWon`) Space closes the summary and does not cross the open pass: the prompt says
+"Click here" until a step, or until Space has rested for `SPACE_RESTS_MS`.
 
 `hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
 `disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops
@@ -3221,7 +3222,7 @@ connected network and a link between two tiles belongs to neither. `drawGroundNe
 from `drawTerrain`, draws the nodes, weighted links, activation pulses and sparks from a graph built
 once per `TerrainPlan` (`graphFor`, a `WeakMap` keyed on the plan; nodes on impassable tiles by a
 per-tile hash with density rising toward the pass, `featureCore` tiles and lone tiles in the road always
-nodes, links never crossing the corridor). The graph reaches `SIDE_MARGIN` lanes past the grid's sides,
+nodes, links never crossing the corridor). The graph is built in steps (`networkSteps`), so that an arena has it ahead. It reaches `sideMargin()` lanes past the grid's sides,
 the lanes `laneClipAt` shows at the network's last row, and each frame projects only the nodes a row's
 own lane window can use and draws only the links and discs that touch the frame. Nodes are placed with
 `projectStanding` and lifted by `riseAt`, so they lie on the hills and leave by the bottom edge with
@@ -3722,12 +3723,12 @@ decide visibility from projected depth on the next frame.
 
 `wildTarget`/`tokenTarget` are the two ceilings (DESIGN.md §2's "Respawning"), counted off
 the actual placements in `generateMap` and carried in `SavedMapState` alongside the grids.
-Because the wild ceiling is counted off that scatter, a scatter of none would be a world the
-refill keeps at none, so `generateMap`'s per-row density roll is followed by a floor: if the
-rolls placed nothing, one row is picked at random and given a wild. Both the roll and the
+Because the wild ceiling is counted off that scatter, a poor scatter would be a world the
+refill keeps poor, so `generateMap`'s per-row density roll is followed by a floor: rows picked at
+random get a wild until the map holds `leastWilds(density)`, the preset's `atLeast`. Both the roll and the
 floor place through the same `placeWildOn(row)` helper, which is where the per-placement
-rules (never the player's own row, never a token tile, never a landmark, never a tile already
-taken, never one that would close the way) live, so the guaranteed wild obeys exactly what a rolled one does.
+rules (never the player's own row, never a token tile, never a landmark, never a row that already
+holds one, never a tile that would close the way) live, so a guaranteed wild obeys exactly what a rolled one does.
 Both bound the *concurrent* population only -- a map gives back without limit over time, which
 is what lets a player farm a corridor, and holds only what it stood up at any one instant,
 which is what keeps the density preset meaningful. They are the reason a respawn calls
@@ -4785,9 +4786,16 @@ guardian panels above.
   `resolveHit` then plays it through `UltraquantumBattle.playAttack` in the place of `playAttackEffect`.
   It has to call `onImpact` once, at the last wave, and `onComplete` with the camera back.
 - `fronts.ts`'s `Fronts` draws all the wave fronts of one plane, ground or sky, as one strip of triangles,
-  so a frame pays for one drawing. `camera.ts` moves the arena's camera inside `WIDE`, `wideArena.ts` lays
+  so a frame pays for one drawing. `camera.ts` moves the arena's camera inside `WIDE`, `attackMist.ts` lays
+  the mist over the land, one small soft picture whose strength follows the zoom, `wideArena.ts` lays
   the mirror images of the backdrop around it, with the plain colour of the sky's top (`skyEnd`) over the upper ones, and takes its new texture on `REBAKED` (`art/bake.ts`), as
   everything that shows the texture of a bake has to, and `BattleHost.hudApart` splits off the HUD's camera.
+  The land past the right edge is `BattleScene.paintBeside`, steps that `WideArena.goOn` takes in slices while the player has the
+  menu, and never during an attack. `landBeside` (`scenes/battle/arenaLand.ts`) moves the edges of the painted land
+  (`projection.ts`'s `frame`, which every cull and every full-width fill of the terrain reads, instead of 0 and `CANVAS_W`), works
+  out wider heights and rows on a copy of the plan and draws the layers, each in a frame of its own with the layers out of view (`outOfView`).
+  `aside` puts back the size of the map, the heights, the edges and the kept rows (`keepLands`) after every step. The
+  sky goes on by `SkyPaint.beside`. The mirror image stands there until it is ready.
   A fight that rests at another zoom says so through `UltraquantumBattle.restsAt` (`settleArenaZoom`), and the camera returns to it.
 - `forms/` holds one short file for each of the other attacks. `perform.ts` has the type `Form` (times, waves,
   camera, song, `compose`), the class `Kit` with the parts to compose from (`waves`, `ring`, `hoop`, `beam`,

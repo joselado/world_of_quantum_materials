@@ -516,7 +516,7 @@ const PAINTERS: Record<string, (h: Hand) => void> = {
     walker(h, 235, 52, 29, 0xe0bcff);
     tenAround(220, 52, 196, 40, 0, 2 * Math.PI).forEach((p, i) => orb(h.ctx, p.x, p.y, 3, OWN[i + 1]));
   },
-  // The wheat in the morning, and two who go on.
+  // The wheat in the morning, and the one who goes on.
   'uq-field': (h) => {
     ground(h, { at: 220, tint: 0xffd9a0, second: 0x9fb4ff });
     h.ctx.fillStyle = css(0xfff4d8, 0.95);
@@ -527,8 +527,7 @@ const PAINTERS: Record<string, (h: Hand) => void> = {
     PLACES[1](h, 12, 176);
     PLACES[1](h, 262, 428);
     road(h, 220, GOLD);
-    walker(h, 207, FLOOR + 11, 9);
-    walker(h, 233, FLOOR + 11, 9, 0xc9d8ff);
+    walker(h, 220, FLOOR + 11, 10);
   },
   // Her notebook at a gate, and the thin line of frost.
   'uq-notes': (h) => {
@@ -536,7 +535,6 @@ const PAINTERS: Record<string, (h: Hand) => void> = {
     door(h, 348, FLOOR + 10, 58, 0xaebcff);
     sheet(h, 176, 56, 112, 62, [0.8, 0.5, 0.95, 0.7, 0.3], 0x4a3aa8);
     h.over(200, 340, (x) => FLOOR + 21 - (x - 200) * 0.08 + Math.sin(x / 7), 0.9, WHITE, 0.95);
-    walker(h, 78, FLOOR + 6, 9, 0xcfe0ff, 0.8);
   },
   'uq-passing': (h) => ground(h, { at: 220, tint: 0x8aa0ff }),
   'uq-recipe-1': recipePlate((h) => {

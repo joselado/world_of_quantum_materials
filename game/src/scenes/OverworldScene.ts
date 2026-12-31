@@ -93,6 +93,7 @@ import { worldLoreFor, worldLoreScreens, rivalTauntFor, hasSeenWorldLore, markWo
 import type { WorldLore } from '../data/worldLore';
 import {
   DEFAULT_ENCOUNTER_DENSITY,
+  leastWilds,
   DEFAULT_WORLD_SIZE,
   gridDimsFor,
   fingerWalks,
@@ -464,6 +465,9 @@ export function applySuperpositionUnlocks(registry: Phaser.Data.DataManager) {
 // How long a direction has to be let go of before the portal behind the player opens again.
 const PORTAL_RESTS_MS = 600;
 
+// How long Space has to rest, after a won fight at a pass, before a press crosses it.
+const SPACE_RESTS_MS = 1500;
+
 interface OverworldInitData {
   world?: number;
   regenerate?: boolean;
@@ -732,7 +736,8 @@ export interface GuardianRosterEntry {
 interface GuardianDef {
   id: string;
   name: string;
-  // Surname alone, for the label under the guardian's own avatar in the Lab
+  // The person, where `name` is their store: for the prompt that offers a talk
+  // with them and for the label under the guardian's own avatar in the Lab
   // (HubScene.spawnGuardianAvatars) -- one slot in the corner clusters is far
   // too narrow for the full "Noether's Currents" form the overworld sprite's
   // own label uses.
@@ -801,6 +806,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private playerTile = { x: 0, y: 0 };
   // Whether the player has taken a step since the scene came up (spaceTakes).
   private walked = false;
+  // Whether it came up from a won fight, and when Space was last pressed since (spaceTakes).
+  private justWon = false;
+  private lastSpace = 0;
   // Camera position, carried toward playerTile a frame at a time by
   // advanceWalk, giving a continuous "world flows past a fixed camera" feel
   // instead of a snap-cut between grid cells.
@@ -1214,6 +1222,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.regenerate = data?.regenerate ?? false;
     this.enterFrom = data?.enterFrom ?? 'start';
     this.afterBattle = data?.afterBattle ?? false;
+    this.justWon = this.afterBattle && !!data.won;
     this.challenged = false;
     this.portalRestsUntil = data?.fromPortal ? this.game.loop.time + PORTAL_RESTS_MS : 0;
     this.into = data?.into;
@@ -1254,6 +1263,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.labelMinPx = isHandheldDevice() ? NOTE_PX : LABEL_MIN_PX;
     this.moving = false;
     this.walked = false;
+    this.lastSpace = performance.now();
     this.stepTarget = null;
     this.bounceTweens = [];
     this.leaving = false;
@@ -1556,6 +1566,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     });
     onKeyPress(this, 'SPACE', () => {
       if (!inPressGrace()) this.confirmAction();
+      this.lastSpace = performance.now();
     });
     installFullscreenKey(this);
 
@@ -1777,7 +1788,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       const x = r.left + Math.floor(Math.random() * (r.right - r.left + 1));
       if (this.tokenTiles[r.y][x]) return false;
       if (landmarks.has(`${x},${r.y}`)) return false;
-      if (this.encounterTiles[r.y][x]) return false;
+      if (this.encounterTiles[r.y].some(Boolean)) return false;
       if (!this.leavesWayOpen({ x, y: r.y })) return false;
       this.encounterTiles[r.y][x] = Phaser.Utils.Array.GetRandom(wildPool);
       return true;
@@ -1790,19 +1801,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         if (placeWildOn(r)) placed++;
       });
 
-      // A map whose rolls all came up empty would stay empty for the whole
-      // visit rather than merely starting sparse: the refill ceiling below is
-      // read off this very scatter, so a population of none is the population
-      // every later refill restores the world to. Short worlds at low
-      // densities roll that often enough to be a real outcome (a Nano map at
-      // Low density, about 20 rows at 0.08 each, lands there roughly one time
-      // in six), so a world that rolled nothing is given one wild outright --
-      // what keeps DESIGN.md §2's promise that walking a corridor can always
-      // find more.
-      if (placed === 0) {
-        for (const r of Phaser.Utils.Array.Shuffle(map.rows.slice())) {
-          if (placeWildOn(r)) break;
-        }
+      // The refill ceiling below is read off this very scatter, so a map that
+      // rolled few wilds would stay poor for the whole visit, and one that
+      // rolled none would stay empty. The rest up to the preset's own least
+      // number is therefore stood up outright, on rows still free -- what keeps
+      // DESIGN.md §2's promise that walking a corridor can always find more.
+      const least = leastWilds(encounterChance);
+      for (const r of Phaser.Utils.Array.Shuffle(map.rows.slice())) {
+        if (placed >= least) break;
+        if (placeWildOn(r)) placed++;
       }
     }
 
@@ -3618,10 +3625,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Space leaves the way back alone until the player has taken a step. The tile a world is
   // entered on is the way out of it, so whoever goes through the pages at the entry with
-  // Space in a steady rhythm would leave with the press after the last one. A click or a
+  // Space in a steady rhythm would leave with the press after the last one. After a won
+  // fight at a pass it is the same with the way on, which also opens to a Space that comes
+  // after a pause, so that the press on the summary does not lead out of the world. A click or a
   // tap on the prompt works at once, and the prompt names the click for as long.
   private spaceTakes(gate: 'forward' | 'backward' | 'golem' | 'map'): boolean {
-    return gate !== 'backward' || this.walked;
+    if (this.walked) return true;
+    if (gate === 'forward' && this.justWon) return performance.now() - this.lastSpace > SPACE_RESTS_MS;
+    return gate !== 'backward';
   }
 
   // The prompt names the input that works right now: the tap on the prompt itself
@@ -3673,7 +3684,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: enemyLine(edition()!.mirageName(this.world)) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
+    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: enemyLine(edition()!.mirageName(this.world)) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.shortName }));
   }
 
   // Opening a met guardian's own panel from the world, the deliberate way in
@@ -4674,7 +4685,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     });
 
     const note = this.add
-      .text(CANVAS_W / 2, y, say('{guardian} has nothing to teach you yet. More to come.', { guardian: guardian.name }), {
+      .text(CANVAS_W / 2, y, say('{guardian} has nothing to teach you yet. More to come.', { guardian: guardian.shortName }), {
         fontSize: fontPx(this, 11),
         color: REFERENCE_BLUE_GREY_HEX,
         align: 'center',

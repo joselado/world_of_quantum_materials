@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import type { ContourPoint } from '../../../art/contours';
 import { HORIZON_Y } from '../../../art/perspective';
 import type { ProjectedPoint } from '../../../art/perspective';
-import { CANVAS_H, CANVAS_W } from '../../../config/screen';
-import { projectStanding } from '../projection';
+import { CANVAS_H } from '../../../config/screen';
+import { frame, projectStanding } from '../projection';
 import { riseAt } from './relief';
 import type { AccentTile, AvatarBox } from './types';
 
@@ -184,5 +184,5 @@ export function standingLayer(g: Phaser.GameObjects.Graphics, foot: ProjectedPoi
 // passed under the camera is swept for as long as its tallest object could
 // still show (paint.ts's PAST_CAMERA_ROWS).
 export function outOfFrame(x: number, halfWidth: number, top: number): boolean {
-  return top > CANVAS_H || x + halfWidth < 0 || x - halfWidth > CANVAS_W;
+  return top > CANVAS_H || x + halfWidth < frame.x0 || x - halfWidth > frame.x1;
 }
