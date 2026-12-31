@@ -3640,7 +3640,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **The four spectacle moves draw with painted material, not flat fills.** Landau's Analytic
   pair and Skłodowska-Curie's Ultimate pair are light, energy, smoke and dust rather than
   silhouettes, and a flat fill has none of the soft edges, real falloff, grain and shading
-  those need. `art/fxTextures.ts` paints twelve small textures once, at boot
+  those need. `art/fxTextures.ts` paints its small textures once, at boot
   (`TitleScene.create`, so no battle pays for them on a first cast), with the 2D canvas's own
   gradients and a little value noise: a soft glow, a hot spark, a soft-edged ring, a lumpy
   smoke puff, a ball of energy (a solid core under a roiling, noise-mottled skin with a faint
@@ -3651,7 +3651,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   dense plasma (ridged value noise contrast-stretched into bright filaments, the roiling skin
   a nova's sphere turns under its other layers), a shaft of
   light narrow at the top and flaring downward, a horizontal lens streak, a
-  starburst flare, irregular rays and a tileable strip of vertical turbulence. Every one is
+  starburst flare, irregular rays and a tileable strip of vertical turbulence, and for the broken
+  ground five patterns of cracks, a crater, a dense billow of smoke and splinters of rock. Every one is
   white with its shape in the alpha channel, so a tint is the color: the same glow tinted a
   move's class color and blended additively is that class's light, and the same puff tinted
   grey and blended normally is smoke; even the orb's roiling skin and the shell's limb are
@@ -3818,20 +3819,18 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   the eruption does (`groundDrop`) and an `UltimateStage` saying where its far point is (a
   battle's arena corner, a preview stage's own corner), so it plays on a preview stage's
   floor line and crosses the stage diagonally. The slam's fast part is the impact phase's
-  own: the ball flattens into the floor and is gone inside a blinding contact flash, a
-  shockwave ring and a slower ring of dust race out across the floor, a burst of rays and a
-  lens streak cross the point of contact, and globs of the ball's own energy are thrown up
-  under gravity to arc and fall back, with fire and a rolling cloud of dust. Its explosion
-  is born on the frame of contact and lives on its own clock (`METEOR_BLAST_MS`, two
-  seconds) across the impact phase and most of the aftermath, drawn by both against that
-  clock so the handover is invisible: a fireball of the move's energy climbs out of the
-  contact point and swells as it rises -- a dome of light with a hotter heart, fed by
-  glowing gas boiling up out of the point of contact for the first half of its life -- then
-  burns down; a hemispherical front (the shell texture cropped to its upper half, standing
-  on the floor line) races out under it at a blast wave's pace -- radius as the two-fifths
-  power of time, Sedov-Taylor, so it leaps out and then slows -- and fades with the
-  distance it has travelled, gone at `METEOR_BLAST_R`; and the crater glows, then cools,
-  embers lifting off it the whole while. Everything the cast puts on screen is the tuned
+  own: the ball flattens into the floor and is gone inside a contact flash, a shockwave ring
+  races out across the floor, a burst of rays and a lens streak cross the point of contact,
+  and globs of the ball's own energy are thrown up under gravity to arc and fall back. The
+  ground breaks under it ("An Ultimate breaks the ground", below). Its fire is born on the
+  frame of contact and lives on its own clock (`METEOR_BLAST_MS`, 1.5 s) across the impact
+  phase and into the aftermath, drawn by both against that clock so the handover is
+  invisible: a fireball leaps out of the contact point and burns down inside its smoke, small
+  enough that the smoke, the slabs and the crystal read around it; a hemispherical front (the
+  shell texture cropped to its upper half, standing on the floor line) races out under it at a
+  blast wave's pace -- radius as the two-fifths power of time, Sedov-Taylor, so it leaps out
+  and then slows -- and fades with the distance it has travelled, gone at `METEOR_BLAST_R`;
+  and embers lift off the crater the whole while. Everything the cast puts on screen is the tuned
   quasiparticle's color -- the summoned mass *is* that quasiparticle, so a Magnon Meteor is
   a red ball under red light and an Electron Meteor a blue one -- pushed toward white where
   it is hottest and lifted to a pale for the dust, never a plain white or grey, so the whole
@@ -3847,11 +3846,12 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   pulled-back arena and across its width, or along a preview stage's bottom), streaks of
   light climb from floor points to the core on their own clocks, and the floor is lit from
   beneath as it drains; over the last tenth of the charge what is still coming in is drawn
-  into the core, so nothing is left mid-flight for the blast to cut. The core, its halo and
+  into the core, so nothing is left mid-flight for the blast to cut, and in the last
+  `NOVA_COLLAPSE_MS` (190 ms) the core falls in on itself, to a fifth of its size. The core, its halo and
   the accretion disc are built once by the charge and carried through the impact and the
   aftermath rather than rebuilt per phase, so the centre never blinks. The blast is a flash
   and then a dense sphere of the move's energy, born on the frame of the strike and living
-  on its own clock (`NOVA_BLAST_MS`, 1.5 s) across the impact phase and into the aftermath,
+  on its own clock (`NOVA_BLAST_MS`, 1.25 s), thin enough that the crystal inside it is seen, across the impact phase and into the aftermath,
   growing out of the centre at a blast wave's pace (radius as the two-fifths power of time,
   Sedov-Taylor): two orb layers turning against each other under a slowly turning plasma
   skin, with a hotter heart that dies faster than the rest, its limb a shell of its own
@@ -3873,11 +3873,32 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   behind a puff of grey vapour and fragments of it drift outward, turning, and go out, still
   far out over the field; the nova's infall runs backwards as grey streaks and sparks
   streaming out. Nothing
-  reaches the ground, a fizzle cue plays instead of the impact thud, and there is no
-  shockwave, crystal flash or camera shake. Each phase creates and destroys its own objects;
+  reaches the ground, a fizzle cue plays instead of the blast, and there is no
+  shockwave, broken ground, crystal flash or camera shake. Each phase creates and destroys its own objects;
   what a phase leaves behind on purpose is its emitters' last particles (`fxRetire` stops
   emission and destroys the emitter once its longest-lived particle can have died), so a trail
   of smoke hangs in the air over the impact and embers are still rising when the aftermath ends.
+- **An Ultimate breaks the ground** (`art/wreck.ts`). What the owner asked for is destruction with
+  weight, so what is thrown is stone on ballistic paths that falls back and lies there, and what
+  stands is dense smoke and not a glow. In order: the light goes out of the land over the last
+  moment before the hit (a dark veil under the crystals); one short flash (50 ms) in the pale of the
+  move's color; the field held for `ULTIMATE_HOLD_MS` (120 ms, twice an ordinary strong hit) with the
+  land dark and the first cracks alight; and then the cracks run out, the slabs fly, and the camera is
+  kicked by up to 24 px of the arena, a kick that dies away and never shows what lies past the
+  painting (`kick`). The struck crystal is thrown back, turned and pressed down, and comes home over
+  760 ms (`flashHit`). The cracks cool from white through the move's color to a dark split with an
+  ember in it, and go on for 2.6 s into the next turn (`linger`). There is one flash to a strike, and
+  the strikes of a cascade before the last have less than half of its strength. With `prefers-reduced-motion`
+  the flash and the kick are a quarter of theirs.
+  Each breaks the ground in its own way (`BREAKS`). **Meteor**: jagged rays from one point, a crater,
+  stone thrown up, a column of fire that turns into smoke, and a wall of dust. **Nova**: the slabs
+  come loose and hang in the air while it gathers, and are blown away to all sides, over two rings of
+  cracks. **Cataclysm**: six long chasms with light in them across the land, and slabs that stand up
+  high. **Maelstrom** has a crack that winds and stones that go around, and **Weave** three cuts that
+  cross. These two are not Ultimates, so their flash and kick are small.
+  All of it is made hidden while the attack gathers, and the frame of the hit only places it. Every
+  piece has a path that is worked out from the time alone, without particle emitters, so the wreck
+  stands still with the held field. What lies on the ground goes under the crystals (`fxGround`).
 - The full beat, in order: a ~90ms windup at the attacker's own position -- sparks pulled
   *inward* to a brightening core, an inhale, so brightness peaks exactly on the frame the shot
   is released -- the travelling effect itself (`art/attackShapes.ts`'s `TRAVEL_MS`, 340-550ms
@@ -3943,7 +3964,18 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   travellers, the noise-sweep whoosh for the wave/wavefront shapes, the rumble for the
   massive cluster shapes; beam/eruption/meteor/nova keep bespoke cues of their own) and an impact thump scaled by the
   quasiparticle-mismatch multiplier (`playImpactSfx`, 2x on a mismatched hit, 1x otherwise)
-  on arrival, and dips the currently-playing
+  on arrival. The Analytic attacks, the Maelstrom, the Weave and the Ultimates land with a **blast**
+  of their own in its place (`audio/blasts.ts`): a sharp crack, a body of driven noise, a drop into
+  the deep, a rumble with stone falling in it, and the room answering. The loudspeaker of a phone
+  gives nothing under 200 Hz, so all of it goes through a curve that saturates, with the deep thinned
+  and the middle lifted behind it, and at least half of the energy of a Meteor is over 200 Hz. The
+  tiers are heard: at the hit a basic attack is at -20 to -18 LUFS, an Analytic one at -16 and an
+  Ultimate at -9 to -7. The build-up of an Ultimate runs all of the way to its strike and breaks off
+  `BREATH_MS` (150 ms) before it, the score falls to almost nothing there, and the blast comes out of
+  that silence. Each has its character: the Meteor is stone on stone with rock coming down after it,
+  the Nova a whip of white air, a falling tone and a second front, the Cataclysm three cracks of
+  lightning and thunder that rolls away. In a cascade each blast gives way to the next.
+  Every cast dips the currently-playing
   music track's volume for the beat's duration (`audio/music.ts`'s `MusicEngine.duck`) so the
   hit reads clearly over the score before the music comes back up.
 - **Noether's/Feynman's/Kondo's/Landau's/Skłodowska-Curie's own detail panes loop this same
@@ -4159,6 +4191,13 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **The light on the land lies under the crystals**, so they keep their own colours. A form lights the arena
   with two layers, and Higgs, Maelstrom and Cataclysm with four. With the processor slowed four times, a new
   form is measured beside the normal Infinite Meteor, and it is not dearer.
+- **It sounds like the ordinary attack with one layer added** (the owner). The layer is the same in
+  kind for all of them (`audio/cueBank.ts`): the cue itself once more on both sides, a little out of
+  tune, an octave below, and an octave above as a shimmer whose echoes go from side to side. It
+  is 2 to 5 dB over the ordinary form. The launch comes as long before the strike as in the ordinary attack, and the song
+  of the form (`sound.ts`) lies under both.
+- **The great ones break the ground too**, with the same cracks, slabs and kick as their ordinary form
+  ("An Ultimate breaks the ground"), larger and without smoke and dust, since the air stays clear.
 - **The camera takes part in it.** It comes close while the light gathers (zoom `1.3` to `1.4`), goes far
   back at the strike (`FAR_ZOOM`, `0.55`, where a normal Ultimate stops at `0.72`) and returns before the
   turn goes on. When the enemy is hit, the far view stands a little to the right, so that the crystal is

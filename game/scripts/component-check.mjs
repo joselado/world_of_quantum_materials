@@ -4733,6 +4733,132 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: '20 scores arranged, the last battle played, a world left for a battle and taken up again' };
   }
 
+  // The attacks by their level at the hit: a basic one, an Analytic one over it, an
+  // Ultimate over that, and the ultraquantum form of each over its ordinary one. The
+  // level is taken above 200 Hz, which is all that a phone gives. The build-up of an
+  // Ultimate falls silent before the hit.
+  async function testAttackSounds() {
+    const problems = await page.evaluate(async () => {
+      const { music } = await import('/src/audio/music.ts');
+      const sfx = await import('/src/audio/sfx.ts');
+      const bank = await import('/src/audio/cueBank.ts');
+      const bus = music.getSfxBus;
+      const problems = [];
+      const RATE = 44100;
+      // The cue plays half a second in, when the compressor of the mix has settled.
+      const AT = 0.5;
+      const hear = async (seconds, play) => {
+        const ctx = new OfflineAudioContext(1, RATE * (AT + seconds), RATE);
+        const master = music.buildMasterBus(ctx);
+        ctx.suspend(AT).then(() => {
+          music.getSfxBus = () => ({ ctx, dest: master, master, noiseBuffer: music.getNoiseBuffer(ctx), driveCurve: music.getDriveCurve() });
+          play();
+          music.getSfxBus = bus;
+          ctx.resume();
+        });
+        const wave = (await ctx.startRendering()).getChannelData(0);
+        // Two steps of a high-pass at 200 Hz.
+        const keep = Math.exp((-2 * Math.PI * 200) / RATE);
+        const high = Float32Array.from(wave);
+        for (let pass = 0; pass < 2; pass++) for (let i = 0, low = 0; i < high.length; i++) high[i] -= low = keep * low + (1 - keep) * high[i];
+        const level = (from, to) => {
+          let sum = 0;
+          for (let i = Math.round((AT + from) * RATE); i < (AT + to) * RATE; i++) sum += high[i] ** 2;
+          return 10 * Math.log10(sum / ((to - from) * RATE) + 1e-12);
+        };
+        return { peak: wave.reduce((most, v) => Math.max(most, Math.abs(v)), 0), level };
+      };
+      const tiers = { basic: ['bolt'], analytic: ['beam', 'eruption'], ultimate: ['meteor', 'nova', 'cataclysm'] };
+      const edition = ['maelstrom', 'weave'];
+      try {
+        const all = [...Object.values(tiers).flat(), ...edition];
+        for (const shape of all) bank.prepareQuantum(shape, false);
+        await Promise.all(all.map((shape) => bank.landingReady(shape)));
+        const at = {};
+        for (const shape of all) {
+          const [plain, quantum] = [await hear(1, () => bank.playLanding(shape)), await hear(1, () => bank.playLanding(shape, 1, true))];
+          at[shape] = plain.level(0, 0.5);
+          for (const [form, { peak }] of [['', plain], ['ultraquantum ', quantum]]) if (!(peak > 0.1 && peak < 0.99)) problems.push(`the ${form}${shape} peaks at ${peak.toFixed(2)}`);
+          const more = quantum.level(0, 0.5) - at[shape];
+          if (!(more > 0.7)) problems.push(`the ultraquantum ${shape} is ${more.toFixed(1)} dB over the ordinary one`);
+        }
+        const [basic, analytic, ultimate] = Object.values(tiers).map((shapes) => shapes.map((shape) => at[shape]));
+        const over = (a, b) => Math.min(...a) - Math.max(...b);
+        if (!(over(analytic, basic) > 2)) problems.push(`an Analytic attack lands ${over(analytic, basic).toFixed(1)} dB over a basic one`);
+        if (!(over(ultimate, analytic) > 3)) problems.push(`an Ultimate lands ${over(ultimate, analytic).toFixed(1)} dB over an Analytic attack`);
+        for (const shape of ['meteor', 'nova']) {
+          const { level } = await hear(2.2, () => sfx.playAttackSfx(shape, 2000));
+          if (!(level(1.6, 1.8) > -45)) problems.push(`the ${shape} does not build up`);
+          if (!(level(1.9, 2) < -70)) problems.push(`the ${shape} is not silent before it lands`);
+        }
+      } finally {
+        music.getSfxBus = bus;
+      }
+      return problems;
+    });
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'eight landings and their ultraquantum forms, each tier over the one below' };
+  }
+
+  // What an Ultimate does to the ground (art/wreck.ts): it is made while the attack is
+  // on its way, lies under the crystals, and is gone in the end. A cast that comes
+  // apart leaves the ground whole.
+  async function testWreck() {
+    const wild = await page.evaluate(async () => (await import('/src/data/materials.ts')).findMaterialByName('Nickel Oxide'));
+    const cast = async (move, whiff) => {
+      await jumpToScene('Battle', { wild, world: 3, attackMultiplier: 1 });
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return ['the fight never began'];
+      return page.evaluate(
+        async ({ move, whiff }) => {
+          const s = window.__game.scene.getScene('Battle');
+          const problems = [];
+          s.playerMaxHp = s.playerHp = s.opponentMaxHp = s.opponentHp = 99999;
+          s.turnLock = true;
+          const wreck = () => s.children.list.filter((o) => /^fx-(cracks|rock|billow|crater)/.test(o.texture?.key ?? ''));
+          const seen = { ahead: 0, made: 0, over: 0, lit: 0 };
+          let ended = false;
+          const frame = () => new Promise((done) => s.events.once('postupdate', done));
+          const apply = s.applyDamage;
+          let struck = false;
+          s.applyDamage = function (...args) {
+            struck = true;
+            seen.ahead = wreck().length;
+            return apply.apply(this, args);
+          };
+          s.resolveHit(true, move, () => (ended = true), whiff ? 0 : 1, false);
+          const until = performance.now() + 100000;
+          while (!ended && performance.now() < until) {
+            await frame();
+            if (!struck) continue;
+            const now = wreck();
+            seen.made = Math.max(seen.made, now.length);
+            const under = s.children.list.indexOf(s.opponentCrystal);
+            for (const o of now) {
+              if (!/cracks/.test(o.texture.key)) continue;
+              if (o.alpha > 0.3) seen.lit++;
+              if (o.depth > 0 || s.children.list.indexOf(o) > under) seen.over++;
+            }
+          }
+          delete s.applyDamage;
+          if (!ended) return [`${move} never ended`];
+          if (whiff) return seen.made || seen.ahead ? [`${move} breaks the ground when it fails`] : [];
+          if (!seen.lit) problems.push(`${move} leaves no crack in the ground`);
+          if (!seen.ahead) problems.push(`the ground of ${move} is not made ahead of the hit`);
+          if (seen.made > seen.ahead) problems.push(`${move} makes ${seen.made - seen.ahead} pieces of the ground after the hit`);
+          if (seen.over) problems.push(`the cracks of ${move} lie over the crystal`);
+          const crystal = s.opponentCrystal;
+          if (Math.abs(crystal.x - s.opponentPos.x) > 0.5 || Math.abs(crystal.angle) > 0.5) problems.push(`${move} leaves the crystal at ${crystal.x.toFixed(1)}, turned by ${crystal.angle.toFixed(1)}`);
+          const gone = performance.now() + 20000;
+          while (wreck().length && performance.now() < gone) await frame();
+          if (wreck().length) problems.push(`${wreck().length} pieces of the ground of ${move} stay for good`);
+          return problems;
+        },
+        { move, whiff }
+      );
+    };
+    const problems = [...(await cast('ultimateMeteor', false)), ...(await cast('ultimateNova', false)), ...(await cast('ultimateMeteor', true))];
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'broken by a meteor and a nova, whole after a cast that failed' };
+  }
+
   // The short sounds of the interface: each one is heard, none is louder than the
   // mix can hold, the moments they belong to play them, and each volume setting
   // reaches its own sounds and leaves the others alone. The sounds are rendered
@@ -10569,6 +10695,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: World 10 waits for the same crystal', testWorld10Waits);
   add('input: battle by its buttons', testBattleButtons);
   add('battle: the talk before The Adapted', testAdaptedTalk);
+  add('battle: an Ultimate breaks the ground', testWreck);
   add('phone: the talk before The Adapted', () => onPhone(testAdaptedTalk));
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
   add('input: the second press of a double click', testSecondPress);
@@ -10674,6 +10801,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
   add('sound: the interface and its volumes', testSounds);
+  add('sound: the attacks and their levels', testAttackSounds);
   add('screen: names in a world can be read', testNamesCanBeRead);
   add('overworld: enough wild crystals on every map', testEnoughWilds);
   add('screen: abilities show in a world', testHalosInAWorld);

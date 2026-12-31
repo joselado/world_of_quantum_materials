@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
-import type { EffectAnchor } from '../art/attackAnchors';
+import { latchAnchor, type EffectAnchor } from '../art/attackAnchors';
 import { registerShape } from '../art/attackEffects';
-import { fxCounter, fxImage, fxPlace } from '../art/attackFx';
+import { fxCounter, fxGround, fxImage, fxPlace } from '../art/attackFx';
 import { hot, layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_ASPECT, GROUND_DROP } from '../art/attackShapes';
-import { DEFAULT_ULTIMATE_STAGE, type UltimateStage } from '../art/attackUltimates';
+import { DEFAULT_ULTIMATE_STAGE, wreckUnder, type UltimateStage } from '../art/attackUltimates';
 import { blend } from '../art/colors';
 import { ensureFxTextures, FX_TEX, ringDisplaySize, shellDisplaySize } from '../art/fxTextures';
 import { clamp01, outQuad, smooth, type Stage } from './attacks';
 import { ARENA_VIEW, FAR_HALF, Fronts, NEAR_HALF, onGround, type View } from './fronts';
+import { BREATH_MS } from '../audio/sfx';
 import { FIELD_H } from '../scenes/battle/hud';
 import { SHAFT, ensureShaft } from './shaft';
 import { playClosingSfx, playDescentSfx } from './sound';
@@ -37,17 +38,8 @@ function landAt(scene: Phaser.Scene, foot: Point, depthOffset: number) {
     fxPlace(obj as unknown as Phaser.GameObjects.Image, depth, depthOffset, Phaser.BlendModes.NORMAL);
     return obj;
   };
-  const backdrop = inArena ? scene.children.list.find((o) => o instanceof Phaser.GameObjects.Image && o.visible && o.texture.key === 'battle-backdrop') : undefined;
   // Each goes right over the one before it, and all of them under the crystals.
-  let below: Phaser.GameObjects.GameObject | undefined = backdrop;
-  const onLand = <T extends Phaser.GameObjects.GameObject>(obj: T): T => {
-    at(backdrop ? 0 : 58)(obj);
-    if (below) {
-      scene.children.moveTo(obj as Phaser.GameObjects.GameObject, scene.children.getIndex(below) + 1);
-      below = obj;
-    }
-    return obj;
-  };
+  const onLand = fxGround(scene, depthOffset);
   const land: Stage = { scene, onLand };
   const front: Stage = { scene, onLand: at(60) };
   const spot = onGround(foot.x, foot.y, view);
@@ -101,6 +93,7 @@ function playMaelstromForm(
   const px = view.focus / spot.z;
   const glow = px * near;
   const lift = groundDrop || 0.2 * px;
+  const wreck = wreckUnder(scene, 'maelstrom', color, foot.x, foot.y, depthOffset, scale, DEFAULT_ULTIMATE_STAGE);
 
   const draw = (t: number, ebb: number) => {
     const closed = Math.pow(t, 1.7);
@@ -145,14 +138,23 @@ function playMaelstromForm(
     ease: 'Linear',
     onUpdate: (tw) => draw(tw.getValue() ?? 1, 0),
     onComplete: () => {
+      to = latchAnchor(to);
       fxCounter(scene, depthOffset, {
         from: 0,
         to: 1,
         duration: EBB_MS,
-        onUpdate: (tw) => draw(1, tw.getValue() ?? 1),
-        onComplete: () => [whirl, crest, behind, before, pool, halo, core, flare, ring].forEach((o) => o?.destroy()),
+        onUpdate: (tw) => {
+          const ebb = tw.getValue() ?? 1;
+          draw(1, ebb);
+          wreck.draw(ebb * EBB_MS);
+        },
+        onComplete: () => {
+          [whirl, crest, behind, before, pool, halo, core, flare, ring].forEach((o) => o?.destroy());
+          wreck.linger(1900);
+        },
       });
       onImpact?.();
+      wreck.strike(depthOffset ? undefined : DEFAULT_ULTIMATE_STAGE.floor);
     },
   });
 }
@@ -227,6 +229,7 @@ function playCataclysmForm(
   const shell = image(FX_TEX.shell, 60, light);
   const parts = [whirl, crests, fan, sky, pool, halo, core, flare, rays, shell, ...pillar, ...rings, ...shafts.map(({ img }) => img)];
 
+  const wreck = whiff ? undefined : wreckUnder(scene, 'cataclysm', color, foot.x, foot.y, depthOffset, scale, stage);
   let met = false;
   const draw = (now: number) => {
     const after = now - MEET_MS;
@@ -326,12 +329,17 @@ function playCataclysmForm(
       const now = tw.getValue() ?? CATACLYSM_MS;
       if (!met && now >= MEET_MS) {
         met = true;
+        to = latchAnchor(to);
         onImpact();
+        wreck?.strike(depthOffset ? undefined : stage.floor);
       }
       draw(now);
+      if (met) wreck?.draw(now - MEET_MS);
+      else wreck?.hold(1 - (MEET_MS - now) / 700);
     },
     onComplete: () => {
       parts.forEach((o) => o.destroy());
+      wreck?.linger();
       onComplete();
     },
   });
@@ -340,5 +348,5 @@ function playCataclysmForm(
 // Hands both to the game's own engine of attacks.
 export function registerShapes() {
   registerShape('maelstrom', { play: playMaelstromForm, travelMs: CLOSE_MS, sound: () => playClosingSfx(CLOSE_MS) });
-  registerShape('cataclysm', { play: playCataclysmForm, totalMs: CATACLYSM_MS, sound: () => playDescentSfx(MEET_MS) });
+  registerShape('cataclysm', { play: playCataclysmForm, totalMs: CATACLYSM_MS, strikeMs: MEET_MS, sound: () => playDescentSfx(MEET_MS - BREATH_MS) });
 }

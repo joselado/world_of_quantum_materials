@@ -24,6 +24,7 @@ export const meteor: Form = {
   ember: 800,
   power: 2.2,
   waves: { land: 4, sky: 2 },
+  breaks: 'meteor',
   camera: ({ end }) => [
     [0, end.x - 30, end.y + 30, 1.2, 800],
     [850, farX(end), FIELD_H / 2 - 150, 0.6, 1500],
