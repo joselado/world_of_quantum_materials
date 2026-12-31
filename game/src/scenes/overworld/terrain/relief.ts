@@ -205,19 +205,23 @@ export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbo
   const light = new Float32Array(w * h).fill(1);
   const form = LANDFORMS[theme];
   const gridRows = gridH();
-  const isRoad = (x: number, y: number) => x >= 0 && x < cols && rowAt(plan, y)[x].kind === 'path';
 
   // How far each corner is from the road, and how far into it.
   const road = new Uint8Array(w * h);
-  const core = new Uint8Array(w * h);
+  const core = new Uint8Array(w * h).fill(1);
+  // The number of road tiles in each row up to a corner, for the row above it and its own.
+  const openIn = (y: number) => rowAt(plan, y).map((tile) => +(tile.kind === 'path'));
+  let above = openIn(-NORTH - 1);
   for (let j = 0; j < h; j++) {
     if (j % 16 === 0) yield;
-    for (let i = 0; i < w; i++) {
-      const [gx, gy] = [i - side, j - NORTH];
-      const around = +isRoad(gx, gy) + +isRoad(gx - 1, gy) + +isRoad(gx, gy - 1) + +isRoad(gx - 1, gy - 1);
-      road[j * w + i] = +(around > 0);
-      core[j * w + i] = +(around < 4);
+    const own = openIn(j - NORTH);
+    for (let x = 0; x <= cols; x++) {
+      const k = j * w + x + side;
+      const around = (x < cols ? own[x] + above[x] : 0) + (x > 0 ? own[x - 1] + above[x - 1] : 0);
+      road[k] = +(around > 0);
+      core[k] = +(around < 4);
     }
+    above = own;
   }
   yield;
   const out = distances(road, w, h);
@@ -234,11 +238,11 @@ export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbo
     let v = form.swell * swell(x / form.swellTiles, y / form.swellTiles);
     if (form.dunes && into[k] > 0) v += form.dunes * smooth((into[k] - 0.5) / 3.5) * (0.55 + 0.45 * dunes(x / 6, y / 6));
     const off = out[k] + past;
-    if (form.hills && off > 0) {
+    const shore = form.shore && off > 0 ? form.shore * (1 + 0.45 * shores(x / 8, y / 8)) : 0;
+    if (form.hills && off > shore) {
       const big = hills(x / form.hillTiles, y / form.hillTiles);
       const small = knolls((2.3 * x) / form.hillTiles, (2.3 * y) / form.hillTiles);
       const shape = (1 - form.ridge) * big + form.ridge * (1 - 2 * Math.abs(big)) + 0.32 * small;
-      const shore = form.shore * (1 + 0.45 * shores(x / 8, y / 8));
       const far = smooth((off - shore) / form.reach) * (sea ? smooth(((sea[k] && sea[k] + past) - 1) / 8) : 1);
       // Near the road as many hollows as hills, and the land rising as a whole
       // away from it.
@@ -374,30 +378,23 @@ function seaCorners(plan: TerrainPlan, w: number, h: number, cols: number): Uint
 
 // How far each corner is from the nearest marked one, in tiles.
 function distances(marked: Uint8Array, w: number, h: number): Float32Array {
-  const d = new Float32Array(w * h);
-  for (let k = 0; k < d.length; k++) d[k] = marked[k] ? 0 : 1e6;
-  const pull = (k: number, from: number, step: number) => {
-    if (d[from] + step < d[k]) d[k] = d[from] + step;
-  };
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const k = j * w + i;
-      if (i > 0) pull(k, k - 1, 1);
-      if (j > 0) pull(k, k - w, 1);
-      if (i > 0 && j > 0) pull(k, k - w - 1, Math.SQRT2);
-      if (i < w - 1 && j > 0) pull(k, k - w + 1, Math.SQRT2);
+  // With one more corner on every side, so that no neighbour has to be asked for.
+  const [W, H] = [w + 2, h + 2];
+  const d = new Float32Array(W * H).fill(1e6);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (marked[j * w + i]) d[(j + 1) * W + i + 1] = 0;
+  for (let j = 1; j <= h; j++) {
+    for (let k = j * W + 1, end = k + w; k < end; k++) {
+      if (d[k]) d[k] = Math.min(d[k], d[k - 1] + 1, d[k - W] + 1, d[k - W - 1] + Math.SQRT2, d[k - W + 1] + Math.SQRT2);
     }
   }
-  for (let j = h - 1; j >= 0; j--) {
-    for (let i = w - 1; i >= 0; i--) {
-      const k = j * w + i;
-      if (i < w - 1) pull(k, k + 1, 1);
-      if (j < h - 1) pull(k, k + w, 1);
-      if (i < w - 1 && j < h - 1) pull(k, k + w + 1, Math.SQRT2);
-      if (i > 0 && j < h - 1) pull(k, k + w - 1, Math.SQRT2);
+  const out = new Float32Array(w * h);
+  for (let j = h; j >= 1; j--) {
+    for (let k = j * W + w, first = j * W + 1; k >= first; k--) {
+      if (d[k]) d[k] = Math.min(d[k], d[k + 1] + 1, d[k + W] + 1, d[k + W + 1] + Math.SQRT2, d[k + W - 1] + Math.SQRT2);
     }
+    out.set(d.subarray(j * W + 1, j * W + 1 + w), (j - 1) * w);
   }
-  return d;
+  return out;
 }
 
 // How far ahead the road has to stay in view, in tiles, and by how much a hill
@@ -412,8 +409,10 @@ function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Arr
   const places: number[] = [];
   if (from) places.push(Math.round(from.x), Math.round(from.y));
   else for (let y = north; y < rows; y++) for (let x = 0; x < cols; x++) if (plan.tiles[y][x].kind === 'path') places.push(x, y);
-  // The line from two neighbouring tiles is almost the same line.
-  const every = places.length > 3000 ? 3 : 2;
+  // The line from two neighbouring tiles is almost the same line, so a larger land is
+  // looked at from fewer of its tiles.
+  const isPath = Uint8Array.from({ length: rows * cols }, (_, k) => +(plan.tiles[Math.floor(k / cols)][k % cols].kind === 'path'));
+  const every = places.length > 12000 ? 4 : places.length > 1500 ? 3 : 2;
   const side = sideOf();
   const at = (x: number, y: number) => (y + NORTH) * w + x + side;
   for (let c = 0; c < places.length; c += 2) {
@@ -424,13 +423,14 @@ function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Arr
       const aheadOf = cy + EYE_BACK - ty;
       const wide = Math.min(cols, Math.ceil(aheadOf * 1.25));
       for (let tx = Math.max(0, cx - wide); tx <= Math.min(cols - 1, cx + wide); tx++) {
-        if ((tx + ty) % 2 || plan.tiles[ty][tx].kind !== 'path') continue;
+        if ((tx + ty) % 2 || !isPath[ty * cols + tx]) continue;
         const foot = height[at(tx, ty)];
         const slope = (tx - cx) / aheadOf;
         for (let y = ty + 1; y <= cy; y++) {
+          const k = at(Math.floor(tx - slope * (y - ty)), y);
+          if (road[k] && road[k + 1]) continue;
           const share = (y - ty) / aheadOf;
           const line = foot + (eye - foot) * share - UNDER_LINE * Math.min(1, share * 8);
-          const k = at(Math.floor(tx - slope * (y - ty)), y);
           if (!road[k] && height[k] > line) height[k] = line;
           if (!road[k + 1] && height[k + 1] > line) height[k + 1] = line;
         }
