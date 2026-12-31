@@ -6,7 +6,7 @@ import type { CrystalVariant } from '../data/types';
 // art/crystals.ts's.
 //
 // Every habit is a single body: extra pieces in a crystal are reserved words,
-// co-equal bodies for a Majorana fusion, two of a hybrid and three of a
+// co-equal bodies for a Majorana fusion, two of a hybrid and three sheets of a
 // Fibonacci crystal, and a small guest at the base for a dopant. All are seen from a little above and lit from the upper left.
 
 export interface Pt {
@@ -25,6 +25,22 @@ export interface Shape {
   outline: Pt[];
   // A thin sheet: how many corners its cell has. Its first facet is the top.
   sheet?: number;
+  // How it was cut, where it is one of a stack.
+  cut?: SheetCut;
+}
+
+// A sheet of a stack, which is drawn apart from the others: its angle in its own plane,
+// how flat one sees it and how thick it is, both against its radius. What it is made of
+// shows on it: its atomic layers as lines along its edge, with one of another crystal
+// under them (`on`, its colour), and the domains of a long pattern, `domains` of them
+// along a side.
+export interface SheetCut {
+  twist: number;
+  flat: number;
+  thickness: number;
+  layers: number;
+  on?: number;
+  domains?: number;
 }
 
 // Unit-square stretch applied on top of `size`: lets a shape read as
@@ -156,12 +172,12 @@ function prism(): Drawn {
 // with four sides. The top, and the sides of it one sees.
 const SHEET_FLATNESS = 0.34;
 const SHEET_THICKNESS = 0.1;
-function sheet(corners: number, radius: number): Drawn {
+function sheet(corners: number, radius: number, twist = 0, flat = SHEET_FLATNESS, thickness = SHEET_THICKNESS): Drawn {
   const top = Array.from({ length: corners }, (_, i): Corner => {
-    const a = (i / corners) * Math.PI * 2 - Math.PI / 2;
-    return [Math.cos(a) * radius, Math.sin(a) * radius * SHEET_FLATNESS];
+    const a = (i / corners) * Math.PI * 2 - Math.PI / 2 + twist;
+    return [Math.cos(a) * radius, Math.sin(a) * radius * flat];
   });
-  const down = ([x, y]: Corner): Corner => [x, y + SHEET_THICKNESS];
+  const down = ([x, y]: Corner): Corner => [x, y + thickness];
   const facets: Drawn['facets'] = [[26, top]];
   const outline: Corner[] = [];
   top.forEach((p, i) => {
@@ -178,6 +194,8 @@ function sheet(corners: number, radius: number): Drawn {
   return { facets, outline, sheet: corners };
 }
 
+// Corners and radius of the flat habits.
+const SHEETS: Record<'layer' | 'layerTriangle' | 'layerSquare', [number, number]> = { layer: [6, 0.8], layerTriangle: [3, 1.05], layerSquare: [4, 0.88] };
 // The factor in front evens the largest dimension out over the habits, which
 // come in the proportions each solid has, so that one `size` is one size.
 // Deliberately small: past a tenth it would be redrawing a shape.
@@ -189,21 +207,23 @@ const HABITS: Record<CrystalVariant, [number, Drawn]> = {
   rhombohedral: [1, rhombohedral()],
   tetragonal: [0.92, tetragonal()],
   prism: [1.09, prism()],
-  layer: [1.09, sheet(6, 0.8)],
-  layerTriangle: [0.94, sheet(3, 1.05)],
-  layerSquare: [0.97, sheet(4, 0.88)],
+  layer: [1.09, sheet(...SHEETS.layer)],
+  layerTriangle: [0.94, sheet(...SHEETS.layerTriangle)],
+  layerSquare: [0.97, sheet(...SHEETS.layerSquare)],
 };
 
 // A habit at `size`, stretched and turned about its middle: the one place a
 // variant becomes a shape, so that a crystal, a fusion's bodies, a guest and
 // a silhouette cannot disagree about what it looks like.
-export function crystalShape(variant: CrystalVariant, size: number, stretch: Stretch = NO_STRETCH, rotation = 0): Shape {
-  const [even, drawn] = HABITS[variant] ?? HABITS.shard;
+export function crystalShape(variant: CrystalVariant, size: number, stretch: Stretch = NO_STRETCH, rotation = 0, cut?: SheetCut): Shape {
+  const [even, whole] = HABITS[variant] ?? HABITS.shard;
+  const drawn = cut && variant in SHEETS ? sheet(...SHEETS[variant as keyof typeof SHEETS], cut.twist, cut.flat, cut.thickness) : whole;
   const [kx, ky, c, s] = [size * even * stretch.x, size * even * stretch.y, Math.cos(rotation), Math.sin(rotation)];
   const place = ([x, y]: Corner): Pt => ({ x: x * kx * c - y * ky * s, y: x * kx * s + y * ky * c });
   return {
     facets: drawn.facets.map(([tone, points]) => ({ tone, points: points.map(place) })),
     outline: drawn.outline.map(place),
     sheet: drawn.sheet,
+    cut,
   };
 }

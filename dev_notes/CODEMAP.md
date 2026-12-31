@@ -499,8 +499,8 @@ game/src/
                                   the world's light along the body's upper or lower right edge
                                   (RimLight, a colour and a side), opts.seed
                                   for per-compound jitter (jitterFor), opts.hybrid for a fused
-                                  hybrid look (drawHybridCrystal, its two or three bodies set by
-                                  fusedBodies), opts.dopant (DopantLook, a
+                                  hybrid look (drawHybridCrystal, its two bodies or three sheets
+                                  set by fusedBodies), opts.dopant (DopantLook, a
                                   color+variant) for Anderson's doped look -- one small guest
                                   crystal seated in the host's base (addDopant, seated by
                                   dopantAnchor for an ordinary host and hybridDopantAnchor for a
@@ -1386,8 +1386,8 @@ World 10's Adapted and nowhere else.
   `shortName` (a short chemical-formula/acronym form, e.g. "MnO", "YIG" -- only set where one's
   genuinely worth authoring; `materials.ts`'s `materialDisplayName()` is the one consumer today,
   Qumatex's "Name (ShortName)" line), and an optional `hybridParents` (`HybridParents`, both parents' own
-  `color`/`variant`, set by `combineMaterials`, and an optional `third` body, set only by the Fibonacci
-  crystals of `ultraquantum/fibonacci.ts` -- see below and STYLE.md's "Crystal
+  `color`/`variant`, set by `combineMaterials`, and two optional fields that only the Fibonacci
+  crystals of `ultraquantum/fibonacci.ts` set, a `third` body and the marks of the parent's sheet, `sheetA` -- see below and STYLE.md's "Crystal
   sprites" section). No `maxHp` field -- HP is never intrinsic to a crystal, see "Max HP" below.
 - `crystal(name, type, moves, hueStep?, variantOverride?, shortName?, colorOverride?)` is the
   `WORLD_CRYSTALS`/`WORLD_RIVALS` row builder -- adding a `shortName` to an existing call while
@@ -1459,8 +1459,8 @@ World 10's Adapted and nowhere else.
   habit via `crystal()`'s `variantOverride` param (wurtzite GaN → `'prism'`, rhombohedral
   Bi₂Te₃/BiFeO₃/GeTe → `'rhombohedral'`, Graphene/CrI₃ → `'layer'`; see STYLE.md). Every
   habit is one body. Extra pieces in a crystal are the visual language's two reserved words,
-  neither of them a `CrystalVariant`: two co-equal offset bodies joined by a bright seam (three round
-  one light for a Fibonacci crystal) are a Majorana fusion, drawn from `hybridParents`; one small guest seated in a full-size host's base
+  neither of them a `CrystalVariant`: two co-equal offset bodies joined by a bright seam (three
+  sheets one above the other for a Fibonacci crystal) are a Majorana fusion, drawn from `hybridParents`; one small guest seated in a full-size host's base
   is Anderson's doped look, drawn from `makeCrystal`'s `opts.dopant` -- see STYLE.md for both.
 - `combineMaterials(a, b)` (Majorana's hybrid fuser, §5) looks up `hybridRecipeResult(a.name,
   b.name)` -- a curated, named parent-pair catalog (`HYBRID_RECIPES`), not a type-derived

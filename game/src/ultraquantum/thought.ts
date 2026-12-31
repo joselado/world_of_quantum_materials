@@ -3,7 +3,7 @@ import { tintMask } from '../art/canvasRenderer';
 import { blend } from '../art/colors';
 import { crystalShape } from '../art/crystalHabits';
 import { paintCrystal } from '../art/crystalPaint';
-import { fusedBodies } from '../art/crystals';
+import { fusedBodies, fusedShape } from '../art/crystals';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
 import { addCanvasTexture } from '../art/paintedTexture';
 import { WORLD_CRYSTALS, allCrystals } from '../data/materials';
@@ -144,7 +144,7 @@ export function paintThought(textures: Phaser.Textures.TextureManager, ms = 4): 
       for (const half of fusedBodies(0.72 * PAINTED, hybridParents)) {
         ctx.save();
         ctx.translate(half.x, half.y);
-        paintCrystal(ctx, crystalShape(half.variant, half.size, undefined, half.rotation), glass(half.color), finish);
+        paintCrystal(ctx, fusedShape(half), glass(half.color), finish);
         ctx.restore();
       }
     } else paintCrystal(ctx, crystalShape(variant, PAINTED, { x: 0.9, y: 1.08 }), glass(color), finish);

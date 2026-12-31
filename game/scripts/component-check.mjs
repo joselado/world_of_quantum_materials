@@ -8900,8 +8900,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
-  // A Fibonacci crystal is three bodies and every other fusion two, in the picture and in the
-  // silhouette, and a form stored with two bodies gets its third from the roster.
+  // A Fibonacci crystal is three different thin sheets one above the other, and every
+  // other fusion two bodies, in the picture and in the silhouette. A form stored with two
+  // bodies gets its third from the roster.
   async function testThreeBodies() {
     const desk = page;
     await wirePage();
@@ -8910,7 +8911,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
       const problems = await page.evaluate(async () => {
         const { HYBRID_RESULT_NAMES, findMaterialByName } = await import('/src/data/materials.ts');
-        const { fusedBodies, makeCrystal, drawCrystalSilhouette } = await import('/src/art/crystals.ts');
+        const { fusedBodies, fusedShape, makeCrystal, drawCrystalSilhouette } = await import('/src/art/crystals.ts');
         const { makeModelOfYou } = await import('/src/art/modelOfYou.ts');
         const { defaultSave, loadSave } = await import('/src/data/save.ts');
         const scene = window.__game.scene.getScene('Title');
@@ -8931,12 +8932,28 @@ async function runSuite(url, { list = false, names = null } = {}) {
           crystal.destroy();
           if (want === 2) continue;
           outlines.add(JSON.stringify(shapes));
-          // A third of a turn apart.
-          const fields = fusedBodies(1, hybrid);
-          const [mx, my] = ['x', 'y'].map((k) => fields.reduce((sum, f) => sum + f[k], 0) / fields.length);
-          const turns = fields.map((f) => (Math.atan2(f.y - my, f.x - mx) * 180) / Math.PI).sort((a, b) => a - b);
-          const gaps = turns.map((t, i) => (turns[(i + 1) % turns.length] - t + 360) % 360);
-          if (gaps.length !== 3 || gaps.some((gap) => gap < 95 || gap > 145)) problems.push(`${name} has its bodies ${gaps.map(Math.round).join(', ')} degrees apart`);
+          const sheets = fusedBodies(100, hybrid).map((body) => ({ corners: fusedShape(body).sheet, points: fusedShape(body).outline.map((p) => ({ x: p.x + body.x, y: p.y + body.y })) }));
+          if (new Set(sheets.map((s) => s.corners)).size !== 3 || sheets.some((s) => !s.corners)) problems.push(`${name} has sheets of ${sheets.map((s) => s.corners).join(', ')} corners`);
+          const across = (points, k) => Math.max(...points.map((p) => p[k])) - Math.min(...points.map((p) => p[k]));
+          const thick = Math.max(...sheets.map(({ points }) => across(points, 'y') / across(points, 'x')));
+          if (!(thick < 0.45)) problems.push(`${name} has a body ${thick.toFixed(2)} times as high as wide`);
+          // One above the other, each a step over the last, and most of each is seen.
+          const { Polygon } = Phaser.Geom;
+          const areas = sheets.map(({ points }) => new Polygon(points));
+          const seen = areas.map((area, i) => {
+            let [whole, open] = [0, 0];
+            for (let x = -120; x <= 120; x += 2) {
+              for (let y = -120; y <= 120; y += 2) {
+                if (!area.contains(x, y)) continue;
+                whole++;
+                if (!areas.slice(i + 1).some((above) => above.contains(x, y))) open++;
+              }
+            }
+            return open / whole;
+          });
+          if (!(Math.min(...seen) > 0.75)) problems.push(`${name} shows only ${seen.map((v) => Math.round(100 * v)).join(', ')} percent of its sheets`);
+          const lows = sheets.map(({ points }) => Math.max(...points.map((p) => p.y)));
+          if (!(lows[0] - lows[1] > 30 && lows[1] - lows[2] > 30)) problems.push(`${name} has the feet of its sheets at ${lows.map(Math.round).join(', ')}`);
           // The Model of You fills the whole shape: a link of its network ends near every corner.
           const ends = [];
           const { graphics } = scene.add;
@@ -8963,7 +8980,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         localStorage.clear();
         return problems;
       });
-      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'three for each Fibonacci crystal, each with its own silhouette, two for each other hybrid, a Model that is filled to its corners, and an older save gets the third' };
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'three different sheets above each other for each Fibonacci crystal, each with its own silhouette, two bodies for each other hybrid, a Model that is filled to its corners, and an older save gets the third' };
     } finally {
       await page.close().catch(() => {});
       page = desk;

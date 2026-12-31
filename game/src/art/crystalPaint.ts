@@ -1,4 +1,4 @@
-import type { Facet, Pt, Shape } from './crystalHabits';
+import type { Facet, Pt, Shape, SheetCut } from './crystalHabits';
 
 // How the game paints a crystal, for its own crystals (art/crystals.ts) and
 // for the grains of a golem (art/golem/cut.ts) alike. A canvas is all it
@@ -81,7 +81,8 @@ export function paintCrystal(ctx: CanvasRenderingContext2D, shape: Shape, color:
   ctx.save();
   trace(ctx, shape.outline);
   ctx.clip();
-  if (shape.sheet) paintLattice(ctx, shape.facets[0], shape.sheet, base);
+  if (shape.cut) paintCut(ctx, shape.facets, shape.cut, base);
+  else if (shape.sheet) paintLattice(ctx, shape.facets[0], shape.sheet, base);
   if (finish.gloss) paintGloss(ctx, shape.facets);
   paintEdges(ctx, shape.facets, base, finish.edge);
   if (finish.rim) paintRim(ctx, shape.outline, finish.rim, finish.outline);
@@ -184,6 +185,69 @@ function paintLattice(ctx: CanvasRenderingContext2D, top: Facet, corners: number
     }
   }
   ctx.restore();
+}
+
+// The marks of a sheet of a stack, which tell its material from the others': a honeycomb
+// on six corners, a square net on four, a triangular one on three or, there, the domains
+// of a super-moiré, and along its edge its atomic layers.
+const NET = 5;
+function paintCut(ctx: CanvasRenderingContext2D, [{ points: top }, ...sides]: Facet[], { layers, on, domains }: SheetCut, base: Rgb) {
+  const [a, b] = top;
+  const c = top[top.length - 1];
+  const mid = { x: top.reduce((s, p) => s + p.x, 0) / top.length, y: top.reduce((s, p) => s + p.y, 0) / top.length };
+  const from = (o: Pt, u: Pt, v: Pt, i: number, j: number): Pt => ({ x: o.x + (u.x - o.x) * i + (v.x - o.x) * j, y: o.y + (u.y - o.y) * i + (v.y - o.y) * j });
+  const width = 0.02 * Math.hypot(b.x - a.x, b.y - a.y) + 0.01 * Math.hypot(top[2].x - a.x, top[2].y - a.y);
+  ctx.save();
+  trace(ctx, top);
+  ctx.clip();
+  ctx.strokeStyle = css(toned(base, -46), 0.75);
+  ctx.fillStyle = css(toned(base, -44), 0.7);
+  ctx.lineWidth = width;
+  const line = (p: Pt, q: Pt) => {
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(q.x, q.y);
+    ctx.stroke();
+  };
+  if (domains) {
+    for (let i = 0; i < domains; i++) {
+      for (let j = 0; i + j < domains - 1; j++) {
+        trace(ctx, [[i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([k, l]) => from(a, b, c, k / domains, l / domains)));
+        ctx.fill();
+      }
+    }
+  } else if (top.length === 6) {
+    // Two lattice vectors of the honeycomb, each cell drawn by three of its bonds.
+    const n = NET / 2;
+    for (let i = -NET; i <= NET; i++) {
+      for (let j = -NET; j <= NET; j++) {
+        const o = [i / n, j / n];
+        const site = from(mid, a, b, o[0] + 1 / (3 * n), o[1] + 1 / (3 * n));
+        for (const [k, l] of [[2, -1], [-1, 2], [-1, -1]]) line(site, from(mid, a, b, o[0] + (1 + k) / (3 * n), o[1] + (1 + l) / (3 * n)));
+      }
+    }
+  } else {
+    for (let i = 1; i < NET; i++) {
+      line(from(a, b, c, i / NET, 0), from(a, b, c, i / NET, top.length === 4 ? 1 : 1 - i / NET));
+      line(from(a, b, c, 0, i / NET), from(a, b, c, top.length === 4 ? 1 : 1 - i / NET, i / NET));
+      if (top.length === 3) line(from(a, b, c, i / NET, 0), from(a, b, c, 0, i / NET));
+    }
+  }
+  ctx.restore();
+
+  const count = layers + (on === undefined ? 0 : 1);
+  for (const { points: [p, downP, downQ, q], tone } of sides) {
+    const at = (t: number) => [from(p, downP, q, t, 0), from(q, downQ, p, t, 0)];
+    if (on !== undefined) {
+      const [left, right] = at(layers / count);
+      ctx.fillStyle = css(toned(body(on), tone));
+      trace(ctx, [left, downP, downQ, right]);
+      ctx.fill();
+    }
+    ctx.lineWidth = (0.34 * Math.hypot(downP.x - p.x, downP.y - p.y)) / count;
+    ctx.strokeStyle = css(toned(base, -58));
+    for (let i = 1; i < count; i++) line(...(at(i / count) as [Pt, Pt]));
+  }
 }
 
 // Light on the body and never a second outline: it lies inside the dark
