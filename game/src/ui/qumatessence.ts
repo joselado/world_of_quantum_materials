@@ -10,13 +10,18 @@ import { GOLD_ACCENT_HEX, HUD_PLATE } from './theme';
 // number. The label stays an ordinary Text, so everything that places, hides
 // or measures it goes on working; the icon stands in padding on its left.
 
+// In letter heights: the room before the first word, and the largest the cloud is drawn
+// there. At the widest moment of its breath it still ends before the word.
+const ICON_ROOM = 1.3;
+const ICON_MAX = 1.4;
+
 // Puts the icon in front of `label`. `size` is the icon's height over the
 // label's own; the cloud is soft, so it may stand a little outside the plate.
 export function addQumatessenceIcon(label: Phaser.GameObjects.Text, size = 1.15): Phaser.GameObjects.Text {
   const pad = label.padding as unknown as { left: number; right: number; top: number; bottom: number };
   const { left, right, top, bottom } = pad;
   const px = parseFloat(String(label.style.fontSize));
-  const room = Math.round(px * 1.15);
+  const room = Math.round(px * ICON_ROOM);
   label.setPadding({ left: left + room, right, top, bottom });
   const icon = new QumatessenceIcon(label.scene);
   // Before the first word: the middle of the first line, and how far that line is
@@ -40,7 +45,7 @@ export function addQumatessenceIcon(label: Phaser.GameObjects.Text, size = 1.15)
     icon.draw(mode, renderer, camera, parentMatrix, {
       x: label.x + (x - label.displayOriginX) * label.scaleX,
       y: label.y + (y - label.displayOriginY) * label.scaleY,
-      size: Math.min(tall, px * 1.6) * size * label.scaleY,
+      size: Math.min(tall, px * ICON_MAX) * size * label.scaleY,
       alpha: label.alphaTopLeft,
       scrollFactorX: label.scrollFactorX,
       scrollFactorY: label.scrollFactorY,

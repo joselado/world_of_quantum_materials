@@ -68,8 +68,8 @@ const FAULTS = [
     name: 'the sign before a price grows with the lines behind it',
     because: /the sign before a price on two lines/,
     file: 'src/ui/qumatessence.ts',
-    find: 'Math.min(tall, px * 1.6)',
-    put: 'Math.min(label.height, px * 1.6)',
+    find: 'Math.min(tall, px * ICON_MAX)',
+    put: 'Math.min(label.height, px * ICON_MAX)',
     seenBy: '^edition: the full panels in Finnish',
   },
   {
