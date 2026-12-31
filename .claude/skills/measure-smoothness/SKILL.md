@@ -222,6 +222,11 @@ before optimizing: the three have different causes.
   and the first notes of the music.
 - Every setter of a `Text` draws and uploads all of it. The log of a fight was painted three
   times in the frame an attack lands in, which was most of that frame. Set only what differs.
+- Two paintings ahead in the same frames add up. At the start of the last fight the light of the attacks and the figure of the
+  third stage were painted side by side, and 13 to 17 frames of the first six seconds were over 34 ms at x4, against 1 to 3 with
+  one after the other (2026-12-31). To see it, count the frames over 20 ms in the seconds after a door and not only the longest one.
+- A painting pixel by pixel: `data.set([...])` makes an array for each pixel, and the cosine of a plane wave comes
+  from tables of its column and its row. The rose of Cataclysm took half the time so, with the same bytes.
 - The third stage of the last fight is not slow by its script (9 ms a frame at x4). It lays about seven
   screens of translucent pictures over each other, so there the graphics card is the limit and the governor of the display
   scale is what helps.
