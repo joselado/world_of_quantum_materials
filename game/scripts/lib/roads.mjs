@@ -335,8 +335,29 @@ export function deadEndsOf({ walkable, start, goal }, f = 1) {
   };
   for (let y = goal.y; y <= start.y; y++) for (let x = 0; x < w; x++) if ((!x || x === w - 1 || y === goal.y || y === start.y) && !walkable[y][x] && !piece[y * w + x]) flood(x, y, 1);
   for (let y = goal.y; y <= start.y; y++) for (let x = 0; x < w; x++) if (!walkable[y][x] && !piece[y * w + x]) flood(x, y, ++pieces);
+  // The next tile of a shortest way from every tile to the entrance and to the pass, which
+  // answers at once for most mouths that something leads on behind them.
+  const ways = [s, g].map((to) => {
+    const next = new Int32Array(w * h).fill(-1);
+    next[to] = to;
+    const queue = [to];
+    for (const i of queue) {
+      for (const n of [i + 1, i - 1, i + w, i - w]) {
+        if (!open(n) || next[n] >= 0 || Math.abs((n % w) - (i % w)) > 1) continue;
+        next[n] = i;
+        queue.push(n);
+      }
+    }
+    return next;
+  });
   const mark = new Int32Array(w * h);
   let run = 0;
+  const leadsOn = (from) =>
+    ways.some((next) => {
+      let i = from;
+      while (next[i] >= 0 && next[i] !== i && mark[i] !== run) i = next[i];
+      return next[i] === i;
+    });
   const found = [];
   const look = (mouth, aside) => {
     const along = aside === 1 ? w : 1;
@@ -347,6 +368,7 @@ export function deadEndsOf({ walkable, start, goal }, f = 1) {
       for (const i of mouth) mark[i] = run;
       for (const from of mouth) {
         if (!open(from + dir) || mark[from + dir] === run) continue;
+        if (leadsOn(from + dir)) break;
         // One piece beyond the mouth, from all the tiles it has beside it.
         const beyond = [from + dir];
         mark[beyond[0]] = run;

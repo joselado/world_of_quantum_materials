@@ -373,7 +373,7 @@ so each bundles just that slice with esbuild and runs it headless.
 **`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~45s, on up to eight
 threads) is the gate.
 It generates every world hundreds of times at every world size the Settings
-station offers and independently re-verifies DESIGN.md §2's two invariants:
+station offers (a quarter as often at Macro, where a map takes the most time) and independently re-verifies DESIGN.md §2's two invariants:
 that `start` can reach `goal` with no single tile outside the pass rows, other
 than the guardian's own, cutting the two apart, and that `mid` is a genuine
 articulation point between them (closing the clearing on its row must
@@ -423,7 +423,7 @@ stretch with one key held, how many different roads each half has and how differ
 and a third the wilds at the four encounter settings: on a map, to a hundred tiles, and near the way. A last
 one (`scripts/lib/outline.mjs`) says in how many of its maps each world is told from all others by its outline
 alone.
-`QM_WORLDS=1,3` and `QM_MAPS=100` make it shorter, and both work for `mapgen:check` too. Takes a size label (`npm run mapshape:measure
+`QM_WORLDS=1,3` and `QM_MAPS=100` make it shorter, and both work for `mapgen:check` too. `QM_READ=1` lets `mapgen:check` print the density of the wilds that it reads in each world, against the one asked. Takes a size label (`npm run mapshape:measure
 Macro`), defaulting to Meso. No pass/fail and no exit code: it is a
 before/after reading taken around a change to a world's shape.
 

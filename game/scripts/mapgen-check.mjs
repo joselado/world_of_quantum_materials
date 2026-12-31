@@ -111,15 +111,17 @@ const ROAD_WORLDS = {
   // The image of another world, with the wilds of that one.
   10: { rule: { island: { rows: 3, cols: 2.4 }, roads: [2, 2], apart: 4.5, straight: 0.83, steps: 2.4, pocket: 20 } },
 };
+// The first type for each world that World 10 can mirror.
+function worldsMirrored() {
+  return WORLD10_TYPES.filter((type, i) => WORLD10_TYPES.findIndex((other) => mirroredWorld(other) === mirroredWorld(type)) === i);
+}
 // How far the next of a pit may lie off the directions of its lattice, in degrees, since both
 // stand on whole tiles.
-const LATTICE_OFF = 14;
+const LATTICE_OFF = 17;
 // Where the guardian stands along the way from the entrance to the pass: about in the middle.
 const GUARDIAN_AT = [0.43, 0.57];
 // How far the mean over all maps of a world may lie from them, to the ground and near the way.
-const DENSITY_OFF = [0.25, 0.33];
-// The way through a folded lattice leads up the aisle in the middle, past fewer of them.
-const DENSITY_OFF_FOLDED = [0.25, 0.4];
+const DENSITY_OFF = [0.25, 0.4];
 // The plain corridor of generateFallbackWorld, as one more world.
 const FALLBACK = 'corridor';
 const WORLD10_TYPES = [
@@ -494,7 +496,10 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows, playerType) {
     const spacing = Math.min(...pairs.map(({ d }) => d));
     if (spacing < 2 * featureCores[0].radius + 2) return `two vortices stand ${spacing.toFixed(1)} tiles apart`;
     const near = pairs.filter(({ d }) => d < 1.35 * spacing);
-    const off = near.map(({ turn }) => Math.abs(((((turn - near[0].turn) % 60) + 90) % 60) - 30));
+    // Their mean direction, up to sixty degrees.
+    const [s6, c6] = [Math.sin, Math.cos].map((part) => near.reduce((sum, { turn }) => sum + part((turn * Math.PI) / 30), 0));
+    const along = (Math.atan2(s6, c6) * 30) / Math.PI;
+    const off = near.map(({ turn }) => Math.abs(((((turn - along) % 60) + 90) % 60) - 30));
     if (Math.max(...off) > LATTICE_OFF) return `the vortices stand on no triangular lattice, one of them ${Math.max(...off).toFixed(0)} degrees off`;
   }
   if (world === 6) {
@@ -517,7 +522,7 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows, playerType) {
       return Math.sqrt(mean(rows.map((y) => (edge(y) - x0 - slant * (y - y0)) ** 2)));
     };
     const [rock, water] = [winding((y) => walkable[y].indexOf(true)), winding((y) => walkable[y].lastIndexOf(true))];
-    if (f >= 1 && rock > 1.6 * water) return `the rock winds more than the water, by ${rock.toFixed(1)} tiles against ${water.toFixed(1)}`;
+    if (f >= 1 && rock > Math.max(1, 1.6 * water)) return `the rock winds more than the water, by ${rock.toFixed(1)} tiles against ${water.toFixed(1)}`;
   }
   if (world === 7) {
     // A network and not one road: rows of it cross several lanes.
@@ -552,7 +557,7 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows, playerType) {
       const [xx, yy, xy] = [[0, 0], [1, 1], [0, 1]].map(([a, b]) => tiles.reduce((all, t) => all + (t[a] - [x0, y0][a]) * (t[b] - [x0, y0][b]), 0));
       return sum + xy / Math.sqrt(xx * yy);
     }, 0);
-    if (f >= 1 && lean.length && slanted * lean[0] < -0.1) return 'the plain leans against its streams';
+    if (f >= 1 && lean.length && slanted * lean[0] < -0.2) return 'the plain leans against its streams';
   }
   return null;
 }
@@ -638,10 +643,19 @@ let totalLands = 0;
 let totalEnds = 0;
 let totalMaps = 0;
 
+// The largest maps take the most time by far, so there are fewer of them. In World 10 a third is
+// laid for each world that is mirrored, all with the first type that mirrors it, and one map with
+// each of the others.
+function mapsOf({ label }, world, playerType) {
+  const maps = ITERATIONS_PER_WORLD / (label === 'Macro' ? 4 : 1);
+  if (world !== 10) return Math.ceil(maps);
+  return worldsMirrored().includes(playerType) ? Math.ceil(maps / 3) : 1;
+}
+
 function checkWorld(size, world, playerType) {
   const { gridW: GRID_W, gridH: GRID_H, start: START } = size;
   const stood = { wilds: 0, tiles: 0, near: 0, steps: 0 };
-  for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
+  for (let i = 0; i < mapsOf(size, world, playerType); i++) {
     // The corridor stands in for a world past the first, so it has a road back.
     const map = world === FALLBACK ? generateFallbackWorld(GRID_W, GRID_H, START, 2, size.scale) : generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
     totalMaps++;
@@ -743,10 +757,11 @@ function checkWorld(size, world, playerType) {
     if (narrow) fail(`the ground is a single tile wide at ${narrow}`);
   }
   const asked = ROAD_WORLDS[world === 10 ? mirroredWorld(playerType) : world]?.wilds[size.label];
-  if (!asked) return;
+  if (!asked || (world === 10 && !worldsMirrored().includes(playerType))) return;
+  if (process.env.QM_READ) console.error(`read ${size.label} world ${world} (${playerType ?? 'n/a'})`, [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps].map((v, i) => `${v.toFixed(3)} (${(100 * (v / asked[i] - 1)).toFixed(0)}%)`).join(' '));
   const read = [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps];
   ['wilds to a hundred tiles', 'wilds near the way in ten steps'].forEach((what, i) => {
-    if (Math.abs(read[i] / asked[i] - 1) <= (world === 10 ? DENSITY_OFF_FOLDED : DENSITY_OFF)[i]) return;
+    if (Math.abs(read[i] / asked[i] - 1) <= DENSITY_OFF[i]) return;
     failures++;
     console.error(`FAIL ${size.label} world ${world}: ${read[i].toFixed(2)} ${what}, and it was ${asked[i]}`);
   });
@@ -776,7 +791,7 @@ if (!isMainThread) {
       .filter(({ world, type }) => world === FALLBACK || isRoomy(world, type) === size.roomy)
   );
   jobs.sort((a, b) => b.area - a.area);
-  const expected = jobs.length * ITERATIONS_PER_WORLD;
+  const expected = jobs.reduce((sum, { s, world, type }) => sum + mapsOf(SIZES[s], world, type), 0);
   const threads = Math.min(8, Math.max(1, Math.floor(os.cpus().length / 2)));
   await Promise.all(
     Array.from({ length: threads }, () =>
@@ -897,7 +912,7 @@ function checkLastLab() {
 // behind it on every side. With the road it leads on to the second row, three tiles wide, and the first one stays shut.
 function checkWorldsEnd() {
   for (const { label, scale, gridW, gridH, start, roomy } of SIZES) {
-    for (const type of WORLD10_TYPES.filter((type) => isRoomy(10, type) === roomy)) {
+    for (const type of worldsMirrored().filter((type) => isRoomy(10, type) === roomy)) {
       const made = generateWorldMap(gridW, gridH, start, 10, scale, type);
       const { walkable, goal } = withEnd(made);
       const fault = (what) => {

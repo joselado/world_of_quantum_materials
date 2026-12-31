@@ -2566,11 +2566,13 @@ function plant(fault, n) {
   return dir;
 }
 
-function run(dir, { seenBy: pattern, lint }) {
+function run(dir, { seenBy: pattern, lint, file }) {
+  // A fault in the shape of one world is looked for in that world.
+  const world = file.match(/generators\/world(\d+)\.ts$/)?.[1];
   return new Promise((resolve) => {
     const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
     const child = spawn(process.execPath, args, {
-      env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40' },
+      env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40', ...(world && { QM_WORLDS: world }) },
     });
     let out = '';
     child.stdout.on('data', (d) => (out += d));

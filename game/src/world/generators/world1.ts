@@ -65,6 +65,9 @@ const HEDGE_TRIES = 12;
 const PIECE_ROWS = 2.4;
 // The longest stretch that one key held may carry over, as a share of the way.
 const MOST_STRAIGHT = 0.62;
+// The two states have the same energy, so neither has much more ground than the other: the least
+// share of the smaller of them, before the guardian and past it.
+const LEAST_SHARE = 0.63;
 export const LEFT_COLOR = 0x5ad9ff; // cool blue -- one broken-symmetry ground state
 export const RIGHT_COLOR = 0xff6a6a; // warm coral -- the other
 
@@ -97,8 +100,15 @@ export function generateWorld1Map(gridW: number, gridH: number, start: GridPoint
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
     punch: (map) => plantWood(map, scale) && plantHedge(map, scale, side),
-    finish: (map) => longestStraight(map) <= MOST_STRAIGHT,
+    finish: (map) => longestStraight(map) <= MOST_STRAIGHT && areDegenerate(map),
   };
+}
+
+function areDegenerate({ regionColor, mid }: GeneratedMap): boolean {
+  return [regionColor.slice(0, mid.y), regionColor.slice(mid.y)].every((half) => {
+    const [left, right] = [LEFT_COLOR, RIGHT_COLOR].map((state) => half.flat().filter((tint) => tint === state).length);
+    return Math.min(left, right) >= LEAST_SHARE * Math.max(left, right);
+  });
 }
 
 // How thick the wood is at a share t of its length, of its thickest at `swell`.

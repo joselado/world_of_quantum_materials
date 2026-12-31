@@ -105,6 +105,8 @@ const ROADS: Roads = { least: { rows: 3, cols: 2.4 }, islands: 1, straight: 0.8 
 // The image has at least so much of the ground of the map it was folded from, before the guardian
 // and behind.
 const GROUND_LEAST = 0.7;
+// A hole smaller than this, in tiles at Meso, is a rest of something and no thing of its own.
+const SLIVER = 5;
 // The least number of things that the roads of an image go around.
 const HOLES_LEAST = 3;
 // Two holes side by side and one hole across the middle look like two eyes and a mouth. Alone in
@@ -197,10 +199,12 @@ function imageOf(map: GeneratedMap, sides: Sides, reach: (y: number) => number, 
   for (let y = top; y <= bottom; y++) for (let i = 1; axis + i < gridW; i++) walkable[y][axis - i] = walkable[y][axis + i] = walkable[y][axis - i] || walkable[y][axis + i];
   evenMiddle();
   leadToTheMiddle(image, scale);
+  openSlivers(image, scale, borrowed);
   if (!closeOnBothSides(image, scale)) return null;
   carryEntryRoad(image);
 
   if (!keepsCores(image, borrowed)) return null;
+  if (image.domains) spreadDomains(walkable, image.domains);
   if (borrowed === 6) colourTheSea(image, sides[0] > 0);
   return isPlainOrFace(image, scale, borrowed) ? null : image;
 }
@@ -228,6 +232,29 @@ function coresOf({ featureCores, mid }: GeneratedMap, walkable: boolean[][], axi
     }
   }
   return cores;
+}
+
+// What the fold has left of a thing beside the line, too small to be one. In a world whose holes
+// all have a core, any without one is such a rest.
+function openSlivers({ walkable, start, goal, featureCores }: GeneratedMap, scale: WorldScale, borrowed: Mirrored) {
+  const held = new Set(featureCores.map(({ x, y }) => `${x},${y}`));
+  for (const hole of holesOf(walkable, start, goal)) {
+    if (hole.some(({ x, y }) => held.has(`${x},${y}`)) || (borrowed !== 5 && hole.length >= SLIVER * scale.factor ** 2)) continue;
+    for (const { x, y } of hole) walkable[y][x] = walkable[y][2 * start.x - x] = true;
+  }
+}
+
+// Ground that the image has closed belongs to the domain it touches.
+function spreadDomains(walkable: boolean[][], domains: number[][]) {
+  const edge: GridPoint[] = [];
+  domains.forEach((row, y) => row.forEach((domain, x) => domain >= 0 && !walkable[y][x] && edge.push({ x, y })));
+  for (const { x, y } of edge) {
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      if (walkable[ny]?.[nx] !== false || domains[ny][nx] >= 0) continue;
+      domains[ny][nx] = domains[y][x];
+      edge.push({ x: nx, y: ny });
+    }
+  }
 }
 
 // A feature is drawn whole across its disc. A lake is drawn as large as its hole still has room
@@ -318,44 +345,52 @@ function closeOnBothSides(image: GeneratedMap, scale: WorldScale): boolean {
   return false;
 }
 
-// Whether the image has too little to walk around, or looks back: a pair of lone holes, and a single one across the middle below
-// them in the same half or alone in the other.
-function isPlainOrFace({ walkable, start, goal, mid }: GeneratedMap, scale: WorldScale, borrowed: Mirrored): boolean {
-  const lattice = borrowed === 2 || borrowed === 5;
-  const gridW = walkable[0].length;
+// The holes in the ground of one side and of the line in the middle, each as its tiles.
+function holesOf(walkable: boolean[][], start: GridPoint, goal: GridPoint): GridPoint[][] {
   const seen = walkable.map((row) => row.slice());
-  let holes = 0;
-  const halves = [
-    { pairs: 0, across: 0, wide: false, eye: { y: 0, ground: 1 }, mouth: { y: 0, ground: 1 } },
-    { pairs: 0, across: 0, wide: false, eye: { y: 0, ground: 1 }, mouth: { y: 0, ground: 1 } },
-  ];
+  const holes: GridPoint[][] = [];
   for (let y0 = goal.y; y0 <= start.y; y0++) {
     for (let x0 = 0; x0 <= start.x; x0++) {
       if (seen[y0][x0]) continue;
       const hole = [{ x: x0, y: y0 }];
       seen[y0][x0] = true;
-      let [x1, x2, y1, y2] = [x0, x0, y0, y0];
       for (const { x, y } of hole) {
-        [x1, x2, y1, y2] = [Math.min(x1, x), Math.max(x2, x), Math.min(y1, y), Math.max(y2, y)];
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
           const [nx, ny] = [x + dx, y + dy];
-          if (ny < goal.y || ny > start.y || nx < 0 || nx >= gridW || seen[ny][nx]) continue;
+          if (ny < goal.y || ny > start.y || seen[ny][nx] !== false) continue;
           seen[ny][nx] = true;
           hole.push({ x: nx, y: ny });
         }
       }
-      if (x1 === 0) continue;
-      holes += x2 < start.x ? 2 : 1;
-      if (hole.length < 8 * scale.factor ** 2) continue;
-      const half = halves[+(y0 > mid.y)];
-      if (x2 < start.x) {
-        half.pairs++;
-        half.eye = { y: y1 + y2, ground: hole.length };
-      } else {
-        half.across++;
-        if (y1 + y2 > half.mouth.y) half.mouth = { y: y1 + y2, ground: hole.length };
-        half.wide = x2 - x1 + 1 >= MOUTH * (y2 - y1 + 1);
-      }
+      if (hole.every(({ x }) => x > 0)) holes.push(hole);
+    }
+  }
+  return holes;
+}
+
+// Whether the image has too little to walk around, or looks back: a pair of lone holes, and a single one across the middle below
+// them in the same half or alone in the other.
+function isPlainOrFace({ walkable, start, goal, mid }: GeneratedMap, scale: WorldScale, borrowed: Mirrored): boolean {
+  const lattice = borrowed === 2 || borrowed === 5;
+  let holes = 0;
+  const halves = [
+    { pairs: 0, across: 0, wide: false, eye: { y: 0, ground: 1 }, mouth: { y: 0, ground: 1 } },
+    { pairs: 0, across: 0, wide: false, eye: { y: 0, ground: 1 }, mouth: { y: 0, ground: 1 } },
+  ];
+  for (const hole of holesOf(walkable, start, goal)) {
+    const columns = hole.map(({ x }) => x);
+    const rows = hole.map(({ y }) => y);
+    const [x1, x2, y1, y2] = [Math.min(...columns), Math.max(...columns), Math.min(...rows), Math.max(...rows)];
+    holes += x2 < start.x ? 2 : 1;
+    if (hole.length < 8 * scale.factor ** 2) continue;
+    const half = halves[+(y1 > mid.y)];
+    if (x2 < start.x) {
+      half.pairs++;
+      half.eye = { y: y1 + y2, ground: hole.length };
+    } else {
+      half.across++;
+      if (y1 + y2 > half.mouth.y) half.mouth = { y: y1 + y2, ground: hole.length };
+      half.wide = x2 - x1 + 1 >= MOUTH * (y2 - y1 + 1);
     }
   }
   const eyes = ({ pairs, across }: (typeof halves)[number]) => pairs === 1 && across === 0;

@@ -145,9 +145,9 @@ elsewhere, and there are more of them, since the picture shows as much of a larg
 small one. World 10 has the grid of the world it borrows, and its rolls of the wilds.
 
 **The wild crystals lie as dense on the larger grid as on the other.** A row of ground is offered one
-roll of a wild on the base grid, and 1.4 on the larger one (1.6 in World 2, 1.5 in World 3, 1.15 in World 4, 1.65 in World 5, 1.6 in World 6, 1.35 in World 7, 1.5 in World 8, 1.7 in World 9), and the least number of
+roll of a wild on the base grid, and 1.4 on the larger one (1.6 in World 2, 1.5 in World 3, 1.1 in World 4, 1.65 in World 5, 1.6 in World 6, 1.35 in World 7, 1.5 in World 8, 1.7 in World 9), and the least number of
 wilds and the number of pickups grow by the same factor and by the length. So there are more wilds and more
-qumatessence in all, with about as many for the ground, within a quarter, and for ten steps of the way, within a third. Each road is offered its share of them
+qumatessence in all, with about as many for the ground, within a quarter, and for ten steps of the way, within two fifths. Each road is offered its share of them
 (`generators/shared.ts`'s `deriveRows`), so none is empty by design and none is crowded.
 
 Punching features into ground has one rule that is not negotiable, and `placeIsland`
