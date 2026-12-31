@@ -34,6 +34,14 @@ const FAULTS = [
     seenBy: '^input: a step meets',
   },
   {
+    name: 'the ball of the ultraquantum World 10 draws the light in',
+    because: /on the ultraquantum road: \d+ steps out/,
+    file: 'src/scenes/overworld/terrain/materials/consuming.ts',
+    find: '(whole ? -now : now)',
+    put: '(whole && !now ? -now : now)',
+    seenBy: '^edition: the light of World 10',
+  },
+  {
     name: 'a map keeps the few crystals it rolled',
     because: /at Normal has a map with [0-3] crystals/,
     file: 'src/scenes/OverworldScene.ts',

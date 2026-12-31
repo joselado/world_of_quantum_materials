@@ -1513,6 +1513,10 @@ seen there only as the slip between its two greys (`TerrainView.whole`).
   silence in its name.
 - **The volcano of World 9 is whole there.** Its rim is closed, and rings of light stand over the crater,
   like the waves around an impurity.
+- **The ball behind the pass of World 10 gives.** On the original road the light of the world runs into
+  it, and here it runs out of the ball and over the world, as the opposite of the devouring. It is the same motion
+  with its time reversed, as a white hole is to a black one: there the environment takes coherence from the
+  world, and here the world gets it back. Asked by the owner on 2026-12-31.
 - **The colours drift.** The blue and the violet move slowly over the land, once around in about a
   minute, like light through moving clouds. The sky and the road stand still.
 - **The road stays calm**, with no pattern on it. In World 1 its two branches are blue and violet, for the
