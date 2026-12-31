@@ -722,6 +722,14 @@ const FAULTS = [
     seenBy: '^edition: the tabs of Bloch',
   },
   {
+    name: 'a page of the road hangs across the line at the far edge',
+    because: /at text size \S+ .* crosses the line at the far edge/,
+    file: 'src/ultraquantum/roadNotes.ts',
+    find: 'const y = Math.max(page.y, farEdge',
+    put: 'const y = Math.min(page.y, farEdge',
+    seenBy: '^edition: the pages of the road at the pass$',
+  },
+  {
     name: 'Bloch keeps the road that was looked at before the Ultralab',
     because: /the table on coming back from the last Lab/,
     file: 'src/ultraquantum/blochTabs.ts',

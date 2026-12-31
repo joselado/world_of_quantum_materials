@@ -1532,7 +1532,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.player.setDepth(PLAYER_DEPTH);
     this.idleBob();
     this.buildMirrorGhost();
-    this.roadNotes = this.quantum && !this.apart ? edition()?.layRoadNotes(this, this.world) : undefined;
+    this.roadNotes = this.quantum && !this.apart ? edition()?.layRoadNotes(this, this.world, this.goalText) : undefined;
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     // macOS sends no keyup for a key let go while Cmd is down, which would

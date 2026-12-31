@@ -4812,6 +4812,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   const LEAST_TARGET = 41;
   const LEAST_TEXT = 14;
   const TABLET = { ...PHONE, width: 1024, height: 768 };
+  const DESK = { width: 1280, height: 720 };
   // Runs `fn` with `page` standing for a phone, or for the handheld of another
   // shape, which every helper then drives.
   async function onPhone(fn, shape = PHONE) {
@@ -9135,13 +9136,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const before = r.get('ultraquantum');
         r.set('ultraquantum', { ...before, epoch: 1, told: [noteTold(world, 1)] });
         const words = () => scene.children.list.filter((o) => o.type === 'Container').flatMap((o) => o.list).filter((o) => o.text?.includes(line)).length;
-        const notes = layRoadNotes(scene, world);
+        const notes = layRoadNotes(scene, world, scene['goalText']);
         const seen = [];
         for (const past of [-4, 0, 3]) {
           notes.step(40, past);
           seen.push(words());
         }
-        layRoadNotes(scene, world).step(40, 4);
+        layRoadNotes(scene, world, scene['goalText']).step(40, 4);
         seen.push(words(), r.get('ultraquantum').told.includes(passingTold(1)));
         r.set('ultraquantum', before);
         return seen;
@@ -9682,6 +9683,78 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'one column, a cloud before its word, a whole name and a number that keeps its size' };
   }
 
+  // A page on the ultraquantum road can still be open when the line at the far edge comes up over
+  // the pass. At every text size every page stands clear of that line, of the offer at the
+  // pass and of the edge of the canvas.
+  async function testPagesUnderTheLine(shape) {
+    return onPhone(async () => {
+      const problems = [];
+      await page.evaluate(async () => {
+        localStorage.clear();
+        const { switchEdition } = await import('/src/data/edition.ts');
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { changeRoad } = await import('/src/ultraquantum/road.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        await switchEdition(true);
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+        r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        r.set('storyScreens', 'off');
+        r.set('ultraquantum', { ...r.get('ultraquantum'), told: ['gift'] });
+        changeRoad(r);
+      });
+      let measured = 0;
+      for (const size of [1, 1.5, 2]) {
+        await page.evaluate((size) => window.__game.registry.set('fontScale', size), size);
+        await jumpToScene('Overworld', { world: 1, regenerate: true });
+        if (!(await waitOverworldActive(1))) return { pass: false, detail: 'World 1 never opened' };
+        await resolveOverworldDialogue(15);
+        await standAtPassMouth();
+        const got = await page.evaluate(async (size) => {
+          const { layRoadNotes, goalLine } = await import('/src/ultraquantum/roadNotes.ts');
+          const { golemNote, noteTold, passingLine } = await import('/src/ultraquantum/story.ts');
+          const s = window.__game.scene.getScene('Overworld');
+          const r = window.__game.registry;
+          if (!s.quantum) return { problems: ['the road is not the ultraquantum one'], count: 0 };
+          const [line, offer] = [s['goalText'], s['gatePrompt']];
+          const problems = line.visible && offer.visible ? [] : [`at text size ${size} no line or no offer at the pass`];
+          const before = r.get('ultraquantum');
+          let count = 0;
+          const look = (what, world, epoch, told, step, later) => {
+            r.set('ultraquantum', { ...before, epoch, told });
+            const old = new Set(s.children.list);
+            const notes = layRoadNotes(s, world, line);
+            for (let i = 0; i <= (later ? 3 : 0); i++) notes.step(...step);
+            const card = s.children.list.find((o) => !old.has(o) && o.list?.some((c) => c.texture?.key === 'uq-road-page'));
+            if (!card) return problems.push(`${what} does not open`);
+            for (const tween of s.tweens.getTweensOf(card)) tween.seek(1000);
+            const b = card.getBounds();
+            count++;
+            for (const [name, plate] of [['the line at the far edge', line], ['the offer', offer]]) {
+              const p = plate.getBounds();
+              if (Math.min(b.right, p.right) > Math.max(b.left, p.left) && Math.min(b.bottom, p.bottom) > Math.max(b.top, p.top)) problems.push(`at text size ${size} ${what} (${b.top.toFixed()} to ${b.bottom.toFixed()}) crosses ${name} (${p.top.toFixed()} to ${p.bottom.toFixed()})`);
+            }
+            card.destroy();
+          };
+          for (let world = 1; world <= 10; world++) {
+            line.setText(goalLine(r, world, false));
+            for (const epoch of [1, 2, 3]) {
+              const read = [noteTold(world, epoch)];
+              look(`the page at gate ${world} in epoch ${epoch}`, world, epoch, [], [40, -20], epoch === 3 && world < 10);
+              if (golemNote(world, epoch)) look(`the page beside golem ${world}`, world, epoch, read, [3, -20]);
+              if (passingLine(epoch).world === world) look(`the line of a guardian in epoch ${epoch}`, world, epoch, read, [40, 3]);
+            }
+          }
+          r.set('ultraquantum', before);
+          return { problems, count };
+        }, size);
+        measured += got.count;
+        problems.push(...got.problems);
+      }
+      return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: `${measured} pages clear of the line at the far edge and of the offer at the pass` };
+    }, shape);
+  }
+
   async function testOrderingQuestions(shape) {
     return onPhone(async () => {
       await jumpToScene('Battle', { wild: { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
@@ -9914,6 +9987,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   for (const scale of [1, 2]) add(`edition: the tutorial pictures at text size ${scale}`, () => tutorialPictures(scale));
   add('edition: the tutorial pictures on a phone', () => onPhone(() => tutorialPictures(2, 'fi')));
   add('edition: ordering questions under a finger', () => testOrderingQuestions(PHONE));
+  add('edition: the pages of the road at the pass', () => testPagesUnderTheLine(DESK));
+  add('edition: the pages of the road at the pass on a phone', () => testPagesUnderTheLine(PHONE));
   add('screen: pictures after the window grows', testSharpAfterResize);
   add('screen: a golem at a fine scale', testGolemAtFineScale);
   add('webgl context loss/restore', () => testContextLossRecovery());

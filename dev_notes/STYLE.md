@@ -3971,6 +3971,9 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 - **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack.
 - **Smoothness comes first** ("The cost rule" above). Everything here that draws on each frame is measured
   before and after, also with the processor slowed like a phone.
+- **A page on the road never lies across the line at the far edge.** The surveyor's notes and a guardian's words in passing hang
+  right of the middle, under the place of that line and over the offer at the pass, at every text size, since a page
+  can still be open there (`roadNotes.ts`).
 - **It works on a computer, a phone and a tablet** ("On a phone and a tablet" above). Every plate goes
   through `ui/touch.ts`: at least `TAP` (`42`) canvas pixels tall on a handheld (`fingerHeight`,
   `forFinger`), and no line under `NOTE_PX` (`15`) there (`notePx`). Nothing needs a key or a hover.
