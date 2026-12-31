@@ -922,6 +922,9 @@ export class BattleScene extends Phaser.Scene {
     installFullscreenKey(this);
 
     this.updateBars();
+    // The talk before a last fight holds the turn from here on, so that no note of the
+    // edition opens until it is over.
+    if (this.meeting) this.turnLock = true;
     this.uq?.begin({
       scene: this,
       isRival: this.isRival,
@@ -1002,10 +1005,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.meeting) this.meet(this.meeting, score);
   }
 
-  // The talk before a last fight (battle/meeting.ts). The turn is held, and everything that
-  // is not arena is away until the fight breaks in.
+  // The talk before a last fight (battle/meeting.ts). The turn is held (create), and
+  // everything that is not arena is away until the fight breaks in.
   private meet(meeting: Meeting, score: string) {
-    this.turnLock = true;
     const hud = this.children.list.filter((obj) => !isArena(obj) && (obj as Phaser.GameObjects.Image).visible) as Phaser.GameObjects.Image[];
     hud.forEach((obj) => obj.setVisible(false));
     this.splitHud();

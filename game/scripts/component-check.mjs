@@ -6232,8 +6232,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
       if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
       await settle(4);
-      const enter = (stories, fresh) =>
-        page.evaluate(async ({ stories, fresh }) => {
+      const enter = (stories, fresh, unread) =>
+        page.evaluate(async ({ stories, fresh, unread }) => {
           const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
           const { startLastFight } = await import('/src/ultraquantum/lab.ts');
           const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
@@ -6243,14 +6243,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (fresh) {
             localStorage.clear();
             for (const [key, value] of Object.entries(finishedOriginal())) registry.set(key, value);
-            registry.set('ultraquantum', { ...newProgress(), tips: ALL_TIPS, walking: true });
+            registry.set('ultraquantum', { ...newProgress(), tips: ALL_TIPS.filter((id) => id !== unread), walking: true });
           }
           registry.set('storyScreensEnabled', stories);
           scene.getScenes(true).filter((s) => s.scene.key !== 'Title').forEach((s) => scene.stop(s.scene.key));
           startLastFight(scene.getScene('Title'));
-        }, { stories, fresh });
-      const problems = [];
-      for (const [what, lines] of [['the first time', 4], ['the second time', 1], ['without stories', 0]]) {
+        }, { stories, fresh, unread });
+      const toTitle = async () => {
         await page.evaluate(() => {
           const { scene } = window.__game;
           scene.stop('Battle');
@@ -6258,13 +6257,39 @@ async function runSuite(url, { list = false, names = null } = {}) {
         });
         await waitScene('Title');
         await settle(4);
+      };
+      const problems = [];
+      for (const [what, lines] of [['the first time', 4], ['the second time', 1], ['without stories', 0]]) {
+        await toTitle();
         await enter(lines > 0, what === 'the first time');
         if (!(await waitScene('Battle'))) return { pass: false, detail: `${what}: the fight never opened` };
         if (lines) problems.push(...(await hearTalk(lines)).map((p) => `${what}: ${p}`));
         else if (await page.evaluate(() => !!window.__game.scene.getScene('Battle')['endMeeting'])) problems.push('she speaks with Story Screens off');
         if (problems.length) break;
       }
-      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she speaks in the arena, in full once, and not at all without stories' };
+      // The note of the first stage, for a player who has not read it: it opens after the
+      // talk, and the turn is held until it is closed.
+      const note = () => page.evaluate(() => {
+        const s = window.__game.scene.getScene('Battle');
+        return { talks: !!s['endMeeting'], note: s['uq'].explaining, lock: s['turnLock'] };
+      });
+      const expect = (what, right, got) => JSON.stringify(got) === JSON.stringify(right) || problems.push(`${what}: ${JSON.stringify(got)}`);
+      await toTitle();
+      await enter(true, true, 'stage1');
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'with the note: the fight never opened' };
+      await settle(4);
+      expect('the note during the talk', { talks: true, note: false, lock: true }, await note());
+      const skip = await clickText(['Skip'], { wait: 20000 });
+      if (!skip.clicked) return { pass: false, detail: [...problems, why(skip)].join(' | ') };
+      // The two cameras of the talk are one again in the moment that it gives the turn.
+      if (!(await until(() => { const s = window.__game.scene.getScene('Battle'); return !s['endMeeting'] && s.cameras.cameras.length === 1; }, null, 20000))) return { pass: false, detail: 'with the note: the talk never ended' };
+      await settle(20);
+      expect('the turn while the note after the talk is open', { talks: false, note: true, lock: true }, await note());
+      const read = await clickText(['Got it']);
+      if (!read.clicked) problems.push(why(read));
+      await settle(4);
+      expect('the turn after the note', { talks: false, note: false, lock: false }, await note());
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she speaks in the arena, in full once, not at all without stories, and the first note waits for her' };
     } finally {
       await page.close().catch(() => {});
       page = desk;

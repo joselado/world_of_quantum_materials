@@ -4683,7 +4683,8 @@ guardian panels above.
   BattleScene only asks `this.uq`. A golem away from a gate, as the one behind a portal, has
   `uq.atGate = false` and writes no `rivalDefeated`. The numbers stand in `rules.ts`.
 - `scenes/battle/meeting.ts` plays the talk before a last fight on top of the arena that stands already
-  (`playMeeting`). BattleScene gets the lines as `BattleInitData.meeting`, holds `turnLock` and the score meanwhile, and keeps in
+  (`playMeeting`). BattleScene gets the lines as `BattleInitData.meeting`, holds `turnLock` (taken before `uq.begin`, so the first
+  note of the edition waits for the end of the talk) and the score meanwhile, and keeps in
   `endMeeting` what ends it at once, which the check scripts call too. The original game has the lines in `data/story.ts` and the edition in
   `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, so
   The Adapted says everything once each time that the game is opened.
