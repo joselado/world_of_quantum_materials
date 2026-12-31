@@ -433,8 +433,9 @@ violet plate is the one you are playing with.
   changes how big it is. Macro roads run three times as wide and three times as
   far, and Nano ones are a brisk run through the same place. Crystals and
   qumatessence are spread through it at the same rate either way, so a bigger
-  world holds proportionally more of both. Takes effect the next time you enter
-  a world.
+  world holds proportionally more of both. A battle zooms into the place where
+  you stand, and the smaller the world, the larger the land around you. Takes
+  effect the next time you enter a world.
 
 **Story.**
 
