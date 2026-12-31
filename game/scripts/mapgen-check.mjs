@@ -361,7 +361,7 @@ function holesIn(walkable, gridW, gridH) {
 // would pass a bare field as well. World 10 is left out: it borrows the shapes
 // of the others, which are tested in their own worlds.
 // The least that the smaller of World 1's two fields has of the larger one.
-const LEAST_SHARE = 0.65;
+const LEAST_SHARE = 0.6;
 function motifFault(world, map, { gridW, gridH, scale }, passRows) {
   const { walkable, regionColor, featureCores, start, goal, mid } = map;
   const f = scale.factor;

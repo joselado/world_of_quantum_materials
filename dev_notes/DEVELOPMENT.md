@@ -401,10 +401,10 @@ invariant across a seam from each other, in contact, or on the two sides of the
 road at a pass. It also fails on a row that offers a
 wild a run one tile wide, and on a World 9 with no vacancy in its plain.
 
-In the worlds whose ground is laid as roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
-reads from a map: two different roads at least in each half, about equally long, no pocket that asks
-for a way back, no more than 0.62 of the way with one key held, and each road offered its share of the
-wilds. Over all the maps of a size, the wilds to a hundred tiles and the wilds near the way stay
+In the worlds with several roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
+reads from a map, by numbers of each world's own figure: how many roads each half has, how different their
+lengths are, how deep a pocket is, how much of the way one held key covers, and each road offered its share of the
+wilds. Over all the maps of a size, the wilds to a hundred tiles and the wilds near ten steps of the way stay
 within a fifth of the reference written beside each world. Run it after any change to a generator or to
 the shared passes.
 
@@ -417,7 +417,9 @@ grid a world fills. Those are the two ways a world reads as wide -- floor
 area or route choice -- and the band a world is judged against is in
 `MAPSHAPE_BUILD_TASK.md`. A second table reads the walk itself (turns, steps to the side, the longest
 stretch with one key held, how many different roads each half has and how different their lengths are),
-and a third the wilds at the four encounter settings: on a map, to a hundred tiles, and near the way.
+and a third the wilds at the four encounter settings: on a map, to a hundred tiles, and near the way. A last
+one (`scripts/lib/outline.mjs`) says in how many of its maps each world is told from all others by its outline
+alone.
 `QM_WORLDS=1,3` and `QM_MAPS=100` make it shorter. Takes a size label (`npm run mapshape:measure
 Macro`), defaulting to Meso. No pass/fail and no exit code: it is a
 before/after reading taken around a change to a world's shape.

@@ -104,7 +104,7 @@ everything else.
 
 ### World 1 — The Mean Fields — mode (a) — **built**
 
-`ROADS_BUILD_TASK.md` has the shape of Worlds 1 and 3, which are laid as roads. What follows is the pass that made them wide.
+`ROADS_BUILD_TASK.md` has the shape of Worlds 1, 3 and 7, which stand on a larger grid. What follows is the pass that made them wide.
 
 <img src="../screenshots/storyline-world-1.png" width="420" alt="The Mean Fields: open wheat, the two tinted half-fields ahead and the hedgerow dividing them">
 

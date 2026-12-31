@@ -255,13 +255,13 @@ where each world's character actually lives.
 
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
-| 1 | **The Mean Fields** | open wheat / mown grass, a strip of wood dividing it on either side of the guardian | dense summer forest | bright morning |
+| 1 | **The Mean Fields** | open wheat / mown grass, one great wood parting it into two equal fields on the way to the guardian | dense summer forest | bright morning |
 | 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
-| 3 | **The Winding Borders** | lit ledges between domains, parting round sunken islands and meeting again | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
+| 3 | **The Winding Borders** | a net of winding lit ledges between domains, running off to the sides of the land | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
 | 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
-| 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
+| 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges into a network | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
 | 8 | **The Screened Lakes** | a grassy shelf, wide at the entrance and closing to a bank by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
 | 9 | **The Defective Volcano** | an open plain of scorched clay | lava, with currents and plates of crust on it, round the plain and in the vacancies punched through it, and one great volcano over the pass | night, the lava's red glow |
 | 10 | **The Devouring Mirror** | pale silver-violet floor | near-black ground carrying the network — glowing nodes, weighted links, sparking — and the event horizon hanging behind the pass | the network's own glow |
@@ -272,12 +272,13 @@ You walk *in* a field, and forest is what hems it in. The walkable ground is the
 bright one — wheat and mown grass, open enough to wander — and the surround is
 dark canopy, so the value break runs the opposite way to a dirt-track world.
 
-On the way to the guardian a strip of wood opens out of nothing down the middle of
-the field, widens, and closes again, and on the way to the pass another one does. While it
-stands there are two fields with no way between them, tinted apart, and those are the
+On the way to the guardian a wood opens out of nothing in the middle of the field, widens until
+the field is two broad fields, and closes again. While it
+stands there is no way between them, and they are tinted apart. Those are the
 degenerate symmetry-broken ground states: the player picks one by picking a side and cannot
-unpick it until the wood ends. The two fields are equally long and equally wide, since the
-two states have the same energy and nothing but the choice tells them apart. Scenery, not a
+unpick it until the wood ends. The two fields are equally long and about equally wide, since the
+two states have the same energy and nothing but the choice tells them apart. The parting is the
+one large thing in this world, and everything else is open field. Scenery, not a
 diagram — a wood in a field is the most ordinary thing in the world, and it happens to be
 the shape of a broken symmetry.
 
@@ -331,10 +332,11 @@ the bulk is over the side.
 **This is the narrow world, on purpose, and the only one.** Every other world
 gives the player open ground; here the ledge is all there is, because ground you
 could walk out into would say the bulk is walkable, which is the opposite of
-what this world exists to show. What it gets instead of width is *choice*: on the way
-islands of another phase lie in the bulk, and the ledge parts round them. The border of an
-island is closed, so the edge channel runs all the way round it, and whichever side of the
-island the player takes, the ledges meet again behind it. Freedom without a single tile of walkable
+what this world exists to show. What it gets instead of width is *choice*: the borders
+are a net, and where three domains meet the ledge parts. A domain in the middle of the net has a closed
+border, so the edge channel runs all the way round it, and whichever side the player takes, the
+ledges meet again behind it. The outer ledges run off the sides of the land, since a border goes on
+as long as the two phases do. Freedom without a single tile of walkable
 bulk, and a deliberate change of pace between two open worlds.
 
 **The drop is shallow, and it lands on something.** The domains are visible one
@@ -496,7 +498,7 @@ its horizon on the way to the pass is the last sun, one world ahead.
 ### 7 — The Entangled Canyon *(entanglement, tensor networks)*
 
 A canyon at the last sun. The walkable ground is the top of the rock: islands of pale
-stone with rock bridges between them, along three or four lanes with rungs across. The
+stone with rock bridges between them, along four or five lanes with rungs across. The
 sun stands low, and the banded walls that fall away under the road are gold on one side
 and dark red on the other.
 

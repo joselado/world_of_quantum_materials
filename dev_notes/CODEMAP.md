@@ -333,15 +333,11 @@ game/src/
                                   and the pass (narrowGoalPass/openStartMouth/carryEntryRoad/
                                   passZoneRows) that
                                   makes world N's entry the same geography as world N-1's exit
-      roads.ts                   layRoads(walkable, from, to, opts) -- ground laid as two or three roads
-                                  that part and come together between two landmarks. Returns one Fork
-                                  per parting (a Macro half has two) with its islands row by row, and
-                                  partsWell(map, forks, scale) says on the finished grid whether every
-                                  island stands whole with a road all round it and no column runs
-                                  straight past them all. A world calls layRoads once from start to mid and
-                                  once from mid to goal, sets `roads: true` and answers partsWell from its
-                                  `punch`. RoadsOptions are its lengths in tiles at Meso, and `throat` names
-                                  the end that lies in a pass, where the ground opens over a few rows
+      roads.ts                   partings(walkable, from, to, least, scale) -- how many islands between two
+                                  landmarks can be passed on either side without walking back -- and
+                                  longestStraight(map), the share of the way one held key covers. The
+                                  readings by which Worlds 1, 3 and 7 roll a map again (`finish`). Each world lays
+                                  its own figure, and nothing here draws an outline
       fallback.ts                generateFallbackMap() -- the plain wide wandering corridor with no
                                   per-world motif of its own; mapgen.ts's retry-exhausted fallback
       world1.ts .. world10.ts    One file per world's own generator (GeneratedMap: walkable/start/goal/
@@ -357,11 +353,9 @@ game/src/
                                   for (SavedMapState.form), which OverworldScene.ts's
                                   mapFitsForm() compares with the form of the trip back out
                                   (mirrorsAlike()).
-                                  Every type has its shape; only a crystal without one draws at random.
-                                  `network` (World 7) tells the shared passes that its
-                                  ground already leads into them, and `roads` (Worlds 1 and 3) says the
-                                  same of ground laid by roads.ts, where the headlands also close
-                                  nothing but the guardian's row. `punch` places the shape's
+                                  Every type has its shape (mirroredWorld()); a crystal without one gets World 2's.
+                                  `network` (Worlds 3 and 7) tells the shared passes that its
+                                  ground already leads into them. `punch` places the shape's
                                   features (palms, vortex pits, tide pools, lakes,
                                   vacancies) once the passes have shaped the ground, so a feature keeps
                                   its clearance against the ground as it is walked and no pass cuts into

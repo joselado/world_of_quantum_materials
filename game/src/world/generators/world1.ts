@@ -35,8 +35,8 @@ const FIELD_WIDTH = 18;
 const HALF_FIELD_WIDTH = 10;
 const WOOD_WIDTH = 13;
 // Where along the world the wood stands.
-const WOOD_FROM = 0.1;
-const WOOD_TO = 0.6;
+const WOOD_FROM = 0.09;
+const WOOD_TO = 0.56;
 // How far the wood winds, and what the least a half-field keeps is.
 const WOOD_WINDS = 1.8;
 const HALF_FIELD_MIN = 5;
@@ -57,7 +57,7 @@ export function generateWorld1Map(gridW: number, gridH: number, start: GridPoint
   // Comfortably past the wood and comfortably before the goal: the
   // guardian belongs in whole field, and its headlands must not land on the
   // rows the pass wants.
-  const midY = start.y - Math.round((start.y - goalY) * (0.69 + 0.03 * Math.random()));
+  const midY = start.y - Math.round((start.y - goalY) * (0.64 + 0.03 * Math.random()));
   return {
     walkable,
     start,
