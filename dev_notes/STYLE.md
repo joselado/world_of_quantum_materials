@@ -2545,9 +2545,12 @@ world are shaped, since world N's start is world N-1's exit.
   appears a tile out and the keypress commits -- challenging the guard while
   the gate is shut, crossing once it is open. **Arrival alone never transitions
   or starts a fight**: a pass is the most interesting object in a world and
-  players walk into it to look. Clicking the prompt is identical to pressing
-  the key, and the prompt is interactive exactly while it is on screen, so the
-  affordance and the hit area are the same object.
+  players walk into it to look. Clicking the prompt does what the key does,
+  and the prompt is interactive exactly while it is on screen, so the
+  affordance and the hit area are the same object. The way back out of a world
+  is the one offer where the two differ: it takes a click or a tap at once and
+  Space only after the first step of the visit, and until then a keyboard
+  player reads "Click here".
 - **Shut** -- the rival fills the throat and the throat row cannot be walked
   onto. The repeated road runs on under the guard: the way to the next world is visible before
   it is walkable, and the body standing on it is what says it is not. Nothing else marks the
@@ -2607,7 +2610,8 @@ world are shaped, since world N's start is world N-1's exit.
 - **What is pressed is as tall as a finger needs.** On a handheld (`isHandheldDevice()`) a
   button, a row, a tab or a value plate is at least `TAP` (`42`) canvas pixels tall, about 34 on the
   phone's own scale (`ui/touch.ts`'s `fingerHeight`/`forFinger`). A list then shows fewer rows a
-  page, and a page of battle moves holds two instead of three.
+  page, and a page of battle moves holds two instead of three. In a world this holds for the way to the
+  Lab and for every offer, also at the small text sizes.
 - **A touch beside a button takes it.** On any touchscreen a touch that meets nothing takes the
   nearest target within a finger's reach (`installFingerReach`), never one behind the open
   panel.
@@ -3218,7 +3222,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   multiplier.
 - **A wrong answer shows the right one** (`panels/rightAnswer.ts`), here and in every question with two
   answers: before a wild fight, in an Ultimate and in Feynman's streak. The right plate gets a line of
-  gold light, all else that could be pressed goes dim, and one press anywhere goes on. A right answer
+  gold light, all else that could be pressed goes dim, and one press anywhere or Space goes on. A right answer
   goes on at once, so only a mistake takes a moment. Asked for by the owner on 2026-12-29, so that every
   question teaches something, as the ordering questions do.
 - Locks the move menu (`BattleScene.turnLock`) for the panel's duration so no other move can
@@ -3972,6 +3976,9 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 - **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack.
 - **Smoothness comes first** ("The cost rule" above). Everything here that draws on each frame is measured
   before and after, also with the processor slowed like a phone.
+- **A page on the road never lies across the line at the far edge.** The surveyor's notes and a guardian's words in passing hang
+  right of the middle, under the place of that line and over the offer at the pass, at every text size, since a page
+  can still be open there (`roadNotes.ts`).
 - **It works on a computer, a phone and a tablet** ("On a phone and a tablet" above). Every plate goes
   through `ui/touch.ts`: at least `TAP` (`42`) canvas pixels tall on a handheld (`fingerHeight`,
   `forFinger`), and no line under `NOTE_PX` (`15`) there (`notePx`). Nothing needs a key or a hover.
@@ -4193,6 +4200,7 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   ten in its colour. Closed it has the blades of an iris with a small light in the middle, and open it is full of light.
 - **The panel at the ring** stands at the top of the canvas and takes no scrim, so the crystal under it shows the aura as
   the switch is pressed. Left and Right switch, Space begins and Down leads back.
+  A line on the panel says so on every computer, one with a touchscreen included.
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
   with the stage. In the Lab it ends under the title of the room.

@@ -2472,7 +2472,9 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
   touch that meets nothing the nearest target within reach, both measured through the camera
   Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
-  measure all three on every panel.
+  measure all three on every panel. The way to the Lab and the offers in a world go through
+  `forFinger` as well, and `OverworldScene.showPrompt` sets an offer's own padding back before it lays out the
+  next one.
 - `index.html`'s `#turn` overlay for an upright phone, the canvas's `100dvh` (a phone's address bar
   comes and goes), and `ui/fullscreen.ts`'s landscape lock.
 - `audio/music.ts`'s `visibilitychange` listener, which holds the score while a handheld shows
@@ -2565,7 +2567,15 @@ met, in three more methods:
 - `talkToGuardian()` -- opens that guardian's panel through the shared `openGuardian()`.
 
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
-otherwise.
+otherwise. `spaceTakes(gate)` keeps Space off the way back until the player has taken a step since
+the scene came up (`walked`, set by `tryMove`): the entry tile is itself the way out, and a player who goes
+through the entry's pages with a steady Space would leave with the press after the last one. The prompt says
+"Click here" for as long, and a click or a tap on it works at once. Every other offer takes Space without
+a step, so a player who came back over a pass can turn around in its mouth. A rival's challenge and a
+mirage's end on a panel that Space does not press, so the rhythm stops there, also after a lost fight
+at a pass. After a won one it runs on: Space closes the summary, crosses the open pass, turns the page of
+`showStoryBeat` on the original road, goes through the pages at the entry of the next world and stops at its
+"Click here". Nothing is lost there, since a step and one Space lead back.
 
 `hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
 `disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops
@@ -3630,7 +3640,7 @@ Every panel that asks a question goes through these: `OverworldScene.renderEncou
 `BattleScene.renderQuestionPanel` (Landau's Analytic question and Sklodowska-Curie's
 Ultimate streak) and `scenes/panels/feynman.ts`'s move-level streak. All of them hand a wrong pick to
 `scenes/panels/rightAnswer.ts`'s `showRightAnswer(scene, panel, right, goOn)`, which lights the right
-plate and calls `goOn` on the next press. `content-lint`'s check
+plate and calls `goOn` on the next press anywhere or on Space, with the press grace. `content-lint`'s check
 15 holds the markup itself together -- balanced `$`, balanced fences inside a span, no
 dangling `_`/`^`/`√` -- since a malformed span is still a perfectly valid string that
 `tsc` has no opinion about.
@@ -4721,7 +4731,8 @@ guardian panels above.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
   (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
-  `passingLine`) once the player has left them behind, and has the lines that differ there. `portals.ts`
+  `passingLine`) once the player has left them behind, and has the lines that differ there. A page can still be
+  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it. `portals.ts`
   holds the golem behind a portal and its reward, `recipes.ts` the parts, and `portalLand.ts` makes the area
   without Phaser, so `mapgen-check` can test it. `OverworldScene.place` says that the scene is such an area,
   and `into` that it is being entered. `BattleInitData.portal` names the hybrid.
