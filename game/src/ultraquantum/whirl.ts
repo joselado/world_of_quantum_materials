@@ -27,7 +27,7 @@ const FRAMES = 18;
 const COLUMNS = 6;
 const RIBBONS = 3;
 const RINGS = 3;
-const STEPS = 90;
+const STEPS = 56;
 const LOOP_MS = 430;
 // The ground it stands on, how far it reaches over it, and the turns of a ribbon on the way.
 const FOOT = CY + 52;
@@ -48,6 +48,7 @@ const STREAMS = 9;
 // How much broader and stronger the light is that lies on the ground.
 const SOFT = 1.5;
 const GROUND_LIGHT = 1.4;
+const POOL = 0.9 * REACH;
 // How flat a circle on the ground is seen.
 const FLAT = 0.25;
 // How far the tip leans to a side, and how much shorter the lowest of the tongues is.
@@ -64,7 +65,13 @@ const PAINTED_FOR = 55;
 // A sheet holds one row of the film, so that each goes to the graphics card in a
 // frame of its own: first the sheets of the half behind, then those of the front.
 const SHEETS = (2 * FRAMES) / COLUMNS;
-const films = new Map<number, { canvases: HTMLCanvasElement[]; done: number }>();
+interface Film {
+  canvases: HTMLCanvasElement[];
+  // The body of the flame (paintBody), which every drawing bends; the halo has none.
+  body?: HTMLCanvasElement;
+  done: number;
+}
+const films = new Map<number, Film>();
 const keyOf = (color: number, sheet: number) => `whirl-${color.toString(16)}-${sheet}`;
 
 // A colour that is seen as light, for a crystal that is nearly black.
@@ -106,13 +113,13 @@ export function paintWhirl(textures: Phaser.Textures.TextureManager, color: numb
   if (!film) {
     if (textures.exists(keyOf(color, SHEETS - 1))) return true;
     const canvases = Array.from({ length: SHEETS }, () => Object.assign(document.createElement('canvas'), { width: W * COLUMNS, height: H }));
-    films.set(color, (film = { canvases, done: 0 }));
+    films.set(color, (film = { canvases, body: color === HALO ? undefined : paintBody(filmColor(color)), done: 0 }));
   }
   // One that was left halfway may have lost its first sheets since (art/keptPictures.ts).
   if (film.done > FRAMES && !textures.exists(keyOf(color, 0))) film.done = FRAMES;
   if (color !== CROWD) paintingAt = performance.now();
   if (film.done < FRAMES) {
-    drawCell(film.canvases, film.done, color === HALO || color === CROWD ? color : flameOf(color));
+    drawCell(film, film.done, filmColor(color));
   } else {
     const sheet = film.done - FRAMES;
     const texture = addCanvasTexture(textures, keyOf(color, sheet), film.canvases[sheet]);
@@ -140,6 +147,7 @@ export function dropWhirl(textures: Phaser.Textures.TextureManager, color: numbe
   for (let sheet = 0; sheet < SHEETS; sheet++) if (textures.exists(keyOf(color, sheet))) textures.remove(keyOf(color, sheet));
 }
 
+const filmColor = (color: number) => (color === HALO || color === CROWD ? color : flameOf(color));
 const css = (c: number, a: number) => `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a.toFixed(3)})`;
 
 // --- The shape of the flame ----------------------------------------------------
@@ -197,15 +205,18 @@ function stretches(front: boolean, from: number, to: number, steps: number, at: 
   return all;
 }
 
-function fillRun(ctx: CanvasRenderingContext2D, run: Edge[], width: number) {
+function fillRuns(ctx: CanvasRenderingContext2D, runs: Edge[][], width: number) {
   ctx.beginPath();
-  run.forEach(([x, y, dx, dy], i) => (i ? ctx.lineTo(x + dx * width, y + dy * width) : ctx.moveTo(x + dx * width, y + dy * width)));
-  for (let i = run.length - 1; i >= 0; i--) ctx.lineTo(run[i][0] - run[i][2] * width, run[i][1] - run[i][3] * width);
+  for (const run of runs) {
+    run.forEach(([x, y, dx, dy], i) => (i ? ctx.lineTo(x + dx * width, y + dy * width) : ctx.moveTo(x + dx * width, y + dy * width)));
+    for (let i = run.length - 1; i >= 0; i--) ctx.lineTo(run[i][0] - run[i][2] * width, run[i][1] - run[i][3] * width);
+  }
   ctx.fill();
 }
 
 // The strokes a ribbon is made of. The ones of the halo are thin lines, as the guardian
-// inside it is drawn with.
+// inside it is drawn with. The soft light around the others is the body's, since a broad
+// stroke for it would cost more than all of these.
 const strokesOf = (color: number): Stroke[] =>
   color === HALO
     ? [
@@ -214,15 +225,14 @@ const strokesOf = (color: number): Stroke[] =>
         [4.5, color, 1],
       ]
     : [
-        [40, color, 0.16],
-        [26, color, 0.36],
+        [30, color, 0.4],
         [14, blend(color, 0xffffff, 0.55), 0.62],
         [5.5, 0xffffff, 0.95],
       ];
 
 // One moment of the turn, the half behind the crystal in the first FRAMES cells
 // and the half in front of it in the last.
-function drawCell(canvases: HTMLCanvasElement[], frame: number, color: number) {
+function drawCell({ canvases, body }: Film, frame: number, color: number) {
   const now = frame / FRAMES;
   const strokes = strokesOf(color);
   for (const front of [false, true]) {
@@ -233,7 +243,7 @@ function drawCell(canvases: HTMLCanvasElement[], frame: number, color: number) {
     ctx.beginPath();
     ctx.rect(0, 0, W, H);
     ctx.clip();
-    if (!front && color !== HALO) drawBody(ctx, now, color);
+    if (!front && body) drawBody(ctx, now, body);
     drawInflow(ctx, now, front, strokes, color === HALO ? HALO_INFLOW : INFLOW);
     drawRibbons(ctx, now, front, strokes);
     drawRings(ctx, now, front, color, color === HALO ? HALO_INFLOW : INFLOW);
@@ -241,26 +251,44 @@ function drawCell(canvases: HTMLCanvasElement[], frame: number, color: number) {
   }
 }
 
-// The body of the flame behind the crystal, its own colour in soft layers with a living edge.
-// It is what the flame is seen by before a pale sky.
-const BODY_STEPS = 32;
-function drawBody(ctx: CanvasRenderingContext2D, now: number, color: number) {
-  const edges = [-1, 1].map((side) =>
-    Array.from({ length: BODY_STEPS + 1 }, (_, i) => {
-      const s = i / BODY_STEPS;
-      // Its tongues lick out at the sides, more the higher they are, and run up.
+// The body of the flame behind the crystal, its own colour in four soft layers. It is what the
+// flame is seen by before a pale sky. It is painted once, straight and as wide at every height,
+// and each drawing bends it row by row: that costs much less than filling four layers.
+const BODY_LAYERS = [[1.16, 0.11], [1.02, 0.13], [0.86, 0.15], [0.64, 0.16]];
+const BODY_SHADE = [[0, 0], [0.08, 0.6], [0.2, 1], [0.6, 0.95], [0.88, 0.55], [1, 0]];
+const [BODY_W, BODY_H] = [64, TALL / 2];
+// How far out it goes, for a flame of half width 1, and how soft the edge of a layer is.
+const BODY_OUT = 1.25;
+const BODY_SOFT = 0.16;
+function paintBody(color: number): HTMLCanvasElement {
+  const canvas = Object.assign(document.createElement('canvas'), { width: BODY_W, height: BODY_H });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const image = ctx.createImageData(BODY_W, BODY_H);
+  for (let y = 0, at = 0; y < BODY_H; y++) {
+    const s = 1 - (y + 0.5) / BODY_H;
+    const next = BODY_SHADE.findIndex(([up]) => up >= s);
+    const [[from, a], [to, b]] = [BODY_SHADE[next - 1], BODY_SHADE[next]];
+    const along = a + ((b - a) * (s - from)) / (to - from);
+    for (let x = 0; x < BODY_W; x++, at += 4) {
+      const across = BODY_OUT * Math.abs((2 * x + 1) / BODY_W - 1);
+      const clear = BODY_LAYERS.reduce((left, [share, alpha]) => left * (1 - alpha * along * Phaser.Math.Clamp((share - across) / BODY_SOFT + 0.5, 0, 1)), 1);
+      image.data.set([color >> 16, (color >> 8) & 255, color & 255, Math.round(255 * (1 - clear))], at);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function drawBody(ctx: CanvasRenderingContext2D, now: number, body: HTMLCanvasElement) {
+  const tall = TALL / BODY_H;
+  for (let y = 0; y < BODY_H; y++) {
+    const s = 1 - (y + 0.5) / BODY_H;
+    // Its tongues lick out at the sides, more the higher they are, and run up.
+    const [left, right] = [-1, 1].map((side) => {
       const lick = Math.sin(2 * Math.PI * (1.6 * s - now) + 2 * side) + 0.4 * Math.sin(2 * Math.PI * (3.1 * s - 2 * now) + side);
-      return { x: CX + lean(s, now), y: FOOT - TALL * s, out: side * wide(s) * (1 + (0.04 + 0.2 * s) * lick) };
-    })
-  );
-  for (const [share, alpha] of [[1.16, 0.11], [1.02, 0.13], [0.86, 0.15], [0.64, 0.16]]) {
-    const shade = ctx.createLinearGradient(0, FOOT, 0, FOOT - TALL);
-    for (const [s, light] of [[0, 0], [0.08, 0.6], [0.2, 1], [0.6, 0.95], [0.88, 0.55], [1, 0]]) shade.addColorStop(s, css(color, alpha * light));
-    ctx.fillStyle = shade;
-    ctx.beginPath();
-    edges[0].forEach(({ x, y, out }, i) => (i ? ctx.lineTo(x + share * out, y) : ctx.moveTo(x + share * out, y)));
-    for (let i = BODY_STEPS; i >= 0; i--) ctx.lineTo(edges[1][i].x + share * edges[1][i].out, edges[1][i].y);
-    ctx.fill();
+      return CX + lean(s, now) + side * BODY_OUT * wide(s) * (1 + (0.04 + 0.2 * s) * lick);
+    });
+    ctx.drawImage(body, 0, y, BODY_W, 1, left, FOOT - TALL + y * tall, right - left, tall);
   }
 }
 
@@ -270,18 +298,21 @@ function drawInflow(ctx: CanvasRenderingContext2D, now: number, front: boolean, 
   const streams = Array.from({ length: STREAMS }, (_, i) => {
     const angle = (s: number) => angleAt((now + (i * RIBBONS) / STREAMS) / RIBBONS, s);
     const share = i % (STREAMS / RIBBONS) ? 0.5 : 1;
-    return stretches(front, -from, LANDS, 18, (s) => [inflow(s) * Math.cos(angle(s)), inflow(s) * Math.sin(angle(s))], (s) => share * (0.3 + 0.7 * Math.min(1, (s + from) / from)), (s) => Math.sin(angle(s)));
+    return stretches(front, -from, LANDS, 12, (s) => [inflow(s) * Math.cos(angle(s)), inflow(s) * Math.sin(angle(s))], (s) => share * (0.3 + 0.7 * Math.min(1, (s + from) / from)), (s) => Math.sin(angle(s)));
   }).flat();
   ctx.save();
   ctx.translate(CX, FOOT);
   ctx.scale(1, FLAT);
   if (!front && from === INFLOW) {
     // What they gather lies around the foot as a soft pool.
-    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, REACH);
-    for (const [r, light] of [[0, 0.1], [0.45, 0.3], [0.62, 0.24], [1, 0]]) pool.addColorStop(r, css(strokes[0][1], light));
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, POOL);
+    for (const [r, light] of [[0, 0.1], [0.5, 0.3], [0.7, 0.24], [1, 0]]) pool.addColorStop(r, css(strokes[0][1], light));
     ctx.fillStyle = pool;
-    ctx.fillRect(-REACH, -REACH, 2 * REACH, 2 * REACH);
+    ctx.beginPath();
+    ctx.arc(0, 0, POOL, 0, 2 * Math.PI);
+    ctx.fill();
   }
+  // One shape holds all the streams, since they are many and small.
   for (const [width, tint, alpha] of strokes) {
     const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, REACH);
     for (let i = 0; i <= 14; i++) {
@@ -291,7 +322,7 @@ function drawInflow(ctx: CanvasRenderingContext2D, now: number, front: boolean, 
       shade.addColorStop(inflow(s) / REACH, css(tint, Math.min(1, GROUND_LIGHT * alpha) * (front ? 1 : 0.8) * come * go * (0.6 + 0.4 * surge(s, now))));
     }
     ctx.fillStyle = shade;
-    for (const run of streams) fillRun(ctx, run, width * SOFT);
+    fillRuns(ctx, streams, width * SOFT);
   }
   ctx.restore();
 }
@@ -322,7 +353,7 @@ function drawRibbons(ctx: CanvasRenderingContext2D, now: number, front: boolean,
     const shade = ctx.createLinearGradient(0, FOOT, 0, FOOT - TALL);
     for (let i = 0; i <= 24; i++) shade.addColorStop(i / 24, css(tint, alpha * (front ? 1 : 0.7) * ends(i / 24) * (0.72 + 0.28 * surge(i / 24, now))));
     ctx.fillStyle = shade;
-    for (const run of ribbons) fillRun(ctx, run, width);
+    for (const run of ribbons) fillRuns(ctx, [run], width);
   }
 }
 
