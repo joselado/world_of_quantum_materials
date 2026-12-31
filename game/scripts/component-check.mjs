@@ -9198,8 +9198,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   // The labels that stand on a world and on a fight: the column at the top left has one
   // edge and one face, the cloud of the counter ends before its word, the name of a rival is
-  // either away or whole where the player can stand, its offer to be challenged keeps the
-  // name on a line of its own, and the number of a hit is as large in the far view as at rest.
+  // either away or whole where the player can stand, its offer to be challenged is one plain
+  // sentence where it fits on a line and keeps the name on a line of its own where it does
+  // not, and the number of a hit is as large in the far view as at rest.
   async function testLabelsRead() {
     await resetRegistryOnly();
     await page.evaluate(async () => {
@@ -9261,8 +9262,21 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const { alpha } = await stand(rows);
       if (alpha !== (rows > 5 ? 0 : 1)) problems.push(`the name of the rival ${rows} rows away stands at ${alpha.toFixed(2)}`);
     }
-    const { offer } = await stand(1);
-    if (offer?.length !== 2 || offer[1] !== 'The Adapted') problems.push(`the offer reads ${JSON.stringify(offer)}`);
+    const { sentence, name } = await page.evaluate(async () => {
+      const { say, tr } = await import('/src/i18n/index.ts');
+      return { sentence: say('{press} to challenge {rival}', { press: 'Press Space', rival: 'The Adapted' }), name: tr('The Adapted') };
+    });
+    // It fits on a line at Compact and on none at Large. At Normal that depends on the language.
+    for (const size of [1, 1.5, 2]) {
+      await page.evaluate((size) => {
+        window.__game.registry.set('fontScale', size);
+        // An offer is laid out once, and again only when it changes.
+        window.__game.scene.getScene('Overworld')['gatePrompt'].setData('offer', null);
+      }, size);
+      const { offer } = await stand(1);
+      const whole = offer?.join(' ') === sentence && (offer.length === 1 ? size < 2 : size > 1 && offer.at(-1) === name);
+      if (!whole) problems.push(`at text size ${size} the offer reads ${JSON.stringify(offer)}`);
+    }
 
     await jumpToScene('Battle', { wild: { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
     if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the battle never offered a turn' };

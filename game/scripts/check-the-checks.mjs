@@ -50,10 +50,18 @@ const FAULTS = [
   },
   {
     name: 'the name of a rival is cut by the line',
-    because: /the offer reads .*challenge +The/,
+    because: /at text size 1.5 the offer reads .*challenge The"/,
     file: 'src/scenes/OverworldScene.ts',
     find: 'if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);',
     put: '',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'an offer on one line has two spaces before the name',
+    because: /at text size 1 the offer reads .*challenge  The/,
+    file: 'src/ui/enemyLine.ts',
+    find: "composed(offer.replace('\\n', ''),",
+    put: "composed(offer.replace('\\n', ' '),",
     seenBy: '^layout: the labels on a world and a fight',
   },
   {
