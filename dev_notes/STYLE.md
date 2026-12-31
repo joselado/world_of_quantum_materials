@@ -1803,7 +1803,10 @@ station motifs are deliberately not tunnels with a visible far end.
     costs nothing regardless of how many moves are looked at. **The demonstration always runs at
     level 0**, the move's uncorrected form: Noether deals in the move itself, and the
     higher-order corrections that make it cascade are Feynman's, shown on his own stage at
-    whatever tier the player has landed.
+    whatever tier the player has landed. Under the name stands what the attack is worth, the gold
+    `<quasiparticle> carrier. Power N.` of the Lab's Moves station (`listDetail.ts`'s `moveFact`
+    and `renderFactLine`), so it is read before the price. Landau's and Skłodowska-Curie's panes
+    have `Power N.` alone (`powerFact`) in the same place, since their rows and prices name the carrier.
   - **Stats**: the entries name the three stats (Energy/Momentum/Lifetime, `data/balance.ts`'s
     `STAT_LABELS`), no value or cost suffix, and clicking a row only *previews* it
     (`scene.noetherStatPreview`). A stat has no art to open its detail pane
@@ -1978,7 +1981,7 @@ station motifs are deliberately not tunnels with a visible far end.
   `renderMoveDetailHeader` caller can. The pane's own name text is `moveDisplayName` with that
   previewed class passed as `carrying`, not the bare `tunedMoveDisplayName` -- it folds in
   Feynman's own Double/Triple/Infinite level prefix, so once a pick is committed the preview
-  title and the real battle-menu name read identically. Below that: a status line -- for a
+  title and the real battle-menu name read identically. Below that: the gold power line, then a status line -- for a
   still-unbought move, "Costs `<cost>` qumatessence to learn, carried by `<quasiparticle>`."
   (`ANALYTIC_MOVE_COST`); for an already-bought one, "Already tuned to `<quasiparticle>`." on the
   tuned row, otherwise "Tuned to `<quasiparticle>`. Retuning is free." (or, if the player has
@@ -2142,8 +2145,10 @@ station motifs are deliberately not tunnels with a visible far end.
   prefix -- the prefix is the same
   word on every row once a save is well leveled, and it alone fills the column at the largest
   text-size preset. Selecting a row previews that move in the right pane at the tier it is
-  currently *carried* at, over a status line reading `Level to "<next tier>" takes <N> questions in
-  a row, and <cost> qumatessence is paid whether it lands or not.` and a confirm button. Between the
+  currently *carried* at, over a status line reading `Power <now> now, <then> at "<next tier>". It takes
+  <N> questions in a row, and <cost> qumatessence is paid whether it lands or not.` and a confirm
+  button. The numbers are the ones of the battle menu. For a cloud the line opens with `Effect`
+  and the share it takes off, restores or pulls (`cloudDescription.ts`'s `cloudStrength`). Between the
   preview and that status line sits the tier picker: a "Swing it at" caption over one small
   button per tier the move has already unlocked (Base / Double / Triple / Infinite), laid
   across the pane's full width as a plain fixed row rather than a paged list, since there are
@@ -2315,7 +2320,7 @@ station motifs are deliberately not tunnels with a visible far end.
   (`getMoveLevel`) -- a leveled Ultimate's preview genuinely runs its own full multi-phase
   cascade once per repeat, same as a real leveled cast (see "Attack effects" below). The pane's
   name text is `moveDisplayName` with the previewed class as `carrying` (level prefix folded
-  in), not the bare `tunedMoveDisplayName`. Below that: a status line -- "Not yet unlocked.
+  in), not the bare `tunedMoveDisplayName`. Below that: the gold power line, then a status line -- "Not yet unlocked.
   `<quasiparticle>` costs `<cost>` qumatessence." if the move isn't in `unlockedMoves` yet,
   "Already carrying `<quasiparticle>`." on the tuned row, "Carrying `<quasiparticle>`, reverted
   to Phonon (this form can't host it)." on the Phonon row when the tuned class is one the

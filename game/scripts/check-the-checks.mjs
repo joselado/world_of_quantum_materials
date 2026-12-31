@@ -1987,6 +1987,14 @@ const FAULTS = [
     put: 'const THROAT_ROWS = 1;',
   },
   {
+    name: 'a level is offered with the power it has already',
+    because: /Feynman does not say/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: 'then: worth(nextLevel)',
+    put: 'then: worth(carried)',
+    seenBy: '^purchase: what it is worth',
+  },
+  {
     name: 'lint: a tip names a key to a finger',
     because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
     file: 'src/data/tutorial.ts',

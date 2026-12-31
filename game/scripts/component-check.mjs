@@ -3731,6 +3731,43 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `"${buy.clicked}" cost ${before.tokens - after.tokens}, and the save holds it` };
   }
 
+  // What an attack is worth stands over its price, and what a level gives over what it takes, in
+  // the numbers that the menu of a fight shows.
+  async function testWorthBeforePrice() {
+    if (!(await openRichLab(1))) return { pass: false, detail: 'the Lab never opened' };
+    const wrong = await page.evaluate(async () => {
+      const { MOVES, getPlayerMaterial, quasiparticleLabel } = await import('/src/data/materials.ts');
+      const { MOVE_LEVEL_MULTIPLIERS } = await import('/src/data/balance.ts');
+      const hub = window.__game.scene.getScene('Hub');
+      const r = window.__game.registry;
+      const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
+      const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
+      const texts = (id) => {
+        hub.closeDialogue();
+        guardians.find((g) => g.id === id).open(hub);
+        return walk(hub.dialogueContainer.list);
+      };
+      const out = [];
+      const wants = (who, all, line) => all.some((t) => t.startsWith(line)) || out.push(`${who} does not say "${line}" but ${all.slice(-4).join(' / ')}`);
+      const power = (id, level = 0) => Math.round(MOVES[id].power * MOVE_LEVEL_MULTIPLIERS[level]);
+      r.set('playerForm', null);
+      r.set('moveLevels', {});
+      const silicon = getPlayerMaterial(r).name;
+      r.set('unlockedMoves', ['phononBeam']);
+      wants(`Noether to ${silicon}`, texts('noether'), `${quasiparticleLabel('electron')} carrier. Power ${power('tunnelStrike')}.`);
+      for (const [id, move] of [['landau', 'skyfallBeam'], ['sklodowskaCurie', 'ultimateMeteor']]) wants(id, texts(id), `Power ${power(move)}.`);
+      r.set('unlockedMoves', ['tunnelStrike']);
+      wants('Feynman', texts('feynman'), `Power ${power('tunnelStrike')} now, ${power('tunnelStrike', 1)} at "Double".`);
+      r.set('moveLevels', { tunnelStrike: 1 });
+      wants('Feynman at Double', texts('feynman'), `Power ${power('tunnelStrike', 1)} now, ${power('tunnelStrike', 2)} at "Triple".`);
+      r.set('unlockedMoves', ['spinScreening']);
+      wants('Feynman on a cloud', texts('feynman'), 'Effect 50% now, 62% at "Double".');
+      hub.closeDialogue();
+      return out;
+    });
+    return wrong.length ? { pass: false, detail: wrong.join(' | ') } : { pass: true, detail: 'the power of an attack and of the next level, in the numbers of a fight' };
+  }
+
   // Anderson dopes a crystal in for free where it opens a channel or is paid for, which is
   // what his tip says.
   async function testFreeImpurity() {
@@ -9343,6 +9380,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
   add('input: the second press of a double click', testSecondPress);
   add('purchase: from the press to the save', testPurchase);
+  add('purchase: what it is worth stands before the price', testWorthBeforePrice);
   add('anderson: when an impurity is free', testFreeImpurity);
   for (const scale of [1, 1.5, 2]) add(`lab panels at text size ${scale}`, () => testLabPanels(scale));
   for (const scale of [1, 1.5, 2]) add(`every row at text size ${scale}`, () => testEveryRow(scale));

@@ -3819,7 +3819,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   identical "Infinite ...". The detail pane, which has the width for the full leveled name,
   previews the selected move at the tier it is currently *carried* at (`renderMoveDetailHeader` +
   `getMoveLevel`, so the cascade matches what a real cast plays) over a `renderStatusAndConfirm`
-  block naming the next tier, that tier's streak length (`MOVE_LEVEL_STREAKS`) and its cost
+  block naming what the move is worth now and at the next tier, that tier's streak length (`MOVE_LEVEL_STREAKS`) and its cost
   (`feynmanLevelCost`). The pane reads *two* levels, and the distinction is the whole of this
   panel's own state: `getUnlockedMoveLevel` (registry/save `moveLevels`, the ceiling this move
   has ever reached) decides what the next attempt targets, while `getMoveLevel` (registry/save
@@ -4145,8 +4145,9 @@ move's real battle-effect animation looping on a stage at the tier it is actuall
 `ANALYTIC_SHAPES`/`ULTIMATE_SHAPES` and coloring it by `getTunedMoveClass` for a tunable move,
 exactly as `BattleScene` does; a `screening`-class move is raised on the caster rather than
 thrown, so it uses `renderSelfBuffMoveDetailHeader` over the player's own crystal instead.
-Below the animation: a `<quasiparticle> carrier. Power N.` line (`quasiparticleLabel`/
-`effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud,
+Below the animation: a `<quasiparticle> carrier. Power N.` line (`listDetail.ts`'s `moveFact`/
+`renderFactLine`, which Noether's pane shows over the price too, and Landau's and Skłodowska-Curie's
+as `powerFact`, without the carrier that their rows name; the number is `effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud,
 `cloudDescription` at its carried level, the text Kondo's own pane shows; then `data/moveLore.ts`'s `moveClassLoreFor` paragraph on what
 the quasiparticle is in physics (`MOVE_CLASS_LORE_BRIEF` at the Text Length row's Brief,
 `MOVE_CLASS_LORE` at Detailed), shrink-fitted with `fitProseToBudget`. A row click is a

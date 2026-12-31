@@ -24,6 +24,8 @@ import {
   renderListColumn,
   insertColumnDivider,
   renderListColumnFooter,
+  moveFact,
+  renderFactLine,
   renderMoveDetailHeader,
   renderSelfBuffMoveDetailHeader,
   renderPassiveDetailHeader,
@@ -80,14 +82,12 @@ import { music } from '../../audio/music';
 import { playPickupSfx } from '../../audio/sfx';
 import {
   getBattleMoves,
-  effectiveMovePower,
   moveDisplayName,
   getPlayerStats,
   getPlayerMaterial,
   materialDisplayName,
   getMoveLevel,
   getTunedMoveClass,
-  quasiparticleLabel,
   MOVES,
   ANALYTIC_MOVE_IDS,
   ULTIMATE_MOVE_IDS,
@@ -307,20 +307,8 @@ export function showMovesPanel(scene: HubScene) {
       const factLine =
         move.class === 'screening'
           ? cloudDescription(selected, level)
-          : say('{particle} carrier. Power {power}.', {
-              particle: quasiparticleLabel(moveClass),
-              power: Math.round(effectiveMovePower(scene.game.registry, selected)),
-            });
-      const factText = scene.add
-        .text(columns.rightColCenterX, rightY, factLine, {
-          fontSize: `${notePx(scene, 11, 1.2)}px`,
-          color: GOLD_ACCENT_HEX,
-          align: 'center',
-          wordWrap: { width: columns.rightColW },
-        })
-        .setOrigin(0.5, 0);
-      detailBlock.add(factText);
-      rightY += factText.height + 8;
+          : moveFact(scene.game.registry, selected, moveClass);
+      rightY = renderFactLine(scene, detailBlock, factLine, columns.rightColCenterX, rightY, columns.rightColW) + 8;
 
       // Shrink-only fitting: the only button in the panel is the left column's Close, so
       // nothing under this column has to be reserved for, and a long blurb at

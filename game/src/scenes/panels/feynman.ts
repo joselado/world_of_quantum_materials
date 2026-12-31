@@ -1,4 +1,4 @@
-import { say } from '../../i18n';
+import { percentage, say } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import Phaser from 'phaser';
 import { addPanelFrame, PANEL_TITLE_PAD } from '../../ui/waveFrame';
@@ -16,6 +16,7 @@ import { playAnswerSfx } from '../../audio/sfx';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX } from '../../ui/theme';
 import {
   MOVES,
+  KONDO_CLOUD_BY_MOVE,
   KONDO_MOVE_IDS,
   hostableMoveIds,
   getPlayerMaterial,
@@ -24,6 +25,7 @@ import {
   getTunedMoveClass,
   moveDisplayName,
   feynmanLevelCost,
+  MOVE_LEVEL_MULTIPLIERS,
   MOVE_LEVEL_NAMES,
   MOVE_LEVEL_STREAKS,
 } from '../../data/materials';
@@ -44,6 +46,7 @@ import {
   renderSelfBuffMoveDetailHeader,
   renderStatusAndConfirm,
 } from './listDetail';
+import { cloudStrength } from './cloudDescription';
 import { stopMoveEffectPreview } from '../../art/moveEffectPreview';
 import { keepUntilAnswered } from './scrim';
 import { showRightAnswer } from './rightAnswer';
@@ -88,6 +91,10 @@ export function showFeynmanPanel(scene: GuardianPanelHost, outcome?: string) {
   const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
   container.addAt(panel, 0);
 }
+
+// What the next tier gives, in the number a fight shows, before what it takes.
+const LEVEL_OF_AN_ATTACK = 'Power {now} now, {then} at "{level}". It takes {streak} questions in a row, and {cost} qumatessence is paid whether it lands or not.';
+const LEVEL_OF_A_CLOUD = 'Effect {now} now, {then} at "{level}". It takes {streak} questions in a row, and {cost} qumatessence is paid whether it lands or not.';
 
 // One row per unlocked move **the player's current crystal can actually
 // host** -- the unlocked list filtered by `hostableMoveIds`: the form they
@@ -249,13 +256,17 @@ function renderMoveLevelList(
     const nextLevel = (unlocked + 1) as 1 | 2 | 3;
     const cost = feynmanLevelCost(move, nextLevel);
     const streak = MOVE_LEVEL_STREAKS[nextLevel];
+    const cloud = KONDO_CLOUD_BY_MOVE[move.id];
+    const worth = (level: MoveLevel) => (cloud ? percentage(cloudStrength(cloud, level)) : Math.round(move.power * MOVE_LEVEL_MULTIPLIERS[level]));
     rightY = renderStatusAndConfirm({
       scene,
       container,
       centerX: columns.rightColCenterX,
       y: rightY,
       colW: columns.rightColW,
-      status: say('Level to "{level}" takes {streak} questions in a row, and {cost} qumatessence is paid whether it lands or not.', {
+      status: say(cloud ? LEVEL_OF_A_CLOUD : LEVEL_OF_AN_ATTACK, {
+        now: worth(carried),
+        then: worth(nextLevel),
         level: MOVE_LEVEL_NAMES[nextLevel],
         streak,
         cost,
