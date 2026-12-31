@@ -2753,6 +2753,10 @@ world are shaped, since world N's start is world N-1's exit.
   of the ground grow with it, and all are drawn at that size, so they stay sharp. The horizon and
   the landmarks do not grow, and the crystals, the golems and the interface keep their sizes. The Lab's own land
   has the scale of the road, and so has the level land of the Canvas renderer.
+- **The air has the scale of the land.** A tile that is twice as long has twice the air over it,
+  counted from the eye (`airWay`), so each line of the screen has the air it has on the road. The land
+  behind the two fighters stays soft, and both read against it. `npm run greyscale-check` holds this in
+  all ten worlds.
 - **Nothing stands before a fighter.** A tree or a palm that would cover one of the two, a plate or a golem is left out
   (`bare`). The ground under the two is level and goes over into the hills around within three tiles.
 - **The camera stands a little nearer** than on the road. The overworld's frame lies on the arena

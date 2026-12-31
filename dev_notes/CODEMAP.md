@@ -2891,7 +2891,8 @@ the traced outline where they meet the ledge. The ground that continues a seam p
 nearer phase (`TerrainTile.marginTint`, `plan.ts`'s `fillMarginTints`), so a border runs on there too.
 There is no per-tile seam stroke, so a run of same-kind tiles reads as one region, and `plainRun` draws
 such a run as one strip. A ground color carries no air in it (`rowColor.ts`'s `rowGround`, memoized per
-row); the fog is `terrain/color.ts`'s `groundFog(depthRatio)`, the one curve all of the terrain reads.
+row); the fog is `terrain/color.ts`'s `groundFog(depthRatio)`, the one curve all of the terrain reads. In a fight each tile of
+the land is longer, and `setRelief` tells the curve by how much (`setTileLength`, `eye.w` in the shaders).
 
 **The land has a height** (`terrain/relief.ts`). `buildRelief(plan, neighbours, seed)` works out one
 height per tile corner, once per plan, from the `Landform` of the world's `wallTheme`

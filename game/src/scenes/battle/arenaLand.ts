@@ -96,7 +96,7 @@ export function clearingAt(zoom: number): Clearing {
     foot: { lane: 0, ahead: -4 },
     player: groundAt(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, zoom),
     opponent: groundAt(OPPONENT_POS.x, OPPONENT_POS.y + SHADOW_DROP, zoom),
-    reach: zoom === 1 ? { player: 3.4, opponent: 3.4 } : { player: 3.2 / zoom, opponent: 3.7 / zoom },
+    reach: zoom === 1 ? { player: 3.4, opponent: 3.4 } : { player: 3.2 / zoom, opponent: 4.1 / zoom },
   };
 }
 // Rows of ground kept between the clearing and the pass.

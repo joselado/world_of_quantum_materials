@@ -8,6 +8,7 @@ import { fillDot, fillOval } from '../../../../art/shapes';
 import { DRAW_DISTANCE_TILES, frame as shown, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE, SKYLINE_Y } from '../../projection';
 import { hazeTarget } from '../../sky';
 import { BANKS } from '../bank';
+import { airWay } from '../color';
 import { reliefInView, riseAt } from '../relief';
 import type { TerrainPlan, TerrainView } from '../types';
 
@@ -428,7 +429,7 @@ export function drawGroundNetwork(view: TerrainView) {
     const row = graph.rows.get(y);
     if (!row) continue;
     const depthFar = camY - y + 0.5;
-    const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
+    const depthRatio = Phaser.Math.Clamp(airWay(depthFar / DRAW_DISTANCE_TILES), 0, 1);
     if (depthRatio > NET_MAX_DEPTH) continue;
     const trunkBand = holeInView && convergence(y, plan.farEdgeRow) >= TRUNK_FROM;
     const keep = depthRatio <= THIN_FROM_DEPTH ? 1 : 1 - (1 - THIN_TO_SHARE) * ((depthRatio - THIN_FROM_DEPTH) / (NET_MAX_DEPTH - THIN_FROM_DEPTH));

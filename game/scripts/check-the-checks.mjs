@@ -1614,6 +1614,14 @@ const FAULTS = [
     seenBy: '^battle: the land at its real scale',
   },
   {
+    name: 'the air of a fight stays that of the small map',
+    because: /the air over the ground of the opponent/,
+    file: 'src/scenes/overworld/terrain/relief.ts',
+    find: '  setTileLength(EYE_HEIGHT / eyeHeightInView());',
+    put: '  setTileLength(1);',
+    seenBy: '^battle: the land at its real scale',
+  },
+  {
     name: 'the camera goes down beside the place of the fight',
     because: /the camera ends at/,
     file: 'src/scenes/battle/dive.ts',
@@ -1698,7 +1706,7 @@ const FAULTS = [
     because: /the map in the fight/,
     file: 'src/scenes/battle/arenaLand.ts',
     find: 'now, sight: ARENA_SIGHT }',
-    put: 'now }',
+    put: 'now, sight: { from: 1, full: 0 } }',
     seenBy: '^overlook map: a fight',
   },
   {

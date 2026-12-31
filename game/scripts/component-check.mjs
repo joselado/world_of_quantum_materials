@@ -3339,6 +3339,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const { ARENA_SCALE, X0, Y0, clearingAt } = await import('/src/scenes/battle/arenaLand.ts');
       const { projectStanding } = await import('/src/scenes/overworld/projection.ts');
       const { riseAt, setRelief, stoopFor } = await import('/src/scenes/overworld/terrain/relief.ts');
+      const { DRAW_DISTANCE_TILES } = await import('/src/scenes/overworld/projection.ts');
+      const { groundFog } = await import('/src/scenes/overworld/terrain/color.ts');
       const { OPPONENT_POS, PLAYER_POS, SHADOW_DROP } = await import('/src/scenes/battle/hud.ts');
       const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
       const s = g.scene.getScene('Overworld');
@@ -3362,7 +3364,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           setRelief(relief, camX, camY, stoopFor(zoom));
           const [lane, ahead] = [x - camX, camY - y];
           const p = projectStanding(lane, ahead);
-          const at = { x: X0 + ARENA_SCALE * p.x, y: Y0 + ARENA_SCALE * (p.y - riseAt(lane, ahead, p.scale)), wide: p.scale };
+          const at = { x: X0 + ARENA_SCALE * p.x, y: Y0 + ARENA_SCALE * (p.y - riseAt(lane, ahead, p.scale)), wide: p.scale, air: groundFog(ahead / DRAW_DISTANCE_TILES) };
           setRelief(null, 0, 0);
           return at;
         };
@@ -3375,7 +3377,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const above = Math.hypot(there.x - OPPONENT_POS.x, there.y - OPPONENT_POS.y - SHADOW_DROP);
         if (above > 4) problems.push(`at ${zoom} the feet of the opponent are ${above.toFixed(1)} px from the ground`);
         if (!source.walkable[Math.round(y)]?.[Math.round(x)]) problems.push(`at ${zoom} the opponent stands beside the road`);
-        zooms.push({ zoom, wide: own.wide });
+        zooms.push({ zoom, wide: own.wide, air: there.air });
       }
       return { problems, zooms };
     });
@@ -3383,6 +3385,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const sizes = got.zooms.map((z) => `${z.zoom} (a tile ${z.wide.toFixed(2)})`).join(', ');
     const [macro, meso, nano] = got.zooms;
     if (!(macro.zoom > 1 && macro.wide < meso.wide && meso.wide < nano.wide)) return { pass: false, detail: `the land does not grow from Macro over Meso to Nano, ${sizes}` };
+    const airs = got.zooms.map((z) => z.air);
+    if (Math.max(...airs) - Math.min(...airs) > 0.01) return { pass: false, detail: `the air over the ground of the opponent is not that of its place on the screen, ${airs.map((a) => a.toFixed(3)).join(', ')}` };
     return { pass: true, detail: `from Macro to Nano ${sizes}` };
   }
 

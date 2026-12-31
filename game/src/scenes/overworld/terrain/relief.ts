@@ -6,6 +6,7 @@ import { CANVAS_H, CANVAS_W, HORIZON_Y, LANE_PX } from '../../../art/perspective
 import { DRAW_DISTANCE_TILES, TILE_SCALE, frame, gridH } from '../projection';
 import { beforeShare, nextShare, rowAt } from './border';
 import { isSeaTint } from '../../../world/generators/world6';
+import { setTileLength } from './color';
 import type { TerrainPlan, TerrainTile } from './types';
 
 // The height of the land. The grid the player walks is flat, and nothing about
@@ -478,6 +479,7 @@ export function setRelief(of: Relief | null, x: number, y: number, low = 0) {
   camX = x;
   camY = y;
   eye = of ? sample(of.height, of, x, y) - low : 0;
+  setTileLength(EYE_HEIGHT / eyeHeightInView());
 }
 
 // Takes note of the relief in view, and gives back what puts it there again.
