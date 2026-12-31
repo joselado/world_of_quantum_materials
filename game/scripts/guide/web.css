@@ -207,7 +207,7 @@ kbd { font: 600 0.9rem/28px Body, Mono; min-width: 32px; height: 34px; padding: 
 .plate h4 { color: #fff; margin: 2px 0 6px; }
 .plate p { margin-bottom: 0.7em; }
 .plate .signs { display: inline-flex; vertical-align: middle; }
-.plate > img { width: 100%; height: 300px; object-fit: cover; }
+.plate > img { width: 100%; height: auto; aspect-ratio: 8 / 7; object-fit: cover; }
 
 /* --- The guardians --- */
 .roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 1.8em; margin-top: 8px; }
@@ -299,7 +299,7 @@ footer .url { font-size: 0.98rem; overflow-wrap: anywhere; }
   .profile { display: grid; grid-template-columns: 0.8fr 1.2fr; }
   .profile > img { height: 100%; max-height: none; border-radius: 13px 0 0 13px; }
   .plate.guard { display: flex; flex-direction: column; }
-  .plate.guard > img { flex: 1 0 300px; height: 0; }
+  .plate.guard > img { flex: 1 0 auto; min-height: 0; }
   #crystals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #crystals > :not(.entry) { grid-column: 1 / -1; }
   .move { grid-template-columns: 50px 1fr 130px 104px; }
