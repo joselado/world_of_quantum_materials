@@ -7,7 +7,7 @@ import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, FAR_PART, NEAR_PART, SKYLINE_Y,
 import { hazeTarget, skylineAir } from '../sky';
 import { BANKS, EYE_BACK } from './bank';
 import { BORDER_ROWS, nextOf } from './border';
-import { GROUND_FOG_GLSL } from './color';
+import { GROUND_FOG_GLSL, tileLengthInView } from './color';
 import { eyeInView } from './relief';
 import { offPathColor } from './rowColor';
 import { WIND_MS } from './standing';
@@ -280,7 +280,7 @@ void main() {
   // have the same depth to the last bit, or bits of the one show through the other.
   gl_Position = vec4((projection * vec4(to.xy, 0.0, w)).xy / w, near, 1.0);
   float depth = max(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)}, 0.0001);
-  float fog = groundFog(depth);
+  float fog = groundFog(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)}, eye.w);
   float scale = ${FOCAL.toFixed(4)} / w;
   vec3 air = mix(foot, haze, ease((${HORIZON_Y.toFixed(1)} + ${(CANVAS_H - HORIZON_Y).toFixed(1)} * scale - top) / 130.0));
   float share = fog;
@@ -413,7 +413,7 @@ export class LandLayer extends FastGraphics {
   private readonly counts = new Int32Array(512);
   private batched = 0;
   private part = NEAR_PART;
-  private camera = { x: 0, y: 0, height: 0, foot: 0, haze: 0, top: SKYLINE_Y, wind: 0, past: 0, away: 0, pass: 0, drop: 0 };
+  private camera = { x: 0, y: 0, height: 0, foot: 0, haze: 0, top: SKYLINE_Y, wind: 0, past: 0, away: 0, pass: 0, drop: 0, tile: 1 };
   // The plan whose land `past` is the colour of.
   private pastOf: TerrainPlan | null = null;
   // At the loss and not at the return: Phaser asks for what is drawn once to be
@@ -477,6 +477,7 @@ export class LandLayer extends FastGraphics {
     camera.x = view.camX;
     camera.y = view.camY;
     camera.height = eyeInView();
+    camera.tile = tileLengthInView();
     camera.wind = (view.now / WIND_MS) % (2 * Math.PI);
     camera.haze = view.look?.haze ?? hazeTarget(view, view.biome);
     camera.foot = view.look?.air ?? (view.overlook ? camera.haze : skylineAir(view));
@@ -683,8 +684,8 @@ export class LandLayer extends FastGraphics {
     gl.useProgram(card.program);
     gl.uniformMatrix4fv(at.projection, false, renderer.projectionMatrix.val);
     gl.uniformMatrix3fv(at.camera, false, [m.a, m.b, 0, m.c, m.d, 0, m.e, m.f, 1]);
-    const { x, y, height, foot, haze, top, wind, past, away, pass, drop } = this.camera;
-    gl.uniform4f(at.eye, x, y, height, 0);
+    const { x, y, height, foot, haze, top, wind, past, away, pass, drop, tile } = this.camera;
+    gl.uniform4f(at.eye, x, y, height, tile);
     gl.uniform3f(at.foot, (foot >> 16) / 255, ((foot >> 8) & 255) / 255, (foot & 255) / 255);
     gl.uniform3f(at.haze, (haze >> 16) / 255, ((haze >> 8) & 255) / 255, (haze & 255) / 255);
     gl.uniform1f(at.top, top);

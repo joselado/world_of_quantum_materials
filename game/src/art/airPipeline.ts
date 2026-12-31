@@ -76,7 +76,7 @@ void main () {
   outTexId = inTexId;
   outTint = inTint;
   outTintEffect = far ? fract(-inTintEffect) : min(inTintEffect, 1.0);
-  outFoot = far ? max(outTintEffect, groundFog(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)})) : outTintEffect;
+  outFoot = far ? max(outTintEffect, groundFog(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)}, 1.0)) : outTintEffect;
 }`;
 class FarAir extends Phaser.Renderer.WebGL.Pipelines.MultiPipeline {
   onBeforeFlush() {

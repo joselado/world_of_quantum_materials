@@ -33,6 +33,7 @@ import {
   gridH,
   gridW,
   laneClipAt,
+  projectStanding,
   projectTile,
   setActiveGridDims,
 } from './overworld/projection';
@@ -42,7 +43,10 @@ import { addGroundAir, drawOverlook, drawSky, drawSkyLife, forwardHazeBlend, ove
 import type { GateView, GroundAir } from './overworld/sky';
 import { buildTerrainPlan } from './overworld/terrain/plan';
 import type { TerrainSource } from './overworld/terrain/plan';
-import { readyArena } from './battle/arenaLand';
+import { arenaCamera, readyArena } from './battle/arenaLand';
+import { arenaZoom } from './battle/arenaZoom';
+import { DIVE_MS, RISE_FROM, RISE_MS, golemAt, lookAt, poseAt, stillness } from './battle/dive';
+import type { Pose } from './battle/dive';
 import type { ArenaPlace } from './battle/arenaLand';
 import { addFarGround, drawFarGround } from './overworld/terrain/farGround';
 import { drawBackdrop, drawTerrain } from './overworld/terrain/paint';
@@ -1267,6 +1271,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.stepTarget = null;
     this.bounceTweens = [];
     this.leaving = false;
+    this.pose = null;
+    this.fightsGolem = false;
     this.hubOnArrival = false;
     // Phaser reuses the same Scene instance across scene.start()/restart()
     // calls -- only init()/create() rerun, class field initializers don't --
@@ -1631,6 +1637,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     } else {
       finishEntry();
     }
+    if (this.afterBattle && !this.dialogueActive) this.riseFrom();
   }
 
   isSuperpositionMode(): boolean {
@@ -1962,7 +1969,61 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.leaving) return;
     this.leaving = true;
     // A battle breaks in, unless its opponent speaks first.
-    changeScene(this, scene, data, scene === 'Battle' && !(data as { meeting?: Meeting })?.meeting ? 'facets' : 'fade');
+    if (scene !== 'Battle') return changeScene(this, scene, data);
+    const { meeting, place } = data as { meeting?: Meeting; place: ArenaPlace };
+    if (stillness()) return changeScene(this, scene, data);
+    changeScene(this, scene, data, meeting ? 'fade' : 'dive', this.diveInto(place));
+  }
+
+  // How far the camera is on its way from the road into the place of a fight, or back from it
+  // (battle/dive.ts). `camPos` stays where the player is.
+  private pose: (Pose & { share: number; into: boolean }) | null = null;
+
+  private diveInto(place: ArenaPlace) {
+    const to = arenaCamera(this, place);
+    this.bounceTweens.forEach((tween) => tween.remove());
+    this.tweens.killTweensOf(this.player);
+    const lifted = this.player.y - (PLAYER_GROUND_Y - PLAYER_FOOT);
+    // Only the world is seen on the way.
+    for (const o of this.children.list as Phaser.GameObjects.Text[]) if (o.depth > FRONT_LAYER_DEPTH) o.setVisible(false);
+    return {
+      ms: DIVE_MS,
+      to: (share: number) => {
+        const pose = poseAt(share, to, this.camPos, PLAYER_GROUND_Y, PLAYER_CRYSTAL_SIZE);
+        this.pose = { ...pose, share, into: true };
+        lookAt(this.cameras.main, pose.zoom);
+        const foot = projectStanding(pose.lane, pose.ahead);
+        const uneven = foot.y - this.inView(pose, () => riseAt(pose.lane, pose.ahead, foot.scale));
+        // The ground of the arena lies level under it.
+        const y = Phaser.Math.Linear(uneven, pose.y, share);
+        this.player.setScale(pose.size).setAngle(0);
+        this.player.setPosition(pose.x, y - pose.over + lifted * (1 - share));
+      },
+    };
+  }
+
+  // The camera comes up from the place of the fight, while the player stands on the road again
+  // and can walk on. Under a panel it is up at once.
+  private riseFrom() {
+    if (stillness()) return;
+    const to = arenaCamera(this, this.battlePlace());
+    if (to.zoom === 1) return;
+    const set = (share: number) => (this.pose = share > 0 ? { ...poseAt(share, to, { x: 0, y: 0 }, PLAYER_GROUND_Y, PLAYER_CRYSTAL_SIZE, false), share, into: false } : null);
+    set(RISE_FROM);
+    this.tweens.addCounter({ from: RISE_FROM, to: 0, duration: RISE_MS, ease: 'Sine.easeInOut', onUpdate: (tween) => !this.leaving && set(this.dialogueActive ? 0 : (tween.getValue() ?? 0)), onComplete: () => !this.leaving && set(0) });
+  }
+
+  // Does something with the camera where a pose has it.
+  private inView<T>(pose: Pose | null, draw: () => T): T {
+    if (!pose) return draw();
+    const { x, y } = this.camPos;
+    this.camPos.x = pose.camX;
+    this.camPos.y = pose.camY;
+    setRelief(this.reliefCache, pose.camX, pose.camY, pose.stoop);
+    const drawn = draw();
+    this.camPos.x = x;
+    this.camPos.y = y;
+    return drawn;
   }
 
   private idleBob() {
@@ -1986,21 +2047,35 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       if (held) this.tryMove(held.dx, held.dy);
     }
     this.advanceWalk();
-    this.drawWorld();
-    this.updateWorldSprites(this.crystalSprites);
-    this.updateWorldSprites(this.tokenSprites);
-    this.bringLabFigures();
-    this.updateWorldSprites(this.guardianSprites, DRAW_DISTANCE_TILES);
-    this.bringBoss(true);
-    this.bossSight = Math.min(this.golemClear() ? DRAW_DISTANCE_TILES : 0, this.bossSight + this.game.loop.delta * BOSS_CLEARS);
-    this.updateWorldSprites(this.bossSprites, this.bossSight);
-    this.updateWorldSprites(this.gateSprites, DRAW_DISTANCE_TILES);
+    const { pose } = this;
+    // The rise goes on from wherever the player walks.
+    this.inView(pose && !pose.into ? { ...pose, camX: pose.camX + this.camPos.x, camY: pose.camY + this.camPos.y } : pose, () => {
+      this.drawWorld();
+      this.updateWorldSprites(this.crystalSprites);
+      this.updateWorldSprites(this.tokenSprites);
+      this.bringLabFigures();
+      this.updateWorldSprites(this.guardianSprites, DRAW_DISTANCE_TILES);
+      this.bringBoss(true);
+      this.bossSight = Math.min(this.golemClear() ? DRAW_DISTANCE_TILES : 0, this.bossSight + this.game.loop.delta * BOSS_CLEARS);
+      this.updateWorldSprites(this.bossSprites, this.bossSight);
+      this.updateWorldSprites(this.gateSprites, DRAW_DISTANCE_TILES);
+    });
+    if (pose?.into) return this.bringDown(pose);
     this.updateGatePrompt();
     this.updateGuardianPrompt();
     this.updateMapZone();
     this.updateGoalBanner();
     this.touchPad?.setVisible(!this.dialogueActive && !this.leaving);
   }
+
+  // Without their names, the world's own things go by, and a golem goes to its place in the
+  // arena, where the camera is not turned to it.
+  private bringDown({ share, zoom }: Pose & { share: number }) {
+    for (const sprites of [this.crystalSprites, this.tokenSprites, this.guardianSprites, this.bossSprites, this.gateSprites]) for (const { label } of sprites) label?.setVisible(false);
+    const [golem] = this.bossSprites;
+    if (golem?.container.visible && this.fightsGolem) golemAt(share, zoom, golem.container, BOSS_CRYSTAL_SIZE, golem.foot);
+  }
+  private fightsGolem = false;
 
   // The direction the player is holding, if any. The arrow keys and the
   // on-screen arrows are read as held state beside each other, not as
@@ -2338,7 +2413,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       front: this.frontGfx,
       groundAir: this.groundAir,
       mist: this.horizon?.mist ?? null,
-      avatar: this.player?.visible ? PLAYER_BOX : null,
+      // On its way into a fight the crystal has left its place on the road.
+      avatar: this.player?.visible && !this.pose?.into ? PLAYER_BOX : null,
       plan: this.terrainPlan(),
       whole: this.quantum,
       camX: this.camPos.x,
@@ -2418,7 +2494,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.hazeCache.clear();
     this.look?.follow({ ahead: this.routeAhead, hazeBlend: this.hazeBlend, camX: this.camPos.x, camY: this.camPos.y, now: this.time.now });
     const view = this.terrainView();
-    setRelief(this.reliefCache, view.camX, view.camY);
+    setRelief(this.reliefCache, view.camX, view.camY, this.pose?.stoop);
     this.horizon?.follow({
       lane: this.camPos.x - (gridW() - 1) / 2,
       walked: entrance - this.camPos.y,
@@ -2441,7 +2517,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private drawOverlookLayer(view: TerrainView) {
     if (!this.overlookGfx) return;
-    const at = view.overlook ? `${view.camX},${view.camY}` : '';
+    const at = view.overlook ? `${view.camX},${view.camY},${this.pose?.stoop ?? 0}` : '';
     if (at === this.overlookDrawnAt) return;
     this.overlookDrawnAt = at;
     this.overlookGfx.clear();
@@ -3400,7 +3476,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Where the fight takes place. Every battle is entered through startBattle
   // below, rivals included, so this is the one place the arena is told of it.
   private battlePlace(): ArenaPlace {
-    return { source: this.terrainSource(), at: { ...this.playerTile }, goal: this.goalTile, entrance: this.entranceRow(), country: this.lab?.country, end: this.endPlace(), farHouse: (scene) => this.addFarHouse(scene) };
+    return { source: this.terrainSource(), at: { ...this.playerTile }, goal: this.goalTile, entrance: this.entranceRow(), zoom: arenaZoom(this.game.registry), country: this.lab?.country, end: this.endPlace(), farHouse: (scene) => this.addFarHouse(scene) };
   }
 
   // Works the arena out while a panel that may end in a fight is read.
@@ -3424,6 +3500,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.showTutorialTip('battle', () => {
       this.closeDialogue();
       this.saveMapState();
+      this.fightsGolem = isRival;
       this.leaveTo('Battle', {
         wild: material,
         world: this.world,

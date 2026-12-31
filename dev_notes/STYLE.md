@@ -304,12 +304,22 @@ under one figure reads as floating even when neither is wrong on its own.
 
 ## Changing the screen (`ui/sceneChange.ts`)
 
-- Every change of scene goes under a cover. A walk through a door (the title, the Lab, the next
-  world) is a short fade through the dark of the title's sky. A battle breaks in as a front of
-  rhombic facets, the tiling of a crystal plane, sweeping from the lower left, and leaves the
-  same way. Closing takes `140` ms and `260` ms, opening `240` ms and `380` ms: long enough to be seen,
-  short enough never to be waited for. Nothing pressed while a cover closes reaches the scene
-  that is going away.
+- A walk through a door (the title, the Lab, the next world) is a short fade through the dark of
+  the title's sky, `140` ms to close and `240` ms to open. Nothing pressed while a scene is being
+  left reaches it.
+- **A fight begins with the camera going down into the spot where one stands** (`battle/dive.ts`).
+  In `540` ms (`DIVE_MS`), slow at both ends, the camera of the road moves to where the arena is
+  seen from, so the land near the player grows to its real scale while the horizon stays. The
+  player's crystal and a golem go to their places in the arena on the way, names and the interface
+  are away, and then the last picture of the road goes over into the arena in `260` ms. Before a last
+  fight with a talk the dark closes over the end of the way, since that arena begins in the dark.
+- **After a fight the camera comes up again.** The road opens with the camera near the ground, and it
+  rises to its place in `520` ms (`RISE_MS`) while the fade lifts. The player's crystal stays where it is, the
+  interface is there, and one can walk on at once. Under a panel there is no rise.
+- A fight that starts on no road (the trial fight, the fights of the title, the last fight) breaks in
+  as a front of rhombic facets, the tiling of a crystal plane, sweeping from the lower left, `260` ms to close and `380` ms to open.
+- Where the browser is asked for little motion (`prefers-reduced-motion`), the camera does not
+  move, and a fight begins and ends with the fade.
 
 ## Title screen (`scenes/TitleScene.ts`)
 
@@ -2740,10 +2750,24 @@ world are shaped, since world N's start is world N-1's exit.
   pass the next world's land. It is not a set that resembles the world. The scene is handed the map
   and the tile the player stood on (`ArenaPlace`); a fight that did not start on a map gets a place
   in the middle of one of the world's own (`somePlace`).
+- **The land has its real scale.** The map one walks on is a small model of the land. In a fight the land about
+  the player is larger, by the factor of the world size in `ARENA_ZOOM` (`battle/arenaZoom.ts`): 2.6 on
+  Nano, 2 on Meso and 1.5 on Macro. The smaller the world, the more land each of its tiles stands for.
+  That table is the only place where the factors are. Trees, rocks, water and the steps
+  of the ground grow with it, and all are drawn at that size, so they stay sharp. The horizon and
+  the landmarks do not grow, and the crystals, the golems and the interface keep their sizes. The Lab's own land
+  has the scale of the road, and so has the level land of the Canvas renderer.
+- **The air has the scale of the land.** A tile that is twice as long has twice the air over it,
+  counted from the eye (`airWay`), so each line of the screen has the air it has on the road. The land
+  behind the two fighters stays soft, and both read against it. `npm run greyscale-check` holds this in
+  all ten worlds.
+- **Nothing stands before a fighter.** A tree or a palm that would cover one of the two, a plate or a golem is left out
+  (`bare`). The ground under the two is level and goes over into the hills around within three tiles.
 - **The camera stands a little nearer** than on the road. The overworld's frame lies on the arena
   `ARENA_SCALE = 1.46` times larger, with its skyline at `ARENA_HORIZON_Y = 100`, which covers all
   that the pulled-back camera sees.
-- **A clearing holds the two crystals.** The road is widened from in front of the frame past the
+- **A clearing holds the two crystals.** Where the land is larger, the road is first made narrower by the same
+  factor, so that what lies beside it is in view (`narrow`). Then it is widened from in front of the frame past the
   player's ground to the opponent's, with an outline that winds and is the same each time at one
   place. A small pit that reaches into it is closed whole, and so is the tip of a bay it cuts off. So both crystals stand on walkable ground
   wherever the fight is, and a crystal's shadow lies on the floor it hovers over. Beside a pass the
