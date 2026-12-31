@@ -3005,8 +3005,10 @@ world are shaped, since world N's start is world N-1's exit.
   mismatch multiplier fires (`BattleScene.resolveHit`, the sole type-interaction rule in
   battle -- see DESIGN.md §3/§4), then "A critical hit!" for a crit, then the
   attacker's own Kondo cloud clauses (a Restoring Cloud's "<name> recovers N HP." and a
-  cloud's expiry line), then Satellite Reflection's echo and Last Scattering's hold -- in that
-  fixed order, each one short. An Analytic move's strength comes first of all: "Right answer,
+  cloud's expiry line), then Satellite Reflection's echo ("It strikes again for 15!") and Last
+  Scattering's hold ("One point of life holds!") -- in that
+  fixed order, each one short. These clauses do not name the passive, and neither does the line of a hit
+  that Full Reflection sends back ("It goes straight back for 15!"). An Analytic move's strength comes first of all: "Right answer,
   double damage!" or "Wrong answer, half damage." for the player, and "It lands at double damage!" or
   "It lands scattered, at half damage." for a rival, which is asked nothing. An Analytic move of The Quantum
   Intelligence has neither strength and no such clause. A clause about the player reads "You"/"Your"

@@ -2196,8 +2196,8 @@ that, 0 otherwise -- read once per `applyResult` and passed as `applyDamage`'s `
 both the hit and its echo tick, so the two count as one attack; `applyDamage` returns whether
 the floor actually held, which feeds the line's own log clause. Log clauses stack onto the
 hit's line in a fixed order (an Analytic move's strength, mismatch, crit, buff, echo, held), the same "stack a clause onto
-the existing line" pattern throughout; a reflected hit gets its own line (`Full Reflection
-sends it straight back for N!`) carrying only the buff and held clauses. An attacker KO'd by
+the existing line" pattern throughout; a reflected hit gets its own line (`It goes straight
+back for N!`) carrying only the buff and held clauses. An attacker KO'd by
 its own reflected swing goes through the ordinary `checkEndOrContinue`, which checks both
 sides regardless of whose swing it was (the finale's stage-falling path included).
 

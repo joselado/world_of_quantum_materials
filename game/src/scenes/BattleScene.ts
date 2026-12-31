@@ -2981,17 +2981,17 @@ export class BattleScene extends Phaser.Scene {
           held = this.applyDamage(defenderIsPlayer, echoDmg, floor) || held;
           this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', { ...NUMBER_ECHO, hold });
           this.impactPunch(targetCrystal());
-          echoText = ` ${say('{passive} strikes again for {dmg}!', { passive: PASSIVES.anyonEcho.name, dmg: echoDmg })}`;
+          echoText = ` ${say('It strikes again for {dmg}!', { dmg: echoDmg })}`;
         }
       }
-      const heldText = held ? ` ${say('{passive} holds one point of life!', { passive: PASSIVES.lastScattering.name })}` : '';
+      const heldText = held ? ` ${tr('One point of life holds!')}` : '';
 
       const used = say(isPlayer ? 'You used {move}!' : '{who} used {move}!', { who, move: displayName });
       this.setLogText(
         whiff
           ? `${say(isPlayer ? 'Not all three this time. Your {move} fades before it lands.' : "{who}'s {move} fades before it lands.", { who, move: displayName })}${buffText}`
           : reflected
-          ? `${used} ${say('{passive} sends it straight back for {dmg}!', { passive: PASSIVES.fullReflection.name, dmg })}${buffText}${heldText}`
+          ? `${used} ${say('It goes straight back for {dmg}!', { dmg })}${buffText}${heldText}`
           : `${used} ${say('({dmg} dmg)', { dmg })}${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`,
         { room: this.followUpRoom(isPlayer, !whiff) }
       );
