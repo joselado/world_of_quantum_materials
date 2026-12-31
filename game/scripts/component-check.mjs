@@ -8718,6 +8718,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
             }
             return box;
           };
+          const { displayScale } = await import('/src/art/displayScale.ts');
+          const scale = displayScale();
           const stages = new Set();
           for (let i = 0; i < topics.length; i++) {
             const { id, title } = topics[i];
@@ -8749,7 +8751,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (stages.size > 1) problems.push(`the pictures stand at ${[...stages]}, not in one place`);
           // Once more as fast as it goes, by the rows of the list, and closed on the last one.
           hub.closeDialogue();
-          const before = Object.keys(window.__game.textures.list).length;
+          const before = new Set(Object.keys(window.__game.textures.list));
           for (let i = 0; i < topics.length; i++) {
             select(first + i);
             const rows = flat(hub.dialogueContainer.list).filter((o) => o.input?.enabled && typeof o.text === 'string' && o.getBounds().centerX < W * 0.36);
@@ -8761,9 +8763,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
             listeners: listening() - quiet,
             tweens: hub.tweens.getTweens().filter((t) => t.targets?.some((o) => o instanceof Phaser.GameObjects.GameObject && !o.scene)).length,
             objects: hub.children.list.filter((o) => topics.some(({ id }) => o.name === id)).length,
-            textures: Math.max(0, Object.keys(window.__game.textures.list).length - before),
+            // A slow machine lowers its resolution on the way, and what is painted for it is
+            // painted again then. The bodies of the crystals are let go and painted anew by
+            // a rule of their own (art/crystals.ts).
+            textures: displayScale() === scale ? Object.keys(window.__game.textures.list).filter((key) => !before.has(key) && !key.startsWith('crystal-')) : [],
           };
-          if (Object.values(left).some((n) => n > 0)) problems.push(`left behind: ${JSON.stringify(left)}`);
+          if (left.listeners > 0 || left.tweens || left.objects || left.textures.length) problems.push(`left behind: ${JSON.stringify(left)}`);
           return { problems, topics: topics.length };
         },
         { edition, W: CANVAS_W, H: CANVAS_H }
