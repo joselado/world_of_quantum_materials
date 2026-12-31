@@ -13,7 +13,10 @@
 // it: the guardian's row opens on the three tiles of the gap and nowhere else,
 // the rows of a throat are three tiles wide, and a feature's disc lies on
 // impassable ground. And wilds placed by the rule of world/wilds.ts leave the
-// ground in one piece, however many they are. The plain corridor that stands in
+// ground in one piece, however many they are. A world whose ground is laid as roads
+// keeps the rules of dev_notes/ROADS_BUILD_TASK.md: two roads or more in both halves, no
+// pocket, no long walk with one key held, and as many wilds to the ground and near
+// the way of a player as ROAD_WORLDS says. The plain corridor that stands in
 // for a world whose shape never comes out is checked as a world of its own.
 // Every world is checked at every world size the Settings station offers,
 // since the size factor multiplies every length the generators are written in.
@@ -36,6 +39,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tempDir } from './lib/harness.mjs';
+import { readWilds, roadsFault, shareFault } from './lib/roads.mjs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -53,7 +57,7 @@ const built = isMainThread && await esbuild.build({
       "export { GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } from './src/ultraquantum/portalLand';",
       "export { freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } from './src/ultraquantum/labMap';",
       "export { END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } from './src/world/worldsEnd';",
-      "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
+      "export { DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
     ].join('\n'),
     resolveDir: gameDir,
     loader: 'ts',
@@ -66,7 +70,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
+const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -85,6 +89,17 @@ const SIZES = WORLD_SIZE_PRESETS.map((preset) => {
 });
 // Fewer (QM_MAPS) are enough to see a planted fault (check-the-checks.mjs).
 const ITERATIONS_PER_WORLD = Number(process.env.QM_MAPS) || 400;
+// The worlds whose ground is laid as roads (generators/roads.ts), each with the wilds it
+// stands up on Normal, by world size: how many to a hundred walkable tiles, and how many
+// a player comes near on the way to the goal. The owner asked for the density to stay what
+// it was on the maps before the roads, which is where the numbers come from
+// (mapshape-measure.mjs reads them).
+const ROAD_WORLDS = {
+  1: { Nano: [1.67, 2.0], Meso: [1.03, 1.78], Macro: [0.34, 2.27] },
+  3: { Nano: [1.58, 2.03], Meso: [1.25, 2.52], Macro: [0.51, 3.4] },
+};
+// How far the mean over all maps of a world may lie from them.
+const DENSITY_OFF = 0.2;
 // The plain corridor of generateFallbackWorld, as one more world.
 const FALLBACK = 'corridor';
 const WORLD10_TYPES = [
@@ -494,6 +509,7 @@ let totalMaps = 0;
 
 function checkWorld(size, world, playerType) {
   const { gridW: GRID_W, gridH: GRID_H, start: START } = size;
+  const stood = { wilds: 0, tiles: 0, near: 0 };
   for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
     // The corridor stands in for a world past the first, so it has a road back.
     const map = world === FALLBACK ? generateFallbackWorld(GRID_W, GRID_H, START, 2, size.scale) : generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
@@ -577,12 +593,27 @@ function checkWorld(size, world, playerType) {
     }
     const motif = motifFault(world, map, size, passRows);
     if (motif) fail(motif);
+    if (ROAD_WORLDS[world]) {
+      const f = size.scale.factor;
+      const fault = roadsFault(map, f) ?? shareFault(map, f);
+      if (fault) fail(fault);
+      const read = readWilds(map, f, DENSITY_PRESETS.find((p) => p.value === DEFAULT_ENCOUNTER_DENSITY), keepsWayOpen);
+      for (const k of Object.keys(stood)) stood[k] += read[k];
+    }
     const wilds = wildsFault(map, GRID_W, GRID_H);
     if (wilds) fail(wilds);
 
     const narrow = narrowTile(map.walkable, GRID_W, GRID_H);
     if (narrow) fail(`the ground is a single tile wide at ${narrow}`);
   }
+  const asked = ROAD_WORLDS[world]?.[size.label];
+  if (!asked) return;
+  const read = [(100 * stood.wilds) / stood.tiles, stood.near / ITERATIONS_PER_WORLD];
+  ['wilds to a hundred tiles', 'wilds near the way'].forEach((what, i) => {
+    if (Math.abs(read[i] / asked[i] - 1) <= DENSITY_OFF) return;
+    failures++;
+    console.error(`FAIL ${size.label} world ${world}: ${read[i].toFixed(2)} ${what}, and it was ${asked[i]}`);
+  });
 }
 
 if (!isMainThread) {
@@ -780,5 +811,5 @@ if (failures > 0) {
   process.exit(1);
 }
 console.log(`Checked ${totalLands} lands behind the portals of the ten worlds, the land of the last Lab, and the open place at the end of ${totalEnds} Worlds 10.`);
-console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds.');
+console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds, the roads and the density of the wilds on them.');
 }

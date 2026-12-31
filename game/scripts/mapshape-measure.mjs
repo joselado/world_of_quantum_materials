@@ -19,6 +19,25 @@
 // 4's ~48% starts eating the only place the world is allowed to look like
 // itself.
 //
+// A second table reads the walk itself (lib/roads.mjs), since runs/row counts the
+// two sides of a small pool like the two sides of a wood:
+//
+//  - **turns** and **aside** -- how often the easiest walk from the start to the
+//    goal lets go of the up key, and how many steps it takes to the sides.
+//  - **straight** -- the most rows that one can walk with the up key held.
+//  - **steps** -- the shortest walk.
+//  - **roads** -- how many roads lead to the guardian and how many on from there,
+//    counted by the side on which they pass each large island, and in how many of
+//    the maps there are two or more in both halves.
+//  - **apart** -- how much longer the longest road of a half is than its shortest.
+//  - **pocket** -- how many rows one has to go back at most.
+//
+// A third one reads the wild crystals, for every encounter setting: how many a map
+// stands up, how many that is to a hundred walkable tiles, and how many a player comes
+// near (nearWalk) and has on the road taken, who picks a road at random in each half
+// and walks it to the goal. The last two are what the owner asked to keep as they are when
+// a map gets more roads.
+//
 // Deliberately no pass/fail and no exit code -- this is a reading, taken
 // before and after a world's shape is changed, not an invariant.
 // mapgen-check.mjs is the one that fails a build. Same esbuild-a-bundle
@@ -30,16 +49,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nearWalk, readRoads, roadsBetween, scatterWilds, walkAlong } from './lib/roads.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const gameDir = path.resolve(__dirname, '..');
+// Another checkout can be read as well, to compare the two.
+const gameDir = process.env.GAME_DIR || path.resolve(__dirname, '..');
 
 const built = await esbuild.build({
   stdin: {
     contents: [
       "export { generateWorldMap } from './src/world/mapgen';",
       "export { worldScale, reachableGround } from './src/world/generators/shared';",
-      "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
+      "export { DENSITY_PRESETS, WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
+      "export { keepsWayOpen } from './src/world/wilds';",
     ].join('\n'),
     resolveDir: gameDir,
     loader: 'ts',
@@ -53,10 +75,11 @@ const built = await esbuild.build({
 
 const outFile = path.join(os.tmpdir(), `mapshape-measure-${process.pid}-${Date.now()}.mjs`);
 fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateWorldMap, worldScale, reachableGround, gridDimsFor, WORLD_SIZE_PRESETS } = await import(`file://${outFile}`);
+const { generateWorldMap, worldScale, reachableGround, gridDimsFor, keepsWayOpen, DENSITY_PRESETS, WORLD_SIZE_PRESETS } = await import(`file://${outFile}`);
 fs.unlinkSync(outFile);
 
-const SAMPLES = 60;
+const SAMPLES = Number(process.env.QM_MAPS) || 60;
+const WORLDS = (process.env.QM_WORLDS ?? '1,2,3,4,5,6,7,8,9,10').split(',').map(Number);
 // Which size to read at. Meso by default, since the band in the build task is
 // quoted at Meso; pass a preset label to read another.
 const wanted = (process.argv[2] ?? 'Meso').toLowerCase();
@@ -130,7 +153,7 @@ const MULTIPLE_ROUTES = 1.4;
 
 console.log(`${preset.label} (${gridW}x${gridH}), start (${start.x}, ${start.y}), ${SAMPLES} maps per world\n`);
 console.log('world   fill%   mean   of grid   span   runs/row   off-route%   in band');
-for (let world = 1; world <= 10; world++) {
+for (const world of WORLDS) {
   const r = measure(world);
   const fraction = r.mean / gridW;
   console.log(
@@ -143,4 +166,53 @@ for (let world = 1; world <= 10; world++) {
       r.offRoute.toFixed(1).padStart(13) +
       (fraction >= WIDE_FRACTION || r.runs >= MULTIPLE_ROUTES ? '   yes' : '   no')
   );
+}
+
+const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+const quantile = (values, q) => [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(q * values.length))];
+console.log('\nworld   turns   aside   straight   steps   roads before   after   fork in both   apart   pocket (mean, 95%)');
+for (const world of WORLDS) {
+  const read = Array.from({ length: SAMPLES }, () => readRoads(generateWorldMap(gridW, gridH, start, world, scale, undefined), preset.factor));
+  const onward = read.filter((r) => r.turns !== null);
+  const forked = read.filter((r) => r.halves.every((half) => half.roads > 1));
+  const apart = read.flatMap((r) => r.halves).filter((half) => half.roads > 1).map((half) => half.longest / half.least - 1);
+  const pockets = read.map((r) => r.pocket);
+  console.log(
+    String(world).padEnd(7) +
+      mean(onward.map((r) => r.turns)).toFixed(1).padStart(6) +
+      mean(onward.map((r) => r.aside)).toFixed(1).padStart(8) +
+      mean(read.map((r) => r.straight)).toFixed(1).padStart(11) +
+      mean(read.map((r) => r.steps)).toFixed(1).padStart(8) +
+      mean(read.map((r) => r.halves[0].roads)).toFixed(2).padStart(15) +
+      mean(read.map((r) => r.halves[1].roads)).toFixed(2).padStart(8) +
+      `${((100 * forked.length) / SAMPLES).toFixed(0)}%`.padStart(15) +
+      (apart.length ? `${(100 * mean(apart)).toFixed(0)}%` : '-').padStart(8) +
+      `${mean(pockets).toFixed(1)}, ${quantile(pockets, 0.95)}`.padStart(21)
+  );
+}
+
+console.log(`\nworld   ${DENSITY_PRESETS.map(({ label }) => `${label}: wilds, /100 tiles, near, on the road`.padEnd(46)).join('')}`);
+for (const world of WORLDS) {
+  const read = DENSITY_PRESETS.map(() => ({ wilds: 0, tiles: 0, near: 0, on: 0 }));
+  for (let s = 0; s < SAMPLES; s++) {
+    const map = generateWorldMap(gridW, gridH, start, world, scale, undefined);
+    const halves = [[map.start, map.mid], [map.mid, map.goal]].map(([from, to]) => ({ from, to, roads: roadsBetween(map.walkable, from, to, preset.factor) }));
+    if (halves.some(({ roads }) => !roads.length)) {
+      s--;
+      continue;
+    }
+    const taken = halves.map(({ from, to, roads }) => ({ from, to, road: roads[Math.floor(Math.random() * roads.length)] }));
+    const walk = taken.flatMap(({ from, to, road }) => walkAlong(map.walkable, road, from, to));
+    const runs = taken.flatMap(({ road }) => road.runs);
+    const tiles = map.walkable.reduce((n, row, y) => n + (y <= start.y ? row.filter(Boolean).length : 0), 0);
+    DENSITY_PRESETS.forEach((density, d) => {
+      const wilds = scatterWilds(map, density, keepsWayOpen);
+      read[d].wilds += wilds.length;
+      read[d].tiles += tiles;
+      read[d].near += nearWalk(wilds, walk);
+      read[d].on += wilds.filter(([x, y]) => runs.some((run) => run.y === y && run.a <= x && x <= run.b)).length;
+    });
+  }
+  const text = read.map((r) => `${(r.wilds / SAMPLES).toFixed(1).padStart(12)}${((100 * r.wilds) / r.tiles).toFixed(2).padStart(9)}${(r.near / SAMPLES).toFixed(2).padStart(8)}${(r.on / SAMPLES).toFixed(2).padStart(8)}`.padEnd(46));
+  console.log(String(world).padEnd(7) + text.join(''));
 }

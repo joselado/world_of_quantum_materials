@@ -124,6 +124,10 @@ export interface GeneratedMap {
   // (World 7's islands): the passes then shape their throats and leave the
   // ground behind them whole.
   network?: boolean;
+  // Whether the ground is laid as roads (roads.ts), which come together at both ends and
+  // at the guardian by themselves: the passes then shape their throats alone, as in a
+  // network, and the headlands close the guardian's row and nothing beside it.
+  roads?: boolean;
   // Punches this shape's own features into the ground. Run by mapgen.ts once
   // the shared passes have shaped the two mouths and the headlands, so that
   // the clearance a feature keeps is kept against the ground as it will be
@@ -562,8 +566,15 @@ export function landmarkOnRow(walkable: boolean[][], gridW: number, y: number, s
 // routes, the opposite of what that rule wants. A run one tile wide is no
 // place for a wild (DESIGN.md §2), so it is never the one picked, and a row
 // with nothing wider has no entry.
+//
+// Where the ground parts into roads, each road is offered its share on every stretch of a
+// few rows, so that none comes out empty and none crowded: the draws of consecutive rows
+// are spread evenly between 0 and 1 (steps of the golden ratio from a random start), and each
+// alone is as random as any.
+const GOLDEN = 0.6180339887;
 export function deriveRows(walkable: boolean[][], gridW: number, gridH: number): CorridorRow[] {
   const rows: CorridorRow[] = [];
+  let draw = Math.random();
   for (let y = 0; y < gridH; y++) {
     let runs: { left: number; right: number }[] = [];
     let runStart = -1;
@@ -584,7 +595,8 @@ export function deriveRows(walkable: boolean[][], gridW: number, gridH: number):
       continue;
     }
     const totalLen = runs.reduce((s, r) => s + (r.right - r.left + 1), 0);
-    let r = Math.random() * totalLen;
+    draw = (draw + GOLDEN) % 1;
+    let r = draw * totalLen;
     let chosen = runs[0];
     for (const run of runs) {
       const len = run.right - run.left + 1;
@@ -710,13 +722,14 @@ export const inGlade = (mid: GridPoint, scale: WorldScale, x: number, y: number,
 const HEADLAND_MIN = 2;
 const HEADLAND_MAX = 4.4;
 export function openGlade(map: GeneratedMap, scale: WorldScale) {
-  const { walkable, mid, start, goal, domains } = map;
+  const { walkable, mid, start, goal, domains, roads } = map;
   const gridW = walkable[0].length;
   const f = scale.factor;
   const open = gladeHalf(scale);
   // Where the ground is a seam between two domains it is only a few
   // tiles wide, and may run away from it at any angle, so the headlands leave it room.
-  const point = domains ? scale.tiles(4) : 0;
+  // Roads come to the clearing between banks of their own.
+  const point = roads ? gridW : domains ? scale.tiles(4) : 0;
   for (const side of [-1, 1]) {
     const tip = mid.x + side * (open + 1);
     const length = side < 0 ? tip + 1 : gridW - tip;
@@ -930,8 +943,7 @@ function passClearance(scale: WorldScale): number {
 // the pass are two different pieces of geography and must not land on the
 // same row: the taper runs after openGlade and would overwrite its row,
 // leaving a world whose every route no longer goes through its guardian.
-// A guardian that stands near one end (world1.ts's, past the hedgerow, on a small
-// map) gets a shorter taper rather than a broken invariant.
+// A guardian that stands near one end gets a shorter taper rather than a broken invariant.
 // The clearance is more than one row: the road that joins the mouth to the
 // ground behind it runs a row past the taper's last, and re-opening tiles on
 // the guardian's row would break the chokepoint just as surely as tapering
@@ -981,7 +993,8 @@ export function carryEntryRoad({ walkable, start }: GeneratedMap) {
 // one side would be severed, so a road from the throat to the nearest ground
 // behind the mouth is opened explicitly.
 function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: WorldScale) {
-  const { walkable, mid, network } = map;
+  const { walkable, mid } = map;
+  const network = map.network || map.roads;
   const gridW = walkable[0].length;
   const depth = passDepth(throat, mid, scale);
   if (depth < THROAT_ROWS) return;

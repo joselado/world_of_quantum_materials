@@ -384,7 +384,7 @@ that pass re-checking its own work. Single-file ground (a tile in no walkable
 two-by-two block) is a failure, and so is a map in which wilds at the densest
 scatter close the way. It holds the shape of the guardian's row and of the two throats,
 the winding road back, each feature's own ground, the sea flooded from the
-right-hand edge, and the motif each world is named for: the hedgerow, the pair of palms, the
+right-hand edge, and the motif each world is named for: the wood between two fields, the pair of palms, the
 limbs, the pits, the tide pools, the several lanes, the narrowing shelf, the
 vacancies. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
@@ -392,14 +392,20 @@ a guardian standing on top of the goal or on a map that is
 out valid), or on any walkable tile outside the
 rows between the goal and the start: north of the goal is the view past the
 exit pass and south of the start is behind the entry pass, and a generator
-that builds its shape over the whole grid (World 3's Voronoi walls) has to
+that builds its shape over the whole grid (World 3's domain walls) has to
 clip itself back to that band. What a shape says about its tiles is held to the
 finished grid too, in its own world and in World 10 when it borrows the shape: no
 walkable tile with the tint of the sea or of a domain, no blocked tile without
 it on the seaward side or inside a domain, and no two domains with the same
 invariant across a seam from each other, in contact, or on the two sides of the
 road at a pass. It also fails on a row that offers a
-wild a run one tile wide, and on a World 9 with no vacancy in its plain. Run it after any change to a generator or to
+wild a run one tile wide, and on a World 9 with no vacancy in its plain.
+
+In the worlds whose ground is laid as roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
+reads from a map: two different roads at least in each half, about equally long, no pocket that asks
+for a way back, no more than 0.62 of the way with one key held, and each road offered its share of the
+wilds. Over all the maps of a size, the wilds to a hundred tiles and the wilds near the way stay
+within a fifth of the reference written beside each world. Run it after any change to a generator or to
 the shared passes.
 
 **`npm run mapshape:measure`** (`scripts/mapshape-measure.mjs`, ~15s) is the
@@ -409,7 +415,10 @@ width (as a fraction of the grid, so the number means the same thing at every
 size), how many disjoint walkable runs a row holds, and what fraction of the
 grid a world fills. Those are the two ways a world reads as wide -- floor
 area or route choice -- and the band a world is judged against is in
-`MAPSHAPE_BUILD_TASK.md`. Takes a size label (`npm run mapshape:measure
+`MAPSHAPE_BUILD_TASK.md`. A second table reads the walk itself (turns, steps to the side, the longest
+stretch with one key held, how many different roads each half has and how different their lengths are),
+and a third the wilds at the four encounter settings: on a map, to a hundred tiles, and near the way.
+`QM_WORLDS=1,3` and `QM_MAPS=100` make it shorter. Takes a size label (`npm run mapshape:measure
 Macro`), defaulting to Meso. No pass/fail and no exit code: it is a
 before/after reading taken around a change to a world's shape.
 
@@ -935,7 +944,7 @@ after the key.
 **`npm run check-the-checks`** (`scripts/check-the-checks.mjs`, ~10 minutes) asks
 whether `component-check` and `mapgen:check` can fail. It plants one fault at a time in a temporary
 copy of the game (the arrow keys do nothing, a save field is not written, a panel
-is laid out past the edge, a field without its hedgerow) and runs the tests meant to see it, which have to go
+is laid out past the edge, a field that does not break in two) and runs the tests meant to see it, which have to go
 red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees), and add a
 fault together with any new test. It is not part of the gate, since it says
 nothing about the game.

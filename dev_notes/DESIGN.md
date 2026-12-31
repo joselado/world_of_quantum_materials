@@ -104,9 +104,9 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 
 | World | Map shape |
 |---|---|
-| 1 | An open field with a hedgerow running down the middle of it for a stretch: the hedgerow opens out of nothing, widens, and closes again, and while it stands the field is two distinctly colored fields with no way between them -- the two degenerate symmetry-broken ground states. The hedgerow winds, and so does each shore of the field. The player picks a state by picking a side, and cannot unpick it until the hedgerow ends |
+| 1 | A field in two halves, and in each half a strip of wood stands in the middle of it. The wood opens out of nothing, widens, and closes again, and while it stands the field is two fields of different colour with no way between them: the two degenerate symmetry-broken ground states. The two fields are equally long and equally wide, since the two states have the same energy. The player picks one by picking a side, cannot unpick it until the wood ends, and picks once more behind the guardian |
 | 2 | A broad lane of open sand with the lattice standing in it: impassable palms on a strictly periodic array inside the lane, carrying a two-atom basis across its width (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. The edges of the lane wander by a tile or two, the lattice never. What varies per visit is that edge and the lattice phase, among those that show both atoms of the basis in the lane -- where in the crystal the player entered |
-| 3 | The grid is partitioned into a good many colored Voronoi domains (distinct bulk topological phases); the only walkable ground is the boundary strip between two differently-colored ones, and the two always have different topological invariants, since an edge state exists only where the invariant changes. Where two phases touch with no room to walk, the border is a thin lit line. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the number of seams and the junctions between them, where the player chooses which boundary to follow north, rather than any extra width of walkable bulk. The walls between domains wind |
+| 3 | Lit ledges round islands of another phase. In each half of the way the ledge parts round sunken islands and comes together again: two roads round one island on one side of the guardian, three round two islands on the other (at Nano two roads in both halves). The bulk to the left and to the right of the roads is parted into two or three colored domains (distinct bulk topological phases) each, with winding walls. The walkable ground always runs between two domains of different topological invariant, since an edge state exists only where the invariant changes, and the border of an island is closed, so the ledge runs all the way round it. Where two phases touch with no room to walk, the border is a thin lit line. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the choice between the roads, rather than any extra width of walkable bulk |
 | 4 | A wide trunk sprouts mirrored pairs of tapered, bending limbs, each with a smaller pair on it, self-similar over three scales (Hofstadter-butterfly-inspired) |
 | 5 | An open ice sheet with one or two vortex pits punched clean through it, each sitting mid-sheet so the route parts and rejoins around it: the player winds around a vortex because the geometry leaves no way through, not because a spiral was drawn to follow. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit. The pits are round and of one size: each vortex carries one flux quantum and the material sets its size |
 | 6 | A coast walked north along its beach: a wandering strand of shingle between checkered rock on the left and open sea on the right, with tide pools of the same sea lying in the beach near the water, always at least one. The sea side has wide coves, the rock side short points, and the pools are drawn out along the water. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
@@ -117,14 +117,30 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 
 **A world is ground with things standing in it, not a route drawn on a background.**
 Most of them paint a wide field first and then punch that world's own impassable
-features into it -- palms, a hedgerow, vortex pits, tide pools, lakes, vacancies. The Storm
-Flats' branches and the Entangled Canyon's ladder are the walkable ground themselves. What that buys is a player who is somewhere rather
+features into it -- palms, vortex pits, tide pools, lakes, vacancies. The Storm
+Flats' branches, the Entangled Canyon's ladder and the roads of Worlds 1 and 3 are the walkable
+ground themselves. What that buys is a player who is somewhere rather
 than on a path: the walkable ground runs about 40-55% of the grid's width in most worlds
 and 35-39% in the canyon, against a corridor's 20-25%, and the features are what the physics is carried by. World 3
 is the deliberate exception and stays narrow, because a walkable bulk would contradict the
-one thing bulk-boundary correspondence says; it gets its freedom from the number of seams
-and the junctions between them instead. `MAPSHAPE_BUILD_TASK.md` holds the per-world
+one thing bulk-boundary correspondence says; it gets its freedom from the roads round its
+islands instead. `MAPSHAPE_BUILD_TASK.md` holds the per-world
 design and the band each is measured against (`npm run mapshape:measure`).
+
+**Several roads lead to the end.** In Worlds 1 and 3 the ground is laid as roads
+(`generators/roads.ts`'s `layRoads`): between the entrance and the guardian, and again between
+the guardian and the pass, it parts into two or three and comes together. Whichever road one
+takes, it arrives, and it is about as long as the others. No road ends in the middle and none asks for a
+way back, since the ground of each row overlaps that of the next. The roads wind, so the up key
+alone never carries one through more than 0.6 of the way. The island between two roads is broad enough to be seen from
+the parting. A Macro world parts twice in each half, since the picture shows as much of a large
+world as of a small one. `npm run mapgen:check` holds all of it, and `ROADS_BUILD_TASK.md` has the
+numbers and the plan for the other worlds.
+
+**The wild crystals are spread over all the roads.** A world with roads has as many wild crystals as one
+without, about as many for its ground, and one meets about as many on the way, within a fifth,
+at every world size and encounter setting. Each road is offered its share of them
+(`generators/shared.ts`'s `deriveRows`), so none is empty by design and none is crowded.
 
 Punching features into ground has one rule that is not negotiable, and `placeIsland`
 (`generators/shared.ts`) owns it: a **clearance** of at least invariant A's two tiles survives on every side of
@@ -160,7 +176,7 @@ that world's guardian tile is a forced, verified chokepoint -- every route from 
 entry point to the goal is provably routed through it (`generators/shared.ts`'s
 `openGlade`/`verifyChokepoint`), not just placed near the geometric middle of one of
 several possible routes. The guardian's row is the crest of two headlands, thick at the root and
-thin at their points, and between them lies a round clearing, the only way across: seven tiles wide in
+thin at their points (where the ground is laid as roads they are the banks of the roads themselves), and between them lies a round clearing, the only way across: seven tiles wide in
 every world, five at Nano. It lies near the middle of the world, between about half and two
 thirds of the way, and nothing else is placed or spawns beside the guardian. No wild stands where it would, together with the wilds already there, split
 the open ground in two (`world/wilds.ts`'s `keepsWayOpen`), so wilds can never close a way,
@@ -284,7 +300,7 @@ class all eight share.
 **Every world uses this same reach-goal → beat-rival → continue gate** (§6 for what a
 boss encounter is made of). What varies from world to world is the *map shape* above:
 each world has its own generator (`generators/world<N>.ts`), so the journey to the
-guardian and the goal reads as that world's own physics -- a Voronoi domain network, a
+guardian and the goal reads as that world's own physics -- ledges round the islands of another phase, a
 tensor-network ladder, an ice sheet with vortex pits -- and the world's own rival, carrying that
 world's own excitation, is what waits at the pass.
 
@@ -1926,7 +1942,7 @@ fullscreen key.
 
 Three kinds of number deliberately don't scale, and the reasons are worth keeping:
 
-- **Counts, not lengths** -- how many Voronoi domains World 3 is partitioned into,
+- **Counts, not lengths** -- how many domains the bulk of World 3 is parted into,
   how many vortices World 5 winds around, how many defect patches World 9 carries,
   how many legs World 7's network has. Holding the count and scaling the feature is
   what makes a bigger world the same picture rather than a busier one; for World 9
@@ -2249,7 +2265,7 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   player may walk. Off-path tiles carry terrain you can plainly see is impassable (per-biome
   `wallTheme`, see `STYLE.md`): forest, palms, boulders, flood water, melt water, sea, a
   canyon, lakes or lava. A tile can additionally carry its own `regionColor` tint (world 3's
-  Voronoi domains): the tint colors that tile's ground and the biome's `wallTheme` material
+  domains): the tint colors that tile's ground and the biome's `wallTheme` material
   still draws its accent over it -- the tint supplies the color, the material the texture.
   World 1's two symmetry-broken branches are tinted the same way, on the walkable lanes
   themselves rather than on off-path ground. A tile can also carry a `biomeOverride` (world 9's

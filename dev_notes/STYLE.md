@@ -643,7 +643,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   several possible routes.
 - Two per-tile overlays a generator can paint on top of its own shape, both consumed
   generically by `OverworldScene`'s terrain rendering: `regionColor` tints a tile toward a fixed hex
-  color (world 1's two broken-symmetry branches, world 3's Voronoi domains, both blended into
+  color (world 1's two broken-symmetry branches, world 3's domains, both blended into
   the tile's ordinary fill via `art/colors.ts`'s `blend`, under the air that lies over the whole
   ground, so a tint drowns with distance as everything else does).
   World 1's two branches grow out of the one field, since an order parameter grows from zero: the
@@ -1064,7 +1064,7 @@ The Mean Fields are the one world whose value break runs the way a field runs ra
 way a track does: pale wheat underfoot and dark canopy around it, so the walkable route is the
 *bright* thing on screen. World 9 stays entirely inside its warm red family -- the walkable
 route is scorched clay, dull and brown beside lava that is dark red and saturated. World 3's
-Voronoi domain tints (`world/generators/world3.ts`'s `DOMAIN_PALETTE`) are two families of
+domain tints (`world/generators/world3.ts`'s `DOMAIN_PALETTE`) are two families of
 dead teal and dead ochre, three tints to each spin Chern number from 0 to 3. Two domains
 that share a seam always differ in invariant, so they never share a tint -- the walkable seam
 only exists where two disagree -- and of its invariant's three tints a domain takes the one

@@ -255,9 +255,9 @@ where each world's character actually lives.
 
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
-| 1 | **The Mean Fields** | open wheat / mown grass, a hedgerow dividing it for a stretch | dense summer forest | bright morning |
+| 1 | **The Mean Fields** | open wheat / mown grass, a strip of wood dividing it on either side of the guardian | dense summer forest | bright morning |
 | 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
-| 3 | **The Winding Borders** | a network of lit ledges between domains, meeting at junctions | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
+| 3 | **The Winding Borders** | lit ledges between domains, parting round sunken islands and meeting again | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
 | 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
@@ -272,12 +272,14 @@ You walk *in* a field, and forest is what hems it in. The walkable ground is the
 bright one — wheat and mown grass, open enough to wander — and the surround is
 dark canopy, so the value break runs the opposite way to a dirt-track world.
 
-Partway along, a hedgerow opens out of nothing down the middle of the field,
-widens, and closes again. While it stands there are two fields with no way
-between them, tinted apart, and those are the degenerate symmetry-broken ground
-states: the player picks one by picking a side and cannot unpick it until the
-hedgerow ends. Scenery, not a diagram — a hedge in a field is the most ordinary
-thing in the world, and it happens to be the shape of a broken symmetry.
+On the way to the guardian a strip of wood opens out of nothing down the middle of
+the field, widens, and closes again, and on the way to the pass another one does. While it
+stands there are two fields with no way between them, tinted apart, and those are the
+degenerate symmetry-broken ground states: the player picks one by picking a side and cannot
+unpick it until the wood ends. The two fields are equally long and equally wide, since the
+two states have the same energy and nothing but the choice tells them apart. Scenery, not a
+diagram — a wood in a field is the most ordinary thing in the world, and it happens to be
+the shape of a broken symmetry.
 
 **The forest is open to being thinned or removed on rendering-cost grounds.**
 What it must not do is leave the world with nothing: with ground motifs gated
@@ -320,28 +322,27 @@ surveyor's, and the only things in these worlds that somebody has made.
 
 ### 3 — The Winding Borders *(topological band theory)*
 
-The generator partitions the grid into Voronoi domains — distinct bulk
-topological phases — and the only walkable ground is the seam between two
-differently-coloured ones. So: a lit ledge with a drop on either side, and the
-bulk domains as sunken fields of dead rubble flanking it. Bulk-boundary correspondence
-made literal — the edge state is the only place you can stand; the bulk is over
-the side.
+The ground is parted into domains — distinct bulk topological phases — and the only
+walkable ground is the border between two differently-coloured ones. So: a lit ledge with a
+drop on either side, and the bulk domains as sunken fields of dead rubble flanking it.
+Bulk-boundary correspondence made literal — the edge state is the only place you can stand;
+the bulk is over the side.
 
 **This is the narrow world, on purpose, and the only one.** Every other world
 gives the player open ground; here the ledge is all there is, because ground you
 could walk out into would say the bulk is walkable, which is the opposite of
-what this world exists to show. What it gets instead of width is *choice*: the
-phase diagram is finely divided, so the seams form a network, and at every
-junction where several domains meet the player picks which boundary to follow
-north. Freedom without a single tile of walkable bulk, and a deliberate change of
-pace between two open worlds.
+what this world exists to show. What it gets instead of width is *choice*: on the way
+islands of another phase lie in the bulk, and the ledge parts round them. The border of an
+island is closed, so the edge channel runs all the way round it, and whichever side of the
+island the player takes, the ledges meet again behind it. Freedom without a single tile of walkable
+bulk, and a deliberate change of pace between two open worlds.
 
 **The drop is shallow, and it lands on something.** The domains are visible one
 storey down as fields of dead rubble, jammed, airless, nothing moving. This matters
 for three reasons: depth is World 7's one card, and spending it at slot three
 spoils the canyon; a gapped bulk is
 *matter* — present, extended, inert, just unavailable — which is the actual
-physics; and the player still navigates by colour territory, which the Voronoi
+physics; and the player still navigates by colour territory, which the
 shape depends on.
 
 **The bulk is scree, and that is a legibility requirement before it is a

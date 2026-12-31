@@ -333,6 +333,14 @@ game/src/
                                   and the pass (narrowGoalPass/openStartMouth/carryEntryRoad/
                                   passZoneRows) that
                                   makes world N's entry the same geography as world N-1's exit
+      roads.ts                   layRoads(walkable, from, to, opts) -- ground laid as two or three roads
+                                  that part and come together between two landmarks. Returns one Fork
+                                  per parting (a Macro half has two) with its islands row by row, and
+                                  partsWell(map, forks, scale) says on the finished grid whether every
+                                  island stands whole with a road all round it and no column runs
+                                  straight past them all. A world calls layRoads once from start to mid and
+                                  once from mid to goal, sets `roads: true` and answers partsWell from its
+                                  `punch`. RoadsOptions are its lengths in tiles at Meso
       fallback.ts                generateFallbackMap() -- the plain wide wandering corridor with no
                                   per-world motif of its own; mapgen.ts's retry-exhausted fallback
       world1.ts .. world10.ts    One file per world's own generator (GeneratedMap: walkable/start/goal/
@@ -350,8 +358,10 @@ game/src/
                                   (mirrorsAlike()).
                                   Every type has its shape; only a crystal without one draws at random.
                                   `network` (World 7) tells the shared passes that its
-                                  ground already leads into them. `punch` places the shape's
-                                  features (hedgerow, palms, vortex pits, tide pools, lakes,
+                                  ground already leads into them, and `roads` (Worlds 1 and 3) says the
+                                  same of ground laid by roads.ts, where the headlands also close
+                                  nothing but the guardian's row. `punch` places the shape's
+                                  features (palms, vortex pits, tide pools, lakes,
                                   vacancies) once the passes have shaped the ground, so a feature keeps
                                   its clearance against the ground as it is walked and no pass cuts into
                                   it; it answers false when a feature the shape cannot be without found
@@ -364,9 +374,9 @@ game/src/
                                   impassable tile the tint of its phase (`domains`, a phase id per
                                   blocked tile and -1 on walkable ground, which scripts/mapgen-check.mjs reads as well), clears every
                                   walkable one, and assigns the invariants. A phase
-                                  is one connected piece of a Voronoi cell (bulkPhases), so a road
-                                  through a cell has two phases beside it, and behind the throat of
-                                  a pass the cell is parted by a border that runs on from the end of
+                                  is one connected piece of a domain (bulkPhases), so a road
+                                  through a domain has two phases beside it, and behind the throat of
+                                  a pass the domain is parted by a border that runs on from the end of
                                   the road. It takes from
                                   the finished grid which phases face each other across a seam
                                   (facingDomains) and finds by backtracking an assignment in which

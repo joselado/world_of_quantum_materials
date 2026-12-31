@@ -12,8 +12,8 @@
 //     a pass at the goal and opens out of one at the start, so world N's entry
 //     is the same piece of geography as world N-1's exit.
 //  3. tidyGround -- closes what the passes above left too thin to walk on.
-//  4. the shape's own `punch`, where it has one -- its features (hedgerow,
-//     palms, vortex pits, pools, vacancies), placed in the ground as the
+//  4. the shape's own `punch`, where it has one -- its features (palms,
+//     vortex pits, pools, vacancies), placed in the ground as the
 //     passes have left it.
 //  5. the shape's own `finish`, where it has one -- settles what the shape
 //     says about each tile (the sea of world 6, the domain tints of world 3)
