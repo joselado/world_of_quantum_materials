@@ -2478,11 +2478,11 @@ const FAULTS = [
     put: '',
   },
   {
-    name: 'map: the trunk grows no limb',
-    because: /limb|branch/,
+    name: 'map: the two floods are of one size',
+    because: /floods/,
     file: 'src/world/generators/world4.ts',
-    find: '  if (depth <= 0 ||',
-    put: '  if (depth <= 9 ||',
+    find: 'const UNLIKE = 1.35;',
+    put: 'const UNLIKE = 0;',
   },
   {
     name: 'map: the plain corridor is one tile wide',

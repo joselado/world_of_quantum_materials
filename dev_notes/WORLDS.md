@@ -258,7 +258,7 @@ where each world's character actually lives.
 | 1 | **The Mean Fields** | open wheat / mown grass, one great wood parting it into two equal fields on the way to the guardian, a slanting hedge between two of them after | dense summer forest | bright morning |
 | 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
 | 3 | **The Winding Borders** | a net of winding lit ledges round the domains | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
-| 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
+| 4 | **The Storm Flats** | pale bare ground, a road along each shore of a great flood and of a smaller one | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | a broad sheet of pale ice, a lattice of round pits in it | dark melt water with floes and seracs; the vortex pits, trapped flux glowing in them | overcast twilight |
 | 6 | **The Restless Coast** | a shingle beach walked along the shore, one leaning strip parted into strands by long lagoons | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
 | 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges into a network | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
@@ -432,9 +432,10 @@ unpleasant to play under. And the flash stays **local to the tile it hits**: it
 is momentarily the brightest thing on screen, and gameplay owns the extremes, so
 the route and the player's own crystal have to keep their values through one.
 
-The shape of the road, a trunk with mirrored branches that branch again, is the
-self-similar spectrum of an electron on a lattice in a field. The quantised orbit
-itself is carried by the world's writing and its quiz material rather than by the
+The road is those shores. In each half of the way a flood lies in the middle, one great and one
+smaller, and one goes round it on either side, along one edge or the other, and both arrive at the
+same place. Now and then a dam of ground runs across the great flood, the narrow place where the two edges
+come together, as at a point contact. The quantised orbit itself is carried by the world's writing and its quiz material rather than by the
 ground.
 
 ### 5 — The Vortex Glacier *(superconductivity, Nambu, Majorana)*

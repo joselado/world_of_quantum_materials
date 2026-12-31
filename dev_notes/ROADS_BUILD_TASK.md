@@ -30,7 +30,7 @@ readings in `generators/roads.ts`.
 | 1, built | One great parting before the guardian, where a wood opens in the middle of a wide field and the field is a blue one and a red one until the wood ends. After the guardian a long hedge slants through a wide field, with a gap or two. | Two degenerate symmetry-broken states of the same energy and one choice, then two domains with a wall between them. |
 | 2 | Lanes along the directions of a rhombic lattice, with sharp turns, and palms exactly on their sites. | Translation symmetry, and the directions of a crystal. |
 | 3, built | A net of winding borders between domains, with loops round them. | An edge state lies only where the invariant changes, and a closed border leads all round its domain. |
-| 4 | Two great floods, one in each half, on opposite sides, with one road along each of their shores. | The bulk of a quantum Hall state is closed, and the current runs at its edges. |
+| 4, built | Two floods, one great and one smaller, one in each half, with one road along each of their shores. | The bulk of a quantum Hall state is closed, and the current runs at its edges. |
 | 5, built | Equal round pits on a triangular lattice in one open sheet. | The Abrikosov lattice, one flux quantum in each vortex. |
 | 6, built | A slanted coast, open sea on one side, the beach parted into strands by long lagoons. | Waves over an ordered ground, long in one direction. |
 | 7, built | A network of square meshes, four or five lanes of rock islands with bridges between them. | A tensor network. The islands are tensors, the bridges are bonds. |

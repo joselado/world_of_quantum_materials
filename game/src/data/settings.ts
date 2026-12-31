@@ -185,7 +185,7 @@ export const ROOM = { w: 1.5, h: 1.2 };
 // the base grid has one. A roll goes with the ground there is on a row, so that a wild stands
 // on as many tiles and comes as often along a road on both grids. World 3 has the least
 // ground and the most of its wilds beside the road, since its roads are narrow.
-export const ROOMY_WORLDS: Record<number, number> = { 1: 1.4, 3: 1.5, 5: 1.65, 6: 1.6, 7: 1.35, 8: 1.5, 9: 1.7 };
+export const ROOMY_WORLDS: Record<number, number> = { 1: 1.4, 3: 1.5, 4: 1.15, 5: 1.65, 6: 1.6, 7: 1.35, 8: 1.5, 9: 1.7 };
 
 // The size factor of a grid of about this width, which may have some columns more than its
 // world (an arena's clearing).
