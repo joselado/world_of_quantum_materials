@@ -5,4 +5,5 @@ import { composed, sourceOf, tr } from '../i18n';
 // name begins a line of its own.
 export const enemyLine = (name: string) => composed(`\n${tr(name)}`, `\n${sourceOf(name) ?? name}`);
 
-export const oneLine = (offer: string) => composed(offer.replace('\n', ' '), (sourceOf(offer) ?? offer).replace('\n', ' '));
+// The sentence has its own space before the name, so the break leaves nothing behind.
+export const oneLine = (offer: string) => composed(offer.replace('\n', ''), (sourceOf(offer) ?? offer).replace('\n', ''));
