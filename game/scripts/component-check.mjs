@@ -8083,6 +8083,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
       return { pass: true, detail: `${attacks.length} attacks of Noether and the other full panels stay on the screen, and every row is in Finnish` };
     } finally {
+      // The pages of one browser share what is stored, the language with it.
+      await page.evaluate(() => localStorage.clear()).catch(() => {});
       await page.close().catch(() => {});
       page = desk;
     }
