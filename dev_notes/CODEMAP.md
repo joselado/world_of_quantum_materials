@@ -4608,7 +4608,8 @@ guardian panels above.
   `told`, and `OverworldScene.showChapters` shows a list of them one after the other.
 - `farHouse.ts` is the Ultralab seen from the end of World 10 (see "The open place at the end of World 10").
   `labHouse.ts`'s `paintWholeHouse` paints the front and both wings in one, so the far house has the shape of the near one.
-- `challengePanel.ts` is the panel of a mirage before the fight, and `aiGuardian.ts` draws the two
+- `challengePanel.ts` is the panel of a mirage before the fight, which tells the rules of its life at every
+  mirage, so the Brief tip that comes before it the first time leaves them out, and `aiGuardian.ts` draws the two
   forms of a guardian. Whoever shows a real guardian calls `guardianFigure` (`art/guardians/figure.ts`)
   and not its avatar builder, so that the ultraquantum form appears by itself.
 - `worldNames.ts` holds the names of the ten Ultraworlds. What shows the name of a world to the player calls
