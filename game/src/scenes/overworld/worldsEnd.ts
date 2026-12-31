@@ -14,9 +14,9 @@ import { fillOval } from '../../art/shapes';
 import { NODE_OUTSIDE, around, nodeAngles } from '../../world/worldsEnd';
 import type { End } from '../../world/worldsEnd';
 import { CANVAS_H } from '../../config/screen';
-import { CAMERA_HEIGHT_TILES, TILE_SCALE, frame, projectInto } from './projection';
+import { TILE_SCALE, frame, projectInto } from './projection';
 import { EYE_BACK } from './terrain/bank';
-import { eyeInView, riseAt } from './terrain/relief';
+import { eyeHeightInView, eyeInView, riseAt } from './terrain/relief';
 
 // What lies in the open place at the end of World 10 (world/worldsEnd.ts): the map of all
 // worlds on the ground, and round the place the nodes of the network that the world is made
@@ -359,7 +359,7 @@ export class WorldsEnd {
   private lay({ at, across, hidden, seen, sides }: Way) {
     const { camX, camY } = this.view;
     // The part of the way from the eye to a point of the land at which it goes through the floor.
-    const through = CAMERA_HEIGHT_TILES / (CAMERA_HEIGHT_TILES + this.place.drop);
+    const through = eyeHeightInView() / (eyeHeightInView() + this.place.drop);
     at.forEach(([x, y], i) => {
       const side = this.see(x + SHADE_HALF * across[i][0], y + SHADE_HALF * across[i][1], spare);
       const [u, v] = [side.x, side.y];

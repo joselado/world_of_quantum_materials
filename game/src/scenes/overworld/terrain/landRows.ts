@@ -641,7 +641,7 @@ function* buildStand(view: TerrainView, gy: number, size: number): Build<Stand> 
     const gx = from + i;
     const inside = gx >= 0 && gx < cols;
     const tile = row[Math.min(cols - 1, Math.max(0, gx))];
-    if (inside && tile.kind === 'path' && !tile.planted && (!beyond || roadRunsOn)) return null;
+    if (inside && (tile.bare || (tile.kind === 'path' && !tile.planted && (!beyond || roadRunsOn)))) return null;
     const own = tile.kind === 'path' ? offPathKindOf(tile.biome) : tile.kind;
     const material = TERRAIN_MATERIALS[borderKind(view, tile, own, gx, gy)];
     if (material.standsOn && !material.standsOn(view, gx, gy, inside && tile.featureCore)) return null;

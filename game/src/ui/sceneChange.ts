@@ -2,21 +2,30 @@ import Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { playEncounterSfx } from '../audio/sfx';
 import { dropOldPictures } from '../art/keptPictures';
+import { addFrame, takeFrame } from './framePicture';
 
 // How one screen gives way to the next. The scene being left is covered, the
 // next one starts under the cover, and the cover lifts once its create() is
 // done. A walk through a door is a short fade to the dark of the
 // night sky; a battle breaks in as a front of rhombic facets, the tiling of a
-// crystal plane, sweeping across from the lower left.
+// crystal plane, sweeping across from the lower left. A battle that starts on the
+// road has no cover: the scene being left moves its own camera into the place of the
+// fight (`Move`), and its last picture goes over into the arena.
 //
 // Only a change asked for through `changeScene` leaves a cover to lift, so a
 // scene started any other way (a check script's jump, the first Title) is
 // simply there.
-export type SceneCover = 'fade' | 'facets';
+export type SceneCover = 'fade' | 'facets' | 'dive';
+
+// What the scene being left does until the next one starts, told how far it is, 0 to 1.
+export interface Move {
+  ms: number;
+  to(share: number): void;
+}
 
 const COVER_COLOR = 0x070a20;
-const COVER_MS: Record<SceneCover, number> = { fade: 140, facets: 260 };
-const LIFT_MS: Record<SceneCover, number> = { fade: 240, facets: 380 };
+const COVER_MS: Record<SceneCover, number> = { fade: 140, facets: 260, dive: 0 };
+const LIFT_MS: Record<SceneCover, number> = { fade: 240, facets: 380, dive: 260 };
 const COVER_DEPTH = 100000;
 
 const FACET_W = 122;
@@ -35,10 +44,10 @@ export const isLeaving = (scene: Phaser.Scene): boolean => leaving.has(scene);
 // Covers the screen and starts `key` behind the cover. Nothing pressed
 // meanwhile reaches the scene that is going away, and a second call while one
 // is under way does nothing.
-export function changeScene(scene: Phaser.Scene, key: string, data?: object, cover: SceneCover = 'fade') {
+export function changeScene(scene: Phaser.Scene, key: string, data?: object, cover: SceneCover = 'fade', move?: Move) {
   if (leaving.has(scene)) return;
   leaving.add(scene);
-  if (cover === 'facets') playEncounterSfx();
+  if (cover !== 'fade') playEncounterSfx();
   scene.input.enabled = false;
   if (scene.input.keyboard) {
     scene.input.keyboard.resetKeys();
@@ -50,20 +59,43 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
     leaving.delete(scene);
     if (scene.input.keyboard) scene.input.keyboard.enabled = true;
   });
-  play(scene, cover, COVER_MS[cover], 0, 1, () => {
-    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => play(next, cover, LIFT_MS[cover], 1, 0));
+  const start = () => {
+    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (cover === 'dive' ? dissolve(next, LIFT_MS.dive) : play(next, cover, LIFT_MS[cover], 1, 0)));
     dropOldPictures(scene.textures);
     scene.scene.start(key, data);
-  });
+  };
+  if (move) {
+    const { ms } = move;
+    scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: ms,
+      ease: 'Sine.easeInOut',
+      onUpdate: (tween) => move.to(tween.getValue() ?? 1),
+      onComplete: () => {
+        move.to(1);
+        if (cover === 'dive') takeFrame(scene, start);
+      },
+    });
+  }
+  // A cover closes over the last of the way.
+  if (cover !== 'dive') play(scene, cover, COVER_MS[cover], 0, 1, start, move ? move.ms - COVER_MS[cover] : 0);
 }
 
-function play(scene: Phaser.Scene, cover: SceneCover, duration: number, from: number, to: number, onDone?: () => void) {
+// The last picture of the scene that was left, over the next one, until it is gone.
+function dissolve(scene: Phaser.Scene, duration: number) {
+  const picture = addFrame(scene).setDepth(COVER_DEPTH);
+  scene.tweens.add({ targets: picture, alpha: 0, duration, ease: 'Sine.easeInOut', onComplete: () => picture.destroy() });
+}
+
+function play(scene: Phaser.Scene, cover: SceneCover, duration: number, from: number, to: number, onDone?: () => void, delay = 0) {
   const g = scene.add.graphics().setScrollFactor(0).setDepth(COVER_DEPTH);
   const draw = cover === 'fade' ? drawFade : drawFacets;
   draw(g, from, to > from);
   scene.tweens.addCounter({
     from,
     to,
+    delay,
     duration,
     ease: cover === 'fade' ? 'Sine.easeInOut' : 'Linear',
     onUpdate: (tween) => draw(g, tween.getValue() ?? to, to > from),

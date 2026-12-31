@@ -16,6 +16,7 @@ import type { Steps } from '../art/steps';
 import { ARENA_HORIZON_Y, addArenaLand, aside, goesOn, landBeside, outOfView, somePlace } from './battle/arenaLand';
 import type { ArenaGround } from './battle/arenaLand';
 import type { ArenaPlace } from './battle/arenaLand';
+import { arenaZoom } from './battle/arenaZoom';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../art/stars';
 import { effectStyle, playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
 import { isArena, markArena } from '../art/attackFx';
@@ -1737,7 +1738,7 @@ export class BattleScene extends Phaser.Scene {
     const paintedFrom = this.children.length;
     this.paintArenaSky('arena-sky', ARENA_X0, ARENA_W);
     const stars = this.arena(this.look?.layer(this) ?? this.add.graphics());
-    const { ground, ...land } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, FROZEN_NOW, this.look);
+    const { ground, ...land } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world, arenaZoom(this.game.registry))), this.playerMaterial.color, FROZEN_NOW, this.look);
     const { air, horizonY } = land;
     this.arenaGround = ground;
     this.drawArenaStars(stars, land, ARENA_X0, ARENA_W);

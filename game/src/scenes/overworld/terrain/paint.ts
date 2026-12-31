@@ -625,7 +625,7 @@ function drawAccent(kind: OffPathKind, contour: TileContour | null, gx: number, 
   const kept = reliefInView() !== null;
   const lies = flat && projectStanding(0, ahead).scale > flatFrom && !(kept && flatOn && !flatOn(gx, gy, featureCore)) && !onDryLand(gx, gy);
   // What is far, or is a block, the graphics card has.
-  const stands = standing && !(kept ? solid || ahead > NEAR_TILES : ahead > ALL_STAND_TILES && kind !== 'palms' && thinned(gx, gy, ahead));
+  const stands = standing && !of.bare && !(kept ? solid || ahead > NEAR_TILES : ahead > ALL_STAND_TILES && kind !== 'palms' && thinned(gx, gy, ahead));
   if (!lies && !stands) return;
   // Only what lies on the tile reads its shape.
   const fill = !lies ? NO_FILL : contour ? projectContour(contour.outline, view.camX, view.camY).slice() : squareOf(view, gx, gy);

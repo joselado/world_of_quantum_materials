@@ -1,6 +1,7 @@
 import { CANVAS_H, CANVAS_W, FOCAL, HORIZON_Y, LANE_PX } from '../art/perspective';
-import { CAMERA_BACK_TILES, TILE_SCALE } from '../scenes/overworld/projection';
+import { CAMERA_BACK_TILES, CAMERA_HEIGHT_TILES, TILE_SCALE } from '../scenes/overworld/projection';
 import { buildLandProgram, landVertex, type LandPaint, type LandProgram } from '../scenes/overworld/terrain/landMesh';
+import { eyeHeightInView } from '../scenes/overworld/terrain/relief';
 
 // The colours of an ultraquantum world, given to the land as it is drawn. The land
 // itself stays as every world has it, in its own colours: each of them is read as
@@ -71,7 +72,7 @@ uniform vec3 uqRoadTone[3];
 uniform vec2 uqDrift;
 uniform vec4 uqOwn;
 uniform vec3 uqAir;
-uniform vec2 uqEye;
+uniform vec3 uqEye;
 vec3 uqRamp(float k, float at[${STOPS}], vec3 to[${STOPS}]) {
   vec3 c = to[0];
 ${Array.from({ length: STOPS - 1 }, (_, i) => `  c = mix(c, to[${i + 1}], clamp((k - at[${i}]) / (at[${i + 1}] - at[${i}]), 0.0, 1.0));`).join('\n')}
@@ -101,8 +102,8 @@ vec3 uqGround(vec3 c, vec2 at, float road, vec3 air, float share) {
 // What the CPU has drawn has only its place on the screen, and the ground under it is
 // found from that.
 vec3 uqDrawn(vec3 c, vec2 px) {
-  float scale = max(0.45, (px.y - ${HORIZON_Y.toFixed(1)}) / ${(CANVAS_H - HORIZON_Y).toFixed(1)});
-  vec2 at = uqEye + vec2((px.x - ${(CANVAS_W / 2).toFixed(1)}) / (${TILE_PX} * scale), ${CAMERA_BACK_TILES.toFixed(4)} - (${FOCAL.toFixed(4)} / scale - ${FOCAL.toFixed(4)}) / ${TILE_SCALE.toFixed(4)});
+  float scale = uqEye.z * max(0.45, (px.y - ${HORIZON_Y.toFixed(1)}) / ${(CANVAS_H - HORIZON_Y).toFixed(1)});
+  vec2 at = uqEye.xy + vec2((px.x - ${(CANVAS_W / 2).toFixed(1)}) / (${TILE_PX} * scale), ${CAMERA_BACK_TILES.toFixed(4)} - (${FOCAL.toFixed(4)} / scale - ${FOCAL.toFixed(4)}) / ${TILE_SCALE.toFixed(4)});
   float k = uqKeyOf(c);
   return mix(uqKept(c, uqLand(c, k, at), uqOwn.x), uqAir, smoothstep(${HELD_FROM.toFixed(2)}, 1.0, k));
 }
@@ -130,7 +131,8 @@ export const canPaintLand = (gl: WebGLRenderingContext) => gl.isContextLost() ||
 // One scene's land in the colours of a dye. The scene changes the dye along the road
 // and moves the drift, then every layer of its land is drawn with it.
 export class DyedLand implements LandPaint {
-  private readonly place = [0, 0];
+  // Where the camera is, and how many times as large it has the land (relief.ts's `stoopFor`).
+  private readonly place = [0, 0, 1];
   private phase = 0;
   private readonly air = [0, 0, 0];
   private known: Uint32Array | null = null;
@@ -142,6 +144,7 @@ export class DyedLand implements LandPaint {
     rgb(air).forEach((v, i) => (this.air[i] = v));
     this.place[0] = camX;
     this.place[1] = camY;
+    this.place[2] = CAMERA_HEIGHT_TILES / eyeHeightInView();
     this.phase = (now / DRIFT_MS) % (2 * Math.PI);
     if (built?.holds === this) built.holds = null;
   }
@@ -169,7 +172,7 @@ export class DyedLand implements LandPaint {
     gl.uniform2f(at.uqDrift, drift, this.phase);
     gl.uniform4f(at.uqOwn, keep, roadKeep, lift, vivid);
     gl.uniform3f(at.uqAir, this.air[0], this.air[1], this.air[2]);
-    gl.uniform2f(at.uqEye, this.place[0], this.place[1]);
+    gl.uniform3f(at.uqEye, this.place[0], this.place[1], this.place[2]);
   }
 
   // The same on the CPU, with the drift in its middle: for a picture that is painted
