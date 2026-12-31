@@ -2371,7 +2371,8 @@ station motifs are deliberately not tunnels with a visible far end.
   once the list is longer than one page -- by a single shared row holding `◀ Prev`
   (left), a small blue-grey `Page N/M` label (centered, vertically centered against the
   buttons' own height), and `Next ▶` (right), rather than a button row with the page
-  label on a separate line beneath it: the two arrows each dim to 35% alpha and go
+  label on a separate line beneath it. Each button has room for `TURN_LABEL_W` (`160`), so that the arrow and its
+  word stay on one line in every language, and the two arrows each dim to 35% alpha and go
   inert at the start/end of the list.
 - The actual row count per page isn't a fixed number: each candidate's own label is
   measured for real at the current Settings-panel text-size preset (`ui/text.ts`'s
