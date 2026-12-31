@@ -204,7 +204,7 @@ function crystalOffer(registry: Registry, material: Material, cost: number, beco
   const current = isQuantumCrystal(registry) && form === material.name;
   return {
     id: material.name,
-    label: materialDisplayName(material),
+    label: material.name,
     title: say('Ultraquantum {name}', { name: materialDisplayName(material) }),
     picture: { crystal: become },
     about: say('In this form your own ultraquantum attacks take half as much from the meter. Only the attacks of an impurity take the whole.'),
@@ -223,7 +223,7 @@ function impurityOffer(registry: Registry, material: Material): Offer {
   const names = impurityMoves(material.name).map((id) => tr(MOVES[id].name));
   return {
     id: material.name,
-    label: materialDisplayName(material),
+    label: material.name,
     title: say('Ultraquantum {name}', { name: materialDisplayName(material) }),
     picture: { crystal: material, dopedIn: true },
     about: say('It brings the ultraquantum form of its own attacks, {names}. They take the whole price from the meter.', { names: names.join(', ') }),
