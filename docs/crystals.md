@@ -196,8 +196,7 @@ first.
 ## In the Ultraquantum edition
 
 The Ultraworlds have the same wild crystals as the worlds above, all of them in the
-ultraquantum state, and the golems of the passes are the same too. Only one crystal
-is new, the Super-Moiré Graphene Multilayer, a Fractional Chern Insulator of World 4.
+ultraquantum state, and the golems of the passes are the same too.
 See [The Ultraquantum edition](ultraquantum.md) for how they fight and what they
 leave behind.
 

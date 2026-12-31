@@ -24,7 +24,7 @@ export { enterCore, openLastLab } from './lab';
 export { LabLand } from './labLand';
 export { isInLastLab, leaveLastLab } from './progress';
 export type { BattleHost } from './battle';
-export { offerFibonacci, wildsOf } from './fibonacci';
+export { offerFibonacci } from './fibonacci';
 export { isNewAttackOnSale, offerNewAttacks } from './moves';
 export { PORTAL_FOOT, PORTAL_SIZE, PORTAL_WAITS, golemColors, makeGroundRing, makePortal, partToRead, portalGolem, portalStands, portalTile } from './portals';
 export { GOLEM_SIGHT, generatePortalLand } from './portalLand';

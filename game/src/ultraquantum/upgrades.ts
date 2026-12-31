@@ -495,7 +495,7 @@ export function pay(registry: Registry, offer: Offer) {
 }
 
 const WHERE: Record<string, string> = {
-  chargedAnyon: 'It lives in Worlds 4 and 10 of the Ultraworlds and behind the ultraportals.',
+  chargedAnyon: 'It lives in World 10 of the Ultraworlds and behind the ultraportals.',
   fibonacci: 'A golem behind the ultraportals leaves it when it is made of a Fibonacci hybrid.',
 };
 

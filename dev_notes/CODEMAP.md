@@ -4798,7 +4798,8 @@ guardian panels above.
   and `into` that it is being entered. `BattleInitData.portal` names the hybrid.
 - `fibonacci.ts` adds the Fibonacci hybrids, their class and their aura to the tables of the game when the
   edition is fetched. A class that exists only there is an `EditionClass` (`data/types.ts`). Its crystals are
-  in `EDITION_CRYSTALS`, which `findMaterialByName` searches last and `allCrystals` leaves out.
+  in `EDITION_CRYSTALS`, which `findMaterialByName` searches last and `allCrystals` leaves out. The lowest sheet
+  of one has the look of the parent, or that of `lowest` where the parent is not the fractional region.
 - `tips.ts` has the tutorial tips of the edition (`TIPS`, the Detailed and the Brief text of each). What was met
   is `UltraquantumProgress.tips`. `tellTip(scene, id, then)` shows one before `then`, and `then` runs in any
   case. `labTip`, `entryTip` and `offersTip` say which one is due, `UltraquantumBattle.explain` shows one in a
@@ -5005,11 +5006,12 @@ appended, never edited in place, once shipped -- a save could be sitting at any 
 This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
 not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and
 not the run, with `andersonDopant` matched as nullable in both slots although a new Superposition
-save is born with a crystal's name there; filtering `unlockedMoves` to ids still in `MOVES` and `defeatedMaterials` to
+save is born with a crystal's name there; filtering `unlockedMoves` to ids still in `MOVES`, and `defeatedMaterials` and `discoveredMaterials` to
 compounds still in the roster and setting `andersonDopant` to null when its host is not; setting
 aside the oldest active passives of an owner until the rest fit the slots owned (`withinSlots`; in
 Superposition Mode all of them are), since a passive may take more slots than it did when it was
-equipped; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`;
+equipped; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`, and `playerForm` if the
+roster has no crystal of its name;
 and re-reading a stored `playerForm`'s `variant`/`hybridParents` off the roster entry of the
 same name, so a form saved with a habit outside this version's `CrystalVariant`, or a hybrid
 saved without its parents, still renders right), which guard against a *reference* going stale

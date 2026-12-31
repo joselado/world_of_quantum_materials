@@ -553,13 +553,14 @@ export function loadSave(superposition: boolean): SaveData {
     const data: SaveData = { ...defaults, ...(ofTheSameShape(parsed, shape) as Partial<SaveData>), superpositionMode: superposition };
     data.playerStats = { ...defaults.playerStats, ...(ofTheSameShape(data.playerStats, defaults.playerStats) as Partial<Stats>) };
     // The permanent safety nets (see the comment above MIGRATIONS): drop any
-    // move id or material type this version no longer defines, and fall back
+    // move id, crystal or material type this version does not define, and fall back
     // to the default for any preset-backed setting whose stored value is not
     // one of the offered ones. `playerForm: null` already means "still the
     // default PLAYER_MATERIAL", so resetting to it is the same state a save
     // that never set a form is in.
     data.unlockedMoves = data.unlockedMoves.filter((id) => id in MOVES);
     data.defeatedMaterials = data.defeatedMaterials.filter((m) => m && findMaterialByName(m.name));
+    data.discoveredMaterials = data.discoveredMaterials.filter((m) => m && findMaterialByName(m.name));
     if (data.andersonDopant !== null && !findMaterialByName(data.andersonDopant)) data.andersonDopant = null;
     data.activePassivesByOwner = withinSlots(data.activePassivesByOwner, data.passiveSlotsByOwner, superposition);
     if (data.playerForm && !(data.playerForm.type in TYPE_LOOK)) data.playerForm = null;
@@ -571,12 +572,11 @@ export function loadSave(superposition: boolean): SaveData {
     // Both are repaired from the roster entry of the same name -- every form
     // the player can be in is one, or the starting crystal, since Dresselhaus
     // transmutes into those and Majorana fuses into a roster entry -- leaving the form itself, and
-    // everything else stored about the run, untouched.
+    // everything else stored about the run, untouched. A form without such an
+    // entry is a crystal that does not exist, and goes the way of a stale type.
     if (data.playerForm) {
       const roster = findFormByName(data.playerForm.name);
-      if (roster) {
-        data.playerForm = { ...data.playerForm, variant: roster.variant, hybridParents: roster.hybridParents };
-      }
+      data.playerForm = roster ? { ...data.playerForm, variant: roster.variant, hybridParents: roster.hybridParents } : null;
     }
     if (data.rival9Type && !(data.rival9Type in TYPE_LOOK)) data.rival9Type = null;
     data.epoch = clampEpoch(data.epoch);

@@ -175,12 +175,12 @@ export async function exportUltraArt(dir, data, { log = console.log } = {}) {
     const cutout = async (name, png, w, h) => put(`${name}.png`, await studio.plate([{ png }], { width: w, height: h, type: 'image/png' }));
     const tone = (c, k) => hex(mix(0x16104a, c, k));
 
-    // Crystals in the state, the four crystals that only the edition has, and the ten guardians
+    // Crystals in the state, the three crystals that only the edition has, and the ten guardians
     // in both of their forms.
     const box = { w: 264, h: 300, y: -70, wait: 1300 };
     for (const [i, png] of (await studio.figures('state', data.states.map(({ name }) => ({ name, px: 55 })), box)).entries())
       await plate(`uq-state-${fileName(data.states[i].name)}`, png, 528, 600, [tone(data.states[i].color, 0.4), DUSK[1]]);
-    const own = [data.superMoire, ...data.hybrids];
+    const own = data.hybrids;
     for (const [i, png] of (await studio.figures('crystal', own.map(({ name }) => ({ name, px: 92 })), { w: 206, h: 206 })).entries())
       await plate(`crystal-${fileName(own[i].name)}`, png, 460, 340, [tone(own[i].color, 0.42), tone(own[i].color, 0.08)]);
     for (const world of TEN) {

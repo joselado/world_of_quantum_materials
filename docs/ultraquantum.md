@@ -271,9 +271,10 @@ mirage always leave one. It belongs to one of the quasiparticles of the
 attacks of your opponent, so you choose whom to fight by what you need. The
 Lab's Stats station has a page called Essences that shows what you hold.
 
-Two essences are rare. You find Anyon essence at the super-moiré crystal of
-World 4, at the fractional Chern insulators of World 10, and at a golem behind a
-portal that is made of a hybrid of this kind. Fibonacci essence comes only from
+Two essences are rare. You find Anyon essence at the two fractional Chern
+insulators of World 10, Twisted Bilayer MoTe₂ and pentalayer graphene on hBN. A
+golem behind a portal that is made of one of these hybrids leaves one every time,
+and you do not have to wait for World 10 to meet it. Fibonacci essence comes only from
 a golem behind a portal that is made of a Fibonacci hybrid.
 
 ## What each guardian offers
@@ -410,11 +411,12 @@ Ultraworlds.
 | --- | --- | --- |
 | Fibonacci Twisted MoTe₂ | Twisted Bilayer MoTe₂ | Worlds 1, 2 and 3 |
 | Fibonacci Pentalayer/hBN | Rhombohedral Pentalayer Graphene/hBN Moiré | Worlds 4, 5 and 6 |
-| Fibonacci Super-Moiré | Super-Moiré Graphene Multilayer | Worlds 7, 8, 9 and 10 |
+| Fibonacci Super-Moiré | Twisted Bilayer Graphene | Worlds 7, 8, 9 and 10 |
 <!-- GENERATED:FIBONACCI_TABLE END -->
 
-The third parent, the super-moiré, is a wild crystal of World 4 in the
-Ultraworlds, and it lives nowhere else.
+All three parents are wild crystals of World 10 in the Ultraworlds. The third one
+is only two graphene sheets, and its recipe adds one more, turned again. This is
+how the super-moiré appears.
 
 - **Fibonacci Weave** comes with each of the three, in both forms. It is stronger
   than any other ordinary attack.
@@ -520,7 +522,7 @@ the Core is open.
 - [Quasiparticles & moves](quasiparticles.md) lists every ordinary move, and which
   crystals can use it
 - [Crystals](crystals.md) has the wild crystals of each world, which are the same
-  on both roads apart from the super-moiré
+  on both roads
 - [Hybrid materials](hybrids.md) has the recipes that you know from Majorana
 - [Guardians](guardians.md) tells what each of the ten teaches you first
 - [The story](storyline.md#the-ultraquantum-story) tells the story of the second

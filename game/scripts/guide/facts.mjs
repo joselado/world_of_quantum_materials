@@ -134,7 +134,6 @@ function ultraquantum({ M, dex, icons, fib, moveLore }) {
   };
   const weave = M.MOVES[fib.FIBONACCI_WEAVE];
   return {
-    superMoire: crystal(fib.SUPER_MOIRE),
     hybrids: fib.FIBONACCI_HYBRIDS.map((h) => ({ ...crystal(h.name), parent: h.parent })),
     moves: Object.fromEntries(['maelstrom', 'ultimateCataclysm', fib.FIBONACCI_WEAVE].map((id) => [id, { name: M.MOVES[id].name, power: M.MOVES[id].power }])),
     weave: { cls: weave.class, color: icons.moveIconColor(weave.class), text: moveLore.moveClassLoreFor(weave.class, 'brief') },
