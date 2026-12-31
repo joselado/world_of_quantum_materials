@@ -2,7 +2,7 @@
 // fault a real change could introduce; it is put into a temporary copy of the
 // game, the tests meant to see it are run on that copy, and they have to go red.
 // An entry without `seenBy` is one for mapgen-check, on a tenth of its maps, and one
-// with `lint` is one for content-lint.
+// with `lint` is one for content-lint, and one with `guide` is one for the web guide.
 //
 // A test that cannot fail reads exactly like a test that passes, so run this
 // after changing component-check or the helpers it drives the game with, and
@@ -2331,6 +2331,46 @@ const FAULTS = [
     lint: true,
   },
   {
+    name: 'guide: a link of the docs leads to no chapter',
+    because: /a link leads to #the-moves, which is nowhere/,
+    file: 'scripts/guide/pages.mjs',
+    find: "'quasiparticles.md': 'moves',",
+    put: "'quasiparticles.md': 'the-moves',",
+    guide: true,
+  },
+  {
+    name: 'guide: a crystal has no picture',
+    because: /no picture in .*crystal-iron/,
+    file: 'scripts/guide/web.mjs',
+    find: "export const served = (picture) => picture.replace(/\\.\\w+$/, '.webp');",
+    put: "export const served = (picture) => picture.replace(/\\.\\w+$/, '.webp').replace('crystal-iron.', 'crystal-iron-ore.');",
+    guide: true,
+  },
+  {
+    name: 'guide: a picture is served without its size',
+    because: /has no size/,
+    file: 'scripts/guide/web.mjs',
+    find: ' width="${w}" height="${h}" ${when}`;',
+    put: ' ${when}`;',
+    guide: true,
+  },
+  {
+    name: 'guide: the original game shows something of the edition',
+    because: /README.md has no edition, and web-ultra.css/,
+    file: 'scripts/guide/web.mjs',
+    find: "...(words.edition ? ['web-ultra.css'] : [])",
+    put: "'web-ultra.css'",
+    guide: true,
+  },
+  {
+    name: 'guide: a face comes from another place',
+    because: /names an address outside/,
+    file: 'scripts/guide/web.css',
+    find: 'src: url(fonts/heavy.woff2);',
+    put: 'src: url(https://fonts.example/heavy.woff2), url(fonts/heavy.woff2);',
+    guide: true,
+  },
+  {
     name: 'map: the road back does not meet the start',
     because: /road back/,
     file: 'src/world/generators/shared.ts',
@@ -2401,8 +2441,8 @@ const only = i === -1 ? null : new RegExp(process.argv[i + 1], 'i');
 const AT_ONCE = 4;
 
 const root = tempDir('qm-faults-');
-// content-lint reads the player's documents beside the game.
-for (const name of ['docs', 'README.md']) fs.symlinkSync(path.join(GAME_DIR, '..', name), path.join(root, name));
+// content-lint and the web guide read the player's documents beside the game.
+for (const name of ['docs', 'README.md', 'guide.pdf']) fs.symlinkSync(path.join(GAME_DIR, '..', name), path.join(root, name));
 
 function plant(fault, n) {
   const text = fs.readFileSync(path.join(GAME_DIR, fault.file), 'utf8');
@@ -2419,9 +2459,9 @@ function plant(fault, n) {
   return dir;
 }
 
-function run(dir, { seenBy: pattern, lint }) {
+function run(dir, { seenBy: pattern, lint, guide }) {
   return new Promise((resolve) => {
-    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
+    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : guide ? [path.join(dir, 'scripts/guide-web.mjs'), '--check'] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
     const child = spawn(process.execPath, args, {
       env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40' },
     });
@@ -2453,7 +2493,7 @@ async function worker() {
     if (code === 1 && reason) console.log(`seen    ${fault.name}\n          ${reason.slice(0, 200)}`);
     else {
       missed++;
-      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
+      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : fault.guide ? 'the web guide' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }
