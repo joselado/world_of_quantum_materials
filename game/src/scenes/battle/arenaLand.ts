@@ -7,8 +7,9 @@ import { allOf, sliceOf } from '../../art/steps';
 import type { Steps } from '../../art/steps';
 import { blend, hashSeed, seededRandom } from '../../art/colors';
 import { FOCAL, HORIZON_Y, LANE_PX } from '../../art/perspective';
-import { generateWorldMap } from '../../world/mapgen';
-import { PASS_HALF_WIDTH, scaleOfGrid } from '../../world/generators/shared';
+import { generateWorldMap, isRoomy } from '../../world/mapgen';
+import { PASS_HALF_WIDTH, worldScale } from '../../world/generators/shared';
+import { gridDimsFor } from '../../data/settings';
 import type { GridPoint } from '../../world/mapgen';
 import { isDomainTint } from '../../world/generators/world3';
 import { isSeaTint } from '../../world/generators/world6';
@@ -215,8 +216,9 @@ function* clear(place: ArenaPlace): Steps<{ camX: number; camY: number; cols: nu
 // A place for a fight that did not start on a map: the middle of one of the
 // world's own.
 export function somePlace(world: number): ArenaPlace {
-  const start = { x: Math.floor(gridW() / 2), y: gridH() - 5 };
-  const map = generateWorldMap(gridW(), gridH(), start, world, scaleOfGrid(gridH()), 'metal');
+  const { w, h } = gridDimsFor(1, isRoomy(world, 'metal'));
+  const start = { x: Math.floor(w / 2), y: h - 5 };
+  const map = generateWorldMap(w, h, start, world, worldScale(1), 'metal');
   const row = Math.round((map.mid.y + start.y) / 2);
   const lanes = map.walkable[row].flatMap((open, x) => (open ? [x] : []));
   return {

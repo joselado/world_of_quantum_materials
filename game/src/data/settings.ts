@@ -171,8 +171,27 @@ export function worldSizeFactor(id: WorldSizeId): number {
 // The grid a given factor asks for. Both dimensions scale: a world that grew
 // only longer would be the same corridor walked for longer, and the point of
 // the setting is a bigger world, not a slower one.
-export function gridDimsFor(factor: number): { w: number; h: number } {
-  return { w: Math.round(BASE_GRID_W * factor), h: Math.round(BASE_GRID_H * factor) };
+export function gridDimsFor(factor: number, roomy = false): { w: number; h: number } {
+  const room = roomy ? ROOM : { w: 1, h: 1 };
+  return { w: Math.round(BASE_GRID_W * factor * room.w), h: Math.round(BASE_GRID_H * factor * room.h) };
+}
+
+// How much wider and longer than the base the grid of a world is whose figure needs the
+// room (ROOMY_WORLDS), at every world size. Its roads and islands keep the size they have,
+// and it has more of them. The width is what gives a figure room, and the length is what
+// makes the walk longer.
+export const ROOM = { w: 1.5, h: 1.2 };
+// The worlds on that grid, each with the rolls of a wild that a row of it has, where a row of
+// the base grid has one. A roll goes with the ground there is on a row, so that a wild stands
+// on as many tiles and comes as often along a road on both grids. World 3 has the least
+// ground and the most of its wilds beside the road, since its roads are narrow.
+export const ROOMY_WORLDS: Record<number, number> = { 1: 1.4, 3: 1.6, 7: 1.4 };
+
+// The size factor of a grid of about this width, which may have some columns more than its
+// world (an arena's clearing).
+export function factorOfWidth(cols: number): number {
+  const off = (factor: number) => Math.min(...[false, true].map((roomy) => Math.abs(gridDimsFor(factor, roomy).w - cols)));
+  return WORLD_SIZE_PRESETS.map(({ factor }) => factor).reduce((best, factor) => (off(factor) < off(best) ? factor : best));
 }
 
 // Same Settings panel, Presentation: whether the overworld draws the on-screen

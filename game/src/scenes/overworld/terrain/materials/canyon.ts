@@ -1,7 +1,7 @@
 import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import type { ContourPoint } from '../../../../art/contours';
-import { BASE_GRID_W } from '../../../../data/settings';
+import { factorOfWidth } from '../../../../data/settings';
 import { CANVAS_H } from '../../../../config/screen';
 import { DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, laneClipAt, projectStanding } from '../../projection';
 import { hazeTarget, skylineAir } from '../../sky';
@@ -185,7 +185,7 @@ function build(plan: TerrainPlan, [firstOpen, lastOpen]: [number, number]): Cany
   const path = pathOf(plan);
 
   // A bridge is where the way is as narrow as the generator makes one.
-  const narrow = Math.max(2, Math.round((2 * cols) / BASE_GRID_W));
+  const narrow = Math.max(2, Math.round(2 * factorOfWidth(cols)));
   const run = (x: number, y: number, dx: number, dy: number) => {
     let n = 1;
     for (const s of [1, -1]) for (let k = 1; path(x + s * k * dx, y + s * k * dy); k++) n++;

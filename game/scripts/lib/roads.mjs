@@ -1,12 +1,13 @@
 // What the player's walk through a map is like, read from the finished grid: how much
 // of it is done by holding one key, and between how many roads one can choose.
 // mapshape-measure.mjs prints these readings and mapgen-check.mjs holds the worlds
-// that are built on roads to them.
+// with several roads to them.
 
 // The least an island has to measure, in tiles at Meso, for the two ways past it to
-// be two roads. One that is smaller is stepped around.
-export const ISLAND_ROWS = 6.5;
-export const ISLAND_COLS = 2.5;
+// be two roads. One that is smaller is stepped around. The canyon and the domains have
+// smaller ones that part the way (ROAD_WORLDS).
+const ISLAND = { rows: 6.5, cols: 2.5 };
+const tooSmall = ({ rows, cols }, least, f) => rows < least.rows * f || cols < least.cols * f;
 
 const runsOf = (row) => {
   const runs = [];
@@ -49,35 +50,56 @@ export function islandsOf(walkable) {
   return islands;
 }
 
-// Every road from one landmark north to another: the ways that differ in the side on
-// which they pass an island that is large enough, each as the tiles one may walk on it.
-// They go north and to the sides, never back.
-export function roadsBetween(walkable, from, to, f, most = 200) {
+// The runs of ground on which one can go north from one landmark to another without ever
+// going back, row by row: the ones to begin on, and from each the ones that lead on.
+function onwardRuns(walkable, from, to, f, least) {
   const ground = walkable.map((row) => [...row]);
-  for (const { tiles, rows, cols } of islandsOf(walkable)) if (rows < ISLAND_ROWS * f || cols < ISLAND_COLS * f) for (const [x, y] of tiles) ground[y][x] = true;
+  for (const island of islandsOf(walkable)) if (tooSmall(island, least, f)) for (const [x, y] of island.tiles) ground[y][x] = true;
   const levels = [];
   for (let y = from.y; y >= to.y; y--) levels.push(runsOf(ground[y]).map(([a, b]) => ({ y, a, b })));
   const holds = (run, x) => run.a <= x && x <= run.b;
-  // The runs that lead on to the end, from the end back.
-  let last = new Map(levels[levels.length - 1].filter((run) => holds(run, to.x)).map((run) => [run, true]));
-  const onward = new Map([...last.keys()].map((run) => [run, []]));
+  let last = levels[levels.length - 1].filter((run) => holds(run, to.x));
+  const next = new Map(last.map((run) => [run, []]));
   for (let k = levels.length - 2; k >= 0; k--) {
-    const here = new Map();
-    for (const run of levels[k]) {
-      const next = [...last.keys()].filter((other) => other.a <= run.b && run.a <= other.b);
-      if (next.length) here.set(run, true) && onward.set(run, next);
-    }
+    const here = levels[k].filter((run) => {
+      const on = last.filter((other) => other.a <= run.b && run.a <= other.b);
+      if (on.length) next.set(run, on);
+      return on.length;
+    });
     last = here;
   }
+  return { first: last.filter((run) => holds(run, from.x)), next };
+}
+
+// Every road from one landmark north to another: the ways that differ in the side on
+// which they pass an island that is large enough, each as the runs one may walk on. They go
+// north and to the sides, never back. No more than `most` are counted, since the ways
+// through a net are many.
+export function roadsBetween(walkable, from, to, f, least = ISLAND, most = 40) {
+  const { first, next } = onwardRuns(walkable, from, to, f, least);
   const roads = [];
   const walk = (run, way) => {
     if (roads.length >= most) return;
     const all = [...way, run];
     if (run.y === to.y) roads.push(all);
-    else for (const next of onward.get(run)) walk(next, all);
+    else for (const on of next.get(run)) walk(on, all);
   };
-  for (const run of last.keys()) if (holds(run, from.x)) walk(run, []);
-  return roads.map((runs) => ({ runs, steps: stepsAlong(walkable, runs, from, to) }));
+  for (const run of first) walk(run, []);
+  return roads.map((runs) => ({ runs, steps: stepsAlong(walkable, runs, from, to) })).filter(({ steps }) => steps < Infinity);
+}
+
+// One of these roads, by a player who picks a side at random wherever the way parts. A
+// small island that is taken for ground can stand in the only way between two runs, and
+// then another road is picked.
+export function someRoad(walkable, from, to, f, least = ISLAND) {
+  const { first, next } = onwardRuns(walkable, from, to, f, least);
+  const pick = (runs) => runs[Math.floor(Math.random() * runs.length)];
+  for (let tries = 0; first.length && tries < 20; tries++) {
+    const runs = [];
+    for (let run = pick(first); run; run = pick(next.get(run))) runs.push(run);
+    if (stepsAlong(walkable, runs, from, to) < Infinity) return { runs };
+  }
+  return null;
 }
 
 // The walk of a player who takes this road, as tiles: the shortest there is on it, with
@@ -92,9 +114,11 @@ export function walkAlong(walkable, road, from, to) {
   return tiles;
 }
 
-// Wilds as OverworldScene stands them on a fresh map: one roll per row at most, on the
-// run that the map offers, and the preset's least number whatever the rolls came to.
-export function scatterWilds({ walkable, rows, tokens, start, goal, mid }, { value, atLeast }, keepsWayOpen) {
+// Wilds as OverworldScene stands them on a fresh map: one roll for every run that the map
+// offers, one wild in a row at most, and the preset's least number, by the room of the
+// map, whatever the rolls came to.
+export function scatterWilds({ walkable, rows, room = 1, tokens, start, goal, mid }, { value, atLeast: base }, keepsWayOpen) {
+  const atLeast = Math.round(base * room);
   const wilds = new Map();
   const landmarks = [start, goal, mid];
   const place = ({ y, left, right }) => {
@@ -208,37 +232,34 @@ export function deepestPocket(walkable, start, goal) {
 }
 
 // All of the above for one map, with its two halves, before and after the guardian.
-export function readRoads({ walkable, start, mid, goal }, f) {
+export function readRoads({ walkable, start, mid, goal }, f, least) {
   const halves = [[start, mid], [mid, goal]].map(([from, to]) => {
-    const roads = roadsBetween(walkable, from, to, f);
+    const roads = roadsBetween(walkable, from, to, f, least);
     const steps = roads.map((road) => road.steps);
-    const [least, longest] = [Math.min(...steps), Math.max(...steps)];
-    return { roads: roads.length, least, longest };
+    return { roads: roads.length, least: Math.min(...steps), longest: Math.max(...steps) };
   });
   return { ...easiestWalk(walkable, start, goal), pocket: deepestPocket(walkable, start, goal), steps: stepsBetween(walkable, start, goal), halves };
 }
 
-// What a map on roads has to keep (dev_notes/ROADS_BUILD_TASK.md), as the first rule it
-// breaks, or null. Lengths are rows and tiles of the map.
-export function roadsFault(map, f) {
-  const read = readRoads(map, f);
+// What a map with several roads has to keep, as the first rule it breaks, or null. Every
+// world has numbers of its own (mapgen-check.mjs's ROAD_WORLDS): the least island that
+// parts the way, the roads to the guardian and on from there, how much longer the longest road of a
+// half may be than its shortest, the part of the rows that one key held can cover, the
+// steps to the rows, and how deep a pocket may be, in rows at Meso.
+export function roadsFault(map, f, rule) {
+  const read = readRoads(map, f, rule.island);
   const rows = map.start.y - map.goal.y;
   for (const [i, { roads, least, longest }] of read.halves.entries()) {
     const where = i ? 'on from the guardian' : 'to the guardian';
-    if (roads < 2) return `${roads} road leads ${where}`;
-    if (f <= 1 && longest > MOST_APART * least) return `the roads ${where} take ${least} and ${longest} steps`;
+    if (roads < rule.roads[i]) return `${roads} road${roads === 1 ? ' leads' : 's lead'} ${where}`;
+    if (longest > rule.apart * least) return `the roads ${where} take ${least} and ${longest} steps`;
   }
-  if (read.pocket > Math.ceil(2 * f)) return `a pocket is ${read.pocket} rows deep`;
+  if (read.pocket > Math.ceil(rule.pocket * f)) return `a pocket is ${read.pocket} rows deep`;
   if (read.turns === null) return 'every walk has to go back somewhere';
-  if (read.straight > MOST_STRAIGHT * rows) return `one walks ${read.straight} rows of ${rows} with one key held`;
-  if (read.steps > MOST_STEPS * rows) return `the shortest walk is ${read.steps} steps for ${rows} rows`;
+  if (read.straight > rule.straight * rows) return `one walks ${read.straight} rows of ${rows} with one key held`;
+  if (read.steps > rule.steps * rows) return `the shortest walk is ${read.steps} steps for ${rows} rows`;
   return null;
 }
-// The longest road of a half to its shortest one, the part of the rows that one key held
-// can cover, and the steps to the rows.
-const MOST_APART = 1.75;
-const MOST_STRAIGHT = 0.62;
-const MOST_STEPS = 1.55;
 
 // How the offers of a wild are shared between the two sides of each large island, or
 // null: the part that one side gets lies within SHARE_OFF of its part of the ground, where
@@ -246,7 +267,7 @@ const MOST_STEPS = 1.55;
 const SHARE_OFF = 0.26;
 export function shareFault({ walkable, rows, start }, f) {
   for (const island of islandsOf(walkable)) {
-    if (island.rows < ISLAND_ROWS * f || island.cols < ISLAND_COLS * f) continue;
+    if (tooSmall(island, ISLAND, f)) continue;
     const ends = new Map();
     for (const [x, y] of island.tiles) ends.set(y, [Math.min(x, ends.get(y)?.[0] ?? x), Math.max(x, ends.get(y)?.[1] ?? x)]);
     let [offers, given, ground] = [0, 0, 0];
@@ -262,13 +283,13 @@ export function shareFault({ walkable, rows, start }, f) {
   return null;
 }
 
-// How many wilds a map stands up to a hundred walkable tiles, and how many a player
-// comes near who takes roads at random, on average over some scatters of them.
-export function readWilds(map, f, density, keepsWayOpen, scatters = 4) {
+// How many wilds a map stands up on how many walkable tiles, and how many a player comes
+// near on how many steps, who takes roads at random, on average over some scatters.
+export function readWilds(map, f, density, keepsWayOpen, least, scatters = 4) {
   const { walkable, start, mid, goal } = map;
   const walk = [[start, mid], [mid, goal]].flatMap(([from, to]) => {
-    const roads = roadsBetween(walkable, from, to, f);
-    return roads.length ? walkAlong(walkable, roads[Math.floor(Math.random() * roads.length)], from, to) : [];
+    const road = someRoad(walkable, from, to, f, least);
+    return road ? walkAlong(walkable, road, from, to) : [];
   });
   const tiles = walkable.reduce((n, row, y) => n + (y <= start.y ? row.filter(Boolean).length : 0), 0);
   let [wilds, near] = [0, 0];
@@ -277,5 +298,5 @@ export function readWilds(map, f, density, keepsWayOpen, scatters = 4) {
     wilds += all.length / scatters;
     near += nearWalk(all, walk) / scatters;
   }
-  return { wilds, tiles, near };
+  return { wilds, tiles, near, steps: walk.length };
 }

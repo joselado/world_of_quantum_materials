@@ -34,6 +34,7 @@
 // several sizes -- which is what lets scripts/mapgen-check.mjs prove both
 // invariants at every size the Settings station offers.
 
+import { ROOMY_WORLDS, gridDimsFor } from '../data/settings';
 import type { MaterialType } from '../data/types';
 import { generateFallbackMap } from './generators/fallback';
 import {
@@ -68,14 +69,15 @@ import { generateWorld6Map } from './generators/world6';
 import { generateWorld7Map } from './generators/world7';
 import { generateWorld8Map } from './generators/world8';
 import { generateWorld9Map } from './generators/world9';
-import { generateWorld10Map } from './generators/world10';
+import { generateWorld10Map, mirroredWorld } from './generators/world10';
 
 export type { FeatureCore, GridPoint } from './generators/shared';
 
 export interface WorldMap {
   walkable: boolean[][]; // [y][x] -- every walkable tile, whatever that world's own shape is
   tokens: number[][]; // [y][x] -- qumatessence value at a scattered handful of tiles, 0 = none
-  rows: CorridorRow[]; // at most one entry per grid row, for row-based encounter placement
+  rows: CorridorRow[]; // the runs of ground that are each offered one roll of a wild, one for each row of a base grid's width
+  room: number; // how much more ground than the base grid the grid has, by which the least number of wilds grows
   start: GridPoint;
   goal: GridPoint;
   mid: GridPoint; // this world's guardian stands here, and every route is forced through it
@@ -86,6 +88,11 @@ export interface WorldMap {
 }
 
 const MAX_ATTEMPTS = 10;
+
+// Whether a world is laid on the larger grid (settings.ts's ROOM). World 10 has the one of
+// the world that it mirrors.
+export const isRoomy = (world: number, playerType?: MaterialType) => rollsOf(world, playerType) !== undefined;
+const rollsOf = (world: number, playerType?: MaterialType): number | undefined => ROOMY_WORLDS[world === 10 ? mirroredWorld(playerType) : world];
 
 function buildWorldShape(gridW: number, gridH: number, start: GridPoint, world: number, scale: WorldScale, playerType?: MaterialType): GeneratedMap {
   switch (world) {
@@ -115,11 +122,12 @@ function buildWorldShape(gridW: number, gridH: number, start: GridPoint, world: 
 }
 
 // How many qumatessence pickups a world is seeded with. Scales with the
-// world's own length rather than its area: a pickup is something found while
+// world's size and not with its area: a pickup is something found while
 // walking the route, so what has to stay constant is how often one turns up
-// along it.
-function tokenCount(scale: WorldScale): number {
-  return Math.max(1, Math.round((5 + Math.floor(Math.random() * 4)) * scale.factor));
+// along it. The larger grid has more roads as well as longer ones, and so its
+// pickups go by its room.
+function tokenCount(scale: WorldScale, room: number): number {
+  return Math.max(1, Math.round((5 + Math.floor(Math.random() * 4)) * scale.factor * room));
 }
 
 // Whether a finished ground keeps the rules every map obeys: the goal can be
@@ -163,21 +171,21 @@ export function generateWorldMap(
     if (candidate.punch && !candidate.punch(candidate, scale)) continue;
     if (!isSound(candidate, gridW, gridH, scale)) continue;
     if (candidate.finish && !candidate.finish(candidate, scale)) continue;
-    return furnish(candidate, world, scale);
+    return furnish(candidate, world, scale, playerType);
   }
   console.error(`mapgen: world ${world} failed to produce a valid chokepointed map after ${MAX_ATTEMPTS} attempts -- falling back to the plain corridor`);
-  return generateFallbackWorld(gridW, gridH, start, world, scale);
+  return generateFallbackWorld(gridW, gridH, start, world, scale, playerType);
 }
 
 // The plain corridor, held to the same rules as every other map: one that fails
 // is rolled again with less wind in it, down to a straight one. Exported for
 // scripts/mapgen-check.mjs, which could wait for ever to be given one.
-export function generateFallbackWorld(gridW: number, gridH: number, start: GridPoint, world: number, scale: WorldScale): WorldMap {
+export function generateFallbackWorld(gridW: number, gridH: number, start: GridPoint, world: number, scale: WorldScale, playerType?: MaterialType): WorldMap {
   for (let attempt = 0; ; attempt++) {
     const corridor = generateFallbackMap(gridW, gridH, start, scale, Math.max(0, 1 - attempt / MAX_ATTEMPTS));
     shapeEnds(corridor, world, scale);
     tidyGround(corridor, scale);
-    if ((isSound(corridor, gridW, gridH, scale) && isWide(corridor, scale)) || attempt === 2 * MAX_ATTEMPTS) return furnish(corridor, world, scale);
+    if ((isSound(corridor, gridW, gridH, scale) && isWide(corridor, scale)) || attempt === 2 * MAX_ATTEMPTS) return furnish(corridor, world, scale, playerType);
   }
 }
 
@@ -189,7 +197,7 @@ function isWide({ walkable }: GeneratedMap, scale: WorldScale): boolean {
 
 // What stands on a finished ground: the rows wilds are rolled on and the
 // qumatessence.
-function furnish(map: GeneratedMap, world: number, scale: WorldScale): WorldMap {
+function furnish(map: GeneratedMap, world: number, scale: WorldScale, playerType?: MaterialType): WorldMap {
   const { walkable, start, goal, mid, regionColor, biomeOverride, featureCores, domains } = map;
   const gridH = walkable.length;
   const gridW = walkable[0].length;
@@ -204,8 +212,10 @@ function furnish(map: GeneratedMap, world: number, scale: WorldScale): WorldMap 
   const ground = flatGround(walkable, gridW, gridH);
   const routeGround = reachableGround(walkable, gridW, gridH, start, ground);
   const passRows = passZoneRows(start, goal, mid, scale, gridH);
-  const rows = deriveRows(routeGround, gridW, gridH).filter((r) => !passRows.has(r.y));
+  const offers = rollsOf(world, playerType) ?? 1;
+  const room = offers * (gridH / gridDimsFor(scale.factor).h);
+  const rows = deriveRows(routeGround, gridW, gridH, offers).filter((r) => !passRows.has(r.y));
   const detour = detourGround(walkable, gridW, gridH, start, goal, scale, ground);
-  const tokens = scatterTokens(routeGround, gridW, gridH, world, [start, goal, mid], tokenCount(scale), passRows, detour);
-  return { walkable, tokens, rows, start, goal, mid, regionColor, biomeOverride, featureCores, domains };
+  const tokens = scatterTokens(routeGround, gridW, gridH, world, [start, goal, mid], tokenCount(scale, room), passRows, detour);
+  return { walkable, tokens, rows, room, start, goal, mid, regionColor, biomeOverride, featureCores, domains };
 }

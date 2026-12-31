@@ -14,7 +14,7 @@
 // data/tokens.ts (which this module also imports) already is.
 
 import { pickTokenValue } from '../../data/tokens';
-import { BASE_GRID_H } from '../../data/settings';
+import { BASE_GRID_H, WORLD_SIZE_PRESETS, gridDimsFor } from '../../data/settings';
 
 export interface GridPoint {
   x: number;
@@ -72,7 +72,8 @@ export function worldScale(factor: number): WorldScale {
 // changed (OverworldScene.restoreMap), where the grid in hand, not the
 // current setting, is what the pass geometry has to agree with.
 export function scaleOfGrid(gridH: number): WorldScale {
-  return worldScale(gridH / BASE_GRID_H);
+  const preset = WORLD_SIZE_PRESETS.find(({ factor }) => [false, true].some((roomy) => gridDimsFor(factor, roomy).h === gridH));
+  return worldScale(preset?.factor ?? gridH / BASE_GRID_H);
 }
 
 export interface CorridorRow {
@@ -124,10 +125,6 @@ export interface GeneratedMap {
   // (World 7's islands): the passes then shape their throats and leave the
   // ground behind them whole.
   network?: boolean;
-  // Whether the ground is laid as roads (roads.ts), which come together at both ends and
-  // at the guardian by themselves: the passes then shape their throats alone, as in a
-  // network, and the headlands close the guardian's row and nothing beside it.
-  roads?: boolean;
   // Punches this shape's own features into the ground. Run by mapgen.ts once
   // the shared passes have shaped the two mouths and the headlands, so that
   // the clearance a feature keeps is kept against the ground as it will be
@@ -567,14 +564,19 @@ export function landmarkOnRow(walkable: boolean[][], gridW: number, y: number, s
 // place for a wild (DESIGN.md §2), so it is never the one picked, and a row
 // with nothing wider has no entry.
 //
+// A wider grid has more ground on a row, and `offers` is how many entries a row gives on
+// average, so that the wilds stand as dense on it as on the narrow one: at 1.4 two rows
+// of five give two.
+//
 // Where the ground parts into roads, each road is offered its share on every stretch of a
-// few rows, so that none comes out empty and none crowded: the draws of consecutive rows
+// few rows, so that none comes out empty and none crowded: consecutive draws
 // are spread evenly between 0 and 1 (steps of the golden ratio from a random start), and each
 // alone is as random as any.
 const GOLDEN = 0.6180339887;
-export function deriveRows(walkable: boolean[][], gridW: number, gridH: number): CorridorRow[] {
+export function deriveRows(walkable: boolean[][], gridW: number, gridH: number, offers = 1): CorridorRow[] {
   const rows: CorridorRow[] = [];
   let draw = Math.random();
+  let due = Math.random();
   for (let y = 0; y < gridH; y++) {
     let runs: { left: number; right: number }[] = [];
     let runStart = -1;
@@ -590,23 +592,21 @@ export function deriveRows(walkable: boolean[][], gridW: number, gridH: number):
     runs = runs.filter((run) => run.right - run.left + 1 >= MIN_SEGMENT_WIDTH);
     if (runs.length === 0) continue;
 
-    if (runs.length === 1) {
-      rows.push({ y, ...runs[0] });
-      continue;
-    }
     const totalLen = runs.reduce((s, r) => s + (r.right - r.left + 1), 0);
-    draw = (draw + GOLDEN) % 1;
-    let r = draw * totalLen;
-    let chosen = runs[0];
-    for (const run of runs) {
-      const len = run.right - run.left + 1;
-      if (r < len) {
-        chosen = run;
-        break;
+    for (due += offers; due >= 1; due--) {
+      draw = (draw + GOLDEN) % 1;
+      let r = draw * totalLen;
+      let chosen = runs[0];
+      for (const run of runs) {
+        const len = run.right - run.left + 1;
+        if (r < len) {
+          chosen = run;
+          break;
+        }
+        r -= len;
       }
-      r -= len;
+      rows.push({ y, ...chosen });
     }
-    rows.push({ y, ...chosen });
   }
   return rows;
 }
@@ -722,14 +722,13 @@ export const inGlade = (mid: GridPoint, scale: WorldScale, x: number, y: number,
 const HEADLAND_MIN = 2;
 const HEADLAND_MAX = 4.4;
 export function openGlade(map: GeneratedMap, scale: WorldScale) {
-  const { walkable, mid, start, goal, domains, roads } = map;
+  const { walkable, mid, start, goal, domains } = map;
   const gridW = walkable[0].length;
   const f = scale.factor;
   const open = gladeHalf(scale);
   // Where the ground is a seam between two domains it is only a few
   // tiles wide, and may run away from it at any angle, so the headlands leave it room.
-  // Roads come to the clearing between banks of their own.
-  const point = roads ? gridW : domains ? scale.tiles(4) : 0;
+  const point = domains ? scale.tiles(4) : 0;
   for (const side of [-1, 1]) {
     const tip = mid.x + side * (open + 1);
     const length = side < 0 ? tip + 1 : gridW - tip;
@@ -993,8 +992,7 @@ export function carryEntryRoad({ walkable, start }: GeneratedMap) {
 // one side would be severed, so a road from the throat to the nearest ground
 // behind the mouth is opened explicitly.
 function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: WorldScale) {
-  const { walkable, mid } = map;
-  const network = map.network || map.roads;
+  const { walkable, mid, network } = map;
   const gridW = walkable[0].length;
   const depth = passDepth(throat, mid, scale);
   if (depth < THROAT_ROWS) return;

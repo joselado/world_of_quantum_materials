@@ -1,20 +1,18 @@
-// World 3 (topological band theory, protected edge states): the land is
-// partitioned into colored domains, each a distinct bulk topological phase,
-// and the only walkable ground is the boundary strip between two of them. The
-// player only ever travels along a domain wall, never through a domain's own
-// interior, the same way a protected edge state only lives at the boundary
-// between two topologically distinct bulk phases. So two domains that share a
-// seam always have different invariants (finishWorld3Map below): between two
-// bulks of the same invariant bulk-boundary correspondence asks for no edge
-// state, and there would be nothing to walk on.
-//
-// The road parts because of the same rule. On the way to the guardian and
-// again on the way from there, one or two islands of another phase lie in the
-// middle of the land. The border of an island is closed, and there is an edge
-// state everywhere along it, so there is a road on both of its sides (three
-// roads, where two islands lie side by side), and they meet again behind it.
-// The bulk to the left and to the right of all roads is parted into domains as
-// well, whose borders are lit lines with no room to walk.
+// World 3 (topological band theory, protected edge states): the grid is
+// partitioned into several colored "domains" (a Voronoi cell per random
+// seed point -- each domain a distinct bulk topological phase), and the
+// only walkable ground is the boundary strip between two domains of
+// different color -- the player only ever travels along a domain wall,
+// never through a domain's own interior, the same way a protected edge
+// state only lives at the boundary between two topologically distinct
+// bulk phases. So two domains that share a seam always have different
+// invariants (finishWorld3Map below): between two bulks of the same
+// invariant bulk-boundary correspondence asks for no edge state, and there
+// would be nothing to walk on. The entrance, the guardian and the pass each lie
+// between a pair of domains that stand left and right of them, so a border runs
+// through all three. The two domains beside the guardian reach to the sides of the
+// map, and the border between them is the one way across. Everywhere else the borders are a
+// net, whose outer ones run off to the sides of the map.
 //
 // The invariant is the spin Chern number, with the spin along z conserved.
 // Each spin species has a Chern number, C for spin up and -C for spin down,
@@ -23,11 +21,11 @@
 // which is half of C_s = C_up - C_down as session 3 of the course defines it.
 // Without the conserved spin only the parity of that number is protected.
 
+import { longestStraight, partings } from './roads';
 import {
   GeneratedMap,
   GridPoint,
   WorldScale,
-  inBounds,
   makeColorGrid,
   makeGrid,
   nearestWalkableOnRow,
@@ -36,30 +34,43 @@ import {
   shuffled,
   flatGround,
 } from './shared';
-import { layRoads, partsWell } from './roads';
 
-// The seams: how wide the edge channel between two domains is, and how wide
-// where all of them are one, in tiles at Meso. This world is deliberately the narrow
-// one. The edge state is the only place you can stand, and widening the seam into a field
-// would say the bulk is walkable, which is the opposite of what bulk-boundary
-// correspondence means. So what opens this world up is the *number* of seams.
-const SEAM_JOINED = 8.5;
-// The islands of another phase between them, for two roads and for three.
-const PARTINGS = {
-  2: { roads: 2, bights: 0.6, width: 4.5, island: 7.5, swing: 3 },
-  3: { roads: 3, bights: 0.4, width: 4.1, island: 5.4, swing: 0.5, weave: 3.6 },
-  small: { roads: 2, bights: 0.6, width: 7.6, joined: 10, island: 6.6, swing: 3.2 },
-} as const;
-// How far off the middle of the grid the guardian and the goal may stand, at Meso.
-const ASIDE = 2;
-// How many domains the bulk to either side of the roads is parted into.
-const SIDE_DOMAINS_MIN = 2;
-const SIDE_DOMAINS_MAX = 3;
+// How many bulk phases the world is partitioned into -- a count, so it is the
+// same at every world size and the domains themselves grow with the map. A
+// bigger world is a coarser phase diagram walked further, not a finer one.
+//
+// This world is deliberately the narrow one. The edge state is the only place
+// you can stand, and widening the seam into a field would say the bulk is
+// walkable, which is the opposite of what bulk-boundary correspondence means.
+// So what opens this world up is the *number* of seams rather than their
+// width: a finely divided phase diagram is a network of walls with junctions
+// in it, and at a junction the player genuinely chooses which boundary to
+// follow north. Freedom without a single extra tile of walkable bulk.
+const INNER_MIN = 3;
+const INNER_MAX = 5;
+const OUTER_MIN = 6;
+const OUTER_MAX = 8;
+// How wide the edge channel between two domains is opened to, in tiles. The
+// raw Voronoi boundary is one tile, so this is delivered by dilating it -- see
+// the dilation pass below.
+const EDGE_WIDTH = 3;
 // How far a domain wall wanders off the straight line halfway between its two
 // domains, in tiles, and over what length. A real wall is pinned here and there
 // and bends between its pins.
-const WALL_WANDER = 1.9;
+const WALL_WANDER = 1.8;
 const WALL_WANDER_TILES = 13;
+// How many places are tried for each new seed, of which the one furthest from
+// the seeds already down is taken: domains of unlike sizes, and no slivers.
+const SEED_TRIES = 6;
+// How far to its left and to its right the two domains of a landmark have their seeds.
+const PAIR_HALF = 4.5;
+// How many domains with a road on both sides there are on either side of the guardian, and
+// the least such a domain measures. How many partitions are thrown for one map, and the
+// longest stretch that one key held may carry over, as a share of the way.
+const LEAST_ROUND = 2;
+const LEAST_DOMAIN = { rows: 4, cols: 3 };
+const THROWS = 40;
+const MOST_STRAIGHT = 0.62;
 // One tint per bulk phase, blended 0.6 over the biome's own ground by the
 // renderer, and the tint is *information*: it is how the player tells one
 // phase from the next, and how the surround knows how much rubble to stand up
@@ -105,72 +116,130 @@ export function isDomainTint(tint: number | null): boolean {
 }
 
 export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
-  const goalY = 1;
-  const walkable = makeGrid(gridW, gridH);
-  const aside = () => Math.round((gridW - 1) / 2 + (2 * Math.random() - 1) * ASIDE * scale.factor);
-  const mid = { x: aside(), y: Math.round(start.y - (start.y - goalY) * (0.48 + 0.04 * Math.random())) };
-  const goal = { x: aside(), y: goalY };
-  // Three roads on one side of the guardian and two on the other. The smallest world has
-  // room for two, a little wider for its size.
-  const [before, after] = scale.factor < 1 ? [PARTINGS.small, PARTINGS.small] : Math.random() < 0.5 ? [PARTINGS[2], PARTINGS[3]] : [PARTINGS[3], PARTINGS[2]];
-  const forks = [layRoads(walkable, start, mid, { joined: SEAM_JOINED, ...before, throat: 'from', scale }), layRoads(walkable, mid, goal, { joined: SEAM_JOINED, ...after, throat: 'to', scale })].flat();
-
-  // The tints wait for finishWorld3Map, which needs the finished grid.
-  const noColor = () => makeColorGrid(gridW, gridH);
-  return { walkable, start, goal, mid, regionColor: noColor(), biomeOverride: noColor(), featureCores: [], domains: partition(walkable, start, goal, scale), roads: true, punch: (map) => partsWell(map, forks, scale), finish: finishWorld3Map };
+  let map = throwDomains(gridW, gridH, start, scale);
+  for (let k = 1; k < THROWS && !hasNet(map, scale); k++) map = throwDomains(gridW, gridH, start, scale);
+  return map;
 }
 
-// The domain every tile belongs to, walkable ones too, since the shared passes
-// may still close some. An island is one domain. The bulk on either side of the
-// roads is a partition of its own: each tile belongs to the nearest of a few
-// points beside the road, measured on coordinates that are themselves bent,
-// each along the other, so that the walls wind.
-function partition(walkable: boolean[][], start: GridPoint, goal: GridPoint, scale: WorldScale): number[][] {
-  const gridH = walkable.length;
-  const gridW = walkable[0].length;
-  const f = scale.factor;
-  const wander = (length: number) => {
-    const curve = meander(length, WALL_WANDER_TILES * f);
-    return Array.from({ length }, (_, at) => WALL_WANDER * f * curve(at));
-  };
-  const [across, along] = [wander(gridH), wander(gridW)];
-  let count = 0;
-  const seeds = [0, 1].map((side) => {
-    const n = SIDE_DOMAINS_MIN + Math.floor(Math.random() * (SIDE_DOMAINS_MAX - SIDE_DOMAINS_MIN + 1));
-    return Array.from({ length: n }, (_, i) => ({ id: count++, x: (side ? 0.85 : 0.15) * gridW, y: ((i + 0.2 + 0.6 * Math.random()) / n) * gridH }));
-  });
-  const besideRoads = (x: number, y: number, side: number) => {
-    const far = (p: GridPoint) => Math.hypot(x + across[y] - p.x, y + along[x] - p.y);
-    return seeds[side].reduce((best, p) => (far(p) < far(best) ? p : best)).id;
-  };
+// Whether one may pass several domains on either side in both halves of the world.
+function hasNet(map: GeneratedMap, scale: WorldScale): boolean {
+  const { walkable, start, mid, goal } = map;
+  return longestStraight(map) <= MOST_STRAIGHT && ([[start, mid], [mid, goal]] as const).every(([from, to]) => partings(walkable, from, to, LEAST_DOMAIN, scale) >= LEAST_ROUND);
+}
 
-  const domains = walkable.map((row) => row.map(() => -1));
-  const queue: GridPoint[] = [];
-  const give = (x: number, y: number, domain: number) => {
-    domains[y][x] = domain;
-    queue.push({ x, y });
+function throwDomains(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
+  const f = scale.factor;
+  const goalY = 1;
+  // The pass lies to one side of the entrance's column and the guardian to the other.
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const goal = { x: Math.round(gridW / 2) + side * scale.tiles(3), y: goalY };
+  const mid = { x: start.x - side * scale.tiles(2 + 5 * Math.random()), y: Math.round((start.y + goalY) / 2 + (2 * Math.random() - 1) * 2 * f) };
+
+  // Nearest-seed assignment (a Euclidean Voronoi partition) on coordinates that
+  // are themselves bent, each along the other: every tile still belongs to one
+  // domain and the walls still join at their vertices, but they wind.
+  const wander = (length: number) => {
+    const slow = meander(length, WALL_WANDER_TILES * f);
+    const quick = meander(length, (WALL_WANDER_TILES / 2) * f);
+    return (at: number) => WALL_WANDER * f * (slow(at) + 0.4 * quick(at));
   };
-  for (let y = 0; y < gridH; y++) {
-    const end = y < goal.y ? goal.x : start.x;
-    const [left, right] = walkable[y].includes(true) ? [walkable[y].indexOf(true), walkable[y].lastIndexOf(true)] : [end + 1, end];
-    for (let x = 0; x < gridW; x++) if (x < left || x > right) give(x, y, besideRoads(x, y, x < left ? 0 : 1));
+  const across = Array.from({ length: gridH }, (_, y) => y).map(wander(gridH));
+  const along = Array.from({ length: gridW }, (_, x) => x).map(wander(gridW));
+
+  // The pairs first, one on either side of each landmark, in the bent coordinates.
+  const pair = PAIR_HALF * f;
+  const seeds: GridPoint[] = [];
+  for (const { x, y } of [start, mid, goal]) for (const side of [-pair, pair]) seeds.push({ x: x + across[y] + side, y: y + along[x] });
+  const apart = (a: GridPoint) => Math.min(...seeds.map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+  const sow = (count: number, place: () => GridPoint) => {
+    for (let k = 0; k < count; k++) seeds.push(Array.from({ length: SEED_TRIES }, place).reduce((best, p) => (apart(p) > apart(best) ? p : best)));
+  };
+  const between = (a: number, b: number) => a + (b - a) * Math.random();
+  // Then the domains in the middle of either half, which have a border on every side, and
+  // the ones at the sides of the map, whose borders run off it.
+  for (const [north, south] of [[mid.y, start.y], [goalY, mid.y]]) {
+    const rows = south - north;
+    sow(INNER_MIN + Math.floor(Math.random() * (INNER_MAX - INNER_MIN + 1)), () => ({ x: gridW * between(0.24, 0.76), y: between(north + 0.22 * rows, south - 0.22 * rows) }));
   }
-  const spread = (from: number, onto: (x: number, y: number) => boolean) => {
-    for (let k = from; k < queue.length; k++) {
-      const { x, y } = queue[k];
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (inBounds(nx, ny, gridW, gridH) && domains[ny][nx] < 0 && onto(nx, ny)) give(nx, ny, domains[y][x]);
+  sow(OUTER_MIN + Math.floor(Math.random() * (OUTER_MAX - OUTER_MIN + 1)), () => ({ x: gridW * (Math.random() < 0.5 ? between(0, 0.13) : between(0.87, 1)), y: between(goalY, start.y) }));
+
+  // In the largest world this is most of the work of the map, so it is a loop over plain
+  // numbers.
+  const count = seeds.length;
+  const seedX = Float64Array.from(seeds, ({ x }) => x);
+  const seedY = Float64Array.from(seeds, ({ y }) => y);
+  const bentY = Float64Array.from(along, (off) => off);
+  const domainId: number[][] = [];
+  for (let y = 0; y < gridH; y++) {
+    const row = new Array<number>(gridW).fill(0);
+    const bentX = across[y];
+    for (let x = 0; x < gridW; x++) {
+      const atX = x + bentX;
+      const atY = y + bentY[x];
+      let best = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < count; i++) {
+        const dx = atX - seedX[i];
+        const dy = atY - seedY[i];
+        const d = dx * dx + dy * dy;
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      }
+      row[x] = best;
+    }
+    domainId.push(row);
+  }
+
+  // Every domain that the row of a landmark runs through is one with the landmark's own on that
+  // side, so the border between these two is the only one across. The headlands along the
+  // guardian's row then stand in the bulk and cut no road off, and no border ends at the first
+  // or the last row beside its pass.
+  const own = seeds.map((_, i) => i);
+  [start, mid, goal].forEach(({ x, y }, k) => {
+    const reach = k === 1 ? scale.tiles(2) : 1;
+    for (let dy = -reach; dy <= reach; dy++) {
+      domainId[y + dy]?.forEach((id, at) => {
+        if (id >= 6 && own[id] === id) own[id] = 2 * k + Number(at > x);
+      });
+    }
+  });
+  for (const row of domainId) row.forEach((id, x) => (row[x] = own[id]));
+
+  // The border is every tile with a neighbor in another domain. Voronoi
+  // cell walls are dual to a connected Delaunay triangulation, so this
+  // network is itself connected across the whole grid.
+  //
+  // It is opened to the world's own edge width, so that the
+  // seam reads as a real corridor (invariant A) even right at a Voronoi vertex
+  // where three-plus domains meet at a point and the raw boundary pinches to
+  // width 1. The radius is what the width asks for: a Manhattan-disc dilation
+  // by r opens a 2r+1-wide channel, and rounding is generous rather than
+  // sparing, since this is the only walkable ground in the world. The ground lies
+  // between the two passes and nowhere else, the same goalY..start.y band as every
+  // other world's.
+  const dilateRadius = Math.max(1, Math.round((scale.tiles(EDGE_WIDTH) - 1) / 2));
+  const walkable = makeGrid(gridW, gridH);
+  const open = (x: number, y: number) => {
+    for (let dy = -dilateRadius; dy <= dilateRadius; dy++) {
+      const span = dilateRadius - Math.abs(dy);
+      if (y + dy < goalY || y + dy > start.y) continue;
+      for (let at = Math.max(0, x - span); at <= Math.min(gridW - 1, x + span); at++) walkable[y + dy][at] = true;
     }
   };
   for (let y = 0; y < gridH; y++) {
     for (let x = 0; x < gridW; x++) {
-      if (walkable[y][x] || domains[y][x] >= 0) continue;
-      const first = queue.length;
-      give(x, y, count++);
-      spread(first, (nx, ny) => !walkable[ny][nx]);
+      const here = domainId[y][x];
+      const beside = [x > 0 && domainId[y][x - 1] !== here, x < gridW - 1 && domainId[y][x + 1] !== here, y > 0 && domainId[y - 1][x] !== here, y < gridH - 1 && domainId[y + 1][x] !== here];
+      if (beside[0] || beside[1] || beside[2] || beside[3]) open(x, y);
     }
   }
-  spread(0, () => true);
-  return domains;
+  for (const p of [start, mid, goal]) walkable[p.y][p.x] = true;
+
+  // The tints wait for finishWorld3Map, which needs the finished grid.
+  const noColor = () => makeColorGrid(gridW, gridH);
+  return { walkable, start, goal, mid, regionColor: noColor(), biomeOverride: noColor(), featureCores: [], domains: domainId, network: true, finish: (map, at) => hasNet(map, at) && finishWorld3Map(map, at) };
 }
 
 // Settles the bulk against the finished grid, once the shared passes have
@@ -230,11 +299,11 @@ function roadsides(walkable: boolean[][], x: number, y: number): [number, number
 }
 
 // Which bulk phase each blocked tile of the finished grid belongs to, and -1
-// on walkable ground. A phase is one connected piece of a domain of the partition, so a
-// road that runs through the inside of a domain has a different phase on each
-// of its sides, as the seam between two domains does. The road of a pass ends
-// inside its domain, whose two sides would join again around that end. There
-// the domain is parted by a border that runs on from the end of the road.
+// on walkable ground. A phase is one connected piece of a Voronoi cell, so a
+// road that runs through the inside of a cell has a different phase on each
+// of its sides, as the seam between two cells does. The road of a pass ends
+// inside its cell, whose two sides would join again around that end. There
+// the cell is parted by a border that runs on from the end of the road.
 function bulkPhases({ walkable, domains, start, goal }: GeneratedMap): number[][] {
   const whole = connectedPieces(walkable, domains!, []);
   const joined = [start, goal].filter(({ x, y }) => {

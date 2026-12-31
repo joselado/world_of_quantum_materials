@@ -111,7 +111,7 @@ import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { END_ROWS, END_WORLD, atMap, edgeOf, endOf, inPool, openEnd, withEnd } from '../world/worldsEnd';
 import type { End, EndState } from '../world/worldsEnd';
-import { generateWorldMap } from '../world/mapgen';
+import { generateWorldMap, isRoomy } from '../world/mapgen';
 import type { FeatureCore, GridPoint } from '../world/mapgen';
 import { mirrorsAlike } from '../world/generators/world10';
 import { PASS_HALF_WIDTH, detourGround, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
@@ -1714,15 +1714,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // generator's lengths, and every grid this scene allocates below all
     // have to be the same size as each other.
     this.mapScale = worldScale(worldSizeFactor(this.worldSize()));
-    const dims = gridDimsFor(this.mapScale.factor);
-    setActiveGridDims(dims.w, dims.h);
-    this.playerTile = { x: Math.floor(gridW() / 2), y: gridH() - this.mapScale.tiles(5) };
-
-    const wildPool = this.wildPool();
     // World 10's own shape is dispatched by the player's current material
     // type (world/generators/world10.ts) -- every other world ignores this
     // param.
     const playerType = this.world === 10 ? getPlayerMaterial(this.game.registry).type : undefined;
+    const dims = gridDimsFor(this.mapScale.factor, isRoomy(this.world, playerType));
+    setActiveGridDims(dims.w, dims.h);
+    this.playerTile = { x: Math.floor(gridW() / 2), y: gridH() - this.mapScale.tiles(5) };
+
+    const wildPool = this.wildPool();
     const made = generateWorldMap(gridW(), gridH(), this.playerTile, this.world, this.mapScale, playerType);
     const map = this.hasEnd() ? withEnd(made) : made;
     setActiveGridDims(gridW(), map.walkable.length);
@@ -1806,7 +1806,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // rolled none would stay empty. The rest up to the preset's own least
       // number is therefore stood up outright, on rows still free -- what keeps
       // DESIGN.md §2's promise that walking a corridor can always find more.
-      const least = leastWilds(encounterChance);
+      const least = Math.round(leastWilds(encounterChance) * map.room);
       for (const r of Phaser.Utils.Array.Shuffle(map.rows.slice())) {
         if (placed >= least) break;
         if (placeWildOn(r)) placed++;

@@ -13,10 +13,10 @@
 // it: the guardian's row opens on the three tiles of the gap and nowhere else,
 // the rows of a throat are three tiles wide, and a feature's disc lies on
 // impassable ground. And wilds placed by the rule of world/wilds.ts leave the
-// ground in one piece, however many they are. A world whose ground is laid as roads
-// keeps the rules of dev_notes/ROADS_BUILD_TASK.md: two roads or more in both halves, no
-// pocket, no long walk with one key held, and as many wilds to the ground and near
-// the way of a player as ROAD_WORLDS says. The plain corridor that stands in
+// ground in one piece, however many they are. A world with several roads
+// keeps the rules of dev_notes/ROADS_BUILD_TASK.md, by the numbers of its own figure: how many
+// roads there are, how deep a pocket is, how far one key held carries, and as many wilds to
+// the ground and near the way of a player as ROAD_WORLDS says. The plain corridor that stands in
 // for a world whose shape never comes out is checked as a world of its own.
 // Every world is checked at every world size the Settings station offers,
 // since the size factor multiplies every length the generators are written in.
@@ -49,7 +49,7 @@ const outFile = isMainThread ? path.join(tempDir('mapgen-check-'), 'mapgen.mjs')
 const built = isMainThread && await esbuild.build({
   stdin: {
     contents: [
-      "export { generateFallbackWorld, generateWorldMap } from './src/world/mapgen';",
+      "export { generateFallbackWorld, generateWorldMap, isRoomy } from './src/world/mapgen';",
       "export { keepsWayOpen } from './src/world/wilds';",
       "export { worldScale, gladeHalf, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
@@ -70,33 +70,35 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
+const { generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
 // WORLD_SIZE_PRESETS), not just the default one: the invariants are what make
 // a world walkable at all, and a world-size factor multiplies every length a
 // generator is written in, so each size is its own geometry to prove.
-const SIZES = WORLD_SIZE_PRESETS.map((preset) => {
-  const dims = gridDimsFor(preset.factor);
+const SIZES = WORLD_SIZE_PRESETS.flatMap((preset) => [false, true].map((roomy) => {
+  const dims = gridDimsFor(preset.factor, roomy);
   return {
+    roomy,
     label: preset.label,
     scale: worldScale(preset.factor),
     gridW: dims.w,
     gridH: dims.h,
     start: { x: Math.floor(dims.w / 2), y: dims.h - Math.max(2, Math.round(5 * preset.factor)) },
   };
-});
+}));
 // Fewer (QM_MAPS) are enough to see a planted fault (check-the-checks.mjs).
 const ITERATIONS_PER_WORLD = Number(process.env.QM_MAPS) || 400;
-// The worlds whose ground is laid as roads (generators/roads.ts), each with the wilds it
-// stands up on Normal, by world size: how many to a hundred walkable tiles, and how many
-// a player comes near on the way to the goal. The owner asked for the density to stay what
-// it was on the maps before the roads, which is where the numbers come from
-// (mapshape-measure.mjs reads them).
+// The worlds with several roads, each with the rules of its own figure (lib/roads.mjs's
+// roadsFault) and the wilds it stands up on Normal, by world size: how many to a hundred
+// walkable tiles, and how many a player comes near on ten steps of the way to the goal. The
+// owner asked for the density to stay as it is in the worlds of the base grid, and these are the
+// readings of the same three worlds on it (mapshape-measure.mjs).
 const ROAD_WORLDS = {
-  1: { Nano: [1.67, 2.0], Meso: [1.03, 1.78], Macro: [0.34, 2.27] },
-  3: { Nano: [1.58, 2.03], Meso: [1.25, 2.52], Macro: [0.51, 3.4] },
+  1: { rule: { island: { rows: 6.5, cols: 2.5 }, roads: [2, 1], apart: 1.6, straight: 0.63, steps: 1.65, pocket: 2 }, wilds: { Nano: [1.67, 0.49], Meso: [1.03, 0.32], Macro: [0.35, 0.13] } },
+  3: { rule: { island: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, straight: 0.63, steps: 1.75, pocket: 18 }, wilds: { Nano: [1.6, 0.5], Meso: [1.22, 0.39], Macro: [0.51, 0.18] } },
+  7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [4, 4], apart: 3.6, straight: 0.71, steps: 2.1, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
 };
 // How far the mean over all maps of a world may lie from them.
 const DENSITY_OFF = 0.2;
@@ -358,6 +360,8 @@ function holesIn(walkable, gridW, gridH) {
 // What a world lacks of the motif it is named for, or null. Everything else here
 // would pass a bare field as well. World 10 is left out: it borrows the shapes
 // of the others, which are tested in their own worlds.
+// The least that the smaller of World 1's two fields has of the larger one.
+const LEAST_SHARE = 0.65;
 function motifFault(world, map, { gridW, gridH, scale }, passRows) {
   const { walkable, regionColor, featureCores, start, goal, mid } = map;
   const f = scale.factor;
@@ -365,9 +369,13 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
   const span = (y) => walkable[y].lastIndexOf(true) - walkable[y].indexOf(true) + 1;
 
   if (world === 1) {
-    // Two half-fields, one tint each, with the hedgerow between them on every
-    // row they lie on.
-    if (new Set(regionColor.flat().filter((tint) => tint !== null)).size !== 2) return 'the field does not break into two states';
+    // Two fields, one tint each, with the wood between them on every row they lie on, and
+    // about as much ground in the one as in the other, since the two states are degenerate.
+    const states = new Map();
+    for (const tint of regionColor.flat()) if (tint !== null) states.set(tint, (states.get(tint) ?? 0) + 1);
+    if (states.size !== 2) return 'the field does not break into two states';
+    const [less, more] = [...states.values()].sort((a, b) => a - b);
+    if (less < LEAST_SHARE * more) return `one of the two states has ${less} tiles and the other ${more}`;
     for (const y of band) {
       for (let x = 0; x < gridW; x++) {
         const tint = regionColor[y][x];
@@ -509,7 +517,7 @@ let totalMaps = 0;
 
 function checkWorld(size, world, playerType) {
   const { gridW: GRID_W, gridH: GRID_H, start: START } = size;
-  const stood = { wilds: 0, tiles: 0, near: 0 };
+  const stood = { wilds: 0, tiles: 0, near: 0, steps: 0 };
   for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
     // The corridor stands in for a world past the first, so it has a road back.
     const map = world === FALLBACK ? generateFallbackWorld(GRID_W, GRID_H, START, 2, size.scale) : generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
@@ -595,9 +603,10 @@ function checkWorld(size, world, playerType) {
     if (motif) fail(motif);
     if (ROAD_WORLDS[world]) {
       const f = size.scale.factor;
-      const fault = roadsFault(map, f) ?? shareFault(map, f);
+      const { rule } = ROAD_WORLDS[world];
+      const fault = roadsFault(map, f, rule) ?? shareFault(map, f);
       if (fault) fail(fault);
-      const read = readWilds(map, f, DENSITY_PRESETS.find((p) => p.value === DEFAULT_ENCOUNTER_DENSITY), keepsWayOpen);
+      const read = readWilds(map, f, DENSITY_PRESETS.find((p) => p.value === DEFAULT_ENCOUNTER_DENSITY), keepsWayOpen, rule.island);
       for (const k of Object.keys(stood)) stood[k] += read[k];
     }
     const wilds = wildsFault(map, GRID_W, GRID_H);
@@ -606,10 +615,10 @@ function checkWorld(size, world, playerType) {
     const narrow = narrowTile(map.walkable, GRID_W, GRID_H);
     if (narrow) fail(`the ground is a single tile wide at ${narrow}`);
   }
-  const asked = ROAD_WORLDS[world]?.[size.label];
+  const asked = ROAD_WORLDS[world]?.wilds[size.label];
   if (!asked) return;
-  const read = [(100 * stood.wilds) / stood.tiles, stood.near / ITERATIONS_PER_WORLD];
-  ['wilds to a hundred tiles', 'wilds near the way'].forEach((what, i) => {
+  const read = [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps];
+  ['wilds to a hundred tiles', 'wilds near the way in ten steps'].forEach((what, i) => {
     if (Math.abs(read[i] / asked[i] - 1) <= DENSITY_OFF) return;
     failures++;
     console.error(`FAIL ${size.label} world ${world}: ${read[i].toFixed(2)} ${what}, and it was ${asked[i]}`);
@@ -634,7 +643,9 @@ if (!isMainThread) {
   });
 } else {
   const jobs = SIZES.flatMap((size, s) =>
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, FALLBACK].flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, FALLBACK]
+      .flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
+      .filter(({ world, type }) => world === FALLBACK || isRoomy(world, type) === size.roomy)
   );
   jobs.sort((a, b) => b.area - a.area);
   const expected = jobs.length * ITERATIONS_PER_WORLD;
@@ -757,8 +768,8 @@ function checkLastLab() {
 // all of it, with two ways round the map, each two tiles wide at least, and the land ends
 // behind it on every side. With the road it leads on to the second row, three tiles wide, and the first one stays shut.
 function checkWorldsEnd() {
-  for (const { label, scale, gridW, gridH, start } of SIZES) {
-    for (const type of WORLD10_TYPES) {
+  for (const { label, scale, gridW, gridH, start, roomy } of SIZES) {
+    for (const type of WORLD10_TYPES.filter((type) => isRoomy(10, type) === roomy)) {
       const made = generateWorldMap(gridW, gridH, start, 10, scale, type);
       const { walkable, goal } = withEnd(made);
       const fault = (what) => {
@@ -804,7 +815,7 @@ function checkWorldsEnd() {
 function report() {
 
 console.log(
-  `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) and the plain corridor at ${SIZES.length} world sizes.`
+  `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) and the plain corridor at ${WORLD_SIZE_PRESETS.length} world sizes.`
 );
 if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
