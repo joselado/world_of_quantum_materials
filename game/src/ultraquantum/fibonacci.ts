@@ -89,16 +89,16 @@ const BLURBS: Record<string, [string, string]> = {
     'Graphene sheets, each one turned by a small angle against the next. Their moiré patterns beat and make a much longer one, the super-moiré.',
   ],
   'Fibonacci Twisted MoTe₂': [
-    `One twisted bilayer with two regions. In one of them the electrons form a fractional Chern insulator, in the other one they pair. Where the two regions work together, an anyon appears that neither of them has alone, the Fibonacci anyon. ${PREDICTED}`,
-    `One twisted bilayer that is a fractional Chern insulator on one side and a superconductor on the other. ${PREDICTED}`,
+    `One twisted bilayer with two regions. In one of them the electrons form a fractional Chern insulator, in the other one they pair. Where the two regions work together, an anyon appears that neither of them has alone, the Fibonacci anyon. Lead two of these anyons around each other, and the whole crystal remembers the way they went. No single part of it does. ${PREDICTED}`,
+    `One twisted bilayer that is a fractional Chern insulator on one side and a superconductor on the other. Its anyons would leave a memory of their way that no single part holds. ${PREDICTED}`,
   ],
   'Fibonacci Pentalayer/hBN': [
-    `Five graphene layers on boron nitride. The electric field across them and the filling choose what the electrons do, so one region could hold a fractional Chern insulator and the region beside it a superconductor. Together they are predicted to host the Fibonacci anyon. ${PREDICTED}`,
-    `Five graphene layers on boron nitride, with a fractional Chern insulator beside a superconductor. ${PREDICTED}`,
+    `Five graphene layers on boron nitride. The electric field across them and the filling choose what the electrons do, so one region could hold a fractional Chern insulator and the region beside it a superconductor. Together they are predicted to host the Fibonacci anyon. What a group of them shares lies in no single place, so a small noise in one place hardly reaches it. A thought would be safe there. ${PREDICTED}`,
+    `Five graphene layers on boron nitride, with a fractional Chern insulator beside a superconductor. What its anyons share would lie in no single place, and a thought would be safe there. ${PREDICTED}`,
   ],
   'Fibonacci Super-Moiré': [
-    `The long pattern of a super-moiré divides the crystal into domains. Imagine that one domain holds a fractional Chern insulator and its neighbor a superconductor, again and again over the whole sheet. When the many lines between them work together, the Fibonacci anyon is predicted. ${PREDICTED}`,
-    `A super-moiré sheet whose domains are fractional Chern insulators and superconductors in turn. ${PREDICTED}`,
+    `The long pattern of a super-moiré divides the crystal into domains. Imagine that one domain holds a fractional Chern insulator and its neighbor a superconductor, again and again over the whole sheet. When the many lines between them work together, the Fibonacci anyon is predicted. The ways of many such anyons make one braid. Nobody knows what a braid as large as the world would remember. ${PREDICTED}`,
+    `A super-moiré sheet whose domains are fractional Chern insulators and superconductors in turn. The ways of its anyons would make one braid. ${PREDICTED}`,
   ],
 };
 
