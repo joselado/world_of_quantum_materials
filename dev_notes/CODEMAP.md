@@ -1130,8 +1130,9 @@ game/src/
                                     contextual + replayable tutorial copy. TUTORIAL_TIP_BRIEF is the
                                     Brief body of every popup topic, read through tipBodyFor(); the
                                     Tutorial station always shows the full body. TUTORIAL_TIP_FINGER
-                                    holds both bodies of a topic that names a key, for where the
-                                    walking arrows are up; content-lint asks for it
+                                    holds both bodies of a topic that names a key, for a phone or a
+                                    tablet with the walking arrows up, and `beside`, what a computer
+                                    with the arrows up adds to its own; content-lint asks for it
     edition.ts                     the two versions of the game: edition() (null in the original one),
                                  switchEdition/editionFromAddress, which fetch
                                  src/ultraquantum/, PUBLISHED, saveSuffix() for the slots of trials,

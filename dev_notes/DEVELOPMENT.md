@@ -734,7 +734,10 @@ pressed. The `input:` and `purchase:` tests go through real key and mouse events
 the arrow keys walk, a step onto a wild, a cloud, the guardian's row or the mouth
 of the pass sets off what stands there, Enter goes to the Lab and back, a battle
 is fought by its buttons, a held Space does not skip the summary, and a stat bought in Noether's panel is in
-the save. `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
+the save. `the panel after a streak` pays Feynman, misses and answers real streaks and measures the panel that
+comes up again, in English and Finnish, on a computer and on a phone, and `tips: the keys and the arrows of
+each device` reads the tips that name a key on a computer, on a laptop with a touchscreen and on a phone.
+`clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
 reports a press that lands on something else. The one test about that grace, `the second press of
 a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
 lie further apart than the grace lasts. It also presses a station in the moment the Lab opens, and

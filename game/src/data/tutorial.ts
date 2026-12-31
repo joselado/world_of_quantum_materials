@@ -1,4 +1,4 @@
-import { fingerWalks, type StoryLength } from './settings';
+import { fingerWalks, isHandheldDevice, type StoryLength } from './settings';
 
 // Tutorial content (DESIGN.md's onboarding pass). Every topic in the game
 // lives in `TUTORIAL_TIPS` below, and the record's own declaration order is
@@ -210,15 +210,17 @@ export const TUTORIAL_TIP_BRIEF: Partial<Record<TutorialTipId, string>> = {
   goal: "A rival holds the pass at each world's far end. At the mouth of the pass, press Space or click the prompt to challenge it, for double the qumatessence, won or lost. Once it falls, do the same to cross.",
 };
 
-// Both bodies of the topics that name a key, for where the walking arrows are
-// on screen and the prompts of the world say "Tap here" (data/settings.ts's
-// `fingerWalks`). The ones above name the keys and the mouse.
-export const TUTORIAL_TIP_FINGER: Partial<Record<TutorialTipId, { body: string; brief: string }>> = {
+// Both bodies of the topics that name a key, for a phone or a tablet with the
+// walking arrows on screen (data/settings.ts's `fingerWalks`). The ones above name
+// the keys and the mouse, and stand on every computer. One with the arrows up, such
+// as a laptop with a touchscreen, adds the paragraph `beside` to them.
+export const TUTORIAL_TIP_FINGER: Partial<Record<TutorialTipId, { body: string; brief: string; beside?: string }>> = {
   controls: {
     body:
       "Four arrows sit in the bottom left corner of the world. Hold one and you walk, forward, back or sideways, and slide your thumb onto another one to turn. The road stands a step above the land beside it, and you cannot leave it. Watch where it goes, since it winds and divides, and holding one direction will not take you across. Tap the Lab line in the bottom right corner to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be tapped. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays.",
     brief:
       'The arrows in the bottom left corner walk. Only the road can be walked, and it stands a step above the land beside it. Tap the Lab line in the bottom right corner to return to the Lab.',
+    beside: 'The arrows in the bottom left corner walk too, with a finger or with the mouse.',
   },
   goal: {
     body:
@@ -232,7 +234,9 @@ export const TUTORIAL_TIP_FINGER: Partial<Record<TutorialTipId, { body: string; 
 // falling back to the full body for a topic with no Brief one.
 export function tipBodyFor(id: TutorialTipId, length: StoryLength, registry: RegistryLike): string {
   const finger = fingerWalks(registry) ? TUTORIAL_TIP_FINGER[id] : undefined;
-  return (length === 'brief' ? (finger?.brief ?? TUTORIAL_TIP_BRIEF[id]) : undefined) ?? finger?.body ?? TUTORIAL_TIPS[id].body;
+  if (finger && isHandheldDevice()) return length === 'brief' ? finger.brief : finger.body;
+  const own = (length === 'brief' && TUTORIAL_TIP_BRIEF[id]) || TUTORIAL_TIPS[id].body;
+  return finger?.beside ? `${own}\n\n${finger.beside}` : own;
 }
 
 // Minimal structural type (mirrors data/save.ts's RegistryLike) so this
@@ -254,9 +258,8 @@ interface RegistryLike {
 // writes `tutorialTipsSeen`, so opening a page can't unlock its neighbours
 // and can't suppress a contextual popup the player hasn't met yet.
 export function visibleTutorialPages(registry: RegistryLike): ListedPage[] {
-  const finger = fingerWalks(registry);
   const entries = (Object.entries(TUTORIAL_TIPS) as [TutorialTipId, TutorialPage][]).map(
-    ([id, page]): [TutorialTipId, TutorialPage] => [id, { ...page, body: (finger && TUTORIAL_TIP_FINGER[id]?.body) || page.body }]
+    ([id, page]): [TutorialTipId, TutorialPage] => [id, { ...page, body: tipBodyFor(id, 'detailed', registry) }]
   );
   if (registry.get('superpositionMode')) return entries.map(([id, page]) => ({ id, ...page }));
   const met = (registry.get('metGuardians') as string[]) ?? [];

@@ -3375,8 +3375,10 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body
   on Detailed. The Tutorial station's own pane always shows the full body.
   A topic that names a key or a click ("Walking the Path", "Reaching the Goal") has a second pair of
-  bodies in `TUTORIAL_TIP_FINGER`, which the popup and the station both take where the walking arrows
-  are up (`data/settings.ts`'s `fingerWalks`, the same answer the world's own prompts read).
+  bodies in `TUTORIAL_TIP_FINGER`, which the popup and the station both take on a phone or a tablet with
+  the walking arrows up (`data/settings.ts`'s `isHandheldDevice` and `fingerWalks`). A computer has the keys,
+  so it always reads of them. With the arrows up as well, as on a laptop with a touchscreen, "Walking the
+  Path" gets one paragraph more, the entry's `beside`, which says that the arrows on screen walk too.
   The Lab's version (`HubScene.maybeShowLabTip`) is the same popup.
 - Fires automatically the first time its own feature becomes relevant (`tutorialTipsSeen`,
   data/tutorial.ts's `TutorialTipId`) -- walking into the Lab, taking your first steps in a

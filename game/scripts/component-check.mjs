@@ -3903,6 +3903,59 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'the panel stays on the screen after a streak, missed or answered, in English and Finnish' };
   }
 
+  // The tips that name a key: a phone reads of its arrows and no key, a computer of its keys, and
+  // one with the arrows on screen, such as a laptop with a touchscreen, of both. In the popup and
+  // at the Tutorial station.
+  async function testTipsOnEveryDevice() {
+    const problems = [];
+    const LAPTOP = { width: 1280, height: 720, hasTouch: true, isMobile: false };
+    for (const [device, shape, keys, arrows] of [['a computer', { width: 1280, height: 720 }, true, false], ['a laptop with a touchscreen', LAPTOP, true, true], ['a phone', PHONE, false, true]]) {
+      // English comes last below, since the pages of one browser share the language.
+      const run = await onPhone(async () => {
+        // A screen that is touched is a phone's to the emulation, and a laptop has a mouse too.
+        if (shape === LAPTOP) {
+          await page.evaluate(() => {
+            const asks = window.matchMedia.bind(window);
+            window.matchMedia = (query) => (/pointer|hover/.test(query) ? { matches: false, addEventListener() {}, removeEventListener() {} } : asks(query));
+          });
+        }
+        const read = await page.evaluate(async () => {
+          const { tipBodyFor, visibleTutorialPages } = await import('/src/data/tutorial.ts');
+          const r = window.__game.registry;
+          r.set('superpositionMode', true);
+          const station = visibleTutorialPages(r);
+          r.set('superpositionMode', false);
+          return ['controls', 'goal'].flatMap((id) => [
+            ...['brief', 'detailed'].map((length) => [id, length, tipBodyFor(id, length, r)]),
+            [id, 'at the station', station.find((p) => p.id === id).body],
+          ]);
+        });
+        for (const [id, where, body] of read) {
+          if (/\b(Enter|Space|arrow keys)\b/i.test(body) !== keys) problems.push(`${device}, ${id} ${where}: ${keys ? 'no key' : 'a key'} in "${body.slice(0, 80)}"`);
+          if (id === 'controls' && /bottom left corner/.test(body) !== arrows) problems.push(`${device}, ${id} ${where}: ${arrows ? 'nothing' : 'a word'} of the arrows on screen`);
+        }
+        await jumpToScene('Overworld', { world: 1, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: `World 1 never opened on ${device}` };
+        await settle(4);
+        for (const lang of ['fi', 'en']) for (const scale of [1, 2]) for (const length of ['brief', 'detailed']) {
+          await page.evaluate(async ({ lang, scale, length }) => {
+            await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
+            const s = window.__game.scene.getScene('Overworld');
+            const r = window.__game.registry;
+            s.closeDialogue();
+            for (const [key, value] of Object.entries({ fontScale: scale, storyLength: length, tutorialTipsSeen: [], tutorialTipsEnabled: true })) r.set(key, value);
+            s['showTutorialTip']('controls');
+          }, { lang, scale, length });
+          await settle(2);
+          problems.push(...(await game.panelOverflow(page)).map((o) => `${device}, ${lang} ${length} at ${scale}: ${o}`));
+        }
+        return { pass: true };
+      }, shape);
+      if (!run.pass) return run;
+    }
+    return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'keys on a computer, arrows on a phone, both on a laptop with a touchscreen' };
+  }
+
   // Anderson dopes a crystal in for free where it opens a channel or is paid for, which is
   // what his tip says.
   async function testFreeImpurity() {
@@ -9527,6 +9580,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('purchase: what it is worth stands before the price', testWorthBeforePrice);
   add('purchase: the panel after a streak', testAfterStreak);
   add('phone: the panel after a streak', () => onPhone(testAfterStreak));
+  add('tips: the keys and the arrows of each device', testTipsOnEveryDevice);
   add('anderson: when an impurity is free', testFreeImpurity);
   for (const scale of [1, 1.5, 2]) add(`lab panels at text size ${scale}`, () => testLabPanels(scale));
   for (const scale of [1, 1.5, 2]) add(`every row at text size ${scale}`, () => testEveryRow(scale));

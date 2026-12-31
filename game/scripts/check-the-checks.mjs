@@ -2019,6 +2019,14 @@ const FAULTS = [
     seenBy: '^phone: the panel after a streak',
   },
   {
+    name: 'a laptop with a touchscreen reads the tips of a phone',
+    because: /a laptop with a touchscreen, controls brief: no key/,
+    file: 'src/data/tutorial.ts',
+    find: 'if (finger && isHandheldDevice())',
+    put: 'if (finger)',
+    seenBy: '^tips: the keys',
+  },
+  {
     name: 'lint: a tip names a key to a finger',
     because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
     file: 'src/data/tutorial.ts',
