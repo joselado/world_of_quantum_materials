@@ -2545,9 +2545,12 @@ world are shaped, since world N's start is world N-1's exit.
   appears a tile out and the keypress commits -- challenging the guard while
   the gate is shut, crossing once it is open. **Arrival alone never transitions
   or starts a fight**: a pass is the most interesting object in a world and
-  players walk into it to look. Clicking the prompt is identical to pressing
-  the key, and the prompt is interactive exactly while it is on screen, so the
-  affordance and the hit area are the same object.
+  players walk into it to look. Clicking the prompt does what the key does,
+  and the prompt is interactive exactly while it is on screen, so the
+  affordance and the hit area are the same object. The way back out of a world
+  is the one offer where the two differ: it takes a click or a tap at once and
+  Space only after the first step of the visit, and until then a keyboard
+  player reads "Click here".
 - **Shut** -- the rival fills the throat and the throat row cannot be walked
   onto. The repeated road runs on under the guard: the way to the next world is visible before
   it is walkable, and the body standing on it is what says it is not. Nothing else marks the

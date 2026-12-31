@@ -1500,9 +1500,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       align: 'center',
     };
     this.gatePrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
-    // Clicking the prompt is identical to pressing the key, and the prompt is
-    // interactive exactly while it is on screen -- so the affordance and the
-    // hit area are the same object and cannot drift apart.
+    // Clicking the prompt does what the key does, at once also where the key
+    // waits for a step (spaceTakes). The prompt is interactive exactly while it
+    // is on screen -- so the affordance and the hit area are the same object
+    // and cannot drift apart.
     this.gatePrompt.on('pointerdown', () => {
       if (!inPressGrace()) this.confirmGate();
     });
@@ -3610,9 +3611,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (prompt.visible) prompt.setVisible(false).disableInteractive(true);
   }
 
-  // The prompt names the input the player actually has: the key when there is
-  // a keyboard, the tap on the prompt itself when the walking arrows are up.
-  // Either one reaches confirmGate, so only the wording changes.
   // The land behind an ultraportal lies in an original world and has its name.
   private nameOf(world: number): string {
     return nameOnRoad(world, onQuantumRoad(this.game.registry));
@@ -3626,6 +3624,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return gate !== 'backward' || this.walked;
   }
 
+  // The prompt names the input that works right now: the tap on the prompt itself
+  // when the walking arrows are up, else the key, or the click while the key
+  // still waits for a step (spaceTakes). Each of them reaches confirmGate.
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
     const press = this.touchPad ? 'Tap here' : this.spaceTakes(gate) ? 'Press Space' : 'Click here';
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: enemyLine(this.place!.wild.name) });
