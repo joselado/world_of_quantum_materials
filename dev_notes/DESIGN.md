@@ -1080,7 +1080,10 @@ real spot on the map, drawn from there by the overworld's own renderer
 defect patch in the borrowed world's look, the landmarks on the horizon, and the next
 world's land near a pass. The road is widened into a clearing that holds the two crystals,
 so both always stand on walkable ground. A fight that did not start on a map gets a place in
-the middle of one of the world's own. The arena is still a backdrop: it is drawn once and
+the middle of one of the world's own. The map one walks on is a small model of the land,
+and a fight shows the spot at its real scale: the near land is larger than on the road, most
+on Nano and least on Macro (`scenes/battle/arenaZoom.ts`), and a fight begins with the camera
+of the road going down into that spot. The arena is still a backdrop: it is drawn once and
 baked, and the air keeps the contrast with the crystals. STYLE.md's "Battle backdrop" section
 has the visual rules.
 
@@ -1885,7 +1888,8 @@ offset, and every stretch measured in rows. A tile is the same size on screen at
 every setting and the draw distance is unchanged, so a bigger world is a longer walk
 down a wider corridor rather than the same walk seen from further away. Like the
 density above it, this is read at map-generation time, so it applies to the next
-world entered.
+world entered. It also sets how much larger the land is in a fight than on the road
+("Battle background per place"), which counts from the next fight on.
 
 **On a phone and a tablet.** The game works on a computer, on a phone and on a tablet, menus
 included (STYLE.md's "On a phone and a tablet" has the rule and its numbers). Every button is as tall as a finger

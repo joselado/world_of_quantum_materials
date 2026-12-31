@@ -90,4 +90,4 @@ export function lookAt(camera: Phaser.Cameras.Scene2D.Camera, zoom: number) {
 }
 
 // Whether the browser is asked for little motion.
-export const stillness = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+export const stillness = () => window.matchMedia?.('(prefers-reduced-motion)').matches ?? false;

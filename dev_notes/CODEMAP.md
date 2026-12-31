@@ -229,7 +229,11 @@ game/src/
                                  the fight started, drawn once by the overworld's own renderer
                                  into a clearing; readyArena(), which works it out while the
                                  panel before the fight is read; ArenaPlace, and somePlace() for
-                                 a fight without a map
+                                 a fight without a map; arenaCamera(), where a fight is seen from
+      arenaZoom.ts             ARENA_ZOOM, how many times larger the land is in a fight than on
+                                 the road, by world size
+      dive.ts                  The camera's way from the road into a fight and back: poseAt()
+                                 (where it is at a share of the way), golemAt(), stillness()
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -1284,7 +1288,10 @@ game/src/
                                    setQumatessence() writes the balance,
                                    setQumatessenceBrief() drops the word on a panel
     sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
-                                   cover and lifts it ("fade" or "facets")
+                                   cover and lifts it ("fade" or "facets"), or lets the scene move its
+                                   own camera and its last picture go over into the next ("dive")
+    framePicture.ts               takeFrame()/addFrame() -- the frame on the screen as one picture, copied
+                                   on the graphics card
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
                                    button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
                                    crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
@@ -1805,7 +1812,7 @@ music keyed to the player's progress, is in the spec and is not built.
   itself, since it is copied whole for each such draw.
 - **The arena made ready.** Most of the frame that a fight begins in is its land, so it is worked out while the
   panel before the fight is read. `OverworldScene.readyFight` calls `readyArena` (`scenes/battle/arenaLand.ts`)
-  for a wild, a rival and a mirage of the road, and it goes on under the cover of the change of scene. It makes
+  for a wild, a rival and a mirage of the road, and it goes on during the change of scene. It makes
   data only and no object or texture: the clearing, the plan and the heights (`groundSteps`), then the rows of
   land, the far country and the network of World 10 (`terrain/paint.ts`'s `landAhead`). What takes long there is a generator that rests after each of
   its steps (`art/steps.ts`): `contourSteps`, `planSteps` and `reliefSteps`, with `allOf` for whoever wants
@@ -1815,8 +1822,11 @@ music keyed to the player's progress, is in the spec and is not built.
   has a `LandWriter` of its own (`rowsAhead`, `farGroundAhead`). `addArenaLand` takes the ground only for the same place on the
   same map (`samePlace`), and builds whatever is missing. A panel that closes without a fight drops it.
   Both ways use one `viewOf`, so the picture is the same.
-- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?)` and never
-  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its `update`.
+- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, move?)` and never
+  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its walk. A `move` is
+  what the scene does until the next one starts. For a fight it is `diveInto`: in every frame it sets `pose`, and
+  `update` draws the road from there (`inView`), so a frame of it costs what a step costs. `camPos` stays the
+  player's own all the while. `riseFrom` is the way back, begun in `create()` after a fight.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
@@ -2352,10 +2362,12 @@ world's sky (`arenaPainting` with `paintSky`) and the stars, and `scenes/battle/
 next world's sky, the sky motifs, the far country with its landmarks, or the dark past the edge of the original World 10, one `drawTerrain` with
 a plan and heights of its own. So the arena needs no drawing per material: whatever a material, a liquid
 or a relief looks like on the road, it looks like in the fight. The frame is the overworld's, enlarged
-by `ARENA_SCALE` with its skyline at `ARENA_HORIZON_Y`. `clear(place)` widens the road on a copy of the
-grid into a clearing that holds the two crystals (`CLEARING_REACH`), and beside the pass the opponent
-stands in it. The heights are built for this one viewpoint (`reliefSteps`'s `eye`). Most of it is ready before the fight begins (see "The arena made ready" above). A battle started
-without a `place` takes the middle of a map of its world (`somePlace(world)`). The arena differs from
+by `ARENA_SCALE` with its skyline at `ARENA_HORIZON_Y`. The land grows by `ArenaPlace.zoom` in that the eye
+goes down (`relief.ts`'s `stoopFor`) and the camera nearer (`arenaCamera`), which is the same as a larger land under the same
+eye: the horizon stays and everything is drawn at its new size. `clear` makes the road narrower by the factor (`narrow`) and widens it on a copy of the
+grid into a clearing that holds the two crystals (`clearingAt`), and beside the pass the opponent
+stands in it. `bare` marks the tiles where nothing may stand, and `heightsOf` levels the clearing. The heights are built for this one viewpoint (`reliefSteps`'s `eye`). Most of it is ready before the fight begins (see "The arena made ready" above). A battle started
+without a `place` takes the middle of a map of its world (`somePlace(world, zoom)`). The arena differs from
 the road in one colour: `FLOOR_PULL` takes the path a little toward the ground beside it, since a floor
 much paler than its land is louder than the crystals and their plates. That is done on a copy of the
 `Biome`, so retuning the arena never shifts the overworld's palette. All of this is drawn once and baked
@@ -2890,8 +2902,8 @@ road is never hidden: `keepRoadInSight` lowers a hill that would reach over the 
 piece of road within `IN_SIGHT` rows; with `reliefSteps`'s `eye` it asks this only for the one viewpoint of the arena. What
 is liquid is level, and the land of such a world rises out of it above `DRY`. The walkable ground
 takes no light and shade from its slope, since it reads as one flat colour. The canyon's ground is level,
-and `Relief.rocks` holds how high its tops stand. `setRelief(relief, camX, camY)` puts the heights in view
-for a frame, and the camera rises and falls with the player, so the crystal stays put on screen. Whatever
+and `Relief.rocks` holds how high its tops stand. `setRelief(relief, camX, camY, low?)` puts the heights in view
+for a frame, with the eye `low` tiles under its place over the player (`stoopFor`, for a fight and the way into it), and the camera rises and falls with the player, so the crystal stays put on screen. Whatever
 is placed on the ground asks `riseAt(lane, ahead, scale, drop)` how many pixels to move up. The heights are
 worked out ahead of time as far as the rows go, and `heightOf`/`rockHeightOf` give the height of any point
 farther off (`Relief.beyond`), of the same forms. A height is the same from every distance: nothing eases it
