@@ -1047,9 +1047,9 @@ empty; the code falls back to the unfiltered moveset if one were ever authored w
 four sections -- **Attacks** (every ordinary physics-gated move -- any move that isn't in
 `ANALYTIC_MOVE_IDS` or `ULTIMATE_MOVE_IDS` and whose `class` isn't `'screening'`),
 **Analytic** (Landau's two answer-gated moves, identified by move id rather than by any
-shared class, tagged `★` with their own "right=2x wrong=½x" legend line under the header),
+shared class, tagged `★` with their own "right doubles it, wrong halves it" legend line under the header),
 **Ultimate** (Skłodowska-Curie's two answer-gated moves, tagged `★★★` with their own
-"3/3 right or no hit" legend line), and **Clouds** (Kondo's currently-active self-buff
+"all three right or no hit" legend line), and **Clouds** (Kondo's currently-active self-buff
 move, at most one, since `getBattleMoves` only ever surfaces whichever one is
 `kondoActiveMove`, §5, tagged with its own "on yourself, no damage, 3 rounds" legend line)
 -- but renders only the page the player is currently on (`movePageIndex`), not all of them

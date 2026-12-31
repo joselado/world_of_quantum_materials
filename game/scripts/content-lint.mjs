@@ -1056,7 +1056,7 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
 }
 
-// 20. No dash punctuation, no colon or semicolon, and no paper citation in
+// 20. No dash punctuation, no colon or semicolon, no `->`, and no paper citation in
 // anything a player reads (STYLE.md): no em or en dash, no spaced `--`, no "et al.", arXiv number, DOI
 // or journal, in any string literal of src/, in README.md or in
 // docs/. A string handed to `console` or to an Error is for whoever is
@@ -1068,6 +1068,7 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   const COLON = /[:;]/;
   for (const text of englishTexts().keys()) {
     if (COLON.test(text)) flag(`has a colon or a semicolon in text a player reads: ${JSON.stringify(text.slice(0, 90))}`);
+    if (/[-=]>/.test(text)) flag(`has an arrow of code in text a player reads: ${JSON.stringify(text.slice(0, 90))}`);
   }
   const DASH = /[\u2013\u2014]|(^|\s)--(\s|$)/;
   const CITATION = /\bet al\b|\barxiv\b|\bdoi\b|\bPhys\. ?Rev|\bNat\. (Phys|Mater|Commun)|\bPRL\b|\bPRB\b/i;

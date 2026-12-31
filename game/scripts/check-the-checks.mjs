@@ -2003,6 +2003,14 @@ const FAULTS = [
     lint: true,
   },
   {
+    name: 'lint: a heading has an arrow of code',
+    because: /an arrow of code/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: "say('{move} to {level}, question",
+    put: "say('{move} -> {level}, question",
+    lint: true,
+  },
+  {
     name: 'map: the road back does not meet the start',
     because: /road back/,
     file: 'src/world/generators/shared.ts',

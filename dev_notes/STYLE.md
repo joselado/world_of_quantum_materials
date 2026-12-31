@@ -27,6 +27,10 @@ that ends with a full stop. What is not punctuation stays: a web address, Markdo
 and in Finnish the colon inside a word that joins an ending to a formula or an abbreviation
 ("NiO:n", "HP:stä"), which is spelling.
 
+**A label is words, not code.** No arrow made of a dash and a sign, and no equation for a rule of the
+game ("Electron Pulse to Double, question 1 of 2", "right doubles it, wrong halves it").
+`content-lint` holds the arrow.
+
 The line is drawn by audience, not by file. A string literal in `game/src/` is player-facing
 and in scope; the comment above it is not. Code comments, `dev_notes/**` (this file
 included) and `game/scripts/**` keep the repo's existing `--` style, and most `--` in the
@@ -2345,7 +2349,7 @@ station motifs are deliberately not tunnels with a visible far end.
 - Using an Ultimate move in battle opens `BattleScene.showUltimateQuestions` instead of
   `showAnalyticQuestion` -- up to three sequential question panels, same visual family as
   the Analytic question panel below, tagged `★★★` in the move menu instead of `★`, with
-  its own "3/3 right or no hit" legend line. Landing a 3-for-3 hit plays a
+  its own "all three right or no hit" legend line. Landing a 3-for-3 hit plays a
   multi-phase "summon" animation dramatically longer than any other move's effect (see
   "Attack effects" below) rather than the shared windup/travel/impact beat every other
   move uses.
@@ -3112,10 +3116,10 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   once cast. A form with zero currently-usable moves (shouldn't normally happen, since
   Phonon Beam is universal) shows "No usable moves" instead of an empty panel. Landau's two
   Analytic moves (`skyfallBeam`/`groundEruption`) get a gold `★` tag appended to their own
-  label, with a "right=2x wrong=½x" legend living as its own dim sub-line directly under the
+  label, with a "right doubles it, wrong halves it" legend living as its own dim sub-line directly under the
   `ANALYTIC` header; Skłodowska-Curie's two Ultimate
-  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with a "3/3 right
-  or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
+  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with an "all three
+  right or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
   defense (2x)`) explains the mismatch tag and stands only on a page where a move carries it,
   so the other pages leave its height to their rows.
 - **Pager**: when more than one page exists, a bold gold `◀` and `▶` (`Text`, hand cursor,

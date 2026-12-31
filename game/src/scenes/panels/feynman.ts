@@ -449,7 +449,7 @@ function showLevelStreak(scene: GuardianPanelHost, moveId: string, targetLevel: 
       .text(
         CANVAS_W / 2,
         y,
-        say('{move} -> "{level}" (question {n}/{of})', {
+        say('{move} to {level}, question {n} of {of}', {
           move: moveDisplayName(scene.game.registry, moveId),
           level: MOVE_LEVEL_NAMES[targetLevel],
           n: index + 1,

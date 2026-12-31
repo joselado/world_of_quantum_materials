@@ -1085,12 +1085,12 @@ export class BattleScene extends Phaser.Scene {
       {
         label: 'ANALYTIC',
         ids: moveIds.filter((id) => ANALYTIC_MOVE_IDS.includes(id)),
-        legend: '★ right=2x wrong=½x',
+        legend: '★ right doubles it, wrong halves it',
       },
       {
         label: 'ULTIMATE',
         ids: moveIds.filter((id) => ULTIMATE_MOVE_IDS.includes(id)),
-        legend: '★★★ 3/3 right or no hit',
+        legend: '★★★ all three right or no hit',
       },
       {
         label: 'CLOUDS',
@@ -1516,8 +1516,8 @@ export class BattleScene extends Phaser.Scene {
   // onPick opens synchronously, hides it again before a frame is drawn.
   // The title's length varies a lot at runtime: Feynman's level prefix
   // ('Infinite') plus whichever quasiparticle the move is tuned to (e.g.
-  // 'Heavy Fermion') can produce "Infinite Heavy Fermion Meteor (question
-  // 3/3)", so the title wraps like the prompt below it. If the measured panel
+  // 'Heavy Fermion') can produce "Infinite Heavy Fermion Meteor, question
+  // 3 of 3", so the title wraps like the prompt below it. If the measured panel
   // still doesn't fit between QUESTION_PANEL_MARGIN and the field's bottom
   // edge -- a long prompt/answer pair on top of a long title at the Large
   // preset -- the whole panel shrinks in fixed steps down to a floor where
@@ -1686,7 +1686,7 @@ export class BattleScene extends Phaser.Scene {
       const question = getQuestion(ULTIMATE_QUESTIONS);
       index += 1;
       this.renderQuestionPanel({
-        title: say('{move} (question {n}/{of})', { move: moveDisplayName(this.game.registry, move.id), n: index, of: length }),
+        title: say('{move}, question {n} of {of}', { move: moveDisplayName(this.game.registry, move.id), n: index, of: length }),
         titleColor: '#ff66ff',
         prompt: question.prompt,
         options: [

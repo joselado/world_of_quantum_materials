@@ -2259,8 +2259,8 @@ times over.
 sections (a module-level `MoveSection[]`, filtered to only the ones with at least one usable
 move): **Attacks** (every move whose id isn't in `ANALYTIC_MOVE_IDS` or `ULTIMATE_MOVE_IDS`, and
 whose `class` isn't `'screening'`), **Analytic** (Landau's two moves, identified by id rather
-than by a shared class, `★` tag, own "right=2x wrong=½x" legend sub-line under its own header),
-**Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "3/3 right or no hit" legend
+than by a shared class, `★` tag, own "right doubles it, wrong halves it" legend sub-line under its own header),
+**Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "all three right or no hit" legend
 sub-line), **Clouds** (Kondo's currently-active self-buff move, at most one, own "on yourself, no
 damage, 3 rounds" legend sub-line -- `moveButtonContent` special-cases `KONDO_MOVE_IDS` to skip
 the mismatch check and `Pwr <n>` label entirely, showing "`<n>` rounds" instead).
