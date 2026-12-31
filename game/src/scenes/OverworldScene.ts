@@ -139,7 +139,7 @@ import { showFranklinPanel } from './panels/franklin';
 import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel, PAGE_OF_SELECTED } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
-import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { makePrimary } from '../ui/plates';
 import { addQumatessenceCounter, setQumatessence } from '../ui/qumatessence';
 
@@ -1407,9 +1407,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       const epochLabel = this.add
         .text(8, 8 + worldLabel.height + 2, line, {
           fontSize: fontPx(this, 12),
+          fontFamily: DISPLAY_FONT_FAMILY,
           color: GOLD_ACCENT_HEX,
           backgroundColor: HUD_PLATE,
-          padding: { x: 4, y: 2 },
+          padding: { x: 9, y: 2 },
         })
         .setDepth(50);
       hudLabels.push(epochLabel);

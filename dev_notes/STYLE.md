@@ -940,6 +940,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
 - Corner HUD: one column of plates at the top left, `8` px in: the world name (white on
   translucent black), the epoch line once a second epoch is unlocked, and under them the
   qumatessence counter in gold `#ffe066`, its icon, the word and the number ("Qumatessence 120").
+  All three are in the display face and begin at the same distance from the edge, and the cloud of the icon ends
+  before the word also at the widest moment of its breath (`ICON_ROOM`, `ICON_MAX` in `ui/qumatessence.ts`).
   The word is there so that a new player knows what the number counts. The Lab has the same
   counter at the same corner. A long name or a large text-size setting wraps the name onto a
   second line and the rest of the column moves down with it. The bottom-right corner carries one small always-on hint, "Press Enter to go to the
