@@ -346,7 +346,7 @@ export function perform(form: Form, shape: AttackShape, stage: Stage, cast: Cast
         rays.setAngle(now * 0.016);
         layFlat(pool, end.x, kit.foot, (320 + 260 * glow) * wide, since < 0 ? 0 : 0.5 * clamp01(glow) * fading);
       }
-      broken?.draw(now, smooth((free + ember - now) / 1500));
+      broken?.draw(now);
       draw({ now, gathered, flown, since, after, fading, flash, glow });
       kit.show();
       const lit = since < 0 ? 0.22 * smooth(gathered) + 0.12 * flown : clamp01(0.28 * glow + 0.62 * smooth(since / 220)) * smooth((free + ember - now) / (fallout + ember - 300));

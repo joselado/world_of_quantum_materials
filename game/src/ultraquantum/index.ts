@@ -33,7 +33,6 @@ export { addPageButtons, addPageTabs } from './pageTabs';
 export { addEssencePage } from './essences';
 export { quantumStakeFactor } from './rules';
 export { hasPlate, makePlate } from './plates';
-export { makeStripPipeline } from './strip';
 export { openEverything } from './ultraposition';
 export { tipPicture } from './tipPictures';
 export { entryTip, labTip, offersTip, tellTip, tipPages } from './tips';

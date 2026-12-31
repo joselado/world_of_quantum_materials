@@ -1478,7 +1478,9 @@ names this section.
 
 The ten worlds have to look beautiful, inspiring and exotic. They are full of light and never gloomy,
 and there are no fractures and no cracks in them. So the domain walls of World 6 are
-seen there only as the slip between its two greys (`TerrainView.whole`).
+seen there only as the slip between its two greys (`TerrainView.whole`). There is one exception,
+decided by the owner on 2026-12-31. The strike of one of the great attacks breaks the ground, and the ground
+heals with light at once (`STYLE.md`, "The ground heals with light").
 
 - **One theme for all ten.** The land, the trees and the road take the colours blue, violet and white.
   The crystals and the guardians keep their own colours.

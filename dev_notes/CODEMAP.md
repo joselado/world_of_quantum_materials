@@ -737,8 +737,10 @@ game/src/
                                   ringDisplaySize()/shellDisplaySize()/orbDisplaySize() convert a
                                   wanted radius to the image size that puts the texture's
                                   crest/limb/skin there
+    strip.ts                    A strip of triangles with its own pipeline: the sheets of cracks that
+                                  heal (`wreck.ts`) and the light of the ultraquantum attacks
     wreck.ts                    What an Ultimate does to the ground: `Wreck` (hold/strike/draw/
-                                  linger), made hidden while the attack gathers, `BREAKS` (one entry
+                                  heal/linger), made hidden while the attack gathers, `BREAKS` (one entry
                                   to each way of breaking), `Wrecks` for the cascades of the
                                   ultraquantum attacks, and `kick`, the camera's. attackUltimates.ts's
                                   `wreckUnder` makes one for a normal form, and a Form names its own
@@ -4843,8 +4845,8 @@ guardian panels above.
   is data in its file, played by `playGatherSong` and `playStrikeSong` of `sound.ts`. The sound of the attack itself,
   its ordinary cue with the layer of the edition, is `quantumCue` of `sound.ts`.
 - `pen.ts` is the pen of a form: `line` and `mark` fill one strip per frame, with room for 4800 pairs of
-  corners, and on Canvas they are stroked. `strip.ts` draws a strip of light in one pass, body and white core
-  together, through its own pipeline, which the title of the edition makes ahead (`makeStripPipeline`).
+  corners, and on Canvas they are stroked. `art/strip.ts` draws a strip of light in one pass, body and white core
+  together, through its own pipeline, which the title makes ahead (`makeStripPipeline`).
   `swirl.ts` builds the sheets of Maelstrom on it and draws only the lit rows.
 - An `Offer` can have a `group`, the attack whose heading its row stands under, and `levels`, which stands the row
   of levels in the pane (`renderCarriedLevelRow` of `panels/feynman.ts`). An ultraquantum attack has levels of its own:

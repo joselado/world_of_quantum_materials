@@ -100,7 +100,7 @@ function playWeaveForm(scene: Phaser.Scene, color: number, from: EffectAnchor, t
         },
         onComplete: () => {
           [spiral, core].forEach((part) => part.destroy());
-          wreck.linger(1700);
+          wreck.linger();
         },
       });
       onImpact?.({ x: (to.x - origin.x) / (len || 1), y: (to.y - origin.y) / (len || 1) });
@@ -234,7 +234,7 @@ export function playFibonacci(stage: Stage, { from, to, color, level, onImpact, 
       const glow = after < 0 ? 0.55 * smooth(now / 900) : 0.4 + 0.7 * fading;
       arena.set(after < 0 ? origin.x + (to.x - origin.x) * wound : to.x, now, glow * (after < 0 ? 1 : fading));
       layFlat(pool, to.x, to.y + GROUND_DROP, 300 + 900 * clamp01(after / 600), after < 0 ? 0 : 0.6 * fading);
-      broken.draw(now, fading);
+      broken.draw(now);
       placeAt(halo, to.x, to.y, 120 + 220 * flash, 0.9 * flash);
       placeAt(core, to.x, to.y, 60 + 120 * flash, flash);
       placeAt(flare, to.x, to.y, 160 + 420 * flash, 0.9 * flash);
