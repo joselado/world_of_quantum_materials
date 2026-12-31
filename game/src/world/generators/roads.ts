@@ -140,6 +140,136 @@ export function keepsRoads(map: GeneratedMap, scale: WorldScale, { least, island
   return partings(walkable, start, mid, least, scale) >= islands && partings(walkable, mid, goal, least, scale) >= islands && longestStraight(map) <= straight;
 }
 
+// What the walk through a finished map keeps, on the way to the guardian and on from there: the
+// least number of roads, how many times as long the longest of them is as the shortest, the
+// steps of the shortest walk for each row, and the rows that a pocket goes back at Meso. A world with narrow roads
+// has more of all of these. scripts/mapgen-check.mjs reads the same from outside.
+interface Walk {
+  least: LeastIsland;
+  roads: [number, number];
+  apart: number;
+  steps: number;
+  pocket: number;
+}
+const WALKS: Record<number, Walk> = {
+  1: { least: { rows: 3, cols: 2.5 }, roads: [2, 1], apart: 2.4, steps: 1.65, pocket: 8 },
+  2: { least: { rows: 3, cols: 3 }, roads: [2, 2], apart: 4.2, steps: 1.65, pocket: 8 },
+  3: { least: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, steps: 1.75, pocket: 18 },
+  4: { least: { rows: 3, cols: 3 }, roads: [2, 2], apart: 2.6, steps: 1.7, pocket: 5 },
+  5: { least: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.4, steps: 1.5, pocket: 4 },
+  6: { least: { rows: 5, cols: 1.8 }, roads: [2, 2], apart: 3, steps: 1.5, pocket: 4 },
+  7: { least: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, steps: 2.4, pocket: 20 },
+  8: { least: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, steps: 1.65, pocket: 5 },
+  9: { least: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.6, steps: 1.65, pocket: 4 },
+  10: { least: { rows: 3, cols: 2.4 }, roads: [2, 2], apart: 4.5, steps: 2.4, pocket: 20 },
+};
+
+export function keepsWalk(map: GeneratedMap, world: number, scale: WorldScale): boolean {
+  const { walkable, start, mid, goal } = map;
+  const { least, roads, apart, steps, pocket } = WALKS[world];
+  if (deepestPocket(map) > Math.ceil(pocket * scale.factor)) return false;
+  const ground = withoutSmall(walkable, least, scale);
+  let walk = 0;
+  for (const [i, [from, to]] of ([[start, mid], [mid, goal]] as const).entries()) {
+    const lengths = roadLengths(walkable, ground, from, to);
+    const shortest = Math.min(...lengths);
+    if (lengths.length < roads[i] || Math.max(...lengths) > apart * shortest) return false;
+    walk += shortest;
+  }
+  return walk <= steps * (start.y - goal.y);
+}
+
+// The ground with the islands filled in that are stepped around.
+function withoutSmall(walkable: boolean[][], least: LeastIsland, scale: WorldScale): boolean[][] {
+  const [gridW, gridH] = [walkable[0].length, walkable.length];
+  const ground = walkable.map((row) => row.slice());
+  const seen = walkable.map((row) => row.slice());
+  for (let y0 = 0; y0 < gridH; y0++) {
+    for (let x0 = 0; x0 < gridW; x0++) {
+      if (seen[y0][x0]) continue;
+      const island = [{ x: x0, y: y0 }];
+      seen[y0][x0] = true;
+      let edge = false;
+      const spans = new Map<number, [number, number]>();
+      for (const { x, y } of island) {
+        if (x === 0 || y === 0 || x === gridW - 1 || y === gridH - 1) edge = true;
+        const [a, b] = spans.get(y) ?? [x, x];
+        spans.set(y, [Math.min(a, x), Math.max(b, x)]);
+        for (let ny = Math.max(0, y - 1); ny <= Math.min(gridH - 1, y + 1); ny++) {
+          for (let nx = Math.max(0, x - 1); nx <= Math.min(gridW - 1, x + 1); nx++) {
+            if (seen[ny][nx]) continue;
+            seen[ny][nx] = true;
+            island.push({ x: nx, y: ny });
+          }
+        }
+      }
+      if (edge) continue;
+      if (spans.size < least.rows * scale.factor || Math.max(...[...spans.values()].map(([a, b]) => b - a + 1)) < least.cols * scale.factor) for (const { x, y } of island) ground[y][x] = true;
+    }
+  }
+  return ground;
+}
+
+// No more roads than this are walked, since the ways through a net are many.
+const ROADS_MOST = 40;
+interface Run {
+  y: number;
+  a: number;
+  b: number;
+  // The runs of the next row north that lead on.
+  on: Run[];
+}
+
+// The steps on every road from one landmark north to another. Two roads differ in the side on
+// which they pass an island, and each goes north and to the sides on one run of ground in a row.
+function roadLengths(walkable: boolean[][], ground: boolean[][], from: GridPoint, to: GridPoint): number[] {
+  const gridW = walkable[0].length;
+  const holds = (run: Run, x: number) => run.a <= x && x <= run.b;
+  let level: Run[] = [];
+  for (let y = to.y; y <= from.y; y++) {
+    const runs: Run[] = [];
+    for (let x = 0; x < gridW; x++) {
+      if (!ground[y][x]) continue;
+      const a = x;
+      while (x + 1 < gridW && ground[y][x + 1]) x++;
+      const run: Run = { y, a, b: x, on: level.filter((other) => other.a <= x && a <= other.b) };
+      if (y === to.y ? holds(run, to.x) : run.on.length) runs.push(run);
+    }
+    level = runs;
+  }
+  // The road that a tile was last walked on, and its steps from there to the end.
+  const on = new Int32Array(gridW * (from.y + 1));
+  const left = new Int32Array(on.length);
+  const [first, last] = [from.y * gridW + from.x, to.y * gridW + to.x];
+  const lengths: number[] = [];
+  let roads = 0;
+  const walk = (run: Run, way: Run[]) => {
+    if (roads >= ROADS_MOST) return;
+    const all = [...way, run];
+    if (run.y !== to.y) {
+      for (const next of run.on) walk(next, all);
+      return;
+    }
+    roads++;
+    for (const { y, a, b } of all) for (let x = a; x <= b; x++) if (walkable[y][x]) on[y * gridW + x] = 2 * roads;
+    const queue = [last];
+    on[last] = 2 * roads + 1;
+    left[last] = 0;
+    for (let k = 0; k < queue.length && on[first] !== 2 * roads + 1; k++) {
+      const i = queue[k];
+      for (const n of [i % gridW ? i - 1 : -1, (i + 1) % gridW ? i + 1 : -1, i - gridW, i + gridW]) {
+        if (on[n] !== 2 * roads) continue;
+        on[n]++;
+        left[n] = left[i] + 1;
+        queue.push(n);
+      }
+    }
+    if (on[first] === 2 * roads + 1) lengths.push(left[first]);
+  };
+  for (const run of level) if (holds(run, from.x)) walk(run, []);
+  return lengths;
+}
+
 // A dead end is ground behind a mouth, a row or a column of open tiles from shore to shore,
 // that leads neither to the entrance nor to the pass and goes on for more tiles than
 // DEAD_DEPTH, and about as far as its mouth is wide. A road that ends in one asks for the way

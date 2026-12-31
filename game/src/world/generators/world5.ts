@@ -41,6 +41,10 @@ const VORTEX_ROAD = 2.4;
 const ROADS: Roads = { least: { rows: 3, cols: 2.5 }, islands: 1, straight: 0.72 };
 // How many ways of laying the lattice are looked at.
 const LATTICES = 24;
+// How far the next of a vortex may lie off the directions of the lattice, in degrees, since both stand on
+// whole tiles, and how many spacings away it is one of the next.
+const LATTICE_OFF = 17;
+const NEXT = 1.35;
 
 export function generateWorld5Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
   const goalY = 1;
@@ -58,8 +62,18 @@ export function generateWorld5Map(gridW: number, gridH: number, start: GridPoint
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
     punch: punchVortices,
-    finish: (map) => keepsRoads(map, scale, ROADS),
+    finish: (map) => isLattice(map.featureCores) && keepsRoads(map, scale, ROADS),
   };
+}
+
+// Whether the vortices still stand on one lattice after each of them has gone to a whole tile: the
+// directions from one to the next lie sixty degrees apart.
+function isLattice(cores: GridPoint[]): boolean {
+  const pairs = cores.flatMap((a, i) => cores.slice(i + 1).map((b) => ({ far: Math.hypot(b.x - a.x, b.y - a.y), turn: 6 * Math.atan2(b.y - a.y, b.x - a.x) })));
+  const spacing = Math.min(...pairs.map(({ far }) => far));
+  const next = pairs.filter(({ far }) => far < NEXT * spacing);
+  const along = Math.atan2(next.reduce((sum, { turn }) => sum + Math.sin(turn), 0), next.reduce((sum, { turn }) => sum + Math.cos(turn), 0));
+  return next.every(({ turn }) => Math.abs(Math.atan2(Math.sin(turn - along), Math.cos(turn - along))) <= (6 * LATTICE_OFF * Math.PI) / 180);
 }
 
 // The sites of one triangular lattice, turned and shifted at random, that lie on the map.

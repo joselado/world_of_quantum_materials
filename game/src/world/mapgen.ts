@@ -60,7 +60,7 @@ import {
   verifyChokepoint,
   worldScale,
 } from './generators/shared';
-import { closeDeadEnds } from './generators/roads';
+import { closeDeadEnds, keepsWalk } from './generators/roads';
 import { generateWorld1Map } from './generators/world1';
 import { generateWorld2Map } from './generators/world2';
 import { generateWorld3Map } from './generators/world3';
@@ -88,7 +88,14 @@ export interface WorldMap {
   domains?: number[][]; // [y][x] -- which bulk phase a blocked tile belongs to, -1 on walkable ground, on world 3's shape only; scripts/mapgen-check.mjs reads it
 }
 
-const MAX_ATTEMPTS = 10;
+// How many times a world is rolled before the plain corridor stands in for it. At least half of the
+// rolls come out in every world and size, so most maps need one or two, and the corridor is a
+// safeguard that nobody meets. In the mirror a map has to be sound twice, which one in nine is in the
+// hardest case, the desert on the smallest grid.
+const MAX_ATTEMPTS = 40;
+const MIRROR_ATTEMPTS = 200;
+// The plain corridor winds less at every attempt, down to a straight one.
+const CORRIDOR_ATTEMPTS = 10;
 
 // Whether a world is laid on the larger grid (settings.ts's ROOM). World 10 has the one of
 // the world that it mirrors.
@@ -165,8 +172,7 @@ export function generateWorldMap(
   scale: WorldScale = worldScale(1),
   playerType?: MaterialType
 ): WorldMap {
-  // The mirror image of a sound map is not always one, least of all on the smallest grid.
-  const attempts = MAX_ATTEMPTS * (world !== 10 ? 1 : scale.factor < 1 ? 8 : 4);
+  const attempts = world === 10 ? MIRROR_ATTEMPTS : MAX_ATTEMPTS;
   for (let attempt = 0; attempt < attempts; attempt++) {
     let candidate = buildWorldShape(gridW, gridH, start, world, scale, playerType);
     shapeEnds(candidate, world, scale);
@@ -180,6 +186,7 @@ export function generateWorldMap(
       if (!image) continue;
       candidate = image;
     }
+    if (!keepsWalk(candidate, world, scale)) continue;
     return furnish(candidate, world, scale, playerType);
   }
   console.error(`mapgen: world ${world} failed to produce a valid chokepointed map after ${attempts} attempts -- falling back to the plain corridor`);
@@ -191,11 +198,11 @@ export function generateWorldMap(
 // scripts/mapgen-check.mjs, which could wait for ever to be given one.
 export function generateFallbackWorld(gridW: number, gridH: number, start: GridPoint, world: number, scale: WorldScale, playerType?: MaterialType): WorldMap {
   for (let attempt = 0; ; attempt++) {
-    const corridor = generateFallbackMap(gridW, gridH, start, scale, Math.max(0, 1 - attempt / MAX_ATTEMPTS));
+    const corridor = generateFallbackMap(gridW, gridH, start, scale, Math.max(0, 1 - attempt / CORRIDOR_ATTEMPTS));
     shapeEnds(corridor, world, scale);
     tidyGround(corridor, scale);
     closeDeadEnds(corridor, scale);
-    if ((isSound(corridor, gridW, gridH, scale) && isWide(corridor, scale)) || attempt === 2 * MAX_ATTEMPTS) return furnish(corridor, world, scale, playerType);
+    if ((isSound(corridor, gridW, gridH, scale) && isWide(corridor, scale)) || attempt === 2 * CORRIDOR_ATTEMPTS) return furnish(corridor, world, scale, playerType);
   }
 }
 

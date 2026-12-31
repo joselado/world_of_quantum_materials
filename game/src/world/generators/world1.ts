@@ -100,7 +100,7 @@ export function generateWorld1Map(gridW: number, gridH: number, start: GridPoint
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
     punch: (map) => plantWood(map, scale) && plantHedge(map, scale, side),
-    finish: (map) => longestStraight(map) <= MOST_STRAIGHT && areDegenerate(map),
+    finish: (map) => longestStraight(map) <= MOST_STRAIGHT && areDegenerate(map) && areApart(map),
   };
 }
 
@@ -109,6 +109,12 @@ function areDegenerate({ regionColor, mid }: GeneratedMap): boolean {
     const [left, right] = [LEFT_COLOR, RIGHT_COLOR].map((state) => half.flat().filter((tint) => tint === state).length);
     return Math.min(left, right) >= LEAST_SHARE * Math.max(left, right);
   });
+}
+
+// Whether no tile of the one state lies beside one of the other, so that a wall stands between them everywhere.
+function areApart({ regionColor }: GeneratedMap): boolean {
+  const differ = (a: number | null, b: number | null | undefined) => a !== null && b !== null && b !== undefined && a !== b;
+  return regionColor.every((row, y) => row.every((tint, x) => !differ(tint, row[x + 1]) && !differ(tint, regionColor[y + 1]?.[x])));
 }
 
 // How thick the wood is at a share t of its length, of its thickest at `swell`.

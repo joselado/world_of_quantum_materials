@@ -152,7 +152,9 @@ most, no rival becomes trivial, and World 10 is won as often as before. No price
 
 ## What can go wrong
 
-- **A map that never comes out.** After ten rolls, and after forty or eighty in World 10, the plain corridor stands in, and the check fails on a single one.
+- **A map that never comes out.** After forty rolls, and after two hundred in World 10, the plain corridor stands in,
+  and the check fails on a single one. At least half of the rolls come out in every world and size, and one in nine in the
+  hardest case of World 10.
   The strict limits of a figure therefore go in its own `finish`, a little inside those of the check.
 - **The arena.** A fight is drawn on the real spot, and a ledge leaves less ground around the two crystals than a
   field does. World 3 is the narrowest.
