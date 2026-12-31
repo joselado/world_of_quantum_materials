@@ -259,7 +259,7 @@ where each world's character actually lives.
 | 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
 | 3 | **The Winding Borders** | a net of winding lit ledges round the domains | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
-| 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
+| 5 | **The Vortex Glacier** | a broad sheet of pale ice, a lattice of round pits in it | dark melt water with floes and seracs; the vortex pits, trapped flux glowing in them | overcast twilight |
 | 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
 | 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges into a network | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
 | 8 | **The Screened Lakes** | a grassy shelf, wide at the entrance and closing to a bank by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
@@ -440,8 +440,9 @@ ground.
 ### 5 — The Vortex Glacier *(superconductivity, Nambu, Majorana)*
 
 An open sheet of ice at overcast twilight, lying in dark melt water. Floes drift on
-the water, seracs stand in it, and one or two vortex pits are punched clean through
-the sheet. Each pit is a vortex, drawn as one: a dark, rim-lit bowl
+the water, seracs stand in it, and vortex pits are punched clean through the sheet. They are
+all of one size and stand on a triangular lattice, the one of Abrikosov: each vortex carries the same
+one flux quantum, and since they repel each other they settle as far apart as they can. Each pit is a vortex, drawn as one: a dark, rim-lit bowl
 falling toward a small normal core where the trapped flux glows, and inside
 the bowl the persistent supercurrent that circulates around that flux — pale
 streamlines spiralling in from the rim to the core, densest and brightest at
@@ -449,8 +450,8 @@ the core and thinning outward over the penetration depth, the whole pattern
 turning slowly and steadily, never faster and never slower, because a
 persistent current does not decay. Every pit turns in the same sense, since
 the trapped flux all points one way. The core is the only light the ground of
-this world has. The pits sit out in the middle of the sheet so the way past parts around
-them and closes again.
+this world has. The way parts around
+every pit and closes again behind it.
 
 The player's own winding is left to the geometry rather than drawn: a
 supercurrent flows everywhere in the condensate and circulates around a

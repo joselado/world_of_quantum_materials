@@ -79,7 +79,7 @@ its scenery. There is an open field that a wood splits into two differently
 colored halves, with no way back across until the trees end, in the mean-field world,
 open sand you cross between rows of palms in the tight-binding world, a network
 of colored domains you trace the boundary of in the topological world, an ice
-sheet you have to wind around a vortex pit to cross in the superconductivity
+sheet you cross by winding between vortex pits in the superconductivity
 world, and a canyon you cross on ridges joined by bridges of rock in the
 entanglement world. Reaching the far end means reading that shape, not just
 holding one direction. Pickups of qumatessence (the in-game currency) are

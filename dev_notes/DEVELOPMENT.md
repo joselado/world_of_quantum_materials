@@ -385,7 +385,7 @@ two-by-two block) is a failure, and so is a map in which wilds at the densest
 scatter close the way. It holds the shape of the guardian's row and of the two throats,
 the winding road back, each feature's own ground, the sea flooded from the
 right-hand edge, and the motif each world is named for: the wood between two fields and the hedge with a gap in it, the pair of palms, the
-limbs, the pits, the tide pools, the several lanes, the narrowing shelf, the
+limbs, the pits of one size on their lattice, the tide pools, the several lanes, the narrowing shelf, the
 vacancies. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
 `generateWorldMap`'s plain fallback corridor (a world whose own shape never comes
@@ -423,7 +423,7 @@ stretch with one key held, how many different roads each half has and how differ
 and a third the wilds at the four encounter settings: on a map, to a hundred tiles, and near the way. A last
 one (`scripts/lib/outline.mjs`) says in how many of its maps each world is told from all others by its outline
 alone.
-`QM_WORLDS=1,3` and `QM_MAPS=100` make it shorter. Takes a size label (`npm run mapshape:measure
+`QM_WORLDS=1,3` and `QM_MAPS=100` make it shorter, and both work for `mapgen:check` too. Takes a size label (`npm run mapshape:measure
 Macro`), defaulting to Meso. No pass/fail and no exit code: it is a
 before/after reading taken around a change to a world's shape.
 

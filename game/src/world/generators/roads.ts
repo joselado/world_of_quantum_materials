@@ -87,6 +87,19 @@ export function longestStraight({ walkable, start, goal }: GeneratedMap): number
   return most / (start.y - goal.y);
 }
 
+// What a world asks of its roads: so many islands of some size to go round on either side of
+// the guardian, and no way that one key held carries along for longer than a share of it.
+export interface Roads {
+  least: LeastIsland;
+  islands: number;
+  straight: number;
+}
+
+export function keepsRoads(map: GeneratedMap, scale: WorldScale, { least, islands, straight }: Roads): boolean {
+  const { walkable, start, mid, goal } = map;
+  return partings(walkable, start, mid, least, scale) >= islands && partings(walkable, mid, goal, least, scale) >= islands && longestStraight(map) <= straight;
+}
+
 // A dead end is ground behind a mouth, a row or a column of open tiles from shore to shore,
 // that leads neither to the entrance nor to the pass and goes on for more tiles than
 // DEAD_DEPTH, and about as far as its mouth is wide. A road that ends in one asks for the way

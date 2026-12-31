@@ -90,16 +90,22 @@ const SIZES = WORLD_SIZE_PRESETS.flatMap((preset) => [false, true].map((roomy) =
 }));
 // Fewer (QM_MAPS) are enough to see a planted fault (check-the-checks.mjs).
 const ITERATIONS_PER_WORLD = Number(process.env.QM_MAPS) || 400;
+// QM_WORLDS=5,8 looks at these worlds alone, while one is being built.
+const ONLY_WORLDS = process.env.QM_WORLDS?.split(',').map(Number);
 // The worlds with several roads, each with the rules of its own figure (lib/roads.mjs's
 // roadsFault) and the wilds it stands up on Normal, by world size: how many to a hundred
 // walkable tiles, and how many a player comes near on ten steps of the way to the goal. The
 // owner asked for the density to stay as it is in the worlds of the base grid, and these are the
-// readings of the same three worlds on it (mapshape-measure.mjs).
+// readings of the same worlds on it (mapshape-measure.mjs).
 const ROAD_WORLDS = {
   1: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 1], apart: 2.4, straight: 0.63, steps: 1.65, pocket: 8 }, wilds: { Nano: [1.67, 0.49], Meso: [1.03, 0.32], Macro: [0.35, 0.13] } },
   3: { rule: { island: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, straight: 0.63, steps: 1.75, pocket: 18 }, wilds: { Nano: [1.6, 0.5], Meso: [1.22, 0.39], Macro: [0.51, 0.18] } },
+  5: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.4, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.62, 0.47], Meso: [0.97, 0.298], Macro: [0.33, 0.118] } },
   7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
 };
+// How far the next of a pit may lie off the directions of its lattice, in degrees, since both
+// stand on whole tiles.
+const LATTICE_OFF = 14;
 // Where the guardian stands along the way from the entrance to the pass: about in the middle.
 const GUARDIAN_AT = [0.43, 0.57];
 // How far the mean over all maps of a world may lie from them.
@@ -331,8 +337,9 @@ function landmarkFault({ walkable, start, goal, mid, featureCores }, scale) {
     if (!opensOn(y, x)) return `the throat of the pass at row ${y} is not the three tiles at ${x}`;
   }
   for (const { x, y, radius } of featureCores) {
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
+    const reach = Math.floor(radius);
+    for (let dy = -reach; dy <= reach; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
         if (dx * dx + dy * dy <= radius * radius && walkable[y + dy]?.[x + dx] !== false) return `the feature at ${key(x, y)} reaches onto ${key(x + dx, y + dy)}`;
       }
     }
@@ -421,7 +428,18 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
     const wide = band.filter((y) => span(y) >= 13 * f).length;
     if (wide < band.length / 12) return `the trunk carries no limbs: ${wide} rows of ${band.length} are wide`;
   }
-  if (world === 5 && !(featureCores.length >= 1 && featureCores.length <= 2)) return `${featureCores.length} vortices`;
+  if (world === 5) {
+    // One lattice of vortices, all of one size: none nearer to its next than the rest are, and
+    // the directions from one to the next sixty degrees apart.
+    if (featureCores.length < 2) return `${featureCores.length} vortices`;
+    if (new Set(featureCores.map((core) => core.radius)).size > 1) return 'the vortices differ in size';
+    const pairs = featureCores.flatMap((a, i) => featureCores.slice(i + 1).map((b) => ({ d: Math.hypot(a.x - b.x, a.y - b.y), turn: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI })));
+    const spacing = Math.min(...pairs.map(({ d }) => d));
+    if (spacing < 2 * featureCores[0].radius + 2) return `two vortices stand ${spacing.toFixed(1)} tiles apart`;
+    const near = pairs.filter(({ d }) => d < 1.35 * spacing);
+    const off = near.map(({ turn }) => Math.abs(((((turn - near[0].turn) % 60) + 90) % 60) - 30));
+    if (Math.max(...off) > LATTICE_OFF) return `the vortices stand on no triangular lattice, one of them ${Math.max(...off).toFixed(0)} degrees off`;
+  }
   if (world === 6) {
     if (!regionColor.some((row) => row.some(isSeaTint))) return 'no sea';
     const pools = holesIn(walkable, gridW, gridH);
@@ -663,6 +681,7 @@ if (!isMainThread) {
 } else {
   const jobs = SIZES.flatMap((size, s) =>
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, FALLBACK]
+      .filter((world) => !ONLY_WORLDS || ONLY_WORLDS.includes(world))
       .flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
       .filter(({ world, type }) => world === FALLBACK || isRoomy(world, type) === size.roomy)
   );

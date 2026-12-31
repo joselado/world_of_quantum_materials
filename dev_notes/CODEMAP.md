@@ -337,7 +337,7 @@ game/src/
       roads.ts                   partings(walkable, from, to, least, scale) -- how many islands between two
                                   landmarks can be passed on either side without walking back -- and
                                   longestStraight(map), the share of the way one held key covers. The
-                                  readings by which Worlds 1, 3 and 7 roll a map again (`finish`) -- and
+                                  readings by which the worlds with a figure of this kind roll a map again (`finish`) -- and
                                   closeDeadEnds(map, scale), which every map goes through: ground behind a
                                   mouth that leads nowhere is closed down to a bay, and what is a single
                                   tile wide with it. Each world lays

@@ -346,8 +346,9 @@ export function punchIslands(
 // is round by its physics (a vortex pit).
 export function discIsland(centerX: number, centerY: number, radius: number): GridPoint[] {
   const tiles: GridPoint[] = [{ x: centerX, y: centerY }];
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
+  const reach = Math.floor(radius);
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
       if ((dx === 0 && dy === 0) || dx * dx + dy * dy > radius * radius) continue;
       tiles.push({ x: centerX + dx, y: centerY + dy });
     }

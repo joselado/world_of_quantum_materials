@@ -2404,15 +2404,15 @@ const FAULTS = [
     name: 'map: the larger grid is crowded with wilds',
     because: /wilds (to a hundred tiles|near the way)/,
     file: 'src/data/settings.ts',
-    find: '1: 1.4, 3: 1.5, 7: 1.35',
-    put: '1: 2, 3: 2.3, 7: 2',
+    find: '{ 1: 1.4, 3: 1.5,',
+    put: '{ 1: 2, 3: 2.3,',
   },
   {
     name: 'map: the network of the canyon is nearly one lane',
     because: /world 7 .*[12] roads? leads? (to|on from) the guardian/,
     file: 'src/world/generators/world7.ts',
-    find: 'const LEAST_OPENINGS = 2;',
-    put: 'const LEAST_OPENINGS = 0;',
+    find: 'islands: 2, straight: 0.7',
+    put: 'islands: 0, straight: 0.7',
   },
   {
     name: 'map: the wood leaves one of the two fields narrow',
@@ -2434,6 +2434,13 @@ const FAULTS = [
     file: 'src/world/generators/world7.ts',
     find: '(start.y + goalY) / 2 + jitter(1)',
     put: '(start.y + goalY) * 0.35 + jitter(1)',
+  },
+  {
+    name: 'map: the vortices stand on no lattice',
+    because: /triangular lattice|tiles apart/,
+    file: 'src/world/generators/world5.ts',
+    find: 'spacing * j * (Math.sqrt(3) / 2)]',
+    put: 'spacing * j]',
   },
   {
     name: 'map: a road ends in nothing',

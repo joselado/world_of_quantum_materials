@@ -16,7 +16,7 @@
 // is a single island as well, the guardian's: there the whole network is
 // compressed to one bond, which is this world's own gate flavor (DESIGN.md §2).
 
-import { longestStraight, partings } from './roads';
+import { Roads, keepsRoads } from './roads';
 import { GeneratedMap, GridPoint, MIN_SEGMENT_WIDTH, WorldScale, blobIsland, gladeWidth, clamp, makeColorGrid, makeGrid, shuffled } from './shared';
 
 const LANE_SPACING_FOUR = 9.4;
@@ -115,7 +115,7 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
     network: true,
-    finish: keepsNetwork,
+    finish: (map) => keepsRoads(map, scale, NETWORK),
   };
 }
 
@@ -168,10 +168,4 @@ function bondsOf(lanes: number, levels: number, endLane: number, guardianLane: n
 // ways through it. On either side of the guardian a few openings of the canyon have to be
 // there that one may pass left or right, and no lane may run through the whole network, or the map
 // is rolled again.
-const LEAST_OPENING = { rows: 2.4, cols: 2.4 };
-const LEAST_OPENINGS = 2;
-const MOST_STRAIGHT = 0.7;
-function keepsNetwork(map: GeneratedMap, scale: WorldScale): boolean {
-  const { walkable, start, mid, goal } = map;
-  return partings(walkable, start, mid, LEAST_OPENING, scale) >= LEAST_OPENINGS && partings(walkable, mid, goal, LEAST_OPENING, scale) >= LEAST_OPENINGS && longestStraight(map) <= MOST_STRAIGHT;
-}
+const NETWORK: Roads = { least: { rows: 2.4, cols: 2.4 }, islands: 2, straight: 0.7 };
