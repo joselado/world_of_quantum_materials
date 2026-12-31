@@ -1,11 +1,12 @@
 # Publishes the game to GitHub Pages on every push to master, so the link in
 # README.md is always the current game and there is no separate deploy step to
-# remember. Builds two things from one checkout and ships them together:
+# remember. Builds these from one checkout and ships them together:
 #
 #   index.html + assets/  the playable site (what the link opens)
 #   world_of_quantum_materials.html
 #                         the standalone single-file copy, downloadable from
 #                         the same site and playable offline afterwards
+#   guide/                the player's guide as a web page, with guide.pdf in it
 #   trailer.mp4           the promotional video and its thirty-second cut,
 #   trailer-30s.mp4       served beside the game so they are watchable
 #                         wherever the game is playable, with the two of the
@@ -63,6 +64,11 @@ jobs:
 
       # Written into dist/ by the bundler, so it deploys with the site.
       - run: npm run bundle
+
+      # The player's guide as a page, into dist/guide/, from README.md, docs/ and
+      # the committed pictures. It checks itself, and a guide that is not whole
+      # stops the deploy.
+      - run: npm run guide:web
 
       # The trailers are kept out of git history: they are the assets of the
       # `trailer` release (made by scripts/promo.mjs, see DEVELOPMENT.md's

@@ -10,7 +10,7 @@ than appending a changelog, so this always reflects current reality.
 ## Player-facing writing
 
 **No em dashes, and no `--` dash punctuation, in anything a player reads.** That is
-`README.md`, `docs/*.md`, the built `guide.pdf`, and every string a player sees on screen:
+`README.md`, `docs/*.md`, the guide as a book and as a web page, and every string a player sees on screen:
 materialdex blurbs, quiz prompts and explanations, guardian dialogue, world lore, story
 beats, tutorial pages, settings labels, battle log lines. Use a comma,
 parentheses, bold/italic, or a sentence split instead, whichever reads best in that line.

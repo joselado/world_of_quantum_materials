@@ -1,22 +1,18 @@
-// What the guide shows of the Ultraquantum edition: its data and its art, taken
-// from a page of the running game that is loaded with `?ultraquantum`, apart from
-// the page of the original game (art.mjs), whose tables the edition adds to.
-//
-// The pictures go into the same folder with names that begin with `uq-`, and the
-// facts into ultra.json.
+// The art of the Ultraquantum edition for the guide, taken from a page of the
+// running game that is loaded with `?ultraquantum`, apart from the page of the
+// original game (art.mjs). The pictures go into the same folder, with names that
+// begin with `uq-`.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { launchChrome, startGameServer } from '../lib/harness.mjs';
 import { openStudio, PORTRAIT, PORTRAIT_SIZE } from '../lib/game-art.mjs';
-import { fileName, hex, ink, mix } from './art.mjs';
+import { fileName, glow, hex, ink, mix } from './art.mjs';
 
 const TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 // The violet that a plate of the edition is lit with.
 const DUSK = ['#3b2f8f', '#0d0a30'];
-// Crystals in the ultraquantum state, for the opening page.
-const IN_THE_STATE = ['Bi₂Te₃', 'Niobium', 'Nickel Oxide'];
 // The attacks that are shown in the moment they strike: who throws it at whom in the
 // arena of which world, the quasiparticle it carries where it carries any, and how many
 // milliseconds after it was thrown.
@@ -26,26 +22,6 @@ export const ATTACKS = [
   { id: 'ultimateNova', carries: 'electron', world: 2, foe: 'Aluminum', at: 2700 },
   { id: 'fibonacciWeave', form: 'Fibonacci Twisted MoTe₂', world: 1, foe: 'Iron', at: 3600 },
 ];
-
-async function readTables(page) {
-  return page.evaluate(async (states) => {
-    const M = window.__studio.materials;
-    const load = (p) => import(p);
-    const [dex, icons, fib, lore] = await Promise.all([load('/src/data/materialdex.ts'), load('/src/art/moveIcons.ts'), load('/src/ultraquantum/fibonacci.ts'), load('/src/data/moveLore.ts')]);
-    const hosted = (type) => [...M.ORDINARY_MOVE_IDS, fib.FIBONACCI_WEAVE].filter((id) => M.canHost(type, M.MOVES[id].class)).map((id) => M.MOVES[id].class);
-    const crystal = (name) => {
-      const m = M.findMaterialByName(name);
-      return { name, title: M.materialDisplayName(m), typeName: M.materialTypeLabel(m.type), color: m.color, brief: dex.materialBlurbFor(m, 'brief'), signs: hosted(m.type) };
-    };
-    return {
-      superMoire: crystal(fib.SUPER_MOIRE),
-      hybrids: fib.FIBONACCI_HYBRIDS.map((h) => ({ ...crystal(h.name), parent: h.parent })),
-      moves: Object.fromEntries(['maelstrom', 'ultimateCataclysm', fib.FIBONACCI_WEAVE].map((id) => [id, { name: M.MOVES[id].name, power: M.MOVES[id].power }])),
-      weave: { cls: M.MOVES[fib.FIBONACCI_WEAVE].class, color: icons.moveIconColor(M.MOVES[fib.FIBONACCI_WEAVE].class), text: lore.moveClassLoreFor(M.MOVES[fib.FIBONACCI_WEAVE].class, 'brief') },
-      states: states.map((name) => ({ name, color: M.findMaterialByName(name).color })),
-    };
-  }, IN_THE_STATE);
-}
 
 // The figures of the edition, beside the ones that game-art.mjs draws.
 async function addFigures(page) {
@@ -184,7 +160,7 @@ export async function throwAttack(scenes, page, { id, carries, form, world, foe 
   await page.evaluate((id) => window.__game.scene.getScene('Battle')['playerAttack'](id, 1, true), id);
 }
 
-export async function exportUltraArt(dir, { log = console.log } = {}) {
+export async function exportUltraArt(dir, data, { log = console.log } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const put = (name, data) => fs.writeFileSync(path.join(dir, name), data);
   const server = await startGameServer({ log });
@@ -195,7 +171,6 @@ export async function exportUltraArt(dir, { log = console.log } = {}) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await addFigures(page);
-    const data = await readTables(page);
     const plate = async (name, png, w, h, ground, quality = 0.84) => put(`${name}.jpg`, await studio.plate([{ png }], { width: w, height: h, ground, quality }));
     const cutout = async (name, png, w, h) => put(`${name}.png`, await studio.plate([{ png }], { width: w, height: h, type: 'image/png' }));
     const tone = (c, k) => hex(mix(0x16104a, c, k));
@@ -213,7 +188,7 @@ export async function exportUltraArt(dir, { log = console.log } = {}) {
       await plate(`uq-guardian-${world}`, await studio.figure('halo', { world, px: PORTRAIT_SIZE }, PORTRAIT), 330, 300, DUSK);
     }
     const weave = (await studio.figure('sign', { cls: data.weave.cls, px: 40 }, { w: 46, h: 46 }));
-    put(`sign-${data.weave.cls}.png`, await studio.plate([{ png: weave, tint: ink(data.weave.color) }], { width: 96, height: 96, type: 'image/png' }));
+    for (const [name, tint] of [[`sign-${data.weave.cls}`, ink(data.weave.color)], [`sign-${data.weave.cls}-glow`, glow(data.weave.color)]]) put(`${name}.png`, await studio.plate([{ png: weave, tint }], { width: 96, height: 96, type: 'image/png' }));
     await cutout('uq-map', await studio.figure('ultramap', { width: 800, height: 420 }, { w: 840, h: 440 }), 1240, 650);
     log('  the figures of the edition');
 
@@ -288,7 +263,6 @@ export async function exportUltraArt(dir, { log = console.log } = {}) {
       await until(`stage ${stage + 1}`, (stage) => window.__game.scene.getScene('Battle')['uq'].last.stage === stage, stage + 1);
     }
     log('  the end of the road');
-    put('ultra.json', JSON.stringify(data, null, 1));
     if (errors.length) throw new Error(`the game reported: ${errors.join('; ')}`);
   } finally {
     await browser.close();
