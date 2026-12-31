@@ -3357,9 +3357,12 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   is a single paragraph, so that fitting only ever shrinks; a tip written with a paragraph
   break would instead continue on a further screen whose button reads "Next ▶", and `onClose`
   fires only once the last screen is dismissed.
-  The body is `data/tutorial.ts`'s `tipBodyFor(id, length)`: the Brief body from
+  The body is `data/tutorial.ts`'s `tipBodyFor(id, length, registry)`: the Brief body from
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body
   on Detailed. The Tutorial station's own pane always shows the full body.
+  A topic that names a key or a click ("Walking the Path", "Reaching the Goal") has a second pair of
+  bodies in `TUTORIAL_TIP_FINGER`, which the popup and the station both take where the walking arrows
+  are up (`data/settings.ts`'s `fingerWalks`, the same answer the world's own prompts read).
   The Lab's version (`HubScene.maybeShowLabTip`) is the same popup.
 - Fires automatically the first time its own feature becomes relevant (`tutorialTipsSeen`,
   data/tutorial.ts's `TutorialTipId`) -- walking into the Lab, taking your first steps in a

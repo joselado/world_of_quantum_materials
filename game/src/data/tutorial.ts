@@ -1,4 +1,4 @@
-import type { StoryLength } from './settings';
+import { fingerWalks, type StoryLength } from './settings';
 
 // Tutorial content (DESIGN.md's onboarding pass). Every topic in the game
 // lives in `TUTORIAL_TIPS` below, and the record's own declaration order is
@@ -101,7 +101,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Walking the Path',
     unlock: { kind: 'tip' },
     body:
-      "Use the arrow keys to move. Up/Down step forward and back, Left/Right step sideways. On a touchscreen, the same four arrows sit in the bottom left corner of the world, and holding one walks the same way holding a key does. The road stands a step above the land beside it, and you cannot leave it. Watch where it goes, since it winds and divides, and holding one direction will not take you across. Press Enter any time, or click the Lab line in the bottom right corner, to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be clicked. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays.",
+      "Use the arrow keys to move. Up/Down step forward and back, Left/Right step sideways. The road stands a step above the land beside it, and you cannot leave it. Watch where it goes, since it winds and divides, and holding one direction will not take you across. Press Enter any time, or click the Lab line in the bottom right corner, to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be clicked. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays.",
   },
   encounter: {
     title: 'Wild Encounters',
@@ -125,7 +125,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Guardians',
     unlock: { kind: 'tip' },
     body:
-      "Each world's guardian waits about halfway along the road. Noether teaches moves and raises your stats, Bloch teleports you between worlds you've visited, and Dresselhaus lets you transmute into any material you've defeated. Once met, a guardian stands in the Lab. Click them there to reopen their panel any time.",
+      "Each world's guardian waits about halfway along the road. Noether teaches moves and raises your stats, Bloch teleports you between worlds you've visited, and Dresselhaus lets you transmute into any material you've defeated. Once met, a guardian stands in the Lab. Press them there to reopen their panel any time.",
   },
   goal: {
     title: 'Reaching the Goal',
@@ -137,7 +137,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Teleportation',
     unlock: { kind: 'guardian', ids: ['bloch'] },
     body:
-      "Bloch (World 2) instantly folds you to any world you've already visited, as pure travel with no new power gained. You reach him halfway along the road, and once you've met him you can click his avatar in the Lab to reopen his panel any time. Each destination costs qumatessence to unlock the first time you travel there, and every later trip to that same world is free.",
+      "Bloch (World 2) instantly folds you to any world you've already visited, as pure travel with no new power gained. You reach him halfway along the road, and once you've met him you can press his avatar in the Lab to reopen his panel any time. Each destination costs qumatessence to unlock the first time you travel there, and every later trip to that same world is free.",
   },
   transmutation: {
     title: 'Transmutation',
@@ -201,19 +201,38 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
 export const TUTORIAL_TIP_BRIEF: Partial<Record<TutorialTipId, string>> = {
   lab: 'It began with small and cold things. Now a Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.',
   controls:
-    'Arrow keys walk, Up/Down forward and back, Left/Right sideways. On a touchscreen, use the arrows in the bottom left corner. Only the road can be walked, and it stands a step above the land beside it. Press Enter, or click the Lab line, to return to the Lab.',
+    'Arrow keys walk, Up/Down forward and back, Left/Right sideways. Only the road can be walked, and it stands a step above the land beside it. Press Enter, or click the Lab line, to return to the Lab.',
   encounter: 'A wild material\'s quiz boosts you if right, weakens you if wrong. "Let me pass" skips the fight.',
   battle:
     'Higher Momentum swings first, sometimes more than once. Pick a move per swing. A defender that cannot host its quasiparticle takes double damage.',
   qumatessence: 'Wins and small clouds along the way give qumatessence, for moves and stats. A lost fight takes as much as a win gives.',
   guardian: "Each world's guardian offers something of their own for qumatessence. Once met, they wait in the Lab.",
-  goal: "A rival holds the pass at each world's far end. At the mouth of the pass, press Space or tap the prompt to challenge it, for double the qumatessence, won or lost. Once it falls, do the same to cross.",
+  goal: "A rival holds the pass at each world's far end. At the mouth of the pass, press Space or click the prompt to challenge it, for double the qumatessence, won or lost. Once it falls, do the same to cross.",
 };
 
-// The body a popup shows, picked by the Text Length setting, falling back to
-// the full body for a topic with no Brief one.
-export function tipBodyFor(id: TutorialTipId, length: StoryLength): string {
-  return (length === 'brief' ? TUTORIAL_TIP_BRIEF[id] : undefined) ?? TUTORIAL_TIPS[id].body;
+// Both bodies of the topics that name a key, for where the walking arrows are
+// on screen and the prompts of the world say "Tap here" (data/settings.ts's
+// `fingerWalks`). The ones above name the keys and the mouse.
+export const TUTORIAL_TIP_FINGER: Partial<Record<TutorialTipId, { body: string; brief: string }>> = {
+  controls: {
+    body:
+      "Four arrows sit in the bottom left corner of the world. Hold one and you walk, forward, back or sideways, and slide your thumb onto another one to turn. The road stands a step above the land beside it, and you cannot leave it. Watch where it goes, since it winds and divides, and holding one direction will not take you across. Tap the Lab line in the bottom right corner to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be tapped. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays.",
+    brief:
+      'The arrows in the bottom left corner walk. Only the road can be walked, and it stands a step above the land beside it. Tap the Lab line in the bottom right corner to return to the Lab.',
+  },
+  goal: {
+    body:
+      "Every world narrows into a pass at its far end, and a gigantic golem stands in it, your rival in this world, holding the way. You can shop with that world's guardian first, but nothing happens just by walking up. Step to the mouth of the pass and tap the prompt that appears to challenge it. The fight is worth double the qumatessence, won or lost. Win, and the pass clears. The next world shows through the gap, a board names it, and tapping the prompt there again carries you across.",
+    brief:
+      "A rival holds the pass at each world's far end. At the mouth of the pass, tap the prompt to challenge it, for double the qumatessence, won or lost. Once it falls, do the same to cross.",
+  },
+};
+
+// The body a popup shows, picked by the Text Length setting and by what walks,
+// falling back to the full body for a topic with no Brief one.
+export function tipBodyFor(id: TutorialTipId, length: StoryLength, registry: RegistryLike): string {
+  const finger = fingerWalks(registry) ? TUTORIAL_TIP_FINGER[id] : undefined;
+  return (length === 'brief' ? (finger?.brief ?? TUTORIAL_TIP_BRIEF[id]) : undefined) ?? finger?.body ?? TUTORIAL_TIPS[id].body;
 }
 
 // Minimal structural type (mirrors data/save.ts's RegistryLike) so this
@@ -235,7 +254,10 @@ interface RegistryLike {
 // writes `tutorialTipsSeen`, so opening a page can't unlock its neighbours
 // and can't suppress a contextual popup the player hasn't met yet.
 export function visibleTutorialPages(registry: RegistryLike): ListedPage[] {
-  const entries = Object.entries(TUTORIAL_TIPS) as [TutorialTipId, TutorialPage][];
+  const finger = fingerWalks(registry);
+  const entries = (Object.entries(TUTORIAL_TIPS) as [TutorialTipId, TutorialPage][]).map(
+    ([id, page]): [TutorialTipId, TutorialPage] => [id, { ...page, body: (finger && TUTORIAL_TIP_FINGER[id]?.body) || page.body }]
+  );
   if (registry.get('superpositionMode')) return entries.map(([id, page]) => ({ id, ...page }));
   const met = (registry.get('metGuardians') as string[]) ?? [];
   return entries

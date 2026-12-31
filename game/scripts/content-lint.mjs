@@ -956,6 +956,19 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
     for (const id of Object.keys(tipBrief)) {
       if (!(id in tips)) flag(`TUTORIAL_TIP_BRIEF.${id} names no TUTORIAL_TIPS topic`);
     }
+    // Where the walking arrows are on screen a topic that names a key or a click
+    // has bodies of its own, and those name neither.
+    const finger = evalNode(findTopLevelConst(tutorialSf, 'TUTORIAL_TIP_FINGER'), tutorialSf);
+    const KEYS = /\b(Space|Enter|arrow keys|keyboard|click(ed)?)\b/i;
+    for (const [id, page] of Object.entries(tips)) {
+      const named = [page.body, tipBrief[id]].map((text) => KEYS.exec(text ?? '')?.[0]).find(Boolean);
+      if (named && !finger[id]) flag(`the tutorial topic '${id}' names '${named}' and has no TUTORIAL_TIP_FINGER entry for a phone`);
+      for (const [length, text] of Object.entries(finger[id] ?? {})) {
+        const key = KEYS.exec(text)?.[0];
+        if (key) flag(`TUTORIAL_TIP_FINGER.${id}.${length} names '${key}', which a phone does not have`);
+      }
+      if (finger[id]) pairs.push([`tutorial popup '${id}' for a finger`, finger[id].body, finger[id].brief]);
+    }
     holdTable('tutorial popup', pairs);
   }
 

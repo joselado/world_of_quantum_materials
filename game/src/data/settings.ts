@@ -227,6 +227,12 @@ export function touchControlsActive(mode: TouchControlsMode): boolean {
   return isTouchDevice();
 }
 
+// The same answer for the save as it stands, for a scene that shows a hint: it
+// names the tap where the arrows are up, and the key where they are not.
+export function fingerWalks(registry: { get: (key: string) => unknown }): boolean {
+  return touchControlsActive((registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
+}
+
 // The Settings panel's own top-level grouping (scenes/panels/hubStations.ts's
 // showSettingsPanel): the panel shows one category at a time, picked from a
 // strip of category buttons under its title. Thirteen rows at that panel's own

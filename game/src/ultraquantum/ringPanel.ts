@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { CANVAS_W } from '../config/screen';
-import { DEFAULT_TOUCH_CONTROLS, touchControlsActive, type TouchControlsMode } from '../data/settings';
+import { fingerWalks } from '../data/settings';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { destroyPanel } from '../scenes/panels/listDetail';
 import { keepWorldLit } from '../scenes/panels/scrim';
@@ -31,7 +31,7 @@ export function showRingPanel(scene: GuardianPanelHost, begin: () => void, back:
   const container = scene.add.container(0, 0).setDepth(100);
   keepWorldLit(container);
   scene.dialogueContainer = container;
-  const touchOn = touchControlsActive((registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
+  const touchOn = fingerWalks(registry);
   let y = TOP + 12;
   const line = (text: string, px: number, color: string, bold = false) => {
     const made = scene.add.text(CANVAS_W / 2, y, text, { fontSize: fontPx(scene, px), color, fontStyle: bold ? 'bold' : '', align: 'center', lineSpacing: 3, wordWrap: { width: W - 50 } }).setOrigin(0.5, 0);

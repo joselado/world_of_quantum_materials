@@ -272,7 +272,8 @@ and follows the ones unlocked in earlier worlds). Check 18 holds a compound
 that spawns in several world pools to one look and one moveset across all of them, and check 19
 holds every text the Settings station's Text Length row governs to one rule, table by table:
 the story screens (`WORLD_LORE`, `RIVAL_TAUNTS`, `STORY_BEATS`, the finale's five texts), the
-tutorial popups (`TUTORIAL_TIP_BRIEF`), the guardian panels' prose (`STAT_LORE`,
+tutorial popups (`TUTORIAL_TIP_BRIEF`, and `TUTORIAL_TIP_FINGER` for a topic that names a key, whose
+own texts name none), the guardian panels' prose (`STAT_LORE`,
 `WORLD_FLAVOR`, `GUARDIAN_QUOTES`), the Qumatex blurbs (`MATERIAL_BLURBS`,
 `TYPE_FALLBACK_BLURBS`) and the Moves station's quasiparticle paragraphs (`MOVE_CLASS_LORE`),
 each against its `_BRIEF` sibling, and every wild crystal has a Qumatex blurb of its own. A text of `BRIEF_MIN_WORDS` words or more
@@ -930,7 +931,7 @@ after the key.
 whether `component-check` and `mapgen:check` can fail. It plants one fault at a time in a temporary
 copy of the game (the arrow keys do nothing, a save field is not written, a panel
 is laid out past the edge, a field without its hedgerow) and runs the tests meant to see it, which have to go
-red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone), and add a
+red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees), and add a
 fault together with any new test. It is not part of the gate, since it says
 nothing about the game.
 

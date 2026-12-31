@@ -100,11 +100,11 @@ import {
 import type { Epoch } from '../data/balance';
 import { everVisitedWorlds } from '../data/epochs';
 import type { KondoCloud, ScreeningChannel } from '../data/materials';
-import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, DEFAULT_TOUCH_CONTROLS, touchControlsActive, storyLength, storyScreensEnabled } from '../data/settings';
+import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, fingerWalks, storyLength, storyScreensEnabled } from '../data/settings';
 import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFor, type Meeting } from '../data/story';
 import { playMeeting } from './battle/meeting';
 import { hasStoryPlate, makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
-import type { DifficultyTier, TouchControlsMode } from '../data/settings';
+import type { DifficultyTier } from '../data/settings';
 import { victoryLine, golemVictoryLine, defeatLine, DEFEAT_LESSON } from '../data/greetings';
 import { PASSIVES, allActivePassiveIds, builtInPassiveIds } from '../data/passives';
 import { materialBlurbFor } from '../data/materialdex';
@@ -3688,8 +3688,11 @@ export class BattleScene extends Phaser.Scene {
     // whichever one the player is holding the game by: on a touchscreen this
     // is the one screen in the game with no button of its own, so without the
     // tap there would be no way off it at all.
-    const touchOn = touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
-    const returnHint = touchOn ? 'Tap the screen, or press Space, to return.' : 'Press Space to return.';
+    const returnHint = !fingerWalks(this.game.registry)
+      ? 'Press Space to return.'
+      : isHandheldDevice()
+        ? 'Tap the screen to return.'
+        : 'Tap the screen, or press Space, to return.';
     this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint, words?.lesson);
 
     // Both ways out are armed only after a short grace period, which absorbs

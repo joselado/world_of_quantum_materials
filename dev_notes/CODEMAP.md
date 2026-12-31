@@ -1129,7 +1129,9 @@ game/src/
     tutorial.ts                    TUTORIAL_TIPS (copy + per-topic `unlock`)/visibleTutorialPages() --
                                     contextual + replayable tutorial copy. TUTORIAL_TIP_BRIEF is the
                                     Brief body of every popup topic, read through tipBodyFor(); the
-                                    Tutorial station always shows the full body
+                                    Tutorial station always shows the full body. TUTORIAL_TIP_FINGER
+                                    holds both bodies of a topic that names a key, for where the
+                                    walking arrows are up; content-lint asks for it
     edition.ts                     the two versions of the game: edition() (null in the original one),
                                  switchEdition/editionFromAddress, which fetch
                                  src/ultraquantum/, PUBLISHED, saveSuffix() for the slots of trials,
@@ -1142,7 +1144,7 @@ game/src/
                                     DIFFICULTY_TIER_PRESETS/DEFAULT_DIFFICULTY_TIER -- B.Sc./M.Sc./
                                     Ph.D. difficulty tier, data/balance.ts's DIFFICULTY_MULTIPLIERS
                                     applied to enemyStatsForWorld -- WORLD_SIZE_PRESETS,
-                                    TOUCH_CONTROLS_PRESETS/touchControlsActive(), ON_OFF_PRESETS with
+                                    TOUCH_CONTROLS_PRESETS/touchControlsActive()/fingerWalks(), ON_OFF_PRESETS with
                                     tutorialTipsEnabled()/storyScreensEnabled() (the registry readers every
                                     scene asks "does this screen play", and defaultStoryScreens(superposition),
                                     the one setting whose default differs per save slot),
@@ -2469,7 +2471,8 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   set after a right press whose release went to the browser's own menu.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
   the Lab" with a finger-sized padding when the arrows are up.
-- `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`, and says so.
+- `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`. It names the key
+  where no arrows are up, the tap on a handheld, and both on a computer with a touchscreen.
   Both listeners are armed inside a `time.delayedCall(VICTORY_DISMISS_GRACE_MS, ...)` rather
   than directly in `endBattle`, which covers a stray double-click on the move button that ended
   the fight: it would otherwise dismiss the summary (the one place the fight's physics is stated)
@@ -2482,7 +2485,8 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   immediately. Any other such listener needs the same treatment.
 
 Whether the arrows are drawn is the Settings station's Touch Controls row (`data/settings.ts`'s
-`TOUCH_CONTROLS_PRESETS`, `touchControlsActive()` resolving `'auto'` through `isTouchDevice()`),
+`TOUCH_CONTROLS_PRESETS`, `touchControlsActive()` resolving `'auto'` through `isTouchDevice()`,
+`fingerWalks(registry)` the answer for the save in play, which every hint that names a key or a tap asks),
 persisted as `SaveData.touchControls` and read fresh on each world entry. `main.ts` asks for
 three active pointers so an arrow can be held while the other hand taps, and `index.html` sets
 `touch-action: none` so a drag on the arrows walks rather than scrolling the page.

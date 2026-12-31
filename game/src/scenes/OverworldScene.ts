@@ -93,17 +93,16 @@ import { worldLoreFor, worldLoreScreens, rivalTauntFor, hasSeenWorldLore, markWo
 import type { WorldLore } from '../data/worldLore';
 import {
   DEFAULT_ENCOUNTER_DENSITY,
-  DEFAULT_TOUCH_CONTROLS,
   DEFAULT_WORLD_SIZE,
   gridDimsFor,
-  touchControlsActive,
+  fingerWalks,
   tutorialTipsEnabled,
   storyScreensEnabled,
   storyLength,
   worldSizeFactor,
   isHandheldDevice,
 } from '../data/settings';
-import type { TouchControlsMode, WorldSizeId } from '../data/settings';
+import type { WorldSizeId } from '../data/settings';
 import { createTouchPad } from './overworld/touchControls';
 import type { TouchPad } from './overworld/touchControls';
 import { persistFromRegistry } from '../data/save';
@@ -1664,7 +1663,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       onClose?.();
       return;
     }
-    const body = tipBodyFor(id, storyLength(this.game.registry));
+    const body = tipBodyFor(id, storyLength(this.game.registry), this.game.registry);
     this.renderTutorialTipPopup(TUTORIAL_TIPS[id].title, body.split('\n\n'), onClose);
   }
 
@@ -1819,12 +1818,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // The same station's touch-controls knob, resolved through
-  // data/settings.ts's touchControlsActive so 'Auto' means "whatever this
+  // data/settings.ts's fingerWalks so 'Auto' means "whatever this
   // device is". Read once per scene create: the arrows, the Lab hint's own
   // wording and the pass prompt's width are all built from one answer, so
   // a change made in the Lab lands on the next world entered.
   private touchControlsOn(): boolean {
-    return touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
+    return fingerWalks(this.game.registry);
   }
 
   // The same station's world-size knob, read at the same moment and for the
