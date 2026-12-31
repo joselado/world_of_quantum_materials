@@ -106,8 +106,16 @@ export function generateWorld8Map(gridW: number, gridH: number, start: GridPoint
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
     punch: sinkLakes,
-    finish: (map) => keepsRoads(map, scale, ROADS),
+    finish: (map) => areUnlike(map.featureCores) && keepsRoads(map, scale, ROADS),
   };
+}
+
+// Whether there are great lakes and small ones, where there are more than three. On the smallest map each
+// of them is only a few tiles wide.
+const UNLIKE = 1.4;
+function areUnlike(lakes: { radius: number }[]): boolean {
+  const sizes = lakes.map(({ radius }) => radius);
+  return lakes.length <= 3 || Math.max(...sizes) >= UNLIKE * Math.min(...sizes);
 }
 
 // Whether the shelf closes from one end of the world to the other, measured from

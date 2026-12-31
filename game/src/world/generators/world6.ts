@@ -117,8 +117,26 @@ export function generateWorld6Map(gridW: number, gridH: number, start: GridPoint
     featureCores: [],
     ends: ENDS,
     punch: (map) => leaveLagoons(map, scale, bands),
-    finish: (map) => finishWorld6Map(map) && keepsRoads(map, scale, ROADS),
+    finish: (map) => finishWorld6Map(map) && isRockStraight(map, scale) && keepsRoads(map, scale, ROADS),
   };
+}
+
+// Whether the shore along the rock is the straight one, but for the slant of the whole coast: it winds
+// no more than ROCK_WINDS times as much as the water, or by less than a tile. On the smallest map
+// a bay of the sea can be a tile or two, and nothing is asked there.
+const ROCK_WINDS = 1.6;
+function isRockStraight({ walkable, start, mid, goal }: GeneratedMap, scale: WorldScale): boolean {
+  const f = scale.factor;
+  if (f < 1) return true;
+  const rows: number[] = [];
+  for (let y = Math.floor(goal.y + 9 * f) + 1; y < start.y - 6 * f; y++) if (Math.abs(y - mid.y) > 6 * f) rows.push(y);
+  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+  const winding = (edge: (y: number) => number) => {
+    const [y0, x0] = [mean(rows), mean(rows.map(edge))];
+    const slant = mean(rows.map((y) => (y - y0) * (edge(y) - x0))) / mean(rows.map((y) => (y - y0) ** 2));
+    return Math.sqrt(mean(rows.map((y) => (edge(y) - x0 - slant * (y - y0)) ** 2)));
+  };
+  return winding((y) => walkable[y].indexOf(true)) <= Math.max(1, ROCK_WINDS * winding((y) => walkable[y].lastIndexOf(true)));
 }
 
 // A lagoon is the sea lying in the beach: its tiles carry the sea's tint, so the

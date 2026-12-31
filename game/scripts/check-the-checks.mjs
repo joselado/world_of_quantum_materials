@@ -9,6 +9,9 @@
 // add an entry here together with any new test. It is not part of the gate:
 // it says nothing about the game itself.
 //
+// `also` holds further edits, which take away what the game itself refuses, where that would
+// hide the fault.
+//
 // `because` is what the failure has to say: a copy that does not even start
 // fails every test, and that is not the fault being seen.
 //
@@ -2614,6 +2617,7 @@ const FAULTS = [
   {
     name: 'map: the domains leave one road',
     because: /world 3 .*[12] roads? leads? (to|on from) the guardian/,
+    also: [{ file: 'src/world/mapgen.ts', find: '    if (!keepsWalk(candidate, world, scale)) continue;\n', put: '' }],
     file: 'src/world/generators/world3.ts',
     find: 'const LEAST_ROUND = 2;',
     put: 'const LEAST_ROUND = 0;',
@@ -2642,6 +2646,7 @@ const FAULTS = [
   {
     name: 'map: the network of the canyon is nearly one lane',
     because: /world 7 .*[12] roads? leads? (to|on from) the guardian/,
+    also: [{ file: 'src/world/mapgen.ts', find: '    if (!keepsWalk(candidate, world, scale)) continue;\n', put: '' }],
     file: 'src/world/generators/world7.ts',
     find: 'islands: 2, straight: 0.7',
     put: 'islands: 0, straight: 0.7',
@@ -2649,6 +2654,7 @@ const FAULTS = [
   {
     name: 'map: the wood leaves one of the two fields narrow',
     because: /one of the two states has|into two states on the way to the guardian/,
+    also: [{ file: 'src/world/generators/world1.ts', find: 'areDegenerate(map) && ', put: '' }],
     file: 'src/world/generators/world1.ts',
     find: 'const middle = (lo + hi) / 2 +',
     put: 'const middle = (lo + hi) / 2 + 3 * scale.factor +',
@@ -2670,6 +2676,7 @@ const FAULTS = [
   {
     name: 'map: the vortices stand on no lattice',
     because: /triangular lattice|tiles apart/,
+    also: [{ file: 'src/world/generators/world5.ts', find: 'isLattice(map.featureCores) && ', put: '' }],
     file: 'src/world/generators/world5.ts',
     find: 'spacing * (i + j / 2)',
     put: 'spacing * i',
@@ -2677,6 +2684,7 @@ const FAULTS = [
   {
     name: 'map: the lakes are all of one size',
     because: /lakes .* of one size/,
+    also: [{ file: 'src/world/generators/world8.ts', find: 'areUnlike(map.featureCores) && ', put: '' }],
     file: 'src/world/generators/world8.ts',
     find: 'const wanted = (from + (to - from) * Math.random()) * scale.factor;',
     put: 'const wanted = 2.4 * scale.factor;',
@@ -2684,6 +2692,7 @@ const FAULTS = [
   {
     name: 'map: the rock of the coast winds like the water',
     because: /rock/,
+    also: [{ file: 'src/world/generators/world6.ts', find: 'isRockStraight(map, scale) && ', put: '' }],
     file: 'src/world/generators/world6.ts',
     find: '    left: ROCK,\n    right: WATER,\n',
     put: '    left: WATER,\n    right: ROCK,\n',
@@ -2784,9 +2793,8 @@ const root = tempDir('qm-faults-');
 for (const name of ['docs', 'README.md', 'guide.pdf']) fs.symlinkSync(path.join(GAME_DIR, '..', name), path.join(root, name));
 
 function plant(fault, n) {
-  const text = fs.readFileSync(path.join(GAME_DIR, fault.file), 'utf8');
-  const hits = text.split(fault.find).length - 1;
-  if (hits !== 1) return null;
+  const edits = [fault, ...(fault.also ?? [])].map(({ file, find, put }) => ({ file, find, put, text: fs.readFileSync(path.join(GAME_DIR, file), 'utf8') }));
+  if (edits.some(({ text, find }) => text.split(find).length !== 2)) return null;
   const dir = path.join(root, String(n));
   fs.mkdirSync(dir);
   for (const entry of fs.readdirSync(GAME_DIR)) {
@@ -2794,7 +2802,7 @@ function plant(fault, n) {
     fs.cpSync(path.join(GAME_DIR, entry), path.join(dir, entry), { recursive: true });
   }
   fs.symlinkSync(path.join(GAME_DIR, 'node_modules'), path.join(dir, 'node_modules'));
-  fs.writeFileSync(path.join(dir, fault.file), text.replace(fault.find, () => fault.put));
+  for (const { file, find, put } of edits) fs.writeFileSync(path.join(dir, file), fs.readFileSync(path.join(dir, file), 'utf8').replace(find, () => put));
   return dir;
 }
 

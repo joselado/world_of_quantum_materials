@@ -274,8 +274,9 @@ game/src/
                                   ever placed on ground the player cannot walk to). A shape that
                                   fails (goal not reached, a way around the guardian, a single tile
                                   outside the pass rows and the guardian's that cuts the route, or
-                                  `punch` or `finish` answering false) is rolled again up to
-                                  MAX_ATTEMPTS times, then generateFallbackWorld gives the plain
+                                  `punch` or `finish` answering false, or roads unlike what
+                                  keepsWalk asks) is rolled again up to MAX_ATTEMPTS times
+                                  (MIRROR_ATTEMPTS in World 10), then generateFallbackWorld gives the plain
                                   corridor, console.error-ing rather than throwing -- generation
                                   is randomized and runs on every world entry, so a bad roll shouldn't
                                   crash the scene. The corridor is held to the same rules: one that
@@ -342,7 +343,10 @@ game/src/
       roads.ts                   partings(walkable, from, to, least, scale) -- how many islands between two
                                   landmarks can be passed on either side without walking back -- and
                                   longestStraight(map), the share of the way one held key covers. The
-                                  readings by which the worlds with a figure of this kind roll a map again (`finish`) -- and
+                                  readings by which the worlds with a figure of this kind roll a map again (`finish`) --
+                                  keepsWalk(map, world, scale), which holds every world to its row of WALKS: the least
+                                  number of roads, how much longer the longest is than the shortest, the steps and the
+                                  deepest pocket, the same readings as mapgen-check.mjs's ROAD_WORLDS -- and
                                   closeDeadEnds(map, scale), which every map goes through: ground behind a
                                   mouth that leads nowhere is closed down to a bay, and what is a single
                                   tile wide with it. Each world lays
