@@ -57,17 +57,18 @@ export const BOSS_FOOT = 0.98;
 // distance in and have the feet meet exactly that line. Defaults to the
 // silhouette's own BOSS_FOOT, which is what a caller placing the golem by
 // its own art wants. `learned` is the player's colour, which runs through The
-// Adapted as the network it is; no other golem has it.
+// Adapted as the network it is; no other golem has it. `light` is for a golem of the
+// Ultraquantum edition: light of this colour holds it in place of the dark field.
 export function makeBossCrystal(
   scene: Phaser.Scene,
   size: number,
   color: number,
   variant: CrystalVariant,
-  opts: { footDrop?: number; learned?: number } = {}
+  opts: { footDrop?: number; learned?: number; light?: number } = {}
 ): Phaser.GameObjects.Container {
   const { NORMAL, ADD } = Phaser.BlendModes;
   const container = scene.add.container(0, 0);
-  const atlas = golemAtlas(container, color, variant, opts.learned);
+  const atlas = golemAtlas(container, color, variant, opts.learned, opts.light);
   const k = size * atlas.unit;
   // The figure, its origin at the soles, over the ground it stands on.
   const rig = scene.add.container(0, opts.footDrop ?? size * BOSS_FOOT);
@@ -102,7 +103,7 @@ export function makeBossCrystal(
   });
   // Its strands of light in the gaps: two drawings of them that take turns,
   // so that they never hold still.
-  const strands = Array.from({ length: STRAND_FRAMES }, (_, i) => field(`strands${i}`, ADD));
+  const strands = Array.from({ length: STRAND_FRAMES }, (_, i) => field(`strands${i}`, opts.light === undefined ? ADD : NORMAL));
   strands.forEach((s, i) => sway([s], { alpha: { from: i ? 1 : 0.15, to: i ? 0.15 : 1 } }, 900));
 
   // The pieces, each adrift about its own place, and none of the feet.
@@ -150,7 +151,7 @@ const WISPS = [[-0.95, -0.5], [0.4, -0.85], [-0.45, -0.8], [0.98, -0.45], [0.02,
 // icon has to be tellable from the player's ordinary `makeCrystal` gem beside
 // it. Its atlas carries the whole figure shrunk once to about this size, so
 // the row shows the fighter the arena does and costs one image an icon.
-export function makeBossIcon(scene: Phaser.Scene, size: number, color: number, variant: CrystalVariant, learned?: number): Phaser.GameObjects.Container {
+export function makeBossIcon(scene: Phaser.Scene, size: number, color: number, variant: CrystalVariant, learned?: number, light?: number): Phaser.GameObjects.Container {
   const container = scene.add.container(0, 0);
   // Half of `size`, so the widest span (BOSS_SILHOUETTE_HALF_WIDTH) lands on
   // the same 0.55x half-width art/crystals.ts's own shapes have at that size
@@ -158,7 +159,7 @@ export function makeBossIcon(scene: Phaser.Scene, size: number, color: number, v
   // needing spacing of its own. It is set a little low, since the figure
   // reaches further above its own center than below it.
   const unit = size * 0.5;
-  const icon = scene.add.image(0, unit * 0.17, golemAtlas(container, color, variant, learned).key, 'icon').setOrigin(0.5, ICON_CENTER_Y);
+  const icon = scene.add.image(0, unit * 0.17, golemAtlas(container, color, variant, learned, light).key, 'icon').setOrigin(0.5, ICON_CENTER_Y);
   container.add(icon.setScale((unit * ICON_W) / icon.width));
   return container;
 }
@@ -168,6 +169,6 @@ export function makeBossIcon(scene: Phaser.Scene, size: number, color: number, v
 // the change still rises, and the rival at the far end of a world. The answer says
 // whether they are done.
 const AHEAD_MS = 4;
-export function paintBossAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned?: number, ms = AHEAD_MS): () => boolean {
-  return paintAhead(scene, color, variant, learned, ms);
+export function paintBossAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, { learned, light, ms = AHEAD_MS }: { learned?: number; light?: number; ms?: number } = {}): () => boolean {
+  return paintAhead(scene, color, variant, learned, light, ms);
 }

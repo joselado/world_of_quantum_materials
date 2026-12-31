@@ -1,19 +1,20 @@
 import Phaser from 'phaser';
 import { music } from '../audio/music';
-import { playImpactSfx } from '../audio/sfx';
 import { latchAnchor, type EffectAnchor } from '../art/attackAnchors';
 import { registerShape } from '../art/attackEffects';
 import { fxCounter, fxGraphics, fxImage, lightAt } from '../art/attackFx';
 import { layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_DROP } from '../art/attackShapes';
+import { DEFAULT_ULTIMATE_STAGE, wreckUnder } from '../art/attackUltimates';
 import { blend } from '../art/colors';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
+import { BREAKS, Wrecks } from '../art/wreck';
 import { FIELD_H } from '../scenes/battle/hud';
 import { LitArena, clamp01, farX, outQuad, smooth, timeline, type Cast, type Stage } from './attacks';
-import { FAR_ZOOM, moveCamera, returnCamera } from './camera';
+import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from './camera';
 import { Fronts, onGround } from './fronts';
 import { GOLDEN, SPIRAL, ensureSpiral } from './goldenSpiral';
-import { playMeetingSfx, playWeaveSfx } from './sound';
+import { playMeetingSfx, playWeaveSfx, quantumCue } from './sound';
 import { lightOf } from './whirl';
 
 // Fibonacci Weave. Three small lights fly together and pass around each other, and
@@ -61,7 +62,7 @@ function drawBraid(g: Phaser.GameObjects.Graphics, from: Point, to: Point, tail:
 const FLIGHT_MS = 620;
 const OPEN_MS = 420;
 
-function playWeaveForm(scene: Phaser.Scene, color: number, from: EffectAnchor, to: EffectAnchor, onImpact?: (dir?: Point) => void, depthOffset = 0, scale = 1) {
+function playWeaveForm(scene: Phaser.Scene, color: number, from: EffectAnchor, to: EffectAnchor, onImpact?: (dir?: Point) => void, depthOffset = 0, scale = 1, groundDrop = GROUND_DROP) {
   ensureFxTextures(scene);
   ensureSpiral(scene.textures);
   const light = lightOf(color);
@@ -69,6 +70,7 @@ function playWeaveForm(scene: Phaser.Scene, color: number, from: EffectAnchor, t
   const g = fxGraphics(scene, 60, depthOffset);
   const len = Math.hypot(to.x - origin.x, to.y - origin.y);
   const size = 1 + 0.4 * (scale - 1);
+  const wreck = wreckUnder(scene, 'weave', color, to.x, to.y + groundDrop, depthOffset, scale, DEFAULT_ULTIMATE_STAGE);
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -81,6 +83,7 @@ function playWeaveForm(scene: Phaser.Scene, color: number, from: EffectAnchor, t
     },
     onComplete: () => {
       g.destroy();
+      to = latchAnchor(to);
       const spiral = fxImage(scene, 60, depthOffset, SPIRAL).setTint(light).setAlpha(0);
       const core = fxImage(scene, 61, depthOffset, FX_TEX.glow).setAlpha(0);
       fxCounter(scene, depthOffset, {
@@ -93,10 +96,15 @@ function playWeaveForm(scene: Phaser.Scene, color: number, from: EffectAnchor, t
           placeAt(spiral, to.x, to.y, (34 + 130 * outQuad(t)) * size, lit);
           spiral.setRotation(-2.2 * t);
           placeAt(core, to.x, to.y, 60 * size * (1 - 0.5 * t), 0.9 * lit * (1 - t));
+          wreck.draw(t * OPEN_MS);
         },
-        onComplete: () => [spiral, core].forEach((part) => part.destroy()),
+        onComplete: () => {
+          [spiral, core].forEach((part) => part.destroy());
+          wreck.linger();
+        },
       });
       onImpact?.({ x: (to.x - origin.x) / (len || 1), y: (to.y - origin.y) / (len || 1) });
+      wreck.strike(depthOffset ? undefined : DEFAULT_ULTIMATE_STAGE.floor);
     },
   });
 }
@@ -143,23 +151,26 @@ export function playFibonacci(stage: Stage, { from, to, color, level, onImpact, 
   const core = image(FX_TEX.glow, 61);
   const flare = image(FX_TEX.flare, 61);
 
+  const broken = new Wrecks(scene, BREAKS.weave, landings, { color: light, x: to.x, y: to.y + GROUND_DROP, size: 1.3, onGround: stage.onLand }, WIDE);
+
   moveCamera(scene, origin.x + 20, origin.y - 50, 1.35, GATHER_MS * 0.8);
   playWeaveSfx(last);
+  const cue = quantumCue('weave', GATHER_MS + CROSS_MS);
 
   timeline(
     scene,
     total,
     [
       [GATHER_MS, () => moveCamera(scene, farX(to), FIELD_H / 2 - 40, 0.7, CROSS_MS)],
+      ...cue.beats,
       ...landings.map((at, i): [number, () => void] => [
         at,
         () => {
           playMeetingSfx(i);
-          playImpactSfx(1.2 + 0.15 * i);
+          cue.land(1 + 0.15 * i);
           if (i < level) return;
           moveCamera(scene, farX(to), FIELD_H / 2 - 50, FAR_ZOOM, 900, 'Cubic.easeOut');
           onImpact();
-          scene.cameras.main.shake(380, 0.006, true);
         },
       ]),
       [total - HOME_MS, () => returnCamera(scene, HOME_MS)],
@@ -223,13 +234,14 @@ export function playFibonacci(stage: Stage, { from, to, color, level, onImpact, 
       const glow = after < 0 ? 0.55 * smooth(now / 900) : 0.4 + 0.7 * fading;
       arena.set(after < 0 ? origin.x + (to.x - origin.x) * wound : to.x, now, glow * (after < 0 ? 1 : fading));
       layFlat(pool, to.x, to.y + GROUND_DROP, 300 + 900 * clamp01(after / 600), after < 0 ? 0 : 0.6 * fading);
+      broken.draw(now);
       placeAt(halo, to.x, to.y, 120 + 220 * flash, 0.9 * flash);
       placeAt(core, to.x, to.y, 60 + 120 * flash, flash);
       placeAt(flare, to.x, to.y, 160 + 420 * flash, 0.9 * flash);
       flare.setAngle(now * 0.03);
     },
     () => {
-      [arena, overLand, overSky, pool, ...spirals, g, halo, core, flare].forEach((part) => part.destroy());
+      [arena, overLand, overSky, broken, pool, ...spirals, g, halo, core, flare].forEach((part) => part.destroy());
       onComplete();
     }
   );

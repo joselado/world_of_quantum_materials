@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { blend } from '../art/colors';
 import type { Stage } from './attacks';
 import { ARENA_VIEW, CEILING, NEAR, NEAREST, type Spot, type View } from './fronts';
-import { addStrip, asLight, paintStripLight } from './strip';
+import { addStrip, asLight, paintStripLight } from '../art/strip';
 
 // Light that streams: a sheet of triangles whose painting runs over it. What
 // moves is where the painting is read, so a frame writes a few hundred numbers

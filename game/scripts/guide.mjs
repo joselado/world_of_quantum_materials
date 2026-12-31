@@ -1,11 +1,12 @@
-// Builds `guide.pdf`, the player's guide: an illustrated book, laid out in
-// HTML with the game's own faces and printed to PDF by the headless Chrome the
-// other scripts use.
+// Builds the player's guide in both its forms. `guide.pdf` is an illustrated
+// book, laid out in HTML with the game's own faces and printed to PDF by the
+// headless Chrome the other scripts use. The web guide is the same text and art
+// as one page beside the game (guide-web.mjs).
 //
 // The guide holds no facts of its own. Its text is the text of README.md and
 // docs/*.md (guide/markdown.mjs reads them section by section), its lists and
-// prices are the game's data tables, and its art is drawn by the running game
-// (guide/art.mjs), so a move's power cannot be right in the game and wrong in
+// prices are the game's data tables (guide/facts.mjs), and its art is drawn by the
+// running game (guide/art.mjs), so a move's power cannot be right in the game and wrong in
 // the guide. guide/pages.mjs says what stands on which page, with the
 // Ultraquantum edition in files of its own (guide/art-ultra.mjs and
 // guide/pages-ultra.mjs), guide/guide.css how it looks, and guide/layout.js breaks the text into sheets inside the
@@ -17,12 +18,16 @@
 // not the guide's own.
 //
 // Usage (from game/):
-//   npm run guide                 art and screenshots fresh from the game, then the PDF
-//   npm run guide -- --layout     the PDF alone, from the art of the last run
+//   npm run guide                 art and screenshots fresh from the game, then the PDF,
+//                                 the pictures of the web guide, and the web guide with
+//                                 its check in a browser
+//   npm run guide -- --layout     the same from the art of the last run
 // The full refresh, in order:  npm run docs && npm run shots && npm run guide
 //
 // The art and the page itself (index.html, to open in a browser) stay in
-// game/.check-artifacts/guide/.
+// game/.check-artifacts/guide/. The pictures of the web guide are written, smaller,
+// into scripts/guide/pictures/, which is committed: the deploy job has no GPU to draw
+// them with.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +37,9 @@ import puppeteer from 'puppeteer-core';
 import { GAME_DIR, launchChrome } from './lib/harness.mjs';
 import { exportArt } from './guide/art.mjs';
 import { exportUltraArt } from './guide/art-ultra.mjs';
+import { readFacts } from './guide/facts.mjs';
 import { buildGuide, chaptersOf, hasEdition } from './guide/pages.mjs';
+import { writePictures } from './guide/web-pictures.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(GAME_DIR, '..');
@@ -57,23 +64,25 @@ function takeShots() {
 
 async function main() {
   fs.mkdirSync(WORK, { recursive: true });
+  const { data, ultra } = await readFacts();
   if (!process.argv.includes('--layout')) {
     log('=== art ===');
-    await exportArt(path.join(WORK, 'art'), { log });
-    await exportUltraArt(path.join(WORK, 'art'), { log });
+    await exportArt(path.join(WORK, 'art'), data, { log });
+    await exportUltraArt(path.join(WORK, 'art'), ultra, { log });
     log('=== screenshots ===');
     takeShots();
   }
-  if (!fs.existsSync(path.join(WORK, 'art', 'ultra.json'))) throw new Error('no art yet: run npm run guide without --layout');
+  if (!fs.existsSync(path.join(WORK, 'shots', 'title.jpg'))) throw new Error('no art yet: run npm run guide without --layout');
 
   log('=== pages ===');
-  const [data, ultra] = ['data', 'ultra'].map((name) => JSON.parse(fs.readFileSync(path.join(WORK, 'art', `${name}.json`), 'utf8')));
+  const places = JSON.parse(fs.readFileSync(path.join(WORK, 'art', 'places.json'), 'utf8'));
+  const { front, body, back } = buildGuide({ repo: REPO, data, ultra, places });
   for (const file of ['guide.css', 'layout.js']) fs.copyFileSync(path.join(HERE, 'guide', file), path.join(WORK, file));
   for (const dir of [path.join(HERE, 'guide', 'fonts'), path.join(GAME_DIR, 'src', 'ui', 'fonts')]) fs.cpSync(dir, path.join(WORK, 'fonts'), { recursive: true });
   const json = (id, value) => `<script type="application/json" id="${id}">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`;
   fs.writeFileSync(
     path.join(WORK, 'index.html'),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>World of Quantum Materials, the player’s guide</title><link rel="stylesheet" href="guide.css"></head><body>${buildGuide({ repo: REPO, data, ultra })}${json('chapters', chaptersOf(hasEdition(REPO)))}${json('plates', PLATES)}<script src="layout.js"></script></body></html>`
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>World of Quantum Materials, the player’s guide</title><link rel="stylesheet" href="guide.css"></head><body>${[...front, ...body, ...back].join('\n')}${json('chapters', chaptersOf(hasEdition(REPO)))}${json('plates', PLATES)}<script src="layout.js"></script></body></html>`
   );
 
   const { browser } = await launchChrome(puppeteer, { args: ['--allow-file-access-from-files'] });
@@ -109,10 +118,14 @@ async function main() {
     if (errors.length) {
       for (const e of errors) console.error(`  FAIL ${e}`);
       process.exitCode = 1;
+      return;
     }
+    log('=== the web guide ===');
+    await writePictures(browser, { from: WORK, data, ultra, places, log });
   } finally {
     await browser.close();
   }
+  process.exitCode = spawnSync(process.execPath, [path.join(HERE, 'guide-web.mjs'), '--look'], { stdio: 'inherit' }).status;
 }
 
 main().catch((e) => {

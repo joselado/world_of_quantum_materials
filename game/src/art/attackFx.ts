@@ -151,6 +151,23 @@ export function fxPlace<T extends FxObject>(obj: T, depth: number, depthOffset: 
   return obj;
 }
 
+// What lies on the ground in a fight goes right over the painted arena and under
+// the crystals and their shadows, each piece over the one before it. A preview has
+// no arena: there it is drawn with the rest of the effect, at `depth`.
+export function fxGround(scene: Phaser.Scene, depthOffset: number, depth = 58): <T extends Phaser.GameObjects.GameObject>(obj: T) => T {
+  const backdrop = isPreview(depthOffset) ? undefined : scene.children.list.find((o) => o instanceof Phaser.GameObjects.Image && o.visible && o.texture.key === 'battle-backdrop');
+  let below: Phaser.GameObjects.GameObject | undefined = backdrop;
+  return (obj) => {
+    const placed = obj as unknown as Phaser.GameObjects.Image;
+    fxPlace(placed, backdrop ? 0 : depth, depthOffset, placed.blendMode as Phaser.BlendModes);
+    if (below) {
+      scene.children.moveTo(placed, scene.children.getIndex(below.scene ? below : backdrop!) + 1);
+      below = placed;
+    }
+    return obj;
+  };
+}
+
 // The additive-blended Graphics object a shape draws itself into.
 export function fxGraphics(scene: Phaser.Scene, depth: number, depthOffset: number): Phaser.GameObjects.Graphics {
   const g = fxPlace(scene.add.graphics(), depth, depthOffset, Phaser.BlendModes.ADD);

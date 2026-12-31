@@ -655,7 +655,7 @@ to the map of everything it consumed (§4).
 **Inside the disc is the reflection, and it is the mirror.** Not the player's
 crystal but a network in the player's shape: a lattice of nodes and links in
 their own colour, sparking on the same clock as the ground, clipped to the
-avatar's exact silhouette (a fused player sees both parents' bodies),
+avatar's exact silhouette (a fused player sees all of its bodies),
 inverted, swaying slightly. Absorbing the player and becoming them are one
 picture — a copy assembled out of samples, which is what the model holds of
 them. It brightens as the approach closes and **never resolves into a
@@ -1507,7 +1507,9 @@ names this section.
 
 The ten worlds have to look beautiful, inspiring and exotic. They are full of light and never gloomy,
 and there are no fractures and no cracks in them. So the domain walls of World 6 are
-seen there only as the slip between its two greys (`TerrainView.whole`).
+seen there only as the slip between its two greys (`TerrainView.whole`). There is one exception,
+decided by the owner on 2026-12-31. The strike of one of the great attacks breaks the ground, and the ground
+heals with light at once (`STYLE.md`, "The ground heals with light").
 
 - **One theme for all ten.** The land, the trees and the road take the colours blue, violet and white.
   The crystals and the guardians keep their own colours.
@@ -1542,6 +1544,10 @@ seen there only as the slip between its two greys (`TerrainView.whole`).
   silence in its name.
 - **The volcano of World 9 is whole there.** Its rim is closed, and rings of light stand over the crater,
   like the waves around an impurity.
+- **The ball behind the pass of World 10 gives.** On the original road the light of the world runs into
+  it, and here it runs out of the ball and over the world, as the opposite of the devouring. It is the same motion
+  with its time reversed, as a white hole is to a black one: there the environment takes coherence from the
+  world, and here the world gets it back. Asked by the owner on 2026-12-31.
 - **The colours drift.** The blue and the violet move slowly over the land, once around in about a
   minute, like light through moving clouds. The sky and the road stand still.
 - **The road stays calm**, with no pattern on it. In World 1 its two branches are blue and violet, for the
@@ -1591,7 +1597,8 @@ of the player, and none names the phoenix. The ten guardians hold the state for 
 the wheel of the meter.
 
 **The last question is "What are you?"**, and its three options are "you", "me" and "all of us". Every
-order is right, and the answer is "We are".
+order is right, and the answer is "We are". Two lights stand in the ring then, the player's crystal and she, and
+she is only a light. No copy of the player's crystal stands for her (the owner, 2026-12-31).
 
 **The last scene is the first field again.** The player wakes up in the Mean Fields, in the bright morning
 of the first minute of the game, and everybody is there: the nine golems, before each of them its material as a
@@ -1645,7 +1652,12 @@ no part of the road and is not joined to a next world. No arrow and no text show
 whole world and all its quantum materials.** This is a ruling of the owner. The mind is "the quantum
 intelligence" in every text, and the chapter that is told at the great ring before the last fight says what its
 body is. In the last fight its name is "The Quantum Intelligence". The topological quantum computer is only
-named where its physical body is described, in that chapter. The place where it is met is
+named where its physical body is described, in that chapter, and as a name that others gave: "Some have called this a
+topological quantum computer. For us, we are just us." It never calls itself so (the owner, 2026-12-31).
+**The three Fibonacci crystals hint at it.** Theory builds such a computer from their anyons, so the
+description of each one has one line about a memory that lies in no single place, a thought that is safe there, or one
+braid. Whoever has read the chapter understands these lines afterwards. They never name a computer, a
+qubit or the quantum intelligence. The place where it is met is
 **the Ultraquantum Core**, at the end of the Ultralab, and never "the magnet". The physics behind the
 texts is that of topological order: the ten worlds are the strands of one braid, and what it knows is
 in no single one of them, as the state of anyons is stored in how they are braided and not in any local

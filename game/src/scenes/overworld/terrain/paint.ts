@@ -10,7 +10,7 @@ import { DRAW_DISTANCE_TILES, KEPT_TILES, SKYLINE_Y, TILE_SCALE, frame, gridW, l
 import { APERTURE_DEPTH, MIST_UNDER_LINE, drawPassAperture, drawSkylineMist, skylineAir } from '../sky';
 import type { Steps } from '../../../art/steps';
 import { drawPhaseBorders } from './borders';
-import { groundFog } from './color';
+import { groundFog, tileLengthInView } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
 import { earcut, fillPolygon as fillFlat, fillPolygonRamp, triangulate } from '../../../art/shapes';
 import type { TriangulatedPoints } from '../../../art/shapes';
@@ -625,7 +625,7 @@ function drawAccent(kind: OffPathKind, contour: TileContour | null, gx: number, 
   const kept = reliefInView() !== null;
   const lies = flat && projectStanding(0, ahead).scale > flatFrom && !(kept && flatOn && !flatOn(gx, gy, featureCore)) && !onDryLand(gx, gy);
   // What is far, or is a block, the graphics card has.
-  const stands = standing && !(kept ? solid || ahead > NEAR_TILES : ahead > ALL_STAND_TILES && kind !== 'palms' && thinned(gx, gy, ahead));
+  const stands = standing && !of.bare && !(kept ? solid || ahead > NEAR_TILES : ahead > ALL_STAND_TILES && kind !== 'palms' && thinned(gx, gy, ahead));
   if (!lies && !stands) return;
   // Only what lies on the tile reads its shape.
   const fill = !lies ? NO_FILL : contour ? projectContour(contour.outline, view.camX, view.camY).slice() : squareOf(view, gx, gy);
@@ -705,13 +705,16 @@ function holdEdge(contour: TileContour, biome: Biome, gy: number, depthRatio: nu
 // and leaves the frame by the bottom edge with the ground under it.
 // The air at the depth last asked for, which a whole row shares.
 let airDepth = NaN;
+let airLength = 1;
 let airHaze = 0;
 let airFog = 0;
 let airColor = 0;
 
 function airOver(depth: number, haze: number, view: TerrainView) {
-  if (depth === airDepth && haze === airHaze) return;
+  const length = tileLengthInView();
+  if (depth === airDepth && haze === airHaze && length === airLength) return;
   airDepth = depth;
+  airLength = length;
   airHaze = haze;
   airFog = groundFog(depth);
   // Far off, the air is the colour the sky has on the skyline.

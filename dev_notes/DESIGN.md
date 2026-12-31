@@ -709,8 +709,8 @@ tetragonal for the four-fold ThCr₂Si₂/PbO/perovskite/cuprate families, a hex
 for the hexagonal/wurtzite/hcp ones, a thin floating sheet cut to its in-plane cell
 (hexagonal, triangular or four-sided) for the monolayers, and a plain faceted shard where a
 structure is low-symmetry enough to have no characteristic habit. Every one of those is a
-single body: a crystal drawn from two separate pieces is a fused hybrid (§5) and nothing
-else, so the player reads "this is a fused state" off the shape alone, and a twisted or
+single body: a crystal drawn from two separate pieces is a fused hybrid (§5), one of three thin sheets
+above each other is a Fibonacci crystal, and nothing else is, so the player reads "this is a fused state" off the shape alone, and a twisted or
 moiré-stacked compound is therefore a hybrid rather than an ordinary crystal with a
 stacked look. The one exception is the super-moiré graphene multilayer of the Ultraquantum edition
 (assumed, §11): it is met as a wild crystal, since it is the parent of a Fibonacci hybrid, and it
@@ -1103,7 +1103,10 @@ real spot on the map, drawn from there by the overworld's own renderer
 defect patch in the borrowed world's look, the landmarks on the horizon, and the next
 world's land near a pass. The road is widened into a clearing that holds the two crystals,
 so both always stand on walkable ground. A fight that did not start on a map gets a place in
-the middle of one of the world's own. The arena is still a backdrop: it is drawn once and
+the middle of one of the world's own. The map one walks on is a small model of the land,
+and a fight shows the spot at its real scale: the near land is larger than on the road, most
+on Nano and least on Macro (`scenes/battle/arenaZoom.ts`), and a fight begins with the camera
+of the road going down into that spot. The arena is still a backdrop: it is drawn once and
 baked, and the air keeps the contrast with the crystals. STYLE.md's "Battle backdrop" section
 has the visual rules.
 
@@ -1908,7 +1911,8 @@ offset, and every stretch measured in rows. A tile is the same size on screen at
 every setting and the draw distance is unchanged, so a bigger world is a longer walk
 down a wider corridor rather than the same walk seen from further away. Like the
 density above it, this is read at map-generation time, so it applies to the next
-world entered.
+world entered. It also sets how much larger the land is in a fight than on the road
+("Battle background per place"), which counts from the next fight on.
 
 **On a phone and a tablet.** The game works on a computer, on a phone and on a tablet, menus
 included (STYLE.md's "On a phone and a tablet" has the rule and its numbers). Every button is as tall as a finger
@@ -3172,7 +3176,9 @@ These points of the plan are readings or proposals, and none of them is a rule y
   World 4). Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
   and three essences of each phase, and the attack Fibonacci Weave comes with it. Its aura fills one third
   of the meter every round by itself. Its attack has the advantage on every crystal that cannot host it. The
-  phase is predicted and not measured, and every text for the player says so.
+  phase is predicted and not measured, and every text for the player says so. All three
+  parents are two-dimensional materials, so each is drawn as three different sheets one above the other, the two
+  regions and the predicted phase between them (STYLE.md, "Fibonacci crystals").
 - **The two versions.** The permanent state and the portals reach the original worlds only while the edition
   is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent
   in the other. The stand-in for a Fibonacci hybrid is its parent crystal, and the first crystal of the game

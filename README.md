@@ -313,7 +313,9 @@ hybrid materials, and what each guardian teaches, see these pages.
   ending
 
 All of it is also collected in **[the player's guide](guide.pdf)**, an
-illustrated book you can print. It has the controls and the rules, a chapter
+illustrated book you can print. You can also
+[read the guide online](https://joselado.github.io/world_of_quantum_materials/guide/),
+on a phone, a tablet or a computer. Both have the controls and the rules, a chapter
 for each world with its wild crystals and its golem, a profile of every
 guardian, the full lists of moves, crystals and hybrids, and the ending in a
 sealed part at the back.
@@ -431,8 +433,9 @@ violet plate is the one you are playing with.
   changes how big it is. Macro roads run three times as wide and three times as
   far, and Nano ones are a brisk run through the same place. Crystals and
   qumatessence are spread through it at the same rate either way, so a bigger
-  world holds proportionally more of both. Takes effect the next time you enter
-  a world.
+  world holds proportionally more of both. A battle zooms into the place where
+  you stand, and the smaller the world, the larger the land around you. Takes
+  effect the next time you enter a world.
 
 **Story.**
 

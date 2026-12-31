@@ -4,7 +4,7 @@ import { addCanvasTexture } from '../art/paintedTexture';
 import { ARENA_HORIZON_Y } from '../scenes/battle/arenaLand';
 import { FIELD_W } from '../scenes/battle/hud';
 import type { Stage } from './attacks';
-import { addStrip } from './strip';
+import { addStrip } from '../art/strip';
 
 // Fronts of light that run out over the land and over the sky, in perspective: a
 // front is a circle that lies on the ground, or on a ceiling high above it, so it

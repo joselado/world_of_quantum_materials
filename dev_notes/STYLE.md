@@ -10,7 +10,7 @@ than appending a changelog, so this always reflects current reality.
 ## Player-facing writing
 
 **No em dashes, and no `--` dash punctuation, in anything a player reads.** That is
-`README.md`, `docs/*.md`, the built `guide.pdf`, and every string a player sees on screen:
+`README.md`, `docs/*.md`, the guide as a book and as a web page, and every string a player sees on screen:
 materialdex blurbs, quiz prompts and explanations, guardian dialogue, world lore, story
 beats, tutorial pages, settings labels, battle log lines. Use a comma,
 parentheses, bold/italic, or a sentence split instead, whichever reads best in that line.
@@ -304,12 +304,22 @@ under one figure reads as floating even when neither is wrong on its own.
 
 ## Changing the screen (`ui/sceneChange.ts`)
 
-- Every change of scene goes under a cover. A walk through a door (the title, the Lab, the next
-  world) is a short fade through the dark of the title's sky. A battle breaks in as a front of
-  rhombic facets, the tiling of a crystal plane, sweeping from the lower left, and leaves the
-  same way. Closing takes `140` ms and `260` ms, opening `240` ms and `380` ms: long enough to be seen,
-  short enough never to be waited for. Nothing pressed while a cover closes reaches the scene
-  that is going away.
+- A walk through a door (the title, the Lab, the next world) is a short fade through the dark of
+  the title's sky, `140` ms to close and `240` ms to open. Nothing pressed while a scene is being
+  left reaches it.
+- **A fight begins with the camera going down into the spot where one stands** (`battle/dive.ts`).
+  In `540` ms (`DIVE_MS`), slow at both ends, the camera of the road moves to where the arena is
+  seen from, so the land near the player grows to its real scale while the horizon stays. The
+  player's crystal and a golem go to their places in the arena on the way, names and the interface
+  are away, and then the last picture of the road goes over into the arena in `260` ms. Before a last
+  fight with a talk the dark closes over the end of the way, since that arena begins in the dark.
+- **After a fight the camera comes up again.** The road opens with the camera near the ground, and it
+  rises to its place in `520` ms (`RISE_MS`) while the fade lifts. The player's crystal stays where it is, the
+  interface is there, and one can walk on at once. Under a panel there is no rise.
+- A fight that starts on no road (the trial fight, the fights of the title, the last fight) breaks in
+  as a front of rhombic facets, the tiling of a crystal plane, sweeping from the lower left, `260` ms to close and `380` ms to open.
+- Where the browser is asked for little motion (`prefers-reduced-motion`), the camera does not
+  move, and a fight begins and ends with the fade.
 
 ## Title screen (`scenes/TitleScene.ts`)
 
@@ -811,6 +821,9 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     network in the player's own silhouette, inverted (`OverworldScene`'s mirror ghost). It fades
     in with the boss and is capped so its top edge clears the world-name plate. The battle
     arena has the same network and no event horizon -- that belongs to the walk up to the pass.
+    **In the Ultraquantum edition the light runs the other way**, out of the ball and over the world:
+    the fronts in the ground come from the pass and run on past the player, the lights leave the ball
+    along the last links, and the motes unwind from it (`flowOf`, the same motion with its time reversed).
   A ground-tile fill itself (walkable or off-path, accented or `regionColor`-tinted) is a
   single flat color per tile, not a per-tile diagonal-facet/gradient shading -- floors read
   better flat; don't add such shading without asking first.
@@ -1406,10 +1419,10 @@ station motifs are deliberately not tunnels with a visible far end.
   side should differ in *shape*, never in importance. **The silhouette is the compound's real crystal habit, read off its
   lattice, never picked for variety** -- `crystalShape` is the single
   place a `CrystalVariant` becomes a shape (its facets and its outline), so an ordinary crystal,
-  a fusion's halves, a guest and a silhouette can't disagree about what a variant looks like.
+  a fusion's bodies, a guest and a silhouette can't disagree about what a variant looks like.
   **Every habit is a single body, without exception** -- extra pieces in a crystal are
   reserved words: two co-equal full-size bodies joined by a bright seam mean a Majorana
-  fusion, and a single small guest seated at the host's base means a doped crystal (the
+  fusion, three thin sheets one above the other a Fibonacci crystal, and a single small guest seated at the host's base means a doped crystal (the
   **Hybrid materials** and **Doped crystals** bullets below), so the player can read a
   composite state straight off the silhouette.
 - **What a facet looks like** (`art/crystalPaint.ts`, shared by the crystals and the grains of a
@@ -1515,7 +1528,7 @@ station motifs are deliberately not tunnels with a visible far end.
   each `HYBRID_RECIPES` result carries the same field before any player fuses it, so a wild
   hybrid met in World 10 and a player-made one render identically;
   `makeCrystal()`'s `opts.hybrid` routes to `drawHybridCrystal` instead of the
-  ordinary single-shape path: both parents' own habits (`halves`, each a
+  ordinary single-shape path: both parents' own habits (`fusedBodies`, each a
   `crystalShape` at hybrid scale with 'spire' collapsed to a plain shard so it doesn't crowd
   a shape already sharing space with a second parent's own) render off-center at a slight opposing tilt, the
   second layered on top at less than full opacity so the overlap region genuinely blends both
@@ -1530,6 +1543,27 @@ station motifs are deliberately not tunnels with a visible far end.
   colors instead of the plain-white default. A hybrid `playerForm` restored from a
   save that predates `hybridParents` gets the field back from the roster entry of the same
   name on load (`data/save.ts`), so a hybrid is never drawn as a single shape.
+- **Fibonacci crystals** (`ultraquantum/fibonacci.ts`) are three different thin sheets, one a step above the
+  other. The three compounds are two-dimensional materials, so no body of theirs is a block, and three
+  layers in a stack are not taken for a hybrid, whose two bodies stand side by side. The near edge of a
+  sheet covers a little of the far edge of the one below, and the dark outlines keep them apart, so one
+  counts three in the turn icon too, and the stack is no higher than an ordinary crystal. The lowest sheet
+  is the parent in its own outline and colour, which is the fractional Chern insulator. The upper one, in
+  the blue of a superconductor, is the other region. Between them is the phase that is predicted where the
+  two work together, in a violet deeper than the light one of the anyon, because the flame of the aura has
+  the light one. No outline comes twice in one crystal, and each has the lattice that goes with it, a
+  honeycomb on the hexagon, a square net on the four-sided one, a triangular net on the triangle, so the
+  three are told apart in greyscale and in the silhouette too. The outlines of the two upper sheets are
+  signs. They claim nothing about a structure, and no text names a material for them. The parent's sheet
+  shows what the compound is made of: two layers at the edge of MoTe₂, five on one pale layer of hBN for the
+  pentalayer, and on the triangle of the super-moiré its domains, light and dark in turn. These marks are
+  `sheetA` in `hybridParents`, and the violet body is `third`. Each sheet is seen flatter than a monolayer
+  alone (`flat` 0.26 against 0.34) and is turned in its own plane by 12 degrees more than the one below
+  (`SheetCut` in `art/crystalHabits.ts`), and `fusedBodies` is the one place that sets the three, for every
+  place that draws a crystal. A thin gold light shines out where two sheets meet, painted behind them, so
+  that it does not wash out the sheets. There is no seam and no sheet shadow. The whole takes one image more
+  than a hybrid and no tween more, with one flash on each sheet. The golem of a Fibonacci hybrid has the
+  violet as its own colour and the blue running through it, and no third colour.
 - **Doped crystals** (Anderson's doping mechanic, World 6's Lab) render as the host drawn
   exactly as it always is -- same habit, jitter, reflection and sparkles -- with the doped-in
   compound as **one small guest crystal seated into the host's base**: `art/crystals.ts`'s
@@ -1539,10 +1573,10 @@ station motifs are deliberately not tunnels with a visible far end.
   leans a little, a plate guest tilts steeply enough to read as a wafer wedged diagonally
   into the host's face, and draws a touch larger since an edge-on sheet carries far less
   visual mass than a solid at the same size -- and it carries its identity and nothing else: its own color and habit ('spire' collapses to a
-  plain shard, as in a hybrid's halves), but no seed jitter, no reflection or sparkles of its
+  plain shard, as in a hybrid's bodies), but no seed jitter, no reflection or sparkles of its
   own, no glow, no seam, and no motion. A dopant is a single substituted atom -- the host is
   still overwhelmingly itself -- and that asymmetry of size and placement is what separates
-  "doped" (one full-size body, one small subordinate guest) from "fused" (two co-equal bodies
+  "doped" (one full-size body, one small subordinate guest) from "fused" (co-equal bodies
   joined by a bright seam) at a glance. Seating: on a solid host a solid guest tucks into the
   front of the base, and the anchor follows the host's own jitter stretch/rotation so the
   guest stays glued to the body it is substituted into; a plate guest on a solid or hybrid
@@ -1555,7 +1589,8 @@ station motifs are deliberately not tunnels with a visible far end.
   A plate *guest* likewise drops its detached hover shadow -- a substituted atom sits in the
   lattice, it doesn't float in front of it. The guest renders on both an ordinary host and a
   hybrid one (a fused player can be doped at the same time; on a hybrid the seat is fixed at
-  the fused body's base, or the front rim when both parents are plates), so the doped look
+  the fused body's base, or the front rim when both parents are plates, and on three sheets
+  the front rim of the lowest one, so that all three stay in view), so the doped look
   follows the player everywhere they are drawn: overworld, battle, the Lab, panels.
 
 ## Behind an open panel (`scenes/panels/scrim.ts`)
@@ -2456,7 +2491,8 @@ station motifs are deliberately not tunnels with a visible far end.
     paints each one with what paints the crystals (`art/crystalPaint.ts`), the world's `rim` light
     included, with the reflection bands on the largest ones. No two neighbouring grains share their axes, which is what makes
     the body a polycrystal.
-  - **The grains do not touch, and a dark field holds them together** (`art/golem/aura.ts`).
+  - **The grains do not touch, and a dark field holds them together** (`art/golem/aura.ts`; a golem of the
+    Ultraquantum edition is held by light instead, "The whirl" and what follows it below).
     A golem's own order is broken, so nothing of its own keeps its grains in place; what does is
     the Decoherence that broke it. The field is a near-black violet mass around the body with
     tongues going up from it, strands of violet light from piece to piece through the gaps, and
@@ -2737,10 +2773,24 @@ world are shaped, since world N's start is world N-1's exit.
   pass the next world's land. It is not a set that resembles the world. The scene is handed the map
   and the tile the player stood on (`ArenaPlace`); a fight that did not start on a map gets a place
   in the middle of one of the world's own (`somePlace`).
+- **The land has its real scale.** The map one walks on is a small model of the land. In a fight the land about
+  the player is larger, by the factor of the world size in `ARENA_ZOOM` (`battle/arenaZoom.ts`): 2.6 on
+  Nano, 2 on Meso and 1.5 on Macro. The smaller the world, the more land each of its tiles stands for.
+  That table is the only place where the factors are. Trees, rocks, water and the steps
+  of the ground grow with it, and all are drawn at that size, so they stay sharp. The horizon and
+  the landmarks do not grow, and the crystals, the golems and the interface keep their sizes. The Lab's own land
+  has the scale of the road, and so has the level land of the Canvas renderer.
+- **The air has the scale of the land.** A tile that is twice as long has twice the air over it,
+  counted from the eye (`airWay`), so each line of the screen has the air it has on the road. The land
+  behind the two fighters stays soft, and both read against it. `npm run greyscale-check` holds this in
+  all ten worlds.
+- **Nothing stands before a fighter.** A tree or a palm that would cover one of the two, a plate or a golem is left out
+  (`bare`). The ground under the two is level and goes over into the hills around within three tiles.
 - **The camera stands a little nearer** than on the road. The overworld's frame lies on the arena
   `ARENA_SCALE = 1.46` times larger, with its skyline at `ARENA_HORIZON_Y = 100`, which covers all
   that the pulled-back camera sees.
-- **A clearing holds the two crystals.** The road is widened from in front of the frame past the
+- **A clearing holds the two crystals.** Where the land is larger, the road is first made narrower by the same
+  factor, so that what lies beside it is in view (`narrow`). Then it is widened from in front of the frame past the
   player's ground to the opponent's, with an outline that winds and is the same each time at one
   place. A small pit that reaches into it is closed whole, and so is the tip of a bay it cuts off. So both crystals stand on walkable ground
   wherever the fight is, and a crystal's shadow lies on the floor it hovers over. Beside a pass the
@@ -2812,7 +2862,8 @@ world are shaped, since world N's start is world N-1's exit.
   = 60`) is the Devouring Mirror's reflection righted -- the network drawn by
   `consuming.ts`'s `drawNetDisc`, clipped by a geometry mask to the player's own
   habit from `drawCrystalSilhouette`, over that crystal itself with its light gone
-  out (its facets under a dark fill; a fusion has the fill alone) and a dark contact
+  out (its facets under a dark fill; a fusion has the fill alone; the network of three bodies follows
+  their outlines, `fusedGround`, because they reach past its disc) and a dark contact
   shadow, still and unbobbed (a record does not move). The dark field that held the
   golem's shards stands around it (`art/darkCloud.ts`'s `makeDarkCloud`), above the
   ground, so that the contact shadow stays the darkest thing under it. The mask
@@ -3613,7 +3664,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **The four spectacle moves draw with painted material, not flat fills.** Landau's Analytic
   pair and Skłodowska-Curie's Ultimate pair are light, energy, smoke and dust rather than
   silhouettes, and a flat fill has none of the soft edges, real falloff, grain and shading
-  those need. `art/fxTextures.ts` paints twelve small textures once, at boot
+  those need. `art/fxTextures.ts` paints its small textures once, at boot
   (`TitleScene.create`, so no battle pays for them on a first cast), with the 2D canvas's own
   gradients and a little value noise: a soft glow, a hot spark, a soft-edged ring, a lumpy
   smoke puff, a ball of energy (a solid core under a roiling, noise-mottled skin with a faint
@@ -3624,7 +3675,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   dense plasma (ridged value noise contrast-stretched into bright filaments, the roiling skin
   a nova's sphere turns under its other layers), a shaft of
   light narrow at the top and flaring downward, a horizontal lens streak, a
-  starburst flare, irregular rays and a tileable strip of vertical turbulence. Every one is
+  starburst flare, irregular rays and a tileable strip of vertical turbulence, and for the broken
+  ground five patterns of cracks, a crater, a dense billow of smoke and splinters of rock. Every one is
   white with its shape in the alpha channel, so a tint is the color: the same glow tinted a
   move's class color and blended additively is that class's light, and the same puff tinted
   grey and blended normally is smoke; even the orb's roiling skin and the shell's limb are
@@ -3791,20 +3843,18 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   the eruption does (`groundDrop`) and an `UltimateStage` saying where its far point is (a
   battle's arena corner, a preview stage's own corner), so it plays on a preview stage's
   floor line and crosses the stage diagonally. The slam's fast part is the impact phase's
-  own: the ball flattens into the floor and is gone inside a blinding contact flash, a
-  shockwave ring and a slower ring of dust race out across the floor, a burst of rays and a
-  lens streak cross the point of contact, and globs of the ball's own energy are thrown up
-  under gravity to arc and fall back, with fire and a rolling cloud of dust. Its explosion
-  is born on the frame of contact and lives on its own clock (`METEOR_BLAST_MS`, two
-  seconds) across the impact phase and most of the aftermath, drawn by both against that
-  clock so the handover is invisible: a fireball of the move's energy climbs out of the
-  contact point and swells as it rises -- a dome of light with a hotter heart, fed by
-  glowing gas boiling up out of the point of contact for the first half of its life -- then
-  burns down; a hemispherical front (the shell texture cropped to its upper half, standing
-  on the floor line) races out under it at a blast wave's pace -- radius as the two-fifths
-  power of time, Sedov-Taylor, so it leaps out and then slows -- and fades with the
-  distance it has travelled, gone at `METEOR_BLAST_R`; and the crater glows, then cools,
-  embers lifting off it the whole while. Everything the cast puts on screen is the tuned
+  own: the ball flattens into the floor and is gone inside a contact flash, a shockwave ring
+  races out across the floor, a burst of rays and a lens streak cross the point of contact,
+  and globs of the ball's own energy are thrown up under gravity to arc and fall back. The
+  ground breaks under it ("An Ultimate breaks the ground", below). Its fire is born on the
+  frame of contact and lives on its own clock (`METEOR_BLAST_MS`, 1.5 s) across the impact
+  phase and into the aftermath, drawn by both against that clock so the handover is
+  invisible: a fireball leaps out of the contact point and burns down inside its smoke, small
+  enough that the smoke, the slabs and the crystal read around it; a hemispherical front (the
+  shell texture cropped to its upper half, standing on the floor line) races out under it at a
+  blast wave's pace -- radius as the two-fifths power of time, Sedov-Taylor, so it leaps out
+  and then slows -- and fades with the distance it has travelled, gone at `METEOR_BLAST_R`;
+  and embers lift off the crater the whole while. Everything the cast puts on screen is the tuned
   quasiparticle's color -- the summoned mass *is* that quasiparticle, so a Magnon Meteor is
   a red ball under red light and an Electron Meteor a blue one -- pushed toward white where
   it is hottest and lifted to a pale for the dust, never a plain white or grey, so the whole
@@ -3820,11 +3870,12 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   pulled-back arena and across its width, or along a preview stage's bottom), streaks of
   light climb from floor points to the core on their own clocks, and the floor is lit from
   beneath as it drains; over the last tenth of the charge what is still coming in is drawn
-  into the core, so nothing is left mid-flight for the blast to cut. The core, its halo and
+  into the core, so nothing is left mid-flight for the blast to cut, and in the last
+  `NOVA_COLLAPSE_MS` (190 ms) the core falls in on itself, to a fifth of its size. The core, its halo and
   the accretion disc are built once by the charge and carried through the impact and the
   aftermath rather than rebuilt per phase, so the centre never blinks. The blast is a flash
   and then a dense sphere of the move's energy, born on the frame of the strike and living
-  on its own clock (`NOVA_BLAST_MS`, 1.5 s) across the impact phase and into the aftermath,
+  on its own clock (`NOVA_BLAST_MS`, 1.25 s), thin enough that the crystal inside it is seen, across the impact phase and into the aftermath,
   growing out of the centre at a blast wave's pace (radius as the two-fifths power of time,
   Sedov-Taylor): two orb layers turning against each other under a slowly turning plasma
   skin, with a hotter heart that dies faster than the rest, its limb a shell of its own
@@ -3846,11 +3897,42 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   behind a puff of grey vapour and fragments of it drift outward, turning, and go out, still
   far out over the field; the nova's infall runs backwards as grey streaks and sparks
   streaming out. Nothing
-  reaches the ground, a fizzle cue plays instead of the impact thud, and there is no
-  shockwave, crystal flash or camera shake. Each phase creates and destroys its own objects;
+  reaches the ground, a fizzle cue plays instead of the blast, and there is no
+  shockwave, broken ground, crystal flash or camera shake. Each phase creates and destroys its own objects;
   what a phase leaves behind on purpose is its emitters' last particles (`fxRetire` stops
   emission and destroys the emitter once its longest-lived particle can have died), so a trail
   of smoke hangs in the air over the impact and embers are still rising when the aftermath ends.
+- **An Ultimate breaks the ground** (`art/wreck.ts`). What the owner asked for is destruction with
+  weight, so what is thrown is stone on ballistic paths that falls back and lies there, and what
+  stands is dense smoke and not a glow. In order: the light goes out of the land over the last
+  moment before the hit (a dark veil under the crystals); one short flash (50 ms) in the pale of the
+  move's color; the field held for `ULTIMATE_HOLD_MS` (120 ms, twice an ordinary strong hit) with the
+  land dark and the first cracks alight; and then the cracks run out, the slabs fly, and the camera is
+  kicked by up to 24 px of the arena, a kick that dies away and never shows what lies past the
+  painting (`kick`). The struck crystal is thrown back, turned and pressed down, and comes home over
+  760 ms (`flashHit`). The cracks cool from white through the move's color to a dark split with an
+  ember in it. There is one flash to a strike, and
+  the strikes of a cascade before the last have less than half of its strength. With `prefers-reduced-motion`
+  the flash and the kick are a quarter of theirs.
+- **The ground heals with light** (the owner), the same way in the original worlds and in the
+  ultraquantum ones (`Wreck.heal`). The light comes back into the cracks, they close from their far
+  ends toward the middle, the dark first and the thin light after it, the slabs go back upright to
+  where they broke out and sink into the ground, and one soft ring of light runs out over whole
+  ground. It begins 560 ms after the hit, or 1150 ms where smoke and dust stand over it, and the ground is
+  closed 1750 ms later. No crack is cut off or only fades. The Canvas renderer has no triangles to close a picture
+  from its rim, and there the cracks are drawn in toward the middle. An ultraquantum attack keeps the
+  turn until its ground is whole, and after an ordinary one the healing may go on into the next turn
+  (`linger`). In a cascade the last strike heals, and the earlier ones give way to the next. On a panel's
+  stage the next loop begins before it.
+- **How each of them breaks it.** Each breaks the ground in its own way (`BREAKS`). **Meteor**: jagged rays from one point, a crater,
+  stone thrown up, a column of fire that turns into smoke, and a wall of dust. **Nova**: the slabs
+  come loose and hang in the air while it gathers, and are blown away to all sides, over two rings of
+  cracks. **Cataclysm**: six long chasms with light in them across the land, and slabs that stand up
+  high. **Maelstrom** has a crack that winds and stones that go around, and **Weave** three cuts that
+  cross. These two are not Ultimates, so their flash and kick are small.
+  All of it is made hidden while the attack gathers, and the frame of the hit only places it. Every
+  piece has a path that is worked out from the time alone, without particle emitters, so the wreck
+  stands still with the held field. What lies on the ground goes under the crystals (`fxGround`).
 - The full beat, in order: a ~90ms windup at the attacker's own position -- sparks pulled
   *inward* to a brightening core, an inhale, so brightness peaks exactly on the frame the shot
   is released -- the travelling effect itself (`art/attackShapes.ts`'s `TRAVEL_MS`, 340-550ms
@@ -3916,7 +3998,18 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   travellers, the noise-sweep whoosh for the wave/wavefront shapes, the rumble for the
   massive cluster shapes; beam/eruption/meteor/nova keep bespoke cues of their own) and an impact thump scaled by the
   quasiparticle-mismatch multiplier (`playImpactSfx`, 2x on a mismatched hit, 1x otherwise)
-  on arrival, and dips the currently-playing
+  on arrival. The Analytic attacks, the Maelstrom, the Weave and the Ultimates land with a **blast**
+  of their own in its place (`audio/blasts.ts`): a sharp crack, a body of driven noise, a drop into
+  the deep, a rumble with stone falling in it, and the room answering. The loudspeaker of a phone
+  gives nothing under 200 Hz, so all of it goes through a curve that saturates, with the deep thinned
+  and the middle lifted behind it, and at least half of the energy of a Meteor is over 200 Hz. The
+  tiers are heard: at the hit a basic attack is at -20 to -18 LUFS, an Analytic one at -16 and an
+  Ultimate at -9 to -7. The build-up of an Ultimate runs all of the way to its strike and breaks off
+  `BREATH_MS` (150 ms) before it, the score falls to almost nothing there, and the blast comes out of
+  that silence. Each has its character: the Meteor is stone on stone with rock coming down after it,
+  the Nova a whip of white air, a falling tone and a second front, the Cataclysm three cracks of
+  lightning and thunder that rolls away. In a cascade each blast gives way to the next.
+  Every cast dips the currently-playing
   music track's volume for the beat's duration (`audio/music.ts`'s `MusicEngine.duck`) so the
   hit reads clearly over the score before the music comes back up.
 - **Noether's/Feynman's/Kondo's/Landau's/Skłodowska-Curie's own detail panes loop this same
@@ -3977,7 +4070,9 @@ The edition is hidden behind a switch until the owner has played it. The mechani
 are `DESIGN.md` section 11, and the look of the worlds and their light are `WORLDS.md` section 8.
 
 - **It is beautiful, inspiring and exotic**, full of light and never gloomy.
-- **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack.
+- **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack, with one
+  exception that the owner decided on 2026-12-31. The strike of an Ultimate, of the Maelstrom or of the Weave breaks the
+  ground of an ultraquantum world, and the ground heals with light at once ("The ground heals with light").
 - **Smoothness comes first** ("The cost rule" above). Everything here that draws on each frame is measured
   before and after, also with the processor slowed like a phone.
 - **A page on the road never lies across the line at the far edge.** The surveyor's notes and a guardian's words in passing hang
@@ -4044,7 +4139,8 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   turn, and signals run along the links. The real figure itself is not drawn. It must be known at once from
   its shape.
 - **The ultraquantum form is the real figure in a halo**, thin ribbons of light in the guardian's colour
-  that wind up around it, mostly behind. It is the whirl of the state made quiet, about four times slower.
+  that wind up around it and close over it, mostly behind. It is the flame of the state made quiet, about four times slower, and it gathers from
+  close by only (`HALO_INFLOW`), without a body and without a pool on the ground.
   It has no nodes and no links, and it stays inside the box of the figure, so no panel needs more room.
 
 ### The bar of a mirage
@@ -4095,14 +4191,24 @@ of the guardians.
 
 ### The whirl
 
-- **A whirl of light that rises around the crystal for as long as the state lasts.** It has the crystal's own
-  colour, with a white core. It is about four crystals tall and opens upward like a funnel.
-- **Everything in it moves up**: the ribbons climb, brighter surges run up along them, rings climb between
-  them, and a shaft of light stands in the middle. A ribbon climbs to the eye only when it is wound against
-  the way it turns.
-- The state begins with a tall shaft of light and three rings that run out over the ground.
-- It has one half behind the crystal and one half in front, so the crystal stands inside it.
-- It is painted once, as a film, and only played back, so a frame of the state draws images and no paths.
+- **A flame of light that covers the crystal for as long as the state lasts** (the owner, 2026-12-31). It is widest low around
+  the crystal and closes in a living tip above it, about three crystals over its middle. Its own light is made of three
+  ribbons that turn around it, each with a white core, so it is a whirl and a flame at the same time.
+- **It has the crystal's own colour as light** (`flameOf` in `whirl.ts`): the hue is kept, a dark crystal gives a bright one, and no colour
+  is paler than `PURE`, since a pale one is not seen on snow or before a bright sky. A grey crystal leans to the blue of steel.
+- **Behind the crystal stands the body of the flame**, four soft layers of its colour whose edges lick out at the sides. They are
+  painted and not added, and they are what shows the flame over a pale road.
+- **It gathers from the ground around it.** Nine streams of light run in over the ground, turn as they come and rise into the
+  flame. They lie flat in the perspective of the ground (`FLAT`), with a soft pool of light under them, and crests of light run along them to the middle. On
+  the ground they are wound less than in the flame, so that one sees them run in and not only turn.
+- **Everything in it moves inwards and then up**: the streams come in, the ribbons climb, brighter surges run up along them, and
+  rings close in over the ground and climb from there. A ribbon climbs to the eye only when it is wound against the way it turns.
+- The tongues are not equally tall and the tip leans from side to side, both in step with the film, so its loop has no seam.
+- The glow and the light inside it have the shape of the flame too (`FLAME` in `shaft.ts`). No straight column of light stands in it.
+- The state begins with a tall flame of light and three rings that run out over the ground.
+- It has one half behind the crystal and one half in front, so the crystal stands inside it. Only ribbons, streams and rings pass in front.
+- It is painted once, as a film, and only played back, so a frame of the state draws images and no paths. A cell is 300 by 264 pixels, wide enough that no stream is cut, and a film takes 11.4 megabytes.
+- Where the room over the crystal is low, `addWhirl` makes the flame lower on the same foot, as in the Lab, where it ends under the title of the room.
 
 ### Names of ultraquantum attacks
 
@@ -4121,6 +4227,14 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **The light on the land lies under the crystals**, so they keep their own colours. A form lights the arena
   with two layers, and Higgs, Maelstrom and Cataclysm with four. With the processor slowed four times, a new
   form is measured beside the normal Infinite Meteor, and it is not dearer.
+- **It sounds like the ordinary attack with one layer added** (the owner). The layer is the same in
+  kind for all of them (`audio/cueBank.ts`): the cue itself once more on both sides, a little out of
+  tune, an octave below, and an octave above as a shimmer whose echoes go from side to side. It
+  is 2 to 5 dB over the ordinary form. The launch comes as long before the strike as in the ordinary attack, and the song
+  of the form (`sound.ts`) lies under both.
+- **The great ones break the ground too**, with the same cracks, slabs and kick as their ordinary form
+  ("An Ultimate breaks the ground"), larger and without smoke and dust, since the air stays clear. It heals
+  before the turn goes on.
 - **The camera takes part in it.** It comes close while the light gathers (zoom `1.3` to `1.4`), goes far
   back at the strike (`FAR_ZOOM`, `0.55`, where a normal Ultimate stops at `0.72`) and returns before the
   turn goes on. When the enemy is hit, the far view stands a little to the right, so that the crystal is
@@ -4211,15 +4325,22 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   the switch is pressed. Left and Right switch, Space begins and Down leads back.
   A line on the panel says so on every computer, one with a touchscreen included.
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
-  first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
-  with the stage. In the Lab it ends under the title of the room.
+  first and the aura follows. At the Abilities station the crystal is small and low on its stage, so that the whole flame and its streams
+  stand on it.
 - **A golem of an Ultraworld or behind an ultraportal stands in the whirl of the state on the road too**, in the same proportion
-  as in its fight (`GOLEM_WHIRL`). It has the ribbons and the ring, without the glow and the shaft of
-  light, which cost more than both and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,
+  as in its fight (`GOLEM_WHIRL`). It has the whole film, without the glow and the light
+  inside it, which cost more than the film and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,
   since the whirl is taller than the panel.
+- **The light of that flame is also what holds such a golem together** (the owner, 2026-12-31, `auraLightLayers` and `paintLightThreads` in
+  `art/golem/aura.ts`). There is no dark field and no violet. A close field of the golem's own light lies around its grains with the same tongues, ribbons
+  with a white core wind up through the body behind the grains, the way the ones of the flame do, and strands run across the
+  gaps. The dark field is the picture of decoherence and this light is that of the coherence between the grains, so a golem of the original road keeps the dark one,
+  also when the player wears the aura. The field and the strands are painted and not added, the grains keep their dark outlines and nothing of the light
+  passes in front of them but the ribbons of the flame, so each one is seen as a crystal of its own before a pale sky and a
+  dark one. The Adapted has its network over that light. The same light is on the panel before the fight, in the row of the turns and in the pictures of the tutorial.
 - **The wild crystals of the edition stand in the whirl too, and so do the mirages of the Ultralab until they fall**
   (the owner, 2026-12-31), the mirages in the proportion of their fight and the crystals `1.2` times as wide, to be read from
-  afar. They share one white film with the broad ribbons of a fight, tinted with the colour of the crystal, and it turns in 0.86 s, half as fast as in a fight. It has the ribbons and the climbing rings alone. The mirage in the middle of a road world has
+  afar. They share one white film with the broad ribbons of a fight, tinted with the colour of the crystal, and it turns in 0.86 s, half as fast as in a fight. It has the film alone. The mirage in the middle of a road world has
   none, since it does not fight in the state (`DESIGN.md` section 11).
 - **The ten of the last Lab** are networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
   the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
@@ -4238,7 +4359,7 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 
 ### Assumed until the owner says otherwise
 
-- The colour of the whirl, the crystal's own with a white core.
+- How far `flameOf` deepens a pale colour, and the blue of a grey crystal.
 - "Double" and "Triple" stay unshortened after UQ.
 - How long the two animations take, how close and how far the camera goes, and everything about their look.
 - Maelstrom is a giant whirl of light that closes around the crystal from all sides, wide and flat on the

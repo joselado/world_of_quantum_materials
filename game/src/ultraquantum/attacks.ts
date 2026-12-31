@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { music } from '../audio/music';
-import { playImpactSfx } from '../audio/sfx';
 import { fxGraphics, fxImage } from '../art/attackFx';
 import { layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_DROP } from '../art/attackShapes';
@@ -15,7 +14,7 @@ import { PEN, paintPen } from './pen';
 import { paintRose } from './rose';
 import { SHAFT, ensureShaft } from './shaft';
 import { ARMS, paintArms } from './swirl';
-import { playBreathSfx } from './sound';
+import { playBreathSfx, quantumCue } from './sound';
 import { lightOf } from './whirl';
 
 // The ultraquantum form of an attack: a white core in the colour of the
@@ -194,16 +193,18 @@ export function playHiggs(stage: Stage, { from, to, color, level, onImpact, onCo
   // Close to the one who attacks, along with the ball, and far back.
   moveCamera(scene, origin.x - 10, origin.y - 40, 1.4, GATHER_MS * 0.85);
   playBreathSfx(GATHER_MS + FLIGHT_MS);
+  const cue = quantumCue('swell', GATHER_MS + FLIGHT_MS);
 
   timeline(
     scene,
     total,
     [
       [GATHER_MS, () => moveCamera(scene, to.x - 60, to.y + 40, 1.12, FLIGHT_MS, 'Sine.easeIn')],
+      ...cue.beats,
       ...strikes.map((at, i): [number, () => void] => [
         at,
         () => {
-          playImpactSfx(1.2 + 0.2 * i);
+          cue.land(1 + 0.15 * i);
           if (i === 0) moveCamera(scene, farX(to), FIELD_H / 2 - 50, FAR_ZOOM, 900 + (last - at), 'Cubic.easeOut');
           if (i === level) onImpact();
         },

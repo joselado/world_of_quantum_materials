@@ -16,6 +16,7 @@ import type { Steps } from '../art/steps';
 import { ARENA_HORIZON_Y, addArenaLand, aside, goesOn, landBeside, outOfView, somePlace } from './battle/arenaLand';
 import type { ArenaGround } from './battle/arenaLand';
 import type { ArenaPlace } from './battle/arenaLand';
+import { arenaZoom } from './battle/arenaZoom';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../art/stars';
 import { effectStyle, playAttackEffect, followAnchor, ANALYTIC_SHAPES, ULTIMATE_SHAPES, type EffectAnchor } from '../art/attackEffects';
 import { isArena, markArena } from '../art/attackFx';
@@ -351,6 +352,8 @@ const KO_HOLD_MS = 900;
 // How long a strong hit (a crit, a mismatch, a right answer, an Ultimate)
 // holds the field still as it lands (holdTheHit).
 const HIT_HOLD_MS = 60;
+// The same for an Ultimate, whose hit has the weight of the whole cast behind it.
+const ULTIMATE_HOLD_MS = 120;
 // How long the line about a swing lost to a wrong ordering answer stands.
 const LOST_SWING_MS = 1100;
 const LOG_PAD_X = 12;
@@ -875,7 +878,7 @@ export class BattleScene extends Phaser.Scene {
       foe
         ? foe.figure(this, (ground) => this.arena(ground))
         : this.isRival
-        ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP, learned: this.learned() })
+        ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP, learned: this.learned(), light: this.golemLight() })
         : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents, rim })
     );
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
@@ -1737,7 +1740,7 @@ export class BattleScene extends Phaser.Scene {
     const paintedFrom = this.children.length;
     this.paintArenaSky('arena-sky', ARENA_X0, ARENA_W);
     const stars = this.arena(this.look?.layer(this) ?? this.add.graphics());
-    const { ground, ...land } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world)), this.playerMaterial.color, FROZEN_NOW, this.look);
+    const { ground, ...land } = addArenaLand(this, this.world, (this.place ??= somePlace(this.world, arenaZoom(this.game.registry))), this.playerMaterial.color, FROZEN_NOW, this.look);
     const { air, horizonY } = land;
     this.arenaGround = ground;
     this.drawArenaStars(stars, land, ARENA_X0, ARENA_W);
@@ -1979,7 +1982,7 @@ export class BattleScene extends Phaser.Scene {
     const others = hosts.filter((m) => m.name !== this.adaptedAs);
     const picked = Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts);
     const newForm: Material = { ...picked, name: this.wild.name };
-    paintBossAhead(this, newForm.color, newForm.variant, this.learned());
+    paintBossAhead(this, newForm.color, newForm.variant, { learned: this.learned(), light: this.golemLight() });
 
     this.playTransmuteGlow(() => {
       this.adaptedForm = newForm;
@@ -1992,7 +1995,7 @@ export class BattleScene extends Phaser.Scene {
       this.uq?.bodyGoes();
       killTweensDeep(this, this.opponentCrystal);
       this.opponentCrystal.destroy(true);
-      this.opponentCrystal = this.arena(makeBossCrystal(this, BOSS_CRYSTAL_SIZE, newForm.color, newForm.variant, { footDrop: SHADOW_DROP, learned: this.learned() }));
+      this.opponentCrystal = this.arena(makeBossCrystal(this, BOSS_CRYSTAL_SIZE, newForm.color, newForm.variant, { footDrop: SHADOW_DROP, learned: this.learned(), light: this.golemLight() }));
       this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
       // Its whirl keeps one light in every form, which is painted already.
       this.uq?.newBody(this.opponentCrystal, this.wild.color);
@@ -2148,6 +2151,11 @@ export class BattleScene extends Phaser.Scene {
       }
       this.renderStagePanel({ title: stage.title, body: stage.body, buttonLabel: stage.button, onContinue: stand, plate: `10-stage${next}` });
     });
+  }
+
+  // The light that holds a golem of the edition together, in the colour of its flame.
+  private golemLight() {
+    return this.uq?.quantumEnemy ? edition()?.golemLight(this.wild.color) : undefined;
   }
 
   // The colour of what The Adapted is a model of, which runs through its body
@@ -2487,14 +2495,14 @@ export class BattleScene extends Phaser.Scene {
     sequence.splice(lost < 0 ? TURN_PREVIEW_LENGTH : lost, 1);
     const opponent = this.opponentView();
     const dopant = getPlayerDopantLook(this.game.registry);
-    const of = JSON.stringify([sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned()]);
+    const of = JSON.stringify([sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned(), this.golemLight()]);
     if (this.turnPreviewRow && of === this.turnPreviewOf) return;
     this.turnPreviewOf = of;
     if (this.turnPreviewRow) {
       killTweensDeep(this, this.turnPreviewRow);
       this.turnPreviewRow.destroy(true);
     }
-    this.turnPreviewRow = drawTurnPreview(this, sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned());
+    this.turnPreviewRow = drawTurnPreview(this, sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned(), this.golemLight());
   }
 
   // What the opponent throws on one of its own slots, rolled fresh each time.
@@ -2992,7 +3000,7 @@ export class BattleScene extends Phaser.Scene {
       let held = this.applyDamage(hitPlayer, dmg, floor);
       const hold = ultraquantum ? NUMBER_HOLD_IN_LIGHT_MS : NUMBER_HOLD_MS;
       this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain', { hold });
-      if (strong && !whiff) this.holdTheHit();
+      if (strong && !whiff) this.holdTheHit(isUltimate ? ULTIMATE_HOLD_MS : HIT_HOLD_MS);
 
       const mismatchText = mismatch ? ` ${tr('No natural defense against this!')}` : '';
       // Which of an Analytic move's two strengths this hit took. For
@@ -3107,7 +3115,7 @@ export class BattleScene extends Phaser.Scene {
         onImpact: () => {
           this.hudAway = false;
           if (reflected) this.reflectFlash(targetCrystal());
-          this.impactPunch(reflected ? attackerCrystal() : targetCrystal());
+          this.impactPunch(reflected ? attackerCrystal() : targetCrystal(), isUltimate);
           applyResult();
         },
         onComplete: checkEndOrContinue,
@@ -3134,7 +3142,7 @@ export class BattleScene extends Phaser.Scene {
           // log line and its zero damage. A reflected hit lands on the
           // attacker instead, with the mirror's own flash at the defender.
           if (reflected) this.reflectFlash(targetCrystal());
-          if (!whiff) this.impactPunch(reflected ? attackerCrystal() : targetCrystal());
+          if (!whiff) this.impactPunch(reflected ? attackerCrystal() : targetCrystal(), isUltimate);
           applyResult();
         },
         mismatchMult * bonusMultiplier,
@@ -3260,9 +3268,9 @@ export class BattleScene extends Phaser.Scene {
   // The field stands still for an instant when a strong hit lands: every
   // tween of the fight, the bar and the squash with it, while the shake goes
   // on.
-  private holdTheHit() {
+  private holdTheHit(ms: number) {
     this.tweens.timeScale = 0;
-    this.time.delayedCall(HIT_HOLD_MS, () => (this.tweens.timeScale = 1));
+    this.time.delayedCall(ms, () => (this.tweens.timeScale = 1));
   }
 
   private getStatus(isPlayer: boolean): ActiveStatus | null {
@@ -3489,9 +3497,32 @@ export class BattleScene extends Phaser.Scene {
   // Explicit `from: 1`: a tween with no start value captures whatever scale
   // the crystal has when it begins, so a squash starting while another is
   // still mid-yoyo would capture the squashed scale and settle back on it.
-  private flashHit(container: Phaser.GameObjects.Container) {
+  // An Ultimate throws the crystal back, away from the one who struck, and presses
+  // it down: it is there at once and comes back slowly. The x and the angle are
+  // free for this, since the bob of a crystal is in its y.
+  private flashHit(container: Phaser.GameObjects.Container, thrown = false) {
     // Her figure in the last fight (ultraquantum/mind.ts) moves less.
-    const by = container === this.opponentCrystal && this.uq?.last?.extent() ? 0.025 : 0.18;
+    const great = container === this.opponentCrystal && !!this.uq?.last?.extent();
+    const by = great ? 0.025 : 0.18;
+    if (thrown && !great) {
+      const mine = container === this.playerCrystal;
+      const home = mine ? PLAYER_POS.x : this.opponentPos.x;
+      // A golem has more to throw.
+      const far = (mine ? -1 : 1) * (!mine && this.isRival ? 0.5 : 1);
+      // Set here too, since the hold of the hit stops the tween before it begins.
+      const now = { x: home + 30 * far, angle: 13 * far, scaleX: 1.24, scaleY: 0.7 };
+      Object.assign(container, now);
+      this.tweens.add({
+        targets: container,
+        x: { from: now.x, to: home },
+        angle: { from: now.angle, to: 0 },
+        scaleX: { from: now.scaleX, to: 1 },
+        scaleY: { from: now.scaleY, to: 1 },
+        duration: 760,
+        ease: 'Back.easeOut',
+      });
+      return;
+    }
     this.tweens.add({ targets: container, scaleX: { from: 1, to: 1 + by }, scaleY: { from: 1, to: 1 - by }, duration: 90, yoyo: true });
   }
 
@@ -3618,8 +3649,8 @@ export class BattleScene extends Phaser.Scene {
   // shockwave already carries the hit locally, and a full-brightness
   // white flash washes the field out for long enough to swallow whichever
   // silhouette just landed -- the flashier the move, the more it costs.
-  private impactPunch(container: Phaser.GameObjects.Container) {
-    this.flashHit(container);
+  private impactPunch(container: Phaser.GameObjects.Container, thrown = false) {
+    this.flashHit(container, thrown);
     this.cameras.main.shake(140, 0.006);
     this.liftField(70, 0xe1e8ff, 0.25);
   }

@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { drawCrystalSilhouette, makeCrystal } from './crystals';
+import { drawCrystalSilhouette, fusedGround, makeCrystal } from './crystals';
 import { blend } from './colors';
 import { makeDarkCloud } from './darkCloud';
 import { ensureFxTextures, FX_TEX } from './fxTextures';
-import { drawNetDisc, SPARK_SLICE_MS } from '../scenes/overworld/terrain/materials/consuming';
+import { drawNetDisc, REFLECT_SPACING, SPARK_SLICE_MS } from '../scenes/overworld/terrain/materials/consuming';
 import type { Material } from '../data/types';
 
 // The Model of You -- World 10's second finale stage (DESIGN.md §6): the
@@ -12,7 +12,7 @@ import type { Material } from '../data/types';
 // in the player's own colour (the same drawing the horizon shows,
 // consuming.ts's drawNetDisc), clipped to the exact silhouette of the
 // player's own crystal habit (drawCrystalSilhouette, seeded the way the
-// avatar is, so a transmuted player's new habit and a fused player's two
+// avatar is, so a transmuted player's new habit and a fused player's
 // bodies both come through), sparking on the clock the reflection and the
 // ground share. Not a crystal: no facets, no highlight, no sparkles -- a body
 // assembled out of samples. Still, with no bob and no sway: a record does
@@ -76,7 +76,7 @@ export function makeModelOfYou(
   scene.tweens.add({ targets: light, alpha: { from: 0.3, to: 0.5 }, duration: 2100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
   // The body: the player's own crystal, facets and all, with its light gone
-  // out under a dark fill that the silhouette cuts to shape. A fusion's two
+  // out under a dark fill that the silhouette cuts to shape. A fusion's
   // bodies have no one set of facets, so theirs is the fill alone.
   if (!form.hybridParents) {
     const body = makeCrystal(scene, S, blend(color, DARK, 0.9), form.variant, { seed: form.name, plain: true, rim: { color: blend(color, 0xffffff, 0.35), from: 'below' } });
@@ -86,13 +86,17 @@ export function makeModelOfYou(
   const net = scene.add.graphics();
   net.setMask(mask);
   container.add(net);
+  // A disc of it, and with three bodies the ground they cover, since they reach past
+  // the disc and leave much of it empty. No further out than this, so that it is as many
+  // links as the disc has.
   const R = S * 0.72;
+  const three = form.hybridParents?.third && fusedGround(S / R, form.hybridParents, 0.35 * REFLECT_SPACING);
   const draw = () => {
     if (!net.active) return;
     net.clear();
     net.fillStyle(blend(color, DARK, 0.85), form.hybridParents ? 0.9 : 0.45);
-    net.fillCircle(0, centreY, R * 1.4);
-    drawNetDisc(net, 0, centreY, R, 1, color, scene.time.now);
+    net.fillCircle(0, centreY, R * (three ? 1.7 : 1.4));
+    drawNetDisc(net, 0, centreY, R, 1, color, scene.time.now, three);
   };
   draw();
   const clock = scene.time.addEvent({ delay: SPARK_SLICE_MS, loop: true, callback: draw });

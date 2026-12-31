@@ -6,6 +6,7 @@ import { CANVAS_H, CANVAS_W, HORIZON_Y, LANE_PX } from '../../../art/perspective
 import { DRAW_DISTANCE_TILES, TILE_SCALE, frame, gridH } from '../projection';
 import { beforeShare, nextShare, rowAt } from './border';
 import { isSeaTint } from '../../../world/generators/world6';
+import { setTileLength } from './color';
 import type { TerrainPlan, TerrainTile } from './types';
 
 // The height of the land. The grid the player walks is flat, and nothing about
@@ -130,6 +131,9 @@ const SOUTH = 4;
 // The eye over the player's own ground, and how far behind the player it is.
 const TILE_PX = TILE_SCALE * LANE_PX;
 const EYE_HEIGHT = (CANVAS_H - HORIZON_Y) / TILE_PX;
+// How far the eye goes down for the land under it to look `zoom` times as large. The
+// horizon stays where it is, and what is far off hardly changes.
+export const stoopFor = (zoom: number) => EYE_HEIGHT * (1 - 1 / zoom);
 const EYE_BACK = 4.4;
 
 function hash(a: number, b: number, seed: number): number {
@@ -189,13 +193,20 @@ export const neighboursOf = (world: number, endsAtCliff: boolean): Neighbours =>
   before: BIOMES[world - 1]?.wallTheme ?? null,
 });
 
+interface Eye {
+  x: number;
+  y: number;
+  stoop: number;
+}
+
 // Over the border country (border.ts) the hills of one world go over into those
 // of the other, so the land beyond a pass already has the shape of the next one.
 export const buildRelief = (plan: TerrainPlan, neighbours: Neighbours, seed: number): Relief => allOf(reliefSteps(plan, neighbours, seed));
 
 // The same a little at a time (battle/arenaLand.ts). `eye` is the one place the land is
-// seen from, where there is only one: then only what lies in front of it is worked out.
-export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbours, seed: number, eye?: { x: number; y: number }): Steps<Relief> {
+// seen from, where there is only one, and how low it is: then only what lies in front of it
+// is worked out.
+export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbours, seed: number, eye?: Eye): Steps<Relief> {
   const cols = plan.tiles[0].length;
   const rows = plan.tiles.length;
   const side = sideOf();
@@ -404,7 +415,7 @@ const UNDER_LINE = 0.2;
 
 // Takes every hill down that stands between the camera, wherever the player may
 // be, and a piece of road that is in sight from there.
-function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Array, w: number, cols: number, rows: number, from?: { x: number; y: number }) {
+function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Array, w: number, cols: number, rows: number, from?: Eye) {
   const north = plan.farEdgeRow;
   const places: number[] = [];
   if (from) places.push(Math.round(from.x), Math.round(from.y));
@@ -418,7 +429,7 @@ function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Arr
   for (let c = 0; c < places.length; c += 2) {
     const [cx, cy] = [places[c], places[c + 1]];
     if (!from && (cx + cy * 2) % every) continue;
-    const eye = height[at(cx, cy)] + EYE_HEIGHT;
+    const eye = height[at(cx, cy)] + EYE_HEIGHT - (from?.stoop ?? 0);
     for (let ty = Math.min(rows - 1, cy - 2); ty >= Math.max(north, cy - IN_SIGHT); ty--) {
       const aheadOf = cy + EYE_BACK - ty;
       const wide = Math.min(cols, Math.ceil(aheadOf * 1.25));
@@ -455,22 +466,26 @@ let relief: Relief | null = null;
 let camX = 0;
 let camY = 0;
 let eye = 0;
+let stoop = 0;
 
 // `?relief=off` in the address keeps the land level, for a comparison with a
 // drawing object that can draw no other (art/fastGraphics.ts's `vectors=phaser`).
 export const LEVEL_LAND = new URLSearchParams(window.location.search).get('relief') === 'off';
 
-export function setRelief(of: Relief | null, x: number, y: number) {
+// `low` is how far the eye is under its place over the player, in tiles (stoopFor).
+export function setRelief(of: Relief | null, x: number, y: number, low = 0) {
   relief = of;
+  stoop = low;
   camX = x;
   camY = y;
-  eye = of ? sample(of.height, of, x, y) : 0;
+  eye = of ? sample(of.height, of, x, y) - low : 0;
+  setTileLength(EYE_HEIGHT / eyeHeightInView());
 }
 
 // Takes note of the relief in view, and gives back what puts it there again.
 export function keepRelief(): () => void {
-  const [of, x, y] = [relief, camX, camY];
-  return () => setRelief(of, x, y);
+  const [of, x, y, low] = [relief, camX, camY, stoop];
+  return () => setRelief(of, x, y, low);
 }
 
 export function sample(field: Float32Array, of: Relief, x: number, y: number): number {
@@ -505,6 +520,8 @@ export const heightInView = (lane: number, ahead: number) => (relief ? heightOf(
 
 export const reliefInView = () => relief;
 export const eyeInView = () => eye;
+// How high it is over the ground under it, in tiles.
+export const eyeHeightInView = () => EYE_HEIGHT - (relief ? stoop : 0);
 
 // Whether a tile of a world of liquid is land.
 export function onDryLand(gx: number, gy: number): boolean {

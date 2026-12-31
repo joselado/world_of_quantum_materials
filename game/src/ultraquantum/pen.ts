@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { fxGraphics } from '../art/attackFx';
 import type { Stage } from './attacks';
-import { addStrip, asLight, drawsStrips, paintStripLight } from './strip';
+import { addStrip, asLight, drawsStrips, paintStripLight } from '../art/strip';
 
 // Draws lines and marks of light, each a coloured body with a white core. All that
 // one pen draws in a frame is one strip of triangles with one painting, so a frame

@@ -1,10 +1,10 @@
 import { music } from '../audio/music';
-import { playImpactSfx } from '../audio/sfx';
 import { fxGraphics, fxImage } from '../art/attackFx';
 import { layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_DROP } from '../art/attackShapes';
 import { blend } from '../art/colors';
 import { ensureFxTextures, FX_TEX, shellDisplaySize } from '../art/fxTextures';
+import { BREAKS, Wrecks } from '../art/wreck';
 import { ARENA_HORIZON_Y } from '../scenes/battle/arenaLand';
 import { FIELD_H } from '../scenes/battle/hud';
 import { LitArena, clamp01, farX, outQuad, smooth, timeline, type Cast, type Stage } from './attacks';
@@ -12,7 +12,7 @@ import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from './camera';
 import { Fronts, onGround } from './fronts';
 import { Rose } from './rose';
 import { SHAFT, ensureShaft } from './shaft';
-import { playFallSfx, playGlorySfx, playMeetingSfx, playRiseSfx } from './sound';
+import { playFallSfx, playGlorySfx, playMeetingSfx, playRiseSfx, quantumCue } from './sound';
 import { lightOf } from './whirl';
 
 // Cataclysm. The light of the whole sky comes down while the light of the ground
@@ -76,10 +76,13 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
   const shells = meetings.map(() => image(FX_TEX.shell, 60, light));
   const dome = image(FX_TEX.shell, 60, pale);
 
+  const broken = new Wrecks(scene, BREAKS.cataclysm, meetings, { color: light, x: to.x, y: foot, size: 1.35, onGround: stage.onLand }, WIDE);
+
   // Low at the crystal that will be hit, then back as the sky opens, a little
   // closer again while all is still, and far back with the strike.
   moveCamera(scene, to.x - 40, to.y + 50, 1.3, CALL_MS * 0.8);
   playRiseSfx(HOLD_AT);
+  const cue = quantumCue('cataclysm', FIRST);
 
   timeline(
     scene,
@@ -88,17 +91,17 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
       [CALL_MS * 0.8, () => moveCamera(scene, farX(to), FIELD_H / 2 - 130, 0.62, 2000)],
       [HOLD_AT, () => moveCamera(scene, farX(to), FIELD_H / 2 - 105, 0.7, FIRST - HOLD_AT)],
       [FALL_AT, () => playFallSfx(FIRST - FALL_AT + 40)],
+      ...cue.beats,
       ...meetings.map((at, i): [number, () => void] => [
         at,
         () => {
           if (i === level) playGlorySfx(FALLOUT_MS - 400);
           else playMeetingSfx(i);
-          playImpactSfx(1.3 + 0.1 * i);
+          cue.land();
           if (i === 0) moveCamera(scene, farX(to), FIELD_H / 2 - 82, level ? 0.6 : FAR_ZOOM, 700, 'Cubic.easeOut');
           if (i < level) return;
           if (level) moveCamera(scene, farX(to), FIELD_H / 2 - 82, FAR_ZOOM, 900, 'Cubic.easeOut');
           onImpact();
-          scene.cameras.main.shake(620, 0.008, true);
         },
       ]),
       [total - HOME_MS, () => returnCamera(scene, HOME_MS)],
@@ -146,7 +149,9 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
       const roseR = after < 0 ? (now < FIRST ? 470 * opened * close : 300) : 300 + 560 * outQuad(clamp01(after / 1900));
       const roseA = after < 0 ? opened * (now < FIRST ? 0.5 + 0.5 * still : 0.8) : fading;
       roses.sky.set(to.x, SUN_Y, roseR, 0.36, turn, roseA);
-      roses.land.set(to.x, foot, 0.8 * roseR, 0.25, -turn, 0.85 * roseA);
+      // The rose of the land gives its light to the cracks while they close.
+      const healing = smooth((after - 420) / 420) * (1 - smooth((after - 2150) / 500));
+      roses.land.set(to.x, foot, 0.8 * roseR, 0.25, -turn, 0.85 * roseA * (1 - 0.8 * healing));
 
       // The sun, fed by the light, then one point, and then it falls.
       const grown = smooth((now - 2100) / (HOLD_AT - 2100));
@@ -187,6 +192,7 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
       const wide = clamp01(after / 2100);
       placeAt(dome, to.x, to.y, shellDisplaySize(40 + 960 * outQuad(wide)), after < 0 ? 0 : 0.9 * Math.pow(1 - wide, 1.2));
 
+      broken.draw(now);
       const crest = to.y + 14;
       pillar.forEach((part, i) => part.setPosition(to.x, crest).setDisplaySize([300, 170, 64][i] * (0.3 + beam), crest - WIDE.top + 20).setAlpha(clamp01(beam * [0.75, 0.8, 1][i])));
       layFlat(pool, to.x, foot, 220 + 460 * beam, clamp01(0.25 * called * still + beam) * fading);
@@ -213,7 +219,7 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
       arena.set(to.x, now, after < 0 ? clamp01(glow) : clamp01(0.3 * glow + 0.85) * fading);
     },
     () => {
-      [overLand, overSky, walls, roses.land, roses.sky, arena, g, pool, core, flare, rays, bloom, dome, ...pillar, ...shells, ...Object.values(sun), ...shafts.flatMap(({ up, down }) => [up, down])].forEach((o) => o.destroy());
+      [overLand, overSky, walls, broken, roses.land, roses.sky, arena, g, pool, core, flare, rays, bloom, dome, ...pillar, ...shells, ...Object.values(sun), ...shafts.flatMap(({ up, down }) => [up, down])].forEach((o) => o.destroy());
       onComplete();
     }
   );

@@ -25,6 +25,7 @@
     "shots": "node scripts/shots.mjs",
     "promo": "node scripts/promo.mjs",
     "guide": "node scripts/guide.mjs",
+    "guide:web": "node scripts/guide-web.mjs",
     "component-check": "node scripts/component-check.mjs",
     "look": "node scripts/look.mjs",
     "boot-check": "node scripts/boot-check.mjs",

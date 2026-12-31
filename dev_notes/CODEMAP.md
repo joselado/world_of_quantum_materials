@@ -229,7 +229,11 @@ game/src/
                                  the fight started, drawn once by the overworld's own renderer
                                  into a clearing; readyArena(), which works it out while the
                                  panel before the fight is read; ArenaPlace, and somePlace() for
-                                 a fight without a map
+                                 a fight without a map; arenaCamera(), where a fight is seen from
+      arenaZoom.ts             ARENA_ZOOM, how many times larger the land is in a fight than on
+                                 the road, by world size
+      dive.ts                  The camera's way from the road into a fight and back: poseAt()
+                                 (where it is at a share of the way), golemAt(), stillness()
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -507,7 +511,8 @@ game/src/
                                   the world's light along the body's upper or lower right edge
                                   (RimLight, a colour and a side), opts.seed
                                   for per-compound jitter (jitterFor), opts.hybrid for a fused
-                                  hybrid look (drawHybridCrystal), opts.dopant (DopantLook, a
+                                  hybrid look (drawHybridCrystal, its two bodies or three sheets
+                                  set by fusedBodies), opts.dopant (DopantLook, a
                                   color+variant) for Anderson's doped look -- one small guest
                                   crystal seated in the host's base (addDopant, seated by
                                   dopantAnchor for an ordinary host and hybridDopantAnchor for a
@@ -588,7 +593,8 @@ game/src/
                                   when turned), looks.ts (SUBSTANCES and golemLook(), what each material
                                   adds: habit, tones, sheets), cut.ts (cutGolem() makes the grains,
                                   paintGrainOf() and paintEdgeLight() draw them with
-                                  crystalPaint.ts), aura.ts (the dark field and its strands), atlas.ts
+                                  crystalPaint.ts), aura.ts (the dark field and its strands, and the light that
+                                  holds a golem of the Ultraquantum edition in their place), atlas.ts
                                   (golemAtlas(), the texture and its cache, the last few kept;
                                   paintAhead() paints one a little in every frame). A body is told from
                                   its colour, so a rival's colour must be no other crystal's
@@ -730,17 +736,28 @@ game/src/
                                   the last Lab), and dropOldPictures lets the longest unused go at each
                                   change of scene (ui/sceneChange.ts) until the rest fits KEEP_PIXELS.
                                   A new large texture that is painted once and kept has to call it
-    fxTextures.ts               ensureFxTextures() paints the twelve FX_TEX canvas textures the
+    fxTextures.ts               ensureFxTextures() paints the FX_TEX canvas textures the
                                   spectacle moves draw with (glow, spark, ring, smoke, orb -- a
                                   ball of energy, ORB_PX = 192 so a leveled meteor keeps its skin
                                   -- shell -- a hollow sphere, the nova's shockwave's limb --
                                   plasma -- a disc of bright filaments, the sphere's skin --
-                                  column, streak, flare, rays, flow) once per Game, with 2D-canvas
+                                  column, streak, flare, rays, flow, and for wreck.ts the five
+                                  patterns of cracks, the crater, and the billow and the rock,
+                                  which have several frames side by side, painted by
+                                  paintGroundAhead once the title is open) once per Game, with 2D-canvas
                                   gradients and seeded value noise; called at boot from
                                   TitleScene.create and guarded again by every play function.
                                   ringDisplaySize()/shellDisplaySize()/orbDisplaySize() convert a
                                   wanted radius to the image size that puts the texture's
                                   crest/limb/skin there
+    strip.ts                    A strip of triangles with its own pipeline: the sheets of cracks that
+                                  heal (`wreck.ts`) and the light of the ultraquantum attacks
+    wreck.ts                    What an Ultimate does to the ground: `Wreck` (hold/strike/draw/
+                                  heal/linger), made hidden while the attack gathers, `BREAKS` (one entry
+                                  to each way of breaking), `Wrecks` for the cascades of the
+                                  ultraquantum attacks, and `kick`, the camera's. attackUltimates.ts's
+                                  `wreckUnder` makes one for a normal form, and a Form names its own
+                                  as `breaks`
     attackUltimates.ts          Skłodowska-Curie's Ultimate tier: playMeteor/playNova and their
                                   summon->charge->impact->aftermath phase functions,
                                   METEOR_TOTAL_MS/NOVA_TOTAL_MS, plus the whiff path's
@@ -909,6 +926,14 @@ game/src/
                                   On WebGL it goes into the same batch as other images, 8 columns to a
                                   strip, since one quad would bend the picture.
   audio/
+    blasts.ts                   BLASTS: the landings of the great attacks as stacks of layers, laid
+                                  into any audio context by layBlast
+    cueBank.ts                  Renders the large cues ahead in an OfflineAudioContext, off the main
+                                  thread, and starts one buffer in the frame of the hit:
+                                  prepareLanding/playLanding for every attack (a shape without a blast
+                                  has playImpactSfx, and so has one that is not ready), and
+                                  prepareQuantum/playQuantumLaunch with the layer of the
+                                  ultraquantum forms
     sfx.ts                      Procedural sound effects: attack/impact/fizzle, playGuardianChime, and
                                   the short cues of the interface -- playPressSfx (every plate, from
                                   ui/plates.ts), playAnswerSfx (with the answer's fire in battle, and
@@ -1296,7 +1321,10 @@ game/src/
                                    setQumatessence() writes the balance,
                                    setQumatessenceBrief() drops the word on a panel
     sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
-                                   cover and lifts it ("fade" or "facets")
+                                   cover and lifts it ("fade" or "facets"), or lets the scene move its
+                                   own camera and its last picture go over into the next ("dive")
+    framePicture.ts               takeFrame()/addFrame() -- the frame on the screen as one picture, copied
+                                   on the graphics card
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
                                    button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
                                    crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
@@ -1340,6 +1368,12 @@ from checking, so an unassigned one reads as `undefined` at runtime with no diag
 `game/scripts/check-the-checks.mjs` plants faults to prove `component-check` can fail; both are
 described in DEVELOPMENT.md's "Full-playthrough and component checks".
 
+`game/scripts/guide.mjs` (`npm run guide`) and `game/scripts/guide-web.mjs` (`npm run guide:web`)
+build the player's guide as a book and as a web page, both from `buildGuide` in
+`game/scripts/guide/pages.mjs`, with the facts of `guide/facts.mjs` (the game's own modules,
+imported in Node behind a stand-in for Phaser) and the pictures of `guide/art.mjs`. They are
+described in DEVELOPMENT.md's "Building the player's guide".
+
 `game/scripts/promo.mjs` (`npm run promo`, see DEVELOPMENT.md's "Capturing the promotional
 video") drives the dev build the way `shots.mjs` does, on a hand-stepped loop, and reaches
 into `src/` for three hooks: `music.renderScore` for the scores, `music.getSfxBus` for the
@@ -1365,8 +1399,9 @@ World 10's Adapted and nowhere else.
   (the compound's crystal habit -- see STYLE.md's "Crystal sprites"), `moves` (string ids into `MOVES`), an optional
   `shortName` (a short chemical-formula/acronym form, e.g. "MnO", "YIG" -- only set where one's
   genuinely worth authoring; `materials.ts`'s `materialDisplayName()` is the one consumer today,
-  Qumatex's "Name (ShortName)" line), and an optional `hybridParents` (both parents' own
-  `color`/`variant`, set only by `combineMaterials` -- see below and STYLE.md's "Crystal
+  Qumatex's "Name (ShortName)" line), and an optional `hybridParents` (`HybridParents`, both parents' own
+  `color`/`variant`, set by `combineMaterials`, and two optional fields that only the Fibonacci
+  crystals of `ultraquantum/fibonacci.ts` set, a `third` body and the marks of the parent's sheet, `sheetA` -- see below and STYLE.md's "Crystal
   sprites" section). No `maxHp` field -- HP is never intrinsic to a crystal, see "Max HP" below.
 - `crystal(name, type, moves, hueStep?, variantOverride?, shortName?, colorOverride?)` is the
   `WORLD_CRYSTALS`/`WORLD_RIVALS` row builder -- adding a `shortName` to an existing call while
@@ -1438,8 +1473,8 @@ World 10's Adapted and nowhere else.
   habit via `crystal()`'s `variantOverride` param (wurtzite GaN → `'prism'`, rhombohedral
   Bi₂Te₃/BiFeO₃/GeTe → `'rhombohedral'`, Graphene/CrI₃ → `'layer'`; see STYLE.md). Every
   habit is one body. Extra pieces in a crystal are the visual language's two reserved words,
-  neither of them a `CrystalVariant`: two co-equal offset bodies joined by a bright seam are a
-  Majorana fusion, drawn from `hybridParents`; one small guest seated in a full-size host's base
+  neither of them a `CrystalVariant`: two co-equal offset bodies joined by a bright seam (three
+  sheets one above the other for a Fibonacci crystal) are a Majorana fusion, drawn from `hybridParents`; one small guest seated in a full-size host's base
   is Anderson's doped look, drawn from `makeCrystal`'s `opts.dopant` -- see STYLE.md for both.
 - `combineMaterials(a, b)` (Majorana's hybrid fuser, §5) looks up `hybridRecipeResult(a.name,
   b.name)` -- a curated, named parent-pair catalog (`HYBRID_RECIPES`), not a type-derived
@@ -1817,7 +1852,7 @@ music keyed to the player's progress, is in the spec and is not built.
   itself, since it is copied whole for each such draw.
 - **The arena made ready.** Most of the frame that a fight begins in is its land, so it is worked out while the
   panel before the fight is read. `OverworldScene.readyFight` calls `readyArena` (`scenes/battle/arenaLand.ts`)
-  for a wild, a rival and a mirage of the road, and it goes on under the cover of the change of scene. It makes
+  for a wild, a rival and a mirage of the road, and it goes on during the change of scene. It makes
   data only and no object or texture: the clearing, the plan and the heights (`groundSteps`), then the rows of
   land, the far country and the network of World 10 (`terrain/paint.ts`'s `landAhead`). What takes long there is a generator that rests after each of
   its steps (`art/steps.ts`): `contourSteps`, `planSteps` and `reliefSteps`, with `allOf` for whoever wants
@@ -1827,8 +1862,11 @@ music keyed to the player's progress, is in the spec and is not built.
   has a `LandWriter` of its own (`rowsAhead`, `farGroundAhead`). `addArenaLand` takes the ground only for the same place on the
   same map (`samePlace`), and builds whatever is missing. A panel that closes without a fight drops it.
   Both ways use one `viewOf`, so the picture is the same.
-- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?)` and never
-  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its `update`.
+- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, move?)` and never
+  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its walk. A `move` is
+  what the scene does until the next one starts. For a fight it is `diveInto`: in every frame it sets `pose`, and
+  `update` draws the road from there (`inView`), so a frame of it costs what a step costs. `camPos` stays the
+  player's own all the while. `riseFrom` is the way back, begun in `create()` after a fight.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
@@ -2364,10 +2402,12 @@ world's sky (`arenaPainting` with `paintSky`) and the stars, and `scenes/battle/
 next world's sky, the sky motifs, the far country with its landmarks, or the dark past the edge of the original World 10, one `drawTerrain` with
 a plan and heights of its own. So the arena needs no drawing per material: whatever a material, a liquid
 or a relief looks like on the road, it looks like in the fight. The frame is the overworld's, enlarged
-by `ARENA_SCALE` with its skyline at `ARENA_HORIZON_Y`. `clear(place)` widens the road on a copy of the
-grid into a clearing that holds the two crystals (`CLEARING_REACH`), and beside the pass the opponent
-stands in it. The heights are built for this one viewpoint (`reliefSteps`'s `eye`). Most of it is ready before the fight begins (see "The arena made ready" above). A battle started
-without a `place` takes the middle of a map of its world (`somePlace(world)`). The arena differs from
+by `ARENA_SCALE` with its skyline at `ARENA_HORIZON_Y`. The land grows by `ArenaPlace.zoom` in that the eye
+goes down (`relief.ts`'s `stoopFor`) and the camera nearer (`arenaCamera`), which is the same as a larger land under the same
+eye: the horizon stays and everything is drawn at its new size. `clear` makes the road narrower by the factor (`narrow`) and widens it on a copy of the
+grid into a clearing that holds the two crystals (`clearingAt`), and beside the pass the opponent
+stands in it. `bare` marks the tiles where nothing may stand, and `heightsOf` levels the clearing. The heights are built for this one viewpoint (`reliefSteps`'s `eye`). Most of it is ready before the fight begins (see "The arena made ready" above). A battle started
+without a `place` takes the middle of a map of its world (`somePlace(world, zoom)`). The arena differs from
 the road in one colour: `FLOOR_PULL` takes the path a little toward the ground beside it, since a floor
 much paler than its land is louder than the crystals and their plates. That is done on a copy of the
 `Biome`, so retuning the arena never shifts the overworld's palette. All of this is drawn once and baked
@@ -2891,7 +2931,8 @@ the traced outline where they meet the ledge. The ground that continues a seam p
 nearer phase (`TerrainTile.marginTint`, `plan.ts`'s `fillMarginTints`), so a border runs on there too.
 There is no per-tile seam stroke, so a run of same-kind tiles reads as one region, and `plainRun` draws
 such a run as one strip. A ground color carries no air in it (`rowColor.ts`'s `rowGround`, memoized per
-row); the fog is `terrain/color.ts`'s `groundFog(depthRatio)`, the one curve all of the terrain reads.
+row); the fog is `terrain/color.ts`'s `groundFog(depthRatio)`, the one curve all of the terrain reads. In a fight each tile of
+the land is longer, and `setRelief` tells the curve by how much (`setTileLength`, `eye.w` in the shaders).
 
 **The land has a height** (`terrain/relief.ts`). `buildRelief(plan, neighbours, seed)` works out one
 height per tile corner, once per plan, from the `Landform` of the world's `wallTheme`
@@ -2902,8 +2943,8 @@ road is never hidden: `keepRoadInSight` lowers a hill that would reach over the 
 piece of road within `IN_SIGHT` rows; with `reliefSteps`'s `eye` it asks this only for the one viewpoint of the arena. What
 is liquid is level, and the land of such a world rises out of it above `DRY`. The walkable ground
 takes no light and shade from its slope, since it reads as one flat colour. The canyon's ground is level,
-and `Relief.rocks` holds how high its tops stand. `setRelief(relief, camX, camY)` puts the heights in view
-for a frame, and the camera rises and falls with the player, so the crystal stays put on screen. Whatever
+and `Relief.rocks` holds how high its tops stand. `setRelief(relief, camX, camY, low?)` puts the heights in view
+for a frame, with the eye `low` tiles under its place over the player (`stoopFor`, for a fight and the way into it), and the camera rises and falls with the player, so the crystal stays put on screen. Whatever
 is placed on the ground asks `riseAt(lane, ahead, scale, drop)` how many pixels to move up. The heights are
 worked out ahead of time as far as the rows go, and `heightOf`/`rockHeightOf` give the height of any point
 farther off (`Relief.beyond`), of the same forms. A height is the same from every distance: nothing eases it
@@ -3244,7 +3285,7 @@ their ground; a row stays in the window `ROWS_BEHIND` rows for its links' sake, 
 up into it; `eventHorizonAt(view)` reports where it hangs (null in the arena, past the reveal distance and once
 `view.overlook` is set); `drawReflectionNet` draws the player-shaped network that
 `OverworldScene.placeMirrorGhost` clips to the avatar's silhouette every frame, through the exported
-`drawNetDisc(g, x, y, r, alpha, color, now)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
+`drawNetDisc(g, x, y, r, alpha, color, now, ground?)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
 draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
 `drawCrystalSilhouette`, built by `buildMirrorGhost` in `create()` and again from
 `refreshPlayerCrystal`). The network thins nodes with depth and pushes a fill/line style only when it
@@ -4678,7 +4719,9 @@ guardian panels above.
   its texts in `AURA`, and `addAura`, which puts the whirl around a crystal once its film is painted. `HubScene` and
   `OverworldScene` call it in `dressPlayerCrystal` each time that the crystal is drawn, `showAbilitiesPanel` lists it, and
   `showRingPanel` in `ringPanel.ts` switches it. They all ask through `edition()`, so the original game has none of it.
-  The golem of a road gets its whirl from `addGolemAura`, and the many enemies of a map from `addCrowdWhirl` in `whirl.ts`
+  The golem of a road gets its whirl from `addGolemAura`, and the light that holds its grains from `golemLight`, which every caller of
+  `makeBossCrystal`, `makeBossIcon` and `paintBossAhead` hands on as `light` for a golem of the edition (`golemLight` in both scenes), since the pictures of a golem are
+  kept by it too. The many enemies of a map get theirs from `addCrowdWhirl` in `whirl.ts`
   (`addCrystalSprite`, `LabLand.figure`), which turns the ones in sight with one listener for each scene and no tweens.
 - `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `enterCore` through
   its great ring (to the ending if it was not seen after a won fight, else over `ringPanel.ts` for whoever owns the
@@ -4787,12 +4830,12 @@ guardian panels above.
   `moveButtonContent` take a row id. `resolveHit`'s last argument says that a hit is ultraquantum. Then only
   a cloud with `ActiveStatus.ultraquantum` and the passives of `holding()` protect the defender.
 - `meter.ts` draws the chip, `orderingPanel.ts` the question, `orderingQuestions.ts` holds the questions
-  (`order` is the right order, `why` the explanation, and `nextQuestion(world)` leaves out the ones that a mirage of that world asks itself), `whirl.ts` paints the aura as a film
+  (`order` is the right order, `why` the explanation, and `nextQuestion(world)` leaves out the ones that a mirage of that world asks itself), `whirl.ts` paints the aura as a film (one path, `inflow` over the ground and `wide` up the flame, that its streams, ribbons and rings go along)
   (`paintWhirlAhead` does it for the enemy while the panel before the fight is read),
   `sound.ts` the sounds of the state and of the attacks, `trial.ts` starts the trial fight, the attack show and the
   trial Lab, and `start.ts` a run after Epoch 3, all for the checks only.
 - `attacks.ts` has the ultraquantum animations and their shared parts (`playHiggs`, `LitArena`), and
-  `cataclysm.ts` the one of Cataclysm, with its `rose.ts`. `shaft.ts` paints the shaft of light of all of them. Each is one timeline in
+  `cataclysm.ts` the one of Cataclysm, with its `rose.ts`. `shaft.ts` paints the shaft of light of all of them, and the light inside the flame of the state. Each is one timeline in
   milliseconds: `timeline()` runs a single counter, fires the beats and places every part from the time
   alone. They are listed in `ANIMATIONS` of `animations.ts` under their move id, and
   `resolveHit` then plays it through `UltraquantumBattle.playAttack` in the place of `playAttackEffect`.
@@ -4813,10 +4856,11 @@ guardian panels above.
   camera, song, `compose`), the class `Kit` with the parts to compose from (`waves`, `ring`, `hoop`, `beam`,
   `image`, `over`, `clearOf`), and `perform`, the common timeline. A new form is one file and one line in the
   table of `forms/index.ts`, keyed by move id, which `animations.ts` spreads into `ANIMATIONS`. The song of a form
-  is data in its file, played by `playGatherSong` and `playStrikeSong` of `sound.ts`.
+  is data in its file, played by `playGatherSong` and `playStrikeSong` of `sound.ts`. The sound of the attack itself,
+  its ordinary cue with the layer of the edition, is `quantumCue` of `sound.ts`.
 - `pen.ts` is the pen of a form: `line` and `mark` fill one strip per frame, with room for 4800 pairs of
-  corners, and on Canvas they are stroked. `strip.ts` draws a strip of light in one pass, body and white core
-  together, through its own pipeline, which the title of the edition makes ahead (`makeStripPipeline`).
+  corners, and on Canvas they are stroked. `art/strip.ts` draws a strip of light in one pass, body and white core
+  together, through its own pipeline, which the title makes ahead (`makeStripPipeline`).
   `swirl.ts` builds the sheets of Maelstrom on it and draws only the lit rows.
 - An `Offer` can have a `group`, the attack whose heading its row stands under, and `levels`, which stands the row
   of levels in the pane (`renderCarriedLevelRow` of `panels/feynman.ts`). An ultraquantum attack has levels of its own:

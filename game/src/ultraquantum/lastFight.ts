@@ -24,6 +24,7 @@ import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
 import { LAST_LIFE, LAST_MEND, LAST_POOL, LAST_QUESTIONS, LAST_STRENGTH, LAST_THRESHOLD, LAST_TIER } from './rules';
 import { SECOND_STAGE, THIRD_STAGE, wasTold } from './story';
 import { playGiantSfx, playLitSfx } from './sound';
+import { golemLight } from './aura';
 import { paintHalo, paintWhirlAhead } from './whirl';
 
 // The last fight, on top of what an ultraquantum fight is (battle.ts). BattleScene
@@ -419,7 +420,7 @@ function moveOf(world: number, player: Material): string {
 export function paintLastFightAhead(scene: Phaser.Scene, reading: () => boolean) {
   const player = getPlayerMaterial(scene.game.registry);
   const golem = lastOpponent(player);
-  paintBossAhead(scene, golem.color, golem.variant, player.color);
+  paintBossAhead(scene, golem.color, golem.variant, { learned: player.color, light: golemLight(golem.color) });
   paintWhirlAhead(scene, golem.color, reading);
 }
 

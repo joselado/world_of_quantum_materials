@@ -21,6 +21,7 @@ export const nova: Form = {
   ember: 800,
   power: 2.1,
   waves: { land: 5, sky: 4 },
+  breaks: 'nova',
   camera: ({ end }) => [
     [0, end.x - 30, end.y + 10, 1.2, 850],
     [900, farX(end), FIELD_H / 2 - 120, 0.62, 1700],
