@@ -623,15 +623,24 @@ function keepOriginal(key: string) {
 
 // In a storage that is almost full the run comes first: the copies of the originals give
 // their room back one at a time until it fits, the slot's own before those of the others.
+// Where that does not help either, they are put back.
 function writeSlot(key: string, raw: string) {
-  try {
-    localStorage.setItem(key, raw);
-  } catch (refused) {
-    const copies = Object.keys(localStorage).filter((k) => k.endsWith(ORIGINAL_SUFFIX));
-    if (!copies.length) throw refused;
-    const own = originalKeyFor(key);
-    localStorage.removeItem(copies.includes(own) ? own : copies[0]);
-    writeSlot(key, raw);
+  const own = originalKeyFor(key);
+  const removed: [string, string][] = [];
+  for (;;) {
+    try {
+      localStorage.setItem(key, raw);
+      return;
+    } catch (refused) {
+      const copies = Object.keys(localStorage).filter((k) => k.endsWith(ORIGINAL_SUFFIX));
+      const next = copies.includes(own) ? own : copies[0];
+      if (next === undefined) {
+        for (const [copy, text] of removed) localStorage.setItem(copy, text);
+        throw refused;
+      }
+      removed.push([next, localStorage.getItem(next) ?? '']);
+      localStorage.removeItem(next);
+    }
   }
 }
 

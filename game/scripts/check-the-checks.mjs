@@ -1663,8 +1663,16 @@ const FAULTS = [
     name: 'the copy of the original run keeps the room that the run needs',
     because: /took the room of the run/,
     file: 'src/data/save.ts',
-    find: 'if (!copies.length) throw refused;',
-    put: 'throw refused;',
+    find: 'if (next === undefined) {',
+    put: 'if (refused) {',
+    seenBy: '^save: an almost full',
+  },
+  {
+    name: 'the copies go although the run does not fit without them',
+    because: /did not fit without them/,
+    file: 'src/data/save.ts',
+    find: 'for (const [copy, text] of removed) localStorage.setItem(copy, text);',
+    put: '',
     seenBy: '^save: an almost full',
   },
   {

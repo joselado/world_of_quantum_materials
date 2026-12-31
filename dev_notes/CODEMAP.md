@@ -4927,7 +4927,7 @@ so without this a trip there would throw the session away; with it only a reload
 of the run from before it met the Ultraquantum edition (`<slot>-before-ultraquantum`, for a repair by
 hand) gives its room back: `writeSlot` removes these copies one at a time, the slot's own first and
 then those of the other slots, and tries the write again after each. A write is given up only when
-no copy is left.
+no copy is left, and the copies are then put back.
 
 **Starting over.** `data/save.ts`'s `clearSave(superposition)` just removes the matching
 localStorage key -- `TitleScene`'s "New Game (erase save)" link (behind

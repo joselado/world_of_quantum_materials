@@ -3954,6 +3954,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const before = store({ ...save.defaultSave(true), superpositionMode: true, qumatessence: 5 }, otherSlot);
         fill(20);
         got.other = [before, store({ qumatessence: 777, tutorialTipsSeen: Array(20).fill('page') }, otherSlot)];
+        // More than the storage of the browser holds: nothing is gained by taking a copy away.
+        reg.reset();
+        localStorage.clear();
+        localStorage.setItem(otherCopy, '{}');
+        store({ ...save.defaultSave(false), qumatessence: 100 });
+        store({ ultraquantum: newProgress() });
+        got.never = store({ qumatessence: 400, tutorialTipsSeen: ['x'.repeat(2 ** 23)] });
       } finally {
         localStorage.clear();
         save.clearSave(false);
@@ -3967,6 +3974,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (!kept(r.later[0], 200, true) || !kept(r.later[1], 300, false)) return { pass: false, detail: `the run that grew was not saved beside the copy: ${JSON.stringify(r.later)}` };
     const [before, grown] = r.other;
     if (!before.copy || before.stored !== 5 || grown.stored !== 777 || grown.copy) return { pass: false, detail: `the copy of the other slot kept the room of the run: ${JSON.stringify(r.other)}` };
+    if (!kept(r.never, 100, true)) return { pass: false, detail: `the copies went though the run did not fit without them: ${JSON.stringify(r.never)}` };
     return { pass: true, detail: 'the run is written each time, and the copies of the originals give their room back, the own one first' };
   }
 
