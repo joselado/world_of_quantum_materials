@@ -138,6 +138,7 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel, PAGE_OF_SELECTED } from './panels/listDetail';
+import { enemyLine, oneLine } from '../ui/enemyLine';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
 import { makePrimary } from '../ui/plates';
 import { addQumatessenceCounter, setQumatessence } from '../ui/qumatessence';
@@ -3565,9 +3566,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // on the same baseline. With the walking arrows up it always does: a plate a
   // finger can hit is too tall for the middle, and the corner it takes is the
   // free thumb's, over the Lab hint and away from the arrows.
-  private showPrompt(prompt: Phaser.GameObjects.Text, label: string) {
-    if (prompt.text !== label) {
+  // An enemy's name comes behind a line break (`enemyLine`), which holds only where the
+  // offer needs more than one line, so that the name begins a line of its own.
+  private showPrompt(prompt: Phaser.GameObjects.Text, offer: string) {
+    if (prompt.getData('offer') !== offer) {
+      const label = oneLine(offer);
       prompt
+        .setData('offer', offer)
         .setOrigin(0.5, 1)
         .setPosition(CANVAS_W / 2, this.promptBottom)
         .setFontSize(fontPx(this, PROMPT_PX))
@@ -3580,6 +3585,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           .setOrigin(1, 1)
           .setPosition(right, this.promptBottom)
           .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
+        if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
         // One long word, such as the Finnish name of a golem, does not wrap.
         for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
       }
@@ -3603,7 +3609,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
+    if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: enemyLine(this.place!.wild.name) });
     if (gate === 'map') return say('{press} to study the map', { press });
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
@@ -3611,7 +3617,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.lab) return say('{press} to go back to {world}', { press, world: whole(this.nameOf(FINAL_WORLD)) });
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
     if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(this.nameOf(this.world - 1)) });
-    if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: this.getWorldRival()?.name ?? 'the rival' });
+    if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: enemyLine(this.getWorldRival()?.name ?? 'the rival') });
     return say('{press} to cross into {world}', { press, world: whole(this.nameOf(this.world + 1)) });
   }
 
@@ -3647,7 +3653,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: edition()!.mirageName(this.world) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
+    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: enemyLine(edition()!.mirageName(this.world)) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
   }
 
   // Opening a met guardian's own panel from the world, the deliberate way in

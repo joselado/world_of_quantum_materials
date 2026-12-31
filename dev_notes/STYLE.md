@@ -1675,7 +1675,9 @@ station motifs are deliberately not tunnels with a visible far end.
   guardian's own panel. Neither plate ever covers the player's own crystal: it lies centred
   under the crystal where it fits there, and to the right of it where the text size, a long name
   or a finger-sized plate makes it too tall (`OverworldScene.showPrompt`). A single word longer
-  than the room beside the crystal takes the whole offer down in size, never below `NOTE_PX`. Its
+  than the room beside the crystal takes the whole offer down in size, never below `NOTE_PX`. An offer
+  to challenge somebody that needs more than one line breaks before the name, so that the name of the enemy
+  begins a line of its own (`ui/enemyLine.ts`). Its
   own object
   (`OverworldScene.guardianPrompt`), so each offer owns
   its text, its hit area and its visibility; a pass offer wins if both are ever live at once.
