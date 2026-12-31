@@ -1781,7 +1781,11 @@ music keyed to the player's progress, is in the spec and is not built.
   gradually, `bossSight`), the forms The Adapted takes (`paintBossAhead`),
   the two fires of an answer while its question is read (`paintAnswerFiresAhead`), and the Lab's
   guardians while the title is up (`paintLabGuardiansAhead`, `art/guardians/figure.ts`'s
-  `paintFiguresAhead`). Whoever needs one that is not finished paints the rest of it there. A step
+  `paintFiguresAhead`). Whoever needs one that is not finished paints the rest of it there. Two paintings
+  that are due at the same time go one after the other and not side by side, since together they make each
+  frame a long one: in an ultraquantum fight the player's whirl, then the light of the attacks, then in the last fight the
+  figures of its later stages (`LastFight.paintAhead`), and in the last Lab the film of the
+  state (`paintCrowd`), then the ten, whose reading has a frame of its own (`aiGuardianAhead`). A step
   on a canvas ends with a read of one pixel of it: the browser only notes drawing down until
   somebody looks, and the last step would do the work of all of them. A canvas is not drawn onto
   itself, since it is copied whole for each such draw.
