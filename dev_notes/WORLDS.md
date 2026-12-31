@@ -822,7 +822,9 @@ worlds look connected, some of those images seem they are disconnected (lock thi
 Wherever a player stands at an end of a world, the road runs on out of the picture: past
 the pass into the land of the next world, and behind the start out of the bottom of the
 frame toward the world before. No world ends in a cliff at the player's back or stands in
-its surround like an island. Two ends are bare on purpose, World 1's start, since the Lab
+its surround like an island. From the middle of a world the road past the pass has nearly the colour of the
+land beside it, since a pale strip up to the skyline reads as a sheet that stands on the horizon,
+and it comes out of the land on the walk, all of it before the last ten rows. Two ends are bare on purpose, World 1's start, since the Lab
 is not a place, and the far end of World 10. There the pass leads into the open place with the
 map, and behind it the land breaks off in the dark, since no world comes after it. On the ultraquantum road the
 bright land runs on there, and in the third quantum epoch the road with it, to the Ultralab. `npm run

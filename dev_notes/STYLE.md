@@ -879,6 +879,9 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     it is walkable (the throat row refuses the step until the rival falls). It is scenery, not
     passage: movement still collides against the real grid, and the player leaves through the
     goal tile.
+    From far away it goes into the land on its two sides (`terrain/landMesh.ts`'s `ROAD_FROM`: all there up to
+    ten tiles from the pass, nine tenths gone from 22 on), because from the middle of a world the strip stands on the horizon
+    like a sheet. In the ultraquantum worlds and toward the canyon it is always there.
   - **The land becomes the next world's before the pass does** (`terrain/border.ts`). Over the
     last seven rows the ground, the road and what stands beside it go over to the next world's,
     half and half at the pass, and the next world's first rows start from that half. The colour runs through

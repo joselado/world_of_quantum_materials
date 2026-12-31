@@ -1609,6 +1609,29 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'both posts on the road, and its middle is free' };
   }
 
+  // The road past the pass is all there where one stands at the end of a world, and from
+  // the middle it has gone into the land beside it, step by step on the way.
+  async function testRoadPastThePass() {
+    await resetRegistryOnly();
+    await jumpToScene('Overworld', { world: 4, regenerate: true });
+    if (!(await waitOverworldActive(4))) return { pass: false, detail: 'Overworld never active' };
+    const away = await page.evaluate(async () => {
+      const s = window.__game.scene.getScene('Overworld');
+      if (s['dialogueActive']) s['closeDialogue']();
+      const out = [];
+      for (const rows of [4, 8, 12, 16, 20, 26]) {
+        Object.assign(s.camPos, { y: s.goalTile.y + rows });
+        s.playerTile = { ...s.playerTile, y: s.goalTile.y + rows };
+        for (let drawn = 0; drawn < 2; drawn++) await new Promise((done) => s.game.events.once('postrender', done));
+        out.push(s['worldGfx'].camera.away);
+      }
+      return out;
+    });
+    if (away[0] !== 0 || away[1] !== 0) return { pass: false, detail: `the road past the pass is not all there at the end of the world: ${away}` };
+    if (away.at(-1) < 0.8 || away.some((v, i) => i > 0 && v < away[i - 1])) return { pass: false, detail: `the road past the pass stands on the horizon from the middle of the world: ${away}` };
+    return { pass: true, detail: `all there up to eight rows away, gone into the land from the middle (${away.map((v) => v.toFixed(2)).join(', ')})` };
+  }
+
   // Every pool of questions is asked through before one of its questions comes
   // again, and none comes twice in a row, however the draws are made: one swing,
   // one encounter or a streak at a time. The meter leaves the questions of a
@@ -9352,6 +9375,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: arrow keys walk', testArrowKeysWalk);
   add('input: a step meets what stands there', testStepMeets);
   add('overworld: the sign of an open pass stands on the road', testBoardOnTheRoad);
+  add('overworld: the road past the pass', testRoadPastThePass);
   add('overworld: far things on a forward walk', testFarThings);
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
   add('battle: the arena made ready while the panel is read', testArenaAhead);

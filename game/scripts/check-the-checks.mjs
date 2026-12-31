@@ -25,6 +25,22 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'the road past the pass goes while one stands at the end of the world',
+    because: /not all there at the end of the world/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'const ROAD_FROM = [10, 22] as const;',
+    put: 'const ROAD_FROM = [2, 22] as const;',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the road past the pass stands on the horizon from the middle',
+    because: /stands on the horizon from the middle/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'const ROAD_AWAY = 0.9;',
+    put: 'const ROAD_AWAY = 0;',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
     name: 'the sign of the next world stands beside the road',
     because: /a post of the sign stands beside the road/,
     file: 'src/scenes/OverworldScene.ts',

@@ -2783,7 +2783,9 @@ for the kept land and `DRAW_DISTANCE_TILES` (28) for the level one, or the first
   At one row the order is `Layer`: the land of the row, then what lies flat and what stands on the row
   beyond, then the bank and the road of the row, which lie higher and nearer than both. So a hill hides
   what is behind it, and the road hides the foot of what stands behind it. `Look` says how a vertex takes
-  the air: ground, object, shadow, line, bank or the canyon's rock. `addLandLayer(scene)` gives a plain Graphics where
+  the air: ground, object, shadow, line, bank or the canyon's rock. The road past the pass goes over to the
+  colour of the land beside it with the camera's distance to the pass (`ROAD_FROM`), in the same shader, so no
+  row is built again for it. `addLandLayer(scene)` gives a plain Graphics where
   `vectorsByPhaser` holds.
 - `terrain/landRows.ts` builds the rows. `addGround` gives the ground of a row, one for all distances: the
   land, the bank, the road with its rim, seams and phase borders, the shores and the pieces of the
