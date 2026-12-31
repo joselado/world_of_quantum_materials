@@ -992,7 +992,7 @@ absolute loudness.
 
 ## Building the player's guide
 
-**`npm run guide`** (`scripts/guide.mjs`, some eight minutes) is the one command that rebuilds
+**`npm run guide`** (`scripts/guide.mjs`, some ten minutes) is the one command that rebuilds
 the guide in both its forms, the book and the web page. It builds `guide.pdf` at the repo
 root: an illustrated A4 book of some eighty pages, laid out in HTML with the game's own faces
 and printed to PDF by the headless Chrome the other scripts use. The PDF is
@@ -1176,7 +1176,7 @@ from the last rows before its pass, where the event horizon is in view. A panel 
 preview stage (Noether, Feynman, Kondo, Landau and Skłodowska-Curie's panels,
 and the Lab's own Moves station) is shot **with its looping move preview
 mid-play**: `freezeOnStagePlay` watches the stage region from inside the page
-(Phaser's `snapshotArea`) for one loop, to learn the encoded size of the empty
+(a copy of it after each frame, at any scale) for one loop, to learn the encoded size of the empty
 stage and of the height of a play, and then freezes the game loop
 (`game.loop.sleep()`) at the next frame that comes close to that height, so the
 caller can screenshot the frozen frame and wake the loop again. If no play is

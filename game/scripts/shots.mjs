@@ -441,7 +441,7 @@ async function main() {
     // is a brief window inside a couple-of-seconds loop -- a capture at any
     // fixed moment lands in the quiet stretch as often as not and shows an
     // empty stage. So the stage region is watched from inside the page
-    // (Phaser's own snapshotArea; the encoded size of the region grows with
+    // (a copy of it after each frame; the encoded size of the region grows with
     // what is drawn on it, and nothing else moves there): one loop to learn
     // how small it gets when empty and how large at the height of a play,
     // then the game loop is put to sleep at the next frame that comes close to
@@ -475,16 +475,18 @@ async function main() {
           };
           const rect = findStage(sc['dialogueContainer']?.list ?? []);
           if (!rect) return null;
-          const k = g.renderer.width / 854;
+          // Read from the canvas right after a frame, since Phaser's snapshot counts
+          // in the pixels of the layout and misses the stage at any other scale.
+          const k = g.canvas.width / 854;
+          const pad = document.createElement('canvas');
+          [pad.width, pad.height] = [rect.width - 4, rect.height - 4];
+          const ink = pad.getContext('2d');
           const snap = () =>
             new Promise((res) =>
-              g.renderer.snapshotArea(
-                Math.round((rect.x + 2) * k),
-                Math.round((rect.y + 2) * k),
-                Math.round((rect.width - 4) * k),
-                Math.round((rect.height - 4) * k),
-                (img) => res(img.src.length)
-              )
+              g.events.once('postrender', () => {
+                ink.drawImage(g.canvas, (rect.x + 2) * k, (rect.y + 2) * k, pad.width * k, pad.height * k, 0, 0, pad.width, pad.height);
+                res(pad.toDataURL().length);
+              })
             );
           const live = () => sc.children.list.reduce((n, o) => n + (o.depth >= 150 && Array.isArray(o.alive) ? o.alive.length : 0), 0);
           // Bounded in game time, with a wall-clock guard: a heavy world's
