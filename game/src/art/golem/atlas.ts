@@ -4,7 +4,7 @@ import { displayScale, repaintWhenSharper } from '../displayScale';
 import { addCanvasTexture } from '../paintedTexture';
 import { getRival, RIVAL_9_TYPES, WORLD_RIVALS } from '../../data/materials';
 import type { CrystalVariant } from '../../data/types';
-import { AURA_BOX, AURA_DARK, AURA_DARK_LAYERS, AURA_LIGHT, paintAuraNetwork, paintAuraStrand } from './aura';
+import { AURA_BOX, AURA_DARK, AURA_DARK_LAYERS, AURA_LIGHT, auraLightLayers, paintAuraNetwork, paintAuraStrand, paintLightThreads } from './aura';
 import { LINKS } from './body';
 import { channels, cutGolem, paintEdgeLight, paintNetworkLight, paintGrainOf, rng, type CutPiece } from './cut';
 import { golemLook, plainSubstance, SUBSTANCES, type GolemLook, type GolemSubstance } from './looks';
@@ -84,17 +84,18 @@ function lookOf(color: number, variant: CrystalVariant, learned?: number): Golem
 }
 
 // The atlas of a golem of this colour, held until `owner` is destroyed.
-// `learned` is the colour of what The Adapted is a model of: the player's.
-export function golemAtlas(owner: Phaser.GameObjects.GameObject, color: number, variant: CrystalVariant, learned?: number): GolemAtlas {
+// `learned` is the colour of what The Adapted is a model of: the player's. `light` is that of
+// the light which holds a golem of the Ultraquantum edition together (golem/aura.ts).
+export function golemAtlas(owner: Phaser.GameObjects.GameObject, color: number, variant: CrystalVariant, learned?: number, light?: number): GolemAtlas {
   const { textures } = owner.scene;
-  let entry = made(textures, color, variant, learned);
+  let entry = made(textures, color, variant, learned, light);
   const first = entry;
   entry.users++;
   owner.once(Phaser.GameObjects.Events.DESTROY, () => entry.users--);
   // A frame has the same name and the same nominal size at every scale, so
   // the standing figure takes the finer pictures without its motion noticing.
   repaintWhenSharper(owner, () => {
-    const finer = made(textures, color, variant, learned);
+    const finer = made(textures, color, variant, learned, light);
     if (finer === entry) return;
     const swap = (o: Phaser.GameObjects.GameObject) => {
       if (o instanceof Phaser.GameObjects.Container) o.list.forEach(swap);
@@ -112,10 +113,10 @@ export function golemAtlas(owner: Phaser.GameObjects.GameObject, color: number, 
 
 // Has a golem painted before it is needed, a little in every frame, for at most
 // about `ms` of it. The answer says whether all of it is painted.
-export function paintAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned: number | undefined, ms: number): () => boolean {
-  const { key, texels } = nameOf(color, variant, learned);
+export function paintAhead(scene: Phaser.Scene, color: number, variant: CrystalVariant, learned: number | undefined, light: number | undefined, ms: number): () => boolean {
+  const { key, texels } = nameOf(color, variant, learned, light);
   if (scene.textures.exists(key)) return () => true;
-  const draft = drafts.get(key) ?? draftAtlas(scene.textures, key, lookOf(color, variant, learned), texels);
+  const draft = drafts.get(key) ?? draftAtlas(scene.textures, key, lookOf(color, variant, learned), texels, light);
   drafts.set(key, draft);
   // A draft is kept over a fight on the way, and gives way to newer ones.
   for (const old of [...drafts.keys()].slice(0, -2)) drafts.delete(old);
@@ -129,17 +130,17 @@ export function paintAhead(scene: Phaser.Scene, color: number, variant: CrystalV
   return () => !draft.steps.length;
 }
 
-function nameOf(color: number, variant: CrystalVariant, learned?: number) {
+function nameOf(color: number, variant: CrystalVariant, learned?: number, light?: number) {
   const texels = Math.min(MAX_TEXELS, TEXELS * Math.max(1, displayScale()));
-  return { texels, key: `golem-${color.toString(16)}-${variant}-${learned?.toString(16) ?? ''}-${Math.round(texels)}` };
+  return { texels, key: `golem-${color.toString(16)}-${variant}-${learned?.toString(16) ?? ''}-${light?.toString(16) ?? ''}-${Math.round(texels)}` };
 }
 
-function made(textures: Phaser.Textures.TextureManager, color: number, variant: CrystalVariant, learned?: number): Entry {
-  const { key, texels } = nameOf(color, variant, learned);
+function made(textures: Phaser.Textures.TextureManager, color: number, variant: CrystalVariant, learned?: number, light?: number): Entry {
+  const { key, texels } = nameOf(color, variant, learned, light);
   let entry = textures.exists(key) ? kept.get(key) : undefined;
   if (!entry) {
     // Whatever is left to do of it is done now.
-    const draft = drafts.get(key) ?? draftAtlas(textures, key, lookOf(color, variant, learned), texels);
+    const draft = drafts.get(key) ?? draftAtlas(textures, key, lookOf(color, variant, learned), texels, light);
     drafts.delete(key);
     while (draft.steps.length) draft.steps.shift()!();
     entry = { ...draft.finish(), users: 0, used: 0 };
@@ -175,8 +176,9 @@ const ICON_SHRINK = 6;
 const GAP = 2;
 const SHEET_W = 5;
 
-function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look: GolemLook, texels: number): Draft {
+function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look: GolemLook, texels: number, light?: number): Draft {
   const { pieces, splinters } = cutGolem(look);
+  const held = light ?? AURA_LIGHT;
   const cells = new Map<string, { x: number; y: number; w: number; h: number }>();
   const px = (u: number) => Math.max(2, Math.ceil(u * texels));
 
@@ -221,14 +223,15 @@ function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look:
     });
   for (const p of [...pieces, ...splinters]) p.grains.forEach((_, i) => into(p.name, () => paintGrainOf(ctx, p, i, look, texels)));
   for (const p of pieces) into(`${p.name}-light`, () =>
-    look.network === undefined ? paintEdgeLight(ctx, p, look.edgeLight ?? AURA_LIGHT, texels / LIGHT_SHRINK) : paintNetworkLight(ctx, p, look.network, texels / LIGHT_SHRINK, look.networkStrength ?? 1)
+    look.network === undefined ? paintEdgeLight(ctx, p, look.edgeLight ?? held, texels / LIGHT_SHRINK) : paintNetworkLight(ctx, p, look.network, texels / LIGHT_SHRINK, look.networkStrength ?? 1)
   );
-  for (const layer of AURA_DARK_LAYERS) into('aura', () => layer(ctx, pieces, texels / AURA_SHRINK));
+  for (const layer of light === undefined ? AURA_DARK_LAYERS : auraLightLayers(light)) into('aura', () => layer(ctx, pieces, texels / AURA_SHRINK));
   const rand = rng(look.seed);
   for (let i = 0; i < STRAND_FRAMES; i++) {
     const { network } = look;
+    if (light !== undefined) into(`strands${i}`, () => paintLightThreads(ctx, texels / STRANDS_SHRINK, i / STRAND_FRAMES, light));
     if (network !== undefined) into(`strands${i}`, () => paintAuraNetwork(ctx, texels / STRANDS_SHRINK, rand, network, !!look.fan));
-    else LINKS.forEach((_, link) => into(`strands${i}`, () => paintAuraStrand(ctx, texels / STRANDS_SHRINK, rand, link)));
+    else LINKS.forEach((_, link) => into(`strands${i}`, () => paintAuraStrand(ctx, texels / STRANDS_SHRINK, rand, link, held)));
   }
 
   // A soft ellipse, solid to `core` of its radius.
@@ -248,8 +251,8 @@ function draftAtlas(textures: Phaser.Textures.TextureManager, key: string, look:
     soft(w / 2, h / 2, w / 2, h / 2, 0x06050c, 0.62, 0.1);
     for (const side of [-0.43, 0.43]) soft(w / 2 + side * texels, h / 2, w * 0.2, h * 0.3, 0x040308, 0.85, 0.3);
   });
-  into('wisp', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, AURA_DARK, 0.7));
-  into('mote', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, look.network ?? AURA_LIGHT, 1, 0.15));
+  into('wisp', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, light ?? AURA_DARK, 0.7));
+  into('mote', (w, h) => soft(w / 2, h / 2, w / 2, h / 2, look.network ?? held, 1, 0.15));
 
   // The whole figure once more, as an icon. It is put together on a canvas of
   // its own, since a canvas drawn onto itself is copied whole for every piece.

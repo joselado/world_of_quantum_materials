@@ -459,7 +459,9 @@ export function drawTurnPreview(
   opponentIcon: OpponentIcon,
   playerDopant?: DopantLook,
   // The colour The Adapted has learned (art/boss.ts).
-  learned?: number
+  learned?: number,
+  // The light that holds a golem of the Ultraquantum edition (art/boss.ts).
+  light?: number
 ): Phaser.GameObjects.Container {
   const container = scene.add.container(TURN_PREVIEW_X, TURN_PREVIEW_Y).setDepth(5);
   const label = scene.add
@@ -486,7 +488,7 @@ export function drawTurnPreview(
     const kind = isPlayer ? 'crystal' : opponentIcon;
     const icon =
       kind === 'golem'
-        ? makeBossIcon(scene, TURN_PREVIEW_ICON_SIZE, material.color, material.variant, learned)
+        ? makeBossIcon(scene, TURN_PREVIEW_ICON_SIZE, material.color, material.variant, learned, light)
         : kind === 'model'
           ? makeModelIcon(scene, TURN_PREVIEW_ICON_SIZE, playerMaterial)
           : kind === 'quantum'

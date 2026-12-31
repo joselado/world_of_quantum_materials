@@ -875,7 +875,7 @@ export class BattleScene extends Phaser.Scene {
       foe
         ? foe.figure(this, (ground) => this.arena(ground))
         : this.isRival
-        ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP, learned: this.learned() })
+        ? makeBossCrystal(this, BOSS_CRYSTAL_SIZE, this.opponentView().color, this.opponentView().variant, { footDrop: SHADOW_DROP, learned: this.learned(), light: this.golemLight() })
         : makeCrystal(this, WILD_CRYSTAL_SIZE, this.wild.color, this.wild.variant, { seed: this.wild.name, hybrid: this.wild.hybridParents, rim })
     );
     this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
@@ -1979,7 +1979,7 @@ export class BattleScene extends Phaser.Scene {
     const others = hosts.filter((m) => m.name !== this.adaptedAs);
     const picked = Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts);
     const newForm: Material = { ...picked, name: this.wild.name };
-    paintBossAhead(this, newForm.color, newForm.variant, this.learned());
+    paintBossAhead(this, newForm.color, newForm.variant, { learned: this.learned(), light: this.golemLight() });
 
     this.playTransmuteGlow(() => {
       this.adaptedForm = newForm;
@@ -1992,7 +1992,7 @@ export class BattleScene extends Phaser.Scene {
       this.uq?.bodyGoes();
       killTweensDeep(this, this.opponentCrystal);
       this.opponentCrystal.destroy(true);
-      this.opponentCrystal = this.arena(makeBossCrystal(this, BOSS_CRYSTAL_SIZE, newForm.color, newForm.variant, { footDrop: SHADOW_DROP, learned: this.learned() }));
+      this.opponentCrystal = this.arena(makeBossCrystal(this, BOSS_CRYSTAL_SIZE, newForm.color, newForm.variant, { footDrop: SHADOW_DROP, learned: this.learned(), light: this.golemLight() }));
       this.opponentCrystal.setPosition(this.opponentPos.x, this.opponentPos.y);
       // Its whirl keeps one light in every form, which is painted already.
       this.uq?.newBody(this.opponentCrystal, this.wild.color);
@@ -2148,6 +2148,11 @@ export class BattleScene extends Phaser.Scene {
       }
       this.renderStagePanel({ title: stage.title, body: stage.body, buttonLabel: stage.button, onContinue: stand, plate: `10-stage${next}` });
     });
+  }
+
+  // The light that holds a golem of the edition together, in the colour of its flame.
+  private golemLight() {
+    return this.uq?.quantumEnemy ? edition()?.golemLight(this.wild.color) : undefined;
   }
 
   // The colour of what The Adapted is a model of, which runs through its body
@@ -2487,14 +2492,14 @@ export class BattleScene extends Phaser.Scene {
     sequence.splice(lost < 0 ? TURN_PREVIEW_LENGTH : lost, 1);
     const opponent = this.opponentView();
     const dopant = getPlayerDopantLook(this.game.registry);
-    const of = JSON.stringify([sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned()]);
+    const of = JSON.stringify([sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned(), this.golemLight()]);
     if (this.turnPreviewRow && of === this.turnPreviewOf) return;
     this.turnPreviewOf = of;
     if (this.turnPreviewRow) {
       killTweensDeep(this, this.turnPreviewRow);
       this.turnPreviewRow.destroy(true);
     }
-    this.turnPreviewRow = drawTurnPreview(this, sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned());
+    this.turnPreviewRow = drawTurnPreview(this, sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned(), this.golemLight());
   }
 
   // What the opponent throws on one of its own slots, rolled fresh each time.
