@@ -157,8 +157,10 @@ export async function exportArt(dir, data, { log = console.log } = {}) {
             Object.assign(s['camPos'], { x: at, y });
           };
           S.stand = stand;
-          const core = pit && [...s['featureCores']].sort((a, b) => b.y - a.y)[0];
-          if (core) stand(core.x, core.y + core.radius + 4);
+          // The nearest pit that the road leaves room to stand before.
+          const before = (c) => Math.round(c.y + c.radius + 4);
+          const core = pit && [...s['featureCores']].sort((a, b) => b.y - a.y).find((c) => before(c) <= s['playerTile'].y);
+          if (core) stand(Math.round(core.x), before(core));
           else stand(s['playerTile'].x, s['playerTile'].y - row);
           S.run(400);
           S.clean(s);
