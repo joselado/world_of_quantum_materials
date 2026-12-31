@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { blend } from '../art/colors';
+import { FX_TEX } from '../art/fxTextures';
 import { hex, polygon, vertical, type Ctx } from '../art/labRoom';
 import { addPaintedTexture } from '../art/paintedTexture';
 import { keepPicture } from '../art/keptPictures';
@@ -191,10 +192,57 @@ function paintHeart(ctx: Ctx) {
   ctx.fillRect(0, 0, MID, MID);
 }
 
-export function paintRingSheets(textures: Phaser.Textures.TextureManager) {
+export interface RingState {
+  open: boolean;
+  // The worlds of the ones that have fallen, whose lamps are lit, and their colours.
+  lit: number[];
+  colorOf: (world: number) => number;
+}
+
+// What the ring is put together of, from the back to the front, in the pixels of its sheet
+// around its middle: what stands in the bore, the ring, and the light of the lamps that are
+// lit, which is a texture of light in one colour.
+export interface RingLayer {
+  key: string;
+  x: number;
+  y: number;
+  size: number;
+  color?: number;
+}
+export const ringLayers = ({ open, lit, colorOf }: RingState): RingLayer[] => [
+  { key: open ? LIGHT_SHEET : CLOSED, x: 0, y: 0, size: SIZE },
+  { key: RING_SHEET, x: 0, y: 0, size: SIZE },
+  ...lit.flatMap((world) => {
+    const spot = lampAt(world);
+    return [
+      { key: FX_TEX.glow, ...spot, size: 150, color: blend(colorOf(world), 0xffffff, 0.15) },
+      { key: FX_TEX.orb, ...spot, size: 50, color: blend(colorOf(world), 0xffffff, 0.55) },
+    ];
+  }),
+];
+
+// What lies under the floor is not seen.
+export function cutAtFloor(bore: Phaser.GameObjects.Image) {
+  bore.setCrop(0, 0, bore.width, (bore.height * (FLOOR + SIZE / 2)) / SIZE);
+}
+
+const SHEETS: [key: string, side: number, paint: (ctx: Ctx) => void][] = [
+  [RING_SHEET, SIZE, paintRing],
+  [CLOSED, SIZE, paintIris],
+  [LIGHT_SHEET, MID, paintHeart],
+];
+
+// Paints the next one of them; true once all are there.
+export function paintNextRingSheet(textures: Phaser.Textures.TextureManager): boolean {
   keepPicture(RING_SHEET, RING_SHEET, CLOSED, LIGHT_SHEET);
-  if (textures.exists(RING_SHEET)) return;
-  addPaintedTexture(textures, RING_SHEET, SIZE, SIZE, paintRing, { mips: true });
-  addPaintedTexture(textures, CLOSED, SIZE, SIZE, paintIris, { mips: true });
-  addPaintedTexture(textures, LIGHT_SHEET, MID, MID, paintHeart, { mips: true });
+  const missing = SHEETS.filter(([key]) => !textures.exists(key));
+  if (missing.length) {
+    const [key, side, paint] = missing[0];
+    addPaintedTexture(textures, key, side, side, paint, { mips: true });
+  }
+  return missing.length < 2;
+}
+
+export function paintRingSheets(textures: Phaser.Textures.TextureManager) {
+  while (!paintNextRingSheet(textures));
 }

@@ -73,6 +73,8 @@ export interface BattleHost {
   hudApart: (on: boolean) => void;
   // For an opponent with rules of its own (foe.ts).
   setFoeLife: (life: number) => void;
+  // A right answer to a question of the opponent costs it the next swing it has.
+  skipFoeSwing: () => void;
   // The opponent is another crystal from here on.
   become: (crystal: Material) => void;
   // Raises a cloud on the opponent, and returns the clause for the log.
@@ -491,7 +493,8 @@ export class UltraquantumBattle {
 
   // --- The attacks -----------------------------------------------------------
 
-  // The attacks of these that can be thrown in their ultraquantum form now.
+  // The moves of these that stand in the menu in their ultraquantum form now, and not in
+  // their normal one.
   attacks(moveIds: string[]): string[] {
     if (!this.inState) return [];
     const { registry } = this;
@@ -517,7 +520,7 @@ export class UltraquantumBattle {
   }
 
   tooDear(moveId: string) {
-    this.host.log(say('The meter holds {has}, and this attack takes {cost}.', { has: Math.floor(this.level + HAIR), cost: meterCost(this.registry, moveId) }));
+    this.host.log(say('The meter holds {has}, and this attack takes {cost}. Press the wheel to leave the state, and it is a normal one again.', { has: Math.floor(this.level + HAIR), cost: meterCost(this.registry, moveId) }));
   }
 
   // The power of the ultraquantum form, before the usual x2. The levels of

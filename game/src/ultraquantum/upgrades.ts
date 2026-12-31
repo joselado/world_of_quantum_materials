@@ -32,6 +32,7 @@ import {
   bareName,
   changeProgress,
   earnedLevel,
+  hasQuantumForm,
   hasQuantumImpurity,
   impurityMoves,
   isCloud,
@@ -98,6 +99,39 @@ export interface Shelf {
   offers: (registry: Registry) => Offer[];
 }
 
+// The form that a move with an ultraquantum one is thrown in, which Noether changes for
+// all of them, also for those that got theirs from another guardian.
+function formOf(registry: Registry, id: string): Pick<Offer, 'label' | 'about' | 'status' | 'action' | 'take'> {
+  const quantum = throwsQuantum(registry, id);
+  return {
+    label: quantum ? quantumName(registry, id, 0) : bareName(registry, id),
+    about: say('Each move has one form at a time. In the ultraquantum state the ultraquantum form hits harder and takes from the meter. The normal form takes nothing.'),
+    status: quantum ? say('It is in its ultraquantum form now.') : say('It is in its normal form now.'),
+    action: quantum ? say('Choose the normal form') : say('Choose the ultraquantum form'),
+    take: (r) => changeProgress(r, { normal: quantum ? addTo(progressOf(r).normal, id) : without(progressOf(r).normal, id) }),
+  };
+}
+
+const formOffer = (registry: Registry, id: string): Offer => ({
+  id,
+  title: quantumName(registry, id),
+  picture: isCloud(id) ? { cloud: id } : { move: id, kind: getTunedMoveClass(registry, id) },
+  sign: isCloud(id) ? MOVES[id].class : getTunedMoveClass(registry, id),
+  ...formOf(registry, id),
+});
+
+// Noether has the ordinary attacks, to upgrade or to change, and behind them every other
+// move that has its ultraquantum form.
+function noetherOffers(registry: Registry): Offer[] {
+  const all = known(registry);
+  const isBasic = (id: string) => kindOf(id) === 'basic' && !isCloud(id);
+  return [
+    ...all.filter(isBasic).map((id) => (progressOf(registry).upgraded.includes(id) ? formOffer(registry, id) : attackOffer(registry, id))),
+    ...all.filter((id) => !isBasic(id) && hasQuantumForm(registry, id)).map((id) => formOffer(registry, id)),
+  ];
+}
+
+const without = (list: string[], id: string) => list.filter((other) => other !== id);
 const addTo = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
 
 // Landau and Skłodowska-Curie list an attack once for each quasiparticle that the
@@ -130,7 +164,7 @@ function attackOffer(registry: Registry, id: string, kind?: MoveClass): Offer {
     action: locked ? undefined : !upgraded ? say('Upgrade {name}', { name }) : other ? say('Carry {particle}', { particle }) : undefined,
     take: (r) => {
       if (other) r.set('moveClassTuning', { ...(r.get('moveClassTuning') as object | undefined), [id]: carried });
-      changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, key) });
+      changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, key), ...(upgraded ? {} : { normal: without(progressOf(r).normal, id) }) });
     },
   };
 }
@@ -275,7 +309,7 @@ function cloudOffer(registry: Registry, id: string): Offer {
     status: !upgraded ? undefined : active ? say('{move} is your active technique.', { move: quantumName(registry, id) }) : say('Learned, but not currently active.'),
     price: upgraded ? undefined : { ...upgradePrice(id), of: ESSENCES_OF[id] },
     action: !upgraded ? say('Upgrade {name}', { name }) : active ? undefined : say('Make {name} active', { name }),
-    take: (r) => (upgraded ? void r.set('kondoActiveMove', id) : changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, id) })),
+    take: (r) => (upgraded ? void r.set('kondoActiveMove', id) : changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, id), normal: without(progressOf(r).normal, id) })),
   };
 }
 
@@ -364,7 +398,7 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
     world: 1,
     line: 'Turn the phase of every electron by the same angle, and nothing changes. This is a symmetry too, and what it conserves is the number of particles. Bring me a quasiparticle essence, and its attack will act on every branch of the superposition at once.',
     empty: '',
-    offers: (r) => [coherenceOffer(r), ...known(r).filter((id) => kindOf(id) === 'basic' && !isCloud(id)).map((id) => attackOffer(r, id))],
+    offers: (r) => [coherenceOffer(r), ...noetherOffers(r)],
   },
   bloch: {
     world: 2,
@@ -407,7 +441,7 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
     empty: 'You carry no ultraquantum attack that this crystal can throw.',
     offers: (r) => {
       const hostable = hostableMoveIds(r);
-      return known(r).filter((id) => !isCloud(id) && hostable.has(id) && throwsQuantum(r, id)).map((id) => levelOffer(r, id));
+      return known(r).filter((id) => !isCloud(id) && hostable.has(id) && hasQuantumForm(r, id)).map((id) => levelOffer(r, id));
     },
   },
   kondo: {

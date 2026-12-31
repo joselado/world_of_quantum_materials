@@ -33,6 +33,9 @@ const TALL = 224;
 const TURNS = 1.35;
 // The colour of the film that the halo of a guardian is shown with (addHalo).
 const HALO = 0xffffff;
+// The one of the film that the enemies on a map share (addCrowdWhirl): white, with the
+// broad ribbons of a fight.
+const CROWD = 0xfffffe;
 // The size of the crystal that the film is painted around.
 const PAINTED_FOR = 55;
 
@@ -48,6 +51,11 @@ export function lightOf(color: number): number {
   return brightest < 150 ? blend(color, 0xc9d4ff, 1 - brightest / 200) : color;
 }
 
+// When a film other than the shared one of a map was last painted at. That one waits for
+// the others, so that no frame paints two (crowdOf).
+let paintingAt = -Infinity;
+const PAINT_REST_MS = 80;
+
 // Paints the next drawing of the film of `color`; true once it is a texture.
 export function paintWhirl(textures: Phaser.Textures.TextureManager, color: number): boolean {
   keepPicture(`whirl-${color}`, ...Array.from({ length: SHEETS }, (_, sheet) => keyOf(color, sheet)));
@@ -59,6 +67,7 @@ export function paintWhirl(textures: Phaser.Textures.TextureManager, color: numb
   }
   // One that was left halfway may have lost its first sheets since (art/keptPictures.ts).
   if (film.done > FRAMES && !textures.exists(keyOf(color, 0))) film.done = FRAMES;
+  if (color !== CROWD) paintingAt = performance.now();
   if (film.done < FRAMES) {
     drawCell(film.canvases, film.done, lightOf(color));
   } else {
@@ -292,6 +301,60 @@ export function addHalo(scene: Phaser.Scene, figure: Phaser.GameObjects.Containe
   };
   scene.events.on('update', show);
   figure.once('destroy', () => scene.events.off('update', show));
+}
+
+// The state around the many enemies that stand on a map, the wild crystals and the
+// mirages of the last Lab. They share one white film, tinted, since a film for each
+// colour would be eleven megabytes, and one clock turns those that are in sight.
+const CROWD_LOOP_MS = 860;
+const CROWD_COMES_MS = 900;
+interface InCrowd {
+  body: Phaser.GameObjects.Container;
+  halves: Phaser.GameObjects.Image[];
+  // Its own place in the film, so that neighbours do not turn as one.
+  phase: number;
+}
+const crowds = new WeakMap<Phaser.Scene, Set<InCrowd>>();
+
+function crowdOf(scene: Phaser.Scene): Set<InCrowd> {
+  const known = crowds.get(scene);
+  if (known) return known;
+  const crowd = new Set<InCrowd>();
+  crowds.set(scene, crowd);
+  let since = -1;
+  const turn = () => {
+    // The film is painted one drawing a frame where it is not there yet.
+    if (since < 0) {
+      if (performance.now() - paintingAt < PAINT_REST_MS || !paintWhirl(scene.textures, CROWD)) return;
+      since = scene.time.now;
+    }
+    const comes = Math.min(1, (scene.time.now - since) / CROWD_COMES_MS);
+    const at = (scene.time.now / CROWD_LOOP_MS) * FRAMES;
+    for (const { body, halves, phase } of crowd) {
+      if (!body.visible) continue;
+      halves.forEach((image, i) => {
+        const cell = (Math.floor(at + phase) % FRAMES) + i * FRAMES;
+        image.setTexture(keyOf(CROWD, Math.floor(cell / COLUMNS)), cell % COLUMNS).setOrigin(CX / W, CY / H).setAlpha(comes).setVisible(true);
+      });
+    }
+  };
+  scene.events.on('update', turn);
+  scene.events.once('shutdown', () => {
+    scene.events.off('update', turn);
+    crowds.delete(scene);
+  });
+  return crowd;
+}
+
+export function addCrowdWhirl(scene: Phaser.Scene, body: Phaser.GameObjects.Container, color: number, size: number) {
+  const crowd = crowdOf(scene);
+  const tint = lightOf(color);
+  const halves = [0, 1].map(() => scene.add.image(0, 0, '__DEFAULT').setScale(size / PAINTED_FOR).setTint(tint).setVisible(false).setData('state', true));
+  body.addAt(halves[0], 0);
+  body.add(halves[1]);
+  const one = { body, halves, phase: Math.random() * FRAMES };
+  crowd.add(one);
+  body.once('destroy', () => crowd.delete(one));
 }
 
 // The beginning of the state: a shaft of light out of the ground and three

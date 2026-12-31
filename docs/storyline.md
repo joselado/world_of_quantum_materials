@@ -13,7 +13,7 @@
 
 ## The premise
 
-It began with small things. A magnet that could not say which way was
+It began with small and cold things. A magnet that could not say which way was
 north. An edge where the current lost its way. A glacier that forgot,
 overnight, what it had agreed on. Everybody calls it the **Decoherence**, and
 nobody knows what it is. It leaves no wreckage. It arrives, and a world
@@ -73,7 +73,7 @@ finish it at the end of the road.
 
 *Mean-field theory and spontaneous symmetry breaking.*
 
-Wheat, a bright morning, and dark forest on both sides of the road. They say
+Fields, a bright morning, and dark forest on both sides of the road. They say
 these fields were once perfectly undecided. Every spin could point up or
 down, and both cost exactly the same. Then came one small fluctuation, no
 bigger than a sneeze, and a few spins leaned. Their neighbors felt the
@@ -89,7 +89,7 @@ world too large to change its mind, and the Decoherence makes the field
 behave like a small one. Noise throws it from one branch to the other and
 back, and ripples die before they take a shape.
 
-At the end of the wheat, a hill of grey silicon stands up, and it takes a
+At the end of the fields, a hill of grey silicon stands up, and it takes a
 while. The **Polycrystalline Silicon Golem** speaks in about a thousand voices.
 "Doubt cannot tunnel through me. It dies at my boundaries." Ask any grain which
 way the fields broke, and each will swear that the others say the same. Beat
@@ -344,7 +344,7 @@ stands over the pass, and a piece of its rim is missing. That is where the
 light comes out. Everything that is not road here is lava. The surveyor's trace ends here. A thin line of
 frost runs over the warm rock to the edge of the lava, and then it turns home.
 
-The ground is patched from places you know, a bit of wheat field, a strip of
+The ground is patched from places you know, a bit of field, a strip of
 ledge, a slab of ice, and a few palms still in line. In the Lab they say that a
 perfect crystal keeps its secrets. Take one atom out, and listen. The electrons
 ring around the vacancy, like water around a stone, and the rings tell you what
@@ -386,7 +386,7 @@ else.
 
 Every world so far stood on one law, a broken symmetry, a repetition, a field
 or a border. This one has none. It watched the others and learned to imitate
-them, and it got very good. Ask it for the Mean Fields and you get wheat,
+them, and it got very good. Ask it for the Mean Fields and you get open fields,
 sunlight, and a page in the surveyor's own hand. It is nearly perfect. But she
 never came this far.
 

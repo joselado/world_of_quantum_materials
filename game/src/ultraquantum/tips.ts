@@ -1,6 +1,6 @@
 import { isUltraposition } from '../data/edition';
 import { storyLength, tutorialTipsEnabled } from '../data/settings';
-import type { TutorialPage } from '../data/tutorial';
+import type { ListedPage } from '../data/tutorial';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { showTipPopup } from '../scenes/panels/tipPopup';
 import { changeProgress, progressOf } from './progress';
@@ -50,14 +50,14 @@ export const TIPS = {
   state: {
     title: 'The Ultraquantum State',
     listLabel: 'UQ state',
-    body: 'In this state your life is several times larger, four times in the first quantum epoch, and your moves get a first page, ULTRAQUANTUM, with every attack that has its ultraquantum form. Noether can give you the first ones. Each one shows how much harder it hits than the attack without a level and what it takes from the meter. These attacks also pass through normal clouds and passives. Each round takes a tenth of the full meter, and the state ends when the meter is empty. Press the wheel again to end it earlier and keep the rest. Your normal attacks work here too and take nothing.',
+    body: 'In this state your life is several times larger, four times in the first quantum epoch, and your moves get a first page, ULTRAQUANTUM, with every attack that has its ultraquantum form. Noether can give you the first ones. Each one shows how much harder it hits than the attack without a level and what it takes from the meter. These attacks also pass through normal clouds and passives. Each round takes a tenth of the full meter, and the state ends when the meter is empty. Press the wheel again to end it earlier and keep the rest. Each move has one form at a time. Noether changes a move back to its normal form, which works here too and takes nothing.',
     brief: 'Your life is several times larger now, and your ultraquantum attacks have a page of their own. Each one takes from the meter, and each round takes a tenth of it. Press the wheel again to leave and keep the rest.',
   },
   guardian: {
     title: 'The Mirages',
     listLabel: 'Mirages',
-    body: 'A mirage of its guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. The fight is worth double the qumatessence, won or lost, like the one with a golem. When it is beaten the road opens, and the real guardian has something new for you.',
-    brief: 'Its life has three parts, and it asks an ordering question at the end of each one. The line under its bar tells you its next attack, and !! means much more damage for your crystal. The fight is worth double the qumatessence, won or lost. Beat it, and the real guardian has something new for you.',
+    body: 'A mirage of its guardian holds the road in the middle of each world. Its life has three parts. When one is gone it asks an ordering question about its world, and only a right answer lets go of that part and takes its next swing away. It fights with the ability that the real guardian can teach. The line under its bar tells you its next attack, and !! means that your crystal cannot host it and takes double damage, or four times as much from an attack marked UQ. The fight is worth double the qumatessence, won or lost, like the one with a golem. When it is beaten the road opens, and the real guardian has something new for you.',
+    brief: 'Its life has three parts, and it asks an ordering question at the end of each one. A right answer takes its next swing away. The line under its bar tells you its next attack, and !! means much more damage for your crystal. The fight is worth double the qumatessence, won or lost. Beat it, and the real guardian has something new for you.',
   },
   essence: {
     title: 'Quasiparticle Essence',
@@ -74,8 +74,8 @@ export const TIPS = {
   noether: {
     title: 'UQ Attacks and Coherence',
     listLabel: 'UQ attacks',
-    body: 'Noether gives your ordinary attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and four times as hard again when the target cannot host the quasiparticle, with the usual double damage already counted. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more.',
-    brief: 'Noether gives ordinary attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger.',
+    body: 'Noether gives your ordinary attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and four times as hard again when the target cannot host the quasiparticle, with the usual double damage already counted. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more. With her you also choose the form of every move that has an ultraquantum one, normal or ultraquantum.',
+    brief: 'Noether gives ordinary attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger, and with her you choose which form each move has.',
   },
   bloch: {
     title: 'The Ultraportals',
@@ -164,7 +164,7 @@ export const TIPS = {
   stage3: {
     title: 'Ten Worlds in a Row',
     listLabel: 'Last fight, 3',
-    body: 'The ten guardians hold the ultraquantum state for you, so your attacks take nothing from the meter now. A strong attack opens an ordering question, about World 1 first and about World 10 at the end. Each right answer lights one world in her wings, takes a tenth of her life and gives back some of yours. After a mistake all the worlds go dark and the road begins again. The questions of a world come back, so each time you know more of them.',
+    body: 'The ten guardians hold the ultraquantum state for you, so your attacks take nothing from the meter now. A strong attack opens an ordering question, about World 1 first and about World 10 at the end. Each right answer lights one world in her wings, takes a tenth of her life and her next swing, and gives back some of yours. After a mistake all the worlds go dark and the road begins again. The questions of a world come back, so each time you know more of them.',
     brief: 'Your state does not end now. A strong attack opens an ordering question, one for each world along the road. Ten right answers in a row light all of them, and a mistake begins the road again.',
   },
   after: {
@@ -240,8 +240,11 @@ export const offersTip = (registry: Registry, guardian: string): TipId | null =>
 
 // The pages of the Tutorial station: the ones that were met. The mode is explained in
 // every run, like the other two, and the two roads to whoever has walked the second one.
-export function tipPages(registry: Registry): TutorialPage[] {
+export function tipPages(registry: Registry): ListedPage[] {
   const walked = progressOf(registry).walking || wasTold(registry, GIFT.id);
   const reached = (id: TipId) => id === 'ultraposition' || (id === 'roads' && walked) || isUltraposition() || hasMetTip(registry, id);
-  return ALL_TIPS.filter(reached).map(tipOf).map(({ title, listLabel, body }) => ({ title, listLabel, body, unlock: { kind: 'tip' } }));
+  return ALL_TIPS.filter(reached).map((id) => {
+    const { title, listLabel, body } = tipOf(id);
+    return { id: `uq-${id}`, title, listLabel, body, unlock: { kind: 'tip' } };
+  });
 }

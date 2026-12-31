@@ -5,7 +5,7 @@ import type { StoryLength } from './settings';
 // says the same in a sentence or two and then turns to where things are, so
 // it is that popup, read or skipped, that marks this chapter reached.
 export const PREMISE =
-  'It began with small things. A magnet that could not say which way was north. An edge where the current lost its way. A glacier that forgot, overnight, what it had agreed on. Everybody calls it the Decoherence, and nobody knows what it is.\n\nTake it personally, because you are a quantum material too. Ten worlds lie ahead, each one built on real quantum physics. A surveyor went first, and she pinned her notes at the gates. Follow her. Learn each world, and hold it steady.';
+  'It began with small and cold things. A magnet that could not say which way was north. An edge where the current lost its way. A glacier that forgot, overnight, what it had agreed on. Everybody calls it the Decoherence, and nobody knows what it is.\n\nTake it personally, because you are a quantum material too. Ten worlds lie ahead, each one built on real quantum physics. A surveyor went first, and she pinned her notes at the gates. Follow her. Learn each world, and hold it steady.';
 
 // The narrator's liberation beat per world, shown right after that world's
 // rival is beaten and before OverworldScene.advanceToWorld moves the player
@@ -148,6 +148,29 @@ export const AFTER_STORY_BRIEF: Record<2 | 3, AfterStory> = {
 export function afterStoryFor(epoch: 2 | 3, length: StoryLength): AfterStory {
   return length === 'brief' ? AFTER_STORY_BRIEF[epoch] : AFTER_STORY[epoch];
 }
+
+// What the last opponent of a road says before the fight, in the arena itself
+// (scenes/battle/meeting.ts). The player answers on the button under each line, and
+// the last button begins the fight.
+export interface Meeting {
+  lines: { says: string; reply: string }[];
+}
+
+// The Adapted, met at the pass once its first words have been read there. The third and
+// fourth line are the end of its taunt (data/worldLore.ts), which the Story station
+// keeps. It speaks of the road from World 1 to 9 as something that also learned on it.
+export const ADAPTED_MEETING: Meeting = {
+  lines: [
+    { says: 'You walked the whole road to me. I counted every step.', reply: 'I never saw you.' },
+    { says: 'Nobody looks up while they are learning. In the fields you struck before you thought. On the ice you had begun to wait.', reply: 'I was learning.' },
+    { says: 'So was I, from you. Every move you ever landed, I have already survived once. Trying harder is how you built me.', reply: 'Then I will try something new.' },
+    { says: 'That is the one thing I do not have yet. Come closer. Teach me the rest.', reply: 'Battle!' },
+  ],
+};
+// The same, when it was already met since the game was opened.
+export const ADAPTED_AGAIN: Meeting = {
+  lines: [{ says: 'You again. I know our last fight by heart. Show me something that was not in it.', reply: 'Battle!' }],
+};
 
 // The two screens between World 10's three finale stages
 // (BattleScene.advanceFinaleStage, DESIGN.md §6), each shown once the stage

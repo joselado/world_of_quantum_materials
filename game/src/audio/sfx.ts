@@ -535,6 +535,16 @@ export function playEncounterSfx() {
   }
 }
 
+// Before a last fight (scenes/battle/meeting.ts): two low beats like a heart, and over
+// them an open fifth that climbs as the opponent comes nearer (`near` from 0 to 1).
+export function playNearerSfx(near: number) {
+  const { ctx, dest } = music.getSfxBus();
+  const at = ctx.currentTime + 0.02;
+  for (const [after, gain] of [[0, 0.5], [0.32, 0.34]]) playTone(ctx, dest, { at: at + after, from: 74, to: 40, length: 0.42, gain, attack: 0.012 });
+  const root = 110 * 2 ** ((Math.round(near * 3) * 2) / 12);
+  for (const note of [root, root * 1.5]) playTone(ctx, dest, { at: at + 0.1, from: note, length: 2.1, gain: 0.05 + 0.05 * near, type: 'triangle', attack: 0.7 });
+}
+
 // How a fight ended, over a score that steps back for it. Won: a major chord
 // built from below, its last note held. Lost: a falling line of three soft low
 // notes, each beside a slightly detuned copy that beats against it, as a phase

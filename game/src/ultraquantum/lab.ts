@@ -11,7 +11,8 @@ import { progressOf } from './progress';
 import { showRingPanel } from './ringPanel';
 import { LAST_QUANTUM_EPOCH, changeRoad, chooseQuantumEpoch } from './road';
 import { addLastScores } from './scores';
-import { BEFORE_FIGHT, CHAMBER, wasTold } from './story';
+import { BEFORE_FIGHT, CHAMBER, LAST_AGAIN, LAST_MEETING, MEETING_TOLD, markTold, wasTold } from './story';
+import { storyScreensEnabled } from '../data/settings';
 
 // The ways through the last part of the edition: into the land of the last Lab, which
 // OverworldScene shows (labLand.ts), through the great ring at the end of its middle corridor
@@ -63,6 +64,10 @@ export function enterCore(scene: GuardianPanelHost, leave: () => void, back: () 
 export function startLastFight(scene: Phaser.Scene) {
   join(scene);
   // Both lives are full when it begins.
-  scene.game.registry.set('playerHp', 0);
-  changeScene(scene, 'Battle', { ultraquantum: true, guardian: 'last', world: LAST_WORLD, wild: lastOpponent(getPlayerMaterial(scene.game.registry)), isRival: true, attackMultiplier: 1 }, 'facets');
+  const { registry } = scene.game;
+  registry.set('playerHp', 0);
+  // She speaks first, in full the first time and with one line after that.
+  const meeting = !storyScreensEnabled(registry) ? undefined : wasTold(registry, MEETING_TOLD) ? LAST_AGAIN : LAST_MEETING;
+  if (meeting) markTold(registry, MEETING_TOLD);
+  changeScene(scene, 'Battle', { ultraquantum: true, guardian: 'last', world: LAST_WORLD, wild: lastOpponent(getPlayerMaterial(registry)), isRival: true, attackMultiplier: 1, meeting }, meeting ? 'fade' : 'facets');
 }

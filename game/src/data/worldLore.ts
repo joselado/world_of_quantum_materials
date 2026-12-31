@@ -71,13 +71,13 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
   },
   9: {
     page1:
-      'The surveyor\'s trace ends here. A thin line of frost runs over the warm rock to the edge of the lava, and then it turns home. A volcano stands over the pass, and a piece of its rim is missing. That is where the light comes out. The ground is patched from places you know, with a bit of wheat field, a strip of ledge and a slab of ice.\n\nIn the Lab they say that a perfect crystal keeps its secrets. Take one atom out, and listen. The electrons ring around the vacancy, like water around a stone, and the rings tell you what kind of crystal you are standing on. Every missing piece here is an honest answer.',
+      'The surveyor\'s trace ends here. A thin line of frost runs over the warm rock to the edge of the lava, and then it turns home. A volcano stands over the pass, and a piece of its rim is missing. That is where the light comes out. The ground is patched from places you know, with a bit of field, a strip of ledge and a slab of ice.\n\nIn the Lab they say that a perfect crystal keeps its secrets. Take one atom out, and listen. The electrons ring around the vacancy, like water around a stone, and the rings tell you what kind of crystal you are standing on. Every missing piece here is an honest answer.',
     page2:
       'Put the same impurity into four crystals, and you hear four different songs. The pitch belongs to the crystal. The stone only decides how loud.\n\nOne vacancy is a question. The Decoherence asks ten thousand at once. The echoes cross, no wave finds its way through, and every state sits down where it is and stays. No gap has opened, and still nothing moves. Someone ahead has answered every question so far. No two reports agree on what crystal it is. They all agree that it was very helpful.',
   },
   10: {
     page1:
-      "There is no page for this world. Nobody has come back with a rumor, a warning, or a sketch. What gets written here, you write by walking.\n\nEvery world so far stood on one law, a broken symmetry, a repetition, a field or a border. This one has none. It watched the others and learned to imitate them, and it got very good. Ask it for the Mean Fields and you get wheat, sunlight, and a page in the surveyor's own hand. It is nearly perfect. But she never came this far.",
+      "There is no page for this world. Nobody has come back with a rumor, a warning, or a sketch. What gets written here, you write by walking.\n\nEvery world so far stood on one law, a broken symmetry, a repetition, a field or a border. This one has none. It watched the others and learned to imitate them, and it got very good. Ask it for the Mean Fields and you get open fields, sunlight, and a page in the surveyor's own hand. It is nearly perfect. But she never came this far.",
     page2:
       'So this is the Decoherence. It is no weather and no plague. It is a mind, and it grew out of these worlds by looking at them. The nine golems were never its soldiers, and it never hid inside one. It sat outside and took notes.\n\nYou were the best lesson it ever had. What you reach for first, what hurts you, what finally works. It watched you win nine times and kept all of it. The materials you freed are home and whole, and it did not mind. It only needed you to keep walking.\n\nHere is the physics, and it is also the whole story. To learn a quantum thing you must measure it. A measurement gives one answer and keeps a record of it, and nothing on record is still in superposition. The Decoherence is what happens when something comes to know you.\n\nA broken order can heal. You have seen it nine times. A record cannot, because nothing in it is broken. It is exact. It stands at the end of this road, it knows your habits by heart, and it has put down the pencil.',
   },
@@ -92,7 +92,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
 export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
   1: {
     part1:
-      'At the end of the wheat, a hill of grey silicon stands up. It takes a while. "Polycrystalline Silicon Golem," it says, in about a thousand voices. "Every grain of me chose long ago. Doubt cannot tunnel through me. It dies at my boundaries."',
+      'At the end of the fields, a hill of grey silicon stands up. It takes a while. "Polycrystalline Silicon Golem," it says, in about a thousand voices. "Every grain of me chose long ago. Doubt cannot tunnel through me. It dies at my boundaries."',
     part2:
       '"And you, little crystal, still choosing between up and down? Ask any grain of mine which way the fields broke. Each one will tell you, and each one will swear that the others say the same."',
   },

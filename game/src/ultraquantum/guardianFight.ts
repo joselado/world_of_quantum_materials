@@ -22,8 +22,9 @@ import { lightOf } from './whirl';
 // The fight with a mirage, on the road and in the last Lab. Its life has
 // parts. When a hit empties one, whatever the hit had left over is lost, and the
 // guardian asks an ordering question of its own session. A right answer takes the
-// part away, a wrong one gives it back, whole or a share of it, and in the last Lab
-// above B.Sc. all of them. What it throws is decided in guardianPlan.ts.
+// part away and costs the guardian its next swing. A wrong one gives the part back,
+// whole or a share of it, and in the last Lab the part before it too. What it throws
+// is decided in guardianPlan.ts.
 //
 // The figure is a network in as many parts as the life, so what is gone is dark on
 // the body too. At the end nothing breaks: the light of the network rises and goes
@@ -46,8 +47,8 @@ export class GuardianFight implements Foe {
   // How many parts are gone.
   slot = 0;
   private readonly each: number;
-  // What a wrong answer gives back.
-  private readonly back: number | 'all';
+  // The parts that a wrong answer gives back.
+  private readonly back: number;
   private readonly plan: GuardianPlan;
   private readonly questions: OrderingQuestion[];
   private asked: OrderingQuestion[] = [];
@@ -221,6 +222,7 @@ export class GuardianFight implements Foe {
       return;
     }
     this.flare(0xffffff);
+    host.skipFoeSwing();
     const told = left === 1 ? say('Right! One part of {name} is left.', { name }) : say('Right! {n} parts of {name} are left.', { n: left, name });
     host.log(told + this.tellChange(this.plan.begin(this.slot, this.lastHit)));
     host.wait(AFTER_ANSWER_MS, goOn);
@@ -228,17 +230,15 @@ export class GuardianFight implements Foe {
 
   private takeBack(goOn: () => void) {
     const { host, name } = this;
+    // Beside the part that was just emptied, as many as are gone.
+    const earlier = Math.min(this.slot, Math.max(0, this.back - 1));
     let told: string;
-    if (this.back === 'all') {
-      told = say('Not this time. {name} gets all of its life back.', { name });
-      for (let part = 0; part < this.slot; part++) showPart(host.scene, this.body, part, true);
-      this.slot = 0;
-      told += this.tellChange(this.plan.begin(0, this.lastHit));
-      host.setFoeLife(this.life);
-    } else {
-      told = this.back < 1 ? say('Not this time. {name} gets a little of this part of its life back.', { name }) : say('Not this time. {name} gets this part of its life back.', { name });
-      host.setFoeLife(this.floor() + Math.round(this.back * this.each));
-    }
+    if (earlier) {
+      told = say('Not this time. {name} gets {n} parts of its life back.', { name, n: earlier + 1 });
+      for (let i = 0; i < earlier; i++) showPart(host.scene, this.body, --this.slot, true);
+      told += this.tellChange(this.plan.begin(this.slot, this.lastHit));
+    } else told = this.back < 1 ? say('Not this time. {name} gets a little of this part of its life back.', { name }) : say('Not this time. {name} gets this part of its life back.', { name });
+    host.setFoeLife(this.floor() + Math.round(Math.min(1, this.back) * this.each));
     host.log(told);
     host.wait(AFTER_ANSWER_MS, goOn);
   }

@@ -47,6 +47,9 @@ export interface StoryEntry {
   // every row four characters of a column this narrow. Falls back to `title`
   // when omitted.
   listLabel?: string;
+  // Its place in that table, "3.2" for the second chapter of World 3. The premise is
+  // 0.1, the ending goes on in World 10, and the Ultraquantum edition goes on from 11.
+  number: string;
   body: string;
   // Which picture heads the chapter at the Story station (art/storyPlates.ts
   // keys its painters by this id). A chapter whose id has no painter shows
@@ -84,7 +87,10 @@ export type StoryUnlock =
 // the defaults, and World 10's own two are its reveal and the mirror standing
 // at the end of it rather than one more world's physics under attack. A world
 // with no beat (World 10, whose rival is not freed) has no release chapter.
-function worldChapters(world: number, titles?: { decoherence?: string; pass?: string }): StoryEntry[] {
+type Unnumbered = Omit<StoryEntry, 'number'>;
+export const numbered = <T>(part: number, chapters: T[]): (T & { number: string })[] => chapters.map((chapter, i) => ({ ...chapter, number: `${part}.${i + 1}` }));
+
+function worldChapters(world: number, titles?: { decoherence?: string; pass?: string }): Unnumbered[] {
   const lore = WORLD_LORE[world]!;
   const taunt = RIVAL_TAUNTS[world]!;
   const beat = STORY_BEATS[world];
@@ -95,20 +101,19 @@ function worldChapters(world: number, titles?: { decoherence?: string; pass?: st
   // arriving at the pass, and a chapter is two paragraphs like every other.
   const goal = WORLD_GOAL_TEXT[world];
   const passBody = [goal ? `${tr(goal)} ${tr(taunt.part1)}` : taunt.part1, taunt.part2];
-  const row = (chapter: string) => `${world}. ${withoutArticle(chapter)}`;
   const titled = (chapter: string) => say('{world}, {chapter}', { world: name, chapter });
-  const chapters: StoryEntry[] = [
-    { title: name, listLabel: row(name), body: lore.page1, plate: `${world}-history`, unlock: { kind: 'lore', world } },
+  const chapters: Unnumbered[] = [
+    { title: name, listLabel: withoutArticle(name), body: lore.page1, plate: `${world}-history`, unlock: { kind: 'lore', world } },
     {
       title: titled(decoherence),
-      listLabel: row(decoherence),
+      listLabel: withoutArticle(decoherence),
       body: lore.page2,
       plate: `${world}-decoherence`,
       unlock: { kind: 'lore', world },
     },
     {
       title: titled(pass),
-      listLabel: row(pass),
+      listLabel: withoutArticle(pass),
       body: passBody.join('\n\n'),
       plate: `${world}-pass`,
       unlock: { kind: 'rival', world },
@@ -117,7 +122,7 @@ function worldChapters(world: number, titles?: { decoherence?: string; pass?: st
   if (beat) {
     chapters.push({
       title: titled('The Release'),
-      listLabel: row('The Release'),
+      listLabel: withoutArticle('The Release'),
       body: beat,
       plate: `${world}-release`,
       unlock: { kind: 'rival', world },
@@ -140,12 +145,12 @@ function worldChapters(world: number, titles?: { decoherence?: string; pass?: st
 // chapter as chapters of their own, unlocked with it: nothing persists which
 // stage a lost attempt reached, and the whole finale reads as one sequence
 // either way.
-function world10Chapters(): StoryEntry[] {
+function world10Chapters(): Unnumbered[] {
   const [history, reveal, pass] = worldChapters(10, { decoherence: 'The Reveal', pass: 'The Adapted' });
   const [, revealScreen, recordScreen] = worldLoreScreens(10, WORLD_LORE[10]!);
-  const stage = (n: 2 | 3): StoryEntry => ({
+  const stage = (n: 2 | 3): Unnumbered => ({
     title: say('{world}, {chapter}', { world: worldName(10), chapter: FINALE_STAGES[n].title }),
-    listLabel: `10. ${withoutArticle(FINALE_STAGES[n].title)}`,
+    listLabel: withoutArticle(FINALE_STAGES[n].title),
     body: FINALE_STAGES[n].body,
     plate: `10-stage${n}`,
     unlock: { kind: 'rival', world: 10 },
@@ -156,7 +161,7 @@ function world10Chapters(): StoryEntry[] {
     {
       ...reveal,
       title: say('{world}, {chapter}', { world: worldName(10), chapter: 'The Record' }),
-      listLabel: `10. ${withoutArticle('The Record')}`,
+      listLabel: withoutArticle('The Record'),
       body: recordScreen.paragraphs.join('\n\n'),
       plate: recordScreen.plate,
     },
@@ -167,26 +172,23 @@ function world10Chapters(): StoryEntry[] {
 }
 
 const buildStoryLog = (): StoryEntry[] => [
-  {
-    title: 'A Decoherence Is Spreading',
-    listLabel: 'The Premise',
-    body: PREMISE,
-    plate: 'premise',
-    unlock: { kind: 'tip', id: 'lab' },
-  },
-  ...worldChapters(1),
-  ...worldChapters(2),
-  ...worldChapters(3),
-  ...worldChapters(4),
-  ...worldChapters(5),
-  ...worldChapters(6),
-  ...worldChapters(7),
-  ...worldChapters(8),
-  ...worldChapters(9),
-  ...world10Chapters(),
+  ...numbered<Unnumbered>(0, [
+    {
+      title: 'A Decoherence Is Spreading',
+      listLabel: withoutArticle('The Premise'),
+      body: PREMISE,
+      plate: 'premise',
+      unlock: { kind: 'tip', id: 'lab' },
+    },
+  ]),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((world) => numbered(world, worldChapters(world))),
+  ...numbered(10, [...world10Chapters(), ...endings()]),
+];
+
+const endings = (): Unnumbered[] => [
   {
     title: FINALE_TITLE,
-    listLabel: 'The Ending',
+    listLabel: withoutArticle('The Ending'),
     body: FINALE_BODY,
     plate: 'ending',
     // The finale panel opens at the pass once the last built world's rival

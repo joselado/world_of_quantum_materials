@@ -594,6 +594,9 @@ game/src/
                                   franklin.ts's rows and slot row and the Lab's Abilities
                                   station (STYLE.md's "Slot icons")
     tokens.ts                   makeToken() -- qumatessence pickup sprite
+    tutorialPictures.ts         makeTutorialPicture(scene, id, room) -- the picture of a page of the
+                                  Tutorial station, one PicturePainter per TutorialTipId ("Tutorial
+                                  pictures" below)
     storyPlates/                 The Story station's chapter pictures, paintings on a slab of rock
                                   wall: index.ts (makeStoryPlate(scene, plateId), STORY_PLATE_W/H),
                                   slab.ts (makeSlabPlate -- the rock, the wear, SLAB_LIGHT by world),
@@ -703,7 +706,9 @@ game/src/
                                   for a canvas painted already); `onGpu`
                                   for a large one whose owner repaints it after a lost context
                                   (see "Panel frames" below), `mips` for one shown much smaller
-                                  than painted, a crystal far down the road
+                                  than painted, a crystal far down the road. oncePainted(scene,
+                                  owner, paint, add) asks `paint` once in a frame until its large
+                                  pictures are there, and then runs `add`
     keptPictures.ts             keepPicture(group, ...keys) says that a scene takes a large picture that
                                   outlives it (guardian layers, whirls, plates of the map, the sheets of
                                   the last Lab), and dropOldPictures lets the longest unused go at each
@@ -3483,8 +3488,9 @@ it stays a real floor at every `FONT_SCALE_PRESETS` setting.
 Its callers measure their own title/button rather than estimating them:
 `OverworldScene.renderWorldLorePage` and `showTipPopup` pass a paragraph list and
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
-and turns pages instead: `pagesOfSentences(probe, shown, budget)` breaks the translated body
-between sentences into pages that fit the budget. `showStoryBeat` needs
+and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
+between sentences into pages that fit the budget, `first` being the room beside a picture on the
+first page. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
 to the measured beat and then centering it. See "The between-worlds story beat"/"The
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
@@ -4304,13 +4310,13 @@ persist through the same
 **Full tutorial recap** (`data/tutorial.ts`'s `visibleTutorialPages(registry)` --
 `scenes/panels/hubStations.ts`'s `showTutorialTopics`): a list+detail panel
 (`scenes/panels/listDetail.ts`, STYLE.md's "List+detail
-panels"), the same shape a guardian's own browsed panel uses, just with no crystal/move art to
-preview -- the left column names each listed topic (`renderListColumn`, paginated once the set
+panels"), the same shape a guardian's own browsed panel uses, with a picture over the text ("Tutorial
+pictures" below) -- the left column names each listed topic (`renderListColumn`, paginated once the set
 outgrows one page; a topic's own short `listLabel` if `TutorialPage` carries one, its full
 `title` otherwise, since the left column is only `200`px wide and a handful of topic titles
 would otherwise collapse to a near-identical trimmed prefix), the right column shows the
-selected topic's full title and body, on as many pages as it needs (`addPageTurns`, the arrows a
-list has too). Selecting a row is a scoped update (see "A preview click
+selected topic's full title, picture and body, on as many pages as it needs (`addPageTurns`, the
+arrows a list has too). Selecting a row is a scoped update (see "A preview click
 is a scoped update" below), not a panel rebuild: `renderListColumn`'s own `setSelectedId`
 restyles the row in place and only the detail pane and panel chrome (divider, Close button,
 background) re-render, tracked by `HubScene`'s own `tutorialSelectedIndex` (which topic, by its
@@ -4335,9 +4341,20 @@ the rows can't shift under a click. The Tutorial station itself stays ungated in
 anything, and `modes`/`settings` are `{ kind: 'always' }`, so the list has a floor of three rows
 and can never open empty. `TUTORIAL_TIPS`' declaration order is the canonical order the game
 reveals topics in and is what the panel lists them in; `npm run content-lint` enforces that
-guardian topics follow it and that no topic is unreachable. To add/edit a topic, only
-`data/tutorial.ts` needs touching -- the panel and the contextual popups above both read it
-generically.
+guardian topics follow it and that no topic is unreachable. A topic is added in `data/tutorial.ts`,
+which the panel and the contextual popups above both read generically, and gets its picture in
+`art/tutorialPictures.ts`, which the types ask for.
+
+**Tutorial pictures** (`art/tutorialPictures.ts`): the picture over the text of each topic of that panel
+(STYLE.md's "Full tutorial recap"). `PICTURES` has one `PicturePainter` for each `TutorialTipId`, and
+`edition()?.tipPicture(id)` (`src/ultraquantum/tipPictures.ts`) one for each `TipId` of the edition, whose
+pages have `uq-` before their id. Both are full `Record`s, so a topic without a picture does not compile. A
+painter puts its objects around the middle of a container, inside the `Room` it is given, and builds the thing
+with the function that the game itself uses for it (`guardianFigure`, `makeCrystal`, `makeBossCrystal`,
+`drawTurnPreview`, `drawTouchPad`, `MeterChip.picture`, `drawSlots`, `makePortal`, `ringLayers`). What is large goes
+through `oncePainted`. The detail pane is emptied with `killTweensDeep` first, so no picture goes on moving
+after its page. `component-check`'s `edition: the tutorial pictures` draws each picture alone and measures its
+painted pixels against the stage, at text sizes 1 and 2 and on a phone in Finnish, and looks for what is left behind.
 
 **Story station** (`data/storyLog.ts`'s `storyLog()`/`storyLogIndex(registry)` --
 `scenes/panels/hubStations.ts`'s `showStoryLog`): the Decoherence arc, re-readable in the order
@@ -4608,6 +4625,8 @@ guardian panels above.
   its texts in `AURA`, and `addAura`, which puts the whirl around a crystal once its film is painted. `HubScene` and
   `OverworldScene` call it in `dressPlayerCrystal` each time that the crystal is drawn, `showAbilitiesPanel` lists it, and
   `showRingPanel` in `ringPanel.ts` switches it. They all ask through `edition()`, so the original game has none of it.
+  The golem of a road gets its whirl from `addGolemAura`, and the many enemies of a map from `addCrowdWhirl` in `whirl.ts`
+  (`addCrystalSprite`, `LabLand.figure`), which turns the ones in sight with one listener for each scene and no tweens.
 - `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `enterCore` through
   its great ring (to the ending if it was not seen after a won fight, else over `ringPanel.ts` for whoever owns the
   aura, and the chapters not yet told, into the fight), and `startLastFight`. `OverworldScene.enterCore`
@@ -4624,7 +4643,8 @@ guardian panels above.
   light, drawn on each frame as one `FastGraphics`, and `drawEndWall`), `labScenery.ts` (the front of the house,
   instruments, lamps, ceiling and ring, moved on each frame), and the paintings `labHouse.ts` (front and wing
   on one sheet, the sky over them, and `wave`, the field of the two waves), `labInstruments.ts` and `labRing.ts`, which use the
-  strokes of `art/labRoom.ts`. A ground of the theme `rock` keeps square corners (`contourSteps`'s `square`), and
+  strokes of `art/labRoom.ts`. `ringLayers` of `labRing.ts` says what the ring is put together of, for the
+  corridor and for its picture at the Tutorial station. A ground of the theme `rock` keeps square corners (`contourSteps`'s `square`), and
   a fight on it clears a rectangle (`arenaLand.ts`).
 - A land that is no world's own hands the arena a `Country` (`scenes/battle/arenaLand.ts`) with what stands in
   it. `TerrainSource.marks` are lines on the ground, triangles of the land like the rest of it.
@@ -4632,6 +4652,8 @@ guardian panels above.
   each (`farAirPipeline` and `airPipeline`), an instrument that hides nobody lies under all that stands on the road, and a
   figure of the ten adds no light to the picture. The front of the house uses the pipeline of the figures, since it has to
   hide them, and everything inside that the door does not show is left out while it stands.
+- `lastPlan.ts` decides what the last opponent throws in each swing, free of Phaser like `guardianPlan.ts`, and
+  `lastFight.ts` gives it the quasiparticle and the name.
 - `lastFight.ts` holds the rules of the
   three stages: BattleScene runs the rounds and asks `uq.last` what the opponent hosts, throws and keeps of its
   life, and `LastHost` is what the fight asks of the scene. `thought.ts` is the figure of the
@@ -4656,10 +4678,16 @@ guardian panels above.
   the third stage of the last fight. It draws the move menu again, since the menu of a fight is drawn before `begin()`.
 - `guardianPlan.ts` decides what a mirage does and is free of Phaser, so `scripts/quantum-sim.mjs`
   plays the same plan as the game. `guardianFight.ts` shows it, asks the ordering questions of its world
-  (`showOrderingQuestion`) and implements `Foe` (`foe.ts`), the interface of any opponent that is not a crystal. `slotBar.ts` draws its bar and `finale.ts` has the stages of World 10.
+  (`showOrderingQuestion`) and implements `Foe` (`foe.ts`), the interface of any opponent that is not a crystal. A right answer calls
+  `BattleHost.skipFoeSwing`, there and in `lastFight.ts`, and `runNextSlot` lets the next swing of the opponent pass. `slotBar.ts` draws its bar and `finale.ts` has the stages of World 10.
   BattleScene only asks `this.uq`. A golem away from a gate, as the one behind a portal, has
   `uq.atGate = false` and writes no `rivalDefeated`. The numbers stand in `rules.ts`.
-- `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`. A row can have `versions`
+- `scenes/battle/meeting.ts` plays the talk before a last fight on top of the arena that stands already
+  (`playMeeting`). BattleScene gets the lines as `BattleInitData.meeting`, holds `turnLock` and the score meanwhile, and keeps in
+  `endMeeting` what ends it at once, which the check scripts call too. The original game has the lines in `data/story.ts` and the edition in
+  `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, so
+  The Adapted says everything once each time that the game is opened.
+- `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
   (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
   `passingLine`) once the player has left them behind, and has the lines that differ there. `portals.ts`
@@ -4674,13 +4702,15 @@ guardian panels above.
   case. `labTip`, `entryTip` and `offersTip` say which one is due, `UltraquantumBattle.explain` shows one in a
   fight with the turn kept (`showNote` of `orderingPanel.ts`), and `tipPages` gives the pages of the Tutorial
   station. Both read `tipOf`, which has another text for the Ultralab in Ultraposition Mode.
+  `tipPictures.ts` has the picture of each page there ("Tutorial pictures" above).
   A guardian's own tip has the id of the guardian. A save that a test starts has `tips: ALL_TIPS`, so that no
   tip stands in its way.
-- `ultraposition.ts` fills the save of Ultraposition Mode.
+- `ultraposition.ts` fills the save of Ultraposition Mode, and draws the quasiparticles of a new one.
 - `start.ts` starts a run after Epoch 3 for the checks (`finishedOriginal` is its save).
 - `progress.ts` reads and writes what a run has of the edition (`UltraquantumProgress` in
   `data/edition.ts`, with its sanitizer `progressFrom`) and answers what follows for an attack:
-  `throwsQuantum`, `meterCost`, `quantumLevel`, `quantumName`. An upgrade is kept under `upgradeKey`, the move
+  `hasQuantumForm` (the player owns it), `throwsQuantum` (and has chosen it, since `UltraquantumProgress.normal`
+  lists the moves that are in their normal form), `meterCost`, `quantumLevel`, `quantumName`. An upgrade is kept under `upgradeKey`, the move
   id, with the quasiparticle behind it for an Analytic attack or an Ultimate. The player is an ultraquantum
   crystal while `form` is the name of the present form, and the same holds for `impurity`.
 - `upgrades.ts` lists what each guardian offers (`SHELVES`, one `Offer` for each row, with its price and its

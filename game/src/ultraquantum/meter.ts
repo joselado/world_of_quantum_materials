@@ -110,6 +110,17 @@ export class MeterChip {
     this.mark.setColor(mayAsk ? ON_BUTTON : REFERENCE_BLUE_GREY_HEX).setAlpha(dim);
   }
 
+  // The wheel with its question mark as a picture (tipPictures.ts), `height` tall and level
+  // with y = 0, with nothing to press.
+  picture(height: number): Phaser.GameObjects.Container {
+    [this.hub, this.ask].forEach((plate) => plate.disableInteractive());
+    const parts = this.parts as Phaser.GameObjects.Image[];
+    const [top, bottom] = [this.ask.y - this.ask.radius - 1, this.centre.y + R + 1];
+    return this.scene.add
+      .container(0, 0, parts.map((part) => part.setPosition(part.x - this.centre.x, part.y - (top + bottom) / 2)))
+      .setScale(height / (bottom - top));
+  }
+
   // Goes to another place, all of it together.
   moveTo(to: { x: number; y: number }) {
     const parts = this.parts as Phaser.GameObjects.Image[];

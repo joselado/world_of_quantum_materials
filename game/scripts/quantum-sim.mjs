@@ -31,7 +31,11 @@
 // - A guardian asks the ordering questions of its world, answered right with
 //   `ordering` on the road and with `prepared` in the last Lab. One that comes back
 //   in the same fight is answered right with KNOWN, since the panel has shown its
-//   order. What a wrong answer gives back is that of the tier.
+//   order. A right one costs it its next swing, and what a wrong one gives back is
+//   that of the tier.
+// - A move has one form at a time. Of the Analytic attacks and the Ultimates, which
+//   can carry the same quasiparticle, the player keeps one normal beside the
+//   ultraquantum one, and its ordinary attack has only the ultraquantum form.
 // - The clouds of the player are left out, so the real one has more than this one.
 
 import { build } from 'esbuild';
@@ -55,7 +59,7 @@ const noPhaser = {
   },
 };
 await build({
-  stdin: { contents: "export * from './src/data/materials';\nexport * from './src/data/passives';\nexport * from './src/data/balance';\nexport * from './src/ultraquantum/rules';\nexport * from './src/ultraquantum/guardianPlan';\nexport * from './src/ultraquantum/orderingQuestions';", resolveDir: root, loader: 'ts' },
+  stdin: { contents: "export * from './src/data/materials';\nexport * from './src/data/passives';\nexport * from './src/data/balance';\nexport * from './src/ultraquantum/rules';\nexport * from './src/ultraquantum/guardianPlan';\nexport * from './src/ultraquantum/lastPlan';\nexport * from './src/ultraquantum/orderingQuestions';", resolveDir: root, loader: 'ts' },
   bundle: true,
   plugins: [noPhaser],
   format: 'esm',
@@ -194,15 +198,17 @@ function guardianFoe(rng, player, build, world, epoch, place) {
       if (life > 0) return false;
       // None comes twice before all have been asked.
       if (rng() < (asked++ >= questions ? KNOWN : place === 'lab' ? build.prepared : build.ordering)) slot++;
-      else if (back === 'all') slot = 0;
       else {
-        life = Math.round(back * each);
+        const earlier = Math.min(slot, Math.max(0, back - 1));
+        life = Math.round(Math.min(1, back) * each);
+        slot -= earlier;
+        if (earlier) begin();
         return false;
       }
       if (slot >= slots) return true;
       life = each;
       begin();
-      return false;
+      return { skips: true };
     },
   };
 }
@@ -270,6 +276,8 @@ export function fight(rng, player, build, world, epoch, meter, kind = 'wild') {
   const swings = Math.min(game.MAX_MULTI_HIT, Math.max(1, Math.floor(fast ? player.stat / enemy.velocity : enemy.velocity / player.stat)));
   const slots = [...Array(swings).fill(fast), !fast];
   const end = (won, round) => ({ won, meter: Math.max(0, meter), round, inState });
+  // A right answer to a question of the guardian costs it its next swing.
+  let skips = false;
   for (let round = 1; round <= 60; round++) {
     let used = false;
     // The menu is open before the first swing of the round, also when the enemy
@@ -292,6 +300,10 @@ export function fight(rng, player, build, world, epoch, meter, kind = 'wild') {
     for (const mine of slots) {
       if (inState) used = true;
       if (!mine) {
+        if (skips) {
+          skips = false;
+          continue;
+        }
         const blow = foe.strikes();
         if (blow) hp -= hit(enemy, me, blow.power * armour(blow.uq, blow.advantage) * (blow.uq ? game.attackFactor(epoch, blow.advantage) : 1), blow.advantage, 1);
         if (hp <= 0) return end(false, round);
@@ -302,10 +314,11 @@ export function fight(rng, player, build, world, epoch, meter, kind = 'wild') {
         continue;
       }
       let best = null;
+      // In the state a move is thrown in the form chosen at Noether alone.
+      const now = attacks.filter((a) => (a.uq ? inState && meter >= cost(a.kind) : !(inState && a.kind === 'basic' && player.owned.basic !== undefined)));
       const hard = game.energyFactor(me.quantumness) / game.lifetimeFactor(enemy.correlation);
-      for (const a of attacks)
+      for (const a of now)
         for (const way of foe.ways()) {
-          if (a.uq && (!inState || meter < cost(a.kind))) continue;
           const force = a.power * (a.uq ? game.attackFactor(epoch, way.advantage) : 1) * (way.guard ? way.guard(a.uq) : 1);
           let worth = Math.min(foe.left(), force * hard * (way.advantage ? 2 : 1) * foe.attackMult) * answered(a.kind, build.accuracy);
           // The passive stands under the bar, so a hit that would take half of the
@@ -322,6 +335,7 @@ export function fight(rng, player, build, world, epoch, meter, kind = 'wild') {
       if (!bonus) continue;
       const done = foe.takes(hit(me, enemy, best.force * bonus, best.way.advantage, foe.attackMult), best.way, best.uq);
       if (done === true) return end(true, round);
+      if (done?.skips) skips = true;
       if (done?.back) hp -= done.back;
       if (hp <= 0) return end(false, round);
     }
@@ -369,10 +383,12 @@ export function lastFight(rng, player, build) {
   let meter = size;
   let rounds = 0;
   let asked = 0;
+  const plan = new game.LastPlan(rng);
   for (const stage of [1, 2, 3]) {
+    plan.begin();
     const whole = game.rivalHpForWorld(10) * factor * game.LAST_LIFE[stage];
     const least = whole * game.LAST_THRESHOLD[stage];
-    let [foe, hp, found] = [whole, bar, 0];
+    let [foe, hp, found, skips] = [whole, bar, 0, false];
     const seen = Array.from({ length: 10 }, () => new Set());
     const last = Array(10).fill(-1);
     for (let round = 1; ; round++) {
@@ -382,9 +398,15 @@ export function lastFight(rng, player, build) {
       let used = false;
       for (const mine of [...Array(swings).fill(fast), !fast]) {
         if (!mine) {
+          if (skips) {
+            skips = false;
+            continue;
+          }
           for (let i = 0; i < (stage === 2 ? 3 : 1); i++) {
+            const swing = plan.take(stage === 2 ? i : null);
             const adv = rng() < LAST_ENEMY_ADVANTAGE[stage];
-            hp -= hit(enemy, me, 9 * game.attackFactor(3, adv) * game.LAST_STRENGTH[stage] * game.LAST_TIER[build.tier], adv);
+            if (swing.gathers) continue;
+            hp -= hit(enemy, me, (swing.moveId ? game.MOVES[swing.moveId].power : 9) * swing.power * game.attackFactor(3, adv) * game.LAST_STRENGTH[stage] * game.LAST_TIER[build.tier], adv);
             if (hp <= 0) return { won: false, stage, rounds, asked };
           }
           continue;
@@ -410,7 +432,10 @@ export function lastFight(rng, player, build) {
           last[found] = q;
           asked++;
           found = right ? found + 1 : 0;
-          if (right) hp = Math.min(bar, hp + bar * game.LAST_MEND);
+          if (right) {
+            hp = Math.min(bar, hp + bar * game.LAST_MEND);
+            skips = true;
+          }
           if (found === game.LAST_QUESTIONS) return { won: true, stage, rounds, asked };
         }
         if (foe <= 0) break;

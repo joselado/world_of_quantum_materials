@@ -29,6 +29,12 @@ export interface SlotBar extends Nameplate {
   say: (next: string) => void;
 }
 
+// A life in `slots` parts, a gauge for each, from `x` on over `width`.
+export function drawSlots(scene: Phaser.Scene, x: number, y: number, width: number, slots: number) {
+  const each = (width - (slots - 1) * BETWEEN) / slots;
+  return Array.from({ length: slots }, (_, i) => makeGauge(scene, x + i * (each + BETWEEN) + INSET, y, each - 2 * INSET, GAUGE_H, { fill: 0x7c8cff, shine: 0xe6dcff, accent: STORY_LAVENDER, margin: INSET }));
+}
+
 export function drawSlotBar(scene: Phaser.Scene, look: SlotBarLook): SlotBar {
   const width = RIGHT_RAIL - BOSS_BAR_LEFT;
   const innerX = BOSS_BAR_LEFT + PAD_X;
@@ -42,10 +48,7 @@ export function drawSlotBar(scene: Phaser.Scene, look: SlotBarLook): SlotBar {
   const barY = name.y + name.height + ROW_GAP + INSET;
   const height = barY + GAUGE_H + INSET + PAD_Y - TOP_RAIL;
   const chip = addPanelFrame(scene, BOSS_BAR_LEFT + width / 2, TOP_RAIL + height / 2, width, Math.round(height), MENU_BORDER, { radius: 12, big: false }).setDepth(4);
-  const each = (innerW - (look.slots - 1) * BETWEEN) / look.slots;
-  const gauges = Array.from({ length: look.slots }, (_, i) =>
-    makeGauge(scene, innerX + i * (each + BETWEEN) + INSET, barY, each - 2 * INSET, GAUGE_H, { fill: 0x7c8cff, shine: 0xe6dcff, accent: STORY_LAVENDER, margin: INSET })
-  );
+  const gauges = drawSlots(scene, innerX, barY, innerW, look.slots);
 
   const rowY = TOP_RAIL + height + 2;
   const pill = { fontSize: `${look.notePx}px`, backgroundColor: HUD_PLATE, padding: { x: 5, y: 2 } };

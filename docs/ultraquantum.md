@@ -162,7 +162,10 @@ empty.
 - **Your moves** get a first page called ULTRAQUANTUM, with each attack and cloud
   that has its ultraquantum form. Their names begin with UQ. Each one shows how
   much harder it hits and what it takes from the meter.
-- **Your normal attacks** work in the state too and take nothing.
+- **Each move has one form at a time**, normal or ultraquantum, and you choose it
+  with Noether. In the state a move with the ultraquantum form is thrown in this
+  form only. A move in its normal form works in the state too and takes nothing.
+  Outside the state every move is a normal one.
 - **Each round** in the state takes one tenth of the full meter. The round that
   ends the fight takes nothing.
 
@@ -201,8 +204,8 @@ host it. So every one of them can be answered by a player who reads that line.
 
 Its life has three parts, and no hit reaches past the part it lands in. When a
 part is empty the mirage asks an ordering question about its own world. The
-right order takes the part away. A wrong one fills it again, or only one third
-of it at B.Sc. difficulty.
+right order takes the part away, and the mirage loses its next swing. A wrong one
+fills the part again, or only one third of it at B.Sc. difficulty.
 
 - **Noether's mirage** always throws the same two attacks in turn, and the second one
   is an ultraquantum one from the start.
@@ -283,7 +286,8 @@ top, **Normal** and **Ultraquantum**. The offers stand there in the Lab too.
 <img src="../screenshots/uq-offers.png" width="300" alt="Noether's page of ultraquantum offers">
 
 - **Noether** gives your ordinary attacks their ultraquantum form and raises
-  Coherence. Before her mirage is beaten you have no ultraquantum attack.
+  Coherence. She also changes the form of every move that has an ultraquantum
+  one, also of those from the other guardians. Before her mirage is beaten you have no ultraquantum attack.
 - **Bloch** opens the ultraportals. His button for them stands beside Worlds and
   Ultraworlds.
 - **Dresselhaus** turns you into any ultraquantum crystal that you have beaten,
@@ -465,28 +469,34 @@ brings you back to the place in it where you stood.
 Eleven corridors run side by side from one hall. A mirage waits at the end
 of ten of them, and you can meet the ten in any order. They are in the
 ultraquantum state here, and their life has five parts. A mistake at the end of a
-part gives all the parts back, or only that one at B.Sc. difficulty. Each one that
-falls grows calm, tells you what it remembers of the first night, and lights a
+part gives two parts back, that one and the one before it. A right order takes their
+next swing away here too. Each one that falls grows calm, tells you what it remembers of the first night, and lights a
 lamp on the great ring at the end of the middle corridor. When all ten are lit,
 the ring opens. It is the **Ultraquantum Core**.
 
 ## The last fight
 
 **The Quantum Intelligence** is met in three stages. A lost try costs nothing, and
-the meter is given back as it was.
+the meter is given back as it was. Before the fight you speak with each other in
+the arena. The first time it is the whole talk, and after that one line.
+
+All that it throws is in ultraquantum form. After an ordinary attack comes an
+Analytic one. Then it gathers light for one swing, and the text tells you which
+Ultimate comes next.
 
 1. **A golem that learns.** After each hit it can host the quasiparticle that hit
    it, so change your attack every time. If a round takes less than 8% of its
    life, it heals all of it.
 2. **A network of crystals.** Three of its nodes light up before each round and
-   strike one after the other. What it can host in this round comes from these
+   strike one after the other. The third one gathers light, and throws an Ultimate
+   when it strikes again. What it can host in this round comes from these
    three, so look for the `!!` in your moves before you choose. Weak rounds are
    healed here too.
 3. **The Whole World.** The ten guardians hold the state for you now, and your
    attacks take nothing from the meter. An attack that takes at least 7% of its
    life opens an ordering question, about World 1 first and about World 10 at the
    end. Each right order lights one world in her wings, takes one tenth of her life
-   and gives back one fifth of yours. After a mistake all the worlds go dark and
+   and her next swing, and gives back one fifth of yours. After a mistake all the worlds go dark and
    the row begins again. The questions come back, so each try teaches you the
    road.
 

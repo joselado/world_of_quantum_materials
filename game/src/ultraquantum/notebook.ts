@@ -1,5 +1,5 @@
 import { AFTER_STORY, FINALE_TITLE } from '../data/story';
-import type { StoryLogRow, StoryVersion } from '../data/storyLog';
+import { numbered, type StoryLogRow, type StoryVersion } from '../data/storyLog';
 import { isUltraposition } from '../data/edition';
 import { composed, say, tr, withoutArticle } from '../i18n';
 import { FIBONACCI_HYBRIDS } from './fibonacci';
@@ -27,10 +27,10 @@ const UNLOCK = { kind: 'lore', world: 0 } as const;
 const epochTab = (epoch: number) => say('Epoch\n{n}', { n: epoch });
 
 export function notebookPages(original: StoryLogRow[], registry: Registry): StoryLogRow[] {
-  const { told, finished } = progressOf(registry);
+  const { told } = progressOf(registry);
   const has = (id: string) => isUltraposition() || told.includes(id);
 
-  const page = (title: string, body: string, plate: string | undefined, reached: boolean, listLabel = title): StoryLogRow => ({ entry: { title, listLabel, body, plate: plate ?? '', unlock: UNLOCK }, reached });
+  const page = (title: string, body: string, plate: string | undefined, reached: boolean, listLabel = title): StoryLogRow => ({ entry: { title, number: '', listLabel, body, plate: plate ?? '', unlock: UNLOCK }, reached });
   const chapter = (c: Chapter, listLabel?: string) => page(c.title, c.paragraphs.join('\n\n'), c.plate, has(c.id), listLabel);
   // A page with a tab for each version. Without one that was reached it is as
   // closed as any other.
@@ -42,7 +42,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
   };
 
   const golem = (world: number) =>
-    inTurn(say('{world}, {chapter}', { world: ultraworldName(world), chapter: 'The Golem' }), `${world}. ${withoutArticle('The Golem')}`, `uq-golem-${world}`, (epoch) => {
+    inTurn(say('{world}, {chapter}', { world: ultraworldName(world), chapter: 'The Golem' }), withoutArticle('The Golem'), `uq-golem-${world}`, (epoch) => {
       if (!has(golemTold(world, epoch))) return null;
       const line = `"${tr(golemLine(world, epoch))}"`;
       const beside = golemNote(world, epoch);
@@ -73,28 +73,41 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
     })));
   };
 
+  const part = (n: number, rows: StoryLogRow[]) => numbered(n, rows.map(({ entry }) => entry)).map((entry, i) => ({ ...rows[i], entry }));
+  // The ten Ultraworlds are the parts 11 to 20, after the ten worlds. Behind them stand
+  // what is told along the whole road, the Ultralab, and the last fight with its ending.
   const added = [
-    chapter(GIFT, 'The Gift'),
-    ...WORLDS.flatMap((world) => [chapter(LEARNED[world], say('{n}. {guardian} learned', { n: world, guardian: LEARNED[world].title.split(' ')[1] })), golem(world)]),
-    inTurn('Said in Passing', 'Said in Passing', 'uq-passing', (epoch) => (has(passingTold(epoch)) ? `"${tr(passingLine(epoch).line)}"` : null)),
-    notes,
-    ...FIBONACCI_HYBRIDS.map(recipe),
-    tabbed('The Whole Road', withoutArticle('The Whole Road'), ([1, 2] as const).map((epoch) => ({ tab: epochTab(epoch), title: EPOCH_END[epoch].title, body: EPOCH_END[epoch].paragraphs.join('\n\n'), plate: EPOCH_END[epoch].plate, reached: has(EPOCH_END[epoch].id) }))),
-    chapter(LAST_LAB, 'The Ultralab'),
-    ...WORLDS.map((world) => chapter(ORIGIN[world], say('{guardian} remembers', { guardian: ORIGIN[world].title.split(',')[0] }))),
-    chapter(CHAMBER, 'The Ultraquantum Core'),
-    chapter(BEFORE_FIGHT, 'The Gift Again'),
-    chapter(SECOND_STAGE, 'Its Weight'),
-    // One screen of the last fight, and two pages here, so that every page is
-    // about as long as the others.
-    ...[
-      { ...THIRD_STAGE, paragraphs: THIRD_STAGE.paragraphs.slice(0, 1) },
-      { ...THIRD_STAGE, title: 'Ten Orbits', paragraphs: THIRD_STAGE.paragraphs.slice(1), plate: 'uq-orbits' },
-    ].map((c) => chapter(c, c.title === THIRD_STAGE.title ? 'The Whole World' : 'Ten Orbits')),
-    chapter(ANSWER, 'The Answer'),
-    chapter({ ...FIRST_FIELD, paragraphs: FIRST_FIELD.paragraphs.slice(0, 1) }, 'The First Field'),
-    chapter({ ...FIRST_FIELD, title: 'The Empty Page', paragraphs: FIRST_FIELD.paragraphs.slice(1) }, 'The Empty Page'),
-    page('Your Page', 'It began with small things.', 'uq-own', isUltraposition() || finished),
+    ...WORLDS.flatMap((world) =>
+      part(10 + world, [
+        ...(world === 1 ? [chapter(GIFT, withoutArticle('The Gift'))] : []),
+        chapter(LEARNED[world], say('{guardian} learned', { guardian: LEARNED[world].title.split(' ')[1] })),
+        golem(world),
+      ])
+    ),
+    ...part(21, [
+      inTurn('Said in Passing', 'Said in Passing', 'uq-passing', (epoch) => (has(passingTold(epoch)) ? `"${tr(passingLine(epoch).line)}"` : null)),
+      notes,
+      ...FIBONACCI_HYBRIDS.map(recipe),
+      tabbed('The Whole Road', withoutArticle('The Whole Road'), ([1, 2] as const).map((epoch) => ({ tab: epochTab(epoch), title: EPOCH_END[epoch].title, body: EPOCH_END[epoch].paragraphs.join('\n\n'), plate: EPOCH_END[epoch].plate, reached: has(EPOCH_END[epoch].id) }))),
+    ]),
+    ...part(22, [
+      chapter(LAST_LAB, withoutArticle('The Ultralab')),
+      ...WORLDS.map((world) => chapter(ORIGIN[world], say('{guardian} remembers', { guardian: ORIGIN[world].title.split(',')[0] }))),
+      chapter(CHAMBER, withoutArticle('The Ultraquantum Core')),
+    ]),
+    ...part(23, [
+      chapter(BEFORE_FIGHT, withoutArticle('The Gift Again')),
+      chapter(SECOND_STAGE, 'Its Weight'),
+      // One screen of the last fight, and two pages here, so that every page is
+      // about as long as the others.
+      ...[
+        { ...THIRD_STAGE, paragraphs: THIRD_STAGE.paragraphs.slice(0, 1) },
+        { ...THIRD_STAGE, title: 'Ten Orbits', paragraphs: THIRD_STAGE.paragraphs.slice(1), plate: 'uq-orbits' },
+      ].map((c) => chapter(c, c.title === THIRD_STAGE.title ? withoutArticle('The Whole World') : 'Ten Orbits')),
+      chapter(ANSWER, withoutArticle('The Answer')),
+      chapter({ ...FIRST_FIELD, paragraphs: FIRST_FIELD.paragraphs.slice(0, 1) }, withoutArticle('The First Field')),
+      chapter({ ...FIRST_FIELD, title: 'The Empty Page', paragraphs: FIRST_FIELD.paragraphs.slice(1) }, withoutArticle('The Empty Page')),
+    ]),
   ];
 
   // One empty page always stands behind the last one that is written.

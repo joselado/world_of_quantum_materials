@@ -505,9 +505,9 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   blurb/cost/status/confirm content stacked beneath it, in place of the crystal-render-plus-name
   block a crystal-browsing panel's own detail pane opens with -- the map menu at the end of World 10
   browses by *world* the same way, map included ("The map menu" below) -- and Tutorial browses by *topic*
-  ("Full tutorial recap" below), the one user of this scaffolding whose detail pane is *only*
-  text and has no commit button either: just the selected topic's own title and body, since
-  browsing a topic is the whole interaction.
+  ("Full tutorial recap" below), whose detail pane has no commit button, as the Story station's: just
+  the selected topic's own title, its picture and its body, since browsing a topic is the whole
+  interaction.
   The panel's own escape button ("Farewell" for a guardian, "Close" in the Lab) sits **in the
   left column, directly beneath its rows** (`renderListColumnFooter`), not in a full-width row
   under both columns. The left column is the shorter of the two in every one of these panels,
@@ -606,10 +606,10 @@ What follows is the title of the original game. The Ultraquantum edition has a p
 - **Tutorial** (`scenes/panels/hubStations.ts`'s `showTutorialTopics`,
   `LIST_DETAIL_PANEL_W` wide) is a list+detail panel ("List+detail panels" below) over
   `data/tutorial.ts`'s `visibleTutorialPages` -- the same two-column shape a guardian's own
-  browsed panel uses, just with no crystal/move art to preview. The left column names each topic
+  browsed panel uses, with a picture over each topic's text. The left column names each topic
   the save has reached (its own short `listLabel` where a topic has one, its full `title`
   otherwise), paginated once the set outgrows one page; the right column shows the selected
-  topic's full title and body. The body stands at `12 * min(fontScale, 1.5)`px and never shrinks:
+  topic's full title, its picture and its body. The body stands at `12 * min(fontScale, 1.5)`px and never shrinks:
   a topic longer than the pane goes on over further pages, broken between sentences
   (`ui/text.ts`'s `pagesOfSentences`), with the same two arrows and page number as a list
   (`listDetail.ts`'s `addPageTurns`) at the foot of the pane. Every
@@ -2684,6 +2684,12 @@ world are shaped, since world N's start is world N-1's exit.
   otherwise overflow the canvas at the Settings panel's 2x preset). Losing doesn't set anything
   back except the token stake (see Stakes in DESIGN.md §4): the pass is still shut, its guard
   still standing in it, and the prompt still offers the challenge to retry.
+- **World 10 goes on in the arena** (`scenes/battle/meeting.ts`, and the last fight of the edition too). Its page has
+  "Step closer" and "Not yet". The fade opens on the dark arena, where the opponent forms in 1.9 s out of its own
+  light, with nothing of the HUD and no score. A panel `720` wide at the foot of the screen has the name, one line of at most three rows, the reply
+  as the primary button, and "Skip" at the right except in the last line. The camera goes from `1.1` to `1.62` and the
+  light behind the opponent grows, line by line. After the last reply a ring opens, the score begins and the camera falls back in
+  0.95 s, with the bars coming in on the way. No text of the panel is below 14 px on a phone.
 - The gate carries no story plate, alone among the story screens. Its picture is the golem
   itself, standing on the page as it stands in the pass and in the fight, and the pass plate
   paints that same golem: both on one screen would be the same body twice.
@@ -3378,13 +3384,26 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   topics whose full `title` would collapse to a near-identical trimmed prefix at the left
   column's `200`px width -- `fitListLabel` ellipsis-trims, doesn't wrap), its full `title`
   otherwise.
-- The right column shows the selected topic's full title and body (paged, never
-  shrunk -- see "Tutorial" under "The Hub" above), no crystal/move art
-  and no commit button --
+- The right column shows the selected topic's full title, its picture and its body (paged, never
+  shrunk -- see "Tutorial" under "The Hub" above), and no commit button --
   reading the body is the whole interaction. A single `Close` button sits in the left column
   beneath its rows ("List+detail panels" above);
   there's no separate "back to the topic list" step, since the list column is always on screen
   beside the detail pane rather than a full-panel view swapped out for another.
+- **Every topic has a picture of the thing that it explains, as the player sees it in the game**
+  (`art/tutorialPictures.ts`, and `src/ultraquantum/tipPictures.ts` for the edition's topics): the
+  guardian for what a guardian offers, the wheel for the UQ meter, the player's own crystal beside a
+  wild one for an encounter, the golem of World 1 for the goal, the arrows of the touch pad for walking.
+  One thing, or two or three side by side, with nothing around it to explain, and no text but the words
+  that stand on a button or an attack in the game. It is drawn by the game's own builders, never by a
+  look-alike, so it follows whatever happens to the thing. It shows only what the topic already says.
+- The picture stands on the recessed stage of a preview (`drawPreviewStage`), between the title and the
+  text, with nothing over the frame. It takes `TUTORIAL_PICTURE_H` (`104`) of the column at every
+  text size, and the title is one line, set smaller where it is too long (`addOneLineTitle`, shared with
+  the Story station), so every topic is laid out the same. A picture heads its topic: on the further
+  pages of a long one the whole column is text, since the longest sentences need it.
+- A picture is still or hardly moves, with the slow motion that its thing has in the game. Nothing in it
+  can be pressed. A golem, a whirl or the great ring is painted a little in each frame and fades in.
 - Selecting a row is a scoped update (`renderListColumn`'s own `setSelectedId` plus a
   `detailBlock`/`chromeBlock` re-render, "A preview click is a scoped update" below) -- the list
   stays on screen, only the detail pane and panel chrome change. A page flip still tears the
@@ -3435,8 +3454,11 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   own. Versions of one chapter stand under one another on its page, and where they do not fit in
   the window the page gets a tab for each epoch, "Epoch 1", "Epoch 2" and so on, the tabs of
   Bloch's table.
-- **A row is `<world>. <chapter>` with the leading article dropped** ("1. Mean Fields", "1.
-  Decoherence", "1. Pass", "1. Release"), since the left column is only `200`px wide and
+- **A row is `<part>.<n> <chapter>` with the leading article dropped** ("1.1 Mean Fields", "1.2
+  Decoherence", "1.3 Pass", "1.4 Release"), and every row has its number (the owner, 2026-12-31), also one that reads
+  `'???'`. The premise is 0.1, a world is its own part, and the ending goes on in World 10. In the Ultraquantum edition
+  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with its
+  ending 23. The name is short since the left column is only `200`px wide and
   `fitListLabel` ellipsis-trims rather than wrapping; the detail pane's own title carries the full
   name ("The Mean Fields, The Pass") so a chapter still names its world where there is room for
   it. Forty-six chapters page at every text-size preset, the same pager every other list+detail
@@ -3982,7 +4004,7 @@ goes dark, and it lights up again when the slot comes back.
 The plates of the edition are light on a clear stone, in blue, violet and white. A page on a guardian shows
 the figure with its halo, and a page on a mirage shows the network. Versions of one page are tabs at the
 right edge of the panel, `60` wide, so "Epoch" and its number stand on two lines and all tabs of a column have
-one size. An empty page always stands behind the last one that is written. The golden spiral is
+one size. An empty page, without a number, always stands behind the last one that is written. The golden spiral is
 the sign of the Fibonacci anyon, on its button, on the ground and in its attack. The console of the Lab has
 rows of four, and of five when there are more than eight stations, so it never has a third row over the names
 of the guardians.
@@ -3993,7 +4015,7 @@ of the guardians.
   above. It holds the upgraded attacks.
 - Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
   as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
-- The normal attacks stay on their own pages, since they can still be used in the state.
+- A move stands in the menu once, in the form chosen at Noether. The ones in their normal form are on their own pages.
 
 ### The tips
 
@@ -4135,6 +4157,10 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   as in its fight (`GOLEM_WHIRL`). It has the ribbons and the ring, without the glow and the shaft of
   light, which cost more than both and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,
   since the whirl is taller than the panel.
+- **The wild crystals of the edition stand in the whirl too, and so do the mirages of the Ultralab until they fall**
+  (the owner, 2026-12-31), the mirages in the proportion of their fight and the crystals `1.2` times as wide, to be read from
+  afar. They share one white film with the broad ribbons of a fight, tinted with the colour of the crystal, and it turns in 0.86 s, half as fast as in a fight. It has the ribbons and the climbing rings alone. The mirage in the middle of a road world has
+  none, since it does not fight in the state (`DESIGN.md` section 11).
 - **The ten of the last Lab** are networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
   the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
 

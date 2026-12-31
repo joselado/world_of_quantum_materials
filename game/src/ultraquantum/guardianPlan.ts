@@ -74,9 +74,8 @@ export function slotLife(world: number, epoch: QuantumEpoch, place: Place, diffi
   return Math.round(first + ((last - first) * (world - 1)) / 9);
 }
 
-// What a wrong answer gives back, as a share of the part that was emptied, or all
-// the parts.
-export const givenBack = (place: Place, difficulty: number): number | 'all' => WRONG_ANSWER[tierOf(difficulty)][place];
+// What a wrong answer gives back, in parts of its life.
+export const givenBack = (place: Place, difficulty: number): number => WRONG_ANSWER[tierOf(difficulty)][place];
 
 // The passives that Franklin has, one after the other. Each of them can be seen in
 // what the next hit does.
@@ -212,9 +211,11 @@ export class GuardianPlan {
     return now;
   }
 
-  // A new part of its life begins, the first one with the fight. `last` is the
+  // Another part of its life begins, the first one with the fight, and an earlier
+  // one again after a wrong answer. `last` is the
   // quasiparticle of the last attack that hit it.
   begin(slot: number, last: MoveClass | null): Change {
+    const taken = slot > this.slot;
     this.slot = slot;
     const change: Change = {};
     if (this.world === 3 && slot > 0) {
@@ -233,8 +234,8 @@ export class GuardianPlan {
       change.passive = list[slot % list.length];
       this.passives = [change.passive];
     }
-    if (this.world === 10 && slot > 0 && !this.next.gathers && MOVES[this.next.blow.moveId].power >= 100) {
-      // The light that was gathered goes with the part.
+    if (this.world === 10 && taken && !this.next.gathers && MOVES[this.next.blow.moveId].power >= 100) {
+      // The light that was gathered goes with the part that was taken.
       change.scattered = true;
       this.swings += (3 - (this.swings % 3)) % 3;
       this.decide();

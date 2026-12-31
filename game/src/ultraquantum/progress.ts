@@ -134,14 +134,18 @@ export function isOwn(registry: Pick<Registry, 'get'>, moveId: string): boolean 
   return isCloud(moveId) || compatibleMoves(getPlayerMaterial(registry)).includes(moveId);
 }
 
-// Whether the player can throw it in its ultraquantum form in the state. An
+// Whether the player has its ultraquantum form. An
 // ordinary impurity gives the crystal only normal attacks. An ultraquantum one
 // brings the ultraquantum form of its own attacks, bought or not.
-export function throwsQuantum(registry: Pick<Registry, 'get'>, moveId: string): boolean {
+export function hasQuantumForm(registry: Pick<Registry, 'get'>, moveId: string): boolean {
   const doped = hasQuantumImpurity(registry);
   if (doped && impurityMoves(progressOf(registry).impurity!).includes(moveId)) return true;
   return isUpgraded(registry, moveId) && (doped || isOwn(registry, moveId));
 }
+// A move has one form at a time, the one chosen at Noether: in the state it is thrown
+// in this one alone. Outside the state there is one branch only, and every move is a
+// normal one.
+export const throwsQuantum = (registry: Pick<Registry, 'get'>, moveId: string): boolean => hasQuantumForm(registry, moveId) && !progressOf(registry).normal.includes(moveId);
 export const impurityMoves = (name: string): string[] => findMaterialByName(name)?.moves ?? [];
 
 // What the ultraquantum form takes from the meter.

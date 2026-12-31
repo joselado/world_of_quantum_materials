@@ -119,12 +119,13 @@ export const GUARDIAN_POWER: Record<DifficultyTier, Record<GuardianFightKind, nu
   msc: { 1: 0.86, 2: 0.84, 3: 0.86, lab: 0.87 },
   phd: { 1: 0.95, 2: 1.05, 3: 0.94, lab: 1.14 },
 };
-// What a wrong answer gives back: a share of the part that was emptied, or all the
-// parts. A B.Sc. player answers wrongly more often, and it costs less there.
-export const WRONG_ANSWER: Record<DifficultyTier, { road: number; lab: number | 'all' }> = {
-  bsc: { road: 1 / 3, lab: 1 },
-  msc: { road: 1, lab: 'all' },
-  phd: { road: 1, lab: 'all' },
+// What a wrong answer gives back, in parts: the one that was emptied, or a share of
+// it, and in the last Lab the one before it too. A B.Sc. player answers wrongly more
+// often, and it costs less on the road there.
+export const WRONG_ANSWER: Record<DifficultyTier, Record<'road' | 'lab', number>> = {
+  bsc: { road: 1 / 3, lab: 2 },
+  msc: { road: 1, lab: 2 },
+  phd: { road: 1, lab: 2 },
 };
 
 // What an attack of a mirage does, as a share of the same attack thrown by
@@ -228,6 +229,9 @@ export const LAST_THRESHOLD: Record<1 | 2 | 3, number> = { 1: 0.08, 2: 0.08, 3: 
 // The strength of one attack of each stage. The second strikes
 // three times with it.
 export const LAST_STRENGTH: Record<1 | 2 | 3, number> = { 1: 0.45, 2: 0.12, 3: 0.34 };
+// What each kind of attack does of it. She gathers light for one swing before an
+// Ultimate, so four swings together do a little more than four equal ones.
+export const LAST_BLOW: Record<'ordinary' | 'analytic' | 'ultimate', number> = { ordinary: 0.85, analytic: 1.3, ultimate: 2.5 };
 // What the tier of the difficulty makes of it, over what it makes of the statistics.
 export const LAST_TIER: Record<'bsc' | 'msc' | 'phd', number> = { bsc: 1, msc: 1, phd: 1.15 };
 // The right answers in a row that the third stage takes, one for each world, and

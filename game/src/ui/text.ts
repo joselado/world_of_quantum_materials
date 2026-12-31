@@ -66,11 +66,12 @@ export function fitProseToBudget(
 
 // Cuts prose that has no break of its own into pages of whole sentences, as many on each
 // as `probe`, a Text in the style it will be drawn in, holds within `budget`. `shown` is
-// the text as it is read, so a caller translates it first.
-export function pagesOfSentences(probe: Phaser.GameObjects.Text, shown: string, budget: number): string[] {
-  const fits = (text: string) => probe.setText(composed(text, shown)).height <= budget;
-  if (fits(shown)) return [shown];
+// the text as it is read, so a caller translates it first. `first` is the room on the first
+// page, where that one has less.
+export function pagesOfSentences(probe: Phaser.GameObjects.Text, shown: string, budget: number, first = budget): string[] {
+  const fits = (text: string) => probe.setText(composed(text, shown)).height <= (pages.length ? budget : first);
   const pages: string[] = [];
+  if (fits(shown)) return [shown];
   let page = '';
   for (const sentence of shown.match(/.+?[.!?]["”)]*(?=\s+["“(]?\p{Lu}|$)|.+$/gsu) ?? [shown]) {
     const longer = page ? `${page} ${sentence.trim()}` : sentence.trim();

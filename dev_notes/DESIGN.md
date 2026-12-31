@@ -2048,7 +2048,10 @@ Two of the ten answer to something other than a fixed row in `WORLD_RIVALS`:
 - **World 9's rival** is a golem like the rest, but its type is rolled on every visit,
   and it throws the rolled host's own signature quasiparticle, decohered like that
   of the golems from World 3 on (§2, `RIVAL_9_TYPES`/`RIVAL_9_MOVES`).
-- **World 10's "The Adapted"** is three fights in one scene, on three bars, with a screen
+- **World 10's "The Adapted"** begins with a talk. The pass shows the first part of its
+  taunt with "Step closer" and "Not yet", and the rest is said in the arena where it is fought, line by line,
+  with the replies of the player on the button (`ADAPTED_MEETING`, one line at a later try, `scenes/battle/meeting.ts`).
+  It is three fights in one scene, on three bars, with a screen
   between them (`BattleScene.finaleStage`, `advanceFinaleStage`, `standFinaleForm`;
   the screens are `data/story.ts`'s `FINALE_STAGES`, WORLDS.md §6). A bar brought to zero on
   the first two stages is a stage falling, not the fight ending; only the third's is. The
@@ -2340,7 +2343,8 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   (`scenes/panels/hubStations.ts`'s `showTutorialTopics`) as a list+detail panel
   (`scenes/panels/listDetail.ts`, DESIGN.md's own "List+detail panels" convention in
   `dev_notes/STYLE.md`) -- a left-hand list of topic titles (paginated once the set
-  outgrows one page), a right-hand pane showing whichever topic is selected, updated in place as
+  outgrows one page), a right-hand pane showing whichever topic is selected, with a picture of the thing it
+  explains as it looks in the game over its text (`art/tutorialPictures.ts`), updated in place as
   the player browses rather than opening a separate full panel per topic. That list is
   `visibleTutorialPages(registry)`: in Story Mode, whichever topics the save has unlocked by
   the rule above, so the list fills in as the playthrough does; in Superposition Mode, all of
@@ -2672,8 +2676,13 @@ their turn and gets one question, with three options to put in order.
 the meter is empty, or when the player presses the plate again in their turn. Both presses are free and
 keep the turn. A round in which a swing passed in the state is paid in full, also when the player has left
 the state before its end. The round that ends a fight costs nothing, and only the attacks thrown in it take
-their own price (decided by the owner). What is left stays for the next fight and is saved with the game. Normal attacks
-can still be used in the state, at their normal strength.
+their own price (decided by the owner). What is left stays for the next fight and is saved with the game.
+
+**A move has one form at a time**, normal or ultraquantum, and Noether changes it (the owner, 2026-12-31). In
+the state a move whose form is the ultraquantum one stands in the menu in this form alone, and one in its normal
+form is thrown at its normal strength and takes nothing. Outside the state there is one branch only, so every move
+is a normal one. A form that was just bought is the chosen one. A player who wants both in a fight keeps one of
+two attacks normal, such as one of the Ultimates, which can carry the same quasiparticle.
 
 **What the state consumes**, in points of the meter:
 
@@ -2744,8 +2753,9 @@ A player ends Epoch 3 with about 42 in each at M.Sc. The tier multiplies these n
 up who moves first decides a fight. `npm run balance-sim` plays the wild fights of three reference players
 (`scripts/quantum-sim.mjs`). With these numbers the M.Sc. one wins 68% to 94% of them when it arrives in a
 world, and the Ph.D. one 71% to 98%. The same script plays the mirages, the golems
-and the last Lab. One try at a mirage is won at M.Sc. in 66% to 100% of the cases on the road and in
-70% to 87% in the Lab, and at Ph.D. in 54% to 100% and 52% to 83%. It takes 5 to 9 rounds.
+and the last Lab. One try at a mirage is won at M.Sc. in 72% to 99% of the cases on the road and in
+92% to 99% in the Lab, and at Ph.D. in 83% to 100% and 87% to 99%. It takes 4 to 10 rounds on the road and 10 to 15
+in the Lab.
 A golem falls in 2 to 5 attacks from the second quantum epoch on when the player buys the ultraquantum Ultimate
 before Coherence, which the reference players do later. The third stage of the last fight asks for ten right
 answers in a row, so a player who is right nine times in ten answers about 19 questions there, and now and then
@@ -2787,17 +2797,18 @@ of the player, if the enemy is faster.
 
 The life of a mirage is divided into slots. When a slot is beaten, the mirage asks an
 ordering question, three options to put in order (decided by the owner), on the panel of the meter. After the
-answer the panel shows the right order and why it is so.
+answer the panel shows the right order and why it is so. A right answer costs the mirage its next swing, and the
+same holds in the third stage of the last fight (the owner).
 
 - **In the middle of a world** it has 3 slots. A wrong answer gives it that slot back, and at B.Sc. a third
   of it.
-- **In the last Lab** an ultraquantum mirage has 5 slots. A wrong answer gives it all of
-  them back, so the fight is won with five right answers in a row. At B.Sc. it gives back only that slot.
+- **In the last Lab** an ultraquantum mirage has 5 slots. A wrong answer gives it
+  2 of them back, that slot and the one before it (the owner). It is the same at every difficulty.
 
 A guardian always asks from the session of its own world, which has six ordering questions that the meter leaves out in its fight, and its attacks are the ones of a material
 of that session. It also uses the ability that the real guardian teaches afterwards.
 
-A hit never reaches past the end of a slot, and an answer costs no turn. The guardian stands as a real crystal, another one in each quantum epoch, and the type
+A hit never reaches past the end of a slot, and an answer costs the player no turn. The guardian stands as a real crystal, another one in each quantum epoch, and the type
 advantage follows from it. The line "Next" under its bar tells the attack that comes, with `!!` when the
 player has no natural defense, so each fight can be answered. On the road the plain attacks of a mirage
 are normal in the first quantum epoch, every second one is ultraquantum in the second, and all are in the
@@ -2850,6 +2861,17 @@ The plan and the house are the owner's wishes. Its map is always the same, 53 by
 The last fight has three stages, and both lives are full at the start of each. A lost fight costs nothing and
 leads back to the tile before the ring.
 
+**The two speak before the fight** (the owner), in the arena where it is fought. The arena is dark, the opponent forms
+out of its light and says four lines, and the reply of the player is the button that goes on. With each line the camera
+is nearer, and after the last one the fight breaks in with its score. A later try has one line, `Skip` goes straight to
+the fight, and with Story Screens off there is no talk.
+
+**She attacks with everything the player has**, all in ultraquantum form and nothing decohered (the owner): an ordinary
+attack, an Analytic one, a swing in which she gathers light, and the Ultimate of that light. In the second stage the first
+node has the ordinary attack, the second the Analytic one, and the third gathers and strikes in turn. The log names the
+Ultimate one swing ahead. An attack carries a quasiparticle of what she is at that moment, and the gathered light keeps
+its own. The strengths are `LAST_BLOW` in `rules.ts`.
+
 The opponent is always in the state. What a round does to it is healed at the end of the round, unless it is
 at least 8% of its life (`LAST_THRESHOLD`). The type advantage has its own rule in each stage.
 
@@ -2861,15 +2883,15 @@ at least 8% of its life (`LAST_THRESHOLD`). The type advantage has its own rule 
    choosing. The life is one bar.
 3. **The being that it becomes**, a phoenix over the whole picture. The ten guardians go around the wheel
    of the meter and hold the state, which costs nothing there. An attack that takes at least 7% opens an ordering question with three options.
-   A right answer lights a world in her wings, removes one tenth of its life and gives back 20% of the
-   player's (`LAST_MEND`). A mistake gives the full life back, so the stage is won by ten right answers in a
+   A right answer lights a world in her wings, removes one tenth of its life, costs it its next swing and gives
+   back 20% of the player's (`LAST_MEND`). A mistake gives the full life back, so the stage is won by ten right answers in a
    row. The questions follow the road, the first about World 1 and asked by Noether, the last about World 10
    and asked by Skłodowska-Curie. She hosts what the world of the next question hosts.
 
 The questions of a world come from a pool of 2 at B.Sc., 3 at M.Sc. and 6 at Ph.D. (`LAST_POOL`), and the same one
 never comes twice in a row, so the road is learned while trying. The numbers are the `LAST_*` constants of
-`rules.ts`. In the simulation one try is won by 88% to 100% at B.Sc., 48% at M.Sc. and about a third at Ph.D. A won
-fight takes 20 to 35 rounds, with about 47 questions at B.Sc., 25 at M.Sc. and 12 at Ph.D.
+`rules.ts`. In the simulation one try is won by 85% to 100% at B.Sc., 70% at M.Sc. and 63% at Ph.D. A won
+fight takes 20 to 40 rounds, with about 47 questions at B.Sc., 31 at M.Sc. and 15 at Ph.D.
 
 After the fight comes one more ordering question, in which every order is right (`WORLDS.md`
 section 8). The player writes the first sentence of the page and stands in World 1 with every road open, in all
@@ -2947,7 +2969,8 @@ offers and the ultraquantum ones. The chosen attack stays the same, and the pict
 animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
 ultraportals in every text for the player.
 
-- **Noether** gives ordinary attacks their ultraquantum form, and sells Coherence.
+- **Noether** gives ordinary attacks their ultraquantum form, and sells Coherence. Behind the ordinary attacks she
+  lists every other move that has its ultraquantum form, and changes the form of any of them for free.
 - **Bloch** reveals portals in the normal worlds. A portal leads to a closed ultraquantum area,
   which the player has to explore, and somewhere in it stands an ultraquantum golem made of a hybrid that
   they already have. The reward is a part of a recipe
@@ -2993,7 +3016,9 @@ it is like having everything right before the edition. In the words of the owner
 All four attributes are at their maximum and all upgrades are free. All ultraquantum worlds and every fight of
 the last Lab are open, and so are the original worlds, each road in all three of its epochs. The Ultraquantum
 Aura is worn from the start, and it can be switched off and on at the great ring before the last fight is
-won. Majorana's ordinary list ends with the three Fibonacci hybrids, as his ultraquantum one does. The mode has
+won. A new save begins with a random crystal, a random impurity, a random cloud and random abilities, and with a random
+quasiparticle in each Analytic attack and Ultimate, all of them in their ultraquantum form (the owner). What the player
+chooses after that stays, also after a load. Majorana's ordinary list ends with the three Fibonacci hybrids, as his ultraquantum one does. The mode has
 its own save.
 
 ### Two versions, one run
@@ -3078,7 +3103,9 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **Amorphous Halo** in its ultraquantum form makes the usual x2 of the advantage x1.5, so an
   ultraquantum attack with the advantage does x9 in total in the first quantum epoch.
 - **The mirages.** Damage above what is left in a slot does not go into the next one. The last slot
-  asks a question too, and a mistake costs no turn. No question comes twice in one fight before all six
+  asks a question too, and a mistake costs no turn. The swing that a right answer takes is one swing and
+  not all of a round, like the one that a mistake at the meter costs the player. It is not saved up, so two right
+  answers before its next swing take one. The attack under its bar then comes one swing later. No question comes twice in one fight before all six
   have been asked, and the
   material changes from one quantum epoch to the next. A slot in the last Lab is the one of the
   road times the factor for life in the state. Skłodowska-Curie asks about session 10 and

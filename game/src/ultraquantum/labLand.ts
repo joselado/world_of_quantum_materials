@@ -17,19 +17,19 @@ import { fontPx } from '../ui/text';
 import type { GridPoint } from '../world/generators/shared';
 import { aiGuardianAhead, guardianOf, makeAiGuardian, mirageName, ownColour } from './aiGuardian';
 import { showChallenge } from './challengePanel';
-import { paintWhirlAhead } from './whirl';
 import { showChapter } from './chapterPanel';
 import { wildsOf } from './fibonacci';
 import { paintHillLight } from './hillLight';
 import { LAB_BIOME, LAB_COUNTRY, LAB_NEIGHBOURS, labGround } from './labCountry';
 import { freeTiles, isBeside, LAB_TOKENS, placeWilds } from './labMap';
-import { LabScenery, type RingState } from './labScenery';
+import type { RingState } from './labRing';
+import { LabScenery } from './labScenery';
 import type { WorldLook } from './look';
 import { changeProgress, isInLastLab, progressOf } from './progress';
 import { LAB_SLOTS } from './rules';
 import { LAB_SCORE } from './scores';
 import { LAST_LAB, ORIGIN, markTold, wasTold, type Chapter } from './story';
-import { addHalo } from './whirl';
+import { addCrowdWhirl, addHalo, paintWhirlAhead } from './whirl';
 
 // The land of the last Lab, as OverworldScene walks through it: who stands in it, what
 // it says, and where the player was. The map is in labMap.ts, the look of the floor in
@@ -44,6 +44,8 @@ const TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const LAB_WORLD = 10;
 const LAB_EPOCH = 3;
 const SCALE = 2;
+// The whirl around one that stands, for a figure of scale 1, in the proportion of its fight (battle.ts).
+const MIRAGE_WHIRL = 36;
 // How near one of the ten is before its figure is built, in tiles: on the way, so that all
 // of them stand there as the player comes in, and those that are seen already at once.
 const BUILT_AT = 36;
@@ -233,6 +235,7 @@ export class LabLand {
     lit.forEach((image) => image.setBlendMode(Phaser.BlendModes.NORMAL));
     this.lit.push({ y, light: lit });
     if (this.isCalm(world)) addHalo(scene, figure, colour, SCALE);
+    else addCrowdWhirl(scene, figure, this.crystalOf(world).color, SCALE * MIRAGE_WHIRL);
     const label = scene.add
       .text(0, 0, this.isCalm(world) ? guardianOf(world).shortName : mirageName(world), { fontSize: fontPx(scene, 11), color: guardianOf(world).labelColor, backgroundColor: HUD_PLATE, padding: { x: 3, y: 1 } })
       .setOrigin(0.5, 1);
