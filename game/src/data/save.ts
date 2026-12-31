@@ -609,7 +609,8 @@ interface RegistryLike {
 
 // The run as it was before it first met the Ultraquantum edition, kept once beside the
 // slot. Nothing reads it. It is there for a repair by hand.
-const originalKeyFor = (key: string) => `${key}-before-ultraquantum`;
+const ORIGINAL_SUFFIX = '-before-ultraquantum';
+const originalKeyFor = (key: string) => key + ORIGINAL_SUFFIX;
 
 function keepOriginal(key: string) {
   try {
@@ -620,14 +621,17 @@ function keepOriginal(key: string) {
   }
 }
 
-// In a storage that is almost full the run comes first: the copy of the original gives
-// its room back, now or whenever the run has grown.
+// In a storage that is almost full the run comes first: the copies of the originals give
+// their room back one at a time until it fits, the slot's own before those of the others.
 function writeSlot(key: string, raw: string) {
   try {
     localStorage.setItem(key, raw);
-  } catch {
-    localStorage.removeItem(originalKeyFor(key));
-    localStorage.setItem(key, raw);
+  } catch (refused) {
+    const copies = Object.keys(localStorage).filter((k) => k.endsWith(ORIGINAL_SUFFIX));
+    if (!copies.length) throw refused;
+    const own = originalKeyFor(key);
+    localStorage.removeItem(copies.includes(own) ? own : copies[0]);
+    writeSlot(key, raw);
   }
 }
 

@@ -3908,22 +3908,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
   }
 
   // With a storage that is almost full the run is what stays, both when the copy of the
-  // original run takes the last room (`first`) and when the run grows after it (`later`).
+  // original run takes the last room (`first`), when the run grows after it (`later`), and
+  // when the room is held by the copy of the other slot (`other`). A copy of the other slot
+  // is left alone as long as the slot's own is enough.
   async function testFullStorage() {
-    const r = await page.evaluate(async (slot) => {
+    const r = await page.evaluate(async ([slot, otherSlot]) => {
       const save = await import('/src/data/save.ts');
       const { newProgress } = await import('/src/data/edition.ts');
       const reg = window.__game.registry;
-      const copy = `${slot}-before-ultraquantum`;
-      const store = (values) => {
+      const [copy, otherCopy] = [slot, otherSlot].map((s) => `${s}-before-ultraquantum`);
+      const store = (values, into = slot) => {
         for (const [k, v] of Object.entries(values)) reg.set(k, v);
         save.persistFromRegistry(reg);
-        const { qumatessence, ultraquantum } = JSON.parse(localStorage.getItem(slot));
-        return { stored: qumatessence, met: !!ultraquantum, copy: localStorage.getItem(copy) !== null };
+        const { qumatessence, ultraquantum } = JSON.parse(localStorage.getItem(into));
+        const [own, other] = [copy, otherCopy].map((k) => localStorage.getItem(k) !== null);
+        return { stored: qumatessence, met: !!ultraquantum, copy: own, otherCopy: other };
       };
-      // Another page of the same address leaves room for the copy and `more` characters.
-      const fill = (more) => {
-        const size = localStorage.getItem(slot).length + copy.length;
+      // Another page of the same address leaves room for this many characters.
+      const fill = (room) => {
         let pad = '';
         for (let step = 2 ** 23; step >= 1; step /= 2) {
           try {
@@ -3931,29 +3933,41 @@ async function runSuite(url, { list = false, names = null } = {}) {
             pad += 'x'.repeat(step);
           } catch {}
         }
-        localStorage.setItem('another-page', pad.slice(0, pad.length - size - more));
+        localStorage.setItem('another-page', pad.slice(0, pad.length - room));
       };
       const got = {};
       try {
         for (const [when, more, later] of [['first', 100, {}], ['later', 1500, { told: Array(200).fill('page') }]]) {
           reg.reset();
           localStorage.clear();
+          localStorage.setItem(otherCopy, '{}');
           store({ ...save.defaultSave(false), qumatessence: 100 });
-          fill(more);
+          fill(localStorage.getItem(slot).length + copy.length + more);
           const met = store({ ultraquantum: newProgress(), qumatessence: 200 });
           got[when] = [met, store({ ultraquantum: { ...newProgress(), ...later }, qumatessence: 300 })];
         }
+        reg.reset();
+        localStorage.clear();
+        store({ ...save.defaultSave(false), qumatessence: 100 });
+        store({ ultraquantum: newProgress() });
+        reg.reset();
+        const before = store({ ...save.defaultSave(true), superpositionMode: true, qumatessence: 5 }, otherSlot);
+        fill(20);
+        got.other = [before, store({ qumatessence: 777, tutorialTipsSeen: Array(20).fill('page') }, otherSlot)];
       } finally {
         localStorage.clear();
         save.clearSave(false);
+        save.clearSave(true);
         reg.reset();
       }
       return got;
-    }, STORY_SLOT);
-    const kept = (s, qumatessence, copy) => s.stored === qumatessence && s.met && s.copy === copy;
+    }, [STORY_SLOT, 'qm-rpg-save-superposition-v1']);
+    const kept = (s, qumatessence, copy) => s.stored === qumatessence && s.met && s.copy === copy && s.otherCopy;
     if (!kept(r.first[0], 200, false) || !kept(r.first[1], 300, false)) return { pass: false, detail: `the copy of the original run took the room of the run: ${JSON.stringify(r.first)}` };
     if (!kept(r.later[0], 200, true) || !kept(r.later[1], 300, false)) return { pass: false, detail: `the run that grew was not saved beside the copy: ${JSON.stringify(r.later)}` };
-    return { pass: true, detail: 'the run is written each time, and the copy of the original gives its room back' };
+    const [before, grown] = r.other;
+    if (!before.copy || before.stored !== 5 || grown.stored !== 777 || grown.copy) return { pass: false, detail: `the copy of the other slot kept the room of the run: ${JSON.stringify(r.other)}` };
+    return { pass: true, detail: 'the run is written each time, and the copies of the originals give their room back, the own one first' };
   }
 
   // What a player of Superposition Mode sets aside stays set aside: the

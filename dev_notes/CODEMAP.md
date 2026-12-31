@@ -4925,7 +4925,9 @@ the serialized slot in memory (`unwritten`), and `loadSave`/`hasSave` read it in
 stored one for as long as the page lives. The title screen loads its slot again on every visit,
 so without this a trip there would throw the session away; with it only a reload does. The copy
 of the run from before it met the Ultraquantum edition (`<slot>-before-ultraquantum`, for a repair by
-hand) is removed first and the write tried again (`writeSlot`), so a nearly full storage keeps the run.
+hand) gives its room back: `writeSlot` removes these copies one at a time, the slot's own first and
+then those of the other slots, and tries the write again after each. A write is given up only when
+no copy is left.
 
 **Starting over.** `data/save.ts`'s `clearSave(superposition)` just removes the matching
 localStorage key -- `TitleScene`'s "New Game (erase save)" link (behind
