@@ -1328,6 +1328,12 @@ from checking, so an unassigned one reads as `undefined` at runtime with no diag
 `game/scripts/check-the-checks.mjs` plants faults to prove `component-check` can fail; both are
 described in DEVELOPMENT.md's "Full-playthrough and component checks".
 
+`game/scripts/guide.mjs` (`npm run guide`) and `game/scripts/guide-web.mjs` (`npm run guide:web`)
+build the player's guide as a book and as a web page, both from `buildGuide` in
+`game/scripts/guide/pages.mjs`, with the facts of `guide/facts.mjs` (the game's own modules,
+imported in Node behind a stand-in for Phaser) and the pictures of `guide/art.mjs`. They are
+described in DEVELOPMENT.md's "Building the player's guide".
+
 `game/scripts/promo.mjs` (`npm run promo`, see DEVELOPMENT.md's "Capturing the promotional
 video") drives the dev build the way `shots.mjs` does, on a hand-stepped loop, and reaches
 into `src/` for three hooks: `music.renderScore` for the scores, `music.getSfxBus` for the

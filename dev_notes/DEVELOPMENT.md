@@ -103,7 +103,8 @@ string silently corrupts the bundle into something that throws at parse time.)
 
 Both are published by `.github/workflows/pages.yml` on every push to master:
 the site at `https://joselado.github.io/world_of_quantum_materials/` and the
-downloadable `world_of_quantum_materials.html` beside it. The same deploy copies
+downloadable `world_of_quantum_materials.html` beside it. The player's guide as a web
+page is made there too, at `guide/` ("The guide as a web page" below). The same deploy copies
 in `trailer.mp4`, the promotional video, and `trailer-30s.mp4`, its
 thirty-second cut, and `ultraquantum-trailer.mp4` and `ultraquantum-trailer-30s.mp4` of
 the edition, from the assets of the GitHub release tagged `trailer`, so
@@ -623,7 +624,7 @@ containers layered at once.
 
 **`npm run gate`** (`scripts/gate.mjs`, under three minutes on a GPU) is the one
 command to run before a push. It runs `tsc`, `content-lint`, `docs:check`,
-`quiz-topic-check`, `i18n --check` and `boot-check` at once, with `mapgen:check` beside them when
+`quiz-topic-check`, `i18n --check`, `guide:web -- --check` and `boot-check` at once, with `mapgen:check` beside them when
 what generates a map differs from the remote, and then `component-check`. A
 failure among the first ones ends the run there. `-- --all` runs everything
 regardless. It always checks this checkout in full: `QM_URL`, `GAME_DIR` and the
@@ -933,10 +934,10 @@ real Space: no error, nothing fetched, a picture on the canvas and another one
 after the key.
 
 **`npm run check-the-checks`** (`scripts/check-the-checks.mjs`, ~10 minutes) asks
-whether `component-check` and `mapgen:check` can fail. It plants one fault at a time in a temporary
+whether `component-check`, `mapgen:check`, `content-lint` and the check of the web guide can fail. It plants one fault at a time in a temporary
 copy of the game (the arrow keys do nothing, a save field is not written, a panel
 is laid out past the edge, a field without its hedgerow) and runs the tests meant to see it, which have to go
-red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees), and add a
+red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees, `-- --only guide` for the web guide), and add a
 fault together with any new test. It is not part of the gate, since it says
 nothing about the game.
 
@@ -991,7 +992,8 @@ absolute loudness.
 
 ## Building the player's guide
 
-**`npm run guide`** (`scripts/guide.mjs`, a few minutes) builds `guide.pdf` at the repo
+**`npm run guide`** (`scripts/guide.mjs`, some eight minutes) is the one command that rebuilds
+the guide in both its forms, the book and the web page. It builds `guide.pdf` at the repo
 root: an illustrated A4 book of some eighty pages, laid out in HTML with the game's own faces
 and printed to PDF by the headless Chrome the other scripts use. The PDF is
 committed, and `README.md` links to it.
@@ -1002,8 +1004,9 @@ The guide holds no facts of its own, so nothing in it can drift from the game:
   (`guide/markdown.mjs`). A section that no page prints stops the build, so a section
   added to a doc has to be given a place in the guide (or listed in `NOT_PRINTED`
   in `guide/pages.mjs`).
-- **Lists, prices and compatibilities** are the data tables, read in the running
-  game (`readTables` in `guide/art.mjs`).
+- **Lists, prices and compatibilities** are the data tables (`guide/facts.mjs`). The
+  game's own modules are built with esbuild and imported in Node, with a stand-in for Phaser and
+  the browser, so the facts need no Chrome and a second to read.
 - **Art** is drawn by the running game: every crystal, golem and guardian, the signs
   of the moves, the map, a landscape and the golem in its pass for each world, the
   Lab and a fight with the places the numbered captions point at.
@@ -1011,9 +1014,9 @@ The guide holds no facts of its own, so nothing in it can drift from the game:
 
 **The Ultraquantum edition** is a part of its own behind the original chapters
 (`guide/pages-ultra.mjs`), from `docs/ultraquantum.md` and the short sections of the
-other docs. Its data and art come from a page that is loaded with `?ultraquantum`
-(`guide/art-ultra.mjs`), since the edition adds to the tables the original chapters
-are made of. There it draws the crystals in the state, the ten guardians in both
+other docs. Its facts are read from a second copy of the modules with the edition switched
+on, since the edition adds to the tables the original chapters are made of, and its art
+comes from a page that is loaded with `?ultraquantum` (`guide/art-ultra.mjs`). There it draws the crystals in the state, the ten guardians in both
 of their forms, the map and the ten worlds in their light, and four attacks. `ATTACKS`
 says how long after the throw each picture is taken, so look at them again when an
 animation changes. The end of the second road stands behind a second seal, with one
@@ -1043,8 +1046,8 @@ the largest pictures left, since they are cut out and so are no JPEG.
 
 The art and the page itself stay in `game/.check-artifacts/guide/`; open its
 `index.html` in Chrome to look at the layout. `npm run guide -- --layout` lays the
-guide out again from that art in half a minute, which is the way to work on
-the text, the pages or the css. The full refresh, in order:
+guide out again from that art in two minutes, with the web guide after it, which is the way
+to work on the text, the pages or the css. The full refresh, in order:
 
 ```
 npm run docs && npm run shots && npm run guide
@@ -1063,6 +1066,43 @@ outlines are converted to TrueType ones (fontTools' `Cu2QuPen`), since Chrome em
 font with CFF outlines as Type 3, whose letters a PDF viewer sets on whole pixels, with
 uneven gaps. What Exo 2
 lacks falls to the game's monospace face.
+
+### The guide as a web page
+
+**`npm run guide:web`** (`scripts/guide-web.mjs`, two seconds, no browser) writes the same guide
+as one page for a phone, a tablet and a computer into `game/dist/guide/`, with its pictures, its
+faces and `guide.pdf`. The deploy job runs it, so it stands at
+`https://joselado.github.io/world_of_quantum_materials/guide/`.
+
+`guide/web.mjs` takes the sections of `guide/pages.mjs` as they are, so a text, a chapter or a
+card added there is in both. `buildGuide` gets a `medium`, which holds what the two build in
+different ways (a colour readable on paper or on the night, a table, the seal), and
+`web.mjs` sets the headings one level down, gives every chapter and heading an address, puts a
+landscape behind each title and writes the contents. `guide/web.css` is the look, and
+`guide/web-ultra.css` the one of the part about the edition, served only with it. `guide/web.js`
+opens and closes the contents and opens the seal for an address behind it. The addresses come
+from the titles, so a chapter that is renamed gets a new one.
+
+- **The pictures** are committed in `scripts/guide/pictures/`, since the deploy job has no GPU
+  to draw them with. `npm run guide` makes them from the art and the screenshots of the book, as
+  WebP and at most 1280 pixels wide (`KINDS` in `guide/web-pictures.mjs`), and a picture that
+  comes out the same keeps its file. `places.json` beside them says where the numbers on the map,
+  the Lab and the fight stand. A new crystal or a new chapter without its picture stops the
+  build, and then `npm run guide` has to run.
+- **The edition** follows `README.md` as the book does. Without its section the page, its css
+  and its folder may not hold one word or picture of the edition, and the `guide.pdf` beside it
+  must be the one without. On a branch that has the edition, `-- --check` also builds the page
+  from the docs with the sections of the edition cut out, so the branch shows a leak before
+  `master` does. `--repo DIR` builds from the documents of another folder.
+- **The check** runs with every build and fails it on a link or an address that leads nowhere, a
+  picture without its file, its size or its alt text, a file nothing asks for, a request to
+  another place, a colon, semicolon or dash in what one reads, and more than 15 MB. The gate runs it as `-- --check`. The page also carries a
+  Content-Security-Policy that lets it ask only its own folder.
+- **`npm run guide:web -- --look [DIR]`** opens the page in Chrome at 360, 390, 768 and 1280
+  pixels. It fails on anything wider than the screen, a text that is cut, a console message, a
+  face that is not the guide's, contents that do not open and close with the keyboard, and a
+  button too small for a finger. DIR takes the whole page as pictures, to look at. `npm run guide`
+  ends with it.
 
 **The art of the game as pictures.** `scripts/lib/game-art.mjs` draws figures in an
 empty scene of the running game, on black and on white, and works

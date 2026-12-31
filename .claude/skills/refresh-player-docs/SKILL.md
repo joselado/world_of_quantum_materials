@@ -22,7 +22,7 @@ cd game
 npm run docs     # tables  <- game data
 npm run shots    # images  <- running game        (a few minutes)
 # ...prose audit (below)...
-npm run guide    # PDF     <- README + docs/ + running game
+npm run guide    # PDF, the pictures of the web guide <- README + docs/ + running game
 ```
 
 `guide.pdf` is an assembly of the other three, so it goes last. Rebuilding it
@@ -114,6 +114,11 @@ Look for a half-empty last page (the build notes the large ones), a heading or a
 picture torn from its text, and a wild-crystal page that a new compound has filled up.
 After a change to the text or the css alone, `npm run guide -- --layout` reuses the art.
 
+The same command writes the pictures of the web guide into
+`game/scripts/guide/pictures/`, which are committed, and looks at the page in a browser. The page
+itself is made by the deploy. Look at it with `npm run guide:web -- --look <scratch>`, which
+leaves the whole page as pictures at four widths.
+
 A paragraph that gives away the ending goes between `<!-- SPOILER START -->` and
 `<!-- SPOILER END -->` in the docs, which moves it to the sealed part.
 
@@ -127,7 +132,7 @@ alongside the docs; docs-only changes do not need them.
 Per `CLAUDE.md`, **never run `playthrough-check`** unless the user asks in that
 session.
 
-Commit the regenerated images and PDF together with the prose fixes, so the
+Commit the regenerated images, the pictures of the web guide and the PDF together with the prose fixes, so the
 repo never holds a screenshot of a game that no longer exists.
 
 ## 6. The trailer, when the look of the game changed
