@@ -781,7 +781,13 @@ to go on afterwards from a section and not from its first bar.
 **The sound test renders every cue offline.** `sound: the interface and its volumes`
 fails when a cue is silent or clips, when a button, a pickup, a victory or a defeat asks for
 no sound, and when one volume setting acts on the other's sounds. It says nothing about
-how a cue sounds, which needs an ear.
+how a cue sounds, which needs an ear. `sound: the attacks and their levels` measures the landings
+over 200 Hz, where a phone still gives something: an Analytic attack has to be over a basic one, an
+Ultimate over that, each ultraquantum form over its ordinary one, and the build-up of an Ultimate
+silent before the hit. A cue is rendered half a second into its context, since the compressor of
+the mix holds everything down at the very start of one. `battle: an Ultimate breaks the ground`
+casts a Meteor, a Nova and a Meteor that fails, and looks that the broken ground is made before the
+hit and never in its frame, lies under the crystal and is gone in the end.
 
 **The settings tests press every value of every setting.** `phone: every setting under a
 finger` and the same for a tablet touch each plate of the Settings panel, and look
