@@ -2450,6 +2450,13 @@ const FAULTS = [
     put: 'const wanted = 2.4 * scale.factor;',
   },
   {
+    name: 'map: the streams of lava lean to both sides',
+    because: /lean/,
+    file: 'src/world/generators/world9.ts',
+    find: 'streakIsland(length * part, lean,',
+    put: 'streakIsland(length * part, i % 2 ? lean : -lean,',
+  },
+  {
     name: 'map: a road ends in nothing',
     because: /a road ends after/,
     file: 'src/world/mapgen.ts',

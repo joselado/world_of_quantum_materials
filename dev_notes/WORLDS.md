@@ -263,7 +263,7 @@ where each world's character actually lives.
 | 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
 | 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges into a network | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
 | 8 | **The Screened Lakes** | a grassy shelf with round lakes of every size in it, wide at the entrance and closing by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
-| 9 | **The Defective Volcano** | an open plain of scorched clay | lava, with currents and plates of crust on it, round the plain and in the vacancies punched through it, and one great volcano over the pass | night, the lava's red glow |
+| 9 | **The Defective Volcano** | an open plain of scorched clay with a jagged edge | lava, with currents and plates of crust on it, round the plain and in the rows of vacancies that cross it, and one great volcano over the pass | night, the lava's red glow |
 | 10 | **The Devouring Mirror** | pale silver-violet floor | near-black ground carrying the network — glowing nodes, weighted links, sparking — and the event horizon hanging behind the pass | the network's own glow |
 
 ### 1 — The Mean Fields *(mean field, spontaneous symmetry breaking)*
@@ -587,8 +587,10 @@ The plain carries two kinds of defect, which is what makes it a *sample* rather
 than a ruin. Patches of worlds 1–8's own looks are embedded along it — borrowed
 defect "types," the wrong atom on the right site, changing nothing about the
 ground but how it looks. And vacancies: holes punched clean out of the plain with the
-lava in the gap, a site not occupied at all, which the player has to walk around
-rather than over.
+lava in the gap, sites not occupied at all, which the player has to walk around
+rather than over. They have gathered into rows, as vacancies in a real crystal often do, and
+every row runs along the same direction of the lattice, so the plain is crossed by broken streams of lava
+that all lean one way.
 
 Both need the plain to be mostly *good* crystal to read at all. A defect is a
 local disturbance in something otherwise regular, so the ground is wide and

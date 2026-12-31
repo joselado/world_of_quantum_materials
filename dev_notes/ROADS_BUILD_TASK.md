@@ -35,7 +35,7 @@ readings in `generators/roads.ts`.
 | 6 | A slanted coast, open sea on one side, the beach parted into strands by long lagoons. | Waves over an ordered ground, long in one direction. |
 | 7, built | A network of square meshes, four or five lanes of rock islands with bridges between them. | A tensor network. The islands are tensors, the bridges are bonds. |
 | 8, built | One great round lake in each half and others of all sizes, in a shelf with a bitten shore that closes toward the end. | Each lake is the screening cloud of one moment, and the size of a cloud follows from the Kondo temperature of its moment. |
-| 9 | Broken streams of lava, slanted, in a wide plain with a jagged shore. | Lines of defects that one crosses through their gaps. |
+| 9, built | Broken streams of lava, slanted, in a wide plain with a jagged shore. | Lines of defects that one crosses through their gaps. |
 | 10 | The figure of the world it borrows, folded into an exact mirror image. | The mind that learned to be the player. |
 
 The physics of the sketches is a proposal, and it is read against the session again when a world is built.

@@ -386,7 +386,7 @@ scatter close the way. It holds the shape of the guardian's row and of the two t
 the winding road back, each feature's own ground, the sea flooded from the
 right-hand edge, and the motif each world is named for: the wood between two fields and the hedge with a gap in it, the pair of palms, the
 limbs, the pits of one size on their lattice, the tide pools, the several lanes, the narrowing shelf with its lakes of several sizes, the
-vacancies. The plain corridor is held to the same rules as an eleventh world. It fails the run on
+rows of vacancies that all lean one way. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
 `generateWorldMap`'s plain fallback corridor (a world whose own shape never comes
 out valid), or on any walkable tile outside the

@@ -39,7 +39,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tempDir } from './lib/harness.mjs';
-import { deadEndsOf, readWilds, roadsFault, shareFault } from './lib/roads.mjs';
+import { deadEndsOf, islandsOf, readWilds, roadsFault, shareFault } from './lib/roads.mjs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -103,6 +103,7 @@ const ROAD_WORLDS = {
   5: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.4, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.62, 0.47], Meso: [0.97, 0.298], Macro: [0.33, 0.118] } },
   7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
   8: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.71, steps: 1.65, pocket: 5 }, wilds: { Nano: [1.68, 0.475], Meso: [1.06, 0.312], Macro: [0.37, 0.124] } },
+  9: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.73, steps: 1.65, pocket: 4 }, wilds: { Nano: [1.6, 0.515], Meso: [0.97, 0.324], Macro: [0.34, 0.123] } },
 };
 // How far the next of a pit may lie off the directions of its lattice, in degrees, since both
 // stand on whole tiles.
@@ -466,7 +467,16 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
     const [deep, entrance] = [mean(open.filter((y) => y <= goal.y + quarter)), mean(open.filter((y) => y >= start.y - quarter))];
     if (!(deep < entrance)) return `the shelf does not narrow: ${entrance.toFixed(1)} tiles at the entrance and ${deep.toFixed(1)} at the goal`;
   }
-  if (world === 9 && !holesIn(walkable, gridW, gridH).length) return 'no vacancy in the plain';
+  if (world === 9) {
+    if (!holesIn(walkable, gridW, gridH).length) return 'no vacancy in the plain';
+    // The way each long stream leans, by its moments.
+    const lean = islandsOf(walkable).flatMap(({ tiles }) => {
+      const [x0, y0] = [0, 1].map((k) => tiles.reduce((sum, t) => sum + t[k], 0) / tiles.length);
+      const [xx, yy, xy] = [[0, 0], [1, 1], [0, 1]].map(([a, b]) => tiles.reduce((sum, t) => sum + (t[a] - [x0, y0][a]) * (t[b] - [x0, y0][b]), 0));
+      return tiles.length >= 12 * f && Math.hypot(xx - yy, 2 * xy) > 0.6 * (xx + yy) ? [Math.sign(xy)] : [];
+    });
+    if (new Set(lean).size > 1) return `the streams of lava do not all lean one way: ${lean.join(' ')}`;
+  }
   return null;
 }
 

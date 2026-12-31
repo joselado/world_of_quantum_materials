@@ -413,6 +413,36 @@ export function blobIsland(radius: number, stretch: number, turn: number): { til
   return { tiles, core: Math.ceil(Math.sqrt(nearest)) - 1 };
 }
 
+// A long, narrow island: a line of `length` tiles along `turn` that bends to either side by up
+// to `bend`, and `half` tiles thick to each side of it at a share t of its length. The tiles are
+// relative to its middle, which comes first.
+export function streakIsland(length: number, turn: number, bend: number, half: (t: number) => number): GridPoint[] {
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const curve = meander(length, length * 1.3);
+  const steps = Math.ceil(2 * length);
+  const line = Array.from({ length: steps + 1 }, (_, k) => {
+    const t = k / steps;
+    const [u, v] = [(t - 0.5) * length, bend * (curve(t * length) - curve(length / 2))];
+    return { x: u * cos - v * sin, y: u * sin + v * cos, r: Math.max(0.75, half(t)) };
+  });
+  const reach = Math.ceil(length / 2 + 2 * bend + Math.max(...line.map(({ r }) => r))) + 2;
+  const side = 2 * reach + 1;
+  const held = new Uint8Array(side * side);
+  for (const { x, y, r } of line) {
+    for (let ty = Math.ceil(y - r); ty <= y + r; ty++) {
+      for (let tx = Math.ceil(x - r); tx <= x + r; tx++) if (Math.hypot(tx - x, ty - y) <= r) held[(ty + reach) * side + tx + reach] = 1;
+    }
+  }
+  held[reach * side + reach] = 1;
+  closeNotches(held, side);
+  const tiles: GridPoint[] = [{ x: 0, y: 0 }];
+  held.forEach((on, i) => {
+    const t = { x: (i % side) - reach, y: Math.floor(i / side) - reach };
+    if (on && (t.x || t.y)) tiles.push(t);
+  });
+  return tiles;
+}
+
 // Fills the notches in the rim of an island, given as the tiles it holds on a
 // grid (`y * gridW + x`), with none of them on the grid's own edge: a tile beside
 // it that no walkable block of two by two could hold is part of it, or the ground
