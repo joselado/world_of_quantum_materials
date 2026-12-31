@@ -3632,6 +3632,76 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the pages that are only read, one for each press, and no choice, answer or purchase' };
   }
 
+  // Space in a steady rhythm goes through the pages at the entry of a world and stays in it: the
+  // tile it is entered on is also the way out, and Space takes that after a step. A press on the
+  // offer takes it at once, and so does Space for whoever came back over a pass.
+  async function testSteadySpace() {
+    const problems = [];
+    const at = () =>
+      page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        const on = window.__game.scene.isActive('Overworld');
+        return { scene: on ? s.world : window.__game.scene.getScenes(true).map((q) => q.scene.key).join(), panel: on && s['dialogueActive'], offer: on && s['gatePrompt'].visible ? s['gatePrompt'].text : null };
+      });
+    const enter = async (world) => {
+      await resetRegistryOnly();
+      if (world > 1) await page.evaluate(() => window.__game.registry.set('rivalDefeated', { 1: true }));
+      await jumpToScene('Overworld', { world, regenerate: true });
+      return waitOverworldActive(world);
+    };
+    const mash = async () => {
+      let [pages, quiet] = [0, 0];
+      for (let i = 0; i < 40 && quiet < 5; i++) {
+        const { scene, panel } = await at();
+        if (typeof scene !== 'number') break;
+        if (panel) [pages, quiet] = [pages + 1, 0];
+        else quiet++;
+        await page.keyboard.press('Space');
+        await sleep(620);
+      }
+      return pages;
+    };
+    for (const world of [1, 2]) {
+      if (!(await enter(world))) return { pass: false, detail: `World ${world} never opened` };
+      const pages = await mash();
+      const now = await at();
+      if (now.scene !== world || now.panel || !pages) problems.push(`a steady Space at the entry of World ${world} ends in ${JSON.stringify(now)} after ${pages} presses on pages`);
+      else if (!/^Click here to go back/.test(now.offer ?? '')) problems.push(`before a step the offer in World ${world} reads ${now.offer}`);
+    }
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+
+    // Away from the way back and onto it again.
+    const walk = async (key, there) => {
+      await page.keyboard.down(key);
+      await until((there) => (window.__game.scene.getScene('Overworld')['gateAtPlayer']() === 'backward') === there, there, 5000);
+      await page.keyboard.up(key);
+      await until(() => !window.__game.scene.getScene('Overworld')['moving'], null, 5000);
+      await settle(2);
+    };
+    await walk('ArrowUp', false);
+    await walk('ArrowDown', true);
+    const { offer } = await at();
+    if (!/^Press Space to go back/.test(offer ?? '')) problems.push(`after a step the offer reads ${offer}`);
+    await game.pressable(page);
+    await page.keyboard.press('Space');
+    if (!(await waitOverworldActive(1))) return { pass: false, detail: [...problems, 'after a step Space does not take the way back'].join(' | ') };
+    await resolveOverworldDialogue(15);
+    await game.pressable(page);
+    await page.keyboard.press('Space');
+    if (!(await waitOverworldActive(2))) problems.push(`back at the pass of World 1 Space does not cross it: ${JSON.stringify(await at())}`);
+
+    if (!(await enter(1))) return { pass: false, detail: 'World 1 never opened again' };
+    await mash();
+    await game.pressable(page);
+    const box = await page.evaluate(() => {
+      const { centerX: x, centerY: y } = window.__game.scene.getScene('Overworld')['gatePrompt'].getBounds();
+      return { x, y };
+    });
+    await page.mouse.click(box.x, box.y);
+    if (!(await waitScene('Hub'))) problems.push('a click on the way back before a step does not take it');
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'a steady Space stays in Worlds 1 and 2, and takes the way back after a step and the pass at once' };
+  }
+
   // =====================================================================
   // Test 7: every panel the Lab opens, at one text size
   // =====================================================================
@@ -9779,6 +9849,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
   add('input: the second press of a double click', testSecondPress);
   add('input: Space presses the only button of a panel', testSpaceForOnlyButton);
+  add('input: a steady Space stays in the world', testSteadySpace);
   add('purchase: from the press to the save', testPurchase);
   add('purchase: what it is worth stands before the price', testWorthBeforePrice);
   add('purchase: the panel after a streak', testAfterStreak);

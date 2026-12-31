@@ -2091,6 +2091,22 @@ const FAULTS = [
     seenBy: '^input: Space presses',
   },
   {
+    name: 'Space takes the way out of a world before a step',
+    because: /a steady Space at the entry of World 1 ends in/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: "return gate !== 'backward' || this.walked;",
+    put: 'return true;',
+    seenBy: '^input: a steady Space',
+  },
+  {
+    name: 'Space never takes the way back',
+    because: /after a step the offer reads Click here/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: "return gate !== 'backward' || this.walked;",
+    put: "return gate !== 'backward';",
+    seenBy: '^input: a steady Space',
+  },
+  {
     name: 'Space does nothing on a tip',
     because: /the welcome/,
     file: 'src/scenes/panels/tipPopup.ts',

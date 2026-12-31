@@ -199,7 +199,9 @@ board names it, and pressing Space again crosses over.
 walked in, is a pass too, with nobody guarding it, leading back to the world
 before it (or, from World 1, a door back to the Lab). Walk up and press Space,
 no menu required, and you will land back in that earlier world right at its own
-far end, ready to walk forward through it again whenever you like.
+far end, ready to walk forward through it again whenever you like. When you
+have only just arrived, the way back takes a click or a tap, and Space joins in
+after your first step.
 
 **Return to the Lab.** World 0, the Lab, is your home base, one room with a
 console of stations at its foot. Every guardian you have met floats in the room

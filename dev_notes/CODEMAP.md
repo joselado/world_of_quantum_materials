@@ -2559,7 +2559,12 @@ met, in three more methods:
 - `talkToGuardian()` -- opens that guardian's panel through the shared `openGuardian()`.
 
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
-otherwise.
+otherwise. `spaceTakes(gate)` keeps Space off the way back until the player has taken a step since
+the scene came up (`walked`, set by `tryMove`): the entry tile is itself the way out, and a player who goes
+through the entry's pages with a steady Space would leave with the press after the last one. The prompt says
+"Click here" for as long, and a click or a tap on it works at once. Every other offer takes Space without
+a step, so a player who came back over a pass can turn around in its mouth. A rival's challenge and a
+mirage's end on a panel that Space does not press, so the rhythm stops there.
 
 `hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
 `disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops

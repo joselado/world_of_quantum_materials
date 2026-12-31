@@ -799,6 +799,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private moving = false;
   private stepTarget: GridPoint | null = null;
   private playerTile = { x: 0, y: 0 };
+  // Whether the player has taken a step since the scene came up (spaceTakes).
+  private walked = false;
   // Camera position, carried toward playerTile a frame at a time by
   // advanceWalk, giving a continuous "world flows past a fixed camera" feel
   // instead of a snap-cut between grid cells.
@@ -1249,6 +1251,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   create() {
     this.labelMinPx = isHandheldDevice() ? NOTE_PX : LABEL_MIN_PX;
     this.moving = false;
+    this.walked = false;
     this.stepTarget = null;
     this.bounceTweens = [];
     this.leaving = false;
@@ -2036,6 +2039,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const ny = this.playerTile.y + dy;
     if (this.game.loop.time < this.portalRestsUntil && this.portal?.x === nx && this.portal.y === ny) return;
     this.moving = true;
+    this.walked = true;
     this.playerTile = { x: nx, y: ny };
     this.stepTarget = { x: nx, y: ny };
     this.stepBounce(dx);
@@ -3608,8 +3612,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return nameOnRoad(world, onQuantumRoad(this.game.registry));
   }
 
+  // Space leaves the way back alone until the player has taken a step. The tile a world is
+  // entered on is the way out of it, so whoever goes through the pages at the entry with
+  // Space in a steady rhythm would leave with the press after the last one. A click or a
+  // tap on the prompt works at once, and the prompt names the click for as long.
+  private spaceTakes(gate: 'forward' | 'backward' | 'golem' | 'map'): boolean {
+    return gate !== 'backward' || this.walked;
+  }
+
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
-    const press = this.touchPad ? 'Tap here' : 'Press Space';
+    const press = this.touchPad ? 'Tap here' : this.spaceTakes(gate) ? 'Press Space' : 'Click here';
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: enemyLine(this.place!.wild.name) });
     if (gate === 'map') return say('{press} to study the map', { press });
     // A world's name goes to the next line whole.
@@ -3674,13 +3686,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // What Space does, which depends on what the player is standing with: a
   // pass is the more consequential of the two, so it is offered first.
+  // The way back out of a world waits for a step (spaceTakes).
   private confirmAction() {
     if (this.dialogueActive || this.moving || this.leaving) return;
-    if (this.gateAtPlayer()) {
-      this.confirmGate();
-      return;
-    }
-    this.talkToGuardian();
+    const gate = this.gateAtPlayer();
+    if (!gate) this.talkToGuardian();
+    else if (this.spaceTakes(gate)) this.confirmGate();
   }
 
   // The keypress at a pass, which is the whole of the commitment. Challenging
