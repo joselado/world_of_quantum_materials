@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { fxCounter, fxDelayedCall, fxPlace } from './attackFx';
 import { GROUND_ASPECT } from './attackShapes';
 import { blend, darken } from './colors';
-import { BILLOW_FRAMES, FX_TEX, ROCK_FRAMES, ROCK_PX, type CrackPattern } from './fxTextures';
+import { BILLOW_FRAMES, ensureGroundTextures, FX_TEX, ROCK_FRAMES, ROCK_PX, type CrackPattern } from './fxTextures';
 
 // What an Ultimate does to the ground it strikes: the light goes out of the land
 // for a held breath, the floor splits with light in the cracks, slabs of it are
@@ -122,6 +122,7 @@ export class Wreck {
   private drawn = 0;
 
   constructor(private readonly scene: Phaser.Scene, private readonly kind: Break, private readonly place: WreckPlace) {
+    ensureGroundTextures(scene);
     const { color, x, y, size = 1, depthOffset = 0, onGround, early = false, clear = false } = place;
     [this.x, this.y, this.size] = [x, y, size];
     this.hot = blend(color, 0xffffff, 0.6);

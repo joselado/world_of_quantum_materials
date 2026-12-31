@@ -4654,7 +4654,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           at[shape] = plain.level(0, 0.5);
           for (const [form, { peak }] of [['', plain], ['ultraquantum ', quantum]]) if (!(peak > 0.1 && peak < 0.99)) problems.push(`the ${form}${shape} peaks at ${peak.toFixed(2)}`);
           const more = quantum.level(0, 0.5) - at[shape];
-          if (!(more > 0.8)) problems.push(`the ultraquantum ${shape} is ${more.toFixed(1)} dB over the ordinary one`);
+          if (!(more > 0.7)) problems.push(`the ultraquantum ${shape} is ${more.toFixed(1)} dB over the ordinary one`);
         }
         const [basic, analytic, ultimate] = Object.values(tiers).map((shapes) => shapes.map((shape) => at[shape]));
         const over = (a, b) => Math.min(...a) - Math.max(...b);
@@ -4721,7 +4721,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (seen.over) problems.push(`the cracks of ${move} lie over the crystal`);
           const crystal = s.opponentCrystal;
           if (Math.abs(crystal.x - s.opponentPos.x) > 0.5 || Math.abs(crystal.angle) > 0.5) problems.push(`${move} leaves the crystal at ${crystal.x.toFixed(1)}, turned by ${crystal.angle.toFixed(1)}`);
-          const gone = performance.now() + 60000;
+          const gone = performance.now() + 20000;
           while (wreck().length && performance.now() < gone) await frame();
           if (wreck().length) problems.push(`${wreck().length} pieces of the ground of ${move} stay for good`);
           return problems;

@@ -725,7 +725,8 @@ game/src/
                                   plasma -- a disc of bright filaments, the sphere's skin --
                                   column, streak, flare, rays, flow, and for wreck.ts the five
                                   patterns of cracks, the crater, and the billow and the rock,
-                                  which have several frames side by side) once per Game, with 2D-canvas
+                                  which have several frames side by side, painted by
+                                  paintGroundAhead once the title is open) once per Game, with 2D-canvas
                                   gradients and seeded value noise; called at boot from
                                   TitleScene.create and guarded again by every play function.
                                   ringDisplaySize()/shellDisplaySize()/orbDisplaySize() convert a

@@ -207,7 +207,7 @@ export const BLASTS: Record<Blast, { seconds: number; loud: number; wet: number;
   // the floor, and a second front behind the first.
   nova: {
     seconds: 4,
-    loud: 0.33,
+    loud: 0.28,
     wet: 0.2,
     layers: ({ air, tone, stones }) => {
       air({ type: 'highpass', from: 3000, to: 1400, ms: 150, attack: 0.6, peak: 1.2 });

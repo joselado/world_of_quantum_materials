@@ -1503,7 +1503,7 @@ const FAULTS = [
   },
   {
     name: 'the great attacks land like the small ones',
-    because: /an Ultimate lands -?\d/,
+    because: /an Analytic attack lands -/,
     file: 'src/audio/blasts.ts',
     find: '  level.gain.value = loud;\n',
     put: '  level.gain.value = 0.1 * loud;\n',

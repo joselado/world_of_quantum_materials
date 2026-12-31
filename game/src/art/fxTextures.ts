@@ -99,6 +99,7 @@ export function orbDisplaySize(r: number): number {
 const ORB_PX = 192;
 
 const FLOW_SIZE = 128;
+const CRACKS_PX = 512;
 export const FLOW_TEX_SIZE = FLOW_SIZE;
 
 export function ensureFxTextures(scene: Phaser.Scene): void {
@@ -116,10 +117,23 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
   paint(tm, FX_TEX.flare, 128, 128, paintFlare);
   paint(tm, FX_TEX.rays, 256, 256, paintRays);
   paint(tm, FX_TEX.flow, FLOW_SIZE, FLOW_SIZE, paintFlow);
-  for (const pattern of ['star', 'rings', 'chasms', 'spiral', 'cuts'] as const) paintFrames(tm, FX_TEX[pattern], 2, CRACKS_PX, (ctx) => paintCracks(ctx, pattern));
-  paint(tm, FX_TEX.crater, 256, 256, paintCrater);
-  paintFrames(tm, FX_TEX.billow, BILLOW_FRAMES, BILLOW_PX, paintBillow);
-  paintFrames(tm, FX_TEX.rock, ROCK_FRAMES, ROCK_PX, paintRocks);
+}
+
+// The pictures of the broken ground (art/wreck.ts), which only the great attacks
+// need. The title paints them one at a time after it has opened, so that its own
+// opening does not wait for them, and whoever needs them first paints what is missing.
+const GROUND: [key: string, draw: (tm: Phaser.Textures.TextureManager, key: string) => void][] = [
+  ...(['star', 'rings', 'chasms', 'spiral', 'cuts'] as const).map((pattern): (typeof GROUND)[number] => [FX_TEX[pattern], (tm, key) => paintFrames(tm, key, 2, CRACKS_PX, (ctx) => paintCracks(ctx, pattern))]),
+  [FX_TEX.crater, (tm, key) => paint(tm, key, 256, 256, paintCrater)],
+  [FX_TEX.billow, (tm, key) => paintFrames(tm, key, BILLOW_FRAMES, BILLOW_PX, paintBillow)],
+  [FX_TEX.rock, (tm, key) => paintFrames(tm, key, ROCK_FRAMES, ROCK_PX, paintRocks)],
+];
+export function ensureGroundTextures(scene: Phaser.Scene): void {
+  for (const [key, draw] of GROUND) if (!scene.textures.exists(key)) draw(scene.textures, key);
+}
+export function paintGroundAhead(scene: Phaser.Scene): void {
+  const tm = scene.textures;
+  GROUND.forEach(([key, draw], i) => setTimeout(() => tm.exists(key) || draw(tm, key), 1500 + 250 * i));
 }
 
 type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
@@ -391,7 +405,6 @@ function paintFrames(tm: Phaser.Textures.TextureManager, key: string, frames: nu
   for (let i = 0; i < frames; i++) texture.add(String(i), 0, i * px, 0, px, px);
 }
 
-const CRACKS_PX = 512;
 
 // A split drawn as a filled sliver along a jagged way: wide at its root, a point
 // at its end, and it branches off to both sides as it goes.
