@@ -27,7 +27,7 @@ const TOP = 20;
 const turnTo = (scene: GuardianPanelHost, open: () => void) => {
   destroyPanel(scene);
   stopMoveEffectPreview();
-  [scene.blochPreview, scene.blochEpoch, scene.blochPage] = [null, null, 0];
+  [scene.blochPreview, scene.blochEpoch, scene.blochRoad, scene.blochPage] = [null, null, null, 0];
   open();
 };
 
