@@ -3971,7 +3971,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   lightness (0 black, 100 white) the road goes from about 45 in World 1 to 99 in World 10, and the brightest
   of the land from 50 to 95 in World 9. In World 10 the land stays at 86, so that the road
   is whiter than it. The dark tones are violet and blue and never a warm grey. The white light stands
-  clear of the great volcano in Worlds 9 and 10 (`SkyTones.sunX`).
+  clear of the great volcano in Worlds 8, 9 and 10 (`SkyTones.sunX`).
 - The colours of an ultraquantum world are ramps of five colours, read by the brightness of what is drawn
   (`look.ts`). Crystals, guardians, golems and qumatessence keep their own colours.
 - An ultraquantum world is recognized by its own land: the palms, the glacier, the canyon, the lava as
