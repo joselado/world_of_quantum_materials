@@ -2472,7 +2472,7 @@ comes from `makeBossCrystal`'s own feet-pivoted rig instead.
 aperture stand at the same depth -- so the one number holds at every distance the pass is
 looked at from.
 
-**Input, and the README's Controls section.** What the player can press or click is split by
+**Input, and the Controls section of `docs/playing.md`.** What the player can press or click is split by
 device: walking is `OverworldScene`'s `createCursorKeys()` arrows plus the on-screen arrows
 below, while choosing anything (a Lab station, a guardian, a panel button, a battle move) is a
 `pointerdown` and nothing else. `Space` takes whatever the current tile offers, and presses the
@@ -2568,8 +2568,8 @@ persisted as `SaveData.touchControls` and read fresh on each world entry. `main.
 three active pointers so an arrow can be held while the other hand taps, and `index.html` sets
 `touch-action: none` so a drag on the arrows walks rather than scrolling the page.
 
-**Whenever any of that changes, update `README.md`'s "Controls" section in the same edit.** It is
-the only player-facing statement of what the inputs are, and a control the game has but the README
+**Whenever any of that changes, update the "Controls" section of `docs/playing.md` in the same edit.** It is
+the only player-facing statement of what the inputs are, and a control the game has but that page
 does not is a control most players never find. The standing goal is that the game becomes
 playable on the keyboard alone (menu selection and Lab stations reachable without a pointer),
 which is what a console port would need; a click-to-move overworld would do the same for the

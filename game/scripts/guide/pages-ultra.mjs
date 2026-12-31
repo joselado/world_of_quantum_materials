@@ -60,7 +60,7 @@ export function ultraPages({ docs, data, ultra, places, page, flow, blocks, shot
   );
 
   // --- The ways in and the two roads ------------------------------------------
-  const news = docs.section('README.md', 'The Ultraquantum edition');
+  const news = docs.section('playing.md', 'The Ultraquantum edition');
   out.push(
     flow(
       'ultra',

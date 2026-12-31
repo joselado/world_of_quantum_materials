@@ -20,7 +20,8 @@ mechanics/content decisions see `DESIGN.md`, for visual conventions see
   directly as the game evolves rather than starting new docs.
 - `game/` -- **active development happens here.** A Vite + TypeScript +
   Phaser 3 project (see "Running the game" below).
-- `docs/` -- player-facing docs `README.md` links out to: four reference
+- `docs/` -- player-facing docs `README.md` links out to: `playing.md` with everything
+  about playing (starting it, the rules, controls, settings, modes), four reference
   pages (quasiparticles/moves, crystals, hybrid materials, guardians),
   `ultraquantum.md` with everything of the Ultraquantum edition, and
   `storyline.md`, a hand-written spoiler walkthrough of the plot on both roads. The
@@ -1023,7 +1024,7 @@ committed, and `README.md` links to it.
 
 The guide holds no facts of its own, so nothing in it can drift from the game:
 
-- **Text** is the text of `README.md` and `docs/*.md`, read section by section
+- **Text** is the text of `docs/*.md`, and of `README.md` for the ten worlds and the first sentence, read section by section
   (`guide/markdown.mjs`). A section that no page prints stops the build, so a section
   added to a doc has to be given a place in the guide (or listed in `NOT_PRINTED`
   in `guide/pages.mjs`).

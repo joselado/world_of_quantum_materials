@@ -43,10 +43,10 @@ the code:
   playthrough-check` (headless-Chrome, verify the game is actually playable
   end-to-end rather than just type-checking) — see "Editing workflow" below
   for when to run each.
-- `README.md` — short player-facing description of the game (premise, how it
-  plays, controls); deliberately light on mechanics detail, linking out to
-  `docs/` for anything a player would need to look up rather than explaining
-  it inline.
+- `README.md` — a global overview of the idea and essence of the game, and nothing else (asked by the owner on
+  2026-12-31: "the readme should be to give a global overview of the idea and essence of the game, not details of
+  settings"). No settings, no key tables, no rules of a battle. Those are in `docs/playing.md`, "How to play", and
+  the README links to it.
 - `docs/quasiparticles.md`, `docs/crystals.md`, `docs/hybrids.md`,
   `docs/guardians.md` — player-facing reference docs `README.md` links to:
   the full move list, per-world crystal roster, hybrid recipes, and what

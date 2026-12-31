@@ -53,7 +53,8 @@ Concretely:
   `defaultSave`+`persistFromRegistry` together") -> `dev_notes/CODEMAP.md`.
 - Anything player-facing (move list, crystal roster, hybrid recipes, what a
   guardian teaches) -> `docs/quasiparticles.md`/`crystals.md`/`hybrids.md`/
-  `guardians.md`, and `README.md` if it's a premise/controls-level change.
+  `guardians.md`, `docs/playing.md` for rules, controls and settings, and
+  `README.md` only if the idea of the game changes.
 - Build/run/verification instructions -> `dev_notes/DEVELOPMENT.md`.
 
 If a changed piece of code has a doc match above and the diff from step 1

@@ -30,15 +30,16 @@ export const CHAPTERS = [
 ];
 
 // The docs the guide is made of, and where a link from one to another lands.
-export const FILES = ['README.md', 'docs/storyline.md', 'docs/quasiparticles.md', 'docs/crystals.md', 'docs/hybrids.md', 'docs/guardians.md', 'docs/ultraquantum.md'];
+export const FILES = ['README.md', 'docs/playing.md', 'docs/storyline.md', 'docs/quasiparticles.md', 'docs/crystals.md', 'docs/hybrids.md', 'docs/guardians.md', 'docs/ultraquantum.md'];
 const LANDING = {
+  'playing.md': 'start',
   'quasiparticles.md': 'moves', 'crystals.md': 'crystals', 'hybrids.md': 'hybrids', 'guardians.md': 'guardians', 'storyline.md': 'sealed',
   'hybrids.md#hybrid-aura': 'hybrid-aura', 'storyline.md#the-ultraquantum-story': 'sealed-ultra',
   'ultraquantum.md': 'ultra', 'ultraquantum.md#what-each-guardian-offers': 'ultra-offers', 'ultraquantum.md#prices': 'ultra-prices', 'ultraquantum.md#the-three-fibonacci-hybrids': 'ultra-fibonacci',
 };
 // Sections that only make sense on the web page they stand on.
 const NOT_PRINTED = [
-  'README.md#World of Quantum Materials', 'README.md#The premise', 'storyline.md#The story', 'storyline.md#The premise', 'storyline.md#Where to look things up',
+  'README.md#World of Quantum Materials', 'README.md#Play it', 'README.md#The premise', 'README.md#How it plays', 'README.md#The Ultraquantum edition', 'README.md#Read more', 'playing.md#How to play', 'storyline.md#The story', 'storyline.md#The premise', 'storyline.md#Where to look things up',
   'quasiparticles.md#Quasiparticles & moves', 'crystals.md#Crystals', 'hybrids.md#Hybrid materials', 'guardians.md#Guardians',
   'guardians.md#In the Ultraquantum edition', 'ultraquantum.md#Where to look things up',
 ];
@@ -73,7 +74,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
     return LANDING[`${file}#${anchor}`] ?? LANDING[file];
   };
   const docs = new Docs(repo, FILES.filter((file) => edition || !file.endsWith('ultraquantum.md')), link);
-  const readme = (title, o) => docs.section('README.md', title, o);
+  const playing = (title, o) => docs.section('playing.md', title, o);
 
   const crystal = (name) => `art/crystal-${fileName(name)}.jpg`;
   const known = (name) => {
@@ -112,10 +113,10 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
       })
       .join('\n');
   // The paragraphs of "How it plays" that open on a bold name.
-  const how = readme('How it plays');
+  const how = playing('How it plays');
   const part = (name) => {
     const at = how.findIndex((b) => b.kind === 'text' && b.html.startsWith(`<b>${name}.</b>`));
-    if (at < 0) throw new Error(`README.md's "How it plays" has no paragraph "${name}"`);
+    if (at < 0) throw new Error(`playing.md's "How it plays" has no paragraph "${name}"`);
     let end = at + 1;
     while (end < how.length && !(how[end].kind === 'text' && /^<b>[^<]+\.<\/b>/.test(how[end].html))) end++;
     const own = how.slice(at, end);
@@ -148,7 +149,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   out.push(
     page('start', `${img('art/land-2.jpg', 'bleed')}<div class="opener"><small>${chapter('start').tab}</small><h1>You are a quantum material</h1></div><div class="lowtext two">${blocks(docs.section('storyline.md', 'The premise'))}</div>${img('art/plate-premise.jpg', 'strip')}`, { cls: 'full dark', toc: 'The premise', level: 1, id: 'start' })
   );
-  const controls = readme('Controls');
+  const controls = playing('Controls');
   const keys = controls.find((b) => b.kind === 'table');
   const caps = (text) => {
     const [key, ...where] = text.split(/, /);
@@ -157,17 +158,17 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   };
   const keyTable = `<div class="wide keys">${keys.rows.map(([key, does]) => `<div><div class="cap">${caps(key)}</div><p>${does}</p></div>`).join('')}</div>`;
   out.push(
-    flow('start', `<h1 class="wide">Play it</h1>${blocks(readme('Play it'))}`, { toc: 'Play it', head: 'Getting started', fill: ['shots/title.jpg', 'shots/hub.jpg', 'shots/overworld.jpg'] }),
+    flow('start', `<h1 class="wide">Play it</h1>${blocks(playing('Play it'))}`, { toc: 'Play it', head: 'Getting started', fill: ['shots/title.jpg', 'shots/hub.jpg', 'shots/overworld.jpg'] }),
     flow('start', `<h1 class="wide">Controls</h1>${keyTable}${blocks(controls.filter((b) => b.kind !== 'table' && b.html !== '<b>With the keyboard.</b>'))}`, { toc: 'Controls', head: 'Controls', fill: ['art/land-3.jpg'] }),
     flow(
       'start',
       `<h1 class="wide">How it plays</h1>${part('Explore')}${shot('overworld.png', 'The road, with qumatessence and a wild crystal on it')}${part('Get ambushed')}${shot('encounter.png', 'A wild crystal asks before it fights')}${shot('encounter-supercon.png', 'Every world asks about its own physics')}${part('Grow')}${shot('mentor-dresselhaus.png', 'A guardian and what they offer')}${part('Face the rival')}${shot('battle-boss.png', 'A golem holds the pass')}${part('Walk back anytime')}`,
       { toc: 'How it plays', head: 'How it plays', fill: ['art/land-6.jpg'] }
     ),
-    flow('start', `<h1 class="wide">Two ways to play</h1>${blocks(readme('Story Mode vs. Superposition Mode'), { pictures: false })}${shot('superposition-bloch.png', 'In Superposition Mode every world is open at once')}<h2>Tutorial</h2>${blocks(readme('Tutorial'))}`, { toc: 'The two modes', head: 'The two modes', fill: ['art/land-8.jpg'] })
+    flow('start', `<h1 class="wide">Two ways to play</h1>${blocks(playing('Story Mode vs. Superposition Mode'), { pictures: false })}${shot('superposition-bloch.png', 'In Superposition Mode every world is open at once')}<h2>Tutorial</h2>${blocks(playing('Tutorial'))}`, { toc: 'The two modes', head: 'The two modes', fill: ['art/land-8.jpg'] })
   );
 
-  // A picture with numbered places on it, and the README list that says what
+  // A picture with numbered places on it, and the list of playing.md that says what
   // each is. `where` finds the place of a name.
   const callouts = (picture, items, where) => {
     const rows = items.raw.map((raw, i) => {
@@ -191,11 +192,11 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
       `<h1 class="wide">The Lab</h1><p class="lead wide">${labText[0].html.replace(/^<b>[^<]+<\/b>\s*/, '')}</p>${callouts('art/lab.jpg', labText.find((b) => b.kind === 'list'), (name) => middleLeft(places.lab[name === 'The door' ? labDoor : name]))}`,
       { toc: 'The Lab', level: 1, id: 'lab', head: 'Your home base', fill: ['shots/hub-materialdex.jpg', 'art/land-1.jpg'] }
     ),
-    flow('lab', `<h1 class="wide">Settings</h1>${blocks(readme('Settings'))}`, { toc: 'Settings', head: 'Settings', fill: ['art/land-8.jpg'] })
+    flow('lab', `<h1 class="wide">Settings</h1>${blocks(playing('Settings'))}`, { toc: 'Settings', head: 'Settings', fill: ['art/land-8.jpg'] })
   );
 
   // --- Battle -------------------------------------------------------------------
-  const basics = readme('Battle basics');
+  const basics = playing('Battle basics');
   const screen = basics.find((b) => b.kind === 'list');
   const textAt = (t) => places.battle[`text:${t}`];
   const spots = { Turns: corner(places.battle.turns), Opponent: middleLeft(textAt('Uranium Ditelluride')), You: middleLeft(textAt('Silicon')), Moves: corner(places.battle.menu), 'Message line': corner(places.battle.log) };
@@ -218,7 +219,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   );
 
   // --- The worlds ---------------------------------------------------------------
-  const topics = readme('The ten worlds');
+  const topics = docs.section('README.md', 'The ten worlds');
   const topicOf = (w) => topics.find((b) => b.kind === 'table').rows[w - 1][2];
   const road = docs.section('storyline.md', 'The road').filter((b) => b.kind !== 'pictures');
   const map = `<div class="map">${img('art/map.png')}${places.map.map((p) => `<b class="dot" style="left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%">${p.world}</b>`).join('')}</div>`;
