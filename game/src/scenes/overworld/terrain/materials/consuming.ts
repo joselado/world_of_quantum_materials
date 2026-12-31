@@ -32,6 +32,9 @@ import type { TerrainPlan, TerrainView } from '../types';
 // trained model is. When The Adapted falls the horizon is gone, and the way
 // leads to the map of everything it consumed (scenes/overworld/worldsEnd.ts).
 //
+// In the Ultraquantum edition all of it runs the other way, out of the disc and over the
+// world, since coherence comes back there: the same motion with its time reversed (flowOf).
+//
 // The network is one connected object rather than a tile texture, so the
 // terrain draws it in its own pass (drawGroundNetwork) from a graph built
 // once per terrain plan -- a link between two tiles cannot be drawn by either
@@ -322,13 +325,20 @@ function netFade(depth: number): number {
   return Phaser.Math.Clamp((NET_MAX_DEPTH - depth) / (NET_MAX_DEPTH - NET_FADE_FROM), 0, 1);
 }
 
-// A node's glow from the activation train: how far the nearest front behind
-// it has travelled past it, decayed. `ahead` is the node's depth from the
-// player in rows; nothing behind the player fires.
-function activation(ahead: number, front: number): number {
-  if (ahead < 0) return 0;
-  const since = (((front - ahead) % SWEEP_SPAN) + SWEEP_SPAN) % SWEEP_SPAN;
-  return Math.exp(-since / GLOW_DECAY);
+// The clock of everything that runs into the event horizon. It runs backwards in a land of
+// the Ultraquantum edition, so that the same light comes out of it there.
+export const flowOf = ({ whole, now }: Pick<TerrainView, 'whole' | 'now'>) => (whole ? -now : now);
+const wrap = (v: number, span: number) => ((v % span) + span) % span;
+
+// How far, in rows, the last front has gone on past a point `ahead` rows from the player.
+const sincePassed = (ahead: number, front: number, outward: boolean) => wrap(outward ? ahead - front : front - ahead, SWEEP_SPAN);
+
+// A node's glow from the activation train, which decays behind the front.
+// `ahead` is the node's depth from the player in rows. Nothing behind the
+// player fires, except where the light comes from the pass and runs on past them.
+function activation(ahead: number, front: number, outward: boolean): number {
+  if (ahead < 0 && !outward) return 0;
+  return Math.exp(-sincePassed(ahead, front, outward) / GLOW_DECAY);
 }
 
 let frameCounter = 0;
@@ -407,7 +417,8 @@ export function drawGroundNetwork(view: TerrainView) {
   const next = networkAhead(view);
   const haze = hazeTarget(view, view.biome);
   const drop = reliefInView() ? (BANKS[view.biome.wallTheme]?.height ?? 0) : 0;
-  const front = ((view.now % SWEEP_MS) / SWEEP_MS) * SWEEP_SPAN;
+  const outward = !!view.whole;
+  const front = (wrap(flowOf(view), SWEEP_MS) / SWEEP_MS) * SWEEP_SPAN;
   const slice = Math.floor(view.now / SPARK_SLICE_MS);
   trunkNodes.length = 0;
   visible.length = 0;
@@ -448,7 +459,7 @@ export function drawGroundNetwork(view: TerrainView) {
       if (trunk) trunkNodes.push(n);
       if (!inWindow) continue;
       n.frame = frame;
-      n.glow = quantGlow(activation(camY - n.y + (n.hash - 0.5) * FRONT_JITTER, front));
+      n.glow = quantGlow(activation(camY - n.y + (n.hash - 0.5) * FRONT_JITTER, front, outward));
       n.spark = 0;
       visible.push(n);
     }
@@ -489,17 +500,17 @@ export function drawGroundNetwork(view: TerrainView) {
   const pulse = blend(SPARK_LIGHT, view.playerColor, 0.45);
   for (const a of visible) {
     const aheadA = camY - a.y + (a.hash - 0.5) * FRONT_JITTER;
-    // Nothing behind the player fires.
-    if (aheadA < 0) continue;
+    // Nothing behind the player fires (activation).
+    if (aheadA < 0 && !outward) continue;
     for (const b of a.links) {
       if (b.frame !== frame) continue;
       const aheadB = camY - b.y + (b.hash - 0.5) * FRONT_JITTER;
       const span = aheadB - aheadA;
       // A link along the row carries no forward signal.
       if (span < 0.2) continue;
-      const since = (((front - aheadA) % SWEEP_SPAN) + SWEEP_SPAN) % SWEEP_SPAN;
+      const since = sincePassed(outward ? aheadB : aheadA, front, outward);
       if (since > span) continue;
-      const t = since / span;
+      const t = outward ? 1 - since / span : since / span;
       const fade = netFade(a.depth + (b.depth - a.depth) * t);
       if (fade <= 0) continue;
       const x = a.sx + (b.sx - a.sx) * t;
@@ -632,7 +643,7 @@ export function drawEventHorizon(view: TerrainView) {
   const g = view.standing;
   const { x, y, r, reveal } = hole;
   const player = view.playerColor;
-  const now = view.now;
+  const flow = flowOf(view);
 
   // The last of the network runs up into it.
   const trunkC = blend(LINK_LIGHT, player, 0.5);
@@ -641,23 +652,24 @@ export function drawEventHorizon(view: TerrainView) {
     if (fade <= 0) continue;
     g.lineStyle(1, trunkC, 0.18 * fade * reveal);
     g.lineBetween(n.sx, n.sy, x, y + r * 0.2);
-    // What travels up a trunk falls in faster the nearer it gets.
-    const t = Math.pow((now / 1800 + n.hash) % 1, 1.8);
+    // What travels up a trunk falls in faster the nearer it gets, and what comes down one
+    // leaves fast and slows.
+    const t = Math.pow(wrap(flow / 1800 + n.hash, 1), 1.8);
     const px = n.sx + (x - n.sx) * t;
     const py = n.sy + (y + r * 0.2 - n.sy) * t;
     g.fillStyle(blend(player, SPARK_LIGHT, t * 0.6), (0.35 + 0.6 * t) * fade * reveal);
     fillOval(g, px, py, 3 + 2 * t, 2 + 1.4 * t);
   }
-  drawHorizonDisc(g, hole, player, now);
+  drawHorizonDisc(g, hole, player, flow);
 }
 
-// The disc itself.
-function drawHorizonDisc(g: Phaser.GameObjects.Graphics, hole: EventHorizon, player: number, now: number) {
+// The disc itself, which turns with the clock of the flow (flowOf).
+function drawHorizonDisc(g: Phaser.GameObjects.Graphics, hole: EventHorizon, player: number, flow: number) {
   const { x, y, r, mirror, reveal } = hole;
   const glowC = blend(HOLE_GLOW, player, 0.5 * mirror);
   const discC = blend(HOLE_DISC, player, 0.3 + 0.5 * mirror);
   const ringC = blend(HOLE_RING, player, 0.2 + 0.3 * mirror);
-  const bright = now / 3200;
+  const bright = flow / 3200;
 
   // The glow the disc sits in.
   [
@@ -703,11 +715,12 @@ function drawHorizonDisc(g: Phaser.GameObjects.Graphics, hole: EventHorizon, pla
   drawBeamedArc(g, arcPoints(x, y, r * 2.4, r * 0.62, 0, Math.PI, 40), Math.max(1.5, r * 0.14), discC, 0.85 * reveal, bright);
 
   // Motes spiralling in along the disc: the player's colour, burning white
-  // as it goes under. One that has crossed the shadow's edge is gone.
+  // as it goes under. One that has crossed the shadow's edge is gone. Backwards they
+  // leave it white and unwind over the land.
   for (let i = 0; i < 14; i++) {
-    const phase = (now / 2800 + i * 0.173) % 1;
+    const phase = wrap(flow / 2800 + i * 0.173, 1);
     const rad = r * (2.4 - 1.35 * phase);
-    const a = now / 700 + i * 2.4 + phase * 4;
+    const a = flow / 700 + i * 2.4 + phase * 4;
     const mx = x + Math.cos(a) * rad;
     const my = y + Math.sin(a) * rad * 0.26;
     if (Math.hypot(mx - x, my - y) < r * 1.02) continue;

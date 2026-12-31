@@ -810,6 +810,9 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     network in the player's own silhouette, inverted (`OverworldScene`'s mirror ghost). It fades
     in with the boss and is capped so its top edge clears the world-name plate. The battle
     arena has the same network and no event horizon -- that belongs to the walk up to the pass.
+    **In the Ultraquantum edition the light runs the other way**, out of the ball and over the world:
+    the fronts in the ground come from the pass and run on past the player, the lights leave the ball
+    along the last links, and the motes unwind from it (`flowOf`, the same motion with its time reversed).
   A ground-tile fill itself (walkable or off-path, accented or `regionColor`-tinted) is a
   single flat color per tile, not a per-tile diagonal-facet/gradient shading -- floors read
   better flat; don't add such shading without asking first.

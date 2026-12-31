@@ -6630,6 +6630,81 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // At its end lies the map, alone in the first quantum epoch, with the Ultralab far away
   // from the second one on and with the road to it in the third. The morning comes after the
   // ending, and a card that cannot build the program of the light shows the ordinary world.
+  // The light of World 10 runs into the ball behind its pass, and out of it on the
+  // ultraquantum road: the motes round the ball, the lights on the last links and the
+  // signals in the ground. Each is drawn at two moments 8 ms apart and followed.
+  async function testFlowOfLastWorld() {
+    const problems = [];
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      for (const walking of [false, true]) {
+        await page.evaluate(async (walking) => {
+          const { defaultSave } = await import('/src/data/save.ts');
+          const { newProgress } = await import('/src/data/edition.ts');
+          const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+          const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+          const save = { ...defaultSave(false), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), worldLoreSeen: all, storyBeatsSeen: all, storyScreensEnabled: false, visitedWorlds: all, rivalDefeated: {} };
+          const progress = { ...newProgress(), tips: (await import('/src/ultraquantum/tips.ts')).ALL_TIPS, walking };
+          for (const [key, value] of Object.entries({ ...save, ultraquantum: progress })) window.__game.registry.set(key, value);
+        }, walking);
+        await jumpToScene('Overworld', { world: 10, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 10 never opened' };
+        await settle(4);
+        const flow = await page.evaluate(async () => {
+          const { drawEventHorizon, drawGroundNetwork, eventHorizonAt } = await import('/src/scenes/overworld/terrain/materials/consuming.ts');
+          const s = window.__game.scene.getScene('Overworld');
+          const base = s['terrainView']();
+          const at = { ...base, camX: s['goalTile'].x, camY: base.plan.farEdgeRow + 4 };
+          const hole = eventHorizonAt(at);
+          if (!hole) return null;
+          const ovalOf = (pts, color) => {
+            const [xs, ys] = [pts.map((p) => p.x), pts.map((p) => p.y)];
+            const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+            return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, color };
+          };
+          // Every small oval of one drawing, with the colour it has.
+          const drawn = (now) => {
+            const [ground, ball] = [[], []];
+            const pen = (into) => {
+              let color = 0;
+              return new Proxy({}, { get: (_, name) => (name === 'fillStyle' ? (c) => (color = c) : name === 'fillPoints' ? (pts) => into.push(ovalOf(pts, color)) : name === 'scene' ? { sys: { game: { renderer: null } } } : () => {}) });
+            };
+            const view = { ...at, now, gfx: pen(ground), standing: pen(ball) };
+            drawGroundNetwork(view);
+            drawEventHorizon(view);
+            return { ground, ball };
+          };
+          const far = (p) => Math.hypot(p.x - hole.x, p.y - hole.y);
+          const sums = { ball: [0, 0], ground: [0, 0] };
+          for (let k = 0; k < 40; k++) {
+            const [a, b] = [drawn(5000 + 97 * k), drawn(5008 + 97 * k)];
+            for (const part of ['ball', 'ground'])
+              for (const p of a[part]) {
+                // The same light a moment later is the nearest of its kind; a node of the ground stands still.
+                const near = b[part].filter((q) => Math.abs(q.w - p.w) < 0.6 && Math.hypot(q.x - p.x, q.y - p.y) < 6).sort((q, r) => Math.hypot(q.x - p.x, q.y - p.y) - Math.hypot(r.x - p.x, r.y - p.y))[0];
+                const step = near ? far(near) - far(p) : 0;
+                if (Math.abs(step) > 0.02) sums[part][step > 0 ? 0 : 1]++;
+              }
+          }
+          return sums;
+        });
+        if (!flow) return { pass: false, detail: 'there is no ball behind the pass of World 10' };
+        for (const [part, [out, into]] of Object.entries(flow))
+          if (out + into < 50 || (walking ? out : into) < 0.8 * (out + into)) problems.push(`the light of the ${part} ${walking ? 'on the ultraquantum road' : 'on the original road'}: ${out} steps out of the ball, ${into} into it`);
+      }
+      return problems.length ? { pass: false, detail: problems.join('; ') } : { pass: true, detail: 'into the ball on the original road, and out of it on the ultraquantum one' };
+    } finally {
+      await page.evaluate(async () => {
+        await (await import('/src/data/edition.ts')).switchEdition(false);
+        window.__game.registry.set('ultraquantum', null);
+        localStorage.clear();
+      });
+    }
+  }
+
   async function testWorldLook() {
     const desk = page;
     const problems = [];
@@ -10418,6 +10493,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the land beside the arena', testLandBeside);
   add('edition: every attack has its animation', testEveryAnimation);
   add('edition: the light of the worlds', testWorldLook);
+  add('edition: the light of World 10 comes out of the ball', testFlowOfLastWorld);
   add('edition: the notebook, the portals and Ultraposition Mode', testNotebookAndPortals);
   add('edition: the tabs of Bloch on a phone', testBlochRoads);
   add('edition: the arrow held into a portal', testHeldIntoPortal);
