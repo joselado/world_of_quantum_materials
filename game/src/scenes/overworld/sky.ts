@@ -11,6 +11,7 @@ import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, laneClip
 import { FOG_CLOSE, groundFog } from './terrain/color';
 import { reliefInView, riseAt } from './terrain/relief';
 import { skyFoot } from '../../art/skyPainting';
+import { drawnByWebGL } from '../../art/shapes';
 import { addNextSky, addSky } from './farLand';
 import type { WorldLook } from '../../ultraquantum';
 
@@ -345,8 +346,8 @@ const APERTURE_PEAK = 0.62;
 // How far the far world's sky has gone into the air of this one.
 const APERTURE_DROWN = 0.35;
 // The strength from the middle to the rim, as rings of the fan.
-const APERTURE_RINGS = [[0, 1], [0.3, 0.72], [0.62, 0.24], [1, 0]] as const;
-const APERTURE_SIDES = 20;
+const APERTURE_RINGS = [[0, 1], [0.48, 0.4], [1, 0]] as const;
+const APERTURE_SIDES = 16;
 // Its triangles, three times across, down and strength each.
 const APERTURE_FAN = APERTURE_RINGS.slice(1).flatMap(([r1, s1], n) => {
   const [r0, s0] = APERTURE_RINGS[n];
@@ -385,11 +386,12 @@ export function drawPassAperture(g: Phaser.GameObjects.Graphics, view: Atmospher
   const air = skylineAir(view);
   const light = view.look ? target : brighter(air, blend(gate.next.skyBottom, air, APERTURE_DROWN));
   const peak = APERTURE_PEAK * gate.reveal;
+  // The Canvas renderer has no gradients.
+  const smooth = drawnByWebGL(g);
   const y = (dy: number) => SKYLINE_Y + dy * (dy < 0 ? APERTURE_H : down);
   for (const [x0, y0, s0, x1, y1, s1, x2, y2, s2] of APERTURE_FAN) {
-    // The Canvas renderer has no gradients and keeps this one colour.
-    g.fillStyle(light, (peak * (s0 + s1 + s2)) / 3);
-    g.fillGradientStyle(light, light, light, light, peak * s0, peak * s1, peak * s2);
+    if (smooth) g.fillGradientStyle(light, light, light, light, peak * s0, peak * s1, peak * s2);
+    else g.fillStyle(light, (peak * (s0 + s1 + s2)) / 3);
     g.fillTriangle(cx + x0 * rx, y(y0), cx + x1 * rx, y(y1), cx + x2 * rx, y(y2));
   }
 }

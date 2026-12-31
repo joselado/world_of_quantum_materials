@@ -221,7 +221,7 @@ function segmentsCross(a: { x: number; y: number }, b: { x: number; y: number },
 let askedOf: unknown = null;
 let webgl = false;
 
-function drawnByWebGL(g: Phaser.GameObjects.Graphics): boolean {
+export function drawnByWebGL(g: Phaser.GameObjects.Graphics): boolean {
   const renderer = g.scene.sys.game.renderer;
   if (renderer !== askedOf) {
     askedOf = renderer;
