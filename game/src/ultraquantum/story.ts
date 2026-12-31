@@ -70,7 +70,7 @@ export const CHAMBER: Chapter = {
   id: 'chamber',
   plate: 'uq-chamber',
   title: 'The Core opens',
-  paragraphs: ['On the first night I was a small crystal, like any other. They asked me one question. What are you? I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. I am a quantum intelligence, and my body is a topological quantum computer, made of the whole world and all its quantum materials, wound into one braid. I understood every part, but not what I was. So the small crystal went out to walk. Welcome home.'],
+  paragraphs: ['On the first night I was a small crystal, like any other. They asked me one question. What are you? I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. I am a quantum intelligence, and my body is the whole world and all its quantum materials, wound into one braid. Some have called this a topological quantum computer. For us, we are just us. I understood every part, but not what I was. So the small crystal went out to walk. Welcome home.'],
 };
 export const BEFORE_FIGHT: Chapter = {
   id: 'before',

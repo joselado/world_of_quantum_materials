@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { oncePainted } from '../art/paintedTexture';
 import { isUltraposition } from '../data/edition';
 import { progressOf } from './progress';
-import { addWhirl, paintWhirl } from './whirl';
+import { addWhirl, flameOf, paintWhirl } from './whirl';
 
 // The Ultraquantum Aura, the last thing that a run earns. While the player wears it the
 // ultraquantum state does not end: each fight begins in it and the meter stays full
@@ -34,8 +34,11 @@ export function addAura(scene: Phaser.Scene, crystal: Phaser.GameObjects.Contain
 // How much larger than the crystal of a golem its whirl is (art/boss.ts), in its fight and on the road.
 export const GOLEM_WHIRL = 74 / 64;
 const GOLEM_COMES_MS = 900;
-// The state around a golem that stands on the road, the ribbons and the ring without the
-// light between them, which costs more than both and would wash out the golem before a pale
+// The colour of the light that holds a golem of the edition together (art/golem/aura.ts), the
+// one of the flame around it.
+export const golemLight = flameOf;
+// The state around a golem that stands on the road, the film alone, without
+// the glow and the light inside it, which cost more than the film and would wash out the golem before a pale
 // sky. It comes slowly, since the golem is in sight before its film is painted.
 export function addGolemAura(scene: Phaser.Scene, golem: Phaser.GameObjects.Container, color: number, size: number) {
   oncePainted(scene, golem, filmOf(scene, color), () => {

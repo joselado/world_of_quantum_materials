@@ -1,15 +1,15 @@
 import Phaser from 'phaser';
 import { music } from '../audio/music';
-import { playImpactSfx } from '../audio/sfx';
 import { fxImage, fxPlace } from '../art/attackFx';
 import { layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_DROP } from '../art/attackShapes';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
+import { BREAKS, Wrecks } from '../art/wreck';
 import { FIELD_H } from '../scenes/battle/hud';
 import { LitArena, clamp01, farX, outQuad, smooth, timeline, type Cast, type Stage } from './attacks';
-import { FAR_ZOOM, moveCamera, returnCamera } from './camera';
+import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from './camera';
 import { ARENA_VIEW, FAR_HALF, Fronts, NEAR_HALF, onGround } from './fronts';
-import { playClosingSfx, playMeetingSfx, playWhirlSfx } from './sound';
+import { playClosingSfx, playMeetingSfx, playWhirlSfx, quantumCue } from './sound';
 import { Whirlpool } from './swirl';
 import { lightOf } from './whirl';
 
@@ -62,8 +62,11 @@ export function playMaelstrom(stage: Stage, { from, to, color, level, onImpact, 
   const flare = image(FX_TEX.flare, 61);
   const rays = image(FX_TEX.rays, 60, light);
 
+  const broken = new Wrecks(scene, BREAKS.maelstrom, landings, { color: light, x: to.x, y: foot, size: 1.4, onGround: stage.onLand }, WIDE);
+
   moveCamera(scene, to.x - 30, to.y + 60, 1.25, NEAR_MS * 0.9);
   playWhirlSfx(last);
+  const cue = quantumCue('maelstrom', FIRST);
 
   timeline(
     scene,
@@ -71,15 +74,15 @@ export function playMaelstrom(stage: Stage, { from, to, color, level, onImpact, 
     [
       [NEAR_MS, () => moveCamera(scene, farX(to), FIELD_H / 2 - 30, 0.62, 1500)],
       ...landings.map((at): [number, () => void] => [at - 700, () => playClosingSfx(700)]),
+      ...cue.beats,
       ...landings.map((at, i): [number, () => void] => [
         at,
         () => {
           playMeetingSfx(i);
-          playImpactSfx(1.2 + 0.15 * i);
+          cue.land(1 + 0.15 * i);
           if (i === 0) moveCamera(scene, farX(to), FIELD_H / 2 - 45, FAR_ZOOM, 900 + (last - at), 'Cubic.easeOut');
           if (i < level) return;
           onImpact();
-          scene.cameras.main.shake(420, 0.007, true);
         },
       ]),
       [total - HOME_MS, () => returnCamera(scene, HOME_MS)],
@@ -138,6 +141,7 @@ export function playMaelstrom(stage: Stage, { from, to, color, level, onImpact, 
         }
       }
 
+      broken.draw(now);
       const gathered = after < 0 ? smooth((now - 1200) / (last - 1200)) : 0;
       const ember = after < 0 ? 0 : Math.exp(-after / 900) * fading;
       layFlat(pool, to.x, foot, 260 + 420 * Math.max(flash, 0.4 * gathered), clamp01(0.4 * gathered + 0.6 * flash + 0.4 * ember));
@@ -149,7 +153,7 @@ export function playMaelstrom(stage: Stage, { from, to, color, level, onImpact, 
       arena.set(to.x, now, after < 0 ? 0.8 * clamp01(glow) : clamp01(0.2 * glow + 0.6) * fading);
     },
     () => {
-      [arena, whirl, above, overLand, overSky, behind, before, pool, halo, core, flare, rays].forEach((o) => o.destroy());
+      [arena, whirl, above, broken, overLand, overSky, behind, before, pool, halo, core, flare, rays].forEach((o) => o.destroy());
       onComplete();
     }
   );

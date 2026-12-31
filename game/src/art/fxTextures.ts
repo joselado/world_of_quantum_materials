@@ -57,7 +57,22 @@ export const FX_TEX = {
   rays: 'fx-rays',
   // Vertically streaked, tileable turbulence for a scrolling beam.
   flow: 'fx-flow',
+  // What an Ultimate does to the ground (art/wreck.ts). Splits in the floor
+  // seen from above, one pattern to a way of breaking: jagged rays, two rings
+  // with rays between them, a few long chasms, arms that wind, and three cuts.
+  star: 'fx-cracks-star',
+  rings: 'fx-cracks-rings',
+  chasms: 'fx-cracks-chasms',
+  spiral: 'fx-cracks-spiral',
+  cuts: 'fx-cracks-cuts',
+  // A bowl struck into the ground, with its raised rim.
+  crater: 'fx-crater',
+  // A billow of a blast, and broken stone in ROCK_FRAMES frames side by side.
+  // These two are shaded in greys, so a tint keeps their light and dark sides.
+  billow: 'fx-billow',
+  rock: 'fx-rock',
 } as const;
+export type CrackPattern = 'star' | 'rings' | 'chasms' | 'spiral' | 'cuts';
 
 // The ring texture's crest sits at this fraction of its half-size, so an
 // image sized with ringDisplaySize(r) puts its crest at radius r.
@@ -84,6 +99,7 @@ export function orbDisplaySize(r: number): number {
 const ORB_PX = 192;
 
 const FLOW_SIZE = 128;
+const CRACKS_PX = 512;
 export const FLOW_TEX_SIZE = FLOW_SIZE;
 
 export function ensureFxTextures(scene: Phaser.Scene): void {
@@ -101,6 +117,23 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
   paint(tm, FX_TEX.flare, 128, 128, paintFlare);
   paint(tm, FX_TEX.rays, 256, 256, paintRays);
   paint(tm, FX_TEX.flow, FLOW_SIZE, FLOW_SIZE, paintFlow);
+}
+
+// The pictures of the broken ground (art/wreck.ts), which only the great attacks
+// need. The title paints them one at a time after it has opened, so that its own
+// opening does not wait for them, and whoever needs them first paints what is missing.
+const GROUND: [key: string, draw: (tm: Phaser.Textures.TextureManager, key: string) => void][] = [
+  ...(['star', 'rings', 'chasms', 'spiral', 'cuts'] as const).map((pattern): (typeof GROUND)[number] => [FX_TEX[pattern], (tm, key) => paintFrames(tm, key, 2, CRACKS_PX, (ctx) => paintCracks(ctx, pattern))]),
+  [FX_TEX.crater, (tm, key) => paint(tm, key, 256, 256, paintCrater)],
+  [FX_TEX.billow, (tm, key) => paintFrames(tm, key, BILLOW_FRAMES, BILLOW_PX, paintBillow)],
+  [FX_TEX.rock, (tm, key) => paintFrames(tm, key, ROCK_FRAMES, ROCK_PX, paintRocks)],
+];
+export function ensureGroundTextures(scene: Phaser.Scene): void {
+  for (const [key, draw] of GROUND) if (!scene.textures.exists(key)) draw(scene.textures, key);
+}
+export function paintGroundAhead(scene: Phaser.Scene): void {
+  const tm = scene.textures;
+  GROUND.forEach(([key, draw], i) => setTimeout(() => tm.exists(key) || draw(tm, key), 1500 + 250 * i));
 }
 
 type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
@@ -361,4 +394,180 @@ function paintFlow(ctx: CanvasRenderingContext2D, w: number, h: number) {
     const edge = Math.pow(1 - clamp01(Math.abs(x - half) / half), 1.4);
     return smoothstep(0.42, 0.8, n) * edge;
   });
+}
+
+// ---------------------------------------------------------------------------
+// The broken ground
+
+// Several pictures of one kind side by side, each a frame of the texture.
+function paintFrames(tm: Phaser.Textures.TextureManager, key: string, frames: number, px: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+  const texture = addPaintedTexture(tm, key, frames * px, px, draw);
+  for (let i = 0; i < frames; i++) texture.add(String(i), 0, i * px, 0, px, px);
+}
+
+
+// A split drawn as a filled sliver along a jagged way: wide at its root, a point
+// at its end, and it branches off to both sides as it goes.
+function crack(ctx: CanvasRenderingContext2D, rand: () => number, x: number, y: number, heading: number, length: number, width: number, { curl = 0, jag = 0.55, branches = 2, light = 1 } = {}) {
+  const steps = Math.max(3, Math.round(length / 24));
+  const way = [{ x, y }];
+  for (let i = 1; i <= steps; i++) {
+    const lean = heading + curl * (i / steps) + (rand() - 0.5) * 2 * jag;
+    x += (Math.cos(lean) * length) / steps;
+    y += (Math.sin(lean) * length) / steps;
+    way.push({ x, y });
+    if (branches > 0 && i < steps && rand() < branches / steps)
+      crack(ctx, rand, x, y, heading + curl * (i / steps) + (rand() < 0.5 ? 1 : -1) * (0.5 + 0.5 * rand()), length * (0.22 + 0.25 * rand()), width * 0.5 * (1 - (0.6 * i) / steps), { jag, branches: branches - 1, light });
+  }
+  const side = (sign: number) =>
+    way.map((p, i) => {
+      const q = way[Math.min(i + 1, steps)];
+      const o = way[Math.max(0, i - 1)];
+      const len = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+      const half = (sign * width * light * (1 - i / steps) ** 0.6 * (0.75 + 0.5 * rand())) / 2;
+      return { x: p.x - ((q.y - o.y) / len) * half, y: p.y + ((q.x - o.x) / len) * half };
+    });
+  ctx.beginPath();
+  [...side(1), ...side(-1).reverse()].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.fill();
+}
+
+// Two frames: the split, and the light deep in it, along the same way and a third as
+// wide, so that the ground on both sides of the light stays dark.
+function paintCracks(ctx: CanvasRenderingContext2D, pattern: CrackPattern) {
+  paintPattern(ctx, pattern, 1);
+  ctx.translate(CRACKS_PX, 0);
+  paintPattern(ctx, pattern, 0.36);
+}
+
+function paintPattern(ctx: CanvasRenderingContext2D, pattern: CrackPattern, light: number) {
+  const mid = CRACKS_PX / 2;
+  const rand = seededRandom({ star: 71, rings: 72, chasms: 73, spiral: 74, cuts: 75 }[pattern]);
+  const turn = 2 * Math.PI;
+  ctx.fillStyle = '#fff';
+  const ray = (angle: number, from: number, length: number, width: number, more = {}) => crack(ctx, rand, mid + Math.cos(angle) * from, mid + Math.sin(angle) * from, angle, length, width, { ...more, light });
+  // Rings of cracks from one ray to the next, as in a pane that was struck: without
+  // them the rays read as roots.
+  const rings = (all: number[][]) => {
+    for (const [r, parts, width, part] of all) for (let i = 0; i < parts; i++) {
+      if (rand() > part) continue;
+      const angle = (i / parts) * turn;
+      crack(ctx, rand, mid + Math.cos(angle) * r, mid + Math.sin(angle) * r, angle + turn / 4, (1.15 * turn * r) / parts, width, { curl: turn / parts, jag: 0.35, branches: 1, light });
+    }
+  };
+  if (pattern === 'star') {
+    for (let i = 0; i < 13; i++) ray(((i + 0.5 * rand()) / 13) * turn, 6, i % 3 ? 100 + 80 * rand() : 185 + 45 * rand(), i % 3 ? 7 : 10, { branches: 1 });
+    rings([[58, 9, 7, 0.9], [112, 13, 7, 0.75], [168, 15, 5, 0.5]]);
+  }
+  if (pattern === 'chasms') for (let i = 0; i < 6; i++) ray(((i + 0.5 * rand()) / 6) * turn, 4, 195 + 45 * rand(), 20, { jag: 0.7, branches: 2 });
+  if (pattern === 'chasms') rings([[92, 10, 11, 0.7], [160, 13, 8, 0.5]]);
+  if (pattern === 'spiral') for (let i = 0; i < 7; i++) ray((i / 7) * turn, 14, 260, 15, { curl: 2.1, jag: 0.4, branches: 1 });
+  if (pattern === 'rings') {
+    for (const [r, parts, width] of [[92, 11, 9], [196, 17, 12]]) for (let i = 0; i < parts; i++) {
+      const angle = (i / parts) * turn;
+      crack(ctx, rand, mid + Math.cos(angle) * r, mid + Math.sin(angle) * r, angle + turn / 4, (1.25 * turn * r) / parts, width, { curl: (1.25 * turn) / parts, jag: 0.28, branches: 1, light });
+    }
+    for (let i = 0; i < 15; i++) ray(((i + 0.5 * rand()) / 15) * turn, 40 + 50 * rand(), 80 + 55 * rand(), 7, { branches: 1 });
+  }
+  // Three straight cuts that pass each other, at angles of the golden ratio.
+  if (pattern === 'cuts') for (let i = 0; i < 3; i++) {
+    const angle = 0.5 + (i * turn) / 2 / 1.618;
+    const aside = [-26, 8, 34][i];
+    const [x, y] = [mid - Math.sin(angle) * aside, mid + Math.cos(angle) * aside];
+    for (const way of [0, turn / 2]) crack(ctx, rand, x, y, angle + way, 225, 15, { jag: 0.16, branches: 0, light });
+    // Splinters off both edges of a cut.
+    for (let k = 0; k < 6; k++) {
+      const [out, over] = [(k - 2.5) * 62 + 20 * rand(), k % 2 ? 1 : -1];
+      crack(ctx, rand, x + Math.cos(angle) * out, y + Math.sin(angle) * out, angle + over * 1.25, 26 + 34 * rand(), 9, { branches: 0, light });
+    }
+  }
+}
+
+// Seen from above, and laid flat by who draws it: dark in the bowl, darkest
+// toward the far wall, a pale broken rim, and thrown earth fading out around it.
+function paintCrater(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const noise = makeNoise(83, 9, 9);
+  const half = w / 2;
+  const img = ctx.createImageData(w, h);
+  for (let y = 0, at = 0; y < h; y++) for (let x = 0; x < w; x++, at += 4) {
+    const [dx, dy] = [(x + 0.5 - half) / half, (y + 0.5 - half) / half];
+    const n = fbm(noise, (x / w) * 9, (y / h) * 9, 4) - 0.5;
+    const d = Math.hypot(dx, dy) + 0.34 * n;
+    const rim = Math.exp(-(((d - 0.56) / 0.075) ** 2));
+    const bowl = smoothstep(0.58, 0.44, d);
+    const grey = 40 + 150 * rim * (0.75 - 0.45 * dy) + 60 * n - 26 * bowl * (0.6 - dy);
+    img.data[at] = img.data[at + 1] = img.data[at + 2] = Math.max(0, Math.min(255, grey));
+    img.data[at + 3] = 255 * Math.min(1, 0.92 * bowl + rim + 0.75 * smoothstep(0.98, 0.5, d) * clamp01(0.55 + 2.2 * n));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// Smoke with weight: a few round lobes with folds in them, lit from above, dark
+// in the folds and below, and with an edge that is firm for a cloud. Many together
+// are a billowing mass and not a haze.
+export const BILLOW_FRAMES = 3;
+const BILLOW_PX = 128;
+function paintBillow(ctx: CanvasRenderingContext2D) {
+  const n = BILLOW_PX;
+  const high = new Float32Array(n * n);
+  for (let frame = 0; frame < BILLOW_FRAMES; frame++) {
+    const rand = seededRandom(97 + frame);
+    const noise = makeNoise(41 + frame, 8, 8);
+    const lobes = Array.from({ length: 7 }, (_, i) => {
+      const angle = i * 2.4 + rand();
+      const out = i ? 0.42 : 0;
+      return { x: out * Math.cos(angle), y: out * Math.sin(angle), r: i ? 0.3 + 0.16 * rand() : 0.52 };
+    });
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const [u, v] = [(2 * (x + 0.5)) / n - 1, (2 * (y + 0.5)) / n - 1];
+      const fold = fbm(noise, (x / n) * 8, (y / n) * 8, 4) - 0.5;
+      let top = -1;
+      for (const { x: cx, y: cy, r } of lobes) top = Math.max(top, 1 - ((u - cx) ** 2 + (v - cy) ** 2) / (r * r));
+      high[y * n + x] = top + 0.95 * fold;
+    }
+    const img = ctx.createImageData(n, n);
+    for (let y = 0, at = 0; y < n; y++) for (let x = 0; x < n; x++, at += 4) {
+      const here = high[y * n + x];
+      const slope = here - high[Math.max(0, y - 2) * n + x];
+      const across = here - high[y * n + Math.max(0, x - 2)];
+      const light = 0.56 + 1.35 * slope + 0.5 * across + 0.18 * clamp01(here) - 0.2 * (y / n - 0.5);
+      img.data[at] = img.data[at + 1] = img.data[at + 2] = 255 * Math.min(1, Math.max(0.2, light));
+      const edge = Math.hypot((2 * x) / n - 1, (2 * y) / n - 1);
+      img.data[at + 3] = 255 * smoothstep(-0.08, 0.34, here) * smoothstep(1, 0.82, edge);
+    }
+    ctx.putImageData(img, frame * n, 0);
+  }
+}
+
+export const ROCK_FRAMES = 6;
+export const ROCK_PX = 64;
+// Broken stone: a few flat faces around an off-centre point, each with a light of
+// its own.
+function paintRocks(ctx: CanvasRenderingContext2D) {
+  const rand = seededRandom(61);
+  for (let frame = 0; frame < ROCK_FRAMES; frame++) {
+    const [cx, cy] = [ROCK_PX * (frame + 0.5), ROCK_PX / 2];
+    const corners = 5 + (frame % 3);
+    const long = frame % 2 ? 0.62 : 0.85;
+    const rim = Array.from({ length: corners }, (_, i) => {
+      const angle = ((i + 0.35 * rand()) / corners) * Math.PI * 2;
+      const r = ROCK_PX * (0.36 + 0.11 * rand());
+      return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r * long, angle };
+    });
+    const top = { x: cx - 6 + 6 * rand(), y: cy - 9 + 5 * rand() };
+    rim.forEach((p, i) => {
+      const q = rim[(i + 1) % corners];
+      const lit = 0.5 - 0.5 * Math.sin((p.angle + q.angle + (q.angle < p.angle ? Math.PI * 2 : 0)) / 2 + 0.5);
+      const grey = Math.round(64 + 176 * lit);
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${grey},${grey},${grey})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(top.x, top.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.lineTo(q.x, q.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
 }

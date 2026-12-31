@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import type { EffectAnchor } from './attackAnchors';
+import { latchAnchor, type EffectAnchor } from './attackAnchors';
 import { GROUND_DROP, GROUND_ASPECT, drawAnnulus, drawArcRing } from './attackShapes';
-import { fxGraphics, fxImage, fxEmitter, fxRetire, fxCounter, FxSpout } from './attackFx';
+import { fxGraphics, fxGround, fxImage, fxEmitter, fxRetire, fxCounter, FxSpout } from './attackFx';
 import { ensureFxTextures, FX_TEX, ringDisplaySize, orbDisplaySize, shellDisplaySize } from './fxTextures';
-import { layFlat, placeAt, groundAngle, QUANTITY_CAP, hot, energyGlobs } from './attackAnalytics';
+import { layFlat, placeAt, QUANTITY_CAP, hot, energyGlobs } from './attackAnalytics';
 import { blend, darken } from './colors';
+import { BREAKS, Wreck } from './wreck';
 import { CANVAS_W, CANVAS_H } from '../config/screen';
 
 // Skłodowska-Curie's Ultimate pair (§5, World 10, ULTIMATE_SHAPES) -- the
@@ -64,6 +65,8 @@ import { CANVAS_W, CANVAS_H } from '../config/screen';
 export interface UltimateStage {
   far: { x: number; y: number };
   floor: { x0: number; x1: number; y1: number };
+  // Set for a repeat of a cascade that a greater one follows (Feynman's levels).
+  early?: boolean;
 }
 export const DEFAULT_ULTIMATE_STAGE: UltimateStage = {
   far: { x: -CANVAS_W * 0.16, y: -CANVAS_H * 0.18 },
@@ -74,12 +77,14 @@ const METEOR_SUMMON_MS = 1300;
 const METEOR_CHARGE_MS = 2000;
 const METEOR_IMPACT_MS = 900;
 const METEOR_AFTERMATH_MS = 2000;
+export const METEOR_STRIKE_MS = METEOR_SUMMON_MS + METEOR_CHARGE_MS;
 export const METEOR_TOTAL_MS = METEOR_SUMMON_MS + METEOR_CHARGE_MS + METEOR_IMPACT_MS + METEOR_AFTERMATH_MS; // 6200ms
 
 const NOVA_SUMMON_MS = 1200;
 const NOVA_CHARGE_MS = 1900;
 const NOVA_IMPACT_MS = 850;
 const NOVA_AFTERMATH_MS = 1800;
+export const NOVA_STRIKE_MS = NOVA_SUMMON_MS + NOVA_CHARGE_MS;
 export const NOVA_TOTAL_MS = NOVA_SUMMON_MS + NOVA_CHARGE_MS + NOVA_IMPACT_MS + NOVA_AFTERMATH_MS; // 5750ms
 
 // The Charge phase's own end state, shared with the phases either side of it:
@@ -95,6 +100,8 @@ const NOVA_RING_FACTOR = 2.4;
 // How far the nova's spherical shockwave travels before it has faded out,
 // at scale 1: most of the field (FIELD_H/2 = 240, BattleScene.ts).
 const NOVA_SHOCK_R = 280;
+// How long the core takes to fall in on itself, right before it blows out.
+const NOVA_COLLAPSE_MS = 190;
 // The nova's accretion disc lies at this tilt to the camera.
 const DISC_TILT = 0.32;
 
@@ -102,12 +109,11 @@ const DISC_TILT = 0.32;
 // everything a cast puts on screen -- its light, its gas, its dust -- is
 // the tuned quasiparticle's color and never a generic white or grey: `hot`
 // (art/attackAnalytics.ts) is the color pushed toward white for the hottest
-// points (a core, a flash, the birth of a spark), `dustOf` the color lifted
-// to the pale of a dust cloud, and `paleOf` the near-white of a dust ring.
+// points (a core, a flash, the birth of a spark) and `dustOf` the color lifted
+// to the pale of a dust cloud.
 // Only the whiff dissipation stays grey (FIZZLE_GREY), since a failed cast
 // is the one that carries no quasiparticle any more.
 const dustOf = (color: number) => blend(color, 0x9a938c, 0.5);
-const paleOf = (color: number) => blend(color, 0xffffff, 0.55);
 
 // A whiff draws in one flat grey across every phase it touches, rather than
 // the move's own quasiparticle color: the point is that this cast carries no
@@ -156,6 +162,9 @@ interface Fizzle {
 }
 interface Shared {
   fizzle?: Fizzle;
+  // What the strike does to the ground (art/wreck.ts), made by Charge and none on
+  // a whiff.
+  wreck?: Wreck;
   // Where the meteor's approach ended (playMeteorCharge), for the slam.
   contact?: MeteorContact;
   // The meteor's explosion, born by Impact and burning on through Aftermath.
@@ -165,6 +174,16 @@ interface Shared {
   novaCore?: NovaCore;
   // The nova's sphere, born by Impact and expanding on through Aftermath.
   blast?: NovaBlast;
+}
+
+// How long before the strike the light goes out of the land.
+const HELD_MS = 420;
+
+// The ground under the target as an Ultimate will leave it. A cascade's repeats
+// grow less in the ground than in the air, and a panel's stage shows it small.
+export function wreckUnder(scene: Phaser.Scene, kind: keyof typeof BREAKS, color: number, x: number, y: number, depthOffset: number, scale: number, stage: UltimateStage): Wreck {
+  const size = Math.min(1 + 0.3 * (scale - 1), (stage.floor.x1 - stage.floor.x0) / 900);
+  return new Wreck(scene, BREAKS[kind], { color, x, y, size, depthOffset, onGround: fxGround(scene, depthOffset), early: stage.early });
 }
 
 // ---------------------------------------------------------------------------
@@ -309,6 +328,7 @@ interface MeteorContact {
   x: number;
   y: number;
   r: number;
+  floor: number;
 }
 
 // The ball's apparent size at progress `t` of the approach (1 at contact),
@@ -393,6 +413,8 @@ function playMeteorCharge(
   const sparkSpout = new FxSpout(sparks);
   let skinArcs: Arc[] = [];
   let nextArcAt = 0;
+  const wreck = whiff ? undefined : wreckUnder(scene, 'meteor', color, to.x, to.y + groundDrop, depthOffset, scale, stage);
+  shared.wreck = wreck;
   const motionAngle = Phaser.Math.RadToDeg(Math.atan2(to.y + groundDrop - stage.far.y, to.x - stage.far.x)) + 90;
   fxCounter(scene, depthOffset, {
     from: 0,
@@ -463,7 +485,8 @@ function playMeteorCharge(
       drawAnnulus(rune, color, to.x, groundY, circleR, 3 * scale, (0.35 + 0.45 * size) * flicker, GROUND_ASPECT);
       drawAnnulus(rune, hot(color), to.x, groundY, circleR * 1.3, 2 * scale, 0.3 * flicker, GROUND_ASPECT);
       layFlat(under, to.x, groundY, 200 * scale, 0.15 + 0.35 * flicker + 0.3 * size);
-      shared.contact = { x, y, r };
+      wreck?.hold(1 - ((1 - t) * METEOR_CHARGE_MS) / HELD_MS);
+      shared.contact = { x, y, r, floor: groundY };
     },
     onComplete: () => {
       [rune, arcs, under, shadow, halo, skin, skin2, core, flare, ...orbiters].forEach((o) => o.destroy());
@@ -537,34 +560,28 @@ function startMeteorFizzle(scene: Phaser.Scene, at: MeteorContact, depthOffset: 
 }
 
 // How far the slam's hemispherical front and its ground ring reach, at
-// scale 1: most of the 854x480 field (FIELD_W/FIELD_H, BattleScene.ts), the
-// "explosion fills the screen" beat the approach was building toward. The
+// scale 1: most of the 854x480 field (FIELD_W/FIELD_H, BattleScene.ts). The
 // front's brightness is a function of how far it has travelled, gone
 // entirely by this radius -- a blast wave fading with distance.
 const METEOR_BLAST_R = 300;
-// How long the slam's explosion lives, from contact: it builds across the
-// Impact phase and burns on through most of the Aftermath, so the strike
-// is not over in the frame it lands.
-const METEOR_BLAST_MS = 2000;
+// How long the slam's fire lives, from contact: it leaps up in the Impact phase
+// and burns down early in the Aftermath, where the smoke that carries it upward
+// (art/wreck.ts) is what stands.
+const METEOR_BLAST_MS = 1500;
 
-// The slam's explosion, built by Impact on the frame of contact and drawn by
-// both Impact and Aftermath against the clock it was born on, so the
-// handover between the two phases is invisible: a fireball of the move's
-// energy climbing out of the contact point and swelling as it rises -- a
-// dome of light with a hotter heart, fed by glowing gas boiling up out of
-// the point of contact for the first half of its life -- then burning down;
-// the hemispherical front racing out under it at a blast wave's pace
-// (radius as the two-fifths power of time, Sedov-Taylor) and fading with
-// the distance it has travelled; the crater glowing, then cooling, embers
-// lifting off it the whole while.
+// The slam's fire, built by Impact on the frame of contact and drawn by both
+// Impact and Aftermath against the clock it was born on, so the handover between
+// the two phases is invisible: a fireball of the move's energy climbing out of the
+// contact point inside its smoke, small enough that the smoke, the slabs and the
+// crystal read around it; the hemispherical front racing out under it at a blast
+// wave's pace (radius as the two-fifths power of time, Sedov-Taylor) and fading
+// with the distance it has travelled; embers lifting off the crater the whole
+// while.
 interface MeteorSlam {
   fireball: Phaser.GameObjects.Image;
   fireballCore: Phaser.GameObjects.Image;
   front: Phaser.GameObjects.Image;
-  crater: Phaser.GameObjects.Image;
-  gas: Phaser.GameObjects.Particles.ParticleEmitter;
   embers: Phaser.GameObjects.Particles.ParticleEmitter;
-  gasSpout: FxSpout;
   emberSpout: FxSpout;
   start: number;
 }
@@ -575,18 +592,6 @@ function startMeteorSlam(scene: Phaser.Scene, color: number, depthOffset: number
   // The shell texture cropped to its upper half: a hemisphere standing on
   // the floor line, its base where the ground ring runs.
   const front = fxImage(scene, 60, depthOffset, FX_TEX.shell).setTint(color).setCrop(0, 0, 256, 128);
-  const crater = fxImage(scene, 58, depthOffset, FX_TEX.glow).setTint(color);
-  const gas = fxEmitter(scene, 60, depthOffset, FX_TEX.smoke, {
-    emitting: false,
-    lifespan: { min: 700, max: 1300 },
-    speed: { min: 40, max: 200 },
-    angle: { min: 200, max: 340 },
-    gravityY: -80,
-    rotate: { min: 0, max: 360 },
-    scale: { start: 0.3 * scale, end: 1.2 * scale },
-    alpha: { start: 0.6, end: 0 },
-    tint: [hot(color), color, darken(color, 45)],
-  });
   const embers = fxEmitter(scene, 61, depthOffset, FX_TEX.spark, {
     emitting: false,
     lifespan: { min: 600, max: 1200 },
@@ -597,35 +602,27 @@ function startMeteorSlam(scene: Phaser.Scene, color: number, depthOffset: number
     alpha: { start: 1, end: 0 },
     tint: [hot(color), color],
   });
-  return { fireball, fireballCore, front, crater, gas, embers, gasSpout: new FxSpout(gas), emberSpout: new FxSpout(embers), start: scene.time.now };
+  return { fireball, fireballCore, front, embers, emberSpout: new FxSpout(embers), start: scene.time.now };
 }
 
 function drawMeteorSlam(slam: MeteorSlam, now: number, contact: MeteorContact, groundY: number, scale: number) {
   const q = clamp01((now - slam.start) / METEOR_BLAST_MS);
   const qq = Math.min(scale, QUANTITY_CAP);
-  // The fireball climbs and swells over the first part of its life, holds,
-  // then burns down.
-  const climb = Phaser.Math.Easing.Sine.Out(clamp01(q / 0.6));
-  const burn = q < 0.45 ? clamp01(q / 0.08) : Math.pow(1 - (q - 0.45) / 0.55, 1.2);
-  placeAt(slam.fireball, contact.x, groundY - (30 + 150 * climb) * scale, (80 + 380 * climb) * scale, 0.55 * burn);
-  const heart = q < 0.3 ? 1 : Math.pow(1 - (q - 0.3) / 0.7, 1.6);
-  placeAt(slam.fireballCore, contact.x, groundY - (24 + 90 * climb) * scale, (50 + 200 * climb) * scale, 0.6 * heart);
+  // The fireball leaps up and burns down inside its smoke.
+  const climb = Phaser.Math.Easing.Cubic.Out(clamp01(q / 0.5));
+  const burn = clamp01(q / 0.04) * Math.pow(1 - q, 1.8);
+  placeAt(slam.fireball, contact.x, groundY - (20 + 120 * climb) * scale, (90 + 230 * climb) * scale, 0.5 * burn);
+  placeAt(slam.fireballCore, contact.x, groundY - (14 + 40 * climb) * scale, (60 + 70 * climb) * scale, 0.75 * Math.pow(1 - q, 3));
   // The front: Sedov-Taylor over the first part of the blast, fading with
   // distance and gone at METEOR_BLAST_R.
-  const fq = clamp01(q / 0.55);
-  const travelled = Math.pow(fq, 0.4);
+  const travelled = Math.pow(clamp01(q / 0.7), 0.4);
   const frontSize = shellDisplaySize(METEOR_BLAST_R * scale * travelled);
   slam.front.setPosition(contact.x, groundY).setDisplaySize(frontSize, frontSize).setAlpha(0.85 * Math.pow(1 - travelled, 1.3));
-  layFlat(slam.crater, contact.x, groundY, 240 * scale, 0.8 * (q < 0.5 ? 1 : 1 - (q - 0.5) / 0.5));
-  // Gas boils up out of the contact point for the first half of the blast;
-  // embers lift off the crater the whole while, thinning as it cools.
-  slam.gasSpout.emitEach(now, (q < 0.5 ? 140 : 0) * qq, () => ({ x: contact.x + (Math.random() - 0.5) * 40 * scale, y: groundY - 10 * scale }));
   slam.emberSpout.emitEach(now, 60 * qq * (1 - q), () => ({ x: contact.x + (Math.random() - 0.5) * 50 * scale, y: groundY - 4 }));
 }
 
 function endMeteorSlam(scene: Phaser.Scene, slam: MeteorSlam, depthOffset: number) {
-  [slam.fireball, slam.fireballCore, slam.front, slam.crater].forEach((o) => o.destroy());
-  fxRetire(scene, depthOffset, slam.gas, 1400);
+  [slam.fireball, slam.fireballCore, slam.front].forEach((o) => o.destroy());
   fxRetire(scene, depthOffset, slam.embers, 1300);
 }
 
@@ -636,11 +633,10 @@ function endMeteorSlam(scene: Phaser.Scene, slam: MeteorSlam, depthOffset: numbe
 // which reads as "it never got there" rather than as a weaker version of
 // the same boom. The slam's fast part is this phase's own: the ball
 // flattens into the floor and is gone inside a blinding contact flash, a
-// shockwave ring and a slower ring of dust race out across the floor, a
-// burst of rays and a lens streak cross the point of contact, globs of the
-// ball's own energy are thrown up under gravity to arc and fall back, with
-// fire and a rolling cloud of dust. Its explosion (startMeteorSlam) is born
-// here too and goes on building through the Aftermath. Every light here is
+// shockwave ring races out across the floor, a burst of rays and a lens streak
+// cross the point of contact, and globs of the ball's own energy are thrown up
+// under gravity to arc and fall back. The ground breaks under it (art/wreck.ts),
+// and its fire (startMeteorSlam) burns on into the Aftermath. Every light here is
 // ADD-blend and alpha-fades rather than an opaque fill, so the log text/HP
 // bars (BattleScene, depth 0) still read through it even at this size, just
 // brightened for a beat.
@@ -654,13 +650,17 @@ function playMeteorImpact(
   depthOffset: number,
   scale: number,
   groundDrop: number,
+  stage: UltimateStage,
   shared: Shared
 ) {
+  // The hit throws the crystal, and the blast stays where it was struck.
+  to = latchAnchor(to);
   onImpact();
+  shared.wreck?.strike(depthOffset ? undefined : stage.floor);
   if (whiff) {
     const g = fxGraphics(scene, 60, depthOffset);
     const groundY0 = to.y + groundDrop;
-    const fizzle = startMeteorFizzle(scene, shared.contact ?? { x: to.x, y: groundY0 - METEOR_BALL_R * scale * 3, r: METEOR_BALL_R * scale * 0.3 }, depthOffset, scale);
+    const fizzle = startMeteorFizzle(scene, shared.contact ?? { x: to.x, y: groundY0 - METEOR_BALL_R * scale * 3, r: METEOR_BALL_R * scale * 0.3, floor: groundY0 }, depthOffset, scale);
     shared.fizzle = fizzle;
     fxCounter(scene, depthOffset, {
       from: 0,
@@ -691,11 +691,10 @@ function playMeteorImpact(
 
   const q = Math.min(scale, QUANTITY_CAP);
   const groundY0 = to.y + groundDrop;
-  const contact = shared.contact ?? { x: to.x, y: groundY0 - METEOR_BALL_R * scale * METEOR_CONTACT_SINK, r: METEOR_BALL_R * scale };
+  const contact = shared.contact ?? { x: to.x, y: groundY0 - METEOR_BALL_R * scale * METEOR_CONTACT_SINK, r: METEOR_BALL_R * scale, floor: groundY0 };
   const squash = fxImage(scene, 61, depthOffset, FX_TEX.orb).setTint(hot(color));
   const flash = fxImage(scene, 61, depthOffset, FX_TEX.glow).setTint(hot(color));
   const shock = fxImage(scene, 59, depthOffset, FX_TEX.ring).setTint(hot(color));
-  const dustRing = fxImage(scene, 58, depthOffset, FX_TEX.ring, undefined, Phaser.BlendModes.NORMAL).setTint(paleOf(color));
   const rays = fxImage(scene, 60, depthOffset, FX_TEX.rays).setTint(color);
   const streak = fxImage(scene, 61, depthOffset, FX_TEX.streak).setTint(hot(color));
   const globs = energyGlobs(scene, 60, depthOffset, color, scale, groundY0, {
@@ -715,41 +714,10 @@ function playMeteorImpact(
     alpha: { start: 1, end: 0 },
     tint: [hot(color), color],
   });
-  const fire = fxEmitter(scene, 60, depthOffset, FX_TEX.glow, {
-    emitting: false,
-    lifespan: { min: 300, max: 700 },
-    speed: { min: 60, max: 220 },
-    angle: { min: 200, max: 340 },
-    gravityY: 120,
-    scale: { start: 0.22 * scale, end: 0.04 },
-    alpha: { start: 0.9, end: 0 },
-    tint: [hot(color), color, darken(color, 70)],
-  });
-  const dust = fxEmitter(
-    scene,
-    58,
-    depthOffset,
-    FX_TEX.smoke,
-    {
-      emitting: false,
-      lifespan: { min: 700, max: 1400 },
-      speed: { min: 80, max: 260 },
-      angle: groundAngle,
-      gravityY: -10,
-      rotate: { min: 0, max: 360 },
-      scale: { start: 0.18 * scale, end: 0.8 * scale },
-      alpha: { start: 0.6, end: 0 },
-      tint: dustOf(color),
-    },
-    Phaser.BlendModes.NORMAL
-  );
   globs.explode(Math.round(18 * q), contact.x, groundY0 - 6);
   burst.explode(Math.round(60 * q), contact.x, groundY0 - 6);
-  fire.explode(Math.round(26 * q), contact.x, groundY0 - 6);
-  dust.explode(Math.round(24 * q), contact.x, groundY0);
   const slam = startMeteorSlam(scene, color, depthOffset, scale);
   shared.slam = slam;
-  slam.gas.explode(Math.round(16 * q), contact.x, groundY0 - 10 * scale);
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -766,33 +734,30 @@ function playMeteorImpact(
       const k = clamp01(t / 0.12);
       const squashSize = orbDisplaySize(contact.r);
       squash.setPosition(contact.x, Phaser.Math.Linear(contact.y, groundY - contact.r * 0.25, k)).setDisplaySize(squashSize * (1 + 1.6 * k), squashSize * (1 - 0.85 * k)).setAlpha(1 - k);
-      placeAt(flash, contact.x, groundY - 10 * scale, (60 + 620 * tOut) * scale, 0.95 * Math.pow(1 - tOut, 1.5));
+      placeAt(flash, contact.x, groundY - 10 * scale, (60 + 480 * tOut) * scale, 0.95 * Math.pow(1 - tOut, 2.6));
       layFlat(shock, contact.x, groundY, ringDisplaySize((16 + 300 * tOut) * scale), 0.9 * Math.pow(1 - tOut, 0.6));
-      layFlat(dustRing, contact.x, groundY, ringDisplaySize((8 + 230 * tOut) * scale), 0.6 * Math.pow(1 - tOut, 0.7));
       layFlat(rays, contact.x, groundY, (80 + 640 * tOut) * scale, 0.75 * (1 - tOut));
       rays.setAngle(tOut * 14);
       streak.setPosition(contact.x, groundY - 8 * scale).setDisplaySize((240 + 700 * tOut) * scale, 10 * scale).setAlpha(0.9 * Math.pow(1 - tOut, 2));
       drawMeteorSlam(slam, now, contact, groundY, scale);
+      shared.wreck?.draw(t * METEOR_IMPACT_MS);
     },
     onComplete: () => {
-      [squash, flash, shock, dustRing, rays, streak].forEach((o) => o.destroy());
+      [squash, flash, shock, rays, streak].forEach((o) => o.destroy());
       fxRetire(scene, depthOffset, globs, 1500);
       fxRetire(scene, depthOffset, burst, 1200);
-      fxRetire(scene, depthOffset, fire, 800);
-      fxRetire(scene, depthOffset, dust, 1500);
       onDone();
     },
   });
 }
 
-// Aftermath (`ultimateMeteor`): the explosion Impact set off going on
-// building, holding and burning down (drawMeteorSlam), the crater cooling
-// under it -- or, on a whiff, the last of the broken-up ball thinning out in
-// mid-air, far from the ground. Ends by tearing down what the two phases
-// shared and firing `onComplete` exactly once.
+// Aftermath (`ultimateMeteor`): the fire burning down (drawMeteorSlam) under
+// its column of smoke, the crater and the cracks cooling (art/wreck.ts) -- or,
+// on a whiff, the last of the broken-up ball thinning out in mid-air, far from
+// the ground. Ends by tearing down what the two phases shared and firing
+// `onComplete` exactly once.
 function playMeteorAftermath(
   scene: Phaser.Scene,
-  color: number,
   to: EffectAnchor,
   whiff: boolean,
   onComplete: () => void,
@@ -801,7 +766,6 @@ function playMeteorAftermath(
   groundDrop: number,
   shared: Shared
 ) {
-  void color;
   if (whiff) {
     const fizzle = shared.fizzle;
     fxCounter(scene, depthOffset, {
@@ -825,17 +789,19 @@ function playMeteorAftermath(
   }
 
   const slam = shared.slam;
-  const contact = shared.contact ?? { x: to.x, y: to.y, r: METEOR_BALL_R * scale };
+  const contact = shared.contact ?? { x: to.x, y: to.y, r: METEOR_BALL_R * scale, floor: to.y + groundDrop };
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
     duration: METEOR_AFTERMATH_MS,
     ease: 'Linear',
-    onUpdate: () => {
-      if (slam) drawMeteorSlam(slam, scene.time.now, contact, to.y + groundDrop, scale);
+    onUpdate: (tw) => {
+      if (slam) drawMeteorSlam(slam, scene.time.now, contact, contact.floor, scale);
+      shared.wreck?.draw(METEOR_IMPACT_MS + (tw.getValue() ?? 1) * METEOR_AFTERMATH_MS);
     },
     onComplete: () => {
       if (slam) endMeteorSlam(scene, slam, depthOffset);
+      shared.wreck?.linger();
       shared.slam = undefined;
       onComplete();
     },
@@ -867,8 +833,8 @@ export function playMeteor(
   playMeteorSummon(scene, color, to, () => {
     playMeteorCharge(scene, color, to, whiff, () => {
       playMeteorImpact(scene, color, to, whiff, onImpact, () => {
-        playMeteorAftermath(scene, color, to, whiff, onComplete, depthOffset, scale, groundDrop, shared);
-      }, depthOffset, scale, groundDrop, shared);
+        playMeteorAftermath(scene, to, whiff, onComplete, depthOffset, scale, groundDrop, shared);
+      }, depthOffset, scale, groundDrop, stage, shared);
     }, depthOffset, scale, groundDrop, stage, shared);
   }, depthOffset, scale, groundDrop);
 }
@@ -984,6 +950,8 @@ function playNovaCharge(
     pale: i % 2 === 0,
     last: 0,
   }));
+  const wreck = whiff ? undefined : wreckUnder(scene, 'nova', color, to.x, groundY0, depthOffset, scale, stage);
+  shared.wreck = wreck;
   fxCounter(scene, depthOffset, {
     from: 0,
     to: 1,
@@ -993,7 +961,12 @@ function playNovaCharge(
       const t = tw.getValue() ?? 0;
       const now = scene.time.now;
       const growT = Math.min(t / HOLD_T, 1);
-      const coreR = (6 + growT * (NOVA_CORE_R - 6)) * scale;
+      // The ground comes loose while the core fills, and just before the blast the
+      // core falls in on itself.
+      const left = (1 - tw.progress) * NOVA_CHARGE_MS;
+      wreck?.hold(1 - left / (1.9 * HELD_MS));
+      const fallsIn = whiff ? 0 : Math.pow(clamp01(1 - left / NOVA_COLLAPSE_MS), 2);
+      const coreR = (6 + growT * (NOVA_CORE_R - 6)) * scale * (1 - 0.78 * fallsIn);
       // Over the last stretch what is still coming in is drawn into the
       // core, so nothing is left mid-flight for Impact to cut.
       const gather = 1 - clamp01((t - 0.9) / 0.1);
@@ -1099,7 +1072,7 @@ interface NovaCore {
 
 // How long the nova's sphere lives, from the strike: it grows across the
 // Impact phase and on into the Aftermath, fading by distance as it goes.
-const NOVA_BLAST_MS = 1500;
+const NOVA_BLAST_MS = 1250;
 
 // The sphere: a dense body of the move's energy -- two orb layers turning
 // against each other under a slowly turning plasma skin, with a hotter
@@ -1143,10 +1116,10 @@ function drawNovaBlast(blast: NovaBlast, core: NovaCore | undefined, now: number
   const travelled = shockR / (NOVA_SHOCK_R * scale);
   const left = 1 - travelled;
   const bodySize = orbDisplaySize(shockR);
-  blast.body.setPosition(to.x, to.y).setDisplaySize(bodySize, bodySize).setAngle(q * 40).setAlpha(0.9 * left);
-  blast.body2.setPosition(to.x, to.y).setDisplaySize(bodySize * 0.94, bodySize * 0.94).setAngle(45 - q * 60).setAlpha(0.6 * Math.pow(left, 1.2));
-  blast.plasma.setPosition(to.x, to.y).setDisplaySize(bodySize, bodySize).setAngle(q * 25).setAlpha(0.85 * Math.pow(left, 1.1));
-  placeAt(blast.heart, to.x, to.y, shockR * 1.6, 0.6 * Math.pow(left, 2.2));
+  blast.body.setPosition(to.x, to.y).setDisplaySize(bodySize, bodySize).setAngle(q * 40).setAlpha(0.62 * left);
+  blast.body2.setPosition(to.x, to.y).setDisplaySize(bodySize * 0.94, bodySize * 0.94).setAngle(45 - q * 60).setAlpha(0.4 * Math.pow(left, 1.4));
+  blast.plasma.setPosition(to.x, to.y).setDisplaySize(bodySize, bodySize).setAngle(q * 25).setAlpha(0.6 * Math.pow(left, 1.4));
+  placeAt(blast.heart, to.x, to.y, shockR * 1.5, 0.5 * Math.pow(left, 2.6));
   const shellSize = shellDisplaySize(shockR);
   blast.shell.setPosition(to.x, to.y).setDisplaySize(shellSize, shellSize).setAlpha(0.95 * Math.pow(left, 1.3));
   const hotSize = shellDisplaySize(shockR * 0.9);
@@ -1181,9 +1154,12 @@ function playNovaImpact(
   onDone: () => void,
   depthOffset: number,
   scale: number,
+  stage: UltimateStage,
   shared: Shared
 ) {
+  to = latchAnchor(to);
   onImpact();
+  shared.wreck?.strike(depthOffset ? undefined : stage.floor);
   if (whiff) {
     // The fizzle has a grey centre of its own; the lit one goes at once.
     const nc = shared.novaCore;
@@ -1255,6 +1231,7 @@ function playNovaImpact(
         placeAt(core.core, to.x, to.y, NOVA_CORE_R * 2.2 * scale * (1 - 0.5 * tOut), 0.9 * (1 - 0.6 * tOut));
         placeAt(core.halo, to.x, to.y, NOVA_CORE_R * 6 * scale, 0.7 * (1 - tOut));
       }
+      shared.wreck?.draw(t * NOVA_IMPACT_MS);
     },
     onComplete: () => {
       [flash, streak, rays].forEach((o) => o.destroy());
@@ -1335,6 +1312,7 @@ function playNovaAftermath(
       const now = scene.time.now;
       const ease = Phaser.Math.Easing.Sine.Out(t);
       if (blast) drawNovaBlast(blast, core, now, to, scale, discR0);
+      shared.wreck?.draw(NOVA_IMPACT_MS + t * NOVA_AFTERMATH_MS);
       if (core) {
         // Picks the core up at the size and brightness Impact left it and
         // cools it, its tint going from the hot shade to the move's own.
@@ -1349,6 +1327,7 @@ function playNovaAftermath(
     onComplete: () => {
       if (core) [core.core, core.halo, core.disc].forEach((o) => o.destroy());
       if (blast) endNovaBlast(blast);
+      shared.wreck?.linger();
       shared.novaCore = undefined;
       shared.blast = undefined;
       fxRetire(scene, depthOffset, gas, 1500);
@@ -1379,7 +1358,7 @@ export function playNova(
     playNovaCharge(scene, color, to, whiff, () => {
       playNovaImpact(scene, color, to, whiff, onImpact, () => {
         playNovaAftermath(scene, color, to, whiff, onComplete, depthOffset, scale, shared);
-      }, depthOffset, scale, shared);
+      }, depthOffset, scale, stage, shared);
     }, depthOffset, scale, groundDrop, stage, shared);
   }, depthOffset, scale);
 }

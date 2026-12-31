@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { blend, hashSeed, hueShift, seededRandom } from './colors';
-import { crystalShape, NO_STRETCH, type Pt, type Stretch } from './crystalHabits';
+import { crystalShape, NO_STRETCH, type Pt, type SheetCut, type Stretch } from './crystalHabits';
 import { paintCrystal } from './crystalPaint';
 import { displayScale, repaintWhenSharper } from './displayScale';
 import { addPaintedTexture } from './paintedTexture';
-import type { CrystalVariant } from '../data/types';
+import type { CrystalVariant, HybridParents } from '../data/types';
 
 // A compound's own per-instance look, derived once from a hash of its name
 // (not re-rolled per render) -- a hue tint plus a rotation/stretch on the
@@ -105,6 +105,7 @@ interface Body {
   variant: CrystalVariant;
   stretch?: Stretch;
   rotation?: number;
+  cut?: SheetCut;
   rim?: RimLight;
   // Whether it catches a reflection, and whether a sheet lays its shadow on
   // the ground.
@@ -113,14 +114,14 @@ interface Body {
 }
 
 function addBody(scene: Phaser.Scene, container: Phaser.GameObjects.Container, look: Body): { image: Phaser.GameObjects.Image; outline: Pt[] } {
-  const { size, color, variant, stretch = NO_STRETCH, rotation = 0, rim, gloss = false } = look;
-  const shape = crystalShape(variant, size, stretch, rotation);
+  const { size, color, variant, stretch = NO_STRETCH, rotation = 0, cut, rim, gloss = false } = look;
+  const shape = crystalShape(variant, size, stretch, rotation, cut);
   const shadow = !!look.shadow && !!shape.sheet;
   const xs = shape.outline.map((p) => p.x);
   const ys = shape.outline.map((p) => p.y);
   const [left, top] = [Math.min(...xs) - MARGIN, Math.min(...ys) - MARGIN];
   const [w, h] = [Math.max(...xs) + MARGIN - left, Math.max(...ys) + MARGIN + (shadow ? size * 0.5 : 0) - top];
-  const name = ['crystal', variant, color.toString(16), size.toFixed(1), stretch.x.toFixed(3), stretch.y.toFixed(3), rotation.toFixed(3), rim ? `${rim.color.toString(16)}${rim.from}` : '', gloss ? 1 : 0, shadow ? 1 : 0].join('-');
+  const name = ['crystal', variant, color.toString(16), size.toFixed(1), stretch.x.toFixed(3), stretch.y.toFixed(3), rotation.toFixed(3), rim ? `${rim.color.toString(16)}${rim.from}` : '', gloss ? 1 : 0, shadow ? 1 : 0, cut ? JSON.stringify(cut) : ''].join('-');
   const image = scene.add.image(left + w / 2, top + h / 2, '__DEFAULT');
   let shown: { users: number; used: number } | undefined;
   // The body at the display's present scale, painted if it is not there yet.
@@ -186,8 +187,8 @@ function paintHoverShadow(ctx: CanvasRenderingContext2D, size: number, stretch: 
 // mask: the Devouring Mirror's reflection is a network clipped to the
 // player's own shape (scenes/OverworldScene.ts's mirror ghost). Drawn with
 // the same jitter `makeCrystal` applies, so the silhouette is the avatar's
-// exactly, and a hybrid's is its two parents' bodies standing where
-// `drawHybridCrystal` stands them. Returns the rotation the caller applies to
+// exactly, and a hybrid's is its bodies standing where `drawHybridCrystal`
+// stands them. Returns the rotation the caller applies to
 // the Graphics itself, the way `makeCrystal` rotates its own.
 export function drawCrystalSilhouette(
   g: Phaser.GameObjects.Graphics,
@@ -197,8 +198,8 @@ export function drawCrystalSilhouette(
 ): number {
   g.fillStyle(0xffffff, 1);
   if (opts?.hybrid) {
-    for (const half of halves(size, opts.hybrid)) {
-      g.fillPoints(crystalShape(half.variant, half.size, NO_STRETCH, half.rotation).outline.map((p) => ({ x: p.x + half.x, y: p.y + half.y })), true);
+    for (const body of fusedBodies(size, opts.hybrid)) {
+      g.fillPoints(placed(body), true);
     }
     return 0;
   }
@@ -287,17 +288,6 @@ function addSparkles(scene: Phaser.Scene, container: Phaser.GameObjects.Containe
   });
 }
 
-// A player-created hybrid material's parent looks (Majorana's mechanic,
-// DESIGN.md §5) -- the colors/variants `combineMaterials` (data/materials.ts)
-// carries forward from both ingredients so the fused crystal can render as an
-// actual mixture instead of one flat blended color.
-export interface HybridLook {
-  colorA: number;
-  variantA: CrystalVariant;
-  colorB: number;
-  variantB: CrystalVariant;
-}
-
 // Anderson's doping mechanic (World 6, the Lab): the look of the guest
 // crystal substituted into the player's own -- its color and habit, carried
 // so the doped render can show *which* compound sits in the host lattice.
@@ -311,7 +301,7 @@ export interface CrystalOptions {
   // drives `jitterFor`'s hue/rotation/stretch variation. Ignored when
   // `hybrid` is set.
   seed?: string;
-  hybrid?: HybridLook;
+  hybrid?: HybridParents;
   // A doped-in guest (Anderson's mechanic): rendered by `addDopant` as one
   // small crystal seated in the host's base. Honoured on both the ordinary
   // and the hybrid render -- a fused player can be doped at the same time.
@@ -328,11 +318,41 @@ export interface CrystalOptions {
   plain?: boolean;
 }
 
-// The two bodies of a fusion: each parent's own habit at hybrid scale,
-// unstretched, off centre and leaning against the other. 'spire' collapses to
-// a plain shard, since it shares the space with a second body.
-export function halves(size: number, { colorA, variantA, colorB, variantB }: HybridLook) {
-  const half = (color: number, variant: CrystalVariant, x: number, y: number, degrees: number) => ({
+// One body of a fusion: where it stands, and what crystalShape needs to draw it.
+interface FusedBody {
+  size: number;
+  color: number;
+  variant: CrystalVariant;
+  x: number;
+  y: number;
+  rotation: number;
+  cut?: SheetCut;
+}
+
+// The bodies of a fusion, unstretched. The two parents of a hybrid lean against
+// each other. 'spire' collapses to a plain shard, since it shares the space with
+// another body.
+//
+// With a third, the three are sheets drawn apart one above the other, from the lowest up:
+// the first parent, the phase of the two, and the second parent. Each is turned in its
+// own plane against the one below, and its near edge covers a little of that one's far
+// edge, so the three are one stack and are still counted at the size of an icon.
+const APART = 0.42;
+const TWIST = [0, 12, 24];
+export function fusedBodies(size: number, { colorA, variantA, colorB, variantB, third, sheetA }: HybridParents): FusedBody[] {
+  if (third) {
+    const sheets = [{ color: colorA, variant: variantA, ...sheetA }, third, { color: colorB, variant: variantB }] as ({ color: number; variant: CrystalVariant } & Partial<SheetCut>)[];
+    return sheets.map(({ color, variant, layers = 1, on, domains }, i) => ({
+      size: size * 0.92,
+      color,
+      variant,
+      x: size * [-0.04, 0.04, -0.04][i],
+      y: size * (APART * (1 - i) - 0.05),
+      rotation: 0,
+      cut: { twist: Phaser.Math.DegToRad(TWIST[i]), flat: 0.26, thickness: 0.06 + 0.014 * (layers + (on === undefined ? 0 : 1)), layers, on, domains },
+    }));
+  }
+  const body = (color: number, variant: CrystalVariant, x: number, y: number, degrees: number) => ({
     size: size * 0.86,
     color,
     variant: variant === 'spire' ? ('shard' as const) : variant,
@@ -340,7 +360,28 @@ export function halves(size: number, { colorA, variantA, colorB, variantB }: Hyb
     y: size * y,
     rotation: Phaser.Math.DegToRad(degrees),
   });
-  return [half(colorA, variantA, -0.22, 0.05, -13), half(colorB, variantB, 0.22, 0.02, 13)];
+  return [body(colorA, variantA, -0.22, 0.05, -13), body(colorB, variantB, 0.22, 0.02, 13)];
+}
+export const fusedShape = ({ variant, size, rotation, cut }: FusedBody) => crystalShape(variant, size, NO_STRETCH, rotation, cut);
+const placed = (body: FusedBody) => fusedShape(body).outline.map((p) => ({ x: p.x + body.x, y: p.y + body.y }));
+
+// The ground a fusion covers at `size`, for the network that fills its silhouette
+// (modelOfYou.ts): how far it reaches from the middle, and whether a point lies on a
+// body or no further than `margin` from one.
+export function fusedGround(size: number, hybrid: HybridParents, margin: number) {
+  const outlines = fusedBodies(size, hybrid).map(placed);
+  const areas = outlines.map((points) => new Phaser.Geom.Polygon(points));
+  const sides = outlines.flatMap((points) => points.map((p, i) => [p, points[(i + 1) % points.length]]));
+  return {
+    reach: margin + Math.max(...outlines.flat().map((p) => Math.hypot(p.x, p.y))),
+    holds: (x: number, y: number) =>
+      areas.some((area) => area.contains(x, y)) ||
+      sides.some(([p, q]) => {
+        const [dx, dy] = [q.x - p.x, q.y - p.y];
+        const along = Phaser.Math.Clamp(((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy), 0, 1);
+        return Math.hypot(p.x + along * dx - x, p.y + along * dy - y) < margin;
+      }),
+  };
 }
 
 // Majorana's hybridization mechanic (DESIGN.md §5): render a fused material
@@ -351,52 +392,58 @@ export function halves(size: number, { colorA, variantA, colorB, variantB }: Hyb
 // finished with sparkles tinted in both parents' own colors rather than
 // plain white. This is the composite whose pieces are co-equal: every
 // `CrystalVariant` habit is a single body, and a dopant guest (`addDopant`)
-// stays small and subordinate at the host's base, so two full-size offset
-// bodies joined by a seam always mean a fusion. Reached via `makeCrystal`'s
+// stays small and subordinate at the host's base, so co-equal bodies joined by
+// a seam always mean a fusion, and three sheets one above the other are a
+// Fibonacci crystal. Reached via `makeCrystal`'s
 // `opts.hybrid`, which every hybrid material carries (see `hybridParents` in
 // data/types.ts).
 function drawHybridCrystal(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
   size: number,
-  hybrid: HybridLook,
+  hybrid: HybridParents,
   rim?: RimLight
 ) {
-  // The light of the fusion, around both bodies and along the seam. Only these
+  // The light of the fusion, around the bodies and along the seam. Only these
   // two are added to what is behind them: a body that is would wash out to
   // white against a bright sky.
   const glow = scene.add.image(0, 0, fusionTexture(scene, 'glow')).setDisplaySize(size * 2.7, size * 2.7);
-  glow.setTint(blend(hybrid.colorA, hybrid.colorB, 0.5)).setBlendMode(Phaser.BlendModes.ADD);
+  const parents = blend(hybrid.colorA, hybrid.colorB, 0.5);
+  glow.setTint(hybrid.third ? blend(parents, hybrid.third.color, 1 / 3) : parents).setBlendMode(Phaser.BlendModes.ADD);
   container.add(glow);
   scene.tweens.add({ targets: glow, alpha: { from: 0.5, to: 1 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-  // The second body lies on the first and lets it through a little, so that
-  // where they overlap both colours mix.
-  const [a, b] = halves(size, hybrid).map((half) => {
-    const { image, outline } = addBody(scene, container, { ...half, rim, gloss: true, shadow: true });
+  // Between sheets it shines out where they meet, from behind them.
+  if (hybrid.third) container.add(scene.add.image(0, 0, fusionTexture(scene, 'gaps')).setDisplaySize(size * 2, size * 2).setBlendMode(Phaser.BlendModes.ADD));
+
+  const bodies = fusedBodies(size, hybrid).map((half) => {
+    const { image, outline } = addBody(scene, container, { ...half, rim, gloss: true, shadow: !hybrid.third });
     image.x += half.x;
     image.y += half.y;
-    return { image, outline: outline.map((p) => ({ x: p.x + half.x, y: p.y + half.y })) };
+    return { image, color: half.color, outline: outline.map((p) => ({ x: p.x + half.x, y: p.y + half.y })) };
   });
-  b.image.setAlpha(0.84);
 
-  // As long as the bodies are high, a little beyond at each end.
-  const ys = [...a.outline, ...b.outline].map((p) => p.y);
-  const [head, foot] = [Math.min(...ys), Math.max(...ys)];
-  const long = foot - head + size * 0.16;
-  const seam = scene.add.image(0, (head + foot) / 2, fusionTexture(scene, 'seam')).setDisplaySize(size * 0.5 + long * 0.75, long * 1.1).setBlendMode(Phaser.BlendModes.ADD);
-  container.add(seam);
+  if (!hybrid.third) {
+    // The second body lies on the first and lets it through a little, so that
+    // where they overlap both colours mix.
+    bodies[1].image.setAlpha(0.84);
+    // As long as the bodies are high, a little beyond at each end.
+    const ys = bodies.flatMap((b) => b.outline.map((p) => p.y));
+    const [head, foot] = [Math.min(...ys), Math.max(...ys)];
+    const long = foot - head + size * 0.16;
+    container.add(scene.add.image(0, (head + foot) / 2, fusionTexture(scene, 'seam')).setDisplaySize(size * 0.5 + long * 0.75, long * 1.1).setBlendMode(Phaser.BlendModes.ADD));
+  }
 
-  const tint = (color: number) => blend(color, 0xffffff, 0.35);
-  addSparkles(scene, container, size, [...corners(a.outline, 1, tint(hybrid.colorA)), ...corners(b.outline, 2, tint(hybrid.colorB))]);
+  // Three flashes on either, so that a third body costs one picture and no tween.
+  addSparkles(scene, container, size, bodies.flatMap((b, i) => corners(b.outline, !hybrid.third && i ? 2 : 1, blend(b.color, 0xffffff, 0.35))));
 }
 
 // The fusion's light, painted once for every fusion: a soft glow, and the seam
-// where the two bodies meet, jagged and bright, which reads as energy and not
-// as a crack.
+// where two bodies meet, jagged and bright, which reads as energy and not as a
+// crack. Between the sheets of a stack it is a thin light lying in each gap.
 const FUSION_PX = 256;
 const SEAM: [number, number][] = [[0, -0.9], [-0.12, -0.3], [0.1, 0.05], [-0.08, 0.45], [0, 0.86]];
-function fusionTexture(scene: Phaser.Scene, what: 'glow' | 'seam'): string {
+function fusionTexture(scene: Phaser.Scene, what: 'glow' | 'seam' | 'gaps'): string {
   const key = `crystal-fusion-${what}`;
   if (scene.textures.exists(key)) return key;
   addPaintedTexture(scene.textures, key, FUSION_PX, FUSION_PX, (ctx) => {
@@ -407,6 +454,21 @@ function fusionTexture(scene: Phaser.Scene, what: 'glow' | 'seam'): string {
       for (const [t, alpha] of [[0, 0.5], [0.4, 0.34], [0.7, 0.11], [0.88, 0.02], [1, 0]]) g.addColorStop(t, `rgba(255,255,255,${alpha})`);
       ctx.fillStyle = g;
       ctx.fillRect(-1, -1, 2, 2);
+      return;
+    }
+    if (what === 'gaps') {
+      for (const y of [0.21, -0.21]) {
+        for (const [long, high, alpha] of [[0.98, 0.13, 0.5], [0.92, 0.03, 0.85]]) {
+          ctx.save();
+          ctx.translate(0, y);
+          ctx.scale(long, high);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          for (const [t, share] of [[0, 1], [0.6, 0.55], [1, 0]]) g.addColorStop(t, `rgba(255,176,56,${alpha * share})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(-1, -1, 2, 2);
+          ctx.restore();
+        }
+      }
       return;
     }
     ctx.lineJoin = 'round';
@@ -472,10 +534,12 @@ function dopantAnchor(
   return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
 
-// A hybrid host carries no jitter and its two parent bodies sit at fixed
-// offsets, so the seat is fixed too: at the fused body's base, or in the
-// front rim when both parents are plates and there is no base to tuck into.
-function hybridDopantAnchor(size: number, hybrid: HybridLook, dopant: DopantLook) {
+// A hybrid host carries no jitter and its bodies sit at fixed offsets, so the
+// seat is fixed too: at the fused body's base, or in the front rim when both
+// parents are plates and there is no base to tuck into. Of three sheets it
+// is the front rim of the lowest, so that both gaps stay open.
+function hybridDopantAnchor(size: number, hybrid: HybridParents, dopant: DopantLook) {
+  if (hybrid.third) return { x: 0.36 * size, y: 0.68 * size };
   const bothPlates = PLATE_HABITS.has(hybrid.variantA) && PLATE_HABITS.has(hybrid.variantB);
   const seat = bothPlates
     ? { x: 0.2, y: 0.2 }
@@ -492,7 +556,7 @@ function hybridDopantAnchor(size: number, hybrid: HybridLook, dopant: DopantLook
 // atom: the host is still overwhelmingly itself, and that asymmetry of size
 // and placement is what keeps "doped" from ever reading as "fused". The
 // guest keeps its own color and habit ('spire' collapses
-// to a plain shard for the same reason it does in `halves`, and a
+// to a plain shard for the same reason it does in `fusedBodies`, and a
 // plate guest drops its detached hover shadow -- a substituted atom sits in
 // the lattice, it doesn't float in front of it). It draws in front of the
 // host, tilted so it reads as lodged in the lattice rather than standing

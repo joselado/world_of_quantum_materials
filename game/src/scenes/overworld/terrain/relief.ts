@@ -6,6 +6,7 @@ import { CANVAS_H, CANVAS_W, HORIZON_Y, LANE_PX } from '../../../art/perspective
 import { DRAW_DISTANCE_TILES, TILE_SCALE, frame, gridH } from '../projection';
 import { beforeShare, nextShare, rowAt } from './border';
 import { isSeaTint } from '../../../world/generators/world6';
+import { setTileLength } from './color';
 import type { TerrainPlan, TerrainTile } from './types';
 
 // The height of the land. The grid the player walks is flat, and nothing about
@@ -130,6 +131,9 @@ const SOUTH = 4;
 // The eye over the player's own ground, and how far behind the player it is.
 const TILE_PX = TILE_SCALE * LANE_PX;
 const EYE_HEIGHT = (CANVAS_H - HORIZON_Y) / TILE_PX;
+// How far the eye goes down for the land under it to look `zoom` times as large. The
+// horizon stays where it is, and what is far off hardly changes.
+export const stoopFor = (zoom: number) => EYE_HEIGHT * (1 - 1 / zoom);
 const EYE_BACK = 4.4;
 
 function hash(a: number, b: number, seed: number): number {
@@ -189,13 +193,20 @@ export const neighboursOf = (world: number, endsAtCliff: boolean): Neighbours =>
   before: BIOMES[world - 1]?.wallTheme ?? null,
 });
 
+interface Eye {
+  x: number;
+  y: number;
+  stoop: number;
+}
+
 // Over the border country (border.ts) the hills of one world go over into those
 // of the other, so the land beyond a pass already has the shape of the next one.
 export const buildRelief = (plan: TerrainPlan, neighbours: Neighbours, seed: number): Relief => allOf(reliefSteps(plan, neighbours, seed));
 
 // The same a little at a time (battle/arenaLand.ts). `eye` is the one place the land is
-// seen from, where there is only one: then only what lies in front of it is worked out.
-export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbours, seed: number, eye?: { x: number; y: number }): Steps<Relief> {
+// seen from, where there is only one, and how low it is: then only what lies in front of it
+// is worked out.
+export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbours, seed: number, eye?: Eye): Steps<Relief> {
   const cols = plan.tiles[0].length;
   const rows = plan.tiles.length;
   const side = sideOf();
@@ -205,19 +216,23 @@ export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbo
   const light = new Float32Array(w * h).fill(1);
   const form = LANDFORMS[theme];
   const gridRows = gridH();
-  const isRoad = (x: number, y: number) => x >= 0 && x < cols && rowAt(plan, y)[x].kind === 'path';
 
   // How far each corner is from the road, and how far into it.
   const road = new Uint8Array(w * h);
-  const core = new Uint8Array(w * h);
+  const core = new Uint8Array(w * h).fill(1);
+  // The number of road tiles in each row up to a corner, for the row above it and its own.
+  const openIn = (y: number) => rowAt(plan, y).map((tile) => +(tile.kind === 'path'));
+  let above = openIn(-NORTH - 1);
   for (let j = 0; j < h; j++) {
     if (j % 16 === 0) yield;
-    for (let i = 0; i < w; i++) {
-      const [gx, gy] = [i - side, j - NORTH];
-      const around = +isRoad(gx, gy) + +isRoad(gx - 1, gy) + +isRoad(gx, gy - 1) + +isRoad(gx - 1, gy - 1);
-      road[j * w + i] = +(around > 0);
-      core[j * w + i] = +(around < 4);
+    const own = openIn(j - NORTH);
+    for (let x = 0; x <= cols; x++) {
+      const k = j * w + x + side;
+      const around = (x < cols ? own[x] + above[x] : 0) + (x > 0 ? own[x - 1] + above[x - 1] : 0);
+      road[k] = +(around > 0);
+      core[k] = +(around < 4);
     }
+    above = own;
   }
   yield;
   const out = distances(road, w, h);
@@ -234,11 +249,11 @@ export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbo
     let v = form.swell * swell(x / form.swellTiles, y / form.swellTiles);
     if (form.dunes && into[k] > 0) v += form.dunes * smooth((into[k] - 0.5) / 3.5) * (0.55 + 0.45 * dunes(x / 6, y / 6));
     const off = out[k] + past;
-    if (form.hills && off > 0) {
+    const shore = form.shore && off > 0 ? form.shore * (1 + 0.45 * shores(x / 8, y / 8)) : 0;
+    if (form.hills && off > shore) {
       const big = hills(x / form.hillTiles, y / form.hillTiles);
       const small = knolls((2.3 * x) / form.hillTiles, (2.3 * y) / form.hillTiles);
       const shape = (1 - form.ridge) * big + form.ridge * (1 - 2 * Math.abs(big)) + 0.32 * small;
-      const shore = form.shore * (1 + 0.45 * shores(x / 8, y / 8));
       const far = smooth((off - shore) / form.reach) * (sea ? smooth(((sea[k] && sea[k] + past) - 1) / 8) : 1);
       // Near the road as many hollows as hills, and the land rising as a whole
       // away from it.
@@ -374,30 +389,23 @@ function seaCorners(plan: TerrainPlan, w: number, h: number, cols: number): Uint
 
 // How far each corner is from the nearest marked one, in tiles.
 function distances(marked: Uint8Array, w: number, h: number): Float32Array {
-  const d = new Float32Array(w * h);
-  for (let k = 0; k < d.length; k++) d[k] = marked[k] ? 0 : 1e6;
-  const pull = (k: number, from: number, step: number) => {
-    if (d[from] + step < d[k]) d[k] = d[from] + step;
-  };
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const k = j * w + i;
-      if (i > 0) pull(k, k - 1, 1);
-      if (j > 0) pull(k, k - w, 1);
-      if (i > 0 && j > 0) pull(k, k - w - 1, Math.SQRT2);
-      if (i < w - 1 && j > 0) pull(k, k - w + 1, Math.SQRT2);
+  // With one more corner on every side, so that no neighbour has to be asked for.
+  const [W, H] = [w + 2, h + 2];
+  const d = new Float32Array(W * H).fill(1e6);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (marked[j * w + i]) d[(j + 1) * W + i + 1] = 0;
+  for (let j = 1; j <= h; j++) {
+    for (let k = j * W + 1, end = k + w; k < end; k++) {
+      if (d[k]) d[k] = Math.min(d[k], d[k - 1] + 1, d[k - W] + 1, d[k - W - 1] + Math.SQRT2, d[k - W + 1] + Math.SQRT2);
     }
   }
-  for (let j = h - 1; j >= 0; j--) {
-    for (let i = w - 1; i >= 0; i--) {
-      const k = j * w + i;
-      if (i < w - 1) pull(k, k + 1, 1);
-      if (j < h - 1) pull(k, k + w, 1);
-      if (i < w - 1 && j < h - 1) pull(k, k + w + 1, Math.SQRT2);
-      if (i > 0 && j < h - 1) pull(k, k + w - 1, Math.SQRT2);
+  const out = new Float32Array(w * h);
+  for (let j = h; j >= 1; j--) {
+    for (let k = j * W + w, first = j * W + 1; k >= first; k--) {
+      if (d[k]) d[k] = Math.min(d[k], d[k + 1] + 1, d[k + W] + 1, d[k + W + 1] + Math.SQRT2, d[k + W - 1] + Math.SQRT2);
     }
+    out.set(d.subarray(j * W + 1, j * W + 1 + w), (j - 1) * w);
   }
-  return d;
+  return out;
 }
 
 // How far ahead the road has to stay in view, in tiles, and by how much a hill
@@ -407,30 +415,33 @@ const UNDER_LINE = 0.2;
 
 // Takes every hill down that stands between the camera, wherever the player may
 // be, and a piece of road that is in sight from there.
-function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Array, w: number, cols: number, rows: number, from?: { x: number; y: number }) {
+function keepRoadInSight(plan: TerrainPlan, height: Float32Array, road: Uint8Array, w: number, cols: number, rows: number, from?: Eye) {
   const north = plan.farEdgeRow;
   const places: number[] = [];
   if (from) places.push(Math.round(from.x), Math.round(from.y));
   else for (let y = north; y < rows; y++) for (let x = 0; x < cols; x++) if (plan.tiles[y][x].kind === 'path') places.push(x, y);
-  // The line from two neighbouring tiles is almost the same line.
-  const every = places.length > 3000 ? 3 : 2;
+  // The line from two neighbouring tiles is almost the same line, so a larger land is
+  // looked at from fewer of its tiles.
+  const isPath = Uint8Array.from({ length: rows * cols }, (_, k) => +(plan.tiles[Math.floor(k / cols)][k % cols].kind === 'path'));
+  const every = places.length > 12000 ? 4 : places.length > 1500 ? 3 : 2;
   const side = sideOf();
   const at = (x: number, y: number) => (y + NORTH) * w + x + side;
   for (let c = 0; c < places.length; c += 2) {
     const [cx, cy] = [places[c], places[c + 1]];
     if (!from && (cx + cy * 2) % every) continue;
-    const eye = height[at(cx, cy)] + EYE_HEIGHT;
+    const eye = height[at(cx, cy)] + EYE_HEIGHT - (from?.stoop ?? 0);
     for (let ty = Math.min(rows - 1, cy - 2); ty >= Math.max(north, cy - IN_SIGHT); ty--) {
       const aheadOf = cy + EYE_BACK - ty;
       const wide = Math.min(cols, Math.ceil(aheadOf * 1.25));
       for (let tx = Math.max(0, cx - wide); tx <= Math.min(cols - 1, cx + wide); tx++) {
-        if ((tx + ty) % 2 || plan.tiles[ty][tx].kind !== 'path') continue;
+        if ((tx + ty) % 2 || !isPath[ty * cols + tx]) continue;
         const foot = height[at(tx, ty)];
         const slope = (tx - cx) / aheadOf;
         for (let y = ty + 1; y <= cy; y++) {
+          const k = at(Math.floor(tx - slope * (y - ty)), y);
+          if (road[k] && road[k + 1]) continue;
           const share = (y - ty) / aheadOf;
           const line = foot + (eye - foot) * share - UNDER_LINE * Math.min(1, share * 8);
-          const k = at(Math.floor(tx - slope * (y - ty)), y);
           if (!road[k] && height[k] > line) height[k] = line;
           if (!road[k + 1] && height[k + 1] > line) height[k + 1] = line;
         }
@@ -455,22 +466,26 @@ let relief: Relief | null = null;
 let camX = 0;
 let camY = 0;
 let eye = 0;
+let stoop = 0;
 
 // `?relief=off` in the address keeps the land level, for a comparison with a
 // drawing object that can draw no other (art/fastGraphics.ts's `vectors=phaser`).
 export const LEVEL_LAND = new URLSearchParams(window.location.search).get('relief') === 'off';
 
-export function setRelief(of: Relief | null, x: number, y: number) {
+// `low` is how far the eye is under its place over the player, in tiles (stoopFor).
+export function setRelief(of: Relief | null, x: number, y: number, low = 0) {
   relief = of;
+  stoop = low;
   camX = x;
   camY = y;
-  eye = of ? sample(of.height, of, x, y) : 0;
+  eye = of ? sample(of.height, of, x, y) - low : 0;
+  setTileLength(EYE_HEIGHT / eyeHeightInView());
 }
 
 // Takes note of the relief in view, and gives back what puts it there again.
 export function keepRelief(): () => void {
-  const [of, x, y] = [relief, camX, camY];
-  return () => setRelief(of, x, y);
+  const [of, x, y, low] = [relief, camX, camY, stoop];
+  return () => setRelief(of, x, y, low);
 }
 
 export function sample(field: Float32Array, of: Relief, x: number, y: number): number {
@@ -505,6 +520,8 @@ export const heightInView = (lane: number, ahead: number) => (relief ? heightOf(
 
 export const reliefInView = () => relief;
 export const eyeInView = () => eye;
+// How high it is over the ground under it, in tiles.
+export const eyeHeightInView = () => EYE_HEIGHT - (relief ? stoop : 0);
 
 // Whether a tile of a world of liquid is land.
 export function onDryLand(gx: number, gy: number): boolean {

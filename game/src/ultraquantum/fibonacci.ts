@@ -17,7 +17,7 @@ import { DEFEAT_LINES, ENCOUNTER_GREETINGS, VICTORY_LINES } from '../data/greeti
 import { MATERIAL_BLURBS, MATERIAL_BLURBS_BRIEF, TYPE_FALLBACK_BLURBS } from '../data/materialdex';
 import { MOVE_CLASS_LORE, MOVE_CLASS_LORE_BRIEF } from '../data/moveLore';
 import { BUILT_IN_PASSIVES, EXTRA_AURAS } from '../data/passives';
-import type { Material, MaterialType, Move } from '../data/types';
+import type { CrystalVariant, HybridParents, Material, MaterialType, Move } from '../data/types';
 import { goldenHalo, goldenSign } from './goldenSpiral';
 
 // The Fibonacci anyon and the three hybrids that host it.
@@ -34,20 +34,31 @@ import { goldenHalo, goldenSign } from './goldenSpiral';
 export const FIBONACCI_WEAVE = 'fibonacciWeave';
 export const FIBONACCI_AURA = 'fibonacciAura';
 export const FIBONACCI_COLOR = 0xd7b4ff;
+// The same violet, deeper, for the body of the phase: the flame round the crystal has
+// the light one, and the body would go under in it.
+const PHASE_COLOR = 0x9146ec;
 
 // The third parent. It lives among the quantum Hall crystals of ultraquantum World 4.
 export const SUPER_MOIRE = 'Super-Moiré Graphene Multilayer';
+
+const BORON_NITRIDE = 0xdfeaf2;
 
 export interface FibonacciHybrid {
   name: string;
   parent: string;
   // The worlds whose portals hold the parts of its recipe.
   worlds: number[];
+  // What shows on the sheet of the parent (data/types.ts's `HybridParents`), and the
+  // outlines of the other two. Three different two-dimensional crystals, so no outline
+  // comes twice in one of them.
+  own: NonNullable<HybridParents['sheetA']>;
+  phase: CrystalVariant;
+  superconductor: CrystalVariant;
 }
 export const FIBONACCI_HYBRIDS: FibonacciHybrid[] = [
-  { name: 'Fibonacci Twisted MoTe₂', parent: 'Twisted Bilayer MoTe₂', worlds: [1, 2, 3] },
-  { name: 'Fibonacci Pentalayer/hBN', parent: 'Rhombohedral Pentalayer Graphene/hBN Moiré', worlds: [4, 5, 6] },
-  { name: 'Fibonacci Super-Moiré', parent: SUPER_MOIRE, worlds: [7, 8, 9, 10] },
+  { name: 'Fibonacci Twisted MoTe₂', parent: 'Twisted Bilayer MoTe₂', worlds: [1, 2, 3], own: { layers: 2 }, phase: 'layerTriangle', superconductor: 'layerSquare' },
+  { name: 'Fibonacci Pentalayer/hBN', parent: 'Rhombohedral Pentalayer Graphene/hBN Moiré', worlds: [4, 5, 6], own: { layers: 5, on: BORON_NITRIDE }, phase: 'layerSquare', superconductor: 'layerTriangle' },
+  { name: 'Fibonacci Super-Moiré', parent: SUPER_MOIRE, worlds: [7, 8, 9, 10], own: { layers: 3, domains: 4 }, phase: 'layer', superconductor: 'layerSquare' },
 ];
 const SUPER_MOIRE_WORLD = 4;
 export const wildsOf = (world: number): Material[] => (world === SUPER_MOIRE_WORLD ? [superMoire] : []);
@@ -64,9 +75,13 @@ const superMoire: Material = {
   moves: ['fluxTwist', 'thermalFluctuation'],
 };
 
-// The two regions of the crystal, in the look of a fusion: its own body, and the
-// same sheet in the blue of a superconductor.
-function hybrid({ name, parent }: FibonacciHybrid): Material {
+// What such a crystal is made of, in the look of a fusion. All three compounds are
+// two-dimensional materials, so each is three thin sheets: the region that is a fractional
+// Chern insulator, cut and coloured as the parent is, the region that is a superconductor,
+// in its blue, and between them the predicted phase of the two together, in the violet of
+// the anyon. The outlines of the last two are signs that tell three crystals apart, and
+// name no material.
+function hybrid({ name, parent, own, phase, superconductor }: FibonacciHybrid): Material {
   const { color, variant } = parent === SUPER_MOIRE ? superMoire : findMaterialByName(parent)!;
   return {
     name,
@@ -74,7 +89,7 @@ function hybrid({ name, parent }: FibonacciHybrid): Material {
     color: FIBONACCI_COLOR,
     variant,
     moves: [FIBONACCI_WEAVE, 'fluxTwist', 'higgsOscillation'],
-    hybridParents: { colorA: color, variantA: variant, colorB: 0x7fd1e8, variantB: variant },
+    hybridParents: { colorA: color, variantA: variant, colorB: 0x7fd1e8, variantB: superconductor, third: { color: PHASE_COLOR, variant: phase }, sheetA: own },
   };
 }
 
@@ -89,16 +104,16 @@ const BLURBS: Record<string, [string, string]> = {
     'Graphene sheets, each one turned by a small angle against the next. Their moiré patterns beat and make a much longer one, the super-moiré.',
   ],
   'Fibonacci Twisted MoTe₂': [
-    `One twisted bilayer with two regions. In one of them the electrons form a fractional Chern insulator, in the other one they pair. Where the two regions work together, an anyon appears that neither of them has alone, the Fibonacci anyon. ${PREDICTED}`,
-    `One twisted bilayer that is a fractional Chern insulator on one side and a superconductor on the other. ${PREDICTED}`,
+    `One twisted bilayer with two regions. In one of them the electrons form a fractional Chern insulator, in the other one they pair. Where the two regions work together, an anyon appears that neither of them has alone, the Fibonacci anyon. Lead two of these anyons around each other, and the whole crystal remembers the way they went. No single part of it does. ${PREDICTED}`,
+    `One twisted bilayer that is a fractional Chern insulator on one side and a superconductor on the other. Its anyons would leave a memory of their way that no single part holds. ${PREDICTED}`,
   ],
   'Fibonacci Pentalayer/hBN': [
-    `Five graphene layers on boron nitride. The electric field across them and the filling choose what the electrons do, so one region could hold a fractional Chern insulator and the region beside it a superconductor. Together they are predicted to host the Fibonacci anyon. ${PREDICTED}`,
-    `Five graphene layers on boron nitride, with a fractional Chern insulator beside a superconductor. ${PREDICTED}`,
+    `Five graphene layers on boron nitride. The electric field across them and the filling choose what the electrons do, so one region could hold a fractional Chern insulator and the region beside it a superconductor. Together they are predicted to host the Fibonacci anyon. What a group of them shares lies in no single place, so a small noise in one place hardly reaches it. A thought would be safe there. ${PREDICTED}`,
+    `Five graphene layers on boron nitride, with a fractional Chern insulator beside a superconductor. What its anyons share would lie in no single place, and a thought would be safe there. ${PREDICTED}`,
   ],
   'Fibonacci Super-Moiré': [
-    `The long pattern of a super-moiré divides the crystal into domains. Imagine that one domain holds a fractional Chern insulator and its neighbor a superconductor, again and again over the whole sheet. When the many lines between them work together, the Fibonacci anyon is predicted. ${PREDICTED}`,
-    `A super-moiré sheet whose domains are fractional Chern insulators and superconductors in turn. ${PREDICTED}`,
+    `The long pattern of a super-moiré divides the crystal into domains. Imagine that one domain holds a fractional Chern insulator and its neighbor a superconductor, again and again over the whole sheet. When the many lines between them work together, the Fibonacci anyon is predicted. The ways of many such anyons make one braid. Nobody knows what a braid as large as the world would remember. ${PREDICTED}`,
+    `A super-moiré sheet whose domains are fractional Chern insulators and superconductors in turn. The ways of its anyons would make one braid. ${PREDICTED}`,
   ],
 };
 

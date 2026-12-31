@@ -906,7 +906,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // flat sky and open floor, where the two renderers must agree to within
   // rounding, and the glow's centre, which must carry its tint.
   async function testCanvasRenderer() {
-    // The arena is a place on a map, so the second page fights where the first did.
+    // The arena is a place on a map, so the second page fights where the first did. The
+    // land is larger there only with heights, which Canvas has not, so both see it as large
+    // as on the road. Otherwise the same point of the screen is other ground.
     const sample = (p, place) =>
       p.evaluate(async (at) => {
         const g = window.__game;
@@ -948,7 +950,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       }, place);
 
     await resetRegistryOnly();
-    const webgl = await sample(page);
+    const place = JSON.parse((await sample(page)).place);
+    const webgl = await sample(page, JSON.stringify({ ...place, zoom: 1 }));
     const canvasPage = await browser.newPage();
     try {
       await canvasPage.setViewport({ width: CANVAS_W, height: CANVAS_H });
@@ -1579,7 +1582,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const { getWildPool } = await import('/src/data/materials.ts');
       const s = window.__game.scene.getScene('Overworld');
       s['saveMapState']();
-      s['leaveTo']('Battle', { wild: getWildPool(2)[0], world: 2 });
+      s['leaveTo']('Battle', { wild: getWildPool(2)[0], world: 2, place: s['battlePlace']() });
     });
     if (!(await waitScene('Battle'))) return { pass: false, detail: 'the fight never opened' };
     await game.arrived(page);
@@ -3329,6 +3332,132 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `the same picture from an arena made ready in ${got.slices} frames, half ready and for another place, with ${got.made} pieces of land left to build out of ${got.plain}` };
   }
 
+  // The land of a fight has the scale that the size of the world gives it
+  // (battle/arenaZoom.ts), the largest on Nano, and both fighters stand on level road in it.
+  async function testArenaScale() {
+    const bad = await standInWorld(2);
+    if (bad) return { pass: false, detail: bad };
+    const got = await page.evaluate(async () => {
+      const g = window.__game;
+      const { ARENA_SCALE, X0, Y0, clearingAt } = await import('/src/scenes/battle/arenaLand.ts');
+      const { projectStanding } = await import('/src/scenes/overworld/projection.ts');
+      const { riseAt, setRelief, stoopFor } = await import('/src/scenes/overworld/terrain/relief.ts');
+      const { DRAW_DISTANCE_TILES } = await import('/src/scenes/overworld/projection.ts');
+      const { groundFog } = await import('/src/scenes/overworld/terrain/color.ts');
+      const { OPPONENT_POS, PLAYER_POS, SHADOW_DROP } = await import('/src/scenes/battle/hud.ts');
+      const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
+      const s = g.scene.getScene('Overworld');
+      const y = Math.round((s['startTile'].y + s['goalTile'].y) / 2);
+      const lanes = s['walkable'][y].flatMap((open, x) => (open ? [x] : []));
+      s['playerTile'] = { x: lanes[lanes.length >> 1], y };
+      const wild = { name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] };
+      const problems = [];
+      const zooms = [];
+      const places = ['macro', 'meso', 'nano'].map((size) => (g.registry.set('worldSize', size), s['battlePlace']()));
+      g.registry.set('worldSize', 'meso');
+      for (const place of places) {
+        for (const key of ['Battle', 'Overworld']) if (g.scene.isActive(key)) g.scene.stop(key);
+        g.scene.start('Battle', { wild, world: 2, place, attackMultiplier: 1 });
+        const b = g.scene.getScene('Battle');
+        for (let i = 0; i < 600 && !(g.scene.isActive('Battle') && b['backdropImage']?.active && b['arenaGround']?.place === place); i++) await frame();
+        const { camX, camY, zoom, relief, source } = b['arenaGround'];
+        if (!relief) return { problems: ['the land is level, so nothing is measured'] };
+        // Where a tile lies in the arena, and how wide it is there.
+        const seen = (x, y) => {
+          setRelief(relief, camX, camY, stoopFor(zoom));
+          const [lane, ahead] = [x - camX, camY - y];
+          const p = projectStanding(lane, ahead);
+          const at = { x: X0 + ARENA_SCALE * p.x, y: Y0 + ARENA_SCALE * (p.y - riseAt(lane, ahead, p.scale)), wide: p.scale, air: groundFog(ahead / DRAW_DISTANCE_TILES) };
+          setRelief(null, 0, 0);
+          return at;
+        };
+        const own = seen(place.at.x, place.at.y);
+        const off = Math.hypot(own.x - PLAYER_POS.x, own.y - PLAYER_POS.y - SHADOW_DROP);
+        if (off > 4) problems.push(`at ${zoom} the feet of the player are ${off.toFixed(1)} px from its tile`);
+        const { opponent } = clearingAt(zoom);
+        const [x, y] = [camX + opponent.lane, camY - opponent.ahead];
+        const there = seen(x, y);
+        const above = Math.hypot(there.x - OPPONENT_POS.x, there.y - OPPONENT_POS.y - SHADOW_DROP);
+        if (above > 4) problems.push(`at ${zoom} the feet of the opponent are ${above.toFixed(1)} px from the ground`);
+        if (!source.walkable[Math.round(y)]?.[Math.round(x)]) problems.push(`at ${zoom} the opponent stands beside the road`);
+        zooms.push({ zoom, wide: own.wide, air: there.air });
+      }
+      return { problems, zooms };
+    });
+    if (got.problems.length) return { pass: false, detail: got.problems.join(' | ') };
+    const sizes = got.zooms.map((z) => `${z.zoom} (a tile ${z.wide.toFixed(2)})`).join(', ');
+    const [macro, meso, nano] = got.zooms;
+    if (!(macro.zoom > 1 && macro.wide < meso.wide && meso.wide < nano.wide)) return { pass: false, detail: `the land does not grow from Macro over Meso to Nano, ${sizes}` };
+    const airs = got.zooms.map((z) => z.air);
+    if (Math.max(...airs) - Math.min(...airs) > 0.01) return { pass: false, detail: `the air over the ground of the opponent is not that of its place on the screen, ${airs.map((a) => a.toFixed(3)).join(', ')}` };
+    return { pass: true, detail: `from Macro to Nano ${sizes}` };
+  }
+
+  // From the road into a fight the camera goes down to where the arena is seen from
+  // (battle/dive.ts), and after it the camera comes up again. Neither leaves anything behind.
+  async function testDive() {
+    const bad = await standInWorld(5);
+    if (bad) return { pass: false, detail: bad };
+    const pass = (still) =>
+      page.evaluate(async (still) => {
+        const g = window.__game;
+        const { ARENA_SCALE, X0, Y0 } = await import('/src/scenes/battle/arenaLand.ts');
+        const { PLAYER_POS } = await import('/src/scenes/battle/hud.ts');
+        const { changeScene } = await import('/src/ui/sceneChange.ts');
+        const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
+        const s = g.scene.getScene('Overworld');
+        const b = g.scene.getScene('Battle');
+        const problems = [];
+        const way = [];
+        let last = null;
+        if (s['dialogueActive']) s.closeDialogue();
+        g.registry.set('tutorialTipsSeen', [...g.registry.get('tutorialTipsSeen'), 'battle']);
+        s['startBattle']({ name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, 1);
+        for (let i = 0; i < 900 && !g.scene.isActive('Battle'); i++) {
+          await frame();
+          if (!s['pose'] || !g.scene.isActive('Overworld')) continue;
+          way.push(s['pose'].share);
+          last = { ...s['pose'], x: X0 + ARENA_SCALE * s['player'].x, y: Y0 + ARENA_SCALE * s['player'].y, frame: s.cameras.main.zoom };
+        }
+        if (still && way.length) problems.push('the camera moves although little motion is asked for');
+        if (!still) {
+          if (way.length < 4 || way.some((share, i) => i && share < way[i - 1])) problems.push(`the way down is ${way.map((x) => x.toFixed(2)).join(' ')}`);
+          const { camX, camY } = b['arenaGround'];
+          if (!last || last.share !== 1) problems.push('the fight begins before the camera is there');
+          else if (Math.hypot(last.camX - camX, last.camY - camY) > 0.01 || Math.abs(last.frame - ARENA_SCALE) > 0.001) problems.push(`the camera ends at ${last.camX.toFixed(2)}, ${last.camY.toFixed(2)} and the arena is seen from ${camX.toFixed(2)}, ${camY.toFixed(2)}`);
+          else if (Math.hypot(last.x - PLAYER_POS.x, last.y - PLAYER_POS.y) > 3) problems.push(`the crystal ends at ${last.x.toFixed(0)}, ${last.y.toFixed(0)}`);
+        }
+        const covered = (scene) => scene.children.list.some((o) => o.depth >= 100000);
+        for (let i = 0; i < 300 && covered(b); i++) await frame();
+        if (covered(b)) problems.push('the picture of the road stays over the fight');
+        if (g.textures.exists('frame-picture')) problems.push('the picture of the road is kept');
+
+        changeScene(b, 'Overworld', { world: 5, afterBattle: true, won: true });
+        for (let i = 0; i < 900 && !(g.scene.isActive('Overworld') && !g.scene.isActive('Battle')); i++) await frame();
+        if (s['dialogueActive']) s.closeDialogue();
+        const up = [];
+        for (let i = 0; i < 300 && (s['pose'] || covered(s)); i++) {
+          if (s['pose']) up.push(s['pose'].share);
+          await frame();
+        }
+        if (still ? up.length : up.length < 4 || up.some((share, i) => i && share > up[i - 1])) problems.push(`the way up is ${up.map((x) => x.toFixed(2)).join(' ')}`);
+        const { x, y } = s['camPos'];
+        if (s['pose'] || s.cameras.main.zoom !== 1 || x !== s['playerTile'].x || y !== s['playerTile'].y) problems.push('the camera does not come back over the player');
+        if (!s['labHint'].visible || !s['player'].visible || s['player'].scaleX !== 1) problems.push('the road is not as it was');
+        return { problems, down: way.length, up: up.length };
+      }, still);
+    const got = await pass(false);
+    if (got.problems.length) return { pass: false, detail: got.problems.join(' | ') };
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    try {
+      const { problems } = await pass(true);
+      if (problems.length) return { pass: false, detail: `with little motion: ${problems.join(' | ')}` };
+    } finally {
+      await page.emulateMediaFeatures([]);
+    }
+    return { pass: true, detail: `${got.down} frames down to where the arena is seen from, ${got.up} up again, and none where little motion is asked for` };
+  }
+
   // What stands on a tile is met by walking onto it: a wild crystal, a
   // qumatessence cloud, the guardian's row and the mouth of the pass, each put
   // one step ahead and reached with the arrow key. Every other test calls the
@@ -4605,6 +4734,207 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
     if (problems.length) return { pass: false, detail: problems.join(' | ') };
     return { pass: true, detail: '20 scores arranged, the last battle played, a world left for a battle and taken up again' };
+  }
+
+  // The attacks by their level at the hit: a basic one, an Analytic one over it, an
+  // Ultimate over that, and the ultraquantum form of each over its ordinary one. The
+  // level is taken above 200 Hz, which is all that a phone gives. The build-up of an
+  // Ultimate falls silent before the hit.
+  async function testAttackSounds() {
+    const problems = await page.evaluate(async () => {
+      const { music } = await import('/src/audio/music.ts');
+      const sfx = await import('/src/audio/sfx.ts');
+      const bank = await import('/src/audio/cueBank.ts');
+      const bus = music.getSfxBus;
+      const problems = [];
+      const RATE = 44100;
+      // The cue plays half a second in, when the compressor of the mix has settled.
+      const AT = 0.5;
+      const hear = async (seconds, play) => {
+        const ctx = new OfflineAudioContext(1, RATE * (AT + seconds), RATE);
+        const master = music.buildMasterBus(ctx);
+        ctx.suspend(AT).then(() => {
+          music.getSfxBus = () => ({ ctx, dest: master, master, noiseBuffer: music.getNoiseBuffer(ctx), driveCurve: music.getDriveCurve() });
+          play();
+          music.getSfxBus = bus;
+          ctx.resume();
+        });
+        const wave = (await ctx.startRendering()).getChannelData(0);
+        // Two steps of a high-pass at 200 Hz.
+        const keep = Math.exp((-2 * Math.PI * 200) / RATE);
+        const high = Float32Array.from(wave);
+        for (let pass = 0; pass < 2; pass++) for (let i = 0, low = 0; i < high.length; i++) high[i] -= low = keep * low + (1 - keep) * high[i];
+        const level = (from, to) => {
+          let sum = 0;
+          for (let i = Math.round((AT + from) * RATE); i < (AT + to) * RATE; i++) sum += high[i] ** 2;
+          return 10 * Math.log10(sum / ((to - from) * RATE) + 1e-12);
+        };
+        return { peak: wave.reduce((most, v) => Math.max(most, Math.abs(v)), 0), level };
+      };
+      const tiers = { basic: ['bolt'], analytic: ['beam', 'eruption'], ultimate: ['meteor', 'nova', 'cataclysm'] };
+      const edition = ['maelstrom', 'weave'];
+      try {
+        const all = [...Object.values(tiers).flat(), ...edition];
+        for (const shape of all) bank.prepareQuantum(shape, false);
+        await Promise.all(all.map((shape) => bank.landingReady(shape)));
+        const at = {};
+        for (const shape of all) {
+          const [plain, quantum] = [await hear(1, () => bank.playLanding(shape)), await hear(1, () => bank.playLanding(shape, 1, true))];
+          at[shape] = plain.level(0, 0.5);
+          for (const [form, { peak }] of [['', plain], ['ultraquantum ', quantum]]) if (!(peak > 0.1 && peak < 0.99)) problems.push(`the ${form}${shape} peaks at ${peak.toFixed(2)}`);
+          const more = quantum.level(0, 0.5) - at[shape];
+          if (!(more > 0.7)) problems.push(`the ultraquantum ${shape} is ${more.toFixed(1)} dB over the ordinary one`);
+        }
+        const [basic, analytic, ultimate] = Object.values(tiers).map((shapes) => shapes.map((shape) => at[shape]));
+        const over = (a, b) => Math.min(...a) - Math.max(...b);
+        if (!(over(analytic, basic) > 2)) problems.push(`an Analytic attack lands ${over(analytic, basic).toFixed(1)} dB over a basic one`);
+        if (!(over(ultimate, analytic) > 3)) problems.push(`an Ultimate lands ${over(ultimate, analytic).toFixed(1)} dB over an Analytic attack`);
+        for (const shape of ['meteor', 'nova']) {
+          const { level } = await hear(2.2, () => sfx.playAttackSfx(shape, 2000));
+          if (!(level(1.6, 1.8) > -45)) problems.push(`the ${shape} does not build up`);
+          if (!(level(1.9, 2) < -70)) problems.push(`the ${shape} is not silent before it lands`);
+        }
+      } finally {
+        music.getSfxBus = bus;
+      }
+      return problems;
+    });
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'eight landings and their ultraquantum forms, each tier over the one below' };
+  }
+
+  // What an Ultimate does to the ground (art/wreck.ts): it is made while the attack is
+  // on its way, lies under the crystals, and is gone in the end. A cast that comes
+  // apart leaves the ground whole.
+  async function testWreck() {
+    const wild = await page.evaluate(async () => (await import('/src/data/materials.ts')).findMaterialByName('Nickel Oxide'));
+    const cast = async (move, whiff) => {
+      await jumpToScene('Battle', { wild, world: 3, attackMultiplier: 1 });
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return ['the fight never began'];
+      return page.evaluate(
+        async ({ move, whiff }) => {
+          const s = window.__game.scene.getScene('Battle');
+          const problems = [];
+          s.playerMaxHp = s.playerHp = s.opponentMaxHp = s.opponentHp = 99999;
+          s.turnLock = true;
+          const wreck = () => s.children.list.filter((o) => /^fx-(cracks|rock|billow|crater)/.test(o.texture?.key ?? ''));
+          const seen = { ahead: 0, made: 0, over: 0, lit: 0 };
+          let ended = false;
+          const frame = () => new Promise((done) => s.events.once('postupdate', done));
+          const apply = s.applyDamage;
+          let struck = false;
+          s.applyDamage = function (...args) {
+            struck = true;
+            seen.ahead = wreck().length;
+            return apply.apply(this, args);
+          };
+          s.resolveHit(true, move, () => (ended = true), whiff ? 0 : 1, false);
+          const until = performance.now() + 100000;
+          while (!ended && performance.now() < until) {
+            await frame();
+            if (!struck) continue;
+            const now = wreck();
+            seen.made = Math.max(seen.made, now.length);
+            const under = s.children.list.indexOf(s.opponentCrystal);
+            for (const o of now) {
+              if (!/cracks/.test(o.texture.key)) continue;
+              if (o.type === 'Image' && o.alpha > 0.3) seen.lit++;
+              if (o.depth > 0 || s.children.list.indexOf(o) > under) seen.over++;
+            }
+          }
+          delete s.applyDamage;
+          if (!ended) return [`${move} never ended`];
+          if (whiff) return seen.made || seen.ahead ? [`${move} breaks the ground when it fails`] : [];
+          if (!seen.lit) problems.push(`${move} leaves no crack in the ground`);
+          if (!seen.ahead) problems.push(`the ground of ${move} is not made ahead of the hit`);
+          if (seen.made > seen.ahead) problems.push(`${move} makes ${seen.made - seen.ahead} pieces of the ground after the hit`);
+          if (seen.over) problems.push(`the cracks of ${move} lie over the crystal`);
+          const crystal = s.opponentCrystal;
+          if (Math.abs(crystal.x - s.opponentPos.x) > 0.5 || Math.abs(crystal.angle) > 0.5) problems.push(`${move} leaves the crystal at ${crystal.x.toFixed(1)}, turned by ${crystal.angle.toFixed(1)}`);
+          const gone = performance.now() + 20000;
+          while (wreck().length && performance.now() < gone) await frame();
+          if (wreck().length) problems.push(`${wreck().length} pieces of the ground of ${move} stay for good`);
+          return problems;
+        },
+        { move, whiff }
+      );
+    };
+    const problems = [...(await cast('ultimateMeteor', false)), ...(await cast('ultimateNova', false)), ...(await cast('ultimateMeteor', true))];
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'broken by a meteor and a nova, whole after a cast that failed' };
+  }
+
+  // Casts a move at the opponent of the open fight and follows its broken ground: how far
+  // out a crack is still seen, until every piece is gone. The cracks have to close toward
+  // the middle, and nothing of them may be seen when the pieces are taken away. An
+  // ultraquantum attack keeps the turn until then.
+  const watchHealing = (move, quantum) =>
+    page.evaluate(
+      async ({ move, quantum }) => {
+        const s = window.__game.scene.getScene('Battle');
+        s.playerMaxHp = s.playerHp = s.opponentMaxHp = s.opponentHp = 99999;
+        const wreck = () => s.children.list.filter((o) => /^fx-(cracks|rock|crater)/.test(o.texture?.key ?? ''));
+        const crackReach = (o) => {
+          if (!o.visible || o.alpha < 0.1) return 0;
+          if (!o.alphas) return o.displayWidth / 2;
+          let out = 0;
+          for (let i = 0; i < o.alphas.length; i++) if (o.alphas[i] > 0.1) out = Math.max(out, Math.hypot(o.vertices[2 * i], o.vertices[2 * i + 1]));
+          return out * o.scaleX;
+        };
+        const reach = () => Math.max(0, ...wreck().filter((o) => /cracks/.test(o.texture.key)).map(crackReach));
+        const stones = () => wreck().filter((o) => /rock/.test(o.texture.key) && o.visible && o.alpha > 0.1).length;
+        const name = `${quantum ? 'the ultraquantum' : 'the ordinary'} ${move}`;
+        const problems = [];
+        const frame = () => new Promise((done) => s.events.once('postupdate', done));
+        let ended = false;
+        const end = () => {
+          ended = true;
+          if (quantum && reach()) problems.push(`${name} hands the turn on over broken ground`);
+        };
+        s.turnLock = true;
+        if (quantum) s.uq.playAttack(move, { from: s.playerCrystal, to: s.opponentCrystal, color: 0x66ccff, level: 0, onImpact: () => {}, onComplete: end });
+        else s.resolveHit(true, move, end, 1, false);
+        let [widest, last, left] = [0, 0, 0];
+        const until = performance.now() + 100000;
+        while ((!ended || wreck().length) && performance.now() < until) {
+          await frame();
+          if (!wreck().length) continue;
+          const now = reach();
+          widest = Math.max(widest, now);
+          if (now) last = now;
+          left = now + stones();
+        }
+        if (!ended || wreck().length) problems.push(`${name} never ended`);
+        if (!widest) problems.push(`${name} leaves no crack in the ground`);
+        if (last > 0.4 * widest) problems.push(`the cracks of ${name} are cut off at ${last.toFixed(0)} of ${widest.toFixed(0)} px and do not close`);
+        if (left) problems.push(`the ground of ${name} is not whole when its pieces are taken away`);
+        return problems;
+      },
+      { move, quantum }
+    );
+  const healed = (problems) => (problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the cracks close toward the middle and the ground is whole' });
+
+  async function testHealing() {
+    const wild = await page.evaluate(async () => (await import('/src/data/materials.ts')).findMaterialByName('Nickel Oxide'));
+    await jumpToScene('Battle', { wild, world: 3, attackMultiplier: 1 });
+    if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the fight never began' };
+    return healed(await watchHealing('ultimateMeteor', false));
+  }
+
+  async function testQuantumHealing() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await begin('show');
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
+      await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
+      await settle(4);
+      return healed([...(await watchHealing('ultimateCataclysm', true)), ...(await watchHealing('ultimateMeteor', true))]);
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
   }
 
   // The short sounds of the interface: each one is heard, none is louder than the
@@ -6447,6 +6777,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
           return walk(window.__game.scene.getScene('LastEnding').children.list);
         }, text, 60000);
         await settle(2);
+        if (text === 'all of us') {
+          const drawn = await page.evaluate(() => {
+            const keys = (o) => (o.list ? o.list.flatMap(keys) : [o.texture?.key ?? o.type]);
+            const s = window.__game.scene.getScene('LastEnding');
+            return { you: keys(s.you), she: keys(s.she) };
+          });
+          const body = (keys) => keys.some((key) => !key.startsWith('fx-'));
+          expect('one crystal and one light at the last question', body(drawn.you) && drawn.she.length > 1 && !body(drawn.she), drawn);
+        }
         if (text === 'Open the page') {
           const stands = await page.evaluate((name) => window.__game.scene.getScene('LastEnding').children.list.filter((o) => o.name === name).map((o) => Math.round(o.x)), won.name);
           expect('who stands in the middle of the last picture', stands.length === 1 && stands[0] === 427, stands);
@@ -6630,6 +6969,81 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // At its end lies the map, alone in the first quantum epoch, with the Ultralab far away
   // from the second one on and with the road to it in the third. The morning comes after the
   // ending, and a card that cannot build the program of the light shows the ordinary world.
+  // The light of World 10 runs into the ball behind its pass, and out of it on the
+  // ultraquantum road: the motes round the ball, the lights on the last links and the
+  // signals in the ground. Each is drawn at two moments 8 ms apart and followed.
+  async function testFlowOfLastWorld() {
+    const problems = [];
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      for (const walking of [false, true]) {
+        await page.evaluate(async (walking) => {
+          const { defaultSave } = await import('/src/data/save.ts');
+          const { newProgress } = await import('/src/data/edition.ts');
+          const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+          const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+          const save = { ...defaultSave(false), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), worldLoreSeen: all, storyBeatsSeen: all, storyScreensEnabled: false, visitedWorlds: all, rivalDefeated: {} };
+          const progress = { ...newProgress(), tips: (await import('/src/ultraquantum/tips.ts')).ALL_TIPS, walking };
+          for (const [key, value] of Object.entries({ ...save, ultraquantum: progress })) window.__game.registry.set(key, value);
+        }, walking);
+        await jumpToScene('Overworld', { world: 10, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 10 never opened' };
+        await settle(4);
+        const flow = await page.evaluate(async () => {
+          const { drawEventHorizon, drawGroundNetwork, eventHorizonAt } = await import('/src/scenes/overworld/terrain/materials/consuming.ts');
+          const s = window.__game.scene.getScene('Overworld');
+          const base = s['terrainView']();
+          const at = { ...base, camX: s['goalTile'].x, camY: base.plan.farEdgeRow + 4 };
+          const hole = eventHorizonAt(at);
+          if (!hole) return null;
+          const ovalOf = (pts, color) => {
+            const [xs, ys] = [pts.map((p) => p.x), pts.map((p) => p.y)];
+            const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+            return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, color };
+          };
+          // Every small oval of one drawing, with the colour it has.
+          const drawn = (now) => {
+            const [ground, ball] = [[], []];
+            const pen = (into) => {
+              let color = 0;
+              return new Proxy({}, { get: (_, name) => (name === 'fillStyle' ? (c) => (color = c) : name === 'fillPoints' ? (pts) => into.push(ovalOf(pts, color)) : name === 'scene' ? { sys: { game: { renderer: null } } } : () => {}) });
+            };
+            const view = { ...at, now, gfx: pen(ground), standing: pen(ball) };
+            drawGroundNetwork(view);
+            drawEventHorizon(view);
+            return { ground, ball };
+          };
+          const far = (p) => Math.hypot(p.x - hole.x, p.y - hole.y);
+          const sums = { ball: [0, 0], ground: [0, 0] };
+          for (let k = 0; k < 40; k++) {
+            const [a, b] = [drawn(5000 + 97 * k), drawn(5008 + 97 * k)];
+            for (const part of ['ball', 'ground'])
+              for (const p of a[part]) {
+                // The same light a moment later is the nearest of its kind; a node of the ground stands still.
+                const near = b[part].filter((q) => Math.abs(q.w - p.w) < 0.6 && Math.hypot(q.x - p.x, q.y - p.y) < 6).sort((q, r) => Math.hypot(q.x - p.x, q.y - p.y) - Math.hypot(r.x - p.x, r.y - p.y))[0];
+                const step = near ? far(near) - far(p) : 0;
+                if (Math.abs(step) > 0.02) sums[part][step > 0 ? 0 : 1]++;
+              }
+          }
+          return sums;
+        });
+        if (!flow) return { pass: false, detail: 'there is no ball behind the pass of World 10' };
+        for (const [part, [out, into]] of Object.entries(flow))
+          if (out + into < 50 || (walking ? out : into) < 0.8 * (out + into)) problems.push(`the light of the ${part} ${walking ? 'on the ultraquantum road' : 'on the original road'}: ${out} steps out of the ball, ${into} into it`);
+      }
+      return problems.length ? { pass: false, detail: problems.join('; ') } : { pass: true, detail: 'into the ball on the original road, and out of it on the ultraquantum one' };
+    } finally {
+      await page.evaluate(async () => {
+        await (await import('/src/data/edition.ts')).switchEdition(false);
+        window.__game.registry.set('ultraquantum', null);
+        localStorage.clear();
+      });
+    }
+  }
+
   async function testWorldLook() {
     const desk = page;
     const problems = [];
@@ -8439,6 +8853,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('no aura on the road once it is off', (await around('Overworld')) === 0, await around('Overworld'));
       // The golem has the state whatever the player wears, and the one of the original road never.
       expect('the golem in the state', await appears('Overworld', 'golem'), 0);
+      // The colour of the light that holds its grains, which is in the name of its pictures
+      // (art/golem/atlas.ts's nameOf), and nothing for one that is held by the dark field.
+      const heldBy = () =>
+        page.evaluate(() => {
+          const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : [o]));
+          const golem = window.__game.scene.getScene('Overworld').bossSprites[0].container;
+          return walk([golem]).map((o) => o.texture?.key).find((key) => key?.startsWith('golem-')).split('-')[4];
+        });
+      expect('the golem held by light', (await heldBy()) !== '', await heldBy());
       // So have the wild crystals, each with both halves of the whirl, and all that are in
       // sight show it. `of` gives the sprites, [how many, how many with it, in sight, seen in it].
       const crowd = (of) =>
@@ -8483,6 +8906,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('the golem of the original road', await until(() => window.__game.scene.getScene('Overworld').bossSprites.length === 1, null, 15000), 0);
       await settle(60);
       expect('no state around the golem of the original road', (await around('Overworld', 'golem')) === 0, 0);
+      expect('the golem of the original road held by the dark', (await heldBy()) === '', await heldBy());
       const plain = await crowd('wild');
       expect('no state around the wild crystals of the original road', plain[0] > 0 && plain[1] === 0, plain);
       await walking(true);
@@ -8500,6 +8924,150 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const enter = await clickText(['Take your place']);
       expect('the way into the last fight', enter.clicked && (await waitScene('Battle')), enter);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'in the Lab, among the abilities, on the road, and switched at the ring' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The film of the state is a flame, read off its own pixels: no cell cuts it, it is widest
+  // low and closes toward its tip, and the light on the ground beside it runs in to it.
+  async function testFlame() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      const seen = await page.evaluate(async () => {
+        const { paintWhirl } = await import('/src/ultraquantum/whirl.ts');
+        const { textures } = window.__game;
+        const color = 0x3fb6d8;
+        while (!paintWhirl(textures, color));
+        const sheets = [];
+        while (textures.exists(`whirl-${color.toString(16)}-${sheets.length}`)) sheets.push(textures.get(`whirl-${color.toString(16)}-${sheets.length}`));
+        const columns = sheets[0].getFrameNames().length;
+        const { width: w, height: h } = sheets[0].get(0);
+        const pixels = sheets.map((t) => t.getSourceImage().getContext('2d').getImageData(0, 0, w * columns, h).data);
+        const count = (sheets.length * columns) / 2;
+        const alpha = (cell, x, y) => pixels[Math.floor(cell / columns)][4 * (y * w * columns + (cell % columns) * w + x) + 3];
+        let edge = 0;
+        const wide = [0.72, 0.4, 0.14].map(() => 0);
+        for (let cell = 0; cell < 2 * count; cell++) {
+          for (let y = 0; y < h; y++) edge = Math.max(edge, alpha(cell, 0, y), alpha(cell, w - 1, y));
+          for (let x = 0; x < w; x++) edge = Math.max(edge, alpha(cell, x, 0), alpha(cell, x, h - 1));
+        }
+        for (let cell = 0; cell < count; cell++)
+          [0.72, 0.4, 0.14].forEach((at, i) => {
+            for (let x = 0; x < w; x++) if (alpha(cell, x, Math.round(at * h)) > 40) wide[i] += 1 / count;
+          });
+        // How far the light beside the foot moves from one cell to the next, on both sides,
+        // counted toward the middle: the shift at which the two rows are most alike.
+        const row = Math.round(0.85 * h);
+        const [from, to] = [Math.round(0.03 * w), Math.round(0.21 * w)];
+        const line = (cell, side) => Array.from({ length: to - from }, (_, i) => alpha(cell, side ? w - 1 - from - i : from + i, row));
+        const alike = (a, b, shift) => {
+          let [sum, n] = [0, 0];
+          for (let i = 0; i < a.length; i++) if (b[i + shift] !== undefined) [sum, n] = [sum + (a[i] - b[i + shift]) ** 2, n + 1];
+          return sum / n;
+        };
+        const total = new Map();
+        for (let shift = -8; shift <= 8; shift++)
+          for (const side of [0, 1]) for (let f = 0; f < count; f++) total.set(shift, (total.get(shift) ?? 0) + alike(line(f, side), line((f + 1) % count, side), shift));
+        const inwards = [...total].sort((a, b) => a[1] - b[1])[0][0];
+        return { edge, wide: wide.map(Math.round), inwards };
+      });
+      const problems = [];
+      if (seen.edge > 6) problems.push(`a cell cuts the flame, alpha ${seen.edge} at its edge`);
+      if (!(seen.wide[0] > 1.15 * seen.wide[1] && seen.wide[1] > 1.6 * seen.wide[2] && seen.wide[2] > 0)) problems.push(`it does not close toward its tip: ${seen.wide.join(', ')} pixels wide from low to high`);
+      if (!(seen.inwards > 0)) problems.push(`the light on the ground does not run in: ${seen.inwards} pixels a cell`);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${seen.wide.join(', ')} pixels wide from low to high, and the light on the ground runs in by ${seen.inwards} a cell` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // A Fibonacci crystal is three different thin sheets one above the other, and every
+  // other fusion two bodies, in the picture and in the silhouette. A form stored with two
+  // bodies gets its third from the roster.
+  async function testThreeBodies() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      const problems = await page.evaluate(async () => {
+        const { HYBRID_RESULT_NAMES, findMaterialByName } = await import('/src/data/materials.ts');
+        const { fusedBodies, fusedShape, makeCrystal, drawCrystalSilhouette } = await import('/src/art/crystals.ts');
+        const { makeModelOfYou } = await import('/src/art/modelOfYou.ts');
+        const { defaultSave, loadSave } = await import('/src/data/save.ts');
+        const scene = window.__game.scene.getScene('Title');
+        const problems = [];
+        const outlines = new Set();
+        const names = [...HYBRID_RESULT_NAMES];
+        const three = names.filter((name) => /^Fibonacci/.test(name));
+        if (three.length !== 3) problems.push(`${three.length} Fibonacci crystals`);
+        for (const name of names) {
+          const { color, variant, hybridParents: hybrid } = findMaterialByName(name);
+          const want = three.includes(name) ? 3 : 2;
+          const crystal = makeCrystal(scene, 40, color, variant, { seed: name, hybrid });
+          const drawn = crystal.list.filter((o) => /^crystal-(?!fusion|sparkle)/.test(o.texture.key));
+          let filled = 0;
+          const shapes = [];
+          drawCrystalSilhouette({ fillStyle: () => {}, fillPoints: (points) => (filled++, shapes.push(points.map((p) => [Math.round(p.x), Math.round(p.y)]))) }, 40, variant, { seed: name, hybrid });
+          if (drawn.length !== want || filled !== want) problems.push(`${name} has ${drawn.length} bodies and ${filled} in its silhouette, not ${want}`);
+          crystal.destroy();
+          if (want === 2) continue;
+          outlines.add(JSON.stringify(shapes));
+          const sheets = fusedBodies(100, hybrid).map((body) => ({ corners: fusedShape(body).sheet, points: fusedShape(body).outline.map((p) => ({ x: p.x + body.x, y: p.y + body.y })) }));
+          if (new Set(sheets.map((s) => s.corners)).size !== 3 || sheets.some((s) => !s.corners)) problems.push(`${name} has sheets of ${sheets.map((s) => s.corners).join(', ')} corners`);
+          const across = (points, k) => Math.max(...points.map((p) => p[k])) - Math.min(...points.map((p) => p[k]));
+          const thick = Math.max(...sheets.map(({ points }) => across(points, 'y') / across(points, 'x')));
+          if (!(thick < 0.45)) problems.push(`${name} has a body ${thick.toFixed(2)} times as high as wide`);
+          // One above the other, each a step over the last, and most of each is seen.
+          const { Polygon } = Phaser.Geom;
+          const areas = sheets.map(({ points }) => new Polygon(points));
+          const seen = areas.map((area, i) => {
+            let [whole, open] = [0, 0];
+            for (let x = -120; x <= 120; x += 2) {
+              for (let y = -120; y <= 120; y += 2) {
+                if (!area.contains(x, y)) continue;
+                whole++;
+                if (!areas.slice(i + 1).some((above) => above.contains(x, y))) open++;
+              }
+            }
+            return open / whole;
+          });
+          if (!(Math.min(...seen) > 0.75)) problems.push(`${name} shows only ${seen.map((v) => Math.round(100 * v)).join(', ')} percent of its sheets`);
+          const lows = sheets.map(({ points }) => Math.max(...points.map((p) => p.y)));
+          if (!(lows[0] - lows[1] > 30 && lows[1] - lows[2] > 30)) problems.push(`${name} has the feet of its sheets at ${lows.map(Math.round).join(', ')}`);
+          // The Model of You fills the whole shape: a link of its network ends near every corner.
+          const ends = [];
+          const { graphics } = scene.add;
+          scene.add.graphics = (...args) => {
+            const g = graphics.apply(scene.add, args);
+            const { lineBetween } = g;
+            g.lineBetween = (ax, ay, bx, by) => (ends.push([ax, ay], [bx, by]), lineBetween.call(g, ax, ay, bx, by));
+            return g;
+          };
+          const model = makeModelOfYou(scene, 100, findMaterialByName(name), { x: 0, y: 0 });
+          delete scene.add.graphics;
+          model.destroy();
+          const corners = [];
+          drawCrystalSilhouette({ fillStyle: () => {}, fillPoints: (points) => corners.push(...points) }, 155, variant, { seed: name, hybrid });
+          const bare = Math.max(...corners.map((p) => Math.min(...ends.map(([x, y]) => Math.hypot(x - p.x, y + 155 * 0.62 - p.y)))));
+          if (!(bare < 30)) problems.push(`the network of the Model of ${name} ends ${Math.round(bare)} pixels before a corner`);
+          // A run of an earlier version holds this form with two bodies.
+          const { third, ...two } = hybrid;
+          localStorage.setItem('qm-rpg-save-story-v1', JSON.stringify({ ...defaultSave(false), playerForm: { ...findMaterialByName(name), hybridParents: two } }));
+          const loaded = loadSave(false).playerForm;
+          if (loaded?.name !== name || JSON.stringify(loaded.hybridParents.third) !== JSON.stringify(third) || !third) problems.push(`an older save of ${name} has no third body`);
+        }
+        if (outlines.size !== three.length) problems.push(`the Fibonacci crystals share a silhouette, ${outlines.size} for ${three.length}`);
+        localStorage.clear();
+        return problems;
+      });
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'three different sheets above each other for each Fibonacci crystal, each with its own silhouette, two bodies for each other hybrid, a Model that is filled to its corners, and an older save gets the third' };
     } finally {
       await page.close().catch(() => {});
       page = desk;
@@ -10295,10 +10863,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('overworld: far things on a forward walk', testFarThings);
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
   add('battle: the arena made ready while the panel is read', testArenaAhead);
+  add('battle: the land at its real scale', testArenaScale);
+  add('battle: from the road into the fight and back', testDive);
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: World 10 waits for the same crystal', testWorld10Waits);
   add('input: battle by its buttons', testBattleButtons);
   add('battle: the talk before The Adapted', testAdaptedTalk);
+  add('battle: an Ultimate breaks the ground', testWreck);
+  add('battle: the broken ground heals', testHealing);
   add('phone: the talk before The Adapted', () => onPhone(testAdaptedTalk));
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
   add('input: the second press of a double click', testSecondPress);
@@ -10345,11 +10917,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the two pages of every guardian', testGuardianPages);
   add('edition: the full panels in Finnish on a phone', testFinnishPanels);
   add('edition: the aura that stays', testAura);
+  add('edition: the aura is a flame', testFlame);
+  add('edition: a Fibonacci crystal has three bodies', testThreeBodies);
   add('edition: an attack has the whole screen', testClearView);
   add('edition: the new attacks and their camera', testAttackShow);
   add('edition: the land beside the arena', testLandBeside);
   add('edition: every attack has its animation', testEveryAnimation);
+  add('edition: the broken ground heals', testQuantumHealing);
   add('edition: the light of the worlds', testWorldLook);
+  add('edition: the light of World 10 comes out of the ball', testFlowOfLastWorld);
   add('edition: the notebook, the portals and Ultraposition Mode', testNotebookAndPortals);
   add('edition: the tabs of Bloch on a phone', testBlochRoads);
   add('edition: the arrow held into a portal', testHeldIntoPortal);
@@ -10402,6 +10978,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
   add('sound: the interface and its volumes', testSounds);
+  add('sound: the attacks and their levels', testAttackSounds);
   add('screen: names in a world can be read', testNamesCanBeRead);
   add('overworld: enough wild crystals on every map', testEnoughWilds);
   add('screen: abilities show in a world', testHalosInAWorld);

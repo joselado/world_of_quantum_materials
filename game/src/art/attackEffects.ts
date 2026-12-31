@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { MoveClass } from '../data/types';
-import { playAttackSfx, playImpactSfx, playFizzleSfx, type AttackShape, type RegisteredShape } from '../audio/sfx';
+import { playLanding, prepareLanding } from '../audio/cueBank';
+import { BREATH_MS, playAttackSfx, playFizzleSfx, type AttackShape, type RegisteredShape } from '../audio/sfx';
 import { music } from '../audio/music';
 import type { EffectAnchor } from './attackAnchors';
 import { EFFECT_STYLE } from './attackStyles';
@@ -29,7 +30,7 @@ import {
   GROUND_DROP,
 } from './attackShapes';
 import { playBeam, playEruption } from './attackAnalytics';
-import { playMeteor, playNova, METEOR_TOTAL_MS, NOVA_TOTAL_MS, type UltimateStage } from './attackUltimates';
+import { playMeteor, playNova, DEFAULT_ULTIMATE_STAGE, METEOR_STRIKE_MS, METEOR_TOTAL_MS, NOVA_STRIKE_MS, NOVA_TOTAL_MS, type UltimateStage } from './attackUltimates';
 import { fxDelayedCall } from './attackFx';
 import { blend } from './colors';
 
@@ -75,8 +76,9 @@ export interface SingleBeatForm {
 }
 export interface UltimateForm {
   play: typeof playMeteor;
-  // The whole sequence.
+  // The whole sequence, and the part of it until the strike.
   totalMs: number;
+  strikeMs: number;
   sound: () => void;
 }
 const registered: { maelstrom?: SingleBeatForm; weave?: SingleBeatForm; cataclysm?: UltimateForm } = {};
@@ -93,11 +95,19 @@ const isRegistered = (shape: AttackShape): shape is RegisteredShape => shape in 
 const own = (shape: AttackShape): OwnShape => (isRegistered(shape) ? STAND_IN[shape] : shape);
 const travelMs = (shape: AttackShape): number => ((shape === 'maelstrom' || shape === 'weave') && registered[shape]?.travelMs) || TRAVEL_MS[own(shape)];
 
-function playLaunchSfx(shape: AttackShape) {
+// From the launch of a single-beat shape to its landing.
+export const landsAfterMs = (shape: AttackShape): number => WINDUP_MS + travelMs(shape);
+
+// Its landing is made ready here, while the attack is on its way.
+export function playLaunchSfx(shape: AttackShape) {
+  prepareLanding(shape);
   const form = isRegistered(shape) ? registered[shape] : undefined;
   if (form) form.sound();
-  else playAttackSfx(own(shape));
+  else playAttackSfx(own(shape), isUltimateShape(shape) ? strikesAfterMs(shape) : landsAfterMs(shape));
 }
+
+// From the launch of an Ultimate to its strike.
+const strikesAfterMs = (shape: UltimateShape): number => (shape === 'meteor' ? METEOR_STRIKE_MS : (shape === 'cataclysm' && registered.cataclysm?.strikeMs) || NOVA_STRIKE_MS);
 
 // How long one full play of a given shape takes, start to finish --
 // including the trailing impact shockwave for an ordinary shape, or the full
@@ -312,7 +322,11 @@ export function playAttackEffect(
     // inside the sequence itself -- playTargetEffect's looping panel preview
     // runs the same sequence and must leave the score alone (see its own
     // comment).
-    music.duck(attackEffectTotalDurationMs(shape, level));
+    // In the breath before the first strike it all but goes, and comes back while
+    // the blast dies away.
+    const [total, silent] = [attackEffectTotalDurationMs(shape, level), strikesAfterMs(shape) - BREATH_MS];
+    music.duck(total);
+    if (!whiff) scene.time.delayedCall(silent, () => music.duck(total - silent - 500, 0.06));
     playUltimateRepeats(scene, shape, style.color, to, whiff, onImpact, powerRatio, onComplete, depthOffset, triggerCount, GROUND_DROP, stage);
     return;
   }
@@ -424,7 +438,7 @@ export function playTargetEffect(
     playLaunchSfx(shape);
     const land = (dir?: { x: number; y: number }) => {
       playImpactShockwave(scene, style.color, at, depthOffset, scale * (IMPACT_EMPHASIS[shape] ?? 1) * (centered ? 1 : IMPACT_ONLY_SCALE), dir);
-      playImpactSfx(1);
+      playLanding(shape, 1);
     };
     if (centered) playShape(shape)(scene, style.color, at, at, land, depthOffset, scale, TARGET_ONLY_GROUND_DROP);
     else land();
@@ -499,7 +513,7 @@ function playOrdinaryRepeats(
         // takes no arguments, so nothing downstream of the animation sees it.
         const land = (dir?: { x: number; y: number }) => {
           playImpactShockwave(scene, color, to, depthOffset, scale * (IMPACT_EMPHASIS[shape] ?? 1), dir);
-          playImpactSfx(powerRatio);
+          playLanding(shape, powerRatio);
           if (isLast) onImpact?.();
         };
         playShape(shape)(scene, color, from, to, land, depthOffset, realCast && travelsAcrossField(shape) ? scale + FIELD_FLIGHT_EXTRA : scale);
@@ -550,18 +564,20 @@ function playUltimateRepeats(
   depthOffset: number,
   triggerCount: number,
   groundDrop = GROUND_DROP,
-  stage?: UltimateStage
+  stage = DEFAULT_ULTIMATE_STAGE
 ) {
   const stagger = ULTIMATE_LEVEL_STAGGER_MS;
 
   const playOnce = (scale: number, isLast: boolean) => {
-    playLaunchSfx(shape);
+    // One build-up, to the first strike of a cascade. The others come out of its
+    // blast.
+    if (scale === triggerScaleFor(0)) playLaunchSfx(shape);
     const land = () => {
       if (whiff) {
         playFizzleSfx();
       } else {
         playImpactShockwave(scene, color, to, depthOffset, scale);
-        playImpactSfx(powerRatio);
+        playLanding(shape, powerRatio);
       }
       if (isLast) onImpact?.();
     };
@@ -572,7 +588,7 @@ function playUltimateRepeats(
     // its slam), so it takes the floor line like the eruption does; the
     // nova is centred on the target's body and has no floor.
     const play = shape === 'meteor' ? playMeteor : (shape === 'cataclysm' && registered.cataclysm?.play) || playNova;
-    play(scene, color, to, whiff, land, settle, depthOffset, scale, groundDrop, stage);
+    play(scene, color, to, whiff, land, settle, depthOffset, scale, groundDrop, isLast ? stage : { ...stage, early: true });
   };
 
   for (let i = 0; i < triggerCount; i++) {

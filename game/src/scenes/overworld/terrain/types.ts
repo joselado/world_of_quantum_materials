@@ -42,6 +42,8 @@ export interface TerrainTile {
   // Ground of the road with an object standing on it that blocks the way: a palm of
   // the Periodic Desert. Its `kind` is 'path', since that is what is drawn under it.
   planted: boolean;
+  // Whether nothing stands here, since it would hide a fighter (battle/arenaLand.ts).
+  bare?: boolean;
   // Set on every tile of a feature's disc, the core included: where the tile
   // stands relative to the core and how far the feature reaches. The Vortex
   // Glacier's pit tiles carry this so that no floe drifts over the vortex drawn

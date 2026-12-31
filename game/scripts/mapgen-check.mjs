@@ -13,7 +13,10 @@
 // it: the guardian's row opens on the three tiles of the gap and nowhere else,
 // the rows of a throat are three tiles wide, and a feature's disc lies on
 // impassable ground. And wilds placed by the rule of world/wilds.ts leave the
-// ground in one piece, however many they are. The plain corridor that stands in
+// ground in one piece, however many they are. A world with several roads
+// keeps the rules of dev_notes/ROADS_BUILD_TASK.md, by the numbers of its own figure: how many
+// roads there are, how deep a pocket is, how far one key held carries, and as many wilds to
+// the ground and near the way of a player as ROAD_WORLDS says. The plain corridor that stands in
 // for a world whose shape never comes out is checked as a world of its own.
 // Every world is checked at every world size the Settings station offers,
 // since the size factor multiplies every length the generators are written in.
@@ -36,6 +39,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tempDir } from './lib/harness.mjs';
+import { deadEndsOf, islandsOf, readWilds, roadsFault, shareFault } from './lib/roads.mjs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,15 +49,16 @@ const outFile = isMainThread ? path.join(tempDir('mapgen-check-'), 'mapgen.mjs')
 const built = isMainThread && await esbuild.build({
   stdin: {
     contents: [
-      "export { generateFallbackWorld, generateWorldMap } from './src/world/mapgen';",
+      "export { generateFallbackWorld, generateWorldMap, isRoomy } from './src/world/mapgen';",
       "export { keepsWayOpen } from './src/world/wilds';",
       "export { worldScale, gladeHalf, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
       "export { isSeaTint } from './src/world/generators/world6';",
+      "export { mirroredWorld } from './src/world/generators/world10';",
       "export { GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } from './src/ultraquantum/portalLand';",
       "export { freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } from './src/ultraquantum/labMap';",
       "export { END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } from './src/world/worldsEnd';",
-      "export { WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
+      "export { DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
     ].join('\n'),
     resolveDir: gameDir,
     loader: 'ts',
@@ -66,25 +71,57 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
+const { generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
 // WORLD_SIZE_PRESETS), not just the default one: the invariants are what make
 // a world walkable at all, and a world-size factor multiplies every length a
 // generator is written in, so each size is its own geometry to prove.
-const SIZES = WORLD_SIZE_PRESETS.map((preset) => {
-  const dims = gridDimsFor(preset.factor);
+const SIZES = WORLD_SIZE_PRESETS.flatMap((preset) => [false, true].map((roomy) => {
+  const dims = gridDimsFor(preset.factor, roomy);
   return {
+    roomy,
     label: preset.label,
     scale: worldScale(preset.factor),
     gridW: dims.w,
     gridH: dims.h,
     start: { x: Math.floor(dims.w / 2), y: dims.h - Math.max(2, Math.round(5 * preset.factor)) },
   };
-});
+}));
 // Fewer (QM_MAPS) are enough to see a planted fault (check-the-checks.mjs).
 const ITERATIONS_PER_WORLD = Number(process.env.QM_MAPS) || 400;
+// QM_WORLDS=5,8 looks at these worlds alone, while one is being built.
+const ONLY_WORLDS = process.env.QM_WORLDS?.split(',').map(Number);
+// The worlds with several roads, each with the rules of its own figure (lib/roads.mjs's
+// roadsFault) and the wilds it stands up on Normal, by world size: how many to a hundred
+// walkable tiles, and how many a player comes near on ten steps of the way to the goal. The
+// owner asked for the density to stay as it is in the worlds of the base grid, and these are the
+// readings of the same worlds on it (mapshape-measure.mjs).
+const ROAD_WORLDS = {
+  1: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 1], apart: 2.4, straight: 0.63, steps: 1.65, pocket: 8 }, wilds: { Nano: [1.67, 0.49], Meso: [1.03, 0.32], Macro: [0.35, 0.13] } },
+  2: { rule: { island: { rows: 3, cols: 3 }, roads: [2, 2], apart: 4.2, straight: 0.73, steps: 1.65, pocket: 8 }, wilds: { Nano: [1.64, 0.601], Meso: [1.06, 0.412], Macro: [0.36, 0.147] } },
+  3: { rule: { island: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, straight: 0.63, steps: 1.75, pocket: 18 }, wilds: { Nano: [1.6, 0.5], Meso: [1.22, 0.39], Macro: [0.51, 0.18] } },
+  4: { rule: { island: { rows: 3, cols: 3 }, roads: [2, 2], apart: 2.6, straight: 0.67, steps: 1.7, pocket: 5 }, wilds: { Nano: [1.59, 0.643], Meso: [0.88, 0.338], Macro: [0.27, 0.114] } },
+  5: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.4, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.62, 0.47], Meso: [0.97, 0.298], Macro: [0.33, 0.118] } },
+  6: { rule: { island: { rows: 5, cols: 1.8 }, roads: [2, 2], apart: 3, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.65, 0.564], Meso: [0.96, 0.339], Macro: [0.34, 0.131] } },
+  7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
+  8: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.71, steps: 1.65, pocket: 5 }, wilds: { Nano: [1.68, 0.475], Meso: [1.06, 0.312], Macro: [0.37, 0.124] } },
+  9: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.6, straight: 0.73, steps: 1.65, pocket: 4 }, wilds: { Nano: [1.6, 0.515], Meso: [0.97, 0.324], Macro: [0.34, 0.123] } },
+  // The image of another world, with the wilds of that one.
+  10: { rule: { island: { rows: 3, cols: 2.4 }, roads: [2, 2], apart: 4.5, straight: 0.83, steps: 2.4, pocket: 20 } },
+};
+// The first type for each world that World 10 can mirror.
+function worldsMirrored() {
+  return WORLD10_TYPES.filter((type, i) => WORLD10_TYPES.findIndex((other) => mirroredWorld(other) === mirroredWorld(type)) === i);
+}
+// How far the next of a pit may lie off the directions of its lattice, in degrees, since both
+// stand on whole tiles.
+const LATTICE_OFF = 17;
+// Where the guardian stands along the way from the entrance to the pass: about in the middle.
+const GUARDIAN_AT = [0.43, 0.57];
+// How far the mean over all maps of a world may lie from them, to the ground and near the way.
+const DENSITY_OFF = [0.25, 0.4];
 // The plain corridor of generateFallbackWorld, as one more world.
 const FALLBACK = 'corridor';
 const WORLD10_TYPES = [
@@ -274,8 +311,7 @@ function throatFault({ walkable, regionColor, start, goal }, passRows) {
   return null;
 }
 
-// What is wrong with the sea of a coast (World 6, or World 10 on its shape),
-// or null: a tile one can walk on is beach, and what is not is water wherever it
+// What is wrong with the sea of a coast (World 6), or null: a tile one can walk on is beach, and what is not is water wherever it
 // joins the right-hand edge without crossing the beach.
 function seaFault({ walkable, regionColor, start, goal }, gridW, gridH) {
   for (let y = 0; y < gridH; y++) {
@@ -299,6 +335,19 @@ function seaFault({ walkable, regionColor, start, goal }, gridW, gridH) {
   return null;
 }
 
+// The same for the image of a coast (World 10): a hole in the beach is water, and what lies outside
+// of it is water on both sides or rock on both sides.
+function mirroredSeaFault({ walkable, regionColor }) {
+  const holes = new Set(islandsOf(walkable).flatMap(({ tiles }) => tiles.map(([x, y]) => key(x, y))));
+  const sea = isSeaTint(regionColor[0][0]);
+  for (const [y, row] of walkable.entries()) {
+    for (const [x, open] of row.entries()) {
+      if (isSeaTint(regionColor[y][x]) !== (!open && (sea || holes.has(key(x, y))))) return `the tile at ${key(x, y)} is ${open ? 'ground' : 'blocked'} and has the wrong colour for the image of a coast`;
+    }
+  }
+  return null;
+}
+
 // What of the ground does not agree with what OverworldScene places by it, or
 // null. The guardian is met on any tile of its row, so the row opens on the
 // clearing alone. The boss, the board and the prompt of a pass are placed by a
@@ -312,8 +361,9 @@ function landmarkFault({ walkable, start, goal, mid, featureCores }, scale) {
     if (!opensOn(y, x)) return `the throat of the pass at row ${y} is not the three tiles at ${x}`;
   }
   for (const { x, y, radius } of featureCores) {
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
+    const reach = Math.floor(radius);
+    for (let dy = -reach; dy <= reach; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
         if (dx * dx + dy * dy <= radius * radius && walkable[y + dy]?.[x + dx] !== false) return `the feature at ${key(x, y)} reaches onto ${key(x + dx, y + dy)}`;
       }
     }
@@ -341,18 +391,34 @@ function holesIn(walkable, gridW, gridH) {
 }
 
 // What a world lacks of the motif it is named for, or null. Everything else here
-// would pass a bare field as well. World 10 is left out: it borrows the shapes
-// of the others, which are tested in their own worlds.
-function motifFault(world, map, { gridW, gridH, scale }, passRows) {
+// would pass a bare field as well.
+// The least that the smaller of World 1's two states has of the larger one, in each half.
+const LEAST_SHARE = 0.6;
+function motifFault(world, map, { gridW, gridH, scale }, passRows, playerType) {
   const { walkable, regionColor, featureCores, start, goal, mid } = map;
   const f = scale.factor;
   const band = Array.from({ length: start.y - goal.y + 1 }, (_, k) => goal.y + k);
   const span = (y) => walkable[y].lastIndexOf(true) - walkable[y].indexOf(true) + 1;
 
   if (world === 1) {
-    // Two half-fields, one tint each, with the hedgerow between them on every
-    // row they lie on.
-    if (new Set(regionColor.flat().filter((tint) => tint !== null)).size !== 2) return 'the field does not break into two states';
+    // Two states, one tint each. On the way to the guardian a wood stands between them on every
+    // row they lie on. Past the guardian there is a hedge with a gap in it, where the ground has
+    // no tint. In either half there is about as much ground of the one as of the other, since
+    // the two states are degenerate.
+    let gaps = 0;
+    for (const [half, from, to] of [['to the guardian', mid.y, start.y], ['past the guardian', goal.y, mid.y]]) {
+      const states = new Map();
+      for (const y of band.filter((row) => row >= from && row <= to)) {
+        for (const tint of regionColor[y]) if (tint !== null) states.set(tint, (states.get(tint) ?? 0) + 1);
+        const untinted = regionColor[y].some(Boolean) && walkable[y].some((open, x) => open && regionColor[y][x] === null);
+        if (untinted && from === mid.y) return `the wood has a gap at row ${y}`;
+        gaps += untinted;
+      }
+      if (states.size !== 2) return `the field does not break into two states on the way ${half}`;
+      const [less, more] = [...states.values()].sort((a, b) => a - b);
+      if (less < LEAST_SHARE * more) return `on the way ${half} one of the two states has ${less} tiles and the other ${more}`;
+    }
+    if (!gaps) return 'the hedge past the guardian has no gap';
     for (const y of band) {
       for (let x = 0; x < gridW; x++) {
         const tint = regionColor[y][x];
@@ -360,6 +426,38 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
         for (const [nx, ny] of neighbours(x, y, gridW, gridH)) {
           if (regionColor[ny][nx] !== null && regionColor[ny][nx] !== tint) return `the two states touch at ${key(x, y)}`;
         }
+      }
+    }
+  }
+  if (world === 10) {
+    // The ground is its own mirror image, with the entrance, the guardian and the pass on the
+    // line in the middle, and it does not look back at the player.
+    if (mid.x !== start.x || goal.x !== start.x) return `the guardian and the pass stand ${mid.x - start.x} and ${goal.x - start.x} tiles off the middle`;
+    for (const y of band) {
+      const x = walkable[y].findIndex((open, i) => open !== (walkable[y][2 * start.x - i] ?? false));
+      if (x >= 0) return `the ground at ${key(x, y)} has no mirror image`;
+    }
+    const holes = islandsOf(walkable);
+    if (holes.length < 3) return `there are ${holes.length} things to walk around`;
+    // Two hollows side by side, apart or grown together, with one on the middle line below them are a
+    // face, whatever else is around. Two pits or two thickets with one below them are a lattice, and the
+    // canyon is a net of windows, where only a lone pair is two eyes.
+    if (![2, 5].includes(mirroredWorld(playerType))) {
+      const net = mirroredWorld(playerType) === 7;
+      const seen = holes.map(({ tiles }) => {
+        const rows = tiles.map(([, y]) => y);
+        const [top, foot] = [Math.min(...rows), Math.max(...rows)];
+        const lanes = {};
+        for (const [x] of tiles) lanes[x] = (lanes[x] ?? 0) + 1;
+        const across = lanes[start.x] ?? 0;
+        return { at: tiles[0], side: Math.sign(tiles[0][0] - start.x), across, apart: (2 * (start.x - Math.max(...tiles.map(([x]) => x)))) / Object.keys(lanes).length, top, foot, waist: across / Math.max(...Object.values(lanes)), middle: (top + foot) / 2, tall: foot - top + 1, large: tiles.length >= 8 * f * f, front: top > mid.y };
+      });
+      for (const eye of seen.filter(({ large, across, side, waist, apart }) => large && (across ? !net && waist <= 0.6 : side < 0 && apart <= 4))) {
+        if (!eye.across && seen.some((other) => other !== eye && other.large && !other.across && other.side < 0 && Math.abs(other.middle - eye.middle) < (net ? Infinity : 2 * f))) continue;
+        const under = (hole) => hole.front === eye.front && hole.top - eye.foot <= eye.tall && hole.middle - eye.middle > Math.max(2 * f, eye.tall / 4);
+        const mouth = seen.find((hole) => hole.across && under(hole));
+        if (mouth) return `there is a face about ${key(...mouth.at)}`;
+        if (eye.across && seen.some((hole) => hole.side < 0 && !hole.across && under(hole))) return `there is a skull about ${key(...eye.at)}`;
       }
     }
   }
@@ -379,21 +477,63 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
       }
     }
   }
+  if (world === 2) {
+    // The thickets are all one rhombus, or two of them grown together, and stand whole cells of the
+    // lattice apart.
+    const thickets = islandsOf(walkable).filter(({ tiles }) => tiles.length > 1);
+    const size = Math.min(...thickets.map(({ tiles }) => tiles.length));
+    const alone = thickets.filter(({ tiles }) => tiles.length < 1.5 * size);
+    const odd = alone.find(({ tiles }) => tiles.length !== size);
+    if (odd) return `the thickets are of ${size} and of ${odd.tiles.length} tiles`;
+    const sites = alone.map(({ tiles }) => [0, 1].map((k) => Math.min(...tiles.map((t) => t[k]))));
+    const off = sites.find(([x, y]) => (x - sites[0][0]) % 8 || (y - sites[0][1]) % 3);
+    if (off) return `a thicket at ${key(...off)} stands off the lattice of the others`;
+  }
   if (world === 3 && !map.domains) return 'no domains';
   if (world === 4) {
-    // The bare trunk with its bends measures about ten tiles at Meso.
-    const wide = band.filter((y) => span(y) >= 13 * f).length;
-    if (wide < band.length / 12) return `the trunk carries no limbs: ${wide} rows of ${band.length} are wide`;
+    // A flood on each side of the guardian, in two pieces where a dam runs across it, and one
+    // of them greater than the other.
+    const wet = [0, 0];
+    for (const { tiles } of islandsOf(walkable)) wet[tiles[0][1] < mid.y ? 1 : 0] += tiles.length;
+    if (!wet[0] || !wet[1]) return `no flood on one side of the guardian: ${wet.join(' and ')} tiles`;
+    if (Math.max(...wet) < 1.2 * Math.min(...wet)) return `the two floods are of one size: ${wet.join(' and ')} tiles`;
   }
-  if (world === 5 && !(featureCores.length >= 1 && featureCores.length <= 2)) return `${featureCores.length} vortices`;
+  if (world === 5) {
+    // One lattice of vortices, all of one size: none nearer to its next than the rest are, and
+    // the directions from one to the next sixty degrees apart.
+    if (featureCores.length < 2) return `${featureCores.length} vortices`;
+    if (new Set(featureCores.map((core) => core.radius)).size > 1) return 'the vortices differ in size';
+    const pairs = featureCores.flatMap((a, i) => featureCores.slice(i + 1).map((b) => ({ d: Math.hypot(a.x - b.x, a.y - b.y), turn: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI })));
+    const spacing = Math.min(...pairs.map(({ d }) => d));
+    if (spacing < 2 * featureCores[0].radius + 2) return `two vortices stand ${spacing.toFixed(1)} tiles apart`;
+    const near = pairs.filter(({ d }) => d < 1.35 * spacing);
+    // Their mean direction, up to sixty degrees.
+    const [s6, c6] = [Math.sin, Math.cos].map((part) => near.reduce((sum, { turn }) => sum + part((turn * Math.PI) / 30), 0));
+    const along = (Math.atan2(s6, c6) * 30) / Math.PI;
+    const off = near.map(({ turn }) => Math.abs(((((turn - along) % 60) + 90) % 60) - 30));
+    if (Math.max(...off) > LATTICE_OFF) return `the vortices stand on no triangular lattice, one of them ${Math.max(...off).toFixed(0)} degrees off`;
+  }
   if (world === 6) {
     if (!regionColor.some((row) => row.some(isSeaTint))) return 'no sea';
     const pools = holesIn(walkable, gridW, gridH);
-    if (!pools.length) return 'no tide pool';
+    if (!pools.length) return 'no lagoon';
+    const longest = Math.max(...islandsOf(walkable).map(({ rows: tall }) => tall));
+    if (longest < 7 * f) return `the longest lagoon is ${longest} rows long`;
     const dry = pools.find(([x, y]) => !isSeaTint(regionColor[y][x]));
     if (dry) return `the hole in the beach at ${key(...dry)} is not sea`;
     const wet = band.find((y) => isSeaTint(regionColor[y][walkable[y].indexOf(true) - 1] ?? null));
     if (wet !== undefined) return `there is sea landward of the beach on row ${wet}`;
+    // The rock is the straight side, but for the slant of the whole coast. On the smallest map
+    // a bay of the sea can be a tile or two.
+    const rows = band.filter((y) => y > goal.y + 9 * f && y < start.y - 6 * f && Math.abs(y - mid.y) > 6 * f);
+    const mean = (all) => all.reduce((sum, v) => sum + v, 0) / all.length;
+    const winding = (edge) => {
+      const [y0, x0] = [mean(rows), mean(rows.map(edge))];
+      const slant = mean(rows.map((y) => (y - y0) * (edge(y) - x0))) / mean(rows.map((y) => (y - y0) ** 2));
+      return Math.sqrt(mean(rows.map((y) => (edge(y) - x0 - slant * (y - y0)) ** 2)));
+    };
+    const [rock, water] = [winding((y) => walkable[y].indexOf(true)), winding((y) => walkable[y].lastIndexOf(true))];
+    if (f >= 1 && rock > Math.max(1, 1.6 * water)) return `the rock winds more than the water, by ${rock.toFixed(1)} tiles against ${water.toFixed(1)}`;
   }
   if (world === 7) {
     // A network and not one road: rows of it cross several lanes.
@@ -402,14 +542,34 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
     if (several < band.length / 8) return `only ${several} rows of ${band.length} cross more than one lane`;
   }
   if (world === 8) {
-    if (!featureCores.length) return 'no lake in the shelf';
+    const lakes = holesIn(walkable, gridW, gridH).length && featureCores.map((core) => core.radius);
+    if (!lakes) return 'no lake in the shelf';
+    if (lakes.length > 3 && Math.max(...lakes) < 1.4 * Math.min(...lakes)) return `the ${lakes.length} lakes are all of one size`;
     const quarter = (start.y - goal.y) / 4;
     const mean = (rows) => rows.reduce((sum, y) => sum + span(y), 0) / rows.length;
     const open = band.filter((y) => !passRows.has(y) && y !== mid.y);
     const [deep, entrance] = [mean(open.filter((y) => y <= goal.y + quarter)), mean(open.filter((y) => y >= start.y - quarter))];
     if (!(deep < entrance)) return `the shelf does not narrow: ${entrance.toFixed(1)} tiles at the entrance and ${deep.toFixed(1)} at the goal`;
   }
-  if (world === 9 && !holesIn(walkable, gridW, gridH).length) return 'no vacancy in the plain';
+  if (world === 9) {
+    if (!holesIn(walkable, gridW, gridH).length) return 'no vacancy in the plain';
+    // The way each long stream leans, by its moments.
+    const lean = islandsOf(walkable).flatMap(({ tiles }) => {
+      const [x0, y0] = [0, 1].map((k) => tiles.reduce((sum, t) => sum + t[k], 0) / tiles.length);
+      const [xx, yy, xy] = [[0, 0], [1, 1], [0, 1]].map(([a, b]) => tiles.reduce((sum, t) => sum + (t[a] - [x0, y0][a]) * (t[b] - [x0, y0][b]), 0));
+      return tiles.length >= 12 * f && Math.hypot(xx - yy, 2 * xy) > 0.6 * (xx + yy) ? [Math.sign(xy)] : [];
+    });
+    if (new Set(lean).size > 1) return `the streams of lava do not all lean one way: ${lean.join(' ')}`;
+    // And so does the ground on both sides of the guardian.
+    const slanted = [[goal.y + 3, mid.y - 2], [mid.y + 2, start.y - 3]].reduce((sum, [top, bottom]) => {
+      const tiles = [];
+      for (let y = top; y <= bottom; y++) walkable[y].forEach((open, x) => open && tiles.push([x, y]));
+      const [x0, y0] = [0, 1].map((k) => tiles.reduce((all, t) => all + t[k], 0) / tiles.length);
+      const [xx, yy, xy] = [[0, 0], [1, 1], [0, 1]].map(([a, b]) => tiles.reduce((all, t) => all + (t[a] - [x0, y0][a]) * (t[b] - [x0, y0][b]), 0));
+      return sum + xy / Math.sqrt(xx * yy);
+    }, 0);
+    if (f >= 1 && lean.length && slanted * lean[0] < -0.2) return 'the plain leans against its streams';
+  }
   return null;
 }
 
@@ -427,7 +587,9 @@ function wildsFault({ walkable, rows, tokens, start, goal, mid }, gridW, gridH) 
     if (keepsWayOpen(walkable, (a, b) => wilds.has(key(a, b)), { x, y })) wilds.add(key(x, y));
   };
   rows.forEach(offer);
-  for (const wild of [...wilds]) if (Math.random() < 0.3) wilds.delete(wild);
+  // A place that a wild has left can lie shut in by the others, in the corner of a bay.
+  const leftBehind = [...wilds].filter(() => Math.random() < 0.3);
+  for (const wild of leftBehind) wilds.delete(wild);
   rows.forEach((row) => Math.random() < 0.5 && offer(row));
 
   const from = (blocked) => {
@@ -444,7 +606,7 @@ function wildsFault({ walkable, rows, tokens, start, goal, mid }, gridW, gridH) 
   };
   const left = from(wilds);
   if (!left.has(key(goal.x, goal.y))) return `wilds at ${[...wilds].join(' ')} shut the way to the goal`;
-  const lost = [...from(new Set())].find((tile) => !left.has(tile) && !wilds.has(tile));
+  const lost = [...from(new Set())].find((tile) => !left.has(tile) && !wilds.has(tile) && !leftBehind.includes(tile));
   return lost ? `wilds at ${[...wilds].join(' ')} shut off the ground at ${lost}` : null;
 }
 
@@ -492,9 +654,19 @@ let totalLands = 0;
 let totalEnds = 0;
 let totalMaps = 0;
 
+// The largest maps take the most time by far, so there are fewer of them. In World 10 a third is
+// laid for each world that is mirrored, all with the first type that mirrors it, and one map with
+// each of the others.
+function mapsOf({ label }, world, playerType) {
+  const maps = ITERATIONS_PER_WORLD / (label === 'Macro' ? 4 : 1);
+  if (world !== 10) return Math.ceil(maps);
+  return worldsMirrored().includes(playerType) ? Math.ceil(maps / 3) : 1;
+}
+
 function checkWorld(size, world, playerType) {
   const { gridW: GRID_W, gridH: GRID_H, start: START } = size;
-  for (let i = 0; i < ITERATIONS_PER_WORLD; i++) {
+  const stood = { wilds: 0, tiles: 0, near: 0, steps: 0 };
+  for (let i = 0; i < mapsOf(size, world, playerType); i++) {
     // The corridor stands in for a world past the first, so it has a road back.
     const map = world === FALLBACK ? generateFallbackWorld(GRID_W, GRID_H, START, 2, size.scale) : generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
     totalMaps++;
@@ -572,17 +744,38 @@ function checkWorld(size, world, playerType) {
     }
     const coast = map.regionColor.some((row) => row.some(isSeaTint));
     if (coast) {
-      const fault = seaFault(map, GRID_W, GRID_H);
+      const fault = world === 10 ? mirroredSeaFault(map) : seaFault(map, GRID_W, GRID_H);
       if (fault) fail(fault);
     }
-    const motif = motifFault(world, map, size, passRows);
+    const motif = motifFault(world, map, size, passRows, playerType);
     if (motif) fail(motif);
+    const along = (map.start.y - map.mid.y) / (map.start.y - map.goal.y);
+    if (along < GUARDIAN_AT[0] || along > GUARDIAN_AT[1]) fail(`the guardian stands at ${along.toFixed(2)} of the way`);
+    const [dead] = deadEndsOf(map, size.scale.factor);
+    if (dead) fail(`a road ends after ${dead.depth} tiles, ${dead.mouth} wide, about ${key(dead.tiles[0] % GRID_W, Math.floor(dead.tiles[0] / GRID_W))}`);
+    if (ROAD_WORLDS[world]) {
+      const f = size.scale.factor;
+      const { rule } = ROAD_WORLDS[world];
+      const fault = roadsFault(map, f, rule) ?? shareFault(map, f);
+      if (fault) fail(fault);
+      const read = readWilds(map, f, DENSITY_PRESETS.find((p) => p.value === DEFAULT_ENCOUNTER_DENSITY), keepsWayOpen, rule.island);
+      for (const k of Object.keys(stood)) stood[k] += read[k];
+    }
     const wilds = wildsFault(map, GRID_W, GRID_H);
     if (wilds) fail(wilds);
 
     const narrow = narrowTile(map.walkable, GRID_W, GRID_H);
     if (narrow) fail(`the ground is a single tile wide at ${narrow}`);
   }
+  const asked = ROAD_WORLDS[world === 10 ? mirroredWorld(playerType) : world]?.wilds[size.label];
+  if (!asked || (world === 10 && !worldsMirrored().includes(playerType))) return;
+  if (process.env.QM_READ) console.error(`read ${size.label} world ${world} (${playerType ?? 'n/a'})`, [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps].map((v, i) => `${v.toFixed(3)} (${(100 * (v / asked[i] - 1)).toFixed(0)}%)`).join(' '));
+  const read = [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps];
+  ['wilds to a hundred tiles', 'wilds near the way in ten steps'].forEach((what, i) => {
+    if (Math.abs(read[i] / asked[i] - 1) <= DENSITY_OFF[i]) return;
+    failures++;
+    console.error(`FAIL ${size.label} world ${world}: ${read[i].toFixed(2)} ${what}, and it was ${asked[i]}`);
+  });
 }
 
 if (!isMainThread) {
@@ -603,10 +796,13 @@ if (!isMainThread) {
   });
 } else {
   const jobs = SIZES.flatMap((size, s) =>
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, FALLBACK].flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, FALLBACK]
+      .filter((world) => !ONLY_WORLDS || ONLY_WORLDS.includes(world))
+      .flatMap((world) => (world === 10 ? WORLD10_TYPES : [undefined]).map((type) => ({ s, world, type, area: size.gridW * size.gridH })))
+      .filter(({ world, type }) => world === FALLBACK || isRoomy(world, type) === size.roomy)
   );
   jobs.sort((a, b) => b.area - a.area);
-  const expected = jobs.length * ITERATIONS_PER_WORLD;
+  const expected = jobs.reduce((sum, { s, world, type }) => sum + mapsOf(SIZES[s], world, type), 0);
   const threads = Math.min(8, Math.max(1, Math.floor(os.cpus().length / 2)));
   await Promise.all(
     Array.from({ length: threads }, () =>
@@ -726,8 +922,8 @@ function checkLastLab() {
 // all of it, with two ways round the map, each two tiles wide at least, and the land ends
 // behind it on every side. With the road it leads on to the second row, three tiles wide, and the first one stays shut.
 function checkWorldsEnd() {
-  for (const { label, scale, gridW, gridH, start } of SIZES) {
-    for (const type of WORLD10_TYPES) {
+  for (const { label, scale, gridW, gridH, start, roomy } of SIZES) {
+    for (const type of worldsMirrored().filter((type) => isRoomy(10, type) === roomy)) {
       const made = generateWorldMap(gridW, gridH, start, 10, scale, type);
       const { walkable, goal } = withEnd(made);
       const fault = (what) => {
@@ -773,12 +969,12 @@ function checkWorldsEnd() {
 function report() {
 
 console.log(
-  `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) and the plain corridor at ${SIZES.length} world sizes.`
+  `Checked ${totalMaps} generated maps across all 10 worlds (World 10 across ${WORLD10_TYPES.length} player types) and the plain corridor at ${WORLD_SIZE_PRESETS.length} world sizes.`
 );
 if (failures > 0) {
   console.error(`${failures} invariant failure(s).`);
   process.exit(1);
 }
 console.log(`Checked ${totalLands} lands behind the portals of the ten worlds, the land of the last Lab, and the open place at the end of ${totalEnds} Worlds 10.`);
-console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds.');
+console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds, the roads and the density of the wilds on them.');
 }

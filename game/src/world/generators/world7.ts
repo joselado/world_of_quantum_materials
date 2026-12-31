@@ -1,8 +1,8 @@
-// World 7 (entanglement, tensor networks): a network of islands. Three or four
+// World 7 (entanglement, tensor networks): a network of islands. Four or five
 // lanes run the length of the world, each a chain of islands -- the tensors --
-// with a bridge from every one to the next, and between neighbouring lanes there
-// are rungs, more bridges, at most of the levels but not at all of them -- the
-// bonds. It reads as an actual tensor-network diagram, not one path with dead-end
+// with bridges from one to the next, and between neighbouring lanes there are
+// rungs, more bridges -- the bonds. Some bonds are left out, and never one whose
+// loss would leave an island at the end of a road. It reads as an actual tensor-network diagram, not one path with dead-end
 // spurs, and no two of its tensors are the same rock: the islands differ in size
 // and outline and lie a little off the lattice of the diagram, and what is left
 // between them is the canyon rather than a row of openings.
@@ -16,20 +16,20 @@
 // is a single island as well, the guardian's: there the whole network is
 // compressed to one bond, which is this world's own gate flavor (DESIGN.md §2).
 
-import { GeneratedMap, GridPoint, MIN_SEGMENT_WIDTH, WorldScale, blobIsland, gladeWidth, clamp, makeColorGrid, makeGrid } from './shared';
+import { Roads, keepsRoads } from './roads';
+import { GeneratedMap, GridPoint, MIN_SEGMENT_WIDTH, WorldScale, blobIsland, gladeWidth, clamp, makeColorGrid, makeGrid, shuffled } from './shared';
 
-const LANE_SPACING_THREE = 7.6;
-const LANE_SPACING_FOUR = 6.2;
-const LEVEL_SPACING = 6;
+const LANE_SPACING_FOUR = 9.4;
+const LANE_SPACING_FIVE = 7.9;
+const LEVEL_SPACING = 6.6;
 // How far the first and the last level of each half lie from the single
 // islands that end it.
 const FAN_ROWS = 4.8;
 const ISLAND_RADIUS = 2.2;
 const BRIDGE_WIDTH = 2;
-// How many of the rungs that could be there are, and of the bonds along a lane
-// that the rungs beside them can stand in for.
-const RUNG_CHANCE = 0.7;
-const LANE_CHANCE = 0.75;
+// How many of the bonds of the full square net are left out, as far as every island then
+// still has two ways on.
+const LEFT_OUT = 0.16;
 // How far a whole lane may lie ahead of the level its islands belong to, so
 // that the rungs do not line up across the network.
 const LANE_LEAD = 1.7;
@@ -44,10 +44,10 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
 
   // How many legs the network has is a count -- the same diagram at every
   // world size, drawn at the size of that world.
-  const laneCount = Math.random() < 0.5 ? 3 : 4;
-  const spacing = Math.min((laneCount === 3 ? LANE_SPACING_THREE : LANE_SPACING_FOUR) * f, (gridW - 2 * ISLAND_RADIUS * f - 2) / (laneCount - 1));
+  const laneCount = Math.random() < 0.5 ? 4 : 5;
+  const spacing = Math.min((laneCount === 4 ? LANE_SPACING_FOUR : LANE_SPACING_FIVE) * f, (gridW - 2 * ISLAND_RADIUS * f - 2) / (laneCount - 1));
   const laneX = (lane: number) => (gridW - 1) / 2 + (lane - (laneCount - 1) / 2) * spacing;
-  const innerLane = () => (laneCount === 3 ? 1 : 1 + Math.floor(Math.random() * 2));
+  const innerLane = (but = 0) => shuffled(Array.from({ length: laneCount - 2 }, (_, i) => i + 1).filter((lane) => lane !== but))[0];
 
   const raise = (x: number, y: number, size: number, stretch: number): GridPoint => {
     const radius = Math.max(1.5, ISLAND_RADIUS * size * f);
@@ -81,31 +81,26 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
     const lead = Array.from({ length: laneCount }, () => jitter(LANE_LEAD));
     // The island the guardian's bridge comes from lies straight before the gap.
     const nextToGuardian = (k: number, lane: number) => k === levels - 1 && lane === guardianLane;
+    const bonds = bondsOf(laneCount, levels, endLane, guardianLane);
     let last: GridPoint[] = [];
-    let lastRungs: boolean[] = [];
     for (let k = 0; k < levels; k++) {
       const levelY = end.y + toward * (FAN_ROWS * f + (inner * k) / (levels - 1));
-      const row = Array.from({ length: laneCount }, (_, lane) => raise(nextToGuardian(k, lane) ? guardian.x : laneX(lane) + jitter(0.9), levelY + lead[lane] + jitter(0.4), 0.8 + 0.45 * Math.random(), 1 + (laneCount === 3 ? 0.6 : 0.2) * Math.random()));
-      // The level before the guardian carries every rung, since there all the
-      // lanes meet in one.
-      const rungs = Array.from({ length: laneCount - 1 }, () => k === levels - 1 || Math.random() < RUNG_CHANCE);
-      rungs.forEach((there, lane) => there && bridge(row[lane], row[lane + 1], false));
+      const row = Array.from({ length: laneCount }, (_, lane) => raise(nextToGuardian(k, lane) ? guardian.x : laneX(lane) + jitter(0.9), levelY + lead[lane] + jitter(0.4), 0.8 + 0.45 * Math.random(), 1 + (laneCount === 4 ? 0.6 : 0.2) * Math.random()));
       if (k === 0) bridge(end, row[endLane], true);
-      const tied = (lane: number) => [lane - 1, lane].some((r) => rungs[r]) && [lane - 1, lane].some((r) => lastRungs[r]);
-      last.forEach((island, lane) => {
-        if (lane === endLane || !tied(lane) || Math.random() < LANE_CHANCE) bridge(island, row[lane], true);
+      row.forEach((island, lane) => {
+        if (bonds.rung(k, lane)) bridge(island, row[lane + 1], false);
+        if (k > 0 && bonds.along(k, lane)) bridge(last[lane], island, true);
       });
       last = row;
-      lastRungs = rungs;
     }
     bridge({ x: guardian.x, y: last[guardianLane].y }, guardian, true, Math.min(gladeWidth(scale), scale.tiles(BRIDGE_WIDTH, 3)));
   };
 
-  // The guardian's lane is any of them, so the way through the network crosses
+  // The guardian's lane is any of the inner ones, so the way through the network crosses
   // over to it and back.
-  const guardianLane = Math.floor(Math.random() * laneCount);
+  const guardianLane = innerLane();
   const mid = raise(laneX(guardianLane) + jitter(0.5), (start.y + goalY) / 2 + jitter(1), 1.15, 1.2);
-  const [startLane, goalLane] = [innerLane(), innerLane()];
+  const [startLane, goalLane] = [innerLane(guardianLane), innerLane(guardianLane)];
   const endIsland = (lane: number, y: number) => raise((laneX(lane) + start.x) / 2, y, 1.2, 1.5);
   const goalIsland = endIsland(goalLane, goalY + scale.tiles(2));
   half(endIsland(startLane, start.y - scale.tiles(2)), startLane, mid, guardianLane);
@@ -120,18 +115,57 @@ export function generateWorld7Map(gridW: number, gridH: number, start: GridPoint
     biomeOverride: makeColorGrid(gridW, gridH),
     featureCores: [],
     network: true,
-    finish: keepsNetwork,
+    finish: (map) => keepsRoads(map, scale, NETWORK),
   };
 }
 
-// In the smallest world the islands of two lanes can grow into one another, and
-// the passes then leave a road with bays of what was a network. Several lanes
-// have to be open side by side on a quarter of the rows, or the map is rolled
-// again.
-function keepsNetwork({ walkable, start, goal }: GeneratedMap): boolean {
-  let several = 0;
-  for (let y = goal.y; y <= start.y; y++) {
-    if (walkable[y].filter((open, x) => open && !walkable[y][x - 1]).length > 1) several++;
+// Which bonds one half of the network has: `rung(k, lane)` from an island to the next one on
+// its level, and `along(k, lane)` from the level before. It begins as the full square net and
+// loses bonds at random, and one of them never comes away if an island would be left at the
+// end of a road, or a part of the net on one island alone: with any one island taken out,
+// all the others still hang together with one of the two ends. The guardian's own lane loses
+// one first, or one key held would carry through the whole network.
+function bondsOf(lanes: number, levels: number, endLane: number, guardianLane: number) {
+  const count = lanes * levels;
+  const [entry, exit] = [endLane, (levels - 1) * lanes + guardianLane];
+  const near: Set<number>[] = Array.from({ length: count }, () => new Set());
+  const tie = (a: number, b: number, on: boolean) => {
+    if (on) near[a].add(b), near[b].add(a);
+    else near[a].delete(b), near[b].delete(a);
+  };
+  const bonds: [number, number][] = [];
+  for (let i = 0; i < count; i++) {
+    if (i % lanes < lanes - 1) bonds.push([i, i + 1]);
+    if (i >= lanes) bonds.push([i - lanes, i]);
   }
-  return several >= (start.y - goal.y + 1) / 4;
+  for (const [a, b] of bonds) tie(a, b, true);
+  const holds = () => {
+    for (let out = 0; out < count; out++) {
+      const ends = [entry, exit].filter((i) => i !== out);
+      const seen = new Set(ends);
+      for (const i of seen) for (const n of near[i]) if (n !== out) seen.add(n);
+      if (seen.size < count - 1) return false;
+    }
+    return true;
+  };
+  let left = Math.round(LEFT_OUT * bonds.length);
+  const leaveOut = ([a, b]: [number, number]) => {
+    tie(a, b, false);
+    if (holds()) left--;
+    else tie(a, b, true);
+  };
+  const own = (bond: [number, number]) => bond[1] - bond[0] === lanes && bond[0] % lanes === guardianLane;
+  const [first, ...others] = shuffled(bonds.filter(own));
+  leaveOut(first);
+  for (const bond of shuffled([...bonds.filter((b) => !own(b)), ...others])) if (left > 0) leaveOut(bond);
+  return {
+    rung: (k: number, lane: number) => lane < lanes - 1 && near[k * lanes + lane].has(k * lanes + lane + 1),
+    along: (k: number, lane: number) => near[(k - 1) * lanes + lane].has(k * lanes + lane),
+  };
 }
+
+// The islands of two lanes can grow into one another, and the network then has fewer
+// ways through it. On either side of the guardian a few openings of the canyon have to be
+// there that one may pass left or right, and no lane may run through the whole network, or the map
+// is rolled again.
+const NETWORK: Roads = { least: { rows: 2.4, cols: 2.4 }, islands: 2, straight: 0.7 };

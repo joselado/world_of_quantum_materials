@@ -15,6 +15,11 @@ export const AURA_LIGHT = 0xa35cff;
 // The box all of it is painted in, in units from the golem's centre.
 export const AURA_BOX = { x: -1.6, y: -1.6, w: 3.2, h: 2.75 };
 
+// A golem of the Ultraquantum edition is held by light instead. Its grains keep step with one
+// another, and the light of that coherence runs between them where the others have the dark.
+// It is the light of the flame that stands around such a golem (ultraquantum/whirl.ts), in its
+// colour and with its white core.
+
 const rgba = (c: number, a: number) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 function framed(ctx: CanvasRenderingContext2D, texels: number, paint: () => void) {
@@ -115,9 +120,44 @@ export const AURA_DARK_LAYERS: ((ctx: CanvasRenderingContext2D, pieces: CutPiece
   }),
 ];
 
+// The same field as light, for a golem that is held by it: its colour with the same tongues,
+// and brighter in the gaps.
+export const auraLightLayers = (light: number): typeof AURA_DARK_LAYERS => [
+  (ctx, pieces, texels) => blurred(ctx, texels, rgba(light, 0.55), 0.14, (on) => mass(on, pieces, 0.05, 1.05)),
+  (ctx, pieces, texels) => blurred(ctx, texels, rgba(light, 0.8), 0.05, (on) => mass(on, pieces, 0.012, 0.6)),
+  AURA_DARK_LAYERS[3],
+];
+
+// Ribbons of that light which wind up through the body, behind its grains and wound as the ones
+// of the flame are, so they are seen wherever two grains leave room between them. `turn` is
+// how far they have turned.
+const THREADS = 3;
+const THREAD_TALL = 1.95;
+export function paintLightThreads(ctx: CanvasRenderingContext2D, texels: number, turn: number, light: number) {
+  framed(ctx, texels, () => {
+    const foot = GOLEM_SOLE - 0.16;
+    for (let k = 0; k < THREADS; k++) {
+      const points = Array.from({ length: 49 }, (_, i): Pt => {
+        const s = i / 48;
+        const angle = 2 * Math.PI * (1.25 * s - (turn + k) / THREADS);
+        // As wide as the legs, wider at the shoulders and closing in the head.
+        const r = (0.66 + 0.3 * Math.sin(Math.PI * Math.min(1, 1.1 * s))) * Math.sqrt(1 - s);
+        return { x: r * Math.cos(angle), y: foot - THREAD_TALL * s + 0.2 * r * Math.sin(angle) };
+      });
+      for (const [width, color, alpha] of [[0.2, light, 0.2], [0.11, light, 0.45], [0.036, 0xffffff, 0.95]] as const) {
+        const shade = ctx.createLinearGradient(0, foot, 0, foot - THREAD_TALL);
+        for (const [s, seen] of [[0, 0], [0.12, 1], [0.8, 1], [1, 0]]) shade.addColorStop(s, rgba(color, alpha * seen));
+        ctx.strokeStyle = shade;
+        ctx.lineWidth = width;
+        line(ctx, points);
+      }
+    }
+  });
+}
+
 // The strands of light across one of its gaps (LINKS), in one of a few drawings
 // that take turns.
-export function paintAuraStrand(ctx: CanvasRenderingContext2D, texels: number, rand: () => number, link: number) {
+export function paintAuraStrand(ctx: CanvasRenderingContext2D, texels: number, rand: () => number, link: number, light = AURA_LIGHT) {
   framed(ctx, texels, () => {
     const [x0, y0, x1, y1] = LINKS[link];
     const len = Math.hypot(x1 - x0, y1 - y0);
@@ -130,7 +170,7 @@ export function paintAuraStrand(ctx: CanvasRenderingContext2D, texels: number, r
         const off = Math.sin(t * Math.PI) * spread + (rand() - 0.5) * 0.06;
         return { x: x0 + (x1 - x0) * t + nx * off, y: y0 + (y1 - y0) * t + ny * off };
       });
-      for (const [width, color, alpha] of [[0.1, AURA_LIGHT, 0.2], [0.044, AURA_LIGHT, 0.6], [0.016, 0xf2e4ff, 1]] as const) {
+      for (const [width, color, alpha] of [[0.1, light, 0.2], [0.044, light, 0.6], [light === AURA_LIGHT ? 0.016 : 0.024, light === AURA_LIGHT ? 0xf2e4ff : 0xffffff, 1]] as const) {
         ctx.strokeStyle = rgba(color, alpha);
         ctx.lineWidth = width;
         line(ctx, points);

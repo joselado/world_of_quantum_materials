@@ -255,15 +255,15 @@ where each world's character actually lives.
 
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
-| 1 | **The Mean Fields** | open wheat / mown grass, a hedgerow dividing it for a stretch | dense summer forest | bright morning |
-| 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
-| 3 | **The Winding Borders** | a network of lit ledges between domains, meeting at junctions | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
-| 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
-| 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
-| 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
-| 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
-| 8 | **The Screened Lakes** | a grassy shelf, wide at the entrance and closing to a bank by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
-| 9 | **The Defective Volcano** | an open plain of scorched clay | lava, with currents and plates of crust on it, round the plain and in the vacancies punched through it, and one great volcano over the pass | night, the lava's red glow |
+| 1 | **The Mean Fields** | open wheat / mown grass, one great wood parting it into two equal fields on the way to the guardian, a slanting hedge between two of them after | dense summer forest | bright morning |
+| 2 | **The Periodic Desert** | pale sand, palms standing in it on a lattice, and lanes along the lattice's directions between thickets | the grove of date palms in line that the sand is an opening in | hard midday sun |
+| 3 | **The Winding Borders** | a net of winding lit ledges round the domains | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
+| 4 | **The Storm Flats** | pale bare ground, a road along each shore of a great flood and of a smaller one | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
+| 5 | **The Vortex Glacier** | a broad sheet of pale ice, a lattice of round pits in it | dark melt water with floes and seracs; the vortex pits, trapped flux glowing in them | overcast twilight |
+| 6 | **The Restless Coast** | a shingle beach walked along the shore, one leaning strip parted into strands by long lagoons | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
+| 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges into a network | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
+| 8 | **The Screened Lakes** | a grassy shelf with round lakes of every size in it, wide at the entrance and closing by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
+| 9 | **The Defective Volcano** | a slanted plain of scorched clay with a jagged edge | lava, with currents and plates of crust on it, round the plain and in the rows of vacancies that cross it, and one great volcano over the pass | night, the lava's red glow |
 | 10 | **The Devouring Mirror** | pale silver-violet floor | near-black ground carrying the network — glowing nodes, weighted links, sparking — and the event horizon hanging behind the pass | the network's own glow |
 
 ### 1 — The Mean Fields *(mean field, spontaneous symmetry breaking)*
@@ -272,12 +272,20 @@ You walk *in* a field, and forest is what hems it in. The walkable ground is the
 bright one — wheat and mown grass, open enough to wander — and the surround is
 dark canopy, so the value break runs the opposite way to a dirt-track world.
 
-Partway along, a hedgerow opens out of nothing down the middle of the field,
-widens, and closes again. While it stands there are two fields with no way
-between them, tinted apart, and those are the degenerate symmetry-broken ground
-states: the player picks one by picking a side and cannot unpick it until the
-hedgerow ends. Scenery, not a diagram — a hedge in a field is the most ordinary
-thing in the world, and it happens to be the shape of a broken symmetry.
+On the way to the guardian a wood opens out of nothing in the middle of the field, widens until
+the field is two broad fields, and closes again. While it
+stands there is no way between them, and they are tinted apart. Those are the
+degenerate symmetry-broken ground states: the player picks one by picking a side and cannot
+unpick it until the wood ends. The two fields are equally long and about equally wide, since the
+two states have the same energy and nothing but the choice tells them apart.
+
+Past the guardian the two states lie side by side as two domains, with one long hedge slanting
+between them. That is a domain wall: both sides cost the same energy, and the wall itself is what costs some, so
+it is one thin line in a wide field. It has a gap or two, and there one may change
+sides. Toward a gap both tints go out, since the order parameter goes through zero from one state to the
+other. The rule that the choice cannot be taken back belongs to the wood alone, and the wood never has a gap.
+Scenery, not a diagram — a wood and a hedge in a field are the most ordinary things in the world, and they
+happen to be the shape of a broken symmetry.
 
 **The forest is open to being thinned or removed on rendering-cost grounds.**
 What it must not do is leave the world with nothing: with ground motifs gated
@@ -295,12 +303,19 @@ duplication.
 
 A desert in hard midday sun, with date palms standing in it on a strict lattice. The
 stone of this country wore down to sand long ago and its lattice stayed: a palm on every
-site, and nobody planted them. The road is a broad lane of pale sand, and it is cut out of a
-grove whose palms stand in line in both directions, so the lane is an opening in a
-lattice that goes on past it.
+site, and nobody planted them. The ground is pale sand, an opening in a grove whose palms stand in
+line in both directions, so the lattice goes on past it on every side.
+
+**The roads are directions of the crystal.** Thickets of the grove stand in the sand on a lattice of
+their own, whose vectors are whole numbers of cells. Every thicket is the same rhombus, with its sides along
+those vectors, or two that have grown together, and the lanes between them run along the vectors too,
+aslant to the left and to the right. A road goes straight for some cells and turns sharply where two
+lanes cross, and at every crossing stands the same pair of palms. The edge of the sand runs along the same two
+directions. Which sites carry a thicket and how steep the lanes are differs from visit to visit, and nothing
+ever stands off its site.
 
 A grove in line is a lattice, and the player walks *through* it rather than beside a
-picture of it: the palms in the lane are a periodic array of scatterers, with
+picture of it: the palms in the sand are a periodic array of scatterers, with
 a narrow aisle and a wide one alternating across its width — the short
 and long bonds of a two-atom basis, walkable instead of drawn. That is what lets
 this world's ground be open without giving up its physics; the periodicity is
@@ -308,7 +323,7 @@ carried by what stands in the sand, not by the outline of a corridor.
 
 The sites are exact and everything else is nature's. No palm is ever moved off its
 site, since that shift is what the Decoherence does here. How tall a palm is and how it leans
-differs from one to the next, and the edge of the lane wanders like any shore. It reads apart
+differs from one to the next, and the edge of the sand wanders a little about its direction. It reads apart
 from World 1 at once: open sand against a dense wood, ochre against green, trees in line
 against trees strewn anywhere.
 
@@ -320,28 +335,28 @@ surveyor's, and the only things in these worlds that somebody has made.
 
 ### 3 — The Winding Borders *(topological band theory)*
 
-The generator partitions the grid into Voronoi domains — distinct bulk
-topological phases — and the only walkable ground is the seam between two
-differently-coloured ones. So: a lit ledge with a drop on either side, and the
-bulk domains as sunken fields of dead rubble flanking it. Bulk-boundary correspondence
-made literal — the edge state is the only place you can stand; the bulk is over
-the side.
+The ground is parted into domains — distinct bulk topological phases — and the only
+walkable ground is the border between two differently-coloured ones. So: a lit ledge with a
+drop on either side, and the bulk domains as sunken fields of dead rubble flanking it.
+Bulk-boundary correspondence made literal — the edge state is the only place you can stand;
+the bulk is over the side.
 
 **This is the narrow world, on purpose, and the only one.** Every other world
 gives the player open ground; here the ledge is all there is, because ground you
 could walk out into would say the bulk is walkable, which is the opposite of
-what this world exists to show. What it gets instead of width is *choice*: the
-phase diagram is finely divided, so the seams form a network, and at every
-junction where several domains meet the player picks which boundary to follow
-north. Freedom without a single tile of walkable bulk, and a deliberate change of
-pace between two open worlds.
+what this world exists to show. What it gets instead of width is *choice*: the borders
+are a net, and where three domains meet the ledge parts. A domain in the middle of the net has a closed
+border, so the edge channel runs all the way round it, and whichever side the player takes, the
+ledges meet again behind it. No ledge ends in nothing. A border goes on to the side of the land, as
+long as the two phases do, as a thin line of light with no room to walk. Freedom without a single tile of walkable
+bulk, and a deliberate change of pace between two open worlds.
 
 **The drop is shallow, and it lands on something.** The domains are visible one
 storey down as fields of dead rubble, jammed, airless, nothing moving. This matters
 for three reasons: depth is World 7's one card, and spending it at slot three
 spoils the canyon; a gapped bulk is
 *matter* — present, extended, inert, just unavailable — which is the actual
-physics; and the player still navigates by colour territory, which the Voronoi
+physics; and the player still navigates by colour territory, which the
 shape depends on.
 
 **The bulk is scree, and that is a legibility requirement before it is a
@@ -424,16 +439,18 @@ unpleasant to play under. And the flash stays **local to the tile it hits**: it
 is momentarily the brightest thing on screen, and gameplay owns the extremes, so
 the route and the player's own crystal have to keep their values through one.
 
-The shape of the road, a trunk with mirrored branches that branch again, is the
-self-similar spectrum of an electron on a lattice in a field. The quantised orbit
-itself is carried by the world's writing and its quiz material rather than by the
+The road is those shores. In each half of the way a flood lies in the middle, one great and one
+smaller, and one goes round it on either side, along one edge or the other, and both arrive at the
+same place. Now and then a dam of ground runs across the great flood, the narrow place where the two edges
+come together, as at a point contact. The quantised orbit itself is carried by the world's writing and its quiz material rather than by the
 ground.
 
 ### 5 — The Vortex Glacier *(superconductivity, Nambu, Majorana)*
 
 An open sheet of ice at overcast twilight, lying in dark melt water. Floes drift on
-the water, seracs stand in it, and one or two vortex pits are punched clean through
-the sheet. Each pit is a vortex, drawn as one: a dark, rim-lit bowl
+the water, seracs stand in it, and vortex pits are punched clean through the sheet. They are
+all of one size and stand on a triangular lattice, the one of Abrikosov: each vortex carries the same
+one flux quantum, and since they repel each other they settle as far apart as they can. Each pit is a vortex, drawn as one: a dark, rim-lit bowl
 falling toward a small normal core where the trapped flux glows, and inside
 the bowl the persistent supercurrent that circulates around that flux — pale
 streamlines spiralling in from the rim to the core, densest and brightest at
@@ -441,8 +458,8 @@ the core and thinning outward over the penetration depth, the whole pattern
 turning slowly and steadily, never faster and never slower, because a
 persistent current does not decay. Every pit turns in the same sense, since
 the trapped flux all points one way. The core is the only light the ground of
-this world has. The pits sit out in the middle of the sheet so the way past parts around
-them and closes again.
+this world has. The way parts around
+every pit and closes again behind it.
 
 The player's own winding is left to the geometry rather than drawn: a
 supercurrent flows everywhere in the condensate and circulates around a
@@ -476,8 +493,9 @@ sublattice, every rock the opposite shade of its four neighbours. Every so often
 checkerboard slips by one rock along a seam, two like rocks meet, and the field
 is broken along a domain wall — an antiphase boundary, drawn as a crack in the rock.
 
-Tide pools of the same sea lie in the beach near the water, and the same swells
-run through them. Right of the walkable ground there is only sea, whatever the
+Long lagoons of the same sea lie in the beach along the shore and part it into strands of
+sand, and the same swells run through them. The foot of the rock is nearly straight and the sea comes in in
+wide bays, so the coast leans across the land as one shore. Right of the walkable ground there is only sea, whatever the
 passes block; left of it only rock. The entry throat runs on behind the start
 tile to the grid's edge, so the way back to the glacier is visible from the
 beach.
@@ -495,7 +513,7 @@ its horizon on the way to the pass is the last sun, one world ahead.
 ### 7 — The Entangled Canyon *(entanglement, tensor networks)*
 
 A canyon at the last sun. The walkable ground is the top of the rock: islands of pale
-stone with rock bridges between them, along three or four lanes with rungs across. The
+stone with rock bridges between them, along four or five lanes with rungs across. The
 sun stands low, and the banded walls that fall away under the road are gold on one side
 and dark red on the other.
 
@@ -527,8 +545,8 @@ from the shallows, and a low mist lies on it. The silhouette is horizontal — f
 flat mist, low hills — which is what keeps it clearly apart from World 7's rock and
 World 9's fire.
 
-**The shelf closes as you go.** The grassy ground enters wide and open, with the odd
-pool in it, and by the goal it has narrowed to a bank threading between water. That
+**The shelf closes as you go.** The grassy ground enters wide and open, with lakes in it,
+and by the goal it has narrowed to banks threading between water. That
 is the escalation spine written into the floor rather than into anything the
 player is told: the water is winning, and further in is further screened.
 
@@ -546,10 +564,12 @@ out. That is the screening cloud rendered as the thing it is: the medium's own
 carriers crowding a moment until its magnetism is gone, and it doubles as the
 escalation spine, since further in is further screened.
 
-**The split and the screening are one picture.** The corridor parts into two
-thin parallel banks and rejoins — spinon fractionalization, the world's other
-topic — and what it parts *around* is a pool with a screened moment in it. The
-path splits because something in the water is being put out.
+**The split and the screening are one picture.** On either side of the guardian the shelf
+parts around a great lake and rejoins — spinon fractionalization, the world's other
+topic — and what it parts *around* is water with a screened moment in it. The
+path splits because something in the water is being put out. The lakes are round and no two
+are of one size: each is the screening cloud of its own moment, and the lower the Kondo
+temperature of a moment, the larger its cloud.
 
 The mist lies *on the water*, not through the air: this world's sky is open
 above it, which is what lets the star arc's first links be seen here (§1's "The
@@ -576,8 +596,11 @@ The plain carries two kinds of defect, which is what makes it a *sample* rather
 than a ruin. Patches of worlds 1–8's own looks are embedded along it — borrowed
 defect "types," the wrong atom on the right site, changing nothing about the
 ground but how it looks. And vacancies: holes punched clean out of the plain with the
-lava in the gap, a site not occupied at all, which the player has to walk around
-rather than over.
+lava in the gap, sites not occupied at all, which the player has to walk around
+rather than over. They have gathered into rows, as vacancies in a real crystal often do, and
+every row runs along the same direction of the lattice, so the plain is crossed by broken streams of lava
+that all lean one way. The lava around it comes in along that direction too, and the plain breaks off in
+slanted spurs.
 
 Both need the plain to be mostly *good* crystal to read at all. A defect is a
 local disturbance in something otherwise regular, so the ground is wide and
@@ -590,6 +613,12 @@ The world that isn't a world, and the only name in the set with no terrain noun
 face. Silver-violet on near-black, the map's own shape mirroring whatever
 crystal the player currently is: the name has to be a description rather than
 a boast, so the world must visibly *take* something.
+
+**The ground is a mirror image.** Half of the world of the player's own crystal lies on one side of a
+line up the middle, and its exact image on the other, down to the single tile between the entrance and
+the pass. The player enters, meets the guardian and leaves on the line itself, where
+the world and its copy touch. It never looks like a face: the mirror shows the player's crystal, and
+nobody looks out of it.
 
 **The surround is the model, laid on the ground.** The sky has been assembling
 a network since World 7 (§1's "The stars"), and here it has come down: the
@@ -626,7 +655,7 @@ to the map of everything it consumed (§4).
 **Inside the disc is the reflection, and it is the mirror.** Not the player's
 crystal but a network in the player's shape: a lattice of nodes and links in
 their own colour, sparking on the same clock as the ground, clipped to the
-avatar's exact silhouette (a fused player sees both parents' bodies),
+avatar's exact silhouette (a fused player sees all of its bodies),
 inverted, swaying slightly. Absorbing the player and becoming them are one
 picture — a copy assembled out of samples, which is what the model holds of
 them. It brightens as the approach closes and **never resolves into a
@@ -1478,7 +1507,9 @@ names this section.
 
 The ten worlds have to look beautiful, inspiring and exotic. They are full of light and never gloomy,
 and there are no fractures and no cracks in them. So the domain walls of World 6 are
-seen there only as the slip between its two greys (`TerrainView.whole`).
+seen there only as the slip between its two greys (`TerrainView.whole`). There is one exception,
+decided by the owner on 2026-12-31. The strike of one of the great attacks breaks the ground, and the ground
+heals with light at once (`STYLE.md`, "The ground heals with light").
 
 - **One theme for all ten.** The land, the trees and the road take the colours blue, violet and white.
   The crystals and the guardians keep their own colours.
@@ -1513,6 +1544,10 @@ seen there only as the slip between its two greys (`TerrainView.whole`).
   silence in its name.
 - **The volcano of World 9 is whole there.** Its rim is closed, and rings of light stand over the crater,
   like the waves around an impurity.
+- **The ball behind the pass of World 10 gives.** On the original road the light of the world runs into
+  it, and here it runs out of the ball and over the world, as the opposite of the devouring. It is the same motion
+  with its time reversed, as a white hole is to a black one: there the environment takes coherence from the
+  world, and here the world gets it back. Asked by the owner on 2026-12-31.
 - **The colours drift.** The blue and the violet move slowly over the land, once around in about a
   minute, like light through moving clouds. The sky and the road stand still.
 - **The road stays calm**, with no pattern on it. In World 1 its two branches are blue and violet, for the
@@ -1562,7 +1597,8 @@ of the player, and none names the phoenix. The ten guardians hold the state for 
 the wheel of the meter.
 
 **The last question is "What are you?"**, and its three options are "you", "me" and "all of us". Every
-order is right, and the answer is "We are".
+order is right, and the answer is "We are". Two lights stand in the ring then, the player's crystal and she, and
+she is only a light. No copy of the player's crystal stands for her (the owner, 2026-12-31).
 
 **The last scene is the first field again.** The player wakes up in the Mean Fields, in the bright morning
 of the first minute of the game, and everybody is there: the nine golems, before each of them its material as a
@@ -1616,7 +1652,12 @@ no part of the road and is not joined to a next world. No arrow and no text show
 whole world and all its quantum materials.** This is a ruling of the owner. The mind is "the quantum
 intelligence" in every text, and the chapter that is told at the great ring before the last fight says what its
 body is. In the last fight its name is "The Quantum Intelligence". The topological quantum computer is only
-named where its physical body is described, in that chapter. The place where it is met is
+named where its physical body is described, in that chapter, and as a name that others gave: "Some have called this a
+topological quantum computer. For us, we are just us." It never calls itself so (the owner, 2026-12-31).
+**The three Fibonacci crystals hint at it.** Theory builds such a computer from their anyons, so the
+description of each one has one line about a memory that lies in no single place, a thought that is safe there, or one
+braid. Whoever has read the chapter understands these lines afterwards. They never name a computer, a
+qubit or the quantum intelligence. The place where it is met is
 **the Ultraquantum Core**, at the end of the Ultralab, and never "the magnet". The physics behind the
 texts is that of topological order: the ten worlds are the strands of one braid, and what it knows is
 in no single one of them, as the state of anyons is stored in how they are braided and not in any local

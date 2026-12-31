@@ -2,12 +2,15 @@
 // fault a real change could introduce; it is put into a temporary copy of the
 // game, the tests meant to see it are run on that copy, and they have to go red.
 // An entry without `seenBy` is one for mapgen-check, on a tenth of its maps, and one
-// with `lint` is one for content-lint.
+// with `lint` is one for content-lint, and one with `guide` is one for the web guide.
 //
 // A test that cannot fail reads exactly like a test that passes, so run this
 // after changing component-check or the helpers it drives the game with, and
 // add an entry here together with any new test. It is not part of the gate:
 // it says nothing about the game itself.
+//
+// `also` holds further edits, which take away what the game itself refuses, where that would
+// hide the fault.
 //
 // `because` is what the failure has to say: a copy that does not even start
 // fails every test, and that is not the fault being seen.
@@ -32,6 +35,54 @@ const FAULTS = [
     find: '{ press, guardian: guardian.shortName }',
     put: '{ press, guardian: guardian.name }',
     seenBy: '^input: a step meets',
+  },
+  {
+    name: 'the ball of the ultraquantum World 10 draws the light in',
+    because: /on the ultraquantum road: \d+ steps out/,
+    file: 'src/scenes/overworld/terrain/materials/consuming.ts',
+    find: '(whole ? -now : now)',
+    put: '(whole && !now ? -now : now)',
+    seenBy: '^edition: the light of World 10',
+  },
+  {
+    name: 'a Fibonacci crystal is drawn as a hybrid of two',
+    because: /has 2 bodies and 2 in its silhouette, not 3/,
+    file: 'src/art/crystals.ts',
+    find: '  if (third) {\n    const sheets',
+    put: '  if (third && !third) {\n    const sheets',
+    seenBy: '^edition: a Fibonacci crystal',
+  },
+  {
+    name: 'the sheets of a Fibonacci crystal cover each other',
+    because: /shows only .* percent of its sheets/,
+    file: 'src/art/crystals.ts',
+    find: 'const APART = 0.42;',
+    put: 'const APART = 0.2;',
+    seenBy: '^edition: a Fibonacci crystal',
+  },
+  {
+    name: 'two sheets of a Fibonacci crystal are cut alike',
+    because: /has sheets of 6, 3, 3 corners/,
+    file: 'src/ultraquantum/fibonacci.ts',
+    find: "own: { layers: 2 }, phase: 'layerTriangle', superconductor: 'layerSquare'",
+    put: "own: { layers: 2 }, phase: 'layerTriangle', superconductor: 'layerTriangle'",
+    seenBy: '^edition: a Fibonacci crystal',
+  },
+  {
+    name: 'the network of the Model of You leaves the outer sheets of a Fibonacci crystal bare',
+    because: /ends \d+ pixels before a corner/,
+    file: 'src/art/modelOfYou.ts',
+    find: 'scene.time.now, three);',
+    put: 'scene.time.now);',
+    seenBy: '^edition: a Fibonacci crystal',
+  },
+  {
+    name: 'a form of an older save keeps the bodies it was stored with',
+    because: /an older save of Fibonacci .* has no third body/,
+    file: 'src/data/save.ts',
+    find: 'variant: roster.variant, hybridParents: roster.hybridParents }',
+    put: 'variant: roster.variant }',
+    seenBy: '^edition: a Fibonacci crystal',
   },
   {
     name: 'a map keeps the few crystals it rolled',
@@ -285,7 +336,7 @@ const FAULTS = [
     name: 'the pipeline of the strips is made by the first attack',
     because: /not there on the title: uq-strips/,
     file: 'src/scenes/TitleScene.ts',
-    find: '    edition()?.makeStripPipeline(this);\n',
+    find: '    makeStripPipeline(this);\n',
     put: '',
     seenBy: '^webgl context lost behind',
   },
@@ -536,6 +587,46 @@ const FAULTS = [
     find: 'if (this.quantum) edition()?.addGolemAura(',
     put: 'if (!this.quantum) edition()?.addGolemAura(',
     seenBy: '^edition: the aura',
+  },
+  {
+    name: 'the golem of an Ultraworld is held by the dark field',
+    because: /the golem held by light/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '(this.quantum ? edition()?.golemLight(color) : undefined)',
+    put: 'void color',
+    seenBy: '^edition: the aura that',
+  },
+  {
+    name: 'the golem of the original road is held by light',
+    because: /held by the dark/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '(this.quantum ? edition()?.golemLight(color) : undefined)',
+    put: 'edition()?.golemLight(color)',
+    seenBy: '^edition: the aura that',
+  },
+  {
+    name: 'the flame of the state is a column',
+    because: /does not close toward its tip/,
+    file: 'src/ultraquantum/whirl.ts',
+    find: 'Math.pow(Math.cos((Math.PI / 2) * Math.min(1, s)), 1.35)',
+    put: '1',
+    seenBy: '^edition: the aura is',
+  },
+  {
+    name: 'the light on the ground runs away from the crystal',
+    because: /does not run in/,
+    file: 'src/ultraquantum/whirl.ts',
+    find: '(s < 0 ? GROUND_TURNS : TURNS) * s',
+    put: '(s < 0 ? -GROUND_TURNS : TURNS) * s',
+    seenBy: '^edition: the aura is',
+  },
+  {
+    name: 'the streams of the flame are cut by the cell',
+    because: /a cell cuts the flame/,
+    file: 'src/ultraquantum/whirl.ts',
+    find: 'const REACH = 148;',
+    put: 'const REACH = 210;',
+    seenBy: '^edition: the aura is',
   },
   {
     name: 'the wild crystals of an Ultraworld stand there without the state',
@@ -984,6 +1075,14 @@ const FAULTS = [
     find: 'if (!material) return',
     put: 'if (material || !material) return',
     seenBy: '^edition: the last fight',
+  },
+  {
+    name: 'a copy of the crystal of the player stands beside it at the last question',
+    because: /one crystal and one light at the last question/,
+    file: 'src/ultraquantum/ending.ts',
+    find: 'this.light(1, this.herLight())',
+    put: 'this.light(1, makeCrystal(this, 58, LAST_COLOR, material.variant))',
+    seenBy: '^edition: the last fight and the ending',
   },
   {
     name: 'the ending opens only the epoch it is reached in',
@@ -1502,6 +1601,62 @@ const FAULTS = [
     seenBy: '^sound:',
   },
   {
+    name: 'the great attacks land like the small ones',
+    because: /an Analytic attack lands -/,
+    file: 'src/audio/blasts.ts',
+    find: '  level.gain.value = loud;\n',
+    put: '  level.gain.value = 0.1 * loud;\n',
+    seenBy: '^sound: the attacks',
+  },
+  {
+    name: 'the ultraquantum form sounds like the ordinary one',
+    because: /dB over the ordinary one/,
+    file: 'src/audio/cueBank.ts',
+    find: 'export function playLanding(shape: AttackShape, power = 1, inQuantum = false) {\n',
+    put: 'export function playLanding(shape: AttackShape, power = 1, inQuantum = false) {\n  inQuantum = false;\n',
+    seenBy: '^sound: the attacks',
+  },
+  {
+    name: 'a build-up runs into the blast',
+    because: /not silent before it lands/,
+    file: 'src/audio/sfx.ts',
+    find: 'export const BREATH_MS = 150;',
+    put: 'export const BREATH_MS = 0;',
+    seenBy: '^sound: the attacks',
+  },
+  {
+    name: 'an Ultimate that fails breaks the ground',
+    because: /breaks the ground when it fails/,
+    file: 'src/art/attackUltimates.ts',
+    find: "const wreck = whiff ? undefined : wreckUnder(scene, 'meteor'",
+    put: "const wreck = wreckUnder(scene, 'meteor'",
+    seenBy: '^battle: an Ultimate breaks',
+  },
+  {
+    name: 'the ordinary cracks are cut off and do not close',
+    because: /the ordinary ultimateMeteor are cut off/,
+    file: 'src/art/wreck.ts',
+    find: 'const rim = 1.25 - 1.68 * shut;',
+    put: 'const rim = 1.25;',
+    seenBy: '^battle: the broken ground heals',
+  },
+  {
+    name: 'the ultraquantum cracks are cut off and do not close',
+    because: /the ultraquantum ultimateCataclysm are cut off.*the ultraquantum ultimateMeteor are cut off/,
+    file: 'src/art/wreck.ts',
+    find: 'const rim = 1.25 - 1.68 * shut;',
+    put: 'const rim = 1.25;',
+    seenBy: '^edition: the broken ground heals',
+  },
+  {
+    name: 'the broken ground is never cleared away',
+    because: /stay for good/,
+    file: 'src/art/wreck.ts',
+    find: '      onComplete: () => this.destroy(),\n',
+    put: '',
+    seenBy: '^battle: an Ultimate breaks',
+  },
+  {
     name: 'names shrink with distance',
     because: /tiles away is \d/,
     file: 'src/scenes/OverworldScene.ts',
@@ -1598,6 +1753,46 @@ const FAULTS = [
     seenBy: '^save',
   },
   {
+    name: 'the land of a fight is as large on Macro as on Nano',
+    because: /does not grow from Macro/,
+    file: 'src/scenes/battle/arenaZoom.ts',
+    find: "ARENA_ZOOM[(registry.get('worldSize') as WorldSizeId) ?? DEFAULT_WORLD_SIZE]",
+    put: "ARENA_ZOOM[(registry.get('worldSize') as WorldSizeId) ? DEFAULT_WORLD_SIZE : 'nano']",
+    seenBy: '^battle: the land at its real scale',
+  },
+  {
+    name: 'the ground between two fighters stays uneven',
+    because: /px from (its tile|the ground)/,
+    file: 'src/scenes/battle/arenaLand.ts',
+    find: '  if (zoom === 1) return relief;',
+    put: '  if (zoom) return relief;',
+    seenBy: '^battle: the land at its real scale',
+  },
+  {
+    name: 'the air of a fight stays that of the small map',
+    because: /the air over the ground of the opponent/,
+    file: 'src/scenes/overworld/terrain/relief.ts',
+    find: '  setTileLength(EYE_HEIGHT / eyeHeightInView());',
+    put: '  setTileLength(1);',
+    seenBy: '^battle: the land at its real scale',
+  },
+  {
+    name: 'the camera goes down beside the place of the fight',
+    because: /the camera ends at/,
+    file: 'src/scenes/battle/dive.ts',
+    find: '    camX: now.camX + (end',
+    put: '    camX: now.camX + t + (end',
+    seenBy: '^battle: from the road',
+  },
+  {
+    name: 'the picture of the road is never taken away',
+    because: /is kept/,
+    file: 'src/ui/framePicture.ts',
+    find: '() => scene.textures.exists(KEY) && scene.textures.remove(KEY)',
+    put: '() => {}',
+    seenBy: '^battle: from the road',
+  },
+  {
     name: 'a scene that was left stays deaf to the keyboard',
     because: /takes no keys/,
     file: 'src/ui/sceneChange.ts',
@@ -1666,7 +1861,7 @@ const FAULTS = [
     because: /the map in the fight/,
     file: 'src/scenes/battle/arenaLand.ts',
     find: 'now, sight: ARENA_SIGHT }',
-    put: 'now }',
+    put: 'now, sight: { from: 1, full: 0 } }',
     seenBy: '^overlook map: a fight',
   },
   {
@@ -2331,6 +2526,46 @@ const FAULTS = [
     lint: true,
   },
   {
+    name: 'guide: a link of the docs leads to no chapter',
+    because: /a link leads to #the-moves, which is nowhere/,
+    file: 'scripts/guide/pages.mjs',
+    find: "'quasiparticles.md': 'moves',",
+    put: "'quasiparticles.md': 'the-moves',",
+    guide: true,
+  },
+  {
+    name: 'guide: a crystal has no picture',
+    because: /no picture in .*crystal-iron/,
+    file: 'scripts/guide/web.mjs',
+    find: "export const served = (picture) => picture.replace(/\\.\\w+$/, '.webp');",
+    put: "export const served = (picture) => picture.replace(/\\.\\w+$/, '.webp').replace('crystal-iron.', 'crystal-iron-ore.');",
+    guide: true,
+  },
+  {
+    name: 'guide: a picture is served without its size',
+    because: /has no size/,
+    file: 'scripts/guide/web.mjs',
+    find: ' width="${w}" height="${h}" ${when}`;',
+    put: ' ${when}`;',
+    guide: true,
+  },
+  {
+    name: 'guide: the original game shows something of the edition',
+    because: /README.md has no edition, and web-ultra.css/,
+    file: 'scripts/guide/web.mjs',
+    find: "...(words.edition ? ['web-ultra.css'] : [])",
+    put: "'web-ultra.css'",
+    guide: true,
+  },
+  {
+    name: 'guide: a face comes from another place',
+    because: /names an address outside/,
+    file: 'scripts/guide/web.css',
+    find: 'src: url(fonts/heavy.woff2);',
+    put: 'src: url(https://fonts.example/heavy.woff2), url(fonts/heavy.woff2);',
+    guide: true,
+  },
+  {
     name: 'map: the road back does not meet the start',
     because: /road back/,
     file: 'src/world/generators/shared.ts',
@@ -2366,25 +2601,178 @@ const FAULTS = [
     put: 'if (x > edge)',
   },
   {
-    name: 'map: the coast has no tide pool',
-    because: /pool/,
+    name: 'map: the lagoons of the coast are short pools',
+    because: /lagoon/,
     file: 'src/world/generators/world6.ts',
-    find: '    punch: leaveTidePools,\n',
-    put: '',
+    find: 'const length = (from + (to - from) * Math.random()) * (bottom - top);',
+    put: 'const length = 3 * scale.factor;',
   },
   {
-    name: 'map: the field has no hedgerow',
-    because: /two states/,
+    name: 'map: the field does not break in two',
+    because: /two states on the way to the guardian/,
     file: 'src/world/generators/world1.ts',
-    find: '    punch: plantHedgerow,\n',
+    find: 'plantWood(map, scale) && plantHedge',
+    put: 'plantHedge',
+  },
+  {
+    name: 'map: the domains leave one road',
+    because: /world 3 .*[12] roads? leads? (to|on from) the guardian/,
+    also: [{ file: 'src/world/mapgen.ts', find: '    if (!keepsWalk(candidate, world, scale)) continue;\n', put: '' }],
+    file: 'src/world/generators/world3.ts',
+    find: 'const LEAST_ROUND = 2;',
+    put: 'const LEAST_ROUND = 0;',
+  },
+  {
+    name: 'map: a strip of ground runs straight past the roads',
+    because: /world 1 .*with one key held/,
+    file: 'src/world/generators/world1.ts',
+    find: 'const MOST_STRAIGHT = 0.62;',
+    put: 'const MOST_STRAIGHT = 1;',
+  },
+  {
+    name: 'map: all wilds are offered to one road',
+    because: /is offered \d+ wilds/,
+    file: 'src/world/generators/shared.ts',
+    find: '    let r = draw * totalLen;',
+    put: '    let r = 0;',
+  },
+  {
+    name: 'map: the larger grid is crowded with wilds',
+    because: /wilds (to a hundred tiles|near the way)/,
+    file: 'src/data/settings.ts',
+    find: '{ 1: 1.4, 2: 1.6, 3: 1.5,',
+    put: '{ 1: 2, 2: 1.6, 3: 2.3,',
+  },
+  {
+    name: 'map: the network of the canyon is nearly one lane',
+    because: /world 7 .*[12] roads? leads? (to|on from) the guardian/,
+    also: [{ file: 'src/world/mapgen.ts', find: '    if (!keepsWalk(candidate, world, scale)) continue;\n', put: '' }],
+    file: 'src/world/generators/world7.ts',
+    find: 'islands: 2, straight: 0.7',
+    put: 'islands: 0, straight: 0.7',
+  },
+  {
+    name: 'map: the wood leaves one of the two fields narrow',
+    because: /one of the two states has|into two states on the way to the guardian/,
+    also: [{ file: 'src/world/generators/world1.ts', find: 'areDegenerate(map) && ', put: '' }],
+    file: 'src/world/generators/world1.ts',
+    find: 'const middle = (lo + hi) / 2 +',
+    put: 'const middle = (lo + hi) / 2 + 3 * scale.factor +',
+  },
+  {
+    name: 'map: the hedge between the two domains has no gap',
+    because: /the hedge past the guardian has no gap/,
+    file: 'src/world/generators/world1.ts',
+    find: 'const GAPS = 2;',
+    put: 'const GAPS = 0;',
+  },
+  {
+    name: 'map: the guardian stands far from the middle',
+    because: /the guardian stands at 0\.[67]/,
+    file: 'src/world/generators/world7.ts',
+    find: '(start.y + goalY) / 2 + jitter(1)',
+    put: '(start.y + goalY) * 0.35 + jitter(1)',
+  },
+  {
+    name: 'map: the vortices stand on no lattice',
+    because: /triangular lattice|tiles apart/,
+    also: [{ file: 'src/world/generators/world5.ts', find: 'isLattice(map.featureCores) && ', put: '' }],
+    file: 'src/world/generators/world5.ts',
+    find: 'spacing * (i + j / 2)',
+    put: 'spacing * i',
+  },
+  {
+    name: 'map: the lakes are all of one size',
+    because: /lakes .* of one size/,
+    also: [{ file: 'src/world/generators/world8.ts', find: 'areUnlike(map.featureCores) && ', put: '' }],
+    file: 'src/world/generators/world8.ts',
+    find: 'const wanted = (from + (to - from) * Math.random()) * scale.factor;',
+    put: 'const wanted = 2.4 * scale.factor;',
+  },
+  {
+    name: 'map: the rock of the coast winds like the water',
+    because: /rock/,
+    also: [{ file: 'src/world/generators/world6.ts', find: 'isRockStraight(map, scale) && ', put: '' }],
+    file: 'src/world/generators/world6.ts',
+    find: '    left: ROCK,\n    right: WATER,\n',
+    put: '    left: WATER,\n    right: ROCK,\n',
+  },
+  {
+    name: 'map: the plain of the volcano leans against its streams',
+    because: /plain leans/,
+    file: 'src/world/generators/world9.ts',
+    find: 'over: lean < 0 ? [BLUNT, SLOW] : [SLOW, BLUNT]',
+    put: 'over: lean > 0 ? [BLUNT, SLOW] : [SLOW, BLUNT]',
+  },
+  {
+    name: 'map: the streams of lava lean to both sides',
+    because: /lean/,
+    file: 'src/world/generators/world9.ts',
+    find: 'streakIsland(length * part, lean,',
+    put: 'streakIsland(length * part, i % 2 ? lean : -lean,',
+  },
+  {
+    name: 'map: a road ends in nothing',
+    because: /a road ends after/,
+    file: 'src/world/mapgen.ts',
+    find: '    closeDeadEnds(candidate, scale);\n',
     put: '',
   },
   {
-    name: 'map: the trunk grows no limb',
-    because: /limb|branch/,
+    name: 'map: every other palm stands beside its site',
+    because: /phases .* of the cell/,
+    file: 'src/world/generators/world2.ts',
+    find: 'bases.push([{ x, y }]);',
+    put: 'bases.push([{ x: x + (y % 2), y }]);',
+  },
+  {
+    name: 'map: the thickets stand beside their sites',
+    because: /off the lattice|are of/,
+    file: 'src/world/generators/world2.ts',
+    find: 'grow(rhombus(x, y)) !== false',
+    put: 'grow(rhombus(x + (l % 2), y)) !== false',
+  },
+  {
+    name: 'map: no thicket stands in the sand',
+    because: /falling back|palms stand on 0/,
+    file: 'src/world/generators/world2.ts',
+    find: 'const THICKET = 0.82;',
+    put: 'const THICKET = 0;',
+  },
+  {
+    name: 'map: the two floods are of one size',
+    because: /floods/,
     file: 'src/world/generators/world4.ts',
-    find: '  if (depth <= 0 ||',
-    put: '  if (depth <= 9 ||',
+    find: 'const UNLIKE = 1.35;',
+    put: 'const UNLIKE = 0;',
+  },
+  {
+    name: 'map: the ground of World 10 is no mirror image',
+    because: /has no mirror image/,
+    file: 'src/world/mapgen.ts',
+    find: '      candidate = image;\n',
+    put: '      candidate = image;\n      image.walkable[image.goal.y + 5][image.start.x + 1] = false;\n',
+  },
+  {
+    name: 'map: World 10 is the borrowed world as it is',
+    because: /tiles off the middle/,
+    file: 'src/world/mapgen.ts',
+    find: '      candidate = image;\n',
+    put: '',
+  },
+  {
+    name: 'map: World 10 looks back with a face',
+    because: /there is a face/,
+    file: 'src/world/generators/world10.ts',
+    find: '  if (!lattice && things.some((half) => looksBack(half, borrowed === 7 ? Infinity : 2 * scale.factor, scale))) return true;\n',
+    put: '',
+  },
+  {
+    name: 'map: the sea of a folded coast is on one side',
+    because: /image of a coast/,
+    file: 'src/world/generators/world10.ts',
+    find: '(sea || !outside[y][x])',
+    put: '((sea && x > 9) || !outside[y][x])',
   },
   {
     name: 'map: the plain corridor is one tile wide',
@@ -2401,13 +2789,12 @@ const only = i === -1 ? null : new RegExp(process.argv[i + 1], 'i');
 const AT_ONCE = 4;
 
 const root = tempDir('qm-faults-');
-// content-lint reads the player's documents beside the game.
-for (const name of ['docs', 'README.md']) fs.symlinkSync(path.join(GAME_DIR, '..', name), path.join(root, name));
+// content-lint and the web guide read the player's documents beside the game.
+for (const name of ['docs', 'README.md', 'guide.pdf']) fs.symlinkSync(path.join(GAME_DIR, '..', name), path.join(root, name));
 
 function plant(fault, n) {
-  const text = fs.readFileSync(path.join(GAME_DIR, fault.file), 'utf8');
-  const hits = text.split(fault.find).length - 1;
-  if (hits !== 1) return null;
+  const edits = [fault, ...(fault.also ?? [])].map(({ file, find, put }) => ({ file, find, put, text: fs.readFileSync(path.join(GAME_DIR, file), 'utf8') }));
+  if (edits.some(({ text, find }) => text.split(find).length !== 2)) return null;
   const dir = path.join(root, String(n));
   fs.mkdirSync(dir);
   for (const entry of fs.readdirSync(GAME_DIR)) {
@@ -2415,15 +2802,17 @@ function plant(fault, n) {
     fs.cpSync(path.join(GAME_DIR, entry), path.join(dir, entry), { recursive: true });
   }
   fs.symlinkSync(path.join(GAME_DIR, 'node_modules'), path.join(dir, 'node_modules'));
-  fs.writeFileSync(path.join(dir, fault.file), text.replace(fault.find, () => fault.put));
+  for (const { file, find, put } of edits) fs.writeFileSync(path.join(dir, file), fs.readFileSync(path.join(dir, file), 'utf8').replace(find, () => put));
   return dir;
 }
 
-function run(dir, { seenBy: pattern, lint }) {
+function run(dir, { seenBy: pattern, lint, guide, file }) {
+  // A fault in the shape of one world is looked for in that world.
+  const world = file.match(/generators\/world(\d+)\.ts$/)?.[1];
   return new Promise((resolve) => {
-    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
+    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : guide ? [path.join(dir, 'scripts/guide-web.mjs'), '--check'] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
     const child = spawn(process.execPath, args, {
-      env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40' },
+      env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40', ...(world && { QM_WORLDS: world }) },
     });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
@@ -2453,7 +2842,7 @@ async function worker() {
     if (code === 1 && reason) console.log(`seen    ${fault.name}\n          ${reason.slice(0, 200)}`);
     else {
       missed++;
-      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
+      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : fault.guide ? 'the web guide' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }

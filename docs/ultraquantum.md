@@ -70,7 +70,8 @@ on every world goes in the same order.
 3. **The real guardian** comes when the mirage has fallen, tells you what they
    have learned from you, and shows you their ultraquantum offers.
 4. **More wild crystals** stand behind the guardian, and at the end a **golem**
-   holds the pass. It throws only ultraquantum attacks.
+   holds the pass. It throws only ultraquantum attacks. No dark aura holds this
+   one together. The light of its own flame runs from crystal to crystal.
 
 <table>
 <tr>
@@ -399,8 +400,13 @@ or one of them again. So the states that a group of them shares grow in number
 like 1, 2, 3, 5, 8, and moving the anyons around each other changes the shared
 state. Nobody has measured one in a material yet.
 
-Majorana can make three hybrids of this kind. Each one needs all the parts of its
-recipe and its parent crystal, beaten in the Ultraworlds.
+Majorana can make three hybrids of this kind. You know them by their shape. Every
+other hybrid is two crystals side by side, and these are three thin sheets, one
+above the other, with a light where they meet. The lowest sheet is the fractional
+Chern insulator, the blue one on top is the superconductor, and the violet one
+between them is the phase that is predicted where the two work together. Each
+hybrid needs all the parts of its recipe and its parent crystal, beaten in the
+Ultraworlds.
 
 <!-- GENERATED:FIBONACCI_TABLE START -->
 | Fibonacci hybrid | Made from | Recipe behind the portals of |

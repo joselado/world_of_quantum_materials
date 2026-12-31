@@ -6,6 +6,7 @@
 //   docs           docs/ tables against the game data (gen-docs.mjs --check)
 //   languages      the translations: slots, formulas, dashes, characters
 //   quiz topics    questions written since the last reading of the flagged ones
+//   web guide      the page made from README.md and docs/: its links, pictures, edition
 //   maps           mapgen-check, only when what generates a map has changed
 //   boot           boot-check, the built single file opened from disk
 //   component      component-check, every mechanism in a real browser
@@ -93,6 +94,7 @@ const quick = [
   step('docs', script('gen-docs', '--check')),
   step('languages', script('i18n', '--check')),
   step('quiz topics', script('quiz-topic-check')),
+  step('web guide', script('guide-web', '--check')),
   step('boot', script('boot-check')),
 ];
 if (ALL || mapsChanged()) quick.push(step('maps', script('mapgen-check')));

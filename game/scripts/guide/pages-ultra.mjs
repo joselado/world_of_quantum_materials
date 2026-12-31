@@ -18,7 +18,7 @@ const PAINTING = {
 // The screenshots are placed by hand here, each where its column has room for it.
 const plain = (list) => list.filter((b) => b.kind !== 'pictures');
 
-export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, table, crystal, sign, chapter }) {
+export function ultraPages({ docs, data, ultra, places, page, flow, blocks, shot, img, table, crystal, sign, chapter }) {
   const section = (title, options) => plain(docs.section(DOC, title, options));
   const texts = (list) => list.filter((b) => b.kind === 'text');
   const tables = (list, cls) => list.filter((b) => b.kind === 'table').map((t) => table(t, cls));
@@ -60,7 +60,7 @@ export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, t
   );
 
   // --- The ways in and the two roads ------------------------------------------
-  const news = docs.section('README.md', 'The Ultraquantum edition');
+  const news = docs.section('playing.md', 'The Ultraquantum edition');
   out.push(
     flow(
       'ultra',
@@ -76,7 +76,7 @@ export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, t
   const names = road.find((b) => b.kind === 'table' && b.raw.length === 10);
   if (!names) throw new Error(`${DOC} has no table of the ten Ultraworlds`);
   const ultraName = Object.fromEntries(names.raw.map(([w, , name]) => [w, name]));
-  const place = Object.fromEntries(data.map.places.map((p) => [p.world, p]));
+  const place = Object.fromEntries(places.map.map((p) => [p.world, p]));
   out.push(
     page(
       'ultra',
@@ -151,7 +151,7 @@ export function ultraPages({ docs, data, ultra, page, flow, blocks, shot, img, t
 }
 
 // The end of the second road, behind a seal of its own.
-export function ultraSealed({ docs, page, flow, blocks, shot, img }) {
+export function ultraSealed({ docs, page, flow, blocks, shot, img, sealed }) {
   const open = { spoilers: true };
   const story = docs.section('storyline.md', 'The Ultraquantum story');
   const told = story
@@ -162,12 +162,12 @@ export function ultraSealed({ docs, page, flow, blocks, shot, img }) {
       return `${img(`art/plate-${PAINTING[b.text]}.jpg`, 'painting')}<h2>${b.html}</h2>`;
     })
     .join('');
-  return [
+  return sealed(
     page('sealed', `${img('art/uq-pass-10.jpg', 'bleed mirror')}<div class="shade violet"></div><div class="seal"><b>Sealed</b><h1>Stop here again</h1><p>The pages behind this one tell the story of the Ultraquantum edition, who is calling, and how the second road ends.</p><p>Come back when you have walked it.</p></div>`, { cls: 'full dark nofoot', side: 'right', toc: 'The end of the second road', id: 'sealed-ultra' }),
-    flow(
+    [flow(
       'sealed',
       `<h1 class="wide">The Ultraquantum story</h1>${told}<h1 class="wide">Behind the last pass</h1>${blocks(plain(docs.section(DOC, 'Behind the last pass', open)))}${shot('uq-ultralab.png', 'The hall of the Ultralab, with the great ring at the end')}<h1 class="wide">How the last fight works</h1><div class="wide forms">${STAGES.map((name, i) => `<figure>${img(`art/uq-stage-${i + 1}.jpg`)}<figcaption>${name}</figcaption></figure>`).join('')}</div>${blocks(plain(docs.section(DOC, 'The last fight', open)))}${shot('uq-last.png', 'The third stage, with three worlds lit in her wings')}<h2>The Ultraquantum Aura</h2>${blocks(docs.section(DOC, 'The Ultraquantum Aura', open))}`,
       { cls: 'dark night ultra', style: '--accent:#8d5cf2;', head: 'Sealed, the second road', fill: ['art/uq-house.jpg'] }
-    ),
-  ];
+    )]
+  );
 }

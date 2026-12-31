@@ -20,7 +20,8 @@ mechanics/content decisions see `DESIGN.md`, for visual conventions see
   directly as the game evolves rather than starting new docs.
 - `game/` -- **active development happens here.** A Vite + TypeScript +
   Phaser 3 project (see "Running the game" below).
-- `docs/` -- player-facing docs `README.md` links out to: four reference
+- `docs/` -- player-facing docs `README.md` links out to: `playing.md` with everything
+  about playing (starting it, the rules, controls, settings, modes), four reference
   pages (quasiparticles/moves, crystals, hybrid materials, guardians),
   `ultraquantum.md` with everything of the Ultraquantum edition, and
   `storyline.md`, a hand-written spoiler walkthrough of the plot on both roads. The
@@ -103,7 +104,8 @@ string silently corrupts the bundle into something that throws at parse time.)
 
 Both are published by `.github/workflows/pages.yml` on every push to master:
 the site at `https://joselado.github.io/world_of_quantum_materials/` and the
-downloadable `world_of_quantum_materials.html` beside it. The same deploy copies
+downloadable `world_of_quantum_materials.html` beside it. The player's guide as a web
+page is made there too, at `guide/` ("The guide as a web page" below). The same deploy copies
 in `trailer.mp4`, the promotional video, and `trailer-30s.mp4`, its
 thirty-second cut, and `ultraquantum-trailer.mp4` and `ultraquantum-trailer-30s.mp4` of
 the edition, from the assets of the GitHub release tagged `trailer`, so
@@ -370,10 +372,10 @@ Two scripts, one a gate and one a reading, both pure Node -- the generator
 side (`src/world/mapgen.ts` and `generators/`) deliberately imports no Phaser,
 so each bundles just that slice with esbuild and runs it headless.
 
-**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~45s, on up to eight
+**`npm run mapgen:check`** (`scripts/mapgen-check.mjs`, ~1.5 minutes, on up to eight
 threads) is the gate.
 It generates every world hundreds of times at every world size the Settings
-station offers and independently re-verifies DESIGN.md §2's two invariants:
+station offers (a quarter as often at Macro, where a map takes the most time) and independently re-verifies DESIGN.md §2's two invariants:
 that `start` can reach `goal` with no single tile outside the pass rows, other
 than the guardian's own, cutting the two apart, and that `mid` is a genuine
 articulation point between them (closing the clearing on its row must
@@ -384,22 +386,31 @@ that pass re-checking its own work. Single-file ground (a tile in no walkable
 two-by-two block) is a failure, and so is a map in which wilds at the densest
 scatter close the way. It holds the shape of the guardian's row and of the two throats,
 the winding road back, each feature's own ground, the sea flooded from the
-right-hand edge, and the motif each world is named for: the hedgerow, the pair of palms, the
-limbs, the pits, the tide pools, the several lanes, the narrowing shelf, the
-vacancies. The plain corridor is held to the same rules as an eleventh world. It fails the run on
+right-hand edge, and the motif each world is named for: the wood between two fields and the hedge with a gap in it, the pair of palms and the equal thickets on one lattice, the
+two floods of different size, the pits of one size on their lattice, the long lagoons, the several lanes, the narrowing shelf with its lakes of several sizes, the
+rows of vacancies that all lean one way, and in World 10 the exact mirror image, with nothing in it that looks like a face. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
 `generateWorldMap`'s plain fallback corridor (a world whose own shape never comes
 out valid), or on any walkable tile outside the
 rows between the goal and the start: north of the goal is the view past the
 exit pass and south of the start is behind the entry pass, and a generator
-that builds its shape over the whole grid (World 3's Voronoi walls) has to
+that builds its shape over the whole grid (World 3's domain walls) has to
 clip itself back to that band. What a shape says about its tiles is held to the
 finished grid too, in its own world and in World 10 when it borrows the shape: no
 walkable tile with the tint of the sea or of a domain, no blocked tile without
 it on the seaward side or inside a domain, and no two domains with the same
 invariant across a seam from each other, in contact, or on the two sides of the
 road at a pass. It also fails on a row that offers a
-wild a run one tile wide, and on a World 9 with no vacancy in its plain. Run it after any change to a generator or to
+wild a run one tile wide, and on a World 9 with no vacancy in its plain.
+
+In every world and in the plain corridor it holds the guardian to the middle of the way (between 0.43 and 0.57 of
+it) and fails on a road that ends in nothing more than three tiles behind its mouth.
+
+In the worlds with several roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
+reads from a map, by numbers of each world's own figure: how many roads each half has, how different their
+lengths are, how deep a pocket is, how much of the way one held key covers, and each road offered its share of the
+wilds. Over all the maps of a size, the wilds to a hundred tiles and the wilds near ten steps of the way stay
+within a quarter of the reference for the ground, and a third for the way, written beside each world. Run it after any change to a generator or to
 the shared passes.
 
 **`npm run mapshape:measure`** (`scripts/mapshape-measure.mjs`, ~15s) is the
@@ -409,7 +420,12 @@ width (as a fraction of the grid, so the number means the same thing at every
 size), how many disjoint walkable runs a row holds, and what fraction of the
 grid a world fills. Those are the two ways a world reads as wide -- floor
 area or route choice -- and the band a world is judged against is in
-`MAPSHAPE_BUILD_TASK.md`. Takes a size label (`npm run mapshape:measure
+`MAPSHAPE_BUILD_TASK.md`. A second table reads the walk itself (turns, steps to the side, the longest
+stretch with one key held, how many different roads each half has and how different their lengths are),
+and a third the wilds at the four encounter settings: on a map, to a hundred tiles, and near the way. A last
+one (`scripts/lib/outline.mjs`) says in how many of its maps each world is told from all others by its outline
+alone.
+`QM_WORLDS=1,3` and `QM_MAPS=100` make it shorter, and both work for `mapgen:check` too. `QM_READ=1` lets `mapgen:check` print the density of the wilds that it reads in each world, against the one asked. Takes a size label (`npm run mapshape:measure
 Macro`), defaulting to Meso. No pass/fail and no exit code: it is a
 before/after reading taken around a change to a world's shape.
 
@@ -623,7 +639,7 @@ containers layered at once.
 
 **`npm run gate`** (`scripts/gate.mjs`, under three minutes on a GPU) is the one
 command to run before a push. It runs `tsc`, `content-lint`, `docs:check`,
-`quiz-topic-check`, `i18n --check` and `boot-check` at once, with `mapgen:check` beside them when
+`quiz-topic-check`, `i18n --check`, `guide:web -- --check` and `boot-check` at once, with `mapgen:check` beside them when
 what generates a map differs from the remote, and then `component-check`. A
 failure among the first ones ends the run there. `-- --all` runs everything
 regardless. It always checks this checkout in full: `QM_URL`, `GAME_DIR` and the
@@ -781,7 +797,16 @@ to go on afterwards from a section and not from its first bar.
 **The sound test renders every cue offline.** `sound: the interface and its volumes`
 fails when a cue is silent or clips, when a button, a pickup, a victory or a defeat asks for
 no sound, and when one volume setting acts on the other's sounds. It says nothing about
-how a cue sounds, which needs an ear.
+how a cue sounds, which needs an ear. `sound: the attacks and their levels` measures the landings
+over 200 Hz, where a phone still gives something: an Analytic attack has to be over a basic one, an
+Ultimate over that, each ultraquantum form over its ordinary one, and the build-up of an Ultimate
+silent before the hit. A cue is rendered half a second into its context, since the compressor of
+the mix holds everything down at the very start of one. `battle: an Ultimate breaks the ground`
+casts a Meteor, a Nova and a Meteor that fails, and looks that the broken ground is made before the
+hit and never in its frame, lies under the crystal and is gone in the end. `battle: the broken ground heals`
+and `edition: the broken ground heals` follow the cracks of an ordinary Meteor and of the ultraquantum
+Cataclysm and Meteor frame by frame. The cracks have to close toward the middle, no crack or stone may be seen
+when the pieces are taken away, and an ultraquantum attack keeps the turn until then.
 
 **The settings tests press every value of every setting.** `phone: every setting under a
 finger` and the same for a tablet touch each plate of the Settings panel, and look
@@ -933,10 +958,10 @@ real Space: no error, nothing fetched, a picture on the canvas and another one
 after the key.
 
 **`npm run check-the-checks`** (`scripts/check-the-checks.mjs`, ~10 minutes) asks
-whether `component-check` and `mapgen:check` can fail. It plants one fault at a time in a temporary
+whether `component-check`, `mapgen:check`, `content-lint` and the check of the web guide can fail. It plants one fault at a time in a temporary
 copy of the game (the arrow keys do nothing, a save field is not written, a panel
-is laid out past the edge, a field without its hedgerow) and runs the tests meant to see it, which have to go
-red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees), and add a
+is laid out past the edge, a field that does not break in two) and runs the tests meant to see it, which have to go
+red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees, `-- --only guide` for the web guide), and add a
 fault together with any new test. It is not part of the gate, since it says
 nothing about the game.
 
@@ -991,19 +1016,21 @@ absolute loudness.
 
 ## Building the player's guide
 
-**`npm run guide`** (`scripts/guide.mjs`, a few minutes) builds `guide.pdf` at the repo
+**`npm run guide`** (`scripts/guide.mjs`, some ten minutes) is the one command that rebuilds
+the guide in both its forms, the book and the web page. It builds `guide.pdf` at the repo
 root: an illustrated A4 book of some eighty pages, laid out in HTML with the game's own faces
 and printed to PDF by the headless Chrome the other scripts use. The PDF is
 committed, and `README.md` links to it.
 
 The guide holds no facts of its own, so nothing in it can drift from the game:
 
-- **Text** is the text of `README.md` and `docs/*.md`, read section by section
+- **Text** is the text of `docs/*.md`, and of `README.md` for the ten worlds and the first sentence, read section by section
   (`guide/markdown.mjs`). A section that no page prints stops the build, so a section
   added to a doc has to be given a place in the guide (or listed in `NOT_PRINTED`
   in `guide/pages.mjs`).
-- **Lists, prices and compatibilities** are the data tables, read in the running
-  game (`readTables` in `guide/art.mjs`).
+- **Lists, prices and compatibilities** are the data tables (`guide/facts.mjs`). The
+  game's own modules are built with esbuild and imported in Node, with a stand-in for Phaser and
+  the browser, so the facts need no Chrome and a second to read.
 - **Art** is drawn by the running game: every crystal, golem and guardian, the signs
   of the moves, the map, a landscape and the golem in its pass for each world, the
   Lab and a fight with the places the numbered captions point at.
@@ -1011,9 +1038,9 @@ The guide holds no facts of its own, so nothing in it can drift from the game:
 
 **The Ultraquantum edition** is a part of its own behind the original chapters
 (`guide/pages-ultra.mjs`), from `docs/ultraquantum.md` and the short sections of the
-other docs. Its data and art come from a page that is loaded with `?ultraquantum`
-(`guide/art-ultra.mjs`), since the edition adds to the tables the original chapters
-are made of. There it draws the crystals in the state, the ten guardians in both
+other docs. Its facts are read from a second copy of the modules with the edition switched
+on, since the edition adds to the tables the original chapters are made of, and its art
+comes from a page that is loaded with `?ultraquantum` (`guide/art-ultra.mjs`). There it draws the crystals in the state, the ten guardians in both
 of their forms, the map and the ten worlds in their light, and four attacks. `ATTACKS`
 says how long after the throw each picture is taken, so look at them again when an
 animation changes. The end of the second road stands behind a second seal, with one
@@ -1043,8 +1070,8 @@ the largest pictures left, since they are cut out and so are no JPEG.
 
 The art and the page itself stay in `game/.check-artifacts/guide/`; open its
 `index.html` in Chrome to look at the layout. `npm run guide -- --layout` lays the
-guide out again from that art in half a minute, which is the way to work on
-the text, the pages or the css. The full refresh, in order:
+guide out again from that art in two minutes, with the web guide after it, which is the way
+to work on the text, the pages or the css. The full refresh, in order:
 
 ```
 npm run docs && npm run shots && npm run guide
@@ -1063,6 +1090,43 @@ outlines are converted to TrueType ones (fontTools' `Cu2QuPen`), since Chrome em
 font with CFF outlines as Type 3, whose letters a PDF viewer sets on whole pixels, with
 uneven gaps. What Exo 2
 lacks falls to the game's monospace face.
+
+### The guide as a web page
+
+**`npm run guide:web`** (`scripts/guide-web.mjs`, two seconds, no browser) writes the same guide
+as one page for a phone, a tablet and a computer into `game/dist/guide/`, with its pictures, its
+faces and `guide.pdf`. The deploy job runs it, so it stands at
+`https://joselado.github.io/world_of_quantum_materials/guide/`.
+
+`guide/web.mjs` takes the sections of `guide/pages.mjs` as they are, so a text, a chapter or a
+card added there is in both. `buildGuide` gets a `medium`, which holds what the two build in
+different ways (a colour readable on paper or on the night, a table, the seal), and
+`web.mjs` sets the headings one level down, gives every chapter and heading an address, puts a
+landscape behind each title and writes the contents. `guide/web.css` is the look, and
+`guide/web-ultra.css` the one of the part about the edition, served only with it. `guide/web.js`
+opens and closes the contents and opens the seal for an address behind it. The addresses come
+from the titles, so a chapter that is renamed gets a new one.
+
+- **The pictures** are committed in `scripts/guide/pictures/`, since the deploy job has no GPU
+  to draw them with. `npm run guide` makes them from the art and the screenshots of the book, as
+  WebP and at most 1280 pixels wide (`KINDS` in `guide/web-pictures.mjs`), and a picture that
+  comes out the same keeps its file. `places.json` beside them says where the numbers on the map,
+  the Lab and the fight stand. A new crystal or a new chapter without its picture stops the
+  build, and then `npm run guide` has to run.
+- **The edition** follows `README.md` as the book does. Without its section the page, its css
+  and its folder may not hold one word or picture of the edition, and the `guide.pdf` beside it
+  must be the one without. On a branch that has the edition, `-- --check` also builds the page
+  from the docs with the sections of the edition cut out, so the branch shows a leak before
+  `master` does. `--repo DIR` builds from the documents of another folder.
+- **The check** runs with every build and fails it on a link or an address that leads nowhere, a
+  picture without its file, its size or its alt text, a file nothing asks for, a request to
+  another place, a colon, semicolon or dash in what one reads, and more than 15 MB. The gate runs it as `-- --check`. The page also carries a
+  Content-Security-Policy that lets it ask only its own folder.
+- **`npm run guide:web -- --look [DIR]`** opens the page in Chrome at 360, 390, 768 and 1280
+  pixels. It fails on anything wider than the screen, a text that is cut, a console message, a
+  face that is not the guide's, contents that do not open and close with the keyboard, and a
+  button too small for a finger. DIR takes the whole page as pictures, to look at. `npm run guide`
+  ends with it.
 
 **The art of the game as pictures.** `scripts/lib/game-art.mjs` draws figures in an
 empty scene of the running game, on black and on white, and works
@@ -1136,7 +1200,7 @@ from the last rows before its pass, where the event horizon is in view. A panel 
 preview stage (Noether, Feynman, Kondo, Landau and Skłodowska-Curie's panels,
 and the Lab's own Moves station) is shot **with its looping move preview
 mid-play**: `freezeOnStagePlay` watches the stage region from inside the page
-(Phaser's `snapshotArea`) for one loop, to learn the encoded size of the empty
+(a copy of it after each frame, at any scale) for one loop, to learn the encoded size of the empty
 stage and of the height of a play, and then freezes the game loop
 (`game.loop.sleep()`) at the next frame that comes close to that height, so the
 caller can screenshot the frozen frame and wake the loop again. If no play is

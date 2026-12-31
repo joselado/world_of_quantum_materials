@@ -14,7 +14,7 @@
 // data/tokens.ts (which this module also imports) already is.
 
 import { pickTokenValue } from '../../data/tokens';
-import { BASE_GRID_H } from '../../data/settings';
+import { BASE_GRID_H, WORLD_SIZE_PRESETS, gridDimsFor } from '../../data/settings';
 
 export interface GridPoint {
   x: number;
@@ -72,7 +72,8 @@ export function worldScale(factor: number): WorldScale {
 // changed (OverworldScene.restoreMap), where the grid in hand, not the
 // current setting, is what the pass geometry has to agree with.
 export function scaleOfGrid(gridH: number): WorldScale {
-  return worldScale(gridH / BASE_GRID_H);
+  const preset = WORLD_SIZE_PRESETS.find(({ factor }) => [false, true].some((roomy) => gridDimsFor(factor, roomy).h === gridH));
+  return worldScale(preset?.factor ?? gridH / BASE_GRID_H);
 }
 
 export interface CorridorRow {
@@ -124,6 +125,11 @@ export interface GeneratedMap {
   // (World 7's islands): the passes then shape their throats and leave the
   // ground behind them whole.
   network?: boolean;
+  // How the ground opens from the passes, where the shape has a way of its own: over how
+  // much of the usual depth, and along which curve, 1 for a straight funnel and less for a blunt
+  // end, on the left and on the right, which change sides at the pass if `turned`. And how far the two headlands at the guardian's row grow, as a share of the usual.
+  ends?: { over: [number, number]; curve: [number, number]; turned?: boolean };
+  headlands?: number;
   // Punches this shape's own features into the ground. Run by mapgen.ts once
   // the shared passes have shaped the two mouths and the headlands, so that
   // the clearance a feature keeps is kept against the ground as it will be
@@ -307,7 +313,7 @@ export function paintBands(walkable: boolean[][], bands: GroundBand[]) {
 // shape half of every world whose ground is a place rather than a route. The
 // world paints a wide field first, then hands this a list of candidate
 // islands; what survives is that world's feature (a palm, a vortex pit,
-// a rock stack, a pool) standing *in* the floor, with the floor still open
+// a rock stack, a lagoon) standing *in* the floor, with the floor still open
 // around it.
 //
 // `clearance` is the walkable gap that must remain on every side of an island,
@@ -345,8 +351,9 @@ export function punchIslands(
 // is round by its physics (a vortex pit).
 export function discIsland(centerX: number, centerY: number, radius: number): GridPoint[] {
   const tiles: GridPoint[] = [{ x: centerX, y: centerY }];
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
+  const reach = Math.floor(radius);
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
       if ((dx === 0 && dy === 0) || dx * dx + dy * dy > radius * radius) continue;
       tiles.push({ x: centerX + dx, y: centerY + dy });
     }
@@ -409,6 +416,45 @@ export function blobIsland(radius: number, stretch: number, turn: number): { til
     }
   }
   return { tiles, core: Math.ceil(Math.sqrt(nearest)) - 1 };
+}
+
+// A long, narrow island: a line of `length` tiles along `turn` that bends to either side by up
+// to `bend`, and `half` tiles thick to each side of it at a share t of its length. The tiles are
+// relative to its middle, which comes first.
+export function streakIsland(length: number, turn: number, bend: number, half: (t: number) => number): GridPoint[] {
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const curve = meander(length, length * 1.3);
+  const steps = Math.ceil(2 * length);
+  const line = Array.from({ length: steps + 1 }, (_, k) => {
+    const t = k / steps;
+    const [u, v] = [(t - 0.5) * length, bend * (curve(t * length) - curve(length / 2))];
+    return { x: u * cos - v * sin, y: u * sin + v * cos, r: Math.max(0.75, half(t)) };
+  });
+  const reach = Math.ceil(length / 2 + 2 * bend + Math.max(...line.map(({ r }) => r))) + 2;
+  const side = 2 * reach + 1;
+  const held = new Uint8Array(side * side);
+  for (const { x, y, r } of line) {
+    for (let ty = Math.ceil(y - r); ty <= y + r; ty++) {
+      for (let tx = Math.ceil(x - r); tx <= x + r; tx++) if (Math.hypot(tx - x, ty - y) <= r) held[(ty + reach) * side + tx + reach] = 1;
+    }
+  }
+  held[reach * side + reach] = 1;
+  closeNotches(held, side);
+  const tiles: GridPoint[] = [{ x: 0, y: 0 }];
+  held.forEach((on, i) => {
+    const t = { x: (i % side) - reach, y: Math.floor(i / side) - reach };
+    if (on && (t.x || t.y)) tiles.push(t);
+  });
+  return tiles;
+}
+
+// Takes the tiles of an island, given relative to its middle, out of the ground, for a bay that
+// reaches in from beyond the shore.
+export function cutBay(walkable: boolean[][], at: GridPoint, tiles: GridPoint[]) {
+  for (const t of tiles) {
+    const row = walkable[at.y + t.y];
+    if (row?.[at.x + t.x]) row[at.x + t.x] = false;
+  }
 }
 
 // Fills the notches in the rim of an island, given as the tiles it holds on a
@@ -562,8 +608,20 @@ export function landmarkOnRow(walkable: boolean[][], gridW: number, y: number, s
 // routes, the opposite of what that rule wants. A run one tile wide is no
 // place for a wild (DESIGN.md §2), so it is never the one picked, and a row
 // with nothing wider has no entry.
-export function deriveRows(walkable: boolean[][], gridW: number, gridH: number): CorridorRow[] {
+//
+// A wider grid has more ground on a row, and `offers` is how many entries a row gives on
+// average, so that the wilds stand as dense on it as on the narrow one: at 1.4 two rows
+// of five give two.
+//
+// Where the ground parts into roads, each road is offered its share on every stretch of a
+// few rows, so that none comes out empty and none crowded: consecutive draws
+// are spread evenly between 0 and 1 (steps of the golden ratio from a random start), and each
+// alone is as random as any.
+const GOLDEN = 0.6180339887;
+export function deriveRows(walkable: boolean[][], gridW: number, gridH: number, offers = 1): CorridorRow[] {
   const rows: CorridorRow[] = [];
+  let draw = Math.random();
+  let due = Math.random();
   for (let y = 0; y < gridH; y++) {
     let runs: { left: number; right: number }[] = [];
     let runStart = -1;
@@ -579,22 +637,21 @@ export function deriveRows(walkable: boolean[][], gridW: number, gridH: number):
     runs = runs.filter((run) => run.right - run.left + 1 >= MIN_SEGMENT_WIDTH);
     if (runs.length === 0) continue;
 
-    if (runs.length === 1) {
-      rows.push({ y, ...runs[0] });
-      continue;
-    }
     const totalLen = runs.reduce((s, r) => s + (r.right - r.left + 1), 0);
-    let r = Math.random() * totalLen;
-    let chosen = runs[0];
-    for (const run of runs) {
-      const len = run.right - run.left + 1;
-      if (r < len) {
-        chosen = run;
-        break;
+    for (due += offers; due >= 1; due--) {
+      draw = (draw + GOLDEN) % 1;
+      let r = draw * totalLen;
+      let chosen = runs[0];
+      for (const run of runs) {
+        const len = run.right - run.left + 1;
+        if (r < len) {
+          chosen = run;
+          break;
+        }
+        r -= len;
       }
-      r -= len;
+      rows.push({ y, ...chosen });
     }
-    rows.push({ y, ...chosen });
   }
   return rows;
 }
@@ -710,7 +767,7 @@ export const inGlade = (mid: GridPoint, scale: WorldScale, x: number, y: number,
 const HEADLAND_MIN = 2;
 const HEADLAND_MAX = 4.4;
 export function openGlade(map: GeneratedMap, scale: WorldScale) {
-  const { walkable, mid, start, goal, domains } = map;
+  const { walkable, mid, start, goal, domains, headlands = 1 } = map;
   const gridW = walkable[0].length;
   const f = scale.factor;
   const open = gladeHalf(scale);
@@ -727,7 +784,7 @@ export function openGlade(map: GeneratedMap, scale: WorldScale) {
     }
     for (const [dir, end] of [[-1, goal], [1, start]] as [number, GridPoint][]) {
       const most = Math.floor((Math.abs(end.y - mid.y) - 1) / 2);
-      const size = (HEADLAND_MIN + (HEADLAND_MAX - HEADLAND_MIN) * Math.random()) * f;
+      const size = headlands * (HEADLAND_MIN + (HEADLAND_MAX - HEADLAND_MIN) * Math.random()) * f;
       const flare = 0.7 + 0.7 * Math.random();
       const bights = meander(length, BIGHT_ROWS * Math.min(f, 1.5));
       for (let d = 0; d < length; d++) {
@@ -930,8 +987,7 @@ function passClearance(scale: WorldScale): number {
 // the pass are two different pieces of geography and must not land on the
 // same row: the taper runs after openGlade and would overwrite its row,
 // leaving a world whose every route no longer goes through its guardian.
-// A guardian that stands near one end (world1.ts's, past the hedgerow, on a small
-// map) gets a shorter taper rather than a broken invariant.
+// A guardian that stands near one end gets a shorter taper rather than a broken invariant.
 // The clearance is more than one row: the road that joins the mouth to the
 // ground behind it runs a row past the taper's last, and re-opening tiles on
 // the guardian's row would break the chokepoint just as surely as tapering
@@ -981,7 +1037,7 @@ export function carryEntryRoad({ walkable, start }: GeneratedMap) {
 // one side would be severed, so a road from the throat to the nearest ground
 // behind the mouth is opened explicitly.
 function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: WorldScale) {
-  const { walkable, mid, network } = map;
+  const { walkable, mid, network, ends } = map;
   const gridW = walkable[0].length;
   const depth = passDepth(throat, mid, scale);
   if (depth < THROAT_ROWS) return;
@@ -989,13 +1045,14 @@ function taperPass(map: GeneratedMap, throat: GridPoint, inward: number, scale: 
   const openHalf = scale.tiles(BASE_PASS_OPEN_HALF_WIDTH);
 
   for (const side of [-1, 1]) {
-    const opensOver = network ? THROAT_ROWS : clamp(depth * (0.8 + 0.7 * Math.random()), THROAT_ROWS, furthest);
-    const curve = 0.6 + 0.9 * Math.random();
+    const hand = +(side * (ends?.turned ? -inward : 1) > 0);
+    const opensOver = network ? THROAT_ROWS : clamp((ends?.over[hand] ?? 1) * depth * (0.8 + 0.7 * Math.random()), THROAT_ROWS, furthest);
+    const curve = ends ? ends.curve[hand] * (0.8 + 0.4 * Math.random()) : 0.6 + 0.9 * Math.random();
     const bights = meander(opensOver, BIGHT_ROWS * Math.min(scale.factor, 1.5));
     for (let i = 0; i < opensOver; i++) {
       const row = walkable[throat.y + inward * i];
       let edge = PASS_HALF_WIDTH;
-      for (let half = PASS_HALF_WIDTH; half <= 1.6 * openHalf; half++) if (row[throat.x + side * half]) edge = half;
+      for (let half = PASS_HALF_WIDTH; half <= (ends ? gridW : 1.6 * openHalf); half++) if (row[throat.x + side * half]) edge = half;
       if (edge === PASS_HALF_WIDTH) edge = openHalf;
       const t = clamp((i - THROAT_ROWS + 1) / (opensOver - THROAT_ROWS + 1), 0, 1);
       const open = t ** curve;

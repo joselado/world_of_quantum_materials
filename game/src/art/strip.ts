@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { paintRows } from '../art/paintedTexture';
+import { paintRows } from './paintedTexture';
 
 // A strip of triangles with room for as many corners as it needs. Phaser's own
 // pipeline for them holds 1536 and draws a longer strip as far as that and then
@@ -33,7 +33,7 @@ void main () {
 // Whether strips are seen at all: the Canvas renderer has no triangles.
 export const drawsStrips = (scene: Phaser.Scene) => scene.sys.renderer.type === Phaser.WEBGL;
 
-// Called by the title of the edition too: a pipeline cannot be made while the graphics
+// Called by the title too: a pipeline cannot be made while the graphics
 // context is lost, but Phaser brings back one that is there.
 export function makeStripPipeline(scene: Phaser.Scene) {
   if (!drawsStrips(scene)) return;

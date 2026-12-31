@@ -104,27 +104,51 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 
 | World | Map shape |
 |---|---|
-| 1 | An open field with a hedgerow running down the middle of it for a stretch: the hedgerow opens out of nothing, widens, and closes again, and while it stands the field is two distinctly colored fields with no way between them -- the two degenerate symmetry-broken ground states. The hedgerow winds, and so does each shore of the field. The player picks a state by picking a side, and cannot unpick it until the hedgerow ends |
-| 2 | A broad lane of open sand with the lattice standing in it: impassable palms on a strictly periodic array inside the lane, carrying a two-atom basis across its width (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. The edges of the lane wander by a tile or two, the lattice never. What varies per visit is that edge and the lattice phase, among those that show both atoms of the basis in the lane -- where in the crystal the player entered |
-| 3 | The grid is partitioned into a good many colored Voronoi domains (distinct bulk topological phases); the only walkable ground is the boundary strip between two differently-colored ones, and the two always have different topological invariants, since an edge state exists only where the invariant changes. Where two phases touch with no room to walk, the border is a thin lit line. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the number of seams and the junctions between them, where the player chooses which boundary to follow north, rather than any extra width of walkable bulk. The walls between domains wind |
-| 4 | A wide trunk sprouts mirrored pairs of tapered, bending limbs, each with a smaller pair on it, self-similar over three scales (Hofstadter-butterfly-inspired) |
-| 5 | An open ice sheet with one or two vortex pits punched clean through it, each sitting mid-sheet so the route parts and rejoins around it: the player winds around a vortex because the geometry leaves no way through, not because a spiral was drawn to follow. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit. The pits are round and of one size: each vortex carries one flux quantum and the material sets its size |
-| 6 | A coast walked north along its beach: a wandering strand of shingle between checkered rock on the left and open sea on the right, with tide pools of the same sea lying in the beach near the water, always at least one. The sea side has wide coves, the rock side short points, and the pools are drawn out along the water. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
-| 7 | 3-4 parallel lanes, each a chain of rock islands (a tensor network's sites), linked by periodic rungs that are bridges of rock (bonds) over a canyon -- a real ladder, not one path with spurs. The islands are irregular, the bridges straight, and the guardian stands on the one island that joins the two halves |
-| 8 | A grassy shelf between lakes, with more lakes punched into it. The shelf enters wide and closes as a trend, with both shores winding, to a narrow bank by the goal, which is the world's escalation written into its floor (a shelf that does not narrow is rolled again); the lakes are irregular; the shelf parts around the wider lakes and rejoins past them (fractionalization), and every such lake's centre is returned as a feature core, where the surround burns a local moment |
-| 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with lava in the gap where the lattice is missing. Around the plain there is lava as well. The plain always holds at least one vacancy, at every world size, and patches and vacancies are irregular. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
-| 10 | Reuses whichever of worlds 1-8's own generator matches the player's *current* material's main type (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet); a player whose type doesn't resolve to one of the eight falls back to a fresh random pick among all eight every visit |
+| 1 | Open field in two halves that are not alike. On the way to the guardian there is one great parting: a wood opens out of nothing in the middle of the field, widens, and closes again, and while it stands the field is two broad fields of different colour with no way between them, the two degenerate symmetry-broken ground states. They have about the same ground, since the two states have the same energy. The player picks one by picking a side and cannot unpick it until the wood ends. Past the guardian the two states lie side by side as two domains in one wide field, and a long hedge slants between them, the domain wall. The hedge has a gap or two, where one may change sides, and the tint goes out toward a gap from both sides, since the order parameter goes through zero from one state to the other |
+| 2 | Open sand in a grove, with the lattice standing in it: impassable palms on a strictly periodic array, carrying a two-atom basis across the map (a narrow aisle within each cell, a wide one through to the next), so the player walks through the periodic array of scatterers rather than along a path beside it. Thickets of the same grove stand on a superlattice whose two vectors are one cell across and two or three rows along, to the left and to the right. Each thicket is the same rhombus with its sides along the two vectors, or two of them grown together, so the lanes between them run aslant and cross at sharp turns, and at every crossing stands the same pair of palms. The outer edge of the sand follows the same directions. No palm and no thicket is ever off its site. What varies is which sites carry a thicket, which are open sand with the palms of the lattice, which belong to the grove outside, how steep the lanes are, and where in the crystal the player entered |
+| 3 | A net of winding ledges between colored domains (a bent Voronoi partition, each domain a distinct bulk topological phase). The walkable ground always runs between two domains of different topological invariant, since an edge state exists only where the invariant changes. The entrance, the guardian and the pass lie each between a pair of domains, so one ledge leads through each of the three. The two domains beside the guardian reach the sides of the map, and between the landmarks the ledges are a net with several domains to go round, and every ledge of it leads on to another. A border goes on to the side of the map as long as the two phases do, and there, as wherever two phases touch with no room to walk, it is a thin lit line. Deliberately the narrow world of the ten -- the edge state is the only place you can stand, so what opens it up is the choice between the ledges, rather than any extra width of walkable bulk |
+| 4 | Two floods, one on each side of the guardian, and a road along each of their shores, since nothing crosses the bulk of a quantum Hall state and the current runs along its edge. One flood is great and the other smaller, each lies to its own side of the way, and no two have the same outline. The land follows the shores, so the outline is a wide ring and a small one. Now and then a dam of ground runs across the great flood |
+| 5 | One broad ice sheet with a lattice of vortex pits punched clean through it. The pits are round and all of one size, since each vortex carries one flux quantum and the material sets its size, and they stand on a triangular lattice (Abrikosov's), since the vortices repel each other. So the road parts and closes between them all the way, and the player winds around vortices because the geometry leaves no way through, not because a spiral was drawn to follow. What varies per visit is how the lattice is turned and where in it the player comes in, and the shores of the sheet. A site with no room for a whole pit stays empty. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit |
+| 6 | A coast walked north along its beach, one leaning strip of shingle between checkered rock on the left and open sea on the right. The foot of the rock runs on nearly straight, and the sea comes in and goes out in wide bays. The guardian stands nearer to the rock, where the sea reaches in farthest. From both passes the beach opens at once along the rock and slowly along the water. Long lagoons of the same sea lie in the beach along the shore, two abreast, and part it into strands that come together at the ends of the lagoons. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
+| 7 | Four or five parallel lanes, each a chain of rock islands (a tensor network's sites), linked by rungs that are bridges of rock (bonds) over a canyon -- a real network, not one path with spurs. It is the full square net with about one bond in six left out, and none is left out whose loss would leave an island at the end of a road: with any one island taken away, the others still hang together. One bond of the guardian's own lane is left out in each half, so nobody walks straight through. The islands are irregular, the bridges straight, and the guardian stands on the one island that joins the two halves |
+| 8 | A grassy shelf among lakes, with round lakes of every size in it. The shelf enters wide and closes as a trend, with both shores winding and bitten into round coves, to a much narrower one by the goal, which is the world's escalation written into its floor (a shelf that does not narrow is rolled again). One great lake lies in each half, and the shelf parts around it and rejoins past it (fractionalization); smaller lakes lie wherever there is room. A lake is the screening cloud of one local moment: round, since the screening is the same on every side, and of a size of its own, since the cloud is larger the lower the Kondo temperature of its moment. Every lake's centre is returned as a feature core, where the surround burns the moment |
+| 9 | A slanted plain of scorched clay with a jagged edge, carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies gathered into rows, broken streams of lava in the gap where the lattice is missing. All the streams of a map lean the same way, since vacancies line up along a direction of the crystal, and one crosses between them through the gaps. A long one lies in each half and shorter ones wherever there is room. Around the plain there is lava as well, which comes in along the same direction and leaves slanted spurs, and at each end the plain breaks off abruptly on one side of the pass and slowly on the other. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
+| 10 | The world of the player's own crystal, folded into a mirror. The shape comes from whichever of worlds 2-8 matches the main type of the player's *current* material (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet), and a crystal without a type gets World 2's. One half of that map is kept, and its exact mirror image stands on the other side of a line up the middle, on which the entrance, the guardian and the pass lie. The part before the guardian and the part behind can be of different sides of the borrowed map, but for a coast, whose image is a beach with the sea on both sides or with rock on both sides. A road of the borrowed map that ends at the line meets its own image there, so the roads part and come together in pairs. A map that looks like a face, meaning two holes side by side over a single one, is rolled again, as is one with fewer than three things to walk around |
 
 **A world is ground with things standing in it, not a route drawn on a background.**
 Most of them paint a wide field first and then punch that world's own impassable
-features into it -- palms, a hedgerow, vortex pits, tide pools, lakes, vacancies. The Storm
-Flats' branches and the Entangled Canyon's ladder are the walkable ground themselves. What that buys is a player who is somewhere rather
+features into it -- palms, vortex pits, lagoons, lakes, vacancies. The Storm
+Flats' branches, the Entangled Canyon's network and the ledges of World 3 are the walkable
+ground themselves. What that buys is a player who is somewhere rather
 than on a path: the walkable ground runs about 40-55% of the grid's width in most worlds
-and 35-39% in the canyon, against a corridor's 20-25%, and the features are what the physics is carried by. World 3
+and 32-38% in the canyon and between the domains, against a corridor's 20-25%, and the features are what the physics is carried by. World 3
 is the deliberate exception and stays narrow, because a walkable bulk would contradict the
-one thing bulk-boundary correspondence says; it gets its freedom from the number of seams
-and the junctions between them instead. `MAPSHAPE_BUILD_TASK.md` holds the per-world
+one thing bulk-boundary correspondence says; it gets its freedom from the ledges round its
+domains instead. `MAPSHAPE_BUILD_TASK.md` holds the per-world
 design and the band each is measured against (`npm run mapshape:measure`).
+
+**Every world has a figure of its own, and several roads lead through it.** No two worlds share
+an outline: World 1 is one great parting and a wall between two domains, World 2 lanes along the two slanted directions of a lattice with thickets on its sites, World 3 a net of winding borders, World 4 two rings round a great flood and a smaller one, World 5 round
+pits of one size on a triangular lattice, World 6 a leaning beach along a straight rock, parted into strands by long lagoons, World 7 a network of square meshes, World 8 round lakes of
+every size in a shelf that closes, World 9 a slanted plain with broken streams of lava that all lean as it does, World 10 one half of such a figure and its exact mirror image. What they have in common is that one can take different roads and that all of them
+arrive. No walk ever has to go back south. **No road ends in nothing**, in any of the ten: what is behind a
+mouth and leads nowhere is closed when it is deeper than three tiles, down to a bay of two
+(`generators/roads.ts`'s `closeDeadEnds`). **The guardian stands in the middle of the way**, between 0.43 and
+0.57 of it in every world, asked by the owner on 2026-12-31 ("the guardian should be in the middle always"). How many roads there are, how long they are and how far one held key carries is a
+matter of each figure, and `npm run mapgen:check` holds the numbers world by world
+(`ROAD_WORLDS`). `npm run mapshape:measure` says whether each world can be told by its outline alone.
+`ROADS_BUILD_TASK.md` has the reasons for each figure, the numbers and the open choices.
+
+**All ten worlds stand on a larger grid** than the base one, 1.5 times as wide and 1.2 times as long at every world
+size (`data/settings.ts`'s `ROOM` and `ROOMY_WORLDS`). Roads and islands keep the size they have
+elsewhere, and there are more of them, since the picture shows as much of a large world as of a
+small one. World 10 has the grid of the world it borrows, and its rolls of the wilds.
+
+**The wild crystals lie as dense on the larger grid as on the other.** A row of ground is offered one
+roll of a wild on the base grid, and 1.4 on the larger one (1.6 in World 2, 1.5 in World 3, 1.1 in World 4, 1.65 in World 5, 1.6 in World 6, 1.35 in World 7, 1.5 in World 8, 1.7 in World 9), and the least number of
+wilds and the number of pickups grow by the same factor and by the length. So there are more wilds and more
+qumatessence in all, with about as many for the ground, within a quarter, and for ten steps of the way, within two fifths. Each road is offered its share of them
+(`generators/shared.ts`'s `deriveRows`), so none is empty by design and none is crowded.
 
 Punching features into ground has one rule that is not negotiable, and `placeIsland`
 (`generators/shared.ts`) owns it: a **clearance** of at least invariant A's two tiles survives on every side of
@@ -141,7 +165,7 @@ Every shape is then tapered at both ends by a shared pass (`generators/shared.ts
 `narrowGoalPass`/`openStartMouth`): the ground narrows to a three-tile throat at the goal
 and opens out of the same throat at the start, so world N's entry is the same piece of
 geography as world N-1's exit. The throat is three tiles wide for two rows. Beyond it each
-shore opens over its own number of rows and along its own curve. World 7 shapes only the throat. The narrowing is permanent terrain, present whatever the
+shore opens over its own number of rows and along its own curve. Worlds 3 and 7 shape only the throat. The narrowing is permanent terrain, present whatever the
 gate's state, and nothing spawns inside either pass -- neither wild encounters nor
 qumatessence. The taper stops short of the guardian's row, since it runs after the
 clearing is made and would otherwise overwrite the row that forces every route through the
@@ -161,8 +185,7 @@ entry point to the goal is provably routed through it (`generators/shared.ts`'s
 `openGlade`/`verifyChokepoint`), not just placed near the geometric middle of one of
 several possible routes. The guardian's row is the crest of two headlands, thick at the root and
 thin at their points, and between them lies a round clearing, the only way across: seven tiles wide in
-every world, five at Nano. It lies near the middle of the world, between about half and two
-thirds of the way, and nothing else is placed or spawns beside the guardian. No wild stands where it would, together with the wilds already there, split
+every world, five at Nano. It lies in the middle of the way, and nothing else is placed or spawns beside the guardian. No wild stands where it would, together with the wilds already there, split
 the open ground in two (`world/wilds.ts`'s `keepsWayOpen`), so wilds can never close a way,
 neither at generation nor on a refill. World 10's shape is keyed off the player's own form, so transmuting
 (Dresselhaus) or fusing (Majorana) into a new one re-rolls it: immediately and without leaving
@@ -284,7 +307,7 @@ class all eight share.
 **Every world uses this same reach-goal → beat-rival → continue gate** (§6 for what a
 boss encounter is made of). What varies from world to world is the *map shape* above:
 each world has its own generator (`generators/world<N>.ts`), so the journey to the
-guardian and the goal reads as that world's own physics -- a Voronoi domain network, a
+guardian and the goal reads as that world's own physics -- ledges round the islands of another phase, a
 tensor-network ladder, an ice sheet with vortex pits -- and the world's own rival, carrying that
 world's own excitation, is what waits at the pass.
 
@@ -686,8 +709,8 @@ tetragonal for the four-fold ThCr₂Si₂/PbO/perovskite/cuprate families, a hex
 for the hexagonal/wurtzite/hcp ones, a thin floating sheet cut to its in-plane cell
 (hexagonal, triangular or four-sided) for the monolayers, and a plain faceted shard where a
 structure is low-symmetry enough to have no characteristic habit. Every one of those is a
-single body: a crystal drawn from two separate pieces is a fused hybrid (§5) and nothing
-else, so the player reads "this is a fused state" off the shape alone, and a twisted or
+single body: a crystal drawn from two separate pieces is a fused hybrid (§5), one of three thin sheets
+above each other is a Fibonacci crystal, and nothing else is, so the player reads "this is a fused state" off the shape alone, and a twisted or
 moiré-stacked compound is therefore a hybrid rather than an ordinary crystal with a
 stacked look. The one exception is the super-moiré graphene multilayer of the Ultraquantum edition
 (assumed, §11): it is met as a wild crystal, since it is the parent of a Fibonacci hybrid, and it
@@ -1080,7 +1103,10 @@ real spot on the map, drawn from there by the overworld's own renderer
 defect patch in the borrowed world's look, the landmarks on the horizon, and the next
 world's land near a pass. The road is widened into a clearing that holds the two crystals,
 so both always stand on walkable ground. A fight that did not start on a map gets a place in
-the middle of one of the world's own. The arena is still a backdrop: it is drawn once and
+the middle of one of the world's own. The map one walks on is a small model of the land,
+and a fight shows the spot at its real scale: the near land is larger than on the road, most
+on Nano and least on Macro (`scenes/battle/arenaZoom.ts`), and a fight begins with the camera
+of the road going down into that spot. The arena is still a backdrop: it is drawn once and
 baked, and the air keeps the contrast with the crystals. STYLE.md's "Battle backdrop" section
 has the visual rules.
 
@@ -1795,10 +1821,10 @@ but full screen is its own preset list in `data/settings.ts` and its own save fi
 screen has neither, being read live from the browser (below).
 
 **Wild-encounter density.** That station lets the player choose how often ordinary wild
-crystals spawn per corridor row -- Low/Normal/High/Very High
+crystals spawn per roll, one for each row of the base grid (§2) -- Low/Normal/High/Very High
 (`data/settings.ts`'s `DENSITY_PRESETS`), persisted like every other save field. Every
 preset has a least number of wilds a map stands up, one at Low and four from Normal on
-(§2's floored ceiling).
+(§2's floored ceiling), and as many more as its grid has more ground.
 Takes effect the next time a world map is generated (a fresh world entry or an
 explicit regenerate), not retroactively on the map the player is currently
 standing on.
@@ -1880,12 +1906,13 @@ alone on either kind of device.
 **World size.** The same Settings station offers Nano/Meso/Macro
 (`data/settings.ts`'s `WORLD_SIZE_PRESETS`) -- one multiplicative factor (0.7 / 1 / 3)
 applied to every length a world is built out of: the grid itself
-(27x50 at Meso), every corridor width, every branch, spur, spiral and lane
+(27x50 at Meso, and wider and longer for the worlds on the larger grid, §2), every corridor width, every branch, spur, spiral and lane
 offset, and every stretch measured in rows. A tile is the same size on screen at
 every setting and the draw distance is unchanged, so a bigger world is a longer walk
 down a wider corridor rather than the same walk seen from further away. Like the
 density above it, this is read at map-generation time, so it applies to the next
-world entered.
+world entered. It also sets how much larger the land is in a fight than on the road
+("Battle background per place"), which counts from the next fight on.
 
 **On a phone and a tablet.** The game works on a computer, on a phone and on a tablet, menus
 included (STYLE.md's "On a phone and a tablet" has the rule and its numbers). Every button is as tall as a finger
@@ -1926,7 +1953,7 @@ fullscreen key.
 
 Three kinds of number deliberately don't scale, and the reasons are worth keeping:
 
-- **Counts, not lengths** -- how many Voronoi domains World 3 is partitioned into,
+- **Counts, not lengths** -- how many domains the bulk of World 3 is parted into,
   how many vortices World 5 winds around, how many defect patches World 9 carries,
   how many legs World 7's network has. Holding the count and scaling the feature is
   what makes a bigger world the same picture rather than a busier one; for World 9
@@ -2249,7 +2276,7 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   player may walk. Off-path tiles carry terrain you can plainly see is impassable (per-biome
   `wallTheme`, see `STYLE.md`): forest, palms, boulders, flood water, melt water, sea, a
   canyon, lakes or lava. A tile can additionally carry its own `regionColor` tint (world 3's
-  Voronoi domains): the tint colors that tile's ground and the biome's `wallTheme` material
+  domains): the tint colors that tile's ground and the biome's `wallTheme` material
   still draws its accent over it -- the tint supplies the color, the material the texture.
   World 1's two symmetry-broken branches are tinted the same way, on the walkable lanes
   themselves rather than on off-path ground. A tile can also carry a `biomeOverride` (world 9's
@@ -3060,7 +3087,7 @@ How a player finds the edition then, above all on a phone, is open. Four things 
 - the Qumatex of the original game and the tables of its docs (`docs/quasiparticles.md`, `crystals.md`,
   `hybrids.md`, `guardians.md`) list no crystal and no attack of the edition. The docs explain the edition to the
   player in a page of its own, `docs/ultraquantum.md`, the only one with tables of it, in one section of
-  `README.md`, in a second part of `docs/storyline.md` and in a short section at the end of the other four;
+  `README.md` and of `docs/playing.md`, in a second part of `docs/storyline.md` and in a short section at the end of the other four;
 - the Story menu shows no empty place for a page of the edition;
 - the files of the edition are loaded only with the switch, so the present game starts as fast as
   without it;
@@ -3149,7 +3176,9 @@ These points of the plan are readings or proposals, and none of them is a rule y
   World 4). Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
   and three essences of each phase, and the attack Fibonacci Weave comes with it. Its aura fills one third
   of the meter every round by itself. Its attack has the advantage on every crystal that cannot host it. The
-  phase is predicted and not measured, and every text for the player says so.
+  phase is predicted and not measured, and every text for the player says so. All three
+  parents are two-dimensional materials, so each is drawn as three different sheets one above the other, the two
+  regions and the predicted phase between them (STYLE.md, "Fibonacci crystals").
 - **The two versions.** The permanent state and the portals reach the original worlds only while the edition
   is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent
   in the other. The stand-in for a Fibonacci hybrid is its parent crystal, and the first crystal of the game
