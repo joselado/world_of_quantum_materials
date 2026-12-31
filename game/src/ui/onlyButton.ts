@@ -1,0 +1,27 @@
+import Phaser from 'phaser';
+import { onKeyPress } from './keys';
+import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from './pressGrace';
+import { PLATE_PRIMARY } from './theme';
+
+const pressable = (list: Phaser.GameObjects.GameObject[]): Phaser.GameObjects.GameObject[] =>
+  list.flatMap((o) => [...(o.input?.enabled ? [o] : []), ...(o instanceof Phaser.GameObjects.Container ? pressable(o.list) : [])]);
+
+// Lets Space press the bright button of a panel that is only read: a tip, the
+// lore, a page of a taunt, a chapter. Counted at the press, so a panel that
+// offers anything else beside it (another choice, a page to turn, an answer)
+// leaves the key alone, and a panel that sells or asks never comes here. The
+// grace keeps out a press that comes too early (ui/pressGrace.ts), and
+// `onKeyPress` a key that is held. After a press the grace is the longer one of
+// a scene: somebody who goes through the pages with the key presses in a steady
+// rhythm, and once the last page is closed Space takes what the tile offers,
+// which on the first tile of a world is the way out of it.
+export function spaceForOnlyButton(scene: Phaser.Scene, panel: Phaser.GameObjects.Container): void {
+  const drop = onKeyPress(scene, 'SPACE', () => {
+    if (inPressGrace()) return;
+    const [button, more] = pressable(panel.list);
+    if (more || !(button instanceof Phaser.GameObjects.Text) || button.style.backgroundColor !== PLATE_PRIMARY) return;
+    button.emit(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN);
+    armPressGrace(SCENE_GRACE_MS);
+  });
+  panel.once(Phaser.GameObjects.Events.DESTROY, drop);
+}

@@ -3491,6 +3491,81 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'held through the summary, closed by a fresh press' };
   }
 
+  // Space presses the bright button of a panel that is only read, once per press and not before
+  // the grace is over, and it never chooses, answers or buys.
+  async function testSpaceForOnlyButton() {
+    const problems = [];
+    const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+    const panel = () =>
+      page.evaluate(() => {
+        const s = window.__game.scene.getScenes(true).find((s) => s.dialogueContainer);
+        const walk = (list) => list.flatMap((o) => [o, ...(o.list ? walk(o.list) : [])]);
+        return s ? walk(s.dialogueContainer.list).filter((o) => o.input?.enabled).map((o) => o.text) : null;
+      });
+    const press = async () => {
+      await game.pressable(page);
+      await page.keyboard.press('Space');
+      await settle(3);
+      return panel();
+    };
+    await resetRegistryOnly();
+    await jumpToScene('Hub', {});
+    if (!(await waitScene('Hub')) || !(await until(() => !!window.__game.scene.getScene('Hub').dialogueContainer))) return { pass: false, detail: 'the welcome never opened' };
+    // Too early: the scene has just come up.
+    await page.evaluate(async () => (await import('/src/ui/pressGrace.ts')).armPressGrace(3000));
+    await page.keyboard.press('Space');
+    await settle(3);
+    expect('a press inside the grace', (await panel())?.join() === 'Got it', await panel());
+    expect('the welcome', (await press()) === null, await panel());
+
+    await jumpToScene('Overworld', { world: 1, regenerate: true });
+    if (!(await waitOverworldActive(1))) return { pass: false, detail: 'World 1 never opened' };
+    expect('the lore', (await panel())?.join() === 'Next ▶', await panel());
+    // The key goes down once and stays down.
+    await game.pressable(page);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.down('Space');
+      await sleep(120);
+    }
+    await page.keyboard.up('Space');
+    expect('a held key turns one page', (await panel())?.join() === 'Onward', await panel());
+    for (let i = 0; i < 5 && (await panel()); i++) await press();
+    expect('the panels on coming in', (await panel()) === null, await panel());
+    expect('still in World 1', (await getActiveScenes()).includes('Overworld'), await getActiveScenes());
+
+    // Where something is chosen, answered or bought the key does nothing.
+    const holds = async (what, open) => {
+      const before = await page.evaluate(open);
+      await settle(2);
+      const had = await panel();
+      const after = await press();
+      const [money, scenes] = [await page.evaluate(() => window.__game.registry.get('qumatessence')), await getActiveScenes()];
+      expect(what, had?.length > 1 && after?.join() === had.join() && money === before && scenes.includes('Overworld'), { had, after, before, money, scenes });
+    };
+    await holds('the last page of a taunt', () => {
+      const s = window.__game.scene.getScene('Overworld');
+      s.closeDialogue();
+      s['renderRivalTauntPage'](s['getWorldRival'](), 'So.', 'Battle!', () => s['startBattle'](s['getWorldRival'](), 1, true));
+      return window.__game.registry.get('qumatessence');
+    });
+    await holds('a question', async () => {
+      const s = window.__game.scene.getScene('Overworld');
+      s.closeDialogue();
+      const { findMaterialByName } = await import('/src/data/materials.ts');
+      window.__game.registry.set('tutorialTipsSeen', Object.keys((await import('/src/data/tutorial.ts')).TUTORIAL_TIPS));
+      s['showEncounter'](findMaterialByName('Nickel Oxide'));
+      return window.__game.registry.get('qumatessence');
+    });
+    await holds('a purchase', () => {
+      const s = window.__game.scene.getScene('Overworld');
+      s.closeDialogue();
+      window.__game.registry.set('qumatessence', 5000);
+      s.constructor['WORLD_GUARDIANS'][1].open(s);
+      return 5000;
+    });
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the pages that are only read, one for each press, and no choice, answer or purchase' };
+  }
+
   // =====================================================================
   // Test 7: every panel the Lab opens, at one text size
   // =====================================================================
@@ -9379,6 +9454,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: the talk before The Adapted', () => onPhone(testAdaptedTalk));
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
   add('input: the second press of a double click', testSecondPress);
+  add('input: Space presses the only button of a panel', testSpaceForOnlyButton);
   add('purchase: from the press to the save', testPurchase);
   add('purchase: what it is worth stands before the price', testWorthBeforePrice);
   add('anderson: when an impurity is free', testFreeImpurity);

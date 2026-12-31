@@ -3366,7 +3366,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   measured from the popup's own title and button plus a 16px bottom margin. Every current tip
   is a single paragraph, so that fitting only ever shrinks; a tip written with a paragraph
   break would instead continue on a further screen whose button reads "Next ▶", and `onClose`
-  fires only once the last screen is dismissed.
+  fires only once the last screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
+  the one bright button of the lore, the release beat and a page of a taunt (`ui/onlyButton.ts`).
   The body is `data/tutorial.ts`'s `tipBodyFor(id, length, registry)`: the Brief body from
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body
   on Detailed. The Tutorial station's own pane always shows the full body.

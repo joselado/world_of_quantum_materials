@@ -1211,6 +1211,8 @@ game/src/
     keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
                                    press, however long it is held, and leaves Ctrl/Cmd/Alt
                                    combinations to the browser (see "Input" below)
+    onlyButton.ts                 spaceForOnlyButton(scene, panel) -- Space presses the bright button of
+                                   a panel that is only read and has no other (see "Input" below)
     pressGrace.ts                 armPressGrace(ms?)/inPressGrace() -- the moment after a panel or
                                    a scene has taken the place of another in which the buttons
                                    that spend, answer or leave take no press, against the second
@@ -2406,7 +2408,12 @@ looked at from.
 **Input, and the README's Controls section.** What the player can press or click is split by
 device: walking is `OverworldScene`'s `createCursorKeys()` arrows plus the on-screen arrows
 below, while choosing anything (a Lab station, a guardian, a panel button, a battle move) is a
-`pointerdown` and nothing else. `Space` takes whatever the current tile offers, `Enter`
+`pointerdown` and nothing else. `Space` takes whatever the current tile offers, and presses the
+bright button of a panel that is only read and has no other (`ui/onlyButton.ts`'s
+`spaceForOnlyButton`, which a tip, the lore, the release beat, a page of the rival's taunt, a chapter
+of the edition and its notes in a fight call as they open). It counts what can be pressed at the
+moment of the press, so a page with a choice on it leaves the key alone, and a panel that sells
+something or asks a question never calls it. A new panel of the first kind calls it too. `Enter`
 reaches the Lab (as does clicking the Lab hint in the world's bottom-right corner),
 `Left`/`Right` page the battle move menu, and `F` fills the screen or leaves it again
 (`ui/fullscreen.ts`'s `installFullscreenKey`, called from all four scenes' `create()`, so the

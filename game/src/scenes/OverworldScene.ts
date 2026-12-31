@@ -138,6 +138,7 @@ import { showFranklinPanel } from './panels/franklin';
 import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel, PAGE_OF_SELECTED } from './panels/listDetail';
 import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
 import { addQumatessenceCounter, setQumatessence } from '../ui/qumatessence';
 
@@ -3960,6 +3961,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The next page's button stands about where this one's does, and the last
     // one's marks the whole history as read.
     armPressGrace();
+    spaceForOnlyButton(this, container);
   }
 
   // Decoherence-arc flavor told once per world and save (hasSeenStoryBeat),
@@ -4043,6 +4045,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
     armPressGrace();
+    spaceForOnlyButton(this, container);
   }
 
   // What the map at the end of the last world opens once its rival is beaten -- a
@@ -4326,6 +4329,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     container.addAt(panel, 0);
     // "Battle!" stands where the first page's "Next" does.
     armPressGrace();
+    spaceForOnlyButton(this, container);
   }
 
   // A guardian panel only ever needs a way to close. Leaving a world is a

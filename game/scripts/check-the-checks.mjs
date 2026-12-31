@@ -1995,6 +1995,22 @@ const FAULTS = [
     seenBy: '^purchase: what it is worth',
   },
   {
+    name: 'Space takes the first of two buttons',
+    because: /the last page of a taunt/,
+    file: 'src/ui/onlyButton.ts',
+    find: 'if (more || ',
+    put: 'if (',
+    seenBy: '^input: Space presses',
+  },
+  {
+    name: 'Space does nothing on a tip',
+    because: /the welcome/,
+    file: 'src/scenes/panels/tipPopup.ts',
+    find: '  spaceForOnlyButton(scene, container);\n',
+    put: '',
+    seenBy: '^input: Space presses',
+  },
+  {
     name: 'lint: a tip names a key to a finger',
     because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
     file: 'src/data/tutorial.ts',
