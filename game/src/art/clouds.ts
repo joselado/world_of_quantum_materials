@@ -26,14 +26,15 @@ const UNDERSIDE = 0.34;
 const LIT_LIFT = 2.4;
 
 // Both coats are opaque: lobes of a translucent white show every overlap
-// inside the cloud, where opaque ones close into one outline.
-export function drawCloud(g: Phaser.GameObjects.Graphics, x: number, y: number, shape: CloudShape, scale: number, sky: number) {
+// inside the cloud, where opaque ones close into one outline. `light` is what falls on
+// it, the white of the day if nothing else is said.
+export function drawCloud(g: Phaser.GameObjects.Graphics, x: number, y: number, shape: CloudShape, scale: number, sky: number, light = 0xffffff) {
   const coat = (color: number, lift: number, shrink: number) => {
     g.fillStyle(color, 1);
     for (const [lx, ly, rx, ry] of CLOUDS[shape]) {
       g.fillEllipse(x + lx * scale, y + (ly - lift) * scale, 2 * rx * shrink * scale, 2 * ry * shrink * scale);
     }
   };
-  coat(blend(0xffffff, sky, UNDERSIDE), 0, 1);
-  coat(blend(0xffffff, sky, 0.06), LIT_LIFT * (shape === 'wisp' ? 0.35 : 1), 0.92);
+  coat(blend(light, sky, UNDERSIDE), 0, 1);
+  coat(blend(light, sky, 0.06), LIT_LIFT * (shape === 'wisp' ? 0.35 : 1), 0.92);
 }

@@ -1119,6 +1119,8 @@ The clouds of the Winding Borders (`art/clouds.ts`) are objects of their own tha
 land: heaps of ellipses on one low base, opaque, with a shaded underside and a lit top. There are
 five shapes and no two in one sky share one, and a smaller cloud reads as a farther one, so it
 goes slower.
+In the ultraquantum world the same clouds stand in a night sky, so a pale blue light falls on them
+in place of the white of the day (`look.ts`'s `cloudLight`). In the last morning they are white.
 
 **The next world's sky comes with the last third of the route**, over the lower part of the sky
 only and without its sun, and the air goes over at the same time. It follows the route and holds no
