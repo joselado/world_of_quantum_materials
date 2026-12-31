@@ -906,7 +906,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // flat sky and open floor, where the two renderers must agree to within
   // rounding, and the glow's centre, which must carry its tint.
   async function testCanvasRenderer() {
-    // The arena is a place on a map, so the second page fights where the first did.
+    // The arena is a place on a map, so the second page fights where the first did. The
+    // land is larger there only with heights, which Canvas has not, so both see it as large
+    // as on the road. Otherwise the same point of the screen is other ground.
     const sample = (p, place) =>
       p.evaluate(async (at) => {
         const g = window.__game;
@@ -948,7 +950,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       }, place);
 
     await resetRegistryOnly();
-    const webgl = await sample(page);
+    const place = JSON.parse((await sample(page)).place);
+    const webgl = await sample(page, JSON.stringify({ ...place, zoom: 1 }));
     const canvasPage = await browser.newPage();
     try {
       await canvasPage.setViewport({ width: CANVAS_W, height: CANVAS_H });
