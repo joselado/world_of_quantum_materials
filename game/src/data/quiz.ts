@@ -83,7 +83,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // way.
     {
       prompt: "Why does NiO order antiferromagnetically below its Néel point?",
-      correct: 'The on-site repulsion opens a Mott gap and builds a local moment on every site',
+      correct: 'The onsite repulsion opens a Mott gap and builds a local moment on every site',
       incorrect: 'Spin-orbit coupling alone locks the spins',
     },
     {
@@ -102,12 +102,12 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'By rotating every spin continuously, through any angle',
     },
     {
-      prompt: 'In mean-field theory, what does a strong on-site repulsion U do to the single-particle spectrum of the half-filled Hubbard model on an infinite honeycomb lattice?',
+      prompt: 'In mean-field theory, what does a strong onsite repulsion U do to the single-particle spectrum of the half-filled Hubbard model on an infinite honeycomb lattice?',
       correct: 'A Mott gap opens and grows with U',
       incorrect: 'The spectrum stays gapless however large U becomes',
     },
     {
-      prompt: 'When the on-site repulsion U is large, how does the Mott gap of the half-filled Hubbard model grow?',
+      prompt: 'When the onsite repulsion U is large, how does the Mott gap of the half-filled Hubbard model grow?',
       correct: 'Linearly with U, alongside a local moment forming on every site',
       incorrect: 'It saturates at the bare bandwidth and stops growing',
     },
@@ -170,7 +170,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // Worked example 3: superconductivity and broken gauge symmetry, the
     // third leg of the session's three-way split.
     {
-      prompt: 'In the Hubbard Hamiltonian, what does the sign of the on-site interaction U decide?',
+      prompt: 'In the Hubbard Hamiltonian, what does the sign of the onsite interaction U decide?',
       correct: 'U > 0 drives magnetism, U < 0 drives superconductivity',
       incorrect: 'U > 0 drives a charge density wave, U < 0 drives magnetism',
     },
@@ -191,19 +191,19 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'NiO, since its Mott gap survives without the repulsion',
     },
     {
-      prompt: "In sodium chloride (NaCl), the Na sites and the Cl sites have different on-site energies. Is that difference spontaneous symmetry breaking, like the charge density wave's?",
+      prompt: "In sodium chloride (NaCl), the Na sites and the Cl sites have different onsite energies. Is that difference spontaneous symmetry breaking, like the charge density wave's?",
       correct: 'No, the Hamiltonian itself is not symmetric between Na and Cl sites',
       incorrect: 'Yes, a symmetric Hamiltonian picks which sublattice holds more charge',
     },
     {
       prompt: 'In a model of sodium chloride (NaCl) the electron-electron repulsion is set to zero. What happens to the charge imbalance between the Na and Cl sites?',
-      correct: 'It stays, since the Na and Cl on-site energies differ with no repulsion at all',
+      correct: 'It stays, since the Na and Cl onsite energies differ with no repulsion at all',
       incorrect: 'It vanishes, since only the repulsion moves charge from Na to Cl',
     },
     {
       prompt: 'Lithium fluoride (LiF) has a band gap of about 14 eV. Drop the electron-electron Coulomb repulsion from a model Hamiltonian of it. What happens to the gap?',
       correct: "It stays open, since a conventional insulator's gap needs no repulsion",
-      incorrect: 'It closes, the way a Mott gap does without the on-site repulsion',
+      incorrect: 'It closes, the way a Mott gap does without the onsite repulsion',
     },
     {
       prompt: 'A wide-gap insulator like MgO has no magnetic order and no superconductivity. Which spontaneously broken symmetry does it still have, and which quasiparticle comes with it?',
@@ -790,7 +790,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Magnons (spin fluctuations)',
     },
     {
-      prompt: "Aluminum's on-site pairing Δ(k) = const. is even in k. What spin channel does this put it in?",
+      prompt: "Aluminum's onsite pairing Δ(k) = const. is even in k. What spin channel does this put it in?",
       correct: 'Spin-singlet (L = 0, s-wave)',
       incorrect: 'Spin-triplet (L = 1, p-wave)',
     },
@@ -1070,7 +1070,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'An ordinary single-particle band gap',
     },
     {
-      prompt: 'In the Hubbard model, repulsive on-site interaction (U > 0) mainly drives...',
+      prompt: 'In the Hubbard model, repulsive onsite interaction (U > 0) mainly drives...',
       correct: 'Magnetism',
       incorrect: 'Superconductivity',
     },
@@ -1729,7 +1729,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: "Elemental chromium's antiferromagnetism is a spin density wave rather than a Mott-insulating order. What drives it?",
       correct: 'Nesting of its already-metallic Fermi surface',
-      incorrect: 'An on-site U large enough to freeze the charge on every site',
+      incorrect: 'An onsite U large enough to freeze the charge on every site',
     },
     {
       prompt: 'On a perfectly nested Fermi surface, where ε(k+Q) = −ε(k) for every k, what does the bare susceptibility $χ₀(Q,0)$ do?',
@@ -2045,9 +2045,9 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'A simple commuting phase, so order never matters',
     },
     {
-      prompt: 'Why must Kitaev-chain pairing sit on a bond rather than on-site?',
-      correct: 'On-site pairing vanishes for spinless fermions (Pauli)',
-      incorrect: 'On-site pairing would violate fermion parity',
+      prompt: 'Why must Kitaev-chain pairing sit on a bond rather than onsite?',
+      correct: 'Onsite pairing vanishes for spinless fermions (Pauli)',
+      incorrect: 'Onsite pairing would violate fermion parity',
     },
     {
       prompt: 'Engineering a Majorana-hosting topological superconductor from an ordinary s-wave one typically needs s-wave pairing plus...',
@@ -2611,8 +2611,8 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'A half-filled band becomes a Mott insulator when...',
-    correct: 'The on-site repulsion is much larger than the bandwidth',
-    incorrect: 'The on-site repulsion is much smaller than the bandwidth',
+    correct: 'The onsite repulsion is much larger than the bandwidth',
+    incorrect: 'The onsite repulsion is much smaller than the bandwidth',
     worlds: [1],
   },
   {

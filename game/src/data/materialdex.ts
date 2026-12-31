@@ -19,13 +19,13 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   'Manganese Oxide':
     'MnO stays insulating even though a naive band picture would call its 3d electrons itinerant. Hubbard repulsion U splits the band into lower and upper Hubbard bands, opening a Mott gap and locking in antiferromagnetic order.',
   'Nickel Oxide':
-    'Like MnO, NiO is a textbook Mott insulator. On-site Coulomb repulsion, not a conventional band gap, is what keeps its electrons from conducting, and mean-field Hubbard theory captures the resulting antiferromagnetic order.',
+    'Like MnO, NiO is a textbook Mott insulator. Onsite Coulomb repulsion, not a conventional band gap, is what keeps its electrons from conducting, and mean-field Hubbard theory captures the resulting antiferromagnetic order.',
   'Gallium Nitride':
     'GaN is an ordinary semiconductor that conducts once it is doped. A single-particle band picture governs its transport, with no symmetry breaking or topology involved.',
   'Magnesium Oxide':
     'MgO is a simple ionic band insulator, the textbook baseline against which topological insulators (a gapped spectrum for a very different reason) are usually contrasted.',
   'Sodium Chloride':
-    'Table salt is Na⁺ and Cl⁻ alternating on a rock-salt lattice, with a gap of about 8.5 eV. The two ions sit at very different energies, so the alternating on-site potential a charge density wave has to build for itself out of interactions is simply there in NaCl from the start. NaCl is gapped with no interaction at all, and there is no ordering transition at which the gap would close.',
+    'Table salt is Na⁺ and Cl⁻ alternating on a rock-salt lattice, with a gap of about 8.5 eV. The two ions sit at very different energies, so the alternating onsite potential a charge density wave has to build for itself out of interactions is simply there in NaCl from the start. NaCl is gapped with no interaction at all, and there is no ordering transition at which the gap would close.',
   'Lithium Fluoride':
     'The lightest alkali and the most electronegative halogen on a rock-salt lattice give LiF the widest gap of any alkali halide, about 14 eV, which is why it stays transparent further into the ultraviolet than any other common optical window. Like MgO and NaCl, it is an insulator with every interaction switched off, since its filled shells leave nothing for interactions to order.',
   // The eight authored rivals, and the one place the game states plainly what
@@ -240,7 +240,7 @@ export function materialBlurb(material: { name: string; type: MaterialType }): s
 export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
   Graphene: "Graphene's bands touch linearly at K and K', giving massless Dirac electrons.",
   'Manganese Oxide': "Hubbard repulsion splits MnO's band, opening a Mott gap and locking in antiferromagnetic order.",
-  'Nickel Oxide': 'A textbook Mott insulator. On-site repulsion, not a band gap, localizes its electrons.',
+  'Nickel Oxide': 'A textbook Mott insulator. Onsite repulsion, not a band gap, localizes its electrons.',
   'Sodium Chloride':
     'Table salt, gap near 8.5 eV. Its two ions sit at different energies, so the alternating potential a charge density wave must build is already there.',
   'Lithium Fluoride':

@@ -241,8 +241,8 @@ quiet and concrete.
 | noncollinear, spin texture | epäkollineaarinen, spintekstuuri |
 | nonmagnetic | ei-magneettinen |
 | observable | havaintosuure |
-| on-site energy | paikkaenergia |
-| on-site | "samalla hilapaikalla", paikkakohtainen |
+| onsite energy | paikkaenergia |
+| onsite | "samalla hilapaikalla", paikkakohtainen |
 | order parameter | järjestysparametri |
 | order, ordered | järjestys, järjestynyt |
 | ordering question | järjestyskysymys |
