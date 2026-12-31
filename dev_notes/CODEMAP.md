@@ -576,7 +576,8 @@ game/src/
                                   when turned), looks.ts (SUBSTANCES and golemLook(), what each material
                                   adds: habit, tones, sheets), cut.ts (cutGolem() makes the grains,
                                   paintGrainOf() and paintEdgeLight() draw them with
-                                  crystalPaint.ts), aura.ts (the dark field and its strands), atlas.ts
+                                  crystalPaint.ts), aura.ts (the dark field and its strands, and the light that
+                                  holds a golem of the Ultraquantum edition in their place), atlas.ts
                                   (golemAtlas(), the texture and its cache, the last few kept;
                                   paintAhead() paints one a little in every frame). A body is told from
                                   its colour, so a rival's colour must be no other crystal's
@@ -4666,7 +4667,9 @@ guardian panels above.
   its texts in `AURA`, and `addAura`, which puts the whirl around a crystal once its film is painted. `HubScene` and
   `OverworldScene` call it in `dressPlayerCrystal` each time that the crystal is drawn, `showAbilitiesPanel` lists it, and
   `showRingPanel` in `ringPanel.ts` switches it. They all ask through `edition()`, so the original game has none of it.
-  The golem of a road gets its whirl from `addGolemAura`, and the many enemies of a map from `addCrowdWhirl` in `whirl.ts`
+  The golem of a road gets its whirl from `addGolemAura`, and the light that holds its grains from `golemLight`, which every caller of
+  `makeBossCrystal`, `makeBossIcon` and `paintBossAhead` hands on as `light` for a golem of the edition (`golemLight` in both scenes), since the pictures of a golem are
+  kept by it too. The many enemies of a map get theirs from `addCrowdWhirl` in `whirl.ts`
   (`addCrystalSprite`, `LabLand.figure`), which turns the ones in sight with one listener for each scene and no tweens.
 - `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `enterCore` through
   its great ring (to the ending if it was not seen after a won fight, else over `ringPanel.ts` for whoever owns the
@@ -4775,12 +4778,12 @@ guardian panels above.
   `moveButtonContent` take a row id. `resolveHit`'s last argument says that a hit is ultraquantum. Then only
   a cloud with `ActiveStatus.ultraquantum` and the passives of `holding()` protect the defender.
 - `meter.ts` draws the chip, `orderingPanel.ts` the question, `orderingQuestions.ts` holds the questions
-  (`order` is the right order, `why` the explanation, and `nextQuestion(world)` leaves out the ones that a mirage of that world asks itself), `whirl.ts` paints the aura as a film
+  (`order` is the right order, `why` the explanation, and `nextQuestion(world)` leaves out the ones that a mirage of that world asks itself), `whirl.ts` paints the aura as a film (one path, `inflow` over the ground and `wide` up the flame, that its streams, ribbons and rings go along)
   (`paintWhirlAhead` does it for the enemy while the panel before the fight is read),
   `sound.ts` the sounds of the state and of the attacks, `trial.ts` starts the trial fight, the attack show and the
   trial Lab, and `start.ts` a run after Epoch 3, all for the checks only.
 - `attacks.ts` has the ultraquantum animations and their shared parts (`playHiggs`, `LitArena`), and
-  `cataclysm.ts` the one of Cataclysm, with its `rose.ts`. `shaft.ts` paints the shaft of light of all of them. Each is one timeline in
+  `cataclysm.ts` the one of Cataclysm, with its `rose.ts`. `shaft.ts` paints the shaft of light of all of them, and the light inside the flame of the state. Each is one timeline in
   milliseconds: `timeline()` runs a single counter, fires the beats and places every part from the time
   alone. They are listed in `ANIMATIONS` of `animations.ts` under their move id, and
   `resolveHit` then plays it through `UltraquantumBattle.playAttack` in the place of `playAttackEffect`.

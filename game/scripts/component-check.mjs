@@ -8439,6 +8439,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('no aura on the road once it is off', (await around('Overworld')) === 0, await around('Overworld'));
       // The golem has the state whatever the player wears, and the one of the original road never.
       expect('the golem in the state', await appears('Overworld', 'golem'), 0);
+      // The colour of the light that holds its grains, which is in the name of its pictures
+      // (art/golem/atlas.ts's nameOf), and nothing for one that is held by the dark field.
+      const heldBy = () =>
+        page.evaluate(() => {
+          const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : [o]));
+          const golem = window.__game.scene.getScene('Overworld').bossSprites[0].container;
+          return walk([golem]).map((o) => o.texture?.key).find((key) => key?.startsWith('golem-')).split('-')[4];
+        });
+      expect('the golem held by light', (await heldBy()) !== '', await heldBy());
       // So have the wild crystals, each with both halves of the whirl, and all that are in
       // sight show it. `of` gives the sprites, [how many, how many with it, in sight, seen in it].
       const crowd = (of) =>
@@ -8483,6 +8492,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('the golem of the original road', await until(() => window.__game.scene.getScene('Overworld').bossSprites.length === 1, null, 15000), 0);
       await settle(60);
       expect('no state around the golem of the original road', (await around('Overworld', 'golem')) === 0, 0);
+      expect('the golem of the original road held by the dark', (await heldBy()) === '', await heldBy());
       const plain = await crowd('wild');
       expect('no state around the wild crystals of the original road', plain[0] > 0 && plain[1] === 0, plain);
       await walking(true);
@@ -8500,6 +8510,63 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const enter = await clickText(['Take your place']);
       expect('the way into the last fight', enter.clicked && (await waitScene('Battle')), enter);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'in the Lab, among the abilities, on the road, and switched at the ring' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The film of the state is a flame, read off its own pixels: no cell cuts it, it is widest
+  // low and closes toward its tip, and the light on the ground beside it runs in to it.
+  async function testFlame() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      const seen = await page.evaluate(async () => {
+        const { paintWhirl } = await import('/src/ultraquantum/whirl.ts');
+        const { textures } = window.__game;
+        const color = 0x3fb6d8;
+        while (!paintWhirl(textures, color));
+        const sheets = [];
+        while (textures.exists(`whirl-${color.toString(16)}-${sheets.length}`)) sheets.push(textures.get(`whirl-${color.toString(16)}-${sheets.length}`));
+        const columns = sheets[0].getFrameNames().length;
+        const { width: w, height: h } = sheets[0].get(0);
+        const pixels = sheets.map((t) => t.getSourceImage().getContext('2d').getImageData(0, 0, w * columns, h).data);
+        const count = (sheets.length * columns) / 2;
+        const alpha = (cell, x, y) => pixels[Math.floor(cell / columns)][4 * (y * w * columns + (cell % columns) * w + x) + 3];
+        let edge = 0;
+        const wide = [0.72, 0.4, 0.14].map(() => 0);
+        for (let cell = 0; cell < 2 * count; cell++) {
+          for (let y = 0; y < h; y++) edge = Math.max(edge, alpha(cell, 0, y), alpha(cell, w - 1, y));
+          for (let x = 0; x < w; x++) edge = Math.max(edge, alpha(cell, x, 0), alpha(cell, x, h - 1));
+        }
+        for (let cell = 0; cell < count; cell++)
+          [0.72, 0.4, 0.14].forEach((at, i) => {
+            for (let x = 0; x < w; x++) if (alpha(cell, x, Math.round(at * h)) > 40) wide[i] += 1 / count;
+          });
+        // How far the light beside the foot moves from one cell to the next, on both sides,
+        // counted toward the middle: the shift at which the two rows are most alike.
+        const row = Math.round(0.85 * h);
+        const [from, to] = [Math.round(0.03 * w), Math.round(0.21 * w)];
+        const line = (cell, side) => Array.from({ length: to - from }, (_, i) => alpha(cell, side ? w - 1 - from - i : from + i, row));
+        const alike = (a, b, shift) => {
+          let [sum, n] = [0, 0];
+          for (let i = 0; i < a.length; i++) if (b[i + shift] !== undefined) [sum, n] = [sum + (a[i] - b[i + shift]) ** 2, n + 1];
+          return sum / n;
+        };
+        const total = new Map();
+        for (let shift = -8; shift <= 8; shift++)
+          for (const side of [0, 1]) for (let f = 0; f < count; f++) total.set(shift, (total.get(shift) ?? 0) + alike(line(f, side), line((f + 1) % count, side), shift));
+        const inwards = [...total].sort((a, b) => a[1] - b[1])[0][0];
+        return { edge, wide: wide.map(Math.round), inwards };
+      });
+      const problems = [];
+      if (seen.edge > 6) problems.push(`a cell cuts the flame, alpha ${seen.edge} at its edge`);
+      if (!(seen.wide[0] > 1.15 * seen.wide[1] && seen.wide[1] > 1.6 * seen.wide[2] && seen.wide[2] > 0)) problems.push(`it does not close toward its tip: ${seen.wide.join(', ')} pixels wide from low to high`);
+      if (!(seen.inwards > 0)) problems.push(`the light on the ground does not run in: ${seen.inwards} pixels a cell`);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${seen.wide.join(', ')} pixels wide from low to high, and the light on the ground runs in by ${seen.inwards} a cell` };
     } finally {
       await page.close().catch(() => {});
       page = desk;
@@ -10345,6 +10412,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the two pages of every guardian', testGuardianPages);
   add('edition: the full panels in Finnish on a phone', testFinnishPanels);
   add('edition: the aura that stays', testAura);
+  add('edition: the aura is a flame', testFlame);
   add('edition: an attack has the whole screen', testClearView);
   add('edition: the new attacks and their camera', testAttackShow);
   add('edition: the land beside the arena', testLandBeside);

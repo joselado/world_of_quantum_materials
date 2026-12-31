@@ -13,7 +13,7 @@ import type { Material, MoveClass } from '../data/types';
 import { MOVE_ROW_PAD, moveButtonStyle, moveSignSize } from '../scenes/BattleScene';
 import { notePx } from '../ui/touch';
 import { aiGuardianAhead, guardianOf, makeAiGuardian, ownColour } from './aiGuardian';
-import { addAura } from './aura';
+import { addAura, golemLight } from './aura';
 import { FIBONACCI_HYBRIDS } from './fibonacci';
 import { ringLayers, RING_SIZE, FLOOR, cutAtFloor, paintNextRingSheet } from './labRing';
 import { lastOpponent } from './lastFight';
@@ -35,9 +35,9 @@ const SIDE = 104;
 
 const wildOf = (world: number): Material => WORLD_CRYSTALS[world]![0];
 
-// A crystal in the whirl of the ultraquantum state. The whirl stands high over its crystal
-// and a little under it, so the crystal is small and low.
-const WHIRL = { over: 3.15, under: 1.2 };
+// A crystal in the whirl of the ultraquantum state. The flame stands high over its crystal
+// and its streams run in under it, so the crystal is small and low.
+const WHIRL = { over: 3, under: 1.5 };
 const whirledSize = ({ h }: Room) => h / (WHIRL.over + WHIRL.under);
 function placeWhirled(scene: Phaser.Scene, into: Phaser.GameObjects.Container, room: Room, x: number, color: number, crystal: (size: number) => Phaser.GameObjects.Container, share = 1) {
   const size = share * whirledSize(room);
@@ -173,14 +173,16 @@ const PICTURES: Record<TipId, PicturePainter> = {
   portalLand: (scene, into, room) => {
     into.add(makePortal(scene, room.h / 1.36).setPosition(-160, -1));
     into.add([-90, -38, 2, 30].map((x) => makeGroundRing(scene).setScale(0.42).setPosition(x, 26)));
-    placeGolem(scene, into, room, 116, findMaterialByName('Twisted Bilayer Graphene') ?? wildOf(5));
+    const hybrid = findMaterialByName('Twisted Bilayer Graphene') ?? wildOf(5);
+    placeGolem(scene, into, room, 116, hybrid, undefined, golemLight(hybrid.color));
   },
   // The same crystal in the three epochs.
   epochs: (scene, into, room) => [0.55, 0.77, 1].forEach((share, i) => placeQuantumCrystal(scene, into, room, (i - 1) * 104 - 10, WILD, share)),
   lastLab: (scene, into, room) => placeRing(scene, into, room, false, TEN),
   stage1: (scene, into, room) => {
     const player = getPlayerMaterial(scene.game.registry);
-    placeGolem(scene, into, room, 0, lastOpponent(player), player.color);
+    const golem = lastOpponent(player);
+    placeGolem(scene, into, room, 0, golem, player.color, golemLight(golem.color));
   },
   stage2: (scene, into, room) => placeStoryPlate(scene, into, room, 'uq-stage2'),
   stage3: (scene, into, room) => placeStoryPlate(scene, into, room, 'uq-orbits'),

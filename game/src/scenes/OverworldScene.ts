@@ -2861,7 +2861,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       const { golem, wild, hybrid } = this.place;
       if (!golem) return;
       const learned = edition()?.golemColors(hybrid)?.colorB;
-      this.bossDue = { boss: wild, learned, at: golem, painted: paintBossAhead(this, wild.color, wild.variant, learned, BOSS_AHEAD_MS) };
+      this.bossDue = { boss: wild, learned, at: golem, painted: paintBossAhead(this, wild.color, wild.variant, { learned, light: this.golemLight(wild), ms: BOSS_AHEAD_MS }) };
       this.bringBoss();
       return;
     }
@@ -2869,9 +2869,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const boss = this.getWorldRival();
     if (!boss) return;
     const learned = this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined;
-    this.bossDue = { boss, learned, at: this.goalTile, painted: paintBossAhead(this, boss.color, boss.variant, learned, BOSS_AHEAD_MS) };
+    this.bossDue = { boss, learned, at: this.goalTile, painted: paintBossAhead(this, boss.color, boss.variant, { learned, light: this.golemLight(boss), ms: BOSS_AHEAD_MS }) };
     this.bringBoss();
   }
+
+  // The light that holds a golem of the edition together, in place of the dark of the others.
+  private golemLight = ({ color }: Material) => (this.quantum ? edition()?.golemLight(color) : undefined);
 
   // Puts the rival in its pass once its pictures are painted. Painting them is a
   // good part of the wait at the entrance of a world, and from there the pass is
@@ -2886,7 +2889,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.bossDue = null;
     if (onTheWay) this.bossSight = Math.min(this.bossSight, depth);
 
-    const avatar = makeBossCrystal(this, BOSS_CRYSTAL_SIZE, boss.color, boss.variant, { learned });
+    const avatar = makeBossCrystal(this, BOSS_CRYSTAL_SIZE, boss.color, boss.variant, { learned, light: this.golemLight(boss) });
     avatar.setDepth(20);
     // A golem of the edition is in the ultraquantum state, here as in its fight.
     if (this.quantum) edition()?.addGolemAura(this, avatar, boss.color, BOSS_CRYSTAL_SIZE);
@@ -4352,7 +4355,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // border, and the contact shadow under its feet clears the first line of
     // text.
     const crystalY = y + crystalSize * BOSS_SILHOUETTE_TOP + HEAD_ROOM;
-    const crystal = makeBossCrystal(this, crystalSize, rival.color, rival.variant, { learned: this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined });
+    const crystal = makeBossCrystal(this, crystalSize, rival.color, rival.variant, { learned: this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined, light: this.golemLight(rival) });
     crystal.setPosition(CANVAS_W / 2, crystalY);
     container.add(crystal);
     y = crystalY + crystalSize * BOSS_SILHOUETTE_BOTTOM + CRYSTAL_TO_TEXT;

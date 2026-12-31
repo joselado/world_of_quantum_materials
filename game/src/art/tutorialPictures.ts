@@ -65,10 +65,10 @@ export function playerCrystal(scene: Phaser.Scene, size: number) {
 }
 
 // A golem as large as the room lets it be, in the middle of it.
-export function placeGolem(scene: Phaser.Scene, into: Phaser.GameObjects.Container, room: Room, x: number, { color, variant }: Material, learned?: number) {
+export function placeGolem(scene: Phaser.Scene, into: Phaser.GameObjects.Container, room: Room, x: number, { color, variant }: Material, learned?: number, light?: number) {
   const size = (0.96 * room.h) / (BOSS_SILHOUETTE_TOP + BOSS_SILHOUETTE_BOTTOM);
-  oncePainted(scene, into, paintBossAhead(scene, color, variant, learned), () => {
-    const golem = makeBossCrystal(scene, size, color, variant, { learned }).setPosition(x, ((BOSS_SILHOUETTE_TOP - BOSS_SILHOUETTE_BOTTOM) / 2) * size);
+  oncePainted(scene, into, paintBossAhead(scene, color, variant, { learned, light }), () => {
+    const golem = makeBossCrystal(scene, size, color, variant, { learned, light }).setPosition(x, ((BOSS_SILHOUETTE_TOP - BOSS_SILHOUETTE_BOTTOM) / 2) * size);
     scene.tweens.add({ targets: golem, alpha: { from: 0, to: 1 }, duration: 220 });
     into.add(golem);
   });

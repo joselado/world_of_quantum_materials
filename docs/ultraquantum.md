@@ -67,7 +67,8 @@ on every world goes in the same order.
 3. **The real guardian** comes when the mirage has fallen, tells you what they
    have learned from you, and shows you their ultraquantum offers.
 4. **More wild crystals** stand behind the guardian, and at the end a **golem**
-   holds the pass. It throws only ultraquantum attacks.
+   holds the pass. It throws only ultraquantum attacks. No dark aura holds this
+   one together. The light of its own flame runs from crystal to crystal.
 
 <table>
 <tr>
