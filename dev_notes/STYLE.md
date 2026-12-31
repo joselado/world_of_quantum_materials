@@ -2455,7 +2455,8 @@ station motifs are deliberately not tunnels with a visible far end.
     paints each one with what paints the crystals (`art/crystalPaint.ts`), the world's `rim` light
     included, with the reflection bands on the largest ones. No two neighbouring grains share their axes, which is what makes
     the body a polycrystal.
-  - **The grains do not touch, and a dark field holds them together** (`art/golem/aura.ts`).
+  - **The grains do not touch, and a dark field holds them together** (`art/golem/aura.ts`; a golem of the
+    Ultraquantum edition is held by light instead, "The whirl" and what follows it below).
     A golem's own order is broken, so nothing of its own keeps its grains in place; what does is
     the Decoherence that broke it. The field is a near-black violet mass around the body with
     tongues going up from it, strands of violet light from piece to piece through the gaps, and
@@ -4043,7 +4044,8 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   turn, and signals run along the links. The real figure itself is not drawn. It must be known at once from
   its shape.
 - **The ultraquantum form is the real figure in a halo**, thin ribbons of light in the guardian's colour
-  that wind up around it, mostly behind. It is the whirl of the state made quiet, about four times slower.
+  that wind up around it and close over it, mostly behind. It is the flame of the state made quiet, about four times slower, and it gathers from
+  close by only (`HALO_INFLOW`), without a body and without a pool on the ground.
   It has no nodes and no links, and it stays inside the box of the figure, so no panel needs more room.
 
 ### The bar of a mirage
@@ -4094,14 +4096,24 @@ of the guardians.
 
 ### The whirl
 
-- **A whirl of light that rises around the crystal for as long as the state lasts.** It has the crystal's own
-  colour, with a white core. It is about four crystals tall and opens upward like a funnel.
-- **Everything in it moves up**: the ribbons climb, brighter surges run up along them, rings climb between
-  them, and a shaft of light stands in the middle. A ribbon climbs to the eye only when it is wound against
-  the way it turns.
-- The state begins with a tall shaft of light and three rings that run out over the ground.
-- It has one half behind the crystal and one half in front, so the crystal stands inside it.
-- It is painted once, as a film, and only played back, so a frame of the state draws images and no paths.
+- **A flame of light that covers the crystal for as long as the state lasts** (the owner, 2026-12-31). It is widest low around
+  the crystal and closes in a living tip above it, about three crystals over its middle. Its own light is made of three
+  ribbons that turn around it, each with a white core, so it is a whirl and a flame at the same time.
+- **It has the crystal's own colour as light** (`flameOf` in `whirl.ts`): the hue is kept, a dark crystal gives a bright one, and no colour
+  is paler than `PURE`, since a pale one is not seen on snow or before a bright sky. A grey crystal leans to the blue of steel.
+- **Behind the crystal stands the body of the flame**, four soft layers of its colour whose edges lick out at the sides. They are
+  painted and not added, and they are what shows the flame over a pale road.
+- **It gathers from the ground around it.** Nine streams of light run in over the ground, turn as they come and rise into the
+  flame. They lie flat in the perspective of the ground (`FLAT`), with a soft pool of light under them, and crests of light run along them to the middle. On
+  the ground they are wound less than in the flame, so that one sees them run in and not only turn.
+- **Everything in it moves inwards and then up**: the streams come in, the ribbons climb, brighter surges run up along them, and
+  rings close in over the ground and climb from there. A ribbon climbs to the eye only when it is wound against the way it turns.
+- The tongues are not equally tall and the tip leans from side to side, both in step with the film, so its loop has no seam.
+- The glow and the light inside it have the shape of the flame too (`FLAME` in `shaft.ts`). No straight column of light stands in it.
+- The state begins with a tall flame of light and three rings that run out over the ground.
+- It has one half behind the crystal and one half in front, so the crystal stands inside it. Only ribbons, streams and rings pass in front.
+- It is painted once, as a film, and only played back, so a frame of the state draws images and no paths. A cell is 300 by 264 pixels, wide enough that no stream is cut, and a film takes 11.4 megabytes.
+- Where the room over the crystal is low, `addWhirl` makes the flame lower on the same foot, as in the Lab, where it ends under the title of the room.
 
 ### Names of ultraquantum attacks
 
@@ -4210,15 +4222,22 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   the switch is pressed. Left and Right switch, Space begins and Down leads back.
   A line on the panel says so on every computer, one with a touchscreen included.
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
-  first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
-  with the stage. In the Lab it ends under the title of the room.
+  first and the aura follows. At the Abilities station the crystal is small and low on its stage, so that the whole flame and its streams
+  stand on it.
 - **A golem of an Ultraworld or behind an ultraportal stands in the whirl of the state on the road too**, in the same proportion
-  as in its fight (`GOLEM_WHIRL`). It has the ribbons and the ring, without the glow and the shaft of
-  light, which cost more than both and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,
+  as in its fight (`GOLEM_WHIRL`). It has the whole film, without the glow and the light
+  inside it, which cost more than the film and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,
   since the whirl is taller than the panel.
+- **The light of that flame is also what holds such a golem together** (the owner, 2026-12-31, `auraLightLayers` and `paintLightThreads` in
+  `art/golem/aura.ts`). There is no dark field and no violet. A close field of the golem's own light lies around its grains with the same tongues, ribbons
+  with a white core wind up through the body behind the grains, the way the ones of the flame do, and strands run across the
+  gaps. The dark field is the picture of decoherence and this light is that of the coherence between the grains, so a golem of the original road keeps the dark one,
+  also when the player wears the aura. The field and the strands are painted and not added, the grains keep their dark outlines and nothing of the light
+  passes in front of them but the ribbons of the flame, so each one is seen as a crystal of its own before a pale sky and a
+  dark one. The Adapted has its network over that light. The same light is on the panel before the fight, in the row of the turns and in the pictures of the tutorial.
 - **The wild crystals of the edition stand in the whirl too, and so do the mirages of the Ultralab until they fall**
   (the owner, 2026-12-31), the mirages in the proportion of their fight and the crystals `1.2` times as wide, to be read from
-  afar. They share one white film with the broad ribbons of a fight, tinted with the colour of the crystal, and it turns in 0.86 s, half as fast as in a fight. It has the ribbons and the climbing rings alone. The mirage in the middle of a road world has
+  afar. They share one white film with the broad ribbons of a fight, tinted with the colour of the crystal, and it turns in 0.86 s, half as fast as in a fight. It has the film alone. The mirage in the middle of a road world has
   none, since it does not fight in the state (`DESIGN.md` section 11).
 - **The ten of the last Lab** are networks. In the last stage the real guardians in their ultraquantum form make a ring around the wheel of
   the meter, which moves away from the edge to leave room for them. In the ending they orbit around both crystals. The answer uses the light of the arena, and the morning the wheat of World 1.
@@ -4237,7 +4256,7 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 
 ### Assumed until the owner says otherwise
 
-- The colour of the whirl, the crystal's own with a white core.
+- How far `flameOf` deepens a pale colour, and the blue of a grey crystal.
 - "Double" and "Triple" stay unshortened after UQ.
 - How long the two animations take, how close and how far the camera goes, and everything about their look.
 - Maelstrom is a giant whirl of light that closes around the crystal from all sides, wide and flat on the
