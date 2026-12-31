@@ -3115,7 +3115,7 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   `ANALYTIC` header; Skłodowska-Curie's two Ultimate
   moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with a "3/3 right
   or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
-  defense (2x)`) explains the mismatch tag and stands only on a page where a move carries it,
+  defense`) explains the mismatch tag, whose factor stands in the row, and shows only on a page where a move carries it,
   so the other pages leave its height to their rows.
 - **Pager**: when more than one page exists, a bold gold `◀` and `▶` (`Text`, hand cursor,
   same `#ffe066` as the title, `MENU_ARROW_PX = 20` at `headerScale`) flank the

@@ -385,8 +385,9 @@ const MENU_LOCKED_ALPHA = 0.45;
 const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
 // terse -- it sits as a dim strip along the panel's bottom edge, under a page
-// that has a move with the tag.
-const MENU_LEGEND = '!! no natural defense (2x)';
+// that has a move with the tag. The factor stands in the row, and is another one for an
+// ultraquantum attack.
+const MENU_LEGEND = '!! no natural defense';
 // The Analytic/Ultimate question panel (renderQuestionPanel): as wide as a
 // guardian's list+detail panel (scenes/panels/listDetail.ts's
 // LIST_DETAIL_PANEL_W), so a question reads at the same measure as the panel

@@ -58,7 +58,7 @@
  "{who} reshapes into {compound}!": "{who} muuttaa muotoaan, nyt se on {compound}!",
  "{who} answers as {compound} now.": "{who} vastaa nyt muodossa {compound}.",
  "Now it answers as {compound}.": "Nyt se vastaa muodossa {compound}.",
- "!! no natural defense (2x)": "!! ei luontaista suojaa (2x)",
+ "!! no natural defense": "!! ei luontaista suojaa",
  "Wild {name}": "Villi {name}",
  "{name} stands in the rings!": "{name} seisoo renkaiden keskellä!",
  "{name} blocks the way onward!": "{name} tukkii tien eteenpäin!",
