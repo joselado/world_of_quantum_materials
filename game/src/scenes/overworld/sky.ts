@@ -98,7 +98,7 @@ export interface AtmosphereView extends HazeView {
 export function drawSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null = null): Phaser.GameObjects.Image | null {
   addSky(scene, world, biome, look);
   const next = addNextSky(scene, world, look);
-  if (biome.cloudDrift > 0) for (const [x, y, shape, scale] of SKY_CLOUDS) addCloud(scene, x, y, shape, scale, biome, look?.skyTop);
+  if (biome.cloudDrift > 0) for (const [x, y, shape, scale] of SKY_CLOUDS) addCloud(scene, x, y, shape, scale, biome, look?.skyTop, look?.cloudLight);
   return next;
 }
 
@@ -119,9 +119,9 @@ function smoothstep(t: number): number {
 // The Winding Borders are the world this exists for: wind racing overhead while
 // the ground beneath stays perfectly still is that world's horror, and it
 // only lands if the sky is visibly the only thing moving.
-function addCloud(scene: Phaser.Scene, x: number, y: number, shape: CloudShape, scale: number, biome: Biome, skyTop = biome.skyTop) {
+function addCloud(scene: Phaser.Scene, x: number, y: number, shape: CloudShape, scale: number, biome: Biome, skyTop = biome.skyTop, light?: number) {
   const g = scene.add.graphics();
-  drawCloud(g, 0, 0, shape, scale, skyTop);
+  drawCloud(g, 0, 0, shape, scale, skyTop, light);
   g.setPosition(x, y);
   const drift = biome.cloudDrift * scale;
   if (drift <= 0) return;

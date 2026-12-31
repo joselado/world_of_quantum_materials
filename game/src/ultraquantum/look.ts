@@ -236,6 +236,8 @@ Object.assign(MORNING[10], {
 // What a crystal's edge catches, and every sky of the edition gives it.
 const RIM: RimLight = { color: 0xe6e8ff, from: 'above' };
 
+const MOONLIGHT = 0xc6ccff;
+
 const LAST_WORLD = 10;
 const near = (world: number) => Math.min(LAST_WORLD, Math.max(1, world));
 const flat = (colors: number[]) => new Float32Array(colors.flatMap(rgb));
@@ -268,6 +270,9 @@ export class WorldLook {
   // In the morning a hill has the light that it has in the original worlds.
   readonly paintHill?: typeof paintHillLight;
   readonly skyTop: number;
+  // What falls on a cloud. At night it is the white light of the sky, half as strong as
+  // the day, and in the morning a cloud is white.
+  readonly cloudLight?: number;
   readonly shade: Tint['shade'];
   // The air on the skyline and near the ground, and the colour that stands for it in
   // what is drawn on the CPU: the end of the ramp, which the land's program turns
@@ -290,6 +295,7 @@ export class WorldLook {
     const tint = tints[world];
     this.tag = `${name}${world}-`;
     this.skyTop = tint.cloud;
+    if (name === 'own') this.cloudLight = blend(tint.cloud, MOONLIGHT, 0.5);
     this.shade = tint.shade;
     this.air = this.foot(world);
     this.haze = tint.haze;
