@@ -4196,6 +4196,7 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   ten in its colour. Closed it has the blades of an iris with a small light in the middle, and open it is full of light.
 - **The panel at the ring** stands at the top of the canvas and takes no scrim, so the crystal under it shows the aura as
   the switch is pressed. Left and Right switch, Space begins and Down leads back.
+  A line on the panel says so on every computer, one with a touchscreen included.
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
   with the stage. In the Lab it ends under the title of the room.

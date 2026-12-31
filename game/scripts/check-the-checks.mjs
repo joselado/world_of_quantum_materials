@@ -2147,6 +2147,14 @@ const FAULTS = [
     seenBy: '^tips: the keys',
   },
   {
+    name: 'the ring keeps its keys from a laptop with a touchscreen',
+    because: /the keys at the ring with the arrows up/,
+    file: 'src/ultraquantum/ringPanel.ts',
+    find: 'if (!(fingerWalks(registry) && isHandheldDevice()))',
+    put: 'if (!fingerWalks(registry))',
+    seenBy: '^edition: the aura that stays',
+  },
+  {
     name: 'Space does nothing on the right answer after a mistake',
     because: /a wild crystal: Space does not go on/,
     file: 'src/scenes/panels/rightAnswer.ts',

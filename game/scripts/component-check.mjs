@@ -8160,8 +8160,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const plain = await crowd('wild');
       expect('no state around the wild crystals of the original road', plain[0] > 0 && plain[1] === 0, plain);
       await walking(true);
+      // A laptop with a touchscreen has the arrows up and the keys as well.
+      await page.evaluate(() => window.__game.registry.set('touchControls', 'on'));
       const again = await ring();
       if (again) return { pass: false, detail: again };
+      expect('the keys at the ring with the arrows up', await page.evaluate(() => window.__game.scene.getScene('Overworld').dialogueContainer.list.some((o) => o.text?.startsWith('Left and Right switch it'))), 'not said');
       const ringTile = await goBefore('mirage');
       expect('the mirages of the Ultralab in the state', await allIn('mirage'), await crowd('mirage'));
       await goBack(ringTile);
