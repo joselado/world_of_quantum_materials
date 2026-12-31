@@ -16,6 +16,8 @@
 // regardless, the maps included.
 //
 // Usage (from game/): npm run gate
+//   npm run gate -- --shards 2     component-check in two browsers instead of four, for a
+//                                  computer with little free memory (about 2 GB for each)
 
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
@@ -26,6 +28,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
 const tsc = path.join(path.dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
 const ALL = process.argv.includes('--all');
+const shards = process.argv.indexOf('--shards');
+const SHARDS = shards < 0 ? [] : process.argv.slice(shards, shards + 2);
 const started = Date.now();
 
 const git = (...args) => execFileSync('git', args, { cwd: gameDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
@@ -104,5 +108,5 @@ if (!ALL && results.some((r) => !r.ok)) {
   console.log('component-check was not run.');
   finish(results);
 }
-results.push(await step('component', script('component-check'), true));
+results.push(await step('component', script('component-check', ...SHARDS), true));
 finish(results);
