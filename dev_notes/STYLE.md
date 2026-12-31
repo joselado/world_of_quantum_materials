@@ -944,6 +944,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
 - Corner HUD: one column of plates at the top left, `8` px in: the world name (white on
   translucent black), the epoch line once a second epoch is unlocked, and under them the
   qumatessence counter in gold `#ffe066`, its icon, the word and the number ("Qumatessence 120").
+  All three are in the display face and begin at the same distance from the edge, and the cloud of the icon ends
+  before the word also at the widest moment of its breath (`ICON_ROOM`, `ICON_MAX` in `ui/qumatessence.ts`).
   The word is there so that a new player knows what the number counts. The Lab has the same
   counter at the same corner. A long name or a large text-size setting wraps the name onto a
   second line and the rest of the column moves down with it. The bottom-right corner carries one small always-on hint, "Press Enter to go to the
@@ -1384,6 +1386,9 @@ station motifs are deliberately not tunnels with a visible far end.
   (or its value) only near the player: it fades in between about six and four tiles away
   (`LABEL_FROM_SCALE`, `LABEL_FULL_SCALE` in `OverworldScene.ts`). Its size follows the distance but
   is never below `11` drawn pixels, or `NOTE_PX` on a handheld. Farther off, shape and colour say what it is.
+  A rival's name comes in within one step, from six tiles to five (`RIVAL_LABEL_FROM_SCALE`,
+  `RIVAL_LABEL_FULL_SCALE`), on a denser plate (`RIVAL_PLATE`), since it is red and stands before the sky or
+  the black globe of World 10.
 
 ## Crystal sprites (player + wild encounters)
 
@@ -1676,7 +1681,9 @@ station motifs are deliberately not tunnels with a visible far end.
   guardian's own panel. Neither plate ever covers the player's own crystal: it lies centred
   under the crystal where it fits there, and to the right of it where the text size, a long name
   or a finger-sized plate makes it too tall (`OverworldScene.showPrompt`). A single word longer
-  than the room beside the crystal takes the whole offer down in size, never below `NOTE_PX`. Its
+  than the room beside the crystal takes the whole offer down in size, never below `NOTE_PX`. An offer
+  to challenge somebody that needs more than one line breaks before the name, so that the name of the enemy
+  begins a line of its own (`ui/enemyLine.ts`). Its
   own object
   (`OverworldScene.guardianPrompt`), so each offer owns
   its text, its hit area and its visibility; a pass offer wins if both are ever live at once.
@@ -2855,7 +2862,8 @@ world are shaped, since world N's start is world N-1's exit.
   and the part that was lost stays pale for `320` ms before it runs out after it, so the size of a
   hit is seen on the bar and not only its result. A gain slides up whole. The number itself
   rises from the struck crystal (`BattleScene.popNumber`), larger for a critical, a mismatch, a right
-  Analytic answer or an Ultimate, green for recovered health. On such a strong hit the scene's tweens also stand still for
+  Analytic answer or an Ultimate, green for recovered health. It keeps its size on the screen wherever the
+  camera of the arena goes, and stands twice as long over the light of an ultraquantum strike. On such a strong hit the scene's tweens also stand still for
   `HIT_HOLD_MS` (60 ms), just long enough to be felt.
 - **A rival carries a boss banner instead** (`drawBossBar`), the one combatant
   readout seated on the frame: a boss's bar is the stake of the whole fight
@@ -3008,8 +3016,10 @@ world are shaped, since world N's start is world N-1's exit.
   mismatch multiplier fires (`BattleScene.resolveHit`, the sole type-interaction rule in
   battle -- see DESIGN.md §3/§4), then "A critical hit!" for a crit, then the
   attacker's own Kondo cloud clauses (a Restoring Cloud's "<name> recovers N HP." and a
-  cloud's expiry line), then Satellite Reflection's echo and Last Scattering's hold -- in that
-  fixed order, each one short. An Analytic move's strength comes first of all: "Right answer,
+  cloud's expiry line), then Satellite Reflection's echo ("It strikes again for 15!") and Last
+  Scattering's hold ("One point of life holds!") -- in that
+  fixed order, each one short. These clauses do not name the passive, and neither does the line of a hit
+  that Full Reflection sends back ("It goes straight back for 15!"). An Analytic move's strength comes first of all: "Right answer,
   double damage!" or "Wrong answer, half damage." for the player, and "It lands at double damage!" or
   "It lands scattered, at half damage." for a rival, which is asked nothing. An Analytic move of The Quantum
   Intelligence has neither strength and no such clause. A clause about the player reads "You"/"Your"
@@ -3118,7 +3128,7 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   `ANALYTIC` header; Skłodowska-Curie's two Ultimate
   moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with a "3/3 right
   or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
-  defense (2x)`) explains the mismatch tag and stands only on a page where a move carries it,
+  defense`) explains the mismatch tag, whose factor stands in the row, and shows only on a page where a move carries it,
   so the other pages leave its height to their rows.
 - **Pager**: when more than one page exists, a bold gold `◀` and `▶` (`Text`, hand cursor,
   same `#ffe066` as the title, `MENU_ARROW_PX = 20` at `headerScale`) flank the

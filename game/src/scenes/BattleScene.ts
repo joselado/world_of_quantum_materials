@@ -356,6 +356,9 @@ const NUMBER_LOOK = {
 };
 // The number of a Satellite Reflection comes after the hit's own, and beside it.
 const NUMBER_ECHO = { delay: 260, dx: 34, dy: 26 };
+// How long one stands before it goes, and how long over the light of an ultraquantum strike.
+const NUMBER_HOLD_MS = 600;
+const NUMBER_HOLD_IN_LIGHT_MS = 1200;
 // Every move-menu page is capped at this many rows, however many moves its
 // section actually has (moveMenuPages splits a larger section into several
 // same-label pages instead) -- a fixed cap is what keeps drawMoveMenu's
@@ -382,8 +385,9 @@ const MENU_LOCKED_ALPHA = 0.45;
 const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
 // terse -- it sits as a dim strip along the panel's bottom edge, under a page
-// that has a move with the tag.
-const MENU_LEGEND = '!! no natural defense (2x)';
+// that has a move with the tag. The factor stands in the row, and is another one for an
+// ultraquantum attack.
+const MENU_LEGEND = '!! no natural defense';
 // The Analytic/Ultimate question panel (renderQuestionPanel): as wide as a
 // guardian's list+detail panel (scenes/panels/listDetail.ts's
 // LIST_DETAIL_PANEL_W), so a question reads at the same measure as the panel
@@ -2939,7 +2943,8 @@ export class BattleScene extends Phaser.Scene {
       if (ultraquantum && !whiff && !this.uq?.hasAnimation(moveId, isPlayer)) this.uq?.landed(reflected ? attackerCrystal() : targetCrystal(), isPlayer);
       const strong = ultraquantum || crit || mismatch || bonusMultiplier > 1 || isUltimate;
       let held = this.applyDamage(hitPlayer, dmg, floor);
-      this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
+      const hold = ultraquantum ? NUMBER_HOLD_IN_LIGHT_MS : NUMBER_HOLD_MS;
+      this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain', { hold });
       if (strong && !whiff) this.holdTheHit();
 
       const mismatchText = mismatch ? ` ${tr('No natural defense against this!')}` : '';
@@ -2974,19 +2979,19 @@ export class BattleScene extends Phaser.Scene {
         const echoDmg = Math.round(dmg * ANYON_ECHO_FRACTION);
         if (echoDmg > 0) {
           held = this.applyDamage(defenderIsPlayer, echoDmg, floor) || held;
-          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', NUMBER_ECHO);
+          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', { ...NUMBER_ECHO, hold });
           this.impactPunch(targetCrystal());
-          echoText = ` ${say('{passive} strikes again for {dmg}!', { passive: PASSIVES.anyonEcho.name, dmg: echoDmg })}`;
+          echoText = ` ${say('It strikes again for {dmg}!', { dmg: echoDmg })}`;
         }
       }
-      const heldText = held ? ` ${say('{passive} holds one point of life!', { passive: PASSIVES.lastScattering.name })}` : '';
+      const heldText = held ? ` ${tr('One point of life holds!')}` : '';
 
       const used = say(isPlayer ? 'You used {move}!' : '{who} used {move}!', { who, move: displayName });
       this.setLogText(
         whiff
           ? `${say(isPlayer ? 'Not all three this time. Your {move} fades before it lands.' : "{who}'s {move} fades before it lands.", { who, move: displayName })}${buffText}`
           : reflected
-          ? `${used} ${say('{passive} sends it straight back for {dmg}!', { passive: PASSIVES.fullReflection.name, dmg })}${buffText}${heldText}`
+          ? `${used} ${say('It goes straight back for {dmg}!', { dmg })}${buffText}${heldText}`
           : `${used} ${say('({dmg} dmg)', { dmg })}${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`,
         { room: this.followUpRoom(isPlayer, !whiff) }
       );
@@ -3169,16 +3174,17 @@ export class BattleScene extends Phaser.Scene {
   }
 
   // The strength of a hit, as the log line gives it, or what a cloud mended, rising off the crystal it happened to.
-  // It belongs to the arena, so it stays with the crystal under a pulled-back
-  // camera.
-  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', { delay, dx, dy } = { delay: 0, dx: 0, dy: 0 }) {
+  // It belongs to the arena, so it stays with the crystal wherever the camera goes, and it
+  // is drawn against the zoom, so that it has the same size on the screen in the far view of the
+  // greatest attacks.
+  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', { delay = 0, dx = 0, dy = 0, hold = NUMBER_HOLD_MS } = {}) {
     if (kind === 'none') return;
     const at = onPlayer ? PLAYER_POS : this.opponentPos;
-    const rise = onPlayer ? PLAYER_HEAD_RISE : this.opponentExtent().headRise;
+    const top = at.y - (onPlayer ? PLAYER_HEAD_RISE : this.opponentExtent().headRise) * 0.45;
     const look = NUMBER_LOOK[kind];
     const number = this.arena(
       this.add
-        .text(at.x + 78 + dx, at.y - rise * 0.45 + dy, text, {
+        .text(0, 0, text, {
           fontSize: `${look.px}px`,
           fontStyle: 'bold',
           color: look.color,
@@ -3191,9 +3197,17 @@ export class BattleScene extends Phaser.Scene {
         .setDepth(62)
         .setAlpha(0)
     );
-    this.tweens.add({ targets: number, alpha: { from: 0, to: 1 }, scale: { from: 1.7, to: 1 }, delay, duration: 130, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: number, y: number.y - 26, delay: delay + 130, duration: 900, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: number, alpha: { from: 1, to: 0 }, delay: delay + 730, duration: 300, onComplete: () => number.destroy() });
+    // Beside the crystal by half of its own width, which the zoom changes, and half of the number's.
+    const now = { size: 1.7, up: 0 };
+    const place = () => {
+      const px = 1 / this.cameras.main.zoom;
+      number.setScale(now.size * px).setPosition(at.x + 40 + (38 + dx) * px, top + (dy - now.up) * px);
+    };
+    place();
+    this.tweens.add({ targets: number, alpha: { from: 0, to: 1 }, delay, duration: 130, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: now, size: 1, delay, duration: 130, ease: 'Back.easeOut', onUpdate: place });
+    this.tweens.add({ targets: now, up: 26, delay: delay + 130, duration: hold + 300, ease: 'Sine.easeOut', onUpdate: place });
+    this.tweens.add({ targets: number, alpha: { from: 1, to: 0 }, delay: delay + 130 + hold, duration: 300, onComplete: () => number.destroy() });
   }
 
   // The field stands still for an instant when a strong hit lands: every

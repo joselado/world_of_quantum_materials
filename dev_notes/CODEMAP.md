@@ -1209,6 +1209,8 @@ game/src/
     keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
                                    press, however long it is held, and leaves Ctrl/Cmd/Alt
                                    combinations to the browser (see "Input" below)
+    enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
+                                   holds only where its offer needs more than one line
     pressGrace.ts                 armPressGrace(ms?)/inPressGrace() -- the moment after a panel or
                                    a scene has taken the place of another in which the buttons
                                    that spend, answer or leave take no press, against the second
@@ -2200,8 +2202,8 @@ that, 0 otherwise -- read once per `applyResult` and passed as `applyDamage`'s `
 both the hit and its echo tick, so the two count as one attack; `applyDamage` returns whether
 the floor actually held, which feeds the line's own log clause. Log clauses stack onto the
 hit's line in a fixed order (an Analytic move's strength, mismatch, crit, buff, echo, held), the same "stack a clause onto
-the existing line" pattern throughout; a reflected hit gets its own line (`Full Reflection
-sends it straight back for N!`) carrying only the buff and held clauses. An attacker KO'd by
+the existing line" pattern throughout; a reflected hit gets its own line (`It goes straight
+back for N!`) carrying only the buff and held clauses. An attacker KO'd by
 its own reflected swing goes through the ordinary `checkEndOrContinue`, which checks both
 sides regardless of whose swing it was (the finale's stage-falling path included).
 
@@ -2518,7 +2520,8 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
   and otherwise to the right of the crystal, wrapped to the space left there and stepped down in
   size, to `NOTE_PX` at the least, where one word is longer than that space. With the walking
   arrows up it is always the right. The layout runs only when the label changes, since the
-  callers ask on every frame and a change of wrap rasterizes the text again.
+  callers ask on every frame and a change of wrap rasterizes the text again. The name of an enemy
+  comes through `enemyLine` (`ui/enemyLine.ts`), a line break that holds only where the offer wraps.
 - `gatePromptLabel(gate)` -- what the prompt reads: challenge the named rival, cross into the
   named next world, "study the map" beside the map at the end of World 10, or go back to the
   previous world / the Lab.

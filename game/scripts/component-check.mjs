@@ -9262,6 +9262,112 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
   }
 
+  // The labels that stand on a world and on a fight: the column at the top left has one
+  // edge and one face, the cloud of the counter ends before its word, the name of a rival is
+  // either away or whole where the player can stand, its offer to be challenged is one plain
+  // sentence where it fits on a line and keeps the name on a line of its own where it does
+  // not, and the number of a hit is as large in the far view as at rest.
+  async function testLabelsRead() {
+    await resetRegistryOnly();
+    await page.evaluate(async () => {
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      window.__game.registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+      window.__game.registry.set('storyScreensEnabled', false);
+      window.__game.registry.set('epochUnlocked', 2);
+      window.__game.registry.set('fontScale', 1.5);
+    });
+    await jumpToScene('Overworld', { world: 10, regenerate: true });
+    if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 10 never opened' };
+    await settle(4);
+    const problems = await page.evaluate(async () => {
+      const out = [];
+      const s = window.__game.scene.getScene('Overworld');
+      if (s['dialogueActive']) s.closeDialogue();
+      const texts = s.children.list.filter((o) => o.type === 'Text');
+      const counter = s['tokenText'];
+      const column = { world: texts.find((o) => /^World 10/.test(o.text)), epoch: texts.find((o) => /^Epoch/.test(o.text)), counter };
+      for (const [name, label] of Object.entries(column)) {
+        if (!label) out.push(`no ${name} label`);
+        else if (label.style.fontFamily !== counter.style.fontFamily) out.push(`the ${name} label has the face ${label.style.fontFamily}`);
+      }
+      if (column.world && column.epoch && column.world.x + column.world.padding.left !== column.epoch.x + column.epoch.padding.left) out.push('the epoch line begins at another edge than the name of the world');
+      // The cloud is told from the plate out to about 0.43 of its picture, and has to end a
+      // pixel before the word, or the two read as touching.
+      const { QumatessenceIcon } = await import('/src/art/tokens.ts');
+      const draw = QumatessenceIcon.prototype.draw;
+      let end = null;
+      QumatessenceIcon.prototype.draw = function (mode, renderer, camera, matrix, at) {
+        if (Math.abs(at.y - counter.getBounds().centerY) < 3) end = at.x + 0.43 * at.size;
+        return draw.call(this, mode, renderer, camera, matrix, at);
+      };
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+      QumatessenceIcon.prototype.draw = draw;
+      const word = counter.x + counter.padding.left;
+      if (end === null || end > word - 1) out.push(`the cloud ends at ${end}, and the word begins at ${word}`);
+      return out;
+    });
+    const stand = async (rows) => {
+      await page.evaluate((rows) => {
+        const s = window.__game.scene.getScene('Overworld');
+        if (s['dialogueActive']) s.closeDialogue();
+        const { x, y } = s['goalTile'];
+        s['playerTile'] = { x, y: y + rows };
+        Object.assign(s['camPos'], { x, y: y + rows });
+      }, rows);
+      await until(() => window.__game.scene.getScene('Overworld')['bossSprites'].length === 1, null, 20000);
+      // One that is brought this near comes out of the air, which is not what is asked here.
+      await page.evaluate(() => (window.__game.scene.getScene('Overworld')['bossSight'] = 99));
+      await settle(4);
+      return page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        const { label } = s['bossSprites'][0];
+        return { alpha: label.visible ? label.alpha : 0, offer: s['gatePrompt'].visible ? s['gatePrompt'].getWrappedText().map((line) => line.trim()) : null };
+      });
+    };
+    for (const rows of [6, 5, 4]) {
+      const { alpha } = await stand(rows);
+      if (alpha !== (rows > 5 ? 0 : 1)) problems.push(`the name of the rival ${rows} rows away stands at ${alpha.toFixed(2)}`);
+    }
+    const { sentence, name } = await page.evaluate(async () => {
+      const { say, tr } = await import('/src/i18n/index.ts');
+      return { sentence: say('{press} to challenge {rival}', { press: 'Press Space', rival: 'The Adapted' }), name: tr('The Adapted') };
+    });
+    // It fits on a line at Compact and on none at Large. At Normal that depends on the language.
+    for (const size of [1, 1.5, 2]) {
+      await page.evaluate((size) => {
+        window.__game.registry.set('fontScale', size);
+        // An offer is laid out once, and again only when it changes.
+        window.__game.scene.getScene('Overworld')['gatePrompt'].setData('offer', null);
+      }, size);
+      const { offer } = await stand(1);
+      const whole = offer?.join(' ') === sentence && (offer.length === 1 ? size < 2 : size > 1 && offer.at(-1) === name);
+      if (!whole) problems.push(`at text size ${size} the offer reads ${JSON.stringify(offer)}`);
+    }
+
+    await jumpToScene('Battle', { wild: { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
+    if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the battle never offered a turn' };
+    const sizes = [];
+    for (const zoom of [1, 0.55]) {
+      sizes.push(
+        await page.evaluate(async (zoom) => {
+          const s = window.__game.scene.getScene('Battle');
+          s.cameras.main.setZoom(zoom);
+          s['popNumber'](false, '508', 'strong');
+          const number = s.children.list.filter((o) => o.text === '508').pop();
+          let last = 0;
+          while (number.active) {
+            if (number.alpha === 1) last = number.displayHeight * zoom;
+            await new Promise((r) => requestAnimationFrame(r));
+          }
+          s.cameras.main.setZoom(1);
+          return last;
+        }, zoom)
+      );
+    }
+    if (!sizes[0] || Math.abs(sizes[0] - sizes[1]) > 1) problems.push(`the number of a hit is ${sizes.map((h) => h.toFixed(0)).join(' and then ')} pixels tall`);
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'one column, a cloud before its word, a whole name and a number that keeps its size' };
+  }
+
   async function testOrderingQuestions(shape) {
     return onPhone(async () => {
       await jumpToScene('Battle', { wild: { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
@@ -9417,6 +9523,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   for (const i of Object.keys(ROUND_TRIPS)) add(`battle round-trip: ${i}`, () => testBattleRoundTrip(i));
   add('layout: move names at the largest text', testMoveRowsAtLarge);
+  add('layout: the labels on a world and a fight', testLabelsRead);
   add('quiz: every question in turn', testQuestionsInTurn);
   add('quiz: a wrong answer shows the right one', testWrongAnswerTeaches);
   add('phone: the title, the Lab and its panels', testPhoneLab);

@@ -122,7 +122,7 @@ import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { MENU_BORDER, HUD_PLATE, PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, HUD_PLATE, PANEL_BG, RIVAL_PLATE, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
 import { playGuardianChime, playPickupSfx } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
@@ -138,7 +138,8 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel, PAGE_OF_SELECTED } from './panels/listDetail';
-import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { enemyLine, oneLine } from '../ui/enemyLine';
+import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { makePrimary } from '../ui/plates';
 import { addQumatessenceCounter, setQumatessence } from '../ui/qumatessence';
 
@@ -299,6 +300,10 @@ const QUIZ_WRONG_MULTIPLIER = 0.6;
 // screen is one that can be read.
 const LABEL_FROM_SCALE = 0.35;
 const LABEL_FULL_SCALE = 0.43;
+// A rival's is red and stands before the sky, so it comes in within the one step
+// from six tiles to five, and nobody stands still before a half faded one.
+const RIVAL_LABEL_FROM_SCALE = 0.36;
+const RIVAL_LABEL_FULL_SCALE = 0.385;
 const LABEL_MIN_PX = 11;
 
 // --- Respawning ------------------------------------------------------------
@@ -1405,9 +1410,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       const epochLabel = this.add
         .text(8, 8 + worldLabel.height + 2, line, {
           fontSize: fontPx(this, 12),
+          fontFamily: DISPLAY_FONT_FAMILY,
           color: GOLD_ACCENT_HEX,
           backgroundColor: HUD_PLATE,
-          padding: { x: 4, y: 2 },
+          padding: { x: 9, y: 2 },
         })
         .setDepth(50);
       hudLabels.push(epochLabel);
@@ -2878,7 +2884,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         fontSize: fontPx(this, 12),
         fontStyle: 'bold',
         color: BOSS_RED_HEX,
-        backgroundColor: HUD_PLATE,
+        backgroundColor: RIVAL_PLATE,
         padding: { x: 4, y: 2 },
         align: 'center',
         wordWrap: { width: 220, useAdvancedWrap: true },
@@ -3041,7 +3047,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         const scale = Math.max(p.scale, Math.min(1, this.labelMinPx / c.labelPx));
         const half = (c.label.width * scale) / 2;
         const homeX = projectTile(c.x - camX, camY - c.y).x;
-        const read = Phaser.Math.Clamp((p.scale - LABEL_FROM_SCALE) / (LABEL_FULL_SCALE - LABEL_FROM_SCALE), 0, 1);
+        const [from, full] = c.keepLabel ? [RIVAL_LABEL_FROM_SCALE, RIVAL_LABEL_FULL_SCALE] : [LABEL_FROM_SCALE, LABEL_FULL_SCALE];
+        const read = Phaser.Math.Clamp((p.scale - from) / (full - from), 0, 1);
         c.label.setVisible(read > 0 && Math.abs(c.x - camX) <= (c.labelLanes ?? Infinity) && (!!c.keepLabel || (homeX >= 0 && homeX <= CANVAS_W)));
         c.label.setAlpha(read * clear);
         c.label.setPosition(Phaser.Math.Clamp(p.x, half, CANVAS_W - half), originY - c.size * p.scale - 4);
@@ -3560,9 +3567,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // on the same baseline. With the walking arrows up it always does: a plate a
   // finger can hit is too tall for the middle, and the corner it takes is the
   // free thumb's, over the Lab hint and away from the arrows.
-  private showPrompt(prompt: Phaser.GameObjects.Text, label: string) {
-    if (prompt.text !== label) {
+  // An enemy's name comes behind a line break (`enemyLine`), which holds only where the
+  // offer needs more than one line, so that the name begins a line of its own.
+  private showPrompt(prompt: Phaser.GameObjects.Text, offer: string) {
+    if (prompt.getData('offer') !== offer) {
+      const label = oneLine(offer);
       prompt
+        .setData('offer', offer)
         .setOrigin(0.5, 1)
         .setPosition(CANVAS_W / 2, this.promptBottom)
         .setFontSize(fontPx(this, PROMPT_PX))
@@ -3575,6 +3586,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           .setOrigin(1, 1)
           .setPosition(right, this.promptBottom)
           .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
+        if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
         // One long word, such as the Finnish name of a golem, does not wrap.
         for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
       }
@@ -3598,7 +3610,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
+    if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: enemyLine(this.place!.wild.name) });
     if (gate === 'map') return say('{press} to study the map', { press });
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
@@ -3606,7 +3618,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.lab) return say('{press} to go back to {world}', { press, world: whole(this.nameOf(FINAL_WORLD)) });
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
     if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(this.nameOf(this.world - 1)) });
-    if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: this.getWorldRival()?.name ?? 'the rival' });
+    if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: enemyLine(this.getWorldRival()?.name ?? 'the rival') });
     return say('{press} to cross into {world}', { press, world: whole(this.nameOf(this.world + 1)) });
   }
 
@@ -3642,7 +3654,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: edition()!.mirageName(this.world) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
+    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: enemyLine(edition()!.mirageName(this.world)) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
   }
 
   // Opening a met guardian's own panel from the world, the deliberate way in

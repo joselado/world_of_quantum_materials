@@ -8,6 +8,7 @@ import { getWorldQuestion, type MaterialQuestion } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
 import type { Material } from '../data/types';
 import { say } from '../i18n';
+import { enemyLine } from '../ui/enemyLine';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { addSky } from '../scenes/overworld/farLand';
 import type { Country } from '../scenes/battle/arenaLand';
@@ -304,7 +305,7 @@ export class LabLand {
   // --- What it says -------------------------------------------------------------
 
   prompt(world: number, press: string): string {
-    return this.isCalm(world) ? say('{press} to talk with {guardian}', { press, guardian: guardianOf(world).shortName }) : say('{press} to challenge {rival}', { press, rival: mirageName(world) });
+    return this.isCalm(world) ? say('{press} to talk with {guardian}', { press, guardian: guardianOf(world).shortName }) : say('{press} to challenge {rival}', { press, rival: enemyLine(mirageName(world)) });
   }
 
   countLine(): string {
