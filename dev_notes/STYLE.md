@@ -3941,7 +3941,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   the deep, a rumble with stone falling in it, and the room answering. The loudspeaker of a phone
   gives nothing under 200 Hz, so all of it goes through a curve that saturates, with the deep thinned
   and the middle lifted behind it, and at least half of the energy of a Meteor is over 200 Hz. The
-  tiers are heard: at the hit a basic attack is at about -20 LUFS, an Analytic one at -16 and an
+  tiers are heard: at the hit a basic attack is at -20 to -18 LUFS, an Analytic one at -16 and an
   Ultimate at -9 to -7. The build-up of an Ultimate runs all of the way to its strike and breaks off
   `BREATH_MS` (150 ms) before it, the score falls to almost nothing there, and the blast comes out of
   that silence. Each has its character: the Meteor is stone on stone with rock coming down after it,
@@ -4155,7 +4155,7 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **It sounds like the ordinary attack with one layer added** (the owner). The layer is the same in
   kind for all of them (`audio/cueBank.ts`): the cue itself once more on both sides, a little out of
   tune, an octave below, and an octave above as a shimmer whose echoes go from side to side. It
-  is 1.5 to 4 dB over the ordinary form. The launch comes as long before the strike as in the ordinary attack, and the song
+  is 2 to 5 dB over the ordinary form. The launch comes as long before the strike as in the ordinary attack, and the song
   of the form (`sound.ts`) lies under both.
 - **The great ones break the ground too**, with the same cracks, slabs and kick as their ordinary form
   ("An Ultimate breaks the ground"), larger and without smoke and dust, since the air stays clear.
