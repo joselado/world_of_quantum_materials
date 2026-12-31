@@ -1,0 +1,38 @@
+/* The part about the Ultraquantum edition: the same page in a violet light.
+   Served only with that part. */
+
+.with { margin: auto 0 14px; font: 1.1rem/1.2 Heavy; letter-spacing: 0.03em; color: #dcbcff; text-shadow: 0 1px 8px #0b0f2a; }
+.with + .buttons { margin-top: 0 !important; }
+.ultra { --edge: #cfa8ff; --accent: #d5b0ff !important; background: linear-gradient(#2c2178, #15104a 620px, #110d3c); }
+.ultra .card, .ultra .recipe, .ultra .move, .ultra .prices, .who { --plate: linear-gradient(#33278a, #1b1456); }
+.ultra .table { background: #1b1456; }
+.ultra thead th { background: #4b36ad; }
+.dawn { position: absolute; inset: 0 0 auto; max-width: none; height: clamp(250px, 40vw, 430px); -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.dawn img { width: 100%; height: 100%; object-fit: cover; }
+.states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 20px); margin: 10px auto 26px; }
+.states img { width: 100%; }
+.states figcaption { text-align: center; font-weight: 600; font-size: 0.98rem; margin-top: 6px; }
+.underline { text-align: center; margin-top: 0; }
+.lights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; max-width: 1040px !important; }
+.lights img { width: 100%; }
+.lights li > div { display: flex; gap: 9px; align-items: center; margin-top: 8px; font-weight: 600; font-size: 0.98rem; line-height: 1.2; }
+.whos { display: grid; gap: 14px; margin-bottom: 14px; }
+.who { display: grid; grid-template-columns: 112px 1fr; overflow: hidden; }
+.who > img { width: 100%; height: 100%; object-fit: cover; }
+.who > div { padding: 12px 15px; }
+.who small { color: var(--edge); font-weight: 600; font-size: 0.9rem; }
+.who p { margin: 0; line-height: 1.5; }
+.gallery { display: grid; gap: 18px; margin-top: 8px; margin-bottom: 1.6em; }
+.gallery img { width: 100%; }
+.gallery figcaption { margin-top: 7px; font-weight: 600; color: var(--edge); }
+.ultrarecipe .sum figure, .ultrarecipe .sum > b { grid-column: 1 / -1; }
+.ultrarecipe .sum > b { justify-self: center; width: 1.3rem; height: 1.3rem; font: 1.3rem/1 Mono; overflow: hidden; transform: rotate(90deg); }
+.ultrarecipe .sum figure img { height: 120px; }
+.moire { display: grid; grid-template-columns: 112px 1fr; align-items: start; margin-bottom: 1.6em; }
+.moire > img { width: 100px; height: 100px; margin: 12px 0 12px 12px; border-radius: 9px; object-fit: cover; }
+.violet { background: rgba(38, 22, 110, 0.42); }
+.part { max-width: 720px; }
+@media (min-width: 600px) {
+  .whos, .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lights { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

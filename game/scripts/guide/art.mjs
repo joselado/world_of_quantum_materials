@@ -1,6 +1,6 @@
-// Everything the guide takes from the running game: the facts of its data
-// tables (data.json) and its art as pictures. All of it is written into one
-// folder, which pages.mjs then lays out, so nothing here is kept by hand.
+// The art the guide takes from the running game, as pictures in one folder, and
+// the places in the map, the Lab and the fight that a number of the text points
+// at (places.json). What is said about it all comes from facts.mjs.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +12,12 @@ import { NIGHT, openStudio, PORTRAIT, PORTRAIT_SIZE } from '../lib/game-art.mjs'
 export function ink(color) {
   let c = color;
   for (let i = 0; i < 24 && luminance(c) > 0.4; i++) c = mix(c, 0x10142e, 0.08);
+  return hex(c);
+}
+// The same colour light enough to be read on the night of the web guide.
+export function glow(color) {
+  let c = color;
+  for (let i = 0; i < 24 && luminance(c) < 0.68; i++) c = mix(c, 0xffffff, 0.08);
   return hex(c);
 }
 const luminance = (c) => (0.299 * (c >> 16) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255;
@@ -31,78 +37,6 @@ const VIEW = {
 };
 
 const COVER_WORLD = 9;
-
-// The tables, as plain data.
-async function readTables(page) {
-  return page.evaluate(async () => {
-    const { materials: M, mods } = window.__studio;
-    const load = (p) => import(p);
-    const [balance, dex, lore, moveLore, quotes, biomes, passives, icons, tutorial, story] = await Promise.all([
-      load('/src/data/balance.ts'), load('/src/data/materialdex.ts'), load('/src/data/worldLore.ts'), load('/src/data/moveLore.ts'),
-      load('/src/data/guardianQuotes.ts'), load('/src/art/biomes.ts'), load('/src/data/passives.ts'), load('/src/art/moveIcons.ts'),
-      load('/src/data/tutorial.ts'), load('/src/data/story.ts'),
-    ]);
-    const registry = { get: () => undefined };
-    const types = Object.keys(M.TYPE_LOOK);
-    const hosted = (type) => M.ORDINARY_MOVE_IDS.filter((id) => M.canHost(type, M.MOVES[id].class));
-    const worldsOf = (name) => Object.entries(M.WORLD_CRYSTALS).filter(([, list]) => list.some((m) => m.name === name)).map(([w]) => Number(w));
-    const crystals = {};
-    for (const m of [...M.allCrystals(), M.PLAYER_MATERIAL]) {
-      crystals[m.name] = {
-        name: m.name,
-        title: M.materialDisplayName(m),
-        type: m.type,
-        typeName: M.materialTypeLabel(m.type),
-        worlds: worldsOf(m.name),
-        moves: hosted(m.type),
-        text: dex.materialBlurb(m),
-        brief: dex.materialBlurbFor(m, 'brief'),
-        hybrid: M.isHybridMaterial(m.name),
-        color: m.color,
-      };
-    }
-    const worlds = {};
-    for (let w = 1; w <= 10; w++) {
-      const b = biomes.getBiome(w);
-      const rival = w < 9 ? M.getRival(w) : null;
-      worlds[w] = {
-        name: M.worldName(w),
-        colors: { skyTop: b.skyTop, skyBottom: b.skyBottom, ground: b.ground, path: b.path, light: b.light, hill: b.hillColor },
-        crystals: M.WORLD_CRYSTALS[w].map((m) => m.name),
-        lore: lore.worldLoreFor(w, 'brief'),
-        rival: rival && {
-          name: rival.name,
-          typeName: M.materialTypeLabel(rival.type),
-          type: rival.type,
-          moves: rival.moves.map((id) => M.MOVES[id].name),
-          hosts: hosted(rival.type),
-          text: dex.materialBlurbFor(rival, 'brief'),
-        },
-        taunt: w < 9 ? lore.rivalTauntFor(w, 'brief') : null,
-        stake: balance.battleStakeForWorld(w),
-      };
-    }
-    const moves = Object.fromEntries(
-      M.PLAYER_MOVE_IDS.map((id) => {
-        const m = M.MOVES[id];
-        return [id, { id, name: m.name, cls: m.class, power: m.power, carrier: M.quasiparticleLabel(m.class), text: moveLore.moveClassLoreFor(m.class, 'brief'), color: icons.moveIconColor(m.class), cost: balance.shopCost(m), ordinary: M.ORDINARY_MOVE_IDS.includes(id), hosts: types.filter((t) => m.class !== 'screening' && M.canHost(t, m.class)) }];
-      })
-    );
-    return {
-      crystals,
-      worlds,
-      moves,
-      free: M.ORDINARY_MOVE_IDS.filter((id) => !M.SHOP_MOVE_IDS.includes(id)),
-      types: types.map((t) => ({ id: t, name: M.materialTypeLabel(t), color: M.TYPE_LOOK[t].color })),
-      recipes: Object.values(crystals).filter((c) => c.hybrid).map((c) => c.name),
-      fusion: dex.HYBRID_FUSION_LORE,
-      guardians: mods.overworld.OverworldScene.guardianRoster().map((g) => ({ id: g.id, name: g.name, shortName: g.shortName, world: g.world, blurb: g.blurb, color: g.labelColor, quote: quotes.guardianQuoteFor(g.id, false, 'detailed'), short: quotes.guardianQuoteFor(g.id, false, 'brief') })),
-      tips: tutorial.TUTORIAL_TIPS,
-      finale: { stages: story.FINALE_STAGES, lines: story },
-      statCosts: ['quantumness', 'velocity', 'correlation'].map((s) => ({ name: balance.STAT_LABELS[s], first: balance.statUpgradeCost(balance.BASE_STAT, s), tenth: balance.statUpgradeCost(10, s) })),
-    };
-  });
-}
 
 // A world or the Lab or a fight in the studio page, one frame of it as JPEG.
 async function openScenes(studio) {
@@ -149,7 +83,7 @@ async function openScenes(studio) {
   return { page, shot };
 }
 
-export async function exportArt(dir, { log = console.log } = {}) {
+export async function exportArt(dir, data, { log = console.log } = {}) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const put = (name, data) => fs.writeFileSync(path.join(dir, name), data);
@@ -160,7 +94,7 @@ export async function exportArt(dir, { log = console.log } = {}) {
     const studio = await openStudio(browser, `${server.url}?renderer=webgl`, { scale: 3 });
     const errors = [];
     studio.page.on('pageerror', (e) => errors.push(e.message));
-    const data = await readTables(studio.page);
+    const places = {};
     const plate = async (name, layers, w, h, ground = NIGHT, quality = 0.86) => put(`${name}.jpg`, await studio.plate(layers, { width: w, height: h, ground, quality }));
     const cutout = async (name, png, w, h) => put(`${name}.png`, await studio.plate([{ png }], { width: w, height: h, type: 'image/png' }));
 
@@ -190,21 +124,20 @@ export async function exportArt(dir, { log = console.log } = {}) {
     await plate('golem-quantum', [{ png: await studio.figure('quantum', { name: 'Bi₂Te₃', px: 66 }, { w: 300, h: 262, wait: 2600 }) }], 900, 786);
     log('  guardians and golems');
 
-    // The signs of the quasiparticles, dark enough for paper, and light for a
-    // dark plate.
+    // The signs of the quasiparticles, dark enough for paper, light for a dark
+    // plate of the book, and in their own colour for the night of the web guide.
     const classColor = Object.fromEntries(Object.values(data.moves).map((m) => [m.cls, m.color]));
     const classes = Object.keys(classColor);
     const signs = await studio.figures('sign', classes.map((cls) => ({ cls, px: 40 })), { w: 46, h: 46 });
-    for (const [i, cls] of classes.entries()) for (const [name, tint] of [[`sign-${cls}`, ink(classColor[cls])], [`sign-${cls}-light`, '#ffd65c']]) put(`${name}.png`, await studio.plate([{ png: signs[i], tint }], { width: 96, height: 96, type: 'image/png' }));
+    for (const [i, cls] of classes.entries()) for (const [name, tint] of [[`sign-${cls}`, ink(classColor[cls])], [`sign-${cls}-light`, '#ffd65c'], [`sign-${cls}-glow`, glow(classColor[cls])]]) put(`${name}.png`, await studio.plate([{ png: signs[i], tint }], { width: 96, height: 96, type: 'image/png' }));
     await cutout('map', await studio.figure('map', { width: 800, height: 420, unmarked: true }, { w: 840, h: 440 }), 1240, 650);
-    data.map = await studio.page.evaluate(async () => {
-      const { container, markers, width, height } = window.__studio.plates && (await import('/src/art/qumatuomiMap.ts')).buildQumatuomiMap(window.__studio.studioScene, { width: 800, height: 420, discoveredWorlds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
-      const places = markers.map(({ world, marker }) => ({ world, x: (marker.x + 420) / 840, y: (marker.y + 220) / 440 }));
+    places.map = await studio.page.evaluate(async () => {
+      const { container, markers } = window.__studio.plates && (await import('/src/art/qumatuomiMap.ts')).buildQumatuomiMap(window.__studio.studioScene, { width: 800, height: 420, discoveredWorlds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+      const at = markers.map(({ world, marker }) => ({ world, x: (marker.x + 420) / 840, y: (marker.y + 220) / 440 }));
       container.destroy(true);
-      return { places, width, height };
+      return at;
     });
     const plates = (await studio.page.evaluate(() => window.__studio.plates.storyPlateIds())).filter((id) => !/^[1-9]-/.test(id) || /-history$/.test(id));
-    data.plates = plates;
     const paintings = await studio.figures('plate', plates.map((id) => ({ id })), { w: 440, h: 104 });
     for (const [i, id] of plates.entries()) await plate(`plate-${id}`, [{ png: paintings[i] }], 1100, 260, ['#0b0f2a', '#0b0f2a']);
     log(`  signs, map and ${plates.length} paintings`);
@@ -267,7 +200,7 @@ export async function exportArt(dir, { log = console.log } = {}) {
     log('  ten landscapes');
 
     // The Lab and a fight whole, with the places a caption points at.
-    data.lab = await page.evaluate(() => {
+    places.lab = await page.evaluate(() => {
       const S = window.__studio;
       const s = S.start('Hub', {}, { seed: 3 });
       S.run(1200);
@@ -281,7 +214,7 @@ export async function exportArt(dir, { log = console.log } = {}) {
       return at;
     });
     put('lab.jpg', await shot(undefined, 88));
-    data.battle = await page.evaluate(() => {
+    places.battle = await page.evaluate(() => {
       const S = window.__studio;
       const M = S.materials;
       const world = S.start('Overworld', { world: 5 }, { seed: 2 });
@@ -304,7 +237,7 @@ export async function exportArt(dir, { log = console.log } = {}) {
       return at;
     });
     put('battle.jpg', await shot(undefined, 88));
-    put('data.json', JSON.stringify(data, null, 1));
+    put('places.json', `${JSON.stringify(places, null, 1)}\n`);
     if (errors.length) throw new Error(`the game reported: ${errors.join('; ')}`);
   } finally {
     await browser.close();
