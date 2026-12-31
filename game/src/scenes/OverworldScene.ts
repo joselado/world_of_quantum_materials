@@ -961,8 +961,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // object rather than a second label on the pass prompt above, so each offer
   // owns its own text, its own hit area and its own visibility.
   private guardianPrompt!: Phaser.GameObjects.Text;
-  // The canvas y both prompts stand on, just above the Lab hint.
+  // The canvas y both prompts stand on, just above the Lab hint, and their padding before
+  // a finger's height is given to them.
   private promptBottom = 0;
+  private promptPadding = { x: 8, y: 4 };
   private labHint?: Phaser.GameObjects.Text;
   dialogueActive = false;
   // The open panel, and the one place the screen learns that a panel has
@@ -1442,7 +1444,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The way back to the Lab, said and offered in the same object: the hint
     // is itself the button, so a player who cannot press Enter can tap it.
     // With the walking arrows up it says so in the words a touchscreen player
-    // is reading it in, and it grows into a target a finger can hit.
+    // is reading it in, and it is a target a finger can hit (ui/touch.ts).
     const touchOn = this.touchControlsOn();
     const labHint = this.add
       .text(CANVAS_W - 8, CANVAS_H - 8, this.lab ? (touchOn ? 'Tap here for your own Lab' : 'Press Enter to go to your own Lab') : touchOn ? 'Tap here for the Lab' : 'Press Enter to go to the Lab', {
@@ -1453,7 +1455,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       })
       .setOrigin(1, 1)
       .setDepth(50);
-    labHint.setInteractive({ useHandCursor: true });
+    forFinger(labHint).setInteractive({ useHandCursor: true });
     labHint.on('pointerdown', () => {
       if (!inPressGrace()) this.returnToHub();
     });
@@ -1489,11 +1491,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // showPrompt's to decide, since it depends on how the offer wraps.
     this.labHint = labHint;
     this.promptBottom = labHint.y - labHint.height - 6;
+    this.promptPadding = touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 };
     const promptStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontSize: fontPx(this, PROMPT_PX),
       color: '#e6d9ff',
       backgroundColor: HUD_PLATE,
-      padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 },
+      padding: this.promptPadding,
       align: 'center',
     };
     this.gatePrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
@@ -3581,8 +3584,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         .setOrigin(0.5, 1)
         .setPosition(CANVAS_W / 2, this.promptBottom)
         .setFontSize(fontPx(this, PROMPT_PX))
+        .setPadding(this.promptPadding.x, this.promptPadding.y)
         .setWordWrapWidth(CANVAS_W - 60)
         .setText(label);
+      forFinger(prompt);
       if (this.touchPad || this.promptBottom - prompt.height < PLAYER_BOX.ground - PROMPT_OVER_FOOT) {
         const right = CANVAS_W - 8;
         const left = PLAYER_BOX.x + PLAYER_BOX.halfWidth + 8;
@@ -3593,6 +3598,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
         // One long word, such as the Finnish name of a golem, does not wrap.
         for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
+        forFinger(prompt);
       }
     }
     prompt.setVisible(true).setInteractive({ useHandCursor: true });

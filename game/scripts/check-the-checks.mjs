@@ -2021,6 +2021,14 @@ const FAULTS = [
     seenBy: '^phone: the title',
   },
   {
+    name: 'the way to the Lab is too small for a finger',
+    because: /World 2 at text size 1: "Tap here for the Lab" is \d+ tall/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'forFinger(labHint).setInteractive',
+    put: 'labHint.setInteractive',
+    seenBy: '^phone: a world',
+  },
+  {
     name: 'a touch beside a button is lost',
     because: /5 px below .* did not press it/,
     file: 'src/ui/touch.ts',

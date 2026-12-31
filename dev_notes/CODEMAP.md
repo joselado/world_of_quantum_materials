@@ -2466,7 +2466,9 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
   touch that meets nothing the nearest target within reach, both measured through the camera
   Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
-  measure all three on every panel.
+  measure all three on every panel. The way to the Lab and the offers in a world go through
+  `forFinger` as well, and `OverworldScene.showPrompt` sets an offer's own padding back before it lays out the
+  next one.
 - `index.html`'s `#turn` overlay for an upright phone, the canvas's `100dvh` (a phone's address bar
   comes and goes), and `ui/fullscreen.ts`'s landscape lock.
 - `audio/music.ts`'s `visibilitychange` listener, which holds the score while a handheld shows

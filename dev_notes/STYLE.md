@@ -2607,7 +2607,8 @@ world are shaped, since world N's start is world N-1's exit.
 - **What is pressed is as tall as a finger needs.** On a handheld (`isHandheldDevice()`) a
   button, a row, a tab or a value plate is at least `TAP` (`42`) canvas pixels tall, about 34 on the
   phone's own scale (`ui/touch.ts`'s `fingerHeight`/`forFinger`). A list then shows fewer rows a
-  page, and a page of battle moves holds two instead of three.
+  page, and a page of battle moves holds two instead of three. In a world this holds for the way to the
+  Lab and for every offer, also at the small text sizes.
 - **A touch beside a button takes it.** On any touchscreen a touch that meets nothing takes the
   nearest target within a finger's reach (`installFingerReach`), never one behind the open
   panel.

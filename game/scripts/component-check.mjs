@@ -9850,6 +9850,27 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 1 never opened' };
       await settle(4);
       await look('World 1', false);
+      // At the smaller sizes the type is what the player asked for, and what is pressed still
+      // has the height of a finger: the way to the Lab, the offers, the arrows. World 1
+      // says the way to the Lab only once at its start.
+      for (const size of [1, 1.5]) {
+        await page.evaluate((size) => window.__game.registry.set('fontScale', size), size);
+        await jumpToScene('Overworld', { world: 2, regenerate: true });
+        if (!(await waitOverworldActive(2))) return { pass: false, detail: 'World 2 never opened' };
+        await settle(4);
+        const offers = await page.evaluate(() => {
+          const s = window.__game.scene.getScene('Overworld');
+          const one = s['gatePrompt'].visible;
+          s['showPrompt'](s['guardianPrompt'], 'Tap here to talk with Bloch');
+          return [one, s['guardianPrompt'].visible];
+        });
+        if (!offers.every(Boolean)) problems.push(`World 2 at text size ${size}: an offer is not there (${offers})`);
+        problems.push(...(await phoneFaults(`World 2 at text size ${size}`)).filter((fault) => !/is set at/.test(fault)));
+      }
+      await page.evaluate(() => window.__game.registry.set('fontScale', 2));
+      await jumpToScene('Overworld', { world: 1, regenerate: true });
+      if (!(await waitOverworldActive(1))) return { pass: false, detail: 'World 1 never opened at Large' };
+      await settle(4);
       // One word longer than the room beside the crystal, as a golem has in Finnish.
       const over = await page.evaluate(() => {
         const s = window.__game.scene.getScene('Overworld');
