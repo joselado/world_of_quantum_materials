@@ -4040,6 +4040,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const wrong = await page.evaluate(async () => {
       const { MOVES, getPlayerMaterial, quasiparticleLabel } = await import('/src/data/materials.ts');
       const { MOVE_LEVEL_MULTIPLIERS } = await import('/src/data/balance.ts');
+      const { percentage } = await import('/src/i18n/index.ts');
       const hub = window.__game.scene.getScene('Hub');
       const r = window.__game.registry;
       const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
@@ -4063,7 +4064,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       r.set('moveLevels', { tunnelStrike: 1 });
       wants('Feynman at Double', texts('feynman'), `Power ${power('tunnelStrike', 1)} now, ${power('tunnelStrike', 2)} at "Triple".`);
       r.set('unlockedMoves', ['spinScreening']);
-      wants('Feynman on a cloud', texts('feynman'), 'Effect 50% now, 62% at "Double".');
+      wants('Feynman on a cloud', texts('feynman'), `Effect ${percentage(0.5)} now, ${percentage(0.62)} at "Double".`);
       hub.closeDialogue();
       return out;
     });
@@ -7476,6 +7477,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
         if (!there) problems.push(`no button "${text}"`);
         return there;
       };
+      const listed = (text) =>
+        page.evaluate((text) => {
+          const walk = (list) => list.some((o) => (o.input && typeof o.text === 'string' && o.text.startsWith(text)) || (o.list && walk(o.list)));
+          return walk(window.__game.scene.getScene('Hub').dialogueContainer.list);
+        }, text);
       const saved = () =>
         page.evaluate(async () => {
           const { loadSave } = await import('/src/data/save.ts');
@@ -7543,13 +7549,16 @@ async function runSuite(url, { list = false, names = null } = {}) {
       now = await saved();
       expect('an ultraquantum crystal', now.playerForm === 'Graphene' && now.form === 'Graphene' && normal.own === 20 && graphene.own === 10 && graphene.other === 20, { normal, graphene, form: now.form });
       await open('anderson');
-      // A name too long for the list is cut there, and in another language its row
-      // is found by how it begins.
-      await press(await page.evaluate(async () => {
-        const { tr } = await import('/src/i18n/index.ts');
-        const shown = tr('Nickel Oxide');
-        return shown === 'Nickel Oxide' ? shown : shown.slice(0, 8);
-      }));
+      // The rows stand in the order of the names in the language of the player, so this one can
+      // be on a further page of the list. A row keeps its English name as its text, but a name
+      // too long for the list is cut there, and in another language it is found by how it begins.
+      const cut = await page.evaluate(async () => (await import('/src/i18n/index.ts')).tr('Nickel Oxide').slice(0, 6));
+      let row = null;
+      for (let n = 0; n < 9 && !row; n++) {
+        for (const name of ['Nickel Oxide', cut]) if (!row && (await listed(name))) row = name;
+        if (!row) await press('▶');
+      }
+      await press(row ?? 'Nickel Oxide');
       await press('Dope in Ni');
       const doped = await costs();
       now = await saved();
@@ -8705,6 +8714,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('Coherence at the Stats station', stats.includes('Coherence'), stats);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'sold in Superposition Mode, given in Ultraposition Mode, and levelled where it is thrown' };
     } finally {
+      // Its page opened everything, and the save of that is not for the tests after it.
+      await page.evaluate(() => localStorage.clear()).catch(() => {});
       await page.close().catch(() => {});
       page = desk;
     }
