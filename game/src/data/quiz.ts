@@ -83,7 +83,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // way.
     {
       prompt: "Why does NiO order antiferromagnetically below its Néel point?",
-      correct: 'Repulsive on-site U opens a Mott gap and builds a local moment on every site',
+      correct: 'The on-site repulsion opens a Mott gap and builds a local moment on every site',
       incorrect: 'Spin-orbit coupling alone locks the spins',
     },
     {
@@ -102,17 +102,17 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'By rotating every spin continuously, through any angle',
     },
     {
-      prompt: 'In mean-field theory, what does a large repulsive U do to the single-particle spectrum of the half-filled Hubbard model on an infinite honeycomb lattice?',
+      prompt: 'In mean-field theory, what does a strong on-site repulsion U do to the single-particle spectrum of the half-filled Hubbard model on an infinite honeycomb lattice?',
       correct: 'A Mott gap opens and grows with U',
       incorrect: 'The spectrum stays gapless however large U becomes',
     },
     {
-      prompt: 'At large repulsive U, how does the Mott gap of the Hubbard model grow?',
+      prompt: 'When the on-site repulsion U is large, how does the Mott gap of the half-filled Hubbard model grow?',
       correct: 'Linearly with U, alongside a local moment forming on every site',
       incorrect: 'It saturates at the bare bandwidth and stops growing',
     },
     {
-      prompt: 'In mean-field Hubbard theory, what symmetry does a nonzero magnetization $m = ⟨n↑⟩ − ⟨n↓⟩$ spontaneously break?',
+      prompt: 'In mean-field Hubbard theory every site can hold more electrons with spin up than with spin down, a magnetization $m = ⟨n↑⟩ − ⟨n↓⟩$. Which symmetry does it spontaneously break?',
       correct: 'Time-reversal symmetry',
       incorrect: 'Translational symmetry',
     },
@@ -196,14 +196,14 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'Yes, a symmetric Hamiltonian picks which sublattice holds more charge',
     },
     {
-      prompt: "Setting V to zero on the spinless chain makes the charge density wave's imbalance between even and odd sites vanish. Drop the electron-electron Coulomb repulsion from a model Hamiltonian of sodium chloride (NaCl). What happens to its charge imbalance between Na and Cl sites?",
+      prompt: 'In a model of sodium chloride (NaCl) the electron-electron repulsion is set to zero. What happens to the charge imbalance between the Na and Cl sites?',
       correct: 'It stays, since the Na and Cl on-site energies differ with no repulsion at all',
-      incorrect: "It vanishes, just as the charge density wave's does at V = 0",
+      incorrect: 'It vanishes, since only the repulsion moves charge from Na to Cl',
     },
     {
       prompt: 'Lithium fluoride (LiF) has a band gap of about 14 eV. Drop the electron-electron Coulomb repulsion from a model Hamiltonian of it. What happens to the gap?',
       correct: "It stays open, since a conventional insulator's gap needs no repulsion",
-      incorrect: 'It closes, the way a Mott gap does once U is switched off',
+      incorrect: 'It closes, the way a Mott gap does without the on-site repulsion',
     },
     {
       prompt: 'A wide-gap insulator like MgO has no magnetic order and no superconductivity. Which spontaneously broken symmetry does it still have, and which quasiparticle comes with it?',
@@ -2611,8 +2611,8 @@ export const ANALYTIC_QUESTIONS: AnalyticQuestion[] = [
   },
   {
     prompt: 'A half-filled band becomes a Mott insulator when...',
-    correct: 'U is much larger than the bandwidth W',
-    incorrect: 'U is much smaller than the bandwidth W',
+    correct: 'The on-site repulsion is much larger than the bandwidth',
+    incorrect: 'The on-site repulsion is much smaller than the bandwidth',
     worlds: [1],
   },
   {
