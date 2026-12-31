@@ -2439,8 +2439,15 @@ const FAULTS = [
     name: 'map: the vortices stand on no lattice',
     because: /triangular lattice|tiles apart/,
     file: 'src/world/generators/world5.ts',
-    find: 'spacing * j * (Math.sqrt(3) / 2)]',
-    put: 'spacing * j]',
+    find: 'spacing * (i + j / 2)',
+    put: 'spacing * i',
+  },
+  {
+    name: 'map: the lakes are all of one size',
+    because: /lakes .* of one size/,
+    file: 'src/world/generators/world8.ts',
+    find: 'const wanted = (from + (to - from) * Math.random()) * scale.factor;',
+    put: 'const wanted = 2.4 * scale.factor;',
   },
   {
     name: 'map: a road ends in nothing',

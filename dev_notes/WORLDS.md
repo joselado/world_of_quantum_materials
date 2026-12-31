@@ -262,7 +262,7 @@ where each world's character actually lives.
 | 5 | **The Vortex Glacier** | a broad sheet of pale ice, a lattice of round pits in it | dark melt water with floes and seracs; the vortex pits, trapped flux glowing in them | overcast twilight |
 | 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
 | 7 | **The Entangled Canyon** | islands of pale rock joined by rock bridges into a network | the depth of the canyon, pillars and natural arches of banded rock standing in it | the last sun, low and gold |
-| 8 | **The Screened Lakes** | a grassy shelf, wide at the entrance and closing to a bank by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
+| 8 | **The Screened Lakes** | a grassy shelf with round lakes of every size in it, wide at the entrance and closing by the end | still lakes that mirror the evening sky, islets of spruce and reeds standing in them, magnetic moments burning in the water | dusk, and the moments in the water |
 | 9 | **The Defective Volcano** | an open plain of scorched clay | lava, with currents and plates of crust on it, round the plain and in the vacancies punched through it, and one great volcano over the pass | night, the lava's red glow |
 | 10 | **The Devouring Mirror** | pale silver-violet floor | near-black ground carrying the network — glowing nodes, weighted links, sparking — and the event horizon hanging behind the pass | the network's own glow |
 
@@ -536,8 +536,8 @@ from the shallows, and a low mist lies on it. The silhouette is horizontal — f
 flat mist, low hills — which is what keeps it clearly apart from World 7's rock and
 World 9's fire.
 
-**The shelf closes as you go.** The grassy ground enters wide and open, with the odd
-pool in it, and by the goal it has narrowed to a bank threading between water. That
+**The shelf closes as you go.** The grassy ground enters wide and open, with lakes in it,
+and by the goal it has narrowed to banks threading between water. That
 is the escalation spine written into the floor rather than into anything the
 player is told: the water is winning, and further in is further screened.
 
@@ -555,10 +555,12 @@ out. That is the screening cloud rendered as the thing it is: the medium's own
 carriers crowding a moment until its magnetism is gone, and it doubles as the
 escalation spine, since further in is further screened.
 
-**The split and the screening are one picture.** The corridor parts into two
-thin parallel banks and rejoins — spinon fractionalization, the world's other
-topic — and what it parts *around* is a pool with a screened moment in it. The
-path splits because something in the water is being put out.
+**The split and the screening are one picture.** On either side of the guardian the shelf
+parts around a great lake and rejoins — spinon fractionalization, the world's other
+topic — and what it parts *around* is water with a screened moment in it. The
+path splits because something in the water is being put out. The lakes are round and no two
+are of one size: each is the screening cloud of its own moment, and the lower the Kondo
+temperature of a moment, the larger its cloud.
 
 The mist lies *on the water*, not through the air: this world's sky is open
 above it, which is what lets the star arc's first links be seen here (§1's "The

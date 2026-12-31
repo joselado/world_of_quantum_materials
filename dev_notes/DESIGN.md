@@ -111,7 +111,7 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 | 5 | One broad ice sheet with a lattice of vortex pits punched clean through it. The pits are round and all of one size, since each vortex carries one flux quantum and the material sets its size, and they stand on a triangular lattice (Abrikosov's), since the vortices repel each other. So the road parts and closes between them all the way, and the player winds around vortices because the geometry leaves no way through, not because a spiral was drawn to follow. What varies per visit is how the lattice is turned and where in it the player comes in, and the shores of the sheet. A site with no room for a whole pit stays empty. The pit centres come back as feature cores, each with the radius it was punched at, and the surround draws the whole vortex across the pit: a bowl darkening to a normal core where the trapped flux glows, and the persistent supercurrent spiralling around it, turning slowly in the same sense in every pit |
 | 6 | A coast walked north along its beach: a wandering strand of shingle between checkered rock on the left and open sea on the right, with tide pools of the same sea lying in the beach near the water, always at least one. The sea side has wide coves, the rock side short points, and the pools are drawn out along the water. Which side is which is settled against the finished grid, so whatever the shared passes block on the sea side is water; and the entry throat runs on behind the start tile to the grid's edge as the visible way back |
 | 7 | Four or five parallel lanes, each a chain of rock islands (a tensor network's sites), linked by rungs that are bridges of rock (bonds) over a canyon -- a real network, not one path with spurs. It is the full square net with about one bond in six left out, and none is left out whose loss would leave an island at the end of a road: with any one island taken away, the others still hang together. One bond of the guardian's own lane is left out in each half, so nobody walks straight through. The islands are irregular, the bridges straight, and the guardian stands on the one island that joins the two halves |
-| 8 | A grassy shelf between lakes, with more lakes punched into it. The shelf enters wide and closes as a trend, with both shores winding, to a narrow bank by the goal, which is the world's escalation written into its floor (a shelf that does not narrow is rolled again); the lakes are irregular; the shelf parts around the wider lakes and rejoins past them (fractionalization), and every such lake's centre is returned as a feature core, where the surround burns a local moment |
+| 8 | A grassy shelf among lakes, with round lakes of every size in it. The shelf enters wide and closes as a trend, with both shores winding and bitten into round coves, to a much narrower one by the goal, which is the world's escalation written into its floor (a shelf that does not narrow is rolled again). One great lake lies in each half, and the shelf parts around it and rejoins past it (fractionalization); smaller lakes lie wherever there is room. A lake is the screening cloud of one local moment: round, since the screening is the same on every side, and of a size of its own, since the cloud is larger the lower the Kondo temperature of its moment. Every lake's centre is returned as a feature core, where the surround burns the moment |
 | 9 | A wide plain of scorched clay carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies, holes punched clean out of the plain with lava in the gap where the lattice is missing. Around the plain there is lava as well. The plain always holds at least one vacancy, at every world size, and patches and vacancies are irregular. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
 | 10 | Reuses whichever of worlds 1-8's own generator matches the player's *current* material's main type (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet); a player whose type doesn't resolve to one of the eight gets World 2's |
 
@@ -129,7 +129,8 @@ design and the band each is measured against (`npm run mapshape:measure`).
 
 **Every world has a figure of its own, and several roads lead through it.** No two worlds share
 an outline: World 1 is one great parting and a wall between two domains, World 3 a net of winding borders, World 5 round
-pits of one size on a triangular lattice, World 7 a network of square meshes. What they have in common is that one can take different roads and that all of them
+pits of one size on a triangular lattice, World 7 a network of square meshes, World 8 round lakes of
+every size in a shelf that closes. What they have in common is that one can take different roads and that all of them
 arrive. No walk ever has to go back south. **No road ends in nothing**, in any of the ten: what is behind a
 mouth and leads nowhere is closed when it is deeper than three tiles, down to a bay of two
 (`generators/roads.ts`'s `closeDeadEnds`). **The guardian stands in the middle of the way**, between 0.43 and
@@ -138,13 +139,13 @@ matter of each figure, and `npm run mapgen:check` holds the numbers world by wor
 (`ROAD_WORLDS`). `npm run mapshape:measure` says whether each world can be told by its outline alone.
 `ROADS_BUILD_TASK.md` has the plan for the worlds that are still to get a figure of this kind.
 
-**Worlds 1, 3, 5 and 7 stand on a larger grid**, 1.5 times as wide and 1.2 times as long at every world
+**Worlds 1, 3, 5, 7 and 8 stand on a larger grid**, 1.5 times as wide and 1.2 times as long at every world
 size (`data/settings.ts`'s `ROOM` and `ROOMY_WORLDS`). Roads and islands keep the size they have
 elsewhere, and there are more of them, since the picture shows as much of a large world as of a
 small one. World 10 has the grid of the world it borrows.
 
 **The wild crystals lie as dense on the larger grid as on the other.** A row of ground is offered one
-roll of a wild on the base grid, and 1.4 on the larger one (1.5 in World 3, 1.65 in World 5, 1.35 in World 7), and the least number of
+roll of a wild on the base grid, and 1.4 on the larger one (1.5 in World 3, 1.65 in World 5, 1.35 in World 7, 1.5 in World 8), and the least number of
 wilds and the number of pickups grow by the same factor and by the length. So there are more wilds and more
 qumatessence in all, with about as many for the ground and for ten steps of the way, within a fifth. Each road is offered its share of them
 (`generators/shared.ts`'s `deriveRows`), so none is empty by design and none is crowded.

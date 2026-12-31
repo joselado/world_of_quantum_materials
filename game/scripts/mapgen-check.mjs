@@ -102,6 +102,7 @@ const ROAD_WORLDS = {
   3: { rule: { island: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, straight: 0.63, steps: 1.75, pocket: 18 }, wilds: { Nano: [1.6, 0.5], Meso: [1.22, 0.39], Macro: [0.51, 0.18] } },
   5: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.4, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.62, 0.47], Meso: [0.97, 0.298], Macro: [0.33, 0.118] } },
   7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
+  8: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.71, steps: 1.65, pocket: 5 }, wilds: { Nano: [1.68, 0.475], Meso: [1.06, 0.312], Macro: [0.37, 0.124] } },
 };
 // How far the next of a pit may lie off the directions of its lattice, in degrees, since both
 // stand on whole tiles.
@@ -456,7 +457,9 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
     if (several < band.length / 8) return `only ${several} rows of ${band.length} cross more than one lane`;
   }
   if (world === 8) {
-    if (!featureCores.length) return 'no lake in the shelf';
+    const lakes = holesIn(walkable, gridW, gridH).length && featureCores.map((core) => core.radius);
+    if (!lakes) return 'no lake in the shelf';
+    if (Math.max(...lakes) < 1.4 * Math.min(...lakes)) return `the ${lakes.length} lakes are all of one size`;
     const quarter = (start.y - goal.y) / 4;
     const mean = (rows) => rows.reduce((sum, y) => sum + span(y), 0) / rows.length;
     const open = band.filter((y) => !passRows.has(y) && y !== mid.y);

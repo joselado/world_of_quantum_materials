@@ -34,7 +34,7 @@ readings in `generators/roads.ts`.
 | 5, built | Equal round pits on a triangular lattice in one open sheet. | The Abrikosov lattice, one flux quantum in each vortex. |
 | 6 | A slanted coast, open sea on one side, the beach parted into strands by long lagoons. | Waves over an ordered ground, long in one direction. |
 | 7, built | A network of square meshes, four or five lanes of rock islands with bridges between them. | A tensor network. The islands are tensors, the bridges are bonds. |
-| 8 | Round lakes of all sizes with a bitten shore, close together. | Each lake is the screening cloud of one moment, and the size of a cloud follows from the Kondo temperature of its moment. |
+| 8, built | One great round lake in each half and others of all sizes, in a shelf with a bitten shore that closes toward the end. | Each lake is the screening cloud of one moment, and the size of a cloud follows from the Kondo temperature of its moment. |
 | 9 | Broken streams of lava, slanted, in a wide plain with a jagged shore. | Lines of defects that one crosses through their gaps. |
 | 10 | The figure of the world it borrows, folded into an exact mirror image. | The mind that learned to be the player. |
 
