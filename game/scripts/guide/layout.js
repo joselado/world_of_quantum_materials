@@ -8,7 +8,8 @@
   const errors = [];
   const notes = [];
   await document.fonts.ready;
-  await Promise.all([...document.images].map((i) => i.decode().catch(() => errors.push(`picture missing: ${i.getAttribute('src')}`))));
+  // Chrome may refuse to decode one of hundreds at once, though it has loaded.
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => i.naturalWidth || errors.push(`picture missing: ${i.getAttribute('src')}`))));
 
   const MM = 96 / 25.4;
   const chapters = JSON.parse(document.getElementById('chapters').textContent);
