@@ -1141,6 +1141,22 @@ const FAULTS = [
     seenBy: '^quiz:',
   },
   {
+    name: 'the note of the first stage opens before the talk',
+    because: /the note during the talk.*the turn while the note after the talk is open/,
+    file: 'src/scenes/BattleScene.ts',
+    find: '    if (this.meeting) this.turnLock = true;\n    this.uq?.begin({',
+    put: '    if (this.meeting) queueMicrotask(() => (this.turnLock = true));\n    this.uq?.begin({',
+    seenBy: '^edition: the talk before the last fight',
+  },
+  {
+    name: 'an Analytic attack of The Quantum Intelligence is said to be halved',
+    because: /what is said of her Analytic attacks/,
+    file: 'src/scenes/BattleScene.ts',
+    find: ': bonusMultiplier < 1\n',
+    put: ': bonusMultiplier < 2\n',
+    seenBy: '^edition: the last fight',
+  },
+  {
     name: 'the meter asks what the mirage asks',
     because: /the meter asks a question of the mirage/,
     file: 'src/ultraquantum/orderingPanel.ts',

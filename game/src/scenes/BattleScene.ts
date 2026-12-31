@@ -2943,7 +2943,8 @@ export class BattleScene extends Phaser.Scene {
       const mismatchText = mismatch ? ` ${tr('No natural defense against this!')}` : '';
       // Which of an Analytic move's two strengths this hit took. For
       // the player it also says whether the answer was right; a rival is asked
-      // nothing, so its own only names the strength.
+      // nothing, so its own only names the strength. The Quantum Intelligence
+      // throws them at neither strength, and then there is nothing to name.
       const doubled = bonusMultiplier >= ANALYTIC_CORRECT_MULTIPLIER;
       const analyticText = !ANALYTIC_MOVE_IDS.includes(moveId)
         ? ''
@@ -2953,7 +2954,9 @@ export class BattleScene extends Phaser.Scene {
             : ` ${tr('Wrong answer, half damage.')}`
           : doubled
             ? ` ${tr('It lands at double damage!')}`
-            : ` ${tr('It lands scattered, at half damage.')}`;
+            : bonusMultiplier < 1
+              ? ` ${tr('It lands scattered, at half damage.')}`
+              : '';
       const critText = crit ? ` ${tr('A critical hit!')}` : '';
 
       // Franklin's Satellite Reflection (§5): a crit from a side with it

@@ -3001,7 +3001,8 @@ world are shaped, since world N's start is world N-1's exit.
   cloud's expiry line), then Satellite Reflection's echo and Last Scattering's hold -- in that
   fixed order, each one short. An Analytic move's strength comes first of all: "Right answer,
   double damage!" or "Wrong answer, half damage." for the player, and "It lands at double damage!" or
-  "It lands scattered, at half damage." for a rival, which is asked nothing. A clause about the player reads "You"/"Your"
+  "It lands scattered, at half damage." for a rival, which is asked nothing. An Analytic move of The Quantum
+  Intelligence has neither strength and no such clause. A clause about the player reads "You"/"Your"
   ("You recover 6 HP.", "Your restoring cloud fades."), never the crystal's name, which is as
   long as a clause on its own for some hybrids. A cast's own line carries the cloud's raise clause and, for a
   Restoring Cloud, its heal. A line that wraps past the band shrinks to fit (above).

@@ -3436,7 +3436,7 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   pool as `carrying` and builds the name from `quasiparticleLabel` + `moveShapeName`, prefixed
   "Decohered" when the source move is in `GOLEM_MOVE_IDS`. `resolveHit` reads `carrying` for
   the mismatch and screening checks and the effect's class, `name` for the log, and adds the
-  "double damage"/"half damage" clause for a rival's Analytic move. Those ids are never in a
+  "double damage"/"half damage" clause for a rival's Analytic move, and none at a multiplier of 1. Those ids are never in a
   `moves` array (`data/integrity.ts`).
 - **`scenes/panels/overlook.ts`** begins an epoch (see "Taking hold of it" under the overlook)
   and **`scenes/panels/bloch.ts`** moves between unlocked ones: `showBlochHub` reads

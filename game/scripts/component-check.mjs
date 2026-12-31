@@ -5720,6 +5720,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
         expect(`what she throws in stage ${stage}`, kinds === right && kept && !thrown.some((t) => t.bad), thrown);
       };
       await throws(1);
+      // Her Analytic attacks are neither doubled nor halved, and none is said to be.
+      await page.evaluate(async () => {
+        const { ANALYTIC_MOVE_IDS } = await import('/src/data/materials.ts');
+        const s = window.__game.scene.getScene('Battle');
+        const { action } = s['uq'].last;
+        const { setLogText } = s;
+        window.__analytic = [];
+        s['uq'].last.action = function (...of) {
+          const made = action.apply(this, of);
+          window.__throwing = !made.waits && ANALYTIC_MOVE_IDS.includes(made.moveId);
+          return made;
+        };
+        s.setLogText = function (text, ...more) {
+          if (window.__throwing) window.__analytic.push(text);
+          window.__throwing = false;
+          return setLogText.call(this, text, ...more);
+        };
+      });
       // An attack with the life of the opponent before it, and the opponent's own
       // swings as weak as they can be.
       const attack = (foe, stat = 78) =>
@@ -5770,6 +5788,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       now = await read();
       const stale = await staleMenu();
       expect('the move menu in the third stage', !stale, stale);
+      const said = await page.evaluate(() => window.__analytic);
+      expect('what is said of her Analytic attacks', said.length > 0 && !said.some((text) => /(half|double) damage|puolet vahingosta|kaksinkertai/.test(text)), said);
       expect('the third stage', now.stage === 3 && now.state && now.level === now.size && now.foe === now.whole, now);
 
       const answer = async (right) => {
