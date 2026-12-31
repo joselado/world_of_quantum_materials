@@ -1724,7 +1724,7 @@ music keyed to the player's progress, is in the spec and is not built.
   practice means staying inside what that module covers: gradients (`fillGradientStyle`) only
   on `fillRect`/`fillTriangle`, never on a path; tints (`setTint`, `setTintFill`, a particle
   emitter's `tint`) whole-object, not per corner, and a tint that changes in every frame masked with
-  `tintSteps(scene)`, because each colour of a picture is a copy of its own under Canvas, as large as
+  `tintMask(scene)`, because each colour of a picture is a copy of its own under Canvas, as large as
   its frame, and the module keeps 12 million pixels of them; and none of Phaser's WebGL-only features --
   pre/post FX pipelines, custom shaders, bitmap masks, `lineGradientStyle`. The one exception is the
   overworld's land, whose `LandLayer` has a shader of its own, and which `drawLevelLand` draws whole under

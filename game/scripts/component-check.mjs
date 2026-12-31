@@ -1070,7 +1070,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // the canvases that are made while a frame is drawn, and their pixels.
   async function testCanvasTints() {
     const FRAMES = 120;
-    const MOST = { 2: { copies: 15, mpx: 3 }, 3: { copies: 30, mpx: 3 } };
+    // Small enough that a fault is stopped before it takes gigabytes. The halos of the third
+    // stage turn with the clock, so slower frames copy more of them each, up to all twenty.
+    const MOST = { 2: { copies: 15, mpx: 1 }, 3: { copies: 30, mpx: 2 } };
     const desk = page;
     await wirePage();
     try {

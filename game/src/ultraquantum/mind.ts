@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BIOMES } from '../art/biomes';
-import { tintSteps } from '../art/canvasRenderer';
+import { tintMask } from '../art/canvasRenderer';
 import { blend } from '../art/colors';
 import { crystalShape } from '../art/crystalHabits';
 import { paintCrystal } from '../art/crystalPaint';
@@ -898,7 +898,7 @@ export class Mind {
     const sparks = TEN.map((world) => ({ way: sideOf(world) < 0 ? plumeOf(world).map(mirror) : plumeOf(world), phase: (world * 0.37) % 1, image: glow(0, 0, 20, 20, 0xffffff, 0).setBlendMode(ADD) }));
     tail.add(sparks.map((p) => p.image));
 
-    const steps = tintSteps(scene);
+    const mask = tintMask(scene);
     const start = scene.time.now;
     const tick = () => {
       const now = scene.time.now - start;
@@ -923,7 +923,7 @@ export class Mind {
         f.image
           .setPosition(-13 * t ** 3 + 6 * wide * Math.sin(now / 420 + 9 * f.phase), 66 - 176 * t)
           .setDisplaySize(24 + 74 * wide * Math.sin(Math.PI * Math.min(1, t + 0.25)), 92)
-          .setTint(blend(0xc07bff, 0xffc873, t) & steps)
+          .setTint(blend(0xc07bff, 0xffc873, t) & mask)
           .setAlpha(0.26 * Math.sin(Math.PI * t));
       }
       for (const { way, phase, image: spark } of sparks) {

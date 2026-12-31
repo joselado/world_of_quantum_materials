@@ -753,10 +753,10 @@ function paintTint(canvas: HTMLCanvasElement, image: CanvasImageSource, w: numbe
   ctx.globalCompositeOperation = 'source-over';
 }
 
-// What a tint that changes in every frame is masked with (`tint & tintSteps(scene)`).
+// What a tint that changes in every frame is masked with (`tint & tintMask(scene)`).
 // Each colour is a copy of its own here, so on this renderer it goes in steps of 8 a
 // channel, and on WebGL, where a tint is free, it stays as it is.
-export const tintSteps = (scene: Phaser.Scene): number => (scene.sys.renderer.type === Phaser.WEBGL ? 0xffffff : 0xf8f8f8);
+export const tintMask = (scene: Phaser.Scene): number => (scene.sys.renderer.type === Phaser.WEBGL ? 0xffffff : 0xf8f8f8);
 
 // A particle's tint ramps continuously over its life, so exact values would
 // make every live particle a cache entry of its own. Rounded to 32 steps a
