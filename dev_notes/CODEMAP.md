@@ -2575,7 +2575,8 @@ no landmark at all, because it leads to the Lab and the Lab is not a place, so t
 world there to name. Only a crystal, a guardian and a cloud of qumatessence hover over the
 ground in this game, so a structure floating at the world's edge would read as a misplaced
 creature rather than as a way out; the approach prompt is what says the Lab is back there. Forward: a board
-naming World N+1, spawned only once the rival is beaten, and never in World 10. Boards set
+naming World N+1 on the right edge of the throat's own row (`PASS_BOARD_LANE`, worked out from how far apart the
+posts are, `BOARD_POSTS`), spawned only once the rival is beaten, and never in World 10. Boards set
 `WorldSprite.still`, which suppresses the wander/bob a loose hovering crystal carries -- a
 signboard nailed to two posts does not drift. (The goal-tile golem sets it too, for its own
 reason: see above.) The name is a `Text` *inside* the container rather than a

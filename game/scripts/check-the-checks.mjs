@@ -25,6 +25,14 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'the sign of the next world stands beside the road',
+    because: /a post of the sign stands beside the road/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'const PASS_BOARD_LANE = PASS_HALF_WIDTH + 0.3 -',
+    put: 'const PASS_BOARD_LANE = PASS_HALF_WIDTH + 1.4 -',
+    seenBy: '^overworld: the sign of an open pass',
+  },
+  {
     name: 'the stage of an upgrade pushes its button off a phone',
     because: /noether on .* bottom/,
     file: 'src/ultraquantum/upgradePanel.ts',

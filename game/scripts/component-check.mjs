@@ -1590,6 +1590,25 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'no guardian met and no release told under the cover, and Enter works on every return' };
   }
 
+  // The sign of the next world has both posts on the road and leaves its middle free. Beside
+  // the road of World 5 there is only the sea.
+  async function testBoardOnTheRoad() {
+    await resetRegistryOnly();
+    await page.evaluate(() => window.__game.registry.set('rivalDefeated', { 5: true }));
+    await jumpToScene('Overworld', { world: 5, regenerate: true });
+    if (!(await waitOverworldActive(5))) return { pass: false, detail: 'Overworld never active' };
+    const { posts, middle } = await page.evaluate(async () => {
+      const [{ BOARD_FOOT, BOARD_POSTS }, { TILE_SCALE }, { LANE_PX }] = await Promise.all([import('/src/art/passBoard.ts'), import('/src/scenes/overworld/projection.ts'), import('/src/art/perspective.ts')]);
+      const s = window.__game.scene.getScene('Overworld');
+      const board = s.gateSprites.find((b) => b.y <= s.goalTile.y + 2);
+      const reach = ((board.foot / BOARD_FOOT) * BOARD_POSTS) / (TILE_SCALE * LANE_PX);
+      return { posts: [-1, 1].map((side) => ({ x: board.x + side * reach, on: !!s.walkable[board.y]?.[Math.round(board.x + side * (reach + 0.08))] })), middle: s.goalTile.x };
+    });
+    if (posts.some((p) => !p.on)) return { pass: false, detail: `a post of the sign stands beside the road: ${JSON.stringify(posts)}` };
+    if (posts[0].x - middle < 0.3) return { pass: false, detail: `the sign stands in the middle of the way: ${JSON.stringify(posts)}, the middle at ${middle}` };
+    return { pass: true, detail: 'both posts on the road, and its middle is free' };
+  }
+
   // Every pool of questions is asked through before one of its questions comes
   // again, and none comes twice in a row, however the draws are made: one swing,
   // one encounter or a streak at a time. The meter leaves the questions of a
@@ -9332,6 +9351,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   add('input: arrow keys walk', testArrowKeysWalk);
   add('input: a step meets what stands there', testStepMeets);
+  add('overworld: the sign of an open pass stands on the road', testBoardOnTheRoad);
   add('overworld: far things on a forward walk', testFarThings);
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
   add('battle: the arena made ready while the panel is read', testArenaAhead);

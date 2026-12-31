@@ -10,7 +10,7 @@ import { makeNoetherAvatar } from '../art/noether';
 import { paintAnswerFiresAhead } from '../art/answerAuras';
 import { BOSS_FOOT, BOSS_SILHOUETTE_BOTTOM, BOSS_SILHOUETTE_HALF_WIDTH, BOSS_SILHOUETTE_TOP, makeBossCrystal, paintBossAhead } from '../art/boss';
 import { addGuardianLight } from '../art/guardianLight';
-import { BOARD_FOOT, makePassBoard } from '../art/passBoard';
+import { BOARD_FOOT, BOARD_POSTS, makePassBoard } from '../art/passBoard';
 import { makeBlochAvatar } from '../art/bloch';
 import { makeFeynmanAvatar } from '../art/feynman';
 import { makeDresselhausAvatar } from '../art/dresselhaus';
@@ -287,6 +287,9 @@ const STEP_CLOSER = 'Step closer';
 // The signboard in a pass. Read at approach distance and no further, so it
 // stays a signpost rather than competing with the horizon it captions.
 const BOARD_SPRITE_SIZE = 34;
+// Its lane from the middle of the forward pass, in tiles: the outer post stands just inside
+// the edge of the road.
+const PASS_BOARD_LANE = PASS_HALF_WIDTH + 0.3 - (BOARD_SPRITE_SIZE * BOARD_POSTS) / (TILE_SCALE * LANE_PX);
 const QUIZ_CORRECT_MULTIPLIER = 1.5;
 const QUIZ_WRONG_MULTIPLIER = 0.6;
 
@@ -2951,12 +2954,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     if (!this.isRivalDefeated()) return;
     if (this.world >= FINAL_WORLD) return;
-    // Beside the throat rather than in it, so the board captions the opening
-    // instead of standing in the gap the player is about to walk through.
-    // Whichever flank the grid actually has room for.
-    const right = this.goalTile.x + PASS_HALF_WIDTH + 1;
-    const boardX = right < gridW() ? right : this.goalTile.x - PASS_HALF_WIDTH - 1;
-    this.gateSprites.push(this.makeBoardSprite(boardX, this.goalTile.y + 1, this.nameOf(this.world + 1)));
+    // On the edge of the throat's own ground, since what lies beside it can be water, lava
+    // or open air. The middle of the way stays free.
+    this.gateSprites.push(this.makeBoardSprite(this.goalTile.x + PASS_BOARD_LANE, this.goalTile.y, this.nameOf(this.world + 1)));
   }
 
   private makeBoardSprite(x: number, y: number, destination: string): WorldSprite {

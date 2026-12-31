@@ -2511,7 +2511,10 @@ world are shaped, since world N's start is world N-1's exit.
 - **Scenery never spawns in.** A board is present from the moment its pass is,
   at whatever size distance gives it. What arrives at the threshold is
   *interactivity*, not the object.
-- **A board is planted, not alive.** `WorldSprite.still` suppresses the
+- **A board is planted, not alive.** Its two posts stand on the ground of the road, each in a small
+  shadow, since the sea, a canyon or lava can lie right beside it. The one of the forward pass stands
+  on the edge of the throat (`PASS_BOARD_LANE`), so the middle of the way stays free and the plate of the prompt
+  does not cover its posts. `WorldSprite.still` suppresses the
   wander/bob a loose hovering crystal carries; a signboard nailed to two posts
   that drifts around its tile reads as a prop. (The rival's golem is planted
   too, for a different reason -- "The contact rule" above.)
