@@ -8900,6 +8900,76 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // A Fibonacci crystal is three bodies and every other fusion two, in the picture and in the
+  // silhouette, and a form stored with two bodies gets its third from the roster.
+  async function testThreeBodies() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      const problems = await page.evaluate(async () => {
+        const { HYBRID_RESULT_NAMES, findMaterialByName } = await import('/src/data/materials.ts');
+        const { fusedBodies, makeCrystal, drawCrystalSilhouette } = await import('/src/art/crystals.ts');
+        const { makeModelOfYou } = await import('/src/art/modelOfYou.ts');
+        const { defaultSave, loadSave } = await import('/src/data/save.ts');
+        const scene = window.__game.scene.getScene('Title');
+        const problems = [];
+        const outlines = new Set();
+        const names = [...HYBRID_RESULT_NAMES];
+        const three = names.filter((name) => /^Fibonacci/.test(name));
+        if (three.length !== 3) problems.push(`${three.length} Fibonacci crystals`);
+        for (const name of names) {
+          const { color, variant, hybridParents: hybrid } = findMaterialByName(name);
+          const want = three.includes(name) ? 3 : 2;
+          const crystal = makeCrystal(scene, 40, color, variant, { seed: name, hybrid });
+          const drawn = crystal.list.filter((o) => /^crystal-(?!fusion|sparkle)/.test(o.texture.key));
+          let filled = 0;
+          const shapes = [];
+          drawCrystalSilhouette({ fillStyle: () => {}, fillPoints: (points) => (filled++, shapes.push(points.map((p) => [Math.round(p.x), Math.round(p.y)]))) }, 40, variant, { seed: name, hybrid });
+          if (drawn.length !== want || filled !== want) problems.push(`${name} has ${drawn.length} bodies and ${filled} in its silhouette, not ${want}`);
+          crystal.destroy();
+          if (want === 2) continue;
+          outlines.add(JSON.stringify(shapes));
+          // A third of a turn apart.
+          const fields = fusedBodies(1, hybrid);
+          const [mx, my] = ['x', 'y'].map((k) => fields.reduce((sum, f) => sum + f[k], 0) / fields.length);
+          const turns = fields.map((f) => (Math.atan2(f.y - my, f.x - mx) * 180) / Math.PI).sort((a, b) => a - b);
+          const gaps = turns.map((t, i) => (turns[(i + 1) % turns.length] - t + 360) % 360);
+          if (gaps.length !== 3 || gaps.some((gap) => gap < 95 || gap > 145)) problems.push(`${name} has its bodies ${gaps.map(Math.round).join(', ')} degrees apart`);
+          // The Model of You fills the whole shape: a link of its network ends near every corner.
+          const ends = [];
+          const { graphics } = scene.add;
+          scene.add.graphics = (...args) => {
+            const g = graphics.apply(scene.add, args);
+            const { lineBetween } = g;
+            g.lineBetween = (ax, ay, bx, by) => (ends.push([ax, ay], [bx, by]), lineBetween.call(g, ax, ay, bx, by));
+            return g;
+          };
+          const model = makeModelOfYou(scene, 100, findMaterialByName(name), { x: 0, y: 0 });
+          delete scene.add.graphics;
+          model.destroy();
+          const corners = [];
+          drawCrystalSilhouette({ fillStyle: () => {}, fillPoints: (points) => corners.push(...points) }, 155, variant, { seed: name, hybrid });
+          const bare = Math.max(...corners.map((p) => Math.min(...ends.map(([x, y]) => Math.hypot(x - p.x, y + 155 * 0.62 - p.y)))));
+          if (!(bare < 30)) problems.push(`the network of the Model of ${name} ends ${Math.round(bare)} pixels before a corner`);
+          // A run of an earlier version holds this form with two bodies.
+          const { third, ...two } = hybrid;
+          localStorage.setItem('qm-rpg-save-story-v1', JSON.stringify({ ...defaultSave(false), playerForm: { ...findMaterialByName(name), hybridParents: two } }));
+          const loaded = loadSave(false).playerForm;
+          if (loaded?.name !== name || JSON.stringify(loaded.hybridParents.third) !== JSON.stringify(third) || !third) problems.push(`an older save of ${name} has no third body`);
+        }
+        if (outlines.size !== three.length) problems.push(`the Fibonacci crystals share a silhouette, ${outlines.size} for ${three.length}`);
+        localStorage.clear();
+        return problems;
+      });
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'three for each Fibonacci crystal, each with its own silhouette, two for each other hybrid, a Model that is filled to its corners, and an older save gets the third' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // An attack is seen without the menu, and an ultraquantum one without any bar until
   // it hits. In the last stage of the finale, whose arena rests further back, the dark
   // corners go out with the camera, and the camera comes back to where the fight rests.
@@ -10743,6 +10813,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the full panels in Finnish on a phone', testFinnishPanels);
   add('edition: the aura that stays', testAura);
   add('edition: the aura is a flame', testFlame);
+  add('edition: a Fibonacci crystal has three bodies', testThreeBodies);
   add('edition: an attack has the whole screen', testClearView);
   add('edition: the new attacks and their camera', testAttackShow);
   add('edition: the land beside the arena', testLandBeside);

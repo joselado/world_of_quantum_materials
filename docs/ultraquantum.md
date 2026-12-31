@@ -397,7 +397,11 @@ or one of them again. So the states that a group of them shares grow in number
 like 1, 2, 3, 5, 8, and moving the anyons around each other changes the shared
 state. Nobody has measured one in a material yet.
 
-Majorana can make three hybrids of this kind. Each one needs all the parts of its
+Majorana can make three hybrids of this kind. You know them by their shape. Every
+other hybrid is two crystals side by side, and these are three, grown together
+around one light. The sheet on the left is the fractional Chern insulator, the
+blue block on the right is the superconductor, and the violet crystal above them
+is the phase that is predicted where the two work together. Each hybrid needs all the parts of its
 recipe and its parent crystal, beaten in the Ultraworlds.
 
 <!-- GENERATED:FIBONACCI_TABLE START -->

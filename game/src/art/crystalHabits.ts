@@ -6,8 +6,8 @@ import type { CrystalVariant } from '../data/types';
 // art/crystals.ts's.
 //
 // Every habit is a single body: extra pieces in a crystal are reserved words,
-// two co-equal bodies for a Majorana fusion and a small guest at the base for
-// a dopant. All are seen from a little above and lit from the upper left.
+// co-equal bodies for a Majorana fusion, two of a hybrid and three of a
+// Fibonacci crystal, and a small guest at the base for a dopant. All are seen from a little above and lit from the upper left.
 
 export interface Pt {
   x: number;
@@ -195,7 +195,7 @@ const HABITS: Record<CrystalVariant, [number, Drawn]> = {
 };
 
 // A habit at `size`, stretched and turned about its middle: the one place a
-// variant becomes a shape, so that a crystal, a fusion's halves, a guest and
+// variant becomes a shape, so that a crystal, a fusion's bodies, a guest and
 // a silhouette cannot disagree about what it looks like.
 export function crystalShape(variant: CrystalVariant, size: number, stretch: Stretch = NO_STRETCH, rotation = 0): Shape {
   const [even, drawn] = HABITS[variant] ?? HABITS.shard;

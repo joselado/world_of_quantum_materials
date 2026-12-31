@@ -17,7 +17,7 @@ import { DEFEAT_LINES, ENCOUNTER_GREETINGS, VICTORY_LINES } from '../data/greeti
 import { MATERIAL_BLURBS, MATERIAL_BLURBS_BRIEF, TYPE_FALLBACK_BLURBS } from '../data/materialdex';
 import { MOVE_CLASS_LORE, MOVE_CLASS_LORE_BRIEF } from '../data/moveLore';
 import { BUILT_IN_PASSIVES, EXTRA_AURAS } from '../data/passives';
-import type { Material, MaterialType, Move } from '../data/types';
+import type { CrystalVariant, Material, MaterialType, Move } from '../data/types';
 import { goldenHalo, goldenSign } from './goldenSpiral';
 
 // The Fibonacci anyon and the three hybrids that host it.
@@ -34,6 +34,9 @@ import { goldenHalo, goldenSign } from './goldenSpiral';
 export const FIBONACCI_WEAVE = 'fibonacciWeave';
 export const FIBONACCI_AURA = 'fibonacciAura';
 export const FIBONACCI_COLOR = 0xd7b4ff;
+// The same violet, deeper, for the body of the phase: the flame round the crystal has
+// the light one, and the body would go under in it.
+const PHASE_COLOR = 0xa564f0;
 
 // The third parent. It lives among the quantum Hall crystals of ultraquantum World 4.
 export const SUPER_MOIRE = 'Super-Moiré Graphene Multilayer';
@@ -43,11 +46,14 @@ export interface FibonacciHybrid {
   parent: string;
   // The worlds whose portals hold the parts of its recipe.
   worlds: number[];
+  // The habit of its third body, one for each, since two of the parents are the
+  // same hexagonal sheet.
+  habit: CrystalVariant;
 }
 export const FIBONACCI_HYBRIDS: FibonacciHybrid[] = [
-  { name: 'Fibonacci Twisted MoTe₂', parent: 'Twisted Bilayer MoTe₂', worlds: [1, 2, 3] },
-  { name: 'Fibonacci Pentalayer/hBN', parent: 'Rhombohedral Pentalayer Graphene/hBN Moiré', worlds: [4, 5, 6] },
-  { name: 'Fibonacci Super-Moiré', parent: SUPER_MOIRE, worlds: [7, 8, 9, 10] },
+  { name: 'Fibonacci Twisted MoTe₂', parent: 'Twisted Bilayer MoTe₂', worlds: [1, 2, 3], habit: 'shard' },
+  { name: 'Fibonacci Pentalayer/hBN', parent: 'Rhombohedral Pentalayer Graphene/hBN Moiré', worlds: [4, 5, 6], habit: 'prism' },
+  { name: 'Fibonacci Super-Moiré', parent: SUPER_MOIRE, worlds: [7, 8, 9, 10], habit: 'octahedral' },
 ];
 const SUPER_MOIRE_WORLD = 4;
 export const wildsOf = (world: number): Material[] => (world === SUPER_MOIRE_WORLD ? [superMoire] : []);
@@ -64,9 +70,12 @@ const superMoire: Material = {
   moves: ['fluxTwist', 'thermalFluctuation'],
 };
 
-// The two regions of the crystal, in the look of a fusion: its own body, and the
-// same sheet in the blue of a superconductor.
-function hybrid({ name, parent }: FibonacciHybrid): Material {
+// What such a crystal is made of, in the look of a fusion: the region that is a
+// fractional Chern insulator, which is the sheet of the parent, the region that
+// is a superconductor, a block in its blue, and the predicted phase of the two
+// together, in the violet of the anyon. Three sheets of one outline could not be
+// told apart, so only the first is one.
+function hybrid({ name, parent, habit }: FibonacciHybrid): Material {
   const { color, variant } = parent === SUPER_MOIRE ? superMoire : findMaterialByName(parent)!;
   return {
     name,
@@ -74,7 +83,7 @@ function hybrid({ name, parent }: FibonacciHybrid): Material {
     color: FIBONACCI_COLOR,
     variant,
     moves: [FIBONACCI_WEAVE, 'fluxTwist', 'higgsOscillation'],
-    hybridParents: { colorA: color, variantA: variant, colorB: 0x7fd1e8, variantB: variant },
+    hybridParents: { colorA: color, variantA: variant, colorB: 0x7fd1e8, variantB: 'cubic', third: { color: PHASE_COLOR, variant: habit } },
   };
 }
 
