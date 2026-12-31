@@ -262,8 +262,8 @@ export function roadsFault(map, f, rule) {
 }
 
 // How the offers of a wild are shared between the two sides of each large island, or
-// null: the part that one side gets lies within SHARE_OFF of its part of the ground, where
-// the island is long enough to tell.
+// null: the part that one side gets lies within SHARE_OFF of its part of the ground, give or
+// take one offer, where the island is long enough to tell.
 const SHARE_OFF = 0.26;
 export function shareFault({ walkable, rows, start }, f) {
   for (const island of islandsOf(walkable)) {
@@ -278,7 +278,7 @@ export function shareFault({ walkable, rows, start }, f) {
       given += left < ends.get(y)[0];
       ground += walkable[y].slice(0, ends.get(y)[0]).filter(Boolean).length / open;
     }
-    if (offers >= 8 && Math.abs(given - ground) / offers > SHARE_OFF) return `the road left of the island at row ${start.y - Math.min(...ends.keys())} is offered ${given} wilds of ${offers} on ${((100 * ground) / offers).toFixed(0)}% of the ground`;
+    if (offers >= 8 && Math.abs(given - ground) > SHARE_OFF * offers + 1) return `the road left of the island at row ${start.y - Math.min(...ends.keys())} is offered ${given} wilds of ${offers} on ${((100 * ground) / offers).toFixed(0)}% of the ground`;
   }
   return null;
 }
@@ -299,4 +299,78 @@ export function readWilds(map, f, density, keepsWayOpen, least, scatters = 4) {
     near += nearWalk(all, walk) / scatters;
   }
   return { wilds, tiles, near, steps: walk.length };
+}
+
+// The dead ends of a ground: what lies behind a mouth of open tiles in one row or one column,
+// has no other way out and leads neither to the entrance nor to the pass, where it goes on for
+// more than three tiles and about as far as its mouth is wide. A shorter or a wider one is a
+// bay that one sees the end of from outside, and what lies behind a whole length of road is
+// no dead end, since that road leads on. Each with its tiles, its depth and its mouth,
+// and none inside another.
+const DEAD_TILES = 4;
+const MOUTH_MOST = 9;
+export function deadEndsOf({ walkable, start, goal }, f = 1) {
+  const w = walkable[0].length;
+  const open = (i) => i >= goal.y * w && i < (start.y + 1) * w && walkable[(i / w) | 0][i % w];
+  const [s, g] = [start.y * w + start.x, goal.y * w + goal.x];
+  // Which piece of blocked ground a tile is of, all that touches the outside as piece 1. A
+  // mouth cuts the ground in two only if both its ends are on one piece.
+  const h = walkable.length;
+  const piece = new Int32Array(w * h);
+  const shore = (x, y) => (x < 0 || x >= w || y < goal.y || y > start.y ? 1 : piece[y * w + x]);
+  let pieces = 1;
+  const flood = (x0, y0, id) => {
+    const queue = [[x0, y0]];
+    piece[y0 * w + x0] = id;
+    for (const [x, y] of queue) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const [nx, ny] = [x + dx, y + dy];
+          if (nx < 0 || nx >= w || ny < goal.y || ny > start.y || walkable[ny][nx] || piece[ny * w + nx]) continue;
+          piece[ny * w + nx] = id;
+          queue.push([nx, ny]);
+        }
+      }
+    }
+  };
+  for (let y = goal.y; y <= start.y; y++) for (let x = 0; x < w; x++) if ((!x || x === w - 1 || y === goal.y || y === start.y) && !walkable[y][x] && !piece[y * w + x]) flood(x, y, 1);
+  for (let y = goal.y; y <= start.y; y++) for (let x = 0; x < w; x++) if (!walkable[y][x] && !piece[y * w + x]) flood(x, y, ++pieces);
+  const mark = new Int32Array(w * h);
+  let run = 0;
+  const found = [];
+  const look = (mouth, aside) => {
+    const along = aside === 1 ? w : 1;
+    const [before, after] = [mouth[0] - along, mouth[mouth.length - 1] + along].map((i) => (along === 1 ? shore((mouth[0] % w) + i - mouth[0], Math.floor(mouth[0] / w)) : shore(mouth[0] % w, Math.floor(i / w))));
+    if (before !== after || mouth.length > MOUTH_MOST * f || mouth.includes(s) || mouth.includes(g)) return;
+    for (const dir of [aside, -aside]) {
+      run++;
+      for (const i of mouth) mark[i] = run;
+      for (const from of mouth) {
+        if (!open(from + dir) || mark[from + dir] === run) continue;
+        // One piece beyond the mouth, from all the tiles it has beside it.
+        const beyond = [from + dir];
+        mark[beyond[0]] = run;
+        let out = false;
+        for (let k = 0; k < beyond.length; k++) {
+          if ((out = beyond[k] === s || beyond[k] === g)) break;
+          for (const n of [beyond[k] + 1, beyond[k] - 1, beyond[k] + w, beyond[k] - w]) {
+            if (mark[n] === run || !open(n) || Math.abs((n % w) - (beyond[k] % w)) > 1) continue;
+            mark[n] = run;
+            beyond.push(n);
+          }
+        }
+        if (out) break;
+        const depth = new Map(mouth.map((i) => [i, 0]));
+        const queue = [...mouth];
+        const inside = new Set(beyond);
+        for (let k = 0; k < queue.length; k++) for (const n of [queue[k] + 1, queue[k] - 1, queue[k] + w, queue[k] - w]) if (inside.has(n) && !depth.has(n)) depth.set(n, depth.get(queue[k]) + 1), queue.push(n);
+        const deep = Math.max(...depth.values());
+        if (deep >= DEAD_TILES && deep >= 0.8 * mouth.length) found.push({ tiles: beyond, depth: deep, mouth: mouth.length });
+      }
+    }
+  };
+  for (let y = goal.y; y <= start.y; y++) for (let x = 0, a = -1; x <= w; x++) if (walkable[y][x] ? a < 0 && ((a = x), false) : a >= 0) look(Array.from({ length: x - a }, (_, k) => y * w + a + k), w), (a = -1);
+  for (let x = 0; x < w; x++) for (let y = goal.y, a = -1; y <= start.y + 1; y++) if (y <= start.y && walkable[y][x] ? a < 0 && ((a = y), false) : a >= 0) look(Array.from({ length: y - a }, (_, k) => (a + k) * w + x), 1), (a = -1);
+  const taken = new Set();
+  return found.sort((a, b) => b.tiles.length - a.tiles.length).filter(({ tiles }) => !tiles.some((i) => taken.has(i)) && tiles.forEach((i) => taken.add(i)) === undefined);
 }

@@ -258,7 +258,8 @@ game/src/
                                   articulation point -- invariant B), narrowGoalPass/openStartMouth/
                                   carryEntryRoad (the ground narrows into a pass at the goal, opens out
                                   of the same pass at the start, and runs on behind it), tidyGround
-                                  (closes what is left too thin to walk on), the shape's own `punch`
+                                  (closes what is left too thin to walk on), the shape's own `punch`,
+                                  closeDeadEnds (`generators/roads.ts`)
                                   and `finish` where it has them (below), isSound (the rules every map
                                   keeps), and furnish: deriveRows/scatterTokens (encounter-row sampling
                                   + qumatessence placement, computed from the final walkable grid's own
@@ -336,7 +337,10 @@ game/src/
       roads.ts                   partings(walkable, from, to, least, scale) -- how many islands between two
                                   landmarks can be passed on either side without walking back -- and
                                   longestStraight(map), the share of the way one held key covers. The
-                                  readings by which Worlds 1, 3 and 7 roll a map again (`finish`). Each world lays
+                                  readings by which Worlds 1, 3 and 7 roll a map again (`finish`) -- and
+                                  closeDeadEnds(map, scale), which every map goes through: ground behind a
+                                  mouth that leads nowhere is closed down to a bay, and what is a single
+                                  tile wide with it. Each world lays
                                   its own figure, and nothing here draws an outline
       fallback.ts                generateFallbackMap() -- the plain wide wandering corridor with no
                                   per-world motif of its own; mapgen.ts's retry-exhausted fallback

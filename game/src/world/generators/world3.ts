@@ -54,6 +54,10 @@ const OUTER_MAX = 8;
 // raw Voronoi boundary is one tile, so this is delivered by dilating it -- see
 // the dilation pass below.
 const EDGE_WIDTH = 3;
+// No ledge comes nearer than this to the sides of the map. A border that runs off them goes
+// on as the thin line where the two phases touch, with no room to walk, and closeDeadEnds
+// takes away what would lead there.
+const EDGE_MARGIN = 2;
 // How far a domain wall wanders off the straight line halfway between its two
 // domains, in tiles, and over what length. A real wall is pinned here and there
 // and bends between its pins.
@@ -225,7 +229,7 @@ function throwDomains(gridW: number, gridH: number, start: GridPoint, scale: Wor
     for (let dy = -dilateRadius; dy <= dilateRadius; dy++) {
       const span = dilateRadius - Math.abs(dy);
       if (y + dy < goalY || y + dy > start.y) continue;
-      for (let at = Math.max(0, x - span); at <= Math.min(gridW - 1, x + span); at++) walkable[y + dy][at] = true;
+      for (let at = Math.max(EDGE_MARGIN, x - span); at <= Math.min(gridW - 1 - EDGE_MARGIN, x + span); at++) walkable[y + dy][at] = true;
     }
   };
   for (let y = 0; y < gridH; y++) {

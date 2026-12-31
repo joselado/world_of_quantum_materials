@@ -60,6 +60,7 @@ import {
   verifyChokepoint,
   worldScale,
 } from './generators/shared';
+import { closeDeadEnds } from './generators/roads';
 import { generateWorld1Map } from './generators/world1';
 import { generateWorld2Map } from './generators/world2';
 import { generateWorld3Map } from './generators/world3';
@@ -169,6 +170,7 @@ export function generateWorldMap(
     shapeEnds(candidate, world, scale);
     tidyGround(candidate, scale);
     if (candidate.punch && !candidate.punch(candidate, scale)) continue;
+    closeDeadEnds(candidate, scale);
     if (!isSound(candidate, gridW, gridH, scale)) continue;
     if (candidate.finish && !candidate.finish(candidate, scale)) continue;
     return furnish(candidate, world, scale, playerType);
@@ -185,6 +187,7 @@ export function generateFallbackWorld(gridW: number, gridH: number, start: GridP
     const corridor = generateFallbackMap(gridW, gridH, start, scale, Math.max(0, 1 - attempt / MAX_ATTEMPTS));
     shapeEnds(corridor, world, scale);
     tidyGround(corridor, scale);
+    closeDeadEnds(corridor, scale);
     if ((isSound(corridor, gridW, gridH, scale) && isWide(corridor, scale)) || attempt === 2 * MAX_ATTEMPTS) return furnish(corridor, world, scale, playerType);
   }
 }

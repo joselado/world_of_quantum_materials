@@ -647,9 +647,10 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   the tile's ordinary fill via `art/colors.ts`'s `blend`, under the air that lies over the whole
   ground, so a tint drowns with distance as everything else does).
   World 1's two branches grow out of the one field, since an order parameter grows from zero: the
-  tint comes on over the first five rows of a branch and goes over its last five. Every row is one
+  tint comes on over the first five rows of a branch and goes over its last five. Beside the wood every row is one
   flat colour from side to side, so depth alone carries the change, and a row wide enough on
-  screen is painted in four steps of it so that the start has no line across the road. World 3's
+  screen is painted in four steps of it so that the start has no line across the road. At a gap of the
+  hedge between the two domains both tints go out over three tiles, in four steps to a tile both ways. World 3's
   tints name a phase and keep their full strength everywhere. The second overlay is `biomeOverride`,
   which swaps which
   world's whole `art/biomes.ts` entry a tile renders with instead of the current world's own

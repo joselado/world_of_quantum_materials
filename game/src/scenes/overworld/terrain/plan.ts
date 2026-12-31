@@ -103,6 +103,10 @@ function continuedSouth<T>(rows: T[][]): T[][] {
 // flight of stairs a hundred pixels deep at the player's feet.
 const TINT_RAMP_ROWS = 5;
 const TINT_ROW_STEPS = 4;
+// Past the guardian the two branches lie side by side, and where the hedge between them has a
+// gap the order parameter goes through zero on the way across, as in any domain wall. So each
+// tint fades out toward the gap over this many tiles.
+const TINT_WALL_TILES = 3;
 
 // The Mean Fields' two broken-symmetry branches (world/generators/world1.ts)
 // grow out of the one field rather than starting on a line across it: an order
@@ -122,6 +126,9 @@ function rampTints(tiles: TerrainTile[][], contours: (TileContour | null)[][]) {
     let to = from;
     while (branchRow(to + 1)) to++;
     const ramp = Math.min(TINT_RAMP_ROWS, (to - from + 1) / 2);
+    // The open ground of these rows that is in neither branch: the gaps.
+    const gaps: { x: number; y: number }[] = [];
+    for (let y = from; y <= to; y++) tiles[y].forEach((tile, x) => tile.kind === 'path' && tile.regionTint === null && gaps.push({ x, y }));
     // The share at a line `at` across the grid, in rows from the branch's end.
     const share = (at: number) => Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp(Math.min(at - (from - 0.5), to + 0.5 - at) / ramp, 0, 1));
     for (let y = from; y <= to; y++) {
@@ -129,7 +136,9 @@ function rampTints(tiles: TerrainTile[][], contours: (TileContour | null)[][]) {
       const whole = share(y - 0.5) === 1 && share(y + 0.5) === 1;
       // continuedSouth repeats one row object, which is ramped once.
       tiles[y].forEach((tile, x) => {
-        if (whole || tile.regionTint === null) return;
+        if (tile.regionTint === null) return;
+        const near = gaps.filter((gap) => Math.hypot(gap.x - x, gap.y - y) < TINT_WALL_TILES + 1);
+        if (whole && !near.length) return;
         tile.tintShare = middle;
         if (tile.kind !== 'path') return;
         const outline = contours[y]?.[x]?.outline ?? [
@@ -139,9 +148,16 @@ function rampTints(tiles: TerrainTile[][], contours: (TileContour | null)[][]) {
           { x: x - 0.5, y: y + 0.5 },
         ];
         tile.tintSteps = [];
+        const part = 1 / TINT_ROW_STEPS;
         for (let k = 0; k < TINT_ROW_STEPS; k++) {
-          const part = k === 0 ? outline : nearPart(outline, y - 0.5 + k / TINT_ROW_STEPS);
-          if (part.length >= 3) tile.tintSteps.push({ outline: part, share: share(y - 0.5 + (k + 0.5) / TINT_ROW_STEPS) });
+          const at = y - 0.5 + (k + 0.5) * part;
+          const row = k === 0 ? outline : partPast(outline, 'y', at - part / 2);
+          // Each step lies over the last, across the row as well where the tint changes there.
+          for (let m = 0; m < (near.length ? TINT_ROW_STEPS : 1); m++) {
+            const step = m === 0 ? row : partPast(row, 'x', x - 0.5 + m * part);
+            const away = Math.min(...near.map((gap) => Math.hypot(gap.x - (x - 0.5 + (m + 0.5) * part), gap.y - at)));
+            if (step.length >= 3) tile.tintSteps.push({ outline: step, share: share(at) * Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp((away - 0.4) / TINT_WALL_TILES, 0, 1)) });
+          }
         }
       });
     }
@@ -149,13 +165,17 @@ function rampTints(tiles: TerrainTile[][], contours: (TileContour | null)[][]) {
   }
 }
 
-// The part of an outline nearer the camera than the line `y` across the grid.
-function nearPart(outline: ContourPoint[], y: number): ContourPoint[] {
+// The part of an outline past the line at `from` across the grid or along it: nearer to the
+// camera, or to the right.
+function partPast(outline: ContourPoint[], axis: 'x' | 'y', from: number): ContourPoint[] {
   const out: ContourPoint[] = [];
   outline.forEach((a, i) => {
     const b = outline[(i + 1) % outline.length];
-    if (a.y >= y) out.push(a);
-    if (a.y >= y !== b.y >= y) out.push({ x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y });
+    if (a[axis] >= from) out.push(a);
+    if (a[axis] >= from !== b[axis] >= from) {
+      const t = (from - a[axis]) / (b[axis] - a[axis]);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
   });
   return out;
 }

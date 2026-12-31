@@ -39,7 +39,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tempDir } from './lib/harness.mjs';
-import { readWilds, roadsFault, shareFault } from './lib/roads.mjs';
+import { deadEndsOf, readWilds, roadsFault, shareFault } from './lib/roads.mjs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -96,10 +96,12 @@ const ITERATIONS_PER_WORLD = Number(process.env.QM_MAPS) || 400;
 // owner asked for the density to stay as it is in the worlds of the base grid, and these are the
 // readings of the same three worlds on it (mapshape-measure.mjs).
 const ROAD_WORLDS = {
-  1: { rule: { island: { rows: 6.5, cols: 2.5 }, roads: [2, 1], apart: 1.6, straight: 0.63, steps: 1.65, pocket: 2 }, wilds: { Nano: [1.67, 0.49], Meso: [1.03, 0.32], Macro: [0.35, 0.13] } },
+  1: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 1], apart: 2.4, straight: 0.63, steps: 1.65, pocket: 8 }, wilds: { Nano: [1.67, 0.49], Meso: [1.03, 0.32], Macro: [0.35, 0.13] } },
   3: { rule: { island: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, straight: 0.63, steps: 1.75, pocket: 18 }, wilds: { Nano: [1.6, 0.5], Meso: [1.22, 0.39], Macro: [0.51, 0.18] } },
-  7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [4, 4], apart: 3.6, straight: 0.71, steps: 2.1, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
+  7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
 };
+// Where the guardian stands along the way from the entrance to the pass: about in the middle.
+const GUARDIAN_AT = [0.43, 0.57];
 // How far the mean over all maps of a world may lie from them.
 const DENSITY_OFF = 0.2;
 // The plain corridor of generateFallbackWorld, as one more world.
@@ -360,7 +362,7 @@ function holesIn(walkable, gridW, gridH) {
 // What a world lacks of the motif it is named for, or null. Everything else here
 // would pass a bare field as well. World 10 is left out: it borrows the shapes
 // of the others, which are tested in their own worlds.
-// The least that the smaller of World 1's two fields has of the larger one.
+// The least that the smaller of World 1's two states has of the larger one, in each half.
 const LEAST_SHARE = 0.6;
 function motifFault(world, map, { gridW, gridH, scale }, passRows) {
   const { walkable, regionColor, featureCores, start, goal, mid } = map;
@@ -369,13 +371,24 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
   const span = (y) => walkable[y].lastIndexOf(true) - walkable[y].indexOf(true) + 1;
 
   if (world === 1) {
-    // Two fields, one tint each, with the wood between them on every row they lie on, and
-    // about as much ground in the one as in the other, since the two states are degenerate.
-    const states = new Map();
-    for (const tint of regionColor.flat()) if (tint !== null) states.set(tint, (states.get(tint) ?? 0) + 1);
-    if (states.size !== 2) return 'the field does not break into two states';
-    const [less, more] = [...states.values()].sort((a, b) => a - b);
-    if (less < LEAST_SHARE * more) return `one of the two states has ${less} tiles and the other ${more}`;
+    // Two states, one tint each. On the way to the guardian a wood stands between them on every
+    // row they lie on. Past the guardian there is a hedge with a gap in it, where the ground has
+    // no tint. In either half there is about as much ground of the one as of the other, since
+    // the two states are degenerate.
+    let gaps = 0;
+    for (const [half, from, to] of [['to the guardian', mid.y, start.y], ['past the guardian', goal.y, mid.y]]) {
+      const states = new Map();
+      for (const y of band.filter((row) => row >= from && row <= to)) {
+        for (const tint of regionColor[y]) if (tint !== null) states.set(tint, (states.get(tint) ?? 0) + 1);
+        const untinted = regionColor[y].some(Boolean) && walkable[y].some((open, x) => open && regionColor[y][x] === null);
+        if (untinted && from === mid.y) return `the wood has a gap at row ${y}`;
+        gaps += untinted;
+      }
+      if (states.size !== 2) return `the field does not break into two states on the way ${half}`;
+      const [less, more] = [...states.values()].sort((a, b) => a - b);
+      if (less < LEAST_SHARE * more) return `on the way ${half} one of the two states has ${less} tiles and the other ${more}`;
+    }
+    if (!gaps) return 'the hedge past the guardian has no gap';
     for (const y of band) {
       for (let x = 0; x < gridW; x++) {
         const tint = regionColor[y][x];
@@ -450,7 +463,9 @@ function wildsFault({ walkable, rows, tokens, start, goal, mid }, gridW, gridH) 
     if (keepsWayOpen(walkable, (a, b) => wilds.has(key(a, b)), { x, y })) wilds.add(key(x, y));
   };
   rows.forEach(offer);
-  for (const wild of [...wilds]) if (Math.random() < 0.3) wilds.delete(wild);
+  // A place that a wild has left can lie shut in by the others, in the corner of a bay.
+  const leftBehind = [...wilds].filter(() => Math.random() < 0.3);
+  for (const wild of leftBehind) wilds.delete(wild);
   rows.forEach((row) => Math.random() < 0.5 && offer(row));
 
   const from = (blocked) => {
@@ -467,7 +482,7 @@ function wildsFault({ walkable, rows, tokens, start, goal, mid }, gridW, gridH) 
   };
   const left = from(wilds);
   if (!left.has(key(goal.x, goal.y))) return `wilds at ${[...wilds].join(' ')} shut the way to the goal`;
-  const lost = [...from(new Set())].find((tile) => !left.has(tile) && !wilds.has(tile));
+  const lost = [...from(new Set())].find((tile) => !left.has(tile) && !wilds.has(tile) && !leftBehind.includes(tile));
   return lost ? `wilds at ${[...wilds].join(' ')} shut off the ground at ${lost}` : null;
 }
 
@@ -601,6 +616,10 @@ function checkWorld(size, world, playerType) {
     }
     const motif = motifFault(world, map, size, passRows);
     if (motif) fail(motif);
+    const along = (map.start.y - map.mid.y) / (map.start.y - map.goal.y);
+    if (along < GUARDIAN_AT[0] || along > GUARDIAN_AT[1]) fail(`the guardian stands at ${along.toFixed(2)} of the way`);
+    const [dead] = deadEndsOf(map, size.scale.factor);
+    if (dead) fail(`a road ends after ${dead.depth} tiles, ${dead.mouth} wide, about ${key(dead.tiles[0] % GRID_W, Math.floor(dead.tiles[0] / GRID_W))}`);
     if (ROAD_WORLDS[world]) {
       const f = size.scale.factor;
       const { rule } = ROAD_WORLDS[world];

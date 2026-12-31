@@ -11,6 +11,10 @@ Asked by the owner on 2026-12-31, in three steps:
 - "maybe one actually needs to make all the maps, I don't know, 50% bigger or something like that,
   so that there's more room for variability", and "that there are more enemies and more essence",
   with "enemy density should be similar as before in the new maps".
+- "The guardian should be in the middle always. I think that the first world is breaking that rule. Or, I mean,
+  approximately in the middle."
+- "I think that sometimes there are like dead ends, or meaning that you reach the end and you don't know which
+  way to continue", and "it can be nice that we have a bit less dead ends".
 
 Worlds 1, 3 and 7 are built this way. The other seven have a sketch and wait for the owner.
 `DESIGN.md` §2 has the shapes as they are in the game.
@@ -23,15 +27,15 @@ readings in `generators/roads.ts`.
 
 | World | Figure | What it says of the session |
 |---|---|---|
-| 1, built | One great parting. A wood opens in the middle of a wide field, and the field is a blue one and a red one until the wood ends. | Two degenerate symmetry-broken states of the same energy, one choice. |
+| 1, built | One great parting before the guardian, where a wood opens in the middle of a wide field and the field is a blue one and a red one until the wood ends. After the guardian a long hedge slants through a wide field, with a gap or two. | Two degenerate symmetry-broken states of the same energy and one choice, then two domains with a wall between them. |
 | 2 | Lanes along the directions of a rhombic lattice, with sharp turns, and palms exactly on their sites. | Translation symmetry, and the directions of a crystal. |
-| 3, built | A net of winding borders between domains, which run off the sides of the map. | An edge state lies only where the invariant changes, and a closed border leads all round its domain. |
+| 3, built | A net of winding borders between domains, with loops round them. | An edge state lies only where the invariant changes, and a closed border leads all round its domain. |
 | 4 | Two great floods, one in each half, on opposite sides, with one road along each of their shores. | The bulk of a quantum Hall state is closed, and the current runs at its edges. |
-| 5 | Equal round pits on a triangular lattice in one open sheet, the guardian nearer to the entrance. | The Abrikosov lattice, one flux quantum in each vortex. |
+| 5 | Equal round pits on a triangular lattice in one open sheet. | The Abrikosov lattice, one flux quantum in each vortex. |
 | 6 | A slanted coast, open sea on one side, the beach parted into strands by long lagoons. | Waves over an ordered ground, long in one direction. |
 | 7, built | A network of square meshes, four or five lanes of rock islands with bridges between them. | A tensor network. The islands are tensors, the bridges are bonds. |
 | 8 | Round lakes of all sizes with a bitten shore, close together. | Each lake is the screening cloud of one moment, and the size of a cloud follows from the Kondo temperature of its moment. |
-| 9 | Broken streams of lava, slanted, in a wide plain with a jagged shore, the guardian later on the way. | Lines of defects that one crosses through their gaps. |
+| 9 | Broken streams of lava, slanted, in a wide plain with a jagged shore. | Lines of defects that one crosses through their gaps. |
 | 10 | The figure of the world it borrows, folded into an exact mirror image. | The mind that learned to be the player. |
 
 The physics of the sketches is a proposal, and it is read against the session again when a world is built.
@@ -52,17 +56,23 @@ scale with the world.
 
 | | World 1 | World 3 | World 7 |
 |---|---|---|---|
-| An island counts from (rows by tiles) | 6.5 by 2.5 | 4 by 3 | 2.4 by 2.4 |
-| Different roads to the guardian, on to the pass, at least | 2, 1 | 3, 3 | 4, 4 |
-| Longest road over the shortest, at most | 1.6 | 3 | 3.6 |
+| An island counts from (rows by tiles) | 3 by 2.5 | 4 by 3 | 2.4 by 2.4 |
+| Different roads to the guardian, on to the pass, at least | 2, 1 | 3, 3 | 3, 3 |
+| Longest road over the shortest, at most | 2.4 | 3 | 4.5 |
 | One key held, at most, of the way | 0.63 | 0.63 | 0.71 |
-| Steps for each row on the shortest walk, at most | 1.65 | 1.75 | 2.1 |
-| Deepest pocket, in rows | 2 | 18 | 20 |
+| Steps for each row on the shortest walk, at most | 1.65 | 1.75 | 2.4 |
+| Farthest one walks north and has to come back south, in rows | 8 | 18 | 20 |
 
-A pocket is ground that one leaves only by a step back south. World 3 has them where a border runs off the side of the
-map, and World 7 at the last island of a lane. They are open to the eye and never on a way, so no walk has to go
-back, and this is also checked. On the average map the shortest walk has 1.3 to 1.4 steps for each row, against
-1.2 to 1.3 on the smaller maps without a figure of this kind.
+On the average map the shortest walk has 1.3 steps for each row in Worlds 1 and 3 and 1.6 in World 7, against 1.2 to
+1.3 on the smaller maps without a figure of this kind.
+
+**A road that ends in nothing.** This is ground behind a mouth of at most nine tiles, with neither the start nor the pass in it,
+that is deeper than three tiles and not wider than it is deep. `closeDeadEnds` closes it down to a bay of two
+tiles after a shape is laid, and a map with one is a failure. Before, the canyon had 2.2 of them on a map, 10 tiles
+deep on average, and the ledges of World 3 had 4.0 of 11 tiles, up to 28.
+
+**The guardian in the middle.** Its row lies between 0.43 and 0.57 of the way in all ten worlds at all sizes. To the side it
+follows the figure, a tenth of the width on average in most worlds.
 
 What holds for every world is the old set. The clearing of the guardian is the only way across, no other single
 tile is, no ground is one tile wide, and both ends lie in a pass that joins the next world.
@@ -88,7 +98,7 @@ else.
 
 ## Wild crystals and qumatessence
 
-The number of rolls for a wild grows with the ground, 1.4 for each row in Worlds 1 and 7 and 1.6 in World 3, and the least
+The number of rolls for a wild grows with the ground, 1.4 for each row in World 1, 1.5 in World 3 and 1.35 in World 7, and the least
 number of wilds and the pickups grow in the same way. So a map has 1.7 to 2 times as many of each. The density stays within a fifth of
 what it is on the smaller grid, and `npm run mapgen:check` holds it. On Normal, before and after:
 

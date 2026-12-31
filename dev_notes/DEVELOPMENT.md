@@ -384,7 +384,7 @@ that pass re-checking its own work. Single-file ground (a tile in no walkable
 two-by-two block) is a failure, and so is a map in which wilds at the densest
 scatter close the way. It holds the shape of the guardian's row and of the two throats,
 the winding road back, each feature's own ground, the sea flooded from the
-right-hand edge, and the motif each world is named for: the wood between two fields, the pair of palms, the
+right-hand edge, and the motif each world is named for: the wood between two fields and the hedge with a gap in it, the pair of palms, the
 limbs, the pits, the tide pools, the several lanes, the narrowing shelf, the
 vacancies. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
@@ -400,6 +400,9 @@ it on the seaward side or inside a domain, and no two domains with the same
 invariant across a seam from each other, in contact, or on the two sides of the
 road at a pass. It also fails on a row that offers a
 wild a run one tile wide, and on a World 9 with no vacancy in its plain.
+
+In every world and in the plain corridor it holds the guardian to the middle of the way (between 0.43 and 0.57 of
+it) and fails on a road that ends in nothing more than three tiles behind its mouth.
 
 In the worlds with several roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
 reads from a map, by numbers of each world's own figure: how many roads each half has, how different their

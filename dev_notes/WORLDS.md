@@ -255,9 +255,9 @@ where each world's character actually lives.
 
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
-| 1 | **The Mean Fields** | open wheat / mown grass, one great wood parting it into two equal fields on the way to the guardian | dense summer forest | bright morning |
+| 1 | **The Mean Fields** | open wheat / mown grass, one great wood parting it into two equal fields on the way to the guardian, a slanting hedge between two of them after | dense summer forest | bright morning |
 | 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
-| 3 | **The Winding Borders** | a net of winding lit ledges between domains, running off to the sides of the land | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
+| 3 | **The Winding Borders** | a net of winding lit ledges round the domains | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a trunk with mirrored branches | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | an open sheet of pale ice | dark melt water with floes and seracs; vortex pits punched through the sheet, trapped flux glowing in them | overcast twilight |
 | 6 | **The Restless Coast** | a shingle beach walked along the shore, tide pools lying in it | checkered rock to the left — boulders in two greys, one per sublattice, broken along domain walls — and open sea to the right, light blue crests and dark blue troughs rolling in | deep blue night, the crests of the sea glowing |
@@ -277,10 +277,15 @@ the field is two broad fields, and closes again. While it
 stands there is no way between them, and they are tinted apart. Those are the
 degenerate symmetry-broken ground states: the player picks one by picking a side and cannot
 unpick it until the wood ends. The two fields are equally long and about equally wide, since the
-two states have the same energy and nothing but the choice tells them apart. The parting is the
-one large thing in this world, and everything else is open field. Scenery, not a
-diagram — a wood in a field is the most ordinary thing in the world, and it happens to be
-the shape of a broken symmetry.
+two states have the same energy and nothing but the choice tells them apart.
+
+Past the guardian the two states lie side by side as two domains, with one long hedge slanting
+between them. That is a domain wall: both sides cost the same energy, and the wall itself is what costs some, so
+it is one thin line in a wide field. It has a gap or two, and there one may change
+sides. Toward a gap both tints go out, since the order parameter goes through zero from one state to the
+other. The rule that the choice cannot be taken back belongs to the wood alone, and the wood never has a gap.
+Scenery, not a diagram — a wood and a hedge in a field are the most ordinary things in the world, and they
+happen to be the shape of a broken symmetry.
 
 **The forest is open to being thinned or removed on rendering-cost grounds.**
 What it must not do is leave the world with nothing: with ground motifs gated
@@ -335,8 +340,8 @@ could walk out into would say the bulk is walkable, which is the opposite of
 what this world exists to show. What it gets instead of width is *choice*: the borders
 are a net, and where three domains meet the ledge parts. A domain in the middle of the net has a closed
 border, so the edge channel runs all the way round it, and whichever side the player takes, the
-ledges meet again behind it. The outer ledges run off the sides of the land, since a border goes on
-as long as the two phases do. Freedom without a single tile of walkable
+ledges meet again behind it. No ledge ends in nothing. A border goes on to the side of the land, as
+long as the two phases do, as a thin line of light with no room to walk. Freedom without a single tile of walkable
 bulk, and a deliberate change of pace between two open worlds.
 
 **The drop is shallow, and it lands on something.** The domains are visible one

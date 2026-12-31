@@ -75,8 +75,8 @@ the road.
 
 **Explore.** You walk each world over the shoulder, in pseudo-3D, the camera
 following close behind. Every world's layout echoes its own physics, not just
-its scenery. There is an open field a hedgerow splits into two differently
-colored halves before letting them close back into one in the mean-field world,
+its scenery. There is an open field that a wood splits into two differently
+colored halves, with no way back across until the trees end, in the mean-field world,
 open sand you cross between rows of palms in the tight-binding world, a network
 of colored domains you trace the boundary of in the topological world, an ice
 sheet you have to wind around a vortex pit to cross in the superconductivity
