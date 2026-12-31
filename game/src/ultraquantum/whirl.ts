@@ -55,6 +55,11 @@ export function lightOf(color: number): number {
 // the others, so that no frame paints two (crowdOf).
 let paintingAt = -Infinity;
 const PAINT_REST_MS = 80;
+// Paints that one for a scene that has more to paint, before the rest; true once it is there.
+export function paintCrowd(textures: Phaser.Textures.TextureManager): boolean {
+  paintingAt = performance.now();
+  return paintWhirl(textures, CROWD);
+}
 
 // Paints the next drawing of the film of `color`; true once it is a texture.
 export function paintWhirl(textures: Phaser.Textures.TextureManager, color: number): boolean {

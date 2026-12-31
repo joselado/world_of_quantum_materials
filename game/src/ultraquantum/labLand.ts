@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { addGuardianLight } from '../art/guardianLight';
 import { paintFiguresAhead } from '../art/guardians/figure';
+import { oncePainted } from '../art/paintedTexture';
 import { isUltraposition } from '../data/edition';
 import { getWildPool } from '../data/materials';
 import { getWorldQuestion, type MaterialQuestion } from '../data/quiz';
@@ -29,7 +30,7 @@ import { changeProgress, isInLastLab, progressOf } from './progress';
 import { LAB_SLOTS } from './rules';
 import { LAB_SCORE } from './scores';
 import { LAST_LAB, ORIGIN, markTold, wasTold, type Chapter } from './story';
-import { addCrowdWhirl, addHalo, paintWhirlAhead } from './whirl';
+import { addCrowdWhirl, addHalo, paintCrowd, paintWhirlAhead } from './whirl';
 
 // The land of the last Lab, as OverworldScene walks through it: who stands in it, what
 // it says, and where the player was. The map is in labMap.ts, the look of the floor in
@@ -192,15 +193,18 @@ export class LabLand {
   // far floor.
   readonly behindAll = -9;
   raise(look: WorldLook | null) {
-    addSky(this.scene, LAB_COUNTRY, LAB_BIOME, look).setDepth(-10);
-    // The pictures of the ten are painted one in a frame, the nearest first.
+    const sky = addSky(this.scene, LAB_COUNTRY, LAB_BIOME, look).setDepth(-10);
+    // The pictures of the ten are painted one in a frame, the nearest first, and before
+    // them the film of the state, so that no frame paints two.
     const { x } = this.place();
     const order = [...TEN].sort((a, b) => Math.abs(this.map.guardians[a].x - x) - Math.abs(this.map.guardians[b].x - x));
     const ahead = order.flatMap((world) => [...aiGuardianAhead(world, SCALE), world]);
-    paintFiguresAhead(this.scene, () => {
-      if (typeof ahead[0] === 'number') this.painted.add(ahead.shift() as number);
-      return ahead.shift() as ReturnType<typeof aiGuardianAhead>[number] | undefined;
-    });
+    const paintTen = () =>
+      paintFiguresAhead(this.scene, () => {
+        if (typeof ahead[0] === 'number') this.painted.add(ahead.shift() as number);
+        return ahead.shift() as ReturnType<typeof aiGuardianAhead>[number] | undefined;
+      });
+    oncePainted(this.scene, sky, () => paintCrowd(this.scene.textures), paintTen);
     this.scenery = new LabScenery(this.scene, ringState(this.registry));
   }
 
