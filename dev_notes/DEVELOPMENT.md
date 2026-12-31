@@ -660,7 +660,7 @@ the Canvas renderer when the only WebGL on offer is a software rasterizer
 canvas runs the game at three times the frame rate for a fraction of the CPU.
 Headless Chrome's WebGL is such a software one unless the GPU is reached, so a
 script that did not pin WebGL could silently be testing the Canvas path instead. The one place
-the Canvas path is tested on purpose is `component-check`'s parity test.
+the Canvas path is tested on purpose is `component-check`'s two `canvas renderer` tests.
 
 **Every check runs at display scale 1.** On a real GPU the game draws its frame
 with the display's own pixels (`src/art/displayScale.ts`); on a software WebGL
@@ -702,7 +702,9 @@ pixels: flat sky and open floor must agree to within 6 levels, and the glow
 must come out red. It also draws World 7 and its arena under Canvas with the landmarks and without them:
 the pictures must differ over the skyline and agree on it, where the mist covers the landmarks' feet, and
 no landmark may come after the rows. Phaser's stock Canvas renderer fails both, drawing the sky
-black (`art/canvasRenderer.ts` explains why) and every tint white. The context
+black (`art/canvasRenderer.ts` explains why) and every tint white. A second Canvas test counts the
+tinted copies that the second and third stage of the last fight paint in 120 frames, since a frame that
+paints all of them anew costs up to a third of a second and 140 megabytes. The context
 loss/restore cycle guards a property
 rather than a code path: a browser can take the WebGL context away at any
 moment (backgrounding a tab on mobile, a GPU driver reset, a laptop switching

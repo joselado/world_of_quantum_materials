@@ -1730,14 +1730,17 @@ music keyed to the player's progress, is in the spec and is not built.
   draw gradients, tints and masks as WebGL does. Anything new has to look right on both, which in
   practice means staying inside what that module covers: gradients (`fillGradientStyle`) only
   on `fillRect`/`fillTriangle`, never on a path; tints (`setTint`, `setTintFill`, a particle
-  emitter's `tint`) whole-object, not per corner; and none of Phaser's WebGL-only features --
+  emitter's `tint`) whole-object, not per corner, and a tint that changes in every frame masked with
+  `tintMask(scene)`, because each colour of a picture is a copy of its own under Canvas, as large as
+  its frame, and the module keeps 12 million pixels of them; and none of Phaser's WebGL-only features --
   pre/post FX pipelines, custom shaders, bitmap masks, `lineGradientStyle`. The one exception is the
   overworld's land, whose `LandLayer` has a shader of its own, and which `drawLevelLand` draws whole under
   Canvas. Geometry masks and
   the ADD/MULTIPLY blend modes have Canvas equivalents and are fine: a mask may be drawn from
   several fills and strokes and may sit on an object inside a container. `component-check`'s Canvas
-  parity test compares sky, floor and a tinted glow across the two, and `npm run frame-cost`
-  measures both.
+  parity test compares sky, floor and a tinted glow across the two, its `canvas renderer: the tints of
+  the last fight` counts the copies painted a frame where the most tints are shown, and
+  `npm run frame-cost` measures both.
 - **Drawn at the display's resolution.** Layout, input and every coordinate are in game
   pixels on the 854x480 canvas, and the scale manager stretches that canvas over the window;
   `art/displayScale.ts` makes the stretched frame be drawn with the window's own pixels. The

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BIOMES } from '../../art/biomes';
 import type { Biome, WallTheme } from '../../art/biomes';
+import { tintMask } from '../../art/canvasRenderer';
 import { CANVAS_H, CANVAS_W } from '../../config/screen';
 import { addFastGraphics } from '../../art/fastGraphics';
 import { addPaintedTexture } from '../../art/paintedTexture';
@@ -301,13 +302,11 @@ export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.G
   const banks = addMist(scene);
   const mixed = farAirPipeline(scene) !== null;
   const mist = mixed ? null : (look?.layer(scene) ?? addFastGraphics(scene));
-  // The Canvas renderer paints a copy of a picture for every tint it is shown in,
-  // so there the air changes in steps.
-  const steps = scene.renderer.type === Phaser.WEBGL ? 0xffffff : 0xf8f8f8;
+  const mask = tintMask(scene);
   return {
     mist,
     follow(at) {
-      const view = { ...at, air: at.air & steps };
+      const view = { ...at, air: at.air & mask };
       nextSky?.setAlpha(0.92 * ease(0.35, 1, view.ahead)).setVisible(view.ahead > 0.35);
       for (const f of lands) {
         const depth = f.row(view);

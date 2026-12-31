@@ -138,6 +138,22 @@ const FAULTS = [
     seenBy: '^edition: the full panels in Finnish',
   },
   {
+    name: 'a tint changes without steps under Canvas',
+    because: /tinted copies of 120 frames were used up/,
+    file: 'src/art/canvasRenderer.ts',
+    find: '? 0xffffff : 0xf8f8f8',
+    put: '? 0xffffff : 0xffffff',
+    seenBy: '^canvas renderer: the tints',
+  },
+  {
+    name: 'a sheet is copied whole for each of its pictures',
+    because: /tinted copies of 120 frames were used up/,
+    file: 'src/art/canvasRenderer.ts',
+    find: 'cachedTintFrame(frame, tint, fill, !!sprite.isCropped)',
+    put: 'cachedTintFrame(frame, tint, fill, true)',
+    seenBy: '^canvas renderer: the tints',
+  },
+  {
     name: 'the page buttons break between the arrow and the word',
     because: /the page buttons of Anderson/,
     file: 'src/ui/text.ts',
