@@ -2986,12 +2986,11 @@ each frame by `OverworldScene.gateView()` and hung off `AtmosphereView`. Two con
 it:
 
 - `sky.ts`'s `drawPassAperture`, called from `drawTerrain`: the light through the notch, drawn
-  only when `open`, at its `reveal`. `APERTURE_ROWS` (48) abutting rows, each exactly as tall as its
-  own step so that no two share a scanline, from `APERTURE_H` above the skyline down to
-  `APERTURE_DEPTH`. Above the line they take the *next* world's `skyBottom` and below it its `path`,
-  both drowned toward the live fog target. The strength peaks at the line and falls to nothing at
-  both ends, so the opening has no edge. Its width at the foot is the throat's own at that depth, so
-  the opening continues the road rather than floating over it.
+  only when `open`, at its `reveal`. It is one fan of triangles (`APERTURE_FAN`, worked out once)
+  around the point where the road goes into the skyline, from `APERTURE_H` above the line down to
+  `APERTURE_DEPTH`, and its strength falls to nothing at the rim on every side. Its colour is the *next*
+  world's `skyBottom` gone into the air of the skyline, and never darker than that air (`brighter`). It
+  lies over the road, wherever the road has its place in the order (`landRows.ts`'s `roadOrder`).
 - `roadRunsOn` (above), the repeated road, which runs whenever `next` is
   non-null, shut gate or open, and reads neither `open` nor `reveal`.
 

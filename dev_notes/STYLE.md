@@ -2528,10 +2528,10 @@ world are shaped, since world N's start is world N-1's exit.
   state: a body in the way is a plainer statement than any weather over the gap. The next
   world's land and sky stand on the horizon behind it, and the ground at its feet is already
   half the next world's ("The horizon" and "Overworld path" above).
-- **Open** -- the pass clears, the next world's palette shows through the notch
-  where the road runs out (light through a doorway, and diegetic: what is
-  visible through the gap is the destination), coming up only over the last twelve rows, and a
-  board names the destination.
+- **Open** -- the pass clears, the light of the next world stands where the road
+  runs out, one soft glow in the colour of that world's low sky. It has no edge and is never darker than
+  the air behind it, since a shape with sides there reads as a tower. It comes up only over the last
+  twelve rows, and a board names the destination.
 - **The backward exit is a pass with a board and no guard**, carrying no state
   -- the way back is open from the moment the player arrives, having walked in
   through it. **World 1's carries nothing at all**: it leads to the Lab, which

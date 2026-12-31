@@ -448,7 +448,7 @@ function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
 // Where the road of a row lies in the order. Where the land beside it is open or is
 // one drawing, the road lies over all of that. A canyon or a network seen from the
 // world before lies behind the land of this one all the same, and so does its road.
-function roadOrder(view: TerrainView, gy: number): number {
+export function roadOrder(view: TerrainView, gy: number): number {
   const { wallTheme } = view.biome;
   const own = orderAt(gy, Layer.Road);
   if (wallTheme === 'consuming' || (wallTheme === 'canyon' && isOpen(view, gy))) return own + OVER_ALL;

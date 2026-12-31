@@ -998,10 +998,10 @@ the guard is the whole of what tells them apart.
   Nothing else marks the state, because a body in the way is a plainer
   statement than any weather drawn over the gap — and a body standing on a
   road it will not let you walk is a plainer statement than a road that ends.
-- **Rival beaten** — the pass clears, and the notch it leaves carries the next
-  world's palette: its low sky over its ground, a light through a doorway at the
-  end of the road. It is a glimpse and not a beacon, so it comes up only as the
-  player nears the pass.
+- **Rival beaten** — the pass clears, and the road runs into the light of the
+  next world: its low sky as one soft glow where the road meets the skyline, with no
+  edge on any side and never darker than the air behind it, so that nothing seems to stand
+  there. It is a glimpse and not a beacon, so it comes up only as the player nears the pass.
 
 **A backward exit is a pass with a board and no guard.** It carries no state —
 the way back is open from the moment the player arrives, having walked in

@@ -331,34 +331,31 @@ export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereVie
   }
 }
 
-// How far above the skyline the opening reaches. Only a sliver of the far
-// world's sky is drawn up there: a tall shape standing out of the line reads as
-// a beam of light rather than as a gap.
-const APERTURE_H = 10;
-// The depth the opening's base and width are both taken at, which is where the
-// road last *reads*. The fog takes the deepest rows well before the terrain
-// sweep stops, so an opening anchored on the last row drawn hangs above a road
-// the player can no longer see -- and a gap the road does not visibly run into
-// is a beam. Taking the width here too means the base matches the road's own
-// width there exactly, since both are the same three tiles at the same depth.
+// The depth at which the light at the end of the road ends toward the player, which is
+// where the road last *reads*: the fog takes the deepest rows well before the terrain
+// sweep stops. Its size is taken from the road's own width there.
 export const APERTURE_DEPTH = DRAW_DISTANCE_TILES * HORIZON_BAND_FROM;
-// What sits inside the opening is the far world itself, split at the skyline: its low sky above, its walkable ground below. An opening filled with
-// one flat glow is a lamp; an opening with a horizon in it is a place.
-//
-// Painted as abutting rows, each exactly as tall as its own step so no two
-// ever share a scanline (the trap fillVerticalFade's comment describes). Rows
-// are what let the strength fall to nothing at both ends: strongest at the
-// skyline, where the sightline through the gap is longest, and gone by
-// the top and again well before the road below is still clearly this world's.
-// So the opening has no edge anywhere, and spills onto the road rather than
-// standing on it as a slab.
-const APERTURE_ROWS = 48;
-const APERTURE_PEAK = 0.5;
-// How far the view through the gap is carried into the live fog target. It is
-// scenery seen at the limit of the draw distance, so it obeys the same
-// atmosphere as everything else out there -- an unhazed one would read as an
-// interface element cut into the sky.
+// It is one soft glow around the point where the road goes into the skyline, a fan of
+// triangles whose strength falls to nothing at its rim on every side. Whatever has an
+// edge there, or is darker than the air behind it, reads as a thing that stands at the
+// end of the road, a tower or a beam. Over the skyline it is only as tall as APERTURE_H.
+const APERTURE_H = 14;
+const APERTURE_WIDE = 2.6;
+const APERTURE_PEAK = 0.62;
+// How far the far world's sky has gone into the air of this one.
 const APERTURE_DROWN = 0.35;
+// The strength from the middle to the rim, as rings of the fan.
+const APERTURE_RINGS = [[0, 1], [0.3, 0.72], [0.62, 0.24], [1, 0]] as const;
+const APERTURE_SIDES = 20;
+// Its triangles, three times across, down and strength each.
+const APERTURE_FAN = APERTURE_RINGS.slice(1).flatMap(([r1, s1], n) => {
+  const [r0, s0] = APERTURE_RINGS[n];
+  return Array.from({ length: APERTURE_SIDES }, (_, i) => {
+    const at = (r: number, s: number, side: number) => [r * Math.cos((2 * Math.PI * side) / APERTURE_SIDES), r * Math.sin((2 * Math.PI * side) / APERTURE_SIDES), s];
+    const [a, b, c, d] = [at(r0, s0, i), at(r0, s0, i + 1), at(r1, s1, i + 1), at(r1, s1, i)];
+    return r0 > 0 ? [[...a, ...c, ...d], [...a, ...b, ...c]] : [[...a, ...c, ...d]];
+  }).flat();
+});
 
 // The light through the doorway: once a world's rival has fallen, the pass
 // clears and what stands at the end of the road is the next world's own
@@ -377,36 +374,28 @@ export function drawPassAperture(g: Phaser.GameObjects.Graphics, view: Atmospher
   const gate = view.gate;
   if (!gate?.open || !gate.next || gate.reveal <= 0) return;
 
-  // The road converges toward the vanishing point, so the opening sits where
-  // this world's own corridor runs out rather than dead centre of the frame.
+  // The road converges toward the vanishing point, so the light sits where this
+  // world's own corridor runs out rather than dead centre of the frame.
   const cx = projectTile(gate.lane, DRAW_DISTANCE_TILES).x;
   const p = projectTile(0, APERTURE_DEPTH);
-  const halfW = gate.halfTiles * TILE_SCALE * LANE_PX * p.scale;
-  const foot = p.y;
-  const top = SKYLINE_Y - APERTURE_H;
-  // The far world's own sky and ground, read straight off the neighbour's
-  // entry and never off this world's -- what makes the opening read is that
-  // the palette inside it is foreign. Both drowned into the live fog target.
-  const sky = view.look ? target : blend(gate.next.skyBottom, target, APERTURE_DROWN);
-  const ground = view.look ? target : blend(gate.next.path, target, APERTURE_DROWN);
-  const rowH = (foot - top) / APERTURE_ROWS;
-  // Where the skyline falls as a fraction of the whole opening. The two
-  // planes are one plane -- the world through the gap stands on the same
-  // ground this one does -- so it shares this world's skyline.
-  const splitT = (SKYLINE_Y - top) / (foot - top);
-
-  for (let i = 0; i < APERTURE_ROWS; i++) {
-    const t = i / APERTURE_ROWS;
-    const y = top + i * rowH;
-    // The road's own convergence: below the line the gap is as wide as the
-    // throat is at the depth that row sits at, so the opening *is* the far end
-    // of the road rather than a shape standing on it. Floored so the sliver of
-    // sky above the line is still a slot rather than a point.
-    const w = halfW * Math.max(0.14, (t - splitT) / (1 - splitT));
-    const strength = t < splitT ? t / splitT : Math.pow(1 - (t - splitT) / (1 - splitT), 1.4);
-    g.fillStyle(t < splitT ? sky : ground, APERTURE_PEAK * strength * gate.reveal);
-    g.fillRect(cx - w, y, w * 2, rowH);
+  const rx = APERTURE_WIDE * gate.halfTiles * TILE_SCALE * LANE_PX * p.scale;
+  const down = p.y - SKYLINE_Y;
+  // The far world's own low sky, laid over the air of this one so that it never takes
+  // light away: each of the three colours is the brighter of the two.
+  const air = skylineAir(view);
+  const light = view.look ? target : brighter(air, blend(gate.next.skyBottom, air, APERTURE_DROWN));
+  const peak = APERTURE_PEAK * gate.reveal;
+  const y = (dy: number) => SKYLINE_Y + dy * (dy < 0 ? APERTURE_H : down);
+  for (const [x0, y0, s0, x1, y1, s1, x2, y2, s2] of APERTURE_FAN) {
+    // The Canvas renderer has no gradients and keeps this one colour.
+    g.fillStyle(light, (peak * (s0 + s1 + s2)) / 3);
+    g.fillGradientStyle(light, light, light, light, peak * s0, peak * s1, peak * s2);
+    g.fillTriangle(cx + x0 * rx, y(y0), cx + x1 * rx, y(y1), cx + x2 * rx, y(y2));
   }
+}
+
+function brighter(a: number, b: number): number {
+  return Math.max(a & 0xff0000, b & 0xff0000) | Math.max(a & 0xff00, b & 0xff00) | Math.max(a & 0xff, b & 0xff);
 }
 
 // A vertical alpha ramp, painted as a few abutting gradient bands between the
