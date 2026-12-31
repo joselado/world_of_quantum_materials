@@ -25,6 +25,46 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'the epoch line has another edge',
+    because: /the epoch line begins at another edge/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'padding: { x: 9, y: 2 },',
+    put: 'padding: { x: 4, y: 2 },',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the cloud of the counter lies over its word',
+    because: /the cloud ends at/,
+    file: 'src/ui/qumatessence.ts',
+    find: 'const ICON_ROOM = 1.3;',
+    put: 'const ICON_ROOM = 1.15;',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the name of a rival is half faded',
+    because: /the name of the rival 5 rows away stands at 0/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'const RIVAL_LABEL_FULL_SCALE = 0.385;',
+    put: 'const RIVAL_LABEL_FULL_SCALE = 0.43;',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the name of a rival is cut by the line',
+    because: /the offer reads .*challenge +The/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);',
+    put: '',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the number of a hit shrinks with the camera',
+    because: /the number of a hit is/,
+    file: 'src/scenes/BattleScene.ts',
+    find: 'const px = 1 / this.cameras.main.zoom;',
+    put: 'const px = 1;',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
     name: 'the stage of an upgrade pushes its button off a phone',
     because: /noether on .* bottom/,
     file: 'src/ultraquantum/upgradePanel.ts',
