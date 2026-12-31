@@ -117,7 +117,7 @@ import { mirrorsAlike } from '../world/generators/world10';
 import { PASS_HALF_WIDTH, detourGround, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { keepsWayOpen } from '../world/wilds';
-import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL } from '../ui/text';
+import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
 import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
@@ -3249,7 +3249,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           () => {
             if (shownPage > 0) this.renderEncounterPage(material, question, options, shownPage - 1);
           },
-          120
+          TURN_LABEL_W
         );
         if (shownPage === 0) prev.setAlpha(0.35);
         const next = this.addDialogueButtonAt(
@@ -3260,7 +3260,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           () => {
             if (shownPage < 1) this.renderEncounterPage(material, question, options, shownPage + 1);
           },
-          120
+          TURN_LABEL_W
         );
         if (shownPage === 1) next.setAlpha(0.35);
         const controlsRowH = Math.max(prev.height, next.height);
@@ -4516,7 +4516,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         () => {
           if (clampedPage > 0) onPageChange(clampedPage - 1);
         },
-        120
+        TURN_LABEL_W
       );
       if (clampedPage === 0) prev.setAlpha(0.35);
       const next = this.addDialogueButtonAt(
@@ -4527,7 +4527,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         () => {
           if (clampedPage < totalPages - 1) onPageChange(clampedPage + 1);
         },
-        120
+        TURN_LABEL_W
       );
       if (clampedPage === totalPages - 1) next.setAlpha(0.35);
       const controlsRowH = Math.max(prev.height, next.height);

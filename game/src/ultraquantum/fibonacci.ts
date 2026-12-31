@@ -85,8 +85,8 @@ const LORE_BRIEF = 'Two of them join to nothing or to one again, so their shared
 const PREDICTED = 'This phase is predicted by theory, and nobody has measured it yet.';
 const BLURBS: Record<string, [string, string]> = {
   [SUPER_MOIRE]: [
-    'Several graphene sheets, turned by two slightly different angles. Each pair of neighbors makes a moiré pattern, and the two patterns beat like two tones that almost agree, so a third and much longer pattern appears, the super-moiré. Superconductivity has been seen in such stacks, and fractional Chern states are predicted in their flat bands.',
-    'Graphene sheets at two slightly different angles. Their moiré patterns beat and make a much longer one, the super-moiré.',
+    'Several graphene sheets, each one turned by a small angle against the one below. Each pair of neighbors makes a moiré pattern, and the two patterns beat like two tones that almost agree, so a third and much longer pattern appears, the super-moiré. Superconductivity has been seen in such stacks, and fractional Chern states are predicted in their flat bands.',
+    'Graphene sheets, each one turned by a small angle against the next. Their moiré patterns beat and make a much longer one, the super-moiré.',
   ],
   'Fibonacci Twisted MoTe₂': [
     `One twisted bilayer with two regions. In one of them the electrons form a fractional Chern insulator, in the other one they pair. Where the two regions work together, an anyon appears that neither of them has alone, the Fibonacci anyon. ${PREDICTED}`,

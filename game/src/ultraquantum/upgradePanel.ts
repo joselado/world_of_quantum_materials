@@ -5,6 +5,7 @@ import { CANVAS_W } from '../art/perspective';
 import type { GuardianQuoteId } from '../data/guardianQuotes';
 import { KONDO_CLOUD_BY_MOVE, moveShapeName, type MoveLevel } from '../data/materials';
 import { persistFromRegistry } from '../data/save';
+import { isHandheldDevice } from '../data/settings';
 import type { MoveClass } from '../data/types';
 import { composed, say, tr } from '../i18n';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
@@ -34,6 +35,7 @@ import { keepUntilAnswered } from '../scenes/panels/scrim';
 import { armPressGrace } from '../ui/pressGrace';
 import { setQumatessence } from '../ui/qumatessence';
 import { isLeaving } from '../ui/sceneChange';
+import { fontScale } from '../ui/text';
 import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
 import { notePx } from '../ui/touch';
 import { addPanelFrame } from '../ui/waveFrame';
@@ -54,6 +56,9 @@ const TOP = 20;
 const PORTAL_STAGE_H = 118;
 // The stage of an attack that carries a chosen quasiparticle, whose text is the longest.
 const GROUP_STAGE_H = 126;
+// The stage of any other attack. It gives the room to a button for a finger, which is
+// higher, and to the text at the largest size.
+const attackStageH = (scene: Phaser.Scene) => (isHandheldDevice() ? DETAIL_STAGE_H : fontScale(scene) > 1.5 ? GROUP_STAGE_H : TUNED_MOVE_STAGE_H);
 const SHOWS_OFFERS = 'ultraquantumOffers';
 
 // The row picked last and the page of the list, by guardian, for as long as the
@@ -238,7 +243,7 @@ function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Con
       container.add(frame);
       playOnSmallStage({ host: scene, clip, moveId: move, color: effectStyle(moveClass).color, level }, frame);
     };
-    return renderMoveDetailHeader(scene, container, title, moveClass, ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, level, undefined, levels ? DETAIL_STAGE_H : group ? GROUP_STAGE_H : TUNED_MOVE_STAGE_H, hasSmallStage(move) ? play : undefined);
+    return renderMoveDetailHeader(scene, container, title, moveClass, ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, level, undefined, levels ? DETAIL_STAGE_H : group ? GROUP_STAGE_H : attackStageH(scene), hasSmallStage(move) ? play : undefined);
   }
   stopMoveEffectPreview();
   if ('portal' in picture) {
