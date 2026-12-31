@@ -122,7 +122,7 @@ import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { MENU_BORDER, HUD_PLATE, PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, HUD_PLATE, PANEL_BG, RIVAL_PLATE, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
 import { playGuardianChime, playPickupSfx } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
@@ -296,6 +296,10 @@ const QUIZ_WRONG_MULTIPLIER = 0.6;
 // screen is one that can be read.
 const LABEL_FROM_SCALE = 0.35;
 const LABEL_FULL_SCALE = 0.43;
+// A rival's is red and stands before the sky, so it comes in within the one step
+// from six tiles to five, and nobody stands still before a half faded one.
+const RIVAL_LABEL_FROM_SCALE = 0.36;
+const RIVAL_LABEL_FULL_SCALE = 0.385;
 const LABEL_MIN_PX = 11;
 
 // --- Respawning ------------------------------------------------------------
@@ -2875,7 +2879,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         fontSize: fontPx(this, 12),
         fontStyle: 'bold',
         color: BOSS_RED_HEX,
-        backgroundColor: HUD_PLATE,
+        backgroundColor: RIVAL_PLATE,
         padding: { x: 4, y: 2 },
         align: 'center',
         wordWrap: { width: 220, useAdvancedWrap: true },
@@ -3041,7 +3045,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         const scale = Math.max(p.scale, Math.min(1, this.labelMinPx / c.labelPx));
         const half = (c.label.width * scale) / 2;
         const homeX = projectTile(c.x - camX, camY - c.y).x;
-        const read = Phaser.Math.Clamp((p.scale - LABEL_FROM_SCALE) / (LABEL_FULL_SCALE - LABEL_FROM_SCALE), 0, 1);
+        const [from, full] = c.keepLabel ? [RIVAL_LABEL_FROM_SCALE, RIVAL_LABEL_FULL_SCALE] : [LABEL_FROM_SCALE, LABEL_FULL_SCALE];
+        const read = Phaser.Math.Clamp((p.scale - from) / (full - from), 0, 1);
         c.label.setVisible(read > 0 && Math.abs(c.x - camX) <= (c.labelLanes ?? Infinity) && (!!c.keepLabel || (homeX >= 0 && homeX <= CANVAS_W)));
         c.label.setAlpha(read * clear);
         c.label.setPosition(Phaser.Math.Clamp(p.x, half, CANVAS_W - half), originY - c.size * p.scale - 4);

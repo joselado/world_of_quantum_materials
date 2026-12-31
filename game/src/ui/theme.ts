@@ -38,6 +38,9 @@ export const HUD_PLATE = 'rgba(8,10,28,0.6)';
 // map menu's rival list, and on its boss banner in battle.
 export const BOSS_RED = 0xff8f8f;
 export const BOSS_RED_HEX = '#ff8f8f';
+// The plate under that name in a world. A red has less contrast than white, so it is
+// denser than HUD_PLATE.
+export const RIVAL_PLATE = 'rgba(8,10,28,0.88)';
 
 // The tutorial's icon and titles.
 export const TUTORIAL_CYAN = 0x5ad9ff;

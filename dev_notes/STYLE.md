@@ -1380,6 +1380,9 @@ station motifs are deliberately not tunnels with a visible far end.
   (or its value) only near the player: it fades in between about six and four tiles away
   (`LABEL_FROM_SCALE`, `LABEL_FULL_SCALE` in `OverworldScene.ts`). Its size follows the distance but
   is never below `11` drawn pixels, or `NOTE_PX` on a handheld. Farther off, shape and colour say what it is.
+  A rival's name comes in within one step, from six tiles to five (`RIVAL_LABEL_FROM_SCALE`,
+  `RIVAL_LABEL_FULL_SCALE`), on a denser plate (`RIVAL_PLATE`), since it is red and stands before the sky or
+  the black globe of World 10.
 
 ## Crystal sprites (player + wild encounters)
 
