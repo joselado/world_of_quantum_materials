@@ -7899,13 +7899,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const full = await on('franklin', ['Full Reflection', 'Make Full Reflection active']);
       const none = await on('franklin', ['Full Reflection', 'Set Full Reflection aside']);
       expect('the active passives', full.passives.join() === 'fullReflection' && none.passives.length === 0, { full, none });
-      // The crystal has its name in the language of the run.
+      // The row has the plain name of the crystal, and the button the formula as well.
       const iron = await page.evaluate(async () => {
         const { getWildPool, materialDisplayName } = await import('/src/data/materials.ts');
         return materialDisplayName(getWildPool(1).find((m) => m.name === 'Iron'));
       });
-      const doped = await on('anderson', [iron, `Dope in ${iron}`]);
-      const pure = await on('anderson', [iron, 'Remove']);
+      const doped = await on('anderson', ['Iron', `Dope in ${iron}`]);
+      const pure = await on('anderson', ['Iron', 'Remove']);
       expect('an impurity and none', doped.impurity === 'Iron' && pure.impurity === null, { doped, pure });
 
       await open('noether');
@@ -7917,6 +7917,118 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const closed = await look();
       expect('the stage after Farewell', !closed.playing && closed.left === 0, closed);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${ids.length} guardians, three of them show the ultraquantum animation of the same attack, and all choices are there on both pages` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // Finnish words are longer than the English ones, so the fullest panels of the edition
+  // are measured on a phone in Finnish, and the texts that a program puts together
+  // are read there.
+  async function testFinnishPanels() {
+    const desk = page;
+    await wirePage();
+    await page.setViewport(PHONE);
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum&lang=fi`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      const problems = [];
+      const attacks = await page.evaluate(async () => {
+        localStorage.clear();
+        const { chooseLanguage } = await import('/src/i18n/index.ts');
+        const { newProgress } = await import('/src/data/edition.ts');
+        const { MOVES, ORDINARY_MOVE_IDS, allCrystals } = await import('/src/data/materials.ts');
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
+        await chooseLanguage('fi');
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+        const essence = Object.fromEntries(Object.values(MOVES).map((m) => [m.class, 132]));
+        r.set('ultraquantum', { ...newProgress(), tips: ALL_TIPS, told: ['gift'], opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], essence, crystals: allCrystals().map((m) => m.name), upgraded: ['spinScreening', 'groundEruption phonon', 'ultimateMeteor phonon'] });
+        r.set('qumatessence', 987654);
+        r.set('storyLength', 'detailed');
+        return ORDINARY_MOVE_IDS.filter((id) => r.get('unlockedMoves').includes(id));
+      });
+      await jumpToScene('Hub', {});
+      if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+      // Opens a guardian on a row, on the ordinary page or the ultraquantum one, and gives
+      // the words of its buttons and rows as they are drawn.
+      const open = async (id, chosen, quantum) => {
+        const drawn = await page.evaluate(
+          async ({ id, chosen, quantum }) => {
+            const { OverworldScene } = await import('/src/scenes/OverworldScene.ts');
+            const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+            const hub = window.__game.scene.getScene('Hub');
+            hub.closeDialogue();
+            Object.assign(hub, chosen);
+            if (chosen.andersonSelection) (await import('/src/scenes/panels/anderson.ts')).showAndersonPanel(hub);
+            else OverworldScene.guardianRoster().find((g) => g.id === id).open(hub);
+            const pressed = () => hub.dialogueContainer.list.filter((o) => o.input && typeof o.text === 'string');
+            while (quantum && inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+            if (quantum) pressed().find((o) => o.text === 'Ultraquantum').emit('pointerdown', { id: 0 });
+            return pressed().map((o) => ({ key: o.text, words: o._text, lines: o.getWrappedText().length }));
+          },
+          { id, chosen, quantum }
+        );
+        await settle(1);
+        const where = `${id} on ${Object.values(chosen)[0] ?? 'its first row'}${quantum ? ', ultraquantum' : ''}`;
+        // The longest lines of a guardian go below the size of the others (panels/guardianHeader.ts).
+        problems.push(...(await phoneFaults(where)).filter((fault) => !/ is set at /.test(fault)), ...(await game.panelOverflow(page)).map((o) => `${where}: ${o}`));
+        return drawn;
+      };
+      for (const scale of [1.5, 2]) {
+        await page.evaluate((scale) => window.__game.registry.set('fontScale', scale), scale);
+        for (const id of attacks) {
+          const drawn = await open('noether', { noetherMovePreview: id }, true);
+          if (!drawn.some(({ words }) => /^Paranna /.test(words))) problems.push(`noether on ${id}: no upgrade among ${drawn.map((d) => d.words).join(', ')}`);
+        }
+        await open('sklodowskaCurie', {}, false);
+        for (const [id, field] of [['dresselhaus', 'dresselhausPreview'], ['anderson', 'andersonHostPreview']]) {
+          const drawn = await open(id, { [field]: 'Tantalum Disulfide (1H)' }, true);
+          const rows = drawn.map((d) => d.words).filter((words) => /^Tanta.*1H/.test(words));
+          if (!rows.length || rows.some((words) => /\)\)/.test(words))) problems.push(`the row of 1H-TaS₂ at ${id}: ${rows.join(', ') || 'none'}`);
+        }
+      }
+      // Anderson's second step with more rows than one page holds.
+      await page.evaluate(() => {
+        const r = window.__game.registry;
+        r.set('unlockedMoves', ['thermalFluctuation']);
+        r.set('andersonDopant', 'Potassium Dihydrogen Phosphate');
+      });
+      const turns = (await open('anderson', { andersonSelection: 'Yttrium Iron Garnet' }, false)).filter(({ key }) => /^◀ Prev$|^Next ▶$/.test(key));
+      if (turns.length !== 2 || turns.some(({ lines }) => lines !== 1)) problems.push(`the page buttons of Anderson: ${JSON.stringify(turns)}`);
+      const texts = await page.evaluate(async () => {
+        const { tr } = await import('/src/i18n/index.ts');
+        const { storyLogIndex } = await import('/src/data/storyLog.ts');
+        const { shelfOf } = await import('/src/ultraquantum/upgrades.ts');
+        const { QumatessenceIcon } = await import('/src/art/tokens.ts');
+        const { addQumatessenceIcon } = await import('/src/ui/qumatessence.ts');
+        const r = window.__game.registry;
+        r.set('unlockedMoves', ['spinScreening']);
+        const cloud = shelfOf(r, 'noether').offers(r).find((o) => o.id === 'spinScreening').about;
+        // A sign before a price on one line and before one on two lines.
+        const hub = window.__game.scene.getScene('Hub');
+        hub.closeDialogue();
+        const { draw } = QumatessenceIcon.prototype;
+        const sizes = {};
+        QumatessenceIcon.prototype.draw = function (...args) {
+          sizes[args[4].x > 400 ? 'two' : 'one'] = Math.round(args[4].size * 10) / 10;
+          return draw.apply(this, args);
+        };
+        const style = { fontSize: '15px', wordWrap: { width: 200 } };
+        const labels = [hub.add.text(20, 200, '3500', style), hub.add.text(420, 200, '3500 and one of each essence that it asks for', style)].map((t) => addQumatessenceIcon(t).setDepth(500));
+        await new Promise((done) => hub.events.once('postupdate', () => hub.events.once('postupdate', () => hub.events.once('postupdate', done))));
+        QumatessenceIcon.prototype.draw = draw;
+        const lines = labels.map((t) => t.getWrappedText().length);
+        labels.forEach((t) => t.destroy());
+        return { english: storyLogIndex(r).map(({ entry }) => entry.listLabel ?? tr(entry.title)).filter((label) => tr(label) !== label), cloud, sizes, lines };
+      });
+      if (texts.english.length) problems.push(`rows of the Story that stay in English: ${texts.english.join(', ')}`);
+      if (/kovemmin/.test(texts.cloud) || !/pilvellä/.test(texts.cloud)) problems.push(`what Noether says of a cloud: ${texts.cloud}`);
+      if (texts.lines[1] < 2 || !texts.sizes.one || texts.sizes.one !== texts.sizes.two) problems.push(`the sign before a price on two lines: ${JSON.stringify(texts)}`);
+      if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
+      return { pass: true, detail: `${attacks.length} attacks of Noether and the other full panels stay on the screen, and every row is in Finnish` };
     } finally {
       await page.close().catch(() => {});
       page = desk;
@@ -9132,6 +9244,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: one form of a move at a time', testOneForm);
   add('edition: what the guardians sell', testUpgrades);
   add('edition: the two pages of every guardian', testGuardianPages);
+  add('edition: the full panels in Finnish on a phone', testFinnishPanels);
   add('edition: the aura that stays', testAura);
   add('edition: an attack has the whole screen', testClearView);
   add('edition: the new attacks and their camera', testAttackShow);

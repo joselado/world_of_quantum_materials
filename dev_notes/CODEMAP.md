@@ -4765,7 +4765,9 @@ guardian panels above.
   `camera.ts`), so an animation cannot move anything of the panel. It lives as long as the zone that
   `upgradePanel.ts` puts into the panel, and sleeps in between. `renderMoveDetailHeader` takes it as `play`.
 - `upgradePanel.ts`'s `CHOICE` names the field and the list page where each ordinary panel keeps its chosen
-  row, so that both pages of a guardian stand on the same one.
+  row, so that both pages of a guardian stand on the same one. The row of a crystal has its plain name, as on the
+  ordinary page, and the formula is in the title. component-check's `edition: the full panels in Finnish on a phone`
+  measures the fullest of these panels where the words are longest.
 - `show.ts` is the attack show, for the checks: the arena of the trial with a list of the moves
   that have an animation in the place of the menu, for either side. component-check's `edition: every attack
   has its animation` plays all of them for both sides, and fails when one is missing from the list, strikes
