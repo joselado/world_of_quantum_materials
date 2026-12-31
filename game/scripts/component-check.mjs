@@ -4834,7 +4834,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
             const under = s.children.list.indexOf(s.opponentCrystal);
             for (const o of now) {
               if (!/cracks/.test(o.texture.key)) continue;
-              if (o.alpha > 0.3) seen.lit++;
+              if (o.type === 'Image' && o.alpha > 0.3) seen.lit++;
               if (o.depth > 0 || s.children.list.indexOf(o) > under) seen.over++;
             }
           }
@@ -4857,6 +4857,81 @@ async function runSuite(url, { list = false, names = null } = {}) {
     };
     const problems = [...(await cast('ultimateMeteor', false)), ...(await cast('ultimateNova', false)), ...(await cast('ultimateMeteor', true))];
     return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'broken by a meteor and a nova, whole after a cast that failed' };
+  }
+
+  // Casts a move at the opponent of the open fight and follows its broken ground: how far
+  // out a crack is still seen, until every piece is gone. The cracks have to close toward
+  // the middle, and nothing of them may be seen when the pieces are taken away. An
+  // ultraquantum attack keeps the turn until then.
+  const watchHealing = (move, quantum) =>
+    page.evaluate(
+      async ({ move, quantum }) => {
+        const s = window.__game.scene.getScene('Battle');
+        s.playerMaxHp = s.playerHp = s.opponentMaxHp = s.opponentHp = 99999;
+        const wreck = () => s.children.list.filter((o) => /^fx-(cracks|rock|crater)/.test(o.texture?.key ?? ''));
+        const crackReach = (o) => {
+          if (!o.visible || o.alpha < 0.1) return 0;
+          if (!o.alphas) return o.displayWidth / 2;
+          let out = 0;
+          for (let i = 0; i < o.alphas.length; i++) if (o.alphas[i] > 0.1) out = Math.max(out, Math.hypot(o.vertices[2 * i], o.vertices[2 * i + 1]));
+          return out * o.scaleX;
+        };
+        const reach = () => Math.max(0, ...wreck().filter((o) => /cracks/.test(o.texture.key)).map(crackReach));
+        const stones = () => wreck().filter((o) => /rock/.test(o.texture.key) && o.visible && o.alpha > 0.1).length;
+        const name = `${quantum ? 'the ultraquantum' : 'the ordinary'} ${move}`;
+        const problems = [];
+        const frame = () => new Promise((done) => s.events.once('postupdate', done));
+        let ended = false;
+        const end = () => {
+          ended = true;
+          if (quantum && reach()) problems.push(`${name} hands the turn on over broken ground`);
+        };
+        s.turnLock = true;
+        if (quantum) s.uq.playAttack(move, { from: s.playerCrystal, to: s.opponentCrystal, color: 0x66ccff, level: 0, onImpact: () => {}, onComplete: end });
+        else s.resolveHit(true, move, end, 1, false);
+        let [widest, last, left] = [0, 0, 0];
+        const until = performance.now() + 100000;
+        while ((!ended || wreck().length) && performance.now() < until) {
+          await frame();
+          if (!wreck().length) continue;
+          const now = reach();
+          widest = Math.max(widest, now);
+          if (now) last = now;
+          left = now + stones();
+        }
+        if (!ended || wreck().length) problems.push(`${name} never ended`);
+        if (!widest) problems.push(`${name} leaves no crack in the ground`);
+        if (last > 0.4 * widest) problems.push(`the cracks of ${name} are cut off at ${last.toFixed(0)} of ${widest.toFixed(0)} px and do not close`);
+        if (left) problems.push(`the ground of ${name} is not whole when its pieces are taken away`);
+        return problems;
+      },
+      { move, quantum }
+    );
+  const healed = (problems) => (problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the cracks close toward the middle and the ground is whole' });
+
+  async function testHealing() {
+    const wild = await page.evaluate(async () => (await import('/src/data/materials.ts')).findMaterialByName('Nickel Oxide'));
+    await jumpToScene('Battle', { wild, world: 3, attackMultiplier: 1 });
+    if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the fight never began' };
+    return healed(await watchHealing('ultimateMeteor', false));
+  }
+
+  async function testQuantumHealing() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await begin('show');
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
+      await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
+      await settle(4);
+      return healed([...(await watchHealing('ultimateCataclysm', true)), ...(await watchHealing('ultimateMeteor', true))]);
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
   }
 
   // The short sounds of the interface: each one is heard, none is louder than the
@@ -10696,6 +10771,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: battle by its buttons', testBattleButtons);
   add('battle: the talk before The Adapted', testAdaptedTalk);
   add('battle: an Ultimate breaks the ground', testWreck);
+  add('battle: the broken ground heals', testHealing);
   add('phone: the talk before The Adapted', () => onPhone(testAdaptedTalk));
   add('input: a held Space keeps the summary', testHeldSpaceKeepsSummary);
   add('input: the second press of a double click', testSecondPress);
@@ -10747,6 +10823,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the new attacks and their camera', testAttackShow);
   add('edition: the land beside the arena', testLandBeside);
   add('edition: every attack has its animation', testEveryAnimation);
+  add('edition: the broken ground heals', testQuantumHealing);
   add('edition: the light of the worlds', testWorldLook);
   add('edition: the light of World 10 comes out of the ball', testFlowOfLastWorld);
   add('edition: the notebook, the portals and Ultraposition Mode', testNotebookAndPortals);
