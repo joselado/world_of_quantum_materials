@@ -51,7 +51,7 @@ export const TIPS = {
     title: 'The Ultraquantum State',
     listLabel: 'UQ state',
     body: 'In this state your life is several times larger, four times in the first quantum epoch, and your moves get a first page, ULTRAQUANTUM, with every attack that has its ultraquantum form. Noether can give you the first ones. Each one shows how much harder it hits than the attack without a level and what it takes from the meter. These attacks also pass through normal clouds and passives. Each round takes a tenth of the full meter, and the state ends when the meter is empty. Press the wheel again to end it earlier and keep the rest. Each move has one form at a time. Noether changes a move back to its normal form, which works here too and takes nothing.',
-    brief: 'Your life is several times larger now, and your ultraquantum attacks have a page of their own. Each one takes from the meter, and each round takes a tenth of it. Press the wheel again to leave and keep the rest.',
+    brief: 'Your life is several times larger now. The ultraquantum attacks that Noether gives you have a page of their own here, and each one takes from the meter. Each round takes a tenth of it. Press the wheel again to leave and keep the rest.',
   },
   guardian: {
     title: 'The Mirages',

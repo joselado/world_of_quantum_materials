@@ -310,6 +310,9 @@ export function showMovesPanel(scene: HubScene) {
           : moveFact(scene.game.registry, selected, moveClass);
       rightY = renderFactLine(scene, detailBlock, factLine, columns.rightColCenterX, rightY, columns.rightColW) + 8;
 
+      // A handheld has room for the Brief text of a cloud only: the detailed one stands under
+      // the longest facts of all and would shrink below what an eye reads there.
+      const length = move.class === 'screening' && isHandheldDevice() ? 'brief' : storyLength(scene.game.registry);
       // Shrink-only fitting: the only button in the panel is the left column's Close, so
       // nothing under this column has to be reserved for, and a long blurb at
       // the largest text-size preset has to be made to fit where it stands.
@@ -323,7 +326,7 @@ export function showMovesPanel(scene: HubScene) {
         })
         .setOrigin(0.5, 0);
       detailBlock.add(loreText);
-      fitProseToBudget(loreText, [moveClassLoreFor(moveClass, storyLength(scene.game.registry))], CANVAS_H - 16 - 14 - 14 - rightY);
+      fitProseToBudget(loreText, [moveClassLoreFor(moveClass, length)], CANVAS_H - 16 - 14 - 14 - rightY);
       rightY += loreText.height + 14;
     }
 

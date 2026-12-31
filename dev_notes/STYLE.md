@@ -3378,15 +3378,16 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 
 - Same panel frame as everywhere else (`520` wide, height
   grown to fit) -- title (bold white) above body text (muted blue-grey `#cfd8ff`, center-aligned, matching the
-  wild-encounter greeting's tone), a single "Got it" button beneath. No page counter or
-  Back/Next -- each popup is one tip, not a sequence, so paging chrome would be pure noise.
+  wild-encounter greeting's tone), a single "Got it" button beneath. No page counter and no
+  way back -- each popup is one tip, not a sequence, so paging chrome would be pure noise.
   Title, body and button are all capped at `Math.min(fontScale(scene), 1.5)`, the same cap the
   world-entry lore screen and the between-worlds story beat put on their own prose, and the
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
-  measured from the popup's own title and button plus a 16px bottom margin. Every current tip
-  is a single paragraph, so that fitting only ever shrinks; a tip written with a paragraph
-  break would instead continue on a further screen whose button reads "Next ▶", and `onClose`
-  fires only once the last screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
+  measured from the popup's own title and button plus a 16px bottom margin. A tip of
+  one paragraph only ever shrinks. One with a paragraph break, which is "Walking the Path" on a
+  computer with the arrows up (below), goes on on a further screen where the first one fills the
+  canvas. The button of the first then reads "Next ▶", and `onClose` fires only once the last
+  screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
   the one bright button of the lore, the release beat, a page of a taunt, the right order after an ordering
   question and the last line of the talk before a last fight (`ui/onlyButton.ts`).
   The body is `data/tutorial.ts`'s `tipBodyFor(id, length, registry)`: the Brief body from
