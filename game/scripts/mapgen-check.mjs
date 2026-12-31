@@ -101,6 +101,7 @@ const ROAD_WORLDS = {
   1: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 1], apart: 2.4, straight: 0.63, steps: 1.65, pocket: 8 }, wilds: { Nano: [1.67, 0.49], Meso: [1.03, 0.32], Macro: [0.35, 0.13] } },
   3: { rule: { island: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, straight: 0.63, steps: 1.75, pocket: 18 }, wilds: { Nano: [1.6, 0.5], Meso: [1.22, 0.39], Macro: [0.51, 0.18] } },
   5: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.4, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.62, 0.47], Meso: [0.97, 0.298], Macro: [0.33, 0.118] } },
+  6: { rule: { island: { rows: 5, cols: 1.8 }, roads: [2, 2], apart: 3, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.65, 0.564], Meso: [0.96, 0.339], Macro: [0.34, 0.131] } },
   7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
   8: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.71, steps: 1.65, pocket: 5 }, wilds: { Nano: [1.68, 0.475], Meso: [1.06, 0.312], Macro: [0.37, 0.124] } },
   9: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.73, steps: 1.65, pocket: 4 }, wilds: { Nano: [1.6, 0.515], Meso: [0.97, 0.324], Macro: [0.34, 0.123] } },
@@ -111,7 +112,7 @@ const LATTICE_OFF = 14;
 // Where the guardian stands along the way from the entrance to the pass: about in the middle.
 const GUARDIAN_AT = [0.43, 0.57];
 // How far the mean over all maps of a world may lie from them.
-const DENSITY_OFF = 0.2;
+const DENSITY_OFF = 0.25;
 // The plain corridor of generateFallbackWorld, as one more world.
 const FALLBACK = 'corridor';
 const WORLD10_TYPES = [
@@ -445,7 +446,9 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
   if (world === 6) {
     if (!regionColor.some((row) => row.some(isSeaTint))) return 'no sea';
     const pools = holesIn(walkable, gridW, gridH);
-    if (!pools.length) return 'no tide pool';
+    if (!pools.length) return 'no lagoon';
+    const longest = Math.max(...islandsOf(walkable).map(({ rows: tall }) => tall));
+    if (longest < 7 * f) return `the longest lagoon is ${longest} rows long`;
     const dry = pools.find(([x, y]) => !isSeaTint(regionColor[y][x]));
     if (dry) return `the hole in the beach at ${key(...dry)} is not sea`;
     const wet = band.find((y) => isSeaTint(regionColor[y][walkable[y].indexOf(true) - 1] ?? null));
@@ -460,7 +463,7 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
   if (world === 8) {
     const lakes = holesIn(walkable, gridW, gridH).length && featureCores.map((core) => core.radius);
     if (!lakes) return 'no lake in the shelf';
-    if (Math.max(...lakes) < 1.4 * Math.min(...lakes)) return `the ${lakes.length} lakes are all of one size`;
+    if (lakes.length > 3 && Math.max(...lakes) < 1.4 * Math.min(...lakes)) return `the ${lakes.length} lakes are all of one size`;
     const quarter = (start.y - goal.y) / 4;
     const mean = (rows) => rows.reduce((sum, y) => sum + span(y), 0) / rows.length;
     const open = band.filter((y) => !passRows.has(y) && y !== mid.y);

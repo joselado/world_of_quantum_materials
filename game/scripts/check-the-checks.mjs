@@ -2366,11 +2366,11 @@ const FAULTS = [
     put: 'if (x > edge)',
   },
   {
-    name: 'map: the coast has no tide pool',
-    because: /pool/,
+    name: 'map: the lagoons of the coast are short pools',
+    because: /lagoon/,
     file: 'src/world/generators/world6.ts',
-    find: '    punch: leaveTidePools,\n',
-    put: '',
+    find: 'const length = (from + (to - from) * Math.random()) * (bottom - top);',
+    put: 'const length = 3 * scale.factor;',
   },
   {
     name: 'map: the field does not break in two',

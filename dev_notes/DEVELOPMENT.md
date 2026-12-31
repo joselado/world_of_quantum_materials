@@ -385,7 +385,7 @@ two-by-two block) is a failure, and so is a map in which wilds at the densest
 scatter close the way. It holds the shape of the guardian's row and of the two throats,
 the winding road back, each feature's own ground, the sea flooded from the
 right-hand edge, and the motif each world is named for: the wood between two fields and the hedge with a gap in it, the pair of palms, the
-limbs, the pits of one size on their lattice, the tide pools, the several lanes, the narrowing shelf with its lakes of several sizes, the
+limbs, the pits of one size on their lattice, the long lagoons, the several lanes, the narrowing shelf with its lakes of several sizes, the
 rows of vacancies that all lean one way. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is
 `generateWorldMap`'s plain fallback corridor (a world whose own shape never comes
@@ -408,7 +408,7 @@ In the worlds with several roads (`ROAD_WORLDS`) it also holds what `scripts/lib
 reads from a map, by numbers of each world's own figure: how many roads each half has, how different their
 lengths are, how deep a pocket is, how much of the way one held key covers, and each road offered its share of the
 wilds. Over all the maps of a size, the wilds to a hundred tiles and the wilds near ten steps of the way stay
-within a fifth of the reference written beside each world. Run it after any change to a generator or to
+within a quarter of the reference written beside each world. Run it after any change to a generator or to
 the shared passes.
 
 **`npm run mapshape:measure`** (`scripts/mapshape-measure.mjs`, ~15s) is the

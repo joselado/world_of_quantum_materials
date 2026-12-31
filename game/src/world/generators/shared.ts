@@ -308,7 +308,7 @@ export function paintBands(walkable: boolean[][], bands: GroundBand[]) {
 // shape half of every world whose ground is a place rather than a route. The
 // world paints a wide field first, then hands this a list of candidate
 // islands; what survives is that world's feature (a palm, a vortex pit,
-// a rock stack, a pool) standing *in* the floor, with the floor still open
+// a rock stack, a lagoon) standing *in* the floor, with the floor still open
 // around it.
 //
 // `clearance` is the walkable gap that must remain on every side of an island,

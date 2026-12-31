@@ -5,7 +5,7 @@
 // key held carries. A map that fails is rolled again. And here is the pass that closes the
 // dead ends of every world.
 
-import { FlatGround, GeneratedMap, GridPoint, WorldScale, flatGround } from './shared';
+import { FlatGround, GeneratedMap, GridPoint, WorldScale, flatGround, reachableGround } from './shared';
 
 // The least an island measures, in tiles at Meso, for the two ways past it to be two
 // roads. One that is smaller is stepped around.
@@ -245,14 +245,20 @@ export function closeDeadEnds({ walkable, start, goal, regionColor }: GeneratedM
     for (let i = w; i < tiles.length - w; i++) if (tiles[i] === 1 && ![i, i - 1, i - w, i - w - 1].some(block)) thin.push(i);
     thin.forEach(close);
   };
+  // Nor does any ground lie where nobody can come to it.
+  const closeUnreached = () => {
+    const reached = reachableGround(walkable, walkable[0].length, walkable.length, start);
+    walkable.forEach((row, y) => row.forEach((open, x) => open && !reached[y][x] && close(at(x, y))));
+  };
   closeThin();
   for (let round = 0; round < CLOSINGS; round++) {
     const found = deadEnds(ground, at(start.x, start.y), at(goal.x, goal.y), scale.factor);
-    if (!found.length) return;
+    if (!found.length) break;
     for (const dead of found) {
       if (dead.tiles.some((i) => tiles[i] !== 1)) continue;
       dead.tiles.forEach((i, k) => dead.depth[k] > BAY_DEPTH && close(i));
     }
     closeThin();
   }
+  closeUnreached();
 }

@@ -32,7 +32,7 @@ readings in `generators/roads.ts`.
 | 3, built | A net of winding borders between domains, with loops round them. | An edge state lies only where the invariant changes, and a closed border leads all round its domain. |
 | 4 | Two great floods, one in each half, on opposite sides, with one road along each of their shores. | The bulk of a quantum Hall state is closed, and the current runs at its edges. |
 | 5, built | Equal round pits on a triangular lattice in one open sheet. | The Abrikosov lattice, one flux quantum in each vortex. |
-| 6 | A slanted coast, open sea on one side, the beach parted into strands by long lagoons. | Waves over an ordered ground, long in one direction. |
+| 6, built | A slanted coast, open sea on one side, the beach parted into strands by long lagoons. | Waves over an ordered ground, long in one direction. |
 | 7, built | A network of square meshes, four or five lanes of rock islands with bridges between them. | A tensor network. The islands are tensors, the bridges are bonds. |
 | 8, built | One great round lake in each half and others of all sizes, in a shelf with a bitten shore that closes toward the end. | Each lake is the screening cloud of one moment, and the size of a cloud follows from the Kondo temperature of its moment. |
 | 9, built | Broken streams of lava, slanted, in a wide plain with a jagged shore. | Lines of defects that one crosses through their gaps. |
@@ -99,7 +99,7 @@ else.
 ## Wild crystals and qumatessence
 
 The number of rolls for a wild grows with the ground, 1.4 for each row in World 1, 1.5 in World 3 and 1.35 in World 7, and the least
-number of wilds and the pickups grow in the same way. So a map has 1.7 to 2 times as many of each. The density stays within a fifth of
+number of wilds and the pickups grow in the same way. So a map has 1.7 to 2 times as many of each. The density stays within a quarter of
 what it is on the smaller grid, and `npm run mapgen:check` holds it. On Normal, before and after:
 
 | | Wilds on a map | To a hundred tiles | Near ten steps of the way | Pickups |
