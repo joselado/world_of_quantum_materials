@@ -1997,7 +1997,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         // The ground of the arena lies level under it.
         const y = Phaser.Math.Linear(uneven, pose.y, share);
         this.player.setScale(pose.size).setAngle(0);
-        this.player.setPosition(pose.x, y - PLAYER_FOOT * pose.size + lifted * (1 - share));
+        this.player.setPosition(pose.x, y - pose.over + lifted * (1 - share));
       },
     };
   }

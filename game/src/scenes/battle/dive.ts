@@ -32,17 +32,19 @@ export interface Pose {
   // By how much the whole frame is enlarged about `STILL`, by the scene's own camera.
   zoom: number;
   // The ground that the player's crystal is over, in the frame and in tiles from the camera,
-  // and its size against that on the road.
+  // its size against that on the road, and how high it is over the ground.
   x: number;
   y: number;
   lane: number;
   ahead: number;
   size: number;
+  over: number;
 }
 
 // The view a share `t` of the way down, for a player on `at` whose feet are at `groundY` on the
 // road. `enlarged` for the way into the fight, where the player's crystal goes over to its place
 // in the arena. On the way back it stays where the road has it.
+// A crystal of the road is as high over the ground as it is large.
 export function poseAt(t: number, to: ArenaCamera, at: { x: number; y: number }, groundY: number, roadSize: number, enlarged = true): Pose {
   const at1 = enlarged ? { x: PLAYER_POS.x, y: PLAYER_POS.y + SHADOW_DROP } : { x: CANVAS_W / 2, y: groundY };
   const seen = (share: number) => {
@@ -69,6 +71,7 @@ export function poseAt(t: number, to: ArenaCamera, at: { x: number; y: number },
     lane: now.lane,
     ahead: now.ahead,
     size: enlarged ? mix(1, PLAYER_CRYSTAL_SIZE / roadSize, t) / now.zoom : 1,
+    over: mix(roadSize, enlarged ? SHADOW_DROP : roadSize, t) / now.zoom,
   };
 }
 

@@ -91,12 +91,12 @@ interface Clearing {
   opponent: GroundPoint;
   reach: { player: number; opponent: number };
 }
-function clearingAt(zoom: number): Clearing {
+export function clearingAt(zoom: number): Clearing {
   return {
     foot: { lane: 0, ahead: -4 },
     player: groundAt(PLAYER_POS.x, PLAYER_POS.y + SHADOW_DROP, zoom),
     opponent: groundAt(OPPONENT_POS.x, OPPONENT_POS.y + SHADOW_DROP, zoom),
-    reach: zoom === 1 ? { player: 3.4, opponent: 3.4 } : { player: 2.9 / zoom, opponent: 3.7 / zoom },
+    reach: zoom === 1 ? { player: 3.4, opponent: 3.4 } : { player: 3.2 / zoom, opponent: 3.7 / zoom },
   };
 }
 // Rows of ground kept between the clearing and the pass.
@@ -118,8 +118,10 @@ const SEEN = [
   { x0: PLAYER_POS.x - 70, x1: PLAYER_POS.x + 70, y0: PLAYER_POS.y - 105, of: 'player' },
   { x0: 555, x1: 765, y0: 60, of: 'opponent' },
 ] as const;
-// How high and how wide what stands on a tile can be, in tiles. The palms are the tallest.
-const STANDS = { tall: 2.1, half: 1 };
+// How high and how wide to either side what stands on a tile can be, in tiles. The palms are
+// the largest.
+const PALM = { tall: 2.1, half: 1 };
+const OTHERS = { tall: 1.4, half: 0.6 };
 function bare(plan: TerrainPlan, { camX, camY, zoom }: ArenaCamera) {
   const clearing = clearingAt(zoom);
   const far = Math.ceil(clearing.opponent.ahead);
@@ -130,10 +132,11 @@ function bare(plan: TerrainPlan, { camX, camY, zoom }: ArenaCamera) {
     const tile = (ARENA_SCALE * TILE_SCALE * LANE_PX * FOCAL) / depth;
     const foot = Y0 + ARENA_SCALE * (HORIZON_Y + ((CANVAS_H - HORIZON_Y) * FOCAL) / depth / zoom);
     for (const { x0, x1, y0, of } of SEEN) {
-      if (ahead > clearing[of].ahead || foot - STANDS.tall * tile > groundLine(of) || foot < y0) continue;
+      if (ahead > clearing[of].ahead || foot < y0) continue;
       row.forEach((t, x) => {
+        const { tall, half } = t.biome.wallTheme === 'palms' ? PALM : OTHERS;
         const at = FIELD_W / 2 + (x - camX) * tile;
-        if (at + STANDS.half * tile > x0 && at - STANDS.half * tile < x1) t.bare = true;
+        if (foot - tall * tile < groundLine(of) && at + half * tile > x0 && at - half * tile < x1) t.bare = true;
       });
     }
   }

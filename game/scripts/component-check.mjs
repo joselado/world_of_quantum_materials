@@ -3329,6 +3329,128 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `the same picture from an arena made ready in ${got.slices} frames, half ready and for another place, with ${got.made} pieces of land left to build out of ${got.plain}` };
   }
 
+  // The land of a fight has the scale that the size of the world gives it
+  // (battle/arenaZoom.ts), the largest on Nano, and both fighters stand on level road in it.
+  async function testArenaScale() {
+    const bad = await standInWorld(2);
+    if (bad) return { pass: false, detail: bad };
+    const got = await page.evaluate(async () => {
+      const g = window.__game;
+      const { ARENA_SCALE, X0, Y0, clearingAt } = await import('/src/scenes/battle/arenaLand.ts');
+      const { projectStanding } = await import('/src/scenes/overworld/projection.ts');
+      const { riseAt, setRelief, stoopFor } = await import('/src/scenes/overworld/terrain/relief.ts');
+      const { OPPONENT_POS, PLAYER_POS, SHADOW_DROP } = await import('/src/scenes/battle/hud.ts');
+      const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
+      const s = g.scene.getScene('Overworld');
+      const y = Math.round((s['startTile'].y + s['goalTile'].y) / 2);
+      const lanes = s['walkable'][y].flatMap((open, x) => (open ? [x] : []));
+      s['playerTile'] = { x: lanes[lanes.length >> 1], y };
+      const wild = { name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] };
+      const problems = [];
+      const zooms = [];
+      const places = ['macro', 'meso', 'nano'].map((size) => (g.registry.set('worldSize', size), s['battlePlace']()));
+      g.registry.set('worldSize', 'meso');
+      for (const place of places) {
+        for (const key of ['Battle', 'Overworld']) if (g.scene.isActive(key)) g.scene.stop(key);
+        g.scene.start('Battle', { wild, world: 2, place, attackMultiplier: 1 });
+        const b = g.scene.getScene('Battle');
+        for (let i = 0; i < 600 && !(g.scene.isActive('Battle') && b['backdropImage']?.active && b['arenaGround']?.place === place); i++) await frame();
+        const { camX, camY, zoom, relief, source } = b['arenaGround'];
+        if (!relief) return { problems: ['the land is level, so nothing is measured'] };
+        // Where a tile lies in the arena, and how wide it is there.
+        const seen = (x, y) => {
+          setRelief(relief, camX, camY, stoopFor(zoom));
+          const [lane, ahead] = [x - camX, camY - y];
+          const p = projectStanding(lane, ahead);
+          const at = { x: X0 + ARENA_SCALE * p.x, y: Y0 + ARENA_SCALE * (p.y - riseAt(lane, ahead, p.scale)), wide: p.scale };
+          setRelief(null, 0, 0);
+          return at;
+        };
+        const own = seen(place.at.x, place.at.y);
+        const off = Math.hypot(own.x - PLAYER_POS.x, own.y - PLAYER_POS.y - SHADOW_DROP);
+        if (off > 4) problems.push(`at ${zoom} the feet of the player are ${off.toFixed(1)} px from its tile`);
+        const { opponent } = clearingAt(zoom);
+        const [x, y] = [camX + opponent.lane, camY - opponent.ahead];
+        const there = seen(x, y);
+        const above = Math.hypot(there.x - OPPONENT_POS.x, there.y - OPPONENT_POS.y - SHADOW_DROP);
+        if (above > 4) problems.push(`at ${zoom} the feet of the opponent are ${above.toFixed(1)} px from the ground`);
+        if (!source.walkable[Math.round(y)]?.[Math.round(x)]) problems.push(`at ${zoom} the opponent stands beside the road`);
+        zooms.push({ zoom, wide: own.wide });
+      }
+      return { problems, zooms };
+    });
+    if (got.problems.length) return { pass: false, detail: got.problems.join(' | ') };
+    const sizes = got.zooms.map((z) => `${z.zoom} (a tile ${z.wide.toFixed(2)})`).join(', ');
+    const [macro, meso, nano] = got.zooms;
+    if (!(macro.zoom > 1 && macro.wide < meso.wide && meso.wide < nano.wide)) return { pass: false, detail: `the land does not grow from Macro over Meso to Nano, ${sizes}` };
+    return { pass: true, detail: `from Macro to Nano ${sizes}` };
+  }
+
+  // From the road into a fight the camera goes down to where the arena is seen from
+  // (battle/dive.ts), and after it the camera comes up again. Neither leaves anything behind.
+  async function testDive() {
+    const bad = await standInWorld(5);
+    if (bad) return { pass: false, detail: bad };
+    const pass = (still) =>
+      page.evaluate(async (still) => {
+        const g = window.__game;
+        const { ARENA_SCALE, X0, Y0 } = await import('/src/scenes/battle/arenaLand.ts');
+        const { PLAYER_POS } = await import('/src/scenes/battle/hud.ts');
+        const { changeScene } = await import('/src/ui/sceneChange.ts');
+        const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
+        const s = g.scene.getScene('Overworld');
+        const b = g.scene.getScene('Battle');
+        const problems = [];
+        const way = [];
+        let last = null;
+        if (s['dialogueActive']) s.closeDialogue();
+        g.registry.set('tutorialTipsSeen', [...g.registry.get('tutorialTipsSeen'), 'battle']);
+        s['startBattle']({ name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, 1);
+        for (let i = 0; i < 900 && !g.scene.isActive('Battle'); i++) {
+          await frame();
+          if (!s['pose'] || !g.scene.isActive('Overworld')) continue;
+          way.push(s['pose'].share);
+          last = { ...s['pose'], x: X0 + ARENA_SCALE * s['player'].x, y: Y0 + ARENA_SCALE * s['player'].y, frame: s.cameras.main.zoom };
+        }
+        if (still && way.length) problems.push('the camera moves although little motion is asked for');
+        if (!still) {
+          if (way.length < 4 || way.some((share, i) => i && share < way[i - 1])) problems.push(`the way down is ${way.map((x) => x.toFixed(2)).join(' ')}`);
+          const { camX, camY } = b['arenaGround'];
+          if (!last || last.share !== 1) problems.push('the fight begins before the camera is there');
+          else if (Math.hypot(last.camX - camX, last.camY - camY) > 0.01 || Math.abs(last.frame - ARENA_SCALE) > 0.001) problems.push(`the camera ends at ${last.camX.toFixed(2)}, ${last.camY.toFixed(2)} and the arena is seen from ${camX.toFixed(2)}, ${camY.toFixed(2)}`);
+          else if (Math.hypot(last.x - PLAYER_POS.x, last.y - PLAYER_POS.y) > 3) problems.push(`the crystal ends at ${last.x.toFixed(0)}, ${last.y.toFixed(0)}`);
+        }
+        const covered = (scene) => scene.children.list.some((o) => o.depth >= 100000);
+        for (let i = 0; i < 300 && covered(b); i++) await frame();
+        if (covered(b)) problems.push('the picture of the road stays over the fight');
+        if (g.textures.exists('frame-picture')) problems.push('the picture of the road is kept');
+
+        changeScene(b, 'Overworld', { world: 5, afterBattle: true, won: true });
+        for (let i = 0; i < 900 && !(g.scene.isActive('Overworld') && !g.scene.isActive('Battle')); i++) await frame();
+        if (s['dialogueActive']) s.closeDialogue();
+        const up = [];
+        for (let i = 0; i < 300 && (s['pose'] || covered(s)); i++) {
+          if (s['pose']) up.push(s['pose'].share);
+          await frame();
+        }
+        if (still ? up.length : up.length < 4 || up.some((share, i) => i && share > up[i - 1])) problems.push(`the way up is ${up.map((x) => x.toFixed(2)).join(' ')}`);
+        const { x, y } = s['camPos'];
+        if (s['pose'] || s.cameras.main.zoom !== 1 || x !== s['playerTile'].x || y !== s['playerTile'].y) problems.push('the camera does not come back over the player');
+        if (!s['labHint'].visible || !s['player'].visible || s['player'].scaleX !== 1) problems.push('the road is not as it was');
+        return { problems, down: way.length, up: up.length };
+      }, still);
+    const got = await pass(false);
+    if (got.problems.length) return { pass: false, detail: got.problems.join(' | ') };
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    try {
+      const { problems } = await pass(true);
+      if (problems.length) return { pass: false, detail: `with little motion: ${problems.join(' | ')}` };
+    } finally {
+      await page.emulateMediaFeatures([]);
+    }
+    return { pass: true, detail: `${got.down} frames down to where the arena is seen from, ${got.up} up again, and none where little motion is asked for` };
+  }
+
   // What stands on a tile is met by walking onto it: a wild crystal, a
   // qumatessence cloud, the guardian's row and the mouth of the pass, each put
   // one step ahead and reached with the arrow key. Every other test calls the
@@ -10295,6 +10417,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('overworld: far things on a forward walk', testFarThings);
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
   add('battle: the arena made ready while the panel is read', testArenaAhead);
+  add('battle: the land at its real scale', testArenaScale);
+  add('battle: from the road into the fight and back', testDive);
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: World 10 waits for the same crystal', testWorld10Waits);
   add('input: battle by its buttons', testBattleButtons);
