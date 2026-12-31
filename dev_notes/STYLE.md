@@ -714,7 +714,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     a grove is some hundreds of them in view. The sun stands ahead and to the right, so the right of
     everything is lit. Two strict lattices, and the regularity is the point in both: a palm's height, lean and
     crown vary, its place never does. The grove carries one on every second
-    tile across, in the same rows as the lane's, three tiles apart; the palms of the lane are the generator's own periodic array (`world/generators/world2.ts`),
+    tile across, in the same rows as those in the sand, three tiles apart; the palms in the sand are the generator's own periodic array (`world/generators/world2.ts`),
     which arrive tagged as feature cores. Those stand in the pale sand of the road itself,
     with no step around them (`TerrainTile.planted`).
   - **'deadFloor'** (the Winding Borders, world 3): the sunken bulk one storey down, drawn as

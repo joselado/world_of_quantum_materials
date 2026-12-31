@@ -8,7 +8,7 @@ import type { TerrainView } from '../types';
 // the player walks through (world/generators/world2.ts) -- arrive tagged as
 // feature cores, and a palm stands on every one of them. Everything else
 // impassable is the grove the open ground is cut out of: a palm on every second
-// tile across, in the same rows as those of the lane, so that the rows run on through
+// tile across, in the same rows as those in the sand, so that the rows run on through
 // the grove on both sides. No palm is moved off its site: what differs from one to
 // the next is how tall it is and how it leans, never where it stands.
 const ACROSS = 2;

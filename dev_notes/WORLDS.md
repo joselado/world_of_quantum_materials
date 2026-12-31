@@ -256,7 +256,7 @@ where each world's character actually lives.
 | # | Name | Walkable | Impassable | Light |
 |---|---|---|---|---|
 | 1 | **The Mean Fields** | open wheat / mown grass, one great wood parting it into two equal fields on the way to the guardian, a slanting hedge between two of them after | dense summer forest | bright morning |
-| 2 | **The Periodic Desert** | a broad lane of pale sand, palms standing in it on a lattice | the grove of date palms in line that the lane is cut out of | hard midday sun |
+| 2 | **The Periodic Desert** | pale sand, palms standing in it on a lattice, and lanes along the lattice's directions between thickets | the grove of date palms in line that the sand is an opening in | hard midday sun |
 | 3 | **The Winding Borders** | a net of winding lit ledges round the domains | a drop to dead floors of faceted boulders | bright, windy, motionless afternoon |
 | 4 | **The Storm Flats** | pale bare ground, a road along each shore of a great flood and of a smaller one | a plain under water, heath and dead trees standing out of it as islands, which the storm strikes | storm, the sun behind the clouds |
 | 5 | **The Vortex Glacier** | a broad sheet of pale ice, a lattice of round pits in it | dark melt water with floes and seracs; the vortex pits, trapped flux glowing in them | overcast twilight |
@@ -303,12 +303,19 @@ duplication.
 
 A desert in hard midday sun, with date palms standing in it on a strict lattice. The
 stone of this country wore down to sand long ago and its lattice stayed: a palm on every
-site, and nobody planted them. The road is a broad lane of pale sand, and it is cut out of a
-grove whose palms stand in line in both directions, so the lane is an opening in a
-lattice that goes on past it.
+site, and nobody planted them. The ground is pale sand, an opening in a grove whose palms stand in
+line in both directions, so the lattice goes on past it on every side.
+
+**The roads are directions of the crystal.** Thickets of the grove stand in the sand on a lattice of
+their own, whose vectors are whole numbers of cells. Every thicket is the same rhombus, with its sides along
+those vectors, or two that have grown together, and the lanes between them run along the vectors too,
+aslant to the left and to the right. A road goes straight for some cells and turns sharply where two
+lanes cross, and at every crossing stands the same pair of palms. The edge of the sand runs along the same two
+directions. Which sites carry a thicket and how steep the lanes are differs from visit to visit, and nothing
+ever stands off its site.
 
 A grove in line is a lattice, and the player walks *through* it rather than beside a
-picture of it: the palms in the lane are a periodic array of scatterers, with
+picture of it: the palms in the sand are a periodic array of scatterers, with
 a narrow aisle and a wide one alternating across its width — the short
 and long bonds of a two-atom basis, walkable instead of drawn. That is what lets
 this world's ground be open without giving up its physics; the periodicity is
@@ -316,7 +323,7 @@ carried by what stands in the sand, not by the outline of a corridor.
 
 The sites are exact and everything else is nature's. No palm is ever moved off its
 site, since that shift is what the Decoherence does here. How tall a palm is and how it leans
-differs from one to the next, and the edge of the lane wanders like any shore. It reads apart
+differs from one to the next, and the edge of the sand wanders a little about its direction. It reads apart
 from World 1 at once: open sand against a dense wood, ochre against green, trees in line
 against trees strewn anywhere.
 

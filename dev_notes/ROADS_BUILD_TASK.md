@@ -28,7 +28,7 @@ readings in `generators/roads.ts`.
 | World | Figure | What it says of the session |
 |---|---|---|
 | 1, built | One great parting before the guardian, where a wood opens in the middle of a wide field and the field is a blue one and a red one until the wood ends. After the guardian a long hedge slants through a wide field, with a gap or two. | Two degenerate symmetry-broken states of the same energy and one choice, then two domains with a wall between them. |
-| 2 | Lanes along the directions of a rhombic lattice, with sharp turns, and palms exactly on their sites. | Translation symmetry, and the directions of a crystal. |
+| 2, built | Lanes along the directions of a rhombic lattice, with sharp turns, thickets on some of its sites, and palms exactly on theirs. | Translation symmetry, and the directions of a crystal. |
 | 3, built | A net of winding borders between domains, with loops round them. | An edge state lies only where the invariant changes, and a closed border leads all round its domain. |
 | 4, built | Two floods, one great and one smaller, one in each half, with one road along each of their shores. | The bulk of a quantum Hall state is closed, and the current runs at its edges. |
 | 5, built | Equal round pits on a triangular lattice in one open sheet. | The Abrikosov lattice, one flux quantum in each vortex. |

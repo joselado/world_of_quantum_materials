@@ -2478,6 +2478,27 @@ const FAULTS = [
     put: '',
   },
   {
+    name: 'map: every other palm stands beside its site',
+    because: /phases .* of the cell/,
+    file: 'src/world/generators/world2.ts',
+    find: 'bases.push([{ x, y }]);',
+    put: 'bases.push([{ x: x + (y % 2), y }]);',
+  },
+  {
+    name: 'map: the thickets stand beside their sites',
+    because: /off the lattice|are of/,
+    file: 'src/world/generators/world2.ts',
+    find: 'grow(rhombus(x, y)) !== false',
+    put: 'grow(rhombus(x + (l % 2), y)) !== false',
+  },
+  {
+    name: 'map: no thicket stands in the sand',
+    because: /falling back|palms stand on 0/,
+    file: 'src/world/generators/world2.ts',
+    find: 'const THICKET = 0.82;',
+    put: 'const THICKET = 0;',
+  },
+  {
     name: 'map: the two floods are of one size',
     because: /floods/,
     file: 'src/world/generators/world4.ts',

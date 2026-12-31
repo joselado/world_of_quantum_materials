@@ -99,6 +99,7 @@ const ONLY_WORLDS = process.env.QM_WORLDS?.split(',').map(Number);
 // readings of the same worlds on it (mapshape-measure.mjs).
 const ROAD_WORLDS = {
   1: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 1], apart: 2.4, straight: 0.63, steps: 1.65, pocket: 8 }, wilds: { Nano: [1.67, 0.49], Meso: [1.03, 0.32], Macro: [0.35, 0.13] } },
+  2: { rule: { island: { rows: 3, cols: 3 }, roads: [2, 2], apart: 4.2, straight: 0.73, steps: 1.65, pocket: 8 }, wilds: { Nano: [1.64, 0.601], Meso: [1.06, 0.412], Macro: [0.36, 0.147] } },
   3: { rule: { island: { rows: 4, cols: 3 }, roads: [3, 3], apart: 3, straight: 0.63, steps: 1.75, pocket: 18 }, wilds: { Nano: [1.6, 0.5], Meso: [1.22, 0.39], Macro: [0.51, 0.18] } },
   4: { rule: { island: { rows: 3, cols: 3 }, roads: [2, 2], apart: 2.6, straight: 0.67, steps: 1.7, pocket: 5 }, wilds: { Nano: [1.59, 0.643], Meso: [0.88, 0.338], Macro: [0.27, 0.114] } },
   5: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.4, straight: 0.73, steps: 1.5, pocket: 4 }, wilds: { Nano: [1.62, 0.47], Meso: [0.97, 0.298], Macro: [0.33, 0.118] } },
@@ -425,6 +426,18 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
         if (around.every((dy) => around.every((dx) => walkable[y + dy]?.[x + dx]))) return `the lattice has no palm at ${key(x, y)}`;
       }
     }
+  }
+  if (world === 2) {
+    // The thickets are all one rhombus, or two of them grown together, and stand whole cells of the
+    // lattice apart.
+    const thickets = islandsOf(walkable).filter(({ tiles }) => tiles.length > 1);
+    const size = Math.min(...thickets.map(({ tiles }) => tiles.length));
+    const alone = thickets.filter(({ tiles }) => tiles.length < 1.5 * size);
+    const odd = alone.find(({ tiles }) => tiles.length !== size);
+    if (odd) return `the thickets are of ${size} and of ${odd.tiles.length} tiles`;
+    const sites = alone.map(({ tiles }) => [0, 1].map((k) => Math.min(...tiles.map((t) => t[k]))));
+    const off = sites.find(([x, y]) => (x - sites[0][0]) % 8 || (y - sites[0][1]) % 3);
+    if (off) return `a thicket at ${key(...off)} stands off the lattice of the others`;
   }
   if (world === 3 && !map.domains) return 'no domains';
   if (world === 4) {

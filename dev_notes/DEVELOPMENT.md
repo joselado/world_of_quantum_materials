@@ -384,7 +384,7 @@ that pass re-checking its own work. Single-file ground (a tile in no walkable
 two-by-two block) is a failure, and so is a map in which wilds at the densest
 scatter close the way. It holds the shape of the guardian's row and of the two throats,
 the winding road back, each feature's own ground, the sea flooded from the
-right-hand edge, and the motif each world is named for: the wood between two fields and the hedge with a gap in it, the pair of palms, the
+right-hand edge, and the motif each world is named for: the wood between two fields and the hedge with a gap in it, the pair of palms and the equal thickets on one lattice, the
 two floods of different size, the pits of one size on their lattice, the long lagoons, the several lanes, the narrowing shelf with its lakes of several sizes, the
 rows of vacancies that all lean one way. The plain corridor is held to the same rules as an eleventh world. It fails the run on
 a guardian standing on top of the goal or on a map that is

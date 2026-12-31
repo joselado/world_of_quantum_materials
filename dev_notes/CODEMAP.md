@@ -2755,9 +2755,9 @@ tile into a `TerrainTile`: its kind (one per off-path material, resolved from th
 use), its resolved `Biome`, its region tint, whether it carries decoration, whether it is a
 `featureCore` -- an impassable tile a generator built its shape around and the finished grid still has
 blocked, which the world's own material draws its named feature on: `materials/ice.ts` a vortex pit,
-`materials/bog.ts` a local moment, `materials/palms.ts` one of the lane's own palms (that world's
+`materials/bog.ts` a local moment, `materials/palms.ts` one of the palms in the sand (that world's
 two lattices meet here -- a core carries a palm wherever the generator put one, and every other
-impassable tile asks `isPalmSite`, the grove's own lattice, in the same rows as the lane's (`TerrainMaterial.standsOn`); a core there is also `planted`, drawn as
+impassable tile asks `isPalmSite`, the grove's own lattice, in the same rows as those in the sand (`TerrainMaterial.standsOn`); a core there is also `planted`, drawn as
 road with a palm on it and with no bank around it) -- and, on every tile of a
 feature's disc, the core included, a `feature` (`TileFeature`: its offset from the core in tiles and the
 feature's radius), which is how the melt water of the Vortex Glacier knows to carry no floe over the
