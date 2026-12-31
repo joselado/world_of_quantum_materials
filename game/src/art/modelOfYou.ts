@@ -90,7 +90,7 @@ export function makeModelOfYou(
   // the disc and leave much of it empty. No further out than this, so that it is as many
   // links as the disc has.
   const R = S * 0.72;
-  const three = form.hybridParents?.third && fusedGround(S / R, form.hybridParents, 0.6 * REFLECT_SPACING);
+  const three = form.hybridParents?.third && fusedGround(S / R, form.hybridParents, 0.35 * REFLECT_SPACING);
   const draw = () => {
     if (!net.active) return;
     net.clear();

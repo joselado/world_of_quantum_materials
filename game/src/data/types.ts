@@ -258,13 +258,17 @@ export interface Material {
 
 // The bodies a fused crystal is drawn as: both parents, and for the hybrids of
 // the edition that host the Fibonacci anyon (ultraquantum/fibonacci.ts) the phase
-// that appears where the two work together, as a third body beside them.
+// that appears where the two work together. Those compounds are two-dimensional, so
+// with a third each body is a sheet, of three different outlines, one above the other.
+// `sheetA` is what shows on the parent's own: its atomic layers, the colour of the crystal
+// it lies on, and the domains of its long pattern along a side.
 export interface HybridParents {
   colorA: number;
   variantA: CrystalVariant;
   colorB: number;
   variantB: CrystalVariant;
   third?: { color: number; variant: CrystalVariant };
+  sheetA?: { layers: number; on?: number; domains?: number };
 }
 
 // `quantumness` -> how hard this side's hits land; `velocity` -> which side

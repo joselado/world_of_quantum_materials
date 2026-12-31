@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { blend, hashSeed, hueShift, seededRandom } from './colors';
-import { crystalShape, NO_STRETCH, type Pt, type Stretch } from './crystalHabits';
+import { crystalShape, NO_STRETCH, type Pt, type SheetCut, type Stretch } from './crystalHabits';
 import { paintCrystal } from './crystalPaint';
 import { displayScale, repaintWhenSharper } from './displayScale';
 import { addPaintedTexture } from './paintedTexture';
@@ -105,6 +105,7 @@ interface Body {
   variant: CrystalVariant;
   stretch?: Stretch;
   rotation?: number;
+  cut?: SheetCut;
   rim?: RimLight;
   // Whether it catches a reflection, and whether a sheet lays its shadow on
   // the ground.
@@ -113,14 +114,14 @@ interface Body {
 }
 
 function addBody(scene: Phaser.Scene, container: Phaser.GameObjects.Container, look: Body): { image: Phaser.GameObjects.Image; outline: Pt[] } {
-  const { size, color, variant, stretch = NO_STRETCH, rotation = 0, rim, gloss = false } = look;
-  const shape = crystalShape(variant, size, stretch, rotation);
+  const { size, color, variant, stretch = NO_STRETCH, rotation = 0, cut, rim, gloss = false } = look;
+  const shape = crystalShape(variant, size, stretch, rotation, cut);
   const shadow = !!look.shadow && !!shape.sheet;
   const xs = shape.outline.map((p) => p.x);
   const ys = shape.outline.map((p) => p.y);
   const [left, top] = [Math.min(...xs) - MARGIN, Math.min(...ys) - MARGIN];
   const [w, h] = [Math.max(...xs) + MARGIN - left, Math.max(...ys) + MARGIN + (shadow ? size * 0.5 : 0) - top];
-  const name = ['crystal', variant, color.toString(16), size.toFixed(1), stretch.x.toFixed(3), stretch.y.toFixed(3), rotation.toFixed(3), rim ? `${rim.color.toString(16)}${rim.from}` : '', gloss ? 1 : 0, shadow ? 1 : 0].join('-');
+  const name = ['crystal', variant, color.toString(16), size.toFixed(1), stretch.x.toFixed(3), stretch.y.toFixed(3), rotation.toFixed(3), rim ? `${rim.color.toString(16)}${rim.from}` : '', gloss ? 1 : 0, shadow ? 1 : 0, cut ? JSON.stringify(cut) : ''].join('-');
   const image = scene.add.image(left + w / 2, top + h / 2, '__DEFAULT');
   let shown: { users: number; used: number } | undefined;
   // The body at the display's present scale, painted if it is not there yet.
@@ -198,7 +199,7 @@ export function drawCrystalSilhouette(
   g.fillStyle(0xffffff, 1);
   if (opts?.hybrid) {
     for (const body of fusedBodies(size, opts.hybrid)) {
-      g.fillPoints(crystalShape(body.variant, body.size, NO_STRETCH, body.rotation).outline.map((p) => ({ x: p.x + body.x, y: p.y + body.y })), true);
+      g.fillPoints(placed(body), true);
     }
     return 0;
   }
@@ -317,38 +318,58 @@ export interface CrystalOptions {
   plain?: boolean;
 }
 
+// One body of a fusion: where it stands, and what crystalShape needs to draw it.
+interface FusedBody {
+  size: number;
+  color: number;
+  variant: CrystalVariant;
+  x: number;
+  y: number;
+  rotation: number;
+  cut?: SheetCut;
+}
+
 // The bodies of a fusion, unstretched. The two parents of a hybrid lean against
 // each other. 'spire' collapses to a plain shard, since it shares the space with
 // another body.
 //
-// With a third, the three are grown together round one middle, a third of a turn
-// apart, as real crystals do in a trilling: the first parent low on the left, the
-// second low on the right, and the phase of the two above them, painted last.
-// The three stand free of one another outward of the middle, so that their
-// silhouette alone has three arms.
-const TRILLING = 0.1;
-export function fusedBodies(size: number, { colorA, variantA, colorB, variantB, third }: HybridParents) {
-  const body = (color: number, variant: CrystalVariant, share: number, x: number, y: number, degrees: number) => ({
-    size: size * share,
+// With a third, the three are sheets drawn apart one above the other, from the lowest up:
+// the first parent, the phase of the two, and the second parent. Each is turned in its
+// own plane against the one below, and its near edge covers a little of that one's far
+// edge, so the three are one stack and are still counted at the size of an icon.
+const APART = 0.42;
+const TWIST = [0, 12, 24];
+export function fusedBodies(size: number, { colorA, variantA, colorB, variantB, third, sheetA }: HybridParents): FusedBody[] {
+  if (third) {
+    const sheets = [{ color: colorA, variant: variantA, ...sheetA }, third, { color: colorB, variant: variantB }] as ({ color: number; variant: CrystalVariant } & Partial<SheetCut>)[];
+    return sheets.map(({ color, variant, layers = 1, on, domains }, i) => ({
+      size: size * 0.92,
+      color,
+      variant,
+      x: size * [-0.04, 0.04, -0.04][i],
+      y: size * (APART * (1 - i) - 0.05),
+      rotation: 0,
+      cut: { twist: Phaser.Math.DegToRad(TWIST[i]), flat: 0.26, thickness: 0.06 + 0.014 * (layers + (on === undefined ? 0 : 1)), layers, on, domains },
+    }));
+  }
+  const body = (color: number, variant: CrystalVariant, x: number, y: number, degrees: number) => ({
+    size: size * 0.86,
     color,
     variant: variant === 'spire' ? ('shard' as const) : variant,
     x: size * x,
     y: size * y,
     rotation: Phaser.Math.DegToRad(degrees),
   });
-  if (!third) return [body(colorA, variantA, 0.86, -0.22, 0.05, -13), body(colorB, variantB, 0.86, 0.22, 0.02, 13)];
-  return [
-    body(colorB, variantB, 0.64, 0.39, 0.23 + TRILLING, 18),
-    body(colorA, variantA, 0.72, -0.39, 0.23 + TRILLING, -30),
-    body(third.color, third.variant, 0.64, 0, -0.46 + TRILLING, 0),
-  ];
+  return [body(colorA, variantA, -0.22, 0.05, -13), body(colorB, variantB, 0.22, 0.02, 13)];
 }
+export const fusedShape = ({ variant, size, rotation, cut }: FusedBody) => crystalShape(variant, size, NO_STRETCH, rotation, cut);
+const placed = (body: FusedBody) => fusedShape(body).outline.map((p) => ({ x: p.x + body.x, y: p.y + body.y }));
 
 // The ground a fusion covers at `size`, for the network that fills its silhouette
 // (modelOfYou.ts): how far it reaches from the middle, and whether a point lies on a
 // body or no further than `margin` from one.
 export function fusedGround(size: number, hybrid: HybridParents, margin: number) {
-  const outlines = fusedBodies(size, hybrid).map((body) => crystalShape(body.variant, body.size, NO_STRETCH, body.rotation).outline.map((p) => ({ x: p.x + body.x, y: p.y + body.y })));
+  const outlines = fusedBodies(size, hybrid).map(placed);
   const areas = outlines.map((points) => new Phaser.Geom.Polygon(points));
   const sides = outlines.flatMap((points) => points.map((p, i) => [p, points[(i + 1) % points.length]]));
   return {
@@ -372,7 +393,8 @@ export function fusedGround(size: number, hybrid: HybridParents, margin: number)
 // plain white. This is the composite whose pieces are co-equal: every
 // `CrystalVariant` habit is a single body, and a dopant guest (`addDopant`)
 // stays small and subordinate at the host's base, so co-equal bodies joined by
-// a seam always mean a fusion, two of them a hybrid and three a Fibonacci one. Reached via `makeCrystal`'s
+// a seam always mean a fusion, and three sheets one above the other are a
+// Fibonacci crystal. Reached via `makeCrystal`'s
 // `opts.hybrid`, which every hybrid material carries (see `hybridParents` in
 // data/types.ts).
 function drawHybridCrystal(
@@ -391,6 +413,9 @@ function drawHybridCrystal(
   container.add(glow);
   scene.tweens.add({ targets: glow, alpha: { from: 0.5, to: 1 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
+  // Between sheets it shines out where they meet, from behind them.
+  if (hybrid.third) container.add(scene.add.image(0, 0, fusionTexture(scene, 'gaps')).setDisplaySize(size * 2, size * 2).setBlendMode(Phaser.BlendModes.ADD));
+
   const bodies = fusedBodies(size, hybrid).map((half) => {
     const { image, outline } = addBody(scene, container, { ...half, rim, gloss: true, shadow: !hybrid.third });
     image.x += half.x;
@@ -398,9 +423,7 @@ function drawHybridCrystal(
     return { image, color: half.color, outline: outline.map((p) => ({ x: p.x + half.x, y: p.y + half.y })) };
   });
 
-  if (hybrid.third) {
-    container.add(scene.add.image(0, size * TRILLING, fusionTexture(scene, 'meeting')).setDisplaySize(size, size).setBlendMode(Phaser.BlendModes.ADD));
-  } else {
+  if (!hybrid.third) {
     // The second body lies on the first and lets it through a little, so that
     // where they overlap both colours mix.
     bodies[1].image.setAlpha(0.84);
@@ -416,13 +439,11 @@ function drawHybridCrystal(
 }
 
 // The fusion's light, painted once for every fusion: a soft glow, and the seam
-// where the bodies meet, jagged and bright, which reads as energy and not as a
-// crack. Between two bodies it is one line, and where three meet it has an arm
-// between each pair and a light in the middle.
+// where two bodies meet, jagged and bright, which reads as energy and not as a
+// crack. Between the sheets of a stack it is a thin light lying in each gap.
 const FUSION_PX = 256;
 const SEAM: [number, number][] = [[0, -0.9], [-0.12, -0.3], [0.1, 0.05], [-0.08, 0.45], [0, 0.86]];
-const ARM: [number, number][] = [[0, 0], [0.09, 0.22], [-0.07, 0.42], [0.02, 0.66]];
-function fusionTexture(scene: Phaser.Scene, what: 'glow' | 'seam' | 'meeting'): string {
+function fusionTexture(scene: Phaser.Scene, what: 'glow' | 'seam' | 'gaps'): string {
   const key = `crystal-fusion-${what}`;
   if (scene.textures.exists(key)) return key;
   addPaintedTexture(scene.textures, key, FUSION_PX, FUSION_PX, (ctx) => {
@@ -435,27 +456,30 @@ function fusionTexture(scene: Phaser.Scene, what: 'glow' | 'seam' | 'meeting'): 
       ctx.fillRect(-1, -1, 2, 2);
       return;
     }
+    if (what === 'gaps') {
+      for (const y of [0.21, -0.21]) {
+        for (const [long, high, alpha] of [[0.98, 0.13, 0.5], [0.92, 0.03, 0.85]]) {
+          ctx.save();
+          ctx.translate(0, y);
+          ctx.scale(long, high);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          for (const [t, share] of [[0, 1], [0.6, 0.55], [1, 0]]) g.addColorStop(t, `rgba(255,176,56,${alpha * share})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(-1, -1, 2, 2);
+          ctx.restore();
+        }
+      }
+      return;
+    }
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
-    if (what === 'seam') for (const [x, y] of SEAM) ctx.lineTo(x, y);
-    else {
-      for (let i = 0; i < 3; i++) {
-        const [c, s] = [Math.cos((i * 2 * Math.PI) / 3), Math.sin((i * 2 * Math.PI) / 3)];
-        ARM.forEach(([x, y], k) => ctx[k ? 'lineTo' : 'moveTo'](x * c - y * s, x * s + y * c));
-      }
-    }
+    for (const [x, y] of SEAM) ctx.lineTo(x, y);
     // From a wide warm haze in to a thin white line.
     for (const [width, alpha] of [[0.2, 0.08], [0.13, 0.12], [0.075, 0.25], [0.035, 0.9]]) {
       ctx.strokeStyle = `rgba(255,${width > 0.05 ? 226 : 246},${width > 0.05 ? 160 : 216},${alpha})`;
       ctx.lineWidth = width;
       ctx.stroke();
-    }
-    if (what === 'meeting') {
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.42);
-      for (const [t, alpha] of [[0, 0.95], [0.2, 0.55], [0.5, 0.16], [1, 0]]) g.addColorStop(t, `rgba(255,208,104,${alpha})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(-0.42, -0.42, 0.84, 0.84);
     }
   }, { mips: true });
   return key;
@@ -512,11 +536,10 @@ function dopantAnchor(
 
 // A hybrid host carries no jitter and its bodies sit at fixed offsets, so the
 // seat is fixed too: at the fused body's base, or in the front rim when both
-// parents are plates and there is no base to tuck into. Of three bodies the
-// right one gives the seat, at its outer foot, so that the gap between the two
-// low ones stays open.
+// parents are plates and there is no base to tuck into. Of three sheets it
+// is the front rim of the lowest, so that both gaps stay open.
 function hybridDopantAnchor(size: number, hybrid: HybridParents, dopant: DopantLook) {
-  if (hybrid.third) return { x: 0.5 * size, y: (isPlateGuest(dopant) ? 0.52 : 0.6) * size };
+  if (hybrid.third) return { x: 0.36 * size, y: 0.68 * size };
   const bothPlates = PLATE_HABITS.has(hybrid.variantA) && PLATE_HABITS.has(hybrid.variantB);
   const seat = bothPlates
     ? { x: 0.2, y: 0.2 }

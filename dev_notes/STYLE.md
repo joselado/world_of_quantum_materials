@@ -1421,7 +1421,7 @@ station motifs are deliberately not tunnels with a visible far end.
   a fusion's bodies, a guest and a silhouette can't disagree about what a variant looks like.
   **Every habit is a single body, without exception** -- extra pieces in a crystal are
   reserved words: two co-equal full-size bodies joined by a bright seam mean a Majorana
-  fusion, three grown together round one light a Fibonacci crystal, and a single small guest seated at the host's base means a doped crystal (the
+  fusion, three thin sheets one above the other a Fibonacci crystal, and a single small guest seated at the host's base means a doped crystal (the
   **Hybrid materials** and **Doped crystals** bullets below), so the player can read a
   composite state straight off the silhouette.
 - **What a facet looks like** (`art/crystalPaint.ts`, shared by the crystals and the grains of a
@@ -1542,21 +1542,27 @@ station motifs are deliberately not tunnels with a visible far end.
   colors instead of the plain-white default. A hybrid `playerForm` restored from a
   save that predates `hybridParents` gets the field back from the roster entry of the same
   name on load (`data/save.ts`), so a hybrid is never drawn as a single shape.
-- **Fibonacci crystals** (`ultraquantum/fibonacci.ts`) are three co-equal bodies, so that nobody takes
-  one for a hybrid. They are grown together round one middle, a third of a turn apart, like the three
-  crystals of a trilling in nature. Each body is a region of the crystal: low on the left the sheet of the
-  parent in its own colour, which is the fractional Chern insulator, low on the right a block in the blue of
-  a superconductor, and above them the phase that is predicted where the two work together, in a violet
-  deeper than the light one of the anyon, because the flame of the aura has the light one. Three sheets of
-  one outline could not be told apart, so only the parent is a sheet. The upper body has a habit of its own
-  in each of the three (a shard for MoTe₂, a prism for the pentalayer, an octahedron for the super-moiré),
-  since two of the parents are the same hexagon. That habit is a sign and claims nothing about a structure.
-  The three bodies overlap only near the middle, so the silhouette alone has three arms. In the middle is a gold light
-  with a short jagged seam between each pair, and no sheet
-  shadow, since the sheet does not float here. The third body is `third` in `hybridParents`, and
-  `fusedBodies` is the one place that sets the three, for every place that draws a crystal. The body takes
-  one image more than a hybrid and no tween more, with one flash on each. The golem of a Fibonacci hybrid
-  has the violet as its own colour and the blue running through it, and no third colour.
+- **Fibonacci crystals** (`ultraquantum/fibonacci.ts`) are three different thin sheets, one a step above the
+  other. The three compounds are two-dimensional materials, so no body of theirs is a block, and three
+  layers in a stack are not taken for a hybrid, whose two bodies stand side by side. The near edge of a
+  sheet covers a little of the far edge of the one below, and the dark outlines keep them apart, so one
+  counts three in the turn icon too, and the stack is no higher than an ordinary crystal. The lowest sheet
+  is the parent in its own outline and colour, which is the fractional Chern insulator. The upper one, in
+  the blue of a superconductor, is the other region. Between them is the phase that is predicted where the
+  two work together, in a violet deeper than the light one of the anyon, because the flame of the aura has
+  the light one. No outline comes twice in one crystal, and each has the lattice that goes with it, a
+  honeycomb on the hexagon, a square net on the four-sided one, a triangular net on the triangle, so the
+  three are told apart in greyscale and in the silhouette too. The outlines of the two upper sheets are
+  signs. They claim nothing about a structure, and no text names a material for them. The parent's sheet
+  shows what the compound is made of: two layers at the edge of MoTe₂, five on one pale layer of hBN for the
+  pentalayer, and on the triangle of the super-moiré its domains, light and dark in turn. These marks are
+  `sheetA` in `hybridParents`, and the violet body is `third`. Each sheet is seen flatter than a monolayer
+  alone (`flat` 0.26 against 0.34) and is turned in its own plane by 12 degrees more than the one below
+  (`SheetCut` in `art/crystalHabits.ts`), and `fusedBodies` is the one place that sets the three, for every
+  place that draws a crystal. A thin gold light shines out where two sheets meet, painted behind them, so
+  that it does not wash out the sheets. There is no seam and no sheet shadow. The whole takes one image more
+  than a hybrid and no tween more, with one flash on each sheet. The golem of a Fibonacci hybrid has the
+  violet as its own colour and the blue running through it, and no third colour.
 - **Doped crystals** (Anderson's doping mechanic, World 6's Lab) render as the host drawn
   exactly as it always is -- same habit, jitter, reflection and sparkles -- with the doped-in
   compound as **one small guest crystal seated into the host's base**: `art/crystals.ts`'s
@@ -1582,8 +1588,8 @@ station motifs are deliberately not tunnels with a visible far end.
   A plate *guest* likewise drops its detached hover shadow -- a substituted atom sits in the
   lattice, it doesn't float in front of it. The guest renders on both an ordinary host and a
   hybrid one (a fused player can be doped at the same time; on a hybrid the seat is fixed at
-  the fused body's base, or the front rim when both parents are plates, and with three bodies at the
-  outer foot of the right one, so that the gap between the two low ones stays open), so the doped look
+  the fused body's base, or the front rim when both parents are plates, and on three sheets
+  the front rim of the lowest one, so that all three stay in view), so the doped look
   follows the player everywhere they are drawn: overworld, battle, the Lab, panels.
 
 ## Behind an open panel (`scenes/panels/scrim.ts`)
@@ -2856,7 +2862,7 @@ world are shaped, since world N's start is world N-1's exit.
   `consuming.ts`'s `drawNetDisc`, clipped by a geometry mask to the player's own
   habit from `drawCrystalSilhouette`, over that crystal itself with its light gone
   out (its facets under a dark fill; a fusion has the fill alone; the network of three bodies follows
-  their outlines, `fusedGround`, because they reach past its disc and leave much of it empty) and a dark contact
+  their outlines, `fusedGround`, because they reach past its disc) and a dark contact
   shadow, still and unbobbed (a record does not move). The dark field that held the
   golem's shards stands around it (`art/darkCloud.ts`'s `makeDarkCloud`), above the
   ground, so that the contact shadow stays the darkest thing under it. The mask

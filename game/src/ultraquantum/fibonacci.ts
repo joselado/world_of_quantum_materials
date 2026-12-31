@@ -17,7 +17,7 @@ import { DEFEAT_LINES, ENCOUNTER_GREETINGS, VICTORY_LINES } from '../data/greeti
 import { MATERIAL_BLURBS, MATERIAL_BLURBS_BRIEF, TYPE_FALLBACK_BLURBS } from '../data/materialdex';
 import { MOVE_CLASS_LORE, MOVE_CLASS_LORE_BRIEF } from '../data/moveLore';
 import { BUILT_IN_PASSIVES, EXTRA_AURAS } from '../data/passives';
-import type { CrystalVariant, Material, MaterialType, Move } from '../data/types';
+import type { CrystalVariant, HybridParents, Material, MaterialType, Move } from '../data/types';
 import { goldenHalo, goldenSign } from './goldenSpiral';
 
 // The Fibonacci anyon and the three hybrids that host it.
@@ -36,24 +36,29 @@ export const FIBONACCI_AURA = 'fibonacciAura';
 export const FIBONACCI_COLOR = 0xd7b4ff;
 // The same violet, deeper, for the body of the phase: the flame round the crystal has
 // the light one, and the body would go under in it.
-const PHASE_COLOR = 0xa564f0;
+const PHASE_COLOR = 0x9146ec;
 
 // The third parent. It lives among the quantum Hall crystals of ultraquantum World 4.
 export const SUPER_MOIRE = 'Super-Moiré Graphene Multilayer';
+
+const BORON_NITRIDE = 0xdfeaf2;
 
 export interface FibonacciHybrid {
   name: string;
   parent: string;
   // The worlds whose portals hold the parts of its recipe.
   worlds: number[];
-  // The habit of its third body, one for each, since two of the parents are the
-  // same hexagonal sheet.
-  habit: CrystalVariant;
+  // What shows on the sheet of the parent (data/types.ts's `HybridParents`), and the
+  // outlines of the other two. Three different two-dimensional crystals, so no outline
+  // comes twice in one of them.
+  own: NonNullable<HybridParents['sheetA']>;
+  phase: CrystalVariant;
+  superconductor: CrystalVariant;
 }
 export const FIBONACCI_HYBRIDS: FibonacciHybrid[] = [
-  { name: 'Fibonacci Twisted MoTe₂', parent: 'Twisted Bilayer MoTe₂', worlds: [1, 2, 3], habit: 'shard' },
-  { name: 'Fibonacci Pentalayer/hBN', parent: 'Rhombohedral Pentalayer Graphene/hBN Moiré', worlds: [4, 5, 6], habit: 'prism' },
-  { name: 'Fibonacci Super-Moiré', parent: SUPER_MOIRE, worlds: [7, 8, 9, 10], habit: 'octahedral' },
+  { name: 'Fibonacci Twisted MoTe₂', parent: 'Twisted Bilayer MoTe₂', worlds: [1, 2, 3], own: { layers: 2 }, phase: 'layerTriangle', superconductor: 'layerSquare' },
+  { name: 'Fibonacci Pentalayer/hBN', parent: 'Rhombohedral Pentalayer Graphene/hBN Moiré', worlds: [4, 5, 6], own: { layers: 5, on: BORON_NITRIDE }, phase: 'layerSquare', superconductor: 'layerTriangle' },
+  { name: 'Fibonacci Super-Moiré', parent: SUPER_MOIRE, worlds: [7, 8, 9, 10], own: { layers: 3, domains: 4 }, phase: 'layer', superconductor: 'layerSquare' },
 ];
 const SUPER_MOIRE_WORLD = 4;
 export const wildsOf = (world: number): Material[] => (world === SUPER_MOIRE_WORLD ? [superMoire] : []);
@@ -70,12 +75,13 @@ const superMoire: Material = {
   moves: ['fluxTwist', 'thermalFluctuation'],
 };
 
-// What such a crystal is made of, in the look of a fusion: the region that is a
-// fractional Chern insulator, which is the sheet of the parent, the region that
-// is a superconductor, a block in its blue, and the predicted phase of the two
-// together, in the violet of the anyon. Three sheets of one outline could not be
-// told apart, so only the first is one.
-function hybrid({ name, parent, habit }: FibonacciHybrid): Material {
+// What such a crystal is made of, in the look of a fusion. All three compounds are
+// two-dimensional materials, so each is three thin sheets: the region that is a fractional
+// Chern insulator, cut and coloured as the parent is, the region that is a superconductor,
+// in its blue, and between them the predicted phase of the two together, in the violet of
+// the anyon. The outlines of the last two are signs that tell three crystals apart, and
+// name no material.
+function hybrid({ name, parent, own, phase, superconductor }: FibonacciHybrid): Material {
   const { color, variant } = parent === SUPER_MOIRE ? superMoire : findMaterialByName(parent)!;
   return {
     name,
@@ -83,7 +89,7 @@ function hybrid({ name, parent, habit }: FibonacciHybrid): Material {
     color: FIBONACCI_COLOR,
     variant,
     moves: [FIBONACCI_WEAVE, 'fluxTwist', 'higgsOscillation'],
-    hybridParents: { colorA: color, variantA: variant, colorB: 0x7fd1e8, variantB: 'cubic', third: { color: PHASE_COLOR, variant: habit } },
+    hybridParents: { colorA: color, variantA: variant, colorB: 0x7fd1e8, variantB: superconductor, third: { color: PHASE_COLOR, variant: phase }, sheetA: own },
   };
 }
 
