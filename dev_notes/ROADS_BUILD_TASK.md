@@ -16,7 +16,7 @@ Asked by the owner on 2026-12-31, in three steps:
 - "I think that sometimes there are like dead ends, or meaning that you reach the end and you don't know which
   way to continue", and "it can be nice that we have a bit less dead ends".
 
-Worlds 1, 3 and 7 are built this way. The other seven have a sketch and wait for the owner.
+All ten worlds are built this way.
 `DESIGN.md` §2 has the shapes as they are in the game.
 
 ## The figure of each world
@@ -36,9 +36,7 @@ readings in `generators/roads.ts`.
 | 7, built | A network of square meshes, four or five lanes of rock islands with bridges between them. | A tensor network. The islands are tensors, the bridges are bonds. |
 | 8, built | One great round lake in each half and others of all sizes, in a shelf with a bitten shore that closes toward the end. | Each lake is the screening cloud of one moment, and the size of a cloud follows from the Kondo temperature of its moment. |
 | 9, built | Broken streams of lava, slanted, in a wide plain with a jagged shore. | Lines of defects that one crosses through their gaps. |
-| 10 | The figure of the world it borrows, folded into an exact mirror image. | The mind that learned to be the player. |
-
-The physics of the sketches is a proposal, and it is read against the session again when a world is built.
+| 10, built | The figure of the world it borrows, folded into an exact mirror image. | The mind that learned to be the player. |
 
 **Whether the worlds look different is measured.** `lib/outline.mjs` describes the outline alone, without
 any color, by how broad the ground is, how many runs a row and a column have, how its islands are shaped and

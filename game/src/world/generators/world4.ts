@@ -65,7 +65,9 @@ interface Flood {
   tiles: GridPoint[];
 }
 
-export function generateWorld4Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
+// `dams` is how likely the great flood has a dam, and World 10, whose image has fewer shapes of its
+// own, asks for more of them and in both floods.
+export function generateWorld4Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale, dams: { great: number; small: number } = { great: DAM_CHANCE, small: 0 }): GeneratedMap {
   const f = scale.factor;
   const goalY = 1;
   const walkable = makeGrid(gridW, gridH);
@@ -87,7 +89,7 @@ export function generateWorld4Map(gridW: number, gridH: number, start: GridPoint
     // A smaller one leaves rows over, and stands nearer to one end of them.
     const spare = Math.max(0, room - flood.tall - SHORE_MIN * f);
     const y = Math.round((top + bottom) / 2 + spare * (2 * Math.random() - 1));
-    if (flood.tall >= DAM_TALL && great && Math.random() < DAM_CHANCE) flood.tiles = dammed(flood, scale);
+    if (flood.tall >= DAM_TALL && Math.random() < (great ? dams.great : dams.small)) flood.tiles = dammed(flood, scale);
     return { ...flood, x, y };
   });
 

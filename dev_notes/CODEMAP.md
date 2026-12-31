@@ -359,6 +359,8 @@ game/src/
                                   mapFitsForm() compares with the form of the trip back out
                                   (mirrorsAlike()).
                                   Every type has its shape (mirroredWorld()); a crystal without one gets World 2's.
+                                  mapgen.ts then folds the finished map into its mirror image
+                                  (mirrorImage()), and one with no image worth walking is rolled again.
                                   `network` (Worlds 3 and 7) tells the shared passes that its
                                   ground already leads into them. `punch` places the shape's
                                   features (palms, vortex pits, tide pools, lakes,

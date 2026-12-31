@@ -70,7 +70,7 @@ import { generateWorld6Map } from './generators/world6';
 import { generateWorld7Map } from './generators/world7';
 import { generateWorld8Map } from './generators/world8';
 import { generateWorld9Map } from './generators/world9';
-import { generateWorld10Map, mirroredWorld } from './generators/world10';
+import { generateWorld10Map, mirrorImage, mirroredWorld } from './generators/world10';
 
 export type { FeatureCore, GridPoint } from './generators/shared';
 
@@ -165,17 +165,24 @@ export function generateWorldMap(
   scale: WorldScale = worldScale(1),
   playerType?: MaterialType
 ): WorldMap {
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const candidate = buildWorldShape(gridW, gridH, start, world, scale, playerType);
+  // The mirror image of a sound map is not always one, least of all on the smallest grid.
+  const attempts = MAX_ATTEMPTS * (world !== 10 ? 1 : scale.factor < 1 ? 8 : 4);
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let candidate = buildWorldShape(gridW, gridH, start, world, scale, playerType);
     shapeEnds(candidate, world, scale);
     tidyGround(candidate, scale);
     if (candidate.punch && !candidate.punch(candidate, scale)) continue;
     closeDeadEnds(candidate, scale);
     if (!isSound(candidate, gridW, gridH, scale)) continue;
     if (candidate.finish && !candidate.finish(candidate, scale)) continue;
+    if (world === 10) {
+      const image = mirrorImage(candidate, scale, mirroredWorld(playerType), (map) => isSound(map, gridW, gridH, scale));
+      if (!image) continue;
+      candidate = image;
+    }
     return furnish(candidate, world, scale, playerType);
   }
-  console.error(`mapgen: world ${world} failed to produce a valid chokepointed map after ${MAX_ATTEMPTS} attempts -- falling back to the plain corridor`);
+  console.error(`mapgen: world ${world} failed to produce a valid chokepointed map after ${attempts} attempts -- falling back to the plain corridor`);
   return generateFallbackWorld(gridW, gridH, start, world, scale, playerType);
 }
 

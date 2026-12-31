@@ -113,7 +113,7 @@ generated fresh every visit by `game/src/world/generators/world<N>.ts` (dispatch
 | 7 | Four or five parallel lanes, each a chain of rock islands (a tensor network's sites), linked by rungs that are bridges of rock (bonds) over a canyon -- a real network, not one path with spurs. It is the full square net with about one bond in six left out, and none is left out whose loss would leave an island at the end of a road: with any one island taken away, the others still hang together. One bond of the guardian's own lane is left out in each half, so nobody walks straight through. The islands are irregular, the bridges straight, and the guardian stands on the one island that joins the two halves |
 | 8 | A grassy shelf among lakes, with round lakes of every size in it. The shelf enters wide and closes as a trend, with both shores winding and bitten into round coves, to a much narrower one by the goal, which is the world's escalation written into its floor (a shelf that does not narrow is rolled again). One great lake lies in each half, and the shelf parts around it and rejoins past it (fractionalization); smaller lakes lie wherever there is room. A lake is the screening cloud of one local moment: round, since the screening is the same on every side, and of a size of its own, since the cloud is larger the lower the Kondo temperature of its moment. Every lake's centre is returned as a feature core, where the surround burns the moment |
 | 9 | A slanted plain of scorched clay with a jagged edge, carrying two kinds of defect: substitutional patches, each rendered with one of worlds 1-8's own biome look (a borrowed defect "type") and changing nothing about the shape, and vacancies gathered into rows, broken streams of lava in the gap where the lattice is missing. All the streams of a map lean the same way, since vacancies line up along a direction of the crystal, and one crosses between them through the gaps. A long one lies in each half and shorter ones wherever there is room. Around the plain there is lava as well, which comes in along the same direction and leaves slanted spurs, and at each end the plain breaks off abruptly on one side of the pass and slowly on the other. A patch lies whole on the near side of the goal row, which the ground past the map's end repeats |
-| 10 | Reuses whichever of worlds 1-8's own generator matches the player's *current* material's main type (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet); a player whose type doesn't resolve to one of the eight gets World 2's |
+| 10 | The world of the player's own crystal, folded into a mirror. The shape comes from whichever of worlds 2-8 matches the main type of the player's *current* material (e.g. a superconductor-type player gets world 5's vortex-pitted ice sheet), and a crystal without a type gets World 2's. One half of that map is kept, and its exact mirror image stands on the other side of a line up the middle, on which the entrance, the guardian and the pass lie. The part before the guardian and the part behind can be of different sides of the borrowed map, but for a coast, whose image is a beach with the sea on both sides or with rock on both sides. A road of the borrowed map that ends at the line meets its own image there, so the roads part and come together in pairs. A map that looks like a face, meaning two holes side by side over a single one, is rolled again, as is one with fewer than three things to walk around |
 
 **A world is ground with things standing in it, not a route drawn on a background.**
 Most of them paint a wide field first and then punch that world's own impassable
@@ -130,19 +130,19 @@ design and the band each is measured against (`npm run mapshape:measure`).
 **Every world has a figure of its own, and several roads lead through it.** No two worlds share
 an outline: World 1 is one great parting and a wall between two domains, World 2 lanes along the two slanted directions of a lattice with thickets on its sites, World 3 a net of winding borders, World 4 two rings round a great flood and a smaller one, World 5 round
 pits of one size on a triangular lattice, World 6 a leaning beach along a straight rock, parted into strands by long lagoons, World 7 a network of square meshes, World 8 round lakes of
-every size in a shelf that closes, World 9 a slanted plain with broken streams of lava that all lean as it does. What they have in common is that one can take different roads and that all of them
+every size in a shelf that closes, World 9 a slanted plain with broken streams of lava that all lean as it does, World 10 one half of such a figure and its exact mirror image. What they have in common is that one can take different roads and that all of them
 arrive. No walk ever has to go back south. **No road ends in nothing**, in any of the ten: what is behind a
 mouth and leads nowhere is closed when it is deeper than three tiles, down to a bay of two
 (`generators/roads.ts`'s `closeDeadEnds`). **The guardian stands in the middle of the way**, between 0.43 and
 0.57 of it in every world, asked by the owner on 2026-12-31 ("the guardian should be in the middle always"). How many roads there are, how long they are and how far one held key carries is a
 matter of each figure, and `npm run mapgen:check` holds the numbers world by world
 (`ROAD_WORLDS`). `npm run mapshape:measure` says whether each world can be told by its outline alone.
-`ROADS_BUILD_TASK.md` has the plan for the worlds that are still to get a figure of this kind.
+`ROADS_BUILD_TASK.md` has the reasons for each figure, the numbers and the open choices.
 
-**Worlds 1 to 9 stand on a larger grid**, 1.5 times as wide and 1.2 times as long at every world
+**All ten worlds stand on a larger grid** than the base one, 1.5 times as wide and 1.2 times as long at every world
 size (`data/settings.ts`'s `ROOM` and `ROOMY_WORLDS`). Roads and islands keep the size they have
 elsewhere, and there are more of them, since the picture shows as much of a large world as of a
-small one. World 10 has the grid of the world it borrows.
+small one. World 10 has the grid of the world it borrows, and its rolls of the wilds.
 
 **The wild crystals lie as dense on the larger grid as on the other.** A row of ground is offered one
 roll of a wild on the base grid, and 1.4 on the larger one (1.6 in World 2, 1.5 in World 3, 1.15 in World 4, 1.65 in World 5, 1.6 in World 6, 1.35 in World 7, 1.5 in World 8, 1.7 in World 9), and the least number of
@@ -185,8 +185,7 @@ entry point to the goal is provably routed through it (`generators/shared.ts`'s
 `openGlade`/`verifyChokepoint`), not just placed near the geometric middle of one of
 several possible routes. The guardian's row is the crest of two headlands, thick at the root and
 thin at their points, and between them lies a round clearing, the only way across: seven tiles wide in
-every world, five at Nano. It lies near the middle of the world, between about half and two
-thirds of the way, and nothing else is placed or spawns beside the guardian. No wild stands where it would, together with the wilds already there, split
+every world, five at Nano. It lies in the middle of the way, and nothing else is placed or spawns beside the guardian. No wild stands where it would, together with the wilds already there, split
 the open ground in two (`world/wilds.ts`'s `keepsWayOpen`), so wilds can never close a way,
 neither at generation nor on a refill. World 10's shape is keyed off the player's own form, so transmuting
 (Dresselhaus) or fusing (Majorana) into a new one re-rolls it: immediately and without leaving

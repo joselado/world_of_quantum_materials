@@ -54,6 +54,7 @@ const built = isMainThread && await esbuild.build({
       "export { worldScale, gladeHalf, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
       "export { isSeaTint } from './src/world/generators/world6';",
+      "export { mirroredWorld } from './src/world/generators/world10';",
       "export { GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } from './src/ultraquantum/portalLand';",
       "export { freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } from './src/ultraquantum/labMap';",
       "export { END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } from './src/world/worldsEnd';",
@@ -70,7 +71,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
+const { generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -107,6 +108,8 @@ const ROAD_WORLDS = {
   7: { rule: { island: { rows: 2.4, cols: 2.4 }, roads: [3, 3], apart: 4.5, straight: 0.71, steps: 2.4, pocket: 20 }, wilds: { Nano: [2.0, 0.53], Meso: [1.1, 0.345], Macro: [0.37, 0.155] } },
   8: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3, straight: 0.71, steps: 1.65, pocket: 5 }, wilds: { Nano: [1.68, 0.475], Meso: [1.06, 0.312], Macro: [0.37, 0.124] } },
   9: { rule: { island: { rows: 3, cols: 2.5 }, roads: [2, 2], apart: 3.6, straight: 0.73, steps: 1.65, pocket: 4 }, wilds: { Nano: [1.6, 0.515], Meso: [0.97, 0.324], Macro: [0.34, 0.123] } },
+  // The image of another world, with the wilds of that one.
+  10: { rule: { island: { rows: 3, cols: 2.4 }, roads: [2, 2], apart: 4.5, straight: 0.83, steps: 2.4, pocket: 20 } },
 };
 // How far the next of a pit may lie off the directions of its lattice, in degrees, since both
 // stand on whole tiles.
@@ -115,6 +118,8 @@ const LATTICE_OFF = 14;
 const GUARDIAN_AT = [0.43, 0.57];
 // How far the mean over all maps of a world may lie from them, to the ground and near the way.
 const DENSITY_OFF = [0.25, 0.33];
+// The way through a folded lattice leads up the aisle in the middle, past fewer of them.
+const DENSITY_OFF_FOLDED = [0.25, 0.4];
 // The plain corridor of generateFallbackWorld, as one more world.
 const FALLBACK = 'corridor';
 const WORLD10_TYPES = [
@@ -304,8 +309,7 @@ function throatFault({ walkable, regionColor, start, goal }, passRows) {
   return null;
 }
 
-// What is wrong with the sea of a coast (World 6, or World 10 on its shape),
-// or null: a tile one can walk on is beach, and what is not is water wherever it
+// What is wrong with the sea of a coast (World 6), or null: a tile one can walk on is beach, and what is not is water wherever it
 // joins the right-hand edge without crossing the beach.
 function seaFault({ walkable, regionColor, start, goal }, gridW, gridH) {
   for (let y = 0; y < gridH; y++) {
@@ -325,6 +329,19 @@ function seaFault({ walkable, regionColor, start, goal }, gridW, gridH) {
     seen.add(key(x, y));
     if (!isSeaTint(regionColor[y][x])) return `the tile at ${key(x, y)}, open to the sea, is not sea`;
     for (const [nx, ny] of neighbours(x, y, gridW, gridH)) if (ny >= goal.y && ny <= start.y && !walkable[ny][nx]) stack.push([nx, ny]);
+  }
+  return null;
+}
+
+// The same for the image of a coast (World 10): a hole in the beach is water, and what lies outside
+// of it is water on both sides or rock on both sides.
+function mirroredSeaFault({ walkable, regionColor }) {
+  const holes = new Set(islandsOf(walkable).flatMap(({ tiles }) => tiles.map(([x, y]) => key(x, y))));
+  const sea = isSeaTint(regionColor[0][0]);
+  for (const [y, row] of walkable.entries()) {
+    for (const [x, open] of row.entries()) {
+      if (isSeaTint(regionColor[y][x]) !== (!open && (sea || holes.has(key(x, y))))) return `the tile at ${key(x, y)} is ${open ? 'ground' : 'blocked'} and has the wrong colour for the image of a coast`;
+    }
   }
   return null;
 }
@@ -372,11 +389,10 @@ function holesIn(walkable, gridW, gridH) {
 }
 
 // What a world lacks of the motif it is named for, or null. Everything else here
-// would pass a bare field as well. World 10 is left out: it borrows the shapes
-// of the others, which are tested in their own worlds.
+// would pass a bare field as well.
 // The least that the smaller of World 1's two states has of the larger one, in each half.
 const LEAST_SHARE = 0.6;
-function motifFault(world, map, { gridW, gridH, scale }, passRows) {
+function motifFault(world, map, { gridW, gridH, scale }, passRows, playerType) {
   const { walkable, regionColor, featureCores, start, goal, mid } = map;
   const f = scale.factor;
   const band = Array.from({ length: start.y - goal.y + 1 }, (_, k) => goal.y + k);
@@ -408,6 +424,27 @@ function motifFault(world, map, { gridW, gridH, scale }, passRows) {
         for (const [nx, ny] of neighbours(x, y, gridW, gridH)) {
           if (regionColor[ny][nx] !== null && regionColor[ny][nx] !== tint) return `the two states touch at ${key(x, y)}`;
         }
+      }
+    }
+  }
+  if (world === 10) {
+    // The ground is its own mirror image, with the entrance, the guardian and the pass on the
+    // line in the middle, and it does not look back at the player.
+    if (mid.x !== start.x || goal.x !== start.x) return `the guardian and the pass stand ${mid.x - start.x} and ${goal.x - start.x} tiles off the middle`;
+    for (const y of band) {
+      const x = walkable[y].findIndex((open, i) => open !== (walkable[y][2 * start.x - i] ?? false));
+      if (x >= 0) return `the ground at ${key(x, y)} has no mirror image`;
+    }
+    const holes = islandsOf(walkable);
+    if (holes.length < 3) return `there are ${holes.length} things to walk around`;
+    // Two pits or two thickets with one below them are a lattice.
+    if (![2, 4, 5].includes(mirroredWorld(playerType))) {
+      const large = holes.filter(({ tiles }) => tiles.length >= 8 * f * f);
+      for (const half of [large.filter(({ tiles }) => tiles[0][1] < mid.y), large.filter(({ tiles }) => tiles[0][1] > mid.y)]) {
+        const height = ({ tiles }) => (Math.min(...tiles.map(([, y]) => y)) + Math.max(...tiles.map(([, y]) => y))) / 2;
+        const [eyes, mouths] = [true, false].map((aside) => half.filter(({ tiles }) => tiles.every(([x]) => x !== start.x) === aside));
+        const mouth = eyes.length === 2 && mouths.find((hole) => height(hole) > height(eyes[0]) + 2 * f);
+        if (mouth) return `there is a face about ${key(...mouth.tiles[0])}`;
       }
     }
   }
@@ -682,10 +719,10 @@ function checkWorld(size, world, playerType) {
     }
     const coast = map.regionColor.some((row) => row.some(isSeaTint));
     if (coast) {
-      const fault = seaFault(map, GRID_W, GRID_H);
+      const fault = world === 10 ? mirroredSeaFault(map) : seaFault(map, GRID_W, GRID_H);
       if (fault) fail(fault);
     }
-    const motif = motifFault(world, map, size, passRows);
+    const motif = motifFault(world, map, size, passRows, playerType);
     if (motif) fail(motif);
     const along = (map.start.y - map.mid.y) / (map.start.y - map.goal.y);
     if (along < GUARDIAN_AT[0] || along > GUARDIAN_AT[1]) fail(`the guardian stands at ${along.toFixed(2)} of the way`);
@@ -705,11 +742,11 @@ function checkWorld(size, world, playerType) {
     const narrow = narrowTile(map.walkable, GRID_W, GRID_H);
     if (narrow) fail(`the ground is a single tile wide at ${narrow}`);
   }
-  const asked = ROAD_WORLDS[world]?.wilds[size.label];
+  const asked = ROAD_WORLDS[world === 10 ? mirroredWorld(playerType) : world]?.wilds[size.label];
   if (!asked) return;
   const read = [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps];
   ['wilds to a hundred tiles', 'wilds near the way in ten steps'].forEach((what, i) => {
-    if (Math.abs(read[i] / asked[i] - 1) <= DENSITY_OFF[i]) return;
+    if (Math.abs(read[i] / asked[i] - 1) <= (world === 10 ? DENSITY_OFF_FOLDED : DENSITY_OFF)[i]) return;
     failures++;
     console.error(`FAIL ${size.label} world ${world}: ${read[i].toFixed(2)} ${what}, and it was ${asked[i]}`);
   });

@@ -614,6 +614,12 @@ face. Silver-violet on near-black, the map's own shape mirroring whatever
 crystal the player currently is: the name has to be a description rather than
 a boast, so the world must visibly *take* something.
 
+**The ground is a mirror image.** Half of the world of the player's own crystal lies on one side of a
+line up the middle, and its exact image on the other, down to the single tile between the entrance and
+the pass. The player enters, meets the guardian and leaves on the line itself, where
+the world and its copy touch. It never looks like a face: the mirror shows the player's crystal, and
+nobody looks out of it.
+
 **The surround is the model, laid on the ground.** The sky has been assembling
 a network since World 7 (§1's "The stars"), and here it has come down: the
 impassable ground is near-black and carries the same kind of network — glowing

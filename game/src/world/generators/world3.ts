@@ -253,7 +253,7 @@ function throwDomains(gridW: number, gridH: number, start: GridPoint, scale: Wor
 // are given out here too, since only the finished grid says where the roads
 // run and which phases face each other across them. Answers false if a road
 // into a pass keeps one phase on both its sides, or if no assignment works.
-function finishWorld3Map(map: GeneratedMap, scale: WorldScale): boolean {
+export function finishWorld3Map(map: GeneratedMap, scale: WorldScale): boolean {
   const { walkable, start, goal, mid } = map;
   const domains = bulkPhases(map);
   const count = domains.reduce((most, row) => Math.max(most, ...row), -1) + 1;

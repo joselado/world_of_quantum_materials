@@ -89,7 +89,8 @@ interface Site {
   y: number;
 }
 
-export function generateWorld2Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale): GeneratedMap {
+// `together` is how likely two neighbours have grown together, for World 10 to leave out.
+export function generateWorld2Map(gridW: number, gridH: number, start: GridPoint, scale: WorldScale, together = GROWN_TOGETHER): GeneratedMap {
   const f = scale.factor;
   const goalY = 1;
   const walkable = makeGrid(gridW, gridH);
@@ -162,7 +163,7 @@ export function generateWorld2Map(gridW: number, gridH: number, start: GridPoint
     const alone = new Set(grown);
     for (const one of grown) {
       const other = [...alone].find(({ k, l }) => Math.abs(one.k - k) === 1 && l - one.l === 1);
-      if (!other || !alone.has(one) || Math.random() >= 2 * GROWN_TOGETHER) continue;
+      if (!other || !alone.has(one) || Math.random() >= 2 * together) continue;
       const between = Array.from({ length: b - 1 }, (_, i) => rhombus(one.x + ((other.x - one.x) * (i + 1)) / b, one.y + i + 1)).flat();
       if (grow(between) === false) continue;
       alone.delete(one);
