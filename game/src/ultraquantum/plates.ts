@@ -513,7 +513,8 @@ const PAINTERS: Record<string, (h: Hand) => void> = {
     for (let k = 1; k < 8; k++) glowLine(h.ctx, ring(h.ctx, 220, 52, 26 * k, 12 * k), 0.6, k % 2 ? BLUE : VIOLET, PALE, 0.95 - 0.11 * k);
     bloom(h.ctx, 220, 52, 74, WHITE, 0.8);
     walker(h, 205, 52, 29, 0xa9c4ff);
-    walker(h, 235, 52, 29, 0xe0bcff);
+    bloom(h.ctx, 238, 52, 34, 0xe0bcff, 0.95);
+    bloom(h.ctx, 238, 52, 15, WHITE, 1);
     tenAround(220, 52, 196, 40, 0, 2 * Math.PI).forEach((p, i) => orb(h.ctx, p.x, p.y, 3, OWN[i + 1]));
   },
   // The wheat in the morning, and the one who goes on.

@@ -6777,6 +6777,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
           return walk(window.__game.scene.getScene('LastEnding').children.list);
         }, text, 60000);
         await settle(2);
+        if (text === 'all of us') {
+          const drawn = await page.evaluate(() => {
+            const keys = (o) => (o.list ? o.list.flatMap(keys) : [o.texture?.key ?? o.type]);
+            const s = window.__game.scene.getScene('LastEnding');
+            return { you: keys(s.you), she: keys(s.she) };
+          });
+          const body = (keys) => keys.some((key) => !key.startsWith('fx-'));
+          expect('one crystal and one light at the last question', body(drawn.you) && drawn.she.length > 1 && !body(drawn.she), drawn);
+        }
         if (text === 'Open the page') {
           const stands = await page.evaluate((name) => window.__game.scene.getScene('LastEnding').children.list.filter((o) => o.name === name).map((o) => Math.round(o.x)), won.name);
           expect('who stands in the middle of the last picture', stands.length === 1 && stands[0] === 427, stands);

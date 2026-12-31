@@ -91,10 +91,8 @@ export class Ending extends Phaser.Scene {
     this.together = this.add.image(CENTRE.x, CENTRE.y, FX_TEX.glow).setDisplaySize(620, 330).setTint(LAST_COLOR).setBlendMode(ADD).setAlpha(0.7);
     this.tweens.add({ targets: this.together, alpha: 0.95, duration: 3400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const { material, dopant } = winnerOf(registry);
-    const look = { seed: material.name, hybrid: material.hybridParents };
-    this.you = this.light(-1, makeCrystal(this, 58, material.color, material.variant, { ...look, dopant }));
-    // The same crystal, out of her light.
-    this.she = this.light(1, makeCrystal(this, 58, LAST_COLOR, material.variant, look).setScale(-1, 1));
+    this.you = this.light(-1, makeCrystal(this, 58, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents, dopant }));
+    this.she = this.light(1, this.herLight());
     new Orbits(this, { x: CENTRE.x, y: CENTRE.y + 12 }, false, 1.45);
     this.whiteOut(1, 0, DAWN_MS);
     armPressGrace();
@@ -142,10 +140,34 @@ export class Ending extends Phaser.Scene {
     this.events.once('shutdown', () => this.events.off('update', landmarks).off('update', golems));
   }
 
-  private light(side: number, crystal: Phaser.GameObjects.Container) {
+  // She has no body here and is no crystal: a white light in soft rings. They are
+  // painted over the light round them, since what is added to white is not seen.
+  private herLight() {
+    const RINGS = 3;
+    const rings = Array.from({ length: RINGS }, (_, i) => this.add.image(0, 0, FX_TEX.ring).setTint(i % 2 ? 0x5f78e8 : 0x8f62e6));
+    const core = this.add.image(0, 0, FX_TEX.glow).setBlendMode(ADD);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 5200,
+      repeat: -1,
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        rings.forEach((ring, i) => {
+          const out = (t + i / RINGS) % 1;
+          ring.setDisplaySize(60 + 150 * out, 60 + 150 * out).setAlpha(0.75 * Math.sin(Math.PI * out));
+        });
+        const wide = 118 + 8 * Math.sin(2 * Math.PI * t);
+        core.setDisplaySize(wide, wide);
+      },
+    });
+    return this.add.container(0, 0, [...rings, core]);
+  }
+
+  private light(side: number, body: Phaser.GameObjects.Container) {
     const glow = this.add.image(0, 0, FX_TEX.glow).setDisplaySize(230, 230).setBlendMode(ADD).setTint(side < 0 ? 0xffffff : LAST_COLOR).setAlpha(0.6);
-    const holder = this.add.container(CENTRE.x + side * APART, CENTRE.y, [glow, crystal]);
-    this.tweens.add({ targets: crystal, y: -7, duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const holder = this.add.container(CENTRE.x + side * APART, CENTRE.y, [glow, body]);
+    this.tweens.add({ targets: body, y: -7, duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     return holder;
   }
 

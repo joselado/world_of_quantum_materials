@@ -1568,7 +1568,8 @@ of the player, and none names the phoenix. The ten guardians hold the state for 
 the wheel of the meter.
 
 **The last question is "What are you?"**, and its three options are "you", "me" and "all of us". Every
-order is right, and the answer is "We are".
+order is right, and the answer is "We are". Two lights stand in the ring then, the player's crystal and she, and
+she is only a light. No copy of the player's crystal stands for her (the owner, 2026-12-31).
 
 **The last scene is the first field again.** The player wakes up in the Mean Fields, in the bright morning
 of the first minute of the game, and everybody is there: the nine golems, before each of them its material as a

@@ -1074,6 +1074,14 @@ const FAULTS = [
     seenBy: '^edition: the last fight',
   },
   {
+    name: 'a copy of the crystal of the player stands beside it at the last question',
+    because: /one crystal and one light at the last question/,
+    file: 'src/ultraquantum/ending.ts',
+    find: 'this.light(1, this.herLight())',
+    put: 'this.light(1, makeCrystal(this, 58, LAST_COLOR, material.variant))',
+    seenBy: '^edition: the last fight and the ending',
+  },
+  {
     name: 'the ending opens only the epoch it is reached in',
     because: /the other epochs after the ending/,
     file: 'src/ultraquantum/road.ts',
