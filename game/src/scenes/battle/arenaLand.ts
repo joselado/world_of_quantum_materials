@@ -263,12 +263,14 @@ export function arenaCamera(scene: Phaser.Scene, place: ArenaPlace): ArenaCamera
   const zoom = hasRelief(scene) && !place.country ? place.zoom : 1;
   const { player, opponent, reach } = clearingAt(zoom);
   const lane = isHouse(place) ? Math.min(at.x, source.walkable[0].length - HOUSE_RIGHT) : at.x;
+  // Half a tile of a land that is larger would be seen beside the crystal.
+  const whole = zoom === 1 ? Math.round : (v: number) => v;
   return {
     zoom,
     // At the map's left border the fight moves in as far as the clearing needs.
-    camX: Math.max(lane, reach.player) - player.lane,
+    camX: whole(Math.max(lane, reach.player) - player.lane),
     // Beside the pass the opponent stands in it, with the next world behind.
-    camY: Math.max(at.y + player.ahead, goal.y + PASS_ROWS + opponent.ahead + reach.opponent),
+    camY: whole(Math.max(at.y + player.ahead, goal.y + PASS_ROWS + opponent.ahead + reach.opponent)),
   };
 }
 
