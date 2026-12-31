@@ -2147,6 +2147,14 @@ const FAULTS = [
     seenBy: '^tips: the keys',
   },
   {
+    name: 'Space does nothing on the right answer after a mistake',
+    because: /a wild crystal: Space does not go on/,
+    file: 'src/scenes/panels/rightAnswer.ts',
+    find: '    press();\n    armPressGrace(SCENE_GRACE_MS);',
+    put: '    armPressGrace(SCENE_GRACE_MS);',
+    seenBy: '^quiz: a wrong answer',
+  },
+  {
     name: 'Space does nothing on the right order',
     because: /Space does not close the right order/,
     file: 'src/ultraquantum/orderingPanel.ts',

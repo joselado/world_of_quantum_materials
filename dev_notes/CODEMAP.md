@@ -3631,7 +3631,7 @@ Every panel that asks a question goes through these: `OverworldScene.renderEncou
 `BattleScene.renderQuestionPanel` (Landau's Analytic question and Sklodowska-Curie's
 Ultimate streak) and `scenes/panels/feynman.ts`'s move-level streak. All of them hand a wrong pick to
 `scenes/panels/rightAnswer.ts`'s `showRightAnswer(scene, panel, right, goOn)`, which lights the right
-plate and calls `goOn` on the next press. `content-lint`'s check
+plate and calls `goOn` on the next press anywhere or on Space, with the press grace. `content-lint`'s check
 15 holds the markup itself together -- balanced `$`, balanced fences inside a span, no
 dangling `_`/`^`/`√` -- since a malformed span is still a perfectly valid string that
 `tsc` has no opinion about.

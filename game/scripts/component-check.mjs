@@ -1685,16 +1685,22 @@ async function runSuite(url, { list = false, names = null } = {}) {
   }
 
   // After a wrong answer the panel shows the right one and waits for a press: before a wild
-  // fight, for an Analytic attack and for an Ultimate. The second press of a double click does
+  // fight, for an Analytic attack and for an Ultimate, a press anywhere or Space. The second press of a double click does
   // not close it, and the key to the Lab does not lead out of it.
   async function testWrongAnswerTeaches() {
     const problems = [];
-    for (const [name, scene, open] of [
+    for (const [name, scene, open, key] of [
+      ['a wild crystal', 'Overworld', (s, foe) => s.showEncounter(foe), 'Space'],
       ['a wild crystal', 'Overworld', (s, foe) => s.showEncounter(foe)],
       ['an Analytic attack', 'Battle', (s) => s.showAnalyticQuestion({ id: 'skyfallBeam' }, (by) => (window.__answered = by))],
-      ['an Ultimate', 'Battle', (s) => s.showUltimateQuestions({ id: 'ultimateMeteor' }, (all) => (window.__answered = all))],
+      ['an Ultimate', 'Battle', (s) => s.showUltimateQuestions({ id: 'ultimateMeteor' }, (all) => (window.__answered = all)), 'Space'],
     ]) {
       await resetRegistryOnly();
+      await page.evaluate(async () => {
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        window.__game.registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        window.__game.registry.set('worldLoreSeen', [1]);
+      });
       const foe = { name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] };
       await jumpToScene(scene, scene === 'Battle' ? { world: 1, attackMultiplier: 1, isRival: false, wild: foe } : { world: 1, regenerate: true });
       if (!(await waitScene(scene))) return { pass: false, detail: `${scene} never opened` };
@@ -1749,11 +1755,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await game.frames(page, 5);
         if (!(await page.evaluate(() => !!window.__asking()))) problems.push(`${name}: the key to the Lab leads out of the answer`);
       }
-      await page.mouse.click(20, CANVAS_H - 20);
-      const on = await game.until(page, (wild) => (wild ? window.__game.scene.isActive('Battle') : window.__answered !== undefined), scene === 'Overworld', 6000).then(() => true, () => false);
-      if (!on) problems.push(`${name}: a press beside the answer does not go on`);
+      if (key) await page.keyboard.press(key);
+      else await page.mouse.click(20, CANVAS_H - 20);
+      const on = await game.until(page, (wild) => (wild ? window.__game.scene.isActive('Battle') : window.__answered !== undefined), scene === 'Overworld', 6000);
+      if (!on) problems.push(`${name}: ${key ?? 'a press beside the answer'} does not go on`);
     }
-    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the right answer is lit after a mistake, and one press goes on' };
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the right answer is lit after a mistake, and one press or Space goes on' };
   }
 
   // Every move alone on its page of the battle menu at the largest text size,

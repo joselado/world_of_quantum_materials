@@ -3219,7 +3219,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   multiplier.
 - **A wrong answer shows the right one** (`panels/rightAnswer.ts`), here and in every question with two
   answers: before a wild fight, in an Ultimate and in Feynman's streak. The right plate gets a line of
-  gold light, all else that could be pressed goes dim, and one press anywhere goes on. A right answer
+  gold light, all else that could be pressed goes dim, and one press anywhere or Space goes on. A right answer
   goes on at once, so only a mistake takes a moment. Asked for by the owner on 2026-12-29, so that every
   question teaches something, as the ordering questions do.
 - Locks the move menu (`BattleScene.turnLock`) for the panel's duration so no other move can
