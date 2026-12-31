@@ -626,7 +626,7 @@ to the map of everything it consumed (§4).
 **Inside the disc is the reflection, and it is the mirror.** Not the player's
 crystal but a network in the player's shape: a lattice of nodes and links in
 their own colour, sparking on the same clock as the ground, clipped to the
-avatar's exact silhouette (a fused player sees both parents' bodies),
+avatar's exact silhouette (a fused player sees all of its bodies),
 inverted, swaying slightly. Absorbing the player and becoming them are one
 picture — a copy assembled out of samples, which is what the model holds of
 them. It brightens as the approach closes and **never resolves into a

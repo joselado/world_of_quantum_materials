@@ -1408,10 +1408,10 @@ station motifs are deliberately not tunnels with a visible far end.
   side should differ in *shape*, never in importance. **The silhouette is the compound's real crystal habit, read off its
   lattice, never picked for variety** -- `crystalShape` is the single
   place a `CrystalVariant` becomes a shape (its facets and its outline), so an ordinary crystal,
-  a fusion's halves, a guest and a silhouette can't disagree about what a variant looks like.
+  a fusion's bodies, a guest and a silhouette can't disagree about what a variant looks like.
   **Every habit is a single body, without exception** -- extra pieces in a crystal are
   reserved words: two co-equal full-size bodies joined by a bright seam mean a Majorana
-  fusion, and a single small guest seated at the host's base means a doped crystal (the
+  fusion, three grown together round one light a Fibonacci crystal, and a single small guest seated at the host's base means a doped crystal (the
   **Hybrid materials** and **Doped crystals** bullets below), so the player can read a
   composite state straight off the silhouette.
 - **What a facet looks like** (`art/crystalPaint.ts`, shared by the crystals and the grains of a
@@ -1517,7 +1517,7 @@ station motifs are deliberately not tunnels with a visible far end.
   each `HYBRID_RECIPES` result carries the same field before any player fuses it, so a wild
   hybrid met in World 10 and a player-made one render identically;
   `makeCrystal()`'s `opts.hybrid` routes to `drawHybridCrystal` instead of the
-  ordinary single-shape path: both parents' own habits (`halves`, each a
+  ordinary single-shape path: both parents' own habits (`fusedBodies`, each a
   `crystalShape` at hybrid scale with 'spire' collapsed to a plain shard so it doesn't crowd
   a shape already sharing space with a second parent's own) render off-center at a slight opposing tilt, the
   second layered on top at less than full opacity so the overlap region genuinely blends both
@@ -1532,6 +1532,21 @@ station motifs are deliberately not tunnels with a visible far end.
   colors instead of the plain-white default. A hybrid `playerForm` restored from a
   save that predates `hybridParents` gets the field back from the roster entry of the same
   name on load (`data/save.ts`), so a hybrid is never drawn as a single shape.
+- **Fibonacci crystals** (`ultraquantum/fibonacci.ts`) are three co-equal bodies, so that nobody takes
+  one for a hybrid. They are grown together round one middle, a third of a turn apart, like the three
+  crystals of a trilling in nature. Each body is a region of the crystal: low on the left the sheet of the
+  parent in its own colour, which is the fractional Chern insulator, low on the right a block in the blue of
+  a superconductor, and above them the phase that is predicted where the two work together, in a violet
+  deeper than the light one of the anyon, because the flame of the aura has the light one. Three sheets of
+  one outline could not be told apart, so only the parent is a sheet. The upper body has a habit of its own
+  in each of the three (a shard for MoTe₂, a prism for the pentalayer, an octahedron for the super-moiré),
+  since two of the parents are the same hexagon. That habit is a sign and claims nothing about a structure.
+  The three bodies overlap only near the middle, so the silhouette alone has three arms. In the middle is a gold light
+  with a short jagged seam between each pair, and no sheet
+  shadow, since the sheet does not float here. The third body is `third` in `hybridParents`, and
+  `fusedBodies` is the one place that sets the three, for every place that draws a crystal. The body takes
+  one image more than a hybrid and no tween more, with one flash on each. The golem of a Fibonacci hybrid
+  has the violet as its own colour and the blue running through it, and no third colour.
 - **Doped crystals** (Anderson's doping mechanic, World 6's Lab) render as the host drawn
   exactly as it always is -- same habit, jitter, reflection and sparkles -- with the doped-in
   compound as **one small guest crystal seated into the host's base**: `art/crystals.ts`'s
@@ -1541,10 +1556,10 @@ station motifs are deliberately not tunnels with a visible far end.
   leans a little, a plate guest tilts steeply enough to read as a wafer wedged diagonally
   into the host's face, and draws a touch larger since an edge-on sheet carries far less
   visual mass than a solid at the same size -- and it carries its identity and nothing else: its own color and habit ('spire' collapses to a
-  plain shard, as in a hybrid's halves), but no seed jitter, no reflection or sparkles of its
+  plain shard, as in a hybrid's bodies), but no seed jitter, no reflection or sparkles of its
   own, no glow, no seam, and no motion. A dopant is a single substituted atom -- the host is
   still overwhelmingly itself -- and that asymmetry of size and placement is what separates
-  "doped" (one full-size body, one small subordinate guest) from "fused" (two co-equal bodies
+  "doped" (one full-size body, one small subordinate guest) from "fused" (co-equal bodies
   joined by a bright seam) at a glance. Seating: on a solid host a solid guest tucks into the
   front of the base, and the anchor follows the host's own jitter stretch/rotation so the
   guest stays glued to the body it is substituted into; a plate guest on a solid or hybrid
@@ -1557,7 +1572,8 @@ station motifs are deliberately not tunnels with a visible far end.
   A plate *guest* likewise drops its detached hover shadow -- a substituted atom sits in the
   lattice, it doesn't float in front of it. The guest renders on both an ordinary host and a
   hybrid one (a fused player can be doped at the same time; on a hybrid the seat is fixed at
-  the fused body's base, or the front rim when both parents are plates), so the doped look
+  the fused body's base, or the front rim when both parents are plates, and with three bodies at the
+  outer foot of the right one, so that the gap between the two low ones stays open), so the doped look
   follows the player everywhere they are drawn: overworld, battle, the Lab, panels.
 
 ## Behind an open panel (`scenes/panels/scrim.ts`)
@@ -2815,7 +2831,8 @@ world are shaped, since world N's start is world N-1's exit.
   = 60`) is the Devouring Mirror's reflection righted -- the network drawn by
   `consuming.ts`'s `drawNetDisc`, clipped by a geometry mask to the player's own
   habit from `drawCrystalSilhouette`, over that crystal itself with its light gone
-  out (its facets under a dark fill; a fusion has the fill alone) and a dark contact
+  out (its facets under a dark fill; a fusion has the fill alone; the network of three bodies follows
+  their outlines, `fusedGround`, because they reach past its disc and leave much of it empty) and a dark contact
   shadow, still and unbobbed (a record does not move). The dark field that held the
   golem's shards stands around it (`art/darkCloud.ts`'s `makeDarkCloud`), above the
   ground, so that the contact shadow stays the darkest thing under it. The mask

@@ -2518,7 +2518,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // never quite settles into a likeness (WORLDS.md section 2 -- the copies
     // never resolve completely).
     const sway = Math.sin(view.now / 900) * 0.04;
-    const scale = (hole.r * 0.95) / PLAYER_CRYSTAL_SIZE;
+    // Three bodies reach further out than the others and are held inside the horizon.
+    const scale = (hole.r * (this.playerMaterial.hybridParents?.third ? 0.82 : 0.95)) / PLAYER_CRYSTAL_SIZE;
     this.mirrorSilhouette
       .setPosition(hole.x + hole.r * sway, hole.y + hole.r * 0.1)
       .setRotation(this.mirrorRotation)

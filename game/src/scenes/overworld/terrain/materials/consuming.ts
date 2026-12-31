@@ -736,7 +736,7 @@ function drawHorizonDisc(g: Phaser.GameObjects.Graphics, hole: EventHorizon, pla
 // of nodes and links over the disc, in the player's colour, sparking on the
 // same clock as the ground; a copy assembled out of samples, which is what
 // the model holds of the player, and which never quite resolves into them.
-const REFLECT_SPACING = 0.19;
+export const REFLECT_SPACING = 0.19;
 
 export function drawReflectionNet(g: Phaser.GameObjects.Graphics, hole: EventHorizon, playerColor: number, now: number) {
   const { x, y, r, mirror, reveal } = hole;
@@ -748,13 +748,15 @@ export function drawReflectionNet(g: Phaser.GameObjects.Graphics, hole: EventHor
 // (art/modelOfYou.ts clips it to the player's silhouette upright, art/
 // quantumAdapted.ts burns it inside the smoke), so the record the horizon
 // shows and the record that steps out to fight are one figure. `now` drives
-// the spark clock (SPARK_SLICE_MS) and the nodes' breathing.
-export function drawNetDisc(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, alpha: number, playerColor: number, now: number) {
+// the spark clock (SPARK_SLICE_MS) and the nodes' breathing. `ground` is
+// what the network covers in place of the disc, in units of `r` about (x, y), for
+// a figure that the disc does not hold.
+export function drawNetDisc(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, alpha: number, playerColor: number, now: number, ground?: { reach: number; holds: (x: number, y: number) => boolean }) {
   const step = r * REFLECT_SPACING;
   const rowStep = step * 0.866;
   const nodeC = blend(playerColor, SPARK_LIGHT, 0.45);
   const linkC = blend(playerColor, SPARK_LIGHT, 0.2);
-  const lattice = reflectLattice();
+  const lattice = reflectLattice(ground?.reach ?? 1);
   const { sites, links } = lattice;
   const slice = Math.floor(now / SPARK_SLICE_MS);
   if (lattice.slice !== slice) {
@@ -765,7 +767,7 @@ export function drawNetDisc(g: Phaser.GameObjects.Graphics, x: number, y: number
   for (const p of sites) {
     p.x = x + p.col * step + p.jx * step * 0.45;
     p.y = y + p.i * rowStep + p.jy * step * 0.45;
-    p.inside = Math.hypot(p.x - x, p.y - y) < r * 1.05;
+    p.inside = ground ? ground.holds((p.x - x) / r, (p.y - y) / r) : Math.hypot(p.x - x, p.y - y) < r * 1.05;
   }
 
   for (const { a, b, w, spark } of links) {
@@ -788,7 +790,7 @@ export function drawNetDisc(g: Phaser.GameObjects.Graphics, x: number, y: number
 // The disc's lattice: everything about it that is fixed by where a site
 // stands in it, worked out once. Its spacing is a fixed share of the disc's
 // radius, so the same sites serve a disc of any size, and what a frame adds is
-// where the disc is and how large.
+// where the disc is and how large. One lattice for each reach, in radii.
 interface LatticeSite {
   i: number;
   // The column in lattice steps, the odd rows' half step included.
@@ -815,14 +817,15 @@ interface LatticeLink {
   spark: boolean;
 }
 
-let reflect: { sites: LatticeSite[]; links: LatticeLink[]; slice: number } | null = null;
+const lattices = new Map<number, { sites: LatticeSite[]; links: LatticeLink[]; slice: number }>();
 
-function reflectLattice() {
-  if (reflect) return reflect;
+function reflectLattice(reach: number) {
+  const known = lattices.get(reach);
+  if (known) return known;
   // Two sites past the disc on every side: the scatter moves a site by under
   // a quarter of a step, and one past the rim is never drawn.
-  const rows = Math.ceil(1.1 / (REFLECT_SPACING * 0.866)) + 1;
-  const cols = Math.ceil(1.1 / REFLECT_SPACING) + 2;
+  const rows = Math.ceil((1.1 * reach) / (REFLECT_SPACING * 0.866)) + 1;
+  const cols = Math.ceil((1.1 * reach) / REFLECT_SPACING) + 2;
   const byKey = new Map<string, LatticeSite>();
   const links: LatticeLink[] = [];
   for (let i = -rows; i <= rows; i++) {
@@ -855,6 +858,7 @@ function reflectLattice() {
       }
     }
   }
-  reflect = { sites: [...byKey.values()], links, slice: NaN };
-  return reflect;
+  const lattice = { sites: [...byKey.values()], links, slice: NaN };
+  lattices.set(reach, lattice);
+  return lattice;
 }

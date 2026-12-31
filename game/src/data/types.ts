@@ -190,8 +190,8 @@ export type MaterialType =
 // and `layerSquare` are one monolayer seen as a thin plate, cut to the shape of
 // its own in-plane lattice (honeycomb/hexagonal, triangular, square).
 //
-// Every habit here is one body. A crystal drawn from two separate pieces only
-// ever means a Majorana fusion, which is `hybridParents`' own render
+// Every habit here is one body. A crystal drawn from separate co-equal pieces
+// only ever means a Majorana fusion, which is `hybridParents`' own render
 // (art/crystals.ts's `drawHybridCrystal`), so a compound rendering as two
 // offset plates reads as "this is a fused state" and nothing else.
 export type CrystalVariant =
@@ -253,12 +253,18 @@ export interface Material {
   // ordinary single-compound crystal has no parents at all; a hybrid
   // `playerForm` restored from a save that predates the field gets it back
   // from the roster on load (data/save.ts), so a hybrid always draws fused.
-  hybridParents?: {
-    colorA: number;
-    variantA: CrystalVariant;
-    colorB: number;
-    variantB: CrystalVariant;
-  };
+  hybridParents?: HybridParents;
+}
+
+// The bodies a fused crystal is drawn as: both parents, and for the hybrids of
+// the edition that host the Fibonacci anyon (ultraquantum/fibonacci.ts) the phase
+// that appears where the two work together, as a third body beside them.
+export interface HybridParents {
+  colorA: number;
+  variantA: CrystalVariant;
+  colorB: number;
+  variantB: CrystalVariant;
+  third?: { color: number; variant: CrystalVariant };
 }
 
 // `quantumness` -> how hard this side's hits land; `velocity` -> which side

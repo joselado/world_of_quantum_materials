@@ -495,7 +495,8 @@ game/src/
                                   the world's light along the body's upper or lower right edge
                                   (RimLight, a colour and a side), opts.seed
                                   for per-compound jitter (jitterFor), opts.hybrid for a fused
-                                  hybrid look (drawHybridCrystal), opts.dopant (DopantLook, a
+                                  hybrid look (drawHybridCrystal, its two or three bodies set by
+                                  fusedBodies), opts.dopant (DopantLook, a
                                   color+variant) for Anderson's doped look -- one small guest
                                   crystal seated in the host's base (addDopant, seated by
                                   dopantAnchor for an ordinary host and hybridDopantAnchor for a
@@ -1360,8 +1361,9 @@ World 10's Adapted and nowhere else.
   (the compound's crystal habit -- see STYLE.md's "Crystal sprites"), `moves` (string ids into `MOVES`), an optional
   `shortName` (a short chemical-formula/acronym form, e.g. "MnO", "YIG" -- only set where one's
   genuinely worth authoring; `materials.ts`'s `materialDisplayName()` is the one consumer today,
-  Qumatex's "Name (ShortName)" line), and an optional `hybridParents` (both parents' own
-  `color`/`variant`, set only by `combineMaterials` -- see below and STYLE.md's "Crystal
+  Qumatex's "Name (ShortName)" line), and an optional `hybridParents` (`HybridParents`, both parents' own
+  `color`/`variant`, set by `combineMaterials`, and an optional `third` body, set only by the Fibonacci
+  crystals of `ultraquantum/fibonacci.ts` -- see below and STYLE.md's "Crystal
   sprites" section). No `maxHp` field -- HP is never intrinsic to a crystal, see "Max HP" below.
 - `crystal(name, type, moves, hueStep?, variantOverride?, shortName?, colorOverride?)` is the
   `WORLD_CRYSTALS`/`WORLD_RIVALS` row builder -- adding a `shortName` to an existing call while
@@ -1433,8 +1435,8 @@ World 10's Adapted and nowhere else.
   habit via `crystal()`'s `variantOverride` param (wurtzite GaN → `'prism'`, rhombohedral
   Bi₂Te₃/BiFeO₃/GeTe → `'rhombohedral'`, Graphene/CrI₃ → `'layer'`; see STYLE.md). Every
   habit is one body. Extra pieces in a crystal are the visual language's two reserved words,
-  neither of them a `CrystalVariant`: two co-equal offset bodies joined by a bright seam are a
-  Majorana fusion, drawn from `hybridParents`; one small guest seated in a full-size host's base
+  neither of them a `CrystalVariant`: two co-equal offset bodies joined by a bright seam (three round
+  one light for a Fibonacci crystal) are a Majorana fusion, drawn from `hybridParents`; one small guest seated in a full-size host's base
   is Anderson's doped look, drawn from `makeCrystal`'s `opts.dopant` -- see STYLE.md for both.
 - `combineMaterials(a, b)` (Majorana's hybrid fuser, §5) looks up `hybridRecipeResult(a.name,
   b.name)` -- a curated, named parent-pair catalog (`HYBRID_RECIPES`), not a type-derived
@@ -3239,7 +3241,7 @@ their ground; a row stays in the window `ROWS_BEHIND` rows for its links' sake, 
 up into it; `eventHorizonAt(view)` reports where it hangs (null in the arena, past the reveal distance and once
 `view.overlook` is set); `drawReflectionNet` draws the player-shaped network that
 `OverworldScene.placeMirrorGhost` clips to the avatar's silhouette every frame, through the exported
-`drawNetDisc(g, x, y, r, alpha, color, now)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
+`drawNetDisc(g, x, y, r, alpha, color, now, ground?)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
 draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
 `drawCrystalSilhouette`, built by `buildMirrorGhost` in `create()` and again from
 `refreshPlayerCrystal`). The network thins nodes with depth and pushes a fill/line style only when it
