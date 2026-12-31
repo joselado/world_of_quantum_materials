@@ -85,7 +85,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
       ])
     ),
     ...part(21, [
-      inTurn('Said in Passing', 'Said in Passing', 'uq-passing', (epoch) => (has(passingTold(epoch)) ? `"${tr(passingLine(epoch).line)}"` : null)),
+      inTurn('Said in Passing', tr('Said in Passing'), 'uq-passing', (epoch) => (has(passingTold(epoch)) ? `"${tr(passingLine(epoch).line)}"` : null)),
       notes,
       ...FIBONACCI_HYBRIDS.map(recipe),
       tabbed('The Whole Road', withoutArticle('The Whole Road'), ([1, 2] as const).map((epoch) => ({ tab: epochTab(epoch), title: EPOCH_END[epoch].title, body: EPOCH_END[epoch].paragraphs.join('\n\n'), plate: EPOCH_END[epoch].plate, reached: has(EPOCH_END[epoch].id) }))),
@@ -97,13 +97,13 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
     ]),
     ...part(23, [
       chapter(BEFORE_FIGHT, withoutArticle('The Gift Again')),
-      chapter(SECOND_STAGE, 'Its Weight'),
+      chapter(SECOND_STAGE, tr('Its Weight')),
       // One screen of the last fight, and two pages here, so that every page is
       // about as long as the others.
       ...[
         { ...THIRD_STAGE, paragraphs: THIRD_STAGE.paragraphs.slice(0, 1) },
         { ...THIRD_STAGE, title: 'Ten Orbits', paragraphs: THIRD_STAGE.paragraphs.slice(1), plate: 'uq-orbits' },
-      ].map((c) => chapter(c, c.title === THIRD_STAGE.title ? withoutArticle('The Whole World') : 'Ten Orbits')),
+      ].map((c) => chapter(c, c.title === THIRD_STAGE.title ? withoutArticle('The Whole World') : tr('Ten Orbits'))),
       chapter(ANSWER, withoutArticle('The Answer')),
       chapter({ ...FIRST_FIELD, paragraphs: FIRST_FIELD.paragraphs.slice(0, 1) }, withoutArticle('The First Field')),
       chapter({ ...FIRST_FIELD, title: 'The Empty Page', paragraphs: FIRST_FIELD.paragraphs.slice(1) }, withoutArticle('The Empty Page')),

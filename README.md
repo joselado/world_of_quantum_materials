@@ -199,7 +199,9 @@ board names it, and pressing Space again crosses over.
 walked in, is a pass too, with nobody guarding it, leading back to the world
 before it (or, from World 1, a door back to the Lab). Walk up and press Space,
 no menu required, and you will land back in that earlier world right at its own
-far end, ready to walk forward through it again whenever you like.
+far end, ready to walk forward through it again whenever you like. When you
+have only just arrived, the way back takes a click or a tap, and Space joins in
+after your first step.
 
 **Return to the Lab.** World 0, the Lab, is your home base, one room with a
 console of stations at its foot. Every guardian you have met floats in the room
@@ -331,16 +333,16 @@ world that takes you back to the Lab.
 | Key | Action |
 |---|---|
 | Arrow keys | Walk (Up/Down forward and back, Left/Right sideways) |
-| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On the title screen, begin |
+| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page with a single button that leads on, such as "Got it", "Next", "Onward" or "Go on", press it. After a wrong answer, go on. On the title screen, begin |
 | Enter | Return to the Lab (World 0) |
 | Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
 | Left / Right, in battle | Page between kinds of move |
 | F | Fill the screen with the game, or leave it again |
 
-The keyboard walks and accepts what is offered where you stand. Choosing
-between things on screen is the pointer's job, whether it is a move in battle,
-an answer to a wild crystal's question, a station in the Lab or a button in a
-guardian's panel.
+The keyboard walks, turns the pages that are only read, and accepts what is
+offered where you stand. Choosing between things on screen is the pointer's
+job, whether it is a move in battle, an answer to a wild crystal's question, a
+station in the Lab or a button in a guardian's panel.
 
 **On a touchscreen.** Four arrows sit in the bottom left corner of every world.
 Hold one and you walk, exactly as if you were holding the matching key, and

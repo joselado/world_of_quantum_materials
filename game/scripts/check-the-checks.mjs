@@ -1,7 +1,8 @@
 // Proves that component-check and mapgen-check can fail. Each entry below is a
 // fault a real change could introduce; it is put into a temporary copy of the
 // game, the tests meant to see it are run on that copy, and they have to go red.
-// An entry without `seenBy` is one for mapgen-check, on a tenth of its maps.
+// An entry without `seenBy` is one for mapgen-check, on a tenth of its maps, and one
+// with `lint` is one for content-lint.
 //
 // A test that cannot fail reads exactly like a test that passes, so run this
 // after changing component-check or the helpers it drives the game with, and
@@ -24,6 +25,158 @@ import { fileURLToPath } from 'node:url';
 import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
+  {
+    name: 'the road past the pass goes while one stands at the end of the world',
+    because: /not all there at the end of the world/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'const ROAD_FROM = [10, 22] as const;',
+    put: 'const ROAD_FROM = [0, 4] as const;',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the road past the pass stands on the horizon from the middle',
+    because: /stands on the horizon from the middle/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'float gone = past.a * look.w',
+    put: 'float gone = past.a * 0.0',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the road past the pass takes the colour of the land and not its height',
+    because: /stands on the horizon from the middle/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: 'place.z - pass.y * gone',
+    put: 'place.z',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the land does not know what of it is road',
+    because: /stands on the horizon from the middle/,
+    file: 'src/scenes/overworld/terrain/landMesh.ts',
+    find: '(this.road ? 1 << 24 : 0)',
+    put: '0',
+    seenBy: '^overworld: the road past the pass',
+  },
+  {
+    name: 'the sign of the next world stands beside the road',
+    because: /a post of the sign stands beside the road/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'const PASS_BOARD_LANE = PASS_HALF_WIDTH + 0.3 -',
+    put: 'const PASS_BOARD_LANE = PASS_HALF_WIDTH + 1.4 -',
+    seenBy: '^overworld: the sign of an open pass',
+  },
+  {
+    name: 'the epoch line has another edge',
+    because: /the epoch line begins at another edge/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'padding: { x: 9, y: 2 },',
+    put: 'padding: { x: 4, y: 2 },',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the cloud of the counter lies over its word',
+    because: /the cloud ends at/,
+    file: 'src/ui/qumatessence.ts',
+    find: 'const ICON_ROOM = 1.3;',
+    put: 'const ICON_ROOM = 1.15;',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the name of a rival is half faded',
+    because: /the name of the rival 5 rows away stands at 0/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'const RIVAL_LABEL_FULL_SCALE = 0.385;',
+    put: 'const RIVAL_LABEL_FULL_SCALE = 0.43;',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the name of a rival is cut by the line',
+    because: /at text size 1.5 the offer reads .*challenge The"/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);',
+    put: '',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'an offer on one line has two spaces before the name',
+    because: /at text size 1 the offer reads .*challenge  The/,
+    file: 'src/ui/enemyLine.ts',
+    find: "composed(offer.replace('\\n', ''),",
+    put: "composed(offer.replace('\\n', ' '),",
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the number of a hit shrinks with the camera',
+    because: /the number of a hit is/,
+    file: 'src/scenes/BattleScene.ts',
+    find: 'const px = 1 / this.cameras.main.zoom;',
+    put: 'const px = 1;',
+    seenBy: '^layout: the labels on a world and a fight',
+  },
+  {
+    name: 'the stage of an upgrade pushes its button off a phone',
+    because: /noether on .* bottom/,
+    file: 'src/ultraquantum/upgradePanel.ts',
+    find: 'isHandheldDevice() ? DETAIL_STAGE_H :',
+    put: 'isHandheldDevice() ? TUNED_MOVE_STAGE_H :',
+    seenBy: '^edition: the full panels in Finnish',
+  },
+  {
+    name: 'a row of the Story stays in English',
+    because: /stay in English: Its Weight/,
+    file: 'src/ultraquantum/notebook.ts',
+    find: "chapter(SECOND_STAGE, tr('Its Weight'))",
+    put: "chapter(SECOND_STAGE, 'Its Weight')",
+    seenBy: '^edition: the full panels in Finnish',
+  },
+  {
+    name: 'a cloud is said to hit harder',
+    because: /what Noether says of a cloud/,
+    file: 'src/ultraquantum/upgrades.ts',
+    find: 'about: isCloud(id)',
+    put: 'about: !id',
+    seenBy: '^edition: the full panels in Finnish',
+  },
+  {
+    name: 'a tint changes without steps under Canvas',
+    because: /tinted copies of 120 frames were used up/,
+    file: 'src/art/canvasRenderer.ts',
+    find: '? 0xffffff : 0xf8f8f8',
+    put: '? 0xffffff : 0xffffff',
+    seenBy: '^canvas renderer: the tints',
+  },
+  {
+    name: 'a sheet is copied whole for each of its pictures',
+    because: /tinted copies of 120 frames were used up/,
+    file: 'src/art/canvasRenderer.ts',
+    find: 'cachedTintFrame(frame, tint, fill, !!sprite.isCropped)',
+    put: 'cachedTintFrame(frame, tint, fill, true)',
+    seenBy: '^canvas renderer: the tints',
+  },
+  {
+    name: 'the page buttons break between the arrow and the word',
+    because: /the page buttons of Anderson/,
+    file: 'src/ui/text.ts',
+    find: 'TURN_LABEL_W = 160',
+    put: 'TURN_LABEL_W = 120',
+    seenBy: '^edition: the full panels in Finnish',
+  },
+  {
+    name: 'a row of a crystal carries its formula behind the name',
+    because: /the row of 1H-TaS₂ at dresselhaus/,
+    file: 'src/ultraquantum/upgrades.ts',
+    find: "label: material.name,\n    title: say('Ultraquantum {name}', { name: materialDisplayName(material) }),\n    picture: { crystal: become }",
+    put: "label: materialDisplayName(material),\n    title: say('Ultraquantum {name}', { name: materialDisplayName(material) }),\n    picture: { crystal: become }",
+    seenBy: '^edition: the full panels in Finnish',
+  },
+  {
+    name: 'the sign before a price grows with the lines behind it',
+    because: /the sign before a price on two lines/,
+    file: 'src/ui/qumatessence.ts',
+    find: 'Math.min(tall, px * ICON_MAX)',
+    put: 'Math.min(label.height, px * ICON_MAX)',
+    seenBy: '^edition: the full panels in Finnish',
+  },
   {
     name: 'the chapters of the road come after the ending',
     because: /told after the ending/,
@@ -585,6 +738,22 @@ const FAULTS = [
     seenBy: '^edition: the tabs of Bloch',
   },
   {
+    name: 'a page of the road hangs across the line at the far edge',
+    because: /at text size \S+ .* crosses the line at the far edge/,
+    file: 'src/ultraquantum/roadNotes.ts',
+    find: 'const y = Math.max(page.y, farEdge',
+    put: 'const y = Math.min(page.y, farEdge',
+    seenBy: '^edition: the pages of the road at the pass$',
+  },
+  {
+    name: 'Bloch keeps the road that was looked at before the Ultralab',
+    because: /the table on coming back from the last Lab/,
+    file: 'src/ultraquantum/blochTabs.ts',
+    find: '[scene.blochPreview, scene.blochEpoch, scene.blochRoad, scene.blochPage] = [null, null, null, 0]',
+    put: '[scene.blochPreview, scene.blochEpoch, scene.blochPage] = [null, null, 0]',
+    seenBy: '^edition: the tabs of Bloch',
+  },
+  {
     name: 'an epoch passed over in Ultraposition Mode counts as finished',
     because: /an epoch passed over/,
     file: 'src/ultraquantum/road.ts',
@@ -1141,6 +1310,22 @@ const FAULTS = [
     seenBy: '^quiz:',
   },
   {
+    name: 'the note of the first stage opens before the talk',
+    because: /the note during the talk.*the turn while the note after the talk is open/,
+    file: 'src/scenes/BattleScene.ts',
+    find: '    if (this.meeting) this.turnLock = true;\n    this.uq?.begin({',
+    put: '    if (this.meeting) queueMicrotask(() => (this.turnLock = true));\n    this.uq?.begin({',
+    seenBy: '^edition: the talk before the last fight',
+  },
+  {
+    name: 'an Analytic attack of The Quantum Intelligence is said to be halved',
+    because: /what is said of her Analytic attacks/,
+    file: 'src/scenes/BattleScene.ts',
+    find: ': bonusMultiplier < 1\n',
+    put: ': bonusMultiplier < 2\n',
+    seenBy: '^edition: the last fight',
+  },
+  {
     name: 'the meter asks what the mirage asks',
     because: /the meter asks a question of the mirage/,
     file: 'src/ultraquantum/orderingPanel.ts',
@@ -1652,6 +1837,38 @@ const FAULTS = [
     seenBy: '^layout: move names',
   },
   {
+    name: 'the copy of the original run keeps the room that the run needs',
+    because: /took the room of the run/,
+    file: 'src/data/save.ts',
+    find: 'if (next === undefined) {',
+    put: 'if (refused) {',
+    seenBy: '^save: an almost full',
+  },
+  {
+    name: 'the copies go although the run does not fit without them',
+    because: /did not fit without them/,
+    file: 'src/data/save.ts',
+    find: 'for (const [copy, text] of removed) localStorage.setItem(copy, text);',
+    put: '',
+    seenBy: '^save: an almost full',
+  },
+  {
+    name: 'the copy of another slot keeps the room that the run needs',
+    because: /the copy of the other slot kept the room/,
+    file: 'src/data/save.ts',
+    find: 'filter((k) => k.endsWith(ORIGINAL_SUFFIX))',
+    put: 'filter((k) => k === originalKeyFor(key))',
+    seenBy: '^save: an almost full',
+  },
+  {
+    name: 'the copy of another slot goes before the own one',
+    because: /"otherCopy":false/,
+    file: 'src/data/save.ts',
+    find: 'copies.includes(own) ? own : copies[0]',
+    put: 'copies.find((k) => k !== own) ?? copies[0]',
+    seenBy: '^save: an almost full',
+  },
+  {
     name: 'a removed impurity comes back',
     because: /after a reload the Lab found/,
     file: 'src/data/save.ts',
@@ -1820,6 +2037,14 @@ const FAULTS = [
     seenBy: '^phone: the title',
   },
   {
+    name: 'the way to the Lab is too small for a finger',
+    because: /World 2 at text size 1: "Tap here for the Lab" is \d+ tall/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'forFinger(labHint).setInteractive',
+    put: 'labHint.setInteractive',
+    seenBy: '^phone: a world',
+  },
+  {
     name: 'a touch beside a button is lost',
     because: /5 px below .* did not press it/,
     file: 'src/ui/touch.ts',
@@ -1880,6 +2105,110 @@ const FAULTS = [
     file: 'src/world/generators/shared.ts',
     find: 'const THROAT_ROWS = 2;',
     put: 'const THROAT_ROWS = 1;',
+  },
+  {
+    name: 'a level is offered with the power it has already',
+    because: /Feynman does not say/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: 'then: worth(nextLevel)',
+    put: 'then: worth(carried)',
+    seenBy: '^purchase: what it is worth',
+  },
+  {
+    name: 'Space takes the first of two buttons',
+    because: /the last page of a taunt/,
+    file: 'src/ui/onlyButton.ts',
+    find: 'if (more || ',
+    put: 'if (',
+    seenBy: '^input: Space presses',
+  },
+  {
+    name: 'Space takes the way out of a world before a step',
+    because: /a steady Space at the entry of World 1 ends in/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: "return gate !== 'backward' || this.walked;",
+    put: 'return true;',
+    seenBy: '^input: a steady Space',
+  },
+  {
+    name: 'Space never takes the way back',
+    because: /after a step the offer reads Click here/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: "return gate !== 'backward' || this.walked;",
+    put: "return gate !== 'backward';",
+    seenBy: '^input: a steady Space',
+  },
+  {
+    name: 'Space does nothing on a tip',
+    because: /the welcome/,
+    file: 'src/scenes/panels/tipPopup.ts',
+    find: '  spaceForOnlyButton(scene, container);\n',
+    put: '',
+    seenBy: '^input: Space presses',
+  },
+  {
+    name: 'the whole price stands under the outcome of a streak',
+    because: /missed at tier \d in en: bottom/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: 'outcome ? [NEXT_OF_AN_ATTACK, NEXT_OF_A_CLOUD] : ',
+    put: '',
+    seenBy: '^phone: the panel after a streak',
+  },
+  {
+    name: 'a laptop with a touchscreen reads the tips of a phone',
+    because: /a laptop with a touchscreen, controls brief: no key/,
+    file: 'src/data/tutorial.ts',
+    find: 'if (finger && isHandheldDevice())',
+    put: 'if (finger)',
+    seenBy: '^tips: the keys',
+  },
+  {
+    name: 'the ring keeps its keys from a laptop with a touchscreen',
+    because: /the keys at the ring with the arrows up/,
+    file: 'src/ultraquantum/ringPanel.ts',
+    find: 'if (!(fingerWalks(registry) && isHandheldDevice()))',
+    put: 'if (!fingerWalks(registry))',
+    seenBy: '^edition: the aura that stays',
+  },
+  {
+    name: 'Space does nothing on the right answer after a mistake',
+    because: /a wild crystal: Space does not go on/,
+    file: 'src/scenes/panels/rightAnswer.ts',
+    find: '    press();\n    armPressGrace(SCENE_GRACE_MS);',
+    put: '    armPressGrace(SCENE_GRACE_MS);',
+    seenBy: '^quiz: a wrong answer',
+  },
+  {
+    name: 'Space does nothing on the right order',
+    because: /Space does not close the right order/,
+    file: 'src/ultraquantum/orderingPanel.ts',
+    find: '    armPressGrace();\n    spaceForOnlyButton(scene, panel);\n',
+    put: '    armPressGrace();\n',
+    seenBy: '^edition: ordering questions',
+  },
+  {
+    name: 'Space does nothing on the last line before a last fight',
+    because: /Space does nothing on line 4/,
+    file: 'src/scenes/battle/meeting.ts',
+    find: '  spaceForOnlyButton(scene, container);\n',
+    put: '',
+    seenBy: '^battle: the talk before The Adapted',
+  },
+  {
+    name: 'lint: a tip names a key to a finger',
+    because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
+    file: 'src/data/tutorial.ts',
+    find: "At the mouth of the pass, tap the prompt to challenge it",
+    put: "At the mouth of the pass, press Space to challenge it",
+    lint: true,
+  },
+  {
+    name: 'lint: a heading has an arrow of code',
+    because: /an arrow of code/,
+    file: 'src/scenes/panels/feynman.ts',
+    find: "say('{move} to {level}, question",
+    put: "say('{move} -> {level}, question",
+    lint: true,
   },
   {
     name: 'map: the road back does not meet the start',
@@ -1952,6 +2281,8 @@ const only = i === -1 ? null : new RegExp(process.argv[i + 1], 'i');
 const AT_ONCE = 4;
 
 const root = tempDir('qm-faults-');
+// content-lint reads the player's documents beside the game.
+for (const name of ['docs', 'README.md']) fs.symlinkSync(path.join(GAME_DIR, '..', name), path.join(root, name));
 
 function plant(fault, n) {
   const text = fs.readFileSync(path.join(GAME_DIR, fault.file), 'utf8');
@@ -1968,9 +2299,9 @@ function plant(fault, n) {
   return dir;
 }
 
-function run(dir, pattern) {
+function run(dir, { seenBy: pattern, lint }) {
   return new Promise((resolve) => {
-    const args = pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
+    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
     const child = spawn(process.execPath, args, {
       env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40' },
     });
@@ -1996,13 +2327,13 @@ async function worker() {
       console.log(`STALE   ${fault.name} -- its text is not in ${fault.file} exactly once`);
       continue;
     }
-    const { code, out } = await run(dir, fault.seenBy);
+    const { code, out } = await run(dir, fault);
     const reasons = [...out.matchAll(/^(?: {2}- |FAIL )(.*)$/gm)].map((m) => m[1]);
     const reason = reasons.find((r) => fault.because.test(r));
     if (code === 1 && reason) console.log(`seen    ${fault.name}\n          ${reason.slice(0, 200)}`);
     else {
       missed++;
-      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? 'mapgen-check'} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
+      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }

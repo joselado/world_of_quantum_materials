@@ -13,8 +13,11 @@ import { STORY_LAVENDER } from '../ui/theme';
 // fixed screen size would be legible from anywhere and would compete with the
 // horizon reveal, which is the one thing the board must not do.
 
-// Where the posts meet the ground, in multiples of the `size` passed below.
-export const BOARD_FOOT = 1;
+// Where the posts meet the ground, under the container's own origin, and how far the
+// middle of a post stands from the middle of the board at most, in multiples of the
+// `size` passed below.
+export const BOARD_FOOT = 0.5;
+export const BOARD_POSTS = 1.1;
 // A few degrees off square. A signpost planted in ground reads as planted
 // partly because it is never quite plumb, and a perfectly axis-aligned
 // rectangle of text is the one thing an interface plate always is.
@@ -48,16 +51,21 @@ export function makePassBoard(scene: Phaser.Scene, size: number, destination: st
 
   const gfx = scene.add.graphics();
 
-  // Two posts under the plank, planted at the container's own foot. Thick
-  // enough to read as timber at the distance the board is meant to be read
+  // Two posts under the plank, planted at BOARD_FOOT, each in a small shadow of its
+  // own. Thick enough to read as timber at the distance the board is meant to be read
   // from -- hairline legs under a dark rectangle read as a floating chip.
   const postW = size * 0.2;
-  [-plankW * 0.28, plankW * 0.28].forEach((x) => {
+  const apart = Math.min(plankW * 0.28, size * BOARD_POSTS);
+  const postTop = plankTop + plankH * 0.7;
+  const foot = size * BOARD_FOOT;
+  gfx.fillStyle(0x000000, 0.14);
+  for (const x of [-apart, apart]) for (const part of [1, 0.65]) gfx.fillEllipse(x + size * 0.06, foot, postW * 3.4 * part, postW * 0.95 * part);
+  for (const x of [-apart, apart]) {
     gfx.fillStyle(POST_FILL, 1);
-    gfx.fillRect(x - postW / 2, plankTop + plankH * 0.7, postW, -plankTop - plankH * 0.7);
+    gfx.fillRect(x - postW / 2, postTop, postW, foot - postTop);
     gfx.lineStyle(Math.max(1, size * 0.03), PLANK_EDGE, 1);
-    gfx.strokeRect(x - postW / 2, plankTop + plankH * 0.7, postW, -plankTop - plankH * 0.7);
-  });
+    gfx.strokeRect(x - postW / 2, postTop, postW, foot - postTop);
+  }
 
   // The plank, with a lighter strip along its top edge standing in for the
   // board's own thickness -- a flat filled rectangle is a label, a board with

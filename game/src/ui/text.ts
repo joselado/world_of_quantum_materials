@@ -105,3 +105,5 @@ export const TURN_ON = '▶';
 export const LIST_OPEN = '▼';
 export const PREV_LABEL = `${TURN_BACK} Prev`;
 export const NEXT_LABEL = `Next ${TURN_ON}`;
+// The most either of them takes on one line, in every language and at every text size.
+export const TURN_LABEL_W = 160;

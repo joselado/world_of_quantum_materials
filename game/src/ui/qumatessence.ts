@@ -10,19 +10,25 @@ import { GOLD_ACCENT_HEX, HUD_PLATE } from './theme';
 // number. The label stays an ordinary Text, so everything that places, hides
 // or measures it goes on working; the icon stands in padding on its left.
 
+// In letter heights: the room before the first word, and the largest the cloud is drawn
+// there. At the widest moment of its breath it still ends before the word.
+const ICON_ROOM = 1.3;
+const ICON_MAX = 1.4;
+
 // Puts the icon in front of `label`. `size` is the icon's height over the
 // label's own; the cloud is soft, so it may stand a little outside the plate.
 export function addQumatessenceIcon(label: Phaser.GameObjects.Text, size = 1.15): Phaser.GameObjects.Text {
   const pad = label.padding as unknown as { left: number; right: number; top: number; bottom: number };
   const { left, right, top, bottom } = pad;
   const px = parseFloat(String(label.style.fontSize));
-  const room = Math.round(px * 1.15);
+  const room = Math.round(px * ICON_ROOM);
   label.setPadding({ left: left + room, right, top, bottom });
   const icon = new QumatessenceIcon(label.scene);
   // Before the first word: the middle of the first line, and how far that line is
-  // set in from the widest one. Measured anew only when the label changes.
+  // set in from the widest one, with the height (`tall`) that the label has with that
+  // line alone. Measured anew only when the label changes.
   let seen = { width: 0, height: 0, text: '' };
-  let first = { x: 0, y: 0 };
+  let first = { x: 0, y: 0, tall: 0 };
   const firstLine = () => {
     const { width, height, text } = label;
     if (width === seen.width && height === seen.height && text === seen.text) return first;
@@ -31,15 +37,15 @@ export function addQumatessenceIcon(label: Phaser.GameObjects.Text, size = 1.15)
     const line = (label.height - top - bottom - label.lineSpacing * (lines.length - 1)) / lines.length;
     const widths = lines.map((words) => label.context.measureText(words).width);
     const inset = label.style.align === 'center' ? (Math.max(...widths) - widths[0]) / 2 : 0;
-    first = { x: left + inset + room / 2 - 1, y: top + line / 2 };
+    first = { x: left + inset + room / 2 - 1, y: top + line / 2, tall: label.height - (line + label.lineSpacing) * (lines.length - 1) };
     return first;
   };
   decorateText(label, (mode, renderer, camera, parentMatrix) => {
-    const { x, y } = firstLine();
+    const { x, y, tall } = firstLine();
     icon.draw(mode, renderer, camera, parentMatrix, {
       x: label.x + (x - label.displayOriginX) * label.scaleX,
       y: label.y + (y - label.displayOriginY) * label.scaleY,
-      size: Math.min(label.height, px * 1.6) * size * label.scaleY,
+      size: Math.min(tall, px * ICON_MAX) * size * label.scaleY,
       alpha: label.alphaTopLeft,
       scrollFactorX: label.scrollFactorX,
       scrollFactorY: label.scrollFactorY,

@@ -173,7 +173,7 @@ const SKIES: Record<number, SkyTones> = {
   5: { ramp: [[0, 0x002c7c], [0.35, 0x244c98], [0.68, 0x5875ab], [0.9, 0x8094b6], [1, 0x93a1bb]], veils: [veil(0.62, 0.6, 0xa8ecff, 0.36, 4.7), veil(0.78, 0.55, 0xb8a4ff, 0.34, 2.9), veil(0.46, 0.42, 0xffffff, 0.22, 0.6)], glowing: true, ring: 0xe4eeff, ringLight: 0.56, sun: 1.12, stars: 30 },
   6: { ramp: [[0, 0x0f3993], [0.35, 0x3d57ad], [0.68, 0x757ec2], [0.9, 0xa2a0c8], [1, 0xb5b0ca]], veils: [veil(0.7, 0.85, 0x8fe0ff, 0.42, 1.1), veil(0.84, 0.72, 0xc096ff, 0.4, 3.6), veil(0.5, 0.5, 0xffffff, 0.26, 5.4)], glowing: true, ring: 0xeaeaff, ringLight: 0.58, sun: 1.15, stars: 0 },
   7: { ramp: [[0, 0x2c45a5], [0.35, 0x5e63c0], [0.68, 0x9181d1], [0.9, 0xbda8d9], [1, 0xcebddd]], veils: [veil(0.64, 0.62, 0xffffff, 0.65, 2.2), veil(0.8, 0.5, 0x9a6cff, 0.76, 0.8), veil(0.46, 0.42, 0x4fd8e0, 0.68, 4.3)], glowing: false, ring: 0xffffff, ringLight: 0.62, sun: 1.2, stars: 0 },
-  8: { ramp: [[0, 0x3e58b1], [0.35, 0x6e7cca], [0.68, 0xa099d9], [0.9, 0xc8bde4], [1, 0xd7cde8]], veils: [veil(0.62, 0.66, 0xffffff, 0.8, 3.1), veil(0.8, 0.5, 0x9a6cff, 0.8, 5.2), veil(0.44, 0.42, 0x4fd8e0, 0.72, 1.6)], glowing: false, ring: 0xffffff, ringLight: 0.68, sun: 1.25, stars: 0 },
+  8: { ramp: [[0, 0x3e58b1], [0.35, 0x6e7cca], [0.68, 0xa099d9], [0.9, 0xc8bde4], [1, 0xd7cde8]], veils: [veil(0.62, 0.66, 0xffffff, 0.8, 3.1), veil(0.8, 0.5, 0x9a6cff, 0.8, 5.2), veil(0.44, 0.42, 0x4fd8e0, 0.72, 1.6)], glowing: false, ring: 0xffffff, ringLight: 0.68, sun: 1.25, stars: 0, sunX: 0.56 },
   9: { ramp: [[0, 0x526dc4], [0.35, 0x8293d7], [0.68, 0xb3b5e2], [0.9, 0xd2c9e9], [1, 0xe1daed]], veils: [veil(0.62, 0.68, 0xffffff, 0.99, 5.6), veil(0.8, 0.5, 0x9a6cff, 0.84, 1.4), veil(0.45, 0.42, 0x4fd8e0, 0.76, 2.7)], glowing: false, ring: 0xffffff, ringLight: 0.74, sun: 1.3, stars: 0, sunX: 0.56 },
   10: { ramp: [[0, 0x6a85d8], [0.35, 0x9fafe6], [0.7, 0xe4e3fc], [0.92, 0xdbd0f6], [1, 0xccc6f1]], veils: [veil(0.62, 0.7, 0xffffff, 1, 0.4), veil(0.8, 0.5, 0x9a6cff, 0.95, 2.1), veil(0.45, 0.42, 0x4fd8e0, 0.8, 3.9)], glowing: false, ring: 0xffffff, ringLight: 0.8, sun: 1.35, stars: 0, sunX: 0.7 },
 };
@@ -236,6 +236,8 @@ Object.assign(MORNING[10], {
 // What a crystal's edge catches, and every sky of the edition gives it.
 const RIM: RimLight = { color: 0xe6e8ff, from: 'above' };
 
+const MOONLIGHT = 0xc6ccff;
+
 const LAST_WORLD = 10;
 const near = (world: number) => Math.min(LAST_WORLD, Math.max(1, world));
 const flat = (colors: number[]) => new Float32Array(colors.flatMap(rgb));
@@ -268,6 +270,9 @@ export class WorldLook {
   // In the morning a hill has the light that it has in the original worlds.
   readonly paintHill?: typeof paintHillLight;
   readonly skyTop: number;
+  // What falls on a cloud. At night it is the white light of the sky, half as strong as
+  // the day, and in the morning a cloud is white.
+  readonly cloudLight?: number;
   readonly shade: Tint['shade'];
   // The air on the skyline and near the ground, and the colour that stands for it in
   // what is drawn on the CPU: the end of the ramp, which the land's program turns
@@ -290,6 +295,7 @@ export class WorldLook {
     const tint = tints[world];
     this.tag = `${name}${world}-`;
     this.skyTop = tint.cloud;
+    if (name === 'own') this.cloudLight = blend(tint.cloud, MOONLIGHT, 0.5);
     this.shade = tint.shade;
     this.air = this.foot(world);
     this.haze = tint.haze;

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { fxImage } from '../art/attackFx';
-import { addCanvasTexture } from '../art/paintedTexture';
+import { paintRows } from '../art/paintedTexture';
 import type { Stage } from './attacks';
 
 // The rose of Cataclysm: what ten plane waves make where they meet, one from
@@ -14,41 +14,35 @@ const WAVES = 5;
 const CREST = 46;
 const ROWS_AT_ONCE = 20;
 
-let half: { ctx: CanvasRenderingContext2D; row: number } | null = null;
+// Two waves that run against each other make one cosine. That of a pixel is put together of
+// the cosines and sines of its column and of its row, since a million pixels take five each.
+const cosinesOf = (part: number, shift: number) => Float64Array.from({ length: SIZE }, (_, at) => Math.cos(((2 * Math.PI * part) / CREST) * (at + 0.5 - SIZE / 2) - shift));
+const wavesOf = () =>
+  Array.from({ length: WAVES }, (_, i) => {
+    const [across, down] = [Math.cos((Math.PI * i) / WAVES), Math.sin((Math.PI * i) / WAVES)];
+    return [across, down].flatMap((part) => [cosinesOf(part, 0), cosinesOf(part, Math.PI / 2)]);
+  });
 
 // Paints the next rows of it, and true once it is a texture.
-export function paintRose(textures: Phaser.Textures.TextureManager): boolean {
-  if (textures.exists(KEY)) return true;
-  if (!half) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
-    half = { ctx: canvas.getContext('2d')!, row: 0 };
-  }
-  const { ctx, row } = half;
-  const rows = Math.min(ROWS_AT_ONCE, SIZE - row);
-  const pixels = ctx.createImageData(SIZE, rows);
-  // Two waves that run against each other make one cosine.
-  const ways = Array.from({ length: WAVES }, (_, i) => [Math.cos((Math.PI * i) / WAVES), Math.sin((Math.PI * i) / WAVES)].map((c) => (2 * Math.PI * c) / CREST));
-  for (let y = 0; y < rows; y++) {
-    const dy = row + y + 0.5 - SIZE / 2;
-    for (let x = 0; x < SIZE; x++) {
-      const dx = x + 0.5 - SIZE / 2;
-      const out = Math.hypot(dx, dy) / (SIZE / 2);
-      if (out >= 1) continue;
-      let sum = 0;
-      for (const [kx, ky] of ways) sum += Math.cos(kx * dx + ky * dy);
-      const bright = Math.max(0, sum / WAVES + 0.12) ** 1.7;
-      const rim = Math.exp(-(((out - 0.94) / 0.012) ** 2)) * 0.6 + Math.exp(-(((out - 0.6) / 0.006) ** 2)) * 0.35;
-      const alpha = Math.min(1, 1.9 * bright * (1 - 0.4 * out) + rim) * Math.min(1, (1 - out) / 0.05);
-      pixels.data.set([255, 255, 255, Math.round(255 * alpha)], 4 * (y * SIZE + x));
-    }
-  }
-  ctx.putImageData(pixels, 0, row);
-  half.row += rows;
-  if (half.row < SIZE) return false;
-  addCanvasTexture(textures, KEY, ctx.canvas);
-  half = null;
-  return true;
-}
+export const paintRose = (textures: Phaser.Textures.TextureManager) =>
+  paintRows(textures, KEY, SIZE, SIZE, ROWS_AT_ONCE, () => {
+    const waves = wavesOf();
+    return (data, y, at) => {
+      const dy = y + 0.5 - SIZE / 2;
+      for (let x = 0; x < SIZE; x++, at += 4) {
+        const dx = x + 0.5 - SIZE / 2;
+        const out = Math.hypot(dx, dy) / (SIZE / 2);
+        if (out >= 1) continue;
+        let sum = 0;
+        for (const [cosX, sinX, cosY, sinY] of waves) sum += cosX[x] * cosY[y] - sinX[x] * sinY[y];
+        const bright = Math.max(0, sum / WAVES + 0.12) ** 1.7;
+        const rim = Math.exp(-(((out - 0.94) / 0.012) ** 2)) * 0.6 + Math.exp(-(((out - 0.6) / 0.006) ** 2)) * 0.35;
+        const alpha = Math.min(1, 1.9 * bright * (1 - 0.4 * out) + rim) * Math.min(1, (1 - out) / 0.05);
+        data[at] = data[at + 1] = data[at + 2] = 255;
+        data[at + 3] = Math.round(255 * alpha);
+      }
+    };
+  });
 
 // A rose that lies flat, over the land or on the sky.
 export class Rose {

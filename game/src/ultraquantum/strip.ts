@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { addCanvasTexture } from '../art/paintedTexture';
+import { paintRows } from '../art/paintedTexture';
 
 // A strip of triangles with room for as many corners as it needs. Phaser's own
 // pipeline for them holds 1536 and draws a longer strip as far as that and then
@@ -59,20 +59,19 @@ export const asLight = (rope: Phaser.GameObjects.Rope, cores: number) => {
   rope.tintFill = (1 + Math.min(1, Math.max(0, cores))) as unknown as boolean;
 };
 
-// Paints light, once: how strong the body and the white core are at a place, both
-// from 0 to 1 across and down.
-export function paintStripLight(textures: Phaser.Textures.TextureManager, key: string, w: number, h: number, light: (u: number, v: number) => [number, number]) {
-  if (textures.exists(key)) return;
-  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const ctx = canvas.getContext('2d')!;
-  const pixels = ctx.createImageData(w, h);
-  const byte = (v: number) => Math.round(255 * Math.min(1, Math.max(0, v)));
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const [body, core] = light((x + 0.5) / w, (y + 0.5) / h);
-      pixels.data.set([byte(body), byte(core), 0, 255], 4 * (y * w + x));
-    }
-  }
-  ctx.putImageData(pixels, 0, 0);
-  addCanvasTexture(textures, key, canvas);
-}
+// Paints light, some rows in each call, and true once it is there: how strong the body and
+// the white core are at a place, both from 0 to 1 across and down. `light` is asked for a
+// row first, so that what is the same all along the row is worked out once.
+export const paintStripLight = (textures: Phaser.Textures.TextureManager, key: string, w: number, h: number, atOnce: number, light: (v: number) => (u: number) => [number, number]) =>
+  paintRows(textures, key, w, h, atOnce, () => {
+    const byte = (v: number) => Math.round(255 * Math.min(1, Math.max(0, v)));
+    return (data, y, at) => {
+      const row = light((y + 0.5) / h);
+      for (let x = 0; x < w; x++, at += 4) {
+        const [body, core] = row((x + 0.5) / w);
+        data[at] = byte(body);
+        data[at + 1] = byte(core);
+        data[at + 3] = 255;
+      }
+    };
+  });

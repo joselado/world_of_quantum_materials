@@ -114,6 +114,10 @@ export class LastFight {
     return addLastArena(scene);
   }
 
+  // Begins to paint what the later stages show. The fight calls it once its own light is
+  // painted, so that no frame paints for both.
+  paintAhead: () => void = () => {};
+
   begin(host: BattleHost) {
     this.host = host;
     const { scene } = host;
@@ -125,7 +129,7 @@ export class LastFight {
       scene.events.off('update', paint);
       paintOrbitsAhead(scene, true);
     };
-    scene.events.on('update', paint);
+    this.paintAhead = () => scene.events.on('update', paint);
     scene.events.once('shutdown', () => {
       scene.events.off('update', paint);
       setRestCamera(scene, null);

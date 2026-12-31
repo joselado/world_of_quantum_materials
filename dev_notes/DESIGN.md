@@ -576,7 +576,7 @@ pool.
 | semiconductor (1) | Silicon (Si) | Conventional band semiconductor, narrow enough a gap to dope, no protected structure |
 | semiconductor (1) | Gallium Nitride (GaN) | Doped semiconductor, plain single-particle band picture |
 | insulator (1, 2) | Magnesium Oxide (MgO) | Simple ionic band insulator, gap (~7.8 eV) too wide to dope/excite across — textbook baseline contrast to topological insulators; the ionic lattice also self-traps a stronger polaron than a bare semiconductor would. In World 1 it is the closed-shell member of the rock-salt trio it forms with Nickel Oxide and Europium Oxide: the same lattice, gapped with the interaction term dropped, where NiO's partly filled d shell would be a metal without its U |
-| insulator (1, 2) | Sodium Chloride (NaCl) | Rock-salt ionic insulator, gap ~8.5 eV, named by session 1 alongside MgO and boron nitride as a conventional insulator — its Na and Cl sites carry different on-site energies, the same alternating term the charge density wave's mean field builds for itself, put in by chemistry, so it has no order parameter and no transition; in World 2 it is the ionic limit of a two-orbital tight-binding model, its gap set mostly by the on-site energy difference rather than by hopping |
+| insulator (1, 2) | Sodium Chloride (NaCl) | Rock-salt ionic insulator, gap ~8.5 eV, named by session 1 alongside MgO and boron nitride as a conventional insulator — its Na and Cl sites carry different onsite energies, the same alternating term the charge density wave's mean field builds for itself, put in by chemistry, so it has no order parameter and no transition; in World 2 it is the ionic limit of a two-orbital tight-binding model, its gap set mostly by the onsite energy difference rather than by hopping |
 | insulator (1) | Lithium Fluoride (LiF) | Rock-salt ionic insulator with the widest gap of any alkali halide, ~14 eV — the lightest alkali and the most electronegative halogen; the same session-1 baseline as MgO and NaCl, insulating with the interaction term dropped; not from the course |
 | metal (1→2 bridge) | Graphene (pristine, half-filled) | Gapless Dirac semimetal — the throughline example of session 2 (Bloch's theorem, tight-binding); precursor before symmetry-breaking (→ insulatingMagnet) or band-topology (→ topological) sets in; real graphene plasmonics is its own well-known field |
 | metal (2) | Silver (Ag) | Half-filled 5s conduction band gives it the sharpest free-electron plasmon of any elemental metal — real plasmonics/nanophotonics runs on silver (and gold), not graphene; not from the course, added to give `metal`'s Plasmon Resonance a second, more flagship host |
@@ -1047,9 +1047,9 @@ empty; the code falls back to the unfiltered moveset if one were ever authored w
 four sections -- **Attacks** (every ordinary physics-gated move -- any move that isn't in
 `ANALYTIC_MOVE_IDS` or `ULTIMATE_MOVE_IDS` and whose `class` isn't `'screening'`),
 **Analytic** (Landau's two answer-gated moves, identified by move id rather than by any
-shared class, tagged `★` with their own "right=2x wrong=½x" legend line under the header),
+shared class, tagged `★` with their own "right doubles it, wrong halves it" legend line under the header),
 **Ultimate** (Skłodowska-Curie's two answer-gated moves, tagged `★★★` with their own
-"3/3 right or no hit" legend line), and **Clouds** (Kondo's currently-active self-buff
+"all three right or no hit" legend line), and **Clouds** (Kondo's currently-active self-buff
 move, at most one, since `getBattleMoves` only ever surfaces whichever one is
 `kondoActiveMove`, §5, tagged with its own "on yourself, no damage, 3 rounds" legend line)
 -- but renders only the page the player is currently on (`movePageIndex`), not all of them

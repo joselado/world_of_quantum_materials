@@ -19,7 +19,7 @@ import { tutorialTipsEnabled, storyLength, DEFAULT_SETTINGS_CATEGORY } from '../
 import type { SettingsCategoryId } from '../data/settings';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
-import { fontPx, fontScale, NEXT_LABEL, PREV_LABEL, TURN_ON } from '../ui/text';
+import { fontPx, fontScale, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W, TURN_ON } from '../ui/text';
 import { fingerHeight, forFinger } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -740,7 +740,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // off this tip, and they fill in on the same schedule for a player who
     // asked not to be stopped by it.
     if (!tutorialTipsEnabled(this.game.registry)) return;
-    showTipPopup(this, TUTORIAL_TIPS.lab.title, [tipBodyFor('lab', storyLength(this.game.registry))]);
+    showTipPopup(this, TUTORIAL_TIPS.lab.title, [tipBodyFor('lab', storyLength(this.game.registry), this.game.registry)]);
   }
 
   private rivalDefeated(): Record<number, boolean> {
@@ -1065,7 +1065,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         () => {
           if (clampedPage > 0) onPageChange(clampedPage - 1);
         },
-        120
+        TURN_LABEL_W
       );
       if (clampedPage === 0) prev.setAlpha(0.35);
       const next = this.addDialogueButtonAt(
@@ -1076,7 +1076,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         () => {
           if (clampedPage < totalPages - 1) onPageChange(clampedPage + 1);
         },
-        120
+        TURN_LABEL_W
       );
       if (clampedPage === totalPages - 1) next.setAlpha(0.35);
       const controlsRowH = Math.max(prev.height, next.height);

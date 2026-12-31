@@ -956,6 +956,19 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
     for (const id of Object.keys(tipBrief)) {
       if (!(id in tips)) flag(`TUTORIAL_TIP_BRIEF.${id} names no TUTORIAL_TIPS topic`);
     }
+    // Where the walking arrows are on screen a topic that names a key or a click
+    // has bodies of its own, and those name neither.
+    const finger = evalNode(findTopLevelConst(tutorialSf, 'TUTORIAL_TIP_FINGER'), tutorialSf);
+    const KEYS = /\b(Space|Enter|arrow keys|keyboard|click(ed)?)\b/i;
+    for (const [id, page] of Object.entries(tips)) {
+      const named = [page.body, tipBrief[id]].map((text) => KEYS.exec(text ?? '')?.[0]).find(Boolean);
+      if (named && !finger[id]) flag(`the tutorial topic '${id}' names '${named}' and has no TUTORIAL_TIP_FINGER entry for a phone`);
+      for (const [length, text] of Object.entries(finger[id] ?? {})) {
+        const key = KEYS.exec(text)?.[0];
+        if (key) flag(`TUTORIAL_TIP_FINGER.${id}.${length} names '${key}', which a phone does not have`);
+      }
+      if (finger[id]) pairs.push([`tutorial popup '${id}' for a finger`, finger[id].body, finger[id].brief]);
+    }
     holdTable('tutorial popup', pairs);
   }
 
@@ -1043,7 +1056,7 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
 }
 
-// 20. No dash punctuation, no colon or semicolon, and no paper citation in
+// 20. No dash punctuation, no colon or semicolon, no `->`, and no paper citation in
 // anything a player reads (STYLE.md): no em or en dash, no spaced `--`, no "et al.", arXiv number, DOI
 // or journal, in any string literal of src/, in README.md or in
 // docs/. A string handed to `console` or to an Error is for whoever is
@@ -1055,6 +1068,7 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   const COLON = /[:;]/;
   for (const text of englishTexts().keys()) {
     if (COLON.test(text)) flag(`has a colon or a semicolon in text a player reads: ${JSON.stringify(text.slice(0, 90))}`);
+    if (/[-=]>/.test(text)) flag(`has an arrow of code in text a player reads: ${JSON.stringify(text.slice(0, 90))}`);
   }
   const DASH = /[\u2013\u2014]|(^|\s)--(\s|$)/;
   const CITATION = /\bet al\b|\barxiv\b|\bdoi\b|\bPhys\. ?Rev|\bNat\. (Phys|Mater|Commun)|\bPRL\b|\bPRB\b/i;

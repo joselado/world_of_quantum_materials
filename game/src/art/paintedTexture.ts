@@ -59,3 +59,30 @@ export function addCanvasTexture(textures: Phaser.Textures.TextureManager, key: 
   if (!texture) throw new Error(`the texture ${key} could not be created`);
   return texture;
 }
+
+// A texture worked out pixel by pixel, painted a few rows in each call, and true once it is
+// there: asked once in a frame, no frame waits for all of it. `begin` is called at the first
+// piece, for what all rows share, and gives the painter of one row, which writes the bytes
+// of row `y` from `at` on. They are written one by one, since an array for each pixel is
+// a third or more of the whole cost.
+type PaintRow = (data: Uint8ClampedArray, y: number, at: number) => void;
+const begun = new Map<string, { ctx: CanvasRenderingContext2D; row: number; paintRow: PaintRow }>();
+
+export function paintRows(textures: Phaser.Textures.TextureManager, key: string, w: number, h: number, atOnce: number, begin: () => PaintRow): boolean {
+  if (textures.exists(key)) return true;
+  let work = begun.get(key);
+  if (!work) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    begun.set(key, (work = { ctx: canvas.getContext('2d')!, row: 0, paintRow: begin() }));
+  }
+  const { ctx, row, paintRow } = work;
+  const rows = Math.min(atOnce, h - row);
+  const pixels = ctx.createImageData(w, rows);
+  for (let y = 0; y < rows; y++) paintRow(pixels.data, row + y, 4 * w * y);
+  ctx.putImageData(pixels, 0, row);
+  work.row += rows;
+  if (work.row < h) return false;
+  begun.delete(key);
+  addCanvasTexture(textures, key, ctx.canvas);
+  return true;
+}

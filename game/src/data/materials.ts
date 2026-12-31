@@ -1230,7 +1230,7 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // the lattice NiO and EuO above share: closed-shell cations under a
     // filled anion p shell leave nothing for interactions to order, where
     // NiO's partly filled d shell would be a metal without its U. Their two
-    // ions sit at different on-site energies, alternating from one
+    // ions sit at different onsite energies, alternating from one
     // sublattice to the other -- the same term the charge density wave's
     // mean field builds for itself, put in here by chemistry, so there is no
     // order parameter and no transition to close the gap. Magnesium Oxide
@@ -1264,7 +1264,7 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // MgO's rock-salt sibling one valence down (Na⁺Cl⁻ rather than
     // Mg²⁺O²⁻), gap ~8.5 eV: filled Cl 3p bands below empty Na 3s ones,
     // their separation set mostly by the difference between the two ions'
-    // on-site energies rather than by hopping -- the ionic limit of a
+    // onsite energies rather than by hopping -- the ionic limit of a
     // two-orbital tight-binding model.
     crystal('Sodium Chloride', 'insulator', ['thermalFluctuation'], 3, undefined, 'NaCl'),
     // Diamond's ~5.5 eV indirect gap is far too wide for heat to put a carrier in

@@ -10,7 +10,7 @@ import { makeNoetherAvatar } from '../art/noether';
 import { paintAnswerFiresAhead } from '../art/answerAuras';
 import { BOSS_FOOT, BOSS_SILHOUETTE_BOTTOM, BOSS_SILHOUETTE_HALF_WIDTH, BOSS_SILHOUETTE_TOP, makeBossCrystal, paintBossAhead } from '../art/boss';
 import { addGuardianLight } from '../art/guardianLight';
-import { BOARD_FOOT, makePassBoard } from '../art/passBoard';
+import { BOARD_FOOT, BOARD_POSTS, makePassBoard } from '../art/passBoard';
 import { makeBlochAvatar } from '../art/bloch';
 import { makeFeynmanAvatar } from '../art/feynman';
 import { makeDresselhausAvatar } from '../art/dresselhaus';
@@ -93,17 +93,16 @@ import { worldLoreFor, worldLoreScreens, rivalTauntFor, hasSeenWorldLore, markWo
 import type { WorldLore } from '../data/worldLore';
 import {
   DEFAULT_ENCOUNTER_DENSITY,
-  DEFAULT_TOUCH_CONTROLS,
   DEFAULT_WORLD_SIZE,
   gridDimsFor,
-  touchControlsActive,
+  fingerWalks,
   tutorialTipsEnabled,
   storyScreensEnabled,
   storyLength,
   worldSizeFactor,
   isHandheldDevice,
 } from '../data/settings';
-import type { TouchControlsMode, WorldSizeId } from '../data/settings';
+import type { WorldSizeId } from '../data/settings';
 import { createTouchPad } from './overworld/touchControls';
 import type { TouchPad } from './overworld/touchControls';
 import { persistFromRegistry } from '../data/save';
@@ -117,12 +116,12 @@ import { mirrorsAlike } from '../world/generators/world10';
 import { PASS_HALF_WIDTH, detourGround, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { keepsWayOpen } from '../world/wilds';
-import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL } from '../ui/text';
+import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
 import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
-import { MENU_BORDER, HUD_PLATE, PANEL_BG, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
+import { MENU_BORDER, HUD_PLATE, PANEL_BG, RIVAL_PLATE, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX, ON_BUTTON, PLATE_BUTTON } from '../ui/theme';
 import { music } from '../audio/music';
 import { playGuardianChime, playPickupSfx } from '../audio/sfx';
 import { renderGuardianHeader } from './panels/guardianHeader';
@@ -138,7 +137,9 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showOverlookPanel } from './panels/overlook';
 import { destroyPanel, PAGE_OF_SELECTED } from './panels/listDetail';
-import { GAME_FONT_FAMILY } from '../ui/gameFont';
+import { enemyLine, oneLine } from '../ui/enemyLine';
+import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
+import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
 import { addQumatessenceCounter, setQumatessence } from '../ui/qumatessence';
 
@@ -287,6 +288,9 @@ const STEP_CLOSER = 'Step closer';
 // The signboard in a pass. Read at approach distance and no further, so it
 // stays a signpost rather than competing with the horizon it captions.
 const BOARD_SPRITE_SIZE = 34;
+// Its lane from the middle of the forward pass, in tiles: the outer post stands just inside
+// the edge of the road.
+const PASS_BOARD_LANE = PASS_HALF_WIDTH + 0.3 - (BOARD_SPRITE_SIZE * BOARD_POSTS) / (TILE_SCALE * LANE_PX);
 const QUIZ_CORRECT_MULTIPLIER = 1.5;
 const QUIZ_WRONG_MULTIPLIER = 0.6;
 
@@ -296,6 +300,10 @@ const QUIZ_WRONG_MULTIPLIER = 0.6;
 // screen is one that can be read.
 const LABEL_FROM_SCALE = 0.35;
 const LABEL_FULL_SCALE = 0.43;
+// A rival's is red and stands before the sky, so it comes in within the one step
+// from six tiles to five, and nobody stands still before a half faded one.
+const RIVAL_LABEL_FROM_SCALE = 0.36;
+const RIVAL_LABEL_FULL_SCALE = 0.385;
 const LABEL_MIN_PX = 11;
 
 // --- Respawning ------------------------------------------------------------
@@ -791,6 +799,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private moving = false;
   private stepTarget: GridPoint | null = null;
   private playerTile = { x: 0, y: 0 };
+  // Whether the player has taken a step since the scene came up (spaceTakes).
+  private walked = false;
   // Camera position, carried toward playerTile a frame at a time by
   // advanceWalk, giving a continuous "world flows past a fixed camera" feel
   // instead of a snap-cut between grid cells.
@@ -951,8 +961,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // object rather than a second label on the pass prompt above, so each offer
   // owns its own text, its own hit area and its own visibility.
   private guardianPrompt!: Phaser.GameObjects.Text;
-  // The canvas y both prompts stand on, just above the Lab hint.
+  // The canvas y both prompts stand on, just above the Lab hint, and their padding before
+  // a finger's height is given to them.
   private promptBottom = 0;
+  private promptPadding = { x: 8, y: 4 };
   private labHint?: Phaser.GameObjects.Text;
   dialogueActive = false;
   // The open panel, and the one place the screen learns that a panel has
@@ -1241,6 +1253,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   create() {
     this.labelMinPx = isHandheldDevice() ? NOTE_PX : LABEL_MIN_PX;
     this.moving = false;
+    this.walked = false;
     this.stepTarget = null;
     this.bounceTweens = [];
     this.leaving = false;
@@ -1402,9 +1415,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       const epochLabel = this.add
         .text(8, 8 + worldLabel.height + 2, line, {
           fontSize: fontPx(this, 12),
+          fontFamily: DISPLAY_FONT_FAMILY,
           color: GOLD_ACCENT_HEX,
           backgroundColor: HUD_PLATE,
-          padding: { x: 4, y: 2 },
+          padding: { x: 9, y: 2 },
         })
         .setDepth(50);
       hudLabels.push(epochLabel);
@@ -1430,7 +1444,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The way back to the Lab, said and offered in the same object: the hint
     // is itself the button, so a player who cannot press Enter can tap it.
     // With the walking arrows up it says so in the words a touchscreen player
-    // is reading it in, and it grows into a target a finger can hit.
+    // is reading it in, and it is a target a finger can hit (ui/touch.ts).
     const touchOn = this.touchControlsOn();
     const labHint = this.add
       .text(CANVAS_W - 8, CANVAS_H - 8, this.lab ? (touchOn ? 'Tap here for your own Lab' : 'Press Enter to go to your own Lab') : touchOn ? 'Tap here for the Lab' : 'Press Enter to go to the Lab', {
@@ -1441,7 +1455,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       })
       .setOrigin(1, 1)
       .setDepth(50);
-    labHint.setInteractive({ useHandCursor: true });
+    forFinger(labHint).setInteractive({ useHandCursor: true });
     labHint.on('pointerdown', () => {
       if (!inPressGrace()) this.returnToHub();
     });
@@ -1477,17 +1491,19 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // showPrompt's to decide, since it depends on how the offer wraps.
     this.labHint = labHint;
     this.promptBottom = labHint.y - labHint.height - 6;
+    this.promptPadding = touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 };
     const promptStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontSize: fontPx(this, PROMPT_PX),
       color: '#e6d9ff',
       backgroundColor: HUD_PLATE,
-      padding: touchOn ? { x: 12, y: 10 } : { x: 8, y: 4 },
+      padding: this.promptPadding,
       align: 'center',
     };
     this.gatePrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
-    // Clicking the prompt is identical to pressing the key, and the prompt is
-    // interactive exactly while it is on screen -- so the affordance and the
-    // hit area are the same object and cannot drift apart.
+    // Clicking the prompt does what the key does, at once also where the key
+    // waits for a step (spaceTakes). The prompt is interactive exactly while it
+    // is on screen -- so the affordance and the hit area are the same object
+    // and cannot drift apart.
     this.gatePrompt.on('pointerdown', () => {
       if (!inPressGrace()) this.confirmGate();
     });
@@ -1520,7 +1536,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.player.setDepth(PLAYER_DEPTH);
     this.idleBob();
     this.buildMirrorGhost();
-    this.roadNotes = this.quantum && !this.apart ? edition()?.layRoadNotes(this, this.world) : undefined;
+    this.roadNotes = this.quantum && !this.apart ? edition()?.layRoadNotes(this, this.world, this.goalText) : undefined;
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     // macOS sends no keyup for a key let go while Cmd is down, which would
@@ -1664,7 +1680,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       onClose?.();
       return;
     }
-    const body = tipBodyFor(id, storyLength(this.game.registry));
+    const body = tipBodyFor(id, storyLength(this.game.registry), this.game.registry);
     this.renderTutorialTipPopup(TUTORIAL_TIPS[id].title, body.split('\n\n'), onClose);
   }
 
@@ -1819,12 +1835,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // The same station's touch-controls knob, resolved through
-  // data/settings.ts's touchControlsActive so 'Auto' means "whatever this
+  // data/settings.ts's fingerWalks so 'Auto' means "whatever this
   // device is". Read once per scene create: the arrows, the Lab hint's own
   // wording and the pass prompt's width are all built from one answer, so
   // a change made in the Lab lands on the next world entered.
   private touchControlsOn(): boolean {
-    return touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
+    return fingerWalks(this.game.registry);
   }
 
   // The same station's world-size knob, read at the same moment and for the
@@ -2027,6 +2043,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const ny = this.playerTile.y + dy;
     if (this.game.loop.time < this.portalRestsUntil && this.portal?.x === nx && this.portal.y === ny) return;
     this.moving = true;
+    this.walked = true;
     this.playerTile = { x: nx, y: ny };
     this.stepTarget = { x: nx, y: ny };
     this.stepBounce(dx);
@@ -2875,7 +2892,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         fontSize: fontPx(this, 12),
         fontStyle: 'bold',
         color: BOSS_RED_HEX,
-        backgroundColor: HUD_PLATE,
+        backgroundColor: RIVAL_PLATE,
         padding: { x: 4, y: 2 },
         align: 'center',
         wordWrap: { width: 220, useAdvancedWrap: true },
@@ -2951,12 +2968,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     if (!this.isRivalDefeated()) return;
     if (this.world >= FINAL_WORLD) return;
-    // Beside the throat rather than in it, so the board captions the opening
-    // instead of standing in the gap the player is about to walk through.
-    // Whichever flank the grid actually has room for.
-    const right = this.goalTile.x + PASS_HALF_WIDTH + 1;
-    const boardX = right < gridW() ? right : this.goalTile.x - PASS_HALF_WIDTH - 1;
-    this.gateSprites.push(this.makeBoardSprite(boardX, this.goalTile.y + 1, this.nameOf(this.world + 1)));
+    // On the edge of the throat's own ground, since what lies beside it can be water, lava
+    // or open air. The middle of the way stays free.
+    this.gateSprites.push(this.makeBoardSprite(this.goalTile.x + PASS_BOARD_LANE, this.goalTile.y, this.nameOf(this.world + 1)));
   }
 
   private makeBoardSprite(x: number, y: number, destination: string): WorldSprite {
@@ -3041,7 +3055,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         const scale = Math.max(p.scale, Math.min(1, this.labelMinPx / c.labelPx));
         const half = (c.label.width * scale) / 2;
         const homeX = projectTile(c.x - camX, camY - c.y).x;
-        const read = Phaser.Math.Clamp((p.scale - LABEL_FROM_SCALE) / (LABEL_FULL_SCALE - LABEL_FROM_SCALE), 0, 1);
+        const [from, full] = c.keepLabel ? [RIVAL_LABEL_FROM_SCALE, RIVAL_LABEL_FULL_SCALE] : [LABEL_FROM_SCALE, LABEL_FULL_SCALE];
+        const read = Phaser.Math.Clamp((p.scale - from) / (full - from), 0, 1);
         c.label.setVisible(read > 0 && Math.abs(c.x - camX) <= (c.labelLanes ?? Infinity) && (!!c.keepLabel || (homeX >= 0 && homeX <= CANVAS_W)));
         c.label.setAlpha(read * clear);
         c.label.setPosition(Phaser.Math.Clamp(p.x, half, CANVAS_W - half), originY - c.size * p.scale - 4);
@@ -3249,7 +3264,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           () => {
             if (shownPage > 0) this.renderEncounterPage(material, question, options, shownPage - 1);
           },
-          120
+          TURN_LABEL_W
         );
         if (shownPage === 0) prev.setAlpha(0.35);
         const next = this.addDialogueButtonAt(
@@ -3260,7 +3275,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           () => {
             if (shownPage < 1) this.renderEncounterPage(material, question, options, shownPage + 1);
           },
-          120
+          TURN_LABEL_W
         );
         if (shownPage === 1) next.setAlpha(0.35);
         const controlsRowH = Math.max(prev.height, next.height);
@@ -3560,14 +3575,20 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // on the same baseline. With the walking arrows up it always does: a plate a
   // finger can hit is too tall for the middle, and the corner it takes is the
   // free thumb's, over the Lab hint and away from the arrows.
-  private showPrompt(prompt: Phaser.GameObjects.Text, label: string) {
-    if (prompt.text !== label) {
+  // An enemy's name comes behind a line break (`enemyLine`), which holds only where the
+  // offer needs more than one line, so that the name begins a line of its own.
+  private showPrompt(prompt: Phaser.GameObjects.Text, offer: string) {
+    if (prompt.getData('offer') !== offer) {
+      const label = oneLine(offer);
       prompt
+        .setData('offer', offer)
         .setOrigin(0.5, 1)
         .setPosition(CANVAS_W / 2, this.promptBottom)
         .setFontSize(fontPx(this, PROMPT_PX))
+        .setPadding(this.promptPadding.x, this.promptPadding.y)
         .setWordWrapWidth(CANVAS_W - 60)
         .setText(label);
+      forFinger(prompt);
       if (this.touchPad || this.promptBottom - prompt.height < PLAYER_BOX.ground - PROMPT_OVER_FOOT) {
         const right = CANVAS_W - 8;
         const left = PLAYER_BOX.x + PLAYER_BOX.halfWidth + 8;
@@ -3575,8 +3596,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
           .setOrigin(1, 1)
           .setPosition(right, this.promptBottom)
           .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
+        if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
         // One long word, such as the Finnish name of a golem, does not wrap.
         for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
+        forFinger(prompt);
       }
     }
     prompt.setVisible(true).setInteractive({ useHandCursor: true });
@@ -3588,17 +3611,25 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (prompt.visible) prompt.setVisible(false).disableInteractive(true);
   }
 
-  // The prompt names the input the player actually has: the key when there is
-  // a keyboard, the tap on the prompt itself when the walking arrows are up.
-  // Either one reaches confirmGate, so only the wording changes.
   // The land behind an ultraportal lies in an original world and has its name.
   private nameOf(world: number): string {
     return nameOnRoad(world, onQuantumRoad(this.game.registry));
   }
 
+  // Space leaves the way back alone until the player has taken a step. The tile a world is
+  // entered on is the way out of it, so whoever goes through the pages at the entry with
+  // Space in a steady rhythm would leave with the press after the last one. A click or a
+  // tap on the prompt works at once, and the prompt names the click for as long.
+  private spaceTakes(gate: 'forward' | 'backward' | 'golem' | 'map'): boolean {
+    return gate !== 'backward' || this.walked;
+  }
+
+  // The prompt names the input that works right now: the tap on the prompt itself
+  // when the walking arrows are up, else the key, or the click while the key
+  // still waits for a step (spaceTakes). Each of them reaches confirmGate.
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
-    const press = this.touchPad ? 'Tap here' : 'Press Space';
-    if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: this.place!.wild.name });
+    const press = this.touchPad ? 'Tap here' : this.spaceTakes(gate) ? 'Press Space' : 'Click here';
+    if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: enemyLine(this.place!.wild.name) });
     if (gate === 'map') return say('{press} to study the map', { press });
     // A world's name goes to the next line whole.
     const whole = (name: string) => tr(name).replace(/ /g, '\u00a0');
@@ -3606,7 +3637,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.lab) return say('{press} to go back to {world}', { press, world: whole(this.nameOf(FINAL_WORLD)) });
     if (gate === 'backward' && this.world === 1) return say('{press} to go back to the Lab', { press });
     if (gate === 'backward') return say('{press} to go back to {world}', { press, world: whole(this.nameOf(this.world - 1)) });
-    if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: this.getWorldRival()?.name ?? 'the rival' });
+    if (!this.isRivalDefeated()) return say('{press} to challenge {rival}', { press, rival: enemyLine(this.getWorldRival()?.name ?? 'the rival') });
     return say('{press} to cross into {world}', { press, world: whole(this.nameOf(this.world + 1)) });
   }
 
@@ -3642,7 +3673,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     const press = this.touchPad ? 'Tap here' : 'Press Space';
-    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: edition()!.mirageName(this.world) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
+    this.showPrompt(this.guardianPrompt, this.guardianHolds() ? say('{press} to challenge {rival}', { press, rival: enemyLine(edition()!.mirageName(this.world)) }) : say('{press} to talk with {guardian}', { press, guardian: guardian.name }));
   }
 
   // Opening a met guardian's own panel from the world, the deliberate way in
@@ -3662,13 +3693,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // What Space does, which depends on what the player is standing with: a
   // pass is the more consequential of the two, so it is offered first.
+  // The way back out of a world waits for a step (spaceTakes).
   private confirmAction() {
     if (this.dialogueActive || this.moving || this.leaving) return;
-    if (this.gateAtPlayer()) {
-      this.confirmGate();
-      return;
-    }
-    this.talkToGuardian();
+    const gate = this.gateAtPlayer();
+    if (!gate) this.talkToGuardian();
+    else if (this.spaceTakes(gate)) this.confirmGate();
   }
 
   // The keypress at a pass, which is the whole of the commitment. Challenging
@@ -3961,6 +3991,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The next page's button stands about where this one's does, and the last
     // one's marks the whole history as read.
     armPressGrace();
+    spaceForOnlyButton(this, container);
   }
 
   // Decoherence-arc flavor told once per world and save (hasSeenStoryBeat),
@@ -4044,6 +4075,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, 560, panelHeight, MENU_BORDER);
     container.addAt(panel, 0);
     armPressGrace();
+    spaceForOnlyButton(this, container);
   }
 
   // What the map at the end of the last world opens once its rival is beaten -- a
@@ -4327,6 +4359,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     container.addAt(panel, 0);
     // "Battle!" stands where the first page's "Next" does.
     armPressGrace();
+    spaceForOnlyButton(this, container);
   }
 
   // A guardian panel only ever needs a way to close. Leaving a world is a
@@ -4516,7 +4549,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         () => {
           if (clampedPage > 0) onPageChange(clampedPage - 1);
         },
-        120
+        TURN_LABEL_W
       );
       if (clampedPage === 0) prev.setAlpha(0.35);
       const next = this.addDialogueButtonAt(
@@ -4527,7 +4560,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         () => {
           if (clampedPage < totalPages - 1) onPageChange(clampedPage + 1);
         },
-        120
+        TURN_LABEL_W
       );
       if (clampedPage === totalPages - 1) next.setAlpha(0.35);
       const controlsRowH = Math.max(prev.height, next.height);

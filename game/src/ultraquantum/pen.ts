@@ -31,21 +31,21 @@ const DISTANCE: Record<Mark, (x: number, y: number) => number> = {
   pair: (x, y) => Math.min(Math.max(0, Math.hypot(Math.abs(x) - 0.36, y) - 0.04), Math.abs(off(x, y, -0.36, 0, 0.36, 0) - 0.4) + 0.05),
 };
 
-export function ensurePen(textures: Phaser.Textures.TextureManager) {
-  paintStripLight(textures, PEN, CELL * COLUMNS, CELL, (u, v) => {
-    const cell = CELLS[Math.floor(u * COLUMNS)];
+// Paints the next rows of the marks, and true once they are a texture.
+export const paintPen = (textures: Phaser.Textures.TextureManager) =>
+  paintStripLight(textures, PEN, CELL * COLUMNS, CELL, 16, (v) => {
     const y = 2 * v - 1;
-    if (!cell) return [0, 0];
-    if (cell === 'line') {
-      const edge = 1 - y * y;
-      return [edge * (0.5 * hump(y, 0.5) + 0.5 * hump(y, 0.2)), hump(y, 0.12)];
-    }
-    const x = 2 * ((u * COLUMNS) % 1) - 1;
-    const d = DISTANCE[cell](x, y);
-    const rim = Math.min(1, 6 * (1 - Math.max(Math.abs(x), Math.abs(y))));
-    return [rim * (0.45 * hump(d, 0.26) + 0.55 * hump(d, 0.1)), rim * hump(d, 0.055)];
+    const line: [number, number] = [(1 - y * y) * (0.5 * hump(y, 0.5) + 0.5 * hump(y, 0.2)), hump(y, 0.12)];
+    return (u) => {
+      const cell = CELLS[Math.floor(u * COLUMNS)];
+      if (!cell) return [0, 0];
+      if (cell === 'line') return line;
+      const x = 2 * ((u * COLUMNS) % 1) - 1;
+      const d = DISTANCE[cell](x, y);
+      const rim = Math.min(1, 6 * (1 - Math.max(Math.abs(x), Math.abs(y))));
+      return [rim * (0.45 * hump(d, 0.26) + 0.55 * hump(d, 0.1)), rim * hump(d, 0.055)];
+    };
   });
-}
 
 // One place on a line: where it is, how far the light reaches to either side of it,
 // how bright it is there and in which colour.
@@ -68,7 +68,7 @@ export class Pen {
 
   constructor(private readonly stage: Stage, private readonly color: number, room = 4800) {
     const { scene, onLand } = stage;
-    ensurePen(scene.textures);
+    while (!paintPen(scene.textures));
     this.rope = onLand(addStrip(scene, PEN, Math.ceil(room / 2))).setVisible(false);
     this.rope.dirty = false;
     this.corners = this.rope.vertices;

@@ -201,7 +201,9 @@ export class UltraquantumBattle {
     // read, and after it the light of the attacks, so that the press that begins
     // the state or the first attack does not wait for them.
     const paint = () => {
-      if (paintWhirl(scene.textures, host.player.color) && paintLight(scene.textures)) scene.events.off('update', paint);
+      if (!paintWhirl(scene.textures, host.player.color) || !paintLight(scene.textures)) return;
+      scene.events.off('update', paint);
+      this.last?.paintAhead();
     };
     scene.events.on('update', paint);
     scene.events.once('shutdown', () => {

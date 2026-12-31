@@ -100,11 +100,11 @@ import {
 import type { Epoch } from '../data/balance';
 import { everVisitedWorlds } from '../data/epochs';
 import type { KondoCloud, ScreeningChannel } from '../data/materials';
-import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, DEFAULT_TOUCH_CONTROLS, touchControlsActive, storyLength, storyScreensEnabled } from '../data/settings';
+import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, fingerWalks, storyLength, storyScreensEnabled } from '../data/settings';
 import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFor, type Meeting } from '../data/story';
 import { playMeeting } from './battle/meeting';
 import { hasStoryPlate, makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
-import type { DifficultyTier, TouchControlsMode } from '../data/settings';
+import type { DifficultyTier } from '../data/settings';
 import { victoryLine, golemVictoryLine, defeatLine, DEFEAT_LESSON } from '../data/greetings';
 import { PASSIVES, allActivePassiveIds, builtInPassiveIds } from '../data/passives';
 import { materialBlurbFor } from '../data/materialdex';
@@ -356,6 +356,9 @@ const NUMBER_LOOK = {
 };
 // The number of a Satellite Reflection comes after the hit's own, and beside it.
 const NUMBER_ECHO = { delay: 260, dx: 34, dy: 26 };
+// How long one stands before it goes, and how long over the light of an ultraquantum strike.
+const NUMBER_HOLD_MS = 600;
+const NUMBER_HOLD_IN_LIGHT_MS = 1200;
 // Every move-menu page is capped at this many rows, however many moves its
 // section actually has (moveMenuPages splits a larger section into several
 // same-label pages instead) -- a fixed cap is what keeps drawMoveMenu's
@@ -382,8 +385,9 @@ const MENU_LOCKED_ALPHA = 0.45;
 const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
 // terse -- it sits as a dim strip along the panel's bottom edge, under a page
-// that has a move with the tag.
-const MENU_LEGEND = '!! no natural defense (2x)';
+// that has a move with the tag. The factor stands in the row, and is another one for an
+// ultraquantum attack.
+const MENU_LEGEND = '!! no natural defense';
 // The Analytic/Ultimate question panel (renderQuestionPanel): as wide as a
 // guardian's list+detail panel (scenes/panels/listDetail.ts's
 // LIST_DETAIL_PANEL_W), so a question reads at the same measure as the panel
@@ -922,6 +926,9 @@ export class BattleScene extends Phaser.Scene {
     installFullscreenKey(this);
 
     this.updateBars();
+    // The talk before a last fight holds the turn from here on, so that no note of the
+    // edition opens until it is over.
+    if (this.meeting) this.turnLock = true;
     this.uq?.begin({
       scene: this,
       isRival: this.isRival,
@@ -1002,10 +1009,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.meeting) this.meet(this.meeting, score);
   }
 
-  // The talk before a last fight (battle/meeting.ts). The turn is held, and everything that
-  // is not arena is away until the fight breaks in.
+  // The talk before a last fight (battle/meeting.ts). The turn is held (create), and
+  // everything that is not arena is away until the fight breaks in.
   private meet(meeting: Meeting, score: string) {
-    this.turnLock = true;
     const hud = this.children.list.filter((obj) => !isArena(obj) && (obj as Phaser.GameObjects.Image).visible) as Phaser.GameObjects.Image[];
     hud.forEach((obj) => obj.setVisible(false));
     this.splitHud();
@@ -1083,12 +1089,12 @@ export class BattleScene extends Phaser.Scene {
       {
         label: 'ANALYTIC',
         ids: moveIds.filter((id) => ANALYTIC_MOVE_IDS.includes(id)),
-        legend: '★ right=2x wrong=½x',
+        legend: '★ right doubles it, wrong halves it',
       },
       {
         label: 'ULTIMATE',
         ids: moveIds.filter((id) => ULTIMATE_MOVE_IDS.includes(id)),
-        legend: '★★★ 3/3 right or no hit',
+        legend: '★★★ all three right or no hit',
       },
       {
         label: 'CLOUDS',
@@ -1514,8 +1520,8 @@ export class BattleScene extends Phaser.Scene {
   // onPick opens synchronously, hides it again before a frame is drawn.
   // The title's length varies a lot at runtime: Feynman's level prefix
   // ('Infinite') plus whichever quasiparticle the move is tuned to (e.g.
-  // 'Heavy Fermion') can produce "Infinite Heavy Fermion Meteor (question
-  // 3/3)", so the title wraps like the prompt below it. If the measured panel
+  // 'Heavy Fermion') can produce "Infinite Heavy Fermion Meteor, question
+  // 3 of 3", so the title wraps like the prompt below it. If the measured panel
   // still doesn't fit between QUESTION_PANEL_MARGIN and the field's bottom
   // edge -- a long prompt/answer pair on top of a long title at the Large
   // preset -- the whole panel shrinks in fixed steps down to a floor where
@@ -1684,7 +1690,7 @@ export class BattleScene extends Phaser.Scene {
       const question = getQuestion(ULTIMATE_QUESTIONS);
       index += 1;
       this.renderQuestionPanel({
-        title: say('{move} (question {n}/{of})', { move: moveDisplayName(this.game.registry, move.id), n: index, of: length }),
+        title: say('{move}, question {n} of {of}', { move: moveDisplayName(this.game.registry, move.id), n: index, of: length }),
         titleColor: '#ff66ff',
         prompt: question.prompt,
         options: [
@@ -2937,13 +2943,15 @@ export class BattleScene extends Phaser.Scene {
       if (ultraquantum && !whiff && !this.uq?.hasAnimation(moveId, isPlayer)) this.uq?.landed(reflected ? attackerCrystal() : targetCrystal(), isPlayer);
       const strong = ultraquantum || crit || mismatch || bonusMultiplier > 1 || isUltimate;
       let held = this.applyDamage(hitPlayer, dmg, floor);
-      this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain');
+      const hold = ultraquantum ? NUMBER_HOLD_IN_LIGHT_MS : NUMBER_HOLD_MS;
+      this.popNumber(hitPlayer, `${dmg}`, dmg <= 0 ? 'none' : strong ? 'strong' : 'plain', { hold });
       if (strong && !whiff) this.holdTheHit();
 
       const mismatchText = mismatch ? ` ${tr('No natural defense against this!')}` : '';
       // Which of an Analytic move's two strengths this hit took. For
       // the player it also says whether the answer was right; a rival is asked
-      // nothing, so its own only names the strength.
+      // nothing, so its own only names the strength. The Quantum Intelligence
+      // throws them at neither strength, and then there is nothing to name.
       const doubled = bonusMultiplier >= ANALYTIC_CORRECT_MULTIPLIER;
       const analyticText = !ANALYTIC_MOVE_IDS.includes(moveId)
         ? ''
@@ -2953,7 +2961,9 @@ export class BattleScene extends Phaser.Scene {
             : ` ${tr('Wrong answer, half damage.')}`
           : doubled
             ? ` ${tr('It lands at double damage!')}`
-            : ` ${tr('It lands scattered, at half damage.')}`;
+            : bonusMultiplier < 1
+              ? ` ${tr('It lands scattered, at half damage.')}`
+              : '';
       const critText = crit ? ` ${tr('A critical hit!')}` : '';
 
       // Franklin's Satellite Reflection (§5): a crit from a side with it
@@ -2969,19 +2979,19 @@ export class BattleScene extends Phaser.Scene {
         const echoDmg = Math.round(dmg * ANYON_ECHO_FRACTION);
         if (echoDmg > 0) {
           held = this.applyDamage(defenderIsPlayer, echoDmg, floor) || held;
-          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', NUMBER_ECHO);
+          this.popNumber(defenderIsPlayer, `${echoDmg}`, 'plain', { ...NUMBER_ECHO, hold });
           this.impactPunch(targetCrystal());
-          echoText = ` ${say('{passive} strikes again for {dmg}!', { passive: PASSIVES.anyonEcho.name, dmg: echoDmg })}`;
+          echoText = ` ${say('It strikes again for {dmg}!', { dmg: echoDmg })}`;
         }
       }
-      const heldText = held ? ` ${say('{passive} holds one point of life!', { passive: PASSIVES.lastScattering.name })}` : '';
+      const heldText = held ? ` ${tr('One point of life holds!')}` : '';
 
       const used = say(isPlayer ? 'You used {move}!' : '{who} used {move}!', { who, move: displayName });
       this.setLogText(
         whiff
           ? `${say(isPlayer ? 'Not all three this time. Your {move} fades before it lands.' : "{who}'s {move} fades before it lands.", { who, move: displayName })}${buffText}`
           : reflected
-          ? `${used} ${say('{passive} sends it straight back for {dmg}!', { passive: PASSIVES.fullReflection.name, dmg })}${buffText}${heldText}`
+          ? `${used} ${say('It goes straight back for {dmg}!', { dmg })}${buffText}${heldText}`
           : `${used} ${say('({dmg} dmg)', { dmg })}${analyticText}${mismatchText}${critText}${buffText}${echoText}${heldText}`,
         { room: this.followUpRoom(isPlayer, !whiff) }
       );
@@ -3164,16 +3174,17 @@ export class BattleScene extends Phaser.Scene {
   }
 
   // The strength of a hit, as the log line gives it, or what a cloud mended, rising off the crystal it happened to.
-  // It belongs to the arena, so it stays with the crystal under a pulled-back
-  // camera.
-  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', { delay, dx, dy } = { delay: 0, dx: 0, dy: 0 }) {
+  // It belongs to the arena, so it stays with the crystal wherever the camera goes, and it
+  // is drawn against the zoom, so that it has the same size on the screen in the far view of the
+  // greatest attacks.
+  private popNumber(onPlayer: boolean, text: string, kind: 'plain' | 'strong' | 'mend' | 'none', { delay = 0, dx = 0, dy = 0, hold = NUMBER_HOLD_MS } = {}) {
     if (kind === 'none') return;
     const at = onPlayer ? PLAYER_POS : this.opponentPos;
-    const rise = onPlayer ? PLAYER_HEAD_RISE : this.opponentExtent().headRise;
+    const top = at.y - (onPlayer ? PLAYER_HEAD_RISE : this.opponentExtent().headRise) * 0.45;
     const look = NUMBER_LOOK[kind];
     const number = this.arena(
       this.add
-        .text(at.x + 78 + dx, at.y - rise * 0.45 + dy, text, {
+        .text(0, 0, text, {
           fontSize: `${look.px}px`,
           fontStyle: 'bold',
           color: look.color,
@@ -3186,9 +3197,17 @@ export class BattleScene extends Phaser.Scene {
         .setDepth(62)
         .setAlpha(0)
     );
-    this.tweens.add({ targets: number, alpha: { from: 0, to: 1 }, scale: { from: 1.7, to: 1 }, delay, duration: 130, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: number, y: number.y - 26, delay: delay + 130, duration: 900, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: number, alpha: { from: 1, to: 0 }, delay: delay + 730, duration: 300, onComplete: () => number.destroy() });
+    // Beside the crystal by half of its own width, which the zoom changes, and half of the number's.
+    const now = { size: 1.7, up: 0 };
+    const place = () => {
+      const px = 1 / this.cameras.main.zoom;
+      number.setScale(now.size * px).setPosition(at.x + 40 + (38 + dx) * px, top + (dy - now.up) * px);
+    };
+    place();
+    this.tweens.add({ targets: number, alpha: { from: 0, to: 1 }, delay, duration: 130, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: now, size: 1, delay, duration: 130, ease: 'Back.easeOut', onUpdate: place });
+    this.tweens.add({ targets: now, up: 26, delay: delay + 130, duration: hold + 300, ease: 'Sine.easeOut', onUpdate: place });
+    this.tweens.add({ targets: number, alpha: { from: 1, to: 0 }, delay: delay + 130 + hold, duration: 300, onComplete: () => number.destroy() });
   }
 
   // The field stands still for an instant when a strong hit lands: every
@@ -3683,8 +3702,11 @@ export class BattleScene extends Phaser.Scene {
     // whichever one the player is holding the game by: on a touchscreen this
     // is the one screen in the game with no button of its own, so without the
     // tap there would be no way off it at all.
-    const touchOn = touchControlsActive((this.game.registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
-    const returnHint = touchOn ? 'Tap the screen, or press Space, to return.' : 'Press Space to return.';
+    const returnHint = !fingerWalks(this.game.registry)
+      ? 'Press Space to return.'
+      : isHandheldDevice()
+        ? 'Tap the screen to return.'
+        : 'Tap the screen, or press Space, to return.';
     this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint, words?.lesson);
 
     // Both ways out are armed only after a short grace period, which absorbs

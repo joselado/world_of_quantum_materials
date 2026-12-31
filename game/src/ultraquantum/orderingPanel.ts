@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { playAnswerSfx } from '../audio/sfx';
 import { FIELD_H, FIELD_W } from '../scenes/battle/hud';
 import { isHandheldDevice } from '../data/settings';
+import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary, followPointer } from '../ui/plates';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { makeQuestionText, stripMath } from '../ui/mathtext';
@@ -75,6 +76,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
       made.forEach((row, place) => row.mark(place + 1))
     );
     armPressGrace();
+    spaceForOnlyButton(scene, panel);
   }
 
   function close(right: boolean) {
@@ -96,6 +98,7 @@ export function showNote(scene: Phaser.Scene, title: string, text: string, onClo
   };
   const panel = build(scene, { title, prompt: text, options: [], width: NOTE_W, onContinue, go: 'Got it' }, () => {});
   armPressGrace();
+  spaceForOnlyButton(scene, panel);
 }
 
 // The whole panel, at the text size of the player or as much smaller as it has

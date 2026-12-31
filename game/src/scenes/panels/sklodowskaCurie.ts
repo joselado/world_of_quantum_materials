@@ -31,6 +31,8 @@ import {
   listDetailColumns,
   renderListColumn,
   renderListColumnFooter,
+  powerFact,
+  renderFactLine,
   renderMoveDetailHeader,
   renderStatusAndConfirm,
   renderTreeHeading,
@@ -229,6 +231,7 @@ function renderUltimateColumn(
     undefined,
     TUNED_MOVE_STAGE_H
   );
+  ny = renderFactLine(scene, container, powerFact(scene.game.registry, id), centerX, ny, colW) + 4;
 
   const isUnlocked = scene.getUnlockedMoves().includes(id);
   const cost = classCost(id);

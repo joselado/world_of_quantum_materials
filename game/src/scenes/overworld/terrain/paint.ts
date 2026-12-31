@@ -17,8 +17,8 @@ import type { TriangulatedPoints } from '../../../art/shapes';
 import { TERRAIN_MATERIALS } from './materials';
 import { farGroundAhead } from './farGround';
 import { beginGround, fillRow, layOnLand } from './ground';
-import { LandLayer, Layer, OVER_ALL } from './landMesh';
-import { NEAR_TILES, addGround, addStanding, beginLand, dropOf, prepareLand, rowsAhead } from './landRows';
+import { LandLayer, Layer, OVER_ALL, orderAt } from './landMesh';
+import { NEAR_TILES, addGround, addStanding, beginLand, dropOf, prepareLand, roadOrder, rowsAhead } from './landRows';
 import { floorColor, forgetRowColors, groundColors, offPathColor, rowGround } from './rowColor';
 import { eyeInView, onDryLand, reliefInView } from './relief';
 import { setStandingFront, setStandingOnLand, windPhase } from './standing';
@@ -191,7 +191,8 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
     g.at(y, Layer.Standing);
     drawStanding(g, drop);
     if (y !== lightRow) continue;
-    g.at(y, Layer.OnRoad, network || wallTheme === 'canyon' ? OVER_ALL : 0);
+    // Over the road, wherever that lies in the order.
+    g.at(y, Layer.OnRoad, network || wallTheme === 'canyon' ? OVER_ALL : roadOrder(view, y) - orderAt(y, Layer.Road));
     layOnLand(g, 'road');
     drawPassAperture(g, view);
   }

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { CANVAS_W } from '../config/screen';
-import { DEFAULT_TOUCH_CONTROLS, touchControlsActive, type TouchControlsMode } from '../data/settings';
+import { fingerWalks, isHandheldDevice } from '../data/settings';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { destroyPanel } from '../scenes/panels/listDetail';
 import { keepWorldLit } from '../scenes/panels/scrim';
@@ -31,7 +31,6 @@ export function showRingPanel(scene: GuardianPanelHost, begin: () => void, back:
   const container = scene.add.container(0, 0).setDepth(100);
   keepWorldLit(container);
   scene.dialogueContainer = container;
-  const touchOn = touchControlsActive((registry.get('touchControls') as TouchControlsMode) ?? DEFAULT_TOUCH_CONTROLS);
   let y = TOP + 12;
   const line = (text: string, px: number, color: string, bold = false) => {
     const made = scene.add.text(CANVAS_W / 2, y, text, { fontSize: fontPx(scene, px), color, fontStyle: bold ? 'bold' : '', align: 'center', lineSpacing: 3, wordWrap: { width: W - 50 } }).setOrigin(0.5, 0);
@@ -40,7 +39,8 @@ export function showRingPanel(scene: GuardianPanelHost, begin: () => void, back:
   };
   line('The Ultraquantum Core', 15, '#ffffff', true);
   line('With the Ultraquantum Aura your ultraquantum state does not end. Nothing is lost here if you fall.', 12, STORY_LAVENDER_HEX);
-  if (!touchOn) line('Left and Right switch it, Space begins, Down leads back.', 11, REFERENCE_BLUE_GREY_HEX);
+  // The keys stand on every computer, one with the arrows up included (data/tutorial.ts's tipBodyFor).
+  if (!(fingerWalks(registry) && isHandheldDevice())) line('Left and Right switch it, Space begins, Down leads back.', 11, REFERENCE_BLUE_GREY_HEX);
 
   const wear = (on: boolean) => {
     if (inPressGrace() || on === wearsAura(registry)) return;

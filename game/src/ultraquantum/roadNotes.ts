@@ -20,11 +20,14 @@ type Registry = Phaser.Data.DataManager;
 const PAPER = 'uq-road-page';
 const PAPER_W = 340;
 const PAPER_H = 120;
-// Right of the middle, where the golem stands, and beside a golem also under the line
-// at the far edge of the world.
+// Right of the middle, where the golem stands, and lower beside a golem. Every page
+// hangs under the place of the line at the far edge of the world, however large the text
+// is, since a page that is still open at the pass is read together with that line.
 const PAGE_X = CANVAS_W - PAPER_W / 2 - 14;
 const GATE_Y = 128;
 const GOLEM_Y = 196;
+const TILT = 1.6;
+const UNDER_LINE = 4 + (PAPER_W / 2) * Math.sin(Phaser.Math.DegToRad(TILT));
 // So many steps the page at the gate stays empty in the third epoch, and so long
 // and so many steps a page is there to be read.
 const EMPTY_STEPS = 3;
@@ -86,9 +89,9 @@ export interface RoadNotes {
   step: (toGolem: number, pastGuardian: number) => void;
 }
 
-// The pages of one world of the road. Each is seen once in a quantum epoch, and stands
+// The pages of one world of the road, under `farEdge`, its line at the far edge. Each is seen once in a quantum epoch, and stands
 // in the notebook from then on.
-export function layRoadNotes(scene: Phaser.Scene, world: number): RoadNotes {
+export function layRoadNotes(scene: Phaser.Scene, world: number, farEdge: Phaser.GameObjects.Text): RoadNotes {
   const { registry } = scene.game;
   let open: { steps: number; since: number; page: Page; card: Phaser.GameObjects.Container; words: Phaser.GameObjects.Text; under: Phaser.GameObjects.Text } | null = null;
 
@@ -103,8 +106,9 @@ export function layRoadNotes(scene: Phaser.Scene, world: number): RoadNotes {
     const tall = Math.max(66, scene.make.text({ style: { ...words.style.toJSON(), wordWrap: { width: PAPER_W - 60 } }, text: tr(page.later?.words ?? page.words), add: false }).height + 40);
     const sheet = scene.add.image(0, 0, PAPER).setDisplaySize(PAPER_W, tall);
     under.setY(tall / 2 + 2);
-    const card = scene.add.container(PAGE_X, page.y - 10, [sheet, words, under]).setDepth(45).setAngle(-1.6).setAlpha(0);
-    scene.tweens.add({ targets: card, alpha: 1, y: page.y, duration: 500, ease: 'Sine.easeOut' });
+    const y = Math.max(page.y, farEdge.getBounds().bottom + UNDER_LINE + tall / 2);
+    const card = scene.add.container(PAGE_X, y - 10, [sheet, words, under]).setDepth(45).setAngle(-TILT).setAlpha(0);
+    scene.tweens.add({ targets: card, alpha: 1, y, duration: 500, ease: 'Sine.easeOut' });
     open = { steps: 0, since: scene.time.now, page, card, words, under };
   };
 

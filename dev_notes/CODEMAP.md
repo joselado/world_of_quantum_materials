@@ -708,7 +708,10 @@ game/src/
                                   (see "Panel frames" below), `mips` for one shown much smaller
                                   than painted, a crystal far down the road. oncePainted(scene,
                                   owner, paint, add) asks `paint` once in a frame until its large
-                                  pictures are there, and then runs `add`
+                                  pictures are there, and then runs `add`. paintRows(textures,
+                                  key, w, h, atOnce, begin) paints a texture worked out pixel by
+                                  pixel, `atOnce` rows in each call, as the light of the
+                                  ultraquantum attacks (`paintLight` of ultraquantum/attacks.ts)
     keptPictures.ts             keepPicture(group, ...keys) says that a scene takes a large picture that
                                   outlives it (guardian layers, whirls, plates of the map, the sheets of
                                   the last Lab), and dropOldPictures lets the longest unused go at each
@@ -1129,7 +1132,10 @@ game/src/
     tutorial.ts                    TUTORIAL_TIPS (copy + per-topic `unlock`)/visibleTutorialPages() --
                                     contextual + replayable tutorial copy. TUTORIAL_TIP_BRIEF is the
                                     Brief body of every popup topic, read through tipBodyFor(); the
-                                    Tutorial station always shows the full body
+                                    Tutorial station always shows the full body. TUTORIAL_TIP_FINGER
+                                    holds both bodies of a topic that names a key, for a phone or a
+                                    tablet with the walking arrows up, and `beside`, what a computer
+                                    with the arrows up adds to its own; content-lint asks for it
     edition.ts                     the two versions of the game: edition() (null in the original one),
                                  switchEdition/editionFromAddress, which fetch
                                  src/ultraquantum/, PUBLISHED, saveSuffix() for the slots of trials,
@@ -1142,7 +1148,7 @@ game/src/
                                     DIFFICULTY_TIER_PRESETS/DEFAULT_DIFFICULTY_TIER -- B.Sc./M.Sc./
                                     Ph.D. difficulty tier, data/balance.ts's DIFFICULTY_MULTIPLIERS
                                     applied to enemyStatsForWorld -- WORLD_SIZE_PRESETS,
-                                    TOUCH_CONTROLS_PRESETS/touchControlsActive(), ON_OFF_PRESETS with
+                                    TOUCH_CONTROLS_PRESETS/touchControlsActive()/fingerWalks(), ON_OFF_PRESETS with
                                     tutorialTipsEnabled()/storyScreensEnabled() (the registry readers every
                                     scene asks "does this screen play", and defaultStoryScreens(superposition),
                                     the one setting whose default differs per save slot),
@@ -1209,6 +1215,10 @@ game/src/
     keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
                                    press, however long it is held, and leaves Ctrl/Cmd/Alt
                                    combinations to the browser (see "Input" below)
+    enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
+                                   holds only where its offer needs more than one line
+    onlyButton.ts                 spaceForOnlyButton(scene, panel) -- Space presses the bright button of
+                                   a panel that is only read and has no other (see "Input" below)
     pressGrace.ts                 armPressGrace(ms?)/inPressGrace() -- the moment after a panel or
                                    a scene has taken the place of another in which the buttons
                                    that spend, answer or leave take no press, against the second
@@ -1723,14 +1733,17 @@ music keyed to the player's progress, is in the spec and is not built.
   draw gradients, tints and masks as WebGL does. Anything new has to look right on both, which in
   practice means staying inside what that module covers: gradients (`fillGradientStyle`) only
   on `fillRect`/`fillTriangle`, never on a path; tints (`setTint`, `setTintFill`, a particle
-  emitter's `tint`) whole-object, not per corner; and none of Phaser's WebGL-only features --
+  emitter's `tint`) whole-object, not per corner, and a tint that changes in every frame masked with
+  `tintMask(scene)`, because each colour of a picture is a copy of its own under Canvas, as large as
+  its frame, and the module keeps 12 million pixels of them; and none of Phaser's WebGL-only features --
   pre/post FX pipelines, custom shaders, bitmap masks, `lineGradientStyle`. The one exception is the
   overworld's land, whose `LandLayer` has a shader of its own, and which `drawLevelLand` draws whole under
   Canvas. Geometry masks and
   the ADD/MULTIPLY blend modes have Canvas equivalents and are fine: a mask may be drawn from
   several fills and strokes and may sit on an object inside a container. `component-check`'s Canvas
-  parity test compares sky, floor and a tinted glow across the two, and `npm run frame-cost`
-  measures both.
+  parity test compares sky, floor and a tinted glow across the two, its `canvas renderer: the tints of
+  the last fight` counts the copies painted a frame where the most tints are shown, and
+  `npm run frame-cost` measures both.
 - **Drawn at the display's resolution.** Layout, input and every coordinate are in game
   pixels on the 854x480 canvas, and the scale manager stretches that canvas over the window;
   `art/displayScale.ts` makes the stretched frame be drawn with the window's own pixels. The
@@ -1781,7 +1794,11 @@ music keyed to the player's progress, is in the spec and is not built.
   gradually, `bossSight`), the forms The Adapted takes (`paintBossAhead`),
   the two fires of an answer while its question is read (`paintAnswerFiresAhead`), and the Lab's
   guardians while the title is up (`paintLabGuardiansAhead`, `art/guardians/figure.ts`'s
-  `paintFiguresAhead`). Whoever needs one that is not finished paints the rest of it there. A step
+  `paintFiguresAhead`). Whoever needs one that is not finished paints the rest of it there. Two paintings
+  that are due at the same time go one after the other and not side by side, since together they make each
+  frame a long one: in an ultraquantum fight the player's whirl, then the light of the attacks, then in the last fight the
+  figures of its later stages (`LastFight.paintAhead`), and in the last Lab the film of the
+  state (`paintCrowd`), then the ten, whose reading has a frame of its own (`aiGuardianAhead`). A step
   on a canvas ends with a read of one pixel of it: the browser only notes drawing down until
   somebody looks, and the last step would do the work of all of them. A canvas is not drawn onto
   itself, since it is copied whole for each such draw.
@@ -2196,8 +2213,8 @@ that, 0 otherwise -- read once per `applyResult` and passed as `applyDamage`'s `
 both the hit and its echo tick, so the two count as one attack; `applyDamage` returns whether
 the floor actually held, which feeds the line's own log clause. Log clauses stack onto the
 hit's line in a fixed order (an Analytic move's strength, mismatch, crit, buff, echo, held), the same "stack a clause onto
-the existing line" pattern throughout; a reflected hit gets its own line (`Full Reflection
-sends it straight back for N!`) carrying only the buff and held clauses. An attacker KO'd by
+the existing line" pattern throughout; a reflected hit gets its own line (`It goes straight
+back for N!`) carrying only the buff and held clauses. An attacker KO'd by
 its own reflected swing goes through the ordinary `checkEndOrContinue`, which checks both
 sides regardless of whose swing it was (the finale's stage-falling path included).
 
@@ -2257,8 +2274,8 @@ times over.
 sections (a module-level `MoveSection[]`, filtered to only the ones with at least one usable
 move): **Attacks** (every move whose id isn't in `ANALYTIC_MOVE_IDS` or `ULTIMATE_MOVE_IDS`, and
 whose `class` isn't `'screening'`), **Analytic** (Landau's two moves, identified by id rather
-than by a shared class, `★` tag, own "right=2x wrong=½x" legend sub-line under its own header),
-**Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "3/3 right or no hit" legend
+than by a shared class, `★` tag, own "right doubles it, wrong halves it" legend sub-line under its own header),
+**Ultimate** (Skłodowska-Curie's two moves, `★★★` tag, own "all three right or no hit" legend
 sub-line), **Clouds** (Kondo's currently-active self-buff move, at most one, own "on yourself, no
 damage, 3 rounds" legend sub-line -- `moveButtonContent` special-cases `KONDO_MOVE_IDS` to skip
 the mismatch check and `Pwr <n>` label entirely, showing "`<n>` rounds" instead).
@@ -2404,7 +2421,13 @@ looked at from.
 **Input, and the README's Controls section.** What the player can press or click is split by
 device: walking is `OverworldScene`'s `createCursorKeys()` arrows plus the on-screen arrows
 below, while choosing anything (a Lab station, a guardian, a panel button, a battle move) is a
-`pointerdown` and nothing else. `Space` takes whatever the current tile offers, `Enter`
+`pointerdown` and nothing else. `Space` takes whatever the current tile offers, and presses the
+bright button of a panel that is only read and has no other (`ui/onlyButton.ts`'s
+`spaceForOnlyButton`, which a tip, the lore, the release beat, a page of the rival's taunt, the lines
+before a last fight, and in the edition a chapter, a note in a fight and the right order after an ordering
+question call as they open). It counts what can be pressed at the
+moment of the press, so a page with a choice on it leaves the key alone, and a panel that sells
+something or still asks a question never calls it. A new panel of the first kind calls it too. `Enter`
 reaches the Lab (as does clicking the Lab hint in the world's bottom-right corner),
 `Left`/`Right` page the battle move menu, and `F` fills the screen or leaves it again
 (`ui/fullscreen.ts`'s `installFullscreenKey`, called from all four scenes' `create()`, so the
@@ -2449,7 +2472,9 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
   touch that meets nothing the nearest target within reach, both measured through the camera
   Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
-  measure all three on every panel.
+  measure all three on every panel. The way to the Lab and the offers in a world go through
+  `forFinger` as well, and `OverworldScene.showPrompt` sets an offer's own padding back before it lays out the
+  next one.
 - `index.html`'s `#turn` overlay for an upright phone, the canvas's `100dvh` (a phone's address bar
   comes and goes), and `ui/fullscreen.ts`'s landscape lock.
 - `audio/music.ts`'s `visibilitychange` listener, which holds the score while a handheld shows
@@ -2469,7 +2494,8 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   set after a right press whose release went to the browser's own menu.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
   the Lab" with a finger-sized padding when the arrows are up.
-- `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`, and says so.
+- `BattleScene`'s end-of-battle summary ends on a pointer as well as `SPACE`. It names the key
+  where no arrows are up, the tap on a handheld, and both on a computer with a touchscreen.
   Both listeners are armed inside a `time.delayedCall(VICTORY_DISMISS_GRACE_MS, ...)` rather
   than directly in `endBattle`, which covers a stray double-click on the move button that ended
   the fight: it would otherwise dismiss the summary (the one place the fight's physics is stated)
@@ -2482,7 +2508,8 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   immediately. Any other such listener needs the same treatment.
 
 Whether the arrows are drawn is the Settings station's Touch Controls row (`data/settings.ts`'s
-`TOUCH_CONTROLS_PRESETS`, `touchControlsActive()` resolving `'auto'` through `isTouchDevice()`),
+`TOUCH_CONTROLS_PRESETS`, `touchControlsActive()` resolving `'auto'` through `isTouchDevice()`,
+`fingerWalks(registry)` the answer for the save in play, which every hint that names a key or a tap asks),
 persisted as `SaveData.touchControls` and read fresh on each world entry. `main.ts` asks for
 three active pointers so an arrow can be held while the other hand taps, and `index.html` sets
 `touch-action: none` so a drag on the arrows walks rather than scrolling the page.
@@ -2514,7 +2541,8 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
   and otherwise to the right of the crystal, wrapped to the space left there and stepped down in
   size, to `NOTE_PX` at the least, where one word is longer than that space. With the walking
   arrows up it is always the right. The layout runs only when the label changes, since the
-  callers ask on every frame and a change of wrap rasterizes the text again.
+  callers ask on every frame and a change of wrap rasterizes the text again. The name of an enemy
+  comes through `enemyLine` (`ui/enemyLine.ts`), a line break that holds only where the offer wraps.
 - `gatePromptLabel(gate)` -- what the prompt reads: challenge the named rival, cross into the
   named next world, "study the map" beside the map at the end of World 10, or go back to the
   previous world / the Lab.
@@ -2539,7 +2567,15 @@ met, in three more methods:
 - `talkToGuardian()` -- opens that guardian's panel through the shared `openGuardian()`.
 
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
-otherwise.
+otherwise. `spaceTakes(gate)` keeps Space off the way back until the player has taken a step since
+the scene came up (`walked`, set by `tryMove`): the entry tile is itself the way out, and a player who goes
+through the entry's pages with a steady Space would leave with the press after the last one. The prompt says
+"Click here" for as long, and a click or a tap on it works at once. Every other offer takes Space without
+a step, so a player who came back over a pass can turn around in its mouth. A rival's challenge and a
+mirage's end on a panel that Space does not press, so the rhythm stops there, also after a lost fight
+at a pass. After a won one it runs on: Space closes the summary, crosses the open pass, turns the page of
+`showStoryBeat` on the original road, goes through the pages at the entry of the next world and stops at its
+"Click here". Nothing is lost there, since a step and one Space lead back.
 
 `hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
 `disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops
@@ -2575,7 +2611,8 @@ no landmark at all, because it leads to the Lab and the Lab is not a place, so t
 world there to name. Only a crystal, a guardian and a cloud of qumatessence hover over the
 ground in this game, so a structure floating at the world's edge would read as a misplaced
 creature rather than as a way out; the approach prompt is what says the Lab is back there. Forward: a board
-naming World N+1, spawned only once the rival is beaten, and never in World 10. Boards set
+naming World N+1 on the right edge of the throat's own row (`PASS_BOARD_LANE`, worked out from how far apart the
+posts are, `BOARD_POSTS`), spawned only once the rival is beaten, and never in World 10. Boards set
 `WorldSprite.still`, which suppresses the wander/bob a loose hovering crystal carries -- a
 signboard nailed to two posts does not drift. (The goal-tile golem sets it too, for its own
 reason: see above.) The name is a `Text` *inside* the container rather than a
@@ -2782,7 +2819,9 @@ for the kept land and `DRAW_DISTANCE_TILES` (28) for the level one, or the first
   At one row the order is `Layer`: the land of the row, then what lies flat and what stands on the row
   beyond, then the bank and the road of the row, which lie higher and nearer than both. So a hill hides
   what is behind it, and the road hides the foot of what stands behind it. `Look` says how a vertex takes
-  the air: ground, object, shadow, line, bank or the canyon's rock. `addLandLayer(scene)` gives a plain Graphics where
+  the air: ground, object, shadow, line, bank or the canyon's rock. The road past the pass goes down to
+  the height of the land beside it and over to its colour with the camera's distance to the pass (`ROAD_FROM`),
+  in the same shader, so no row is built again for it. `addLandLayer(scene)` gives a plain Graphics where
   `vectorsByPhaser` holds.
 - `terrain/landRows.ts` builds the rows. `addGround` gives the ground of a row, one for all distances: the
   land, the bank, the road with its rim, seams and phase borders, the shores and the pieces of the
@@ -2986,12 +3025,11 @@ each frame by `OverworldScene.gateView()` and hung off `AtmosphereView`. Two con
 it:
 
 - `sky.ts`'s `drawPassAperture`, called from `drawTerrain`: the light through the notch, drawn
-  only when `open`, at its `reveal`. `APERTURE_ROWS` (48) abutting rows, each exactly as tall as its
-  own step so that no two share a scanline, from `APERTURE_H` above the skyline down to
-  `APERTURE_DEPTH`. Above the line they take the *next* world's `skyBottom` and below it its `path`,
-  both drowned toward the live fog target. The strength peaks at the line and falls to nothing at
-  both ends, so the opening has no edge. Its width at the foot is the throat's own at that depth, so
-  the opening continues the road rather than floating over it.
+  only when `open`, at its `reveal`. It is one fan of triangles (`APERTURE_FAN`, worked out once)
+  around the point where the road goes into the skyline, from `APERTURE_H` above the line down to
+  `APERTURE_DEPTH`, and its strength falls to nothing at the rim on every side. Its colour is the *next*
+  world's `skyBottom` gone into the air of the skyline, and never darker than that air (`brighter`). It
+  lies over the road, wherever the road has its place in the order (`landRows.ts`'s `roadOrder`).
 - `roadRunsOn` (above), the repeated road, which runs whenever `next` is
   non-null, shut gate or open, and reads neither `open` nor `reveal`.
 
@@ -3436,7 +3474,7 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   pool as `carrying` and builds the name from `quasiparticleLabel` + `moveShapeName`, prefixed
   "Decohered" when the source move is in `GOLEM_MOVE_IDS`. `resolveHit` reads `carrying` for
   the mismatch and screening checks and the effect's class, `name` for the log, and adds the
-  "double damage"/"half damage" clause for a rival's Analytic move. Those ids are never in a
+  "double damage"/"half damage" clause for a rival's Analytic move, and none at a multiplier of 1. Those ids are never in a
   `moves` array (`data/integrity.ts`).
 - **`scenes/panels/overlook.ts`** begins an epoch (see "Taking hold of it" under the overlook)
   and **`scenes/panels/bloch.ts`** moves between unlocked ones: `showBlochHub` reads
@@ -3602,7 +3640,7 @@ Every panel that asks a question goes through these: `OverworldScene.renderEncou
 `BattleScene.renderQuestionPanel` (Landau's Analytic question and Sklodowska-Curie's
 Ultimate streak) and `scenes/panels/feynman.ts`'s move-level streak. All of them hand a wrong pick to
 `scenes/panels/rightAnswer.ts`'s `showRightAnswer(scene, panel, right, goOn)`, which lights the right
-plate and calls `goOn` on the next press. `content-lint`'s check
+plate and calls `goOn` on the next press anywhere or on Space, with the press grace. `content-lint`'s check
 15 holds the markup itself together -- balanced `$`, balanced fences inside a span, no
 dangling `_`/`^`/`√` -- since a malformed span is still a perfectly valid string that
 `tsc` has no opinion about.
@@ -3815,7 +3853,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   identical "Infinite ...". The detail pane, which has the width for the full leveled name,
   previews the selected move at the tier it is currently *carried* at (`renderMoveDetailHeader` +
   `getMoveLevel`, so the cascade matches what a real cast plays) over a `renderStatusAndConfirm`
-  block naming the next tier, that tier's streak length (`MOVE_LEVEL_STREAKS`) and its cost
+  block naming what the move is worth now and at the next tier, that tier's streak length (`MOVE_LEVEL_STREAKS`) and its cost
   (`feynmanLevelCost`). The pane reads *two* levels, and the distinction is the whole of this
   panel's own state: `getUnlockedMoveLevel` (registry/save `moveLevels`, the ceiling this move
   has ever reached) decides what the next attempt targets, while `getMoveLevel` (registry/save
@@ -3838,8 +3876,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   mid-battle -- stops at the first wrong answer (writing nothing) or, on a full streak, writes
   the new tier to registry/save `moveLevels` *and* carries it (`carriedMoveLevels`, so a tier
   just paid and answered for is the one the player walks away swinging) before returning to
-  `showFeynmanPanel(scene, outcome)`, whose optional `outcome` is the one line above the status
-  that says how the streak ended; it is no saved state, so the panel's next rebuild clears it.
+  `showFeynmanPanel(scene, outcome)`, whose optional `outcome` is the text above the status
+  that says how the streak ended, with the status in its short form under it; it is no saved state, so the panel's next rebuild clears it.
   Every question, and the list the streak ends on, arms the press grace (`ui/pressGrace.ts`), so
   a double click cannot answer the next question or pay for another attempt. See "Stats
   and battle resolution" above for `effectiveMovePower`/`moveDisplayName`, the two places a
@@ -4141,8 +4179,9 @@ move's real battle-effect animation looping on a stage at the tier it is actuall
 `ANALYTIC_SHAPES`/`ULTIMATE_SHAPES` and coloring it by `getTunedMoveClass` for a tunable move,
 exactly as `BattleScene` does; a `screening`-class move is raised on the caster rather than
 thrown, so it uses `renderSelfBuffMoveDetailHeader` over the player's own crystal instead.
-Below the animation: a `<quasiparticle> carrier. Power N.` line (`quasiparticleLabel`/
-`effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud,
+Below the animation: a `<quasiparticle> carrier. Power N.` line (`listDetail.ts`'s `moveFact`/
+`renderFactLine`, which Noether's pane shows over the price too, and Landau's and Skłodowska-Curie's
+as `powerFact`, without the carrier that their rows name; the number is `effectiveMovePower`, so a Feynman level shows up here too) or, for a screening cloud,
 `cloudDescription` at its carried level, the text Kondo's own pane shows; then `data/moveLore.ts`'s `moveClassLoreFor` paragraph on what
 the quasiparticle is in physics (`MOVE_CLASS_LORE_BRIEF` at the Text Length row's Brief,
 `MOVE_CLASS_LORE` at Detailed), shrink-fitted with `fitProseToBudget`. A row click is a
@@ -4603,7 +4642,8 @@ guardian panels above.
   `told`, and `OverworldScene.showChapters` shows a list of them one after the other.
 - `farHouse.ts` is the Ultralab seen from the end of World 10 (see "The open place at the end of World 10").
   `labHouse.ts`'s `paintWholeHouse` paints the front and both wings in one, so the far house has the shape of the near one.
-- `challengePanel.ts` is the panel of a mirage before the fight, and `aiGuardian.ts` draws the two
+- `challengePanel.ts` is the panel of a mirage before the fight, which tells the rules of its life at every
+  mirage, so the Brief tip that comes before it the first time leaves them out, and `aiGuardian.ts` draws the two
   forms of a guardian. Whoever shows a real guardian calls `guardianFigure` (`art/guardians/figure.ts`)
   and not its avatar builder, so that the ultraquantum form appears by itself.
 - `worldNames.ts` holds the names of the ten Ultraworlds. What shows the name of a world to the player calls
@@ -4683,14 +4723,16 @@ guardian panels above.
   BattleScene only asks `this.uq`. A golem away from a gate, as the one behind a portal, has
   `uq.atGate = false` and writes no `rivalDefeated`. The numbers stand in `rules.ts`.
 - `scenes/battle/meeting.ts` plays the talk before a last fight on top of the arena that stands already
-  (`playMeeting`). BattleScene gets the lines as `BattleInitData.meeting`, holds `turnLock` and the score meanwhile, and keeps in
+  (`playMeeting`). BattleScene gets the lines as `BattleInitData.meeting`, holds `turnLock` (taken before `uq.begin`, so the first
+  note of the edition waits for the end of the talk) and the score meanwhile, and keeps in
   `endMeeting` what ends it at once, which the check scripts call too. The original game has the lines in `data/story.ts` and the edition in
   `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, so
   The Adapted says everything once each time that the game is opened.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
   (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
-  `passingLine`) once the player has left them behind, and has the lines that differ there. `portals.ts`
+  `passingLine`) once the player has left them behind, and has the lines that differ there. A page can still be
+  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it. `portals.ts`
   holds the golem behind a portal and its reward, `recipes.ts` the parts, and `portalLand.ts` makes the area
   without Phaser, so `mapgen-check` can test it. `OverworldScene.place` says that the scene is such an area,
   and `into` that it is being entered. `BattleInitData.portal` names the hybrid.
@@ -4765,7 +4807,9 @@ guardian panels above.
   `camera.ts`), so an animation cannot move anything of the panel. It lives as long as the zone that
   `upgradePanel.ts` puts into the panel, and sleeps in between. `renderMoveDetailHeader` takes it as `play`.
 - `upgradePanel.ts`'s `CHOICE` names the field and the list page where each ordinary panel keeps its chosen
-  row, so that both pages of a guardian stand on the same one.
+  row, so that both pages of a guardian stand on the same one. The row of a crystal has its plain name, as on the
+  ordinary page, and the formula is in the title. component-check's `edition: the full panels in Finnish on a phone`
+  measures the fullest of these panels where the words are longest.
 - `show.ts` is the attack show, for the checks: the arena of the trial with a list of the moves
   that have an animation in the place of the menu, for either side. component-check's `edition: every attack
   has its animation` plays all of them for both sides, and fails when one is missing from the list, strikes
@@ -4923,7 +4967,11 @@ moment (another tab may have written it since the screen came up); this list the
 **When the browser refuses the write** (blocked or full storage), `persistFromRegistry()` keeps
 the serialized slot in memory (`unwritten`), and `loadSave`/`hasSave` read it in place of the
 stored one for as long as the page lives. The title screen loads its slot again on every visit,
-so without this a trip there would throw the session away; with it only a reload does.
+so without this a trip there would throw the session away; with it only a reload does. The copy
+of the run from before it met the Ultraquantum edition (`<slot>-before-ultraquantum`, for a repair by
+hand) gives its room back: `writeSlot` removes these copies one at a time, the slot's own first and
+then those of the other slots, and tries the write again after each. A write is given up only when
+no copy is left, and the copies are then put back.
 
 **Starting over.** `data/save.ts`'s `clearSave(superposition)` just removes the matching
 localStorage key -- `TitleScene`'s "New Game (erase save)" link (behind

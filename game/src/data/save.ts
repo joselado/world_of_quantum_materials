@@ -609,12 +609,38 @@ interface RegistryLike {
 
 // The run as it was before it first met the Ultraquantum edition, kept once beside the
 // slot. Nothing reads it. It is there for a repair by hand.
+const ORIGINAL_SUFFIX = '-before-ultraquantum';
+const originalKeyFor = (key: string) => key + ORIGINAL_SUFFIX;
+
 function keepOriginal(key: string) {
   try {
-    const [stored, copy] = [localStorage.getItem(key), `${key}-before-ultraquantum`];
+    const [stored, copy] = [localStorage.getItem(key), originalKeyFor(key)];
     if (stored && localStorage.getItem(copy) === null && !(JSON.parse(stored) as Partial<SaveData>).ultraquantum) localStorage.setItem(copy, stored);
   } catch {
-    // No room for a second copy, and the run itself comes first.
+    // No room for a second copy.
+  }
+}
+
+// In a storage that is almost full the run comes first: the copies of the originals give
+// their room back one at a time until it fits, the slot's own before those of the others.
+// Where that does not help either, they are put back.
+function writeSlot(key: string, raw: string) {
+  const own = originalKeyFor(key);
+  const removed: [string, string][] = [];
+  for (;;) {
+    try {
+      localStorage.setItem(key, raw);
+      return;
+    } catch (refused) {
+      const copies = Object.keys(localStorage).filter((k) => k.endsWith(ORIGINAL_SUFFIX));
+      const next = copies.includes(own) ? own : copies[0];
+      if (next === undefined) {
+        for (const [copy, text] of removed) localStorage.setItem(copy, text);
+        throw refused;
+      }
+      removed.push([next, localStorage.getItem(next) ?? '']);
+      localStorage.removeItem(next);
+    }
   }
 }
 
@@ -679,7 +705,7 @@ export function persistFromRegistry(registry: RegistryLike) {
   const raw = JSON.stringify({ ...(edition()?.layAside(data, findMaterialByName) ?? data), schemaVersion: CURRENT_SCHEMA_VERSION });
   try {
     if (data.ultraquantum) keepOriginal(key);
-    localStorage.setItem(key, raw);
+    writeSlot(key, raw);
     unwritten.delete(key);
   } catch {
     // localStorage unavailable (private browsing, quota) -- progress just

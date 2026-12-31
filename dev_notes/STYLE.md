@@ -27,6 +27,10 @@ that ends with a full stop. What is not punctuation stays: a web address, Markdo
 and in Finnish the colon inside a word that joins an ending to a formula or an abbreviation
 ("NiO:n", "HP:stä"), which is spelling.
 
+**A label is words, not code.** No arrow made of a dash and a sign, and no equation for a rule of the
+game ("Electron Pulse to Double, question 1 of 2", "right doubles it, wrong halves it").
+`content-lint` holds the arrow.
+
 The line is drawn by audience, not by file. A string literal in `game/src/` is player-facing
 and in scope; the comment above it is not. Code comments, `dev_notes/**` (this file
 included) and `game/scripts/**` keep the repo's existing `--` style, and most `--` in the
@@ -879,6 +883,10 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     it is walkable (the throat row refuses the step until the rival falls). It is scenery, not
     passage: movement still collides against the real grid, and the player leaves through the
     goal tile.
+    From far away it goes into the land on its two sides (`terrain/landMesh.ts`'s `ROAD_FROM`: all there up to
+    ten tiles from the pass, gone from 22 on), because from the middle of a world the strip stands on the horizon
+    like a sheet. It goes down the height of its bank and takes the colour there, both together. With the colour
+    alone it still stands before the land that is farther away and paler, as a dark sheet. In the ultraquantum worlds and toward the canyon it is always there.
   - **The land becomes the next world's before the pass does** (`terrain/border.ts`). Over the
     last seven rows the ground, the road and what stands beside it go over to the next world's,
     half and half at the pass, and the next world's first rows start from that half. The colour runs through
@@ -940,6 +948,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
 - Corner HUD: one column of plates at the top left, `8` px in: the world name (white on
   translucent black), the epoch line once a second epoch is unlocked, and under them the
   qumatessence counter in gold `#ffe066`, its icon, the word and the number ("Qumatessence 120").
+  All three are in the display face and begin at the same distance from the edge, and the cloud of the icon ends
+  before the word also at the widest moment of its breath (`ICON_ROOM`, `ICON_MAX` in `ui/qumatessence.ts`).
   The word is there so that a new player knows what the number counts. The Lab has the same
   counter at the same corner. A long name or a large text-size setting wraps the name onto a
   second line and the rest of the column moves down with it. The bottom-right corner carries one small always-on hint, "Press Enter to go to the
@@ -1119,6 +1129,8 @@ The clouds of the Winding Borders (`art/clouds.ts`) are objects of their own tha
 land: heaps of ellipses on one low base, opaque, with a shaded underside and a lit top. There are
 five shapes and no two in one sky share one, and a smaller cloud reads as a farther one, so it
 goes slower.
+In the ultraquantum world the same clouds stand in a night sky, so a pale blue light falls on them
+in place of the white of the day (`look.ts`'s `cloudLight`). In the last morning they are white.
 
 **The next world's sky comes with the last third of the route**, over the lower part of the sky
 only and without its sun, and the air goes over at the same time. It follows the route and holds no
@@ -1378,6 +1390,9 @@ station motifs are deliberately not tunnels with a visible far end.
   (or its value) only near the player: it fades in between about six and four tiles away
   (`LABEL_FROM_SCALE`, `LABEL_FULL_SCALE` in `OverworldScene.ts`). Its size follows the distance but
   is never below `11` drawn pixels, or `NOTE_PX` on a handheld. Farther off, shape and colour say what it is.
+  A rival's name comes in within one step, from six tiles to five (`RIVAL_LABEL_FROM_SCALE`,
+  `RIVAL_LABEL_FULL_SCALE`), on a denser plate (`RIVAL_PLATE`), since it is red and stands before the sky or
+  the black globe of World 10.
 
 ## Crystal sprites (player + wild encounters)
 
@@ -1670,7 +1685,9 @@ station motifs are deliberately not tunnels with a visible far end.
   guardian's own panel. Neither plate ever covers the player's own crystal: it lies centred
   under the crystal where it fits there, and to the right of it where the text size, a long name
   or a finger-sized plate makes it too tall (`OverworldScene.showPrompt`). A single word longer
-  than the room beside the crystal takes the whole offer down in size, never below `NOTE_PX`. Its
+  than the room beside the crystal takes the whole offer down in size, never below `NOTE_PX`. An offer
+  to challenge somebody that needs more than one line breaks before the name, so that the name of the enemy
+  begins a line of its own (`ui/enemyLine.ts`). Its
   own object
   (`OverworldScene.guardianPrompt`), so each offer owns
   its text, its hit area and its visibility; a pass offer wins if both are ever live at once.
@@ -1801,7 +1818,10 @@ station motifs are deliberately not tunnels with a visible far end.
     costs nothing regardless of how many moves are looked at. **The demonstration always runs at
     level 0**, the move's uncorrected form: Noether deals in the move itself, and the
     higher-order corrections that make it cascade are Feynman's, shown on his own stage at
-    whatever tier the player has landed.
+    whatever tier the player has landed. Under the name stands what the attack is worth, the gold
+    `<quasiparticle> carrier. Power N.` of the Lab's Moves station (`listDetail.ts`'s `moveFact`
+    and `renderFactLine`), so it is read before the price. Landau's and Skłodowska-Curie's panes
+    have `Power N.` alone (`powerFact`) in the same place, since their rows and prices name the carrier.
   - **Stats**: the entries name the three stats (Energy/Momentum/Lifetime, `data/balance.ts`'s
     `STAT_LABELS`), no value or cost suffix, and clicking a row only *previews* it
     (`scene.noetherStatPreview`). A stat has no art to open its detail pane
@@ -1976,7 +1996,7 @@ station motifs are deliberately not tunnels with a visible far end.
   `renderMoveDetailHeader` caller can. The pane's own name text is `moveDisplayName` with that
   previewed class passed as `carrying`, not the bare `tunedMoveDisplayName` -- it folds in
   Feynman's own Double/Triple/Infinite level prefix, so once a pick is committed the preview
-  title and the real battle-menu name read identically. Below that: a status line -- for a
+  title and the real battle-menu name read identically. Below that: the gold power line, then a status line -- for a
   still-unbought move, "Costs `<cost>` qumatessence to learn, carried by `<quasiparticle>`."
   (`ANALYTIC_MOVE_COST`); for an already-bought one, "Already tuned to `<quasiparticle>`." on the
   tuned row, otherwise "Tuned to `<quasiparticle>`. Retuning is free." (or, if the player has
@@ -2140,8 +2160,10 @@ station motifs are deliberately not tunnels with a visible far end.
   prefix -- the prefix is the same
   word on every row once a save is well leveled, and it alone fills the column at the largest
   text-size preset. Selecting a row previews that move in the right pane at the tier it is
-  currently *carried* at, over a status line reading `Level to "<next tier>" takes <N> questions in
-  a row, and <cost> qumatessence is paid whether it lands or not.` and a confirm button. Between the
+  currently *carried* at, over a status line reading `Power <now> now, <then> at "<next tier>". It takes
+  <N> questions in a row, and <cost> qumatessence is paid whether it lands or not.` and a confirm
+  button. The numbers are the ones of the battle menu. For a cloud the line opens with `Effect`
+  and the share it takes off, restores or pulls (`cloudDescription.ts`'s `cloudStrength`). Between the
   preview and that status line sits the tier picker: a "Swing it at" caption over one small
   button per tier the move has already unlocked (Base / Double / Triple / Infinite), laid
   across the pane's full width as a plain fixed row rather than a paged list, since there are
@@ -2153,9 +2175,12 @@ station motifs are deliberately not tunnels with a visible far end.
   canvas. A move already at tier 3 still previews -- its cascade at full level is the reward
   for having leveled it -- with a status line saying so and no confirm button, the picker
   above it still live; an unaffordable one dims the confirm, not the row. When a streak ends the
-  pane says how, in one amber line above the status line (`Wrong answer at question 3 of 8: still
-  at "Triple".`, or `All 8 right. The move is now at "Infinite".`), until the next click in the
-  panel. It is kept to one line at every text size, since the tallest case has no room for two.
+  pane says how, in amber above the status line (`Not right at question 3 of 8. Good, now we both know
+  where to look. Still at "Triple".`, or `All 8 right. The move is now at "Infinite".`), until the next
+  click in the panel. The status line under it is then the short one, `Power <then> takes <N> questions and
+  <cost> qumatessence.` (`Effect` for a cloud), since the player has just read the whole of it. A phone at
+  the largest text has room for three lines there, two of the outcome and one of the status, and the
+  Finnish texts keep to that too. The ultraquantum page shows the outcome in the place of what the level takes.
   Owning no moves at
   all leaves the panel a single line and a Farewell button.
 - The pane opens the way that move's own guardian's pane opens. A travelling attack gets
@@ -2313,7 +2338,7 @@ station motifs are deliberately not tunnels with a visible far end.
   (`getMoveLevel`) -- a leveled Ultimate's preview genuinely runs its own full multi-phase
   cascade once per repeat, same as a real leveled cast (see "Attack effects" below). The pane's
   name text is `moveDisplayName` with the previewed class as `carrying` (level prefix folded
-  in), not the bare `tunedMoveDisplayName`. Below that: a status line -- "Not yet unlocked.
+  in), not the bare `tunedMoveDisplayName`. Below that: the gold power line, then a status line -- "Not yet unlocked.
   `<quasiparticle>` costs `<cost>` qumatessence." if the move isn't in `unlockedMoves` yet,
   "Already carrying `<quasiparticle>`." on the tuned row, "Carrying `<quasiparticle>`, reverted
   to Phonon (this form can't host it)." on the Phonon row when the tuned class is one the
@@ -2338,7 +2363,7 @@ station motifs are deliberately not tunnels with a visible far end.
 - Using an Ultimate move in battle opens `BattleScene.showUltimateQuestions` instead of
   `showAnalyticQuestion` -- up to three sequential question panels, same visual family as
   the Analytic question panel below, tagged `★★★` in the move menu instead of `★`, with
-  its own "3/3 right or no hit" legend line. Landing a 3-for-3 hit plays a
+  its own "all three right or no hit" legend line. Landing a 3-for-3 hit plays a
   multi-phase "summon" animation dramatically longer than any other move's effect (see
   "Attack effects" below) rather than the shared windup/travel/impact beat every other
   move uses.
@@ -2371,7 +2396,8 @@ station motifs are deliberately not tunnels with a visible far end.
   once the list is longer than one page -- by a single shared row holding `◀ Prev`
   (left), a small blue-grey `Page N/M` label (centered, vertically centered against the
   buttons' own height), and `Next ▶` (right), rather than a button row with the page
-  label on a separate line beneath it: the two arrows each dim to 35% alpha and go
+  label on a separate line beneath it. Each button has room for `TURN_LABEL_W` (`160`), so that the arrow and its
+  word stay on one line in every language, and the two arrows each dim to 35% alpha and go
   inert at the start/end of the list.
 - The actual row count per page isn't a fixed number: each candidate's own label is
   measured for real at the current Settings-panel text-size preset (`ui/text.ts`'s
@@ -2508,7 +2534,10 @@ world are shaped, since world N's start is world N-1's exit.
 - **Scenery never spawns in.** A board is present from the moment its pass is,
   at whatever size distance gives it. What arrives at the threshold is
   *interactivity*, not the object.
-- **A board is planted, not alive.** `WorldSprite.still` suppresses the
+- **A board is planted, not alive.** Its two posts stand on the ground of the road, each in a small
+  shadow, since the sea, a canyon or lava can lie right beside it. The one of the forward pass stands
+  on the edge of the throat (`PASS_BOARD_LANE`), so the middle of the way stays free and the plate of the prompt
+  does not cover its posts. `WorldSprite.still` suppresses the
   wander/bob a loose hovering crystal carries; a signboard nailed to two posts
   that drifts around its tile reads as a prop. (The rival's golem is planted
   too, for a different reason -- "The contact rule" above.)
@@ -2516,19 +2545,22 @@ world are shaped, since world N's start is world N-1's exit.
   appears a tile out and the keypress commits -- challenging the guard while
   the gate is shut, crossing once it is open. **Arrival alone never transitions
   or starts a fight**: a pass is the most interesting object in a world and
-  players walk into it to look. Clicking the prompt is identical to pressing
-  the key, and the prompt is interactive exactly while it is on screen, so the
-  affordance and the hit area are the same object.
+  players walk into it to look. Clicking the prompt does what the key does,
+  and the prompt is interactive exactly while it is on screen, so the
+  affordance and the hit area are the same object. The way back out of a world
+  is the one offer where the two differ: it takes a click or a tap at once and
+  Space only after the first step of the visit, and until then a keyboard
+  player reads "Click here".
 - **Shut** -- the rival fills the throat and the throat row cannot be walked
   onto. The repeated road runs on under the guard: the way to the next world is visible before
   it is walkable, and the body standing on it is what says it is not. Nothing else marks the
   state: a body in the way is a plainer statement than any weather over the gap. The next
   world's land and sky stand on the horizon behind it, and the ground at its feet is already
   half the next world's ("The horizon" and "Overworld path" above).
-- **Open** -- the pass clears, the next world's palette shows through the notch
-  where the road runs out (light through a doorway, and diegetic: what is
-  visible through the gap is the destination), coming up only over the last twelve rows, and a
-  board names the destination.
+- **Open** -- the pass clears, the light of the next world stands where the road
+  runs out, one soft glow in the colour of that world's low sky. It has no edge and is never darker than
+  the air behind it, since a shape with sides there reads as a tower. It comes up only over the last
+  twelve rows, and a board names the destination.
 - **The backward exit is a pass with a board and no guard**, carrying no state
   -- the way back is open from the moment the player arrives, having walked in
   through it. **World 1's carries nothing at all**: it leads to the Lab, which
@@ -2578,7 +2610,8 @@ world are shaped, since world N's start is world N-1's exit.
 - **What is pressed is as tall as a finger needs.** On a handheld (`isHandheldDevice()`) a
   button, a row, a tab or a value plate is at least `TAP` (`42`) canvas pixels tall, about 34 on the
   phone's own scale (`ui/touch.ts`'s `fingerHeight`/`forFinger`). A list then shows fewer rows a
-  page, and a page of battle moves holds two instead of three.
+  page, and a page of battle moves holds two instead of three. In a world this holds for the way to the
+  Lab and for every offer, also at the small text sizes.
 - **A touch beside a button takes it.** On any touchscreen a touch that meets nothing takes the
   nearest target within a finger's reach (`installFingerReach`), never one behind the open
   panel.
@@ -2845,7 +2878,8 @@ world are shaped, since world N's start is world N-1's exit.
   and the part that was lost stays pale for `320` ms before it runs out after it, so the size of a
   hit is seen on the bar and not only its result. A gain slides up whole. The number itself
   rises from the struck crystal (`BattleScene.popNumber`), larger for a critical, a mismatch, a right
-  Analytic answer or an Ultimate, green for recovered health. On such a strong hit the scene's tweens also stand still for
+  Analytic answer or an Ultimate, green for recovered health. It keeps its size on the screen wherever the
+  camera of the arena goes, and stands twice as long over the light of an ultraquantum strike. On such a strong hit the scene's tweens also stand still for
   `HIT_HOLD_MS` (60 ms), just long enough to be felt.
 - **A rival carries a boss banner instead** (`drawBossBar`), the one combatant
   readout seated on the frame: a boss's bar is the stake of the whole fight
@@ -2998,10 +3032,13 @@ world are shaped, since world N's start is world N-1's exit.
   mismatch multiplier fires (`BattleScene.resolveHit`, the sole type-interaction rule in
   battle -- see DESIGN.md §3/§4), then "A critical hit!" for a crit, then the
   attacker's own Kondo cloud clauses (a Restoring Cloud's "<name> recovers N HP." and a
-  cloud's expiry line), then Satellite Reflection's echo and Last Scattering's hold -- in that
-  fixed order, each one short. An Analytic move's strength comes first of all: "Right answer,
+  cloud's expiry line), then Satellite Reflection's echo ("It strikes again for 15!") and Last
+  Scattering's hold ("One point of life holds!") -- in that
+  fixed order, each one short. These clauses do not name the passive, and neither does the line of a hit
+  that Full Reflection sends back ("It goes straight back for 15!"). An Analytic move's strength comes first of all: "Right answer,
   double damage!" or "Wrong answer, half damage." for the player, and "It lands at double damage!" or
-  "It lands scattered, at half damage." for a rival, which is asked nothing. A clause about the player reads "You"/"Your"
+  "It lands scattered, at half damage." for a rival, which is asked nothing. An Analytic move of The Quantum
+  Intelligence has neither strength and no such clause. A clause about the player reads "You"/"Your"
   ("You recover 6 HP.", "Your restoring cloud fades."), never the crystal's name, which is as
   long as a clause on its own for some hybrids. A cast's own line carries the cloud's raise clause and, for a
   Restoring Cloud, its heal. A line that wraps past the band shrinks to fit (above).
@@ -3103,11 +3140,11 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   once cast. A form with zero currently-usable moves (shouldn't normally happen, since
   Phonon Beam is universal) shows "No usable moves" instead of an empty panel. Landau's two
   Analytic moves (`skyfallBeam`/`groundEruption`) get a gold `★` tag appended to their own
-  label, with a "right=2x wrong=½x" legend living as its own dim sub-line directly under the
+  label, with a "right doubles it, wrong halves it" legend living as its own dim sub-line directly under the
   `ANALYTIC` header; Skłodowska-Curie's two Ultimate
-  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with a "3/3 right
-  or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
-  defense (2x)`) explains the mismatch tag and stands only on a page where a move carries it,
+  moves (`ultimateMeteor`/`ultimateNova`) get a `★★★` tag the same way, with an "all three
+  right or no hit" legend under the `ULTIMATE` header. The line at the panel's foot (`!! no natural
+  defense`) explains the mismatch tag, whose factor stands in the row, and shows only on a page where a move carries it,
   so the other pages leave its height to their rows.
 - **Pager**: when more than one page exists, a bold gold `◀` and `▶` (`Text`, hand cursor,
   same `#ffe066` as the title, `MENU_ARROW_PX = 20` at `headerScale`) flank the
@@ -3185,7 +3222,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   multiplier.
 - **A wrong answer shows the right one** (`panels/rightAnswer.ts`), here and in every question with two
   answers: before a wild fight, in an Ultimate and in Feynman's streak. The right plate gets a line of
-  gold light, all else that could be pressed goes dim, and one press anywhere goes on. A right answer
+  gold light, all else that could be pressed goes dim, and one press anywhere or Space goes on. A right answer
   goes on at once, so only a mistake takes a moment. Asked for by the owner on 2026-12-29, so that every
   question teaches something, as the ordering questions do.
 - Locks the move menu (`BattleScene.turnLock`) for the panel's duration so no other move can
@@ -3300,7 +3337,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - Same frame as the Lab's other reference stations, sized
   `(CANVAS_W - 60)` wide with height grown to fit. A table: one row per setting, the setting's
   name and a muted blue-grey line saying when a change to it lands ("On the next map.",
-  "Immediately.", "On your next battle.", "On the next world.") in a `300`-wide left column,
+  "Immediately."), after what it changes where the name alone does not say it ("How strong the
+  enemies are. On your next battle.", "How large a world is. On the next world."), in a `300`-wide left column,
   and every value that setting can take as its own small plate along the row. The current
   value is a chosen plate, the others idle ones --
   the same pair a list+detail panel's rows use. Clicking a value picks it
@@ -3344,18 +3382,26 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 
 - Same panel frame as everywhere else (`520` wide, height
   grown to fit) -- title (bold white) above body text (muted blue-grey `#cfd8ff`, center-aligned, matching the
-  wild-encounter greeting's tone), a single "Got it" button beneath. No page counter or
-  Back/Next -- each popup is one tip, not a sequence, so paging chrome would be pure noise.
+  wild-encounter greeting's tone), a single "Got it" button beneath. No page counter and no
+  way back -- each popup is one tip, not a sequence, so paging chrome would be pure noise.
   Title, body and button are all capped at `Math.min(fontScale(scene), 1.5)`, the same cap the
   world-entry lore screen and the between-worlds story beat put on their own prose, and the
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
-  measured from the popup's own title and button plus a 16px bottom margin. Every current tip
-  is a single paragraph, so that fitting only ever shrinks; a tip written with a paragraph
-  break would instead continue on a further screen whose button reads "Next ▶", and `onClose`
-  fires only once the last screen is dismissed.
-  The body is `data/tutorial.ts`'s `tipBodyFor(id, length)`: the Brief body from
+  measured from the popup's own title and button plus a 16px bottom margin. A tip of
+  one paragraph only ever shrinks. One with a paragraph break, which is "Walking the Path" on a
+  computer with the arrows up (below), goes on on a further screen where the first one fills the
+  canvas. The button of the first then reads "Next ▶", and `onClose` fires only once the last
+  screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
+  the one bright button of the lore, the release beat, a page of a taunt, the right order after an ordering
+  question and the last line of the talk before a last fight (`ui/onlyButton.ts`).
+  The body is `data/tutorial.ts`'s `tipBodyFor(id, length, registry)`: the Brief body from
   `TUTORIAL_TIP_BRIEF` while the Settings station's Text Length row is on Brief, the full body
   on Detailed. The Tutorial station's own pane always shows the full body.
+  A topic that names a key or a click ("Walking the Path", "Reaching the Goal") has a second pair of
+  bodies in `TUTORIAL_TIP_FINGER`, which the popup and the station both take on a phone or a tablet with
+  the walking arrows up (`data/settings.ts`'s `isHandheldDevice` and `fingerWalks`). A computer has the keys,
+  so it always reads of them. With the arrows up as well, as on a laptop with a touchscreen, "Walking the
+  Path" gets one paragraph more, the entry's `beside`, which says that the arrows on screen walk too.
   The Lab's version (`HubScene.maybeShowLabTip`) is the same popup.
 - Fires automatically the first time its own feature becomes relevant (`tutorialTipsSeen`,
   data/tutorial.ts's `TutorialTipId`) -- walking into the Lab, taking your first steps in a
@@ -3930,6 +3976,9 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 - **No fractures and no cracks anywhere**, neither in the sky nor in the land nor in an attack.
 - **Smoothness comes first** ("The cost rule" above). Everything here that draws on each frame is measured
   before and after, also with the processor slowed like a phone.
+- **A page on the road never lies across the line at the far edge.** The surveyor's notes and a guardian's words in passing hang
+  right of the middle, under the place of that line and over the offer at the pass, at every text size, since a page
+  can still be open there (`roadNotes.ts`).
 - **It works on a computer, a phone and a tablet** ("On a phone and a tablet" above). Every plate goes
   through `ui/touch.ts`: at least `TAP` (`42`) canvas pixels tall on a handheld (`fingerHeight`,
   `forFinger`), and no line under `NOTE_PX` (`15`) there (`notePx`). Nothing needs a key or a hover.
@@ -3956,8 +4005,9 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   row "Swing it at", the quasiparticles under a heading for each attack of Landau and Skłodowska-Curie, the
   active cloud and the active passives, and "Remove" for an impurity.
 - An attack is shown in its ultraquantum animation, looping inside the stage, seen by a camera that stands
-  still (`ultraquantum/smallStage.ts`). The stage is `TUNED_MOVE_STAGE_H` tall, and lower where a row of levels or a long text stands under it. The buttons change between the
-  two animations of the same attack, since the row that is chosen stays chosen. A cloud and a passive around the player's crystal, a crystal as
+  still (`ultraquantum/smallStage.ts`). The stage is `TUNED_MOVE_STAGE_H` tall. It is
+  lower where a row of levels or a long text stands under it and at the largest text size, and `DETAIL_STAGE_H` on a
+  phone and a tablet, where the button for a finger is higher. The buttons change between the two animations of the same attack, since the row that is chosen stays chosen. A cloud and a passive around the player's crystal, a crystal as
   itself, and an impurity inside the player's crystal.
 
 ### The light of the worlds
@@ -3966,7 +4016,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   lightness (0 black, 100 white) the road goes from about 45 in World 1 to 99 in World 10, and the brightest
   of the land from 50 to 95 in World 9. In World 10 the land stays at 86, so that the road
   is whiter than it. The dark tones are violet and blue and never a warm grey. The white light stands
-  clear of the great volcano in Worlds 9 and 10 (`SkyTones.sunX`).
+  clear of the great volcano in Worlds 8, 9 and 10 (`SkyTones.sunX`).
 - The colours of an ultraquantum world are ramps of five colours, read by the brightness of what is drawn
   (`look.ts`). Crystals, guardians, golems and qumatessence keep their own colours.
 - An ultraquantum world is recognized by its own land: the palms, the glacier, the canyon, the lava as
@@ -4150,6 +4200,7 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   ten in its colour. Closed it has the blades of an iris with a small light in the middle, and open it is full of light.
 - **The panel at the ring** stands at the top of the canvas and takes no scrim, so the crystal under it shows the aura as
   the switch is pressed. Left and Right switch, Space begins and Down leads back.
+  A line on the panel says so on every computer, one with a touchscreen included.
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, and the light over it ends
   with the stage. In the Lab it ends under the title of the room.

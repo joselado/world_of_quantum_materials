@@ -42,6 +42,8 @@ interface Network {
   links: [number, number][];
 }
 const networks = new Map<number, Network>();
+// The light of a figure that was read ahead (aiGuardianAhead) and has no network yet.
+const read = new Map<number, number[]>();
 
 // What each of them is called. Written out one by one, since a language may inflect the name.
 const MIRAGES = [
@@ -82,25 +84,32 @@ function readFigure(scene: Phaser.Scene, world: number): number[] {
 }
 
 // What has to be painted before the mirage of a guardian can be built without a pause,
-// in this order (paintFiguresAhead): the figure that it is read from, and its own layers.
+// in this order (paintFiguresAhead): the figure that it is read from, the reading, which
+// has a frame of its own, and its own layers.
 export const aiGuardianAhead = (world: number, scale: number): ((scene: Phaser.Scene) => Phaser.GameObjects.Container)[] => [
   (scene) => guardianOf(world).avatar(scene, READ / 80),
+  (scene) => {
+    if (!networks.has(world)) read.set(world, readFigure(scene, world));
+    return scene.add.container(0, 0);
+  },
   (scene) => makeAiGuardian(scene, world, scale),
 ];
 
 function networkOf(scene: Phaser.Scene, world: number): Network {
   const known = networks.get(world);
   if (known) return known;
-  const light = readFigure(scene, world);
+  const light = read.get(world) ?? readFigure(scene, world);
+  read.delete(world);
   const at = (i: number): Pt => ({ x: LEFT + (i % READ) * UNIT, y: TOP + Math.floor(i / READ) * UNIT });
   const lightAt = (p: Pt) => light[Math.round((p.y - TOP) / UNIT) * READ + Math.round((p.x - LEFT) / UNIT)] ?? 0;
   const apart = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, p.y - q.y);
   const nodes: Pt[] = [];
   const bright = light.map((v, i) => ({ v, i })).filter(({ v }) => v > 0.22).sort((a, b) => b.v - a.v);
   for (const { i } of bright) {
+    if (nodes.length === MOST_NODES) break;
     const p = at(i);
     if (Math.min(p.x - LEFT, LEFT + 80 - p.x, p.y - TOP, TOP + 80 - p.y) < NODE_ROOM) continue;
-    if (nodes.length < MOST_NODES && nodes.every((q) => apart(p, q) >= NODE_GAP)) nodes.push(p);
+    if (nodes.every((q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= NODE_GAP ** 2)) nodes.push(p);
   }
   // A link along a bright part of the figure counts as shorter, so that the
   // network follows its lines.
