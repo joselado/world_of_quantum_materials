@@ -39,7 +39,7 @@ const LANDING = {
 };
 // Sections that only make sense on the web page they stand on.
 const NOT_PRINTED = [
-  'README.md#World of Quantum Materials', 'README.md#Play it', 'README.md#The premise', 'README.md#How it plays', 'README.md#The Ultraquantum edition', 'README.md#Read more', 'playing.md#How to play', 'storyline.md#The story', 'storyline.md#The premise', 'storyline.md#Where to look things up',
+  'README.md#World of Quantum Materials', 'README.md#Play it', 'README.md#The premise', 'README.md#How it plays', 'README.md#The Ultraquantum edition', 'README.md#Read more', 'README.md#About', 'playing.md#How to play', 'storyline.md#The story', 'storyline.md#The premise', 'storyline.md#Where to look things up',
   'quasiparticles.md#Quasiparticles & moves', 'crystals.md#Crystals', 'hybrids.md#Hybrid materials', 'guardians.md#Guardians',
   'guardians.md#In the Ultraquantum edition', 'ultraquantum.md#Where to look things up',
 ];

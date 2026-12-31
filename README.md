@@ -105,3 +105,9 @@ edition](docs/ultraquantum.md) tells how to get there and what is new.
   a page with the full lists.
 - **[The story](docs/storyline.md)** tells everything from the premise to the
   ending, so it is for later.
+
+## About
+
+World of Quantum Materials is made by Jose Lado at Aalto University for the course
+[Advanced Quantum Materials](https://github.com/joselado/Advanced_Quantum_Materials_2027).
+The code is open, under the [GNU General Public License v3.0](LICENSE).
