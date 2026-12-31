@@ -227,7 +227,8 @@ before optimizing: the three have different causes.
   (2026-12-31). To see it, count the frames over 20 ms in the seconds after a door and not only the longest one.
 - A painting pixel by pixel: `data.set([...])` makes an array for each pixel, and the cosine of a plane wave comes
   from tables of its column and its row. The rose of Cataclysm takes two thirds of the time so, with the same bytes. Measure the
-  first painting on a fresh page, the one a player gets, since a repeated one runs on warm code and looks faster.
+  first painting on a fresh page, the one a player gets, since a repeated one runs on warm code and looks faster. `paintRows` of
+  `art/paintedTexture.ts` writes the bytes that way and paints some rows in each frame.
 - The third stage of the last fight is not slow by its script (9 ms a frame at x4). It lays about seven
   screens of translucent pictures over each other, so there the graphics card is the limit and the governor of the display
   scale is what helps.

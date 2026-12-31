@@ -63,8 +63,8 @@ export function addCanvasTexture(textures: Phaser.Textures.TextureManager, key: 
 // A texture worked out pixel by pixel, painted a few rows in each call, and true once it is
 // there: asked once in a frame, no frame waits for all of it. `begin` is called at the first
 // piece, for what all rows share, and gives the painter of one row, which writes the bytes
-// of row `y` from `at` on. They are written one by one, since an array for each pixel costs
-// about as much as working the pixel out.
+// of row `y` from `at` on. They are written one by one, since an array for each pixel is
+// a third or more of the whole cost.
 type PaintRow = (data: Uint8ClampedArray, y: number, at: number) => void;
 const begun = new Map<string, { ctx: CanvasRenderingContext2D; row: number; paintRow: PaintRow }>();
 
