@@ -2404,7 +2404,7 @@ const FAULTS = [
     name: 'map: the roads are narrow and crowded with wilds',
     because: /wilds (to a hundred tiles|near the way)/,
     file: 'src/world/generators/world1.ts',
-    find: 'roads: 2, width: 6.8, joined: 10.5',
+    find: 'roads: 2, width: 7.4, joined: 11',
     put: 'roads: 2, width: 4.4, joined: 7',
   },
   {

@@ -340,7 +340,8 @@ game/src/
                                   island stands whole with a road all round it and no column runs
                                   straight past them all. A world calls layRoads once from start to mid and
                                   once from mid to goal, sets `roads: true` and answers partsWell from its
-                                  `punch`. RoadsOptions are its lengths in tiles at Meso
+                                  `punch`. RoadsOptions are its lengths in tiles at Meso, and `throat` names
+                                  the end that lies in a pass, where the ground opens over a few rows
       fallback.ts                generateFallbackMap() -- the plain wide wandering corridor with no
                                   per-world motif of its own; mapgen.ts's retry-exhausted fallback
       world1.ts .. world10.ts    One file per world's own generator (GeneratedMap: walkable/start/goal/

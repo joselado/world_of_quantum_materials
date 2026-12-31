@@ -71,33 +71,33 @@ the picture six rows before the parting. And the way on has to be in sight in ev
 
 | | Turns | Steps to the side | One key held | Steps | Roads in each half |
 |---|---|---|---|---|---|
-| World 1, Nano | 2.0 to 4.8 | 5.6 to 10.7 | 24 to 14 of 30 rows | 35 to 40 | 2 |
-| World 1, Meso | 2.0 to 4.6 | 7.6 to 16.7 | 35 to 20 of 44 | 51 to 60 | 2 |
-| World 1, Macro | 2.5 to 4.0 | 24 to 31 | 93 to 66 of 134 | 158 to 165 | 2, twice |
-| World 3, Nano | 2.4 to 3.7 | 7.2 to 7.9 | 21 to 15 of 30 | 37 to 38 | 2 |
-| World 3, Meso | 3.9 to 5.9 | 14.7 to 18.0 | 22 to 19 of 44 | 59 to 62 | 2 and 3 |
-| World 3, Macro | 6.3 to 7.6 | 56 to 44 | 50 to 59 of 134 | 189 to 176 | 2 and 3, twice each |
+| World 1, Nano | 2.0 to 4.2 | 5.6 to 9.6 | 24 to 14 of 30 rows | 35 to 39 | 2 |
+| World 1, Meso | 2.0 to 5.1 | 7.6 to 14.2 | 35 to 18 of 44 | 51 to 58 | 2 |
+| World 1, Macro | 2.5 to 4.0 | 24 to 29 | 93 to 63 of 134 | 158 to 163 | 2, twice |
+| World 3, Nano | 2.4 to 3.7 | 7.2 to 8.5 | 21 to 15 of 30 | 37 to 39 | 2 |
+| World 3, Meso | 3.9 to 5.6 | 14.7 to 16.7 | 22 to 17 of 44 | 59 to 60 | 2 and 3 |
+| World 3, Macro | 6.3 to 6.3 | 56 to 41 | 50 to 59 of 134 | 189 to 174 | 2 and 3, twice each |
 
-One turn asks for three to four steps to the side, less than a second with the key or the finger
+One turn asks for about three steps to the side at Meso, less than a second with the key or the finger
 held. The longest walk to the side is from one edge of the parting to the outer road.
 
 The wilds on Normal, without roads and with them:
 
 | | Wilds on a map | To a hundred tiles | Near the way |
 |---|---|---|---|
-| World 1, Nano | 4.4, 4.4 | 1.67, 1.91 (+14%) | 2.00, 2.22 (+11%) |
-| World 1, Meso | 5.3, 5.5 | 1.03, 1.07 (+4%) | 1.78, 1.87 (+5%) |
-| World 1, Macro | 16.1, 15.9 | 0.34, 0.34 (0%) | 2.27, 2.44 (+7%) |
-| World 3, Nano | 4.4, 4.4 | 1.58, 1.74 (+10%) | 2.03, 2.04 (0%) |
-| World 3, Meso | 5.5, 5.3 | 1.25, 1.26 (+1%) | 2.52, 2.23 (-12%) |
-| World 3, Macro | 16.2, 16.3 | 0.51, 0.46 (-10%) | 3.40, 3.36 (-1%) |
+| World 1, Nano | 4.4, 4.4 | 1.67, 1.84 (+10%) | 2.00, 2.08 (+4%) |
+| World 1, Meso | 5.3, 5.3 | 1.03, 1.08 (+5%) | 1.78, 1.80 (+1%) |
+| World 1, Macro | 16.1, 16.1 | 0.34, 0.34 (0%) | 2.27, 2.35 (+4%) |
+| World 3, Nano | 4.4, 4.3 | 1.58, 1.76 (+11%) | 2.03, 2.09 (+3%) |
+| World 3, Meso | 5.5, 5.4 | 1.25, 1.31 (+5%) | 2.52, 2.41 (-4%) |
+| World 3, Macro | 16.2, 16.2 | 0.51, 0.46 (-10%) | 3.40, 3.20 (-6%) |
 
-On Low, High and Very High both readings stay within 18% as well. What does fall, by 15% to 25%, is
-the number of wilds that stand anywhere on the ground of the road one takes, since some of the
-same wilds stand on the other road. To bring it back one would need more wilds on a map. In one half at Meso the poorest road has 0.8 to 1.0 wilds near it on
-average and the richest 1.1 to 1.3. A map has five or six wilds in all, so by chance one road of a
-half has none in 17% to 20% of the scatters, and a walk through the whole world comes near none in 6% to 13%
-of them (5% to 12% without the roads).
+On Low, High and Very High both readings stay within 16% as well. What does fall, by 14% to 27% on
+Normal, is the number of wilds that stand anywhere on the ground of the road one takes, since some of the
+same wilds stand on the other road. To bring it back one would need more wilds on a map. At Meso the
+poorest road of a half has 0.8 to 1.1 wilds near it on average and the richest 1.1 to 1.4. A map
+has five or six wilds in all, so by chance one road of a half has none in 16% of the scatters, and a
+walk through the whole world comes near none in 5% to 11% of them (5% to 12% without the roads).
 
 ## The shape of each world
 
@@ -134,7 +134,7 @@ narrows, which the partings have to keep.
 
 Each world joins `ROAD_WORLDS` with its reference when it is built, and its row in `DESIGN.md`, its
 section in `WORLDS.md` and its pictures go in the same change. The sketches of Worlds 2, 5 and 6 still
-let one key be held for 0.8 to 0.9 of the way, so their roads have to swing more than drawn.
+let one key be held for 0.7 to 0.8 of the way, so their roads have to swing more than drawn.
 
 ## What can go wrong
 
@@ -159,5 +159,5 @@ let one key be held for 0.8 to 0.9 of the way, so their roads have to swing more
    islands (recommended, since it makes the choice real), or two everywhere and all of the same length.
 2. **World 2.** A piece of the grove in the middle with an open lane on each side (recommended, since this
    gives two roads), or the lattice all over one lane as it is, with a lane that winds.
-3. **How much the roads turn.** As built, 4 to 6 turns in a world and up to a fifth more steps (recommended), or half of
+3. **How much the roads turn.** As built, five or six turns in a world and about a seventh more steps in World 1 (recommended), or half of
    that, which is quicker and nearer to pushing forward.

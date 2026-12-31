@@ -17,7 +17,7 @@
 import { GeneratedMap, GridPoint, WorldScale, closeNotches, makeColorGrid, makeGrid } from './shared';
 import { Fork, layRoads, partsWell } from './roads';
 
-const FIELDS = { roads: 2, width: 6.8, joined: 10.5, island: 6.4, swing: 2.4, bights: 0.8 } as const;
+const FIELDS = { roads: 2, width: 7.4, joined: 11, island: 6.2, swing: 2.4, bights: 0.8 } as const;
 // How far off the middle of the grid the guardian and the goal may stand, at Meso.
 const ASIDE = 1.5;
 export const LEFT_COLOR = 0x5ad9ff; // cool blue -- one broken-symmetry ground state
@@ -29,7 +29,7 @@ export function generateWorld1Map(gridW: number, gridH: number, start: GridPoint
   const aside = () => Math.round((gridW - 1) / 2 + (2 * Math.random() - 1) * ASIDE * scale.factor);
   const mid = { x: aside(), y: Math.round(start.y - (start.y - goalY) * (0.49 + 0.03 * Math.random())) };
   const goal = { x: aside(), y: goalY };
-  const woods = [layRoads(walkable, start, mid, { ...FIELDS, scale }), layRoads(walkable, mid, goal, { ...FIELDS, scale })].flat();
+  const woods = [layRoads(walkable, start, mid, { ...FIELDS, throat: 'from', scale }), layRoads(walkable, mid, goal, { ...FIELDS, throat: 'to', scale })].flat();
   return {
     walkable,
     start,

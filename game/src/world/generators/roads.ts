@@ -26,6 +26,8 @@ export interface RoadsOptions {
   weave?: number;
   // How far each bank winds on its own.
   bights: number;
+  // Which end lies in a pass, where the ground opens out of the throat bit by bit.
+  throat?: 'from' | 'to';
   scale: WorldScale;
 }
 
@@ -46,6 +48,9 @@ const PART_ROWS = 5;
 // How many rows stay one road at the two ends: the two of a throat, and one for the ground
 // to be more than that deep before it parts.
 const JOINED_ROWS = 3;
+// The same at an end that lies in a pass, at Meso, and the width that it opens from.
+const OPENING_ROWS = 4.6;
+const THROAT = 3;
 // How long one parting is at most, as a factor of its size at Meso. A large world has
 // more of them one after another, since the picture shows as much of it as of a small one.
 const LARGEST = 1.7;
@@ -67,7 +72,7 @@ export function layRoads(walkable: boolean[][], from: GridPoint, to: GridPoint, 
   ends.push(to);
   // The swings of one parting and the next go to opposite sides.
   const side = Math.random() < 0.5 ? -1 : 1;
-  return ends.slice(1).map((end, i) => layFork(walkable, ends[i], end, opts, opts.scale.factor / parts, parts ** BROADER, side * (i % 2 ? -1 : 1)));
+  return ends.slice(1).map((end, i) => layFork(walkable, ends[i], end, { ...opts, throat: (opts.throat === 'from' ? i === 0 : i === parts - 1) ? opts.throat : undefined }, opts.scale.factor / parts, parts ** BROADER, side * (i % 2 ? -1 : 1)));
 }
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -85,15 +90,18 @@ function layFork(walkable: boolean[][], from: GridPoint, to: GridPoint, { roads,
   const least = Math.max(MIN_OVERLAP, Math.round(width * 0.7));
   const weaves = Math.random() < 0.5 ? -1 : 1;
   let before: Span[] | null = null;
+  const [first, last] = (['from', 'to'] as const).map((end) => (opts.throat === end ? Math.max(JOINED_ROWS, Math.round(OPENING_ROWS * f)) : JOINED_ROWS));
 
   for (let i = 0; i <= rows; i++) {
     const y = from.y - i;
     const t = i / rows;
     // How far the roads have parted: 0 where they are one.
-    const near = Math.min(i, rows - i) - JOINED_ROWS;
+    const near = Math.min(i - first, rows - i - last);
     const parted = smooth(clamp(near / partRows, 0, 1));
-    const inner = clamp((i - JOINED_ROWS) / (rows - 2 * JOINED_ROWS), 0, 1);
-    const across = joined / roads + (width - joined / roads) * parted;
+    const inner = clamp((i - first) / (rows - first - last), 0, 1);
+    const opened = opts.throat ? clamp(((opts.throat === 'from' ? i : rows - i) - 1) / (opts.throat === 'from' ? first : last), 0, 1) : 1;
+    const whole = THROAT + (joined - THROAT) * opened;
+    const across = whole / roads + (width - whole / roads) * parted;
     const apart = across + island * parted;
     const span = ((roads - 1) * apart + across) / 2;
     const middle = from.x + (to.x - from.x) * smooth(t) + side * swing * Math.sin(2 * Math.PI * inner) * parted;

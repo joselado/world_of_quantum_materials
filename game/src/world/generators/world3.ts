@@ -43,12 +43,12 @@ import { layRoads, partsWell } from './roads';
 // one. The edge state is the only place you can stand, and widening the seam into a field
 // would say the bulk is walkable, which is the opposite of what bulk-boundary
 // correspondence means. So what opens this world up is the *number* of seams.
-const SEAM_JOINED = 8;
+const SEAM_JOINED = 8.5;
 // The islands of another phase between them, for two roads and for three.
 const PARTINGS = {
-  2: { roads: 2, bights: 0.6, width: 4.3, island: 7.5, swing: 3 },
-  3: { roads: 3, bights: 0.4, width: 3.9, island: 5.4, swing: 0.5, weave: 3.6 },
-  small: { roads: 2, bights: 0.6, width: 7.8, joined: 10, island: 6.2, swing: 2.5 },
+  2: { roads: 2, bights: 0.6, width: 4.5, island: 7.5, swing: 3 },
+  3: { roads: 3, bights: 0.4, width: 4.1, island: 5.4, swing: 0.5, weave: 3.6 },
+  small: { roads: 2, bights: 0.6, width: 7.6, joined: 10, island: 6.6, swing: 3.2 },
 } as const;
 // How far off the middle of the grid the guardian and the goal may stand, at Meso.
 const ASIDE = 2;
@@ -113,7 +113,7 @@ export function generateWorld3Map(gridW: number, gridH: number, start: GridPoint
   // Three roads on one side of the guardian and two on the other. The smallest world has
   // room for two, a little wider for its size.
   const [before, after] = scale.factor < 1 ? [PARTINGS.small, PARTINGS.small] : Math.random() < 0.5 ? [PARTINGS[2], PARTINGS[3]] : [PARTINGS[3], PARTINGS[2]];
-  const forks = [layRoads(walkable, start, mid, { joined: SEAM_JOINED, ...before, scale }), layRoads(walkable, mid, goal, { joined: SEAM_JOINED, ...after, scale })].flat();
+  const forks = [layRoads(walkable, start, mid, { joined: SEAM_JOINED, ...before, throat: 'from', scale }), layRoads(walkable, mid, goal, { joined: SEAM_JOINED, ...after, throat: 'to', scale })].flat();
 
   // The tints wait for finishWorld3Map, which needs the finished grid.
   const noColor = () => makeColorGrid(gridW, gridH);
