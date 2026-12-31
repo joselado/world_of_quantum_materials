@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ORDINARY_MOVE_IDS, WORLD_RIVALS, canHost, compatibleMoves, getPlayerMaterial } from '../data/materials';
+import { MOVES, ORDINARY_MOVE_IDS, WORLD_RIVALS, canHost, compatibleMoves, getPlayerMaterial, moveShapeName, quasiparticleLabel } from '../data/materials';
 import { DEFAULT_DIFFICULTY_TIER, type DifficultyTier } from '../data/settings';
 import { persistFromRegistry } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
@@ -13,6 +13,8 @@ import type { BattleHost } from './battle';
 import { setRestCamera } from './camera';
 import { tellChapters } from './chapterPanel';
 import { LAST_ARENA, addLastArena, leaveLastArena } from './lastArena';
+import type { FoeAction } from './foe';
+import { LastPlan } from './lastPlan';
 import { Mind, dropMind, paintMind } from './mind';
 import { Thought, dropThought, gather, paintThought, type Remains } from './thought';
 import { AMONG_THE_TEN } from './meter';
@@ -73,6 +75,10 @@ export class LastFight {
   // which of them strikes.
   private lit: number[] = [];
   private striking = -1;
+  private readonly plan = new LastPlan();
+  // The quasiparticle that the gathered light carries, and whether an Ultimate is thrown.
+  private gathered: MoveClass | null = null;
+  private great = false;
   // The worlds lit so far in the third.
   private found = 0;
   // The questions of each world that this fight asks in turn, and the last asked.
@@ -144,24 +150,37 @@ export class LastFight {
     return this.stage === 2 ? round.flatMap((isPlayer) => (isPlayer ? [true] : [false, false, false])) : round;
   }
 
-  action(form: Material): string {
-    if (this.stage === 1) return Phaser.Utils.Array.GetRandom(compatibleMoves(form).filter((id) => ORDINARY_MOVE_IDS.includes(id)));
-    if (this.stage === 3) return moveOf(this.found + 1, this.player);
-    this.striking = (this.striking + 1) % 3;
-    this.thought!.strike(this.striking);
-    return moveOf(this.lit[this.striking], this.player);
+  // Everything that she throws is in its ultraquantum form, and carries a quasiparticle
+  // of what she is now.
+  action(form: Material): FoeAction {
+    const { stage } = this;
+    if (stage === 2) {
+      this.striking = (this.striking + 1) % 3;
+      this.thought!.strike(this.striking);
+    }
+    const swing = this.plan.take(stage === 2 ? this.striking : null);
+    const ordinary = stage === 1 ? Phaser.Utils.Array.GetRandom(compatibleMoves(form).filter((id) => ORDINARY_MOVE_IDS.includes(id))) : moveOf(stage === 3 ? this.found + 1 : this.lit[this.striking], this.player);
+    const moveId = swing.moveId ?? ordinary;
+    // The light keeps what it was gathered of.
+    const carrying = (swing.kind === 'ultimate' && this.gathered) || MOVES[ordinary].class;
+    this.gathered = swing.gathers ? carrying : swing.kind === 'ultimate' ? null : this.gathered;
+    this.great = swing.kind === 'ultimate' && !swing.gathers;
+    const name = tr(swing.moveId ? `${quasiparticleLabel(carrying)} ${moveShapeName(moveId)}` : MOVES[moveId].name);
+    const action: FoeAction = { moveId, carrying, name, bonusMultiplier: 1, ultraquantum: true, power: swing.power * LAST_STRENGTH[stage] * LAST_TIER[this.tier()] };
+    if (swing.gathers) {
+      const move = say('UQ {move}', { move: name });
+      action.waits = stage === 2 ? say('One node gathers light for {move}. It comes when this node strikes again.', { move }) : say('{name} gathers light for {move}. It comes with the next swing.', { name: tr(NAME), move });
+    }
+    return action;
   }
 
   // Where its attack comes from, when that is not its middle.
   get striker(): { x: number; y: number } | undefined {
     return this.stage === 2 && this.striking >= 0 ? this.thought!.placeOf(this.striking) : undefined;
   }
-  // The three small attacks fly without the great animations.
+  // The small attacks of the three nodes fly without the great animations.
   get quick(): boolean {
-    return this.striking >= 0;
-  }
-  get strength(): number {
-    return LAST_STRENGTH[this.stage] * LAST_TIER[this.tier()];
+    return this.striking >= 0 && !this.great;
   }
 
   // What is left of its life after a hit. In the third stage only an answer takes
@@ -247,6 +266,8 @@ export class LastFight {
 
   private stand(stage: 2 | 3) {
     this.stage = stage;
+    this.plan.begin();
+    this.gathered = null;
     const { scene, last, arena, backdrop } = this.host;
     const at = PLACE[stage];
     this.thought = stage === 2 ? new Thought(scene, at.x, at.y, 1 / ZOOM[2]) : null;
@@ -332,7 +353,7 @@ export class LastFight {
           this.orbits?.rest();
           this.orbits?.call(1);
           last.setLife(whole);
-          log(tr('Now you know the order. The lights go home, and the road begins again in the wheat.'));
+          log(tr('Now you know the order. The lights go home, and the road begins again in the fields.'));
         } else {
           this.found = world;
           giant.lightWorld(world);
@@ -342,6 +363,7 @@ export class LastFight {
           if (world === LAST_QUESTIONS) return this.win();
           this.orbits?.call(world + 1);
           last.mendPlayer(LAST_MEND);
+          this.host.skipFoeSwing();
           log(say('Right! A part of the world lights up in her. {guardian} is next.', { guardian: guardianOf(world + 1).shortName }));
         }
         last.become(this.form());
@@ -380,10 +402,12 @@ function inTurn(scene: Phaser.Scene, [step, ...rest]: (() => unknown)[]) {
   });
 }
 
-// The attack that a golem of this world throws, and the player's own at the last.
+// The ordinary attack with the quasiparticle of the golem of this world, and the
+// player's own at the last. Nothing about her has decohered.
 function moveOf(world: number, player: Material): string {
   if (world >= LAST_WORLD) return player.moves[0];
-  return WORLD_RIVALS[world]?.moves[0] ?? 'decoheredElectromagnon';
+  const { class: carried } = MOVES[WORLD_RIVALS[world]?.moves[0] ?? 'decoheredElectromagnon'];
+  return ORDINARY_MOVE_IDS.find((id) => MOVES[id].class === carried)!;
 }
 
 // What is dear in the frame that the fight begins in, a little in every frame while the

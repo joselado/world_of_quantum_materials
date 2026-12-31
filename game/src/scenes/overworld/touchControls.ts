@@ -52,6 +52,32 @@ interface PadButton {
   plate: Phaser.GameObjects.Rectangle;
 }
 
+// One arrow of the pad on its plate. The arrow itself points the way the plate walks.
+// Drawn as its own triangle above the plate and left non-interactive, so the whole plate
+// stays the hit area rather than just the glyph.
+function addArrow(scene: Phaser.Scene, container: Phaser.GameObjects.Container, x: number, y: number, dx: number, dy: number): Phaser.GameObjects.Rectangle {
+  const plate = scene.add.rectangle(x, y, PLATE, PLATE, PLATE_FILL, PLATE_ALPHA);
+  plate.setStrokeStyle(2, REFERENCE_BLUE_GREY, 0.7);
+  container.add(plate);
+  const tip = { x: dx * ARROW, y: dy * ARROW };
+  const baseL = { x: -dx * ARROW * 0.5 - dy * ARROW * 0.8, y: -dy * ARROW * 0.5 - dx * ARROW * 0.8 };
+  const baseR = { x: -dx * ARROW * 0.5 + dy * ARROW * 0.8, y: -dy * ARROW * 0.5 + dx * ARROW * 0.8 };
+  const arrow = scene.add.triangle(x, y, tip.x, tip.y, baseL.x, baseL.y, baseR.x, baseR.y, REFERENCE_BLUE_GREY, 0.95);
+  arrow.setOrigin(0, 0);
+  container.add(arrow);
+  return plate;
+}
+
+const ARROWS = [[0, -1], [-1, 0], [1, 0], [0, 1]] as const;
+
+// The pad as a picture, `height` tall around the middle of its container, with nothing
+// to press (art/tutorialPictures.ts).
+export function drawTouchPad(scene: Phaser.Scene, height: number): Phaser.GameObjects.Container {
+  const pad = scene.add.container(0, 0);
+  for (const [dx, dy] of ARROWS) addArrow(scene, pad, dx * (PLATE + GAP), dy * (PLATE + GAP), dx, dy);
+  return pad.setScale(height / (3 * PLATE + 2 * GAP + 2));
+}
+
 export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
   const container = scene.add.container(0, 0).setDepth(depth);
   const step = PLATE + GAP;
@@ -66,20 +92,8 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
     const x = PAD_CENTER_X + dx * step;
     const y = PAD_CENTER_Y + dy * step;
 
-    const plate = scene.add.rectangle(x, y, PLATE, PLATE, PLATE_FILL, PLATE_ALPHA);
-    plate.setStrokeStyle(2, REFERENCE_BLUE_GREY, 0.7);
+    const plate = addArrow(scene, container, x, y, dx, dy);
     plate.setInteractive({ useHandCursor: true });
-    container.add(plate);
-
-    // The arrow itself points the way the plate walks. Drawn as its own
-    // triangle above the plate and left non-interactive, so the whole plate
-    // stays the hit area rather than just the glyph.
-    const tip = { x: dx * ARROW, y: dy * ARROW };
-    const baseL = { x: -dx * ARROW * 0.5 - dy * ARROW * 0.8, y: -dy * ARROW * 0.5 - dx * ARROW * 0.8 };
-    const baseR = { x: -dx * ARROW * 0.5 + dy * ARROW * 0.8, y: -dy * ARROW * 0.5 + dx * ARROW * 0.8 };
-    const arrow = scene.add.triangle(x, y, tip.x, tip.y, baseL.x, baseL.y, baseR.x, baseR.y, REFERENCE_BLUE_GREY, 0.95);
-    arrow.setOrigin(0, 0);
-    container.add(arrow);
 
     const press = (pointer: Phaser.Input.Pointer) => {
       if (heldPlate && heldPlate !== plate) heldPlate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
@@ -112,10 +126,7 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
     buttons.push({ dx, dy, plate });
   };
 
-  add(0, -1);
-  add(-1, 0);
-  add(1, 0);
-  add(0, 1);
+  for (const [dx, dy] of ARROWS) add(dx, dy);
 
   // A finger lifted anywhere else (over a panel, off the canvas) still ends
   // the press: without this the pad could be left holding a direction that

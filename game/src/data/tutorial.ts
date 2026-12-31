@@ -42,6 +42,12 @@ export interface TutorialPage {
   unlock: TutorialUnlock;
 }
 
+// A page with its id, which also names its picture at the Tutorial station
+// (art/tutorialPictures.ts).
+export interface ListedPage extends TutorialPage {
+  id: string;
+}
+
 export type TutorialUnlock =
   | { kind: 'tip' }
   // `ids` are `OverworldScene.WORLD_GUARDIANS` ids; meeting any one of them
@@ -76,7 +82,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     listLabel: 'Welcome',
     unlock: { kind: 'tip' },
     body:
-      'It began with small things. Now a Decoherence is spreading through the quantum material worlds. You are a quantum material yourself, walking these worlds to master every phase of matter and stabilize it. This room is the Lab. Qumatex catalogs every quantum material you discover, and the door leads to your first world. Your progress autosaves as you play, no button needed.',
+      'It began with small and cold things. Now a Decoherence is spreading through the quantum material worlds. You are a quantum material yourself, walking these worlds to master every phase of matter and stabilize it. This room is the Lab. Qumatex catalogs every quantum material you discover, and the door leads to your first world. Your progress autosaves as you play, no button needed.',
   },
   modes: {
     title: 'Story Mode vs. Superposition Mode',
@@ -193,7 +199,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
 // body, the same way the Story station always shows the Detailed story. A
 // topic read only at the station has no popup and so no Brief body.
 export const TUTORIAL_TIP_BRIEF: Partial<Record<TutorialTipId, string>> = {
-  lab: 'It began with small things. Now a Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.',
+  lab: 'It began with small and cold things. Now a Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.',
   controls:
     'Arrow keys walk, Up/Down forward and back, Left/Right sideways. On a touchscreen, use the arrows in the bottom left corner. Only the road can be walked, and it stands a step above the land beside it. Press Enter, or click the Lab line, to return to the Lab.',
   encounter: 'A wild material\'s quiz boosts you if right, weakens you if wrong. "Let me pass" skips the fight.',
@@ -228,9 +234,9 @@ interface RegistryLike {
 // Reading a topic here never marks it discovered: nothing on this path
 // writes `tutorialTipsSeen`, so opening a page can't unlock its neighbours
 // and can't suppress a contextual popup the player hasn't met yet.
-export function visibleTutorialPages(registry: RegistryLike): TutorialPage[] {
+export function visibleTutorialPages(registry: RegistryLike): ListedPage[] {
   const entries = Object.entries(TUTORIAL_TIPS) as [TutorialTipId, TutorialPage][];
-  if (registry.get('superpositionMode')) return entries.map(([, page]) => page);
+  if (registry.get('superpositionMode')) return entries.map(([id, page]) => ({ id, ...page }));
   const met = (registry.get('metGuardians') as string[]) ?? [];
   return entries
     .filter(([id, page]) => {
@@ -244,7 +250,7 @@ export function visibleTutorialPages(registry: RegistryLike): TutorialPage[] {
           return unlock.ids.some((guardianId) => met.includes(guardianId));
       }
     })
-    .map(([, page]) => page);
+    .map(([id, page]) => ({ id, ...page }));
 }
 
 export function hasSeenTip(registry: RegistryLike, id: TutorialTipId): boolean {

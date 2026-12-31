@@ -52,11 +52,11 @@ function layChallenge(scene: GuardianPanelHost, world: number, slots: number, be
   line(mirageName(world), 15, '#ffffff', true);
   const back = givenBack(slots === ROAD_SLOTS ? 'road' : 'lab', difficultyOf(scene.game.registry));
   line(
-    back === 'all'
-      ? say('Its life has {n} parts. When one is gone it asks a question, and a wrong answer gives all of them back.', { n: slots })
+    back > 1
+      ? say('Its life has {n} parts. When one is gone it asks a question. A right answer takes its next swing away, and a wrong one gives {back} parts back.', { n: slots, back })
       : back < 1
-        ? say('Its life has {n} parts. When one is gone it asks a question, and a wrong answer gives a little of that part back.', { n: slots })
-        : say('Its life has {n} parts. When one is gone it asks a question, and a wrong answer gives that part back.', { n: slots }),
+        ? say('Its life has {n} parts. When one is gone it asks a question. A right answer takes its next swing away, and a wrong one gives a little of that part back.', { n: slots })
+        : say('Its life has {n} parts. When one is gone it asks a question. A right answer takes its next swing away, and a wrong one gives that part back.', { n: slots }),
     11,
     STORY_LAVENDER_HEX
   );

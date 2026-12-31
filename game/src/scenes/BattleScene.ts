@@ -101,7 +101,8 @@ import type { Epoch } from '../data/balance';
 import { everVisitedWorlds } from '../data/epochs';
 import type { KondoCloud, ScreeningChannel } from '../data/materials';
 import { isHandheldDevice, DEFAULT_DIFFICULTY_TIER, DEFAULT_TOUCH_CONTROLS, touchControlsActive, storyLength, storyScreensEnabled } from '../data/settings';
-import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFor } from '../data/story';
+import { FINALE_STAGES, finaleStageFor, finaleVictoryLineFor, finaleDefeatLineFor, type Meeting } from '../data/story';
+import { playMeeting } from './battle/meeting';
 import { hasStoryPlate, makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import type { DifficultyTier, TouchControlsMode } from '../data/settings';
 import { victoryLine, golemVictoryLine, defeatLine, DEFEAT_LESSON } from '../data/greetings';
@@ -394,16 +395,16 @@ const QUESTION_PANEL_MARGIN = 16;
 // A move row across the panel: the quasiparticle's sign at the left, the name
 // after it, and the power at the right edge.
 const MOVE_ROW_W = MENU_WIDTH - 24;
-const MOVE_ROW_PAD = 12;
+export const MOVE_ROW_PAD = 12;
 const MOVE_SIGN_GAP = 8;
-const moveSignSize = (btnPx: number) => Math.round(btnPx * 1.35);
+export const moveSignSize = (btnPx: number) => Math.round(btnPx * 1.35);
 
 // The move buttons' text style, shared by drawMoveMenu's measurement pass
 // and addMoveButton's real buttons so that a measured row height is the
 // rendered one. `valueW` is the width of the row's own power text, which the
 // name wraps clear of. Colour is per button (moveButtonContent) and added on
 // top.
-function moveButtonStyle(btnPx: number, padY: number, valueW: number): Phaser.Types.GameObjects.Text.TextStyle {
+export function moveButtonStyle(btnPx: number, padY: number, valueW: number): Phaser.Types.GameObjects.Text.TextStyle {
   const left = MOVE_ROW_PAD + moveSignSize(btnPx) + MOVE_SIGN_GAP;
   const right = MOVE_ROW_PAD + valueW + MOVE_SIGN_GAP;
   return {
@@ -435,6 +436,8 @@ interface BattleInitData {
   // The opponent is the mirage of the world, met on the road or in the last
   // Lab, and `wild` is the crystal whose attacks it throws.
   guardian?: 'road' | 'lab' | 'last';
+  // The talk in the arena before the fight (battle/meeting.ts).
+  meeting?: Meeting;
   // The golem of one of Bloch's portals, by the name of the hybrid that it is made of.
   portal?: string;
   // The quantum epoch the enemy is as strong as, the one of the run unless said.
@@ -482,6 +485,10 @@ export class BattleScene extends Phaser.Scene {
   private attackMultiplier = 1;
   private isRival = false;
   private portal?: string;
+  // The talk before a last fight, and what ends it while it lasts, which the scripts
+  // that drive the game call too.
+  private meeting: Meeting | null = null;
+  endMeeting: (() => void) | null = null;
   // Which pass over the worlds this run is on (data/balance.ts's Epoch),
   // read off the registry in create(): scales the opponent's stats and the
   // stake, and decides whether a rival throws the quiz-gated moves.
@@ -602,6 +609,8 @@ export class BattleScene extends Phaser.Scene {
   private enemyLastSlot = -1;
   // A `moveId` of null is a swing that a wrong ordering answer has cost.
   private pendingPlayerMove: { moveId: string | null; bonusMultiplier: number; ultraquantum: boolean } | null = null;
+  // Set by a right answer to a question of the opponent, until its next swing passes.
+  private foeLosesSwing = false;
   // The rules of the Ultraquantum edition for this fight, null for any other.
   private uq: UltraquantumBattle | null = null;
   // What that light paints (src/ultraquantum/look.ts), null in the original world.
@@ -667,6 +676,7 @@ export class BattleScene extends Phaser.Scene {
     this.attackMultiplier = data.attackMultiplier ?? 1;
     this.isRival = data.isRival ?? false;
     this.portal = data.portal;
+    this.meeting = data.meeting ?? null;
     this.after = data.after ?? 'Overworld';
     const extended = edition();
     // The permanent state is the player's on the original road too, against an
@@ -681,7 +691,9 @@ export class BattleScene extends Phaser.Scene {
 
   create() {
     const last = this.uq?.last;
-    music.play(last?.score ?? `battle:${this.world}`);
+    // The talk before a last fight keeps the score of the way there.
+    const score = last?.score ?? `battle:${this.world}`;
+    if (!this.meeting) music.play(score);
     // Resolved before drawBackground() (which anchors the opponent's ground
     // shadow off this) and before the opponent's name/bar row below (which
     // anchors off this.opponentPos.x) -- a rival fight's opponent is that
@@ -809,6 +821,7 @@ export class BattleScene extends Phaser.Scene {
     this.opponentHp = this.opponentMaxHp;
     this.turnLock = false;
     this.movePageIndex = 0;
+    this.foeLosesSwing = false;
     this.roundSlots = [];
     this.roundSlot = 0;
     this.playerLastSlot = -1;
@@ -944,6 +957,7 @@ export class BattleScene extends Phaser.Scene {
         this.opponentHp = life;
         this.updateBars();
       },
+      skipFoeSwing: () => (this.foeLosesSwing = true),
       become: (crystal) => {
         this.wild = crystal;
         this.adaptedForm = { ...crystal, name: this.opponentView().name };
@@ -984,6 +998,43 @@ export class BattleScene extends Phaser.Scene {
     });
     // The move menu comes up where the encounter panel had its answers.
     armPressGrace(SCENE_GRACE_MS);
+    this.endMeeting = null;
+    if (this.meeting) this.meet(this.meeting, score);
+  }
+
+  // The talk before a last fight (battle/meeting.ts). The turn is held, and everything that
+  // is not arena is away until the fight breaks in.
+  private meet(meeting: Meeting, score: string) {
+    this.turnLock = true;
+    const hud = this.children.list.filter((obj) => !isArena(obj) && (obj as Phaser.GameObjects.Image).visible) as Phaser.GameObjects.Image[];
+    hud.forEach((obj) => obj.setVisible(false));
+    this.splitHud();
+    const { headRise, footDrop } = this.opponentExtent();
+    this.endMeeting = playMeeting(
+      {
+        scene: this,
+        boss: this.opponentCrystal,
+        player: this.playerCrystal,
+        at: { x: this.opponentPos.x, y: this.opponentPos.y - (headRise - footDrop) / 2 },
+        color: this.learned() ?? this.opponentView().color,
+        speaker: this.opponentView().name,
+        overscan: { x: OVERSCAN_X, y: OVERSCAN_Y },
+        breaks: () => {
+          this.endMeeting = null;
+          music.play(score);
+        },
+        showHud: () => {
+          this.hudAlpha = 0;
+          this.hudCam?.setAlpha(0);
+          hud.forEach((obj) => obj.active && obj.setVisible(true));
+        },
+        onDone: () => {
+          this.mergeCameras();
+          this.turnLock = false;
+        },
+      },
+      meeting
+    );
   }
 
   // Rebuilds the current page list from currentMoveIds and steps
@@ -1013,11 +1064,14 @@ export class BattleScene extends Phaser.Scene {
 
   // The four possible move-kind sections (DESIGN.md §4's "group moves by
   // kind"), filtered down to whichever ones actually have a usable move.
-  private moveSections(moveIds: string[]): MoveSection[] {
+  private moveSections(allIds: string[]): MoveSection[] {
+    // Each move stands there in one form.
+    const quantum = this.uq?.attacks(allIds) ?? [];
+    const moveIds = allIds.filter((id) => !quantum.includes(id));
     return [
       {
         label: 'ULTRAQUANTUM',
-        ids: (this.uq?.attacks(moveIds) ?? []).map((id) => UQ + id),
+        ids: quantum.map((id) => UQ + id),
         legend: 'nothing normal stands against it',
       },
       {
@@ -2374,9 +2428,12 @@ export class BattleScene extends Phaser.Scene {
   private drawTurnPreview() {
     const roundPattern = this.roundPattern();
     const remaining = this.roundSlots.slice(this.roundSlot);
-    const sequence = Array.from({ length: TURN_PREVIEW_LENGTH }, (_, i) =>
+    const sequence = Array.from({ length: TURN_PREVIEW_LENGTH + 1 }, (_, i) =>
       i < remaining.length ? remaining[i] : roundPattern[(i - remaining.length) % roundPattern.length]
     );
+    // The row shows who swings, so a swing that the opponent has lost is not in it.
+    const lost = this.foeLosesSwing ? sequence.indexOf(false) : -1;
+    sequence.splice(lost < 0 ? TURN_PREVIEW_LENGTH : lost, 1);
     const opponent = this.opponentView();
     const dopant = getPlayerDopantLook(this.game.registry);
     const of = JSON.stringify([sequence, this.playerMaterial, opponent, this.opponentIconKind(), dopant, this.learned()]);
@@ -2436,7 +2493,11 @@ export class BattleScene extends Phaser.Scene {
       return action;
     }
     const last = this.uq?.last;
-    if (last) return { moveId: (this.lastOpponentMoveId = last.action(this.opponentView())), bonusMultiplier: 1, ultraquantum: true, power: last.strength };
+    if (last) {
+      const action = last.action(this.opponentView());
+      this.lastOpponentMoveId = action.moveId;
+      return action;
+    }
     const moves = this.finaleStage ? this.finalePool : this.wild.moves;
     const phononOnly =
       this.world === 1 && Object.values(this.playerStats).every((v) => v < PHONON_ONLY_STAT_CEILING);
@@ -2553,6 +2614,12 @@ export class BattleScene extends Phaser.Scene {
     if (!isPlayer) {
       // The committed move is left where it is: it belongs to the player's
       // own next slot, which a faster opponent's swings run ahead of.
+      if (this.foeLosesSwing) {
+        this.foeLosesSwing = false;
+        this.setLogText(say('{name} thinks about your answer. This swing passes.', { name: this.opponentView().name }) + (tickStatus ? this.tickBuff(false) : ''));
+        this.time.delayedCall(LOST_SWING_MS, onDone);
+        return;
+      }
       const action = this.opponentAction();
       if (action.waits) {
         this.setLogText(action.waits + (tickStatus ? this.tickBuff(false) : ''));

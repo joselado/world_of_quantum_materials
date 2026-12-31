@@ -144,10 +144,11 @@ const STAGE_FILL: [string, string] = ['#0b0d1e', '#05060f'];
 const STAGE_GAP = 6;
 
 // The rectangle a pane's preview plays inside, in canvas coordinates, plus the
-// frame drawn around it. Returned so the caller can hand the same rect to
+// frame drawn around it. Also the stage of a page's picture at the Tutorial station.
+// Returned so the caller can hand the same rect to
 // `startMoveEffectPreview` -- one source of truth for where the stage is, so
 // the frame the player sees and the clip the effect obeys can never disagree.
-function drawPreviewStage(
+export function drawPreviewStage(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
   centerX: number,

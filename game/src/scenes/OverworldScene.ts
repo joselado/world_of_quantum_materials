@@ -87,7 +87,7 @@ import { LandLayer, addLandLayer } from './overworld/terrain/landMesh';
 import { dropOf } from './overworld/terrain/landRows';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
 import type { TutorialTipId } from '../data/tutorial';
-import { worldGoalTextFor, FINALE_TITLE, storyBeatFor, hasSeenStoryBeat, markStoryBeatSeen, finaleBodyFor, afterStoryFor } from '../data/story';
+import { worldGoalTextFor, FINALE_TITLE, storyBeatFor, hasSeenStoryBeat, markStoryBeatSeen, finaleBodyFor, afterStoryFor, ADAPTED_AGAIN, ADAPTED_MEETING, type Meeting } from '../data/story';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../art/storyPlates';
 import { worldLoreFor, worldLoreScreens, rivalTauntFor, hasSeenWorldLore, markWorldLoreSeen } from '../data/worldLore';
 import type { WorldLore } from '../data/worldLore';
@@ -210,6 +210,8 @@ const BOSS_AHEAD_MS = 2;
 const BOSS_AT_ONCE_TILES = 20;
 const BOSS_CLEARS = 0.008;
 const CRYSTAL_SIZE = 22;
+// The whirl of the state around one, a little wider than in its fight so that it is read from afar.
+const WILD_WHIRL = 1.2;
 const TOKEN_SIZE = 26;
 const PLAYER_CRYSTAL_SIZE = 34;
 // Above the ground graphics (the event horizon is drawn into them) and below
@@ -280,6 +282,8 @@ const CRYSTAL_TO_TEXT = 20;
 const TEXT_TO_BUTTON = 16;
 const BELOW_BUTTON = 20;
 const BOTTOM_MARGIN = 10;
+// The button of the last pass, where the fight begins with a talk (battle/meeting.ts).
+const STEP_CLOSER = 'Step closer';
 // The signboard in a pass. Read at approach distance and no further, so it
 // stays a signpost rather than competing with the horizon it captions.
 const BOARD_SPRITE_SIZE = 34;
@@ -1934,7 +1938,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private leaveTo(scene: string, data?: object) {
     if (this.leaving) return;
     this.leaving = true;
-    changeScene(this, scene, data, scene === 'Battle' ? 'facets' : 'fade');
+    // A battle breaks in, unless its opponent speaks first.
+    changeScene(this, scene, data, scene === 'Battle' && !(data as { meeting?: Meeting })?.meeting ? 'facets' : 'fade');
   }
 
   private idleBob() {
@@ -2529,6 +2534,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // against the edge of the walkable region.
     const shadow = this.add.ellipse(0, CRYSTAL_FOOT, CRYSTAL_SIZE, CRYSTAL_SIZE * 0.32, 0x000000, 0.28);
     container.addAt(shadow, 0);
+    // A wild crystal of the edition is in the ultraquantum state, here as in its fight.
+    if (this.quantum) edition()?.addCrowdWhirl(this, container, material.color, CRYSTAL_SIZE * WILD_WHIRL);
     container.setDepth(20).setVisible(false);
 
     const label = this.add
@@ -3388,7 +3395,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // encounter), which for a rival fight means walking to the pass, winning
   // it, and being put back wherever the player happened to be standing the
   // last time the world refilled itself -- most visibly at the guardian.
-  private startBattle(material: Material, attackMultiplier: number, isRival = false, guardian = false, portal?: string) {
+  private startBattle(material: Material, attackMultiplier: number, isRival = false, guardian = false, portal?: string, meeting?: Meeting) {
     this.showTutorialTip('battle', () => {
       this.closeDialogue();
       this.saveMapState();
@@ -3402,6 +3409,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         portal,
         epoch: this.lab?.epoch,
         guardian: guardian ? 'road' : undefined,
+        meeting,
         place: this.battlePlace(),
       });
     });
@@ -4201,7 +4209,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
 
     const taunt = rivalTauntFor(this.world, storyLength(this.game.registry));
-    if (taunt) {
+    if (taunt && this.world === FINAL_WORLD) {
+      // The Adapted says the rest in the arena, where the talk becomes the fight.
+      this.renderRivalTauntPage(rival, taunt.part1, STEP_CLOSER, () => {
+        const met = !!this.game.registry.get('adaptedMet');
+        this.game.registry.set('adaptedMet', true);
+        this.startBattle(rival, 1, true, false, undefined, met ? ADAPTED_AGAIN : ADAPTED_MEETING);
+      });
+    } else if (taunt) {
       this.renderRivalTauntPage(rival, taunt.part1, NEXT_LABEL, () =>
         this.renderRivalTauntPage(rival, taunt.part2, 'Battle!', () => this.startBattle(rival, 1, true))
       );
@@ -4243,7 +4258,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     //
     // fontSizePxOverride matches the taunt's own cap below; addDialogueButton
     // has no override parameter, so this goes through addDialogueButtonAt.
-    const last = buttonLabel === 'Battle!';
+    const last = buttonLabel === 'Battle!' || buttonLabel === STEP_CLOSER;
     const button = (x: number, label: string, press: () => void) =>
       this.addDialogueButtonAt(container, CANVAS_W / 2 + x, 0, label, () => !inPressGrace() && press(), 230, `${Math.round(13 * scale)}px`);
     const btn = makePrimary(button(last ? -90 : 0, buttonLabel, onButton));

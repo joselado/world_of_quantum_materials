@@ -33,6 +33,21 @@ export function addPaintedTexture(
   return addCanvasTexture(textures, key, canvas, mips);
 }
 
+// Runs `add` as soon as `paint`, asked once in a frame, answers that everything it paints
+// is there, so that no frame waits for a large painting. It ends with `owner` and with the
+// scene.
+export function oncePainted(scene: Phaser.Scene, owner: Phaser.GameObjects.GameObject, paint: () => boolean, add: () => void) {
+  const show = () => {
+    if (!paint()) return;
+    scene.events.off('update', show);
+    add();
+  };
+  scene.events.on('update', show);
+  const stop = () => scene.events.off('update', show);
+  owner.once('destroy', stop);
+  scene.events.once('shutdown', stop);
+}
+
 // The same for a canvas that is painted already.
 export function addCanvasTexture(textures: Phaser.Textures.TextureManager, key: string, canvas: HTMLCanvasElement, mips = false): Phaser.Textures.Texture {
   // A canvas is a texture source like an image, which the types leave out.

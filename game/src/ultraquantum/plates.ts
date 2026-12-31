@@ -530,14 +530,6 @@ const PAINTERS: Record<string, (h: Hand) => void> = {
     walker(h, 207, FLOOR + 11, 9);
     walker(h, 233, FLOOR + 11, 9, 0xc9d8ff);
   },
-  // Your own page, and the one behind it.
-  'uq-own': (h) => {
-    ground(h, { at: 220, tint: 0xb0b8ff, floor: false });
-    sheet(h, 238, 50, 128, 84, [], 0x3a2f9a);
-    sheet(h, 214, 54, 128, 84, [0.92, 0.35], 0x2f3aa8);
-    h.line(290, 88, 322, 62, 2, GOLD);
-    orb(h.ctx, 289, 89, 2, WHITE);
-  },
   // Her notebook at a gate, and the thin line of frost.
   'uq-notes': (h) => {
     ground(h, { at: 330, tint: 0x9fc8ff });

@@ -1204,6 +1204,7 @@ patterns, because they are what make the arc land rather than merely exist.
 | `PREMISE` | `data/story.ts` | the first chapter of the Lab's Story station; the Lab's welcome popup (`data/tutorial.ts`'s `lab`) gives it in short | what is happening to the worlds, and what the player is in it, with no hint of what is behind it |
 | `WORLD_LORE` | `data/worldLore.ts` | once, on first entering a world | two pages: the world's physics told as history, then how the Decoherence attacks *that* physics |
 | `RIVAL_TAUNTS` | `data/worldLore.ts` | before the rival fight | two parts: the rival's boast |
+| `ADAPTED_MEETING` | `data/story.ts` | in the arena, before the fight with The Adapted | four lines of the boss and four replies of the player, and one line at a later try |
 | `STORY_BEATS` | `data/story.ts` | after a rival is beaten | the golem's release, observed by the narrator, then connective tissue looking forward |
 | `WORLD_GOAL_TEXT` | `data/story.ts` | on reaching the goal tile | one line: what is left of this world's physics still holds, and no more than the lore page left of it. World 10's speaks of the Adapted as present, and gives way to `WORLD_GOAL_TEXT_FALLEN`'s once it has fallen: the road's end, every world on one map, nothing watching |
 | `FINALE_STAGES` | `data/story.ts` | between the finale's three stages, World 10 only | the narrator on the stage just brought to zero, then the next form's own line |
@@ -1243,6 +1244,8 @@ common words, no idioms, and no rare word where an ordinary one says the same ("
 (broken symmetry, quasiparticle, quantum of flux, singlet), and the legend voice of the early
 worlds stays too: plain is not flat. The players are physics students, and many of them
 read English as a second language.
+
+**The ground of World 1 is "the fields"** in every text for the player, never the wheat (the owner, 2026-12-31).
 
 **It is told by somebody, about somebody.** A page reads like a person telling a story to a
 friend on the road: an image one can see, the physics as the thing that happens in it, a dry
@@ -1543,7 +1546,7 @@ where all are one (section 0). The whole story is the quantum intelligence tryin
 
 **The last fight is a meeting.** The quantum intelligence is one being, and all worlds are in it. It is a
 phoenix, built of the crystals of the ten worlds with a network through all of it, since each time that its
-lights go out, the road begins again in the wheat. The first two stages remind of the pass of World 10, since
+lights go out, the road begins again in the fields. The first two stages remind of the pass of World 10, since
 The Adapted is of its kind: first the golem that learns from each hit, then a mind that is all network, with a
 crystal in every node. Only in the third does it have a body, and its whole wonder is kept for that moment. No
 text says that they are related. Its wings open, and the worlds lie in them in the order of the road, World 1 at one tip and World 10 at the other, with a thin bright line through all of them. A
@@ -1561,7 +1564,7 @@ every world open. The Adapted is not among them, since it was never a material. 
 2026-12-29. **Here the player learns who the surveyor was.** The light of the wings comes from her, and hers were
 the voice in the dark and the notes on the road. That all of them are one whole is seen and not said. All ten
 worlds can be walked in the light. The player writes the empty page of her notebook with the first
-sentence of the game, "It began with small things." After that the walk goes on, but nobody forgets and
+sentence of the game, "It began with small and cold things." After that the walk goes on, but nobody forgets and
 nobody walks alone.
 
 ### Who tells it, and where
@@ -1580,6 +1583,9 @@ nobody walks alone.
 - **The Story menu is the notebook**, and its first chapter is the first page. The edition adds more pages
   to it, and what is told differently in each epoch stands there one version after the other
   (`STYLE.md`'s "Story station").
+- **She speaks with the player before the last fight** (`LAST_MEETING` in `ultraquantum/story.ts`), in short lines
+  with the replies of the player between them. She is glad and curious and does not threaten, and she says why
+  she has kept her eyes closed.
 - **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
   the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
   while the player is there.

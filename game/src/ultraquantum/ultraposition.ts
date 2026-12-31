@@ -1,4 +1,4 @@
-import { EDITION_CRYSTALS, MOVES, MOVE_COMPATIBILITY, PLAYER_MATERIAL, allCrystals, getPlayerMaterial, isHybridMaterial } from '../data/materials';
+import { EDITION_CRYSTALS, MOVES, MOVE_COMPATIBILITY, PLAYER_MATERIAL, TUNABLE_MOVE_CLASSES, allCrystals, canHost, getPlayerMaterial, isHybridMaterial } from '../data/materials';
 import { PASSIVES } from '../data/passives';
 import type { MoveClass } from '../data/types';
 import { FIBONACCI_WEAVE, isFibonacciHybrid } from './fibonacci';
@@ -11,7 +11,7 @@ import { MAX_COHERENCE } from './rules';
 // the edition open from the start. It is given anew wherever Superposition Mode gives
 // its own part (OverworldScene, applySuperpositionUnlocks), so that a save of it
 // always has everything there is, and leaves alone what the player chooses: which
-// crystal and which impurity, whether the portals are open, and what is beaten.
+// crystal and which impurity, what an attack carries and in which form, whether the portals are open, and what is beaten.
 
 interface Registry {
   get: (key: string) => unknown;
@@ -37,6 +37,13 @@ export function openEverything(registry: Registry) {
   const progress = progressOf(registry);
   // A save that begins stands in the ultraquantum form of its first crystal.
   const begins = !registry.get('ultraquantum');
+  // It has a random quasiparticle in each attack that carries a chosen one, as it has a
+  // random crystal, impurity, cloud and abilities, all in their ultraquantum form.
+  if (begins) {
+    const { type } = getPlayerMaterial(registry);
+    const hosted = TUNABLE_MOVE_CLASSES.filter((kind) => canHost(type, kind));
+    registry.set('moveClassTuning', Object.fromEntries(carried.map((id) => [id, hosted[Math.floor(Math.random() * hosted.length)]])));
+  }
   registry.set('ultraquantum', {
     ...progress,
     coherence: MAX_COHERENCE,

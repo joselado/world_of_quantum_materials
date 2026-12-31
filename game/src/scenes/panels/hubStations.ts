@@ -12,6 +12,7 @@ import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_H
 import { visibleTutorialPages } from '../../data/tutorial';
 import { storyLogIndex, type StoryLogRow } from '../../data/storyLog';
 import { edition } from '../../data/edition';
+import { makeTutorialPicture } from '../../art/tutorialPictures';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
 import { cloudDescription } from './cloudDescription';
 import {
@@ -27,6 +28,7 @@ import {
   renderSelfBuffMoveDetailHeader,
   renderPassiveDetailHeader,
   destroyPanel,
+  drawPreviewStage,
 } from './listDetail';
 import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../../art/attackEffects';
 import { stopMoveEffectPreview } from '../../art/moveEffectPreview';
@@ -691,14 +693,34 @@ export function showAbilitiesPanel(scene: HubScene) {
   renderDetail();
 }
 
+// The title of a page of the Tutorial and the Story station, always one line: one too long
+// for the column at the player's text size is set smaller until it fits, and the line keeps
+// the height it has at full size either way. So every page leaves its picture and its text
+// exactly the same room, whatever its name. Returns that height.
+const LEAST_TITLE_PX = 10;
+function addOneLineTitle(scene: Phaser.Scene, into: Phaser.GameObjects.Container, columns: ReturnType<typeof listDetailColumns>, y: number, title: string, px: number): number {
+  const text = scene.add.text(columns.rightColCenterX, y, title, { fontSize: `${px}px`, color: '#ffffff', fontStyle: 'bold', align: 'center' }).setOrigin(0.5, 0);
+  into.add(text);
+  const lineH = text.height;
+  while (text.width > columns.rightColW && px > LEAST_TITLE_PX) text.setFontSize(`${--px}px`);
+  text.setY(y + Math.round((lineH - text.height) / 2));
+  return lineH;
+}
+
+// What the picture of a Tutorial page takes of the column, with the gap under it, and how
+// far the picture keeps from the frame of its stage.
+const TUTORIAL_PICTURE_H = 104;
+const TUTORIAL_PICTURE_GAP = 4;
+const TUTORIAL_PICTURE_INSET = 5;
+
 // List+detail layout (scenes/panels/listDetail.ts, STYLE.md's "List+detail
 // panels") over data/tutorial.ts's `visibleTutorialPages` -- the topics this
 // save has reached, in the order the game reveals them (Story Mode; every
 // topic in Superposition Mode) -- the same shape a guardian's own browsed
-// panel uses, just with no crystal/move art to preview: the left column
+// panel uses, with a picture of its subject over each topic's text: the left column
 // names each topic (its own `listLabel` if it has one, its `title`
 // otherwise), paginated once the set outgrows one page; the right column
-// shows the selected topic's full title and body. The list is read once per
+// shows the selected topic's full title, its picture and its body. The list is read once per
 // panel build and closed over, so a topic discovered while this panel is
 // open can't shift the rows out from under a click.
 // Selecting a row is a scoped update (CODEMAP's "scoped
@@ -786,36 +808,36 @@ export function showTutorialTopics(scene: HubScene) {
   container.add(detailBlock);
 
   const renderDetail = () => {
+    killTweensDeep(scene, detailBlock);
     detailBlock.removeAll(true);
     chromeBlock.removeAll(true);
 
     const page = pages[Number(selected)];
     let rightY = columnsTop;
 
-    const titleText = scene.add
-      .text(columns.rightColCenterX, rightY, page.title, {
-        fontSize: `${Math.round(15 * proseScale)}px`,
-        color: '#ffffff',
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: columns.rightColW },
-      })
-      .setOrigin(0.5, 0);
-    detailBlock.add(titleText);
-    rightY += titleText.height + 10;
+    rightY += addOneLineTitle(scene, detailBlock, columns, rightY, page.title, Math.round(15 * proseScale)) + 10;
 
     // A topic is read at its own size, so a long one goes on over further pages, turned
     // by the arrows of a list at the foot of this column. Nothing else stands under it
     // but the gap and the panel's own bottom pad: the Close button is the list column's.
+    // Its picture (art/tutorialPictures.ts), a fixed block whatever the text size, heads the
+    // topic, so it stands over the first of these pages and the others are all text.
     const style = { fontSize: `${Math.round(12 * proseScale)}px`, color: '#cfd8ff', align: 'center', wordWrap: { width: columns.rightColW }, lineSpacing: 5 };
     const budget = CANVAS_H - 16 - 14 - 14 - rightY;
     const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
     const body = tr(page.body);
     const { rowH } = listRowHeight(scene);
-    let bodyPages = pagesOfSentences(probe, body, budget);
-    if (bodyPages.length > 1) bodyPages = pagesOfSentences(probe, body, budget - rowH);
+    let bodyPages = pagesOfSentences(probe, body, budget - TUTORIAL_PICTURE_H);
+    if (bodyPages.length > 1) bodyPages = pagesOfSentences(probe, body, budget - rowH, budget - TUTORIAL_PICTURE_H - rowH);
     probe.destroy();
-    const bodyText = scene.add.text(columns.rightColCenterX, rightY, composed(bodyPages[bodyPage], page.body), style).setOrigin(0.5, 0);
+    let textY = rightY;
+    if (bodyPage === 0) {
+      const stage = drawPreviewStage(scene, detailBlock, columns.rightColCenterX, rightY, columns.rightColW, TUTORIAL_PICTURE_H - TUTORIAL_PICTURE_GAP);
+      const picture = makeTutorialPicture(scene, page.id, { w: stage.width, h: stage.height - 2 * TUTORIAL_PICTURE_INSET });
+      if (picture) detailBlock.add(picture.setPosition(Math.round(stage.x + stage.width / 2), Math.round(stage.y + stage.height / 2)));
+      textY += TUTORIAL_PICTURE_H;
+    }
+    const bodyText = scene.add.text(columns.rightColCenterX, textY, composed(bodyPages[bodyPage], page.body), style).setOrigin(0.5, 0);
     detailBlock.add(bodyText);
     if (bodyPages.length > 1) {
       // On the same spot on every page of the topic.
@@ -825,7 +847,7 @@ export function showTutorialTopics(scene: HubScene) {
         renderDetail();
       });
       rightY += rowH - 4 + 14;
-    } else rightY += bodyText.height + 14;
+    } else rightY = textY + bodyText.height + 14;
 
     const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
     const columnsBottom = Math.max(leftBottom, rightY);
@@ -869,7 +891,7 @@ function storyBodyPx(scene: Phaser.Scene, rows: StoryLogRow[], width: number, bu
 // (data/storyLog.ts's `storyLogIndex`) -- the same list+detail layout the
 // Tutorial station above uses, with Qumatex's checklist masking over it: the
 // whole arc is always listed, and a chapter the save hasn't reached yet keeps
-// its slot as a dimmed "???" row whose detail pane says only that the player
+// its slot and its number as a dimmed "???" row whose detail pane says only that the player
 // hasn't walked that far, rather than being absent from the list or spelling
 // out what is coming. The list is read once per panel build and closed over,
 // so nothing can shift the rows out from under a click.
@@ -936,7 +958,7 @@ export function showStoryLog(scene: HubScene) {
     width: columns.leftColW,
     items,
     idFor: (it) => it.id,
-    labelFor: (it) => (it.row.empty ? '' : it.row.reached ? it.row.entry.listLabel ?? it.row.entry.title : '???'),
+    labelFor: (it) => (it.row.empty ? '' : `${it.row.entry.number} ${it.row.reached ? it.row.entry.listLabel ?? tr(it.row.entry.title) : '???'}`),
     colorFor: (it) => (it.row.reached ? '#cfd8ff' : '#6a7396'),
     selectedId: selected,
     page: scene.storyPage,
@@ -979,27 +1001,7 @@ export function showStoryLog(scene: HubScene) {
       });
     let rightY = columnsTop;
 
-    // The title is always one line: one too long for the column at the
-    // player's text size is set smaller until it fits, and the line keeps the
-    // height it has at full size either way. So every chapter leaves its
-    // picture and its text exactly the same room, whatever its name.
-    const titleText = scene.add
-      .text(columns.rightColCenterX, rightY, row.reached ? entry.title : '???', {
-        fontSize: `${Math.round(15 * chromeScale)}px`,
-        color: '#ffffff',
-        fontStyle: 'bold',
-        align: 'center',
-      })
-      .setOrigin(0.5, 0);
-    detailBlock.add(titleText);
-    const titleLineH = titleText.height;
-    let titlePx = parseInt(String(titleText.style.fontSize), 10);
-    while (titleText.width > columns.rightColW && titlePx > 10) {
-      titlePx -= 1;
-      titleText.setFontSize(`${titlePx}px`);
-    }
-    titleText.setY(rightY + Math.round((titleLineH - titleText.height) / 2));
-    rightY += titleLineH + 10;
+    rightY += addOneLineTitle(scene, detailBlock, columns, rightY, row.reached ? entry.title : '???', Math.round(15 * chromeScale)) + 10;
 
     // The chapter's picture (art/storyPlates/), a fixed block whatever the
     // text size, between the title and the text. A masked chapter shows none:

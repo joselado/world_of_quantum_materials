@@ -12,7 +12,7 @@ import { LAB_AIR, labGround } from './labCountry';
 import { DOOR, FRONT, HOUSE, HOUSE_PX, HOUSE_SHEET, HOUSE_SKY, SIDE, WING, originOf, paintHouse } from './labHouse';
 import { INSTRUMENTS, SHEET, footOf, paintInstruments } from './labInstruments';
 import { CORRIDOR, DOOR_ROW, MIDDLE, laneOf } from './labMap';
-import { BORE, CLOSED, FLOOR, LIGHT_SHEET, RING_SHEET, RING_SIZE, lampAt, paintRingSheets } from './labRing';
+import { BORE, FLOOR, LIGHT_SHEET, RING_SIZE, cutAtFloor, paintRingSheets, ringLayers, type RingState } from './labRing';
 import { BACK, BLOCK, CEILING, END_ROW, LabWalls, WALLS, drawEndWall } from './labWalls';
 
 
@@ -97,13 +97,6 @@ const WALLS_AT = 0.8;
 // The sky before the house lies over that of the hall.
 const OUTSIDE_AT = -9.9;
 
-export interface RingState {
-  open: boolean;
-  // The worlds of the ones that have fallen, whose lamps are lit, and their colours.
-  lit: number[];
-  colorOf: (world: number) => number;
-}
-
 export class LabScenery {
   private readonly images: { stand: Stand; image: Phaser.GameObjects.Image }[];
   private readonly mouths: { x: number; y: number; parts: { image: Phaser.GameObjects.Image; size: number }[] }[];
@@ -166,18 +159,10 @@ export class LabScenery {
       this.ringParts.push({ image, share });
       return image;
     };
-    const parts = [open ? part(LIGHT_SHEET, 0, 0, RING_SIZE, 0.25) : part(CLOSED, 0, 0, RING_SIZE)];
+    const parts = ringLayers({ open, lit, colorOf }).map(({ key, x, y, size, color }) => (color === undefined ? part(key, x, y, size, key === LIGHT_SHEET ? 0.25 : 1) : light(key, x, y, size, color)));
     for (let i = 0; open && i < WAVES; i++) this.waves.push(light(FX_TEX.ring, 0, 0, 1, i % 2 ? 0xb9c4ff : 0xffffff));
-    parts.push(part(RING_SHEET, 0, 0, RING_SIZE));
-    for (const world of lit) {
-      const { x, y } = lampAt(world);
-      parts.push(light(FX_TEX.glow, x, y, 150, blend(colorOf(world), 0xffffff, 0.15)));
-      parts.push(light(FX_TEX.orb, x, y, 50, blend(colorOf(world), 0xffffff, 0.55)));
-    }
-    // What lies under the floor is not seen.
-    this.ring = scene.add.container(0, 0, [parts[0], ...parts.slice(1), ...this.waves]);
-    const bore = this.ringParts[0].image;
-    bore.setCrop(0, 0, bore.width, (bore.height * (FLOOR + bore.displayHeight / 2)) / bore.displayHeight);
+    this.ring = scene.add.container(0, 0, [...parts, ...this.waves]);
+    cutAtFloor(this.ringParts[0].image);
   }
 
   // `standing` is what stands on the road.

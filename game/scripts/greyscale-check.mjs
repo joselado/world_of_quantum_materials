@@ -783,12 +783,13 @@ async function main() {
 
     for (let i = 0; i < 8; i++) {
       if ((await getActiveScenes()).includes('Battle')) break;
-      const r = await clickText(['Got it', 'Next ▶', 'Battle!']);
+      const r = await clickText(['Got it', 'Next ▶', 'Step closer', 'Battle!']);
       if (!r.clicked) throw new Error(`world ${world}: stuck before the battle started`);
       await game.frames(page, 3);
       await game.arrived(page);
     }
     if (!(await getActiveScenes()).includes('Battle')) throw new Error(`world ${world}: never reached the Battle scene`);
+    await page.evaluate(() => window.__game.scene.getScene('Battle')['endMeeting']?.());
     await sleep(SETTLE_MS);
 
     // Freeze the arena, and keep both sides alive for however long the

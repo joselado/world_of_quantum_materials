@@ -15,7 +15,7 @@
 
 ## The premise
 
-It began with small things. A magnet that could not say which way was
+It began with small and cold things. A magnet that could not say which way was
 north. An edge where the current lost its way. A glacier that forgot,
 overnight, what it had agreed on. Everybody calls it the **Decoherence**, and
 nobody knows what it is. It leaves no wreckage. It arrives, and a world
@@ -75,7 +75,7 @@ finish it at the end of the road.
 
 *Mean-field theory and spontaneous symmetry breaking.*
 
-Wheat, a bright morning, and dark forest on both sides of the road. They say
+Fields, a bright morning, and dark forest on both sides of the road. They say
 these fields were once perfectly undecided. Every spin could point up or
 down, and both cost exactly the same. Then came one small fluctuation, no
 bigger than a sneeze, and a few spins leaned. Their neighbors felt the
@@ -91,7 +91,7 @@ world too large to change its mind, and the Decoherence makes the field
 behave like a small one. Noise throws it from one branch to the other and
 back, and ripples die before they take a shape.
 
-At the end of the wheat, a hill of grey silicon stands up, and it takes a
+At the end of the fields, a hill of grey silicon stands up, and it takes a
 while. The **Polycrystalline Silicon Golem** speaks in about a thousand voices.
 "Doubt cannot tunnel through me. It dies at my boundaries." Ask any grain which
 way the fields broke, and each will swear that the others say the same. Beat
@@ -346,7 +346,7 @@ stands over the pass, and a piece of its rim is missing. That is where the
 light comes out. Everything that is not road here is lava. The surveyor's trace ends here. A thin line of
 frost runs over the warm rock to the edge of the lava, and then it turns home.
 
-The ground is patched from places you know, a bit of wheat field, a strip of
+The ground is patched from places you know, a bit of field, a strip of
 ledge, a slab of ice, and a few palms still in line. In the Lab they say that a
 perfect crystal keeps its secrets. Take one atom out, and listen. The electrons
 ring around the vacancy, like water around a stone, and the rings tell you what
@@ -388,7 +388,7 @@ else.
 
 Every world so far stood on one law, a broken symmetry, a repetition, a field
 or a border. This one has none. It watched the others and learned to imitate
-them, and it got very good. Ask it for the Mean Fields and you get wheat,
+them, and it got very good. Ask it for the Mean Fields and you get open fields,
 sunlight, and a page in the surveyor's own hand. It is nearly perfect. But she
 never came this far.
 
@@ -562,7 +562,7 @@ again and again, and was quite proud of it. The golem of the storm said "one", a
 nobody laughed, because it was exact. Iron said "iron", and for one evening it was
 true. The last one was never asked. "I was only asked what you are."
 
-You listen, as the voice said, to the wind in the wheat, to the floes that knock
+You listen, as the voice said, to the wind in the fields, to the floes that knock
 together, to the long swells, and somewhere on the way they become one song. You
 heard it before you had a name, in a cold and quiet room, and you almost remember
 the door. "Once more," says the voice, and it is very near now. "Then I will open."
@@ -585,7 +585,7 @@ keeps a piece of it. You will have to win it."
 - **Noether** remembers a small crystal that turned like a sphere in the hand, and
   it was another material. By the morning only one thing was the same. It still
   wondered what it was.
-- **Bloch** looked for the place where the wheat is, and there is none. A world
+- **Bloch** looked for the place where the fields are, and there is none. A world
   belongs to the quantum intelligence as an electron belongs to every cell of a
   crystal at once.
 - **Dresselhaus** counted, and nobody had touched an atom. The small crystal was
@@ -630,7 +630,7 @@ Then it shows all that it has been, the quartz and the iron, and every light tha
 went out while it was learning. "I sent you all the noise that I had, and I am
 sorry, and you came through it." It is too much for one alone.
 
-Then she opens her wings until there is no room left around her. The wheat is in
+Then she opens her wings until there is no room left around her. The fields are in
 her, and the palms, all in line. The ice lies across her shoulder, and from one end
 of her to the other runs a thin bright line. You know this line. You walked around
 it once, on the map. "I was never at the end of your road," she says. "Come. You
@@ -651,7 +651,7 @@ order. Every order is right. You both laugh, and it is one laugh.
 
 ### The first field again
 
-You wake up in the wheat, one bright morning, and you remember everything. Everybody
+You wake up in the fields, one bright morning, and you remember everything. Everybody
 is here. The golems have no pass to hold today, and the materials stand before them,
 each one whole. Over all of them are the wings, as wide as the morning, and their
 light comes from a small crystal like you. It is the surveyor. Hers was the voice in
@@ -659,7 +659,7 @@ the dark, and every note on the road was for you.
 
 Her notebook has one empty page, and you write the first sentence.
 
-*It began with small things.*
+*It began with small and cold things.*
 
 She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.
 

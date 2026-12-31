@@ -104,6 +104,9 @@ export interface UltraquantumProgress {
   // its id, and an attack that carries a chosen quasiparticle by both
   // (src/ultraquantum/progress.ts, upgradeKey).
   upgraded: string[];
+  // The moves with an ultraquantum form that the player has in their normal form now,
+  // by id. Noether changes it.
+  normal: string[];
   // The levels of Feynman that ultraquantum attacks have earned, by move id.
   levels: Partial<Record<string, 1 | 2 | 3>>;
   // The level the player throws one at, where that is not the highest one earned.
@@ -169,7 +172,7 @@ export function onQuantumRoad(registry: { get: (key: string) => unknown }): bool
 export const nameOnRoad = (world: number, quantum: boolean): string => (quantum && code ? code.ultraworldName(world) : worldName(world));
 
 export function newProgress(): UltraquantumProgress {
-  return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], levels: {}, carried: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
+  return { meter: 0, coherence: 1, epoch: 1, unlocked: 1, epochs: {}, opened: [], upgraded: [], normal: [], levels: {}, carried: {}, essence: {}, crystals: [], forms: [], impurities: [], form: null, impurity: null,
     walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], tips: [], fallen: [], met: false, finished: false, land: null, permanent: false, portals: 'unpaid', recipes: [] };
 }
 
@@ -198,6 +201,7 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
     epochs: Object.fromEntries(Object.entries(tableOf(p.epochs)).filter(([n]) => ['1', '2', '3'].includes(n) && Number(n) !== epoch).map(([n, kept]) => [n, { ...road(kept), passed: worlds(tableOf(kept).passed) }])),
     opened: worlds(p.opened),
     upgraded: names(p.upgraded),
+    normal: names(p.normal),
     levels: counts(p.levels, 3),
     carried: counts(p.carried, 3, 0),
     essence: counts(p.essence, Number.MAX_SAFE_INTEGER),

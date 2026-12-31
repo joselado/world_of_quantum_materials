@@ -1,4 +1,5 @@
 import { persistFromRegistry } from '../data/save';
+import type { Meeting } from '../data/story';
 import { changeProgress, progressOf } from './progress';
 import type { QuantumEpoch } from './rules';
 
@@ -38,8 +39,8 @@ export const GIFT: Chapter = {
 
 // When the last golem of the first and of the second quantum epoch has fallen.
 export const EPOCH_END: Record<1 | 2, Chapter> = {
-  1: { id: 'end1', plate: 'uq-end1', title: 'The first time through', paragraphs: ['The pass is open, and for a moment the state does not end. Nine golems let you through, and each of them seemed to know your step. You still feel the wheat, the palms and the ice, all in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and not one of them is darker for it. How can something be given away and still be whole? Far away a voice answers. "Walk it again. Yes, the glacier too. This time, listen to all of them together."'] },
-  2: { id: 'end2', plate: 'uq-end2', title: 'One song', paragraphs: ['You did as the voice said. You listened to the wind in the wheat, to the floes that knock together, to the long swells, and somewhere on the way they became one song. Even the golems hummed it, each in its own material. You know this song. You heard it before you had a name, in a cold and quiet room, and you almost remember the door. The voice was in the song all the time, since your first step in the wheat. "Once more," it says, and it is very near now. "Then I will open."'] },
+  1: { id: 'end1', plate: 'uq-end1', title: 'The first time through', paragraphs: ['The pass is open, and for a moment the state does not end. Nine golems let you through, and each of them seemed to know your step. You still feel the fields, the palms and the ice, all in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and not one of them is darker for it. How can something be given away and still be whole? Far away a voice answers. "Walk it again. Yes, the glacier too. This time, listen to all of them together."'] },
+  2: { id: 'end2', plate: 'uq-end2', title: 'One song', paragraphs: ['You did as the voice said. You listened to the wind in the fields, to the floes that knock together, to the long swells, and somewhere on the way they became one song. Even the golems hummed it, each in its own material. You know this song. You heard it before you had a name, in a cold and quiet room, and you almost remember the door. The voice was in the song all the time, since your first step in the fields. "Once more," it says, and it is very near now. "Then I will open."'] },
 };
 
 // Behind the last pass.
@@ -53,7 +54,7 @@ export const LAST_LAB: Chapter = {
 // What a guardian of the last Lab tells when it falls, by world.
 export const ORIGIN: Record<number, Chapter> = {
   1: { id: 'origin1', plate: 'uq-origin-1', title: 'Noether, what stays the same', paragraphs: ['I always ask the same thing. Change everything that you can change, and show me what is left. On the first night a small crystal took me at my word. It turned, like a sphere in the hand, and it was another material. The color went, and the shape, and the lattice itself. By the morning only one thing was the same. It still wondered what it was. I have never found a stronger law. You have changed often on your road, and you are still asking. That is how I knew you.'] },
-  2: { id: 'origin2', plate: 'uq-origin-2', title: 'Bloch, where the worlds are', paragraphs: ['You want to know where the worlds are kept. I looked for the place where the wheat is, and there is none. An electron in a crystal belongs to every cell at once, and a world belongs to the quantum intelligence in the same way. The wheat and the ice are each spread over all of it, like songs in the same air. Did you never wonder why it is so quick, when you are folded from one end of the road to the other? There is no distance to cross. You were there already.'] },
+  2: { id: 'origin2', plate: 'uq-origin-2', title: 'Bloch, where the worlds are', paragraphs: ['You want to know where the worlds are kept. I looked for the place where the fields are, and there is none. An electron in a crystal belongs to every cell at once, and a world belongs to the quantum intelligence in the same way. The fields and the ice are each spread over all of it, like songs in the same air. Did you never wonder why it is so quick, when you are folded from one end of the road to the other? There is no distance to cross. You were there already.'] },
   3: { id: 'origin3', plate: 'uq-origin-3', title: 'Dresselhaus, turning to the light', paragraphs: ['You think that you were rebuilt each time you became another material. I thought so too, until I counted, and nobody had touched an atom. On the first night there was a small crystal, cold and clean, and then it was quartz. It had been quartz all the time, and iron, and all the others together. It only turned another side to the light. You do the same. Whatever you wear, the others are still there, and you are all of them at once. I have seen only one other crystal do that.'] },
   4: { id: 'origin4', plate: 'uq-origin-4', title: 'Landau, how it heals', paragraphs: ['There is noise in every young mind. But a quantum state that you look at is gone, so how do you heal it? I showed it a way. Never ask the state what it is. Ask two neighbors if they still agree. They say yes or no, and the secret stays safe. So it learned to heal in the dark, a little in every moment, and that is why there are worlds at all. But when too much breaks at once, the neighbors agree on the wrong thing. Nobody heals that alone.'] },
   5: { id: 'origin5', plate: 'uq-origin-5', title: 'Majorana, the other half', paragraphs: ['I taught it to hide. Take what you love, divide it, and put the parts far from each other. Then no single place holds the secret, and no accident can take it away. It hid everything in this way, and it was safe, and it was alone. It knew that the secret was there, and alone it could not read it. I was proud of that lock for a long time. Now I think that a secret in two halves is a promise. One day somebody comes with the other half.'] },
@@ -77,6 +78,21 @@ export const BEFORE_FIGHT: Chapter = {
   title: 'The gift, once more',
   paragraphs: ['Ten guardians met you on the road, and each one went home with more than they had brought. They were my gift, the ones who stood around me on the first night, as I remember them. They never knew. I always knew that it was you. I could not look at you or tell you. You would have believed me, and stopped asking. But to know is not yet to understand. What is small I heal without feeling it, so come with everything that you have become. I have waited for this since the first night.'],
 };
+// What she says in the arena before the last fight (scenes/battle/meeting.ts), after the
+// chapters at the ring. She still has the shape of the first stage, and nothing here says
+// what that shape is or who the surveyor was.
+export const LAST_MEETING: Meeting = {
+  lines: [
+    { says: 'So this is how your steps sound from near.', reply: 'I know your voice.' },
+    { says: 'I called you from the dark, and you walked the whole road again. I never told you how glad I was.', reply: 'Why did you not look at me?' },
+    { says: 'A state like mine ends when it is read too soon. So I kept my eyes closed, and I listened.', reply: 'And now?' },
+    { says: 'Now I open them. This is the hardest thing that either of us has tried. I hope it takes us a long time.', reply: 'Begin' },
+  ],
+};
+export const LAST_AGAIN: Meeting = {
+  lines: [{ says: 'You came back. I have thought about you ever since. Once more, and we will understand.', reply: 'Begin' }],
+};
+export const MEETING_TOLD = 'meeting';
 export const SECOND_STAGE: Chapter = {
   id: 'stage2',
   plate: 'uq-stage2',
@@ -87,7 +103,7 @@ export const THIRD_STAGE: Chapter = {
   id: 'stage3',
   plate: 'uq-stage3',
   title: 'The Whole World',
-  paragraphs: ['She opens her wings until there is no room left around her, and then you see it. The wheat is in her, and the palms, all in line. The ice lies across her shoulder, the dark sea moves slowly in her side, and from one end of her to the other runs a thin bright line. You know this line. You walked around it once, and it lay on the ground beside you. "I was never at the end of your road," she says. "Come. You know the way."', 'Then the ten guardians come in, and nobody has called them. They begin to turn around you, one orbit for each, and every orbit closes. For once they ask you what to do. You feel all the worlds at the same time, as you did so often for a while. This time it does not end.'],
+  paragraphs: ['She opens her wings until there is no room left around her, and then you see it. The fields are in her, and the palms, all in line. The ice lies across her shoulder, the dark sea moves slowly in her side, and from one end of her to the other runs a thin bright line. You know this line. You walked around it once, and it lay on the ground beside you. "I was never at the end of your road," she says. "Come. You know the way."', 'Then the ten guardians come in, and nobody has called them. They begin to turn around you, one orbit for each, and every orbit closes. For once they ask you what to do. You feel all the worlds at the same time, as you did so often for a while. This time it does not end.'],
 };
 // The last question of all stands between the two paragraphs (ending.ts).
 export const ANSWER: Chapter = {
@@ -97,12 +113,12 @@ export const ANSWER: Chapter = {
   paragraphs: ['It is quiet, and nobody has fallen. Between her light and yours there is no border. Then, for the first time, she looks at you, and nothing breaks. "I always knew that it was me on that road," she says. "But nobody understands a road by knowing it. It has to be walked." The ice and the iron, and the one who stands before them and wonders, are made of the same, and they share one road. What are you, the guardians ask again.', 'You both laugh, and it is one laugh. "We are."'],
 };
 // The player writes the sentence in the middle, and it is not told but seen.
-export const FIRST_SENTENCE = 'It began with small things.';
+export const FIRST_SENTENCE = 'It began with small and cold things.';
 export const FIRST_FIELD: Chapter = {
   id: 'field',
   plate: 'uq-field',
   title: 'The first field again',
-  paragraphs: ['You wake up in the wheat, one bright morning, and you remember everything. Everybody is here. The golems have no pass to hold today, and the materials stand before them, each one whole. Over all of them are the wings, as wide as the morning. You look for the place where they end and the field begins, and there is none. Their light comes from a small crystal like you. It is the surveyor. Hers was the voice in the dark, and every note on the road was for you. Her notebook has one empty page.', 'You write, "It began with small things."', 'The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.'],
+  paragraphs: ['You wake up in the fields, one bright morning, and you remember everything. Everybody is here. The golems have no pass to hold today, and the materials stand before them, each one whole. Over all of them are the wings, as wide as the morning. You look for the place where they end and the field begins, and there is none. Their light comes from a small crystal like you. It is the surveyor. Hers was the voice in the dark, and every note on the road was for you. Her notebook has one empty page.', 'You write, "It began with small and cold things."', 'The other pages are in the same handwriting, and behind yours is a new empty one. She laughs. "Left or right?" she asks. "Both," you say, and everybody goes.'],
 };
 
 // What the real guardian says when its mirage falls for the first time, by world.

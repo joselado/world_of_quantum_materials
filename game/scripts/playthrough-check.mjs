@@ -372,6 +372,7 @@ async function main() {
 
   const PRIORITY = [
     'Battle!',
+    'Step closer',
     'Next ▶',
     'Onward',
     'Got it',
@@ -493,6 +494,7 @@ async function main() {
       const st = await page.evaluate(() => {
         const s = window.__game.scene.getScene('Battle');
         if (!s || !window.__game.scene.isActive('Battle')) return null;
+        s['endMeeting']?.();
         return {
           turnLock: s['turnLock'],
           playerHp: s['playerHp'],
