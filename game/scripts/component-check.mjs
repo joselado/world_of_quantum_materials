@@ -1061,6 +1061,88 @@ async function runSuite(url, { list = false, names = null } = {}) {
   }
 
   // =====================================================================
+  // Test 2d: how much the Canvas renderer paints for tints in the last fight
+  // =====================================================================
+  // Under Canvas a picture in a tint is a copy of its own (art/canvasRenderer.ts), kept
+  // while there is room. The second and the third stage show the most pictures in the
+  // most tints. When their copies do not fit, all of them are painted anew in each frame:
+  // the fight falls to a few frames a second and the page takes gigabytes. So this counts
+  // the canvases that are made while a frame is drawn, and their pixels.
+  async function testCanvasTints() {
+    const FRAMES = 120;
+    const MOST = { 2: { copies: 15, mpx: 3 }, 3: { copies: 30, mpx: 3 } };
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL.replace('renderer=webgl', 'renderer=canvas')}&ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const type = await page.evaluate(async () => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { startLastFight } = await import('/src/ultraquantum/lab.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const { registry, scene, renderer, events } = window.__game;
+        for (const [key, value] of Object.entries(finishedOriginal())) registry.set(key, value);
+        registry.set('ultraquantum', { ...registry.get('ultraquantum'), opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+        registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        registry.set('storyScreensEnabled', false);
+        // Only what is made while a frame is drawn: the game paints other pictures between them.
+        const seen = (window.__tinted = { frames: 0, copies: 0, mpx: 0 });
+        let made = null;
+        const create = document.createElement.bind(document);
+        document.createElement = (tag, options) => {
+          const element = create(tag, options);
+          if (made && tag === 'canvas') made.push(element);
+          return element;
+        };
+        events.on('prerender', () => (made = []));
+        events.on('postrender', () => {
+          seen.frames += 1;
+          seen.copies += made.length;
+          for (const { width, height } of made) seen.mpx += (width * height) / 1e6;
+          made = null;
+        });
+        startLastFight(scene.getScene('Title'));
+        return renderer.gl ? 'webgl' : 'canvas';
+      });
+      if (type !== 'canvas') return { pass: false, detail: `the page runs on ${type}` };
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the last fight never offered a turn' };
+      const found = [];
+      for (const stage of [2, 3]) {
+        const count = () => page.evaluate(() => Object.assign(window.__tinted, { frames: 0, copies: 0, mpx: 0 }));
+        await count();
+        await page.evaluate((stage) => window.__game.scene.getScene('Battle')['uq'].last.stand(stage), stage);
+        // The ten around her wear a halo each, which are most of the tints of the third.
+        if (stage === 3) {
+          const halos = await until(() => {
+            const { orbits } = window.__game.scene.getScene('Battle')['uq'].last;
+            const within = (o) => (o.list ? o.list.reduce((n, child) => n + within(child), 0) : Number(o.visible && /^whirl-/.test(o.texture?.key)));
+            return !!orbits && within(orbits.before) === 20;
+          }, null, 30000);
+          if (!halos) return { pass: false, detail: 'the halos of the ten never came' };
+          await settle(30);
+          await count();
+        }
+        // It ends early when the whole allowance is gone, since such frames are slow and dear.
+        const done = await until(({ FRAMES, MOST }) => {
+          const { frames, copies, mpx } = window.__tinted;
+          return frames >= FRAMES || copies > FRAMES * MOST.copies || mpx > FRAMES * MOST.mpx;
+        }, { FRAMES, MOST: MOST[stage] }, 60000);
+        const { frames, copies, mpx } = await page.evaluate(() => ({ ...window.__tinted }));
+        const said = `stage ${stage}: ${(copies / FRAMES).toFixed(1)} copies and ${(mpx / FRAMES).toFixed(2)} Mpx a frame`;
+        if (!done) return { pass: false, detail: `stage ${stage}: only ${frames} frames in a minute` };
+        if (!copies) return { pass: false, detail: `stage ${stage}: no tinted copy was seen at all, so nothing was measured` };
+        if (frames < FRAMES) return { pass: false, detail: `the tinted copies of ${FRAMES} frames were used up in ${frames}, in stage ${stage}` };
+        found.push(said);
+      }
+      return { pass: true, detail: found.join(', ') };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // =====================================================================
   // Test 3: guardian panel open/close round-trip
   // =====================================================================
   async function testGuardianPanel(world) {
@@ -9407,6 +9489,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('webgl context lost as a fight begins', testContextLostUnderCover);
   add('webgl context lost behind a door', testContextLostBehindDoor);
   add('canvas renderer parity', testCanvasRenderer);
+  add('canvas renderer: the tints of the last fight', testCanvasTints);
 
   for (let world = 1; world <= 10; world++) add(`guardian panel w${world}`, () => testGuardianPanel(world));
 

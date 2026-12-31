@@ -638,6 +638,7 @@ interface TintedObject {
   isTinted?: boolean;
   tintTopLeft?: number;
   tintFill?: boolean;
+  isCropped?: boolean;
 }
 
 interface TintedParticle {
@@ -668,69 +669,72 @@ function spriteFrame(sprite: TintedObject, frame: Phaser.Textures.Frame): Phaser
     paintTint(canvas, frame.source.image as CanvasImageSource, frame.source.width, frame.source.height, tint, fill);
     return standIn(frame, canvas);
   }
-  return cachedTintFrame(frame, tint, fill);
+  return cachedTintFrame(frame, tint, fill, !!sprite.isCropped);
 }
 
 const liveTints = new WeakMap<object, HTMLCanvasElement>();
 
-// Tinted copies of whole texture sources, least recently used first out,
-// kept under a pixel budget so a long run of particle colours cannot grow it
-// without bound. A copy covers the whole source, so every frame and crop in
-// it keeps its own coordinates.
-const TINT_CACHE_PIXELS = 6_000_000;
+// Tinted copies of frames, least recently used first out, kept under a pixel
+// budget so a long run of colours cannot grow it without bound. The budget has
+// to hold what one picture shows: below that every copy is thrown out before it
+// is drawn again, and all of them are painted anew in each frame. A copy is only
+// as large as its frame, since a sheet of many pictures in many tints would be
+// copied whole for each of them. Only for a cropped sprite, whose crop is
+// measured in the source, it is the whole source.
+const TINT_CACHE_PIXELS = 12_000_000;
 interface TintEntry {
   canvas: HTMLCanvasElement;
   pixels: number;
-  standIns: Map<Phaser.Textures.Frame, Phaser.Textures.Frame>;
+  stand: Phaser.Textures.Frame;
 }
 const tintCache = new Map<string, TintEntry>();
 let tintCachePixels = 0;
-const sourceIds = new WeakMap<object, number>();
-let nextSourceId = 1;
+const frameIds = new WeakMap<object, number>();
+let nextFrameId = 1;
 
-function cachedTintFrame(frame: Phaser.Textures.Frame, tint: number, fill: boolean): Phaser.Textures.Frame {
-  const source = frame.source;
-  let id = sourceIds.get(source);
+function cachedTintFrame(frame: Phaser.Textures.Frame, tint: number, fill: boolean, whole = false): Phaser.Textures.Frame {
+  let id = frameIds.get(frame);
   if (id === undefined) {
-    id = nextSourceId++;
-    sourceIds.set(source, id);
+    id = nextFrameId++;
+    frameIds.set(frame, id);
   }
-  const key = `${id}:${tint}:${fill ? 1 : 0}`;
+  const key = `${id}:${tint}:${fill ? 1 : 0}:${whole ? 1 : 0}`;
   let entry = tintCache.get(key);
   if (entry) {
     tintCache.delete(key);
     tintCache.set(key, entry);
-  } else {
-    const canvas = document.createElement('canvas');
-    paintTint(canvas, source.image as CanvasImageSource, source.width, source.height, tint, fill);
-    entry = { canvas, pixels: source.width * source.height, standIns: new Map() };
-    tintCache.set(key, entry);
-    tintCachePixels += entry.pixels;
-    for (const [oldKey, old] of tintCache) {
-      if (tintCachePixels <= TINT_CACHE_PIXELS || old === entry) break;
-      tintCache.delete(oldKey);
-      tintCachePixels -= old.pixels;
-    }
+    return entry.stand;
   }
-  let stand = entry.standIns.get(frame);
-  if (!stand) {
-    stand = standIn(frame, entry.canvas);
-    entry.standIns.set(frame, stand);
+  const { source } = frame;
+  const own = frame.canvasData as { x: number; y: number; width: number; height: number };
+  // In whole texels, since a frame may begin or end inside one.
+  const [x, y] = whole ? [0, 0] : [Math.floor(own.x), Math.floor(own.y)];
+  const [w, h] = whole ? [source.width, source.height] : [Math.ceil(own.x + own.width) - x, Math.ceil(own.y + own.height) - y];
+  const canvas = document.createElement('canvas');
+  paintTint(canvas, source.image as CanvasImageSource, w, h, tint, fill, x, y);
+  entry = { canvas, pixels: w * h, stand: standIn(frame, canvas, { ...own, x: own.x - x, y: own.y - y }) };
+  tintCache.set(key, entry);
+  tintCachePixels += entry.pixels;
+  for (const [oldKey, old] of tintCache) {
+    if (tintCachePixels <= TINT_CACHE_PIXELS || old === entry) break;
+    tintCache.delete(oldKey);
+    tintCachePixels -= old.pixels;
   }
-  return stand;
+  return entry.stand;
 }
 
-// The frame itself in every respect but the image its source hands over.
-function standIn(frame: Phaser.Textures.Frame, image: HTMLCanvasElement): Phaser.Textures.Frame {
+// The frame itself in every respect but the image its source hands over, and
+// where in that image it is.
+function standIn(frame: Phaser.Textures.Frame, image: HTMLCanvasElement, canvasData = frame.canvasData): Phaser.Textures.Frame {
   const source = Object.create(frame.source, { image: { value: image } });
-  return Object.create(frame, { source: { value: source } });
+  return Object.create(frame, { source: { value: source }, canvasData: { value: canvasData } });
 }
 
 // WebGL's tint multiplies every texel's colour by the tint and leaves its
 // alpha alone; a fill tint replaces the colour outright. Multiply is laid over
 // the texture and its own alpha is then cut back in -- exact for the white,
 // alpha-shaped textures the effects use, and for any opaque texel.
-function paintTint(canvas: HTMLCanvasElement, image: CanvasImageSource, w: number, h: number, tint: number, fill: boolean) {
+function paintTint(canvas: HTMLCanvasElement, image: CanvasImageSource, w: number, h: number, tint: number, fill: boolean, x = 0, y = 0) {
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
@@ -738,16 +742,21 @@ function paintTint(canvas: HTMLCanvasElement, image: CanvasImageSource, w: numbe
   const ctx = canvas.getContext('2d')!;
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, w, h);
-  ctx.drawImage(image, 0, 0);
+  ctx.drawImage(image, -x, -y);
   ctx.globalCompositeOperation = fill ? 'source-in' : 'multiply';
   ctx.fillStyle = `#${tint.toString(16).padStart(6, '0')}`;
   ctx.fillRect(0, 0, w, h);
   if (!fill) {
     ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(image, 0, 0);
+    ctx.drawImage(image, -x, -y);
   }
   ctx.globalCompositeOperation = 'source-over';
 }
+
+// What a tint that changes in every frame is masked with (`tint & tintSteps(scene)`).
+// Each colour is a copy of its own here, so on this renderer it goes in steps of 8 a
+// channel, and on WebGL, where a tint is free, it stays as it is.
+export const tintSteps = (scene: Phaser.Scene): number => (scene.sys.renderer.type === Phaser.WEBGL ? 0xffffff : 0xf8f8f8);
 
 // A particle's tint ramps continuously over its life, so exact values would
 // make every live particle a cache entry of its own. Rounded to 32 steps a

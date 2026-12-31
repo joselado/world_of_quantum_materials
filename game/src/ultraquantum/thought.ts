@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { tintSteps } from '../art/canvasRenderer';
 import { blend } from '../art/colors';
 import { crystalShape } from '../art/crystalHabits';
 import { paintCrystal } from '../art/crystalPaint';
@@ -227,6 +228,7 @@ export class Thought {
 
     const you = { x: (PLAYER_POS.x - x) / scale, y: (PLAYER_POS.y - y) / scale + CLEAR.y };
     const seenAt = (p: Point) => Phaser.Math.Clamp((Math.hypot(p.x - you.x, p.y - you.y) - CLEAR.near) / (CLEAR.far - CLEAR.near), 0, 1);
+    const steps = tintSteps(scene);
     const start = scene.time.now;
     const tick = (_: number, delta: number) => {
       const now = scene.time.now - start;
@@ -254,7 +256,7 @@ export class Thought {
           .setPosition(n.at.x, n.at.y)
           .setScale(this.pose.size * (0.6 + 0.55 * n.near) * (1 + 0.25 * n.light) * Math.min(1, 2 * open))
           .setAlpha(0.82 * n.seen)
-          .setTint(blend(FAR, 0xffffff, Math.min(1, 0.25 + 0.85 * n.near + 0.5 * n.light)))
+          .setTint(blend(FAR, 0xffffff, Math.min(1, 0.25 + 0.85 * n.near + 0.5 * n.light)) & steps)
           .setRotation(n.lean + 0.12 * Math.sin(now / 1500 + 9 * n.lean));
       }
 
