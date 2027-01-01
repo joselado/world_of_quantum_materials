@@ -118,7 +118,7 @@ import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { END_ROWS, END_WORLD, atMap, edgeOf, endOf, inPool, openEnd, withEnd } from '../world/worldsEnd';
 import type { End, EndState } from '../world/worldsEnd';
-import { SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore } from '../world/shore';
+import { SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, roadStart, southCoast, withShore } from '../world/shore';
 import type { Coast } from '../world/shore';
 import { generateWorldMap, isRoomy } from '../world/mapgen';
 import type { FeatureCore, GridPoint } from '../world/mapgen';
@@ -2947,8 +2947,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // two tiles, and that exception only holds while nothing can stand in it
     // (world/generators/shared.ts's passZoneRows) -- the same suppression the
     // generator applies, recomputed from the three points mapState already
-    // carries.
-    const passRows = passZoneRows(this.startTile, this.goalTile, this.midTile, this.mapScale, gridH());
+    // carries. The shore of World 1 is south of its pass, and is kept free with it.
+    const passRows = passZoneRows(this.hasShore() ? roadStart(this.startTile) : this.startTile, this.goalTile, this.midTile, this.mapScale, gridH());
     const landmarks = this.landmarkKeys();
     // The few rows they lie in. Only there is a key written for each open tile.
     const landmarkRows = new Set([...landmarks].map((key) => Number(key.split(',')[1])));
@@ -3778,7 +3778,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // moment the rival holding it falls. Both, not just the mouth: the offer to
   // cross has to survive the player walking the last step into the gap they
   // are being offered, or stepping forward takes the way onward off the
-  // screen. The backward pass is a single tile, the one the player arrived on.
+  // screen. The backward pass is the tile the player arrived on and the road behind it, and in
+  // World 1 the south end of the shore.
   private gateAtPlayer(): 'forward' | 'backward' | 'golem' | 'map' | null {
     if (this.place) return this.atGolem() ? 'golem' : null;
     const { x, y } = this.playerTile;
@@ -3786,11 +3787,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.endState !== 'shut') {
       if (y < this.goalTile.y && atMap(this.end(), x, y)) return 'map';
     } else if ((y === this.goalTile.y || y === this.goalTile.y + 1) && Math.abs(x - this.goalTile.x) <= PASS_HALF_WIDTH) return 'forward';
-    // The way back is offered on the start tile and all along the road that
-    // runs on behind it (world/generators/shared.ts's carryEntryRoad), to a player
-    // who has turned toward it. Whoever has just come in looks at the way on.
+    // The way back is only offered to a player who has turned toward it. Whoever has just
+    // come in looks at the way on.
     if (!this.facesBack) return null;
-    // In World 1 it is the south end of the round place, and not where one wakes up.
+    // In World 1 it is at the south end of the round place, and not where one wakes up. In any
+    // other world it is on the start tile and all along the road that runs on behind it
+    // (world/generators/shared.ts's carryEntryRoad).
     if (this.hasShore()) return y >= this.startTile.y + SHORE_END ? 'backward' : null;
     if (y === this.startTile.y && x === this.startTile.x) return 'backward';
     if (y > this.startTile.y) return 'backward';

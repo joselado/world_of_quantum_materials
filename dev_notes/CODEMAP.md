@@ -3246,7 +3246,7 @@ place. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south
 `mapState` is in the registry only and no save holds it, so a run that is loaded always makes World 1 anew and has its
 shore.
 
-**The sea** is `scenes/overworld/sea.ts`'s `Sea(scene, tones)`, one `FastGraphics` painted on each frame: the sheet in
+**The sea** is `scenes/overworld/sea.ts`'s `Sea(scene, tones, coast)`, one `FastGraphics` painted on each frame: the sheet in
 about a dozen bands, the light of the sun on it and the glints, which are found once per visit (`glintsOf`).
 `seaPoint(lane, ahead, height)` gives the screen point over or under the level of the road, and `seaAir(ahead)` the
 air over the water. **What costs here is each change of the program of the card**, and not the triangles. So the sea is

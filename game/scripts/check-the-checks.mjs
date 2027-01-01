@@ -3137,7 +3137,7 @@ const FAULTS = [
   },
   {
     name: 'the door of the Lab forgets where the player stood on the second road',
-    because: /behind the door on the second road/,
+    because: /: the door on the second road/,
     file: 'src/scenes/HubScene.ts',
     find: 'resume: mapFitsForm(this.game.registry.get(\'mapState\'), this.game.registry)',
     put: 'resume: mapFitsForm(this.game.registry.get(\'mapState\'), this.game.registry) && !onQuantumRoad(this.game.registry)',
@@ -3147,8 +3147,8 @@ const FAULTS = [
     name: 'the Lab says nothing of the mountain',
     because: /the door after the third epoch/,
     file: 'src/ultraquantum/roadNotes.ts',
-    find: 'roadIsEarned(registry) && !wasTold(registry, GIFT.id) ? ',
-    put: '!roadIsEarned(registry) && !wasTold(registry, GIFT.id) ? ',
+    find: 'if (!roadIsEarned(registry) || wasTold(registry, GIFT.id)) return null;',
+    put: 'if (roadIsEarned(registry) || wasTold(registry, GIFT.id)) return null;',
     seenBy: '^edition: the door of the Lab',
   },
   {
@@ -3214,6 +3214,22 @@ const FAULTS = [
     find: 'if (outTintEffect > 1.5)',
     put: 'if (outTintEffect > 2.5)',
     seenBy: '^overworld: the shore',
+  },
+  {
+    name: 'wilds come back in the way out of the shore',
+    because: /the shore stays free at/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'this.hasShore() ? roadStart(this.startTile) : this.startTile',
+    put: 'this.startTile',
+    seenBy: '^overworld: the shore',
+  },
+  {
+    name: 'the Lab speaks of the mountain in every epoch',
+    because: /the line of the Lab (back in the first epoch|in Superposition Mode)/,
+    file: 'src/ultraquantum/roadNotes.ts',
+    find: 'return getEpoch(registry) === MAX_EPOCH ?',
+    put: 'return getEpoch(registry) > 0 ?',
+    seenBy: '^edition: the door of the Lab',
   },
   {
     name: 'the way back to the Lab is where one wakes up',

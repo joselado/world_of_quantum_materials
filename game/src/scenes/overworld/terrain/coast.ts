@@ -11,7 +11,7 @@ const AROUND_ROAD = 2;
 // How far around a road the water is no deeper than its distance, well past that.
 const SEEN = 5;
 // Nothing stands nearer to the water than this, in tiles.
-const BARE = 2.4;
+const BARE = 3.4;
 // The hills go down to the water over so many tiles.
 const SLOPE = 9;
 // How far past the sides of the grid it is worked out. Past that it goes on as it ends there. The

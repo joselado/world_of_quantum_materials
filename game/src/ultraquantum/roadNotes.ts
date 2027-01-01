@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { CANVAS_W } from '../art/perspective';
 import { addPaintedTexture } from '../art/paintedTexture';
+import { MAX_EPOCH } from '../data/balance';
 import { isUltraposition, onQuantumRoad } from '../data/edition';
+import { getEpoch } from '../data/epochs';
 import { composed, say, tr } from '../i18n';
 import { notePx } from '../ui/touch';
 import { guardianOf } from './aiGuardian';
@@ -154,7 +156,11 @@ export function layRoadNotes(scene: Phaser.Scene, world: number, farEdge: Phaser
 // What the Lab says under its name.
 export function labLine(registry: Registry): string | null {
   if (isUltraposition() || progressOf(registry).finished) return 'All the worlds are in the light, and every road is open.';
-  if (!onQuantumRoad(registry)) return roadIsEarned(registry) && !wasTold(registry, GIFT.id) ? 'Behind the map of the worlds a mountain has risen from the sea. Bloch knows the way too.' : null;
+  if (!onQuantumRoad(registry)) {
+    if (!roadIsEarned(registry) || wasTold(registry, GIFT.id)) return null;
+    // The mountain stands there in the last epoch alone, and Bloch knows the way in each of them.
+    return getEpoch(registry) === MAX_EPOCH ? 'Behind the map of the worlds a mountain has risen from the sea. Bloch knows the way too.' : 'Bloch has found another road through the same worlds. Ask him.';
+  }
   return lastLabIsOpen(registry) ? 'Somebody waits behind the last pass. You know the way.' : 'Your worlds, as they are when nobody looks. Somebody is calling from among them.';
 }
 

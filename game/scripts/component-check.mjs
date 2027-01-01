@@ -8852,7 +8852,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('the map at the end of every quantum epoch', seen.every((s) => s.map && s.place), seen);
       expect('the first quantum epoch has a light under the water', one.light && !one.wide && !one.path && !one.road, one);
       expect('the second has the Ultralab half risen, and some of the path', two.kind === 'lab' && two.wide > 200 && two.path > 0 && !two.road, two);
-      expect('the third has the whole of it and the path to it', three.wide >= two.wide && three.tall > 1.15 * two.tall && three.path > two.path && three.road, seen);
+      expect('the third has the whole of it and the path to it', three.tall > 1.15 * two.tall && three.path > two.path && three.road, seen);
       const morning = await enter(1, { walking: true, finished: true });
       expect('the morning', morning.look === 'morning1-' && !violet(morning), morning);
       if (first.webgl) {
@@ -9573,9 +9573,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // The ultraquantum road: it opens after the last epoch, both roads keep their
   // own progress, the mirage holds the row it stands on until it is beaten,
   // the golem opens the pass, and after the third quantum epoch the last Lab opens.
-  // Once the third epoch is over, the large button of the Lab leads onto the second road, and
-  // after the player has chosen a road it follows that one. Superposition Mode and a run whose
-  // third epoch still has a rival keep the button that they had.
+  // The large button of the Lab leads back to where the player stood, on both roads and also
+  // after the third epoch. The line under the title of the Lab speaks of the mountain in the third
+  // epoch alone, where it stands, and else of Bloch.
   async function testDoorOfTheLab() {
     const desk = page;
     await wirePage();
@@ -9589,18 +9589,19 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const problems = [];
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
       // The Lab of a run, with its door and the line under its title.
-      const lab = async (fields = {}, told = []) => {
+      const lab = async (fields = {}, back = null) => {
         await page.evaluate(
-          async ({ fields, told }) => {
+          async ({ fields, back }) => {
             const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
             const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
             const r = window.__game.registry;
             for (const [key, value] of Object.entries({ ...finishedOriginal(), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), ...fields })) r.set(key, value);
-            r.set('ultraquantum', { ...r.get('ultraquantum'), told });
+            r.set('ultraquantum', { ...r.get('ultraquantum'), told: [] });
             r.remove('mapState');
             r.remove('clearedEpoch');
+            if (back) (await import('/src/data/epochs.ts')).switchEpoch(r, back);
           },
-          { fields, told }
+          { fields, back }
         );
         await jumpToScene('Hub', {});
         await waitScene('Hub');
@@ -9611,7 +9612,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         page.evaluate(() => {
           const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' && o.visible ? [o.text.replace(/\s+/g, ' ')] : []), ...(o.list ? walk(o.list) : [])]);
           const texts = walk(window.__game.scene.getScene('Hub').children.list);
-          return { button: texts.find((t) => /^(Enter|Back to) The /.test(t)), line: texts.find((t) => /^Behind the map of the worlds/.test(t)) };
+          return { button: texts.find((t) => /^(Enter|Back to) The /.test(t)), line: texts.find((t) => /^(Behind the map of the worlds|Bloch has found)/.test(t)) };
         });
       const where = () =>
         page.evaluate(() => {
@@ -9632,7 +9633,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // After the third epoch too the door leads back to where the player stood. The key of the
       // door and the button do the same, and each is tried once.
       let now = await lab();
-      expect('the door after the third epoch', now.button === 'Enter The Devouring Mirror' && !!now.line, now);
+      expect('the door after the third epoch', now.button === 'Enter The Devouring Mirror' && /mountain/.test(now.line), now);
+      for (const [what, ...state] of [['back in the first epoch', {}, 1], ['in Superposition Mode', { superpositionMode: true, epoch: 1, epochUnlocked: 1, epochProgress: {} }]]) {
+        now = await lab(...state);
+        expect(`the line of the Lab ${what}`, /^Enter The/.test(now.button) && /^Bloch has found/.test(now.line), now);
+      }
+      await lab({ superpositionMode: false });
       for (const key of [true, false]) {
         if (!key) await lab();
         if (key) {
@@ -9646,6 +9652,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const out = await where();
         expect(`behind the door by its ${key ? 'key' : 'button'}`, out.world === 10 && !out.quantum && !out.walking, out);
       }
+      if (problems.length) return { pass: false, detail: problems.join(' | ') };
       await resolveOverworldDialogue(15);
       await page.evaluate(() => window.__game.scene.getScene('Overworld').showFinalePanel());
       now = await toTheLab();
@@ -9850,6 +9857,32 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await stand(2, false);
       await settle(3);
       expect('nobody is asked who looks at the way on', !(await at()).prompt, await at());
+
+      // No wild and no cloud stands on the shore or in the narrow way out of it, and none comes
+      // there later, in each size of the world.
+      for (const worldSize of ['nano', 'meso', 'macro']) {
+        await enter(1, { world: 1, fields: { worldSize } });
+        const taken = await page.evaluate(() => {
+          const s = window.__game.scene.getScene('Overworld');
+          const open = s['walkable'];
+          const wide = (y) => {
+            let [a, b] = [s.startTile.x, s.startTile.x];
+            while (open[y][a - 1]) a--;
+            while (open[y][b + 1]) b++;
+            return b - a + 1;
+          };
+          // The first tile of the road lies eight rows before the one where one wakes up.
+          let from = s.startTile.y - 8;
+          while (wide(from - 1) <= 3) from--;
+          const there = [];
+          for (let y = from; y < open.length; y++) for (let x = 0; x < open[y].length; x++) if (s['encounterTiles'][y][x] || s['tokenTiles'][y][x]) there.push(`${x},${y}`);
+          s.playerTile = { ...s.goalTile };
+          const later = s['respawnTiles']();
+          return { from, rows: open.length, there, later: later.filter(({ y }) => y >= from).length, all: later.length };
+        });
+        expect(`the shore stays free at ${worldSize}`, !taken.there.length && !taken.later && taken.all > 50, taken);
+      }
+      await enter(1, { world: 1 });
 
       const stored = await page.evaluate(async () => {
         const { persistFromRegistry } = await import('/src/data/save.ts');

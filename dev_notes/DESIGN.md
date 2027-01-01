@@ -43,7 +43,7 @@ movement gate of its own.
 **The ten worlds are one country in the sea**, as on the map, with a shore at each end of the road. Asked by the
 owner on 2027-01-01, "the idea is to give a feeling that everything is connected". One wakes up in World 1 in a
 round place on a cape (`world/shore.ts`), with a bay of the sea to the left and to the right, since the camera looks
-north and a sea right behind the player would never be seen. The road leads north in view, two steps away. The way
+north and a sea right behind the player would never be seen. The road leads north in view, and the place ends about six rows away. The way
 back to the Lab is offered at the south end of this place, two rows behind the spot where one wakes up, and only to a
 player who has turned around. The other shore is the one behind the map of World 10. Both are there in both
 games and on both roads. No save holds a map, so every run finds the shore when World 1 is opened.

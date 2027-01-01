@@ -23,6 +23,8 @@ export const SHORE_ROWS = 13;
 const MIDDLE = 6;
 const HALF = { x: 4, y: 3.6, square: 2.2 };
 const WAKES = 2;
+// The first tile of the road that the generator made, where the rows of this place end.
+export const roadStart = (start: GridPoint): GridPoint => ({ x: start.x, y: start.y - MIDDLE - WAKES });
 // The last rows of it, from where one wakes up.
 export const SHORE_END = 2;
 // Half of the width of the road into it.
