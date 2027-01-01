@@ -15,7 +15,8 @@ game/src/
                                the vector installs (graphicsCache, arcs.ts's and shapes.ts's
                                arc steps)
                                and the Text installs (crispText, displayScale, gameFont, plates,
-                               translatedText) before the game exists; chooseRenderer() -- Canvas when the only
+                               translatedText, and textOnce after all that wraps
+                               `updateText`) before the game exists; chooseRenderer() -- Canvas when the only
                                WebGL is a software rasterizer, ?renderer=webgl|canvas to pin one;
                                the game created once loadGameFont(), loadStoredLanguage() and editionFromAddress() settle, then
                                followDisplayScale(), ?scale=N|auto to pin it
@@ -739,7 +740,9 @@ game/src/
                                   outlives it (guardian layers, whirls, plates of the map, the sheets of
                                   the last Lab), and dropOldPictures lets the longest unused go at each
                                   change of scene (ui/sceneChange.ts) until the rest fits KEEP_PIXELS.
-                                  A new large texture that is painted once and kept has to call it
+                                  A new large texture that is painted once and kept has to call it.
+                                  keepPlate(key) does it for the plate of a chapter
+                                  (ultraquantum/plates.ts), which goes before the others
     fxTextures.ts               ensureFxTextures() paints the FX_TEX canvas textures the
                                   spectacle moves draw with (glow, spark, ring, smoke, orb -- a
                                   ball of energy, ORB_PX = 192 so a leveled meteor keeps its skin
@@ -1318,6 +1321,11 @@ game/src/
     translatedText.ts             installTranslatedText() -- looks up every string a Text is given in
                                    the language of the game; `.text` gives back the English
                                    (LANGUAGES.md); drawVerbatim() for the pieces of a formula
+    textOnce.ts                   installTextOnce() -- `add.text` draws a label once. Phaser's
+                                   constructor draws it again for its padding and its spacings, and
+                                   each drawing goes up to the graphics card. Anything new that
+                                   wraps `updateText` is installed before it. A label that is laid
+                                   out by several setters goes through text.ts's layThenDraw()
     gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
                                    and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
                                    a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
@@ -2531,7 +2539,7 @@ that spend, decide or leave return early while `inPressGrace()` holds. A panel a
 second (`PRESS_GRACE_MS`), a scene the longer `SCENE_GRACE_MS` at the end of its `create()`; a
 shorter one never cuts a longer one off. Armed by: the encounter panel, the pages of the lore and of
 the rival's taunt, the release beat, Franklin's four commits, Kondo's Learn, Anderson's doping, a value picked in
-Settings, a station of the Lab as it opens, Feynman's streak, a battle's questions, the title screen's erase popup as it opens and as it closes,
+Settings, a station of the Lab as it opens, Feynman's streak, a battle's questions, the menu of the map as it opens, the title screen's erase popup as it opens and as it closes,
 `HubScene.closeDialogue` and `OverworldScene.closeDialogue`, and the `create()` of
 `OverworldScene`, `BattleScene` and `HubScene`. Asked by those panels' own buttons, by
 `renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by the move menu, by the four things that
@@ -2620,7 +2628,8 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
   and otherwise to the right of the crystal, wrapped to the space left there and stepped down in
   size, to `NOTE_PX` at the least, where one word is longer than that space. With the walking
   arrows up it is always the right. The layout runs only when the label changes, since the
-  callers ask on every frame and a change of wrap rasterizes the text again. The name of an enemy
+  callers ask on every frame, and it runs inside `layThenDraw` (`ui/text.ts`), which only measures
+  the label until it stands and then draws it once. The name of an enemy
   comes through `enemyLine` (`ui/enemyLine.ts`), a line break that holds only where the offer wraps.
 - `gatePromptLabel(gate)` -- what the prompt reads: challenge the named rival, cross into the
   named next world, "study the map" beside the map at the end of World 10, or go back to the
@@ -3797,7 +3806,9 @@ pool rule can drift; `respawnToken` prefers ground off the way as `scatterTokens
 kept in the scene's `detour` grid) and values its drop with the same `pickTokenValue(world)`. Both build
 their sprite through `addCrystalSprite`/`addTokenSprite` -- the per-tile builders `spawnCrystalSprites`/
 `spawnTokenSprites` also loop over at map entry -- which create hidden, leaving `updateWorldSprites` to
-decide visibility from projected depth on the next frame.
+decide visibility from projected depth on the next frame. `surveyRespawnGround` walks the grid once per
+refill and shuffles the open tiles, and what a tile has to satisfy is asked by the placer, of the few it
+looks at before one fits, since the largest map has thousands of them.
 
 `wildTarget`/`tokenTarget` are the two ceilings (DESIGN.md §2's "Respawning"), counted off
 the actual placements in `generateMap` and carried in `SavedMapState` alongside the grids.

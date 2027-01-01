@@ -27,6 +27,8 @@ const THIRD = (2 * Math.PI) / 3;
 const TURN_MS = 420;
 const FULL = 0xb78bff;
 
+// A colour that stands already is left alone, since setting it draws the label again.
+const inColour = (text: Phaser.GameObjects.Text, hex: string) => (text.style.color === hex ? text : text.setColor(hex));
 const colour = (hex: string) => Phaser.Display.Color.HexStringToColor(hex).color;
 
 // What the wheel shows: whether it is there at all, whether it is the player's moment, whether a question
@@ -101,13 +103,13 @@ export class MeterChip {
     this.glow.setAlpha(inState || explained ? 0.85 : canBegin && level >= size - HAIR ? 0.4 : 0);
     this.hub.setFillStyle(inState ? FULL : colour(canBegin ? PLATE_PRIMARY : PLATE_IDLE)).setAlpha(held ? 1 : dim);
     const words = inState || canBegin ? ON_PRIMARY : REFERENCE_BLUE_GREY_HEX;
-    this.name.setColor(words).setAlpha(held ? 1 : dim);
-    this.number.setText(`${Math.floor(level + HAIR)}`).setColor(words).setAlpha(held ? 1 : dim);
+    inColour(this.name, words).setAlpha(held ? 1 : dim);
+    inColour(this.number.setText(`${Math.floor(level + HAIR)}`), words).setAlpha(held ? 1 : dim);
 
     this.ask.setVisible(shown && !held);
     this.mark.setVisible(shown && !held);
     this.ask.setFillStyle(colour(mayAsk ? PLATE_BUTTON : PLATE_IDLE)).setAlpha(dim);
-    this.mark.setColor(mayAsk ? ON_BUTTON : REFERENCE_BLUE_GREY_HEX).setAlpha(dim);
+    inColour(this.mark, mayAsk ? ON_BUTTON : REFERENCE_BLUE_GREY_HEX).setAlpha(dim);
   }
 
   // The wheel with its question mark as a picture (tipPictures.ts), `height` tall and level

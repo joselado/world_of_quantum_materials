@@ -121,7 +121,7 @@ import { mirrorsAlike } from '../world/generators/world10';
 import { PASS_HALF_WIDTH, detourGround, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { keepsWayOpen } from '../world/wilds';
-import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
+import { fontPx, fontScale, fitProseToBudget, layThenDraw, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
 import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
@@ -497,12 +497,11 @@ interface OverworldInitData {
 }
 
 // One refill's survey of the ground it may place on (`surveyRespawnGround`):
-// the eligible tiles with the geometry the placers ask about, and the rows
-// that already hold an encounter. Both placers consume from it -- a placed
+// the eligible tiles, shuffled, and the rows that already hold an encounter. Both placers consume from it -- a placed
 // tile is spliced out -- so the survey is walked once and spent, never rebuilt
 // per item.
 interface RespawnGround {
-  tiles: { p: GridPoint; runWidth: number; detour: boolean }[];
+  tiles: GridPoint[];
   rowsWithEncounter: Set<number>;
 }
 
@@ -2710,9 +2709,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // reference with `mapState`, but the scalar budgets are not (see
   // SavedMapState).
   // The eligible ground is surveyed once per refill and then consumed, rather
-  // than re-surveyed per thing placed: a survey walks the whole grid and
-  // measures each open tile's run width, so re-running it for every
-  // item turned a refill of n things into n grid walks. That is the shape that
+  // than re-surveyed per thing placed: a survey walks the whole grid, so
+  // re-running it for every item turned a refill of n things into n grid walks. That is the shape that
   // spikes exactly when a player has just cleared a stretch and the refill has
   // the most to do -- one long frame in the middle of walking, which is the
   // thing STYLE.md's cost rule forbids. Surveying once makes a refill one walk
@@ -2726,21 +2724,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (changed) this.saveMapState();
   }
 
-  // One walk of the grid: every tile a respawn may land on, each carrying the
-  // geometry the two placers ask about, plus the set of rows that already hold
-  // an encounter. Shuffled here so a placer can take the first tile that suits
-  // it and still be picking uniformly at random, the way both did when each
-  // built and sampled its own candidate list.
+  // One walk of the grid: every tile a respawn may land on, plus the set of rows
+  // that already hold an encounter. Shuffled here so a placer can take the first
+  // tile that suits it and still be picking uniformly at random. What a tile has to
+  // satisfy is asked by the placer, of the few tiles it looks at before one fits: the
+  // largest map has thousands of open tiles, and this runs in the middle of a walk.
   private surveyRespawnGround(): RespawnGround {
     const rowsWithEncounter = new Set<number>();
     for (let y = 0; y < gridH(); y++) {
       if (this.encounterTiles[y]?.some(Boolean)) rowsWithEncounter.add(y);
     }
-    const tiles = this.respawnTiles().map((p) => ({
-      p,
-      runWidth: this.walkableRunWidth(p.x, p.y),
-      detour: this.detour[p.y][p.x],
-    }));
+    const tiles = this.respawnTiles();
     Phaser.Utils.Array.Shuffle(tiles);
     return { tiles, rowsWithEncounter };
   }
@@ -2759,10 +2753,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // three rules generation obeys, and why wilds can never fully block the
     // route (DESIGN.md §2). The row rule reads the survey's own set, which this
     // placer keeps current as it fills.
-    const i = open.tiles.findIndex((t) => t.runWidth >= 2 && !open.rowsWithEncounter.has(t.p.y) && this.leavesWayOpen(t.p));
+    const i = open.tiles.findIndex((t) => !open.rowsWithEncounter.has(t.y) && this.walkableRunWidth(t.x, t.y) >= 2 && this.leavesWayOpen(t));
     if (i < 0) return false;
 
-    const tile = open.tiles.splice(i, 1)[0].p;
+    const tile = open.tiles.splice(i, 1)[0];
     const material = Phaser.Utils.Array.GetRandom(pool);
     this.encounterTiles[tile.y][tile.x] = material;
     open.rowsWithEncounter.add(tile.y);
@@ -2788,8 +2782,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The same preference for a detour the generator's own scatter has
     // (world/generators/shared.ts's scatterTokens) -- ground off the way first,
     // any open tile only if the survey turned up none.
-    const aside = open.tiles.findIndex((t) => t.detour);
-    const tile = open.tiles.splice(aside >= 0 ? aside : 0, 1)[0].p;
+    const aside = open.tiles.findIndex((t) => this.detour[t.y][t.x]);
+    const tile = open.tiles.splice(aside >= 0 ? aside : 0, 1)[0];
     const value = pickTokenValue(this.world);
     this.tokenTiles[tile.y][tile.x] = value;
     this.addTokenSprite(tile.x, tile.y, value);
@@ -2815,6 +2809,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // carries.
     const passRows = passZoneRows(this.startTile, this.goalTile, this.midTile, this.mapScale, gridH());
     const landmarks = this.landmarkKeys();
+    // The few rows they lie in. Only there is a key written for each open tile.
+    const landmarkRows = new Set([...landmarks].map((key) => Number(key.split(',')[1])));
 
     const tiles: GridPoint[] = [];
     for (let y = this.goalTile.y; y < gridH(); y++) {
@@ -2823,7 +2819,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       for (let x = 0; x < gridW(); x++) {
         if (!this.routeGround[y]?.[x]) continue;
         if (this.tokenTiles[y][x] || this.encounterTiles[y][x]) continue;
-        if (landmarks.has(`${x},${y}`)) continue;
+        if (landmarkRows.has(y) && landmarks.has(`${x},${y}`)) continue;
         tiles.push({ x, y });
       }
     }
@@ -3665,30 +3661,35 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // offer needs more than one line, so that the name begins a line of its own.
   private showPrompt(prompt: Phaser.GameObjects.Text, offer: string) {
     if (prompt.getData('offer') !== offer) {
-      const label = oneLine(offer);
-      prompt
-        .setData('offer', offer)
-        .setOrigin(0.5, 1)
-        .setPosition(CANVAS_W / 2, this.promptBottom)
-        .setFontSize(fontPx(this, PROMPT_PX))
-        .setPadding(this.promptPadding.x, this.promptPadding.y)
-        .setWordWrapWidth(CANVAS_W - 60)
-        .setText(label);
-      forFinger(prompt);
-      if (this.touchPad || this.promptBottom - prompt.height < PLAYER_BOX.ground - PROMPT_OVER_FOOT) {
-        const right = CANVAS_W - 8;
-        const left = PLAYER_BOX.x + PLAYER_BOX.halfWidth + 8;
-        prompt
-          .setOrigin(1, 1)
-          .setPosition(right, this.promptBottom)
-          .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
-        if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
-        // One long word, such as the Finnish name of a golem, does not wrap.
-        for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
-        forFinger(prompt);
-      }
+      prompt.setData('offer', offer);
+      // It opens under the last step of a walk, so it is drawn once.
+      layThenDraw(prompt, () => this.layPrompt(prompt, offer));
     }
     prompt.setVisible(true).setInteractive({ useHandCursor: true });
+  }
+
+  private layPrompt(prompt: Phaser.GameObjects.Text, offer: string) {
+    const label = oneLine(offer);
+    prompt
+      .setOrigin(0.5, 1)
+      .setPosition(CANVAS_W / 2, this.promptBottom)
+      .setFontSize(fontPx(this, PROMPT_PX))
+      .setPadding(this.promptPadding.x, this.promptPadding.y)
+      .setWordWrapWidth(CANVAS_W - 60)
+      .setText(label);
+    forFinger(prompt);
+    if (this.touchPad || this.promptBottom - prompt.height < PLAYER_BOX.ground - PROMPT_OVER_FOOT) {
+      const right = CANVAS_W - 8;
+      const left = PLAYER_BOX.x + PLAYER_BOX.halfWidth + 8;
+      prompt
+        .setOrigin(1, 1)
+        .setPosition(right, this.promptBottom)
+        .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
+      if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
+      // One long word, such as the Finnish name of a golem, does not wrap.
+      for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
+      forFinger(prompt);
+    }
   }
 
   // Takes an offer off the screen, and the hand cursor with it: Phaser sends no
@@ -3807,8 +3808,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     if (gate === 'map') {
-      if (this.quantum) showOverlookPanel(this);
-      else this.showFinalePanel();
+      if (this.quantum) {
+        showOverlookPanel(this);
+        armPressGrace();
+      } else this.showFinalePanel();
       return;
     }
     if (this.lab) {
@@ -4250,6 +4253,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       () => {
         destroyPanel(this);
         showOverlookPanel(this);
+        // A second quick press would begin the next epoch or set a rival back up.
+        armPressGrace();
       },
       230,
       buttonPx
