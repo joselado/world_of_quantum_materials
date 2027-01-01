@@ -10802,6 +10802,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await new Promise((done) => window.__game.scene.getScene('Hub').events.once('create', done));
         const after = Array.from({ length: 20 }, (_, i) => i).filter((i) => textures.exists(`kept-${i}`)).length;
         // The plate of a chapter goes before pictures that were used longer ago.
+        // The calls by hand also take what the Lab on the screen shows, so no frame is drawn after them.
+        window.__game.loop.stop();
         const { makePlate } = await import('/src/ultraquantum/plates.ts');
         const plates = () => Object.keys(textures.list).filter((key) => key.startsWith('story-plate-uq-passing')).length;
         for (let i = 0; i < 7; i++) take(`kept-lab-${i}`);
@@ -11350,7 +11352,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
           for (let i = 0; i < topics.length; i++) {
             select(first + i);
             const rows = flat(hub.dialogueContainer.list).filter((o) => o.input?.enabled && typeof o.text === 'string' && o.getBounds().centerX < W * 0.36);
+            // A row takes no press right after its panel opened (ui/pressGrace.ts), so its clock is put on.
+            performance.now = () => Performance.prototype.now.call(performance) + 1000;
             rows[(i + 1) % rows.length].emit('pointerdown', { id: 0 });
+            delete performance.now;
           }
           hub.closeDialogue();
           for (let n = 0; n < 400 && listening() > quiet; n++) await frame();
