@@ -3624,6 +3624,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const from = clock();
       let passed = 0;
       performance.now = () => from + passed;
+      // The tweens of Phaser read this one.
+      const date = Date.now.bind(Date);
+      const begun = date();
+      Date.now = () => begun + passed;
       const step = () => {
         passed += 1000 / 60;
         const t = from + passed;
@@ -3751,6 +3755,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return { problems, name, ms };
       } finally {
         performance.now = clock;
+        Date.now = date;
         g.loop.wake();
       }
     }, who, still);
@@ -3785,10 +3790,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const desk = page;
     await wirePage();
     try {
-      if (quantum) {
-        await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
-        if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
-      }
+      await page.goto(quantum ? `${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum` : GAME_URL);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
       await page.evaluate(async (quantum) => {
         const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
         const r = window.__game.registry;
@@ -3843,7 +3846,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (draws.twice) problems.push(`a lattice comes twice in a row, ${draws.twice} times in 600`);
       if (draws.never.length) problems.push(`never drawn: ${draws.never.join(', ')}`);
       // The original game has nothing of the other road.
-      const held = await page.evaluate(() => [...performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /ultraquantum\/motifs/.test(n)), ...[...window.__game.renderer.pipelines.keys()].filter((k) => k.startsWith('motif-ultra'))]);
+      const held = await page.evaluate(() => [...performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /ultraquantum\/motifs/.test(n)), ...[...window.__game.renderer.pipelines.pipelines.keys()].filter((k) => k.startsWith('motif-ultra'))]);
       if (!quantum && held.length) problems.push(`the original game holds ${held.join(', ')}`);
       if (problems.length) return { pass: false, detail: problems.join(' | ') };
       return { pass: true, detail: `from the press to the open fight ${seen.join(', ')}, over the panel at rest and over the whole frame at the change, and the camera comes up again in ${up} frames` };
