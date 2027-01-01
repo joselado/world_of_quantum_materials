@@ -220,6 +220,8 @@ function paintCurtains(ctx: CanvasRenderingContext2D) {
   ctx.restore();
 }
 
+// Both are painted on the graphics card, since bringing a picture of this size there is
+// otherwise half of the time that the title needs to open.
 export const paintTitleSky = (scene: Phaser.Scene, { x, y }: Place): Phaser.GameObjects.Image =>
   addPainting(scene, 'uq-title-sky', CANVAS_W, CANVAS_H, (ctx) => {
     paintQuantumSky(ctx, SKY, { x0: 0, x1: CANVAS_W, top: 0, horizonY: CANVAS_H, sunless: true });
@@ -231,7 +233,7 @@ export const paintTitleSky = (scene: Phaser.Scene, { x, y }: Place): Phaser.Game
     ctx.fillStyle = heart;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     ctx.restore();
-  });
+  }, { onGpu: true });
 
 export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameObjects.Image =>
   addPainting(scene, 'uq-title-half', CANVAS_W, CANVAS_H, (ctx) => {
@@ -286,7 +288,7 @@ export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameOb
       ctx.strokeStyle = ink;
       ctx.stroke(teeth);
     }
-  });
+  }, { onGpu: true });
 
 // The line under the name: white letters, and the colours of the aurora in their border, in
 // one slow sweep. A thin dark edge parts it from the map, and the map is darker behind it.

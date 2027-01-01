@@ -4447,13 +4447,27 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 
 ### The title of the edition
 
-- **The picture** (`titlePicture.ts`). "Ultraquantum edition" stands under the name of the game.
-  The sky is a deep blue and violet dusk with an aurora, dark enough that the words and the crystals are the
-  brightest things on it. The country is in two parts: above it is the one in the ultraquantum light, and
+- **The sky** (`titlePicture.ts`) is a dark violet night with an aurora in the colours of the five large crystals,
+  from orange on the left over pink, cyan, violet and lime to pink on the right, so that each colour stands over its
+  crystal. One great curtain comes over the sky and goes down beside the country, and two weaker ones hang behind it.
+  The colours go into each other over pure ones and never over a grey or a brown. All of it is painted once.
+- **The country** is in two parts: above it is the one in the ultraquantum light, and
   below the same country in the original game. The interface is sudden, one thin line of white light, and rough on
   every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
   bends along the middle of the country, so about half of every world is in each part. There are no rings or
   circles in the picture. The design is the owner's.
+- **The name** is white and blue, as in the original game, letter for letter.
+- **"Ultraquantum edition"** stands under it in white letters, with the colours of the aurora in their border, in one
+  slow sweep from orange to green. Small letters that change their colour themselves are hard to read on the map.
+  A thin dark edge and a soft dark ground hold the line off the map, all of it one picture (`paintTitleLine`). No
+  spark of the map stands beside it (`besideTitleLine`), since it would flicker there.
+- **The crystals** hang higher than in the original game, before the star network and over the country, so that the
+  whole map is seen. On a phone and a tablet the back row stands a little closer together, free of the full screen
+  button.
+- **Everything stands on the middle axis.** The three modes are equally wide, so Superposition Mode is exactly under the
+  main button and the row is the same to both sides. Each caption stands under its own mode.
+- **The map is a little calmer behind the small words** (`paintWordsShade`): one soft shade, close to the colour of the
+  night, lies around the words that have no plate. It has no visible edge, and the map keeps its colours elsewhere.
 - Neither title screen has a button for the version. The picture and the line "Ultraquantum edition" say which
   one it is.
 
