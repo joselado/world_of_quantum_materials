@@ -311,6 +311,14 @@ under one figure reads as floating even when neither is wrong on its own.
 - Muted text is `REFERENCE_BLUE_GREY_HEX`, which is lighter than the stroke of the same name so
   that small text stays readable on a dark plate.
 
+### The light of the keys (`ui/keyLight.ts`)
+
+What the arrows have lit wears a second edge of light, white (`KEY_LIGHT`), `2` px outside its plate and with the
+same wave as a frame, and the plate is as bright as under the pointer. White is the one colour that no plate has, so
+it reads on the blue, violet and cyan plates alike, and the gold line stays the sign of the right answer. It lies
+outside the plate, so it covers no text and moves nothing, at any text size. Around a plate that gives nothing at the
+moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never sees it.
+
 ## Changing the screen (`ui/sceneChange.ts`)
 
 - A walk through a door (the title, the Lab, the next world) is a short fade through the dark of
@@ -1286,24 +1294,37 @@ pool in it, so nothing here stands higher than the player.
 - **The road to it** is three tiles wide, the ordinary floor with nothing on it.
 - **Nothing covers the view.** The line of the far edge is shown before the pass and goes with the first step into it.
 
+### The band over the map (the end of World 10)
+
+What is read at the map in the ground (`scenes/panels/mapBand.ts`), the ending and the map's own page.
+
+- **The map stays in view, all of it.** The panel stands in the sky over the map, `CANVAS_W - 40` wide and `8`
+  from the top, and ends `5` over the far side of the map (`OverworldScene.mapTop`, `205` down for a player on the
+  near side). That leaves `170` for what is in it, at every text size and on every screen. No scrim lies on the
+  world. `npm run component-check`'s two tests "the map stays in view" measure the share of the map that is
+  hidden, which is zero.
+- **A chapter stands in two columns**: the painting at `0.8` of its size over the buttons at the left, the gold title
+  and the text at the right. The map's own page has no painting, so its text runs over the whole width and the
+  buttons stand in one row under it.
+- The title is `24` at "Normal" and "Large", the text `17`, or down to `15` where that holds it on one page. A text
+  that is longer, as the Detailed chapters are, goes on over further pages at its full size. The large button
+  then reads "Next ▶" and the last page has the button that leads on. The panel has one height on all of them.
+- **One large button, and it is the way forward**: the next epoch, to begin or to go to, the next quantum
+  epoch or the Ultralab. Setting a rival up again is a quiet button beside it, and the way out is the last one.
+- It arms the press grace as it opens, since each page comes up under the press that opened it.
+
 ### The map menu (the end of World 10)
 
-What the map opens (`scenes/panels/overlook.ts`): a list+detail panel in Bloch's
+The second page of the map (`scenes/panels/overlook.ts`): a list+detail panel in Bloch's
 layout. A gold title and one
 muted line stand where a guardian's avatar and quote would; the left column lists
 the ten worlds, with a world whose rival still stands dimmed; the right column is the
 panel map with a pulsing gold ring on the selected world's marker, then that world's
 rival by name (pale when fallen, the boss label's red when standing), one status
 sentence, and a single "Reset this rival" button, present only for a fallen rival.
-The escape button reads "Step back". The first row of the list is the epoch ("Epoch N
-of 3"), in the panel's gold rather than a world's pale blue, since it is not a place:
-selected, it rings no marker, and the right column carries the same three things in
-the same positions -- the epoch in gold where a rival's name would be, one status
-sentence, and a "Begin Epoch N" button present only once all ten rivals have fallen.
+The escape button reads "Step back" and leads to the first page.
 At the map of ultraquantum World 10 the same panel is titled "The worlds of this quantum epoch" and has the
-ultraquantum look of the country. Its first row is
-"Epoch N of 3", which the detail beside it names in full, selected when it opens while there is a next one, and the button there reads "Begin
-quantum epoch N" or "Go to quantum epoch N".
+ultraquantum look of the country.
 Out in the worlds the same words sit under the world label in the top-left corner once
 a second epoch is unlocked: one line, in the gold of the qumatessence counter under
 it, two sizes under the label (12 against 16), on the label's own translucent backing.
@@ -1315,7 +1336,7 @@ does not move. In the Ultraquantum edition the buttons "Worlds", "Ultraworlds",
 "Ultraportals" and "Ultralab", the last two once they are open, stand side by side over the map, at the foot of the header beside the portrait, the shown
 one on the chosen plate. The quote is fitted into the room above them.
 
-At a cleared later epoch the finale panel this menu is reached from shows the
+At a cleared later epoch the finale panel shows the
 after-story in the ending's own layout: gold title, pale body with its paragraphs kept
 apart and the voice's line in quotation marks as the last of them, the same two
 buttons.
@@ -1621,13 +1642,13 @@ with a visible far end.
   as often another opening in the same frame. The title screen's erase-save confirm takes the
   same layer at depth `199`, under its own `200`. The one panel that takes none is the finale
   at the end of World 10: its words are about the map it is read at, so that stays lit behind it
-  (`keepWorldLit`); the map menu it leads to covers the canvas and takes the layer again.
+  (`keepWorldLit`); the map menu behind it covers the canvas and takes the layer again.
 - The HUD is off while a panel is up. In the overworld that is the world's name, the epoch
   line under it and the Lab hint in the bottom-right corner (the pass and guardian prompts and
   the far-edge line already stand down for a panel); in the Lab it is the room's name and the
   line under it. These are placed for the open screen, and a panel opens across them. With
-  the touch controls up the Lab hint is the exception: it reads "Tap here for the Lab" and is
-  the only way to leave for the Lab from inside a panel, where a keyboard has Enter. There
+  the touch controls up the Lab hint is the exception: it reads "Tap here for the Lab" and leaves for
+  the Lab from inside a panel too, which Enter does not. There
   it stays in its corner above the panel, on the same opaque plate the counter rides on,
   for as long as nothing the panel lays out comes within `4` px of it, and is hidden under a
   panel that does. What
@@ -2604,10 +2625,12 @@ world are shaped, since world N's start is world N-1's exit.
   or starts a fight**: a pass is the most interesting object in a world and
   players walk into it to look. Clicking the prompt does what the key does,
   and the prompt is interactive exactly while it is on screen, so the
-  affordance and the hit area are the same object. The way back out of a world
-  is the one offer where the two differ: it takes a click or a tap at once and
-  Space only after the first step of the visit, and until then a keyboard
-  player reads "Click here".
+  affordance and the hit area are the same object.
+- **The way forward is the first thing that one sees.** On arrival in a world no
+  plate offers to go back. The way back has its board and its road, and its plate
+  comes when the player turns around: the last press up or down was the one toward
+  the exit, on the arrow keys or on the arrows of a touchscreen, also in World 1,
+  where there is no ground behind the first tile. A step forward takes it away.
 - **Shut** -- the rival fills the throat and the throat row cannot be walked
   onto. The repeated road runs on under the guard: the way to the next world is visible before
   it is walkable, and the body standing on it is what says it is not. Nothing else marks the
@@ -2665,7 +2688,7 @@ world are shaped, since world N's start is world N-1's exit.
   2026-12-26: "manus should also work well in a smartphobe (the whole game should, lock it)".
   The reference is a phone held sideways, `844x390` CSS pixels, where the canvas is shown at
   about `0.8` of its size and the text starts at Large. It holds for every new screen, panel
-  and prompt, and `npm run component-check`'s two `phone:` tests are its measure.
+  and prompt, and `npm run component-check`'s `phone:` tests are its measure.
 - **What is pressed is as tall as a finger needs.** On a handheld (`isHandheldDevice()`) a
   button, a row, a tab or a value plate is at least `TAP` (`42`) canvas pixels tall, about 34 on the
   phone's own scale (`ui/touch.ts`'s `fingerHeight`/`forFinger`). A list then shows fewer rows a
@@ -3097,7 +3120,9 @@ world are shaped, since world N's start is world N-1's exit.
   the full text-size preset and only a genuinely long wrapped one trades size for lines.
 - **The end-of-battle summary is a panel of its own** (`BattleScene.showSummary`, up to `720`
   wide, centred over the scrim): how the fight ended in bold gold, or rose after a loss; what it
-  paid, in the display face beside the qumatessence icon; the physics blurb of what was fought
+  paid, in the display face beside the qumatessence icon; after the first win over a crystal one line in
+  the lavender of the story with the prism of the Qumatex before it, "Now in your Qumatex, 15 of 71", with the count of the
+  Qumatex station; the physics blurb of what was fought
   (`data/materialdex.ts`'s `materialBlurbFor`, the Brief one while the Settings station's Text
   Length row is on Brief); after a loss, in gold under it, what the loss was good for
   (`DEFEAT_LESSON`); and the way out, small and blue-grey. Where they do not fit under
@@ -3262,8 +3287,8 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   moves, that cap binds only on a page of long labels at the largest preset (three two-line
   labels at Large come down to 17px); every other page renders at the setting's own size.
 - The name wraps inside the space between the sign and the value, and the value (`Pwr <n>`, with
-  `!!2x` before it on a mismatch) never wraps. `btnPx` is checked against every label on the
-  current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
+  `!!2x` before it on a mismatch) never wraps. An ultraquantum one has a second line, the price.
+  `btnPx` is checked against every label on the current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
   with the real buttons so a measured height is a rendered one) and shrunk in whole-pixel steps,
   uniformly across the page, until none of them wraps past 2 lines -- a 3rd line is a row the
   stack has no room for.
@@ -3298,7 +3323,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   multiplier.
 - **A wrong answer shows the right one** (`panels/rightAnswer.ts`), here and in every question with two
   answers: before a wild fight, in an Ultimate and in Feynman's streak. The right plate gets a line of
-  gold light, all else that could be pressed goes dim, and one press anywhere or Space goes on. A right answer
+  gold light, all else that could be pressed goes dim, and one press anywhere, Space or Enter goes on. A right answer
   goes on at once, so only a mistake takes a moment. Asked for by the owner on 2026-12-29, so that every
   question teaches something, as the ordering questions do.
 - Locks the move menu (`BattleScene.turnLock`) for the panel's duration so no other move can
@@ -3608,9 +3633,10 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   rival falls carries the release's, the two screens between the finale's stages
   (`BattleScene.renderStagePanel`) carry `10-stage2` and `10-stage3`, and the panel at the map of World 10
   (`OverworldScene.showFinalePanel`) carries the ending's, or the after-story's for the epoch
-  just cleared. On all of them the plate sits centered between the title and the text, and the
-  panel is wide enough that the text under it keeps its size: the lore screen and that
-  panel are `CANVAS_W - 40` wide with a `17`px body at "Normal", the stage screen is
+  just cleared. On that last one the plate stands beside the text at `0.8` of its size ("The band over the
+  map"). On the others it sits centered between the title and the text, and the
+  panel is wide enough that the text under it keeps its size: the lore screen is
+  `CANVAS_W - 40` wide with a `17`px body at "Normal", the stage screen is
   `FIELD_W - 60` wide and starts at `y = 20` with an `18`px body. The rival gate is the one
   story screen with no plate ("The rival gate" above).
 - **Every chapter is headed by a picture: a painting on a slab of rock wall, the way the oldest
@@ -4114,11 +4140,16 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   or the question of the round is used, and a press then says why in the message box. It is not there while
   the ten guardians hold the state.
 - The meter comes and goes with the move menu, so it is hidden while a question is read.
+- As the state begins, a green number rises once from the player's crystal and says how much larger the life is now, `4x life`,
+  `8x life` or `12x life` by the quantum epoch. The bar shows the part that is left and is as full as before. It has
+  no parts, since parts are the sign of a mirage, whose every part holds a hit back. A fight that opens in the
+  state has no such moment, and nothing rises.
 
 ### The offers of the guardians
 
 - **Buttons `Usual offers` and `UQ offers` inside a guardian's panel**, at the foot of the header over the right
-  column, up to 124 wide, the shown page on the chosen plate. Nothing is pressed outside the frame of a
+  column, up to 124 wide, the shown page on the chosen plate. The panel opens on the second page until the
+  player has been through it once (`openOnOffers`). Nothing is pressed outside the frame of a
   guardian's panel.
 - One list+detail panel for all of them ("List+detail panels"): the portrait with a line of the guardian, the
   rows, and in the pane the picture, the name, what it does in lavender, the price and the button.
@@ -4185,8 +4216,12 @@ of the guardians.
 
 - In the state the move menu gets a first page, `ULTRAQUANTUM`, before the pages of "Battle move menu"
   above. It holds the upgraded attacks.
-- Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
-  as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
+- Each attack shows its Power at the right like a normal one, as in `Pwr 21`, or `!!4x Pwr 21` with the type advantage, and
+  on a line under it what it takes from the meter, as in `takes 20`. The Power has the level and the factor of the quantum
+  epoch in it and is the number of the Lab's Moves and of the guardians' panes. In both forms the number at `!!` multiplies the Power
+  beside it, 2 for a normal attack and 4 for an ultraquantum one (`DESIGN.md` section 11), so the two forms of an attack
+  can be compared in the menu.
+- A row is as tall as the taller of its two sides, and a name of one line stands in the middle of it.
 - A move stands in the menu once, in the form chosen on its switch. The ones in their normal form are on their own pages.
 
 ### The switch between the two forms of a move
@@ -4209,6 +4244,10 @@ of the guardians.
 - During a fight they use the frame of the ordering panel (`showNote`), `560` wide instead of `720`, with the
   title in gold, the text, and one plate "Got it". No scrim lies behind it. The wheel of the meter stays in
   sight at its left, and it shines while the meter or the state is explained. The menu waits meanwhile.
+- **The third stage of the last fight is a picture first.** No menu and no text stands on it until her wings
+  are open and she has stood there alone for 3.5 seconds. Its text then lies along the lower edge, as wide as
+  the field and at most `LOW_H` high, so that she and the ten worlds stay in sight over it. What does
+  not fit is set smaller, on a handheld not below `NOTE_PX`.
 - Every text fits on a phone at the largest text size, in English and in Finnish.
 
 ### The ordering panel
@@ -4362,6 +4401,12 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, so that the whole flame and its streams
   stand on it.
+- **An ultraquantum crystal has one quiet ring of light** (`ultraquantum/crystalRing.ts`): a thin ellipse around its middle,
+  behind it and in front of it, in the colour of its flame with a white core, so that it shows on snow and on the
+  dark road alike. It leans a little and does not touch the ground, so it is not taken for the halo of a passive, and it
+  only breathes, so it is not taken for the whirl. While the whirl is there, in the state or with the Ultraquantum Aura, the ring is not.
+  An ultraquantum impurity has a small ring of its own. Both are in the Lab, on the road, in a fight and in the
+  offers of Dresselhaus, Majorana and Anderson, and the one of the crystal at "Current form" in the Stats.
 - **A golem of an Ultraworld or behind an ultraportal stands in the whirl of the state on the road too**, in the same proportion
   as in its fight (`GOLEM_WHIRL`). It has the whole film, without the glow and the light
   inside it, which cost more than the film and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,

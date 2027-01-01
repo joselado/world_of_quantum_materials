@@ -54,11 +54,12 @@ const matrix = new Phaser.GameObjects.Components.TransformMatrix();
 const parents = new Phaser.GameObjects.Components.TransformMatrix();
 const point = new Phaser.Math.Vector2();
 
-type Target = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.ComputedSize & Phaser.GameObjects.Components.Origin;
+export type Target = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.Origin;
 
 // The upright box of a target's hit area on the canvas; none for a shape with
-// corners of its own, which is as large as it is meant to be.
-function hitBox(target: Target): Phaser.Geom.Rectangle | undefined {
+// corners of its own, which is as large as it is meant to be. The next call writes over
+// the rectangle that is given back.
+export function hitBox(target: Target): Phaser.Geom.Rectangle | undefined {
   const area = target.input!.hitArea as unknown;
   let x: number, y: number, w: number, h: number;
   if (area instanceof Phaser.Geom.Rectangle) ({ x, y, width: w, height: h } = area);

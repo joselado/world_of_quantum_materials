@@ -19,6 +19,7 @@ import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { isHandheldDevice } from '../../data/settings';
 import { inPressGrace } from '../../ui/pressGrace';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { keepsKeyLight, passedByKeys } from '../../ui/keyLight';
 import { makePrimary } from '../../ui/plates';
 import { addPanelFrame } from '../../ui/waveFrame';
 
@@ -358,6 +359,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     signFor,
   } = params;
 
+  keepsKeyLight(container);
   // `slack` is what the row is higher than its label asks for, half of it on each side.
   const { rowH, slack } = listRowHeight(scene);
   // What the escape button beneath the rows actually occupies: one button row
@@ -521,6 +523,7 @@ export function renderTreeHeading(
       if (open || inPressGrace()) return;
       onOpen();
     });
+  if (open) passedByKeys(row);
   container.add(row);
   return y + row.height + (isHandheldDevice() ? 0 : 2);
 }
@@ -604,7 +607,7 @@ export function renderDetailCrystalHeader(
   centerX: number,
   y: number,
   rightColW: number,
-  opts?: { drawAs?: Material; dopant?: DopantLook; stageH?: number }
+  opts?: { drawAs?: Material; dopant?: DopantLook; stageH?: number; dress?: (crystal: Phaser.GameObjects.Container, size: number) => void }
 ): number {
   const drawn = opts?.drawAs ?? material;
   const crystal = makeCrystal(scene, DETAIL_CRYSTAL_SIZE, drawn.color, drawn.variant, {
@@ -612,6 +615,7 @@ export function renderDetailCrystalHeader(
     hybrid: drawn.hybridParents,
     dopant: opts?.dopant,
   });
+  opts?.dress?.(crystal, DETAIL_CRYSTAL_SIZE);
   const crystalBlockH = opts?.stageH ?? DETAIL_STAGE_H;
   crystal.setPosition(centerX, y + crystalBlockH / 2).setScale(Math.min(1, crystalBlockH / (2 * DETAIL_CRYSTAL_SIZE)));
   container.add(crystal);

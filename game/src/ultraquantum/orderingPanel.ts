@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { playAnswerSfx } from '../audio/sfx';
-import { FIELD_H, FIELD_W } from '../scenes/battle/hud';
+import { FIELD_H, FIELD_W, LEFT_RAIL, RIGHT_RAIL } from '../scenes/battle/hud';
 import { isHandheldDevice } from '../data/settings';
 import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary, followPointer } from '../ui/plates';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { makeQuestionText, stripMath } from '../ui/mathtext';
 import { fontScale } from '../ui/text';
-import { forFinger, TAP } from '../ui/touch';
+import { forFinger, NOTE_PX, TAP } from '../ui/touch';
 import { GOLD_ACCENT_HEX, MENU_BORDER, ON_BUTTON, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
 import { addPanelFrame } from '../ui/waveFrame';
 import { ORDERING_QUESTIONS, type OrderingQuestion } from './orderingQuestions';
@@ -76,7 +76,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
       made.forEach((row, place) => row.mark(place + 1))
     );
     armPressGrace();
-    spaceForOnlyButton(scene, panel);
+    spaceForOnlyButton(scene, panel, { enter: true });
   }
 
   function close(right: boolean) {
@@ -87,16 +87,19 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
 }
 
 // A text in the same frame, to be read during a fight. It is narrower, so that the wheel
-// of the meter stays in sight beside it.
+// of the meter stays in sight beside it. A `low` one is a band along the lower edge, wide
+// and flat, under what the player is looking at.
 const NOTE_W = 560;
-export function showNote(scene: Phaser.Scene, title: string, text: string, onClose: () => void) {
+const LOW_W = RIGHT_RAIL - LEFT_RAIL;
+const LOW_H = 176;
+export function showNote(scene: Phaser.Scene, title: string, text: string, onClose: () => void, low = false) {
   const onContinue = () => {
     if (inPressGrace()) return;
     panel.destroy(true);
     armPressGrace();
     onClose();
   };
-  const panel = build(scene, { title, prompt: text, options: [], width: NOTE_W, onContinue, go: 'Got it' }, () => {});
+  const panel = build(scene, { title, prompt: text, options: [], width: low ? LOW_W : NOTE_W, low, onContinue, go: 'Got it' }, () => {});
   armPressGrace();
   spaceForOnlyButton(scene, panel);
 }
@@ -114,8 +117,9 @@ interface PanelText {
   // What the button says that closes it, and the width of the panel.
   go?: string;
   width?: number;
+  low?: boolean;
 }
-function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress, onContinue, go = 'Go on', width = PANEL_W }: PanelText, ready: (rows: Row[]) => void): Phaser.GameObjects.Container {
+function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress, onContinue, go = 'Go on', width = PANEL_W, low = false }: PanelText, ready: (rows: Row[]) => void): Phaser.GameObjects.Container {
   const lay = (scale: number) => {
     const container = scene.add.container(0, 0).setDepth(100);
     const line = (text: string, px: number, color: string, bold = false) => {
@@ -155,14 +159,16 @@ function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress
     }
     return { container, rows, height: y + 8 };
   };
+  // On a handheld the smallest size is the one of a note (ui/touch.ts).
+  const leastScale = low && isHandheldDevice() ? NOTE_PX / 12 : 0.75;
   let scale = fontScale(scene);
   let made = lay(scale);
-  while (made.height > FIELD_H - 2 * MARGIN && scale > 0.75) {
+  while (made.height > (low ? LOW_H : FIELD_H - 2 * MARGIN) && scale > leastScale) {
     made.container.destroy(true);
-    scale = Math.max(0.75, scale - 0.1);
+    scale = Math.max(leastScale, scale - 0.1);
     made = lay(scale);
   }
-  made.container.setY(Math.max(MARGIN, Math.round((FIELD_H - made.height) / 2)));
+  made.container.setY(low ? FIELD_H - MARGIN - made.height : Math.max(MARGIN, Math.round((FIELD_H - made.height) / 2)));
   made.container.addAt(addPanelFrame(scene, FIELD_W / 2, made.height / 2, width, made.height, MENU_BORDER), 0);
   ready(made.rows);
   return made.container;

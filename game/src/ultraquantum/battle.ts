@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Steps } from '../art/steps';
 import { say } from '../i18n';
-import { STATUS_DURATION, rivalHpForWorld, superpositionEnemyStats } from '../data/balance';
+import { MISMATCH_MULTIPLIER, STATUS_DURATION, rivalHpForWorld, superpositionEnemyStats } from '../data/balance';
 import type { FinaleStage } from '../data/story';
 import { MOVES, getPlayerMaterial, getTunedMoveClass } from '../data/materials';
 import { isUltraposition, type UltraquantumProgress } from '../data/edition';
@@ -27,9 +27,10 @@ import { difficultyOf, ELASTIC_SCATTERING, isCloud, isQuantumCrystal, meterCost,
 import { ANSWER_SHARE, BOSS_SHARE, GOLEM_POWER, HAIR, HYBRID_GOLEM_SHARE, ROUND_SHARE, STAGE_LIFE, attackFactor, essenceChance, golemLife, lifeFactor, meterSize, quantumEnemyStats, quantumStake, tierPower, wildAttackChance, type QuantumEpoch } from './rules';
 import { playLeaveSfx, playStateSfx } from './sound';
 import { isShow, openShow } from './show';
-import { meetTip, type TipId } from './tips';
+import { isTipDue, meetTip, type TipId } from './tips';
 import { WideArena } from './wideArena';
 import { armPressGrace } from '../ui/pressGrace';
+import { addFormRings, type CrystalRing } from './crystalRing';
 import { addWhirl, dropWhirl, paintWhirl, quantumImpact, removeWhirl, stopWhirl, type Whirl } from './whirl';
 
 // What the ultraquantum state adds to a fight: the meter with its questions,
@@ -56,6 +57,8 @@ export interface BattleHost {
   // Makes the life of the player this many times larger, the bar and what is
   // left of it.
   stretchLife: (factor: number) => void;
+  // Lets a word on the player's life rise from the crystal, like the number of a hit.
+  tellLife: (text: string) => void;
   // Takes the move menu off the field.
   hideMenu: () => void;
   // What a hit does to a crystal to the eye, the shake with it.
@@ -110,6 +113,8 @@ export const stateIsPermanent = (registry: Phaser.Data.DataManager) => progressO
 // The size of the whirl, by that of the body it stands around.
 const RIVAL_WHIRL = BOSS_CRYSTAL_SIZE * GOLEM_WHIRL;
 const FOE_WHIRL = 78;
+// When the larger life is told: as the white light of the beginning is gone.
+const TELL_LIFE_MS = 260;
 
 export class UltraquantumBattle {
   // An enemy on the ultraquantum road is always in the state, so its life is the
@@ -121,6 +126,10 @@ export class UltraquantumBattle {
     if (this.last) return this.last.life;
     if (!golem) return normal * lifeFactor(this.epoch);
     return golemLife(this.world, this.epoch) * (this.isBoss ? STAGE_LIFE[1] : 1);
+  }
+  // An ordinary wild crystal of the road, neither a mirage nor a golem behind a portal.
+  get isWild(): boolean {
+    return !this.guardian && !this.portal;
   }
   private get isBoss(): boolean {
     return this.world === 10 && this.atGate;
@@ -155,6 +164,8 @@ export class UltraquantumBattle {
   private level: number;
   private readonly size: number;
   private whirl: Whirl | null = null;
+  // The rings of an ultraquantum crystal and impurity, which give way to the whirl.
+  private rings: CrystalRing[] = [];
   // The one of an enemy that is in the state.
   private enemyWhirl: Whirl | null = null;
   private auraTold = false;
@@ -200,6 +211,7 @@ export class UltraquantumBattle {
     this.host = host;
     const { scene } = host;
     if (this.enemyInState) this.enemyWhirl = this.raiseEnemyWhirl();
+    this.rings = addFormRings(scene, host.player.crystal, this.registry, PLAYER_CRYSTAL_SIZE);
     this.restsAt(1);
     this.wide = this.last ? null : new WideArena(scene, host.backdrop, host.arena, host.skyTop);
     this.mist = this.last ? null : new AttackMist(scene, host.backdrop, host.arena, host.air);
@@ -273,7 +285,7 @@ export class UltraquantumBattle {
 
   update() {
     this.tellTip();
-    this.chip?.show({ shown: this.host.menuShown(), free: this.host.free(), mayAsk: this.mayAsk(), level: this.level, size: this.size, inState: this.inState, held: this.held, explained: this.explaining });
+    this.chip?.show({ shown: this.host.menuShown() || this.looksAtHer, free: this.host.free(), mayAsk: this.mayAsk(), level: this.level, size: this.size, inState: this.inState, held: this.held, explained: this.explaining });
   }
 
   // --- The tips ----------------------------------------------------------------
@@ -285,14 +297,32 @@ export class UltraquantumBattle {
   // fight in its own first turn.
   private tellTip() {
     const tip: TipId | null = this.last ? `stage${this.last.stage}` : this.held ? null : 'meter';
-    if (!tip || tip === this.looked || !this.host.free() || !this.host.menuShown()) return;
+    if (!tip || tip === this.looked) return;
+    // The menu comes with the next body, and here nothing stands before her.
+    this.looksAtHer = tip === 'stage3' && isTipDue(this.registry, tip);
+    if (this.looksAtHer) this.host.hideMenu();
+    if (!this.host.free() || !(this.looksAtHer || this.host.menuShown())) return;
     this.looked = tip;
-    this.explain(tip, () => {});
+    if (this.looksAtHer) this.explainAfterTheLook(tip);
+    else this.explain(tip, () => {});
+  }
+
+  // The third stage is a picture first. The turn and the menu wait until she has stood
+  // there alone with her wings open, and the text then lies at the lower edge, under her.
+  private looksAtHer = false;
+  private explainAfterTheLook(tip: TipId) {
+    this.host.hold(true);
+    const go = () => {
+      this.looksAtHer = false;
+      this.host.coverField(false);
+      this.host.hold(false);
+    };
+    this.last!.onceSeen(() => this.explain(tip, go, true) || go());
   }
 
   // Shows a tip that was not met before, with the turn kept meanwhile. False where there
   // is nothing to show, and `then` does not run.
-  private explain(id: TipId, then: () => void): boolean {
+  private explain(id: TipId, then: () => void, low = false): boolean {
     const tip = meetTip(this.registry, id);
     if (!tip) return false;
     this.explaining = true;
@@ -301,7 +331,7 @@ export class UltraquantumBattle {
       this.explaining = false;
       this.host.hold(false);
       then();
-    });
+    }, low);
     return true;
   }
 
@@ -370,9 +400,12 @@ export class UltraquantumBattle {
   private raise(quiet = false) {
     const { scene, player } = this.host;
     this.whirl = addWhirl(scene, player.crystal, player.color, PLAYER_CRYSTAL_SIZE, true);
+    this.rings.forEach((ring) => ring.setVisible(false));
     if (!quiet) {
       playStateSfx();
       this.host.liftField(260, 0xffffff, 0.45);
+      // The bar is as full as before, so the number says what has changed.
+      this.host.wait(TELL_LIFE_MS, () => this.inState && this.host.tellLife(say('{n}x life', { n: lifeFactor(this.epoch) })));
     }
     this.host.stretchLife(lifeFactor(this.epoch));
   }
@@ -414,6 +447,7 @@ export class UltraquantumBattle {
     if (!this.whirl) return;
     removeWhirl(this.host.scene, this.whirl);
     this.whirl = null;
+    this.rings.forEach((ring) => ring.setVisible(true));
     this.host.stretchLife(1 / lifeFactor(this.epoch));
   }
 
@@ -515,6 +549,11 @@ export class UltraquantumBattle {
     return moveIds.filter((id) => throwsQuantum(registry, id));
   }
 
+  // What of the meter the light of the keys reaches, after the attacks.
+  wheel(): Phaser.GameObjects.Arc[] {
+    return this.held ? [] : (this.chip?.plates() ?? []);
+  }
+
   canPay(moveId: string): boolean {
     return this.held || this.level + HAIR >= meterCost(this.registry, moveId);
   }
@@ -524,13 +563,17 @@ export class UltraquantumBattle {
     this.level -= meterCost(this.registry, moveId);
   }
 
-  // What stands at the right of the attack in the menu. The factor there is the
-  // whole one, with the usual x2 of the advantage in it.
+  // What stands at the right of the attack in the menu: the Power that the panes of the
+  // Lab and of the guardians give (progress.ts, formFact), and under it the price. The
+  // number at !! is what a hit on a crystal without a natural defense does over that
+  // Power, as in the row of a normal attack. It is 4 here, since an ultraquantum attack
+  // doubles its own factor there (rules.ts, attackFactor) before the usual x2.
   worth(moveId: string, advantage: boolean): string {
-    const takes = this.held ? '' : `  ${say('takes {n}', { n: meterCost(this.registry, moveId) })}`;
+    const takes = this.held ? '' : `\n${say('takes {n}', { n: meterCost(this.registry, moveId) })}`;
     if (isCloud(moveId)) return `${say('{n} rounds', { n: STATUS_DURATION })}${takes}`;
-    const factor = attackFactor(this.epoch, advantage) * (advantage ? 2 : 1);
-    return `${advantage ? '!!' : ''}${factor}x${takes}`;
+    const power = Math.round(quantumPower(moveId, this.playerLevel(moveId), this.epoch));
+    const over = (MISMATCH_MULTIPLIER * attackFactor(this.epoch, true)) / attackFactor(this.epoch, false);
+    return `${advantage ? `!!${over}x ` : ''}${say('Pwr {power}', { power })}${takes}`;
   }
 
   tooDear(moveId: string) {

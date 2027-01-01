@@ -11,7 +11,7 @@ import { progressOf } from './progress';
 import { showRingPanel } from './ringPanel';
 import { LAST_QUANTUM_EPOCH, changeRoad, chooseQuantumEpoch } from './road';
 import { addLastScores } from './scores';
-import { BEFORE_FIGHT, CHAMBER, LAST_AGAIN, LAST_MEETING, MEETING_TOLD, markTold, wasTold } from './story';
+import { CHAMBER, LAST_AGAIN, LAST_MEETING, MEETING_TOLD, markTold, wasTold } from './story';
 import { storyScreensEnabled } from '../data/settings';
 
 // The ways through the last part of the edition: into the land of the last Lab, which
@@ -35,7 +35,7 @@ export function openLastLab(scene: Phaser.Scene) {
 }
 
 // Through the ring. Whoever owns the Ultraquantum Aura chooses first (ringPanel.ts). For
-// anybody else the last fight begins at once, and the first time after its two chapters.
+// anybody else the last fight begins at once, and the first time after the chapter of the Core.
 // A won fight whose ending was not seen leads to the ending. `leave` keeps the land, since
 // a fight comes back to it, and `back` is for whoever turns around at the panel.
 export function enterCore(scene: GuardianPanelHost, leave: () => void, back: () => void) {
@@ -46,12 +46,11 @@ export function enterCore(scene: GuardianPanelHost, leave: () => void, back: () 
     return changeScene(scene, 'LastEnding');
   }
   const begin = () => {
-    const untold = [CHAMBER, BEFORE_FIGHT].filter(({ id }) => !wasTold(registry, id));
     const start = () => {
       leave();
       startLastFight(scene);
     };
-    tellChapters(scene, untold, start, { low: true }, (panel) => {
+    tellChapters(scene, wasTold(registry, CHAMBER.id) ? [] : [CHAMBER], start, { low: true }, (panel) => {
       scene.dialogueContainer = panel;
       scene.dialogueActive = !!panel;
     });

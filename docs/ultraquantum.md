@@ -12,9 +12,6 @@ original road, with good stats and with most of what the guardians teach. The
 [original pages](guardians.md) stay true in both versions, and what stands here
 comes on top of them.
 
-The same is told with many more pictures in the
-[player's guide with the Ultraquantum edition](ultraquantum-guide.pdf).
-
 <table>
 <tr>
 <td><img src="../screenshots/uq-title.png" width="300" alt="The title screen of the Ultraquantum edition"></td>
@@ -49,6 +46,10 @@ and that is the second road, the meter, Coherence, the essences, the recipes
 and every ultraquantum upgrade. If you wear a crystal that only the edition
 knows, the original game shows you as the crystal it was made from. New Game
 begins both roads anew.
+
+When you have walked the ten worlds three times, the door of the Lab, its wide
+button, leads onto the second road by itself. It reads "Enter The Broken
+Fields" until you have chosen a road, and after that it follows your choice.
 
 In the edition Bloch has two buttons over his map. **Worlds** is the road that
 you know, and **Ultraworlds** is the second one. When you travel to a world you
@@ -159,10 +160,13 @@ ends, also for free, and you keep the rest. It ends by itself when the meter is
 empty.
 
 - **Your life** is several times larger in the state, and what is left of it
-  grows in the same way. When the state ends the same fraction is left.
+  grows in the same way. A number that rises from your crystal says how many
+  times. When the state ends the same fraction is left.
 - **Your moves** get a first page called ULTRAQUANTUM, with each attack and cloud
-  that has its ultraquantum form. Their names begin with UQ. Each one shows how
-  much harder it hits and what it takes from the meter.
+  that has its ultraquantum form. Their names begin with UQ. Each one shows its
+  Power, with the strength of the state in it, and under it what it takes from
+  the meter. Equal Powers hit equally hard. Where the target cannot host the
+  quasiparticle, the sign `!!2x` or `!!4x` multiplies the Power beside it.
 - **Each move has one form at a time**, normal or ultraquantum. The switch with
   these two words under the picture of a move chooses it, for free. It stands in
   the Moves station of the Lab and at the guardian who sold you the upgrade. In
@@ -287,7 +291,8 @@ a golem behind a portal that is made of a Fibonacci hybrid.
 ## What each guardian offers
 
 When a mirage has fallen, the panel of the real guardian has two buttons at its
-top, **Usual offers** and **UQ offers**. They stand there in the Lab too.
+top, **Usual offers** and **UQ offers**. They stand there in the Lab too. The
+panel opens on the ultraquantum offers by itself the first time.
 
 <img src="../screenshots/uq-offers.png" width="300" alt="Noether's page of ultraquantum offers">
 
@@ -297,7 +302,7 @@ top, **Usual offers** and **UQ offers**. They stand there in the Lab too.
   Ultraworlds.
 - **Dresselhaus** turns you into any ultraquantum crystal that you have beaten,
   but not into a hybrid. Your own ultraquantum attacks and clouds then take half
-  as much from the meter.
+  as much from the meter. A thin ring of light marks the ultraquantum form.
 - **Landau** gives your Analytic attacks their ultraquantum form, one for each
   quasiparticle that they carry. Among his usual offers he has a third attack,
   Maelstrom.
@@ -466,8 +471,8 @@ you want to find out by yourself who is calling.
 
 The golem of ultraquantum World 10 fights in three stages, like The Adapted on
 the original road. Behind its pass lies the open place with the map of all
-worlds. The map begins the next quantum epoch there, and it can reset the golem
-of any world.
+worlds. The map leads on from there, to the next quantum epoch and after the third
+one to the Ultralab. On its second page it can reset the golem of any world.
 
 After the first quantum epoch nothing can be seen behind the map. After the
 second one a house stands far away in the mist. After the third one the road
@@ -531,6 +536,5 @@ the Core is open.
   on both roads
 - [Hybrid materials](hybrids.md) has the recipes that you know from Majorana
 - [Guardians](guardians.md) tells what each of the ten teaches you first
-- [The player's guide with the Ultraquantum edition](ultraquantum-guide.pdf) is the
-  whole illustrated book. Its last pages are sealed, and they tell the story of the
-  second road and how it ends
+- [The story](storyline.md#the-ultraquantum-story) tells the story of the second
+  road too, with its end

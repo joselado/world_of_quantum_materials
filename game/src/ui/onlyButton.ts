@@ -15,15 +15,19 @@ const pressable = (list: Phaser.GameObjects.GameObject[]): Phaser.GameObjects.Ga
 // `onKeyPress` a key that is held. After a press the grace is the longer one of
 // a scene: somebody who goes through the pages with the key presses in a steady
 // rhythm, and once the last page is closed Space takes what the tile offers.
-// The way out of the world just entered is not among it before a step
-// (OverworldScene's spaceTakes).
-export function spaceForOnlyButton(scene: Phaser.Scene, panel: Phaser.GameObjects.Container): void {
-  const drop = onKeyPress(scene, 'SPACE', () => {
+// The way out of the world just entered is not among it, since it is offered only to a
+// player who turns toward it (OverworldScene's gateAtPlayer).
+//
+// Enter does it only where `enter` says so, in what follows an answer: after the last page of
+// anything read in a world the next Enter would leave for the Lab.
+export function spaceForOnlyButton(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, { enter = false } = {}): void {
+  const press = () => {
     if (inPressGrace()) return;
     const [button, more] = pressable(panel.list);
     if (more || !(button instanceof Phaser.GameObjects.Text) || button.style.backgroundColor !== PLATE_PRIMARY) return;
     button.emit(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN);
     armPressGrace(SCENE_GRACE_MS);
-  });
-  panel.once(Phaser.GameObjects.Events.DESTROY, drop);
+  };
+  const keys = (enter ? ['SPACE', 'ENTER'] : ['SPACE']).map((key) => onKeyPress(scene, key, press));
+  panel.once(Phaser.GameObjects.Events.DESTROY, () => keys.forEach((drop) => drop()));
 }

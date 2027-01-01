@@ -41,7 +41,7 @@ async function begin(rec, progress = {}, fields = {}) {
       const all = { ...finishedOriginal(), storyScreensEnabled: false, tutorialTipsEnabled: false, musicStyle: 'mute', playerHp: 0, rivalDefeated: {}, ...fields };
       if (typeof all.playerForm === 'string') all.playerForm = findFormByName(all.playerForm) ?? findMaterialByName(all.playerForm);
       for (const [key, value] of Object.entries(all)) registry.set(key, value);
-      const told = ['gift', 'lab', 'chamber', 'before', 'stage2', 'stage3', ...ten.map((w) => `origin${w}`), ...ten.flatMap((w) => [1, 2, 3].map((e) => noteTold(w, e)))];
+      const told = ['gift', 'lab', 'chamber', 'stage2', 'stage3', ...ten.map((w) => `origin${w}`), ...ten.flatMap((w) => [1, 2, 3].map((e) => noteTold(w, e)))];
       registry.set('ultraquantum', { ...registry.get('ultraquantum'), walking: true, opened: ten, told, ...progress });
     },
     { progress, fields, ten: TEN }

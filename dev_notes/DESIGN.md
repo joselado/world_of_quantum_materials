@@ -43,9 +43,12 @@ movement gate of its own.
 **A beaten rival can be stood back up, from the end of the road.** Once The Adapted has
 fallen, World 10's road leads through the pass into an open place with the map of all worlds lying in
 the middle of it (WORLDS.md §4), and that map is something the player can use. Beside it the prompt
-offers to study it, and a click or tap on the map does the same. The finale panel's "Study the map"
-button opens a menu of the ten worlds (`scenes/panels/overlook.ts`). No wild crystal and no pickup is
-in this place. Picking a world whose rival has fallen offers "Reset this
+offers to study it, and a click or tap on the map does the same. What is read there stands over the map,
+which stays in view: first the ending (§5), and then, behind its large button, the map's own page
+(`scenes/panels/overlook.ts`), whose large button is the way forward, the next epoch. Ruled by the
+owner on 2027-01-01: the map stays in view, the next epoch gets the large button, and setting a rival up
+again is on a second page. No wild crystal and no pickup is
+in this place. That second page, behind "Set a rival up again", is a menu of the ten worlds. Picking a world whose rival has fallen offers "Reset this
 rival", which clears that world's `rivalDefeated` entry. A cleared epoch stays cleared, since
 the save keeps the highest one in `clearedEpoch`, and with it its after-story chapter and, after the third, the ultraquantum road. The world is then
 exactly as it was before the fight: its rival stands in the pass again, the pass is shut, and
@@ -56,19 +59,25 @@ since a chapter once read is not lost by beginning the next), and the Lab door's
 (`HubScene.highestUnlockedWorld`) falls back to the earliest world whose rival stands. What the
 player has already reached stays reached: worlds beyond a reset pass remain visited, so Bloch
 still folds the player to them, and they can be walked back into through their own backward
-doors. Resetting The Adapted itself shuts the open place, with the map and this menu in it, since it
+doors. Resetting The Adapted itself shuts the open place, with the map and its pages in it, since it
 is there only while The Adapted is beaten; the player is put back at the pass mouth
 facing it.
 
-**The whole road can be walked again: epochs.** The same menu carries one row above the ten
-worlds, "Epoch N of 3" (`data/balance.ts`'s `Epoch` for the numbers, `data/epochs.ts` for the
+**The whole road can be walked again: epochs.** The first page of the map says which pass over the
+worlds this is, "Epoch N of 3" (`data/balance.ts`'s `Epoch` for the numbers, `data/epochs.ts` for the
 state). An epoch is one full pass over the ten worlds, the way a training epoch is one full
 pass over a training set. Epoch 1 is the game as first played. Once all ten rivals of the
-latest epoch have fallen the row offers "Begin Epoch N+1", and the new epoch starts where the
+latest epoch have fallen the large button of the ending reads "On to Epoch N+1". It leads to this page,
+which says what begins anew and what is kept, and whose large button is "Begin Epoch N+1". So no epoch
+begins on one press, nor on a quick double one. The new epoch starts where the
 game itself did: the player is put in World 1 with no rival fallen and no other world reached,
 so the worlds are walked in order again, each pass opened by beating its rival. It asks for
 all ten rather than The Adapted alone because Bloch folds the player to any world reached in
-the epoch: World 10 can be reached, and its rival beaten, with other passes still held. A
+the epoch: World 10 can be reached, and its rival beaten, with other passes still held. While a rival of the
+latest epoch stands, here or by being set up again, the large button is "See which rivals stand" and leads to the second page.
+Where the next epoch has begun before, the ending reads "On to Epoch N+1" too and the large button of the page is "Go to Epoch
+N+1", also with a rival standing here. It finds that epoch as it was left, in its World 1, and is free, as beginning
+it is, so it pays for no destination at Bloch and his prices hold. With Epoch 3 cleared the large button is "Step back". A
 later epoch makes every opponent stronger and longer lived, raises every stake, and changes
 what the rivals throw (§3, §4, §6); a cleared one is answered at the map by the after-story
 (§5). After the third comes the Ultraquantum edition, with three quantum epochs of its own (§11).
@@ -76,8 +85,8 @@ what the rivals throw (§3, §4, §6); a cleared one is answered at the map by t
 Each epoch keeps its own progress, and none is lost by beginning the next. Which rivals have
 fallen and which worlds have been reached are recorded per epoch (`rivalDefeated` and
 `visitedWorlds` are the current epoch's; the others wait in `epochProgress`), so the epoch
-left behind stays exactly as it was, its open place too. Bloch is the way between them (§5): his
-table shows one unlocked epoch at a time, and travelling to a world of another epoch moves
+left behind stays exactly as it was, its open place too. Bloch is the way between them (§5), and the map at the end of World 10 goes to the
+next one: his table shows one unlocked epoch at a time, and travelling to a world of another epoch moves
 the player onto that epoch. Everything else the player owns is theirs in every epoch: stats,
 moves, forms, passives, qumatessence, and the destinations already paid for at Bloch. Once a
 second epoch is unlocked, which in Superposition Mode is from the start, every world's top-left
@@ -173,8 +182,8 @@ guardian. World 1's backward exit stays a door rather than a pass: it leads to t
 which is not a place, and that is the game's one non-geographic boundary. The rows behind
 the start tile count as pass rows too (`passZoneRows`): every world after the first carries
 its entry throat on through them to the grid's near edge, so the road to the world before
-is there to be seen, nothing spawns on it, and the way back is offered anywhere along it. It
-may wind by a tile.
+is there to be seen, nothing spawns on it, and the way back is offered anywhere along it, to a
+player who has turned toward it. On arrival nothing offers to go back. It may wind by a tile.
 
 Every shape still obeys the same two rules regardless of its own motif: no walkable segment
 is ever narrower than 2 tiles (so a wild encounter spawned on the path can never fully block
@@ -265,8 +274,8 @@ Superposition Mode (below) treats it as unlocked from the start, matching how it
 guardian/passive grants already work. Alongside the stations, every guardian the player has
 met stands in the room as their own clickable avatar (§5) rather than being listed in a
 menu, so reopening one is a single click. `TitleScene` boots the game, asks for the language on the very first visit, and loads the currently selected mode's own
-localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` from any Overworld
-scene returns to it, resuming that world's own map and player position exactly rather than
+localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` in any Overworld
+scene, with no panel open, returns to it, resuming that world's own map and player position exactly rather than
 generating a fresh one. Pressing `Enter` in the Lab goes out by the door station, which leads
 back to precisely the world and position the player left, regardless of how far their progress has
 otherwise advanced, so opening and closing the Lab from any world never moves the player. The
@@ -276,6 +285,8 @@ nothing to resume -- a save that has never left the Lab, or a page reload, the m
 being in-memory only -- does it fall back to a first trip out, reading "Enter `<world name>`"
 for the player's furthest-reached world and generating a fresh map. Bloch's destination rows
 are the way to *jump* somewhere other than where the player stands; the door is a way back.
+In the Ultraquantum edition the door is the way forward once: when Epoch 3 is over it leads onto the second
+road (§11).
 
 Each world's "Gate to next world" fight is a distinct **rival crystal** -- worlds 1-8 and
 10 have a fixed entry in `game/src/data/materials.ts`'s `WORLD_RIVALS`, world 9's is built
@@ -540,7 +551,7 @@ left to buy, so an opponent past it would out-swing them several times a round w
 to answer it. An ordinary wild's +/-15% specimen roll (below) stops at `MAX_STAT` too, so no
 wild acts before a maxed player: at equal Momentum the player goes first. A later epoch in this
 mode therefore meets the player at parity and is carried by its longer bars and what the rivals
-throw, which is what the map's epoch row says there in place of the stat multiplier.
+throw, which is what the map's page says there in place of the stat multiplier.
 
 **Max HP is never intrinsic to a crystal** -- no `Material` (wild, rival, or the player's
 own current form) carries an HP number at all; it's purely a function of which world the
@@ -1201,7 +1212,9 @@ sentence tying the fight to the real physics of the material just fought
 (`game/src/data/materialdex.ts`'s `materialBlurbFor`, at the length the Settings station's
 Text Length row asks for (§5). Every wild crystal has an entry of its own, and the golems that
 World 9 rolls take a generic one per `MaterialType`). The Qumatex station shows the same blurb in full
-(`materialBlurb`). The first time a wild material is
+(`materialBlurb`). The first win over a wild crystal also says that it stands in the Qumatex, with the count of the station.
+It is there since the meeting, and the win is the moment that tells. A crystal beaten on the one road is not told again on
+the other, and Superposition Mode, where every crystal is listed from the start, has no such line. The first time a wild material is
 encountered (not per-battle, and not for rival crystals, which are gate encounters rather
 than collectible materials), it's
 recorded into the Phaser registry's `discoveredMaterials` list
@@ -1554,7 +1567,7 @@ state can mark her met before the player has actually reached her.
   attempted. Unlike every other guardian's gate, the payment and the gate are
   decoupled: the qumatessence is spent the moment the attempt starts, before a single
   question is asked, and is never refunded regardless of outcome. Nothing but an answer leads
-  away from such a question, so a stray Enter does not cost the price -- landing the whole
+  away from such a question, so a stray key or a stray touch does not cost the price -- landing the whole
   streak (`data/quiz.ts`'s `getQuestion`, on the same visited-world-filtered
   Analytic pool Landau's own single question draws from) writes the new level; missing
   even one question anywhere in the streak (the same "stop at the first wrong answer,
@@ -2031,8 +2044,9 @@ study it, and taking it opens the finale panel (`OverworldScene.showFinalePanel`
 `data/story.ts`'s `FINALE_TITLE`/`FINALE_BODY`) every time. The panel is read standing
 beside the map, so its text speaks from there: the worlds on it are how the thing that
 trained on the player saw them, nothing was undone (what it learned stays learned; that
-the light stays gone is seen and not said), and nothing is measuring now. It ends in two
-buttons: "Study the map" (§2) and "Farewell", which closes it and leaves the player at
+the light stays gone is seen and not said), and nothing is measuring now. It stands over the map, which stays in view, and ends in two
+buttons: the large one to the map's own page (§2), "On to Epoch N" once that epoch can be begun or is open and
+"Study the map" otherwise, and "Farewell", which closes it and leaves the player at
 the map. The narrator never steps outside the story to address the player as a
 player.
 
@@ -2604,9 +2618,10 @@ Not yet built:
   `MOVE_COMPATIBILITY` entry and not the "left off every list" shape of a cloud.
 - **No table of subtype combinations.** Which main and subtype pairs are sensible is decided per
   compound when it is added.
-- **What is chosen on the screen is chosen with the pointer today.** The keyboard walks, confirms where
-  the player stands and pages the battle menu. Playing on the keyboard alone is a standing goal and is
-  not built yet (`CODEMAP.md`, "Input").
+- **Arrows choose, Space takes.** Decided by the owner on 2027-01-01 for the questions, the attacks and the
+  guardians. A light moves over the rows with the arrows, and Space or Enter takes the lit one. Enter goes to the Lab
+  only when no panel is open. The stations and the guardians in the Lab, the title screen and the settings are chosen with
+  the pointer. Playing on the keyboard alone is a standing goal (`CODEMAP.md`, "The light of the keys").
 
 ## 11. The Ultraquantum edition
 
@@ -2643,15 +2658,17 @@ walked decides it, in every mode.
 | 2 | The Ultralab, small and far away in the mist, with no road to it |
 | 3 | The road leads on out of the place to the Ultralab |
 
-**The map leads to the next quantum epoch.** It opens on the row of the quantum epoch, with the button "Begin
-quantum epoch N", or "Go to quantum epoch N" where that one is open already. The fall of the golem of World 10 is enough
-for it. **A golem of the ultraquantum road can be stood up again** with "Reset this rival", as on the map of the
+**The map leads on.** It opens on the page of the quantum epoch, whose large button is the way forward: "Begin
+quantum epoch N", or "Go to quantum epoch N" where that one is open already, and in the third quantum epoch "Go to
+the Ultralab". The fall of the golem of World 10 is enough
+for it. Ruled by the owner on 2027-01-01: the way forward is the first thing one sees, and after the last
+ultraquantum golem the map leads to the Ultralab. **A golem of the ultraquantum road can be stood up again** on the second page with "Reset this rival", as on the map of the
 original World 10, for the golems of that quantum epoch only. The two roads and the other epochs are not
 touched, and a player who was in the Ultralab keeps the way to it. Ruled by the owner on 2026-12-29. With the
 golem of World 10 standing again the pass and the place are shut.
 
 **The last Lab opens at the end of the third quantum epoch, and only then**, with the ten ultraquantum mirages
-in it. The player walks into it at the end of the road, without a panel. Its way back leads onto that road,
+in it. The player walks into it at the end of the road, without a panel, or takes the large button of the map before that road. Its way back leads onto that road,
 or to the pass while the golem stands there again.
 Bloch has a button for it once it is open, "Ultralab", the last one after "Worlds", "Ultraworlds" and "Ultraportals", and this is its name in every text for the player. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
 all ten are beaten the Ultraquantum Core opens, behind the great ring at the end of the middle corridor.
@@ -2660,7 +2677,12 @@ all ten are beaten the Ultraquantum Core opens, behind the great ring at the end
 for each road over the map, "Worlds" and "Ultraworlds" (names and place are rulings of the owner), with the same table of worlds, epochs and prices in both. A look at
 the other table changes nothing, and the travel does. What has fallen and what was visited on one road waits
 while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
-each keeps its own progress too. On the UQ road his map shows the country in the light of the ultraquantum
+each keeps its own progress too. **The first step onto the second road is the large button of the Lab.** When
+the ending of Epoch 3 was read at the map it says "Enter The Broken Fields" and leads to ultraquantum World 1, in place
+of the land the player came from. Before that it leads back to where the player stood, and after a reload, which
+forgets that place, it opens the road at once. This ends when the player has chosen a road, by entering it, by a trip
+with Bloch on the first one or by setting a golem of it up again, and from then on the button follows that choice. In Superposition and Ultraposition Mode it stays on the
+first road, since nobody has come to its end there. On the UQ road his map shows the country in the light of the ultraquantum
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
 buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save.
 
@@ -2754,6 +2776,9 @@ everyone, with the usual x2 of the type advantage (§4's "Quasiparticle mismatch
 | Ultraquantum attacks of a wild crystal | 1 in 3 | 2 in 3 | always |
 
 The type advantage is then worth 4 times for an ultraquantum attack, and 2 times for a normal one.
+Every place that shows the strength of an attack shows it as Power, with the level and the factor without the
+advantage in it, so two attacks of the same Power do the same damage to an enemy that hosts both, whatever their form. The
+menu of the fight writes the advantage beside it, `!!4x` or `!!2x`.
 It is the rule of §3: the crystal that is hit cannot host the quasiparticle of the attack, so a
 phonon never has it. The damage grows with the life, so in the state a fight takes the same number of
 hits in every epoch. Outside the state the player falls behind more each time.
@@ -2881,7 +2906,8 @@ The plan and the house are the owner's wishes. Its map is always the same, 53 by
   read, by a reload or for the own Lab, is told at the next entry.
 - **The Ultraquantum Core** at the end of the middle corridor opens when all ten have fallen, so nobody gets there without having
   met everybody. In Ultraposition Mode it is open from the start. The ring leads straight into the last fight, with
-  no room before it (the owner). The two chapters before the fight are told at the ring, the first time only. Whoever
+  no room before it (the owner). The chapter of the Core is told at the ring, the first time only. That
+  the ten guardians were her gift is a line of the talk in the arena. Whoever
   owns the Ultraquantum Aura gets a panel there first, with the switch of the aura, the way into the fight
   and a step back from the ring.
 - **Seven wild crystals and six clouds** are scattered anew on each visit and never close a way. The place
@@ -3002,7 +3028,11 @@ same as the others of their kind, and half of it in an ultraquantum crystal.
 
 Every offer has a cost, and it opens when the mirage of that world is beaten. From then on the panel of
 the guardian has two buttons in its header, `Usual offers` and `UQ offers`, which change between the ordinary
-offers and the ultraquantum ones. They are two shops, and their words are not those of the switch that changes the
+offers and the ultraquantum ones. **What is new is the first thing that one sees.** After the chapter of what the
+guardian learned the panel opens on the ultraquantum offers, with nothing in between, and it does so at each
+visit, on the road and in the Lab, until the player has been through them once. What these offers are about is explained as the player leaves
+them that first time. Bloch opens on his portals only right after his chapter, since his map is what a player
+comes to him for. They are two shops, and their words are not those of the switch that changes the
 form of a move. The chosen attack stays the same, and the picture changes between its two
 animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
 ultraportals in every text for the player.
@@ -3114,12 +3144,12 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 | Pressing the wheel for the first time | the state, before it begins |
 | Standing before the first mirage | how it fights |
 | Coming into an ultraquantum world with the first essence in hand | essence |
-| The first real guardian with a button `UQ offers`, on either road or in the Lab | the button |
-| The first look at the offers of each guardian | what this guardian does with them, one text for each of the ten |
+| Leaving the ultraquantum offers of each guardian the first time | what this guardian does with them, one text for each of the ten |
 | The first portal land, the land of the last Lab | the land |
-| The first turn of each stage of the last fight | what is different in it |
+| The first turn of each stage of the last fight, and in the third one when her wings have stood open for 3.5 seconds | what is different in it |
 
-The page on Ultraposition Mode has no moment of its own and always stands at the station. With Tutorial Tips
+The page on the two buttons of a guardian has no moment either. It joins the station with the first ultraquantum
+offers. The page on Ultraposition Mode has no moment of its own and always stands there. With Tutorial Tips
 off a feature only joins the station.
 
 The Stats of the Lab have two pages, Attributes and Essences. The second one shows the qumatessence and every

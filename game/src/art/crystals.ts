@@ -567,6 +567,8 @@ function hybridDopantAnchor(size: number, hybrid: HybridParents, dopant: DopantL
 // is the doped compound's color and habit, nothing more.
 const DOPANT_SCALE = 0.3;
 const PLATE_DOPANT_SCALE = 0.34;
+// The name of the guest's picture in the container of its host.
+export const GUEST = 'guest';
 
 function addDopant(
   scene: Phaser.Scene,
@@ -582,6 +584,7 @@ function addDopant(
     variant: dopant.variant === 'spire' ? 'shard' : dopant.variant,
     rotation: Phaser.Math.DegToRad(plateGuest ? -30 : -10),
   });
+  image.setName(GUEST);
   image.x += anchor.x;
   image.y += anchor.y;
 }

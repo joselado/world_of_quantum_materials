@@ -153,7 +153,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   const keys = controls.find((b) => b.kind === 'table');
   const caps = (text) => {
     const [key, ...where] = text.split(/, /);
-    const names = key === 'Arrow keys' ? ['▲', '◀', '▼', '▶'] : key.split(' / ').map((k) => ({ Left: '◀', Right: '▶' })[k] ?? k);
+    const names = key === 'Arrow keys' ? ['▲', '◀', '▼', '▶'] : key.split(' / ').map((k) => ({ Left: '◀', Right: '▶', Up: '▲', Down: '▼' })[k] ?? k);
     return `<span class="caps ${key === 'Arrow keys' ? 'cross' : ''}">${names.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${where.length ? `<small>${where.join(', ')}</small>` : ''}`;
   };
   const keyTable = `<div class="wide keys">${keys.rows.map(([key, does]) => `<div><div class="cap">${caps(key)}</div><p>${does}</p></div>`).join('')}</div>`;

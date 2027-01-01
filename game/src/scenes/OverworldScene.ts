@@ -69,7 +69,7 @@ import {
   allCrystals,
   isHybridMaterial,
 } from '../data/materials';
-import { getEpoch, getEpochUnlocked, wasEpochCleared } from '../data/epochs';
+import { canBeginNextEpoch, getEpoch, getEpochUnlocked, wasEpochCleared } from '../data/epochs';
 import { guardianFigure } from '../art/guardians/figure';
 import type { CountryLook } from '../art/qumatuomiPaint';
 import { edition, isUltraposition, nameOnRoad, onQuantumRoad } from '../data/edition';
@@ -83,7 +83,7 @@ import { getWorldQuestion } from '../data/quiz';
 import type { MaterialQuestion } from '../data/quiz';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { encounterGreeting } from '../data/greetings';
-import { PanelChrome, keepWorldLit, waitsForAnswer } from './panels/scrim';
+import { PanelChrome, waitsForAnswer } from './panels/scrim';
 import { showRightAnswer } from './panels/rightAnswer';
 import { showTipPopup } from './panels/tipPopup';
 import { addFastGraphics } from '../art/fastGraphics';
@@ -123,6 +123,7 @@ import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { keepsWayOpen } from '../world/wilds';
 import { fontPx, fontScale, fitProseToBudget, layThenDraw, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
 import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
+import { KeyLight } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -140,8 +141,9 @@ import { showDresselhausPanel } from './panels/dresselhaus';
 import { showMajoranaPanel } from './panels/majorana';
 import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
+import { showMapBand } from './panels/mapBand';
 import { showOverlookPanel } from './panels/overlook';
-import { destroyPanel, PAGE_OF_SELECTED } from './panels/listDetail';
+import { PAGE_OF_SELECTED } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
@@ -827,6 +829,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private playerTile = { x: 0, y: 0 };
   // Whether the player has taken a step since the scene came up (spaceTakes).
   private walked = false;
+  // Whether the player last turned toward the way they came in by, which is what offers
+  // it (gateAtPlayer). Sideways keeps it, and a step forward ends it.
+  private facesBack = false;
   // Whether it came up from a won fight, and when Space was last pressed since (spaceTakes).
   private justWon = false;
   private lastSpace = 0;
@@ -978,6 +983,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private mirrorRotation = 0;
   playerMaterial!: Material;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  // The arrow keys that were down while a panel was open, each with the moment it went
+  // down. There the arrows move the light over the panel (ui/keyLight.ts), so a key
+  // walks again only once it has been let go and pressed anew.
+  private readonly restingKeys = new Map<Phaser.Input.Keyboard.Key, number>();
   // The on-screen walking arrows (scenes/overworld/touchControls.ts), built
   // only when the Settings station's Touch Controls row resolves to on --
   // null on a keyboard machine, where nothing should sit over the world.
@@ -1286,6 +1295,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.labelMinPx = isHandheldDevice() ? NOTE_PX : LABEL_MIN_PX;
     this.moving = false;
     this.walked = false;
+    this.facesBack = false;
     this.lastSpace = performance.now();
     this.stepTarget = null;
     this.bounceTweens = [];
@@ -1295,8 +1305,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.hubOnArrival = false;
     // Phaser reuses the same Scene instance across scene.start()/restart()
     // calls -- only init()/create() rerun, class field initializers don't --
-    // so a dialogue left open when the player switches away (Enter to
-    // return to the Lab, a debug warp, Bloch's teleport -- all skip straight
+    // so a dialogue left open when the player switches away (a debug warp,
+    // Bloch's teleport -- all skip straight
     // to scene.start without closing whatever's open first) would otherwise
     // leave dialogueActive stuck true forever on this instance, freezing
     // movement (update()'s dialogueActive guard) on every future visit. Any
@@ -1497,9 +1507,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The labels that stand on screen whenever no panel is open; the prompts
     // and the far-edge line below come and go with where the player is
     // standing, and already stand down for a panel in update(). The Lab hint
-    // is one of them at a keyboard, where Enter leaves for the Lab from
-    // inside any panel. On a touchscreen the hint is that Enter key, so there
-    // it stays tappable above a panel wherever the panel leaves it room.
+    // is one of them at a keyboard, where Enter leaves for the Lab only while
+    // no panel is open. On a touchscreen the hint is the way out of a panel
+    // too, so there it stays tappable above one wherever that leaves it room.
     if (!touchOn) hudLabels.push(labHint);
     // With the golem of a portal beaten, a way straight back out of its land.
     if (this.place && !this.place.golem) {
@@ -1536,7 +1546,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     };
     this.gatePrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
     // Clicking the prompt does what the key does, at once also where the key
-    // waits for a step (spaceTakes). The prompt is interactive exactly while it
+    // rests after a won fight (spaceTakes). The prompt is interactive exactly while it
     // is on screen -- so the affordance and the hit area are the same object
     // and cannot drift apart.
     this.gatePrompt.on('pointerdown', () => {
@@ -1586,12 +1596,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // has just come up in the place of the last one, and would cross the pass
     // or leave for the Lab unasked.
     armPressGrace(SCENE_GRACE_MS);
+    new KeyLight(this);
     onKeyPress(this, 'ENTER', () => {
-      if (!inPressGrace()) this.returnToHub();
+      if (!this.dialogueActive && !inPressGrace()) this.returnToHub();
     });
     onKeyPress(this, 'SPACE', () => {
       if (!inPressGrace()) this.confirmAction();
-      this.lastSpace = performance.now();
+    });
+    // After the confirm, which asks for the press before this one. It hears every press of
+    // Space, also one that the light of the arrows has taken.
+    this.input.keyboard!.on('keydown-SPACE', (event: KeyboardEvent) => {
+      if (!event.repeat) this.lastSpace = performance.now();
     });
     installFullscreenKey(this);
 
@@ -1951,7 +1966,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // fresh map instead (HubScene.canResumeWorld() checks this same `mapState`
   // key to decide whether its door/Enter-key promise a resume at all).
   // Leaves through closeDialogue() first, the same way advanceToWorld/
-  // returnToPreviousWorld do: Enter fires with a guardian panel open, and a
+  // returnToPreviousWorld do: a touchscreen's Lab line works over an open panel, and a
   // panel's move-effect preview chain (art/moveEffectPreview.ts) is keyed on
   // this scene instance, which Phaser reuses across scene.start -- so a chain
   // left registered here would be seen as already running the next time the
@@ -2084,6 +2099,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // A key read while standing starts its step in this same frame, and the
     // walk is advanced before the world is drawn, so the first frame of a
     // step already shows the camera under way.
+    if (this.dialogueActive) this.restArrows();
     if (!this.moving && !this.dialogueActive && !this.leaving) {
       const held = this.heldDirection();
       if (this.portalRests > 0) this.portalRests = held ? PORTAL_RESTS_MS : this.portalRests - Math.min(50, this.game.loop.delta);
@@ -2154,11 +2170,18 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // both against a wall slides along it.
   private heldDirection(): { dx: number; dy: number } | null {
     const touch = this.touchPad?.held() ?? { dx: 0, dy: 0 };
-    const sideways = this.cursors.left.isDown || touch.dx < 0 ? -1 : this.cursors.right.isDown || touch.dx > 0 ? 1 : 0;
+    const { left, right, up, down } = this.cursors;
+    const walks = (key: Phaser.Input.Keyboard.Key) => key.isDown && this.restingKeys.get(key) !== key.timeDown;
+    const sideways = walks(left) || touch.dx < 0 ? -1 : walks(right) || touch.dx > 0 ? 1 : 0;
     if (sideways !== 0 && this.canStep(sideways, 0)) return { dx: sideways, dy: 0 };
-    if (this.cursors.up.isDown || touch.dy < 0) return { dx: 0, dy: -1 };
-    if (this.cursors.down.isDown || touch.dy > 0) return { dx: 0, dy: 1 };
+    if (walks(up) || touch.dy < 0) return { dx: 0, dy: -1 };
+    if (walks(down) || touch.dy > 0) return { dx: 0, dy: 1 };
     return null;
+  }
+
+  private restArrows() {
+    const { left, right, up, down } = this.cursors;
+    for (const key of [left, right, up, down]) if (key.isDown) this.restingKeys.set(key, key.timeDown);
   }
 
   // Whether the mirage of an ultraquantum world still holds the road.
@@ -2188,7 +2211,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // step is under way -- a held key is read again the moment that step
   // arrives -- and refused off the walkable ground.
   private tryMove(dx: number, dy: number) {
-    if (this.moving || (dx === 0 && dy === 0) || !this.canStep(dx, dy)) return;
+    if (this.moving || (dx === 0 && dy === 0)) return;
+    // Also where there is no ground to step on: World 1 ends at the tile it is entered on.
+    if (dy !== 0) this.facesBack = dy > 0;
+    if (!this.canStep(dx, dy)) return;
 
     const nx = this.playerTile.x + dx;
     const ny = this.playerTile.y + dy;
@@ -2535,6 +2561,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // the ultraquantum road under the light of that road, and the ordinary one otherwise.
   mapLook(): CountryLook | undefined {
     return this.light === 'own' ? edition()?.quantumMap() : undefined;
+  }
+
+  // How far down the canvas the far side of the map in the ground lies, for what is read over it.
+  mapTop(): number {
+    return this.worldsEnd!.corners()[0].y;
   }
 
   // The Ultralab far behind the map, from the second quantum epoch on, in the world or in the
@@ -3716,7 +3747,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       if (y < this.goalTile.y && atMap(this.end(), x, y)) return 'map';
     } else if ((y === this.goalTile.y || y === this.goalTile.y + 1) && Math.abs(x - this.goalTile.x) <= PASS_HALF_WIDTH) return 'forward';
     // The way back is offered on the start tile and all along the road that
-    // runs on behind it (world/generators/shared.ts's carryEntryRoad).
+    // runs on behind it (world/generators/shared.ts's carryEntryRoad), to a player
+    // who has turned toward it. Whoever has just come in looks at the way on.
+    if (!this.facesBack) return null;
     if (y === this.startTile.y && x === this.startTile.x) return 'backward';
     if (y > this.startTile.y) return 'backward';
     return null;
@@ -3791,21 +3824,19 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return nameOnRoad(world, onQuantumRoad(this.game.registry));
   }
 
-  // Space leaves the way back alone until the player has taken a step. The tile a world is
-  // entered on is the way out of it, so whoever goes through the pages at the entry with
-  // Space in a steady rhythm would leave with the press after the last one. After a won
-  // fight at a pass it is the same with the way on, which also opens to a Space that comes
-  // after a pause, so that the press on the summary does not lead out of the world. A click or a
-  // tap on the prompt works at once, and the prompt names the click for as long.
+  // After a won fight at a pass Space leaves the way on alone until the player has taken a
+  // step or has rested, so that the press on the summary does not lead out of the world. A
+  // click or a tap on the prompt works at once, and the prompt names the click for as long.
+  // The way back needs no such rest: it is only offered to whoever turns toward it, so a
+  // steady Space through the pages at the entry of a world does not find it.
   private spaceTakes(gate: 'forward' | 'backward' | 'golem' | 'map'): boolean {
-    if (this.walked) return true;
-    if (gate === 'forward' && this.justWon) return performance.now() - this.lastSpace > SPACE_RESTS_MS;
-    return gate !== 'backward';
+    if (this.walked || gate !== 'forward' || !this.justWon) return true;
+    return performance.now() - this.lastSpace > SPACE_RESTS_MS;
   }
 
   // The prompt names the input that works right now: the tap on the prompt itself
   // when the walking arrows are up, else the key, or the click while the key
-  // still waits for a step (spaceTakes). Each of them reaches confirmGate.
+  // still rests (spaceTakes). Each of them reaches confirmGate.
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
     const press = this.touchPad ? 'Tap here' : this.spaceTakes(gate) ? 'Press Space' : 'Click here';
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: enemyLine(this.place!.wild.name) });
@@ -3872,7 +3903,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // What Space does, which depends on what the player is standing with: a
   // pass is the more consequential of the two, so it is offered first.
-  // The way back out of a world waits for a step (spaceTakes).
   private confirmAction() {
     if (this.dialogueActive || this.moving || this.leaving) return;
     const gate = this.gateAtPlayer();
@@ -3896,10 +3926,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     if (gate === 'map') {
-      if (this.quantum) {
-        showOverlookPanel(this);
-        armPressGrace();
-      } else this.showFinalePanel();
+      if (this.quantum) showOverlookPanel(this);
+      else this.showFinalePanel();
       return;
     }
     if (this.lab) {
@@ -3973,7 +4001,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // guardian actually shows (shop, teleport hub, transmutation, or lore).
   // Every guardian in WORLD_GUARDIANS sets `open`, pointing at that
   // guardian's own panel.
-  private openGuardian(guardian: GuardianDef) {
+  private openGuardian(guardian: GuardianDef, justLearned = false) {
     const extended = this.quantum ? edition() : null;
     if (extended && this.guardianHolds()) {
       this.challenged = true;
@@ -3984,7 +4012,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The first time that its mirage has fallen, the real one says what they learned.
     const learned = extended?.guardianChapter(this.game.registry, this.world);
     if (learned) {
-      this.showChapters([learned], () => this.openGuardian(guardian));
+      this.showChapters([learned], () => this.openGuardian(guardian, true));
       return;
     }
     const met = (this.game.registry.get('metGuardians') as string[]) ?? [];
@@ -3994,14 +4022,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
     const open = () => {
       playGuardianChime();
-      (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
+      if (!edition()?.openOnOffers(this, guardian.id, justLearned)) (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
       // The second tap on the offer can land on a button that buys.
       armPressGrace();
     };
     if (!hasSeenTip(this.game.registry, 'guardian')) return this.showTutorialTip('guardian', open);
-    const offers = edition();
-    if (offers) offers.tellTip(this, offers.offersTip(this.game.registry, guardian.id), open);
-    else open();
+    open();
   }
 
   // A crystal of this world stands for its mirage in the fight, another one in
@@ -4027,7 +4053,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // From the map at the end of the last ultraquantum world: the next quantum epoch begins at
-  // World 1. In the third the road goes on instead.
+  // World 1. In the third the road goes on to the Ultralab instead.
   endQuantumEpoch() {
     const extended = edition();
     if (!extended) return;
@@ -4266,127 +4292,31 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // and the standing answer to "study the map", so it opens on every press
   // beside it. Its text (data/story.ts's FINALE_BODY) speaks from there: the
   // map is how the Adapted saw the worlds it trained on, and what it kept is a record, which holds only what was
-  // measured. Content laid out top-down first, panel sized/inserted behind
-  // everything afterward -- same pattern as showGuardianLore/showSettingsPanel.
+  // measured. It stands over the map (scenes/panels/mapBand.ts), which stays in view.
   //
   // Once all ten rivals have fallen in a later epoch the same panel carries
   // that epoch's after-story instead (data/story.ts's AFTER_STORY), also
   // while a rival that was stood up again holds its pass: the
   // ending was read at this map an epoch ago, and what is new is what
   // answers from the dark behind it.
+  //
+  // The large button leads to the map's own page (scenes/panels/overlook.ts), and says so
+  // when the next epoch can be begun there or is open. Farewell leaves the player standing at the map.
+  // The way to the Lab is the one every world has (Enter, or the Lab hint).
   private showFinalePanel() {
-    this.dialogueActive = true;
-    const epoch = getEpoch(this.game.registry);
-    const after = epoch >= 2 && wasEpochCleared(this.game.registry, epoch) ? afterStoryFor(epoch as 2 | 3, storyLength(this.game.registry)) : null;
-
-    // The world-entry lore screen's geometry: near the canvas's full width,
-    // so the text under the picture runs in long lines and the whole of it
-    // fits at the lore screen's own size.
-    const panelWidth = CANVAS_W - 40;
-    const top = 16;
-    // The panel's own padding above the title and below the buttons, and the
-    // strip of canvas kept clear under it, so a body fitted to the full
-    // budget still leaves the panel's frame inside the canvas.
-    const topPad = 12;
-    const bottomPad = 16;
-    const bottomMargin = 16;
-    // No scrim under this one: it is read beside the map, and what it says is
-    // about the worlds on it, which stay lit behind it.
-    const container = this.add.container(0, 0).setDepth(100);
-    keepWorldLit(container);
-    this.dialogueContainer = container;
-
-    // Capped the same way renderWorldLorePage caps its own multi-paragraph
-    // prose -- this panel's closing text is long enough that the full
-    // uncapped fontScale (up to 2x at the "Large" preset) overflows the
-    // fixed CANVAS_H.
-    const scale = Math.min(fontScale(this), 1.5);
-
-    let y = top + topPad;
-
-    const title = this.add
-      .text(CANVAS_W / 2, y, after?.title ?? FINALE_TITLE, {
-        fontSize: `${Math.round(16 * scale)}px`,
-        color: GOLD_ACCENT_HEX,
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: panelWidth - 80 },
-      })
-      .setOrigin(0.5, 0);
-    container.add(title);
-    y += title.height + 10;
-
-    // What is read here has a chapter at the Story station, and carries that
-    // chapter's picture (art/storyPlates): the ending's, or the after-story's
-    // for the epoch just cleared.
-    const plate = makeStoryPlate(this, after ? `after${epoch}` : 'ending');
-    if (plate) {
-      plate.setPosition(Math.round(CANVAS_W / 2 - STORY_PLATE_W / 2), Math.round(y));
-      container.add(plate);
-      y += STORY_PLATE_H + 10;
-    }
-
-    // The buttons are built before the body so the fit budget below can use
-    // their real measured height (same pattern as renderWorldLorePage), and
-    // are positioned once the body's fitted height is known.
-    //
-    // Two buttons side by side: on to the map's own menu, or a plain
-    // Farewell that closes the panel and leaves the player standing
-    // there, like every other panel a world opens. The way to the Lab
-    // is the one every world has (Enter, or the Lab hint).
-    const buttonPx = `${Math.round(13 * scale)}px`;
-    const study = this.addDialogueButtonAt(
-      container,
-      CANVAS_W / 2 - 128,
-      0,
-      'Study the map',
-      () => {
-        destroyPanel(this);
-        showOverlookPanel(this);
-        // A second quick press would begin the next epoch or set a rival back up.
-        armPressGrace();
-      },
-      230,
-      buttonPx
-    );
-    makePrimary(study);
-    const farewell = this.addDialogueButtonAt(
-      container,
-      CANVAS_W / 2 + 128,
-      0,
-      'Farewell',
-      () => this.closeDialogue(),
-      230,
-      buttonPx
-    );
-
-    const body = this.add
-      .text(
-        CANVAS_W / 2,
-        y,
-        '',
-        { fontSize: `${Math.round(11 * scale)}px`, color: '#cfd8ff', align: 'center', wordWrap: { width: panelWidth - 60 }, lineSpacing: 3 }
-      )
-      .setOrigin(0.5, 0);
-    container.add(body);
-    // Shrink-only fit (the whole body as one paragraph, nowhere to continue
-    // to): an ending screen pages to nothing, so the closing text gives up
-    // font size rather than splitting, and the panel always ends on the
-    // canvas at every FONT_SCALE_PRESETS setting.
-    fitProseToBudget(
-      body,
-      [after?.body ?? finaleBodyFor(storyLength(this.game.registry))],
-      CANVAS_H - bottomMargin - y - (16 + farewell.height + bottomPad)
-    );
-    y += body.height + 16;
-
-    study.setY(y);
-    farewell.setY(y);
-    y += farewell.height + bottomPad;
-
-    const panelHeight = y - top;
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
-    container.addAt(panel, 0);
+    const { registry } = this.game;
+    const epoch = getEpoch(registry);
+    const after = epoch >= 2 && wasEpochCleared(registry, epoch) ? afterStoryFor(epoch as 2 | 3, storyLength(registry)) : null;
+    if (after && epoch === MAX_EPOCH) edition()?.endingRead(registry);
+    showMapBand(this, {
+      title: after?.title ?? FINALE_TITLE,
+      body: after?.body ?? finaleBodyFor(storyLength(registry)),
+      plate: after ? `after${epoch}` : 'ending',
+      buttons: [
+        { label: canBeginNextEpoch(registry) || epoch < getEpochUnlocked(registry) ? say('On to Epoch {n}', { n: epoch + 1 }) : 'Study the map', onClick: () => showOverlookPanel(this) },
+        { label: 'Farewell', onClick: () => this.closeDialogue() },
+      ],
+    });
   }
 
   // The "beat the world's rival crystal" gate DESIGN.md's world table lists
@@ -4828,6 +4758,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The aura that the Ultraquantum edition gives at its end (ultraquantum/aura.ts).
   private dressPlayerCrystal() {
+    edition()?.addFormRings(this, this.playerCrystalGfx, this.game.registry, PLAYER_CRYSTAL_SIZE);
     if (edition()?.wearsAura(this.game.registry)) edition()!.addAura(this, this.playerCrystalGfx, this.playerMaterial.color, PLAYER_CRYSTAL_SIZE);
   }
 

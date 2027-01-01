@@ -28,6 +28,7 @@ import type { UltimateStage } from '../art/attackUltimates';
 import { addPassiveHalos } from '../art/passiveHalos';
 import { fontPx, fontScale, TURN_BACK, TURN_ON } from '../ui/text';
 import { forFinger, TAP } from '../ui/touch';
+import { KeyLight, mayGiveNothing } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -56,6 +57,7 @@ import {
   isScreeningChannel,
   typesHosting,
   allCrystals,
+  qumatexEntries,
   EDITION_CRYSTALS,
   compatibleMoves,
   ORDINARY_MOVE_IDS,
@@ -114,7 +116,7 @@ import { PASSIVES, allActivePassiveIds, builtInPassiveIds } from '../data/passiv
 import { materialBlurbFor } from '../data/materialdex';
 import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestion } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
-import { edition, type WorldLight } from '../data/edition';
+import { edition, type UltraquantumProgress, type WorldLight } from '../data/edition';
 import type { UltraquantumBattle, WorldLook } from '../ultraquantum';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, Move, MoveClass, Stats } from '../data/types';
@@ -390,12 +392,14 @@ const MENU_ARROW_HIT_PAD = 12;
 // The buttons and arrows while turnLock is held and a press on them does
 // nothing (update).
 const MENU_LOCKED_ALPHA = 0.45;
+// On a row of the menu, the id of its attack. The light of the keys goes over these.
+const ATTACK_ROW = 'attackRow';
 // How fast the menu and the readouts make room for an attack and come back.
 const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
 // terse -- it sits as a dim strip along the panel's bottom edge, under a page
-// that has a move with the tag. The factor stands in the row, and is another one for an
-// ultraquantum attack.
+// that has a move with the tag. What the power beside it is multiplied by stands in the
+// row, 2 for a normal attack and 4 for an ultraquantum one.
 const MENU_LEGEND = '!! no natural defense';
 // The Analytic/Ultimate question panel (renderQuestionPanel): as wide as a
 // guardian's list+detail panel (scenes/panels/listDetail.ts's
@@ -429,7 +433,7 @@ export function moveButtonStyle(btnPx: number, padY: number, valueW: number): Ph
 }
 
 function moveValueStyle(btnPx: number): Phaser.Types.GameObjects.Text.TextStyle {
-  return { fontSize: `${btnPx}px`, fontStyle: 'bold' };
+  return { fontSize: `${btnPx}px`, fontStyle: 'bold', align: 'right' };
 }
 
 interface BattleInitData {
@@ -900,6 +904,8 @@ export class BattleScene extends Phaser.Scene {
       })
     );
     this.playerCrystal.setPosition(PLAYER_POS.x, PLAYER_POS.y);
+    // In a fight of the edition its state takes the rings away (ultraquantum/battle.ts).
+    if (!this.uq) edition()?.addFormRings(this, this.playerCrystal, this.game.registry, PLAYER_CRYSTAL_SIZE);
     this.bobCrystal(this.playerCrystal, PLAYER_POS.y);
 
     if (this.attackMultiplier !== 1) {
@@ -931,6 +937,13 @@ export class BattleScene extends Phaser.Scene {
     // Left/Right cycle which page is showing (drawMoveMenu's own comment) --
     // mirrors the on-screen ◀/▶ arrows for a keyboard-only player, same
     // "no-op if there's nothing to switch to" guard as those.
+    new KeyLight(this, {
+      menu: () => {
+        if (this.turnLock || !this.moveMenu?.visible) return null;
+        return [...(this.moveMenu.list as Phaser.GameObjects.Text[]).filter((o) => o.getData(ATTACK_ROW)), ...(this.uq?.wheel() ?? [])];
+      },
+      rowOf: (target) => target.getData(ATTACK_ROW) as string | undefined,
+    });
     onKeyPress(this, 'LEFT', () => this.switchMovePage(-1));
     onKeyPress(this, 'RIGHT', () => this.switchMovePage(1));
     installFullscreenKey(this);
@@ -960,6 +973,7 @@ export class BattleScene extends Phaser.Scene {
         this.playerHp *= factor;
         this.updateBars();
       },
+      tellLife: (text) => this.popNumber(true, text, 'mend', { hold: NUMBER_HOLD_IN_LIGHT_MS }),
       hideMenu: () => this.moveMenu?.setVisible(false),
       strike: (onPlayer) => this.impactPunch(onPlayer ? this.playerCrystal : this.opponentCrystal),
       loseTurn: () => this.loseTurn(),
@@ -1294,7 +1308,8 @@ export class BattleScene extends Phaser.Scene {
         // A single word is never broken, so one longer than its line runs on
         // over the power beside it.
         tooWide = tooWide || name.width > MOVE_ROW_W;
-        heights.push(name.height);
+        // An ultraquantum attack has its price under its power.
+        heights.push(Math.max(name.height, power.height + 2 * padY));
         name.destroy();
         power.destroy();
       });
@@ -1395,7 +1410,7 @@ export class BattleScene extends Phaser.Scene {
     let y = rowY;
     section.ids.forEach((moveId, i) => {
       const h = rows.heights[i];
-      this.addMoveButton(container, moveId, y + h / 2, btnPx, padY);
+      this.addMoveButton(container, moveId, y + h / 2, btnPx, padY, h);
       y += h + MOVE_ROW_GAP;
     });
   }
@@ -1413,7 +1428,7 @@ export class BattleScene extends Phaser.Scene {
   //
   // `text` is the name at the left of the row and `value` what it is worth at
   // the right: the power with the mismatch tag before it, or how long a buff
-  // lasts. Only a genuinely long name (a long tuned name plus an Ultimate's
+  // lasts, and under it what an ultraquantum one takes from the meter. Only a genuinely long name (a long tuned name plus an Ultimate's
   // ★★★) breaks onto a second line. Always the player's own move menu, so Feynman's level prefix/
   // effective power apply unconditionally here (unlike resolveHit's own
   // isPlayer-gated read, see that method's own comment).
@@ -1447,7 +1462,7 @@ export class BattleScene extends Phaser.Scene {
 
   // One move button -- factored out of drawMoveMenu so the per-section loop
   // above doesn't duplicate the click-handler logic three times over.
-  private addMoveButton(container: Phaser.GameObjects.Container, rowId: string, centerY: number, btnPx: number, padY: number) {
+  private addMoveButton(container: Phaser.GameObjects.Container, rowId: string, centerY: number, btnPx: number, padY: number, rowH: number) {
     const ultraquantum = rowId.startsWith(UQ);
     const moveId = ultraquantum ? rowId.slice(UQ.length) : rowId;
     const move = MOVES[moveId];
@@ -1485,7 +1500,10 @@ export class BattleScene extends Phaser.Scene {
           this.playerAttack(moveId, 1, ultraquantum);
         }
       });
-    btn.setFixedSize(MOVE_ROW_W, btn.height);
+    // A name of one line stands in the middle of a higher row.
+    if (rowH > btn.height) btn.setPadding({ ...btn.padding, top: (btn.padding.top ?? padY) + (rowH - btn.height) / 2 });
+    btn.setFixedSize(MOVE_ROW_W, rowH).setData(ATTACK_ROW, rowId);
+    if (ultraquantum) mayGiveNothing(btn, () => !this.uq?.canPay(moveId));
     // Part of the button to the eye, so they dim with it (update).
     [icon, power].forEach((part) => part.setData('dims', true));
     container.add([btn, icon, power]);
@@ -2762,7 +2780,8 @@ export class BattleScene extends Phaser.Scene {
   // (renderQuestionPanel): how it ended, what it paid, the physics of what
   // was fought and the way out, each set as what it is. At a text size where
   // the four do not fit under one another, all of them are set smaller.
-  private showSummary(flavor: string, payout: string, won: boolean, blurb: string, hint: string, lesson = DEFEAT_LESSON) {
+  // `listed` is the line on the Qumatex after the first win over a crystal.
+  private showSummary(flavor: string, payout: string, won: boolean, blurb: string, hint: string, lesson = DEFEAT_LESSON, listed = '') {
     this.logFrame.setVisible(false);
     this.logText.setVisible(false);
     this.setScrim(true);
@@ -2781,8 +2800,14 @@ export class BattleScene extends Phaser.Scene {
       };
       line(flavor, 13, won ? GOLD_ACCENT_HEX : '#ff9aa8', 12, { fontStyle: 'bold' });
       const [paid, found] = payout.split('\n\n');
-      addQumatessenceIcon(line(paid, 14, '#ffffff', found ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY }));
-      if (found) line(found, 13, '#ffffff', 14, { fontFamily: DISPLAY_FONT_FAMILY });
+      addQumatessenceIcon(line(paid, 14, '#ffffff', found || listed ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY }));
+      if (found) line(found, 13, '#ffffff', listed ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY });
+      if (listed) {
+        const sign = line(listed, 12, STORY_LAVENDER_HEX, 14, { fontFamily: DISPLAY_FONT_FAMILY });
+        // The prism that stands at the title of the Qumatex.
+        const size = Math.round(7 * scale);
+        container.add(makeCrystal(this, size, 0x9a6ad9, 'prism', { plain: true }).setPosition(sign.x - sign.width / 2 - 1.6 * size, sign.y + sign.height / 2));
+      }
       if (blurb) line(blurb, 12, '#cfd8ff', won ? 16 : 8);
       if (blurb && !won) line(lesson, 12, GOLD_ACCENT_HEX, 16);
       line(hint, 10, REFERENCE_BLUE_GREY_HEX, 0);
@@ -3691,6 +3716,16 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  // Whether this fight is with an ordinary wild crystal that the player has met and not
+  // beaten yet, on either road. Superposition Mode lists every crystal from the start.
+  private neverBeaten(road: UltraquantumBattle | null): boolean {
+    const { registry } = this.game;
+    if (this.isRival || (road && !road.isWild) || registry.get('superpositionMode')) return false;
+    const names = (key: string) => ((registry.get(key) as DiscoveredMaterial[] | undefined) ?? []).map((m) => m.name);
+    const beaten = [...names('defeatedMaterials'), ...((registry.get('ultraquantum') as UltraquantumProgress | null)?.crystals ?? [])];
+    return names('discoveredMaterials').includes(this.wild.name) && !beaten.includes(this.wild.name);
+  }
+
   private endBattle(won: boolean) {
     this.battleOver = true;
     if (won) playVictorySfx();
@@ -3707,6 +3742,7 @@ export class BattleScene extends Phaser.Scene {
     // Before the life of the player is written back: outside the state it is
     // measured on the normal bar.
     const road = this.uq?.quantumEnemy ? this.uq : null;
+    const firstWin = won && this.neverBeaten(road);
     const spoils = this.uq?.finish(won, this.wild);
     this.uq = null;
 
@@ -3787,7 +3823,9 @@ export class BattleScene extends Phaser.Scene {
       : isHandheldDevice()
         ? 'Tap the screen to return.'
         : 'Tap the screen, or press Space, to return.';
-    this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint, words?.lesson);
+    const listed = qumatexEntries(this.game.registry);
+    const sign = firstWin ? say('Now in your Qumatex, {n} of {of}', { n: listed.filter((e) => e.discovered).length, of: listed.length }) : undefined;
+    this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint, words?.lesson, sign);
 
     // Both ways out are armed only after a short grace period, which absorbs
     // a stray double-click on the move button that just ended the fight: it

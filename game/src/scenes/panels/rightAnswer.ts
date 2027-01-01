@@ -6,7 +6,7 @@ import { CANVAS_H, CANVAS_W } from '../../art/perspective';
 import { keepUntilAnswered } from './scrim';
 
 // After a wrong answer the panel stays: the right one gets a line of light around it,
-// everything else that could be pressed goes dim, and one press anywhere or Space goes on. So a
+// everything else that could be pressed goes dim, and one press anywhere, Space or Enter goes on. So a
 // question that was missed still teaches its answer. A right answer needs none of this
 // and goes on at once.
 export function showRightAnswer(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, right: Phaser.GameObjects.Text | Phaser.GameObjects.Container, goOn: () => void) {
@@ -28,12 +28,14 @@ export function showRightAnswer(scene: Phaser.Scene, panel: Phaser.GameObjects.C
     goOn();
   };
   // After the key the grace is the longer one, as after every page (ui/onlyButton.ts).
-  const drop = onKeyPress(scene, 'SPACE', () => {
-    if (gone || inPressGrace()) return;
-    press();
-    armPressGrace(SCENE_GRACE_MS);
-  });
-  panel.once(Phaser.GameObjects.Events.DESTROY, drop);
+  const keys = ['SPACE', 'ENTER'].map((key) =>
+    onKeyPress(scene, key, () => {
+      if (gone || inPressGrace()) return;
+      press();
+      armPressGrace(SCENE_GRACE_MS);
+    })
+  );
+  panel.once(Phaser.GameObjects.Events.DESTROY, () => keys.forEach((drop) => drop()));
   const anywhere = scene.add
     .zone(CANVAS_W / 2 - panel.x, CANVAS_H / 2 - panel.y, CANVAS_W, CANVAS_H)
     .setInteractive({ useHandCursor: true })

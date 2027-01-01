@@ -7,7 +7,7 @@ import { getBiome } from '../art/biomes';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
 import { LAB_CLEAR_BOTTOM, LabRoom } from '../art/labRoom';
-import { EDITION_CRYSTALS, getPlayerMaterial, getPlayerDopantLook, allCrystals, TYPE_LOOK, materialDisplayName, materialTypeLabel } from '../data/materials';
+import { getPlayerMaterial, getPlayerDopantLook, qumatexEntries, TYPE_LOOK, materialDisplayName, materialTypeLabel } from '../data/materials';
 import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
@@ -22,6 +22,7 @@ import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { fontPx, fontScale, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W, TURN_ON } from '../ui/text';
 import { fingerHeight, forFinger } from '../ui/touch';
+import { KeyLight } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
@@ -183,6 +184,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // (scenes/panels/scrim.ts's PanelChrome), so a panel cannot open or close
   // without them.
   private openPanel?: Phaser.GameObjects.Container;
+  // Whether what was opened last is one of the room's stations, which are worked with the
+  // pointer alone, and not a guardian.
+  private atStation = false;
   private panelChrome?: PanelChrome;
   get dialogueContainer(): Phaser.GameObjects.Container | undefined {
     return this.openPanel;
@@ -402,7 +406,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     // The same way out as the door: back to exactly the world and the tile the
     // player left, or a first trip where there is nothing to resume. So
-    // opening and closing the Lab with Enter leaves the player where they were.
+    // opening and closing the Lab with Enter leaves the player where they were. Only the
+    // first step onto the second road goes elsewhere (opensSecondRoad).
+    new KeyLight(this, { skips: () => this.atStation });
     onKeyPress(this, 'ENTER', () => {
       if (!this.dialogueContainer && !inPressGrace()) this.enterWorld();
     });
@@ -410,6 +416,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     // The stations stand where a world's own way into the Lab was pressed.
     armPressGrace(SCENE_GRACE_MS);
+    this.atStation = !!data?.settings;
     if (data?.settings) showSettingsPanel(this);
     else this.maybeShowLabTip();
   }
@@ -539,6 +546,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     btn.setX(Math.round(x - btn.width / 2));
     btn.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       if (this.dialogueContainer || inPressGrace()) return;
+      this.atStation = true;
       station.onClick();
       // The panel's own way out can stand where this button does.
       armPressGrace();
@@ -662,15 +670,11 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         // Same guard every station click uses.
         if (this.dialogueContainer || inPressGrace()) return;
         this.hideGuardianTooltip();
-        const open = () => {
-          playGuardianChime();
-          guardian.open?.(this);
-          // A row, a page arrow or "Farewell" can stand where the avatar does.
-          armPressGrace();
-        };
-        const extended = edition();
-        if (extended) extended.tellTip(this, extended.offersTip(this.game.registry, guardian.id), open);
-        else open();
+        this.atStation = false;
+        playGuardianChime();
+        if (!edition()?.openOnOffers(this, guardian.id)) guardian.open?.(this);
+        // A row, a page arrow or "Farewell" can stand where the avatar does.
+        armPressGrace();
       });
     }
   }
@@ -798,7 +802,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   private doorLabel(): string {
     if (this.inLastLab()) return 'Back to the Ultralab';
     const { world, resume } = this.doorTarget();
-    return say(resume ? 'Back to {world}' : 'Enter {world}', { world: nameOnRoad(world, onQuantumRoad(this.game.registry)) });
+    return say(resume ? 'Back to {world}' : 'Enter {world}', { world: nameOnRoad(world, this.opensSecondRoad() || onQuantumRoad(this.game.registry)) });
   }
 
   // Where the door station leads, and whether that trip resumes a map in
@@ -813,8 +817,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // which has no frontier since every world unlocks at once. Bloch's
   // destination rows stay the way to jump somewhere other than where the
   // player stands, the door itself being a way back rather than a way
-  // onward.
+  // onward. The one exception is the first step onto the second road of the
+  // Ultraquantum edition (opensSecondRoad).
   private doorTarget(): { world: number; resume: boolean } {
+    if (this.opensSecondRoad()) return { world: 1, resume: false };
     const resumed = this.resumeWorld();
     if (resumed !== undefined) return { world: resumed, resume: mapFitsForm(this.game.registry.get('mapState'), this.game.registry) };
     return { world: this.isSuperpositionMode() ? 1 : this.highestUnlockedWorld(), resume: false };
@@ -823,7 +829,14 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   private enterWorld() {
     if (this.inLastLab()) return edition()!.openLastLab(this);
     const { world, resume } = this.doorTarget();
+    if (this.opensSecondRoad()) edition()!.changeRoad(this.game.registry);
     changeScene(this, 'Overworld', { world, regenerate: !resume });
+  }
+
+  // Once the ending of the third epoch was read, and until the player has chosen a road,
+  // the door leads onto the second one. After that it follows the road that Bloch was asked for.
+  private opensSecondRoad(): boolean {
+    return !!edition()?.doorOpensRoad(this.game.registry);
   }
 
   // Whether the player came here out of the land of the last Lab of the Ultraquantum
@@ -838,7 +851,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   private doorLand(): LandColors {
     const { registry } = this.game;
     const world = this.blochPreviewWorld ?? this.doorTarget().world;
-    const quantum = this.blochPreviewWorld != null && this.blochRoad != null ? this.blochRoad : onQuantumRoad(registry);
+    const quantum = (this.blochPreviewWorld != null ? this.blochRoad : this.opensSecondRoad() || null) ?? onQuantumRoad(registry);
     const extended = edition();
     if (this.blochPreviewWorld == null && this.inLastLab()) return extended!.landColors(world, 'lab');
     if (!extended || !quantum) return getBiome(world);
@@ -943,6 +956,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The aura that the Ultraquantum edition gives at its end (ultraquantum/aura.ts).
   private dressPlayerCrystal() {
+    edition()?.addFormRings(this, this.playerCrystalGfx, this.game.registry, LAB_CRYSTAL_SIZE);
     if (edition()?.wearsAura(this.game.registry)) edition()!.addAura(this, this.playerCrystalGfx, this.playerMaterial.color, LAB_CRYSTAL_SIZE, LAB_AURA_ROOM);
   }
 
@@ -1142,7 +1156,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     return btn;
   }
 
-  // Every real compound in the game (allCrystals()), each paired with
+  // Every real compound in the game (qumatexEntries), each paired with
   // whether the player has actually discovered it (registry
   // discoveredMaterials, set by OverworldScene.recordDiscovery) -- an
   // undiscovered entry still has a slot in this list, masked down to "???"
@@ -1152,13 +1166,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // so the left-column list has one stable order rather than reshuffling as
   // more crystals are found.
   private materialdexIndex(): MaterialdexEntry[] {
-    const discoveredNames = new Set(
-      ((this.game.registry.get('discoveredMaterials') as DiscoveredMaterial[]) ?? []).map((m) => m.name)
-    );
-    // A crystal of the Ultraquantum edition is listed once it has been met.
-    return [...allCrystals(), ...EDITION_CRYSTALS.filter((m) => discoveredNames.has(m.name))]
-      .map((material) => ({ material, discovered: discoveredNames.has(material.name) }))
-      .sort((a, b) => byShownName(a.material.name, b.material.name));
+    return qumatexEntries(this.game.registry).sort((a, b) => byShownName(a.material.name, b.material.name));
   }
 
   // materialdexIndex() narrowed by the current type filter.

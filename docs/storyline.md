@@ -466,8 +466,8 @@ page is empty, and it is yours.
 
 **The Decoherence is stabilized.**
 
-The map is yours to use after that. Standing beside it you can study it, and
-choose any world on it to reset its rival. The golem then stands in its pass
+The map is yours to use after that. Standing beside it you can study it, set a
+rival up again and choose its world on the map. The golem then stands in its pass
 again, exactly as it did before it fell, ready to be fought once more, and the
 light of its world goes quiet until then. Reset The Adapted itself and the way
 to the map is shut until you beat it again.
@@ -476,12 +476,13 @@ to the map is shut until you beat it again.
 
 ## After the ending
 
-The map has one more thing on it. Once every rival has fallen you can begin the
-next **epoch**, one more full pass over all ten worlds, from the Mean Fields
-on, with every golem standing again and everything in the game stronger. The
-epoch you leave stays as you left it, and Bloch can fold you back to it. There
-are three epochs, and clearing the second and the third each changes what you
-read at the map.
+The map also leads on. Once every rival has fallen, its large button leads to
+the next **epoch**, one more full pass over all ten worlds, from the Mean
+Fields on, with every golem standing again and everything in the game stronger.
+The epoch you leave stays as you left it, you keep everything you have, and
+Bloch can fold you back to it. From there the map leads on again, to the next
+epoch as you left it. There are three epochs, and clearing the second and the
+third each changes what you read at the map.
 
 After the second, nothing gathers in the dark. The Decoherence has stopped, and
 you could go home. But The Adapted never chose what to look at. Something chose

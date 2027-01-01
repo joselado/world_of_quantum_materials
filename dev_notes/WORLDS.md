@@ -1037,6 +1037,8 @@ the guard is the whole of what tells them apart.
 **A backward exit is a pass with a board and no guard.** It carries no state —
 the way back is open from the moment the player arrives, having walked in
 through it — so nothing bars it and nothing has to signal that nothing does.
+The offer to take it comes only to a player who turns around, since the first
+thing that a new world shows is the way forward.
 Two states belong to the forward pass alone.
 
 **All of a pass is one ground.** The border country lies on the plane, slides under the
@@ -1151,7 +1153,8 @@ tiles wide, and seen from close by.
 are drawn on it. What the player can do with it is offered the way every
 landmark in these worlds offers itself, by walking up to it: beside the map the
 prompt appears, and from there the map itself can be taken hold of. Either way
-leads to the map as a panel — the same map, with its markers — listing every world
+opens what is read over it, with the map in view, and the first thing offered there is the way
+forward. Behind it lies the map as a panel — the same map, with its markers — listing every world
 and the rival that held its pass.
 
 **What the map lets the player do is stand a rival back up.** The view belonged
@@ -1162,8 +1165,8 @@ shut, and the fight is there to be taken once more. Resetting The Adapted itself
 shuts the place. It is there only while The Adapted is beaten, so the player who
 calls it back has to earn the map again.
 
-**And the whole record can be run again: an epoch.** The same panel carries one
-row above the ten worlds, the epoch. In the vocabulary this world teaches, an
+**And the whole record can be run again: an epoch.** This is the way forward at the
+map, and its large button. In the vocabulary this world teaches, an
 epoch is one full pass over the training set, and here the training set is the
 ten worlds: once every rival has fallen the player can begin the next one, in
 which all ten stand again, stronger, and the road starts over at the Mean
@@ -1286,7 +1289,9 @@ friend on the road: an image one can see, the physics as the thing that happens 
 joke now and then, and a reason to turn the page. Three habits carry it:
 
 - **The surveyor.** One traveler walked the road before the player and left notes, a line or two
-  per world in quotation marks, and those lines are the story's own thread. Her notes are pinned
+  per world in quotation marks, and those lines are the story's own thread. The first page of World 1
+  says at both story lengths that she walked ahead of the player, since the premise that introduces
+  her is read only at the Lab's Story station. Her notes are pinned
   at the gates of Worlds 1 to 7, they joke at first and grow short. Her notebook lies on the bank
   in World 8, her trace turns home at the lava of World 9, and she never came as far as World 10,
   which is how the player knows that a page in her hand there is a copy. The trace is a thin line of
@@ -1632,8 +1637,8 @@ nobody walks alone.
   to it, and what is told differently in each epoch stands there one version after the other
   (`STYLE.md`'s "Story station").
 - **She speaks with the player before the last fight** (`LAST_MEETING` in `ultraquantum/story.ts`), in short lines
-  with the replies of the player between them. She is glad and curious and does not threaten, and she says why
-  she has kept her eyes closed.
+  with the replies of the player between them. She is glad and curious and does not threaten. She says who the ten on
+  the road were, a gift, as she remembers them, and why she has kept her eyes closed.
 - **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
   the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
   while the player is there.

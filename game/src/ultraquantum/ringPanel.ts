@@ -4,6 +4,7 @@ import { fingerWalks, isHandheldDevice } from '../data/settings';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { destroyPanel } from '../scenes/panels/listDetail';
 import { keepWorldLit } from '../scenes/panels/scrim';
+import { hasOwnKeys } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { makePrimary } from '../ui/plates';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
@@ -30,6 +31,7 @@ export function showRingPanel(scene: GuardianPanelHost, begin: () => void, back:
   scene.dialogueActive = true;
   const container = scene.add.container(0, 0).setDepth(100);
   keepWorldLit(container);
+  hasOwnKeys(container);
   scene.dialogueContainer = container;
   let y = TOP + 12;
   const line = (text: string, px: number, color: string, bold = false) => {

@@ -425,6 +425,7 @@ export function showStatsPanel(scene: HubScene, essences = false) {
   if (coherence !== null) row('Coherence', String(coherence), 'larger UQ meter');
   row('Current form', materialDisplayName(material), '', (x, cy) => {
     const crystal = makeCrystal(scene, 15, material.color, material.variant, { seed: material.name, hybrid: material.hybridParents });
+    edition()?.addFormRings(scene, crystal, registry, 13);
     container.add(crystal.setPosition(x, cy));
   });
 

@@ -75,7 +75,7 @@ export function ultraScenes(page) {
         registry.remove('mapState');
         const ten = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         for (const [key, value] of Object.entries({ ...finishedOriginal(), storyScreensEnabled: false, playerHp: 0, ...fields })) registry.set(key, value);
-        const told = ['gift', 'lab', 'chamber', 'before', 'stage2', 'stage3', ...ten.map((w) => `origin${w}`), ...ten.flatMap((w) => [1, 2, 3].map((e) => noteTold(w, e)))];
+        const told = ['gift', 'lab', 'chamber', 'stage2', 'stage3', ...ten.map((w) => `origin${w}`), ...ten.flatMap((w) => [1, 2, 3].map((e) => noteTold(w, e)))];
         registry.set('ultraquantum', { ...registry.get('ultraquantum'), walking: true, opened: ten, told, ...progress });
       },
       { seed, progress, fields }

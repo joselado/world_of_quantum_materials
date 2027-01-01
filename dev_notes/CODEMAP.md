@@ -162,8 +162,11 @@ game/src/
                                  e.g. noether.ts's showNoetherShop(), sklodowskaCurie.ts's
                                  showSklodowskaCuriePanel(), anderson.ts's showAndersonPanel(),
                                  plus overlook.ts's showOverlookPanel(), the one panel here that
-                                 belongs to a place rather than a guardian: the map menu at
-                                 the end of World 10, where a beaten rival is reset --
+                                 belongs to a place rather than a guardian: the map at
+                                 the end of World 10, whose first page leads on to the next epoch
+                                 and whose second one resets a beaten rival, mapBand.ts's
+                                 showMapBand(), the low panel over that map which the finale panel
+                                 and the first page are --
                                  guardianHeader.ts's renderGuardianHeader() is the large-portrait-
                                  plus-opening-line block all of them (and showGuardianLore) open
                                  with,
@@ -192,8 +195,8 @@ game/src/
                                  landau.ts/sklodowskaCurie.ts (two rows each, one per fixed move),
                                  bloch.ts (its own destination table, whose right side is the
                                  persistent Qumatuomi map, art/qumatuomiMap.ts, rather than a
-                                 per-selection detail pane), and overlook.ts (the map menu at
-                                 the end of World 10, laid out the same way) all use.
+                                 per-selection detail pane), and overlook.ts (its page of the
+                                 rivals, laid out the same way) all use.
                                  Every one of these panels' own
                                  "which crystal"/"which move"/"which world" detail pane opens
                                  through -- renderDetailCrystalHeader for a crystal-plus-name
@@ -1287,7 +1290,12 @@ game/src/
   ui/
     keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
                                    press, however long it is held, and leaves Ctrl/Cmd/Alt
-                                   combinations to the browser (see "Input" below)
+                                   combinations to the browser. An action that returns true keeps
+                                   the press from whatever is bound after it (see "Input" below)
+    keyLight.ts                   KeyLight -- the light that the arrows move over what the front panel
+                                   or the move menu offers, and that Space or Enter presses; the marks
+                                   keepsKeyLight/besideTheRows/passedByKeys/hasOwnKeys/mayGiveNothing
+                                   (see "The light of the keys" below)
     enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
                                    holds only where its offer needs more than one line
     onlyButton.ts                 spaceForOnlyButton(scene, panel) -- Space presses the bright button of
@@ -1614,8 +1622,8 @@ music keyed to the player's progress, is in the spec and is not built.
   container change what the screen does under it: `keepWorldLit(container)`, set before the
   container is assigned, leaves the scrim off (the finale, read over the worlds it speaks of), and
   `sync` reconciles the scrim against it on every write, so two panels that hand over to each other
-  need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: Enter
-  does not leave for the Lab from it, and the Lab hint is off. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
+  need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: the
+  Lab hint of a touchscreen is off there, and Enter leaves from no panel. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
   no key behind it (the overworld's Lab hint with the touch controls up): it stays above the panel
   while its own box is clear of what the panel lays out, and its box then counts as taken when the
   counter looks for a corner. `dialogueContainer` rather than `dialogueActive` is the signal because
@@ -2522,14 +2530,16 @@ looked at from.
 **Input, and the Controls section of `docs/playing.md`.** What the player can press or click is split by
 device: walking is `OverworldScene`'s `createCursorKeys()` arrows plus the on-screen arrows
 below, while choosing anything (a Lab station, a guardian, a panel button, a battle move) is a
-`pointerdown` and nothing else. `Space` takes whatever the current tile offers, and presses the
+`pointerdown`, which the keys send too ("The light of the keys" below). With nothing lit, `Space` takes whatever the current tile offers, and presses the
 bright button of a panel that is only read and has no other (`ui/onlyButton.ts`'s
 `spaceForOnlyButton`, which a tip, the lore, the release beat, a page of the rival's taunt, the lines
 before a last fight, and in the edition a chapter, a note in a fight and the right order after an ordering
 question call as they open). It counts what can be pressed at the
 moment of the press, so a page with a choice on it leaves the key alone, and a panel that sells
-something or still asks a question never calls it. A new panel of the first kind calls it too. `Enter`
-reaches the Lab (as does clicking the Lab hint in the world's bottom-right corner),
+something or still asks a question never calls it. A new panel of the first kind calls it too. `Enter` does the
+same after an answer (`rightAnswer.ts`, and the right order with `{ enter: true }`), and on no other page that is
+read, since after the last one the next Enter would leave the world. `Enter`
+reaches the Lab while no panel is open (as does clicking the Lab hint in the world's bottom-right corner),
 `Left`/`Right` page the battle move menu, and `F` fills the screen or leaves it again
 (`ui/fullscreen.ts`'s `installFullscreenKey`, called from all four scenes' `create()`, so the
 key works wherever the player is). Muting is a Settings row rather than a key, so that
@@ -2545,6 +2555,31 @@ browser's own (Ctrl+F searches the page). All
 of `OverworldScene`'s own ways out go through `leaveTo(scene, data)`, which lets the first one in
 a frame win (`leaving`): `scene.start` is only queued, and a second change queued behind it would
 leave two scenes running.
+
+**The light of the keys** (`ui/keyLight.ts`). One `KeyLight` per scene, made in `create()` of the overworld, the
+battle, the Lab and the edition's last scene before the scene binds its other keys, so that a key it takes goes no
+further. It reads the front panel at each press: the last visible container at depth 100 or more, and in it every
+`Text` or `Container` that is interactive, visible and not dimmed below half. A new panel therefore has the keys
+without a line of its own. An arrow goes to the nearest plate that way (`nextOf`, the gap plus twice the step to
+the side), and Space or Enter emits the same `pointerdown` as the pointer. While no panel is in front, Up and
+Down go round what the scene gives as its `menu`, which in a battle is the rows of the move menu and, in the
+edition, the two plates of the wheel.
+- Nothing is lit when a panel opens, and then every key does what it does without the light. In the press grace a
+  lit plate takes no press. When a press brings another panel, the light arms the longer grace, as
+  `spaceForOnlyButton` does.
+- A panel that draws itself anew keeps the light. `renderGuardianHeader` and `renderListColumn` mark it with
+  `keepsKeyLight`, and the light goes to the plate of the same label, else to the chosen row, else to the nearest. A
+  new panel that rebuilds itself and uses neither calls `keepsKeyLight` itself.
+- `besideTheRows` marks tabs, pages and epochs, which are never the first lit and are not in the way from a list to its
+  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `hasOwnKeys` leaves a panel
+  alone, as the one at the great ring. `mayGiveNothing(plate, fn)` makes the light faint while `fn` is true.
+- In a battle the light remembers the id and the place of its row and comes back with the menu. On another page of the
+  menu it takes the row at the same place.
+- A press or a move of the pointer puts it out. The listeners and the work after each update exist only while there is
+  a light, so nothing is spent on a screen without one.
+- An arrow that was down while a panel was open does not walk until it has been let go
+  (`OverworldScene.restingKeys`).
+- The stations of the Lab are left out by `HubScene.atStation`. Without that flag they would have the light too.
 
 **The press grace** (`ui/pressGrace.ts`). The second press of a double click lands on whatever has
 come up in the place of the first. One clock in wall time covers every scene and panel, since only
@@ -2626,8 +2661,8 @@ three active pointers so an arrow can be held while the other hand taps, and `in
 **Whenever any of that changes, update the "Controls" section of `docs/playing.md` in the same edit.** It is
 the only player-facing statement of what the inputs are, and a control the game has but that page
 does not is a control most players never find. The standing goal is that the game becomes
-playable on the keyboard alone (menu selection and Lab stations reachable without a pointer),
-which is what a console port would need; a click-to-move overworld would do the same for the
+playable on the keyboard alone, which is what a console port would need. The Lab's stations, its guardians, the title screen and the settings still
+need a pointer. A click-to-move overworld would do the same for the
 mouse alone.
 
 **The gate interaction: approach, read, press.** `WORLDS.md` §4 is the spec. Both of a world's
@@ -2636,7 +2671,10 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
 - `gateAtPlayer()` -- which pass the player is standing at, if any: the mouth row or the throat
   row itself (the throat becomes walkable the moment its rival falls, and the offer to cross has
   to survive the player stepping into the gap they are being offered), within `PASS_HALF_WIDTH`
-  of the forward throat; or on `startTile` or any row behind it for the backward one.
+  of the forward throat; or on `startTile` or any row behind it for the backward one, while the
+  player faces back (`facesBack`). `tryMove` sets that from the last press up or down, also where
+  there is no ground to step on, which is how World 1 is turned around in; a press sideways keeps
+  it, and a scene that comes up begins without it. So the offer on arrival is never the way back.
   The road on those rows is `generators/shared.ts`'s `carryEntryRoad`, called by `mapgen.ts` for
   every world after the first: the entry throat carried to the grid's near edge. They are pass rows
   (`passZoneRows`), so nothing spawns there, and `scripts/mapgen-check.mjs` requires the road and
@@ -2660,7 +2698,7 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
   from `confirmAction()`. Backward: `returnToPreviousWorld()`. Forward and shut:
   `showRivalEncounter()`. Forward and open: `crossPass()`. World 10's open pass takes no press, since
   it is walked through into the open place behind it. Beside the map there (`gateAtPlayer() === 'map'`)
-  it is `showFinalePanel()`, which ends in two buttons, "Study the map" (`showOverlookPanel`, see "The
+  it is `showFinalePanel()`, which ends in two buttons, "On to Epoch N" or "Study the map" (both `showOverlookPanel`, see "The
   open place at the end of World 10") and "Farewell", which closes the panel and leaves the player
   standing at the map with the offer live again.
 
@@ -2677,14 +2715,13 @@ met, in three more methods:
 - `talkToGuardian()` -- opens that guardian's panel through the shared `openGuardian()`.
 
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
-otherwise. `spaceTakes(gate)` keeps Space off the way back until the player has taken a step since
-the scene came up (`walked`, set by `tryMove`): the entry tile is itself the way out, and a player who goes
-through the entry's pages with a steady Space would leave with the press after the last one. The prompt says
-"Click here" for as long, and a click or a tap on it works at once. Every other offer takes Space without
-a step, so a player who came back over a pass can turn around in its mouth. A rival's challenge and a
+otherwise. Every offer takes Space at once, so a player who came back over a pass can turn around in
+its mouth, and a steady Space through the pages at the entry of a world ends there, since the way back is not
+offered before the player turns toward it. A rival's challenge and a
 mirage's end on a panel that Space does not press, so the rhythm stops there, also after a lost fight
-at a pass. After a won one (`justWon`) Space closes the summary and does not cross the open pass: the prompt says
-"Click here" until a step, or until Space has rested for `SPACE_RESTS_MS`.
+at a pass. After a won one (`justWon`) Space closes the summary and does not cross the open pass: `spaceTakes(gate)`
+waits for a step (`walked`, set by `tryMove`), or until Space has rested for `SPACE_RESTS_MS`. The prompt says
+"Click here" for as long, and a click or a tap on it works at once.
 
 `hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
 `disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops
@@ -3187,7 +3224,8 @@ touches the border of the grid would be traced with an edge across it. `addFarHo
 far country's pipeline (`mixFarAir`), stands on `heightInView`, and is hidden nearer than `DRAW_DISTANCE_TILES`
 and past `FARTHEST_TILES`. A step past `LAB_ROAD_ROW` calls `openLastLab`, and the Ultralab leads back with `advanceToWorld(FINAL_WORLD, 'lab')`, which puts
 the player on that row, or at the pass mouth while the golem stands. At the map `confirmGate` opens `showOverlookPanel` at
-once, whose first row begins or enters the next quantum epoch through the scene's `endQuantumEpoch`.
+once, whose large button begins or enters the next quantum epoch through the scene's `endQuantumEpoch`, and in the third
+calls the edition's `openLastLab`, as the step past `LAB_ROAD_ROW` does. Both are there only while the golem of World 10 is fallen.
 
 **The land breaks off behind it on the original road.** `endsAtCliff()` is the predicate, and it feeds three
 places. `overlookView()` gives the edge (`edgeOf`) as a depth from the camera, the screen y that projects to
@@ -3203,24 +3241,30 @@ prompt and panel in the input order. `updateMapZone()` enables it only while the
 would show at the map (`gateAtPlayer() === 'map'`, no dialogue, not mid-step), with the map's four
 corners on the screen as its polygon (`WorldsEnd.corners()`), so the map
 is clickable exactly where the prompt is offered. Its `pointerdown` is `confirmGate()`, as for the
-prompt. The finale panel's "Study
-the map" button opens `showOverlookPanel` (`scenes/panels/overlook.ts`): a list+detail panel
-over `buildQumatuomiMap`, with two commits. `resetRival` deletes that world's `rivalDefeated`
+prompt.
+
+What opens there is a band (`scenes/panels/mapBand.ts`'s `showMapBand(scene, { title, body, buttons, plate })`): a
+panel that is laid out into the room over the map in the ground, which `OverworldScene.mapTop()` gives, with the first
+button as the large one, and with further pages for a text that is too long. `showFinalePanel` is one, and its large button
+opens another, `showOverlookPanel` (`scenes/panels/overlook.ts`). That one asks `epochStanding` or `quantumStanding`
+for its title, its text and the way `onward`, and puts "Set a rival up again" and "Step back" beside it. Its quiet button
+opens `showRivalsPage`, a list+detail panel
+over `buildQumatuomiMap`, where `resetRival` deletes that world's `rivalDefeated`
 entry and persists. No other state is touched, so everything that reads `rivalDefeated` -- the
 rival standing in the pass, the shut goal row, the Story station's pass and release chapters, the Lab door's
 frontier (`HubScene.highestUnlockedWorld`) -- sees that world as not yet beaten. Resetting the
 rival of the world the panel is open in (only ever World 10's) leaves through
 `advanceToWorld(world, 'goal')`, which rebuilds the scene with the rival standing and the player
-at the pass mouth; any other world re-renders the panel in place. The other commit belongs to
-the row above the ten worlds, `EPOCH_ROW` (a list item of its own, id `0`, labelled "Epoch N of
-3"): its detail pane (`renderEpochDetail`) says how many rivals have fallen and what the next
+at the pass mouth; any other world re-renders the panel in place. `epochStanding`
+says how many rivals have fallen and what the next
 epoch does (`epochSummary`, composed from `data/balance.ts`'s epoch tables so the text cannot
 drift from the numbers; in Superposition Mode it says that the opponents' stats are level with the
 player's, since `superpositionEnemyStats` stops there and the multiplier says nothing), and once `canBeginNextEpoch(registry)` holds (`data/epochs.ts`) it
 offers "Begin Epoch N+1", whose `beginEpoch` calls `beginNextEpoch`, persists, and leaves through
-`advanceToWorld(1)`: the new epoch starts in World 1. On an epoch below the highest unlocked the
-row says the next one is already begun and offers nothing. Both detail panes end in the shared
-`closePanel(rightY)`, which lays the footer, the divider and the panel background.
+`advanceToWorld(1)`: the new epoch starts in World 1. On an epoch below the highest unlocked it
+offers "Go to Epoch N+1", whatever stands, whose `goToEpoch` calls `switchEpoch`, persists and leaves the same way, and takes
+none of Bloch's price. With a rival of the latest epoch standing `onward` leads to the page of the rivals, on the
+first one that stands.
 
 **The star network (`art/stars.ts`).** Worlds 7-10 share one sky that assembles a network across
 them (WORLDS.md section 1's "The stars"). `drawStarNetwork` is called from `drawSkyLife` (and from
@@ -3595,14 +3639,14 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   the mismatch and screening checks and the effect's class, `name` for the log, and adds the
   "double damage"/"half damage" clause for a rival's Analytic move, and none at a multiplier of 1. Those ids are never in a
   `moves` array (`data/integrity.ts`).
-- **`scenes/panels/overlook.ts`** begins an epoch (see "Taking hold of it" under the overlook)
+- **`scenes/panels/overlook.ts`** begins the next epoch or goes to it (see "Taking hold of it" under the overlook)
   and **`scenes/panels/bloch.ts`** moves between unlocked ones: `showBlochHub` reads
   `scene.blochEpoch` (a `GuardianPanelHost` field, reset with `blochPreview`) as the epoch
   whose reached worlds it lists, draws one numbered tab per unlocked epoch at the head of the
   left column when there is more than one (a tab click sets `blochEpoch` and rebuilds the
   panel), and `travelTo` calls `switchEpoch` before `advanceToWorld` when the destination is
   in another epoch. `OverworldScene.showFinalePanel` swaps in `afterStoryFor(epoch, length)`
-  when `epoch >= 2 && allRivalsFallen`.
+  when `epoch >= 2 && wasEpochCleared`.
 
 `TitleScene.loadIntoRegistry` seeds the three registry keys and `OverworldScene`'s
 bare-registry fallback sets them beside `rivalDefeated`. `OverworldScene.create` draws the
@@ -3615,7 +3659,9 @@ its post-game pass, and `scripts/component-check.mjs`'s `testBeginEpoch` drives 
 yet beaten, capped at `BUILT_WORLDS`'s own max (10) so beating World 10's rival and returning to
 the Hub before the finale panel fires re-enters World 10 rather than a nonexistent World 11. It
 is the Lab door's Story-Mode fallback only, for a save with no `mapState` to resume; the door's
-first choice is wherever the player actually left from (`doorTarget()`).
+first choice is wherever the player actually left from (`doorTarget()`). Before both comes the first step onto
+the second road of the edition: `opensSecondRoad()` asks `ultraquantum/road.ts`'s `doorOpensRoad`, and
+`enterWorld()` then changes the road on the way out.
 `OverworldScene.crossPass()`/`advanceToWorld(this.world + 1)` likewise
 compute the next world rather than hardcoding it. `advanceToWorld`'s second param, `enterFrom:
 'start' | 'goal' | 'lab'` (default `'start'`), is what the world-door feature (above) uses to land the
@@ -3760,7 +3806,7 @@ Every panel that asks a question goes through these: `OverworldScene.renderEncou
 `BattleScene.renderQuestionPanel` (Landau's Analytic question and Sklodowska-Curie's
 Ultimate streak) and `scenes/panels/feynman.ts`'s move-level streak. All of them hand a wrong pick to
 `scenes/panels/rightAnswer.ts`'s `showRightAnswer(scene, panel, right, goOn)`, which lights the right
-plate and calls `goOn` on the next press anywhere or on Space, with the press grace. `content-lint`'s check
+plate and calls `goOn` on the next press anywhere, on Space or on Enter, with the press grace. `content-lint`'s check
 15 holds the markup itself together -- balanced `$`, balanced fences inside a span, no
 dangling `_`/`^`/`√` -- since a malformed span is still a perfectly valid string that
 `tsc` has no opinion about.
@@ -3772,8 +3818,8 @@ case -- every path from a world back to the Hub) calls
 `mapState` key always reflects
 wherever the player actually stood, not just wherever a wild encounter/goal/middle-row event
 last happened to fire (`saveMapState`'s other call sites). The `closeDialogue()` is what
-`advanceToWorld`/`returnToPreviousWorld` do for the same reason: Enter fires with a guardian
-panel open, and a panel's move-effect preview chain is keyed on the scene instance Phaser
+`advanceToWorld`/`returnToPreviousWorld` do for the same reason: the Lab hint of a touchscreen works over an
+open panel, and a panel's move-effect preview chain is keyed on the scene instance Phaser
 reuses across `scene.start`, so a chain left registered would read as already running the next
 time that panel opens with its timer long since destroyed by the scene's own shutdown.
 Asked for while a step is under way, it waits for the step to arrive (`hubOnArrival`, read by
@@ -4578,8 +4624,9 @@ layout). `renderRivalTauntPage` carries none: its picture is the golem itself. S
 plates" holds the look and the rules a new plate is judged against.
 
 **Qumatex indexes every crystal, not just discovered ones, as a two-column list+detail
-panel.** `HubScene.materialdexIndex()` maps `data/materials.ts`'s `allCrystals()` against
-registry `discoveredMaterials`; `filteredMaterialdexIndex()` narrows that by
+panel.** `HubScene.materialdexIndex()` sorts `data/materials.ts`'s `qumatexEntries()`, which holds `allCrystals()` against
+registry `discoveredMaterials` and adds the crystals of the edition that were met. `BattleScene.endBattle` counts the same
+list for the line on the Qumatex after a first win (`neverBeaten`); `filteredMaterialdexIndex()` narrows that by
 `materialdexTypeFilter` (a `MaterialType` or `'all'`). `renderMaterialdexPanel()` renders the
 left column as one clickable row per (filtered) entry -- masked to "???" when undiscovered,
 long labels trimmed to an ellipsis against their own measured width (`fitListLabel`) rather
@@ -4752,7 +4799,9 @@ guardian panels above.
 
 - `rules.ts` has every number of the edition, without Phaser. Tune here, and look at the result with
   `node scripts/quantum-sim.mjs` (the last part of `npm run balance-sim`), which plays the wild fights.
-- `road.ts` holds the two roads: `roadIsOpen`, `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
+- `road.ts` holds the two roads: `roadIsOpen`, `doorOpensRoad` (whether the Lab's door leads onto the second one, until
+  `GIFT` has been told or `staysOnFirstRoad` has kept a trip of Bloch on the first one as `road-chosen` in `told`),
+  `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
   `chooseQuantumEpoch`, `lastLabIsOpen`. A quantum epoch that is not walked waits in
   `UltraquantumProgress.epochs`, and `quantumRoadOf` reads any of them.
   `blochTabs.ts` has the pages of Bloch (`blochPages`), whose buttons `addPageButtons` of `pageTabs.ts` draws
@@ -4792,6 +4841,10 @@ guardian panels above.
   `makeBossCrystal`, `makeBossIcon` and `paintBossAhead` hands on as `light` for a golem of the edition (`golemLight` in both scenes), since the pictures of a golem are
   kept by it too. The many enemies of a map get theirs from `addCrowdWhirl` in `whirl.ts`
   (`addCrystalSprite`, `LabLand.figure`), which turns the ones in sight with one listener for each scene and no tweens.
+- `crystalRing.ts` has the ring of an ultraquantum crystal, painted once per colour and shown as two images. `addFormRings`
+  puts what the player's own crystal shows around it, `dressPlayerCrystal` and the Stats call it through `edition()`, and
+  `battle.ts` hides it while the whirl is there. The offers in `upgradePanel.ts` use `addCrystalRing` and
+  `addGuestRing`. The guest of a doped crystal is found by its name `GUEST` (`art/crystals.ts`).
 - `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `enterCore` through
   its great ring (to the ending if it was not seen after a won fight, else over `ringPanel.ts` for whoever owns the
   aura, and the chapters not yet told, into the fight), and `startLastFight`. `OverworldScene.enterCore`
@@ -4867,8 +4920,10 @@ guardian panels above.
   of one has the look of the parent, or that of `lowest` where the parent is not the fractional region.
 - `tips.ts` has the tutorial tips of the edition (`TIPS`, the Detailed and the Brief text of each). What was met
   is `UltraquantumProgress.tips`. `tellTip(scene, id, then)` shows one before `then`, and `then` runs in any
-  case. `labTip`, `entryTip` and `offersTip` say which one is due, `UltraquantumBattle.explain` shows one in a
-  fight with the turn kept (`showNote` of `orderingPanel.ts`), and `tipPages` gives the pages of the Tutorial
+  case. `labTip` and `entryTip` say which one is due, `openOnOffers` of `upgradePanel.ts` says whether a guardian opens
+  on its ultraquantum offers, whose own tip follows the button Farewell or the change of the page, `UltraquantumBattle.explain` shows one in a
+  fight with the turn kept (`showNote` of `orderingPanel.ts`, and for the third stage of the last fight only
+  after `LastFight.onceSeen`), and `tipPages` gives the pages of the Tutorial
   station. Both read `tipOf`, which has another text for the Ultralab in Ultraposition Mode.
   `tipPictures.ts` has the picture of each page there ("Tutorial pictures" above).
   A guardian's own tip has the id of the guardian. A save that a test starts has `tips: ALL_TIPS`, so that no
