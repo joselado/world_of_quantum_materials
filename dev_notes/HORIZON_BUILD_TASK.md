@@ -22,7 +22,7 @@ Build in this order. Each stage is shippable on its own.
 | **C** | Distant selves — per-world horizon profiles, composed into neighbours | retheme, A | **built** |
 | **D** | Gate apertures — state-signalled pass, ground seam | C | **built** |
 | **E** | Depth-projected flanks — the approach into the pass | D | **deferred** |
-| **F** | The Lab door, then the Qumatuomi map at the end of World 10 | D (Lab quotes its grammar) | **built** |
+| **F** | The Lab door, then the Qumatuomi map at the end of World 10 | D | **built** |
 
 E is the only speculative item; if it reads badly in the first world tried,
 stop — D alone is a complete gate.
@@ -175,11 +175,10 @@ boss floats in front of walls it should be standing between.
 `CODEMAP.md`'s "The Lab's two signals" and "The open place at the end of World 10"
 are the code.
 
-**The Lab** carries two signals and no more. Its door previews the current
-destination — by default the world and position the player left — with that
-world's own palette in its opening, re-pointing live as the travel panel's
-selection moves (`blochPreview` is a getter/setter pair, so moving the
-selection re-points the door in the same gesture). Its accent lighting is the
+**The Lab** carries two signals and no more. The sign on its door is a road in the
+colours of the current destination — by default the world and position the player
+left — and it changes live as the travel panel's selection moves (`blochPreview` is a
+getter/setter pair, so moving the selection re-colours the sign in the same gesture). Its accent lighting is the
 player's current crystal, repainted in place on transmutation. Everything else
 is said by absence: no window, no sky, nothing implying an outside.
 

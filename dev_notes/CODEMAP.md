@@ -631,7 +631,7 @@ game/src/
     labRoom.ts                   The Lab's room: LabRoom (its structure and its light, two paintings
                                   through farLand.ts's addPainting, on the graphics card) and
                                   LAB_CLEAR_BOTTOM, where the magnet begins
-    labMotifs.ts                 One small icon builder per Lab station (Qumatex/Door/
+    labMotifs.ts                 One small icon builder per Lab station (Qumatex/Road/
                                   Moves/Stats/Abilities/Tutorial/Settings/Title Screen -- see
                                   "Lab stations and settings" below), planted beside that station's
                                   own button in the room (HubScene.addStation), fixed-px art
@@ -1533,14 +1533,18 @@ World 10's Adapted and nowhere else.
 everything else by absence, so only two things in the picture carry meaning. A third signal,
 music keyed to the player's progress, is in the spec and is not built.
 
-- **The door previews the current destination.** `HubScene.doorDestination()` resolves it --
-  whatever the travel panel currently has selected, else the door's own target (the resumed
-  world, or the frontier). `art/labMotifs.ts`'s `makeDoorMotif(scene, size, destination)` builds
-  the archway with that world's palette in its opening, and `setDoorMotifDestination` re-points
-  it. The live half is `blochPreview`: it is a getter/setter pair on `HubScene` rather than a
-  plain field, so `panels/bloch.ts` moving its selection re-points the door in the same gesture,
+- **The sign on the door wears the current destination.** `HubScene.doorLand()` gives its colours
+  (`LandColors`, the `ground`, `path` and `hillColor` of a biome): the world the travel panel
+  currently has selected, on the road that panel shows (`blochRoad`), else the door's own target (the
+  resumed world, or the frontier). On the ultraquantum road they come from the edition's
+  `landColors(world, light)` (`ultraquantum/look.ts`), which reads the three colours off that
+  world's own ramps, and the way back to the Ultralab has the ones of its floor.
+  `art/labMotifs.ts`'s `makeRoadMotif(scene, size, land)` builds the road over the hill, and
+  `paintRoadMotif` paints it again for another land in the container it has, after which
+  `HubScene.bakeMotif` bakes it as it does any station's. The live half is `blochPreview`: it is a
+  getter/setter pair on `HubScene` rather than a plain field, so `panels/bloch.ts` moving its selection re-colours the sign in the same gesture,
   with no refresh call for the panel to remember. `closeDialogue()` clears it, which returns the
-  door to its own destination.
+  sign to the door's own destination.
 - **The accent lighting is the player's crystal.** `art/labRoom.ts`'s `LabRoom` is the room as two
   paintings: `lab-room`, the structure in its own colours, and `lab-light`, everything that reads
   as *light*, painted in white, added on top and tinted with `playerMaterial.color`. So
@@ -1766,12 +1770,11 @@ music keyed to the player's progress, is in the spec and is not built.
   layers is still filled again on every frame,
   so art drawn once and then left alone goes through
   `art/bake.ts`'s `bakeLayers` once it is finished: `BattleScene.drawBackground` bakes
-  the sky, the stars and all of the land (`BACKDROP_TEXTURE`), `HubScene.addStation`
+  the sky, the stars and all of the land (`BACKDROP_TEXTURE`), `HubScene.bakeMotif`
   bakes each station motif's line art in its own slot in the motif's container
   (`lab-motif-<slot>-<n>`), and `TitleScene.create` bakes the title's sky together with its
-  Qumatuomi map (`title-backdrop`). What moves or is repainted stays live on either side of the
-  image: the battle's drifting haze and HUD-side frame shade, the door
-  motif's portal, the title's star network. `bakeLayers` refuses (in dev) a layer that blends
+  Qumatuomi map (`title-backdrop`). What moves stays live on either side of the
+  image: the battle's drifting haze and HUD-side frame shade, and the title's star network. `bakeLayers` refuses (in dev) a layer that blends
   other than normally -- for a container, any child that does -- or that sits in a translucent
   container, since neither flattens into the same picture (STYLE.md's cost rule says why). A
   translucent container passed as a layer itself is fine: the bake draws it as the screen does,
@@ -4291,7 +4294,7 @@ and Settings panels share one centered-content geometry on top of that: `hubStat
 both edges of the panel (Tutorial and Materialdex lay out their own two-column list/detail
 shape instead, and the Title Screen panel its own short centered confirm stack). A panel's own
 themed motif (`art/labMotifs.ts`'s `makeQumatexMotif`/
-`makeDoorMotif`/`makeMovesMotif`/`makeStatsMotif`/`makeAbilitiesMotif`/`makeTutorialMotif`/
+`makeRoadMotif`/`makeMovesMotif`/`makeStatsMotif`/`makeAbilitiesMotif`/`makeTutorialMotif`/
 `makeSettingsMotif`/`makeTitleScreenMotif` -- fixed-px art, never run through `ui/text.ts`'s
 `fontPx()`/`fontScale()`) is never drawn inside the panel; each `LAB_STATIONS` entry (and
 `HubScene`'s own hardcoded Qumatex and door rows) instead carries its

@@ -15,7 +15,7 @@ export { paintTitleHalf, paintTitleSky } from './titlePicture';
 export { layAside, takeUp } from './oneRun';
 export { EPOCH_END, LAST_LAB, entryChapters, golemLine, golemTold, guardianChapter, markTold, wasTold } from './story';
 export type { Chapter } from './story';
-export { lookOf } from './look';
+export { landColors, lookOf } from './look';
 export type { WorldLook } from './look';
 export { FarHouse } from './farHouse';
 export { goalLine, labLine, layRoadNotes } from './roadNotes';

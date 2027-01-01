@@ -10,6 +10,7 @@ import { drawTouchPad } from '../scenes/overworld/touchControls';
 import { ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN } from '../ui/theme';
 import { NOTE_PX, notePx } from '../ui/touch';
 import { makeAndersonAvatar } from './anderson';
+import { getBiome } from './biomes';
 import { makeBlochAvatar } from './bloch';
 import { BOSS_SILHOUETTE_BOTTOM, BOSS_SILHOUETTE_TOP, makeBossCrystal, paintBossAhead } from './boss';
 import { makeCrystal } from './crystals';
@@ -18,7 +19,7 @@ import { makeFeynmanAvatar } from './feynman';
 import { makeFranklinAvatar } from './franklin';
 import { guardianFigure, type AvatarBuilder } from './guardians/figure';
 import { makeKondoAvatar } from './kondo';
-import { makeDoorMotif, makeQumatexMotif, makeSettingsMotif } from './labMotifs';
+import { makeQumatexMotif, makeRoadMotif, makeSettingsMotif } from './labMotifs';
 import { makeLandauAvatar } from './landau';
 import { makeMajoranaAvatar } from './majorana';
 import { makeNoetherAvatar } from './noether';
@@ -101,8 +102,8 @@ const at = <T extends Part>(part: T, x: number, y = 0): T => part.setPosition(x,
 export const WILD = WORLD_CRYSTALS[1]!.find((m) => m.name === 'Nickel Oxide') ?? WORLD_CRYSTALS[1]![0];
 
 const PICTURES: Record<TutorialTipId, PicturePainter> = {
-  // The player in the Lab, between Qumatex and the door.
-  lab: (scene, into) => into.add([at(makeQumatexMotif(scene, 54), -120), at(playerCrystal(scene, 34), 0), at(makeDoorMotif(scene, 54, 1), 120)]),
+  // The player in the Lab, between Qumatex and the road out into World 1.
+  lab: (scene, into) => into.add([at(makeQumatexMotif(scene, 54), -120), at(playerCrystal(scene, 34), 0), at(makeRoadMotif(scene, 54, getBiome(1)), 120)]),
   modes: (scene, into, { w }) => placeButtons(scene, into, w - 24, 0, ['Story Mode', 'Superposition Mode'].map((label, i) => ({ label, chosen: i === 0 }))),
   settings: (scene, into, { w }) => {
     into.add(at(makeSettingsMotif(scene, 36), 0, -20));
