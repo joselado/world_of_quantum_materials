@@ -3625,7 +3625,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **A row is `<part>.<n> <chapter>` with the leading article dropped** ("1.1 Mean Fields", "1.2
   Decoherence", "1.3 Pass", "1.4 Release"), and every row has its number (the owner, 2026-12-31), also one that reads
   `'???'`. The premise is 0.1, a world is its own part, and the ending goes on in World 10. In the Ultraquantum edition
-  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with its
+  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with the talk before it and its
   ending 23. The name is short since the left column is only `200`px wide and
   `fitListLabel` ellipsis-trims rather than wrapping; the detail pane's own title carries the full
   name ("The Mean Fields, The Pass") so a chapter still names its world where there is room for

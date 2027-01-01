@@ -1160,7 +1160,7 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
 }
 
-// 22. What the Lab is. The welcome says it in all four of its texts, and the quantum
+// What the Lab is. The welcome says it in all four of its texts, and the quantum
 // intelligence answers it in the last talk of the edition, so the two share their
 // words, and so does the song that the player half remembers. Nobody has been met at
 // the first welcome, so its words on the room name no guardian.

@@ -11,7 +11,7 @@ const DOC = 'ultraquantum.md';
 const STAGES = ['A golem that learns', 'A network of crystals', 'The Whole World'];
 // Each part of the story under the picture that the notebook of the game has for it.
 const PAINTING = {
-  'The gift': 'uq-gift', 'The first time through': 'uq-end1', 'One song': 'uq-end2', 'The Lab behind the last pass': 'uq-lab', 'The Core opens': 'uq-chamber',
+  'The gift': 'uq-gift', 'The first time through': 'uq-end1', 'One song': 'uq-end2', 'The house behind the last pass': 'uq-lab', 'The Core opens': 'uq-chamber',
   'The last fight': 'uq-stage3', 'The answer': 'uq-answer', 'The first field again': 'uq-field',
 };
 

@@ -9349,12 +9349,41 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await settle(4);
       };
       const problems = [];
+      // The talk in the notebook: whether its chapters are open, and what they say.
+      const kept = () =>
+        page.evaluate(async () => {
+          const { storyLogIndex } = await import('/src/data/storyLog.ts');
+          const { LAST_MEETING, TALK_PAGES } = await import('/src/ultraquantum/story.ts');
+          const rows = storyLogIndex(window.__game.registry);
+          const at = rows.findIndex((r) => r.entry.title === TALK_PAGES[0].title);
+          const pages = rows.slice(at, at + TALK_PAGES.length).filter((r) => !r.empty);
+          const text = pages.map((r) => r.entry.body).join('\n\n');
+          const spoken = LAST_MEETING.lines.flatMap(({ says, reply }) => [says, reply]).slice(0, -1);
+          const places = spoken.map((words) => text.indexOf(`"${words}"`));
+          return { open: pages.map((r) => r.reached).join(), whole: places.every((p, i) => p >= 0 && (!i || p > places[i - 1])), painted: pages.every((r) => r.entry.plate) };
+        });
+      const keeps = async (what, open) => {
+        const now = await kept();
+        if (now.open !== `${open},${open},${open}` || !now.whole || !now.painted) problems.push(`the talk in the notebook ${what}: ${JSON.stringify(now)}`);
+      };
       for (const [what, lines] of [['the first time', 6], ['the second time', 1], ['without stories', 0]]) {
         await toTitle();
+        if (what === 'the first time') {
+          await page.evaluate(async () => {
+            const { newProgress } = await import('/src/data/edition.ts');
+            window.__game.registry.set('ultraquantum', { ...newProgress(), met: true, finished: true });
+          });
+          await keeps('of a finished game', true);
+          await page.evaluate(async () => window.__game.registry.set('ultraquantum', (await import('/src/data/edition.ts')).newProgress()));
+          await keeps('before it was heard', false);
+        }
+        // Whoever has the Story Screens off finds it there from the first fight on.
+        if (!lines) await page.evaluate(() => window.__game.registry.set('ultraquantum', { ...window.__game.registry.get('ultraquantum'), told: [] }));
         await enter(lines > 0, what === 'the first time');
         if (!(await waitScene('Battle'))) return { pass: false, detail: `${what}: the fight never opened` };
         if (lines) problems.push(...(await hearTalk(lines)).map((p) => `${what}: ${p}`));
         else if (await page.evaluate(() => !!window.__game.scene.getScene('Battle')['endMeeting'])) problems.push('she speaks with Story Screens off');
+        await keeps(`after ${what}`, true);
         if (problems.length) break;
       }
       // The note of the first stage, for a player who has not read it: it opens after the
@@ -9374,12 +9403,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // The two cameras of the talk are one again in the moment that it gives the turn.
       if (!(await until(() => { const s = window.__game.scene.getScene('Battle'); return !s['endMeeting'] && s.cameras.cameras.length === 1; }, null, 20000))) return { pass: false, detail: 'with the note: the talk never ended' };
       await settle(20);
+      await keeps('after it was skipped', true);
       expect('the turn while the note after the talk is open', { talks: false, note: true, lock: true }, await note());
       const read = await clickText(['Got it']);
       if (!read.clicked) problems.push(why(read));
       await settle(4);
       expect('the turn after the note', { talks: false, note: false, lock: false }, await note());
-      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she speaks in the arena, in full once, not at all without stories, and the first note waits for her' };
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she speaks in the arena, in full once, not at all without stories, the notebook keeps the talk, and the first note waits for her' };
     } finally {
       await page.close().catch(() => {});
       page = desk;

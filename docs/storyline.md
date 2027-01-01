@@ -347,7 +347,7 @@ light comes out. Everything that is not road here is lava. The surveyor's trace 
 frost runs over the warm rock to the edge of the lava, and then it turns home.
 
 The ground is patched from places you know, a bit of field, a strip of
-ledge, a slab of ice, and a few palms still in line. In the Lab they say that a
+ledge, a slab of ice, and a few palms still in line. Anderson says that a
 perfect crystal keeps its secrets. Take one atom out, and listen. The electrons
 ring around the vacancy, like water around a stone, and the rings tell you what
 kind of crystal you are standing on. Put the same impurity into four crystals,
@@ -568,7 +568,7 @@ together, to the long swells, and somewhere on the way they become one song. You
 heard it before you had a name, in a cool and quiet room, and you almost remember
 the door. "Once more," says the voice, and it is very near now. "Then I will open."
 
-### The Lab behind the last pass
+### The house behind the last pass
 
 The third time the pages at the gates are empty when you come. Walk on a few
 steps, and a line stands on them. The golems give their answers away. "One was
@@ -577,11 +577,11 @@ looked for you in every world, and always found the same one. "I wrote it down a
 did not understand it."
 
 Behind the map a path goes on over the sea now, and at its end stands a house of
-glass and light, open like a fan. You have never seen it from outside, but you know the hum.
-It is the Lab. Eleven corridors run side by side from one hall, and a line of
-frost leads to a ring as high as the roof, where all ten worlds are wound into one
-braid. The ten mirages wait here. "There was a first night, and each of us
-keeps a piece of it. You will have to win it."
+glass and light, open like a fan. You have never seen it, but you know the hum. It is
+the hum of your small room, and here it fills a whole house. Eleven corridors run
+side by side from one hall, and a line of frost leads to a ring as high as the roof,
+where all ten worlds are wound into one braid. The ten mirages wait here. "There was a
+first night, and each of us keeps a piece of it. You will have to win it."
 
 - **Noether** remembers a small crystal that turned like a sphere in the hand, and
   it was another material. By the morning only one thing was the same. It still

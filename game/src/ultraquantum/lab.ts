@@ -74,8 +74,9 @@ export function startLastFight(scene: Phaser.Scene) {
   // Both lives are full when it begins.
   const { registry } = scene.game;
   registry.set('playerHp', 0);
-  // She speaks first, in full the first time and with one line after that.
+  // She speaks first, in full the first time and with one line after that. The notebook keeps
+  // the talk from here on, also for whoever skips it or has the Story Screens off.
   const meeting = !storyScreensEnabled(registry) ? undefined : wasTold(registry, MEETING_TOLD) ? LAST_AGAIN : LAST_MEETING;
-  if (meeting) markTold(registry, MEETING_TOLD);
+  markTold(registry, MEETING_TOLD);
   changeScene(scene, 'Battle', { ultraquantum: true, guardian: 'last', world: LAST_WORLD, wild: lastOpponent(getPlayerMaterial(registry)), isRival: true, attackMultiplier: 1, meeting }, meeting ? 'fade' : 'facets');
 }

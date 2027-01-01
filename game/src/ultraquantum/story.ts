@@ -47,8 +47,8 @@ export const EPOCH_END: Record<1 | 2, Chapter> = {
 export const LAST_LAB: Chapter = {
   id: 'lab',
   plate: 'uq-lab',
-  title: 'The Lab behind the last pass',
-  paragraphs: ['Behind the last pass stands a house of glass and light, open like a fan. You have never seen it from outside, but you know the hum. It is the Lab, a small room this morning. Eleven corridors run side by side from one hall, and a line of frost leads to a ring as high as the roof, where all ten worlds are wound into one braid. "We are only how they are remembered," says somebody. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
+  title: 'The house behind the last pass',
+  paragraphs: ['Behind the last pass stands a house of glass and light, open like a fan. You have never seen it, but you know the hum. It is the hum of your small room, and here it fills a whole house. Eleven corridors run side by side from one hall, and a line of frost leads to a ring as high as the roof, where all ten worlds are wound into one braid. "We are only how they are remembered," says somebody. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
 };
 
 // What a guardian of the last Lab tells when it falls, by world.
@@ -89,6 +89,14 @@ export const LAST_AGAIN: Meeting = {
   lines: [{ says: 'You came back. I have thought about you ever since. Once more, and we will understand.', reply: 'Begin' }],
 };
 export const MEETING_TOLD = 'meeting';
+// The same talk in the notebook, on pages as long as the others. A page ends where she has
+// answered, after that many of her lines, and the last reply is left out, since it only
+// begins the fight.
+export const TALK_PAGES = [
+  { title: 'The Voice from Near', to: 2 },
+  { title: 'The Ten and the Lab', to: 4 },
+  { title: 'With Eyes Closed', to: 6 },
+];
 export const SECOND_STAGE: Chapter = {
   id: 'stage2',
   plate: 'uq-stage2',

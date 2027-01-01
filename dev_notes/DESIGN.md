@@ -2926,7 +2926,7 @@ The end of a won fight is a gift: the network lets go, and its light goes to the
 
 ### The last Lab and the last fight
 
-The Lab behind the last pass opens at the end of the third quantum epoch. It is a land that is walked
+The last Lab, the house behind the last pass, opens at the end of the third quantum epoch. It is a land that is walked
 through like a world: a house with a regular plan, the same on both sides of its axis. The land begins outside,
 on a path that leads to the door in the middle of the front. Behind the door it is a fork: one hall runs across,
 and from it eleven corridors run north side by side, all parallel. The middle one is wider and leads to the

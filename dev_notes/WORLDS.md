@@ -1630,9 +1630,9 @@ nobody walks alone.
 - **The ten mirages of the last Lab** each tell one part of the origin with their own physics. The
   parts work in any order, so none refers to another. None says that the small crystal of the first night is the
   player, who the surveyor is, or that the guardians were a gift.
-- **The last Lab is the house around the first room.** The player left the Lab this morning, has never seen it from
-  outside, and finds it again behind ten worlds as a house of glass and light, open like a fan, with the same floor,
-  the same light and the same hum. It has a regular plan, a fork of one hall and eleven parallel corridors, and the line
+- **The last Lab is the house around the first room.** Behind ten worlds stands a house of glass and light, open like a fan,
+  with the floor, the light and the hum of the Lab. The player has never seen it, and the text says only that it has "the hum of your
+  small room". It does not call the house the Lab, since no road leads to the Lab, and what the Lab is is answered later. It has a regular plan, a fork of one hall and eleven parallel corridors, and the line
   of frost runs down the middle one. The rule that a world looks like nature made it is for the ten worlds and not for this
   land.
 - **The real guardian learns first.** They do not know the ultraquantum form until the player has beaten the
@@ -1649,6 +1649,8 @@ nobody walks alone.
   always at home." The words "cool and quiet" and "home" are those of the welcome of the Lab (section 4), and "One
   song" has the same room, so the player can understand afterwards what the first text meant. Nothing before this talk explains
   it. Both texts are the owner's (2027-01-01), and `content-lint` holds the shared words.
+- **The talk is kept in the notebook** as the first three chapters of the last fight, with what the player asks and what
+  she says in the order of the talk. They open when the last fight begins, so whoever skips the talk can read it there (the owner, 2027-01-01).
 - **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
   the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
   while the player is there.
