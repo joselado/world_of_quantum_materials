@@ -1602,7 +1602,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     });
     onKeyPress(this, 'SPACE', () => {
       if (!inPressGrace()) this.confirmAction();
-      this.lastSpace = performance.now();
+    });
+    // After the confirm, which asks for the press before this one. It hears every press of
+    // Space, also one that the light of the arrows has taken.
+    this.input.keyboard!.on('keydown-SPACE', (event: KeyboardEvent) => {
+      if (!event.repeat) this.lastSpace = performance.now();
     });
     installFullscreenKey(this);
 
@@ -4303,6 +4307,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const { registry } = this.game;
     const epoch = getEpoch(registry);
     const after = epoch >= 2 && wasEpochCleared(registry, epoch) ? afterStoryFor(epoch as 2 | 3, storyLength(registry)) : null;
+    if (after && epoch === MAX_EPOCH) edition()?.endingRead(registry);
     showMapBand(this, {
       title: after?.title ?? FINALE_TITLE,
       body: after?.body ?? finaleBodyFor(storyLength(registry)),

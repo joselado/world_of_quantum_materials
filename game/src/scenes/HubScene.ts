@@ -406,7 +406,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     // The same way out as the door: back to exactly the world and the tile the
     // player left, or a first trip where there is nothing to resume. So
-    // opening and closing the Lab with Enter leaves the player where they were.
+    // opening and closing the Lab with Enter leaves the player where they were. Only the
+    // first step onto the second road goes elsewhere (opensSecondRoad).
     new KeyLight(this, { skips: () => this.atStation });
     onKeyPress(this, 'ENTER', () => {
       if (!this.dialogueContainer && !inPressGrace()) this.enterWorld();
@@ -832,8 +833,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     changeScene(this, 'Overworld', { world, regenerate: !resume });
   }
 
-  // Once the third epoch is over, and until the player has chosen a road, the door leads
-  // onto the second one. After that it follows the road that Bloch was asked for.
+  // Once the ending of the third epoch was read, and until the player has chosen a road,
+  // the door leads onto the second one. After that it follows the road that Bloch was asked for.
   private opensSecondRoad(): boolean {
     return !!edition()?.doorOpensRoad(this.game.registry);
   }

@@ -382,6 +382,7 @@ function resetRival(scene: MapHost, world: number, page: number) {
   if (!next[world]) return;
   delete next[world];
   keepClearedEpoch(scene.game.registry);
+  if (!onQuantumRoad(scene.game.registry)) edition()?.staysOnFirstRoad(scene.game.registry);
   scene.game.registry.set('rivalDefeated', next);
   persistFromRegistry(scene.game.registry);
 

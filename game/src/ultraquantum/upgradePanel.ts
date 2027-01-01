@@ -100,10 +100,13 @@ export function guardianPages(scene: GuardianPanelHost, container: Phaser.GameOb
     const id = picked[guardian.id];
     // The id of a row under a heading is the attack and its quasiparticle.
     const [move, carried] = kind && id ? id.split(' ') : [id];
-    if (row && move) scene[row] = move;
-    if (kind && carried) scene[kind] = carried as MoveClass;
-    if (page) scene[page] = PAGE_OF_SELECTED;
-    tellTip(scene, guardian.id as TipId, () => guardian.open?.(scene));
+    tellTip(scene, guardian.id as TipId, () => {
+      // Closing the tip forgets what was chosen, so it is set after that.
+      if (row && move) scene[row] = move;
+      if (kind && carried) scene[kind] = carried as MoveClass;
+      if (page) scene[page] = PAGE_OF_SELECTED;
+      guardian.open?.(scene);
+    });
   };
   const toQuantum = () => {
     const offers = shelfOf(scene.game.registry, guardian.id)!.offers(scene.game.registry);
@@ -135,7 +138,6 @@ export function openOnOffers(scene: GuardianPanelHost, guardianId: string, learn
   showUpgrades(scene, guardianId);
   return true;
 }
-
 
 // The row that an attack opens on: the quasiparticle that it carries now.
 const chosenIn = (offers: Offer[], group: string): Offer => {

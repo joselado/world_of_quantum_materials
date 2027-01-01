@@ -2678,9 +2678,10 @@ for each road over the map, "Worlds" and "Ultraworlds" (names and place are ruli
 the other table changes nothing, and the travel does. What has fallen and what was visited on one road waits
 while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
 each keeps its own progress too. **The first step onto the second road is the large button of the Lab.** When
-Epoch 3 is over it reads "Enter The Broken Fields" and leads to ultraquantum World 1, in place of the land the
-player came from. This ends when the player has chosen a road, by entering it or by a trip with Bloch on the first one,
-and from then on the button follows that choice. In Superposition and Ultraposition Mode it stays on the
+the ending of Epoch 3 was read at the map it says "Enter The Broken Fields" and leads to ultraquantum World 1, in place
+of the land the player came from. Before that it leads back to where the player stood, and after a reload, which
+forgets that place, it opens the road at once. This ends when the player has chosen a road, by entering it, by a trip
+with Bloch on the first one or by setting a golem of it up again, and from then on the button follows that choice. In Superposition and Ultraposition Mode it stays on the
 first road, since nobody has come to its end there. On the UQ road his map shows the country in the light of the ultraquantum
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
 buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save.

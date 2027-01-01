@@ -190,7 +190,17 @@ const LAB_WITH_OPEN_CORE: Tip = {
   body: 'One of the ten mirages waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. The Ultraquantum Core is already open. The door of your own Lab leads back to the place where you stood.',
   brief: 'One mirage waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. The Ultraquantum Core at the end of the middle corridor is already open.',
 };
-const tipOf = (id: TipId): Tip => (id === 'lastLab' && isUltraposition() ? LAB_WITH_OPEN_CORE : TIPS[id]);
+// Where everything is unlocked from the start the door of the Lab stays on the first road.
+const ROADS_BOTH_OPEN: Tip = {
+  ...TIPS.roads,
+  body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. In the panel of Bloch you choose a road at any time, with two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
+  brief: 'Bloch has found a second road through the ten worlds. The buttons Worlds and Ultraworlds in his panel choose the road at any time, and the other one waits as you left it.',
+};
+function tipOf(registry: Registry, id: TipId): Tip {
+  if (id === 'lastLab' && isUltraposition()) return LAB_WITH_OPEN_CORE;
+  if (id === 'roads' && (isUltraposition() || registry.get('superpositionMode'))) return ROADS_BOTH_OPEN;
+  return TIPS[id];
+}
 
 export const hasMetTip = (registry: Registry, id: TipId) => progressOf(registry).tips.includes(id);
 
@@ -203,7 +213,7 @@ export function meetTip(registry: Registry, id: TipId): { title: string; body: s
   if (hasMetTip(registry, id)) return null;
   changeProgress(registry, { tips: [...progressOf(registry).tips, id] });
   if (!tutorialTipsEnabled(registry)) return null;
-  const { title, body, brief } = tipOf(id);
+  const { title, body, brief } = tipOf(registry, id);
   return { title, body: storyLength(registry) === 'brief' ? brief : body };
 }
 
@@ -243,7 +253,7 @@ export function tipPages(registry: Registry): ListedPage[] {
   const walked = progressOf(registry).walking || wasTold(registry, GIFT.id);
   const reached = (id: TipId) => id === 'ultraposition' || (id === 'roads' && walked) || isUltraposition() || hasMetTip(registry, id);
   return ALL_TIPS.filter(reached).map((id) => {
-    const { title, listLabel, body } = tipOf(id);
+    const { title, listLabel, body } = tipOf(registry, id);
     return { id: `uq-${id}`, title, listLabel, body, unlock: { kind: 'tip' } };
   });
 }

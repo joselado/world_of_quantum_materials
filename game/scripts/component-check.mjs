@@ -9465,6 +9465,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
             for (const [key, value] of Object.entries({ ...finishedOriginal(), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), ...fields })) r.set(key, value);
             r.set('ultraquantum', { ...r.get('ultraquantum'), told });
             r.remove('mapState');
+            r.remove('clearedEpoch');
           },
           { fields, told }
         );
@@ -9528,6 +9529,48 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await settle(4);
       now = await door();
       expect('the door after that choice', now.button === 'Enter The Devouring Mirror' && /Ask him/.test(now.line ?? ''), now);
+
+      // With a land to go back to, the door waits for the ending at the map. A golem that is
+      // set up again is a choice as well.
+      await lab();
+      await page.evaluate(() => window.__game.scene.getScene('Hub').scene.start('Overworld', { world: 10, regenerate: true, enterFrom: 'goal' }));
+      if (!(await waitOverworldActive(10))) return { pass: false, detail: 'World 10 never came up' };
+      await resolveOverworldDialogue(15);
+      const toTheLab = async () => {
+        await page.evaluate(() => {
+          const s = window.__game.scene.getScene('Overworld');
+          s.closeDialogue();
+          s.returnToHub();
+        });
+        await waitScene('Hub');
+        await settle(4);
+        return door();
+      };
+      const backToTen = async () => {
+        await page.evaluate(() => window.__game.scene.getScene('Hub').scene.start('Overworld', { world: 10, regenerate: false }));
+        return waitOverworldActive(10);
+      };
+      now = await toTheLab();
+      expect('the door before the ending is read', now.button === 'Back to The Devouring Mirror', now);
+      await backToTen();
+      await page.evaluate(() => window.__game.scene.getScene('Overworld').showFinalePanel());
+      now = await toTheLab();
+      expect('the door once the ending is read', now.button === 'Enter The Broken Fields', now);
+      await backToTen();
+      await page.evaluate(async () => {
+        const { showOverlookPanel } = await import('/src/scenes/panels/overlook.ts');
+        showOverlookPanel(window.__game.scene.getScene('Overworld'));
+      });
+      await settle(3);
+      for (const label of ['Set a rival up again', 'Reset this rival']) {
+        await sleep(500);
+        const press = await clickText([label]);
+        if (!press.clicked) return { pass: false, detail: [...problems, why(press)].join(' | ') };
+        await settle(3);
+      }
+      await sleep(500);
+      now = await toTheLab();
+      expect('the door after a rival was set up again', /The Devouring Mirror$/.test(now.button ?? ''), now);
 
       const nine = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((w) => [w, true]));
       for (const [what, fields, told, button] of [
@@ -11085,6 +11128,23 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const back = await look();
         expect(`the ordinary page of ${id}`, !back.playing && back.left === 0 && (await page.evaluate((f) => window.__game.scene.getScene('Hub')[f], field)) === move, back);
       }
+      // The first way back from the new offers leads through the text about them, and the
+      // attack stays chosen.
+      await open('noether', { noetherMovePreview: 'thermalFluctuation' });
+      await settle(2);
+      await clickText(['UQ offers']);
+      await settle(3);
+      await page.evaluate(() => {
+        const r = window.__game.registry;
+        r.set('tutorialTipsEnabled', true);
+        r.set('ultraquantum', { ...r.get('ultraquantum'), tips: r.get('ultraquantum').tips.filter((id) => id !== 'noether') });
+      });
+      await clickText(['Usual offers']);
+      await sleep(500);
+      const gotIt = await clickText(['Got it']);
+      await settle(3);
+      const stays = await page.evaluate(() => window.__game.scene.getScene('Hub').noetherMovePreview);
+      expect('the chosen attack after the text about the new offers', gotIt.clicked && stays === 'thermalFluctuation', { gotIt, stays });
       // Feynman says what a level gives, with the factor of the quantum epoch in it.
       // The run begins with a crystal at random, so this one is given a metal, which carries it.
       const whole = await page.evaluate(async () => {
@@ -12624,6 +12684,18 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // original game.
       await begin('Hub', {});
       expect('the two roads are explained in the Lab', await told('Two Roads'), await titles());
+      const promises = await page.evaluate(async () => {
+        const { tipPages } = await import('/src/ultraquantum/tips.ts');
+        const r = window.__game.registry;
+        const before = r.get('superpositionMode');
+        const out = [false, true].map((on) => {
+          r.set('superpositionMode', on);
+          return /third epoch/.test(tipPages(r).find((p) => p.title === 'Two Roads').body);
+        });
+        r.set('superpositionMode', before);
+        return out;
+      });
+      expect('the door to the second road is promised in Story Mode alone', promises.join() === 'true,false', promises);
       await begin('Hub', {}, { on: false });
       await waitScene('Hub');
       await settle(12);

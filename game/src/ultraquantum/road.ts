@@ -52,18 +52,28 @@ export function changeRoad(registry: Registry) {
   persistFromRegistry(registry);
 }
 
-// Once the last epoch of the original road is over, the door of the Lab leads onto the
-// second one, until the player has chosen a road: this one by entering it, or the first
-// one in Bloch's table. In the two modes that have everything unlocked nobody has come to
-// the end of the first road, so the door stays on it.
+// Once the last epoch of the original road is over and its ending was read at the map, the
+// door of the Lab leads onto the second one, until the player has chosen a road: this one
+// by entering it, or the first one in Bloch's table or by setting a golem up again. Before
+// the ending is read the door leads back to where the player stood, and where there is no
+// such place, as after a reload, it opens the road at once. In the two modes that have
+// everything unlocked nobody has come to the end of the first road, so the door stays on it.
 const CHOSEN = 'road-chosen';
-export function doorOpensRoad(registry: Registry): boolean {
+const ENDING = 'ending-read';
+export const doorOpensRoad = (registry: Registry): boolean => isRoadUnchosen(registry) && (!registry.get('mapState') || wasTold(registry, ENDING));
+
+function isRoadUnchosen(registry: Registry): boolean {
   const { walking } = progressOf(registry);
   return !walking && !isUltraposition() && !registry.get('superpositionMode') && !wasTold(registry, GIFT.id) && !wasTold(registry, CHOSEN) && wasEpochCleared(registry, MAX_EPOCH);
 }
-// A trip with Bloch along the first road.
+const note = (registry: Registry, id: string) => changeProgress(registry, { told: [...progressOf(registry).told, id] });
+// A trip with Bloch along the first road, or a golem of it that is set up again.
 export function staysOnFirstRoad(registry: Registry) {
-  if (doorOpensRoad(registry)) changeProgress(registry, { told: [...progressOf(registry).told, CHOSEN] });
+  if (isRoadUnchosen(registry)) note(registry, CHOSEN);
+}
+// The ending of the last epoch has come up at the map.
+export function endingRead(registry: Registry) {
+  if (isRoadUnchosen(registry) && !wasTold(registry, ENDING)) note(registry, ENDING);
 }
 
 // Whether the mirage of this world still stands on the road.
