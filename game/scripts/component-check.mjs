@@ -5995,6 +5995,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       };
       try {
         music.setStyle('mute');
+        // What another test played rings out first, so that both halls are free.
+        if (music['impulses'].size && !(await until(() => music['freeHalls'].length > 1, 20000))) problems.push('the halls of an ended piece are never free again');
         music.setStyle('modern');
         for (const key of ['overworld:3', 'battle:3', 'overworld:3']) {
           music.play(key);
