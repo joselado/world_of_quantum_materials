@@ -122,6 +122,10 @@ export class UltraquantumBattle {
     if (!golem) return normal * lifeFactor(this.epoch);
     return golemLife(this.world, this.epoch) * (this.isBoss ? STAGE_LIFE[1] : 1);
   }
+  // An ordinary wild crystal of the road, neither a mirage nor a golem behind a portal.
+  get isWild(): boolean {
+    return !this.guardian && !this.portal;
+  }
   private get isBoss(): boolean {
     return this.world === 10 && this.atGate;
   }

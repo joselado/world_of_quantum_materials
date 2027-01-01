@@ -30,6 +30,22 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'every win says that the crystal is now in the Qumatex',
+    because: /the second win/,
+    file: 'src/scenes/BattleScene.ts',
+    find: 'includes(this.wild.name) && !beaten.includes(this.wild.name)',
+    put: 'includes(this.wild.name) && beaten.length >= 0',
+    seenBy: '^battle: a new crystal in the Qumatex',
+  },
+  {
+    name: 'the count after a win is the one of the beaten crystals',
+    because: /the first win/,
+    file: 'src/scenes/BattleScene.ts',
+    find: 'n: listed.filter((e) => e.discovered).length',
+    put: "n: ((this.game.registry.get('defeatedMaterials') as DiscoveredMaterial[]) ?? []).length",
+    seenBy: '^battle: a new crystal in the Qumatex',
+  },
+  {
     name: 'nobody says who the surveyor is in the brief story',
     because: /brief: nobody says who she is/,
     file: 'src/data/worldLore.ts',

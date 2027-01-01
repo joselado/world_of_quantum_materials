@@ -56,6 +56,7 @@ import {
   isScreeningChannel,
   typesHosting,
   allCrystals,
+  qumatexEntries,
   EDITION_CRYSTALS,
   compatibleMoves,
   ORDINARY_MOVE_IDS,
@@ -114,7 +115,7 @@ import { PASSIVES, allActivePassiveIds, builtInPassiveIds } from '../data/passiv
 import { materialBlurbFor } from '../data/materialdex';
 import { ANALYTIC_QUESTIONS, ULTIMATE_QUESTIONS, getQuestion } from '../data/quiz';
 import { persistFromRegistry } from '../data/save';
-import { edition, type WorldLight } from '../data/edition';
+import { edition, type UltraquantumProgress, type WorldLight } from '../data/edition';
 import type { UltraquantumBattle, WorldLook } from '../ultraquantum';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, Move, MoveClass, Stats } from '../data/types';
@@ -2765,7 +2766,8 @@ export class BattleScene extends Phaser.Scene {
   // (renderQuestionPanel): how it ended, what it paid, the physics of what
   // was fought and the way out, each set as what it is. At a text size where
   // the four do not fit under one another, all of them are set smaller.
-  private showSummary(flavor: string, payout: string, won: boolean, blurb: string, hint: string, lesson = DEFEAT_LESSON) {
+  // `listed` is the line on the Qumatex after the first win over a crystal.
+  private showSummary(flavor: string, payout: string, won: boolean, blurb: string, hint: string, lesson = DEFEAT_LESSON, listed = '') {
     this.logFrame.setVisible(false);
     this.logText.setVisible(false);
     this.setScrim(true);
@@ -2784,8 +2786,14 @@ export class BattleScene extends Phaser.Scene {
       };
       line(flavor, 13, won ? GOLD_ACCENT_HEX : '#ff9aa8', 12, { fontStyle: 'bold' });
       const [paid, found] = payout.split('\n\n');
-      addQumatessenceIcon(line(paid, 14, '#ffffff', found ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY }));
-      if (found) line(found, 13, '#ffffff', 14, { fontFamily: DISPLAY_FONT_FAMILY });
+      addQumatessenceIcon(line(paid, 14, '#ffffff', found || listed ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY }));
+      if (found) line(found, 13, '#ffffff', listed ? 8 : 14, { fontFamily: DISPLAY_FONT_FAMILY });
+      if (listed) {
+        const sign = line(listed, 12, STORY_LAVENDER_HEX, 14, { fontFamily: DISPLAY_FONT_FAMILY });
+        // The prism that stands at the title of the Qumatex.
+        const size = Math.round(7 * scale);
+        container.add(makeCrystal(this, size, 0x9a6ad9, 'prism', { plain: true }).setPosition(sign.x - sign.width / 2 - 1.6 * size, sign.y + sign.height / 2));
+      }
       if (blurb) line(blurb, 12, '#cfd8ff', won ? 16 : 8);
       if (blurb && !won) line(lesson, 12, GOLD_ACCENT_HEX, 16);
       line(hint, 10, REFERENCE_BLUE_GREY_HEX, 0);
@@ -3694,6 +3702,16 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  // Whether this fight is with an ordinary wild crystal that the player has met and not
+  // beaten yet, on either road. Superposition Mode lists every crystal from the start.
+  private neverBeaten(road: UltraquantumBattle | null): boolean {
+    const { registry } = this.game;
+    if (this.isRival || (road && !road.isWild) || registry.get('superpositionMode')) return false;
+    const names = (key: string) => ((registry.get(key) as DiscoveredMaterial[] | undefined) ?? []).map((m) => m.name);
+    const beaten = [...names('defeatedMaterials'), ...((registry.get('ultraquantum') as UltraquantumProgress | null)?.crystals ?? [])];
+    return names('discoveredMaterials').includes(this.wild.name) && !beaten.includes(this.wild.name);
+  }
+
   private endBattle(won: boolean) {
     this.battleOver = true;
     if (won) playVictorySfx();
@@ -3710,6 +3728,7 @@ export class BattleScene extends Phaser.Scene {
     // Before the life of the player is written back: outside the state it is
     // measured on the normal bar.
     const road = this.uq?.quantumEnemy ? this.uq : null;
+    const firstWin = won && this.neverBeaten(road);
     const spoils = this.uq?.finish(won, this.wild);
     this.uq = null;
 
@@ -3790,7 +3809,9 @@ export class BattleScene extends Phaser.Scene {
       : isHandheldDevice()
         ? 'Tap the screen to return.'
         : 'Tap the screen, or press Space, to return.';
-    this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint, words?.lesson);
+    const listed = qumatexEntries(this.game.registry);
+    const sign = firstWin ? say('Now in your Qumatex, {n} of {of}', { n: listed.filter((e) => e.discovered).length, of: listed.length }) : undefined;
+    this.showSummary(flavor, words?.payout ?? tokenText, won, blurb, returnHint, words?.lesson, sign);
 
     // Both ways out are armed only after a short grace period, which absorbs
     // a stray double-click on the move button that just ended the fight: it

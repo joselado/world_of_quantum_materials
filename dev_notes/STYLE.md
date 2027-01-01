@@ -3097,7 +3097,9 @@ world are shaped, since world N's start is world N-1's exit.
   the full text-size preset and only a genuinely long wrapped one trades size for lines.
 - **The end-of-battle summary is a panel of its own** (`BattleScene.showSummary`, up to `720`
   wide, centred over the scrim): how the fight ended in bold gold, or rose after a loss; what it
-  paid, in the display face beside the qumatessence icon; the physics blurb of what was fought
+  paid, in the display face beside the qumatessence icon; after the first win over a crystal one line in
+  the lavender of the story with the prism of the Qumatex before it, "Now in your Qumatex, 15 of 71", with the count of the
+  Qumatex station; the physics blurb of what was fought
   (`data/materialdex.ts`'s `materialBlurbFor`, the Brief one while the Settings station's Text
   Length row is on Brief); after a loss, in gold under it, what the loss was good for
   (`DEFEAT_LESSON`); and the way out, small and blue-grey. Where they do not fit under

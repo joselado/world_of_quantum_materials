@@ -1201,7 +1201,9 @@ sentence tying the fight to the real physics of the material just fought
 (`game/src/data/materialdex.ts`'s `materialBlurbFor`, at the length the Settings station's
 Text Length row asks for (§5). Every wild crystal has an entry of its own, and the golems that
 World 9 rolls take a generic one per `MaterialType`). The Qumatex station shows the same blurb in full
-(`materialBlurb`). The first time a wild material is
+(`materialBlurb`). The first win over a wild crystal also says that it stands in the Qumatex, with the count of the station.
+It is there since the meeting, and the win is the moment that tells. A crystal beaten on the one road is not told again on
+the other, and Superposition Mode, where every crystal is listed from the start, has no such line. The first time a wild material is
 encountered (not per-battle, and not for rival crystals, which are gate encounters rather
 than collectible materials), it's
 recorded into the Phaser registry's `discoveredMaterials` list

@@ -7515,6 +7515,62 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return (await waitScene('Battle')) && (await waitTurnFree(TURN_FREE_BUDGET_MS)) === 'free';
   }
 
+  // After the first win over a crystal the summary says that it stands in the Qumatex, with the
+  // count that the station shows, and never again. A lost fight, a golem and a crystal that
+  // nobody has met say nothing.
+  async function testNewInQumatex() {
+    await resetRegistryOnly();
+    const finish = async (won, data = {}, name = 'Iron') => {
+      await page.evaluate(async (name) => (window.__wild = (await import('/src/data/materials.ts')).findMaterialByName(name)), name);
+      await page.evaluate((data) => {
+        const { scene } = window.__game;
+        scene.getScenes(true).forEach((s) => scene.stop(s.scene.key));
+        scene.start('Battle', { wild: window.__wild, world: 1, attackMultiplier: 1, isRival: false, ...data });
+      }, data);
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return null;
+      await page.evaluate((won) => window.__game.scene.getScene('Battle')['endBattle'](won), won);
+      await settle(3);
+      return page.evaluate(async () => {
+        const { say } = await import('/src/i18n/index.ts');
+        const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : o.text ? [o] : []));
+        const s = window.__game.scene.getScene('Battle');
+        const start = say('Now in your Qumatex, {n} of {of}', { n: '#', of: '#' }).split('#')[0];
+        const sign = walk(s.children.list).filter((o) => (o._text ?? o.text).startsWith(start)).pop();
+        const past = walk(s.children.list).filter((o) => o.visible && o.parentContainer && (o.getBounds().bottom > 480 || o.getBounds().top < 0)).map((o) => o.text);
+        return { sign: sign ? sign.text : '', past };
+      });
+    };
+    await page.evaluate(() => {
+      const r = window.__game.registry;
+      r.set('tutorialTipsEnabled', false);
+      r.set('discoveredMaterials', [{ name: 'Iron', type: 'metal' }, { name: 'Cobalt', type: 'metal' }, { name: 'Graphene', type: 'metal' }]);
+      r.set('defeatedMaterials', []);
+    });
+    const problems = [];
+    const expect = async (what, want, ...how) => {
+      const got = await finish(...how);
+      if (!got) return problems.push(`${what}: the fight never offered a turn`);
+      const numbers = (got.sign.match(/\d+/g) ?? []).join(' of ');
+      if (numbers !== want || got.past.length) problems.push(`${what}: ${JSON.stringify(got)}, not ${want || 'nothing'}`);
+    };
+    const count = await page.evaluate(async () => {
+      const { allCrystals } = await import('/src/data/materials.ts');
+      return `3 of ${allCrystals().length}`;
+    });
+    await expect('a lost fight', '', false);
+    await expect('a golem', '', true, { isRival: true });
+    await expect('a crystal that nobody has met', '', true, {}, 'Nickel Oxide');
+    await expect('the first win', count, true);
+    await expect('the second win', '', true);
+    await jumpToScene('Hub', {});
+    if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+    await page.evaluate(() => window.__game.scene.getScene('Hub')['showMaterialdex']());
+    await settle(2);
+    const station = (await textsOf('Hub')).map((t) => (t.match(/\d+/g) ?? []).join(' of '));
+    if (!station.includes(count)) problems.push(`the station does not show ${count}`);
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${count} after the first win and in the Lab, and nothing else` };
+  }
+
   // On the first page of World 1 the surveyor is somebody who went before the player, at both
   // lengths of the story, and this stands before what she wrote.
   async function testSurveyorIsIntroduced() {
@@ -12032,6 +12088,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: World 10 waits for the same crystal', testWorld10Waits);
   add('input: battle by its buttons', testBattleButtons);
+  add('battle: a new crystal in the Qumatex', testNewInQumatex);
+  add('phone: a new crystal in the Qumatex', () => onPhone(testNewInQumatex));
   add('story: who the surveyor is', testSurveyorIsIntroduced);
   add('battle: the talk before The Adapted', testAdaptedTalk);
   add('battle: an Ultimate breaks the ground', testWreck);

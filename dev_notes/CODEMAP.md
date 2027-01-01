@@ -4578,8 +4578,9 @@ layout). `renderRivalTauntPage` carries none: its picture is the golem itself. S
 plates" holds the look and the rules a new plate is judged against.
 
 **Qumatex indexes every crystal, not just discovered ones, as a two-column list+detail
-panel.** `HubScene.materialdexIndex()` maps `data/materials.ts`'s `allCrystals()` against
-registry `discoveredMaterials`; `filteredMaterialdexIndex()` narrows that by
+panel.** `HubScene.materialdexIndex()` sorts `data/materials.ts`'s `qumatexEntries()`, which holds `allCrystals()` against
+registry `discoveredMaterials` and adds the crystals of the edition that were met. `BattleScene.endBattle` counts the same
+list for the line on the Qumatex after a first win (`neverBeaten`); `filteredMaterialdexIndex()` narrows that by
 `materialdexTypeFilter` (a `MaterialType` or `'all'`). `renderMaterialdexPanel()` renders the
 left column as one clickable row per (filtered) entry -- masked to "???" when undiscovered,
 long labels trimmed to an ellipsis against their own measured width (`fitListLabel`) rather

@@ -194,7 +194,8 @@ saves as you play, so there is no save button.
   the wide button with a road on it, in the colours of that world.
 - **Qumatex** is an index of every crystal in the game, sorted by type if you
   like, with a note on the real physics behind each one. What you have not
-  found yet shows as "???".
+  found yet shows as "???". After your first win over a crystal the end of the
+  fight says how many of them you have met.
 - **Moves** lets you watch any move you carry play on its own stage, and read
   what the quasiparticle it throws actually is.
 - **Stats** shows your Energy, Momentum and Lifetime, what each one does, and
