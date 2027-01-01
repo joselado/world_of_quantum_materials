@@ -230,7 +230,8 @@ vec4 aura(vec2 at, float r, vec3 glow) {
   float border = mix(reach + 76.0, -290.0, uRun);
   float edge = mix(-260.0, reach + 80.0, uRun * (1.3 - 0.3 * uRun));
   if (uOpen < 0.5 ? r < border - 80.0 : r < edge - 450.0) return vec4(0.0);
-  float tongues = 46.0 * sin(at.x * 0.021 + 2.0 * sin(at.y * 0.013)) + 30.0 * sin(at.y * 0.034 + at.x * 0.012);
+  float tongues = 0.0;
+  if (r < mix(border, edge, uOpen) + 270.0) tongues = 46.0 * sin(at.x * 0.021 + 2.0 * sin(at.y * 0.013)) + 30.0 * sin(at.y * 0.034 + at.x * 0.012);
   float shut = smoothstep(0.0, 190.0, r + tongues - border);
   float stays = smoothstep(0.0, 170.0, r + tongues - edge);
   float cover = mix(shut, stays, uOpen);
