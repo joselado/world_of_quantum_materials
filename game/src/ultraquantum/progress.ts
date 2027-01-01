@@ -8,6 +8,7 @@ import {
   MOVE_LEVEL_NAMES,
   ULTIMATE_MOVE_IDS,
   compatibleMoves,
+  effectiveMovePower,
   findMaterialByName,
   getMoveLevel,
   getPlayerMaterial,
@@ -19,7 +20,8 @@ import {
 } from '../data/materials';
 import { persistFromRegistry } from '../data/save';
 import type { MoveClass } from '../data/types';
-import { say, tr } from '../i18n';
+import { composed, say, sourceOf, tr } from '../i18n';
+import { cloudDescription } from '../scenes/panels/cloudDescription';
 import { ATTACK_COST, ELASTIC_SCATTERING_COST, NEW_ATTACK_UPGRADE, PASSIVE_ESSENCE, PASSIVE_UPGRADE_PER_SLOT, QUANTUM_FORM_SHARE, UPGRADE_PRICE, attackFactor, type AttackKind, type Price, type QuantumEpoch } from './rules';
 import { PASSIVES } from '../data/passives';
 
@@ -147,10 +149,14 @@ export function hasQuantumForm(registry: Pick<Registry, 'get'>, moveId: string):
   if (doped && impurityMoves(progressOf(registry).impurity!).includes(moveId)) return true;
   return isUpgraded(registry, moveId) && (doped || isOwn(registry, moveId));
 }
-// A move has one form at a time, the one chosen at Noether: in the state it is thrown
-// in this one alone. Outside the state there is one branch only, and every move is a
-// normal one.
+// A move has one form at a time, the one chosen on its switch (moveForms.ts): in the state
+// it is thrown in this one alone. Outside the state there is one branch only, and every
+// move is a normal one.
 export const throwsQuantum = (registry: Pick<Registry, 'get'>, moveId: string): boolean => hasQuantumForm(registry, moveId) && !progressOf(registry).normal.includes(moveId);
+export const chooseForm = (registry: Registry, moveId: string, quantum: boolean) => {
+  const others = progressOf(registry).normal.filter((id) => id !== moveId);
+  changeProgress(registry, { normal: quantum ? others : [...others, moveId] });
+};
 export const impurityMoves = (name: string): string[] => findMaterialByName(name)?.moves ?? [];
 
 // What the ultraquantum form takes from the meter.
@@ -168,4 +174,19 @@ export const bareName = (registry: Pick<Registry, 'get'>, moveId: string, carryi
 export function quantumName(registry: Pick<Registry, 'get'>, moveId: string, level = quantumLevel(registry, moveId), carrying?: MoveClass): string {
   const move = isCloud(moveId) ? tr(MOVES[moveId].name) : bareName(registry, moveId, carrying);
   return say('UQ {move}', { move: level === 3 ? say('Inf. {move}', { move }) : level ? say('{level} {move}', { level: MOVE_LEVEL_NAMES[level], move }) : move });
+}
+
+// What a move is worth in the form that it has now, as `moveFact` of the ordinary panes
+// says it, with what the ultraquantum form takes from the meter. A meter that stays full
+// gives nothing away. `brief` leaves out what a cloud does in both of its forms.
+export function formFact(registry: Pick<Registry, 'get'>, moveId: string, brief = false): string {
+  const quantum = throwsQuantum(registry, moveId);
+  const { epoch, permanent } = progressOf(registry);
+  const level = quantum ? quantumLevel(registry, moveId) : getMoveLevel(registry, moveId);
+  const power = Math.round(quantum ? quantumPower(moveId, level, epoch) : effectiveMovePower(registry, moveId));
+  const parts = isCloud(moveId)
+    ? [...(brief ? [] : [cloudDescription(moveId, level)]), quantum ? say('It holds against ultraquantum hits too.') : say('Ultraquantum hits pass through it.')]
+    : [say('{particle} carrier. Power {power}.', { particle: quasiparticleLabel(getTunedMoveClass(registry, moveId)), power })];
+  if (quantum && !permanent) parts.push(say('Takes {n} from the meter.', { n: meterCost(registry, moveId) }));
+  return composed(parts.map(tr).join(' '), parts.map((part) => sourceOf(part) ?? part).join(' '));
 }

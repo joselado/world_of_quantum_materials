@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
-import { ANALYTIC_SHAPES, ULTIMATE_SHAPES, effectStyle } from '../art/attackEffects';
-import { stopMoveEffectPreview, type PreviewClipRect } from '../art/moveEffectPreview';
+import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../art/attackEffects';
+import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { CANVAS_W } from '../art/perspective';
 import type { GuardianQuoteId } from '../data/guardianQuotes';
-import { KONDO_CLOUD_BY_MOVE, moveShapeName, type MoveLevel } from '../data/materials';
+import { KONDO_CLOUD_BY_MOVE, getMoveLevel, moveShapeName, type MoveLevel } from '../data/materials';
 import { persistFromRegistry } from '../data/save';
 import { isHandheldDevice } from '../data/settings';
 import type { MoveClass } from '../data/types';
@@ -36,15 +36,15 @@ import { armPressGrace } from '../ui/pressGrace';
 import { setQumatessence } from '../ui/qumatessence';
 import { isLeaving } from '../ui/sceneChange';
 import { fontScale } from '../ui/text';
-import { MENU_BORDER, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
+import { GOLD_ACCENT_HEX, MENU_BORDER, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
 import { notePx } from '../ui/touch';
 import { addPanelFrame } from '../ui/waveFrame';
 import { blochPages } from './blochTabs';
+import { addFormSwitch, quantumStage } from './moveForms';
 import { nextQuestion, showOrderingQuestion } from './orderingPanel';
 import type { PageTab } from './pageTabs';
 import { makePortal } from './portals';
 import { quantumLevel } from './progress';
-import { hasSmallStage, playOnSmallStage } from './smallStage';
 import { tellTip } from './tips';
 import { canAfford, pay, shelfOf, statusOf, type Offer } from './upgrades';
 
@@ -115,8 +115,8 @@ export function guardianPages(scene: GuardianPanelHost, container: Phaser.GameOb
     showUpgrades(scene, guardian.id as GuardianQuoteId);
   };
   return [
-    { label: 'Normal', on: !open, press: turnTo(toNormal) },
-    { label: 'Ultraquantum', on: open, press: turnTo(toQuantum) },
+    { label: 'Usual offers', on: !open, press: turnTo(toNormal) },
+    { label: 'UQ offers', on: open, press: turnTo(toQuantum) },
   ];
 }
 
@@ -202,6 +202,7 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
   };
   if (offer) {
     rightY = drawPicture(scene, container, offer, columns.rightColCenterX, rightY, columns.rightColW);
+    if (offer.form) rightY = addFormSwitch(scene, container, offer.form, columns.rightColCenterX, rightY, columns.rightColW, () => again());
     if (offer.levels) {
       const { earned, now, carry } = offer.levels;
       const pick = (level: MoveLevel) => {
@@ -213,7 +214,7 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
     }
     // How a streak went stands in the place of what it takes, which was read before it.
     if (outcome) say1(outcome, '#ffa64a');
-    else say1(offer.about, STORY_LAVENDER_HEX);
+    else say1(offer.about, offer.form ? GOLD_ACCENT_HEX : STORY_LAVENDER_HEX);
     rightY = renderStatusAndConfirm({
       scene,
       container,
@@ -238,15 +239,10 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
 function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { picture, title, levels, group }: Offer, x: number, y: number, width: number): number {
   const { registry } = scene.game;
   if ('move' in picture) {
-    const { move, kind: moveClass } = picture;
-    const level = quantumLevel(registry, move);
-    // Its ultraquantum animation, for as long as this page of the panel stands.
-    const play = (clip: PreviewClipRect) => {
-      const frame = scene.add.zone(x, y, 1, 1);
-      container.add(frame);
-      playOnSmallStage({ host: scene, clip, moveId: move, color: effectStyle(moveClass).color, level }, frame);
-    };
-    return renderMoveDetailHeader(scene, container, title, moveClass, ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, level, undefined, levels ? DETAIL_STAGE_H : group ? GROUP_STAGE_H : attackStageH(scene), hasSmallStage(move) ? play : undefined);
+    const { move, kind: moveClass, normal } = picture;
+    const level = normal ? getMoveLevel(registry, move) : quantumLevel(registry, move);
+    const height = levels ? DETAIL_STAGE_H : group ? GROUP_STAGE_H : attackStageH(scene);
+    return renderMoveDetailHeader(scene, container, title, moveClass, ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, level, undefined, height, normal ? undefined : quantumStage(scene, container, move, moveClass));
   }
   stopMoveEffectPreview();
   if ('portal' in picture) {

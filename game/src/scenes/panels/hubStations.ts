@@ -192,6 +192,9 @@ function browsableBattleMoves(scene: HubScene): string[] {
 // update" convention): the title and list rows stay, `setSelectedId` restyles
 // the highlighted row, and only `detailBlock`/`chromeBlock` re-render. A page
 // flip still rebuilds, since that changes which rows the list shows.
+//
+// In the Ultraquantum edition a move stands here in the form it has in a fight, normal or
+// ultraquantum, with the switch between the two under its name (ultraquantum/moveForms.ts).
 export function showMovesPanel(scene: HubScene) {
   destroyPanel(scene);
   scene.dialogueActive = true;
@@ -213,8 +216,14 @@ export function showMovesPanel(scene: HubScene) {
   container.add(title);
   y += title.height + 6;
 
+  // Read once per panel build and closed over, so nothing can shift the rows
+  // out from under a click.
+  const ids = browsableBattleMoves(scene);
+  const extended = edition();
+  const quantum = (id: string) => extended?.quantumMove(scene, id) ?? null;
+
   const hint = scene.add
-    .text(CANVAS_W / 2, y, 'Pick a move to watch it and read what it carries.', {
+    .text(CANVAS_W / 2, y, extended && ids.some(quantum) ? extended.FORM_HINT : 'Pick a move to watch it and read what it carries.', {
       fontSize: fontPx(scene, 11),
       color: REFERENCE_BLUE_GREY_HEX,
     })
@@ -226,9 +235,6 @@ export function showMovesPanel(scene: HubScene) {
   const columns = listDetailColumns(panelLeft);
   const columnsTop = y;
 
-  // Read once per panel build and closed over, so nothing can shift the rows
-  // out from under a click.
-  const ids = browsableBattleMoves(scene);
   let selected = ids.includes(scene.movesSelectedId ?? '') ? (scene.movesSelectedId as string) : ids[0] ?? null;
 
   const listResult = renderListColumn({
@@ -239,7 +245,7 @@ export function showMovesPanel(scene: HubScene) {
     width: columns.leftColW,
     items: ids,
     idFor: (id) => id,
-    labelFor: (id) => carriedMoveRowLabel(scene, id),
+    labelFor: (id) => quantum(id)?.label ?? carriedMoveRowLabel(scene, id),
     signFor: (id) => getTunedMoveClass(scene.game.registry, id),
     selectedId: selected,
     page: scene.movesPage,
@@ -276,8 +282,9 @@ export function showMovesPanel(scene: HubScene) {
     } else {
       const move = MOVES[selected];
       const moveClass = getTunedMoveClass(scene.game.registry, selected);
-      const level = getMoveLevel(scene.game.registry, selected);
-      const displayName = moveDisplayName(scene.game.registry, selected);
+      const uq = quantum(selected);
+      const level = uq?.level ?? getMoveLevel(scene.game.registry, selected);
+      const displayName = uq?.title ?? moveDisplayName(scene.game.registry, selected);
 
       rightY =
         move.class === 'screening'
@@ -301,13 +308,14 @@ export function showMovesPanel(scene: HubScene) {
               columns.rightColCenterX,
               rightY,
               columns.rightColW,
-              level
+              level,
+              undefined,
+              undefined,
+              uq?.play(detailBlock)
             );
+      if (extended) rightY = extended.addFormRow(scene, detailBlock, selected, columns.rightColCenterX, rightY, columns.rightColW, () => showMovesPanel(scene));
 
-      const factLine =
-        move.class === 'screening'
-          ? cloudDescription(selected, level)
-          : moveFact(scene.game.registry, selected, moveClass);
+      const factLine = uq?.fact ?? (move.class === 'screening' ? cloudDescription(selected, level) : moveFact(scene.game.registry, selected, moveClass));
       rightY = renderFactLine(scene, detailBlock, factLine, columns.rightColCenterX, rightY, columns.rightColW) + 8;
 
       // A handheld has room for the Brief text of a cloud only: the detailed one stands under
