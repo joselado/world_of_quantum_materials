@@ -8,8 +8,10 @@
   const errors = [];
   const notes = [];
   await document.fonts.ready;
-  // Chrome may refuse to decode one of hundreds at once, though it has loaded.
-  await Promise.all([...document.images].map((i) => i.decode().catch(() => i.naturalWidth || errors.push(`picture missing: ${i.getAttribute('src')}`))));
+  // Chrome may refuse to decode one of hundreds at once, though it has loaded or still
+  // loads. What is missing in the end is counted below.
+  const loaded = () => Promise.all([...document.images].map((i) => i.decode().catch(() => i.complete || new Promise((done) => (i.onload = i.onerror = done)))));
+  await loaded();
 
   const MM = 96 / 25.4;
   const chapters = JSON.parse(document.getElementById('chapters').textContent);
@@ -140,7 +142,7 @@
     return made;
   }
   for (const flow of [...document.querySelectorAll('.flow')]) set(flow);
-  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  await loaded();
 
   // --- Left and right ------------------------------------------------------------
   // The first sheet is a right-hand one. A sheet that asks for a side gets a

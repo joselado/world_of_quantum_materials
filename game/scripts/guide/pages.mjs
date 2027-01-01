@@ -159,7 +159,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   };
   const keyTable = `<div class="wide keys">${keys.rows.map(([key, does]) => `<div><div class="cap">${caps(key)}</div><p>${does}</p></div>`).join('')}</div>`;
   out.push(
-    flow('start', `<h1 class="wide">Play it</h1>${blocks(playing('Play it'))}`, { toc: 'Play it', head: 'Getting started', fill: ['shots/title.jpg', 'shots/hub.jpg', 'shots/overworld.jpg'] }),
+    flow('start', `<h1 class="wide">Play it</h1>${blocks(playing('Play it'))}`, { toc: 'Play it', head: 'Getting started', fill: [edition ? 'shots/uq-title.jpg' : 'shots/title.jpg', 'shots/hub.jpg', 'shots/overworld.jpg'] }),
     flow('start', `<h1 class="wide">Controls</h1>${keyTable}${blocks(controls.filter((b) => b.kind !== 'table' && b.html !== '<b>With the keyboard.</b>'))}`, { toc: 'Controls', head: 'Controls', fill: ['art/land-3.jpg'] }),
     flow(
       'start',

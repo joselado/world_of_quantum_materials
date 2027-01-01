@@ -53,8 +53,9 @@ export async function writePictures(browser, { from, data, ultra, places, log })
   await page.close();
   fs.writeFileSync(path.join(PICTURES, 'places.json'), `${JSON.stringify(places, null, 1)}\n`);
   // What no page asks for goes. A README without the edition leaves the edition's
-  // pictures to the branch that has it.
-  const wanted = new Set(['places.json', ...pictures.map(served)]);
+  // pictures to the branch that has it, and the edition keeps the title screen of the
+  // original, since `guide:web -- --check` builds that version as well.
+  const wanted = new Set(['places.json', served('shots/title.jpg'), ...pictures.map(served)]);
   for (const f of fs.readdirSync(PICTURES, { recursive: true }).map(String)) {
     const file = path.join(PICTURES, f);
     if (fs.statSync(file).isFile() && !wanted.has(f.split(path.sep).join('/')) && edition) fs.rmSync(file);
