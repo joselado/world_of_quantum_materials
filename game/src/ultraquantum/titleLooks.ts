@@ -137,8 +137,8 @@ export const TITLE_LOOKS: TitleLook[] = [
     shade: [0x0c0628, 0.6],
     name: { ink: [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#eee2ff'], [0.5, '#a98bf5'], [0.8, '#d9c6ff'], [1, '#f6f0ff']], edge: '#0a0524' },
     line: {
-      font: 'wide', px: 22, spacing: 1, capitals: false, along: true, edge: '#0c0628', glow: '#8a5cff', up: 4,
-      ink: [[0, '#ffbe8c'], [0.25, '#8cecff'], [0.5, '#d4b8ff'], [0.75, '#d2ff8c'], [1, '#ffb0e4']],
+      font: 'wide', px: 25, spacing: 0.5, capitals: false, along: true, edge: '#0c0628', glow: '#8a5cff', up: 12,
+      ink: [[0, '#ffc08a'], [0.14, '#ffc4e0'], [0.3, '#7cf0ff'], [0.52, '#dcc4ff'], [0.64, '#a4f4f0'], [0.78, '#d0ff80'], [0.9, '#ffe0c0'], [1, '#ffa4e0']],
     },
   },
   // 3. One warm light in a cold night, in the name, in the line under it and between the

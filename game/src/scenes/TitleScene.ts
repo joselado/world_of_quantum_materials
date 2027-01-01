@@ -60,7 +60,7 @@ const TITLE_WORDS = '#dfe7ff';
 // They stand on the map, whatever its colour is there.
 const TITLE_WORDS_SHADE = { offsetX: 0, offsetY: 0, color: '#060a24', blur: 7, fill: true };
 // On the picture of the edition they have a dark edge as well.
-const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: '#1a1260', strokeThickness: 4 } : {}) });
+const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: edition()?.titleLook()?.name.edge ?? '#1a1260', strokeThickness: 4 } : {}) });
 // The game's name is a drawn thing and not reading text, so its size does not
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
@@ -544,7 +544,7 @@ export class TitleScene extends Phaser.Scene {
   // The line that names the edition, in the look of a candidate (ultraquantum/titleLooks.ts).
   // Its glow needs room around the letters, which is no part of the layout.
   private addEditionLine(root: Phaser.GameObjects.Container, y: number, { line }: NonNullable<ReturnType<NonNullable<ReturnType<typeof edition>>['titleLook']>>): number {
-    const room = 14;
+    const room = 18;
     const text = line.capitals ? capitals('Ultraquantum edition') : 'Ultraquantum edition';
     const name = this.add
       .text(CANVAS_W / 2 + line.spacing / 2, y - 4 - line.up - room, text, {
@@ -555,12 +555,14 @@ export class TitleScene extends Phaser.Scene {
         strokeThickness: 6,
         letterSpacing: line.spacing,
         padding: { x: room, y: room },
-        shadow: { offsetX: 0, offsetY: 0, color: line.glow, blur: 9, stroke: true, fill: false },
       })
       .setOrigin(0.5, 0);
+    // A blur is counted in drawn pixels and not in the ones of the game.
+    name.setShadow(0, 0, line.glow, 9 * name.style.resolution, true, false);
+    // The letters are drawn from inside the room around them.
     const ink = line.along
-      ? name.context.createLinearGradient(room, 0, name.width - room, 0)
-      : name.context.createLinearGradient(0, room + line.px * 0.1, 0, room + line.px * 0.95);
+      ? name.context.createLinearGradient(0, 0, name.width - 2 * room, 0)
+      : name.context.createLinearGradient(0, line.px * 0.25, 0, line.px);
     line.ink.forEach(([at, c]) => ink.addColorStop(at, c));
     name.setFill(ink);
     root.add(name);
