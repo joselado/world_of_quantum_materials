@@ -2760,10 +2760,18 @@ const FAULTS = [
   },
   {
     name: 'a question opens with a light on its first answer',
-    because: /the keys held from the walk/,
+    because: /the first two arrows/,
     file: 'src/ui/keyLight.ts',
     find: '    if (!lit || !this.stands(frontPanel(this.scene))) return false;',
     put: '    if (!lit) return this.step(0, 1);\n    if (!this.stands(frontPanel(this.scene))) return false;',
+    seenBy: '^keys: a wild question',
+  },
+  {
+    name: 'a key held from the walk answers the question',
+    because: /the keys held from the walk/,
+    file: 'src/ui/keys.ts',
+    find: 'event.repeat || ',
+    put: '',
     seenBy: '^keys: a wild question',
   },
   {
@@ -2842,8 +2850,8 @@ const FAULTS = [
     name: 'a touch leaves the light on',
     because: /a touch leaves the light on/,
     file: 'src/ui/keyLight.ts',
-    find: '  private out() {\n',
-    put: '  private out() {\n    if (this.scene.input.activePointer.wasTouch && this.lit?.active) return;\n',
+    find: '    input.on(Phaser.Input.Events.POINTER_DOWN, this.out, this);\n    input.on(Phaser.Input.Events.POINTER_MOVE, this.pointerMoved, this);\n',
+    put: '',
     seenBy: '^phone: no light',
   },
   {
@@ -2851,7 +2859,7 @@ const FAULTS = [
     because: /a light under a finger/,
     file: 'src/ui/keyLight.ts',
     find: '    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.out, this);',
-    put: "    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.out, this);\n    scene.input.on('gameobjectdown', () => this.step(0, 1));",
+    put: "    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.out, this);\n    scene.input.on('pointerup', () => this.step(0, 1));",
     seenBy: '^phone: no light',
   },
   {
