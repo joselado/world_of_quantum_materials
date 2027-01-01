@@ -3126,7 +3126,7 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 | Coming into an ultraquantum world with the first essence in hand | essence |
 | Leaving the ultraquantum offers of each guardian the first time | what this guardian does with them, one text for each of the ten |
 | The first portal land, the land of the last Lab | the land |
-| The first turn of each stage of the last fight | what is different in it |
+| The first turn of each stage of the last fight, and in the third one when her wings have stood open for 3.5 seconds | what is different in it |
 
 The page on the two buttons of a guardian has no moment either. It joins the station with the first ultraquantum
 offers. The page on Ultraposition Mode has no moment of its own and always stands there. With Tutorial Tips

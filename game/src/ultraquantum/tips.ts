@@ -194,6 +194,9 @@ const tipOf = (id: TipId): Tip => (id === 'lastLab' && isUltraposition() ? LAB_W
 
 export const hasMetTip = (registry: Registry, id: TipId) => progressOf(registry).tips.includes(id);
 
+// Whether meetTip would give its text now.
+export const isTipDue = (registry: Registry, id: TipId) => !hasMetTip(registry, id) && tutorialTipsEnabled(registry);
+
 // Marks a tip as met, and gives its text where it has to be shown: not when it was met
 // before, and not with Tutorial Tips off, where it only joins the station.
 export function meetTip(registry: Registry, id: TipId): { title: string; body: string } | null {

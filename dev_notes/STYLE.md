@@ -4212,6 +4212,10 @@ of the guardians.
 - During a fight they use the frame of the ordering panel (`showNote`), `560` wide instead of `720`, with the
   title in gold, the text, and one plate "Got it". No scrim lies behind it. The wheel of the meter stays in
   sight at its left, and it shines while the meter or the state is explained. The menu waits meanwhile.
+- **The third stage of the last fight is a picture first.** No menu and no text stands on it until her wings
+  are open and she has stood there alone for 3.5 seconds. Its text then lies along the lower edge, as wide as
+  the field and at most `LOW_H` high, so that she and the ten worlds stay in sight over it. What does
+  not fit is set smaller, on a handheld not below `NOTE_PX`.
 - Every text fits on a phone at the largest text size, in English and in Finnish.
 
 ### The ordering panel

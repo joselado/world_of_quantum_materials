@@ -27,7 +27,7 @@ import { difficultyOf, ELASTIC_SCATTERING, isCloud, isQuantumCrystal, meterCost,
 import { ANSWER_SHARE, BOSS_SHARE, GOLEM_POWER, HAIR, HYBRID_GOLEM_SHARE, ROUND_SHARE, STAGE_LIFE, attackFactor, essenceChance, golemLife, lifeFactor, meterSize, quantumEnemyStats, quantumStake, tierPower, wildAttackChance, type QuantumEpoch } from './rules';
 import { playLeaveSfx, playStateSfx } from './sound';
 import { isShow, openShow } from './show';
-import { meetTip, type TipId } from './tips';
+import { isTipDue, meetTip, type TipId } from './tips';
 import { WideArena } from './wideArena';
 import { armPressGrace } from '../ui/pressGrace';
 import { addWhirl, dropWhirl, paintWhirl, quantumImpact, removeWhirl, stopWhirl, type Whirl } from './whirl';
@@ -273,7 +273,7 @@ export class UltraquantumBattle {
 
   update() {
     this.tellTip();
-    this.chip?.show({ shown: this.host.menuShown(), free: this.host.free(), mayAsk: this.mayAsk(), level: this.level, size: this.size, inState: this.inState, held: this.held, explained: this.explaining });
+    this.chip?.show({ shown: this.host.menuShown() || this.looksAtHer, free: this.host.free(), mayAsk: this.mayAsk(), level: this.level, size: this.size, inState: this.inState, held: this.held, explained: this.explaining });
   }
 
   // --- The tips ----------------------------------------------------------------
@@ -285,14 +285,32 @@ export class UltraquantumBattle {
   // fight in its own first turn.
   private tellTip() {
     const tip: TipId | null = this.last ? `stage${this.last.stage}` : this.held ? null : 'meter';
-    if (!tip || tip === this.looked || !this.host.free() || !this.host.menuShown()) return;
+    if (!tip || tip === this.looked) return;
+    // The menu comes with the next body, and here nothing stands before her.
+    this.looksAtHer = tip === 'stage3' && isTipDue(this.registry, tip);
+    if (this.looksAtHer) this.host.hideMenu();
+    if (!this.host.free() || !(this.looksAtHer || this.host.menuShown())) return;
     this.looked = tip;
-    this.explain(tip, () => {});
+    if (this.looksAtHer) this.explainAfterTheLook(tip);
+    else this.explain(tip, () => {});
+  }
+
+  // The third stage is a picture first. The turn and the menu wait until she has stood
+  // there alone with her wings open, and the text then lies at the lower edge, under her.
+  private looksAtHer = false;
+  private explainAfterTheLook(tip: TipId) {
+    this.host.hold(true);
+    const go = () => {
+      this.looksAtHer = false;
+      this.host.coverField(false);
+      this.host.hold(false);
+    };
+    this.last!.onceSeen(() => this.explain(tip, go, true) || go());
   }
 
   // Shows a tip that was not met before, with the turn kept meanwhile. False where there
   // is nothing to show, and `then` does not run.
-  private explain(id: TipId, then: () => void): boolean {
+  private explain(id: TipId, then: () => void, low = false): boolean {
     const tip = meetTip(this.registry, id);
     if (!tip) return false;
     this.explaining = true;
@@ -301,7 +319,7 @@ export class UltraquantumBattle {
       this.explaining = false;
       this.host.hold(false);
       then();
-    });
+    }, low);
     return true;
   }
 

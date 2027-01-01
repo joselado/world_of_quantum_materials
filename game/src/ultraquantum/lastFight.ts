@@ -54,6 +54,8 @@ const RISE_MS = 2200;
 const ASK_AFTER_MS = 750;
 const LOOK_MS = 1500;
 const END_MS = 3600;
+// How long she stands alone with her wings open before anything is explained.
+const ALONE_MS = 3500;
 
 // What the scene of the fight does for a stage.
 export interface LastHost {
@@ -265,6 +267,11 @@ export class LastFight {
             : 'A strong attack opens a question, and ten right answers in a row light the whole road.',
       lesson: this.stage === 3 ? 'You know her a little better now.' : undefined,
     };
+  }
+
+  // Runs `then` when the third stage has shown its picture, the largest one of the game.
+  onceSeen(then: () => void) {
+    this.body?.whenOpen(() => this.host.scene.time.delayedCall(ALONE_MS, then));
   }
 
   // --- The stages ------------------------------------------------------------------

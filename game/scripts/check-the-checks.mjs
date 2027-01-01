@@ -2767,6 +2767,22 @@ const FAULTS = [
     seenBy: '^input: Space presses',
   },
   {
+    name: 'the third stage of the last fight is explained at once',
+    because: /how long she stands alone|no menu and no turn meanwhile/,
+    file: 'src/ultraquantum/battle.ts',
+    find: "this.looksAtHer = tip === 'stage3' && isTipDue(this.registry, tip);",
+    put: 'this.looksAtHer = false;',
+    seenBy: '^edition: the last picture',
+  },
+  {
+    name: 'the text of the third stage lies over her',
+    because: /the text lies under her: /,
+    file: 'src/ultraquantum/battle.ts',
+    find: 'this.explain(tip, go, true)',
+    put: 'this.explain(tip, go)',
+    seenBy: '^edition: the last picture',
+  },
+  {
     name: 'a guardian opens on the usual offers after its chapter',
     because: /what follows the chapter of World 1: /,
     file: 'src/scenes/OverworldScene.ts',

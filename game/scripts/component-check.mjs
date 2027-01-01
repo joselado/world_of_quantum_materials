@@ -7531,6 +7531,73 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // The ten worlds in her wings and her body end above this row of the canvas.
+  const LEAST_LOW = 270;
+  // The third stage is a picture before it is explained: her wings are open and she has stood
+  // there alone for some seconds when its text comes, and the text lies under her.
+  async function testLookFirst() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await page.evaluate(async () => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { startLastFight } = await import('/src/ultraquantum/lab.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries({ ...finishedOriginal(), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), tutorialTipsEnabled: true, storyScreensEnabled: false })) r.set(key, value);
+        r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, told: ['stage2', 'stage3'], tips: ['meter', 'state', 'stage1', 'stage2'] });
+        startLastFight(window.__game.scene.getScene('Title'));
+      });
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the last fight never opened' };
+      const problems = [];
+      const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+      for (const stage of [1, 2]) {
+        if ((await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: `no turn in stage ${stage}` };
+        await page.evaluate((stage) => {
+          const s = window.__game.scene.getScene('Battle');
+          const { last } = s['uq'];
+          if (stage === 2) {
+            const seen = { menu: 0, free: 0 };
+            window.__seen = seen;
+            const has = (list) => list.find((o) => o.list?.some((t) => t.text === 'Ten Worlds in a Row'));
+            const look = () => {
+              const she = last.body;
+              if (she && seen.open === undefined && she.pose.fold === 0) seen.open = s.time.now;
+              if (she && s['moveMenu']?.visible) seen.menu++;
+              if (she && seen.open !== undefined && !s['turnLock']) seen.free++;
+              const note = has(s.children.list);
+              if (!note) return;
+              s.events.off('postupdate', look);
+              Object.assign(seen, { note: s.time.now, top: note.list[0].getBounds().top, wheel: s['uq'].chip.parts.some((part) => part.visible) });
+            };
+            s.events.on('postupdate', look);
+          }
+          s['opponentHp'] = 1;
+          s['playerHp'] = s['playerMaxHp'];
+          s['enemyStats'] = { quantumness: 1, velocity: 78, correlation: 1 };
+          s['playerAttack']('tunnelStrike', 1, false);
+        }, stage);
+        if (!(await until((stage) => window.__game.scene.getScene('Battle')['uq'].last.stage === stage + 1, stage, 90000))) return { pass: false, detail: `stage ${stage} never fell` };
+      }
+      if (!(await until(() => window.__seen.note !== undefined, null, 60000))) return { pass: false, detail: `the text never came: ${JSON.stringify(await page.evaluate(() => window.__seen))}` };
+      const seen = await page.evaluate(() => window.__seen);
+      const alone = seen.note - seen.open;
+      expect('how long she stands alone', alone >= 3000 && alone <= 4500, { alone, ...seen });
+      expect('no menu and no turn meanwhile', !seen.menu && !seen.free, seen);
+      expect('the text lies under her', seen.top >= LEAST_LOW && seen.wheel, seen);
+      const read = await clickText(['Got it']);
+      if (!read.clicked) problems.push(why(read));
+      expect('the turn after it', (await waitTurnFree(5000)) === 'free' && (await page.evaluate(() => window.__game.scene.getScene('Battle')['moveMenu'].visible)), seen);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `she stands alone for ${(alone / 1000).toFixed(1)} s, and the text begins at ${seen.top.toFixed(0)}` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // The places that the tests of the edition start from, begun at the title. No screen
   // of the game leads to them (src/ultraquantum/trial.ts and start.ts).
   const begin = (where) =>
@@ -10663,7 +10730,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         if (!(await waitScene('Overworld'))) return { pass: false, detail: `World ${world} never opened` };
         await settle(4);
         let now = await meet();
-        expect(`the chapter of World ${world}`, now?.says.includes(chapter), now);
+        if (!now?.says.includes(chapter)) return { pass: false, detail: `the chapter of World ${world}: ${JSON.stringify(now)}` };
         let pages = 0;
         while (pages < 4 && !now?.offers && (await offers(['Next ▶', 'Onward']))) {
           await press((await offers(['Next ▶'])) ? 'Next ▶' : 'Onward');
@@ -11800,7 +11867,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
       // Every text at every length, in both kinds of panel.
       const unfit = await page.evaluate(
-        async ({ H, target, text }) => {
+        async ({ H, target, text, LEAST_LOW }) => {
           const { ALL_TIPS, meetTip } = await import('/src/ultraquantum/tips.ts');
           const { showTipPopup } = await import('/src/scenes/panels/tipPopup.ts');
           const { showNote } = await import('/src/ultraquantum/orderingPanel.ts');
@@ -11815,11 +11882,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
               if (id === 'ultraposition') continue;
               const { title, body } = meetTip(r, id);
               const inFight = /^(meter|state|stage\d)$/.test(id);
-              if (inFight) showNote(s, title, body, () => {});
+              const low = id === 'stage3';
+              if (inFight) showNote(s, title, body, () => {}, low);
               else showTipPopup(s, title, [body]);
               const panel = inFight ? s.children.list.filter((o) => o.list && o.depth === 100).pop() : s.dialogueContainer;
               const b = panel.list[0].getBounds();
-              if (b.top < 0 || b.bottom > H) out.push(`${id}, ${length}: from ${b.top.toFixed(0)} to ${b.bottom.toFixed(0)}`);
+              if (b.top < (low ? LEAST_LOW : 0) || b.bottom > H) out.push(`${id}, ${length}: from ${b.top.toFixed(0)} to ${b.bottom.toFixed(0)}`);
               for (const o of panel.list) {
                 if (o.input && o.input.hitArea.height < target) out.push(`${id}, ${length}: a plate ${o.input.hitArea.height} tall`);
                 if (o.style && o.text && parseFloat(o.style.fontSize) < text) out.push(`${id}, ${length}: set at ${o.style.fontSize}`);
@@ -11830,7 +11898,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           }
           return out;
         },
-        { H: CANVAS_H, target: LEAST_TARGET, text: LEAST_TEXT }
+        { H: CANVAS_H, target: LEAST_TARGET, text: LEAST_TEXT, LEAST_LOW }
       );
       problems.push(...unfit);
       return problems.length ? { pass: false, detail: problems.slice(0, 8).join(' | ') } : { pass: true, detail: 'each feature once, kept at the station, none in the original game, and every text fits' };
@@ -12256,6 +12324,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);
   add('edition: the talk before the last fight', testLastTalk);
+  add('edition: the last picture before its text', testLookFirst);
   add('edition: one form of a move at a time', testOneForm);
   add('edition: what the guardians sell', testUpgrades);
   add('edition: the two pages of every guardian', testGuardianPages);

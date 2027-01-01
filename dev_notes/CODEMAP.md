@@ -4875,7 +4875,8 @@ guardian panels above.
   is `UltraquantumProgress.tips`. `tellTip(scene, id, then)` shows one before `then`, and `then` runs in any
   case. `labTip` and `entryTip` say which one is due, `openOnOffers` of `upgradePanel.ts` says whether a guardian opens
   on its ultraquantum offers, whose own tip follows the button Farewell or the change of the page, `UltraquantumBattle.explain` shows one in a
-  fight with the turn kept (`showNote` of `orderingPanel.ts`), and `tipPages` gives the pages of the Tutorial
+  fight with the turn kept (`showNote` of `orderingPanel.ts`, and for the third stage of the last fight only
+  after `LastFight.onceSeen`), and `tipPages` gives the pages of the Tutorial
   station. Both read `tipOf`, which has another text for the Ultralab in Ultraposition Mode.
   `tipPictures.ts` has the picture of each page there ("Tutorial pictures" above).
   A guardian's own tip has the id of the guardian. A save that a test starts has `tips: ALL_TIPS`, so that no
