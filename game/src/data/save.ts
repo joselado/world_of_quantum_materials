@@ -25,7 +25,7 @@ import {
 import type { MusicStyle, DifficultyTier, WorldSizeId, TouchControlsMode, StoryLength } from './settings';
 import { PASSIVE_MAX_SLOTS, PASSIVE_OWNERS, passiveSlotsUsed } from './passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from './passives';
-import type { EpochProgressMap } from './epochs';
+import { clearedProgress, finishedStory, type EpochProgressMap } from './epochs';
 import { edition, progressFrom, saveSuffix, type UltraquantumProgress } from './edition';
 
 // Two independent localStorage-backed save slots, one per starting mode
@@ -82,7 +82,7 @@ export interface SaveData {
   // data/epochs.ts's switchEpoch. `epochUnlocked` is the highest epoch ever
   // begun -- raised one at a time from the map at the end of World 10 once
   // all ten rivals of the latest one have fallen -- and Bloch folds the
-  // player between the epochs up to it, or between all of them in Superposition Mode.
+  // player between the epochs up to it. All three have begun in Superposition Mode.
   epoch: Epoch;
   epochUnlocked: Epoch;
   epochProgress: EpochProgressMap;
@@ -291,9 +291,12 @@ export interface SaveData {
   ultraquantum: UltraquantumProgress | null;
 }
 
-// Takes the slot it is being built for, because `storyScreensEnabled`'s
-// default differs between the two (data/settings.ts's defaultStoryScreens).
-// Every other field is slot-independent, and `superpositionMode` itself is
+// Takes the slot it is being built for. A save of Superposition Mode begins where a
+// finished Story Mode stands (data/epochs.ts's finishedStory), with an impurity doped in
+// and with `storyScreensEnabled` off (data/settings.ts's defaultStoryScreens). All of it
+// is given here, once, and not with the grant that every scene gives anew
+// (OverworldScene's applySuperpositionUnlocks), so a rival that the map stands up again
+// stays up and an epoch chosen at Bloch stays chosen. `superpositionMode` itself is
 // still forced by loadSave() on the way out rather than trusted from here.
 export function defaultSave(superposition: boolean): SaveData {
   return {
@@ -346,6 +349,7 @@ export function defaultSave(superposition: boolean): SaveData {
     moveLevels: {},
     carriedMoveLevels: {},
     ultraquantum: null,
+    ...(superposition ? finishedStory() : {}),
   };
 }
 
@@ -485,6 +489,36 @@ const MIGRATIONS: SaveMigration[] = [
     delete raw.lastEpochCleared;
     return raw;
   },
+  // A run of Superposition Mode stands where a finished Story Mode does
+  // (finishedStory), and the defaults reach only the fields that a save does not have.
+  // What the player chose stays: the epoch, once they have changed it or stood a rival
+  // up again, the rivals stood up again in an epoch they had cleared, and the texts
+  // still ahead of somebody who has the story screens on. The ultraquantum road keeps
+  // what stands on it.
+  (raw) => {
+    if (!raw.superpositionMode) return raw;
+    const table = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+    // A save in which nothing was laid aside (src/ultraquantum/oneRun.ts) holds the road
+    // that is walked in its fields, and the original one waits.
+    const extended = table(raw.ultraquantum);
+    const waits = extended.walking === true && !('aside' in extended);
+    const was = clampEpoch(raw.epoch);
+    const others = table(raw.epochProgress);
+    const cleared = typeof raw.clearedEpoch === 'number' ? raw.clearedEpoch : 0;
+
+    const finished = finishedStory();
+    const epoch = Object.keys(others).length > 0 || cleared > 0 ? was : finished.epoch;
+    const roads: EpochProgressMap = { ...finished.epochProgress, [finished.epoch]: clearedProgress() };
+    const fallen = table(cleared === was ? (waits ? table(extended.away) : raw).rivalDefeated : table(others[cleared]).rivalDefeated);
+    if (roads[cleared]) roads[cleared]!.rivalDefeated = fallen as Record<number, boolean>;
+
+    const { [epoch]: road, ...epochProgress } = roads;
+    Object.assign(raw, { epoch, epochUnlocked: finished.epochUnlocked, epochProgress });
+    if (waits) raw.ultraquantum = { ...extended, away: road };
+    else Object.assign(raw, road);
+    if (raw.storyScreensEnabled !== true) Object.assign(raw, { worldLoreSeen: finished.worldLoreSeen, storyBeatsSeen: finished.storyBeatsSeen });
+    return raw;
+  },
 ];
 const CURRENT_SCHEMA_VERSION = SCHEMA_BASELINE + MIGRATIONS.length;
 
@@ -540,6 +574,7 @@ export function loadSave(superposition: boolean): SaveData {
     // and keeps every field this version still understands.
     const stamped = typeof parsed.schemaVersion === 'number' ? (parsed.schemaVersion as number) : 0;
     let version = Math.max(stamped, SCHEMA_BASELINE);
+    parsed.superpositionMode = superposition;
     while (version < CURRENT_SCHEMA_VERSION) {
       parsed = MIGRATIONS[version - SCHEMA_BASELINE](parsed);
       version += 1;

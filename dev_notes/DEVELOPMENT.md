@@ -318,6 +318,10 @@ the docs, web addresses, link targets and code are left out.
 Developer messages (`console.*`, a thrown `Error`, `data/integrity.ts`) are left
 out, and comments and `dev_notes/` keep their dashes.
 
+**What the Lab is**: all four texts of its welcome call it a mind palace, "cool and
+quiet" and a place that feels like home, and name no guardian there, "One song" has the same room, and the
+talk before the last fight of the edition answers "And the Lab?" in the same words (`WORLDS.md` sections 4 and 8).
+
 **The hidden edition** (check 21): nothing outside `src/ultraquantum/` and
 `data/edition.ts` imports more than types from the Ultraquantum edition,
 no generated table of `docs/` outside `docs/ultraquantum.md` lists anything of it, every ordering question has

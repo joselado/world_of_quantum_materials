@@ -574,10 +574,10 @@ true. The last one was never asked. "I was only asked what you are."
 
 You listen, as the voice said, to the wind in the fields, to the floes that knock
 together, to the long swells, and somewhere on the way they become one song. You
-heard it before you had a name, in a cold and quiet room, and you almost remember
+heard it before you had a name, in a cool and quiet room, and you almost remember
 the door. "Once more," says the voice, and it is very near now. "Then I will open."
 
-### The Lab behind the last pass
+### The house behind the last pass
 
 The third time the pages at the gates are empty when you come. Walk on a few
 steps, and a line stands on them. The golems give their answers away. "One was
@@ -586,11 +586,11 @@ looked for you in every world, and always found the same one. "I wrote it down a
 did not understand it."
 
 Behind the map a path goes on over the sea now, and at its end stands a house of
-glass and light, open like a fan. You have never seen it from outside, but you
-know the hum. It is the Lab. Eleven corridors run side by side from one hall,
-and a line of frost leads to a ring as high as the roof, where all ten worlds
-are wound into one braid. The ten mirages wait here. "There was a first night,
-and each of us keeps a piece of it. You will have to win it."
+glass and light, open like a fan. You have never seen it, but you know the hum. It is
+the hum of your small room, and here it fills a whole house. Eleven corridors run
+side by side from one hall, and a line of frost leads to a ring as high as the roof,
+where all ten worlds are wound into one braid. The ten mirages wait here. "There was a
+first night, and each of us keeps a piece of it. You will have to win it."
 
 - **Noether** remembers a small crystal that turned like a sphere in the hand, and
   it was another material. By the morning only one thing was the same. It still
@@ -632,9 +632,14 @@ not what I was. So the small crystal went out to walk. Welcome home."
 
 The small crystal is you. Then you hear the voice of the first page from near. You
 ask who the ten on your road were. "They were my gift," it says, "the ones who stood
-around me on the first night, as I remember them." And it never looked at you,
-because a state like this one ends when it is read too soon. So it kept its eyes
-closed, and it listened.
+around me on the first night, as I remember them."
+
+Then you ask about the Lab. "A cool and quiet room, on my first night. I kept only
+a faint memory of it, and you carried it with you. You were never far from home. You
+were always at home."
+
+And it never looked at you, because a state like this one ends when it is read too
+soon. So it kept its eyes closed, and it listened.
 
 ### The last fight
 

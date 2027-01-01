@@ -3517,7 +3517,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   world-entry lore screen and the between-worlds story beat put on their own prose, and the
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
   measured from the popup's own title and button plus a 16px bottom margin. A tip of
-  one paragraph only ever shrinks. One with a paragraph break, which is "Walking the Path" on a
+  one paragraph only ever shrinks. One with a paragraph break, which is the welcome of the Lab and "Walking the Path" on a
   computer with the arrows up (below), goes on on a further screen where the first one fills the
   canvas. The button of the first then reads "Next ▶", and `onClose` fires only once the last
   screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
@@ -3632,7 +3632,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **A row is `<part>.<n> <chapter>` with the leading article dropped** ("1.1 Mean Fields", "1.2
   Decoherence", "1.3 Pass", "1.4 Release"), and every row has its number (the owner, 2026-12-31), also one that reads
   `'???'`. The premise is 0.1, a world is its own part, and the ending goes on in World 10. In the Ultraquantum edition
-  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with its
+  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with the talk before it and its
   ending 23. The name is short since the left column is only `200`px wide and
   `fitListLabel` ellipsis-trims rather than wrapping; the detail pane's own title carries the full
   name ("The Mean Fields, The Pass") so a chapter still names its world where there is room for

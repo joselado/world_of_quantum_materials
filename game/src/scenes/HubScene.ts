@@ -747,7 +747,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // off this tip, and they fill in on the same schedule for a player who
     // asked not to be stopped by it.
     if (!tutorialTipsEnabled(this.game.registry)) return;
-    showTipPopup(this, TUTORIAL_TIPS.lab.title, [tipBodyFor('lab', storyLength(this.game.registry), this.game.registry)]);
+    showTipPopup(this, TUTORIAL_TIPS.lab.title, tipBodyFor('lab', storyLength(this.game.registry), this.game.registry).split('\n\n'));
   }
 
   private rivalDefeated(): Record<number, boolean> {

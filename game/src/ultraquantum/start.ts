@@ -9,8 +9,8 @@ import {
   allCrystals,
   findMaterialByName,
 } from '../data/materials';
-import { MAX_EPOCH } from '../data/balance';
 import { newProgress } from '../data/edition';
+import { finishedStory } from '../data/epochs';
 import { FRANKLIN_PASSIVE_IDS, PASSIVES } from '../data/passives';
 import { TUTORIAL_TIPS } from '../data/tutorial';
 import { hasSave, persistFromRegistry } from '../data/save';
@@ -27,7 +27,6 @@ const QUMATESSENCE = 15000;
 const ALL_WORLDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export function finishedOriginal(): Record<string, unknown> {
-  const road = { rivalDefeated: Object.fromEntries(ALL_WORLDS.map((w) => [w, true])), visitedWorlds: ALL_WORLDS };
   const beaten = ALL_WORLDS.slice(0, 9).flatMap((w) => WORLD_CRYSTALS[w] ?? []);
   const attacks = [...ORDINARY_MOVE_IDS, ...RIVAL_ANALYTIC_IDS, ...RIVAL_ULTIMATE_IDS];
   return {
@@ -44,16 +43,11 @@ export function finishedOriginal(): Record<string, unknown> {
     activePassivesByOwner: { franklin: FRANKLIN_PASSIVE_IDS.filter((id) => PASSIVES[id].slots === 1) },
     tutorialTipsSeen: Object.keys(TUTORIAL_TIPS),
     kondoActiveMove: KONDO_MOVE_IDS[0],
-    ...road,
-    epoch: MAX_EPOCH,
-    epochUnlocked: MAX_EPOCH,
-    epochProgress: Object.fromEntries(Array.from({ length: MAX_EPOCH - 1 }, (_, i) => [i + 1, road])),
+    ...finishedStory(),
     metGuardians: OverworldScene.guardianRoster().map((g) => g.id),
     discoveredMaterials: allCrystals().map(({ name, type }) => ({ name, type })),
     defeatedMaterials: beaten.map(({ name, type }) => ({ name, type })),
     blochUnlockedWorlds: ALL_WORLDS,
-    worldLoreSeen: ALL_WORLDS,
-    storyBeatsSeen: ALL_WORLDS,
     ultraquantum: { ...newProgress(), tips: ALL_TIPS },
   };
 }

@@ -4908,7 +4908,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.reachedGoal || y > this.goalTile.y + 1) return;
     this.reachedGoal = true;
     this.saveMapState();
-    this.showTutorialTip('goal');
+    // It is about the golem in the pass, so it waits for a world where one stands.
+    if (!this.isRivalDefeated()) this.showTutorialTip('goal');
   }
 
   // The far-edge line belongs to the far edge. It is a caption on a place, so
