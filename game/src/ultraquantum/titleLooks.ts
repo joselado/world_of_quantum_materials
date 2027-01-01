@@ -20,6 +20,8 @@ export interface Curtain {
   seed: number;
   // How bright the white line along its foot is, for one that has it.
   core?: number;
+  // Folds of half the depth.
+  calm?: boolean;
   // The colours along a ray from its foot to its top, at a place across the canvas.
   ray: (x: number) => [at: number, color: number, light: number][];
 }
@@ -65,9 +67,9 @@ const northern = (): ReturnType<Curtain['ray']> => [
 const FLAMES: [number, number][] = [
   [0, 0xff6a1a], [0.17, 0xff8420], [0.25, 0xa038a8], [0.34, 0x12c8f0], [0.42, 0x4a68ff], [0.5, 0x8c4cff], [0.58, 0x28b4b0], [0.66, 0x86f02c], [0.75, 0x8a50c0], [0.83, 0xff44bc], [1, 0xff44bc],
 ];
-function flameAt(x: number): number {
-  const i = Math.max(1, FLAMES.findIndex(([at]) => at >= Math.min(1, Math.max(0, x))));
-  const [[a, from], [b, to]] = [FLAMES[i - 1], FLAMES[i]];
+function flameAt(x: number, flames = FLAMES): number {
+  const i = Math.max(1, flames.findIndex(([at]) => at >= Math.min(1, Math.max(0, x))));
+  const [[a, from], [b, to]] = [flames[i - 1], flames[i]];
   const t = (Math.min(1, Math.max(0, x)) - a) / (b - a);
   return blend(from, to, t * t * (3 - 2 * t));
 }
@@ -77,6 +79,26 @@ const flame = (x: number): ReturnType<Curtain['ray']> => {
   const near = 0.55 + 0.45 * Math.cos((Math.PI * (Math.min(0.9, Math.max(0.1, x)) - 0.17)) / 0.166) ** 2;
   return ([[0, color, 0], [0.03, blend(color, 0xffffff, 0.5), 0.9], [0.08, blend(color, 0xffffff, 0.2), 0.95], [0.18, color, 0.85], [0.45, color, 0.48], [0.75, blend(color, 0x6a3cff, 0.5), 0.2], [1, 0x6a3cff, 0]] as [number, number, number][]).map(([at, c, a]) => [at, c, a * near]);
 };
+
+// The same colours along one curtain. Between two of them the light goes over other pure
+// colours and never over a grey, and high up every one goes over into violet, so that the
+// orange does not darken into brown there.
+const RUN: [number, number][] = [
+  [0, 0xff6414], [0.17, 0xff7c14], [0.235, 0xff3c84], [0.285, 0xa85cff], [0.34, 0x12c8f0], [0.42, 0x4a78ff], [0.5, 0x9a56ff],
+  [0.56, 0x4a8cff], [0.605, 0x1cdcb4], [0.66, 0x86f02c], [0.71, 0x1cdcb4], [0.75, 0x5a7cff], [0.79, 0xb852ff], [0.83, 0xff48be], [1, 0xff3ca8],
+];
+const run = (x: number): ReturnType<Curtain['ray']> => {
+  const color = flameAt(x, RUN);
+  // Over the orange it is a magenta, on the way from one to the other.
+  const violet = blend(0xe0289c, 0x8a3cf0, Math.min(1, Math.max(0, (x - 0.16) / 0.12)));
+  return [
+    [0, color, 0], [0.04, blend(color, 0xffffff, 0.3), 0.9], [0.1, blend(color, 0xffffff, 0.08), 1], [0.24, color, 0.76], [0.42, blend(color, violet, 0.35), 0.48],
+    [0.62, blend(color, violet, 0.75), 0.36], [0.82, violet, 0.2], [1, violet, 0],
+  ];
+};
+
+// The low curtain is weak, and a weak orange would be brown, so it begins in rose.
+const runLow = (x: number) => run(Math.max(0.235, x));
 
 // An aurora of ice and violet, for a sky that stays cold.
 const icy = (): ReturnType<Curtain['ray']> => [
@@ -104,6 +126,28 @@ const FALLING: Foot = [[-0.1, 0.14], [0.15, 0.2], [0.4, 0.17], [0.62, 0.3], [0.8
 const BROAD: Foot = [[-0.1, 0.36], [0.1, 0.36], [0.25, 0.37], [0.42, 0.4], [0.58, 0.36], [0.75, 0.37], [0.9, 0.4], [1.1, 0.42]];
 const WIDE_LOW: Foot = [[-0.1, 0.64], [0.1, 0.62], [0.3, 0.5], [0.5, 0.46], [0.7, 0.5], [0.9, 0.6], [1.1, 0.57]];
 
+function chosen(lines: boolean): TitleLook {
+  return {
+    ramp: [[0, 0x06031a], [0.35, 0x0e0830], [0.62, 0x170d44], [0.85, 0x1e1152], [1, 0x28175e]],
+    curtains: [
+      { foot: BEHIND, tall: 0.26, light: 0.34, seed: 2.6, ray: run, ...(lines ? { core: 0.6 } : {}) },
+      { foot: SWEEP, tall: 0.5, light: 1.1, seed: 4.4, ray: run, ...(lines ? { core: 1 } : {}) },
+      { foot: LOW, tall: 0.3, light: 0.34, seed: 0.7, ray: runLow },
+    ],
+    bloom: 0.5,
+    heart: ['214,190,255', 0.06],
+    slab: { glow: '#cdb4ff', side: ['#6a58c8', '#2a1f78'], edge: 'rgba(240,232,255,0.95)' },
+    dusk: 'rgba(16,8,66,0.16)',
+    seam: seamOf(214, 190, 255),
+    shade: [0x0c0628, 0.6],
+    name: { ink: [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#eee2ff'], [0.5, '#a98bf5'], [0.8, '#d9c6ff'], [1, '#f6f0ff']], edge: '#0a0524' },
+    line: {
+      font: 'display', px: 30, spacing: 0.5, capitals: false, along: true, edge: '#0c0628', glow: '#8a5cff', up: 8,
+      ink: [[0, '#ffa850'], [0.12, '#ff8cb4'], [0.2, '#d8a0ff'], [0.3, '#62e6ff'], [0.5, '#cba6ff'], [0.62, '#6cf0e0'], [0.74, '#beff62'], [0.83, '#6cf0e0'], [0.9, '#c4a8ff'], [1, '#ff84d6']],
+    },
+  };
+}
+
 export const TITLE_LOOKS: TitleLook[] = [
   // 1. A clear dark night with the aurora as it is on the sky of Finland.
   {
@@ -126,8 +170,8 @@ export const TITLE_LOOKS: TitleLook[] = [
   {
     ramp: [[0, 0x06031a], [0.35, 0x0e0830], [0.62, 0x170d44], [0.85, 0x1e1152], [1, 0x28175e]],
     curtains: [
-      { foot: COUNTER, tall: 0.34, light: 0.75, seed: 2.6, core: 0.7, ray: flame },
-      { foot: WOUND, tall: 0.46, light: 1.25, seed: 5.3, core: 1, ray: flame },
+      { foot: COUNTER, tall: 0.34, light: 0.75, seed: 2.6, core: 0.7, calm: true, ray: flame },
+      { foot: WOUND, tall: 0.46, light: 1.25, seed: 5.3, core: 1, calm: true, ray: flame },
     ],
     bloom: 0.45,
     heart: ['214,190,255', 0.08],
@@ -175,6 +219,10 @@ export const TITLE_LOOKS: TitleLook[] = [
     name: { ink: [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']], edge: '#0a0d26' },
     line: { font: 'display', px: 30, spacing: 0.5, capitals: false, ink: [[0, '#ffffff'], [0.45, '#f0dcff'], [1, '#c88cff']], along: false, edge: '#150a3c', glow: '#a050ff', up: 8 },
   },
+  // 5. The choice of 2027-01-02, the aurora of 1 in the colours of 2, with the sky and the
+  // name of 2 and the letters of 4 in the colours of 2. 6 has the white lines as well.
+  chosen(false),
+  chosen(true),
 ];
 
 const asked = TITLE_LOOKS[Number(new URLSearchParams(window.location.search).get('title')) - 1];

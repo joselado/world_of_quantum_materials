@@ -107,11 +107,11 @@ function footAt(points: Curtain['foot'], x: number): number {
   return b[1] + 0.5 * t * (c[1] - a[1] + t * (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1] + t * (3 * (b[1] - c[1]) + d[1] - a[1])));
 }
 // The place of the ray `s` at its foot, and how fast the band runs on there: slowly where
-// it turns toward the eye, which is where it is bright. One with a core is calmer.
+// it turns toward the eye, which is where it is bright.
 const FOLDS = [[24, 15, 0.026, 1], [7, 41, 0.009, 2.1]];
-function placeOf({ foot, seed, core }: Curtain, s: number): [x: number, y: number, run: number] {
+function placeOf({ foot, seed, calm: still }: Curtain, s: number): [x: number, y: number, run: number] {
   const u = s / CANVAS_W;
-  const calm = core ? 0.5 : 1;
+  const calm = still ? 0.5 : 1;
   let [x, down, run] = [s, 0, 1];
   for (const [aside, often, deep, k] of FOLDS) {
     x += calm * aside * Math.sin(often * u + k * seed);
