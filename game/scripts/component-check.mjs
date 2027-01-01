@@ -6263,6 +6263,40 @@ async function runSuite(url, { list = false, names = null } = {}) {
       problems.push(...lab.out);
       if (lab.pairs < 8) problems.push(`only ${lab.pairs} double taps in the Lab`);
 
+      // A guardian in a world: the second tap on the offer to talk buys nothing of the panel.
+      await jumpToScene('Overworld', { world: 10, regenerate: true });
+      if (!(await waitOverworldActive(10))) return { pass: false, detail: 'World 10 never opened' };
+      await resolveOverworldDialogue(15);
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        s['playerTile'] = { x: s['midTile'].x, y: s['midTile'].y + 1 };
+        s['camPos'] = { ...s['playerTile'] };
+      });
+      if (!(await until(() => window.__game.scene.getScene('Overworld')['guardianPrompt'].visible))) return { pass: false, detail: 'the guardian of World 10 offers no talk' };
+      await settle(3);
+      await game.pressable(page);
+      const offer = await page.evaluate(async () => {
+        const { flat, twice } = window.__qmTouch;
+        const s = window.__game.scene.getScene('Overworld');
+        const r = window.__game.registry;
+        const plate = s['guardianPrompt'].getBounds();
+        // Something has to be for sale. The fight below needs the attacks again.
+        const attacks = r.get('unlockedMoves');
+        r.set('unlockedMoves', []);
+        s['talkToGuardian']();
+        const spend = flat(s['dialogueContainer'].list).find((o) => o.input?.enabled && o.text?.startsWith('Unlock '));
+        const both = spend && Phaser.Geom.Rectangle.Intersection(plate, spend.getBounds());
+        if (!both || both.width < 4 || both.height < 4) return 'the offer of World 10 and the button that unlocks no longer overlap, so nothing is tested there';
+        s.closeDialogue();
+        const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+        while (inPressGrace() || !s['guardianPrompt'].visible) await new Promise((done) => setTimeout(done, 20));
+        const [[was, before], [now, after]] = await twice(both.centerX, both.centerY, () => [s['dialogueContainer'], r.get('qumatessence')]);
+        r.set('unlockedMoves', attacks);
+        if (!was) return 'a tap on the offer of World 10 opens nothing';
+        return now === was && after === before ? null : `a double tap on the offer of World 10 spends ${before - after}`;
+      });
+      if (offer) problems.push(offer);
+
       // The walking arrows under two fingers and under one that slides.
       await jumpToScene('Overworld', { world: 2, regenerate: true });
       if (!(await waitOverworldActive(2))) return { pass: false, detail: 'World 2 never opened' };
@@ -6342,7 +6376,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (!answers.free.sounds || !answers.free.drawn) problems.push(`a free attack answers a press with ${answers.free.sounds} sounds and ${answers.free.drawn} drawings`);
 
       if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 14).join(' | ')}` };
-      return { pass: true, detail: `the title, ${lab.pairs} double taps in the Lab, the walking arrows and the locked menu hold` };
+      return { pass: true, detail: `the title, ${lab.pairs} double taps in the Lab, one at a guardian in a world, the walking arrows and the locked menu hold` };
     });
   }
 

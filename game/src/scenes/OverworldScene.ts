@@ -3906,6 +3906,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const open = () => {
       playGuardianChime();
       (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
+      // The second tap on the offer can land on a button that buys.
+      armPressGrace();
     };
     if (!hasSeenTip(this.game.registry, 'guardian')) return this.showTutorialTip('guardian', open);
     const offers = edition();

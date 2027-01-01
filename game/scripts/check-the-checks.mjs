@@ -1985,6 +1985,14 @@ const FAULTS = [
     seenBy: '^phone: two quick taps',
   },
   {
+    name: 'a guardian in a world opens without the grace',
+    because: /offer of World 10 spends/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '      // The second tap on the offer can land on a button that buys.\n      armPressGrace();\n',
+    put: '',
+    seenBy: '^phone: two quick taps',
+  },
+  {
     name: 'a row of a list takes the second tap',
     because: /also presses "[^▶]/,
     file: 'src/scenes/panels/listDetail.ts',
