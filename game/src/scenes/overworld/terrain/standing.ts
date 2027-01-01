@@ -61,6 +61,9 @@ export const WIND_MS = 420;
 export const SIZE_TO = [4.8, 13, DRAW_DISTANCE_TILES] as const;
 export const sizeAt = (ahead: number) => (ahead <= SIZE_TO[0] ? 0 : ahead <= SIZE_TO[1] ? 1 : 2);
 export const COMES_OVER = 0.4;
+// Without a graphics card that keeps the land, every part is drawn again on each frame,
+// so there the two finer sizes begin nearer the camera.
+export const DRAWN_TO = [2.6, 5] as const;
 // The size changes for a whole row, and a part can stand half a tile beyond the middle of it.
 const SIZE_ROOM = 0.5;
 
@@ -71,8 +74,8 @@ const SIZE_ROOM = 0.5;
 export const comeAt = (from: number, ahead: number) => Math.min(1, Math.max(0, (from - ahead) / (COMES_OVER * from)));
 let comes = 0;
 function part(tile: AccentTile, size: 0 | 1, sign: 1 | -1): number {
+  if (!told) return comeAt(DRAWN_TO[size], tile.ahead);
   const from = SIZE_TO[size] - SIZE_ROOM;
-  if (!told) return comeAt(from, tile.ahead);
   if (sizeAt(tile.ahead) > size) return 0;
   comes = sign * from;
   return 1;

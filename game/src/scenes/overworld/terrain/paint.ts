@@ -619,7 +619,7 @@ function drawGroundFade(view: TerrainView, contour: TileContour, gy: number, dep
 // and most of it is far away and small. Beyond this many tiles only some of it is
 // drawn, fewer the farther off, about as many at every distance. Each comes out of the
 // air over a row or two: how much of it there is, 0 to 1.
-const ALL_STAND_TILES = 6;
+const ALL_STAND_TILES = 4.5;
 const thinned = (gx: number, gy: number, ahead: number) => {
   if (ahead <= ALL_STAND_TILES) return 1;
   const share = ((varietyOf(gx, gy) >> 2) + 0.5) / (VARIETIES >> 2);

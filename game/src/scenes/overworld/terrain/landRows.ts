@@ -15,7 +15,7 @@ import { LandWriter, Layer, Look, OVER_ALL, SEEN_TILES, orderAt } from './landMe
 import type { LandLayer, Piece } from './landMesh';
 import { TERRAIN_MATERIALS } from './materials';
 import { networkAhead } from './materials/consuming';
-import { STRATA_TILES, rockOfRow } from './materials/canyon';
+import { KEPT_CUT, STRATA_TILES, rockOfRow } from './materials/canyon';
 import type { RockInk } from './materials/canyon';
 import { eachPool, isDry, liquidsAt } from './materials/pools';
 import { offPathKindOf } from './plan';
@@ -580,6 +580,7 @@ const ROCK_AIR = 0.62;
 const rockInk: RockInk = {
   haze: 0,
   air: 0,
+  cut: KEPT_CUT,
   strata: 0,
   whole: false,
   onStrata: false,

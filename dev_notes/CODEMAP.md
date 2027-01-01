@@ -2943,7 +2943,9 @@ for the kept land and `DRAW_DISTANCE_TILES` (28) for the level one, or the first
   the distance. In a recording they give 1 or 0 and the card does the rest: the distance goes with every
   vertex (`LandWriter.comes`), and the shader fades the part or draws it back to its foot. A part that gets solid
   is one of those the card draws as seen through, so it costs a little more than one that grows. The canyon's strata come in the
-  same way (`RockInk.onStrata`). `scripts/lib/land-sweep.mjs` measures it ("Checking for pops" in
+  same way (`RockInk.onStrata`). Without the kept land every object is drawn again on each frame, so there
+  the finer parts come in nearer the camera (`DRAWN_TO`), a palm has fewer leaflets (`BROAD_DRAWN`) and the canyon's rock is
+  cut more roughly (`DRAWN_CUT`), and these too are the same at every distance. `npm run perf-check` counts that path. `scripts/lib/land-sweep.mjs` measures it ("Checking for pops" in
   `DEVELOPMENT.md`). A material's object is drawn once per
   variety and size and then copied; `terrain/variety.ts`'s `varietyOf` maps a tile to one of 128
   varieties. What stands nearer than `NEAR_TILES` (0.7) is drawn by its material on every frame, because
