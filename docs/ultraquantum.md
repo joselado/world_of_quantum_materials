@@ -477,8 +477,8 @@ you want to find out by yourself who is calling.
 
 The golem of ultraquantum World 10 fights in three stages, like The Adapted on
 the original road. Behind its pass lies the open place with the map of all
-worlds. The map begins the next quantum epoch there, and it can reset the golem
-of any world.
+worlds. The map leads on from there, to the next quantum epoch and after the third
+one to the Ultralab. On its second page it can reset the golem of any world.
 
 After the first quantum epoch nothing can be seen behind the map. After the
 second one a house stands far away in the mist. After the third one the road

@@ -69,7 +69,7 @@ import {
   allCrystals,
   isHybridMaterial,
 } from '../data/materials';
-import { getEpoch, getEpochUnlocked, wasEpochCleared } from '../data/epochs';
+import { canBeginNextEpoch, getEpoch, getEpochUnlocked, wasEpochCleared } from '../data/epochs';
 import { guardianFigure } from '../art/guardians/figure';
 import type { CountryLook } from '../art/qumatuomiPaint';
 import { edition, isUltraposition, nameOnRoad, onQuantumRoad } from '../data/edition';
@@ -83,7 +83,7 @@ import { getWorldQuestion } from '../data/quiz';
 import type { MaterialQuestion } from '../data/quiz';
 import { hasMath, makeQuestionText, makeFormulaButton } from '../ui/mathtext';
 import { encounterGreeting } from '../data/greetings';
-import { PanelChrome, keepWorldLit, waitsForAnswer } from './panels/scrim';
+import { PanelChrome, waitsForAnswer } from './panels/scrim';
 import { showRightAnswer } from './panels/rightAnswer';
 import { showTipPopup } from './panels/tipPopup';
 import { addFastGraphics } from '../art/fastGraphics';
@@ -141,8 +141,9 @@ import { showDresselhausPanel } from './panels/dresselhaus';
 import { showMajoranaPanel } from './panels/majorana';
 import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
+import { showMapBand } from './panels/mapBand';
 import { showOverlookPanel } from './panels/overlook';
-import { destroyPanel, PAGE_OF_SELECTED } from './panels/listDetail';
+import { PAGE_OF_SELECTED } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
@@ -2558,6 +2559,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return this.light === 'own' ? edition()?.quantumMap() : undefined;
   }
 
+  // How far down the canvas the far side of the map in the ground lies, for what is read over it.
+  mapTop(): number {
+    return this.worldsEnd!.corners()[0].y;
+  }
+
   // The Ultralab far behind the map, from the second quantum epoch on, in the world or in the
   // picture of a fight.
   private addFarHouse(scene: Phaser.Scene = this): FarHouse | undefined {
@@ -3916,10 +3922,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     if (gate === 'map') {
-      if (this.quantum) {
-        showOverlookPanel(this);
-        armPressGrace();
-      } else this.showFinalePanel();
+      if (this.quantum) showOverlookPanel(this);
+      else this.showFinalePanel();
       return;
     }
     if (this.lab) {
@@ -4045,7 +4049,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // From the map at the end of the last ultraquantum world: the next quantum epoch begins at
-  // World 1. In the third the road goes on instead.
+  // World 1. In the third the road goes on to the Ultralab instead.
   endQuantumEpoch() {
     const extended = edition();
     if (!extended) return;
@@ -4284,127 +4288,30 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // and the standing answer to "study the map", so it opens on every press
   // beside it. Its text (data/story.ts's FINALE_BODY) speaks from there: the
   // map is how the Adapted saw the worlds it trained on, and what it kept is a record, which holds only what was
-  // measured. Content laid out top-down first, panel sized/inserted behind
-  // everything afterward -- same pattern as showGuardianLore/showSettingsPanel.
+  // measured. It stands over the map (scenes/panels/mapBand.ts), which stays in view.
   //
   // Once all ten rivals have fallen in a later epoch the same panel carries
   // that epoch's after-story instead (data/story.ts's AFTER_STORY), also
   // while a rival that was stood up again holds its pass: the
   // ending was read at this map an epoch ago, and what is new is what
   // answers from the dark behind it.
+  //
+  // The large button leads to the map's own page (scenes/panels/overlook.ts), and says so
+  // when the next epoch can be begun there or is open. Farewell leaves the player standing at the map.
+  // The way to the Lab is the one every world has (Enter, or the Lab hint).
   private showFinalePanel() {
-    this.dialogueActive = true;
-    const epoch = getEpoch(this.game.registry);
-    const after = epoch >= 2 && wasEpochCleared(this.game.registry, epoch) ? afterStoryFor(epoch as 2 | 3, storyLength(this.game.registry)) : null;
-
-    // The world-entry lore screen's geometry: near the canvas's full width,
-    // so the text under the picture runs in long lines and the whole of it
-    // fits at the lore screen's own size.
-    const panelWidth = CANVAS_W - 40;
-    const top = 16;
-    // The panel's own padding above the title and below the buttons, and the
-    // strip of canvas kept clear under it, so a body fitted to the full
-    // budget still leaves the panel's frame inside the canvas.
-    const topPad = 12;
-    const bottomPad = 16;
-    const bottomMargin = 16;
-    // No scrim under this one: it is read beside the map, and what it says is
-    // about the worlds on it, which stay lit behind it.
-    const container = this.add.container(0, 0).setDepth(100);
-    keepWorldLit(container);
-    this.dialogueContainer = container;
-
-    // Capped the same way renderWorldLorePage caps its own multi-paragraph
-    // prose -- this panel's closing text is long enough that the full
-    // uncapped fontScale (up to 2x at the "Large" preset) overflows the
-    // fixed CANVAS_H.
-    const scale = Math.min(fontScale(this), 1.5);
-
-    let y = top + topPad;
-
-    const title = this.add
-      .text(CANVAS_W / 2, y, after?.title ?? FINALE_TITLE, {
-        fontSize: `${Math.round(16 * scale)}px`,
-        color: GOLD_ACCENT_HEX,
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: panelWidth - 80 },
-      })
-      .setOrigin(0.5, 0);
-    container.add(title);
-    y += title.height + 10;
-
-    // What is read here has a chapter at the Story station, and carries that
-    // chapter's picture (art/storyPlates): the ending's, or the after-story's
-    // for the epoch just cleared.
-    const plate = makeStoryPlate(this, after ? `after${epoch}` : 'ending');
-    if (plate) {
-      plate.setPosition(Math.round(CANVAS_W / 2 - STORY_PLATE_W / 2), Math.round(y));
-      container.add(plate);
-      y += STORY_PLATE_H + 10;
-    }
-
-    // The buttons are built before the body so the fit budget below can use
-    // their real measured height (same pattern as renderWorldLorePage), and
-    // are positioned once the body's fitted height is known.
-    //
-    // Two buttons side by side: on to the map's own menu, or a plain
-    // Farewell that closes the panel and leaves the player standing
-    // there, like every other panel a world opens. The way to the Lab
-    // is the one every world has (Enter, or the Lab hint).
-    const buttonPx = `${Math.round(13 * scale)}px`;
-    const study = this.addDialogueButtonAt(
-      container,
-      CANVAS_W / 2 - 128,
-      0,
-      'Study the map',
-      () => {
-        destroyPanel(this);
-        showOverlookPanel(this);
-        // A second quick press would begin the next epoch or set a rival back up.
-        armPressGrace();
-      },
-      230,
-      buttonPx
-    );
-    makePrimary(study);
-    const farewell = this.addDialogueButtonAt(
-      container,
-      CANVAS_W / 2 + 128,
-      0,
-      'Farewell',
-      () => this.closeDialogue(),
-      230,
-      buttonPx
-    );
-
-    const body = this.add
-      .text(
-        CANVAS_W / 2,
-        y,
-        '',
-        { fontSize: `${Math.round(11 * scale)}px`, color: '#cfd8ff', align: 'center', wordWrap: { width: panelWidth - 60 }, lineSpacing: 3 }
-      )
-      .setOrigin(0.5, 0);
-    container.add(body);
-    // Shrink-only fit (the whole body as one paragraph, nowhere to continue
-    // to): an ending screen pages to nothing, so the closing text gives up
-    // font size rather than splitting, and the panel always ends on the
-    // canvas at every FONT_SCALE_PRESETS setting.
-    fitProseToBudget(
-      body,
-      [after?.body ?? finaleBodyFor(storyLength(this.game.registry))],
-      CANVAS_H - bottomMargin - y - (16 + farewell.height + bottomPad)
-    );
-    y += body.height + 16;
-
-    study.setY(y);
-    farewell.setY(y);
-    y += farewell.height + bottomPad;
-
-    const panelHeight = y - top;
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
-    container.addAt(panel, 0);
+    const { registry } = this.game;
+    const epoch = getEpoch(registry);
+    const after = epoch >= 2 && wasEpochCleared(registry, epoch) ? afterStoryFor(epoch as 2 | 3, storyLength(registry)) : null;
+    showMapBand(this, {
+      title: after?.title ?? FINALE_TITLE,
+      body: after?.body ?? finaleBodyFor(storyLength(registry)),
+      plate: after ? `after${epoch}` : 'ending',
+      buttons: [
+        { label: canBeginNextEpoch(registry) || epoch < getEpochUnlocked(registry) ? say('On to Epoch {n}', { n: epoch + 1 }) : 'Study the map', onClick: () => showOverlookPanel(this) },
+        { label: 'Farewell', onClick: () => this.closeDialogue() },
+      ],
+    });
   }
 
   // The "beat the world's rival crystal" gate DESIGN.md's world table lists

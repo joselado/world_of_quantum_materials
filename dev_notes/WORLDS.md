@@ -1153,7 +1153,8 @@ tiles wide, and seen from close by.
 are drawn on it. What the player can do with it is offered the way every
 landmark in these worlds offers itself, by walking up to it: beside the map the
 prompt appears, and from there the map itself can be taken hold of. Either way
-leads to the map as a panel — the same map, with its markers — listing every world
+opens what is read over it, with the map in view, and the first thing offered there is the way
+forward. Behind it lies the map as a panel — the same map, with its markers — listing every world
 and the rival that held its pass.
 
 **What the map lets the player do is stand a rival back up.** The view belonged
@@ -1164,8 +1165,8 @@ shut, and the fight is there to be taken once more. Resetting The Adapted itself
 shuts the place. It is there only while The Adapted is beaten, so the player who
 calls it back has to earn the map again.
 
-**And the whole record can be run again: an epoch.** The same panel carries one
-row above the ten worlds, the epoch. In the vocabulary this world teaches, an
+**And the whole record can be run again: an epoch.** This is the way forward at the
+map, and its large button. In the vocabulary this world teaches, an
 epoch is one full pass over the training set, and here the training set is the
 ten worlds: once every rival has fallen the player can begin the next one, in
 which all ten stand again, stronger, and the road starts over at the Mean

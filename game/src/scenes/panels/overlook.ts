@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { say, sayCount, tr } from '../../i18n';
+import { composed, say, sayCount, sourceOf, tr } from '../../i18n';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { BUILT_WORLDS } from '../OverworldScene';
@@ -7,10 +7,11 @@ import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontScale } from '../../ui/text';
+import { armPressGrace } from '../../ui/pressGrace';
 import { notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX } from '../../ui/theme';
 import { WORLD_RIVALS } from '../../data/materials';
-import { getEpoch, getEpochUnlocked, allRivalsFallen, canBeginNextEpoch, beginNextEpoch, keepClearedEpoch } from '../../data/epochs';
+import { getEpoch, getEpochUnlocked, allRivalsFallen, canBeginNextEpoch, beginNextEpoch, keepClearedEpoch, switchEpoch } from '../../data/epochs';
 import {
   MAX_EPOCH,
   epochStatMultiplier,
@@ -33,14 +34,37 @@ import {
   renderListColumnFooter,
   renderStatusAndConfirm,
 } from './listDetail';
+import { showMapBand } from './mapBand';
+import type { BandHost } from './mapBand';
 
 // The menu of the map that lies in the open place at the end of World 10 (WORLDS.md
-// section 4's "The Qumatuomi map"): every world, and for each one the
-// rival that held its pass, with the one thing the map lets the player do
+// section 4's "The Qumatuomi map"), in two pages.
+//
+// The first one (showOverlookPanel) says where the player stands on the whole road and
+// leads on from there. It is a band over the map in the ground (mapBand.ts), and its large
+// button is the way forward. On the original road that is the next epoch
+// (data/balance.ts's Epoch, data/epochs.ts): once all ten rivals of the latest epoch have
+// fallen it begins another pass over the worlds, in which every one of them stands again,
+// stronger, and the worlds are walked in order from the first. All ten, because Bloch folds
+// the player to any world reached in the epoch and The Adapted can be brought down with
+// other passes still held. While one of them stands, the button shows which. Where the next
+// epoch has begun before, the button goes to it, whatever stands here, at no price, as
+// beginning it has none. The epoch
+// being left stays as it is, and Bloch folds the player back to it. After the last epoch
+// the large button steps back.
+//
+// On the ultraquantum road the way forward is the next quantum epoch, which needs only the
+// golem of World 10, fallen for whoever stands here, and after the third one the Ultralab. The
+// button leads there as the road behind the map does (OverworldScene's step past
+// LAB_ROAD_ROW), which is open while that golem is fallen in the third quantum epoch.
+//
+// The second page (showRivalsPage), behind a quiet button, is every world with the
+// rival that held its pass, and the one thing the map lets the player do
 // about it -- stand a fallen rival back up. Resetting a rival clears its
 // `rivalDefeated` entry and nothing else, so that world is exactly as it was
 // before the fight: the golem stands in the throat, the pass is shut, and the
-// fight (and its stake) is there to be taken again.
+// fight (and its stake) is there to be taken again. `rivalDefeated` holds the road and the
+// epoch the player is on, so these are the golems of that one.
 //
 // Laid out like Bloch's panel, which is the other place the player reads this
 // map: a list+detail table (scenes/panels/listDetail.ts) of the ten worlds on
@@ -55,21 +79,6 @@ import {
 // Adapted is beaten. The world is re-entered from its far end
 // (`advanceToWorld(world, 'goal')`), which puts the player at the pass mouth
 // facing a rival that stands again.
-//
-// The row above the ten worlds is the epoch (data/balance.ts's Epoch,
-// data/epochs.ts), the same act at the scale of the whole map: once all ten
-// rivals of the latest epoch have fallen it begins the next pass over the
-// worlds, in which every one of them stands again, stronger, and the worlds
-// are walked in order from the first. All ten, because Bloch folds the player
-// to any world reached in the epoch and The Adapted can be brought down with
-// other passes still held. The epoch being left stays as it is, and Bloch
-// folds the player back to it; what begins here is only ever the next one.
-//
-// At the map of the ultraquantum road the same menu shows the golems of the quantum epoch
-// that is walked, since `rivalDefeated` holds the road the player is on, and its first row is
-// that quantum epoch, in the short form that fits a row. The next one needs only the golem of World 10, which has fallen for
-// whoever stands here. The menu opens on this row while there is a next one.
-const EPOCH_ROW = 0;
 const MAP_H = 180;
 
 function rivalDefeatedMap(scene: GuardianPanelHost): Record<number, boolean> {
@@ -83,11 +92,11 @@ function rivalName(world: number): string {
   return WORLD_RIVALS[world]?.name ?? 'Its rival';
 }
 
-// What an epoch does, in the terms the player reads on the row that begins
+// What an epoch does, in the terms the player reads beside the button that begins
 // it: its multipliers and what the rivals throw. In Superposition Mode the
 // stat multiplier says nothing, since the opponents' stats stop where the
 // player's own are pinned (data/balance.ts's superpositionEnemyStats), and
-// every epoch this row can begin is past that point.
+// every epoch the map can begin is past that point.
 function epochSummary(epoch: Epoch, superposition: boolean): string {
   const chance = rivalAnalyticChance(epoch);
   const analytic =
@@ -104,14 +113,94 @@ function epochSummary(epoch: Epoch, superposition: boolean): string {
   );
 }
 
-export type MapHost = GuardianPanelHost & {
+export type MapHost = BandHost & {
   // Begins the next quantum epoch, or goes to it where it has begun.
   endQuantumEpoch(): void;
   // How the map shows the country.
   mapLook(): CountryLook | undefined;
 };
 
-export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
+// Where the player stands on the road, and the way on from there, where there is one.
+interface Standing {
+  title: string;
+  body: string;
+  onward?: { label: string; onClick: () => void };
+}
+
+export function showOverlookPanel(scene: MapHost) {
+  const { title, body, onward } = onQuantumRoad(scene.game.registry) ? quantumStanding(scene) : epochStanding(scene);
+  const rivals = { label: 'Set a rival up again', onClick: () => showRivalsPage(scene) };
+  const back = { label: 'Step back', onClick: () => scene.closeDialogue() };
+  showMapBand(scene, { title, body, buttons: !onward ? [back, rivals] : onward.label === SEE_STANDING ? [onward, back] : [onward, rivals, back] });
+}
+
+const SEE_STANDING = 'See which rivals stand';
+
+// Sentences that are put together already, one after the other or each on a line of its own.
+const joined = (parts: string[], between = ' ') => composed(parts.map(tr).join(between), parts.map((part) => sourceOf(part) ?? part).join(between));
+
+function epochStanding(scene: MapHost): Standing {
+  const { registry } = scene.game;
+  const epoch = getEpoch(registry);
+  const title = say('Epoch {n} of {of}', { n: epoch, of: MAX_EPOCH });
+  const defeated = rivalDefeatedMap(scene);
+  const fallenCount = BUILT_WORLDS.filter((w) => defeated[w]).length;
+  const cleared = allRivalsFallen(registry);
+  const next = (epoch + 1) as Epoch;
+  const superposition = scene.isSuperpositionMode();
+  const fallenLine = sayCount(fallenCount, '{n} of {of} rivals has fallen.', '{n} of {of} rivals have fallen.', { of: BUILT_WORLDS.length });
+  if (canBeginNextEpoch(registry))
+    return {
+      title,
+      // What begins anew, and under it what stays.
+      body: joined(
+        [
+          say('All ten have fallen. Epoch {n} starts again from {world}, every pass shut. {summary}', { n: next, world: nameOnRoad(1, false), summary: epochSummary(next, superposition) }),
+          say('You keep everything you have, and Bloch leads back to Epoch {n} as you left it.', { n: epoch }),
+        ],
+        '\n'
+      ),
+      onward: { label: say('Begin Epoch {n}', { n: next }), onClick: () => beginEpoch(scene) },
+    };
+  if (epoch < getEpochUnlocked(registry))
+    return {
+      title,
+      body: joined([fallenLine, say('Epoch {n} is open. You find it as you left it.', { n: next })]),
+      onward: { label: say('Go to Epoch {n}', { n: next }), onClick: () => goToEpoch(scene, next) },
+    };
+  const body =
+    epoch >= MAX_EPOCH
+      ? cleared
+        ? 'The last epoch, and every rival of it has fallen.'
+        : joined(['The last epoch.', fallenLine])
+      : joined([fallenLine, say('All ten open Epoch {n}. {summary}', { n: next, summary: epochSummary(next, superposition) })]);
+  const standing = BUILT_WORLDS.find((w) => !defeated[w]);
+  return { title, body, onward: standing === undefined ? undefined : { label: SEE_STANDING, onClick: () => showRivalsPage(scene, standing) } };
+}
+
+function quantumStanding(scene: MapHost): Standing {
+  const { registry } = scene.game;
+  const quantumEpoch = edition()!.quantumEpochOf(registry);
+  const title = say('Quantum epoch {n} of {of}', { n: quantumEpoch, of: MAX_EPOCH });
+  if (quantumEpoch === MAX_EPOCH)
+    return { title, body: 'The last quantum epoch. The road goes on behind this map.', onward: { label: 'Go to the Ultralab', onClick: () => edition()!.openLastLab(scene) } };
+  const n = quantumEpoch + 1;
+  const begun = edition()!.quantumEpochs(registry) >= n;
+  const onClick = () => {
+    scene.closeDialogue();
+    scene.endQuantumEpoch();
+  };
+  return begun
+    ? { title, body: say('Quantum epoch {n} is open. You find it as you left it.', { n }), onward: { label: say('Go to quantum epoch {n}', { n }), onClick } }
+    : {
+        title,
+        body: say('The last golem of this quantum epoch has fallen. The next one starts again from {world}, with every golem in its pass.', { world: nameOnRoad(1, true) }),
+        onward: { label: say('Begin quantum epoch {n}', { n }), onClick },
+      };
+}
+
+function showRivalsPage(scene: MapHost, selected?: number, page = 0) {
+  destroyPanel(scene);
   scene.dialogueActive = true;
 
   const superposition = scene.isSuperpositionMode();
@@ -119,10 +208,7 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
     superposition ? BUILT_WORLDS : scene.getVisitedWorlds().filter((w) => BUILT_WORLDS.includes(w))
   );
   const defeated = rivalDefeatedMap(scene);
-  const epoch = getEpoch(scene.game.registry);
   const quantum = onQuantumRoad(scene.game.registry);
-  const quantumEpoch = quantum ? edition()!.quantumEpochOf(scene.game.registry) : 1;
-  const epochName = quantum ? say('Quantum epoch {n} of {of}', { n: quantumEpoch, of: MAX_EPOCH }) : say('Epoch {n} of {of}', { n: epoch, of: MAX_EPOCH });
 
   const panelWidth = LIST_DETAIL_PANEL_W;
   const top = 20;
@@ -161,9 +247,7 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
   const columns = listDetailColumns(panelLeft);
   const columnsTop = y;
 
-  const items = [EPOCH_ROW, ...BUILT_WORLDS];
-  let preview =
-    selected !== undefined && items.includes(selected) ? selected : quantum && quantumEpoch < MAX_EPOCH ? EPOCH_ROW : BUILT_WORLDS.find((w) => defeated[w]) ?? BUILT_WORLDS[0];
+  let preview = selected ?? BUILT_WORLDS.find((w) => defeated[w]) ?? BUILT_WORLDS[0];
 
   const selectWorld = (w: number) => {
     preview = w;
@@ -177,17 +261,14 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
-    items,
+    items: BUILT_WORLDS,
     idFor: (w) => String(w),
-    labelFor: (w) => (w === EPOCH_ROW ? say('Epoch {n} of {of}', { n: quantum ? quantumEpoch : epoch, of: MAX_EPOCH }) : discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),
+    labelFor: (w) => (discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),
     // A world whose rival stands is dimmed: there is nothing here to do to it.
-    colorFor: (w) => (w === EPOCH_ROW ? GOLD_ACCENT_HEX : discoveredWorlds.has(w) && defeated[w] ? '#cfd8ff' : '#6a7396'),
+    colorFor: (w) => (discoveredWorlds.has(w) && defeated[w] ? '#cfd8ff' : '#6a7396'),
     selectedId: String(preview),
     page,
-    onPageChange: (next) => {
-      destroyPanel(scene);
-      showOverlookPanel(scene, preview, next);
-    },
+    onPageChange: (next) => showRivalsPage(scene, preview, next),
     onSelect: (w) => selectWorld(w),
   });
 
@@ -226,11 +307,6 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
       scene.tweens.add({ targets: ring, scale: 1.8, alpha: { from: 1, to: 0 }, duration: 900, repeat: -1, ease: 'Sine.easeOut' });
     }
 
-    if (preview === EPOCH_ROW) {
-      renderEpochDetail();
-      return;
-    }
-
     const discovered = discoveredWorlds.has(preview);
     const fallen = !!defeated[preview];
     const rival = rivalName(preview);
@@ -267,64 +343,10 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
     closePanel(rightY);
   };
 
-  // The epoch row's own detail: which pass over the worlds this is, how many
-  // of its rivals have fallen, and -- once all ten have -- the button that
-  // begins the next.
-  const renderEpochDetail = () => {
-    const nameText = scene.add
-      .text(columns.rightColCenterX, detailTop, epochName, {
-        fontSize: `${Math.round(13 * Math.min(fontScale(scene), DETAIL_NAME_CAP))}px`,
-        color: GOLD_ACCENT_HEX,
-        fontStyle: 'bold',
-        align: 'center',
-        wordWrap: { width: columns.rightColW },
-      })
-      .setOrigin(0.5, 0);
-    detailBlock.add(nameText);
-
-    const show = (status: string, confirm?: { label: string; onClick: () => void }) =>
-      closePanel(renderStatusAndConfirm({ scene, container: detailBlock, centerX: columns.rightColCenterX, y: detailTop + nameText.height + 6, colW: columns.rightColW, maxBottom: CANVAS_H - 16, status, confirm }));
-    if (quantum) {
-      if (quantumEpoch === MAX_EPOCH) return show('The last quantum epoch. The road goes on behind this map.');
-      const n = quantumEpoch + 1;
-      const begun = edition()!.quantumEpochs(scene.game.registry) >= n;
-      const onClick = () => {
-        scene.closeDialogue();
-        scene.endQuantumEpoch();
-      };
-      return begun
-        ? show(say('Quantum epoch {n} is open. You find it as you left it.', { n }), { label: say('Go to quantum epoch {n}', { n }), onClick })
-        : show(say('The last golem of this quantum epoch has fallen. The next one starts again from {world}, with every golem in its pass.', { world: nameOnRoad(1, quantum) }), { label: say('Begin quantum epoch {n}', { n }), onClick });
-    }
-
-    const fallenCount = BUILT_WORLDS.filter((w) => defeated[w]).length;
-    const cleared = allRivalsFallen(scene.game.registry);
-    const next = (epoch + 1) as Epoch;
-    const fallenLine = sayCount(fallenCount, '{n} of {of} rivals has fallen.', '{n} of {of} rivals have fallen.', { of: BUILT_WORLDS.length });
-    // An epoch already open is Bloch's to fold the player to, not this
-    // row's to begin again.
-    const status =
-      epoch >= MAX_EPOCH
-        ? cleared
-          ? 'The last epoch, and every rival of it has fallen.'
-          : `${tr('The last epoch.')} ${fallenLine}`
-        : epoch < getEpochUnlocked(scene.game.registry)
-        ? `${fallenLine} ${say('Epoch {n} is already open. Bloch folds you to it.', { n: next })}`
-        : cleared
-        ? say('All ten have fallen. Epoch {n} starts again from {world}, every pass shut. {summary}', {
-            n: next,
-            world: nameOnRoad(1, quantum),
-            summary: epochSummary(next, superposition),
-          })
-        : `${fallenLine} ${say('All ten open Epoch {n}. {summary}', { n: next, summary: epochSummary(next, superposition) })}`;
-
-    show(status, canBeginNextEpoch(scene.game.registry) ? { label: say('Begin Epoch {n}', { n: next }), onClick: () => beginEpoch(scene) } : undefined);
-  };
-
   // The footer, the divider and the panel behind everything, sized to
   // whichever column runs lower.
   const closePanel = (rightY: number) => {
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Step back', () => scene.closeDialogue());
+    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Step back', () => showOverlookPanel(scene));
     const columnsBottom = Math.max(leftBottom, rightY);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
@@ -333,6 +355,8 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
     chromeBlock.addAt(panel, 0);
   };
   renderDetail();
+  // It can come up under the press that opened it.
+  armPressGrace();
 }
 
 // Begins the next epoch (data/epochs.ts's beginNextEpoch) and puts the
@@ -341,6 +365,14 @@ export function showOverlookPanel(scene: MapHost, selected?: number, page = 0) {
 function beginEpoch(scene: MapHost) {
   const registry = scene.game.registry;
   if (!beginNextEpoch(registry)) return;
+  persistFromRegistry(registry);
+  scene.advanceToWorld(1);
+}
+
+// Goes to an epoch that has begun, found as it was left, and into its World 1.
+function goToEpoch(scene: MapHost, epoch: Epoch) {
+  const registry = scene.game.registry;
+  switchEpoch(registry, epoch);
   persistFromRegistry(registry);
   scene.advanceToWorld(1);
 }
@@ -357,6 +389,5 @@ function resetRival(scene: MapHost, world: number, page: number) {
     scene.advanceToWorld(world, 'goal');
     return;
   }
-  destroyPanel(scene);
-  showOverlookPanel(scene, world, page);
+  showRivalsPage(scene, world, page);
 }

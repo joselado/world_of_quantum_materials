@@ -388,7 +388,7 @@ async function main() {
     page.evaluate(() => {
       const s = window.__game.scene.getScene('Overworld');
       const c = s && window.__game.scene.isActive('Overworld') ? s['dialogueContainer'] : null;
-      return !!c && c.list.some((o) => o.text === 'Study the map');
+      return !!c && c.list.some((o) => o.text === 'Study the map' || o.text?.startsWith('On to Epoch'));
     });
 
   // Repeatedly resolves whatever dialogue/tip/taunt/lore panel is open using
