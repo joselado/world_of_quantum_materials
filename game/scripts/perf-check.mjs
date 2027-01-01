@@ -81,7 +81,7 @@ const CANVAS_H = 480;
 // (terrain/paint.ts's DETAIL_LEVEL).
 const BUDGETS = {
   1: { ops: 16000, objects: 500 },
-  // The palms stand on every lattice site in view; the seeded map measures 9.0k.
+  // The palms stand on every lattice site in view; the seeded map measures 9.4k.
   2: { ops: 10500, objects: 500 },
   // World 3 draws more than its siblings by design: its impassable bulk is a
   // rubble field, and it is a rubble field because measured against every
@@ -104,7 +104,7 @@ const BUDGETS = {
   6: { ops: 13000, objects: 500 },
   // World 7 is a canyon: the walls under the route, the arches and the free
   // pillars are all rock with strata (terrain/materials/canyon.ts). Faces and
-  // strata thin with distance, and the seeded map measures 14.1k.
+  // strata thin with distance, and the seeded map measures 13.4k.
   7: { ops: 16000, objects: 500 },
   // Spruces, reeds and ripples on both sides of the road; it measures 13.1k.
   8: { ops: 15000, objects: 500 },

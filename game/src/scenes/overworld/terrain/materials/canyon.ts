@@ -10,7 +10,7 @@ import { facesCamera, facesOf } from '../bank';
 import { CANYON_END_ROWS, nextOf, openRows } from '../border';
 import type { EdgeFace } from '../bank';
 import { reliefInView, rockHeightOf } from '../relief';
-import { SIZE_TO, comeAt } from '../standing';
+import { DRAWN_TO, SIZE_TO, comeAt } from '../standing';
 import type { TerrainPlan, TerrainView } from '../types';
 
 // 'canyon' (the Entangled Canyon, world 7): a tensor network built of rock. The
@@ -56,6 +56,8 @@ interface RockPoint {
 // What the rock is drawn with. The graphics card keeps it (landRows.ts), and
 // without the card it is drawn on every frame (`drawCanyonRock`).
 export interface RockInk {
+  // How finely the rock is cut.
+  cut: Cut;
   // The air that is mixed into the colours, none where the card does it.
   haze: number;
   air: number;
@@ -143,9 +145,9 @@ export interface Pillar {
   sunk: number;
   seed: number;
   links: Pillar[];
-  // Its top and the light on its faces, once they have been asked for.
-  ring: ContourPoint[] | null;
-  light: number[];
+  // Its top and the light on its faces, once they have been asked for, per number of faces.
+  rings: ContourPoint[][];
+  light: number[][];
 }
 
 interface Bridge {
@@ -190,7 +192,7 @@ function pillarIn(cx: number, cy: number, [firstOpen, lastOpen]: [number, number
       if (path(xx, Math.max(farEdgeRow, yy)) && Math.abs(xx - x) < r + 0.62 && Math.abs(yy - y) < r + 0.62) return null;
     }
   }
-  return { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], ring: null, light: [] };
+  return { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], rings: [], light: [] };
 }
 
 // The pillars that stand in the two rows of tiles from `y` on, for the country past the
@@ -306,10 +308,16 @@ export function drawCanyonFloor(g: Phaser.GameObjects.Graphics, view: TerrainVie
 // How far under the skyline the haze over it begins to clear.
 const FLOOR_CLEARS = 120;
 
-// The faces of the front half of a pillar, and the pieces of an arch. They are the same at
-// every distance, since fewer of them give the rock another outline.
-const FACES = 6;
-const ARCH_STEPS = 6;
+// The faces of the front half of a pillar, the pieces of an arch, and how many steps of the
+// way's edge go to one face of its side. They are the same at every distance, since fewer of
+// them give the rock another outline. Rock that is drawn on every frame is cut more roughly.
+interface Cut {
+  faces: number;
+  arch: number;
+  stride: 1 | 2;
+}
+export const KEPT_CUT: Cut = { faces: 6, arch: 6, stride: 1 };
+const DRAWN_CUT: Cut = { faces: 3, arch: 4, stride: 2 };
 
 // The rock of one row, one column after another. `place` is told the column, and
 // which of the row's rock comes next, from the farthest (0) to the way's own (5).
@@ -344,7 +352,7 @@ export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, from: nu
     if (contour && plan.tiles[gy][x].kind === 'path') {
       place(x, 5);
       const span = spans[gy][x];
-      for (const f of facesOf(contour, 1)) {
+      for (const f of facesOf(contour, ink.cut.stride)) {
         const [a, b] = [{ x: f.ax, y: f.ay }, { x: f.bx, y: f.by }];
         if (span) archFace(ink, a, b, 0, 0, archDepth(span, a), archDepth(span, b), f.light, f);
         else face(ink, a, b, f.light, 0, DEPTH, 0, 0, f);
@@ -366,6 +374,7 @@ export function drawCanyonRock(view: TerrainView) {
   };
   let last = -1;
   const ink: RockInk = {
+    cut: DRAWN_CUT,
     haze: airOf(view, 0.8),
     air: 0,
     strata: 0,
@@ -387,36 +396,37 @@ export function drawCanyonRock(view: TerrainView) {
   for (let y = first; y <= Math.min(to, plan.tiles.length - 1, Math.floor(camY) + 3); y++) {
     const ahead = camY - y;
     ink.air = Math.min(0.92, groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES))) * 0.75);
-    ink.strata = comeAt(STRATA_TILES, ahead);
+    ink.strata = comeAt(DRAWN_TO[1], ahead);
     ink.whole = ink.strata >= 1;
     const clip = laneClipAt(Math.max(0, ahead)) + 2;
     const row = rockOfRow(ink, view, y, Math.floor(camX - clip), Math.ceil(camX + clip), () => {});
     while (!row.next().done);
   }
 }
-// Up to how far ahead the strata are seen, in tiles: a little less than the row that the
-// card shows them on (landRows.ts), since a pillar reaches beyond its own.
+// Up to how far ahead the card shows the strata, in tiles: a little less than the row that the
+// size is kept for (landRows.ts), since a pillar reaches beyond its own.
 export const STRATA_TILES = SIZE_TO[1] - 1;
 
 // The outline of a pillar's top in tiles from its middle, from the right round
 // by the front, and the light on each face of its front half.
-function ringOf(p: Pillar): ContourPoint[] {
-  p.light = Array.from({ length: FACES + 1 }, (_, i) => Math.min(1, Math.max(0, 0.44 - 0.5 * Math.cos((Math.PI * (i - 0.5)) / FACES) + 0.14 * (hash(p.seed, i, 3) - 0.5))));
-  return Array.from({ length: FACES * 2 }, (_, i) => {
-    const th = (Math.PI * i) / FACES;
+function ringOf(p: Pillar, faces: number): ContourPoint[] {
+  p.light[faces] = Array.from({ length: faces + 1 }, (_, i) => Math.min(1, Math.max(0, 0.44 - 0.5 * Math.cos((Math.PI * (i - 0.5)) / faces) + 0.14 * (hash(p.seed, i, 3) - 0.5))));
+  return Array.from({ length: faces * 2 }, (_, i) => {
+    const th = (Math.PI * i) / faces;
     const r = p.r * (1 + 0.09 * Math.sin(th * 3 + p.seed) + 0.04 * Math.sin(th * 5 + p.seed * 2));
     return { x: p.x + r * Math.cos(th), y: p.y + r * Math.sin(th) };
   });
 }
 
 function pillar(ink: RockInk, p: Pillar) {
-  const ring = (p.ring ??= ringOf(p));
+  const { faces } = ink.cut;
+  const ring = (p.rings[faces] ??= ringOf(p, faces));
   // The arches to its neighbours, behind it.
   for (const o of p.links) arch(ink, p, o);
   // The front half of its side, from the right round to the left.
-  for (let i = 1; i <= FACES; i++) {
-    const th = (Math.PI * i) / FACES;
-    face(ink, ring[i - 1], ring[i], p.light[i], p.sunk, 2.4 + Math.max(0, 0.5 - p.sunk), 0.3 * Math.cos(th - Math.PI / FACES), 0.3 * Math.cos(th));
+  for (let i = 1; i <= faces; i++) {
+    const th = (Math.PI * i) / faces;
+    face(ink, ring[i - 1], ring[i], p.light[faces][i], p.sunk, 2.4 + Math.max(0, 0.5 - p.sunk), 0.3 * Math.cos(th - Math.PI / faces), 0.3 * Math.cos(th));
   }
   const top = blend(TOP, ink.haze, ink.air);
   const lid = ring.map((q) => point(q.x, q.y, p.sunk));
@@ -469,8 +479,9 @@ function arch(ink: RockInk, p: Pillar, o: Pillar) {
     return point(p.x + (o.x - p.x) * t + sx * w, p.y + (o.y - p.y) * t + sy * w, p.sunk + (o.sunk - p.sunk) * t + 0.12 * Math.sin(Math.PI * v));
   };
   const top = blend(TOP, ink.haze, ink.air);
-  for (let i = 1; i <= ARCH_STEPS; i++) {
-    const [t0, t1] = [(i - 1) / ARCH_STEPS, i / ARCH_STEPS];
+  const steps = ink.cut.arch;
+  for (let i = 1; i <= steps; i++) {
+    const [t0, t1] = [(i - 1) / steps, i / steps];
     const [a, b] = [side(t0, 1), side(t1, 1)];
     archFace(ink, a, b, a.d, b.d, archAt(t0) * 0.75, archAt(t1) * 0.75, 0.42, null);
     quad(ink, a, b, side(t1, -1), side(t0, -1), top);

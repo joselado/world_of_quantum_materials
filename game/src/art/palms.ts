@@ -3,6 +3,7 @@ import { blend } from './colors';
 import { LANE_PX } from './perspective';
 import { TILE_SCALE, projectStanding } from '../scenes/overworld/projection';
 import { getsSolid, sizeAt, standingAlpha, standingLayer, standingPoint } from '../scenes/overworld/terrain/standing';
+import { reliefInView } from '../scenes/overworld/terrain/relief';
 import type { AccentTile } from '../scenes/overworld/terrain/types';
 
 // The Periodic Desert's date palms (terrain/materials/palms.ts): a ringed trunk
@@ -26,6 +27,9 @@ const TRUNK = [4, 3, 2];
 const HANGING = 8;
 const YOUNG = 2;
 const BROAD = 3;
+// Without a card that keeps the grove, every palm in view is drawn on each frame.
+const TRUNK_DRAWN = [3, 2, 1];
+const BROAD_DRAWN = 2;
 const NARROW = 6;
 
 function hash(gx: number, gy: number, salt: number): number {
@@ -55,7 +59,8 @@ export function drawPalm(ground: Phaser.GameObjects.Graphics, tile: AccentTile) 
   const solid = detail * standingAlpha;
   const tone = (c: number) => blend(c, haze, air);
 
-  const rise = TRUNK[sizeAt(tile.ahead)];
+  const kept = reliefInView() !== null;
+  const rise = (kept ? TRUNK : TRUNK_DRAWN)[sizeAt(tile.ahead)];
   // The trunk leans more the higher it is, and is stout at the foot.
   const at = (t: number) => ({ x: foot.x + lean * u * t * t, y: foot.y - tall * u * t, half: u * (0.055 + 0.05 * (1 - t) ** 4 - 0.012 * t) });
   const [shade, lit] = [tone(BARK_SHADE), tone(blend(BARK_LIT, BARK_SHADE, 0.2))];
@@ -83,6 +88,7 @@ export function drawPalm(ground: Phaser.GameObjects.Graphics, tile: AccentTile) 
     const side = (2 * k) / (YOUNG - 1) - 1 + 0.24 * (hash(gx, gy + k, 8) - 0.5);
     fronds.push({ len: u * reach * 0.74, side: 0.86 * side, up: 1.02 - 0.3 * Math.abs(side), fall: 0.62, back: 0.2 });
   }
+  const broad = kept ? BROAD : BROAD_DRAWN;
   let hung = false;
   for (const f of fronds) {
     if (!hung && f.back < 0) {
@@ -90,7 +96,7 @@ export function drawPalm(ground: Phaser.GameObjects.Graphics, tile: AccentTile) 
       g.fillStyle(tone(DATES), solid);
       for (const s of [-1, 1]) g.fillTriangle(cx + s * 0.02 * u, cy, cx + s * 0.13 * u, cy + 0.05 * u, cx + s * 0.08 * u, cy + 0.24 * u);
     }
-    frond(g, cx, cy, f, BROAD, 1, tone, solid);
+    frond(g, cx, cy, f, broad, 1, tone, solid);
   }
   // The finer leaflets of the fronds in front, then what one sees only from near by: their
   // lit side, and the rings of the trunk.

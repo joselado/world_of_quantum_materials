@@ -116,6 +116,20 @@ interface Piece {
   salt: number;
 }
 
+// The pieces of a tile, kept, since both the stones and their shadows ask for them on every
+// frame that draws them.
+const KEPT_BEDS = 4000;
+const beds = new Map<string, Piece[]>();
+function bedOf(tile: AccentTile): Piece[] {
+  const key = `${tile.gx},${tile.gy},${tile.regionTint}`;
+  let bed = beds.get(key);
+  if (!bed) {
+    if (beds.size >= KEPT_BEDS) beds.clear();
+    beds.set(key, (bed = piecesOf(tile)));
+  }
+  return bed;
+}
+
 function piecesOf({ gx, gy, regionTint }: AccentTile): Piece[] {
   // A stone to a tile, a few of them large and most of them small.
   const size = 0.2 + 0.4 * hash(gx, gy, 13) ** 1.5;
@@ -156,7 +170,7 @@ function piecesOf({ gx, gy, regionTint }: AccentTile): Piece[] {
 // sees far off is the stone one comes to.
 function eachRock(tile: AccentTile, draw: (rock: Rock) => void) {
   if (tile.detail <= 0) return;
-  for (const { dLane, dNear, size, tall, upTo, salt } of piecesOf(tile)) {
+  for (const { dLane, dNear, size, tall, upTo, salt } of bedOf(tile)) {
     const grown = upTo === null ? 1 : growsIn(tile, upTo);
     if (grown <= 0) continue;
     // The whole rock on its own tile's ground: half its width either side.
