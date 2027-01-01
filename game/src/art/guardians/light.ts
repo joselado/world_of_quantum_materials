@@ -1,8 +1,8 @@
 // What a guardian is drawn with: lines of light, points of light, and the dark
 // they stand out from. A guardian is not a person. It is a presence built out
 // of its own physics, and the only thing it shares with a body is a bright
-// oval where a head would be and a shape that narrows below two shoulders: no
-// face, no hands, no clothes.
+// oval where a head would be and a body under it, which narrows below two
+// shoulders or widens like a gown: no face, no hands, no clothes.
 //
 // Units are the avatar builders' own: the origin is the chest, one unit is one
 // game pixel at scale 1, and a whole figure stands inside x -40..40 and

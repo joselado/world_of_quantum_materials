@@ -1744,7 +1744,8 @@ station motifs are deliberately not tunnels with a visible far end.
 - **A guardian is a faceless presence made of light, and of its own physics.**
   The ten are drawn as lines and points of light over a thin dark edge, with no
   face, no hands and no clothes: what they share with a body is a bright oval
-  where a head would be and a shape that narrows below two shoulders. The rest is
+  where a head would be and a body under it, which narrows below two shoulders or, for Noether,
+  widens like a gown. Every one of the ten has both, and they are told apart at a glance. The rest is
   the guardian's own physics, drawn so that a colleague can name it, and no two
   outlines may be alike, since the ten stand small and side by side in the Lab. An
   outline is judged alone, at that size: no closed oval round a figure, which reads as an egg.
@@ -1789,14 +1790,14 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Noether's shop (`OverworldScene.showNoetherShop`)
 
 - Same panel treatment as a wild encounter, but fronted by Noether's own avatar (`art/noether.ts`'s `makeNoetherAvatar`)
-  instead of a crystal: two cells of one flow, a small one about the head and a large one for
-  the body, each a nest of circles. A turn takes the circles into themselves, which is the
-  symmetry, and the current that runs along them is what it conserves. The two cells turn in
-  opposite senses, as neighbouring cells of such a flow do, the charges carried on each line
-  are always the same in number, and fine closed lines lead up through both cells and back
-  down outside them. Each cell stands on a dark ground, so the lines also read over world 1's
-  pale daytime terrain.
-  Silhouette: two round cells, one over the other, inside a pair of tall loops. A short layered-bell chime (`audio/sfx.ts`'s `playGuardianChime`,
+  instead of a crystal. Her gown is an energy landscape that every turn about its axis takes into
+  itself, a peak with a round valley about it. No direction in it is special, so nothing pushes a
+  charge along the valley or holds it back, and the three charges go round for ever at one speed
+  and stay three in number, which is the current that the symmetry conserves. The circle about her
+  head is the same valley seen from straight above, with the same charges in the same places, so
+  the two turn in step. The peak is dark inside, so the lines also read over world 1's pale daytime
+  terrain. Silhouette: a peak that widens downward into a round brim, the only figure of the ten
+  that is widest at its foot. A short layered-bell chime (`audio/sfx.ts`'s `playGuardianChime`,
   shared by every guardian panel) plays once as the shop opens, and stays silent when the open
   panel rebuilds itself (a tab, a page, a purchase). Content is laid out top-down
   from a running `y` starting at `top = 20`, opening with the shared guardian header
@@ -2284,14 +2285,14 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 9 only, standing at the middle tile like every other guardian. Lavender
   (`#c9a8e0` label / `0xa878c9` avatar accents) name label; her avatar
-  (`art/franklin.ts`'s `makeFranklinAvatar`) is an experiment. A thin beam
-  comes up from below into the sample at the heart, a grain of carbon full of pores, and
-  leaves it as cones, one inside the other; where a cone meets the film it leaves a ring. The
-  rings are soft, where a perfect crystal would leave sharp spots, and that softness is what
-  tells of the disorder. In the middle of the rings the beam itself arrives, which is her
-  head. Silhouette: a square film over a cone that narrows to a line. The square is
-  load-bearing at Lab scale: Kondo's cloud is a disc by necessity, so a round film here would
-  leave the two sharing one outline and separable only by colour.
+  (`art/franklin.ts`'s `makeFranklinAvatar`) is how a diffraction pattern comes about. Each of her
+  shoulders is a defect that scatters the wave that falls on it. A round wave spreads from each,
+  and light stands where two crests meet, so the points of light run down her body as the crests
+  run outward (three painted moments of one period, shown one into the next). About her head stand
+  the rings that a powder leaves, soft because of the disorder and brighter in arcs where more
+  grains lie the same way. Silhouette: a head in two rings over broad shoulders and a body that
+  narrows to a point. The rings are held close to the head, so that she and Kondo, whose disc is
+  the whole figure, differ in outline and not by colour alone.
 - List+detail layout (`scenes/panels/franklin.ts`, `LIST_DETAIL_PANEL_W`, the same shape
   and column geometry as Kondo's panel above): the left column lists the five passives (`data/passives.ts`'s
   `FRANKLIN_PASSIVE_IDS` -- Diffraction Shadow, Satellite Reflection, Amorphous Halo, Last
