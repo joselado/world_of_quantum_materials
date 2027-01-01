@@ -1679,7 +1679,7 @@ walks past the guardian. In World 10 the network fires, which is meant to flash,
 The part that runs in the page is `scripts/lib/land-sweep.mjs`. `component-check`'s "land: nothing on it changes at
 once" uses it in Worlds 3, 2 and 7, whose land has the most that comes in. It walks only where a row changes its size, 13
 and 4.8 tiles ahead, at five straight places of each way, and at fifteen in World 7, where only a few places have pillars
-that cover each other. On the maps measured the land gives at most 9 in World 2, 15 in World 3 and 25 in World 7. A second
+that cover each other. On the maps measured the land gives at most 9 in World 2, 19 in World 3 and 25 in World 7. A second
 stone without its way in gives 54 to 91 in World 3, and a stone that is another one in the next size 231 to 561 in World 3 or World 2, so
 the limit is 40. A step longer than a hundredth of a tile hides the small ones.
 
