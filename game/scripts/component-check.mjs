@@ -11195,7 +11195,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const steps = await page.evaluate(() => window.__arrived);
       expect('into the portal with the arrow held', inside && steps < 60, { inside, steps });
       if (inside) {
-        await page.evaluate(() => (window.__game.scene.getScene('Overworld').portalRestsUntil = 0));
+        await page.evaluate(() => (window.__game.scene.getScene('Overworld').portalRests = 0));
         await page.evaluate(() => {
           const s = window.__game.scene.getScene('Overworld');
           window.__lands = 0;
@@ -11203,6 +11203,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
           s.generatePlace = function (into) {
             window.__lands++;
             make.call(this, into);
+          };
+          // The world is laid out as slowly as on a slow device.
+          const { create } = s;
+          s.create = function (data) {
+            delete s.create;
+            create.call(this, data);
+            for (const from = performance.now(); performance.now() < from + 900; );
           };
           s.closeDialogue();
           s.arriveAt(s.portal.x, s.portal.y);

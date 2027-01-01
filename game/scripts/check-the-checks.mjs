@@ -1224,8 +1224,16 @@ const FAULTS = [
     name: 'the way out of a portal leads into it again',
     because: /out of the portal with the arrow held/,
     file: 'src/scenes/OverworldScene.ts',
-    find: 'if (this.game.loop.time < this.portalRestsUntil && ',
+    find: 'if (this.portalRests > 0 && ',
     put: 'if (false && ',
+    seenBy: '^edition: the arrow held',
+  },
+  {
+    name: 'the portal rests no longer than a slow frame',
+    because: /out of the portal with the arrow held/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'held ? PORTAL_RESTS_MS : this.portalRests - Math.min(50, this.game.loop.delta)',
+    put: 'this.portalRests - this.game.loop.delta',
     seenBy: '^edition: the arrow held',
   },
   {

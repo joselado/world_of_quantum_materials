@@ -299,8 +299,9 @@ const BOTTOM_MARGIN = 10;
 // The button of the last pass, where the fight begins with a talk (battle/meeting.ts).
 const STEP_CLOSER = 'Step closer';
 // Between how far behind the player a sprite goes, in tiles. What stands low is under the frame
-// by then, and a guardian and the light on its hill reach up into it from any distance.
-const PASSED_TILES = [0.2, 1.4];
+// by then, and a guardian and the light on its hill reach up into it from any distance. One that
+// stands on the tile behind the player is gone, or a golem there would lie over the whole frame.
+const PASSED_TILES = [0.2, 0.9];
 // The signboard in a pass. Read at approach distance and no further, so it
 // stays a signpost rather than competing with the horizon it captions.
 const BOARD_SPRITE_SIZE = 34;
@@ -898,9 +899,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // reaches this scene, and a second change queued behind the first would
   // leave two scenes running.
   private leaving = false;
-  // The player has just come out of the portal: until this time (of the game's loop) a
-  // direction still held from the way there does not lead into it again.
-  private portalRestsUntil = 0;
+  // The player has just come out of the portal: for so many milliseconds without a direction
+  // held, one still held from the way there does not lead into it again. A long frame counts
+  // as a short one, since on a slow device the first ones are longer than all of it.
+  private portalRests = 0;
   // Whether the portals were open when the world was laid out.
   private portalsStood = false;
   // The way to the Lab was taken while a step was under way (returnToHub).
@@ -1245,7 +1247,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.afterBattle = data?.afterBattle ?? false;
     this.justWon = this.afterBattle && !!data.won;
     this.challenged = false;
-    this.portalRestsUntil = data?.fromPortal ? this.game.loop.time + PORTAL_RESTS_MS : 0;
+    this.portalRests = data?.fromPortal ? PORTAL_RESTS_MS : 0;
     this.into = data?.into;
     this.lab = this.labToEnter(data);
     if (this.lab) this.world = this.lab.world;
@@ -2084,7 +2086,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // step already shows the camera under way.
     if (!this.moving && !this.dialogueActive && !this.leaving) {
       const held = this.heldDirection();
-      if (held && this.game.loop.time < this.portalRestsUntil) this.portalRestsUntil = this.game.loop.time + PORTAL_RESTS_MS;
+      if (this.portalRests > 0) this.portalRests = held ? PORTAL_RESTS_MS : this.portalRests - Math.min(50, this.game.loop.delta);
       if (held) this.tryMove(held.dx, held.dy);
     }
     this.advanceWalk();
@@ -2190,7 +2192,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const nx = this.playerTile.x + dx;
     const ny = this.playerTile.y + dy;
-    if (this.game.loop.time < this.portalRestsUntil && this.portal?.x === nx && this.portal.y === ny) return;
+    if (this.portalRests > 0 && this.portal?.x === nx && this.portal.y === ny) return;
     this.moving = true;
     this.walked = true;
     this.playerTile = { x: nx, y: ny };
