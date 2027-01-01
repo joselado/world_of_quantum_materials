@@ -337,12 +337,28 @@ moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never 
   `40` percent of the way (`GONE_BY`), names and the interface are away, and then the last picture of
   the road goes over into the arena in `260` ms. Before a last fight with a talk the dark closes over
   the end of the way, since that arena begins in the dark.
-- **Candidates of a motif over the way into a fight** (`ui/motifs/`), seen with `?motif=` and a name, until one of
-  each three is chosen. Each closes over the last part of the dive and opens over the fight. Normal worlds, in the blues of the
-  plates: `n1` a front of cut rhombic facets, `n2` grains that grow from seeds until they meet and melt from their
-  boundaries, `n3` a wall that passes through a magnet and turns over one spin after the other. Ultraworlds, in blue, violet and
-  rose: `u1` two sheets of graphene that turn against each other, `u2` two waves that go out from the places of the two fighters
-  and interfere, `u3` a braid of strands. None is white, none flickers, and with `prefers-reduced-motion` the fade stays.
+- **A motif closes over the end of the dive and opens over the fight** (`ui/motifs/`). It is one plane lattice over the whole
+  frame, never two with a wall between them. Which one comes is chance, and none comes twice in a row: it says nothing about
+  the opponent. Its colours are those of the world, so they say where one is. At the closed moment it covers the whole frame. None is
+  white, none is nearly black, none flickers, and each of them can be read in grey. With `prefers-reduced-motion` the fade stays.
+  - *The lattices* (`ui/motifs/tiling.ts`): square, centred square, Lieb, oblique, rhombic, triangular, honeycomb, kagome
+    and the dimer net of squares and triangles. Each has to be recognised in the half second that it is closed, so a net that
+    looks like another one of the list stays out of it.
+  - *Normal worlds.* The lattice, each tile cut like a stone, grows over the frame from the lower left in `360` ms and goes
+    the same way in `440` ms. An opening of a honeycomb or a kagome net is a dark floor between raised bonds. A site is light, and the
+    second kind of site is dark in a ring of light. The colours are the hills, the sky and the edge light of the world
+    (`art/biomes.ts`).
+  - *Ultraworlds.* Two sheets of the lattice, turned against each other by `0.105` rad when closed, so that the period of the moiré
+    is nine and a half lattice constants. It is nowhere painted and follows from the two. One sheet comes out of the aura of each fighter
+    and goes back into it, `380` and `480` ms. Three strong arms of light turn in the sense of the whirl around each fighter, in the
+    colour of its flame. The sheets have the colour that one knows the world by (`ultraquantum/worldColor.ts`) over its land.
+  - *The golem of a normal world.* As its crystals come together, pieces of one lattice fly in from around the frame in its dark
+    violet aura and fit together without a mark. A second layer of the same lattice lies deeper in the dark. They close in `760` ms,
+    its light comes up between them for `380` ms, and they break open from where it stands in `720` ms. Two candidates, one of
+    them to be chosen: large facets around the golem, and with `?boss=2` the stones of the lattice themselves.
+  - *The golem of an Ultraworld.* Its aura leads the motif. They close in `760` ms, stay for `420` ms and open in `680` ms. Two
+    candidates: a stack of sheets without end, each twice as wide as the one behind it, whose twist goes to zero until all lie in each
+    other, and with `?boss=2` a moiré whose twist goes to zero, so that the cell around the golem grows over the whole frame.
 - **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
   there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
   beside the road, since it hovers. So both are seen from the first frame of the fight, and its way never

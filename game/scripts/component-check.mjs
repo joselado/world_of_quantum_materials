@@ -3730,6 +3730,152 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${got.down} frames down to where the arena is seen from, ${got.up} up again, and none where little motion is asked for` };
   }
 
+  // The motif between the road and a fight (src/ui/motifs/) covers the whole frame in the last frame of the
+  // road and the first ones of the fight: a sheet of another colour laid under it changes no pixel. It is
+  // the one of the road, of the opponent and of the world, and it is gone once the fight is open. Where little motion
+  // is asked for there is none.
+  const motifOver = (who, still = false) =>
+    page.evaluate(async (who, still) => {
+      const g = window.__game;
+      const s = g.scene.getScene('Overworld');
+      const b = g.scene.getScene('Battle');
+      const problems = [];
+      if (s['dialogueActive']) s.closeDialogue();
+      const { renderer } = g;
+      const { gl } = renderer;
+      const [W, H] = [g.canvas.width, g.canvas.height];
+      g.loop.sleep();
+      const clock = performance.now.bind(performance);
+      const from = clock();
+      let passed = 0;
+      performance.now = () => from + passed;
+      const step = () => {
+        passed += 1000 / 60;
+        const t = from + passed;
+        Object.assign(g.loop, { time: t, now: t, delta: 1000 / 60, rawDelta: 1000 / 60 });
+        g.loop.frame++;
+        g.step(t, 1000 / 60);
+      };
+      const look = () => {
+        const pixels = new Uint8Array(4 * W * H);
+        renderer.preRender();
+        g.scene.render(renderer);
+        renderer.flush();
+        gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        renderer.postRender();
+        return pixels;
+      };
+      const open = (scene) => {
+        const plain = look();
+        const sheet = scene.add.rectangle(427, 240, 4000, 4000, 0xff00ff).setScrollFactor(0).setDepth(99999);
+        const other = look();
+        sheet.destroy();
+        let n = 0;
+        for (let i = 0; i < plain.length; i += 4) if (Math.abs(plain[i] - other[i]) + Math.abs(plain[i + 1] - other[i + 1]) + Math.abs(plain[i + 2] - other[i + 2]) > 6) n++;
+        return n / (W * H);
+      };
+      const motifs = (scene) => scene.children.list.filter((o) => o.texture?.key.startsWith('motif-')).map((o) => o.texture.key);
+      try {
+        for (let i = 0; i < 20; i++) step();
+        const wild = { name: 'Herbertsmithite', type: 'quantumSpinLiquid', color: 0x35b99a, variant: 'rhombohedral', moves: ['spinonSwap'] };
+        const foe = who === 'golem' ? s['getWorldRival']() : wild;
+        s['startBattle'](foe, 1, who === 'golem');
+        let last = null;
+        let name = null;
+        for (let i = 0; i < 400 && !g.scene.isActive('Battle'); i++) {
+          step();
+          if (g.scene.isActive('Battle')) break;
+          name ??= motifs(s)[0];
+          last = !still && s['pose']?.share === 1 ? open(s) : null;
+        }
+        if (still) {
+          if (name || motifs(b).length) problems.push('there is a motif although little motion is asked for');
+          return { problems };
+        }
+        const first = open(b);
+        if (last !== 0) problems.push(`${last === null ? 'nothing' : `${(100 * (1 - last)).toFixed(1)} % of the frame`} is covered in the last frame of the road`);
+        if (first !== 0) problems.push(`${(100 * (1 - first)).toFixed(1)} % of the frame is covered in the first frame of the fight`);
+        let after = 0;
+        while (after < 300 && motifs(b).length) {
+          step();
+          after++;
+        }
+        if (motifs(b).length) problems.push('the motif stays over the fight');
+        const ms = Math.round(after * (1000 / 60));
+        if (ms > (who === 'golem' ? 1300 : 600)) problems.push(`it takes ${ms} ms to open`);
+        if (!b.input.enabled || !b.input.keyboard.enabled) problems.push('the fight takes no input after it');
+        return { problems, name, ms };
+      } finally {
+        performance.now = clock;
+        g.loop.wake();
+      }
+    }, who, still);
+
+  async function testMotif(quantum) {
+    const desk = page;
+    await wirePage();
+    try {
+      if (quantum) {
+        await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+        if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      }
+      await page.evaluate(async (quantum) => {
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const r = window.__game.registry;
+        if (quantum) {
+          const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+          for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+          r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, opened: [1, 2, 3], passed: [], told: ['gift', 'lab'] });
+        }
+        r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        r.set('worldLoreSeen', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      }, quantum);
+      const problems = [];
+      const seen = [];
+      for (const [who, still] of [['wild'], ['golem'], ['wild', true]]) {
+        await page.emulateMediaFeatures(still ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : []);
+        await jumpToScene('Overworld', { world: 3, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the world never opened' };
+        await settle(6);
+        const got = await motifOver(who, still);
+        problems.push(...got.problems.map((problem) => `a ${who}: ${problem}`));
+        if (got.name) seen.push(`${got.name} opens in ${got.ms} ms`);
+        if (!still && !got.name?.startsWith(`motif-${quantum ? 'ultra-' : ''}${who === 'golem' ? 'golem' : 'usual'}`)) problems.push(`a ${who} has the motif ${got.name}`);
+      }
+      // The lattices come by chance, none twice in a row, and the draw leaves the dice of the game alone.
+      const draws = await page.evaluate(async () => {
+        const { drawnAfter } = await import('/src/ui/motifs/motif.ts');
+        const { LATTICES } = await import('/src/ui/motifs/tiling.ts');
+        const dice = Math.random;
+        let taken = 0;
+        Math.random = () => (taken++, dice());
+        try {
+          const met = new Set();
+          let [last, twice] = [null, 0];
+          for (let i = 0; i < 600; i++) {
+            const next = drawnAfter(last);
+            if (next === last) twice++;
+            met.add((last = next));
+          }
+          return { taken, twice, never: LATTICES.filter((lattice) => !met.has(lattice)) };
+        } finally {
+          Math.random = dice;
+        }
+      });
+      if (draws.taken) problems.push('the draw of a lattice shifts the dice of the game');
+      if (draws.twice) problems.push(`a lattice comes twice in a row, ${draws.twice} times in 600`);
+      if (draws.never.length) problems.push(`never drawn: ${draws.never.join(', ')}`);
+      // The original game has nothing of the other road.
+      const held = await page.evaluate(() => [...performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /ultraquantum\/motifs/.test(n)), ...[...window.__game.renderer.pipelines.keys()].filter((k) => k.startsWith('motif-ultra'))]);
+      if (!quantum && held.length) problems.push(`the original game holds ${held.join(', ')}`);
+      if (problems.length) return { pass: false, detail: problems.join(' | ') };
+      return { pass: true, detail: `${seen.join(', ')}, each over the whole frame at the change, and none where little motion is asked for` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // The same for a mirage, on the road of World 3, where the clouds are things of their own, and
   // in the last Lab.
   async function testMirageDive() {
@@ -13269,6 +13415,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('battle: the arena made ready while the panel is read', testArenaAhead);
   add('battle: the land at its real scale', testArenaScale);
   add('battle: from the road into the fight and back', testDive);
+  add('battle: the motif between the road and the fight', () => testMotif(false));
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: World 10 waits for the same crystal', testWorld10Waits);
   add('input: battle by its buttons', testBattleButtons);
@@ -13333,6 +13480,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the door of the Lab leads to the second road', testDoorToTheRoad);
   add('edition: the mirages and the golems', testRoadFights);
   add('edition: from the road into the fight with a mirage', testMirageDive);
+  add('edition: the motif between the road and the fight', () => testMotif(true));
   add('edition: what a golem throws', testGolemThrows);
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);

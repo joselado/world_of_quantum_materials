@@ -50,7 +50,7 @@ const KIND_OF = {
   'ultraquantum/worldNames.ts': 'names',
 };
 // Nothing in these is read by a player.
-const SKIP = [/^i18n\//, /^audio\//, /^art\/(?!passBoard)/, /^world\//, /^scenes\/overworld\//, /^data\/integrity\.ts$/, /^data\/save\.ts$/, /^main\.ts$/, /^scenes\/panels\/cloudDescription\.ts$/, /^ultraquantum\/(landPaint|strip|scores)\.ts$/, /\.d\.ts$/];
+const SKIP = [/^i18n\//, /^audio\//, /^art\/(?!passBoard)/, /^world\//, /^scenes\/overworld\//, /^data\/integrity\.ts$/, /^data\/save\.ts$/, /^ui\/motifs\//, /^main\.ts$/, /^scenes\/panels\/cloudDescription\.ts$/, /^ultraquantum\/(landPaint|strip|scores|motifs)\.ts$/, /\.d\.ts$/];
 // Words that look like a label and are none: scenes, easings, fonts, media
 // queries, a text measured and never shown.
 const NOT_TEXT = /^(Hub|Battle|Overworld|Title|Meta|Sample|Linear|(Sine|Cubic|Back|Quad|Expo)\.\w+|rgba?\(.*|WQM .*|SPACE|ENTER|ESC|\(pointer.*|\(prefers-.*|.*monospace|\w+:\d+|Decohered )$/;

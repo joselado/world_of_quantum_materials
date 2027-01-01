@@ -3,8 +3,10 @@ import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { playEncounterSfx } from '../audio/sfx';
 import { dropOldPictures } from '../art/keptPictures';
 import { addFrame, takeFrame } from './framePicture';
-import { closeMotif, motifOf, openMotif } from './motifs/motif';
+import { fightOf, motifOn } from './motifs/ahead';
+import { closeMotif, openMotif, wayOf } from './motifs/motif';
 import './motifs/normal';
+import './motifs/golems';
 
 // How one screen gives way to the next. The scene being left is covered, the
 // next one starts under the cover, and the cover lifts once its create() is
@@ -61,18 +63,19 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
     leaving.delete(scene);
     if (scene.input.keyboard) scene.input.keyboard.enabled = true;
   });
-  const motif = cover === 'dive' ? motifOf(scene) : null;
+  const motif = cover === 'dive' ? motifOn(scene, data as Parameters<typeof motifOn>[1]) : null;
+  const fight = motif ? fightOf(scene, data as Parameters<typeof fightOf>[1]) : null;
+  const wayMs = move && motif ? wayOf(motif, move.ms) : (move?.ms ?? 0);
   const start = () => {
-    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (motif ? openMotif(next, motif, COVER_DEPTH) : cover === 'dive' ? dissolve(next, LIFT_MS.dive) : play(next, cover, LIFT_MS[cover], 1, 0)));
+    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (motif ? openMotif(next, motif, COVER_DEPTH, fight!) : cover === 'dive' ? dissolve(next, LIFT_MS.dive) : play(next, cover, LIFT_MS[cover], 1, 0)));
     dropOldPictures(scene.textures);
     scene.scene.start(key, data);
   };
   if (move) {
-    const { ms } = move;
     scene.tweens.addCounter({
       from: 0,
       to: 1,
-      duration: ms,
+      duration: wayMs,
       ease: 'Sine.easeInOut',
       onUpdate: (tween) => move.to(tween.getValue() ?? 1),
       onComplete: () => {
@@ -81,9 +84,9 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
       },
     });
   }
-  if (motif) closeMotif(scene, motif, move?.ms ?? 0, COVER_DEPTH, start);
+  if (motif) closeMotif(scene, motif, wayMs, COVER_DEPTH, fight!, start);
   // A cover closes over the last of the way.
-  if (cover !== 'dive') play(scene, cover, COVER_MS[cover], 0, 1, start, move ? move.ms - COVER_MS[cover] : 0);
+  if (cover !== 'dive') play(scene, cover, COVER_MS[cover], 0, 1, start, move ? wayMs - COVER_MS[cover] : 0);
 }
 
 // The last picture of the scene that was left, over the next one, until it is gone.

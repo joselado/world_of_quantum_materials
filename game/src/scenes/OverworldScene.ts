@@ -145,6 +145,7 @@ import { showMapBand } from './panels/mapBand';
 import { showOverlookPanel } from './panels/overlook';
 import { PAGE_OF_SELECTED } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
+import { paintMotifAhead } from '../ui/motifs/ahead';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
@@ -3035,6 +3036,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       const learned = edition()?.golemColors(hybrid)?.colorB;
       this.bossDue = { boss: wild, learned, at: golem, painted: paintBossAhead(this, wild.color, wild.variant, { learned, light: this.golemLight(wild), ms: BOSS_AHEAD_MS }) };
       this.bringBoss();
+      paintMotifAhead(this, { isRival: true, light: this.light });
       return;
     }
     if (this.isRivalDefeated()) return;
@@ -3595,8 +3597,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // Works the arena out while a panel that may end in a fight is read.
-  private readyFight() {
-    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving);
+  private readyFight(isRival = false) {
+    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving, { isRival, light: this.light });
   }
 
   // The row the walk through this world begins on.
@@ -4351,7 +4353,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       extended.markTold(this.game.registry, extended.golemTold(this.world, epoch));
       extended.paintWhirlAhead(this, rival.color, () => this.dialogueActive);
       this.renderRivalTauntPage(rival, `"${tr(line)}"`, 'Battle!', () => this.startBattle(rival, 1, true));
-      this.readyFight();
+      this.readyFight(true);
       return;
     }
 
@@ -4375,7 +4377,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         () => this.startBattle(rival, 1, true)
       );
     }
-    this.readyFight();
+    this.readyFight(true);
   }
 
   private renderRivalTauntPage(rival: Material, line: string, buttonLabel: string, onButton: () => void) {

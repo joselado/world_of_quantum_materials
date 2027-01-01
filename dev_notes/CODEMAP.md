@@ -1371,12 +1371,14 @@ game/src/
     sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
                                    cover and lifts it ("fade" or "facets"), or lets the scene move its
                                    own camera and its last picture go over into the next ("dive")
-    motifs/                       The motifs between the road and a fight, candidates seen with
-                                   `?motif=n1` to `n3`, and `u1` to `u3` in the edition. motif.ts has the
+    motifs/                       The motifs between the road and a fight. motif.ts has the
                                    list of them (registerMotif), one quad over the canvas with a small
                                    program of the graphics card each, closeMotif() over the end of the
-                                   dive and openMotif() over the fight. normal.ts has the three of the
-                                   normal worlds, src/ultraquantum/motifs.ts those of the Ultraworlds
+                                   dive and openMotif() over the fight. tiling.ts has LATTICES,
+                                   the list they are drawn from, and its tiles, bonds and sites (tilingOf), ahead.ts reads
+                                   which motif a fight has (motifOn) and paints it ahead (paintMotif), normal.ts has the
+                                   motif of the normal worlds, golems.ts the two candidates of their golems, and
+                                   src/ultraquantum/motifs.ts those of the Ultraworlds
     framePicture.ts               takeFrame()/addFrame() -- the frame on the screen as one picture, copied
                                    on the graphics card
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
@@ -1932,12 +1934,23 @@ music keyed to the player's progress, is in the spec and is not built.
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
   `input.keyboard.enabled`.
-- **A motif between the road and a fight** (`ui/motifs/motif.ts`). With a name that `motifOf` knows, `changeScene`
-  lets it close over the last part of a `'dive'`, builds the fight under it, and opens it there. A motif gets one number in
-  a frame, how far it is, and its quad lies on the corners of the frame itself, so no zoom and no shake of a camera shows a
-  border. What is dear in it is painted in steps by `readyArena`, with the land of the arena, and is kept for the session. The
-  way it opens counts at most 50 ms for a frame, so the long first frame of a fight does not swallow it. The Canvas
-  renderer has no such programs and keeps the plain dive, and so does an address without `?motif=`.
+- **A motif between the road and a fight** (`ui/motifs/motif.ts`). `motifOf` gives its name from the road and whether
+  it is a golem, and `changeScene` lets it close over the last part of a `'dive'`, builds the fight under it, and
+  opens it there. A motif gets one number in a frame, how far it is, and its quad lies on the corners of the frame
+  itself, so no zoom and no shake of a camera shows a border. What is dear in it is a picture of the lattice, which is
+  painted in steps before the fight: by `readyArena` while the panel is read, and by `paintMotifAhead` where no panel
+  comes before. The picture is without colour (how light a stone is, the light on it, its share of the second colour),
+  and the program colours it with the two colours and the light of the world (`tones`). The lattice of the next one is
+  drawn when a motif opens (`drawnAfter`, with `crypto` as its source, so that a fixed seed of `Math.random` gives the
+  same maps and fights), and only that one is painted. A new net goes into `LATTICES` and into `netOf` of
+  `ui/motifs/tiling.ts`. In the Ultraworlds and for the golems the picture is one cell of the lattice, and `net` gives
+  the numbers that take a point into its cells. The way it opens counts at most 50 ms for a frame, so the long first
+  frame of a fight does not swallow it. The Canvas renderer has no such programs and keeps the plain dive.
+  The one of a golem (`isRival` in the data of the fight) has a `wayMs`, how long the dive is, and a `holdMs`, how
+  long it stays closed over the built fight (`uHold`). The input of the fight is off until it is open, since nobody
+  picks an attack that is not seen. `plates` lays what is drawn in each frame: the part of the frame that the front
+  has come to (`MotifPipeline.stripe`), or the pieces of a golem in one batch (`piece`), of which the program knows
+  each from `outKind` and `outLight`.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
   `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,
