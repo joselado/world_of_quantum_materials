@@ -6,12 +6,12 @@ a real quasiparticle or excitation. Phonon Beam is an attack, for example, and
 it throws a phonon. A cloud is a move that you raise around yourself, and it
 deals no damage.
 
-A crystal can only learn the attacks that its own physics supports. A plain band
-insulator has no magnetic order, so it never gets a magnon attack. The power of
-an attack climbs with how exotic its physics is. An ordinary lattice vibration
-is at the bottom, and a topological or non-Abelian excitation at the top. Every
-crystal has a lattice that can ring, so the phonon is yours from the first
-moment.
+A crystal can only use the attacks that its own physics supports, or the physics
+of an impurity that it carries. A plain band insulator has no magnetic order, so
+it never gets a magnon attack. The power of an attack climbs with how exotic its
+physics is. An ordinary lattice vibration is at the bottom, and a topological or
+non-Abelian excitation at the top. Every crystal has a lattice that can ring, so
+the phonon is yours from the first moment.
 
 <img src="../screenshots/docs-quasiparticles-movemenu.png" width="300" alt="The in-battle move menu, paged between ordinary attacks and other move kinds">
 
@@ -101,7 +101,7 @@ the tuning works.
 Skłodowska-Curie (World 10) teaches two more attacks outside the table above, a
 Meteor and a Nova. They are called Ultimate moves, and each has power 100, ten
 times the power of an Analytic move. Before one lands it asks three physics
-questions in a row, from the whole course and not from one world. All three
+questions in a row, from all ten worlds and not from one. All three
 answers have to be right. Miss one, and the move does no damage, and the swing
 is spent.
 

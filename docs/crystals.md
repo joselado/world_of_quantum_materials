@@ -5,7 +5,7 @@ compound with a name of its own. In World 10 they are heterostructures, and
 there some are not made yet but can credibly be engineered. The type of a
 crystal decides its look and which quasiparticles it can host (see
 [Quasiparticles & moves](quasiparticles.md)). Each world has the crystals of its
-own course topic, and a few compounds live in more than one world, when the same
+own topic, and a few compounds live in more than one world, when the same
 material matters to both. World 9 is the exception. Beside its own defect
 compounds listed below, every crystal from Worlds 1 to 8 turns up there too, so
 any type can appear.
@@ -151,7 +151,7 @@ The rival of each world is the one that decides whether you go on. Beat it, and
 the way to the next world opens. You can pass a wild crystal without a fight,
 and a rival you cannot.
 
-The rivals of World 9 and World 10 are missing from the table below, because
+The rivals of World 9 and World 10 are missing from the table of rivals, because
 neither has a fixed type. Every other rival is named for a real compound in
 *polycrystalline* form, a solid made of many crystal grains. The golem is built
 from these grains, each one a crystal of that compound, and a dark aura holds
@@ -161,10 +161,11 @@ you fight.
 World 9's rival is a golem like the others, but its compound is another one each
 time. The Defective Volcano is patched together from every world before it, and
 so the compound, and with it the type, is drawn at random every time that you
-reach World 9. It stays fixed for that visit. The golem fights with the
-signature quasiparticle of its compound, decohered like that of the golems from
-World 3 on, and with Phonon Beam. Look at its name on the goal tile before you
-decide which crystal to be.
+reach World 9. It stays fixed for that visit. The golem throws Phonon Beam and
+the attack that its compound is known for, in the decohered form that the golems
+from World 3 on have. It has the same quasiparticle and the same power as the
+usual one. Its name stands at the pass, so read it before you decide which
+crystal to be.
 
 <!-- SPOILER START -->
 World 10's rival, The Adapted, is "a model of you", and you meet it in three

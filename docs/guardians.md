@@ -149,7 +149,7 @@ you decide.
 
 - Browsing any hybrid is always free
 - Fusing into a given hybrid result for the first time costs 400 qumatessence
-- Every later fusion into that same result is free, however you reach it
+- Every later fusion into that same result is free
 
 Every hybrid has a passive of its own, the Hybrid Aura (see
 [Hybrids](hybrids.md#hybrid-aura)). Your hits land 30% harder, and you take 30%
@@ -166,17 +166,19 @@ Franklin.
 Anderson lets you dope in a crystal that you have defeated. It is then your
 impurity, one foreign crystal in your own lattice, and it lets you use the moves
 of its type. You stay the crystal that you are, and this is what differs from
-Dresselhaus, where you become the other one. You can learn one move from the
-impurity when you dope it in. The impurity also opens the moves of its type that
-you have learned elsewhere, and the panel names them. So you can dope a crystal
-in without learning anything new from it.
+Dresselhaus, where you become the other one. Each time that you dope a crystal
+in, you can learn one of its moves. The impurity also opens the moves of its
+type that you have learned elsewhere, and the panel names them. So you can dope
+a crystal in without learning anything new from it. What you can host stays as
+it was, and so an impurity does not change which hits reach you at double
+damage.
 
-You have one impurity at a time. Dope in another crystal later, and you lose the
-use of the moves that only the old one opened. You can also take the impurity
-out with the Remove button beside its name. Every move that you have learned
-stays with you. So doping the same crystal in again is free and brings its moves
-straight back. Only original crystals work as impurities, never a
-[hybrid](hybrids.md).
+You have one impurity at a time, and it stays with you when Dresselhaus turns
+you into another crystal. Dope in another crystal later, and you lose the use of
+the moves that only the old one opened. You can also take the impurity out with
+the Remove button beside its name. Every move that you have learned stays with
+you. So doping the same crystal in again is free and brings its moves straight
+back. Only original crystals work as impurities, never a [hybrid](hybrids.md).
 
 An impurity is a guest and no flaw, and it shows. The crystal that you have
 doped in sits small in the base of your own crystal, in its own color and shape.
@@ -184,12 +186,9 @@ You see it on the road, in battle and in the Lab. Before you decide, the panel
 draws your own crystal with the impurity that you are looking at.
 
 - Browsing which crystal to dope in is always free
-- Doping a crystal in without learning a new move is free, whenever it opens a
-  channel you lack or you have already paid for that impurity
-- Learning a move from a given impurity for the first time costs 35
-  qumatessence
-- Every later visit to that same impurity (learning any of its moves, then or
-  later) is free
+- Doping a crystal in to use moves that you already know is free
+- Learning the first move from a given crystal costs 35 qumatessence
+- Learning every other move of this same crystal is free
 
 <img src="../screenshots/docs-guardians-anderson-panel.png" width="300" alt="Anderson's panel, with defeated crystals offered as impurities, the crystal doped in right now named above the list, and your own crystal previewed carrying the impurity you are browsing">
 
@@ -236,9 +235,10 @@ Triple and four for Infinite. This is how it looks, and it is still one hit.
 
 Kondo teaches five clouds. A cloud is a move that you raise around yourself, and
 it deals no damage. It works from the moment when you use it and for three more
-rounds, until your last swing in the third. If you are faster, it also meets the
-answer of your opponent in the same round. Kondo knows what a lone magnetic
-moment needs, which is electrons around it, and he gladly shows you.
+rounds, until your last swing in the third. So it always covers three rounds of
+your opponent. They begin in the same round if you are faster, and in the next
+one if you are slower. Kondo knows what a lone magnetic moment needs, which is
+electrons around it, and he gladly shows you.
 
 Three of the clouds are screening clouds, and each one screens one thing only.
 An attack that comes in deals half damage if the cloud can couple to its
@@ -346,8 +346,8 @@ She teaches two Ultimate moves, "[Quasiparticle] Meteor" and "[Quasiparticle]
 Nova". They are attacks, each far more powerful than any ordinary one in the
 game. Before an Ultimate lands it asks three physics questions in a row, and all
 three answers have to be right. Miss one, and the move does no damage, and the
-swing is spent. The questions come from the whole course and not from one world.
-You have walked nine worlds to get here, so you know more than you think.
+swing is spent. The questions come from all ten worlds and not from one. You
+have walked nine worlds to get here, so you know more than you think.
 
 You also pick the quasiparticle that an Ultimate move carries. Each one costs
 1000 qumatessence to unlock *per move*, and after that retuning back to it is

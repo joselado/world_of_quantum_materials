@@ -4,10 +4,11 @@ A hybrid is a crystal made of two others. Majorana (World 5) fuses two crystals
 that you have already defeated, if the pair is one of the recipes below, and you
 become the result.
 
-Every hybrid is a real crystal, and every one also lives wild in World 10 and in
-no other world. A hybrid that you fuse and the same hybrid in the wild are
-exactly the same crystal. You cannot transmute into a hybrid at Dresselhaus or
-dope one in at Anderson, since both work with the physics of one single crystal.
+Most hybrids have been made already, and the others can credibly be engineered.
+Every one also lives wild in World 10 and in no other world. A hybrid that you
+fuse and the same hybrid in the wild are exactly the same crystal. You cannot
+transmute into a hybrid at Dresselhaus or dope one in at Anderson, since both
+work with the physics of one single crystal.
 
 ## Hybrid Aura
 
@@ -29,7 +30,9 @@ never has it, whatever it looks like, since it is no fused material.
 Not every pair works. Each recipe below names its two parents, and it is there
 because the physics of the two together supports it. No rule says that two types
 always fuse into a third one. A pair that is not in the list cannot be fused,
-even if both crystals have the same type as the parents of a recipe.
+even if both crystals have the same type as the parents of a recipe. Where a
+recipe names the same crystal twice, as with two sheets of Graphene, one win
+over it is enough.
 
 <img src="../screenshots/docs-hybrids-majorana.png" width="300" alt="Majorana's fusion panel, previewing the HgTe/CdTe Quantum Well hybrid">
 

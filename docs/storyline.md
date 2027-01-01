@@ -152,10 +152,10 @@ where they disagree."*
 Each plain is one phase, and each phase carries a **whole number**. Where two
 plains meet, the number must change, and whole numbers cannot slide. So the
 energy gap has to close exactly there, and along every such border runs a ledge
-that conducts. It will hold you, and it has one rule. Go one way and your
-spin points up, come back and it points down. To turn around you would have to
-flip your spin, and nothing here can do that. Kick a hole in the road, and the
-current walks around it.
+that conducts. It will hold you, and it has one rule. An electron that goes one
+way has its spin up, and one that comes back has it down. To turn around it
+would have to flip its spin, and nothing here can do that. Kick a hole in the
+road, and the current walks around it.
 
 So the Decoherence plants **magnetic** flaws, the one kind that can flip a
 spin. The ledge still glows, but travelers now turn back halfway and cannot
@@ -183,7 +183,7 @@ flood, with islands of grass in it and a road that keeps dividing. Lightning
 walks about on the water. *"Tried to go straight,"* wrote the surveyor.
 *"Arrived where I started. Twice."*
 
-You will not go straight either, and this is no mistake of yours. A strong field
+If your road bends here, this is no mistake of yours. A strong field
 runs through this land and closes every path into an orbit. The orbits sit only
 on exact energies, like the steps of a stair. An orbit out in the flood goes
 round and round. At a shore it skips along the edge and gets somewhere. Count
@@ -214,9 +214,9 @@ Beat it, and its edge channel closes its loop again.
 *Superconductivity and Majorana modes.*
 
 The surveyor's page for this world has one word, *"Colder."* The water is black,
-the floes knock together, and the road is ice. Do not mind the cold. It is kind
-to a quantum material. Push a stone here, and it never stops. Every carrier in
-this ice has found a partner, and all the pairs move as one wave.
+the floes knock together, and the road is ice. It is good weather for a quantum
+material. Push a stone, and it never stops. Every carrier in this ice has found
+a partner, and all the pairs move as one wave.
 
 One wave means **one phase** from shore to shore, and a magnetic field is
 not welcome in it. The ice pushes the field out. What it cannot push out it

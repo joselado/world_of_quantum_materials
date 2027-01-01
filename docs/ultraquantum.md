@@ -2,10 +2,10 @@
 
 The Ultraquantum edition is a second game inside the first one. The ten worlds
 are there again in an ultraquantum version, under other skies and with stronger
-crystals. In a fight your own crystal can enter the ultraquantum state, where
-its life (its HP) is several times larger and its attacks hit several times
-harder. This page says how to get there, how the state works and what everything
-costs.
+crystals. In a fight your own crystal can enter the ultraquantum state. There
+its life (its HP) is several times larger, and it can throw ultraquantum
+attacks, which hit several times harder. This page says how to get there, how
+the state works and what everything costs.
 
 It is made for the time after the original story. The numbers below assume that
 you have walked the ten worlds in all three epochs of the original road, with
@@ -22,15 +22,15 @@ both versions, and what stands here comes on top of them.
 
 ## What is new
 
-These words are added to the ones that you know from [How to
-play](playing.md#how-it-plays). Everything there stays as it is.
+These words are added to the ones that you know from [How it
+plays](playing.md#how-it-plays). Everything there stays as it is.
 
 | In the game | In you, as a quantum material | What it does |
 |---|---|---|
-| Ultraquantum state | For a while you feel every world that you have walked, and they feel you | Your life, meaning your HP, is several times larger, and you can use ultraquantum attacks |
-| Meter | The phase coherence that you have gathered. You see it as a wheel beside your crystal | A right order fills one third of it, and the ultraquantum state uses it up |
+| Ultraquantum state | Your whole crystal in one coherent superposition | Your life, meaning your HP, is several times larger, and you can use ultraquantum attacks |
+| Meter | What feeds this superposition. You see it as a wheel beside your crystal | A right order fills one third of it, and the ultraquantum state uses it up |
 | Coherence | How long a superposition in you keeps its phase | A fourth stat. It makes the meter larger |
-| Ultraquantum attack | The same quasiparticle as in the usual attack, thrown in the state | An attack with UQ before its name. It hits several times harder and takes from the meter |
+| Ultraquantum attack | The same quasiparticle as in the usual attack, thrown in the state | An attack with UQ before its name. It hits several times harder and takes from the meter. It works only in the state |
 | Essence | What is left of a quasiparticle that an opponent carried | You pay with it for upgrades, beside qumatessence |
 | Mirage | A network of light in the shape of a guardian | An opponent. It holds the middle of every Ultraworld |
 | Ultraportal | A place where the air shines in rings | Leads from the road of the original game into a small land with a golem |
@@ -76,12 +76,12 @@ you know, and **Ultraworlds** is the second one. When you travel to a world you
 walk on that road, and the other one waits as you left it. World 1 of the other
 road is always free. A world that you have paid for at Bloch is free on both.
 Bloch leads to the Ultraworlds from any save, also from a young one, but the
-crystals there do not wait for you to grow.
+crystals there are much too strong for a run that has just begun.
 
 ## The road through an Ultraworld
 
-You begin in World 1, and the ten guardians are waiting for you there, all of
-them, with the meter as a gift. From then on every world goes in the same order.
+You begin in World 1, where the ten guardians wait together to welcome you, and
+they give you the meter. After this welcome every world goes in the same order.
 
 1. **Wild crystals** stand on the way, all of them in the ultraquantum state.
    They ask a question before the fight, as you know it.
@@ -143,11 +143,12 @@ crystal throws the ultraquantum form of its attack.
 
 ## The meter
 
-The wheel beside your crystal is your meter, and it is there in every
-ultraquantum fight. The small round button with a question mark on it asks you
-an **ordering question**. You read what has to be ordered, and you press the
-three things in that order, first to last. You can take back the last one by
-pressing it again, and the third press gives the answer.
+The wheel beside your crystal is your meter, and it is there in every fight on
+the second road and behind an ultraportal. The small round button with a
+question mark on it asks you an **ordering question**. You read what has to be
+ordered, and you press the three things in that order, first to last. You can
+take back the last one by pressing it again, and the third press gives the
+answer.
 
 <img src="../screenshots/uq-ordering.png" width="300" alt="An ordering question of the meter, with three things to put in the right order">
 
@@ -156,7 +157,7 @@ pressing it again, and the third press gives the answer.
 - **A wrong order** costs this swing.
 - In both cases you see the right order afterwards, with a short reason.
 - There is one question in each round, and none while the meter is full.
-- The questions come from the whole course in every world.
+- In every world the questions come from all ten worlds.
 - What is left in the meter stays with you for the next fight.
 
 The size of the meter depends on **Coherence**, your fourth stat, which says
@@ -183,18 +184,20 @@ empty.
 - **Your life** is several times larger in the state, and what is left of it
   grows in the same way. A number that rises from your crystal says how many
   times. When the state ends the same fraction is left.
-- **Your moves** get a first page called ULTRAQUANTUM, with each attack and cloud
-  that has its ultraquantum form. Their names begin with UQ. Each one shows its
-  Power, with the strength of the state in it, and under it what it takes from
-  the meter. Equal Powers hit equally hard. Where the target cannot host the
-  quasiparticle, the sign `!!2x` or `!!4x` multiplies the Power beside it.
+- **Your moves** get a first page called ULTRAQUANTUM, with each attack and
+  cloud that has its ultraquantum form. Their names begin with UQ. Each one
+  shows its Power, with the strength of the state in it, and under it what it
+  takes from the meter. Equal Powers hit equally hard. Where the target cannot
+  host the quasiparticle, a sign stands before the Power and multiplies it. It
+  is `!!2x` for a normal attack and `!!4x` for an ultraquantum one.
 - **Each move has one form at a time**, normal or ultraquantum. The switch with
   these two words under the picture of a move chooses it, for free. It stands in
   the Moves station of the Lab and at the guardian who sold you the upgrade. In
-  the state a move with the ultraquantum form is thrown in this form only. A move
-  in its normal form works in the state too and takes nothing. Outside the state
-  every move is a normal one. The Moves station lists each move in the form that
-  it has now, with its power and what it takes from the meter.
+  the state a move with the ultraquantum form is thrown in this form only. A
+  move in its normal form works in the state too, as strong as always, and takes
+  nothing. Outside the state every move is a normal one. The Moves station lists
+  each move in the form that it has now, with its power and what it takes from
+  the meter.
 - **Each round** in the state takes one tenth of the full meter. A round with a
   swing in the state takes it also when you have left the state since. The round
   that ends the fight takes nothing.
@@ -208,9 +211,11 @@ empty.
 <!-- GENERATED:METER_COST_TABLE END -->
 
 An Analytic attack still asks its question, and an Ultimate attack its three.
-The price is taken from the meter also when the answer is wrong. The attacks
-that an impurity brings always take the whole price, also in an ultraquantum
-crystal.
+The price is taken from the meter also when the answer is wrong. When the meter
+holds less than an attack takes, you cannot throw it in the state. The full
+meter is large enough for an Analytic attack from a Coherence of 4 on, and for
+an Ultimate one from 34 on. An ultraquantum crystal needs less. The attacks that
+an impurity brings always take the whole price, also in an ultraquantum crystal.
 
 **Clouds and passives.** An ultraquantum hit passes through a normal cloud and
 through a normal passive, on your side and on the other one. The ultraquantum
@@ -281,8 +286,9 @@ one every second attack is ultraquantum, and in the third one all of them are.
 ## What a win pays
 
 A win against a wild crystal pays the following qumatessence, and a lost fight
-takes the same. A golem and a mirage count double. The clouds of
-qumatessence on the ground grow with the epoch as well.
+takes the same, but never more than you have. A golem and a mirage count double.
+Your essences and what is left in the meter stay with you, won or lost. The
+qumatessence that lies on the ground grows with the epoch as well.
 
 <!-- GENERATED:STAKES_TABLE START -->
 | World | Quantum epoch 1 | Quantum epoch 2 | Quantum epoch 3 |
@@ -356,7 +362,7 @@ Cataclysm costs 40 000 for each quasiparticle.
 ## Prices
 
 You pay for a crystal, a hybrid or an impurity once, and coming back to it is
-free.
+free. Where the table names an attack, the price is for its ultraquantum form.
 
 <!-- GENERATED:PRICES_TABLE START -->
 | What you take | Qumatessence | Essences |
@@ -409,9 +415,10 @@ questions you need right in a row.
 ## The ultraportals
 
 When Bloch has opened the ultraportals, each world of the original road has a
-place off the way where the air shines in rings. Step onto it, and a small closed
-land lies behind it, a new one each time. You need a hybrid of Majorana for
-this, since the portals answer to nothing else.
+place off the way where the air shines in rings. Step onto it, and a small
+closed land lies behind it, a new one each time. You need a hybrid for this, one
+that you have fused at Majorana. It does not matter which crystal you are when
+you step onto it.
 
 <img src="../screenshots/uq-portal.png" width="300" alt="An ultraportal beside the road of the Winding Borders">
 

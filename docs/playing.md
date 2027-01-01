@@ -65,18 +65,19 @@ This table says which word means what, and you can come back to it at any time.
 |---|---|---|
 | Crystal type | The kind of matter that you are. Silicon is a semiconductor | Decides which quasiparticles you can host, and so which attacks you can use |
 | Attack | A quasiparticle that your lattice can host, sent at the opponent. Phonon Beam is an attack, and it throws a phonon | Deals damage, and double damage to a crystal that cannot host the quasiparticle |
-| Cloud | Carriers that gather around you and screen you | Deals no damage. It halves some of the attacks that come in, heals you or helps your luck, for a few rounds |
+| Cloud | Electrons that gather around you | Deals no damage. It halves some of the attacks that come in, heals you or helps your luck, for a few rounds |
 | Move | Every attack and every cloud is a move | You choose one each time that it is your turn in a battle. Such a turn is called a swing |
 | Level | A higher correction to the quasiparticle of a move | Makes that move stronger. The levels are Double, Triple and Infinite |
-| Passive | The way in which your lattice scatters what comes in | Works by itself in every battle, for as long as it is active, and takes no swing |
-| Slot | Room in you for a passive | An active passive takes one slot or three |
+| Passive | The way in which your lattice scatters what comes in | Works by itself in every battle, for as long as it is active, and takes no swing. The Lab lists your passives under Abilities |
+| Slot | Room in you for a passive | Franklin sells up to three, and each of her passives takes one or all three |
 | Energy | How high your excitations lie above the ground state | A stat. It multiplies the damage that you deal |
 | Momentum | How fast an excitation moves through you | A stat. It decides who swings first, and how often in a round |
 | Lifetime | How long an excitation lives in you before it scatters | A stat. It divides the damage that you take |
-| HP | How much you can still take | At zero the battle is lost. It is full again after every battle |
-| Impurity | One foreign crystal doped into your lattice | Lets you use moves of its type |
+| HP | Your life, how much you can still take | At zero the battle is lost. It is full again after every battle |
+| Impurity | One foreign crystal doped into your lattice | Lets you use moves of its type. What you can host stays the same |
 | Hybrid | Two crystals joined into one new state | A crystal that you can become, with a passive of its own |
-| Qumatessence | Small clouds of light that you gather | The currency. Guardians take it for what they teach |
+| Qumatessence | Light that you gather on the road and in battles | The currency. Guardians take it for what they teach |
+| Rival | A golem, a giant of many crystals | An opponent. It holds the pass at the end of each world, and you have to beat it to go on |
 
 **Explore.** It is good to have you on the road. You walk through each world,
 and the view stays close behind you, in three dimensions or nearly so. The
@@ -89,9 +90,10 @@ you wind between vortex pits. In the entanglement world you cross a canyon on
 ridges that are joined by bridges of rock. To hold one direction is not enough
 to reach the far end.
 
-Small clouds of qumatessence, the currency of the game, lie along the way. They
-are often off the road and worth the detour. A world that you have picked clean
-fills again as you walk in it, always where you are not looking.
+Qumatessence, the currency of the game, lies along the way in small wisps of
+light. They are often off the road and worth the detour. When you have gathered
+what a world holds, new ones appear while you walk in it, always out of your
+view.
 
 The ten worlds are one road through one landscape. The road climbs low rises and
 dips into hollows, and it stands a step above the land beside it. Hills close in
@@ -115,12 +117,12 @@ in the mist, and you walk toward it until you are in it.
 </table>
 
 **Get ambushed.** The wild crystals are real compounds, and they live on the
-road. Touch one, and it speaks before it fights. It asks you one short physics
-question from the course. A right answer multiplies the damage of your attacks
-by 1.5 in this battle, and a wrong one by 0.6. You can also choose "Let me pass"
-and walk on, which costs nothing and gives nothing. After a wrong answer the
-right one stays lit until you have read it, so every question leaves you with
-something.
+road. Touch one, and it speaks before it fights. It asks you one short question
+on the physics of its world, and then the battle begins. A right answer
+multiplies the damage of your attacks by 1.5 in this battle, and a wrong one by
+0.6. You can also choose "Let me pass" and walk on, which costs nothing and
+gives nothing. After a wrong answer the right one stays lit until you have read
+it, so every question leaves you with something.
 
 Every compound looks like itself. It is drawn in the crystal habit of its real
 lattice. A cubic compound is a blocky cube, and a monolayer is a thin sheet
@@ -146,12 +148,13 @@ more than once in a round. For each swing you choose one move, and a move is an
 attack or a cloud.
 
 An attack sends a quasiparticle at the opponent and deals damage. You can only
-learn the attacks that your own physics supports. A plain band insulator never
-gets a magnon attack, because it has no magnetic order to carry a magnon. When
-the crystal that is hit cannot host the quasiparticle, the attack lands at
-**double damage**. This is the only rule between crystal types in a battle, and
-it holds for you as well. [Quasiparticles & moves](quasiparticles.md) has the
-full list of moves, and which types of crystal can use each one.
+use the attacks that your own physics supports, or the physics of an impurity
+that you carry. A plain band insulator never gets a magnon attack, because it
+has no magnetic order to carry a magnon. When the crystal that is hit cannot
+host the quasiparticle, the attack lands at **double damage**. This is the only
+rule between crystal types in a battle, and it holds for you as well.
+[Quasiparticles & moves](quasiparticles.md) has the full list of moves, and
+which types of crystal can use each one.
 
 <table>
 <tr>
@@ -200,9 +203,11 @@ golem, a giant of many crystals, held together by a dark aura. It fills the gap
 so completely that nothing of the next world shows past it. The road runs on
 behind it, and the golem is what keeps you off that road. Through World 9 its
 name is always a real compound in *polycrystalline* form. That is a solid of
-many small crystals, which is exactly what its body is. The last world breaks
-the pattern, since what waits in its pass is the source of the Decoherence
-itself.
+many small crystals, which is exactly what its body is. From World 3 on a golem
+throws the attack of its world in a decohered form, such as Decohered Magnon
+Wave. It works exactly like Magnon Wave, with the same quasiparticle and the
+same power, and only golems throw it. The last world breaks the pattern, since
+what waits in its pass is the source of the Decoherence itself.
 
 Step to the mouth of the pass and press Space to challenge a rival. It has
 something to say first, and it is worth hearing. Then you can still choose "Not
@@ -261,8 +266,9 @@ What you see in a fight is the following.
 - **You** have your own name and HP, with a label for the cloud that is active.
   Each active passive is a halo on the ground around you.
 - **Moves** lists your attacks with their power, and your clouds on a page of
-  their own. The mark `!!2x` says that this opponent cannot host the
-  quasiparticle, so the hit lands at double damage.
+  their own. Twice the power gives twice the damage. The mark `!!2x` says that
+  this opponent cannot host the quasiparticle, so the hit lands at double
+  damage. The line under the menu calls this "no natural defense".
 - **Message line** says what just happened, in words.
 
 The order of the swings comes from Momentum. The faster side swings first. The
@@ -278,10 +284,12 @@ extra swings. It stops paying once you are five times faster than your opponent.
 
 Every stat runs from 1 to a cap of 100, and Noether raises it one point at a
 time. A fifth of all hits are critical hits and deal half as much damage again,
-whoever throws them. Your HP is full again after each battle, so a battle never
-costs you HP for the next one. What you risk is qumatessence. A lost battle
-takes what a win would have given, never more than you have, and a golem counts
-double. You keep everything else, and you can try again.
+whoever throws them. Your full HP depends only on the world that you stand in,
+from 23 in World 1 to 43 in World 10, whatever crystal you are. It is full again
+after each battle, so a battle never costs you HP for the next one. What you
+risk is qumatessence. A lost battle takes what a win would have given, never
+more than you have, and a golem counts double. You keep everything else, and you
+can try again.
 
 When a battle ends, a panel says how it went, what you won or lost, and one
 piece of real physics about the compound that you have just met.
@@ -410,8 +418,7 @@ light from your moves on to the wheel and its question mark. On the title screen
 Ctrl+Alt+U changes between the two versions.
 
 Everything else is in the Lab, each in a station of its own. There you find your
-moves and stats, the tutorial, the story so far and the settings (see "Return to
-the Lab").
+moves and stats, the tutorial, the story so far and the settings.
 
 ## Settings
 

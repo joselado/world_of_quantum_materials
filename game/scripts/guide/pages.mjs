@@ -238,7 +238,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
     docs.section('crystals.md', `World ${w}, ${topicOf(w).replace(/<[^>]+>/g, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`);
     const story = w < 10 ? docs.section('storyline.md', `${w}. ${x.name}`) : [];
     const [topic, ...told] = story.filter((b) => b.kind === 'text');
-    const lore = w < 10 ? blocks(told) : `${blocks([x.lore.page1, x.lore.page2].join('\n\n').split('\n\n').map((t) => ({ kind: 'text', html: escape(t).replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’') })))}${blocks(topics.filter((b) => b.kind === 'text' && b.text.startsWith('The wild crystals of the last world')))}<p class="closing"><a class="ref" href="#sealed" data-ref="sealed">The rest of this world is in the sealed part</a></p>`;
+    const lore = w < 10 ? blocks(told) : `${blocks(x.lore.page1.split('\n\n').map((t) => ({ kind: 'text', html: escape(t).replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’') })))}${blocks(topics.filter((b) => b.kind === 'text' && b.text.startsWith('The wild crystals of the last world')))}<p class="closing"><a class="ref" href="#sealed" data-ref="sealed">The rest of this world is in the sealed part</a></p>`;
     out.push(
       page('worlds', `<div class="hero">${img(`art/world-${w}.jpg`)}<div class="number">${w}</div><div class="name"><small>World ${w}</small><h1>${x.name}</h1><p>${w < 10 ? topic.html.replace(/<\/?i>/g, '') : topicOf(w)}</p></div></div><div class="body stack story"><div class="two">${lore}</div><div class="picture">${img(`art/plate-${w}-history.jpg`)}</div></div>`, { cls: 'world', side: 'left', toc: `${w}. ${x.name}`, id: `world-${w}`, style, head: x.name })
     );
