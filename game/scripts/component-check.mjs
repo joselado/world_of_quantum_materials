@@ -7976,6 +7976,283 @@ async function runSuite(url, { list = false, names = null } = {}) {
       else startTrialFight(title, load, where === 'show');
     }, where);
 
+  // The small signs that tell of something new or stronger: each is there when it is
+  // true and only then.
+  const textsOf = (key) =>
+    page.evaluate((key) => {
+      const walk = (list) => list.flatMap((o) => (o.visible === false ? [] : o.list ? walk(o.list) : o.text ? [o._text ?? o.text] : []));
+      return walk(window.__game.scene.getScene(key).children.list);
+    }, key);
+  // A save of the edition with a fight in front of it, and what the signs need of it.
+  async function editionFight({ epoch = 1, level = 3, wild = 'Graphene', registry = {}, progress = {} } = {}) {
+    await page.evaluate(
+      async ({ epoch, level, wild, registry, progress }) => {
+        const { defaultSave } = await import('/src/data/save.ts');
+        const { newProgress } = await import('/src/data/edition.ts');
+        const { findMaterialByName } = await import('/src/data/materials.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const { registry: r, scene } = window.__game;
+        const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const moves = ['thermalFluctuation', 'higgsOscillation'];
+        const save = { ...defaultSave(false), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), tutorialTipsEnabled: false, storyScreensEnabled: false, worldLoreSeen: all, storyBeatsSeen: all, visitedWorlds: all };
+        for (const [key, value] of Object.entries({ ...save, playerForm: findMaterialByName('Niobium'), unlockedMoves: moves, moveLevels: Object.fromEntries(moves.map((id) => [id, level])), ...registry })) r.set(key, value);
+        r.set('ultraquantum', { ...newProgress(), walking: true, opened: all, epoch, unlocked: epoch, upgraded: moves, meter: 300, coherence: 40, ...progress });
+        scene.getScenes(true).forEach((s) => scene.stop(s.scene.key));
+        scene.start('Battle', { wild: findMaterialByName(wild), world: 1, ultraquantum: true });
+      },
+      { epoch, level, wild, registry, progress }
+    );
+    return (await waitScene('Battle')) && (await waitTurnFree(TURN_FREE_BUDGET_MS)) === 'free';
+  }
+
+  // After the first win over a crystal the summary says that it stands in the Qumatex, with the
+  // count that the station shows, and never again. A lost fight, a golem and a crystal that
+  // nobody has met say nothing.
+  async function testNewInQumatex() {
+    await resetRegistryOnly();
+    const finish = async (won, data = {}, name = 'Iron') => {
+      await page.evaluate(async (name) => (window.__wild = (await import('/src/data/materials.ts')).findMaterialByName(name)), name);
+      await page.evaluate((data) => {
+        const { scene } = window.__game;
+        scene.getScenes(true).forEach((s) => scene.stop(s.scene.key));
+        scene.start('Battle', { wild: window.__wild, world: 1, attackMultiplier: 1, isRival: false, ...data });
+      }, data);
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return null;
+      await page.evaluate((won) => window.__game.scene.getScene('Battle')['endBattle'](won), won);
+      await settle(3);
+      return page.evaluate(async () => {
+        const { say } = await import('/src/i18n/index.ts');
+        const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : o.text ? [o] : []));
+        const s = window.__game.scene.getScene('Battle');
+        const start = say('Now in your Qumatex, {n} of {of}', { n: '#', of: '#' }).split('#')[0];
+        const sign = walk(s.children.list).filter((o) => (o._text ?? o.text).startsWith(start)).pop();
+        const past = walk(s.children.list).filter((o) => o.visible && o.parentContainer && (o.getBounds().bottom > 480 || o.getBounds().top < 0)).map((o) => o.text);
+        return { sign: sign ? sign.text : '', past };
+      });
+    };
+    await page.evaluate(() => {
+      const r = window.__game.registry;
+      r.set('tutorialTipsEnabled', false);
+      r.set('discoveredMaterials', [{ name: 'Iron', type: 'metal' }, { name: 'Cobalt', type: 'metal' }, { name: 'Graphene', type: 'metal' }]);
+      r.set('defeatedMaterials', []);
+    });
+    const problems = [];
+    const expect = async (what, want, ...how) => {
+      const got = await finish(...how);
+      if (!got) return problems.push(`${what}: the fight never offered a turn`);
+      const numbers = (got.sign.match(/\d+/g) ?? []).join(' of ');
+      if (numbers !== want || got.past.length) problems.push(`${what}: ${JSON.stringify(got)}, not ${want || 'nothing'}`);
+    };
+    const count = await page.evaluate(async () => {
+      const { allCrystals } = await import('/src/data/materials.ts');
+      return `3 of ${allCrystals().length}`;
+    });
+    await expect('a lost fight', '', false);
+    await expect('a golem', '', true, { isRival: true });
+    await expect('a crystal that nobody has met', '', true, {}, 'Nickel Oxide');
+    await expect('the first win', count, true);
+    await expect('the second win', '', true);
+    await jumpToScene('Hub', {});
+    if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+    await page.evaluate(() => window.__game.scene.getScene('Hub')['showMaterialdex']());
+    await settle(2);
+    const station = (await textsOf('Hub')).map((t) => (t.match(/\d+/g) ?? []).join(' of '));
+    if (!station.includes(count)) problems.push(`the station does not show ${count}`);
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${count} after the first win and in the Lab, and nothing else` };
+  }
+
+  // On the first page of World 1 the surveyor is somebody who went before the player, at both
+  // lengths of the story, and this stands before what she wrote.
+  async function testSurveyorIsIntroduced() {
+    const problems = [];
+    for (const length of ['brief', 'detailed']) {
+      await resetRegistryOnly();
+      await page.evaluate((length) => {
+        const r = window.__game.registry;
+        r.set('storyLength', length);
+        r.set('tutorialTipsEnabled', false);
+        r.set('worldLoreSeen', []);
+      }, length);
+      await jumpToScene('Overworld', { world: 1, regenerate: true });
+      if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 1 never opened' };
+      await settle(10);
+      const page1 = (await textsOf('Overworld')).find((t) => /surveyor/.test(t)) ?? '';
+      const first = page1.search(/surveyor/);
+      const who = page1.search(/went ahead of you|before you/);
+      const wrote = page1.search(/"/);
+      if (first < 0 || who < 0 || (wrote >= 0 && (wrote < first || wrote < who))) problems.push(`${length}: nobody says who she is in "${page1.slice(0, 400)}"`);
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she went before the player, at both lengths' };
+  }
+
+  // A number from the player's crystal says how much larger the life is as the state begins,
+  // in every quantum epoch and with life missing, and the life does become that much larger.
+  async function testLifeInTheState() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const problems = [];
+      for (const [epoch, part] of [[1, 1], [2, 0.5], [3, 1]]) {
+        if (!(await editionFight({ epoch }))) return { pass: false, detail: 'the fight never offered a turn' };
+        const before = await page.evaluate((part) => {
+          const s = window.__game.scene.getScene('Battle');
+          const max = s['playerMaxHp'];
+          s['playerHp'] = part * max;
+          s['uq'].enter();
+          return max;
+        }, part);
+        const risen = () => {
+          const s = window.__game.scene.getScene('Battle');
+          const number = s.children.list.find((o) => /^\d+x life$/.test(o.text ?? '') && o.alpha > 0.5);
+          return number ? { text: number.text, max: s['playerMaxHp'], hp: s['playerHp'] } : null;
+        };
+        let seen = null;
+        for (let i = 0; i < 100 && !seen; i++) {
+          seen = await page.evaluate(risen);
+          if (!seen) await sleep(60);
+        }
+        if (!seen) problems.push(`quantum epoch ${epoch}: no number`);
+        else if (seen.text !== `${4 * epoch}x life` || Math.abs(seen.max / before - 4 * epoch) > 1e-6 || Math.abs(seen.hp / seen.max - part) > 1e-6) problems.push(`quantum epoch ${epoch}: ${JSON.stringify({ before, part, seen })}`);
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: '4, 8 and 12 times, and the same part is left' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The Power in the menu is what an attack does, in both forms: a point of Power does the same
+  // damage in each, and the number at `!!` is how many times more it does. The Lab says the same
+  // Power as the menu.
+  async function testPowerIsDamage() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const problems = [];
+      const told = [];
+      for (const epoch of [1, 3]) {
+        if (!(await editionFight({ epoch }))) return { pass: false, detail: 'the fight never offered a turn' };
+        const each = [];
+        for (const quantum of [false, true])
+          for (const id of ['thermalFluctuation', 'higgsOscillation']) {
+            const value = await page.evaluate(
+              ({ id, quantum }) => {
+                const s = window.__game.scene.getScene('Battle');
+                window.__random ??= Math.random;
+                if (s['uq'].inState !== quantum) s['uq'].toggle();
+                s['uq'].level = 300;
+                s['playerMaxHp'] = s['playerHp'] = s['opponentMaxHp'] = s['opponentHp'] = 1e7;
+                s['enemyStats'] = { quantumness: 1, velocity: 1, correlation: 1 };
+                s['playerStats'] = { quantumness: 100, velocity: 1, correlation: 100 };
+                // No critical hit and nearly no spread. What is left of it keeps the
+                // names of new textures apart.
+                Math.random = () => 0.49 + 0.02 * window.__random();
+                const { value } = s['moveButtonContent'](quantum ? `uq_${id}` : id);
+                s['playerAttack'](id, 1, quantum);
+                return value;
+              },
+              { id, quantum }
+            );
+            const landed = await until(() => window.__game.scene.getScene('Battle')['opponentHp'] < 1e7, null, 30000);
+            const damage = await page.evaluate(() => {
+              Math.random = window.__random;
+              return 1e7 - window.__game.scene.getScene('Battle')['opponentHp'];
+            });
+            if (!landed || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: `${quantum ? 'the ultraquantum ' : ''}${id} ${landed ? 'never gave the turn back' : 'never landed'} in quantum epoch ${epoch}, after ${each.length} others` };
+            const [, times = 1, power] = value.match(/^(?:!!(\d+)x\s+)?Pwr (\d+)/) ?? [];
+            each.push({ id, quantum, value: value.replace('\n', ' '), damage, per: damage / (times * power), power: Number(power), times: Number(times) });
+          }
+        const pers = each.map((e) => e.per);
+        // The Power is shown in whole numbers, and damage too.
+        if (!pers.every((p) => Math.abs(p / pers[0] - 1) < 0.03)) problems.push(`quantum epoch ${epoch}: a point of Power is not the same damage, ${JSON.stringify(each)}`);
+        if (each.map((e) => e.times).join() !== '1,2,1,4') problems.push(`quantum epoch ${epoch}: the advantage reads ${each.map((e) => e.value).join(' and ')}`);
+        const lab = await page.evaluate(async () => {
+          const { formFact } = await import('/src/ultraquantum/progress.ts');
+          return ['thermalFluctuation', 'higgsOscillation'].map((id) => formFact(window.__game.registry, id));
+        });
+        if (each.slice(2).some((e, i) => !new RegExp(`\\b${e.power}\\b`).test(String(lab[i])))) problems.push(`quantum epoch ${epoch}: the Lab says ${lab.join(' and ')}`);
+        told.push(each.map((e) => `${e.value} did ${e.damage}`).join(', '));
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: told.join(' | ') };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // An ultraquantum crystal has one quiet ring, an ultraquantum impurity a small one, and an
+  // ordinary crystal none: in the Lab, in the Stats, on the road, in an offer and in a fight, where it
+  // gives way to the whirl of the state. With the aura that stays there is none.
+  async function testCrystalRing() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const problems = [];
+      const rings = (key) =>
+        page.evaluate((key) => {
+          const walk = (list) => list.flatMap((o) => (o.visible === false ? [] : o.list ? walk(o.list) : [o]));
+          return walk(window.__game.scene.getScene(key).children.list).filter((o) => o.texture?.key.startsWith('crystal-ring')).length / 2;
+        }, key);
+      const expect = async (what, key, want) => {
+        const got = await rings(key);
+        if (got !== want) problems.push(`${what}: ${got} rings, not ${want}`);
+      };
+      const own = { forms: ['Niobium'], form: 'Niobium', crystals: ['Niobium'] };
+      const cases = [
+        ['an ordinary crystal', {}, {}, 0, 0],
+        ['an ultraquantum crystal', {}, own, 1, 1],
+        ['one with an ultraquantum impurity', { andersonDopant: 'Iron' }, { ...own, impurities: ['Iron'], impurity: 'Iron' }, 2, 1],
+        ['one with the aura', {}, { ...own, finished: true, permanent: true }, 0, 0],
+      ];
+      for (const [what, registry, progress, want, inStats] of cases) {
+        if (!(await editionFight({ registry, progress }))) return { pass: false, detail: 'the fight never offered a turn' };
+        await expect(`${what} in a fight`, 'Battle', want);
+        if (want) {
+          await page.evaluate(() => window.__game.scene.getScene('Battle')['uq'].toggle());
+          await settle(3);
+          await expect(`${what} in the state`, 'Battle', 0);
+          await page.evaluate(() => window.__game.scene.getScene('Battle')['uq'].toggle());
+          await settle(3);
+          await expect(`${what} after the state`, 'Battle', want);
+        }
+        await jumpToScene('Battle', { wild: { name: 'Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
+        if (!(await waitScene('Battle'))) return { pass: false, detail: 'the usual fight never opened' };
+        await settle(3);
+        await expect(`${what} in a fight of the usual road`, 'Battle', want);
+        await jumpToScene('Overworld', { world: 3, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the road never opened' };
+        await expect(`${what} on the road`, 'Overworld', want);
+        await jumpToScene('Hub', {});
+        if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+        await expect(`${what} in the Lab`, 'Hub', want);
+        await page.evaluate(async () => (await import('/src/scenes/panels/hubStations.ts')).showStatsPanel(window.__game.scene.getScene('Hub')));
+        await settle(2);
+        await expect(`${what} in the Stats`, 'Hub', want + inStats);
+      }
+      await editionFight({ progress: { crystals: ['Niobium', 'Iron'] } });
+      for (const guardian of ['dresselhaus', 'majorana', 'anderson']) {
+        await jumpToScene('Hub', {});
+        if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+        await page.evaluate(async (guardian) => (await import('/src/ultraquantum/upgradePanel.ts')).showUpgrades(window.__game.scene.getScene('Hub'), guardian), guardian);
+        await settle(3);
+        await expect(`the offer of ${guardian}`, 'Hub', 1);
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'one ring around the crystal and one around the impurity, wherever they are shown' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // The rules of the ultraquantum state, played from the title: a right answer
   // fills a third and keeps the turn, a wrong one costs the swing, the state
   // makes the life four times larger and an attack takes its price.
@@ -12652,6 +12929,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('keys: a guardian sells, and Enter leaves from the road alone', testKeysGuardian);
   add('keys: every plate of the guardians', testKeysReach);
   add('phone: no light under a finger', testNoLightUnderAFinger);
+  add('battle: a new crystal in the Qumatex', testNewInQumatex);
+  add('phone: a new crystal in the Qumatex', () => onPhone(testNewInQumatex));
+  add('story: who the surveyor is', testSurveyorIsIntroduced);
   add('battle: the talk before The Adapted', testAdaptedTalk);
   add('battle: an Ultimate breaks the ground', testWreck);
   add('battle: the broken ground heals', testHealing);
@@ -12697,6 +12977,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the shops in every mode', testShopsInEveryMode);
   add('edition: a paid question on a phone', testPaidQuestion);
   add('edition: the trial fight', testTrialFight);
+  add('edition: the life of the state is told', testLifeInTheState);
+  add('edition: the Power in the menu is the damage', testPowerIsDamage);
+  add('edition: the ring of an ultraquantum crystal', testCrystalRing);
   add('edition: the ultraquantum road', testQuantumRoad);
   add('edition: the door of the Lab leads to the second road', testDoorToTheRoad);
   add('edition: the mirages and the golems', testRoadFights);

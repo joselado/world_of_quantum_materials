@@ -3107,7 +3107,9 @@ world are shaped, since world N's start is world N-1's exit.
   the full text-size preset and only a genuinely long wrapped one trades size for lines.
 - **The end-of-battle summary is a panel of its own** (`BattleScene.showSummary`, up to `720`
   wide, centred over the scrim): how the fight ended in bold gold, or rose after a loss; what it
-  paid, in the display face beside the qumatessence icon; the physics blurb of what was fought
+  paid, in the display face beside the qumatessence icon; after the first win over a crystal one line in
+  the lavender of the story with the prism of the Qumatex before it, "Now in your Qumatex, 15 of 71", with the count of the
+  Qumatex station; the physics blurb of what was fought
   (`data/materialdex.ts`'s `materialBlurbFor`, the Brief one while the Settings station's Text
   Length row is on Brief); after a loss, in gold under it, what the loss was good for
   (`DEFEAT_LESSON`); and the way out, small and blue-grey. Where they do not fit under
@@ -3272,8 +3274,8 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   moves, that cap binds only on a page of long labels at the largest preset (three two-line
   labels at Large come down to 17px); every other page renders at the setting's own size.
 - The name wraps inside the space between the sign and the value, and the value (`Pwr <n>`, with
-  `!!2x` before it on a mismatch) never wraps. `btnPx` is checked against every label on the
-  current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
+  `!!2x` before it on a mismatch) never wraps. An ultraquantum one has a second line, the price.
+  `btnPx` is checked against every label on the current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
   with the real buttons so a measured height is a rendered one) and shrunk in whole-pixel steps,
   uniformly across the page, until none of them wraps past 2 lines -- a 3rd line is a row the
   stack has no room for.
@@ -4124,6 +4126,10 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   or the question of the round is used, and a press then says why in the message box. It is not there while
   the ten guardians hold the state.
 - The meter comes and goes with the move menu, so it is hidden while a question is read.
+- As the state begins, a green number rises once from the player's crystal and says how much larger the life is now, `4x life`,
+  `8x life` or `12x life` by the quantum epoch. The bar shows the part that is left and is as full as before. It has
+  no parts, since parts are the sign of a mirage, whose every part holds a hit back. A fight that opens in the
+  state has no such moment, and nothing rises.
 
 ### The offers of the guardians
 
@@ -4196,8 +4202,12 @@ of the guardians.
 
 - In the state the move menu gets a first page, `ULTRAQUANTUM`, before the pages of "Battle move menu"
   above. It holds the upgraded attacks.
-- Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
-  as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
+- Each attack shows its Power at the right like a normal one, as in `Pwr 21`, or `!!4x Pwr 21` with the type advantage, and
+  on a line under it what it takes from the meter, as in `takes 20`. The Power has the level and the factor of the quantum
+  epoch in it and is the number of the Lab's Moves and of the guardians' panes. In both forms the number at `!!` multiplies the Power
+  beside it, 2 for a normal attack and 4 for an ultraquantum one (`DESIGN.md` section 11), so the two forms of an attack
+  can be compared in the menu.
+- A row is as tall as the taller of its two sides, and a name of one line stands in the middle of it.
 - A move stands in the menu once, in the form chosen on its switch. The ones in their normal form are on their own pages.
 
 ### The switch between the two forms of a move
@@ -4377,6 +4387,12 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, so that the whole flame and its streams
   stand on it.
+- **An ultraquantum crystal has one quiet ring of light** (`ultraquantum/crystalRing.ts`): a thin ellipse around its middle,
+  behind it and in front of it, in the colour of its flame with a white core, so that it shows on snow and on the
+  dark road alike. It leans a little and does not touch the ground, so it is not taken for the halo of a passive, and it
+  only breathes, so it is not taken for the whirl. While the whirl is there, in the state or with the Ultraquantum Aura, the ring is not.
+  An ultraquantum impurity has a small ring of its own. Both are in the Lab, on the road, in a fight and in the
+  offers of Dresselhaus, Majorana and Anderson, and the one of the crystal at "Current form" in the Stats.
 - **A golem of an Ultraworld or behind an ultraportal stands in the whirl of the state on the road too**, in the same proportion
   as in its fight (`GOLEM_WHIRL`). It has the whole film, without the glow and the light
   inside it, which cost more than the film and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,

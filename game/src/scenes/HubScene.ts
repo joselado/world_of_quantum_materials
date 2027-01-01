@@ -7,7 +7,7 @@ import { getBiome } from '../art/biomes';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
 import { LAB_CLEAR_BOTTOM, LabRoom } from '../art/labRoom';
-import { EDITION_CRYSTALS, getPlayerMaterial, getPlayerDopantLook, allCrystals, TYPE_LOOK, materialDisplayName, materialTypeLabel } from '../data/materials';
+import { getPlayerMaterial, getPlayerDopantLook, qumatexEntries, TYPE_LOOK, materialDisplayName, materialTypeLabel } from '../data/materials';
 import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
@@ -955,6 +955,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The aura that the Ultraquantum edition gives at its end (ultraquantum/aura.ts).
   private dressPlayerCrystal() {
+    edition()?.addFormRings(this, this.playerCrystalGfx, this.game.registry, LAB_CRYSTAL_SIZE);
     if (edition()?.wearsAura(this.game.registry)) edition()!.addAura(this, this.playerCrystalGfx, this.playerMaterial.color, LAB_CRYSTAL_SIZE, LAB_AURA_ROOM);
   }
 
@@ -1154,7 +1155,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     return btn;
   }
 
-  // Every real compound in the game (allCrystals()), each paired with
+  // Every real compound in the game (qumatexEntries), each paired with
   // whether the player has actually discovered it (registry
   // discoveredMaterials, set by OverworldScene.recordDiscovery) -- an
   // undiscovered entry still has a slot in this list, masked down to "???"
@@ -1164,13 +1165,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // so the left-column list has one stable order rather than reshuffling as
   // more crystals are found.
   private materialdexIndex(): MaterialdexEntry[] {
-    const discoveredNames = new Set(
-      ((this.game.registry.get('discoveredMaterials') as DiscoveredMaterial[]) ?? []).map((m) => m.name)
-    );
-    // A crystal of the Ultraquantum edition is listed once it has been met.
-    return [...allCrystals(), ...EDITION_CRYSTALS.filter((m) => discoveredNames.has(m.name))]
-      .map((material) => ({ material, discovered: discoveredNames.has(material.name) }))
-      .sort((a, b) => byShownName(a.material.name, b.material.name));
+    return qumatexEntries(this.game.registry).sort((a, b) => byShownName(a.material.name, b.material.name));
   }
 
   // materialdexIndex() narrowed by the current type filter.

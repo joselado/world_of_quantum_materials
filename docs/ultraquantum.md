@@ -160,10 +160,17 @@ ends, also for free, and you keep the rest. It ends by itself when the meter is
 empty.
 
 - **Your life** is several times larger in the state, and what is left of it
-  grows in the same way. When the state ends the same fraction is left.
+  grows in the same way. A number rises from your crystal and says how many
+  times, and the bar is as full as before. When the state ends the same
+  fraction is left.
 - **Your moves** get a first page called ULTRAQUANTUM, with each attack and cloud
-  that has its ultraquantum form. Their names begin with UQ. Each one shows how
-  much harder it hits and what it takes from the meter.
+  that has its ultraquantum form. Their names begin with UQ. Each one shows its
+  Power, as a normal attack does, and under it what it takes from the meter. The
+  strength of the state is already in this number. So two attacks with the same
+  Power hit equally hard, normal or ultraquantum, where the target can host the
+  quasiparticle. Where it cannot, the sign is `!!2x` for a normal attack and
+  `!!4x` for an ultraquantum one, and the number before the x multiplies the
+  Power beside it.
 - **Each move has one form at a time**, normal or ultraquantum. The switch with
   these two words under the picture of a move chooses it, for free. It stands in
   the Moves station of the Lab and at the guardian who sold you the upgrade. In
@@ -299,7 +306,9 @@ panel opens on the ultraquantum offers by itself the first time.
   Ultraworlds.
 - **Dresselhaus** turns you into any ultraquantum crystal that you have beaten,
   but not into a hybrid. Your own ultraquantum attacks and clouds then take half
-  as much from the meter.
+  as much from the meter. A thin ring of light around your crystal shows that it
+  is an ultraquantum one, and an ultraquantum impurity has a small ring of its
+  own.
 - **Landau** gives your Analytic attacks their ultraquantum form, one for each
   quasiparticle that they carry. Among his usual offers he has a third attack,
   Maelstrom.

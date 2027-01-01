@@ -4846,6 +4846,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The aura that the Ultraquantum edition gives at its end (ultraquantum/aura.ts).
   private dressPlayerCrystal() {
+    edition()?.addFormRings(this, this.playerCrystalGfx, this.game.registry, PLAYER_CRYSTAL_SIZE);
     if (edition()?.wearsAura(this.game.registry)) edition()!.addAura(this, this.playerCrystalGfx, this.playerMaterial.color, PLAYER_CRYSTAL_SIZE);
   }
 

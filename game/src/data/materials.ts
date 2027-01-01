@@ -1975,6 +1975,15 @@ export function allCrystals(): Material[] {
   return out;
 }
 
+// Every crystal the Qumatex lists and whether the player has met it
+// (OverworldScene.recordDiscovery), for the Lab's station and for the count at
+// the end of a fight. A crystal of the Ultraquantum edition is listed once it
+// has been met.
+export function qumatexEntries(registry: RegistryLike): { material: Material; discovered: boolean }[] {
+  const met = new Set(((registry.get('discoveredMaterials') as { name: string }[] | undefined) ?? []).map((m) => m.name));
+  return [...allCrystals(), ...EDITION_CRYSTALS.filter((m) => met.has(m.name))].map((material) => ({ material, discovered: met.has(material.name) }));
+}
+
 // Majorana's hybridization mechanic (§5): fuse two materials the player has
 // already defeated into a new state -- a curated, physically-grounded
 // catalog of named parent pairs, not a generic type-pair rule. A rule keyed

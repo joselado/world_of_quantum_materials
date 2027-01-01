@@ -1288,7 +1288,9 @@ friend on the road: an image one can see, the physics as the thing that happens 
 joke now and then, and a reason to turn the page. Three habits carry it:
 
 - **The surveyor.** One traveler walked the road before the player and left notes, a line or two
-  per world in quotation marks, and those lines are the story's own thread. Her notes are pinned
+  per world in quotation marks, and those lines are the story's own thread. The first page of World 1
+  says at both story lengths that she walked ahead of the player, since the premise that introduces
+  her is read only at the Lab's Story station. Her notes are pinned
   at the gates of Worlds 1 to 7, they joke at first and grow short. Her notebook lies on the bank
   in World 8, her trace turns home at the lava of World 9, and she never came as far as World 10,
   which is how the player knows that a page in her hand there is a copy. The trace is a thin line of
