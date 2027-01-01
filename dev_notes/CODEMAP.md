@@ -3240,7 +3240,8 @@ about the distance to the water in tiles. `OverworldScene.coastHere()` chooses o
 (`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
 leave the ground out past it, bring the hills down to it and lay the beach, the foam and the shallows
 (`landRows.ts`). `isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
-without `END_ROWS`. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south of the start tile on.
+without `END_ROWS`. The level land of the Canvas renderer has no coast: woods stand there on both sides of the round
+place. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south of the start tile on.
 
 `mapState` is in the registry only and no save holds it, so a run that is loaded always makes World 1 anew and has its
 shore.

@@ -168,14 +168,10 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
   beginGround(view, drop);
   beginLand(view, g);
   g.begin(view, first);
-  // The sea is behind everything there (../sea.ts).
-  const sea = seaInSight(view) ? seaTop(view) : CANVAS_H;
-  if (view.overlook) {
-    if (!view.plan.coast) drawSkylineMist(g, view);
-  }
   // Behind everything, so that a crack of a pixel between two pieces of the land
-  // shows ground and not the empty frame.
-  else if (wallTheme === 'canyon') drawCanyonFloor(g, view, to, CANVAS_H);
+  // shows ground and not the empty frame. Where the sea is seen it does that (../sea.ts).
+  const sea = seaInSight(view) ? seaTop(view) : CANVAS_H;
+  if (wallTheme === 'canyon') drawCanyonFloor(g, view, to, CANVAS_H);
   else if (sea < CANVAS_H) g.fillStyle(view.biome.ground, 1).fillRect(frame.x0, to, frame.x1 - frame.x0, Math.max(0, sea - to));
   else {
     const [far, { ground }] = [farColor(view), view.biome];
@@ -263,7 +259,6 @@ function drawLevelLand(view: TerrainView) {
   const { tiles, farEdgeRow, contours } = view.plan;
   const { wallTheme } = view.biome;
   beginGround(view, 0);
-  if (view.overlook) drawSkylineMist(g, view);
   layOnLand(g, 'ground');
   // A canyon lies open under the walkable plane: its rock is painted before the
   // road, and the impassable tiles leave it in view.

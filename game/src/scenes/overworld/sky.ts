@@ -224,15 +224,12 @@ export function overlookAt(camX: number, camY: number, edge: { x: number; y: num
 // the ground's own colours (terrain/ground.ts). `over` is for the level land under
 // Canvas, where it lies over the feet of the landmarks and clears toward the rows.
 export function drawSkylineMist(g: Phaser.GameObjects.Graphics, view: AtmosphereView, over = false) {
-  const target = hazeTarget(view, view.biome);
-  const line = skylineOf(view);
-  const mist = view.overlook ? target : skylineAir(view);
+  const line = SKYLINE_Y;
+  const mist = skylineAir(view);
   fillVerticalFade(g, () => mist, line - SKY_MIST_H, SKY_MIST_H, (t) => SKY_MIST * smoothstep(t) + (1 - SKY_MIST) * smoothstep(Math.max(0, (t - 0.66) / 0.34)));
   // The far end of the land lies a little lower where the player stands on a rise.
-  if (!view.overlook) {
-    g.fillStyle(mist, 1);
-    g.fillRect(frame.x0, line, frame.x1 - frame.x0, MIST_UNDER_LINE);
-  }
+  g.fillStyle(mist, 1);
+  g.fillRect(frame.x0, line, frame.x1 - frame.x0, MIST_UNDER_LINE);
   if (over) fillVerticalFade(g, () => mist, line + MIST_UNDER_LINE, MIST_CLEARS, (t) => 1 - smoothstep(t));
 }
 

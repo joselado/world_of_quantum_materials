@@ -6,7 +6,7 @@ import { GROUND_FOG_GLSL } from '../scenes/overworld/terrain/color';
 // a thing far away goes into the distance: Phaser's own drawing can only multiply
 // a colour in, or fill the whole shape with one. The share goes where Phaser hands
 // the shader its kind of tint, a number of each corner. A plain shape (art/fastGraphics.ts) has it above one and stays
-// in its own colour.
+// in its own colour, whichever picture its batch begins with.
 
 const NAME = 'QmAir';
 // The landmarks of two worlds, four pictures each, and the mist
@@ -28,7 +28,8 @@ varying float outTintEffect;
 varying vec4 outTint;
 ${declare}void main () {
   vec4 texture;
-  ${Array.from({ length: pictures }, (_, i) => `${i ? 'else ' : ''}${i < pictures - 1 ? `if (outTexId < ${i}.5) ` : ''}texture = texture2D(uMainSampler[${i}], outTexCoord);`).join('\n  ')}
+  if (outTintEffect > 1.5) texture = vec4(1.0);
+  ${Array.from({ length: pictures }, (_, i) => `else ${i < pictures - 1 ? `if (outTexId < ${i}.5) ` : ''}texture = texture2D(uMainSampler[${i}], outTexCoord);`).join('\n  ')}
   gl_FragColor = vec4(mix(texture.rgb, outTint.bgr * texture.a, ${share}), texture.a) * outTint.a;
 }`;
 
@@ -75,7 +76,7 @@ void main () {
   outTexCoord = inTexCoord;
   outTexId = inTexId;
   outTint = inTint;
-  outTintEffect = far ? fract(-inTintEffect) : min(inTintEffect, 1.0);
+  outTintEffect = far ? fract(-inTintEffect) : inTintEffect;
   outFoot = far ? max(outTintEffect, groundFog(ahead / ${DRAW_DISTANCE_TILES.toFixed(1)}, 1.0)) : outTintEffect;
 }`;
 class FarAir extends Phaser.Renderer.WebGL.Pipelines.MultiPipeline {
@@ -97,7 +98,7 @@ export function farAirPipeline({ game }: InGame): Phaser.Renderer.WebGL.WebGLPip
   const { renderer } = game;
   if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return null;
   const { pipelines } = renderer;
-  if (!pipelines.has(FAR_NAME)) pipelines.add(FAR_NAME, new FarAir({ game, vertShader: farVertex, fragShader: fragment(Math.min(PICTURES, renderer.maxTextures), 'varying float outFoot;\n', 'mix(outTintEffect, outFoot, outTexCoord.y * outTexCoord.y * outTexCoord.y)') } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+  if (!pipelines.has(FAR_NAME)) pipelines.add(FAR_NAME, new FarAir({ game, vertShader: farVertex, fragShader: fragment(Math.min(PICTURES, renderer.maxTextures), 'varying float outFoot;\n', 'min(mix(outTintEffect, outFoot, outTexCoord.y * outTexCoord.y * outTexCoord.y), 1.0)') } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
   return pipelines.get(FAR_NAME);
 }
 
