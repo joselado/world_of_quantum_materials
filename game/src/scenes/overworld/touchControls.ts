@@ -82,11 +82,12 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
   const container = scene.add.container(0, 0).setDepth(depth);
   const step = PLATE + GAP;
   const buttons: PadButton[] = [];
-  let heldPlate: Phaser.GameObjects.Rectangle | null = null;
-  // Which finger pressed the pad, until it lifts: another one lifted elsewhere
-  // (a tap on a prompt, two fingers being tracked at once) does not end the
-  // walk, and one that slid off an arrow can slide onto another.
-  let heldBy = -1;
+  // The fingers that pressed the pad, each until it lifts, and the arrow each
+  // is on: one lifted does not end the walk of another, and one that slid off
+  // an arrow (null) can slide onto another. The one that came onto its arrow
+  // last stands last, and the player walks its way.
+  const fingers = new Map<number, Phaser.GameObjects.Rectangle | null>();
+  const shine = (plate: Phaser.GameObjects.Rectangle) => plate.setFillStyle(PLATE_FILL, [...fingers.values()].includes(plate) ? PLATE_ALPHA_HELD : PLATE_ALPHA);
 
   const add = (dx: number, dy: number) => {
     const x = PAD_CENTER_X + dx * step;
@@ -96,15 +97,16 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
     plate.setInteractive({ useHandCursor: true });
 
     const press = (pointer: Phaser.Input.Pointer) => {
-      if (heldPlate && heldPlate !== plate) heldPlate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
-      heldPlate = plate;
-      heldBy = pointer.id;
-      plate.setFillStyle(PLATE_FILL, PLATE_ALPHA_HELD);
+      const before = fingers.get(pointer.id);
+      fingers.delete(pointer.id);
+      fingers.set(pointer.id, plate);
+      if (before) shine(before);
+      shine(plate);
     };
     const release = (pointer: Phaser.Input.Pointer) => {
-      if (heldPlate !== plate || pointer.id !== heldBy) return;
-      heldPlate = null;
-      plate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
+      if (fingers.get(pointer.id) !== plate) return;
+      fingers.set(pointer.id, null);
+      shine(plate);
     };
 
     // Held rather than tapped: a press starts walking and holds it until the
@@ -118,7 +120,7 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
       if (pointer.buttons & 1) press(pointer);
     });
     plate.on('pointerover', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.buttons & 1 && pointer.id === heldBy) press(pointer);
+      if (pointer.buttons & 1 && fingers.has(pointer.id)) press(pointer);
     });
     plate.on('pointerup', release);
     plate.on('pointerout', release);
@@ -132,21 +134,22 @@ export function createTouchPad(scene: Phaser.Scene, depth: number): TouchPad {
   // the press: without this the pad could be left holding a direction that
   // no plate will ever hear a pointerup for.
   const clearAll = () => {
-    heldBy = -1;
-    if (!heldPlate) return;
-    heldPlate.setFillStyle(PLATE_FILL, PLATE_ALPHA);
-    heldPlate = null;
+    fingers.clear();
+    for (const { plate } of buttons) shine(plate);
   };
   const lifted = (pointer: Phaser.Input.Pointer) => {
-    if (pointer.id === heldBy) clearAll();
+    const plate = fingers.get(pointer.id);
+    fingers.delete(pointer.id);
+    if (plate) shine(plate);
   };
   scene.input.on(Phaser.Input.Events.POINTER_UP, lifted);
   scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, lifted);
 
   return {
     held() {
-      if (!heldPlate || !container.visible) return { dx: 0, dy: 0 };
-      const btn = buttons.find((b) => b.plate === heldPlate);
+      if (!fingers.size || !container.visible) return { dx: 0, dy: 0 };
+      const last = [...fingers.values()].filter(Boolean).pop();
+      const btn = buttons.find((b) => b.plate === last);
       return btn ? { dx: btn.dx, dy: btn.dy } : { dx: 0, dy: 0 };
     },
     setVisible(visible: boolean) {

@@ -17,6 +17,7 @@ import { installTextPlates } from './ui/plates';
 import { installFingerReach } from './ui/touch';
 import { installFullscreenButton, keepPresses } from './ui/fullscreen';
 import { installTranslatedText } from './ui/translatedText';
+import { installTextOnce } from './ui/textOnce';
 import { loadStoredLanguage, untranslated } from './i18n';
 import { editionFromAddress } from './data/edition';
 
@@ -50,6 +51,8 @@ installGameFont();
 installTextPlates();
 // Every Text drawn in the language of the game (ui/translatedText.ts).
 installTranslatedText();
+// Every Text drawn once when it is made, after all that wraps its drawing (ui/textOnce.ts).
+installTextOnce();
 // A finger that lands beside a button presses it (ui/touch.ts).
 installFingerReach();
 

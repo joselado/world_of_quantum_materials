@@ -146,7 +146,7 @@ const PICTURES: Record<TipId, PicturePainter> = {
   essence: (scene, into) => into.add((['phonon', 'magnon', 'plasmon', 'electron', 'spinon'] as MoveClass[]).map((kind, i) => makeMoveIcon(scene, kind, 42, (i - 2) * 66, 0))),
   offers: (scene, into, room) => {
     guardian(scene, into, room, 1, -146);
-    placePages(scene, into, 52, ['Normal', 'Ultraquantum']);
+    placePages(scene, into, 52, ['Usual offers', 'UQ offers']);
   },
   noether: offer(1, attack('magneticField')),
   bloch: offer(2, (scene, into, { h }) => into.add(makePortal(scene, h / 1.36).setY(-1))),

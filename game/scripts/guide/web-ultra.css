@@ -28,8 +28,6 @@
 .ultrarecipe .sum figure, .ultrarecipe .sum > b { grid-column: 1 / -1; }
 .ultrarecipe .sum > b { justify-self: center; width: 1.3rem; height: 1.3rem; font: 1.3rem/1 Mono; overflow: hidden; transform: rotate(90deg); }
 .ultrarecipe .sum figure img { height: 120px; }
-.moire { display: grid; grid-template-columns: 112px 1fr; align-items: start; margin-bottom: 1.6em; }
-.moire > img { width: 100px; height: 100px; margin: 12px 0 12px 12px; border-radius: 9px; object-fit: cover; }
 .violet { background: rgba(38, 22, 110, 0.42); }
 .part { max-width: 720px; }
 @media (min-width: 600px) {

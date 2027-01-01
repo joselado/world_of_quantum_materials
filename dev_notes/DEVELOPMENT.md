@@ -756,10 +756,12 @@ the save. `the panel after a streak` pays Feynman, misses and answers real strea
 comes up again, in English and Finnish, on a computer and on a phone, and `tips: the keys and the arrows of
 each device` reads the tips that name a key on a computer, on a laptop with a touchscreen and on a phone.
 `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
-reports a press that lands on something else. The one test about that grace, `the second press of
+reports a press that lands on something else. The test about that grace, `the second press of
 a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
 lie further apart than the grace lasts. It also presses a station in the moment the Lab opens, and
-gives a second Enter to the Lab and to the world as each comes up. `World 10 waits for the same
+gives a second Enter to the Lab and to the world as each comes up. The same press at the map behind
+World 10 is in `overlook map: reset rivals` and, for the next quantum epoch, in `edition: the
+ultraquantum road`. `World 10 waits for the same
 crystal` changes the form in the Lab and back, reads the door, and returns to the same tile.
 
 **The far country is measured on a walk.** `far things on a forward walk` moves the camera through
@@ -775,7 +777,7 @@ power begins.
 
 **The save tests cover what a player leaves empty and what an older build wrote.** `an emptied
 Superposition loadout` reloads the page with no impurity and no passive and enters a world, and
-`what an older save holds` loads a dopant off the roster, more passives than the slots carry, a
+`what an older save holds` loads a dopant and a form off the roster, more passives than the slots carry, a
 save without `storyBeatsSeen` and one with the mark `lastEpochCleared`. `a release is told once` crosses the same pass twice, then enters a
 world with the release before it still owed.
 
@@ -792,7 +794,19 @@ so `music: every Modern score` asks for all twenty. It then plays the largest,
 waits for its samples to come from the workers, and listens that something
 sounds. At last it leaves a world for a battle and comes back: the world's music
 has to fade under the battle's opening, neither cut off nor still there later, and
-to go on afterwards from a section and not from its first bar.
+to go on afterwards from a section and not from its first bar, in the frame it is asked for.
+
+**The click test listens for faults in the Modern mix.** `music: no click in the Modern music`
+renders three scores without their drums, whose strokes begin as abruptly as a fault does, at the two
+rates a computer plays at, through the same placing of the chunks as the live music. It looks for a
+sample that stands far from the curve through its neighbours. It plants a click of its own first and
+has to find it. It also counts the sources a second of a battle starts, which is the load the audio
+thread carries.
+
+**The recovery test stops the workers of the music.** `music: a worker that stops` makes the mixing
+worker fail twice. The track has to come back and sound, from new workers and then from the main
+thread, and nothing may wait for what is lost. It also measures how many seconds a track has in hand
+as it begins, and that nothing mixed is kept while the music is off.
 
 **The sound test renders every cue offline.** `sound: the interface and its volumes`
 fails when a cue is silent or clips, when a button, a pickup, a victory or a defeat asks for
@@ -1627,6 +1641,34 @@ maps have one or the other and some of world 4's, where the maps tried of the
 other worlds had neither in view. So run a start, a middle and a goal of worlds 3 and 4 at
 least, a few maps of each, and the two grid edges (`CAMX=0` and the last
 column, 26 at the base world size).
+
+## Checking for pops
+
+A stone that gets another shape at some distance, a tree that is there all at once: a pop is one frame in
+which something changes that did not move. A still picture does not show it and a walk shows it to everybody.
+`.claude/skills/measure-smoothness/scripts/pop-sweep.mjs` finds them. It needs the machine's GPU.
+
+```
+cd .claude/skills/measure-smoothness/scripts
+node pop-sweep.mjs ow3 uq3                              # World 3 on the original road and on the ultraquantum one
+SHEET=/tmp/pops VERBOSE=1 node pop-sweep.mjs ow1 ow7    # with pictures of the worst frames, before | after | difference
+LIMIT=40 node pop-sweep.mjs ow2                         # exit 1 above it
+```
+
+It walks the camera along the real way in steps of a hundredth of a tile, over a little more than one tile at the entrance, in
+the middle and near the pass, which meets every distance at which the land changes. The clock stands still and names and
+the player's crystal are left out. The change of every square of 8 pixels is held against its change on the
+two frames before and the two after, since what only comes nearer changes about as much on each of them. The number of a
+scene is the area that changes too much on its worst frame, in pixels of full change. Its control is a stone of
+12 by 8 pixels that is there from one frame on. Numbers under about 20 are thin lines and cannot be seen in
+motion, and a bend of the way gives up to about 50, since there everything begins to move in another direction. `STEP=0.02 TILES=8 FROM=0.48`
+walks past the guardian. In World 10 the network fires, which is meant to flash, so its numbers are of another kind.
+
+The part that runs in the page is `scripts/lib/land-sweep.mjs`. `component-check`'s "land: nothing on it changes at
+once" uses it in Worlds 3, 2 and 7, whose land has the most that comes in. It walks only where a row changes its size, 13
+and 4.8 tiles ahead, at five straight places of each way. On four seeds the land gives at most 31 there, a second
+stone without its way in 54 to 91 in World 3, and a stone that is another one in the next size 271 to 561 in World 3 or World 2, so
+the limit is 50. A step longer than a hundredth of a tile hides the small ones.
 
 ## Checking arena legibility
 

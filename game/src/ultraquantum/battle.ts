@@ -351,7 +351,9 @@ export class UltraquantumBattle {
     if (this.held) return this.sayHeld();
     this.leave();
     playLeaveSfx();
-    this.tell(say('You leave the ultraquantum state. The meter keeps what it holds.'));
+    // A round that had a swing in the state still takes its share at its end.
+    const n = this.roundInState ? Math.round(Math.min(this.level, this.roundCost())) : 0;
+    this.tell(n ? say('You leave the ultraquantum state. The end of this round still takes {n} from the meter.', { n }) : say('You leave the ultraquantum state. The meter keeps what it holds.'));
   }
 
   // Says it and draws the menu again, each in a frame of its own: both write

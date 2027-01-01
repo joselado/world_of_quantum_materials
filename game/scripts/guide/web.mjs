@@ -62,7 +62,7 @@ function describe({ docs, data, ultra }) {
   for (const blocks of docs.files.values()) for (const b of blocks) if (b.kind === 'pictures') for (const { src, alt } of b.items) if (alt) said.set(src.replace(/\.png$/, ''), alt);
   const world = (w) => data.worlds[w].name;
   const guardian = (by) => data.guardians.find(by).name;
-  const crystals = Object.fromEntries([...Object.keys(data.crystals), ...(ultra ? [ultra.superMoire, ...ultra.hybrids].map((c) => c.name) : [])].map((name) => [fileName(name), name]));
+  const crystals = Object.fromEntries([...Object.keys(data.crystals), ...(ultra ? ultra.hybrids.map((c) => c.name) : [])].map((name) => [fileName(name), name]));
   const rules = [
     [/^shots\/(.+)$/, (name) => said.get(name)],
     [/^art\/crystal-(.+)$/, (name) => crystals[name]],

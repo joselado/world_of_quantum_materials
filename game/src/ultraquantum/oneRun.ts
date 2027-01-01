@@ -41,13 +41,12 @@ const SINGLES = ['playerForm', 'kondoActiveMove', 'andersonDopant', 'rival9Type'
 // The roads are changed as a whole.
 const ROADS = ['rivalDefeated', 'visitedWorlds'];
 
-// The crystal that stands in for a hybrid of the edition: the parent, where it is a
-// crystal of the original game that the player has met, and otherwise the crystal that
-// every run begins with.
+// The crystal that stands in for a hybrid of the edition: the parent, where the player has
+// met it, and otherwise the crystal that every run begins with.
 function standInFor(data: SaveData, field: (typeof SINGLES)[number], find: (name: string) => Material | undefined): unknown {
   if (field !== 'playerForm') return null;
   const parent = FIBONACCI_HYBRIDS.find((h) => h.name === data.playerForm?.name)?.parent;
-  return (parent && !own().has(parent) && data.discoveredMaterials.some((m) => m.name === parent) && find(parent)) || null;
+  return (parent && data.discoveredMaterials.some((m) => m.name === parent) && find(parent)) || null;
 }
 
 export function layAside(data: SaveData, find: (name: string) => Material | undefined): SaveData {

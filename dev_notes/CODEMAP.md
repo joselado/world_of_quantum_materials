@@ -15,7 +15,8 @@ game/src/
                                the vector installs (graphicsCache, arcs.ts's and shapes.ts's
                                arc steps)
                                and the Text installs (crispText, displayScale, gameFont, plates,
-                               translatedText) before the game exists; chooseRenderer() -- Canvas when the only
+                               translatedText, and textOnce after all that wraps
+                               `updateText`) before the game exists; chooseRenderer() -- Canvas when the only
                                WebGL is a software rasterizer, ?renderer=webgl|canvas to pin one;
                                the game created once loadGameFont(), loadStoredLanguage() and editionFromAddress() settle, then
                                followDisplayScale(), ?scale=N|auto to pin it
@@ -233,7 +234,10 @@ game/src/
       arenaZoom.ts             ARENA_ZOOM, how many times larger the land is in a fight than on
                                  the road, by world size
       dive.ts                  The camera's way from the road into a fight and back: poseAt()
-                                 (where it is at a share of the way), golemAt(), stillness()
+                                 (where it is at a share of the way), wayOf()/setFoe() (the
+                                 opponent's way to its Stand in the arena), holdBack() (what does
+                                 not grow: the parts named SKY, farLand.ts, and the shade),
+                                 stillness()
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -539,7 +543,7 @@ game/src/
                                   opponent-crystal swap and turn-preview redraw), since Phaser's own
                                   destroy() leaves tweens targeting a dead object running and the
                                   sparkle/glow tweens handed out here repeat forever
-    noether.ts                    makeNoetherAvatar() -- a conserved current: a fan of closed wings of light through two counter-turning wheels, world 1
+    noether.ts                    makeNoetherAvatar() -- a landscape that every turn leaves unchanged, with charges going round its valley, and the valley from above about the head, world 1
     bloch.ts                    makeBlochAvatar() -- lattice body under an arch of envelope and travelling wave, world 2
     dresselhaus.ts               makeDresselhausAvatar() -- fullerene head on a rolled honeycomb tube, world 3
     landau.ts                  makeLandauAvatar() -- stack of cyclotron rings, one electron jumping between them, world 4
@@ -547,7 +551,7 @@ game/src/
     anderson.ts                   makeAndersonAvatar() -- scatter of splinters around a localized heart, world 6
     feynman.ts                   makeFeynmanAvatar() -- vertex/propagator diagram crossed by a bundle of paths, world 7
     kondo.ts                     makeKondoAvatar() -- one spin inside a round cloud of opposite spins, world 8
-    franklin.ts                   makeFranklinAvatar() -- beam, porous sample and a square film with soft rings, world 9
+    franklin.ts                   makeFranklinAvatar() -- waves from two scatterers, light where their crests meet, and soft diffraction rings about the head, world 9
     sklodowskaCurie.ts            makeSklodowskaCurieAvatar() -- radium star over a decay curve, world 10
     guardians/                   What the ten avatar builders above share: light.ts (the brush: glowLine,
                                   curve, orb, ring, bloom, mind, runningLine) and figure.ts (paintedLayer,
@@ -631,7 +635,7 @@ game/src/
     labRoom.ts                   The Lab's room: LabRoom (its structure and its light, two paintings
                                   through farLand.ts's addPainting, on the graphics card) and
                                   LAB_CLEAR_BOTTOM, where the magnet begins
-    labMotifs.ts                 One small icon builder per Lab station (Qumatex/Door/
+    labMotifs.ts                 One small icon builder per Lab station (Qumatex/Road/
                                   Moves/Stats/Abilities/Tutorial/Settings/Title Screen -- see
                                   "Lab stations and settings" below), planted beside that station's
                                   own button in the room (HubScene.addStation), fixed-px art
@@ -739,7 +743,9 @@ game/src/
                                   outlives it (guardian layers, whirls, plates of the map, the sheets of
                                   the last Lab), and dropOldPictures lets the longest unused go at each
                                   change of scene (ui/sceneChange.ts) until the rest fits KEEP_PIXELS.
-                                  A new large texture that is painted once and kept has to call it
+                                  A new large texture that is painted once and kept has to call it.
+                                  keepPlate(key) does it for the plate of a chapter
+                                  (ultraquantum/plates.ts), which goes before the others
     fxTextures.ts               ensureFxTextures() paints the FX_TEX canvas textures the
                                   spectacle moves draw with (glow, spark, ring, smoke, orb -- a
                                   ball of energy, ORB_PX = 192 so a leveled meteor keeps its skin
@@ -960,41 +966,66 @@ game/src/
     instruments.ts              INSTRUMENTS: every sample the Modern scores play, synthesized
                                   in plain arithmetic (no Web Audio, so it runs in a worker).
                                   An instrument is sampled every few semitones (zoneOf).
-    instrumentWorker.ts,        Makes the samples off the main thread, up to three workers at
-    sampleBank.ts                 once, and on the main thread one to a task where a browser
-                                  refuses the workers. The worker is inlined into the bundle
+    mixer.ts                    Mixer: plays a Modern score in plain arithmetic into three stereo
+                                  stems (dry, to the hall, to the echo), chunk after chunk and round
+                                  its loop. Envelopes, vibrato, lowpass, drive and panning of every
+                                  voice are computed here as the Web Audio nodes would. Pure, like
+                                  instruments.ts. A new setting of a VoiceConfig is played here.
+    instrumentWorker.ts,        The workers of the Modern music, one script: up to three make the
+    sampleBank.ts                 samples and one more holds them and mixes. When one of them stops
+                                  (no memory, or a browser that refuses workers) every sample and
+                                  stream is lost, fail() hires new ones, and the second time the
+                                  main thread does the work, one zone or chunk to a task; onLost
+                                  tells the engine, whose beginAgain() asks for the track again.
+                                  sampleBank.open() gives a StemStream: ask() for a chunk (made into
+                                  AudioBuffers as it arrives, not in the frame a battle begins in),
+                                  pour() them where they go. It is `ready`, and settled() resolves,
+                                  once all that was asked for is there. The worker is inlined into
+                                  the bundle
                                   (`?worker&inline`), so the single-file build has it too.
     music.ts                    MusicEngine and the "Classic" soundtrack (SCORES). Both
                                   styles are keyed `overworld:${world}`/`battle:${world}`, and
                                   setStyle(MusicStyle) picks one + restarts the current track,
                                   makeBattleScore() generates worlds 2-10's battle themes
                                   (classic world 1 is hand-written), duck() for attack beats.
-                                  play() hands notes to the audio graph SCHEDULE_AHEAD_S ahead
-                                  of the audio clock, topped up every SCHEDULE_TICK_MS, never a
-                                  whole loop at once: a scheduled note is live nodes on the
-                                  audio thread until it has sounded, and a battle loop in one
-                                  go is about two thousand of them. scheduleTrack takes the
+                                  play() hands music to the audio graph a little ahead of the audio
+                                  clock, topped up every SCHEDULE_TICK_MS. Classic notes go
+                                  SCHEDULE_AHEAD_S ahead, never a whole loop at once: a scheduled
+                                  note is live nodes on the audio thread until it has sounded, and
+                                  a battle loop in one go is about two thousand of them. The Modern
+                                  stems go MODERN_AHEAD_S ahead in buffers of CHUNK_S, each begun on
+                                  the frame the one before it ended on, so the audio thread carries
+                                  a few sources, the hall and the echo whatever the score. Do not
+                                  play Modern notes as live nodes: a battle then holds over a hundred
+                                  sources, a fifth of a laptop's core and more than a phone's audio
+                                  thread has, and an envelope whose first event falls a hair after
+                                  the frame its source begins in lets one sample through at full
+                                  gain, which is a click. scheduleTrack takes the
                                   window of start times to schedule, and a note's time is the
                                   same running sum whichever window it falls in.
-                                  renderScore(which, style, seconds) renders a score offline
+                                  renderScore(which, style, seconds, rate) renders a score offline
                                   into an AudioBuffer through the same master bus, ambience
-                                  bus and schedulers play() uses (the OfflineAudioContext is
-                                  suspended every two seconds to be handed the next notes,
+                                  bus, stems and schedulers play() uses (the OfflineAudioContext is
+                                  suspended every two seconds to be handed the next slice,
                                   since play()'s lookahead timer cannot drive one), for
                                   captures outside the game loop (the promotional video,
                                   PROMO_VIDEO_BUILD_TASK.md);
                                   the live engine's context and timers are not involved.
-                                  play() opens a Session (classicSession/modernSession: the
-                                  graph of one track, its schedule() and its end()), and
-                                  begin() crossfades to it and loops it. A Classic score is
+                                  openClassic()/openModern() build a Session (the graph of one
+                                  track and its end()) with a Feed that hands over what sounds
+                                  up to a time, and begin() crossfades to it and keeps it fed. A Classic score is
                                   replaced in 0.15 s; a Modern one recedes under the next
                                   (MODERN_TO_BATTLE, MODERN_TO_WORLD), each track having a gain
                                   that brings it in, one that takes it out and the one duck()
-                                  dips. entersAt() lets a world's Modern score go on after a
-                                  battle from the section it was nearest to. A Modern score whose
-                                  samples are not ready lets the track before it play on until
-                                  they are; prepare() then has the samples of the world's
-                                  battle and of the Lab made ahead, and lets go of the rest.
+                                  dips. leaves() notes where a world's Modern score goes on after a
+                                  battle, the section it was nearest to. A Modern score whose
+                                  samples and first MODERN_AHEAD_S are not there lets the track
+                                  before it play on until they are; prepare() then has the samples
+                                  of the world's battle and of the Lab made ahead and the first
+                                  MODERN_AHEAD_S of each mixed (`openings`), so that they begin in
+                                  the frame they are
+                                  asked for, and lets go of the rest. setStyle() closes them, so
+                                  nothing mixed is kept while the music is off or Classic.
                                   The ten overworld scores are one darkening arc keyed to
                                   WORLDS.md's light rule (DESIGN.md §7's "Soundtrack" is the
                                   world-by-world table): C tonic through worlds 1-6 with the
@@ -1300,6 +1331,11 @@ game/src/
     translatedText.ts             installTranslatedText() -- looks up every string a Text is given in
                                    the language of the game; `.text` gives back the English
                                    (LANGUAGES.md); drawVerbatim() for the pieces of a formula
+    textOnce.ts                   installTextOnce() -- `add.text` draws a label once. Phaser's
+                                   constructor draws it again for its padding and its spacings, and
+                                   each drawing goes up to the graphics card. Anything new that
+                                   wraps `updateText` is installed before it. A label that is laid
+                                   out by several setters goes through text.ts's layThenDraw()
     gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
                                    and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
                                    a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
@@ -1518,7 +1554,8 @@ World 10's Adapted and nowhere else.
   its own ground contact sits *below* that origin. `updateWorldSprites` lands `foot` on the
   projected centre of tile `(x, y)`, raised by the height of the land there (`riseAt`), so every
   landmark stands on its tile the way the player's
-  avatar does. Art that carries a contact shadow exports the offset it drew that shadow at
+  avatar does. It is projected with `projectStanding`, so one that the player has passed goes on
+  below the frame with its tile, and fades over `PASSED_TILES` behind, since a guardian reaches up into the frame from any distance. Art that carries a contact shadow exports the offset it drew that shadow at
   (`art/boss.ts`'s `BOSS_FOOT`, `art/passBoard.ts`'s `BOARD_FOOT`) rather than the caller guessing;
   art that deliberately hovers (a qumatessence cloud, a guardian adrift) passes `foot: 0`.
   Anything whose art actually *meets* the ground also sets `still`, which turns the wander and
@@ -1533,14 +1570,18 @@ World 10's Adapted and nowhere else.
 everything else by absence, so only two things in the picture carry meaning. A third signal,
 music keyed to the player's progress, is in the spec and is not built.
 
-- **The door previews the current destination.** `HubScene.doorDestination()` resolves it --
-  whatever the travel panel currently has selected, else the door's own target (the resumed
-  world, or the frontier). `art/labMotifs.ts`'s `makeDoorMotif(scene, size, destination)` builds
-  the archway with that world's palette in its opening, and `setDoorMotifDestination` re-points
-  it. The live half is `blochPreview`: it is a getter/setter pair on `HubScene` rather than a
-  plain field, so `panels/bloch.ts` moving its selection re-points the door in the same gesture,
+- **The sign on the door wears the current destination.** `HubScene.doorLand()` gives its colours
+  (`LandColors`, the `ground`, `path` and `hillColor` of a biome): the world the travel panel
+  currently has selected, on the road that panel shows (`blochRoad`), else the door's own target (the
+  resumed world, or the frontier). On the ultraquantum road they come from the edition's
+  `landColors(world, light)` (`ultraquantum/look.ts`), which reads the three colours off that
+  world's own ramps, and the way back to the Ultralab has the ones of its floor.
+  `art/labMotifs.ts`'s `makeRoadMotif(scene, size, land)` builds the road over the hill, and
+  `paintRoadMotif` paints it again for another land in the container it has, after which
+  `HubScene.bakeMotif` bakes it as it does any station's. The live half is `blochPreview`: it is a
+  getter/setter pair on `HubScene` rather than a plain field, so `panels/bloch.ts` moving its selection re-colours the sign in the same gesture,
   with no refresh call for the panel to remember. `closeDialogue()` clears it, which returns the
-  door to its own destination.
+  sign to the door's own destination.
 - **The accent lighting is the player's crystal.** `art/labRoom.ts`'s `LabRoom` is the room as two
   paintings: `lab-room`, the structure in its own colours, and `lab-light`, everything that reads
   as *light*, painted in white, added on top and tinted with `playerMaterial.color`. So
@@ -1766,12 +1807,11 @@ music keyed to the player's progress, is in the spec and is not built.
   layers is still filled again on every frame,
   so art drawn once and then left alone goes through
   `art/bake.ts`'s `bakeLayers` once it is finished: `BattleScene.drawBackground` bakes
-  the sky, the stars and all of the land (`BACKDROP_TEXTURE`), `HubScene.addStation`
+  the sky, the stars and all of the land (`BACKDROP_TEXTURE`), `HubScene.bakeMotif`
   bakes each station motif's line art in its own slot in the motif's container
   (`lab-motif-<slot>-<n>`), and `TitleScene.create` bakes the title's sky together with its
-  Qumatuomi map (`title-backdrop`). What moves or is repainted stays live on either side of the
-  image: the battle's drifting haze and HUD-side frame shade, the door
-  motif's portal, the title's star network. `bakeLayers` refuses (in dev) a layer that blends
+  Qumatuomi map (`title-backdrop`). What moves stays live on either side of the
+  image: the battle's drifting haze and HUD-side frame shade, and the title's star network. `bakeLayers` refuses (in dev) a layer that blends
   other than normally -- for a container, any child that does -- or that sits in a translucent
   container, since neither flattens into the same picture (STYLE.md's cost rule says why). A
   translucent container passed as a layer itself is fine: the bake draws it as the screen does,
@@ -1870,7 +1910,10 @@ music keyed to the player's progress, is in the spec and is not built.
   `scene.start` directly; the overworld goes through `leaveTo`, which also stops its walk. A `move` is
   what the scene does until the next one starts. For a fight it is `diveInto`: in every frame it sets `pose`, and
   `update` draws the road from there (`inView`), so a frame of it costs what a step costs. `camPos` stays the
-  player's own all the while. `riseFrom` is the way back, begun in `create()` after a fight.
+  player's own all the while. `opponentOnRoad` takes the sprite of the opponent out of the list it stands in
+  (`met` for a wild, `bossSprites`, `guardianSprites`), and `diveInto` leads it to its `Stand` in the arena. `met` is the wild
+  that one has walked onto: `standAside` brings it beside the player as the panel opens, and `letMetGo` lets it
+  fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()` after a fight.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
@@ -2510,15 +2553,19 @@ that spend, decide or leave return early while `inPressGrace()` holds. A panel a
 second (`PRESS_GRACE_MS`), a scene the longer `SCENE_GRACE_MS` at the end of its `create()`; a
 shorter one never cuts a longer one off. Armed by: the encounter panel, the pages of the lore and of
 the rival's taunt, the release beat, Franklin's four commits, Kondo's Learn, Anderson's doping, a value picked in
-Settings, a station of the Lab as it opens, Feynman's streak, a battle's questions, the title screen's erase popup as it opens and as it closes,
+Settings, a station of the Lab or a guardian as it opens, in the Lab and in a world, Feynman's streak,
+ a battle's questions, the menu of the map as it opens, the title screen's erase popup as it opens and as it closes,
 `HubScene.closeDialogue` and `OverworldScene.closeDialogue`, and the `create()` of
 `OverworldScene`, `BattleScene` and `HubScene`. Asked by those panels' own buttons, by
-`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by the move menu, by the four things that
+`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by every row, heading and page arrow of a
+list (`listDetail.ts`), by the move menu, by the four things that
 can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt, the map at the end of
 World 10) and Space, by the
-Lab's stations, and by "[ Erase ]" and the title screen's main button (a click only: SPACE there is
+Lab's stations, and by both buttons of the title screen's erase popup and its main button (a click only: SPACE there is
 no second click). It is never put into `addDialogueButtonAt` itself, because buttons meant to be
-pressed in quick succession (Noether's stat points) go through it. A script presses sooner than any
+pressed in quick succession (Noether's stat points) go through it. For the same reason a panel that
+only draws itself again at a row or a page arrow goes through `destroyPanel` and not
+`closeDialogue`, so that a list is walked through as fast as one likes. A script presses sooner than any
 player, so `scripts/lib/game-page.mjs`'s `clickText` waits the grace out (`pressable`).
 
 **Touch, and what makes the game playable on a phone.** Every action except walking already had
@@ -2528,8 +2575,10 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
   goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
-  touch that meets nothing the nearest target within reach, both measured through the camera
-  Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
+  touch that meets nothing the nearest target within reach. What `ui/plates.ts`'s
+  `standsBehindPanel` names takes no touch from it, neither lights up nor sounds: the screen behind a
+  panel or behind the title's `popup`, and the move menu of a battle under `turnLock`. The touch
+  and the targets are measured through the camera Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
   measure all three on every panel. The way to the Lab and the offers in a world go through
   `forFinger` as well, and `OverworldScene.showPrompt` sets an offer's own padding back before it lays out the
   next one.
@@ -2544,10 +2593,12 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   `OverworldScene.heldDirection()` reads `held()` beside `cursors.*.isDown`, so a held arrow
   walks exactly the way a held key does (see "Walking" below), and `update()` hides the pad
   whenever `dialogueActive`.
-  The plate is held by the finger that pressed it (`heldBy`, the pointer's id), so another
-  finger's tap and release elsewhere does not end the walk. `heldBy` is kept until that finger
-  lifts or the pad is hidden, also while it is over none of the plates, and a plate it slides
-  onto takes the hold over (`pointerover`), so the player turns without lifting the thumb. Only a
+  Every finger that pressed the pad is kept with the plate it is on (`fingers`, by the
+  pointer's id) until it lifts or the pad is hidden, so a finger that lifts, on the pad or
+  elsewhere, does not end the walk of another. The finger that came onto its plate last says the
+  way. One that is over none of the plates stays in the map with `null`, since Phaser sends the
+  `pointerout` of one plate before the `pointerover` of the next, and the plate it slides onto
+  takes the hold over, so the player turns without lifting the thumb. Only a
   finger or the main button of a mouse holds, read off `pointer.buttons`: `pointer.isDown` stays
   set after a right press whose release went to the browser's own menu.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
@@ -2599,7 +2650,8 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
   and otherwise to the right of the crystal, wrapped to the space left there and stepped down in
   size, to `NOTE_PX` at the least, where one word is longer than that space. With the walking
   arrows up it is always the right. The layout runs only when the label changes, since the
-  callers ask on every frame and a change of wrap rasterizes the text again. The name of an enemy
+  callers ask on every frame, and it runs inside `layThenDraw` (`ui/text.ts`), which only measures
+  the label until it stands and then draws it once. The name of an enemy
   comes through `enemyLine` (`ui/enemyLine.ts`), a line break that holds only where the offer wraps.
 - `gatePromptLabel(gate)` -- what the prompt reads: challenge the named rival, cross into the
   named next world, "study the map" beside the map at the end of World 10, or go back to the
@@ -2883,7 +2935,16 @@ for the kept land and `DRAW_DISTANCE_TILES` (28) for the level one, or the first
 - `terrain/landRows.ts` builds the rows. `addGround` gives the ground of a row, one for all distances: the
   land, the bank, the road with its rim, seams and phase borders, the shores and the pieces of the
   liquids. `addStanding` gives what stands on it, recorded from the material at three distances (`SIZES`),
-  since a material draws more of an object the larger it stands. A material's object is drawn once per
+  since a material draws more of an object the larger it stands. A whole row goes from one of these sizes to the
+  next on one frame, at the distances `SIZE_TO` of `terrain/standing.ts`, so the sizes have to agree there: what
+  the farther one leaves out has to be gone by then. That is what `standing.ts`'s `getsSolid(tile, size)` and
+  `growsIn(tile, size)` are for. A material multiplies the alpha of a part by the one, or its width and height by the
+  other, and asks `standingPoint` for the part's point after it (`swaying` as well, if it sways). Drawn live they give the share for
+  the distance. In a recording they give 1 or 0 and the card does the rest: the distance goes with every
+  vertex (`LandWriter.comes`), and the shader fades the part or draws it back to its foot. A part that gets solid
+  is one of those the card draws as seen through, so it costs a little more than one that grows. The canyon's strata come in the
+  same way (`RockInk.onStrata`). `scripts/lib/land-sweep.mjs` measures it ("Checking for pops" in
+  `DEVELOPMENT.md`). A material's object is drawn once per
   variety and size and then copied; `terrain/variety.ts`'s `varietyOf` maps a tile to one of 128
   varieties. What stands nearer than `NEAR_TILES` (0.7) is drawn by its material on every frame, because
   it can stand in front of the crystal and be see-through. `prepareLand` builds the coming rows ahead of
@@ -3205,9 +3266,9 @@ tile: `terrain/materials/ice.ts`'s `drawVortices(view, due)` draws each vortex w
 every tile of its disc would break at every seam if
 each tile drew its own piece. On the kept land `due` picks the pits whose near rim lies on the row being
 drawn, so the land in front of a pit still hides it. It walks
-the plan's `features` (each surviving core with its radius), skips a pit past `VORTEX_MAX_DEPTH` or
-wholly behind the camera, and generates every point on the ground plane in tiles around the core,
-projected with `projectTile` -- so the bowl, the two rings, the four spiralling arms and the glowing
+the plan's `features` (each surviving core with its radius, which can be a fraction of a tile, so whoever goes over the tiles of a disc takes its floor), skips a pit past `VORTEX_MAX_DEPTH`,
+wholly behind the camera or beside the frame, and generates every point on the ground plane in tiles around the core,
+projected with `projectTile` -- so the bowl, the ring, the four spiralling arms and the glowing
 core foreshorten with the pit and stand still in the world. A point behind the camera plane is
 clipped to it (`NEAR_EPS`), and a stroke is broken wherever two consecutive points were clipped
 (`tracePath`), so a pit the player walks past never draws a line along the bottom of the frame. The
@@ -3253,8 +3314,8 @@ from geometry worked out once per plan:
   takes these shapes through `eachPool`. On the level land `drawPoolRow` draws a run of tiles covered whole
   as one strip, runs the colour through a row only
   where it is taller than `RAMP_ROW_PX`, and shows the finest levels only on tiles wider than the
-  liquid's `finePx`. `drawAdrift` is what moves on it: crust and floes within `PLATE_ROWS` (half of it on a neighbour's liquid), rain rings
-  within six rows, both on tiles with the liquid on every side. `isDry(view, gx, gy)` says whether a tile
+  liquid's `finePx`. `drawAdrift` is what moves on it: crust and floes within `PLATE_ROWS`, rain rings within `RAIN_ROWS`
+  (half of it on a neighbour's liquid), coming in over three rows (`seenOn`), both on tiles with the liquid on every side. `isDry(view, gx, gy)` says whether a tile
   is land, an island of the flood or a rise above the water.
 - `sea.ts`, the swells of World 6: one travelling wave for all of the water (`WAVELENGTH`,
   `PERIOD_MS`, a steep `FRONT`), drawn crest by crest as gradient strips along rows that lie closer
@@ -3262,8 +3323,8 @@ from geometry worked out once per plan:
   the farthest on, so the beach hides the water behind it. The shoreline it follows is smoothed once per
   plan (`shoreOf`), and the wash on the sand uses the bank's own faces.
 - `canyon.ts`, World 7's rock: islands, bridges, pillars and arches. `drawCanyonFloor` comes before all of
-  the ground. `rockOfRow` gives the rock of one row as triangles in tiles, at one of two levels of detail
-  (`detailAt`). The kept land stores them, and on the level land `drawCanyonRock` draws them on every frame,
+  the ground. `rockOfRow` gives the rock of one row as triangles in tiles, with the
+  same faces at every distance and the strata as a layer over them that comes in (`RockInk.strata`, `STRATA_TILES`), and as the rock itself where they are all there (`RockInk.whole`). The kept land stores them, and on the level land `drawCanyonRock` draws them on every frame,
   at the row where the canyon ends; the ground sweep leaves the impassable tiles open. The rock ends
   `CANYON_END_ROWS` past the pass at the far wall, on the next world's shore (`farWall`), which leaves
   the road free where it runs on.
@@ -3292,7 +3353,7 @@ up into it; `eventHorizonAt(view)` reports where it hangs (null in the arena, pa
 `drawNetDisc(g, x, y, r, alpha, color, now, ground?)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
 draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
 `drawCrystalSilhouette`, built by `buildMirrorGhost` in `create()` and again from
-`refreshPlayerCrystal`). The network thins nodes with depth and pushes a fill/line style only when it
+`refreshPlayerCrystal`). The network thins nodes with depth, each of them over a stretch (`NetNode.there`), and pushes a fill/line style only when it
 changes, since `scripts/perf-check.mjs` counts style calls as draw ops against World 10's budget.
 
 `coast.ts` (the Restless Coast) is one module drawing two surrounds, told apart by the tile's region tint:
@@ -3353,9 +3414,10 @@ tile's edge. On the kept land this goes row by row, and only for what the graphi
 the flat marks and the objects nearer than `NEAR_TILES`. On the level land it is the whole frame at once,
 every cast shadow and then every object from the farthest
 row to the nearest, and beyond `ALL_STAND_TILES` only a share of the objects is drawn, fewer the farther
-off (`thinned`); the palms are left out of that, since a lattice with holes is no lattice.
+off and each coming in over a row or two (`thinned`); the palms are left out of that, since a lattice with holes is no lattice.
 
-The sweep runs `PAST_CAMERA_ROWS` (3) rows behind the player's own. The ground of a level row leaves the
+The sweep runs `PAST_CAMERA_ROWS` (3) rows behind the player's own, and for what stands on the land up to
+`PAST_CAMERA_TILES` (3.7), which is just before the camera's eye. The ground of a level row leaves the
 frame about a row and a half back, but a tree or a palm beside the
 player has its foot below the frame and its top inside it, and land that stands higher than the player
 stays in view longer. Those rows are projected like all the others and end below the frame. Each standing
@@ -3380,14 +3442,11 @@ the object changes layer, so the change of layer is at full strength and only th
 shares with the crystal change hands.
 
 `art/trees.ts` holds the Mean Fields' tree sprite, drawn by that world's `forest` material, whose trees
-also stand in the border country of World 2. The crown is tiered on the tile's own `detail`: the
-three-lobe crown, filled as one fused outline, down through the fade, and one trunkless blob below
-`CROWN_SILHOUETTE_DETAIL` or for a tree smaller on screen than `SMALL_TREE_PX`. A tier switch happens on
-one frame, so the two shapes either side of it have to agree, or a line of crowns jumps at a fixed
-distance as the player walks: the blob is the ellipse filling the lobed crown's own box (`CROWN_BOX`),
-in the mean of its two colours, and the trunk fades out between `TRUNK_FADE_DETAIL` and the switch,
-which leaves about a tenth of the crown's pixels changing, at under half strength. A recording for the
-kept land is made at full `detail`, so there the size alone picks the blob.
+also stand in the border country of World 2: a trunk, a shaded mass and the three-lobe crown over it, filled as
+one fused outline, at every distance, and the light on the crown with `getsSolid`. `art/palms.ts` draws the
+palm the same way, with its trunk in fewer pieces far off (`TRUNK`), since it bends little enough for that. The palm's
+shadow is projected corner by corner, so its material says `uprightCast: 'lies'` and the recording keeps every corner
+as a point of the ground (`projection.ts`'s `groundAt`).
 
 Adding a material means adding a module and a
 table entry, with its flat, standing and cast parts, plus the `wallTheme` in `art/biomes.ts`, the
@@ -3592,7 +3651,8 @@ to the measured beat and then centering it. See "The between-worlds story beat"/
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
 numbers. A Text that is only measured, many times and never shown, goes
 through `measureOnly` first, which draws nothing (`storyBodyPx` finds the size of the notebook
-with it). Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
+with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
+measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 
@@ -3776,7 +3836,9 @@ pool rule can drift; `respawnToken` prefers ground off the way as `scatterTokens
 kept in the scene's `detour` grid) and values its drop with the same `pickTokenValue(world)`. Both build
 their sprite through `addCrystalSprite`/`addTokenSprite` -- the per-tile builders `spawnCrystalSprites`/
 `spawnTokenSprites` also loop over at map entry -- which create hidden, leaving `updateWorldSprites` to
-decide visibility from projected depth on the next frame.
+decide visibility from projected depth on the next frame. `surveyRespawnGround` walks the grid once per
+refill and shuffles the open tiles, and what a tile has to satisfy is asked by the placer, of the few it
+looks at before one fits, since the largest map has thousands of them.
 
 `wildTarget`/`tokenTarget` are the two ceilings (DESIGN.md §2's "Respawning"), counted off
 the actual placements in `generateMap` and carried in `SavedMapState` alongside the grids.
@@ -4235,7 +4297,8 @@ cloud → Ultimates, power ascending inside each group. The pane beside it opens
 move's real battle-effect animation looping on a stage at the tier it is actually carried at
 (`renderMoveDetailHeader` + `getMoveLevel`), overriding the per-class silhouette with
 `ANALYTIC_SHAPES`/`ULTIMATE_SHAPES` and coloring it by `getTunedMoveClass` for a tunable move,
-exactly as `BattleScene` does; a `screening`-class move is raised on the caster rather than
+exactly as `BattleScene` does, or its ultraquantum animation where the edition says that it is thrown in that form
+(`quantumMove`, "The Ultraquantum edition" below); a `screening`-class move is raised on the caster rather than
 thrown, so it uses `renderSelfBuffMoveDetailHeader` over the player's own crystal instead.
 Below the animation: a `<quasiparticle> carrier. Power N.` line (`listDetail.ts`'s `moveFact`/
 `renderFactLine`, which Noether's pane shows over the price too, and Landau's and Skłodowska-Curie's
@@ -4291,7 +4354,7 @@ and Settings panels share one centered-content geometry on top of that: `hubStat
 both edges of the panel (Tutorial and Materialdex lay out their own two-column list/detail
 shape instead, and the Title Screen panel its own short centered confirm stack). A panel's own
 themed motif (`art/labMotifs.ts`'s `makeQumatexMotif`/
-`makeDoorMotif`/`makeMovesMotif`/`makeStatsMotif`/`makeAbilitiesMotif`/`makeTutorialMotif`/
+`makeRoadMotif`/`makeMovesMotif`/`makeStatsMotif`/`makeAbilitiesMotif`/`makeTutorialMotif`/
 `makeSettingsMotif`/`makeTitleScreenMotif` -- fixed-px art, never run through `ui/text.ts`'s
 `fontPx()`/`fontScale()`) is never drawn inside the panel; each `LAB_STATIONS` entry (and
 `HubScene`'s own hardcoded Qumatex and door rows) instead carries its
@@ -4660,8 +4723,8 @@ list rows once into the panel container, plus two sub-containers: a `chromeBlock
 (so the divider, footer and panel background inside it render beneath everything added after)
 and a `detailBlock` for the right-hand pane; Tutorial's own `showTutorialTopics` follows the
 same `chromeBlock`/`detailBlock` split, just with a heading/hint line in place of a guardian
-avatar and intro quote. Clicking a row calls `renderListColumn`'s own `setSelectedId` (restyles
-the rows already on screen -- row heights are fixed, so nothing re-measures) and re-renders only
+avatar and intro quote. Clicking a row calls `renderListColumn`'s own `setSelectedId` (restyles the two
+rows that change, each drawn once -- row heights are fixed, so nothing re-measures) and re-renders only
 `detailBlock` plus `chromeBlock`, whose height depends on it. Bloch's Qumatuomi map is the
 strongest case: its coastline, islands and markers are built once and only the selection ring
 (its own `ringBlock` *inside* the map's container, so it shares the map's local coordinates)
@@ -4786,8 +4849,8 @@ guardian panels above.
   (`playMeeting`). BattleScene gets the lines as `BattleInitData.meeting`, holds `turnLock` (taken before `uq.begin`, so the first
   note of the edition waits for the end of the talk) and the score meanwhile, and keeps in
   `endMeeting` what ends it at once, which the check scripts call too. The original game has the lines in `data/story.ts` and the edition in
-  `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, so
-  The Adapted says everything once each time that the game is opened.
+  `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, and another
+  mode or a new run removes it (`TitleScene`), so The Adapted says everything once for each run each time that the game is opened.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
   (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
@@ -4798,7 +4861,8 @@ guardian panels above.
   and `into` that it is being entered. `BattleInitData.portal` names the hybrid.
 - `fibonacci.ts` adds the Fibonacci hybrids, their class and their aura to the tables of the game when the
   edition is fetched. A class that exists only there is an `EditionClass` (`data/types.ts`). Its crystals are
-  in `EDITION_CRYSTALS`, which `findMaterialByName` searches last and `allCrystals` leaves out.
+  in `EDITION_CRYSTALS`, which `findMaterialByName` searches last and `allCrystals` leaves out. The lowest sheet
+  of one has the look of the parent, or that of `lowest` where the parent is not the fractional region.
 - `tips.ts` has the tutorial tips of the edition (`TIPS`, the Detailed and the Brief text of each). What was met
   is `UltraquantumProgress.tips`. `tellTip(scene, id, then)` shows one before `then`, and `then` runs in any
   case. `labTip`, `entryTip` and `offersTip` say which one is due, `UltraquantumBattle.explain` shows one in a
@@ -4812,13 +4876,19 @@ guardian panels above.
 - `progress.ts` reads and writes what a run has of the edition (`UltraquantumProgress` in
   `data/edition.ts`, with its sanitizer `progressFrom`) and answers what follows for an attack:
   `hasQuantumForm` (the player owns it), `throwsQuantum` (and has chosen it, since `UltraquantumProgress.normal`
-  lists the moves that are in their normal form), `meterCost`, `quantumLevel`, `quantumName`. An upgrade is kept under `upgradeKey`, the move
+  lists the moves that are in their normal form, and `chooseForm` changes it), `meterCost`, `quantumLevel`, `quantumName`,
+  `formFact` (the line of a pane, in the form that the move has now). An upgrade is kept under `upgradeKey`, the move
   id, with the quasiparticle behind it for an Analytic attack or an Ultimate. The player is an ultraquantum
   crystal while `form` is the name of the present form, and the same holds for `impurity`.
 - `upgrades.ts` lists what each guardian offers (`SHELVES`, one `Offer` for each row, with its price and its
   `take`), and `upgradePanel.ts` shows any of them in one list+detail panel. `renderGuardianHeader` asks
   `edition()?.guardianPages` and draws a button for each, so every guardian panel gets them without knowing of it. A new offer is a new
-  row in `SHELVES`. `openHybrids` gives the Fibonacci hybrids to Majorana's ordinary panel in Ultraposition Mode.
+  row in `SHELVES`. An offer with `form` has the switch of that move under its picture, and `inItsForm` shows the move in the form it has.
+  `openHybrids` gives the Fibonacci hybrids to Majorana's ordinary panel in Ultraposition Mode.
+- `moveForms.ts` has the switch between the two forms of a move: `addFormSwitch` for `upgradePanel.ts`, and through
+  `edition()` for `showMovesPanel` of the Lab `addFormRow` (the switch, or the line that names the guardian who
+  can give the form), `quantumMove` (name, fact, level and animation of a move that is thrown in its ultraquantum
+  form, null for any other) and `FORM_HINT`. The Lab and the menu of a fight both ask `throwsQuantum`, so they agree.
 - `moves.ts` puts Maelstrom and Cataclysm into `MOVES`, the two id lists and the shape tables when the switch is
   turned on, and takes them out again. `Move.cost` is their price, which Landau, Skłodowska-Curie and
   `feynmanLevelCost` read. `RIVAL_ANALYTIC_IDS` and `RIVAL_ULTIMATE_IDS` are the original pairs, for the enemies.
@@ -5005,11 +5075,12 @@ appended, never edited in place, once shipped -- a save could be sitting at any 
 This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
 not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and
 not the run, with `andersonDopant` matched as nullable in both slots although a new Superposition
-save is born with a crystal's name there; filtering `unlockedMoves` to ids still in `MOVES` and `defeatedMaterials` to
+save is born with a crystal's name there; filtering `unlockedMoves` to ids still in `MOVES`, and `defeatedMaterials` and `discoveredMaterials` to
 compounds still in the roster and setting `andersonDopant` to null when its host is not; setting
 aside the oldest active passives of an owner until the rest fit the slots owned (`withinSlots`; in
 Superposition Mode all of them are), since a passive may take more slots than it did when it was
-equipped; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`;
+equipped; resetting `playerForm`/`rival9Type` if their `type` isn't in `TYPE_LOOK`, and `playerForm` if the
+roster has no crystal of its name;
 and re-reading a stored `playerForm`'s `variant`/`hybridParents` off the roster entry of the
 same name, so a form saved with a habit outside this version's `CrystalVariant`, or a hybrid
 saved without its parents, still renders right), which guard against a *reference* going stale
@@ -5044,7 +5115,7 @@ no copy is left, and the copies are then put back.
 **Starting over.** `data/save.ts`'s `clearSave(superposition)` just removes the matching
 localStorage key -- `TitleScene`'s "New Game (erase save)" link (behind
 `confirmNewGame`'s yes/no confirm) erases only the mode's own slot selected when the confirm
-opened -- `TitleScene.eraseConfirm` holds the popup while it is up, and `start()`, the SPACE
+opened -- `TitleScene.popup` holds the popup while it is up, and `start()`, the SPACE
 handler, both mode buttons and `confirmNewGame` itself return early on it, the same
 stand-down-under-a-dialogue check HubScene's controls make on `dialogueContainer` -- then
 calls `loadIntoRegistry`/`redrawContent` directly for that same mode rather than

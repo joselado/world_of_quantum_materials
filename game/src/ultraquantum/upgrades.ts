@@ -17,6 +17,7 @@ import {
   hostableMoveIds,
   isHybridMaterial,
   materialDisplayName,
+  moveDisplayName,
   quasiparticleLabel,
   type MoveLevel,
 } from '../data/materials';
@@ -32,11 +33,13 @@ import {
   bareName,
   changeProgress,
   earnedLevel,
+  formFact,
   hasQuantumForm,
   hasQuantumImpurity,
   impurityMoves,
   isCloud,
   isQuantumCrystal,
+  isUpgraded,
   kindOf,
   passivePrice,
   progressOf,
@@ -63,7 +66,7 @@ interface Registry {
 
 // What stands on the stage of the panel: an attack, a cloud, the crystal itself
 // with a halo or without, another crystal, or a portal of Bloch.
-export type Picture = { portal: true } | { move: string; kind: MoveClass } | { cloud: string } | { halo: string | null } | { crystal: Material; dopedIn?: boolean };
+export type Picture = { portal: true } | { move: string; kind: MoveClass; normal?: boolean } | { cloud: string } | { halo: string | null } | { crystal: Material; dopedIn?: boolean };
 
 export interface Offer {
   id: string;
@@ -78,6 +81,8 @@ export interface Offer {
   now?: boolean;
   // The levels it has earned, the one it is thrown at, and how another one is chosen.
   levels?: { earned: MoveLevel; now: MoveLevel; carry: (registry: Registry, level: MoveLevel) => void };
+  // The move whose switch between its two forms stands under the picture (moveForms.ts).
+  form?: string;
   // What it does, in a line.
   about: string;
   // How it stands with the player, where that is not the price.
@@ -100,42 +105,31 @@ export interface Shelf {
   offers: (registry: Registry) => Offer[];
 }
 
-// The form that a move with an ultraquantum one is thrown in, which Noether changes for
-// all of them, also for those that got theirs from another guardian.
-function formOf(registry: Registry, id: string): Pick<Offer, 'label' | 'about' | 'status' | 'action' | 'take'> {
+// The offer of a move whose ultraquantum form was bought and can be thrown now shows the
+// move in the form that is chosen on its switch.
+function inItsForm(registry: Registry, id: string, offer: Offer): Offer {
+  if (!isUpgraded(registry, id) || !hasQuantumForm(registry, id)) return offer;
   const quantum = throwsQuantum(registry, id);
   return {
-    label: quantum ? quantumName(registry, id, 0) : bareName(registry, id),
-    about: isCloud(id)
-      ? say('Each cloud has one form at a time. In the ultraquantum state the ultraquantum form holds against ultraquantum hits too and takes from the meter. The normal form takes nothing.')
-      : say('Each move has one form at a time. In the ultraquantum state the ultraquantum form hits harder and takes from the meter. The normal form takes nothing.'),
-    status: quantum ? say('It is in its ultraquantum form now.') : say('It is in its normal form now.'),
-    action: quantum ? say('Choose the normal form') : say('Choose the ultraquantum form'),
-    take: (r) => changeProgress(r, { normal: quantum ? addTo(progressOf(r).normal, id) : without(progressOf(r).normal, id) }),
+    ...offer,
+    form: id,
+    label: quantum && !offer.group ? quantumName(registry, id, 0) : offer.label,
+    title: quantum ? quantumName(registry, id) : tr(moveDisplayName(registry, id)),
+    picture: 'move' in offer.picture ? { ...offer.picture, normal: !quantum } : offer.picture,
+    about: formFact(registry, id, true),
   };
-}
-
-const formOffer = (registry: Registry, id: string): Offer => ({
-  id,
-  title: quantumName(registry, id),
-  picture: isCloud(id) ? { cloud: id } : { move: id, kind: getTunedMoveClass(registry, id) },
-  sign: isCloud(id) ? MOVES[id].class : getTunedMoveClass(registry, id),
-  ...formOf(registry, id),
-});
-
-// Noether has the ordinary attacks, to upgrade or to change, and behind them every other
-// move that has its ultraquantum form.
-function noetherOffers(registry: Registry): Offer[] {
-  const all = known(registry);
-  const isBasic = (id: string) => kindOf(id) === 'basic' && !isCloud(id);
-  return [
-    ...all.filter(isBasic).map((id) => (progressOf(registry).upgraded.includes(id) ? formOffer(registry, id) : attackOffer(registry, id))),
-    ...all.filter((id) => !isBasic(id) && hasQuantumForm(registry, id)).map((id) => formOffer(registry, id)),
-  ];
 }
 
 const without = (list: string[], id: string) => list.filter((other) => other !== id);
 const addTo = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
+
+// What the move in each of its forms does in the state, under its switch.
+const IN_THE_STATE = 'It is thrown in this form in the ultraquantum state. Outside of it every move is a normal one.';
+const NORMAL_ALWAYS = 'It is a normal move in the ultraquantum state too, and takes nothing from the meter.';
+
+// Noether upgrades the ordinary attacks. Fibonacci Weave comes from Majorana with its
+// ultraquantum form.
+const isNoethers = (registry: Registry, id: string) => kindOf(id) === 'basic' && !isCloud(id) && !(id === FIBONACCI_WEAVE && progressOf(registry).upgraded.includes(id));
 
 // Landau and Skłodowska-Curie list an attack once for each quasiparticle that the
 // crystal hosts, and `kind` is the one of this row. Its button upgrades the attack for
@@ -150,7 +144,8 @@ function attackOffer(registry: Registry, id: string, kind?: MoveClass): Offer {
   const particle = tr(quasiparticleLabel(carried));
   const locked = !!kind && !canCarry(registry, id, kind);
   const other = carried !== now;
-  return {
+  const thrown = !other && hasQuantumForm(registry, id);
+  const offer: Offer = {
     id: kind ? key : id,
     label: !kind ? name : other ? particle : say('{particle} (current)', { particle }),
     group: kind && id,
@@ -162,7 +157,7 @@ function attackOffer(registry: Registry, id: string, kind?: MoveClass): Offer {
       kindOf(id) === 'basic'
         ? say('In the ultraquantum state it hits several times harder, and it passes through normal clouds and passives.')
         : say('In the ultraquantum state it hits several times harder. Each quasiparticle has an ultraquantum form of its own.'),
-    status: locked ? say('It cannot carry {particle} yet. Unlock that among the normal offers first.', { particle }) : upgraded ? say('You have its ultraquantum form.') : undefined,
+    status: locked ? say('It cannot carry {particle} yet. Unlock that among the usual offers first.', { particle }) : !upgraded ? undefined : thrown ? say(throwsQuantum(registry, id) ? IN_THE_STATE : NORMAL_ALWAYS) : other ? say('You have its ultraquantum form.') : say('You have its ultraquantum form, and this crystal cannot throw it.'),
     price: locked || upgraded ? undefined : { qumatessence, essence, of: [carried] },
     action: locked ? undefined : !upgraded ? say('Upgrade {name}', { name }) : other ? say('Carry {particle}', { particle }) : undefined,
     take: (r) => {
@@ -170,6 +165,7 @@ function attackOffer(registry: Registry, id: string, kind?: MoveClass): Offer {
       changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, key), ...(upgraded ? {} : { normal: without(progressOf(r).normal, id) }) });
     },
   };
+  return other ? offer : inItsForm(registry, id, offer);
 }
 
 // Landau tunes for free. An Ultimate carries only what was unlocked for it, and what
@@ -304,17 +300,17 @@ function cloudOffer(registry: Registry, id: string): Offer {
   const upgraded = progressOf(registry).upgraded.includes(id);
   const active = registry.get('kondoActiveMove') === id;
   const name = tr(MOVES[id].name);
-  return {
+  return inItsForm(registry, id, {
     id,
     label: name,
     title: quantumName(registry, id),
     picture: { cloud: id },
     about: say('Raised in its ultraquantum form, it holds against ultraquantum hits too.'),
-    status: !upgraded ? undefined : active ? say('{move} is your active technique.', { move: quantumName(registry, id) }) : say('Learned, but not currently active.'),
+    status: !upgraded ? undefined : active ? say('{move} is your active technique.', { move: name }) : say('Learned, but not currently active.'),
     price: upgraded ? undefined : { ...upgradePrice(id), of: ESSENCES_OF[id] },
     action: !upgraded ? say('Upgrade {name}', { name }) : active ? undefined : say('Make {name} active', { name }),
     take: (r) => (upgraded ? void r.set('kondoActiveMove', id) : changeProgress(r, { upgraded: addTo(progressOf(r).upgraded, id), normal: without(progressOf(r).normal, id) })),
-  };
+  });
 }
 
 const beaten = (registry: Registry): Material[] =>
@@ -402,7 +398,7 @@ export const SHELVES: Partial<Record<GuardianQuoteId, Shelf>> = {
     world: 1,
     line: 'Turn the phase of every electron by the same angle, and nothing changes. This is a symmetry too, and what it conserves is the number of particles. Bring me a quasiparticle essence, and its attack will act on every branch of the superposition at once.',
     empty: '',
-    offers: (r) => [coherenceOffer(r), ...noetherOffers(r)],
+    offers: (r) => [coherenceOffer(r), ...known(r).filter((id) => isNoethers(r, id)).map((id) => attackOffer(r, id))],
   },
   bloch: {
     world: 2,
@@ -495,7 +491,7 @@ export function pay(registry: Registry, offer: Offer) {
 }
 
 const WHERE: Record<string, string> = {
-  chargedAnyon: 'It lives in Worlds 4 and 10 of the Ultraworlds and behind the ultraportals.',
+  chargedAnyon: 'It lives in World 10 of the Ultraworlds and behind the ultraportals.',
   fibonacci: 'A golem behind the ultraportals leaves it when it is made of a Fibonacci hybrid.',
 };
 

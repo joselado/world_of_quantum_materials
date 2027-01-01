@@ -104,7 +104,7 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   'Cerium Zirconate Pyrochlore':
     'Ce₂Zr₂O₇ shows no magnetic order or spin freezing down to tens of millikelvin. Its Ce³⁺ dipole-octupole doublets on the pyrochlore lattice are read as evidence for a U(1) quantum spin ice, a quantum spin liquid with an emergent photon and gapped spinons rather than the Z2 gauge structure a vison-hosting spin liquid carries.',
   'Rhombohedral Pentalayer Graphene/hBN Moiré':
-    'Five rhombohedrally-stacked graphene layers aligned to a hBN substrate host a flat, topologically nontrivial moiré band. At the right filling and displacement field, that band fractionalizes into a genuine fractional quantum anomalous Hall state at zero magnetic field (2023-2024 experiments), the same charged-anyon edge physics as Twisted Bilayer MoTe₂ by an entirely different route.',
+    'Five rhombohedrally-stacked graphene layers aligned to a hBN substrate host a flat, topologically nontrivial moiré band. At the right filling and displacement field, that band fractionalizes into a genuine fractional quantum anomalous Hall state at zero magnetic field (2023-2024 experiments), the same charged-anyon physics as Twisted Bilayer MoTe₂ by an entirely different route.',
   Tungsten:
     "Tungsten's partially filled 5d bands make it an ordinary band conductor, but it holds the record for the highest melting point of any elemental metal, with no exotic order needed to explain it.",
   'Europium Oxide':
@@ -217,7 +217,7 @@ export const TYPE_FALLBACK_BLURBS = {
   quantumSpinHall:
     'A gapped bulk (3D) or an engineered quantum-well/monolayer heterostructure (2D) alike, hiding a protected helical boundary state, robust to local perturbations that would kill an ordinary state. One direction of spin travels one way around the edge/surface, the other spin the other way.',
   fractionalChern:
-    'Unlike an ordinary Chern insulator, its edge is a fractionalized chiral mode whose quanta are charged anyons with fractional charge and genuine braiding statistics, not free chiral fermions.',
+    'Unlike in an ordinary Chern insulator, the excitations are charged anyons with fractional charge and genuine braiding statistics, and the edge is a fractionalized chiral mode.',
   ferroelectric:
     'Electric dipoles order into a spontaneous, switchable polarization with no magnetic order involved at all. It is the electric analog of a ferromagnet, and its low-energy excitation (a ferron) is the analog of a magnon.',
   multiferroic:

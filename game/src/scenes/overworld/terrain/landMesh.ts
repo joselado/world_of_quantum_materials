@@ -10,7 +10,7 @@ import { BORDER_ROWS, nextOf } from './border';
 import { GROUND_FOG_GLSL, tileLengthInView } from './color';
 import { eyeInView } from './relief';
 import { offPathColor } from './rowColor';
-import { WIND_MS } from './standing';
+import { COMES_OVER, WIND_MS } from './standing';
 import type { TerrainPlan, TerrainView } from './types';
 
 // The land as the graphics card keeps it. Nearly all of what a frame of the
@@ -49,7 +49,7 @@ export const enum Look {
   // turned away.
   Bank = 4,
   // The canyon's rock. Its offset is the way it faces, if it is gone while it is
-  // turned away.
+  // turned away. It comes out of the air like what stands on the land.
   Rock = 5,
   // A mark that belongs to the ground, with its own share of the air. It goes into the
   // air with what stands there, since the country past the rows has none.
@@ -89,10 +89,10 @@ export const orderAt = (row: number, layer: Layer) => (layer === Layer.Flat || l
 
 // Words per vertex: the point of the ground, its height, the offset on screen
 // in pixels at full scale, the colour, how it takes the air and the wind, and
-// its place in the order.
+// its place in the order with the distance at which it is first seen (`comes`).
 const WORDS = 7;
 const STRIDE = WORDS * 4;
-// Offsets are kept in sixty-fourths of a pixel.
+// Offsets are kept in sixty-fourths of a pixel, and `comes` in as many of a tile.
 const FINE = 64;
 
 class Vertices {
@@ -112,6 +112,7 @@ class Vertices {
     this.u32[at++] = v.tint;
     this.u32[at++] = v.look;
     this.i16[2 * at] = v.order;
+    this.i16[2 * at + 1] = Math.round(v.comes * FINE);
     this.count++;
   }
 
@@ -124,9 +125,9 @@ class Vertices {
     this.u32.set(of.subarray(from * WORDS, to * WORDS), at);
     const { f32, i16 } = this;
     for (let n = to - from; n > 0; n--, at += WORDS) {
-      f32[at] = x;
-      f32[at + 1] = y;
-      f32[at + 2] = height;
+      f32[at] += x;
+      f32[at + 1] += y;
+      f32[at + 2] += height;
       i16[2 * at + 12] = order;
     }
     this.count += to - from;
@@ -150,6 +151,7 @@ interface Vertex {
   tint: number;
   look: number;
   order: number;
+  comes: number;
 }
 
 // Collects the triangles of a row, three vertices at a time, the solid ones apart
@@ -157,9 +159,13 @@ interface Vertex {
 export class LandWriter {
   private readonly solid = new Vertices();
   private readonly glass = new Vertices();
-  private readonly three: Vertex[] = [0, 1, 2].map(() => ({ x: 0, y: 0, height: 0, dx: 0, dy: 0, tint: 0, look: 0, order: 0 }));
+  private readonly three: Vertex[] = [0, 1, 2].map(() => ({ x: 0, y: 0, height: 0, dx: 0, dy: 0, tint: 0, look: 0, order: 0, comes: 0 }));
   private n = 0;
   order = 0;
+  // From how far ahead what is written now is seen, in tiles, and 0 for what is there at
+  // every distance. Over it the thing gets solid. With a minus it is solid all the time and
+  // grows out of the point of the ground it stands on.
+  comes = 0;
   // Set while the road and its side are written, for another look of the land
   // (LandPaint), which gives the road colours of its own.
   road = false;
@@ -174,11 +180,12 @@ export class LandWriter {
     v.tint = tint;
     v.look = look | (Math.round(share * 255) << 8) | (Math.round(sway * 255) << 16) | (this.road ? 1 << 24 : 0);
     v.order = this.order;
+    v.comes = this.comes;
     if (++this.n < 3) return;
     this.n = 0;
     const [a, b, c] = this.three;
     const all = look === Look.Ground || look === Look.Object || look === Look.Bank || look === Look.Rock || look === Look.Mark ? (a.tint & b.tint & c.tint) >>> 24 : 0;
-    const to = all === 255 ? this.solid : this.glass;
+    const to = all === 255 && this.comes <= 0 ? this.solid : this.glass;
     for (const w of this.three) to.add(w);
   }
 
@@ -236,7 +243,7 @@ attribute vec3 place;
 attribute vec2 offset;
 attribute vec4 color;
 attribute vec4 look;
-attribute float order;
+attribute vec2 order;
 uniform mat4 projection;
 uniform mat3 camera;
 uniform vec4 eye;
@@ -251,7 +258,7 @@ varying vec4 tint;
 ${declare}${GROUND_FOG_GLSL}
 float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 void main() {
-  float near = 1.0 - 2.0 * (order - first + 1.0) / 512.0;
+  float near = 1.0 - 2.0 * (order.x - first + 1.0) / 512.0;
   if (look.x > 7.5) {
     gl_Position = projection * vec4((camera * vec3(place.xy, 1.0)).xy, 0.0, 1.0);
     gl_Position.z = near;
@@ -265,6 +272,9 @@ void main() {
   bool bank = look.x > 3.5 && !mark;
   bool turned = dot(offset, eye.xy + vec2(0.0, ${EYE_BACK.toFixed(4)}) - place.xy) < 0.0;
   vec2 shift = offset;
+  float from = abs(order.y) / ${FINE.toFixed(1)};
+  float here = from > 0.0 ? clamp((from - ahead) / (${COMES_OVER.toFixed(4)} * from), 0.0, 1.0) : 1.0;
+  if (order.y < 0.0) { shift *= here; here = 1.0; }
   float gone = past.a * look.w * clamp((pass.x - place.y) * 0.5, 0.0, 1.0);
   float height = place.z - pass.y * gone;
   if (bank) {
@@ -284,13 +294,13 @@ void main() {
   float scale = ${FOCAL.toFixed(4)} / w;
   vec3 air = mix(foot, haze, ease((${HORIZON_Y.toFixed(1)} + ${(CANVAS_H - HORIZON_Y).toFixed(1)} * scale - top) / 130.0));
   float share = fog;
-  float alpha = color.a;
+  float alpha = color.a * here;
   if (look.x > 2.5 && look.x < 3.5) alpha *= max(0.0, 1.0 - depth * 2.0);
   else if (look.x > 0.5) {
     air = mix(haze, foot, min(1.0, fog * 1.1));
     share = min(1.0, fog * 1.2) * look.y / 255.0;
     float seen = clamp((${SEEN_TILES[1].toFixed(1)} - ahead) / ${(SEEN_TILES[1] - SEEN_TILES[0]).toFixed(1)}, 0.0, 1.0);
-    if (!bank) alpha *= seen;
+    if (!bank || rock) alpha *= seen;
     if (look.x > 1.5 && !bank && !mark) { alpha *= 1.0 - share; share = 0.0; }
   }
   vec3 own = mix(color.bgr, past.rgb, gone);
@@ -574,7 +584,7 @@ export class LandLayer extends FastGraphics {
     gl.vertexAttribPointer(1, 2, gl.SHORT, false, STRIDE, 12);
     gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 16);
     gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, STRIDE, 20);
-    gl.vertexAttribPointer(4, 1, gl.SHORT, false, STRIDE, 24);
+    gl.vertexAttribPointer(4, 2, gl.SHORT, false, STRIDE, 24);
   }
 
   // Gives a piece its place in the card's memory.

@@ -320,7 +320,7 @@ async function ultraquantumShots(browser, write) {
   await run(4300);
   await shoot('uq-attack');
 
-  // Noether's Ultraquantum page as her panel in the Lab opens it, with the attack on the
+  // Noether's page of UQ offers as her panel in the Lab opens it, with the attack on the
   // stage at its height.
   await begin(4003, { opened: TEN, essence: { electron: 2, phonon: 3 } });
   await start('Hub');
@@ -331,7 +331,7 @@ async function ultraquantumShots(browser, write) {
     OverworldScene.guardianRoster().find((g) => g.id === 'noether').open(s);
   });
   await run(300);
-  await press('Ultraquantum');
+  await press('UQ offers');
   await run(1500);
   await shoot('uq-offers');
 

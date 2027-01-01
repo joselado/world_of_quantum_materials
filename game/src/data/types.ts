@@ -160,9 +160,9 @@ export type MaterialType =
   // bulk dimensionality. No Majorana mode on its own (no superconducting
   // proximity) -- see 'chernSuperconductor' for that.
   | 'quantumSpinHall'
-  // A fractional Chern insulator -- unlike ordinary 'chernInsulator', its
-  // edge is a fractionalized chiral mode whose quanta are charged anyons
-  // with genuine braiding statistics, not free chiral fermions.
+  // A fractional Chern insulator -- unlike in an ordinary 'chernInsulator', its
+  // quasiparticles are charged anyons with genuine braiding statistics, and its
+  // edge is a fractionalized chiral mode, not one of free chiral fermions.
   | 'fractionalChern'
   // Electric polarization order with no magnetic order at all -- hosts
   // 'ferron', the polarization order parameter's own quantized excitation,

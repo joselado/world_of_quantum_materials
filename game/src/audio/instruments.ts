@@ -18,8 +18,8 @@
 //  - Everything that decays and is not a string (piano, bells, mallets, drums,
 //    metal) is a sum of decaying partials, noise, or both.
 //
-// Sampling a note and playing it back costs the audio thread two nodes a
-// note, where a live oscillator stack of the same richness would cost dozens.
+// A score is mixed from these samples ahead of time (mixer.ts), so how rich one of them
+// is costs nothing while it plays.
 
 export type InstrumentId =
   | 'strings' | 'cello' | 'solo' | 'choir' | 'choirLow' | 'brass' | 'horn' | 'flute' | 'pad' | 'organ' | 'glass' | 'synth'

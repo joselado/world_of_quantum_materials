@@ -632,9 +632,9 @@ export const MOVE_COMPATIBILITY = {
   // type. No 'majorana', since none of them have superconducting proximity
   // in the picture.
   quantumSpinHall: ['electron', 'phonon', 'helical'],
-  // Unlike ordinary 'chernInsulator', a fractional Chern insulator's edge is
-  // itself a fractionalized chiral mode whose quanta are charged anyons
-  // with genuine braiding statistics -- 'chargedAnyon' rather than 'chiral'.
+  // Unlike in an ordinary 'chernInsulator', the quasiparticles of a fractional
+  // Chern insulator are charged anyons with genuine braiding statistics, and its
+  // edge is a fractionalized chiral mode -- 'chargedAnyon' rather than 'chiral'.
   fractionalChern: ['electron', 'phonon', 'chargedAnyon'],
   // No magnetic order at all -- 'ferron' (the polarization order's own
   // quantum) rather than 'magnon'/'electromagnon'.
@@ -1596,7 +1596,7 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // Zero-field fractional quantum anomalous Hall (2023-2024), from
     // rhombohedral-stacked pentalayer graphene aligned to a hBN substrate --
     // fractionally quantized Hall plateaus at moiré filling, no applied
-    // field needed, the same fractionalized-anyon-edge physics as Twisted
+    // field needed, the same charged-anyon physics as Twisted
     // Bilayer MoTe₂ above by a different route (an aligned heterostructure
     // rather than a twist angle). HYBRID_RECIPES result of world 2's
     // Graphene + Monolayer Boron Nitride -- like every other recipe here,

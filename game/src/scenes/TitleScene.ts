@@ -362,9 +362,11 @@ export class TitleScene extends Phaser.Scene {
   // whichever run is picked from this screen starts by laying out its own
   // world, not by resuming the corridor the previous one left standing.
   private loadIntoRegistry(superposition: boolean, ultraposition = false) {
+    const registry = this.game.registry;
+    // What The Adapted said belongs to one run, too.
+    if (registry.get('superpositionMode') !== superposition || isUltraposition() !== ultraposition) registry.remove('adaptedMet');
     setUltraposition(ultraposition);
     const save = loadSave(superposition);
-    const registry = this.game.registry;
     registry.remove('mapState');
     registry.set('qumatessence', save.qumatessence);
     registry.set('unlockedMoves', save.unlockedMoves);
@@ -600,6 +602,7 @@ export class TitleScene extends Phaser.Scene {
         // right after the player asked to erase this one.
         const registry = this.game.registry;
         clearSave(superposition);
+        registry.remove('adaptedMet');
         close();
         this.loadIntoRegistry(superposition, ultraposition);
         this.redrawContent(registry);
@@ -614,7 +617,7 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', close);
+      .on('pointerdown', () => !inPressGrace() && close());
     container.add(forFinger(no));
     const buttonGap = 16;
     const buttonsTotalW = yes.width + no.width + buttonGap;
@@ -627,7 +630,7 @@ export class TitleScene extends Phaser.Scene {
     container.addAt(bg, 0);
 
     container.y = Math.max(0, Math.round((CANVAS_H - panelHeight) / 2)) - top;
-    // At the largest text size "Erase" reaches the link that opened this.
+    // At the largest text size both buttons reach the link that opened this.
     armPressGrace();
   }
 

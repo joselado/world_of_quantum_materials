@@ -29,7 +29,7 @@ happens.
 
 ## Noether's Currents
 
-<img src="../screenshots/docs-guardians-noether-avatar.png" width="220" alt="Noether, a fan of slender golden wings, each a closed line of light, with charges running out from the heart and back and never lost">
+<img src="../screenshots/docs-guardians-noether-avatar.png" width="220" alt="Noether, her gown a peak with a round golden valley about it, where three charges go round for ever, and the same valley seen from above about her head">
 
 Teaches every ordinary attack in the game, priced by raw power, and raises your
 stats. Her list has two headings, Moves and Stats, and a click on one opens it.
@@ -275,7 +275,7 @@ Full Reflection every hit you take goes back.
 
 ## Franklin's Scatterings
 
-<img src="../screenshots/docs-guardians-franklin-avatar.png" width="220" alt="Franklin, a beam scattered from a porous grain into soft rings on a square film">
+<img src="../screenshots/docs-guardians-franklin-avatar.png" width="220" alt="Franklin, a wave spreading from each of her shoulders, with light where the two meet, and soft diffraction rings about her head">
 
 Teaches five passive abilities, always-on effects for the whole battle, not
 moves you pick each turn. You can learn all five, but a passive only runs while

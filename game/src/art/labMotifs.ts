@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { getBiome } from './biomes';
+import type { Biome } from './biomes';
 import { blend, shade } from './colors';
-import { REFERENCE_BLUE_GREY, STORY_LAVENDER, TUTORIAL_CYAN } from '../ui/theme';
+import { ON_PRIMARY, REFERENCE_BLUE_GREY, STORY_LAVENDER, TUTORIAL_CYAN } from '../ui/theme';
 
 // One small hand-drawn icon per Lab station (scenes/panels/hubStations.ts's
 // seven reference/settings stations, plus HubScene's own Qumatex and the
-// door onward) -- the
+// way out into the world) -- the
 // motif STYLE.md's "Lab panels" section describes, planted inside that
 // station's own button on the Lab's console (HubScene.addStation) rather
 // than inside the panel the button opens.
@@ -53,73 +53,68 @@ export function makeQumatexMotif(scene: Phaser.Scene, size: number): Phaser.Game
   return container;
 }
 
-export function makeDoorMotif(scene: Phaser.Scene, size: number, destination: number): Phaser.GameObjects.Container {
+// What the sign on the way out takes from the land it leads to: its ground, its road,
+// and its hills seen from afar.
+export type LandColors = Pick<Biome, 'ground' | 'path' | 'hillColor'>;
+
+// The way out into the world: a road that is wide at the foot, winds once and goes over
+// a low hill, with a second hill behind it. A flat picture on a button, with no frame
+// around it and no sky, so that it says where the button leads and is no opening in the
+// wall of a room that has none.
+export function makeRoadMotif(scene: Phaser.Scene, size: number, land: LandColors): Phaser.GameObjects.Container {
   const container = scene.add.container(0, 0);
-
-  // The aperture grammar (WORLDS.md section 4), unbound. Out in the worlds an
-  // opening can only ever show the one fixed neighbour; the Lab's shows
-  // wherever the player is currently going, and re-tints the moment they
-  // change their mind (setDoorMotifDestination, driven by HubScene as the
-  // travel panel's selection moves). A door that changes its view when the
-  // player changes theirs reads as a teleporter with no word of explanation,
-  // and it teaches itself, because the player has already learned to read
-  // apertures out in the worlds.
-  //
-  // Deliberately not a spiral or funnel: at this size a spiral collapses into
-  // a whirlpool and reads as a hazard, and a tunnel with a visible far end
-  // would put a view of an exterior in a room that has none. The opening
-  // shows a palette, never scenery. The additive glow assumes the Lab's own
-  // dark wall behind it.
-  const halo = scene.add.circle(0, 0, size * 0.55, STORY_LAVENDER, 0.15);
-  halo.setBlendMode(Phaser.BlendModes.ADD);
-  container.add(halo);
-
-  const g = scene.add.graphics();
-  // Small corner radius: rounded much further, the frame stops reading as a
-  // doorway and starts reading as one more gem.
-  g.fillStyle(0x453f5e, 1);
-  g.fillRoundedRect(-size * 0.32, -size * 0.52, size * 0.64, size * 1.04, size * 0.1);
-  g.lineStyle(1, 0x7367a3, 1);
-  g.strokeRoundedRect(-size * 0.32, -size * 0.52, size * 0.64, size * 1.04, size * 0.1);
-  g.fillStyle(0x0d0b16, 1);
-  g.fillRoundedRect(-size * 0.23, -size * 0.43, size * 0.46, size * 0.86, size * 0.07);
-  container.add(g);
-
-  const portal = scene.add.graphics();
-  portal.setBlendMode(Phaser.BlendModes.ADD);
-  container.add(portal);
-  container.setData('portal', portal);
-  container.setData('halo', halo);
-  container.setData('size', size);
-  setDoorMotifDestination(container, destination);
-  // The one Lab motif that pulses: this station is a live passage rather than
-  // a reference panel, and every aperture out in the worlds is alive too.
-  scene.tweens.add({ targets: portal, alpha: { from: 0.7, to: 1 }, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
+  paintRoadMotif(scene, container, size, land);
   return container;
 }
 
-// Re-points the Lab door at another world. The opening carries that world's
-// own walkable ground lifted toward its low sky -- the same pair the pass
-// aperture out in the worlds reads (scenes/overworld/sky.ts's
-// drawPassAperture), so the two are recognisably one grammar. The halo
-// follows, since a door whose surround stayed lavender while its opening
-// changed colour would read as a lamp behind a filter rather than as a view.
-export function setDoorMotifDestination(container: Phaser.GameObjects.Container, destination: number) {
-  const portal = container.getData('portal') as Phaser.GameObjects.Graphics | undefined;
-  const halo = container.getData('halo') as Phaser.GameObjects.Arc | undefined;
-  const size = container.getData('size') as number | undefined;
-  if (!portal || !size) return;
+const ROAD_STEPS = 16;
+// The least brightness of the road, of 255. In World 9 the road is as dark as the ground
+// beside it, and at this size the road is what is read.
+const ROAD_LIGHT = 190;
 
-  const biome = getBiome(destination);
-  const view = blend(biome.path, biome.skyBottom, 0.3);
-  portal.clear();
-  portal.fillStyle(view, 0.7);
-  portal.fillEllipse(0, 0, size * 0.42, size * 0.74);
-  portal.fillStyle(blend(view, 0xffffff, 0.55), 0.45);
-  portal.fillEllipse(0, 0, size * 0.21, size * 0.37);
-  halo?.setFillStyle(view, 0.15);
+// The same sign for another land, in the container it has. False when it shows that land
+// already.
+export function paintRoadMotif(scene: Phaser.Scene, container: Phaser.GameObjects.Container, size: number, land: LandColors): boolean {
+  const colors = [land.ground, land.path, land.hillColor].join();
+  if (container.getData('colors') === colors) return false;
+  container.setData('colors', colors);
+  container.removeAll(true);
+  const g = scene.add.graphics();
+  container.add(g);
+  const ink = Phaser.Display.Color.HexStringToColor(ON_PRIMARY).color;
+  const hill = (x: number, half: number, foot: number, tall: number, round: number) =>
+    Array.from({ length: 25 }, (_, i) => {
+      const u = i / 12 - 1;
+      return { x: size * (x + half * u), y: size * (foot - tall * Math.max(0, Math.cos((u * Math.PI) / 2)) ** round) };
+    });
+  const stand = (outline: { x: number; y: number }[], color: number) => {
+    g.fillStyle(color, 1);
+    g.fillPoints(outline, true);
+    g.lineStyle(size * 0.064, ink, 1);
+    g.strokePoints(outline, true, true);
+  };
+  stand(hill(0.2, 0.34, 0.24, 0.6, 0.95), land.hillColor);
+  stand(hill(0, 0.55, 0.44, 0.54, 0.62), land.ground);
+
+  const [left, right] = [-0.5, 0.5].map((side) =>
+    Array.from({ length: ROAD_STEPS + 1 }, (_, i) => {
+      const far = i / ROAD_STEPS;
+      const near = (1 - far) ** 1.2;
+      const middle = 0.2 * Math.sin(2 * Math.PI * far) * (1 - 0.4 * far) - 0.05;
+      return { x: size * (middle + side * (0.09 + 0.47 * near)), y: size * (-0.12 + 0.56 * near) };
+    })
+  );
+  let road = land.path;
+  while (brightness(road) < ROAD_LIGHT) road = blend(road, 0xffffff, 0.12);
+  g.fillStyle(road, 1);
+  for (let i = 1; i <= ROAD_STEPS; i++) g.fillPoints([left[i - 1], right[i - 1], right[i], left[i]], true);
+  g.lineStyle(size * 0.05, ink, 1);
+  g.strokePoints(left);
+  g.strokePoints(right);
+  return true;
 }
+
+const brightness = (c: number) => 0.3 * (c >> 16) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
 
 export function makeMovesMotif(scene: Phaser.Scene, size: number): Phaser.GameObjects.Container {
   const container = scene.add.container(0, 0);
@@ -321,9 +316,9 @@ export function makeTitleScreenMotif(scene: Phaser.Scene, size: number): Phaser.
   const color = STORY_LAVENDER;
 
   // The title card itself -- a lit plaque carrying the showcase crystal over
-  // two menu lines. Deliberately not another archway: the door motif already
-  // means "through here, into a world," and this station is the one way out
-  // of the game rather than into any part of it.
+  // two menu lines. Deliberately not another road: that one already means
+  // "out into a world," and this station is the one way out of the game
+  // rather than into any part of it.
   const g = scene.add.graphics();
   const w = size * 0.88;
   const h = size * 0.68;

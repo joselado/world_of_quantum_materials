@@ -11,6 +11,7 @@ const require = createRequire(path.join(GAME_DIR, 'package.json'));
 const puppeteer = require('puppeteer-core');
 
 const { detectChromeBin, sleep, startGameServer } = await import(pathToFileURL(path.resolve(HERE, '../../../../game/scripts/lib/harness.mjs')).href);
+const { landSweep } = await import(pathToFileURL(path.resolve(HERE, '../../../../game/scripts/lib/land-sweep.mjs')).href);
 export { sleep };
 // This checkout's own server, or the one QM_URL names (a second build to
 // compare against).
@@ -118,4 +119,46 @@ export async function startScene(page, id) {
     }
   }, id);
   await sleep(600);
+}
+
+// Starts a world, ow<N> on the original road or uq<N> on the ultraquantum one, on a map that
+// depends on the world alone, with the loop asleep and the clock standing still. Gives back the
+// length of the way from the entrance to the pass in tiles, and leaves `window.__way` in the
+// page (game/scripts/lib/land-sweep.mjs).
+export async function enterWay(page, id) {
+  await page.evaluate(async (id) => {
+    const g = window.__game;
+    g.loop.wake();
+    const world = Number(id.slice(2));
+    const quantum = id.startsWith('uq');
+    await (await import('/src/data/edition.ts')).switchEdition(quantum);
+    for (const s of g.scene.getScenes(true)) g.scene.stop(s.scene.key);
+    const r = g.registry;
+    if (quantum) {
+      const run = (await import('/src/ultraquantum/start.ts')).finishedOriginal();
+      for (const [key, value] of Object.entries(run)) r.set(key, value);
+      const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      r.set('ultraquantum', { ...run.ultraquantum, walking: true, epoch: 3, unlocked: 3, coherence: 60, meter: 300, opened: all, passed: all, portals: 'off', told: ['gift', 'lab', 'portals', 'chamber', ...all.map((w) => `origin${w}`)] });
+      r.set('storyScreens', false);
+      r.remove('mapState');
+    }
+    window.__seed();
+    // The same map whatever was walked before.
+    let s = 4242 + world;
+    Math.random = () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    g.scene.start('Overworld', { world, regenerate: true });
+  }, id);
+  await sleep(2500);
+  await page.evaluate(() => {
+    // An act or a scene that opened by itself.
+    const s = window.__game.scene.getScene('Overworld');
+    if (s.dialogueActive && s.closeDialogue) s.closeDialogue();
+  });
+  return page.evaluate(landSweep);
 }

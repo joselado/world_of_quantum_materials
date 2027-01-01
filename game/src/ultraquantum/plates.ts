@@ -3,6 +3,7 @@ import { bloom, css, glowLine, orb, ring, type Ctx, type Pt } from '../art/guard
 import { guardianFigure } from '../art/guardians/figure';
 import { hashSeed, seededRandom } from '../art/colors';
 import { displayScale } from '../art/displayScale';
+import { keepPlate } from '../art/keptPictures';
 import { addPaintedTexture } from '../art/paintedTexture';
 import { STORY_PLATE_H, STORY_PLATE_W } from '../art/storyPlates/slab';
 import { OverworldScene } from '../scenes/OverworldScene';
@@ -590,6 +591,7 @@ export function makePlate(scene: Phaser.Scene, id: string): Phaser.GameObjects.C
   if (!paint) return undefined;
   const ratio = Math.min(3, Math.max(1, Math.ceil(displayScale() - 1e-6)));
   const key = `story-plate-${id}-${ratio}`;
+  keepPlate(key);
   if (!scene.textures.exists(key))
     addPaintedTexture(scene.textures, key, W * ratio, H * ratio, (ctx) => {
       ctx.scale(ratio, ratio);

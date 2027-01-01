@@ -1059,13 +1059,14 @@ is, with no text on it. The great ring of the last Lab, the entry to the Ultraqu
 
 Three signals carry that, and only three. The music is not built yet.
 
-- **Its door is the same aperture grammar, unbound.** In the worlds an aperture
-  can only ever show the fixed neighbour; the Lab's can show anywhere. It
-  previews the *current* destination — by default the world and position the
-  player left — and updates live when the travel panel selects a different world.
-  A door that changes its view when the player changes their mind reads as a
-  teleporter without a word of explanation, and it teaches itself, because the
-  player has already learned to read apertures out in the worlds.
+- **The sign on its way out is the road of the world it leads to.** Out in the
+  worlds a pass shows the one fixed neighbour, and the way out of the Lab can lead
+  anywhere. So its button carries a small picture of a road over a low hill, in the
+  ground, road and hills of the *current* destination — by default the world and
+  position the player left — and it changes at once when the travel panel selects a
+  different world. It is a sign on a button and not an opening: no arch, no frame,
+  no glow and no sky, since a portal is a thing of its own in the Ultraquantum
+  edition and the Lab has no window.
 - **Its accent lighting is keyed to the player's current crystal**, so the room
   changes as the player does.
 - **Its music is keyed to the player's progress.** The Lab keeps World 1's theme
@@ -1092,7 +1093,9 @@ so that they can come to disagree.
 
 Everything else is said by **absence**: no window, no sky, nothing implying an
 outside. Every world has a horizon; the Lab has none. That only reads as
-deliberate if nothing in the room accidentally supplies an exterior. Note this is
+deliberate if nothing in the room accidentally supplies an exterior. The road on the
+button of the way out is a drawn sign, as flat as the book and the gear beside it, and
+stands for the world without opening the room to it. Note this is
 *interior-without-outside* and not a void: there is a floor, there are walls, and
 nothing is said about what is behind them.
 

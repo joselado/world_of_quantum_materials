@@ -3,6 +3,7 @@ import { byShownName, language, say, type LanguageId } from '../i18n';
 import { changeScene, isLeaving } from '../ui/sceneChange';
 import { addPanelFrame } from '../ui/waveFrame';
 import { killTweensDeep, makeCrystal } from '../art/crystals';
+import { getBiome } from '../art/biomes';
 import { CANVAS_W, CANVAS_H } from '../art/perspective';
 import { bakeLayers } from '../art/bake';
 import { LAB_CLEAR_BOTTOM, LabRoom } from '../art/labRoom';
@@ -10,7 +11,7 @@ import { EDITION_CRYSTALS, getPlayerMaterial, getPlayerDopantLook, allCrystals, 
 import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
-import { edition, nameOnRoad, onQuantumRoad } from '../data/edition';
+import { edition, nameOnRoad, onQuantumRoad, type UltraquantumProgress } from '../data/edition';
 import { epochProgressOf, getEpoch } from '../data/epochs';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
@@ -34,12 +35,13 @@ import {
   DETAIL_STAGE_H,
   LIST_DETAIL_PANEL_W,
   PAGE_OF_SELECTED,
+  destroyPanel,
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
   renderListColumnFooter,
 } from './panels/listDetail';
-import { makeQumatexMotif, makeDoorMotif, setDoorMotifDestination } from '../art/labMotifs';
+import { makeQumatexMotif, makeRoadMotif, paintRoadMotif, type LandColors } from '../art/labMotifs';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { PanelChrome } from './panels/scrim';
 import { showTipPopup } from './panels/tipPopup';
@@ -289,8 +291,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // Same reset rules as dresselhausPreview/majoranaPreview above -- see
   // GuardianPanelHost's own comment on this field.
   // The travel panel's live selection. An accessor rather than a plain field
-  // because the Lab's door previews wherever the player is currently going:
-  // moving the selection re-points the door in the same gesture, with no
+  // because the sign on the Lab's door shows wherever the player is currently
+  // going: moving the selection re-colours it in the same gesture, with no
   // separate refresh call for the panel to remember to make.
   blochEpoch: number | null = null;
   blochRoad: boolean | null = null;
@@ -302,7 +304,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.blochPreviewWorld = world;
     this.refreshDoorPreview();
   }
-  // The door station's own motif, kept so its opening can be re-pointed.
+  // The sign on the door station, kept so that it can be painted for another world.
   private doorMotif?: Phaser.GameObjects.Container;
   // Everything buildStationGrid put on screen, so a rebuild can clear exactly
   // what the last one placed, plus the row of labels that grid was built for
@@ -428,7 +430,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // `visible` checks) -- on one console: the door in a row of its own, the rest
   // in rows of CONSOLE_COLUMNS with no gap for a station that isn't visible
   // yet. Every station carries its own small `art/labMotifs.ts` motif --
-  // Qumatex a crystal grid, the door a freestanding lit archway.
+  // Qumatex a crystal grid, the door the road out into the world it leads to.
   //
   // Rebuilt rather than built once, because what belongs here can change
   // without the player leaving the room: buying a first passive from
@@ -453,7 +455,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       this.stationSignature = '';
     }
 
-    const doorMotif = (scene: Phaser.Scene, size: number) => makeDoorMotif(scene, size, this.doorDestination());
+    const doorMotif = (scene: Phaser.Scene, size: number) => makeRoadMotif(scene, size, this.doorLand());
     const stations: { label: string; onClick: () => void; motif?: (scene: Phaser.Scene, size: number) => Phaser.GameObjects.Container }[] = [
       { label: this.doorLabel(), onClick: () => this.enterWorld(), motif: doorMotif },
       { label: 'Qumatex', onClick: () => this.showMaterialdex(), motif: makeQumatexMotif },
@@ -467,13 +469,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const signature = stations.map((station) => station.label).join('|');
     if (this.stationObjects.length && signature === this.stationSignature) return;
     this.stationSignature = signature;
-    // The door's motif pulses on a `repeat: -1` tween hung on a Graphics child
-    // inside its container (art/labMotifs.ts), and Phaser keeps running a tween
-    // whose target has been destroyed, so the kill has to walk descendants.
-    for (const obj of this.stationObjects) {
-      killTweensDeep(this, obj);
-      obj.destroy();
-    }
+    for (const obj of this.stationObjects) obj.destroy();
     this.stationObjects = [];
     this.doorMotif = undefined;
 
@@ -553,17 +549,18 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const motif = station.motif(this, STATION_MOTIF_SIZE);
     motif.setPosition(btn.x + padX + STATION_MOTIF_SIZE / 2, y + height / 2);
     this.stationObjects.push(motif);
-    // Each motif's line art is one Graphics drawn once and never touched
-    // again, painted into a texture of its own (art/bake.ts) in its own place
-    // among the container's children, keyed by the station's slot in the
-    // grid. The door's portal is repainted as the destination changes and
-    // blends additively, so it stays live.
-    const live = motif.getData('portal') as Phaser.GameObjects.GameObject | undefined;
+    this.bakeMotif(motif, slot);
+    return { button: btn, motif };
+  }
+
+  // Each motif's line art is one Graphics drawn once, painted into a texture of
+  // its own (art/bake.ts) in its own place among the container's children, keyed
+  // by the station's slot in the grid, the door's being the first.
+  private bakeMotif(motif: Phaser.GameObjects.Container, slot: number) {
     const s = STATION_MOTIF_SIZE;
     motif.list
-      .filter((child) => child instanceof Phaser.GameObjects.Graphics && child !== live)
+      .filter((child) => child instanceof Phaser.GameObjects.Graphics)
       .forEach((art, i) => bakeLayers(this, `lab-motif-${slot}-${i}`, [art], { x: -s, y: -s, w: s * 2, h: s * 2 }));
-    return { button: btn, motif };
   }
 
   // Where the guardian of world `world` stands: each upper corner holds one
@@ -668,6 +665,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         const open = () => {
           playGuardianChime();
           guardian.open?.(this);
+          // A row, a page arrow or "Farewell" can stand where the avatar does.
+          armPressGrace();
         };
         const extended = edition();
         if (extended) extended.tellTip(this, extended.offersTip(this.game.registry, guardian.id), open);
@@ -833,17 +832,22 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     return !!edition()?.isInLastLab(this.game.registry);
   }
 
-  // Where the door currently leads, and therefore what its opening shows:
-  // whatever world the travel panel has selected while that panel is open,
-  // and otherwise the door's own destination -- by default the world and
-  // position the player left.
-  private doorDestination(): number {
-    if (this.blochPreviewWorld != null) return this.blochPreviewWorld;
-    return this.doorTarget().world;
+  // The land at the end of the door's road, whose colours its sign wears: the world the
+  // travel panel has selected while that panel is open, on the road that panel shows, and
+  // otherwise the door's own destination.
+  private doorLand(): LandColors {
+    const { registry } = this.game;
+    const world = this.blochPreviewWorld ?? this.doorTarget().world;
+    const quantum = this.blochPreviewWorld != null && this.blochRoad != null ? this.blochRoad : onQuantumRoad(registry);
+    const extended = edition();
+    if (this.blochPreviewWorld == null && this.inLastLab()) return extended!.landColors(world, 'lab');
+    if (!extended || !quantum) return getBiome(world);
+    return extended.landColors(world, (registry.get('ultraquantum') as UltraquantumProgress).finished ? 'morning' : 'own');
   }
 
   private refreshDoorPreview() {
-    if (this.doorMotif) setDoorMotifDestination(this.doorMotif, this.doorDestination());
+    if (!this.doorMotif) return;
+    if (paintRoadMotif(this, this.doorMotif, STATION_MOTIF_SIZE, this.doorLand())) this.bakeMotif(this.doorMotif, 0);
   }
 
   // The world (and, via canResumeWorld's own mapState check, exact
@@ -1178,7 +1182,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // (materialdexSelectedName) -- lets a player scan ~90+ compound names at
   // once instead of stepping through them one at a time.
   private renderMaterialdexPanel() {
-    this.closeDialogue();
+    // Not closeDialogue, whose press grace would slow down a walk through the list.
+    destroyPanel(this);
     const container = this.add.container(0, 0).setDepth(100);
     this.dialogueContainer = container;
 
@@ -1361,10 +1366,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Public, not private -- see the dialogueContainer field comment above.
   // Shared by every panel this scene opens -- the Lab tip, Qumatex, and
-  // scenes/panels/hubStations.ts's seven stations --
-  // renderMaterialdexPanel/hubStations.ts's own panels call this first to
-  // clear their own previous container on a redraw (filter change, row
-  // pick, list paging, settings change) before rebuilding.
+  // scenes/panels/hubStations.ts's seven stations. A panel that only draws
+  // itself again (filter change, row pick, list paging, settings change)
+  // goes through listDetail.ts's destroyPanel and keeps its page and row.
   closeDialogue() {
     stopMoveEffectPreview();
     if (this.dialogueContainer) killTweensDeep(this, this.dialogueContainer);

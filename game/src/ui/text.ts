@@ -97,6 +97,18 @@ export function measureOnly(text: Phaser.GameObjects.Text): Phaser.GameObjects.T
   return text;
 }
 
+// Runs `lay`, which sets a label one property after another and measures it in between,
+// and draws the label once, as it stands at the end. Each setter of a Text draws all of it.
+export function layThenDraw(text: Phaser.GameObjects.Text, lay: () => void) {
+  measureOnly(text);
+  try {
+    lay();
+  } finally {
+    delete (text as { updateText?: unknown }).updateText;
+  }
+  text.updateText();
+}
+
 // How a page is turned, the same words and signs in every panel. The signs
 // are in the game's own face (ui/fonts/), so a phone does not put its coloured
 // emoji of them there.

@@ -120,6 +120,7 @@ darks and brightest brights (`STYLE.md`).
   ground for holes"). Run it after any change to `terrain/paint.ts`, at a
   start, a middle and a goal, and at both grid edges (`CAMX=0` and the last
   column, 26 at the base world size).
+  For what stands on the land it is `pop-sweep.mjs` beside it ("Checking for pops").
 
 ## Then the standard gates
 

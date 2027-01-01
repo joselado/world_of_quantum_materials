@@ -2266,7 +2266,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'hBN dopes free carriers directly into the graphene layers',
     },
     {
-      prompt: "What are the fractionally charged edge excitations of pentalayer graphene on hBN called?",
+      prompt: "What are the fractionally charged excitations of pentalayer graphene on hBN called?",
       correct: 'Charged anyons, carrying genuine fractional braiding statistics',
       incorrect: 'Ordinary chiral fermions, just like an integer Chern insulator’s edge',
     },

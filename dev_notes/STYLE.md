@@ -109,8 +109,17 @@ What this means in practice:
   be cheap". Claims about performance without a measurement are not claims.
 - **Draw distance is not optional.** Anything drawn per tile rides the existing
   falloff (`AccentTile`'s `depth`, `haze` and `detail`) or is kept by the graphics
-  card (next rule). Every object that is seen from far away has cheaper shapes for
-  the distance.
+  card (next rule). An object that is seen from far away leaves its finer parts out
+  there.
+- **Nothing on the land changes while one looks at it.** A stone, a tree or a pillar has one
+  shape, fixed by its tile, and the distance only makes it smaller. So the outline, the
+  colours and the number of large parts are the same far off and near by, all sizes are
+  shares of the object's own size, line widths as well, and no shape asks how many pixels it
+  has. Only what is too small to be told apart is left out far off, and it comes in slowly
+  over several tiles: a stone or a blade of grass grows out of the ground (`growsIn`), light
+  and pattern on a surface come out of it (`getsSolid`, `terrain/standing.ts`). A part that is
+  there from one frame to the next is seen by everybody who walks, and it is the first
+  thing that makes a world look artificial. `npm run component-check -- --only land` holds it.
 - **Prefer the cheap suggestion to the real simulation.** Suggest a reflection
   with a few soft shapes rather than mirroring a scene; suggest depth with
   shading rather than geometry, unless the geometry can be built once and kept.
@@ -309,10 +318,21 @@ under one figure reads as floating even when neither is wrong on its own.
   left reaches it.
 - **A fight begins with the camera going down into the spot where one stands** (`battle/dive.ts`).
   In `540` ms (`DIVE_MS`), slow at both ends, the camera of the road moves to where the arena is
-  seen from, so the land near the player grows to its real scale while the horizon stays. The
-  player's crystal and a golem go to their places in the arena on the way, names and the interface
-  are away, and then the last picture of the road goes over into the arena in `260` ms. Before a last
-  fight with a talk the dark closes over the end of the way, since that arena begins in the dark.
+  seen from, so the land near the player grows to its real scale while the horizon stays. Both
+  fighters are seen all the way and arrive where the fight has them. The player's crystal stays on
+  its tile. Its opponent (a wild crystal, a golem, a mirage on the road or in the last Lab) goes over
+  the land from where it was met to the tile under its place in the arena, and a golem that stands
+  behind the camera comes out of the air on the way. The sky, which is every part with the name
+  `SKY` (the painted one with its sun, the next world's over it, the clouds of the Winding Borders), and the
+  shade at the edge of the frame do not grow, and the skyline goes to that of the arena. The network of stars
+  in the late worlds is drawn with the far land and grows with it. What else stands on the map is gone after
+  `40` percent of the way (`GONE_BY`), names and the interface are away, and then the last picture of
+  the road goes over into the arena in `260` ms. Before a last fight with a talk the dark closes over
+  the end of the way, since that arena begins in the dark.
+- **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
+  there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
+  beside the road, since it hovers. So both are seen from the first frame of the fight, and its way never
+  leads behind the player's crystal. Let pass, it fades in `200` ms.
 - **After a fight the camera comes up again.** The road opens with the camera near the ground, and it
   rises to its place in `520` ms (`RISE_MS`) while the fade lifts. The player's crystal stays where it is, the
   interface is there, and one can walk on at once. Under a panel there is no rise.
@@ -446,18 +466,17 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   compact button; Qumatex's own icon (`makeQumatexMotif`, a small 2x2 grid of tiny faceted
   gems reading as "an indexed catalog") is distinct from the panel's own detail pane, which
   renders one full-size real crystal for whichever compound is currently selected. The door's
-  (`makeDoorMotif`) is a small freestanding frame -- lightly rounded so it still reads as a
-  doorway rather than one more gem, with a dark inset and a lit opening inside it, slowly
-  pulsing, the one Lab motif that animates -- its additive halo spilling past the frame on
-  every side: an opening out in the worlds is a notch in terrain leading to one fixed
-  neighbour, and an opening standing in nothing is the Lab's, which leads anywhere
-  (WORLDS.md §4's "the same aperture grammar, unbound"). What the opening shows is wherever
-  the player is currently going: `setDoorMotifDestination` tints both opening and halo with
-  that world's own walkable ground lifted toward its low sky (`blend(path, skyBottom, 0.3)`,
-  the same pair the pass aperture out in the worlds reads), and `HubScene.refreshDoorPreview`
-  re-points it live as Bloch's travel panel moves its selection, so changing your mind
-  re-colours the door in the same gesture. The opening shows a palette, never scenery -- a
-  visible far end would imply an exterior the Lab must not have. The labels take the text-size
+  (`makeRoadMotif`) is a road that is wide at the foot, winds once and goes over a low hill, with
+  a second hill behind it: out into the world, on the road. It is three flat shapes in the ink of the
+  label beside it (`ON_PRIMARY`), with no frame around them and no sky, and it stands still like
+  every other station's. It is no arch, ring or lit opening, since those are the ultraportals'. It
+  wears the colours of wherever the player is currently going, that world's `ground`, `path` and
+  `hillColor` (`art/biomes.ts`), and on the ultraquantum road the same three in the light of that
+  world (`ultraquantum/look.ts`'s `landColors`). The road is lifted toward white until it is the
+  brightest thing in the sign (`ROAD_LIGHT`), because in World 9 it is no lighter than
+  the ground beside it, and at this size and in greyscale the road is what is read.
+  `HubScene.refreshDoorPreview` paints it again as Bloch's travel panel moves its selection, so
+  changing your mind re-colours the sign in the same gesture. The labels take the text-size
   preset, and step down together in whole pixels until the console stays below
   `CONSOLE_TOP_MIN`, the height the guardian clusters leave free. Every
   station is a no-op while another panel is already open (one panel at a time).
@@ -712,16 +731,15 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   distance:
   - **'forest'** (the Mean Fields, world 1): dense summer canopy, drawn as a wood rather than
     a hazard -- no glow, no motion. Its tree sprites are the game's one shared terrain sprite
-    (`art/trees.ts`). A tree keeps its three-lobe crown through the depth fade and becomes a single
-    blob only near the end of it, a blob that fills the same box as the crown it replaces, so no
-    line of crowns changes shape at a fixed distance as the player walks. The wood stays at full
-    density throughout: what recedes is how much shape each far crown is given, never how many
-    trees there are. Most trees are the wood's plain green and some a lighter or a bluer one,
+    (`art/trees.ts`). A tree has its trunk and its three-lobe crown at every distance, and nearer by the
+    light on the crown and the shadow under it come in. The wood stays at full
+    density throughout, on the kept land. Most trees are the wood's plain green and some a lighter or a bluer one,
     each crown is lit on the sun's side, and bushes in flower fill some of the gaps.
   - **'palms'** (the Periodic Desert, world 2): date palms (`art/palms.ts`), each with a ringed trunk that
-    bends a little, a crown of nine fronds that arch out and hang and three young ones over them, and a
-    short star of shade toward the camera. Far palms have fewer pieces and no shade (`LEVELS`), since
-    a grove is some hundreds of them in view. The sun stands ahead and to the right, so the right of
+    bends a little, a crown of eight fronds that arch out and hang and two young ones over them, and a
+    short star of shade toward the camera. The fronds are the same at every distance, combs of a
+    few broad leaflets. The narrow leaflets, the shade and the rings come in over them nearer by, since
+    a grove is some hundreds of palms in view. The sun stands ahead and to the right, so the right of
     everything is lit. Two strict lattices, and the regularity is the point in both: a palm's height, lean and
     crown vary, its place never does. The grove carries one on every second
     tile across, in the same rows as those in the sand, three tiles apart; the palms in the sand are the generator's own periodic array (`world/generators/world2.ts`),
@@ -736,11 +754,14 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     blunt shapes only and no glint (points and sparkle belong to the crystals, and the player
     and every wild encounter is one); nothing animates, since wind races over this world while
     its ground stays perfectly still; and every phase keeps its rubble, including the trivial
-    one. The piece count thins with distance rather than the pieces fading, which is where the
-    material's cost lives. A domain's topological invariant is countable in it -- one slab
+    one. Every tile has one stone, a few of them large and most of them small, half sunk in the
+    ground, each with shoulders, a crest and a brow of its own and with no sharp corner in its
+    outline. It is the same stone at every distance. What broke off it, up to two small pieces at its
+    foot, grows out of the ground nearer by. A domain's topological invariant is countable in it -- one slab
     standing proud of the bed per unit, from none to three -- so the label survives the colour
     being drained. The slabs of a tile stand side by side and are taller than they are wide,
-    where the rubble lies flat, so that a count of two and one of three are told apart.
+    where the rubble lies flat, so that a count of two and one of three are told apart. They are
+    there up to about twelve tiles away, near enough to be counted.
   - **'charged'** (the Storm Flats, world 4): a plain under storm water, darker than the road.
     The higher parts of it stand out of the flood as islands of heath, in two or three tones
     whose outlines are contour lines, with grass bent by the wind, a low slate crag here and there
@@ -763,8 +784,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     drifting on it near the player and seracs of blue-white ice standing in it, plus the
     vortex pits punched through the sheet. A pit is an Abrikosov vortex drawn whole rather
     than tile by tile (`drawVortices`, called from `drawTerrain` with the row of its near rim,
-    over the disc the generator punched and kept blocked): a bowl of
-    nested darkening discs from the rim in, two faint closed streamlines, four pale
+    over the disc the generator punched and kept blocked): a bowl that
+    darkens evenly from its faint edge to its centre, one faint closed streamline, four pale
     streamlines spiralling from the rim into the core -- widest and brightest at the core,
     decaying outward over the penetration depth -- and the core itself, dark where the
     condensate is gone with the trapped flux glowing in it on a slow pulse. The arms turn
@@ -793,7 +814,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     either gold or in deep red shade, the strata run level through all of the rock, and the
     depth goes over into warm haze. Beside the road the rock stays under the road's own level,
     and farther out the pillars rise over it, so the player walks between tops and hides nothing
-    of the way.
+    of the way. The outline of the rock is the same at every
+    distance. The strata come out of the plain rock nearer by.
   - **'lakes'** (the Screened Lakes, world 8): still water that mirrors the evening sky, violet
     with streaks of rose. Small islets with a few spruces stand in it, each over its own dark
     reflection (`terrain/materials/lakes.ts`), and clumps of dark reeds rise from the water with
@@ -1335,15 +1357,10 @@ is reachable from every world and returns the player exactly where they left —
 so it is a functional hub, not a diorama, and it carries **two signals for the
 eye and no more**. The third one in `WORLDS.md` is for the ear and is not built yet:
 
-- **Its door is the aperture grammar unbound.** Out in the worlds an opening
-  can only ever show the one fixed neighbour; the Lab's shows wherever the
-  player is currently going, and re-tints live as the travel panel's selection
-  moves. Its opening carries the destination world's own walkable ground lifted
-  toward that world's low sky — the same pair the pass aperture reads — so the
-  two are recognisably one grammar. A door that changes its view when the
-  player changes their mind reads as a teleporter with no word of explanation,
-  and it teaches itself, because the player has already learned to read
-  apertures out in the worlds.
+- **The sign on its door is the road of the world it leads to.** Out in the worlds a
+  pass can only ever show the one fixed neighbour; the Lab's way out leads wherever
+  the player is currently going, and its sign takes that world's own ground, road and
+  far hills, and changes live as the travel panel's selection moves.
 - **Its accent lighting is the player's current crystal.** Everything in the
   room that reads as *light* — the lamps, the bore of the magnet and the stage
   under the player's own crystal, the instrument screens, the cold end of the
@@ -1354,8 +1371,9 @@ eye and no more**. The third one in `WORLDS.md` is for the ear and is not built 
 Everything else the room says by **absence**: no window, no sky, nothing implying an outside. Every
 world has a horizon; the Lab has none, and that only reads as deliberate if nothing in the room
 accidentally supplies an exterior. This is *interior-without-outside*, and not a void: there is a
-floor and there are walls. The door's opening therefore shows a palette, never scenery, and the
-station motifs are deliberately not tunnels with a visible far end.
+floor and there are walls. The door's road is therefore a flat sign on its button, without a sky and
+without a frame that would make a window of it, and the station motifs are deliberately not tunnels
+with a visible far end.
 
 ## Qumatessence pickups (`art/tokens.ts`, `data/tokens.ts`)
 
@@ -1480,8 +1498,7 @@ station motifs are deliberately not tunnels with a visible far end.
     which repeat the cell the sheet is cut to and claim no more than that -- cut to a triangular
     (Monolayer NiI₂) or four-sided (1T′ WTe₂, the HgTe/CdTe quantum well) in-plane cell.
     All three are one plate: a twisted or moiré-stacked compound is a hybrid, and draws as
-    its two parents fused rather than as a habit of its own, except for the super-moiré graphene of
-    the Ultraquantum edition, a wild crystal drawn as one triangular sheet (DESIGN.md §3).
+    its two parents fused rather than as a habit of its own (DESIGN.md §3).
 - Both `TYPE_LOOK` and `data/materials.ts`'s `crystal()` `variantOverride` param set the
   habit, and neither is a shortcut for the other: `TYPE_LOOK` states the structure the type's
   members typically share (`cubic` for metal/insulator, `octahedral` for semiconductor,
@@ -1548,7 +1565,8 @@ station motifs are deliberately not tunnels with a visible far end.
   layers in a stack are not taken for a hybrid, whose two bodies stand side by side. The near edge of a
   sheet covers a little of the far edge of the one below, and the dark outlines keep them apart, so one
   counts three in the turn icon too, and the stack is no higher than an ordinary crystal. The lowest sheet
-  is the parent in its own outline and colour, which is the fractional Chern insulator. The upper one, in
+  is the parent in its own outline and colour, which is the fractional Chern insulator. Twisted Bilayer Graphene is a superconductor, so the super-moiré
+  has the amber and the triangle of its fractional region there (`lowest` in `ultraquantum/fibonacci.ts`). The upper one, in
   the blue of a superconductor, is the other region. Between them is the phase that is predicted where the
   two work together, in a violet deeper than the light one of the anyon, because the flame of the aura has
   the light one. No outline comes twice in one crystal, and each has the lattice that goes with it, a
@@ -1744,7 +1762,8 @@ station motifs are deliberately not tunnels with a visible far end.
 - **A guardian is a faceless presence made of light, and of its own physics.**
   The ten are drawn as lines and points of light over a thin dark edge, with no
   face, no hands and no clothes: what they share with a body is a bright oval
-  where a head would be and a shape that narrows below two shoulders. The rest is
+  where a head would be and a body under it, which narrows below two shoulders or, for Noether,
+  widens like a gown. Every one of the ten has both, and they are told apart at a glance. The rest is
   the guardian's own physics, drawn so that a colleague can name it, and no two
   outlines may be alike, since the ten stand small and side by side in the Lab. An
   outline is judged alone, at that size: no closed oval round a figure, which reads as an egg.
@@ -1789,14 +1808,14 @@ station motifs are deliberately not tunnels with a visible far end.
 ## Noether's shop (`OverworldScene.showNoetherShop`)
 
 - Same panel treatment as a wild encounter, but fronted by Noether's own avatar (`art/noether.ts`'s `makeNoetherAvatar`)
-  instead of a crystal: two cells of one flow, a small one about the head and a large one for
-  the body, each a nest of circles. A turn takes the circles into themselves, which is the
-  symmetry, and the current that runs along them is what it conserves. The two cells turn in
-  opposite senses, as neighbouring cells of such a flow do, the charges carried on each line
-  are always the same in number, and fine closed lines lead up through both cells and back
-  down outside them. Each cell stands on a dark ground, so the lines also read over world 1's
-  pale daytime terrain.
-  Silhouette: two round cells, one over the other, inside a pair of tall loops. A short layered-bell chime (`audio/sfx.ts`'s `playGuardianChime`,
+  instead of a crystal. Her gown is an energy landscape that every turn about its axis takes into
+  itself, a peak with a round valley about it. No direction in it is special, so nothing pushes a
+  charge along the valley or holds it back, and the three charges go round for ever at one speed
+  and stay three in number, which is the current that the symmetry conserves. The circle about her
+  head is the same valley seen from straight above, with the same charges in the same places, so
+  the two turn in step. The peak is dark inside, so the lines also read over world 1's pale daytime
+  terrain. Silhouette: a peak that widens downward into a round brim, the only figure of the ten
+  that is widest at its foot. A short layered-bell chime (`audio/sfx.ts`'s `playGuardianChime`,
   shared by every guardian panel) plays once as the shop opens, and stays silent when the open
   panel rebuilds itself (a tab, a page, a purchase). Content is laid out top-down
   from a running `y` starting at `top = 20`, opening with the shared guardian header
@@ -2284,14 +2303,14 @@ station motifs are deliberately not tunnels with a visible far end.
 
 - World 9 only, standing at the middle tile like every other guardian. Lavender
   (`#c9a8e0` label / `0xa878c9` avatar accents) name label; her avatar
-  (`art/franklin.ts`'s `makeFranklinAvatar`) is an experiment. A thin beam
-  comes up from below into the sample at the heart, a grain of carbon full of pores, and
-  leaves it as cones, one inside the other; where a cone meets the film it leaves a ring. The
-  rings are soft, where a perfect crystal would leave sharp spots, and that softness is what
-  tells of the disorder. In the middle of the rings the beam itself arrives, which is her
-  head. Silhouette: a square film over a cone that narrows to a line. The square is
-  load-bearing at Lab scale: Kondo's cloud is a disc by necessity, so a round film here would
-  leave the two sharing one outline and separable only by colour.
+  (`art/franklin.ts`'s `makeFranklinAvatar`) is how a diffraction pattern comes about. Each of her
+  shoulders is a defect that scatters the wave that falls on it. A round wave spreads from each,
+  and light stands where two crests meet, so the points of light run down her body as the crests
+  run outward (three painted moments of one period, shown one into the next). About her head stand
+  the rings that a powder leaves, soft because of the disorder and brighter in arcs where more
+  grains lie the same way. Silhouette: a head in two rings over broad shoulders and a body that
+  narrows to a point. The rings are held close to the head, so that she and Kondo, whose disc is
+  the whole figure, differ in outline and not by colour alone.
 - List+detail layout (`scenes/panels/franklin.ts`, `LIST_DETAIL_PANEL_W`, the same shape
   and column geometry as Kondo's panel above): the left column lists the five passives (`data/passives.ts`'s
   `FRANKLIN_PASSIVE_IDS` -- Diffraction Shadow, Satellite Reflection, Amorphous Halo, Last
@@ -2634,7 +2653,9 @@ world are shaped, since world N's start is world N-1's exit.
   grows its own padding to finger size and says "Tap here for the Lab", and while the arrows are
   up the pass and guardian prompts stand on top of it, to the right of the player's crystal.
 - The plate under the thumb is the one that is held: a thumb that slides from one arrow onto
-  another turns the walk, and one that slides off all four stops it.
+  another turns the walk, and one that slides off all four stops it. With two fingers on the
+  arrows both plates are lit, the one pressed last says the way, and the other takes over when
+  that finger lifts.
 
 ## On a phone and a tablet
 
@@ -3311,7 +3332,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   Feynman's list, and the pane's heading carries it. The pane beside it runs that move's own battle
   effect on a demonstration stage, at the tier the move is carried at, and reads out what it
   carries (`<quasiparticle> carrier. Power N.`) over a paragraph on what that quasiparticle is
-  in physics. A screening cloud is demonstrated on the player's own crystal rather than thrown
+  in physics. In the Ultraquantum edition a move is shown in the form it is thrown in ("The switch between the two
+  forms of a move"). A screening cloud is demonstrated on the player's own crystal rather than thrown
   across the stage, and states its own effect line, at its carried tier, in place of the carrier line. The panel's
   one button is the left column's "Close".
 - **"Stats" is a table** (`showStatsPanel`, `600` wide): one row each for Energy, Momentum and
@@ -4095,7 +4117,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 
 ### The offers of the guardians
 
-- **Buttons `Normal` and `Ultraquantum` inside a guardian's panel**, at the foot of the header over the right
+- **Buttons `Usual offers` and `UQ offers` inside a guardian's panel**, at the foot of the header over the right
   column, up to 124 wide, the shown page on the chosen plate. Nothing is pressed outside the frame of a
   guardian's panel.
 - One list+detail panel for all of them ("List+detail panels"): the portrait with a line of the guardian, the
@@ -4165,7 +4187,20 @@ of the guardians.
   above. It holds the upgraded attacks.
 - Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
   as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
-- A move stands in the menu once, in the form chosen at Noether. The ones in their normal form are on their own pages.
+- A move stands in the menu once, in the form chosen on its switch. The ones in their normal form are on their own pages.
+
+### The switch between the two forms of a move
+
+- **Two plates side by side, `Normal` and `Ultraquantum`**, the chosen form on the chosen plate, under the name of the
+  move on its stage. It is one builder (`addFormSwitch` in `ultraquantum/moveForms.ts`) with the look of the page buttons
+  (`addPageButtons`), so it is the same in the Moves of the Lab and at a guardian. No other pair of buttons has these two
+  words.
+- One press changes the form, and the whole pane shows it: the animation, the name with UQ in front, the row in the
+  list, and the gold line with the power and what it takes from the meter. At Kondo that line says whether the cloud
+  holds against ultraquantum hits, and what the cloud does stands on his other page and in the Lab.
+- A move without an ultraquantum form for the present crystal has no switch. In the Lab a blue-grey line stands in its place, with
+  the guardian who can give it one, once that guardian sells it.
+- The line under the title of the Moves says that a UQ move is a normal one outside the state, as soon as one is in the list.
 
 ### The tips
 

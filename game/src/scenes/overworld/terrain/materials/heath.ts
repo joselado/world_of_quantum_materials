@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import { TILE_SCALE } from '../../projection';
-import { standingAlpha, standingLayer, standingPoint, swaying, windAt } from '../standing';
+import { growsIn, standingAlpha, standingLayer, standingPoint, swaying, windAt } from '../standing';
 import type { AccentTile } from '../types';
 
 // What grows on the Storm Flats: grass bent by the wind, and here and there a
@@ -10,6 +10,8 @@ import type { AccentTile } from '../types';
 const TILE_PX = TILE_SCALE * LANE_PX;
 // How far the wind bends the grass to either side.
 const WIND = 0.1;
+// Where the blades of a tuft stand, across it.
+const BLADES = [-0.22, 0.2, -0.04, 0.4, -0.42, 0.08, 0.3];
 
 function hash(gx: number, gy: number, salt: number): number {
   const s = Math.sin(gx * 83.3 + gy * 171.7 + salt * 39.1) * 43758.5453;
@@ -25,7 +27,8 @@ export function drawHeath(ground: Phaser.GameObjects.Graphics, tile: AccentTile)
   if (pick > (dry ? 0.85 : 0.16)) return;
   const tree = dry && pick < 0.07;
   if (!tree) swaying(WIND);
-  const foot = standingPoint(tile, (hash(gx, gy, 2) - 0.5) * 0.7, (hash(gx, gy, 3) - 0.5) * 0.7, 0.15);
+  const footOf = () => standingPoint(tile, (hash(gx, gy, 2) - 0.5) * 0.7, (hash(gx, gy, 3) - 0.5) * 0.7, 0.15);
+  const foot = footOf();
   const u = TILE_PX * foot.scale;
   const tall = u * (tree ? 0.9 + 0.5 * hash(gx, gy, 4) : 0.14 + 0.16 * hash(gx, gy, 4));
   const g = standingLayer(ground, foot, tree ? tall * 0.4 : u * 0.3, foot.y - tall);
@@ -37,12 +40,19 @@ export function drawHeath(ground: Phaser.GameObjects.Graphics, tile: AccentTile)
     return;
   }
   const wind = 0.32 + WIND * (tile.still ? 0 : windAt(tile.windPhase, now));
-  const blades = u > 60 ? 7 : u > 32 ? 4 : 2;
   const [dark, pale] = [blend(0x26344a, haze, air), blend(0x6d7ea6, haze, air)];
-  for (let i = 0; i < blades; i++) {
-    const x = foot.x + ((i + 0.5) / blades - 0.5) * 0.4 * u;
-    const h = tall * (0.6 + 0.4 * hash(gx, gy, 10 + i));
-    const w = Math.max(0.7, 0.022 * u) * (blades < 4 ? 1.8 : 1);
+  let grown = 1;
+  for (let i = 0; i < BLADES.length; i++) {
+    // The first two are the tuft one sees far off, and the others grow up between them.
+    if (i === 2 || i === 4) {
+      grown = growsIn(tile, i === 2 ? 1 : 0);
+      if (grown <= 0) break;
+      swaying(WIND);
+      footOf();
+    }
+    const x = foot.x + BLADES[i] * 0.4 * u * grown;
+    const h = tall * grown * (i < 2 ? 0.8 + 0.2 * hash(gx, gy, 10 + i) : 0.6 + 0.4 * hash(gx, gy, 10 + i));
+    const w = (i < 2 ? 0.034 : 0.022) * u * grown;
     g.fillStyle(i % 2 ? pale : dark, solid);
     g.fillTriangle(x - w, foot.y, x + w, foot.y, x + h * (wind + 0.25 * (hash(gx, gy, 20 + i) - 0.5)), foot.y - h);
   }

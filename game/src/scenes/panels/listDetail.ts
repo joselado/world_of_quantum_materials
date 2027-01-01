@@ -14,7 +14,7 @@ import { MOVES, effectiveMovePower, materialDisplayName, getPlayerDopantLook, qu
 import type { KondoCloud, MoveLevel } from '../../data/materials';
 import type { Material, MoveClass } from '../../data/types';
 import type { AttackShape } from '../../audio/sfx';
-import { fontPx, fontScale, LIST_OPEN, TURN_BACK, TURN_ON } from '../../ui/text';
+import { fontPx, fontScale, LIST_OPEN, measureOnly, TURN_BACK, TURN_ON } from '../../ui/text';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { isHandheldDevice } from '../../data/settings';
 import { inPressGrace } from '../../ui/pressGrace';
@@ -177,9 +177,16 @@ const SIGNED_ROW_MIN = 0.66;
 // count. Where the start that is left is also the start of one of the `others`,
 // the two would read the same, so the row is cut in the middle of `name` and
 // keeps its last word: "Tantalum Dis… (1T)" beside "Tantalum Dis… (1H)".
+// A row that is cut comes back undrawn: what the caller gives it next, its
+// padding and its fixed size, draws it.
 export function fitListLabel(rowText: Phaser.GameObjects.Text, label: string, maxWidth: number, others: string[] = [], name = label) {
   if (rowText.width <= maxWidth) return;
-  [label, name] = [tr(label), tr(name)];
+  measureOnly(rowText);
+  cutLabel(rowText, tr(label), maxWidth, others, tr(name));
+  delete (rowText as { updateText?: unknown }).updateText;
+}
+
+function cutLabel(rowText: Phaser.GameObjects.Text, label: string, maxWidth: number, others: string[], name: string) {
   let trimmed = label;
   while (trimmed.length > 1 && rowText.width > maxWidth) {
     trimmed = trimmed.slice(0, -1);
@@ -305,7 +312,7 @@ export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.
   const turnW = Math.round(width * 0.31);
   const turn = (sign: string, cx: number, to: number) => {
     const btn = addColumnButton(scene, container, cx, y, sign, () => {
-      if (to >= 0 && to < pages) onPage(to);
+      if (to >= 0 && to < pages && !inPressGrace()) onPage(to);
     });
     const above = 4 + Math.round((rowH - 4 - btn.height) / 2);
     btn.setPadding(8, above, 8, 0).setFixedSize(turnW, rowH - 4);
@@ -383,9 +390,9 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const padLeft = signFor ? 8 + signSize + 6 : 8;
   let rowPx = presetPx;
   if (signFor) {
-    // Every setText draws the label anew, so the size is stepped down on one
-    // long name at a time and not on the whole list at every size.
-    const probe = scene.add.text(-1000, -1000, '', { fontSize: `${rowPx}px` });
+    // The size is stepped down on one long name at a time and not on the whole
+    // list at every size.
+    const probe = measureOnly(scene.add.text(-1000, -1000, '', { fontSize: `${rowPx}px` }));
     const room = width - padLeft - 12;
     for (const label of [...shownLabels].sort((a, b) => b.length - a.length)) {
       probe.setText(label);
@@ -394,7 +401,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     probe.destroy();
   }
   const padTop = 4 + Math.floor(slack / 2) + Math.round(0.47 * (presetPx - rowPx));
-  const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string }[] = [];
+  const rows: { id: string; text: Phaser.GameObjects.Text; baseColor: string; selected: boolean }[] = [];
   const labels = shownLabels;
   let rowY = columnsTop;
   if (pageItems.length === 0) {
@@ -421,7 +428,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
         padding: { left: padLeft, right: 8, top: padTop, bottom: 4 },
       })
       .setOrigin(0, 0);
-    rows.push({ id, text: rowText, baseColor });
+    rows.push({ id, text: rowText, baseColor, selected });
     const badge = badgeFor?.(item) ?? null;
     // Trim against the text's own natural (unfixed) width first --
     // setFixedSize below pins .width to the row's uniform box size, which
@@ -430,7 +437,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     rowText
       .setFixedSize(width, rowH - 4)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => onSelect(item));
+      .on('pointerdown', () => !inPressGrace() && onSelect(item));
     container.add(rowText);
     if (signFor) container.add(makeMoveIcon(scene, signFor(item), signSize, x + 8 + signSize / 2, rowY + (rowH - 4) / 2));
     if (badge) container.add(badge.build(x + width - 8 - badge.width / 2, rowY + (rowH - 4) / 2));
@@ -445,7 +452,11 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   const setSelectedId = (id: string | null) => {
     for (const row of rows) {
       const selected = row.id === id;
-      row.text.setColor(selected ? ON_CHOSEN : row.baseColor);
+      if (row.selected === selected) continue;
+      row.selected = selected;
+      // Each setter of a Text draws it, so one colour is only noted and comes
+      // with the other.
+      row.text.style.color = selected ? ON_CHOSEN : row.baseColor;
       row.text.setBackgroundColor(selected ? PLATE_CHOSEN : PLATE_IDLE);
     }
   };
@@ -507,7 +518,7 @@ export function renderTreeHeading(
   row
     .setInteractive({ useHandCursor: true })
     .on('pointerdown', () => {
-      if (open) return;
+      if (open || inPressGrace()) return;
       onOpen();
     });
   container.add(row);

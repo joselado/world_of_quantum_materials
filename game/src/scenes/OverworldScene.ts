@@ -45,14 +45,14 @@ import { buildTerrainPlan } from './overworld/terrain/plan';
 import type { TerrainSource } from './overworld/terrain/plan';
 import { arenaCamera, readyArena } from './battle/arenaLand';
 import { arenaZoom } from './battle/arenaZoom';
-import { DIVE_MS, RISE_FROM, RISE_MS, golemAt, lookAt, poseAt, stillness } from './battle/dive';
-import type { Pose } from './battle/dive';
+import { DIVE_MS, RISE_FROM, RISE_MS, golemStand, holdBack, lookAt, poseAt, setFoe, skyTall, stillness, wayOf, wildStand } from './battle/dive';
+import type { Pose, Stand } from './battle/dive';
 import type { ArenaPlace } from './battle/arenaLand';
 import { addFarGround, drawFarGround } from './overworld/terrain/farGround';
 import { drawBackdrop, drawTerrain } from './overworld/terrain/paint';
 import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, riseAt, setRelief } from './overworld/terrain/relief';
 import type { Relief } from './overworld/terrain/relief';
-import { addFrameShade, addHorizon } from './overworld/farLand';
+import { SKY, addFrameShade, addHorizon } from './overworld/farLand';
 import type { Horizon } from './overworld/farLand';
 import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials/consuming';
 import type { AvatarBox, TerrainPlan, TerrainView } from './overworld/terrain/types';
@@ -121,7 +121,7 @@ import { mirrorsAlike } from '../world/generators/world10';
 import { PASS_HALF_WIDTH, detourGround, passZoneRows, reachableGround, scaleOfGrid, worldScale } from '../world/generators/shared';
 import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { keepsWayOpen } from '../world/wilds';
-import { fontPx, fontScale, fitProseToBudget, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
+import { fontPx, fontScale, fitProseToBudget, layThenDraw, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
 import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
@@ -247,6 +247,14 @@ const PLAYER_GROUND_Y = project(0, CAMERA_BACK_TILES * TILE_SCALE).y;
 // prompts at 50.
 const PLAYER_DEPTH = 40;
 const FRONT_LAYER_DEPTH = 41;
+// How much sooner than the camera is in the place of a fight what stands on the map is gone.
+const GONE_BY = 2.5;
+// The wild that one has walked onto goes aside behind the panel, so many tiles ahead and to the
+// right, where the fight has it, and so both are seen from the first frame of a fight. Let
+// pass, it fades.
+const BESIDE = { lane: 0.8, ahead: 0.25 };
+const ASIDE_MS = 260;
+const LET_GO_MS = 200;
 // Where the avatar is on screen, bob included, for that layer's see-through.
 const PLAYER_BOX: AvatarBox = {
   x: CANVAS_W / 2,
@@ -290,6 +298,10 @@ const BELOW_BUTTON = 20;
 const BOTTOM_MARGIN = 10;
 // The button of the last pass, where the fight begins with a talk (battle/meeting.ts).
 const STEP_CLOSER = 'Step closer';
+// Between how far behind the player a sprite goes, in tiles. What stands low is under the frame
+// by then, and a guardian and the light on its hill reach up into it from any distance. One that
+// stands on the tile behind the player is gone, or a golem there would lie over the whole frame.
+const PASSED_TILES = [0.2, 0.9];
 // The signboard in a pass. Read at approach distance and no further, so it
 // stays a signpost rather than competing with the horizon it captions.
 const BOARD_SPRITE_SIZE = 34;
@@ -334,11 +346,10 @@ const LABEL_MIN_PX = 11;
 // more, and refills that only ever land ahead leave the stretch already
 // walked permanently bare and stop entirely near the north end of a map. The
 // camera faces north permanently and sits CAMERA_BACK_TILES behind the
-// player, so a tile even one row south of the player's own is already culled
+// player, so a crystal two rows south of the player's own is under the frame
 // -- but `playerTile` moves to the destination the instant a step begins
 // while the camera is still on its way from the tile behind, so the margin has
-// to cover a full step of that lag, plus the same wander slack, plus one
-// spare.
+// to cover a full step of that lag.
 const RESPAWN_MIN_ROWS_AHEAD = SIGHT_TILES + 2;
 const RESPAWN_MIN_ROWS_BEHIND = Math.ceil(CAMERA_BACK_TILES) + 2;
 
@@ -497,13 +508,17 @@ interface OverworldInitData {
 }
 
 // One refill's survey of the ground it may place on (`surveyRespawnGround`):
-// the eligible tiles with the geometry the placers ask about, and the rows
-// that already hold an encounter. Both placers consume from it -- a placed
+// the eligible tiles, shuffled, and the rows that already hold an encounter. Both placers consume from it -- a placed
 // tile is spliced out -- so the survey is walked once and spent, never rebuilt
 // per item.
 interface RespawnGround {
-  tiles: { p: GridPoint; runWidth: number; detour: boolean }[];
+  tiles: GridPoint[];
   rowsWithEncounter: Set<number>;
+}
+
+interface Opponent {
+  sprite: WorldSprite;
+  stand: Stand;
 }
 
 interface WorldSprite {
@@ -527,6 +542,8 @@ interface WorldSprite {
   keepLabel?: boolean;
   // How many lanes aside its label is still shown, where figures stand side by side.
   labelLanes?: number;
+  // How clear it is in the air, 1 where it is left out.
+  clear?: number;
   // Planted: no wander, no bob. A loose crystal glints and drifts because it
   // is a gem hovering over the tile it sits on, but anything that meets the
   // ground -- a signboard nailed to two posts, a rival's golem standing on
@@ -882,9 +899,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // reaches this scene, and a second change queued behind the first would
   // leave two scenes running.
   private leaving = false;
-  // The player has just come out of the portal: until this time (of the game's loop) a
-  // direction still held from the way there does not lead into it again.
-  private portalRestsUntil = 0;
+  // The player has just come out of the portal: for so many milliseconds without a direction
+  // held, one still held from the way there does not lead into it again. A long frame counts
+  // as a short one, since on a slow device the first ones are longer than all of it.
+  private portalRests = 0;
   // Whether the portals were open when the world was laid out.
   private portalsStood = false;
   // The way to the Lab was taken while a step was under way (returnToHub).
@@ -940,6 +958,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private worldGfx!: Phaser.GameObjects.Graphics;
   private standingGfx!: Phaser.GameObjects.Graphics;
   private frontGfx!: Phaser.GameObjects.Graphics;
+  private frameShade!: Phaser.GameObjects.Container;
   // The dark past the edge of the original World 10 (overworld/sky.ts's
   // drawOverlook), in a layer of its own under the terrain. Redrawn when the camera
   // has moved and not otherwise.
@@ -1228,7 +1247,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.afterBattle = data?.afterBattle ?? false;
     this.justWon = this.afterBattle && !!data.won;
     this.challenged = false;
-    this.portalRestsUntil = data?.fromPortal ? this.game.loop.time + PORTAL_RESTS_MS : 0;
+    this.portalRests = data?.fromPortal ? PORTAL_RESTS_MS : 0;
     this.into = data?.into;
     this.lab = this.labToEnter(data);
     if (this.lab) this.world = this.lab.world;
@@ -1272,7 +1291,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.bounceTweens = [];
     this.leaving = false;
     this.pose = null;
-    this.fightsGolem = false;
+    this.met = null;
     this.hubOnArrival = false;
     // Phaser reuses the same Scene instance across scene.start()/restart()
     // calls -- only init()/create() rerun, class field initializers don't --
@@ -1374,7 +1393,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.groundAir && !this.horizon?.mist) for (const thing of farThings) this.children.bringToTop(thing);
     this.checkTerrainPlan();
     this.standingGfx = layer();
-    addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
+    this.frameShade = addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
     // What stands in front of the player's crystal, over it and under every
     // prompt (terrain/standing.ts's standingLayer). Painted with the ground.
     this.frontGfx = layer().setDepth(FRONT_LAYER_DEPTH);
@@ -1965,27 +1984,31 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     else this.game.registry.remove('mapState');
   }
 
-  private leaveTo(scene: string, data?: object) {
+  private leaveTo(scene: string, data?: object, foe: () => Opponent | null = () => null) {
     if (this.leaving) return;
     this.leaving = true;
     // A battle breaks in, unless its opponent speaks first.
     if (scene !== 'Battle') return changeScene(this, scene, data);
     const { meeting, place } = data as { meeting?: Meeting; place: ArenaPlace };
     if (stillness()) return changeScene(this, scene, data);
-    changeScene(this, scene, data, meeting ? 'fade' : 'dive', this.diveInto(place));
+    changeScene(this, scene, data, meeting ? 'fade' : 'dive', this.diveInto(place, foe()));
   }
 
   // How far the camera is on its way from the road into the place of a fight, or back from it
   // (battle/dive.ts). `camPos` stays where the player is.
   private pose: (Pose & { share: number; into: boolean }) | null = null;
 
-  private diveInto(place: ArenaPlace) {
+  private diveInto(place: ArenaPlace, foe: Opponent | null) {
     const to = arenaCamera(this, place);
+    // It leaves from where it hovers at this moment, a little beside the middle of its tile.
+    const from = foe && this.metAt(foe.sprite);
+    const sky = this.children.list.filter((o): o is Phaser.GameObjects.Image | Phaser.GameObjects.Container => o.name === SKY);
+    const far = [...sky, this.frameShade].map((o) => ({ o, own: { x: o.x, scaleX: o.scaleX, scaleY: o.scaleY } }));
     this.bounceTweens.forEach((tween) => tween.remove());
     this.tweens.killTweensOf(this.player);
     const lifted = this.player.y - (PLAYER_GROUND_Y - PLAYER_FOOT);
     // Only the world is seen on the way.
-    for (const o of this.children.list as Phaser.GameObjects.Text[]) if (o.depth > FRONT_LAYER_DEPTH) o.setVisible(false);
+    for (const o of this.children.list as Phaser.GameObjects.Text[]) if (o.depth > FRONT_LAYER_DEPTH && (o as unknown) !== this.frameShade) o.setVisible(false);
     return {
       ms: DIVE_MS,
       to: (share: number) => {
@@ -1998,8 +2021,28 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         const y = Phaser.Math.Linear(uneven, pose.y, share);
         this.player.setScale(pose.size).setAngle(0);
         this.player.setPosition(pose.x, y - pose.over + lifted * (1 - share));
+        for (const { o, own } of far) holdBack(o, pose.zoom, own, o.name === SKY ? skyTall(share) : 1);
+        if (!foe) return;
+        const { sprite, stand } = foe;
+        const way = wayOf(share, pose, to, sprite, stand);
+        const hilly = way.y - this.inView(pose, () => riseAt(way.lane, way.ahead, way.scale));
+        const left = 1 - share;
+        // Over all that stands on the map, the light a mirage has stood in too.
+        sprite.container.setVisible(true).setDepth(PLAYER_DEPTH - 1).setAlpha(Math.max(from!.clear, Math.min(1, GONE_BY * share)));
+        setFoe(share, pose, sprite.container, way.x + from!.dx * left, Phaser.Math.Linear(hilly, way.level, share) + from!.dy * left, from!.scale, sprite.foot, stand);
       },
     };
+  }
+
+  // The size of a sprite on the road, how clear it is, and how far it is from the middle of its
+  // tile there. One that stands behind the camera is not seen and has no place on the frame yet.
+  private metAt({ x, y, foot, container }: WorldSprite) {
+    const [lane, ahead] = [x - this.camPos.x, this.camPos.y - y];
+    const at = projectStanding(lane, ahead);
+    if (!container.visible) return { clear: 0, scale: at.scale, dx: 0, dy: 0 };
+    const rise = this.inView({ camX: this.camPos.x, camY: this.camPos.y, stoop: 0 } as Pose, () => riseAt(lane, ahead, at.scale));
+    const { scaleX: scale } = container;
+    return { clear: container.alpha, scale, dx: container.x - at.x, dy: container.y + foot * scale - at.y + rise };
   }
 
   // The camera comes up from the place of the fight, while the player stands on the road again
@@ -2043,15 +2086,18 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // step already shows the camera under way.
     if (!this.moving && !this.dialogueActive && !this.leaving) {
       const held = this.heldDirection();
-      if (held && this.game.loop.time < this.portalRestsUntil) this.portalRestsUntil = this.game.loop.time + PORTAL_RESTS_MS;
+      if (this.portalRests > 0) this.portalRests = held ? PORTAL_RESTS_MS : this.portalRests - Math.min(50, this.game.loop.delta);
       if (held) this.tryMove(held.dx, held.dy);
     }
     this.advanceWalk();
     const { pose } = this;
+    if (!this.dialogueActive && !this.leaving) this.letMetGo();
     // The rise goes on from wherever the player walks.
     this.inView(pose && !pose.into ? { ...pose, camX: pose.camX + this.camPos.x, camY: pose.camY + this.camPos.y } : pose, () => {
       this.drawWorld();
+      if (pose?.into && GONE_BY * pose.share >= 1) return;
       this.updateWorldSprites(this.crystalSprites);
+      if (this.met) this.updateWorldSprites([this.met]);
       this.updateWorldSprites(this.tokenSprites);
       this.bringLabFigures();
       this.updateWorldSprites(this.guardianSprites, DRAW_DISTANCE_TILES);
@@ -2068,14 +2114,37 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.touchPad?.setVisible(!this.dialogueActive && !this.leaving);
   }
 
-  // Without their names, the world's own things go by, and a golem goes to its place in the
-  // arena, where the camera is not turned to it.
-  private bringDown({ share, zoom }: Pose & { share: number }) {
-    for (const sprites of [this.crystalSprites, this.tokenSprites, this.guardianSprites, this.bossSprites, this.gateSprites]) for (const { label } of sprites) label?.setVisible(false);
-    const [golem] = this.bossSprites;
-    if (golem?.container.visible && this.fightsGolem) golemAt(share, zoom, golem.container, BOSS_CRYSTAL_SIZE, golem.foot);
+  // The world's own things lose their names and go, before the first of them is behind the
+  // camera. The arena has none of them.
+  private bringDown({ share }: { share: number }) {
+    for (const sprites of [this.crystalSprites, this.tokenSprites, this.guardianSprites, this.bossSprites, this.gateSprites])
+      for (const { label, container } of sprites) {
+        label?.setVisible(false);
+        container.setAlpha(container.alpha * Math.max(0, 1 - GONE_BY * share));
+      }
   }
-  private fightsGolem = false;
+
+  // The wild that the player has walked onto. It stands beside the player behind the panel,
+  // and goes when the panel closes without a fight.
+  private met: WorldSprite | null = null;
+
+  // Who a fight is with, taken out of what stands on the map, and where the arena has it.
+  private opponentOnRoad(kind: 'wild' | 'golem' | 'mirage', at?: GridPoint): Opponent | null {
+    if (kind === 'wild') {
+      const { met } = this;
+      if (!met) return null;
+      this.tweens.killTweensOf(met);
+      this.met = null;
+      return { sprite: met, stand: wildStand(CRYSTAL_SIZE) };
+    }
+    const sprites = kind === 'golem' ? this.bossSprites : this.guardianSprites;
+    // The light that a mirage stands in has no foot, and stays where it is.
+    const index = sprites.findIndex((c) => c.foot > 0 && (!at || (c.x === at.x && c.y === at.y)));
+    if (index === -1) return null;
+    const [sprite] = sprites.splice(index, 1);
+    sprite.label?.destroy();
+    return { sprite, stand: kind === 'golem' ? golemStand(BOSS_CRYSTAL_SIZE, sprite.foot) : edition()!.mirageStand(GUARDIAN_SCALE) };
+  }
 
   // The direction the player is holding, if any. The arrow keys and the
   // on-screen arrows are read as held state beside each other, not as
@@ -2123,7 +2192,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const nx = this.playerTile.x + dx;
     const ny = this.playerTile.y + dy;
-    if (this.game.loop.time < this.portalRestsUntil && this.portal?.x === nx && this.portal.y === ny) return;
+    if (this.portalRests > 0 && this.portal?.x === nx && this.portal.y === ny) return;
     this.moving = true;
     this.walked = true;
     this.playerTile = { x: nx, y: ny };
@@ -2317,10 +2386,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return !!golem && Math.abs(this.playerTile.x - golem.x) <= 1 && Math.abs(this.playerTile.y - golem.y) <= 1;
   }
 
-  // The wilds of this world, with the crystal that only the ultraquantum road has.
+  // The wilds of this world, the same on both roads, or those of the last Lab.
   private wildPool(): Material[] {
-    if (this.lab) return this.lab.pool();
-    return [...getWildPool(this.world), ...((this.quantum && edition()?.wildsOf(this.world)) || [])];
+    return this.lab ? this.lab.pool() : getWildPool(this.world);
   }
 
   // Everything a step's arrival on a tile sets off, in this order: the world
@@ -2711,9 +2779,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // reference with `mapState`, but the scalar budgets are not (see
   // SavedMapState).
   // The eligible ground is surveyed once per refill and then consumed, rather
-  // than re-surveyed per thing placed: a survey walks the whole grid and
-  // measures each open tile's run width, so re-running it for every
-  // item turned a refill of n things into n grid walks. That is the shape that
+  // than re-surveyed per thing placed: a survey walks the whole grid, so
+  // re-running it for every item turned a refill of n things into n grid walks. That is the shape that
   // spikes exactly when a player has just cleared a stretch and the refill has
   // the most to do -- one long frame in the middle of walking, which is the
   // thing STYLE.md's cost rule forbids. Surveying once makes a refill one walk
@@ -2727,21 +2794,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (changed) this.saveMapState();
   }
 
-  // One walk of the grid: every tile a respawn may land on, each carrying the
-  // geometry the two placers ask about, plus the set of rows that already hold
-  // an encounter. Shuffled here so a placer can take the first tile that suits
-  // it and still be picking uniformly at random, the way both did when each
-  // built and sampled its own candidate list.
+  // One walk of the grid: every tile a respawn may land on, plus the set of rows
+  // that already hold an encounter. Shuffled here so a placer can take the first
+  // tile that suits it and still be picking uniformly at random. What a tile has to
+  // satisfy is asked by the placer, of the few tiles it looks at before one fits: the
+  // largest map has thousands of open tiles, and this runs in the middle of a walk.
   private surveyRespawnGround(): RespawnGround {
     const rowsWithEncounter = new Set<number>();
     for (let y = 0; y < gridH(); y++) {
       if (this.encounterTiles[y]?.some(Boolean)) rowsWithEncounter.add(y);
     }
-    const tiles = this.respawnTiles().map((p) => ({
-      p,
-      runWidth: this.walkableRunWidth(p.x, p.y),
-      detour: this.detour[p.y][p.x],
-    }));
+    const tiles = this.respawnTiles();
     Phaser.Utils.Array.Shuffle(tiles);
     return { tiles, rowsWithEncounter };
   }
@@ -2760,10 +2823,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // three rules generation obeys, and why wilds can never fully block the
     // route (DESIGN.md §2). The row rule reads the survey's own set, which this
     // placer keeps current as it fills.
-    const i = open.tiles.findIndex((t) => t.runWidth >= 2 && !open.rowsWithEncounter.has(t.p.y) && this.leavesWayOpen(t.p));
+    const i = open.tiles.findIndex((t) => !open.rowsWithEncounter.has(t.y) && this.walkableRunWidth(t.x, t.y) >= 2 && this.leavesWayOpen(t));
     if (i < 0) return false;
 
-    const tile = open.tiles.splice(i, 1)[0].p;
+    const tile = open.tiles.splice(i, 1)[0];
     const material = Phaser.Utils.Array.GetRandom(pool);
     this.encounterTiles[tile.y][tile.x] = material;
     open.rowsWithEncounter.add(tile.y);
@@ -2789,8 +2852,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The same preference for a detour the generator's own scatter has
     // (world/generators/shared.ts's scatterTokens) -- ground off the way first,
     // any open tile only if the survey turned up none.
-    const aside = open.tiles.findIndex((t) => t.detour);
-    const tile = open.tiles.splice(aside >= 0 ? aside : 0, 1)[0].p;
+    const aside = open.tiles.findIndex((t) => this.detour[t.y][t.x]);
+    const tile = open.tiles.splice(aside >= 0 ? aside : 0, 1)[0];
     const value = pickTokenValue(this.world);
     this.tokenTiles[tile.y][tile.x] = value;
     this.addTokenSprite(tile.x, tile.y, value);
@@ -2816,6 +2879,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // carries.
     const passRows = passZoneRows(this.startTile, this.goalTile, this.midTile, this.mapScale, gridH());
     const landmarks = this.landmarkKeys();
+    // The few rows they lie in. Only there is a key written for each open tile.
+    const landmarkRows = new Set([...landmarks].map((key) => Number(key.split(',')[1])));
 
     const tiles: GridPoint[] = [];
     for (let y = this.goalTile.y; y < gridH(); y++) {
@@ -2824,7 +2889,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       for (let x = 0; x < gridW(); x++) {
         if (!this.routeGround[y]?.[x]) continue;
         if (this.tokenTiles[y][x] || this.encounterTiles[y][x]) continue;
-        if (landmarks.has(`${x},${y}`)) continue;
+        if (landmarkRows.has(y) && landmarks.has(`${x},${y}`)) continue;
         tiles.push({ x, y });
       }
     }
@@ -3098,11 +3163,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // -- puts real walkable ground, and the crystals standing on it, out
       // past a fixed lane window that a narrow corridor never reached.
       const laneClip = Math.max(LANE_CLIP, laneClipAt(depth));
-      const visible =
-        depth + CAMERA_BACK_TILES > 0.15 &&
-        laneL <= laneClip &&
-        laneR >= -laneClip &&
-        depth < sight;
+      const visible = depth > -PASSED_TILES[1] && laneL <= laneClip && laneR >= -laneClip && depth < sight;
       if (c.culled !== !visible) {
         c.culled = !visible;
         c.container.setVisible(visible);
@@ -3115,16 +3176,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
       // `p` is the sprite's tile centre on the ground plane, so the art is
       // lifted by its own ground-contact offset to stand on that point rather
-      // than being centred over it.
-      const p = projectTile(lane, depth);
+      // than being centred over it. One that the player has passed goes on
+      // under the frame with the ground it stands on.
+      const p = projectStanding(lane, depth);
       const bob = c.still ? 0 : Math.sin(t * 0.004 + c.seed * 2.3) * 3 * p.scale;
       const originY = p.y - riseAt(lane, depth, p.scale) - c.foot * p.scale + bob;
 
       c.container.setPosition(p.x, originY);
       c.container.setScale(p.scale);
-      // It comes out of the air, never from one frame to the next.
-      const clear = Phaser.Math.Clamp((sight - depth) / SIGHT_FADE_TILES, 0, 1);
-      c.container.setAlpha(clear);
+      // It comes out of the air and goes once it is passed, never from one frame to the next.
+      const clear = Phaser.Math.Clamp(Math.min((sight - depth) / SIGHT_FADE_TILES, (depth + PASSED_TILES[1]) / (PASSED_TILES[1] - PASSED_TILES[0])), 0, 1);
+      c.container.setAlpha(clear * (c.clear ?? 1));
       // Every actor standing on the map sorts by its own projected depth, so
       // whatever is nearer the camera is drawn over whatever is further --
       // the rival in a pass among the boards and crystals around it included,
@@ -3158,15 +3220,11 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.encounterTiles[y][x] = null;
     const spriteIndex = this.crystalSprites.findIndex((c) => c.x === x && c.y === y);
     if (spriteIndex !== -1) {
-      const [sprite] = this.crystalSprites.splice(spriteIndex, 1);
-      // Destroying a container does not stop the tweens running on it, and a
-      // crystal's sparkles are `repeat: -1` -- so without this they animate a
-      // dead object for the rest of the visit. Only an encounter that ends in
-      // a fight changes scene and tears the whole TweenManager down with it;
-      // the "let me pass" branch stays right here.
-      killTweensDeep(this, sprite.container);
-      sprite.container.destroy();
-      sprite.label?.destroy();
+      this.removeMet();
+      [this.met] = this.crystalSprites.splice(spriteIndex, 1);
+      this.met.label?.destroy();
+      this.met.label = undefined;
+      this.standAside(this.met);
     }
 
     this.recordDiscovery(material);
@@ -3177,6 +3235,32 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // need this snapshot, but saving unconditionally is simplest.
     this.saveMapState();
     this.showTutorialTip('encounter', () => this.showEncounter(material));
+  }
+
+  // Also where there is no road on that side. It hovers, and the way into the fight goes over
+  // the land there, which from the other side would lead behind the player's crystal.
+  private standAside(met: WorldSprite) {
+    const to = { x: met.x + BESIDE.lane, y: met.y - BESIDE.ahead };
+    if (stillness()) Object.assign(met, to);
+    else this.tweens.add({ targets: met, ...to, duration: ASIDE_MS, ease: 'Sine.easeInOut' });
+  }
+
+  private letMetGo() {
+    const { met } = this;
+    if (!met || met.clear !== undefined) return;
+    met.clear = 1;
+    this.tweens.add({ targets: met, clear: 0, duration: LET_GO_MS, onComplete: () => this.removeMet() });
+  }
+
+  // Destroying a container does not stop the tweens running on it, and a crystal's
+  // sparkles are `repeat: -1` -- so without killing them they animate a dead object
+  // for the rest of the visit.
+  private removeMet() {
+    if (!this.met) return;
+    this.tweens.killTweensOf(this.met);
+    killTweensDeep(this, this.met.container);
+    this.met.container.destroy();
+    this.met = null;
   }
 
   // Adds a wild material to the Materialdex the Hub scene reads from, the
@@ -3500,7 +3584,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.showTutorialTip('battle', () => {
       this.closeDialogue();
       this.saveMapState();
-      this.fightsGolem = isRival;
       this.leaveTo('Battle', {
         wild: material,
         world: this.world,
@@ -3513,7 +3596,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         guardian: guardian ? 'road' : undefined,
         meeting,
         place: this.battlePlace(),
-      });
+      }, () => this.opponentOnRoad(isRival ? 'golem' : guardian ? 'mirage' : 'wild'));
     });
   }
 
@@ -3526,7 +3609,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.saveMapState(world);
     lab.stay(this.playerTile);
     this.game.registry.set('playerHp', 0);
-    this.leaveTo('Battle', { wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', epoch: lab.epoch, place: this.battlePlace() });
+    this.leaveTo('Battle', { wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', epoch: lab.epoch, place: this.battlePlace() }, () => this.opponentOnRoad('mirage', lab.map.guardians[world]));
   };
 
   // Closes whatever dialogue panel is open (wild encounter, the rival gate,
@@ -3666,30 +3749,35 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // offer needs more than one line, so that the name begins a line of its own.
   private showPrompt(prompt: Phaser.GameObjects.Text, offer: string) {
     if (prompt.getData('offer') !== offer) {
-      const label = oneLine(offer);
-      prompt
-        .setData('offer', offer)
-        .setOrigin(0.5, 1)
-        .setPosition(CANVAS_W / 2, this.promptBottom)
-        .setFontSize(fontPx(this, PROMPT_PX))
-        .setPadding(this.promptPadding.x, this.promptPadding.y)
-        .setWordWrapWidth(CANVAS_W - 60)
-        .setText(label);
-      forFinger(prompt);
-      if (this.touchPad || this.promptBottom - prompt.height < PLAYER_BOX.ground - PROMPT_OVER_FOOT) {
-        const right = CANVAS_W - 8;
-        const left = PLAYER_BOX.x + PLAYER_BOX.halfWidth + 8;
-        prompt
-          .setOrigin(1, 1)
-          .setPosition(right, this.promptBottom)
-          .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
-        if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
-        // One long word, such as the Finnish name of a golem, does not wrap.
-        for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
-        forFinger(prompt);
-      }
+      prompt.setData('offer', offer);
+      // It opens under the last step of a walk, so it is drawn once.
+      layThenDraw(prompt, () => this.layPrompt(prompt, offer));
     }
     prompt.setVisible(true).setInteractive({ useHandCursor: true });
+  }
+
+  private layPrompt(prompt: Phaser.GameObjects.Text, offer: string) {
+    const label = oneLine(offer);
+    prompt
+      .setOrigin(0.5, 1)
+      .setPosition(CANVAS_W / 2, this.promptBottom)
+      .setFontSize(fontPx(this, PROMPT_PX))
+      .setPadding(this.promptPadding.x, this.promptPadding.y)
+      .setWordWrapWidth(CANVAS_W - 60)
+      .setText(label);
+    forFinger(prompt);
+    if (this.touchPad || this.promptBottom - prompt.height < PLAYER_BOX.ground - PROMPT_OVER_FOOT) {
+      const right = CANVAS_W - 8;
+      const left = PLAYER_BOX.x + PLAYER_BOX.halfWidth + 8;
+      prompt
+        .setOrigin(1, 1)
+        .setPosition(right, this.promptBottom)
+        .setWordWrapWidth(right - left - 2 * (prompt.padding.left ?? 0));
+      if (label !== offer && prompt.getWrappedText().length > 1) prompt.setText(offer);
+      // One long word, such as the Finnish name of a golem, does not wrap.
+      for (let px = parseFloat(String(prompt.style.fontSize)); px > NOTE_PX && prompt.width > right - left; px--) prompt.setFontSize(px - 1);
+      forFinger(prompt);
+    }
   }
 
   // Takes an offer off the screen, and the hand cursor with it: Phaser sends no
@@ -3808,8 +3896,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       return;
     }
     if (gate === 'map') {
-      if (this.quantum) showOverlookPanel(this);
-      else this.showFinalePanel();
+      if (this.quantum) {
+        showOverlookPanel(this);
+        armPressGrace();
+      } else this.showFinalePanel();
       return;
     }
     if (this.lab) {
@@ -3905,6 +3995,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const open = () => {
       playGuardianChime();
       (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
+      // The second tap on the offer can land on a button that buys.
+      armPressGrace();
     };
     if (!hasSeenTip(this.game.registry, 'guardian')) return this.showTutorialTip('guardian', open);
     const offers = edition();
@@ -4251,6 +4343,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       () => {
         destroyPanel(this);
         showOverlookPanel(this);
+        // A second quick press would begin the next epoch or set a rival back up.
+        armPressGrace();
       },
       230,
       buttonPx

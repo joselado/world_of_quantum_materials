@@ -116,6 +116,12 @@ export function projectInto(out: ProjectedPoint, lane: number, depth: number): P
   return out;
 }
 
+// The point of the level plane that is seen at a point of the screen under the horizon.
+export function groundAt(x: number, y: number): { lane: number; ahead: number } {
+  const scale = (y - HORIZON_Y) / (CANVAS_H - HORIZON_Y);
+  return { lane: (x - CANVAS_W / 2) / (TILE_SCALE * LANE_PX * scale), ahead: (FOCAL / scale - FOCAL) / TILE_SCALE - CAMERA_BACK_TILES };
+}
+
 // How high the camera stands over the ground plane, in tile-lengths. Not a
 // setting: it is what the projection already implies. A pinhole camera puts a
 // point `X` to the side and `H` below it at `f*X/Z` and `f*H/Z` on screen, and
