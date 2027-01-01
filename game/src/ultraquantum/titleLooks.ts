@@ -26,6 +26,15 @@ export interface Curtain {
   ray: (x: number) => [at: number, color: number, light: number][];
 }
 
+export interface Border {
+  // How wide the stroke is on which it is drawn, half of it outside the letters.
+  width: number;
+  // One colour, or several along the line.
+  ink: string | Ink[];
+  alpha?: number;
+  blur?: number;
+}
+
 export interface TitleLook {
   ramp: [number, number][];
   curtains: Curtain[];
@@ -39,7 +48,10 @@ export interface TitleLook {
   dusk: string;
   seam: string[];
   shade: [color: number, alpha: number];
-  name: { ink: Ink[]; edge: string };
+  // The colours of the name; white and blue, as in the original game, if they are not given.
+  name?: { ink: Ink[]; edge: string };
+  // The dark edge of the small words on the map.
+  wordsEdge?: string;
   // Where the rows of crystals begin on the canvas, at the height of today if it is not given.
   crystalsTop?: number;
   line: {
@@ -54,6 +66,9 @@ export interface TitleLook {
     glow: string;
     // How much higher it stands than the line of today.
     up: number;
+    // The borders around the letters and the ground behind them, the widest first. They
+    // take the place of `edge` and `glow`.
+    borders?: Border[];
   };
 }
 
@@ -129,7 +144,24 @@ const FALLING: Foot = [[-0.1, 0.14], [0.15, 0.2], [0.4, 0.17], [0.62, 0.3], [0.8
 const BROAD: Foot = [[-0.1, 0.36], [0.1, 0.36], [0.25, 0.37], [0.42, 0.4], [0.58, 0.36], [0.75, 0.37], [0.9, 0.4], [1.1, 0.42]];
 const WIDE_LOW: Foot = [[-0.1, 0.64], [0.1, 0.62], [0.3, 0.5], [0.5, 0.46], [0.7, 0.5], [0.9, 0.6], [1.1, 0.57]];
 
-function chosen(lines: boolean, crystalsTop?: number): TitleLook {
+// One slow sweep through the colours of the aurora, light for letters on a dark edge and
+// deep for what has to stand beside white.
+const LIGHT: Ink[] = [[0, '#ffa04a'], [0.25, '#ff86bc'], [0.5, '#c39cff'], [0.75, '#5fdcff'], [1, '#b4fb62']];
+const DEEP: Ink[] = [[0, '#f0660a'], [0.25, '#e62a86'], [0.5, '#7c3cf2'], [0.75, '#0a86e0'], [1, '#129a4a']];
+// What keeps the line between the halves, the stars and the marks of the map from running
+// through the letters.
+const GROUND: Border = { width: 12, ink: '#0a0524', alpha: 0.8, blur: 22 };
+// The three ways to set the line, each with a white that parts it from the map.
+const LINES: Record<'a' | 'b' | 'c', Pick<TitleLook['line'], 'ink' | 'borders'>> = {
+  // Letters in the colours, a dark edge, and a white rim around it.
+  a: { ink: LIGHT, borders: [GROUND, { width: 10.5, ink: '#ffffff' }, { width: 7, ink: '#0c0628' }] },
+  // White letters, and the colours in the border and as a glow.
+  b: { ink: [[0, '#ffffff']], borders: [GROUND, { width: 8, ink: DEEP, alpha: 0.9, blur: 10 }, { width: 9.5, ink: '#0c0628' }, { width: 6.5, ink: DEEP }] },
+  // Letters in the colours with the white rim on them, and the dark edge outside.
+  c: { ink: DEEP, borders: [GROUND, { width: 9, ink: '#0c0628' }, { width: 4.5, ink: '#ffffff' }] },
+};
+
+function chosen(lines: boolean, crystalsTop?: number, set?: 'a' | 'b' | 'c'): TitleLook {
   return {
     crystalsTop,
     ramp: [[0, 0x06031a], [0.35, 0x0e0830], [0.62, 0x170d44], [0.85, 0x1e1152], [1, 0x28175e]],
@@ -144,10 +176,12 @@ function chosen(lines: boolean, crystalsTop?: number): TitleLook {
     dusk: 'rgba(16,8,66,0.16)',
     seam: seamOf(214, 190, 255),
     shade: [0x0c0628, 0.6],
-    name: { ink: [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#eee2ff'], [0.5, '#a98bf5'], [0.8, '#d9c6ff'], [1, '#f6f0ff']], edge: '#0a0524' },
+    wordsEdge: '#0a0524',
+    ...(set ? {} : { name: { ink: [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#eee2ff'], [0.5, '#a98bf5'], [0.8, '#d9c6ff'], [1, '#f6f0ff']], edge: '#0a0524' } }),
     line: {
       font: 'display', px: 30, spacing: 0.5, capitals: false, along: true, edge: '#0c0628', glow: '#8a5cff', up: 8,
       ink: [[0, '#ffa850'], [0.12, '#ff8cb4'], [0.2, '#d8a0ff'], [0.3, '#62e6ff'], [0.5, '#cba6ff'], [0.62, '#6cf0e0'], [0.74, '#beff62'], [0.83, '#6cf0e0'], [0.9, '#c4a8ff'], [1, '#ff84d6']],
+      ...(set ? { px: 32, spacing: 2, up: 4, ...LINES[set] } : {}),
     },
   };
 }
@@ -229,6 +263,10 @@ export const TITLE_LOOKS: TitleLook[] = [
   chosen(false, 34),
   chosen(true, 34),
   chosen(false),
+  // 8 to 10. The name white and blue, and the line set in three ways.
+  chosen(false, 34, 'a'),
+  chosen(false, 34, 'b'),
+  chosen(false, 34, 'c'),
 ];
 
 const asked = TITLE_LOOKS[Number(new URLSearchParams(window.location.search).get('title')) - 1];

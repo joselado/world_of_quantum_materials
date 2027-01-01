@@ -25,6 +25,7 @@ import { fullscreenCorner, installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { addScrim } from './panels/scrim';
 import { paintLabGuardiansAhead } from './HubScene';
+import type { Border, TitleLook } from '../ultraquantum/titleLooks';
 
 type ShowcaseEntry = { name: string; size: number; dx: number; dy: number; duration: number; delay: number };
 
@@ -60,7 +61,7 @@ const TITLE_WORDS = '#dfe7ff';
 // They stand on the map, whatever its colour is there.
 const TITLE_WORDS_SHADE = { offsetX: 0, offsetY: 0, color: '#060a24', blur: 7, fill: true };
 // On the picture of the edition they have a dark edge as well.
-const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: edition()?.titleLook()?.name.edge ?? '#1a1260', strokeThickness: 4 } : {}) });
+const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: edition()?.titleLook()?.wordsEdge ?? edition()?.titleLook()?.name?.edge ?? '#1a1260', strokeThickness: 4 } : {}) });
 // The game's name is a drawn thing and not reading text, so its size does not
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
@@ -468,7 +469,7 @@ export class TitleScene extends Phaser.Scene {
         fontFamily: LOGO_FONT_FAMILY,
         fontSize: `${TITLE_LOGO_PX}px`,
         color: '#ffffff',
-        stroke: edition()?.titleLook()?.name.edge ?? '#0a0d26',
+        stroke: edition()?.titleLook()?.name?.edge ?? '#0a0d26',
         strokeThickness: 9,
       })
       .setOrigin(0.5, 0);
@@ -478,7 +479,7 @@ export class TitleScene extends Phaser.Scene {
     // the middle of the letters.
     const shine = title.context.createLinearGradient(0, title.height * 0.2, 0, title.height * 0.84);
     const look = edition()?.titleLook();
-    (look?.name.ink ?? [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']]).forEach(([at, c]) =>
+    (look?.name?.ink ?? [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']]).forEach(([at, c]) =>
       shine.addColorStop(at as number, c as string)
     );
     title.setFill(shine);
@@ -553,9 +554,40 @@ export class TitleScene extends Phaser.Scene {
 
   // The line that names the edition, in the look of a candidate (ultraquantum/titleLooks.ts).
   // Its glow needs room around the letters, which is no part of the layout.
-  private addEditionLine(root: Phaser.GameObjects.Container, y: number, { line }: NonNullable<ReturnType<NonNullable<ReturnType<typeof edition>>['titleLook']>>): number {
-    const room = 18;
+  private addEditionLine(root: Phaser.GameObjects.Container, y: number, { line }: TitleLook): number {
+    const room = line.borders ? 32 : 18;
     const text = line.capitals ? capitals('Ultraquantum edition') : 'Ultraquantum edition';
+    if (line.borders) {
+      // Each border is the same text once more with a wider stroke, and the letters
+      // themselves come last, so that no stroke runs over its neighbour.
+      let bottom = 0;
+      for (const { width, ink, alpha = 1, blur = 0 } of [...line.borders, { width: 0, ink: line.ink }] as Border[]) {
+        const layer = this.add
+          .text(CANVAS_W / 2 + line.spacing / 2, y - 4 - line.up - room - width / 2, text, {
+            fontFamily: edition()!.LINE_FONTS[line.font],
+            fontSize: `${line.px}px`,
+            color: '#ffffff',
+            strokeThickness: width,
+            letterSpacing: line.spacing,
+            padding: { x: room, y: room },
+          })
+          .setOrigin(0.5, 0)
+          .setAlpha(alpha);
+        let paint: string | CanvasGradient = ink as string;
+        if (typeof ink !== 'string') {
+          paint = layer.context.createLinearGradient(width / 2, 0, layer.width - 2 * room - width / 2, 0);
+          for (const [at, c] of ink) paint.addColorStop(at, c);
+        }
+        if (blur) layer.setShadow(0, 0, typeof ink === 'string' ? ink : ink[ink.length >> 1][1], blur * layer.style.resolution, true, false);
+        if (width) layer.setStroke(paint as string, width);
+        layer.setFill(paint);
+        // The ground lies under the name, which is the last thing there so far.
+        if (ink === line.borders[0].ink) root.addAt(layer, root.list.length - 1);
+        else root.add(layer);
+        bottom = layer.y + layer.height - room;
+      }
+      return bottom + 6;
+    }
     const name = this.add
       .text(CANVAS_W / 2 + line.spacing / 2, y - 4 - line.up - room, text, {
         fontFamily: edition()!.LINE_FONTS[line.font],
