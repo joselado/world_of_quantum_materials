@@ -72,7 +72,7 @@ export const Y0 = ARENA_HORIZON_Y - SKYLINE_Y * ARENA_SCALE;
 // The ground under a point of the arena: lanes from the camera, and tiles ahead. The land is
 // enlarged by the eye going down to it (terrain/relief.ts's `stoopFor`), so the same point of
 // the screen lies nearer, and the horizon stays in its place.
-function groundAt(x: number, y: number, zoom: number) {
+export function groundAt(x: number, y: number, zoom: number) {
   const scale = (zoom * ((y - Y0) / ARENA_SCALE - HORIZON_Y)) / (CANVAS_H - HORIZON_Y);
   return {
     lane: ((x - X0) / ARENA_SCALE - CANVAS_W / 2) / (TILE_SCALE * LANE_PX * scale),

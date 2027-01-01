@@ -9,6 +9,7 @@ export { AURA, addAura, addGolemAura, golemLight, ownsAura, wearsAura } from './
 export { UltraquantumBattle, stateIsPermanent } from './battle';
 export { guardianForm, makeAiGuardian, mirageName } from './aiGuardian';
 export { showChallenge } from './challengePanel';
+export { mirageStand } from './guardianFight';
 export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, guardianStands, lastLabIsOpen, quantumEpochOf, quantumEpochs, quantumRoadOf, roadIsOpen } from './road';
 export { quantumMap } from './mapLook';
 export { paintTitleHalf, paintTitleSky } from './titlePicture';

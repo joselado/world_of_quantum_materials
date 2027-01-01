@@ -3443,67 +3443,174 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   // From the road into a fight the camera goes down to where the arena is seen from
   // (battle/dive.ts), and after it the camera comes up again. Neither leaves anything behind.
+  // The opponent is seen from the first frame, beside the player's crystal, and ends where the
+  // fight has it: a wild that one has walked onto, a golem that stood behind the camera, and a
+  // mirage on the road or in the last Lab. The sky and the shade stay as they were, and nothing
+  // else of the map is left.
+  const dive = (who, still = false) =>
+    page.evaluate(async (who, still) => {
+      const g = window.__game;
+      const { ARENA_SCALE, X0, Y0 } = await import('/src/scenes/battle/arenaLand.ts');
+      const { BOSS_OPPONENT_POS, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } = await import('/src/scenes/battle/hud.ts');
+      const { changeScene } = await import('/src/ui/sceneChange.ts');
+      const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
+      const s = g.scene.getScene('Overworld');
+      const b = g.scene.getScene('Battle');
+      const problems = [];
+      const way = [];
+      let last = null;
+      if (s['dialogueActive']) s.closeDialogue();
+      g.registry.set('tutorialTipsSeen', [...g.registry.get('tutorialTipsSeen'), 'battle', 'encounter']);
+      if (who === 'lab') {
+        const { x, y } = s['lab'].map.guardians[3];
+        s['playerTile'] = { x, y: y + 1 };
+        s['camPos'] = { x, y: y + 1 };
+      }
+      const { world } = s;
+      const { x: px, y: py } = s['playerTile'];
+      const iron = { name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] };
+      // A wild that stays on the map.
+      s['addCrystalSprite'](px, py - 3, iron);
+      const other = s['crystalSprites'].at(-1).container;
+      const meet = async () => {
+        s['addCrystalSprite'](px, py, iron);
+        s['encounterTiles'][py][px] = iron;
+        s['maybeTriggerEncounter'](px, py);
+        const { met } = s;
+        for (const until = s.time.now + 400; s.time.now < until; ) await frame();
+        return met;
+      };
+      let foe;
+      let at;
+      if (who === 'wild') {
+        const passed = await meet();
+        if (!s['met'] || !passed.container.visible) problems.push('the wild is gone behind the panel');
+        s.closeDialogue();
+        for (let i = 0; i < 300 && passed.container.active; i++) await frame();
+        if (passed.container.active || s['met']) problems.push('the wild stays after it was let pass');
+        foe = await meet();
+        const beside = foe.container.x - s['player'].x;
+        at = { ...OPPONENT_POS, foot: 0 };
+        // On the side where the fight has it, or its way leads behind the crystal.
+        if (beside < 30) problems.push(`the wild hides behind the crystal, ${beside.toFixed(0)} px to the right of its middle`);
+        s['startBattle'](iron, 1);
+      } else if (who === 'golem') {
+        foe = s['bossSprites'][0];
+        Object.assign(foe, { x: px, y: py + 1 });
+        for (let i = 0; i < 3; i++) await frame();
+        if (foe.container.visible) problems.push('the golem is in view before the fight');
+        at = { x: BOSS_OPPONENT_POS.x, y: BOSS_OPPONENT_POS.y + SHADOW_DROP, foot: foe.foot };
+        s['startBattle'](s['getWorldRival'](), 1, true);
+      } else {
+        const { mirageStand } = await import('/src/ultraquantum/index.ts');
+        at = { ...mirageStand(1), foot: 0 };
+        const figure = () => s['guardianSprites'].find((c) => c.foot > 0 && (who === 'mirage' || (c.x === px && c.y === py - 1)));
+        for (let i = 0; i < 600 && !figure(); i++) await frame();
+        foe = figure();
+        if (!foe) return { problems: ['it does not stand there'] };
+        Object.assign(foe, { x: px, y: py - 1 });
+        for (let i = 0; i < 3; i++) await frame();
+        if (who === 'lab') s['fightInLab'](3);
+        else s['startBattle'](s['guardianMaterial'](), 1, false, true);
+      }
+      if (!other.visible || !other.alpha) problems.push('the wild that stays is not seen');
+      const held = [...s.children.list.filter((o) => o.name === 'sky'), s['frameShade']].map((o) => ({ o, x: o.x, wide: o.scaleX }));
+      if (world === 3 && who !== 'lab' && !held.some(({ o }) => o.name === 'sky' && o.list?.length)) problems.push('the clouds are not a part of the sky');
+      const { container } = foe;
+      let first = null;
+      for (let i = 0; i < 900 && !g.scene.isActive('Battle'); i++) {
+        await frame();
+        if (!s['pose'] || !g.scene.isActive('Overworld')) continue;
+        way.push(s['pose'].share);
+        last = { ...s['pose'], x: X0 + ARENA_SCALE * s['player'].x, y: Y0 + ARENA_SCALE * s['player'].y, frame: s.cameras.main.zoom, foe: { x: X0 + ARENA_SCALE * container.x, y: Y0 + ARENA_SCALE * (container.y + at.foot * container.scaleX), seen: container.visible && container.alpha === 1 } };
+        // What of the sky is beside its place, and what stays of the map.
+        last.sky = held.filter(({ o, x, wide }) => Math.hypot(X0 + ARENA_SCALE * o.x - x, Y0 + ARENA_SCALE * o.y) > 0.5 || Math.abs(ARENA_SCALE * o.scaleX - wide) > 0.001).map(({ o }) => o.texture?.key ?? (o.name === 'sky' ? 'the clouds' : 'the shade'));
+        last.other = other.visible && other.alpha > 0;
+        first ??= { x: container.x, from: s['player'].x, share: way[0], seen: container.visible };
+      }
+      if (still && way.length) problems.push('the camera moves although little motion is asked for');
+      if (!still) {
+        if (way.length < 4 || way.some((share, i) => i && share < way[i - 1])) problems.push(`the way down is ${way.map((x) => x.toFixed(2)).join(' ')}`);
+        const { camX, camY } = b['arenaGround'];
+        if (!last || last.share !== 1) problems.push('the fight begins before the camera is there');
+        else if (Math.hypot(last.camX - camX, last.camY - camY) > 0.01 || Math.abs(last.frame - ARENA_SCALE) > 0.001) problems.push(`the camera ends at ${last.camX.toFixed(2)}, ${last.camY.toFixed(2)} and the arena is seen from ${camX.toFixed(2)}, ${camY.toFixed(2)}`);
+        else if (Math.hypot(last.x - PLAYER_POS.x, last.y - PLAYER_POS.y) > 3) problems.push(`the crystal ends at ${last.x.toFixed(0)}, ${last.y.toFixed(0)}`);
+        else if (!last.foe.seen || Math.hypot(last.foe.x - at.x, last.foe.y - at.y) > 3) problems.push(`the ${who} ends at ${last.foe.x.toFixed(0)}, ${last.foe.y.toFixed(0)}${last.foe.seen ? '' : ', out of view'}`);
+        if (last?.sky.length) problems.push(`the sky grows with the camera: ${last.sky.join(', ')}`);
+        if (last?.other) problems.push('another wild is still there');
+        // A late first frame is farther on its way.
+        if (first && (!first.seen || Math.abs(first.x - first.from) > 120 + 500 * first.share)) problems.push(`the ${who} comes from ${first.x.toFixed(0)}${first.seen ? '' : ', out of view'}`);
+      }
+      const covered = (scene) => scene.children.list.some((o) => o.depth >= 100000);
+      for (let i = 0; i < 300 && covered(b); i++) await frame();
+      if (covered(b)) problems.push('the picture of the road stays over the fight');
+      if (g.textures.exists('frame-picture')) problems.push('the picture of the road is kept');
+      if (who === 'mirage' || who === 'lab') return { problems, down: way.length };
+
+      changeScene(b, 'Overworld', { world, afterBattle: true, won: true });
+      for (let i = 0; i < 900 && !(g.scene.isActive('Overworld') && !g.scene.isActive('Battle')); i++) await frame();
+      if (s['dialogueActive']) s.closeDialogue();
+      const up = [];
+      for (let i = 0; i < 300 && (s['pose'] || covered(s)); i++) {
+        if (s['pose']) up.push(s['pose'].share);
+        await frame();
+      }
+      if (still ? up.length : up.length < 4 || up.some((share, i) => i && share > up[i - 1])) problems.push(`the way up is ${up.map((x) => x.toFixed(2)).join(' ')}`);
+      const { x, y } = s['camPos'];
+      if (s['pose'] || s.cameras.main.zoom !== 1 || x !== s['playerTile'].x || y !== s['playerTile'].y) problems.push('the camera does not come back over the player');
+      if (!s['labHint'].visible || !s['player'].visible || s['player'].scaleX !== 1) problems.push('the road is not as it was');
+      return { problems, down: way.length, up: up.length };
+    }, who, still);
+
   async function testDive() {
     const bad = await standInWorld(5);
     if (bad) return { pass: false, detail: bad };
-    const pass = (still) =>
-      page.evaluate(async (still) => {
-        const g = window.__game;
-        const { ARENA_SCALE, X0, Y0 } = await import('/src/scenes/battle/arenaLand.ts');
-        const { PLAYER_POS } = await import('/src/scenes/battle/hud.ts');
-        const { changeScene } = await import('/src/ui/sceneChange.ts');
-        const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
-        const s = g.scene.getScene('Overworld');
-        const b = g.scene.getScene('Battle');
-        const problems = [];
-        const way = [];
-        let last = null;
-        if (s['dialogueActive']) s.closeDialogue();
-        g.registry.set('tutorialTipsSeen', [...g.registry.get('tutorialTipsSeen'), 'battle']);
-        s['startBattle']({ name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, 1);
-        for (let i = 0; i < 900 && !g.scene.isActive('Battle'); i++) {
-          await frame();
-          if (!s['pose'] || !g.scene.isActive('Overworld')) continue;
-          way.push(s['pose'].share);
-          last = { ...s['pose'], x: X0 + ARENA_SCALE * s['player'].x, y: Y0 + ARENA_SCALE * s['player'].y, frame: s.cameras.main.zoom };
-        }
-        if (still && way.length) problems.push('the camera moves although little motion is asked for');
-        if (!still) {
-          if (way.length < 4 || way.some((share, i) => i && share < way[i - 1])) problems.push(`the way down is ${way.map((x) => x.toFixed(2)).join(' ')}`);
-          const { camX, camY } = b['arenaGround'];
-          if (!last || last.share !== 1) problems.push('the fight begins before the camera is there');
-          else if (Math.hypot(last.camX - camX, last.camY - camY) > 0.01 || Math.abs(last.frame - ARENA_SCALE) > 0.001) problems.push(`the camera ends at ${last.camX.toFixed(2)}, ${last.camY.toFixed(2)} and the arena is seen from ${camX.toFixed(2)}, ${camY.toFixed(2)}`);
-          else if (Math.hypot(last.x - PLAYER_POS.x, last.y - PLAYER_POS.y) > 3) problems.push(`the crystal ends at ${last.x.toFixed(0)}, ${last.y.toFixed(0)}`);
-        }
-        const covered = (scene) => scene.children.list.some((o) => o.depth >= 100000);
-        for (let i = 0; i < 300 && covered(b); i++) await frame();
-        if (covered(b)) problems.push('the picture of the road stays over the fight');
-        if (g.textures.exists('frame-picture')) problems.push('the picture of the road is kept');
-
-        changeScene(b, 'Overworld', { world: 5, afterBattle: true, won: true });
-        for (let i = 0; i < 900 && !(g.scene.isActive('Overworld') && !g.scene.isActive('Battle')); i++) await frame();
-        if (s['dialogueActive']) s.closeDialogue();
-        const up = [];
-        for (let i = 0; i < 300 && (s['pose'] || covered(s)); i++) {
-          if (s['pose']) up.push(s['pose'].share);
-          await frame();
-        }
-        if (still ? up.length : up.length < 4 || up.some((share, i) => i && share > up[i - 1])) problems.push(`the way up is ${up.map((x) => x.toFixed(2)).join(' ')}`);
-        const { x, y } = s['camPos'];
-        if (s['pose'] || s.cameras.main.zoom !== 1 || x !== s['playerTile'].x || y !== s['playerTile'].y) problems.push('the camera does not come back over the player');
-        if (!s['labHint'].visible || !s['player'].visible || s['player'].scaleX !== 1) problems.push('the road is not as it was');
-        return { problems, down: way.length, up: up.length };
-      }, still);
-    const got = await pass(false);
+    const got = await dive('wild');
     if (got.problems.length) return { pass: false, detail: got.problems.join(' | ') };
+    const golem = await dive('golem');
+    if (golem.problems.length) return { pass: false, detail: `a golem: ${golem.problems.join(' | ')}` };
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     try {
-      const { problems } = await pass(true);
+      const { problems } = await dive('wild', true);
       if (problems.length) return { pass: false, detail: `with little motion: ${problems.join(' | ')}` };
     } finally {
       await page.emulateMediaFeatures([]);
     }
     return { pass: true, detail: `${got.down} frames down to where the arena is seen from, ${got.up} up again, and none where little motion is asked for` };
+  }
+
+  // The same for a mirage, on the road of World 3, where the clouds are things of their own, and
+  // in the last Lab.
+  async function testMirageDive() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await page.evaluate(async () => {
+        localStorage.clear();
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+        r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], passed: [], fallen: [], told: ['gift', 'lab'] });
+      });
+      const problems = [];
+      for (const [who, where] of [['mirage', { world: 3, regenerate: true }], ['lab', { lab: true }]]) {
+        await jumpToScene('Overworld', where);
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the land never opened' };
+        await settle(6);
+        const got = await dive(who);
+        problems.push(...got.problems.map((problem) => `${who === 'lab' ? 'in the last Lab' : 'on the road'}: ${problem}`));
+      }
+      if (problems.length) return { pass: false, detail: problems.join(' | ') };
+      return { pass: true, detail: 'it goes along to its place, on the road and in the last Lab' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
   }
 
   // What stands on a tile is met by walking onto it: a wild crystal, a
@@ -11841,6 +11948,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the trial fight', testTrialFight);
   add('edition: the ultraquantum road', testQuantumRoad);
   add('edition: the mirages and the golems', testRoadFights);
+  add('edition: from the road into the fight with a mirage', testMirageDive);
   add('edition: what a golem throws', testGolemThrows);
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);

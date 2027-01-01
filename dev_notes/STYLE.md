@@ -318,10 +318,21 @@ under one figure reads as floating even when neither is wrong on its own.
   left reaches it.
 - **A fight begins with the camera going down into the spot where one stands** (`battle/dive.ts`).
   In `540` ms (`DIVE_MS`), slow at both ends, the camera of the road moves to where the arena is
-  seen from, so the land near the player grows to its real scale while the horizon stays. The
-  player's crystal and a golem go to their places in the arena on the way, names and the interface
-  are away, and then the last picture of the road goes over into the arena in `260` ms. Before a last
-  fight with a talk the dark closes over the end of the way, since that arena begins in the dark.
+  seen from, so the land near the player grows to its real scale while the horizon stays. Both
+  fighters are seen all the way and arrive where the fight has them. The player's crystal stays on
+  its tile. Its opponent (a wild crystal, a golem, a mirage on the road or in the last Lab) goes over
+  the land from where it was met to the tile under its place in the arena, and a golem that stands
+  behind the camera comes out of the air on the way. The sky, which is every part with the name
+  `SKY` (the painted one with its sun, the next world's over it, the clouds of the Winding Borders), and the
+  shade at the edge of the frame do not grow, and the skyline goes to that of the arena. The network of stars
+  in the late worlds is drawn with the far land and grows with it. What else stands on the map is gone after
+  `40` percent of the way (`GONE_BY`), names and the interface are away, and then the last picture of
+  the road goes over into the arena in `260` ms. Before a last fight with a talk the dark closes over
+  the end of the way, since that arena begins in the dark.
+- **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
+  there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
+  beside the road, since it hovers. So both are seen from the first frame of the fight, and its way never
+  leads behind the player's crystal. Let pass, it fades in `200` ms.
 - **After a fight the camera comes up again.** The road opens with the camera near the ground, and it
   rises to its place in `520` ms (`RISE_MS`) while the fade lifts. The player's crystal stays where it is, the
   interface is there, and one can walk on at once. Under a panel there is no rise.

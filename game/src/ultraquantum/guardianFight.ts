@@ -33,6 +33,8 @@ import { lightOf } from './whirl';
 const SCALE = 2.15;
 const AT = { x: 678, y: 176 };
 const EXTENT = { headRise: 38 * SCALE, footDrop: 32 * SCALE };
+// The same for the way there from the road, whose figure is drawn at `roadScale` (battle/dive.ts).
+export const mirageStand = (roadScale: number) => ({ ...AT, ground: AT.y + EXTENT.footDrop, scale: SCALE / roadScale });
 // How long the last hit is seen before the question comes, and the line after the
 // answer before the round goes on.
 const BEFORE_QUESTION_MS = 800;

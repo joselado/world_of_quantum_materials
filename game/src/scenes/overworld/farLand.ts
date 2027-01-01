@@ -63,9 +63,13 @@ export function addPainting(scene: Phaser.Scene, key: string, w: number, h: numb
 const TILE_PX = TILE_SCALE * LANE_PX;
 const SKY_H = SKYLINE_Y + 12;
 
+// The name of every part of the sky, which is as far as ever while the camera goes down into a
+// fight (battle/dive.ts's holdBack).
+export const SKY = 'sky';
+
 export function addSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null) {
   const paint = look?.paintSky ?? paintSky;
-  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paint(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true }));
+  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paint(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true })).setName(SKY);
 }
 
 // The next world's sky, over the lower part of this one's. The walk brings it in
@@ -86,7 +90,7 @@ export function addNextSky(scene: Phaser.Scene, world: number, look: WorldLook |
     for (const [y, a] of [[0, 0], [0.25, 0.06], [0.5, 0.32], [0.75, 0.76], [1, 1]]) low.addColorStop(y, `rgba(0,0,0,${a})`);
     ctx.fillStyle = low;
     ctx.fillRect(from, 0, to - from, SKY_H);
-  }, { onGpu: true }).setPosition(from, 0);
+  }, { onGpu: true }).setPosition(from, 0).setName(SKY);
 }
 
 const ease = (from: number, to: number, t: number) => {
