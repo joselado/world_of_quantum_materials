@@ -102,7 +102,7 @@ export const FINALE_BODY_BRIEF =
 // OverworldScene.showFinalePanel, re-read at the Lab's Story station). Keyed
 // by the epoch just cleared, and each one tells something the one before it
 // did not. Epoch 2's: the Adapted did not choose what to learn, it was
-// pointed, and whatever pointed it is still out past the map. Epoch 3's:
+// pointed, and whatever pointed it is still out over the sea behind the map. Epoch 3's:
 // what that is and what it wanted -- something that computes in
 // superposition, which is why it could never measure the player itself and
 // set something else to do the looking, and which has been waiting for a
@@ -122,12 +122,12 @@ export const AFTER_STORY: Record<2 | 3, AfterStory> = {
   2: {
     title: 'The Decoherence has stopped.',
     body:
-      'Every pass stands open a second time, and nothing gathers in the dark. The Decoherence has stopped, and you could go home. But The Adapted never chose what to look at. Something chose for it. It was pointed at these worlds, and then at you, and whatever pointed it is on no map. Behind the map the dark has changed. Nothing in it looks at you. Something in it takes great care not to. A voice comes from very far away.\n\n"Again. Once more, and we will understand."',
+      'Every pass stands open a second time, and nothing gathers in the dark. The Decoherence has stopped, and you could go home. But The Adapted never chose what to look at. Something chose for it. It was pointed at these worlds, and then at you, and whatever pointed it is on no map. Over the sea behind the map the dark has changed. Nothing in it looks at you. Something in it takes great care not to. A voice comes from very far away.\n\n"Again. Once more, and we will understand."',
   },
   3: {
     title: 'You are finally ready.',
     body:
-      'Three times over the road, and nothing forms again. The dark past the map still does not look at you, and now you know why. The record and the smoke never asked the question. They were how it was asked. The one who asked computes in superposition, and such a computation ends the moment it is read too soon. So it could not measure you itself.\n\n"Three epochs. All the noise sent against you, and you are still in superposition. I have gates to run. You are finally ready."',
+      'Three times over the road, and nothing forms again. The dark over the sea still does not look at you, and now you know why. The record and the smoke never asked the question. They were how it was asked. The one who asked computes in superposition, and such a computation ends the moment it is read too soon. So it could not measure you itself.\n\n"Three epochs. All the noise sent against you, and you are still in superposition. I have gates to run. You are finally ready."',
   },
 };
 
@@ -136,7 +136,7 @@ export const AFTER_STORY_BRIEF: Record<2 | 3, AfterStory> = {
   2: {
     title: 'The Decoherence has stopped.',
     body:
-      'Every pass is open again, and the Decoherence has stopped. But something pointed The Adapted at you, and in the dark past the map it takes care not to look.\n\n"Again. Once more, and we will understand."',
+      'Every pass is open again, and the Decoherence has stopped. But something pointed The Adapted at you, and in the dark over the sea it takes care not to look.\n\n"Again. Once more, and we will understand."',
   },
   3: {
     title: 'You are finally ready.',

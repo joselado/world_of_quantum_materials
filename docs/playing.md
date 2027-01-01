@@ -179,7 +179,8 @@ board names it, and pressing Space again crosses over.
 
 **Walk back anytime.** The near end of every world, right where you first
 walked in, is a pass too, with nobody guarding it, leading back to the world
-before it (or, from World 1, a door back to the Lab). Turn around there, with the
+before it (or, from World 1, a door back to the Lab, at the south end of the
+shore where you wake up). Turn around there, with the
 down arrow, and the offer to go back appears. Press Space, or click or tap the
 offer, and you will land back in that earlier world right at its own
 far end, ready to walk forward through it again whenever you like.

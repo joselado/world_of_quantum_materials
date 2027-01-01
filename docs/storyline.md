@@ -487,19 +487,19 @@ third each changes what you read at the map.
 After the second, nothing gathers in the dark. The Decoherence has stopped, and
 you could go home. But The Adapted never chose what to look at. Something chose
 for it. It was pointed at these worlds, and then at you, and whatever pointed
-it is on no map. Behind the map the dark has changed. Nothing in it looks at
-you. Something in it takes great care not to. And from very far away comes a
-voice.
+it is on no map. Over the sea behind the map the dark has changed. Nothing in it
+looks at you. Something in it takes great care not to. And from very far away
+comes a voice.
 
 "Again. Once more, and we will understand."
 
 **The Decoherence has stopped.**
 
-After the third, the dark still does not look at you, and now you know why. The
-record and the smoke never asked the question. They were how it was asked. The
-one who asked computes in superposition, and such a computation ends the moment
-it is read too soon. It could not measure you itself, so it set something else
-to do the looking.
+After the third, the dark over the sea still does not look at you, and now you
+know why. The record and the smoke never asked the question. They were how it was
+asked. The one who asked computes in superposition, and such a computation ends
+the moment it is read too soon. It could not measure you itself, so it set
+something else to do the looking.
 
 "Three epochs. All the noise sent against you, and you are still in
 superposition. I have gates to run. You are finally ready."

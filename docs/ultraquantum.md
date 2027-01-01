@@ -47,9 +47,13 @@ and every ultraquantum upgrade. If you wear a crystal that only the edition
 knows, the original game shows you as the crystal it was made from. New Game
 begins both roads anew.
 
-When you have walked the ten worlds three times, the door of the Lab, its wide
-button, leads onto the second road by itself. It reads "Enter The Broken
-Fields" until you have chosen a road, and after that it follows your choice.
+The way onto the second road rises from the sea. In the first epoch a few rocks
+stand in the water behind the map of the worlds, at the end of World 10. In the
+second a mountain is half out of the sea, and in the third a path leads over the
+water to the portal in its face. Walk into it, or press "Go to the Ultraworlds"
+at the map, and you come out where you once woke up, at the shore of the first
+Ultraworld. The door of the Lab always leads back to where you stood, on both
+roads.
 
 In the edition Bloch has two buttons over his map. **Worlds** is the road that
 you know, and **Ultraworlds** is the second one. When you travel to a world you
@@ -474,9 +478,9 @@ the original road. Behind its pass lies the open place with the map of all
 worlds. The map leads on from there, to the next quantum epoch and after the third
 one to the Ultralab. On its second page it can reset the golem of any world.
 
-After the first quantum epoch nothing can be seen behind the map. After the
-second one a house stands far away in the mist. After the third one the road
-goes on past the map and leads there. This is the **Ultralab**, a house of glass
+After the first quantum epoch a light lies under the water behind the map. After
+the second one a house stands half out of the sea. After the third one a path
+leads over the water to its door. This is the **Ultralab**, a house of glass
 and light. Bloch has a button for it from then on, and the door of your own Lab
 brings you back to the place in it where you stood.
 

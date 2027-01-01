@@ -1280,23 +1280,39 @@ pool in it, so nothing here stands higher than the player.
   the strength, and no light runs on its links.
 - **It comes out of the air between 26 and 13 tiles ahead** of the player, and between 44 and 24 in the picture of
   a fight, which is seen from further back.
-- **Behind it is only the dark.** Three rows past the clearing the land breaks off, and past it one
-  blend runs from the colour of the air at the horizon down to near black (`sky.ts`'s `drawOverlook`).
-  Past the edge there is no repeated road, no surround and no country.
+- **Behind it is the sea** ("The two shores" below). About seven rows past the map the land goes down to the water, and
+  past it there is no repeated road, no surround and no country.
 
 **On the ultraquantum road** the place is the same, on the bright ground of that road.
 
 - **The pool is a deep night**, violet blue over its whole width, since the glowing country would be lost on a pale
   ground. The country has the look of the ultraquantum map.
-- **The land runs on behind it**, bright and without a road in the first two quantum epochs.
-- **The Ultralab stands far behind it** from the second quantum epoch on (`ultraquantum/farHouse.ts`). It is the
-  outside of the house itself in one small picture, with white light in its door. In the second it
-  stands 118 rows behind the map and the air covers 62% of its top, so it is about 190 pixels wide with its wings and is found at the
-  second look. In the third it stands 62 rows behind the map with 20% of air. It grows as the player walks
-  toward it, and the hills hide its foot. A fight before the pass has it in its picture too.
-  Under Canvas the land is drawn only as far as the near rows, so the road ends before the house there.
-- **The road to it** is three tiles wide, the ordinary floor with nothing on it.
+- **The road out of it**, on both roads in the third epoch, is three tiles wide, the ordinary floor with nothing on
+  it, and goes over into the path through the sea.
 - **Nothing covers the view.** The line of the far edge is shown before the pass and goes with the first step into it.
+
+### The two shores, and what rises from the sea
+
+- **One calm dark sea** at the south of World 1 and at the north of World 10 (`scenes/overworld/sea.ts`). It has no
+  swells. What moves are a few flat lights, each in its own place of the water, which come and go over about eight
+  seconds. Its tones are in `DAY`, `OWN` and `MORNING`, and toward the skyline it goes into the air.
+- **Under a sun or a moon that shines on it the water has a soft lighter column**, `300` wide and of strength `0.34`,
+  and the lights there are brighter. The night sea of ultraquantum World 1 goes into a blue of its own in the distance
+  (`SeaTones.sky`), since the air there is no light to see water by.
+- **The coast** is a beach, a white line of foam and the shallows, in the colours of the world's own ground. Nothing
+  stands nearer to the water than `2.4` tiles, and hills go down to it over `9`.
+- **The mountain** (`ultraquantum/mountain.ts`) has two tops that lean to the outside with a hollow between them, and
+  low ridges to both sides. Its left top stands right of the plate with the name of the world. It is a net of facets
+  over spurs in five tones of violet, each with the light of its own slope. **The portal** is `8.6` tiles wide and
+  `10` high, rings of cold blue light in a dark grotto. In the third epoch the rings go out a little and come back in
+  seven seconds, and nothing else of it moves.
+- **Everything stands 30 rows behind the map, in each epoch at one height of the water.** In the second epoch half of it is
+  under water. Each has its reflection, flattened to `0.75`, and a thin line of foam at its foot.
+- **The path** is as wide as the road. On the original road it is a back of rock with slow bends, the floor of World 10
+  on top, one dark step beside it and a line of foam, and in the second epoch six single stones that do not touch on
+  the picture. To the Ultralab it is of straight pale plates with a thin light along each side.
+- **The last of the path is walked without a key**, in 1.9 seconds, until the portal or the door fills the picture, and
+  the ordinary fade closes over the end of it. With reduced motion there is only the fade.
 
 ### The band over the map (the end of World 10)
 
@@ -1314,7 +1330,7 @@ What is read at the map in the ground (`scenes/panels/mapBand.ts`), the ending a
   that is longer, as the Detailed chapters are, goes on over further pages at its full size. The large button
   then reads "Next ▶" and the last page has the button that leads on. The panel has one height on all of them.
 - **One large button, and it is the way forward**: the next epoch, to begin or to go to, the next quantum
-  epoch or the Ultralab. Setting a rival up again is a quiet button beside it, and the way out is the last one.
+  epoch, or what stands behind the map, the Ultralab or the Ultraworlds. Setting a rival up again is a quiet button beside it, and the way out is the last one.
 - It arms the press grace as it opens, since each page comes up under the press that opened it.
 
 ### The map menu (the end of World 10)
@@ -2852,7 +2868,7 @@ world are shaped, since world N's start is world N-1's exit.
   their plates.
 - Layers, back to front: the world's painted sky, with its sun between the turn row and the
   opponent's plate and, in the late worlds, the star network; the next world's sky as far as it has come;
-  the far country with the landmarks and the mist; past the edge of the original World 10 the dark; the land
+  the far country with the landmarks and the mist; past the two shores the sea with what stands in it; the land
   and what stands on it. All of it is drawn once per battle and baked into one texture (`art/bake.ts`), so a frame
   pays for one image. Live above it are two wide, faint banks of haze drifting along the horizon
   (21 s and 26 s), the frame shade and the
