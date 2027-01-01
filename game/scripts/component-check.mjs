@@ -384,11 +384,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
     for (let attempt = 0; attempt < 2; attempt++) {
       t0 = Date.now();
       try {
-        // A save of Ultraposition Mode that another test left would choose the mode of the title.
-        await page.evaluate((n, slot) => {
+        // Every test begins with an empty storage, as it does when it runs alone. A page that it
+        // opens would otherwise load the save of the test before it, with Story Screens or
+        // Tutorial Tips off, and which one that is depends on how the tests are dealt out.
+        await page.evaluate((n) => {
           window.__qmSeed(n);
-          localStorage.removeItem(slot);
-        }, seedFor(name), ULTRAPOSITION_SLOT);
+          localStorage.clear();
+        }, seedFor(name));
         const r = await withinLimit(fn);
         pass = r === undefined ? true : !!r.pass;
         detail = r && r.detail ? r.detail : '';
@@ -3378,12 +3380,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
   async function testLandWithoutPops() {
     const problems = [];
     const seen = [];
-    for (const world of [3, 2, 7]) {
+    // The rock of World 7 stands in a different order at each place, so it is looked at from more.
+    for (const [world, stops] of [[3, 5], [2, 5], [7, 15]]) {
       const bad = await standInWorld(world);
       if (bad) return { pass: false, detail: bad };
       if (!(await page.evaluate(() => !!window.__game.renderer.gl))) return { pass: true, detail: 'no WebGL here, and the land is drawn on every frame' };
       await page.evaluate(landSweep);
-      const { worst, control } = await page.evaluate(() => {
+      const { worst, control } = await page.evaluate((stops) => {
         const W = window.__way;
         // The land changes its size where a row comes to 13 and to 4.8 tiles, a whole tile and a
         // fifth of one on the way. Both are walked at places where the way is straight, since at
@@ -3392,13 +3395,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const [back, on, far] = [W.way[i - 1], W.way[i + 1], W.way[i + 2]];
           return back && far && [back, on, far].every((q) => q.x === p.x) && far.y === p.y - 2 ? [i] : [];
         });
-        const places = [0, 0.2, 0.4, 0.6, 0.8].map((share) => straight[Math.floor(share * straight.length)]);
+        const places = Array.from({ length: stops }, (_, i) => straight[Math.floor((i / stops) * straight.length)]);
         const steps = [...new Set(places)].flatMap((at) => [at - 0.04, at + 0.16].flatMap((from) => W.sweep(from, 8, 0.01)));
         return { worst: steps.reduce((a, b) => (b.pop > a.pop ? b : a)), control: W.control(straight[0]) };
-      });
+      }, stops);
       seen.push(`world ${world} ${worst.pop}`);
       if (control < 20) problems.push(`world ${world}: a stone that is there at once makes only ${control}`);
-      if (worst.pop > 50) problems.push(`world ${world}: ${worst.pop} pixels change at once at ${worst.x},${worst.y}, ${worst.t.toFixed(2)} tiles on the way`);
+      if (worst.pop > 40) problems.push(`world ${world}: ${worst.pop} pixels change at once at ${worst.x},${worst.y}, ${worst.t.toFixed(2)} tiles on the way`);
       await page.evaluate(() => {
         const s = window.__game.scene.getScene('Overworld');
         s.time.paused = false;

@@ -10,6 +10,7 @@ import { BORDER_ROWS, nextOf } from './border';
 import { GROUND_FOG_GLSL, tileLengthInView } from './color';
 import { eyeInView } from './relief';
 import { offPathColor } from './rowColor';
+import { strataMean } from './materials/canyon';
 import { COMES_OVER, WIND_MS } from './standing';
 import type { TerrainPlan, TerrainView } from './types';
 
@@ -49,7 +50,10 @@ export const enum Look {
   // turned away.
   Bank = 4,
   // The canyon's rock. Its offset is the way it faces, if it is gone while it is
-  // turned away. It comes out of the air like what stands on the land.
+  // turned away. It comes out of the air like what stands on the land. Its strata are solid
+  // at every distance and come out of their mean (`comes`), and their sway is the light on
+  // them. As a layer over the rock they would also lie over a nearer pillar of the same
+  // place in the order, and leave it on one frame.
   Rock = 5,
   // A mark that belongs to the ground, with its own share of the air. It goes into the
   // air with what stands there, since the country past the rows has none.
@@ -163,7 +167,7 @@ export class LandWriter {
   private n = 0;
   order = 0;
   // From how far ahead what is written now is seen, in tiles, and 0 for what is there at
-  // every distance. Over it the thing gets solid. With a minus it is solid all the time and
+  // every distance. Over it the thing gets solid, and rock its strata. With a minus it is solid all the time and
   // grows out of the point of the ground it stands on.
   comes = 0;
   // Set while the road and its side are written, for another look of the land
@@ -185,7 +189,7 @@ export class LandWriter {
     this.n = 0;
     const [a, b, c] = this.three;
     const all = look === Look.Ground || look === Look.Object || look === Look.Bank || look === Look.Rock || look === Look.Mark ? (a.tint & b.tint & c.tint) >>> 24 : 0;
-    const to = all === 255 && this.comes <= 0 ? this.solid : this.glass;
+    const to = all === 255 && (this.comes <= 0 || look === Look.Rock) ? this.solid : this.glass;
     for (const w of this.three) to.add(w);
   }
 
@@ -237,6 +241,8 @@ interface Dress {
   land: string;
   drawn: string;
 }
+// The land's own colour of a vertex is `hue`, and `own` is the same on the road past the pass.
+const mean = (i: 0 | 1) => `vec3(${strataMean()[i].map((v) => v.toFixed(4)).join(', ')})`;
 export const landVertex = ({ declare, land, drawn }: Dress = { declare: '', land: 'mix(own, air, share)', drawn: 'color.bgr' }) => `
 precision highp float;
 attribute vec3 place;
@@ -275,10 +281,12 @@ void main() {
   float from = abs(order.y) / ${FINE.toFixed(1)};
   float here = from > 0.0 ? clamp((from - ahead) / (${COMES_OVER.toFixed(4)} * from), 0.0, 1.0) : 1.0;
   if (order.y < 0.0) { shift *= here; here = 1.0; }
+  vec3 hue = color.bgr;
+  if (rock) { hue = mix(mix(${mean(0)}, ${mean(1)}, look.z / 255.0), hue, here); here = 1.0; }
   float gone = past.a * look.w * clamp((pass.x - place.y) * 0.5, 0.0, 1.0);
   float height = place.z - pass.y * gone;
   if (bank) {
-    if (!turned) height -= look.z / 255.0 * (1.0 - gone);
+    if (!turned && !rock) height -= look.z / 255.0 * (1.0 - gone);
     shift = vec2(0.0);
   }
   float rise = height - eye.z;
@@ -303,7 +311,7 @@ void main() {
     if (!bank || rock) alpha *= seen;
     if (look.x > 1.5 && !bank && !mark) { alpha *= 1.0 - share; share = 0.0; }
   }
-  vec3 own = mix(color.bgr, past.rgb, gone);
+  vec3 own = mix(hue, past.rgb, gone);
   tint = vec4(${land} * alpha, alpha);
   if (rock && turned) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -370,6 +378,8 @@ interface Part {
   from: number;
   to: number;
   order: number;
+  // Whether it goes into the depth buffer although one sees through it (`addLand`).
+  deep: boolean;
 }
 // Over everything, whatever its place.
 const ON_TOP = 32000;
@@ -519,14 +529,16 @@ export class LandLayer extends FastGraphics {
   }
 
   // Draws vertices `from` to `to` of a piece, all of them solid or none. One sees
-  // through `thin` ones, solid or not.
-  addLand(piece: Piece, from: number, to: number, thin = false) {
+  // through `thin` ones, solid or not. `deep` ones of them still hide what has an earlier
+  // place in the order and is drawn after them, as solid ones do: where the vertices of a
+  // row are not in their order, they would otherwise change places where the row gets solid.
+  addLand(piece: Piece, from: number, to: number, thin = false, deep = false) {
     if (to <= from) return;
     this.keep(piece);
     if (to <= piece.solid && !thin) this.note(this.solids, this.solidCount++, piece, from, to);
     else {
       this.closePart();
-      this.note(this.glasses, this.glassCount++, piece, from, to);
+      this.note(this.glasses, this.glassCount++, piece, from, to, thin && deep);
     }
   }
 
@@ -535,12 +547,13 @@ export class LandLayer extends FastGraphics {
     this.drawnTo = this.vertices;
   }
 
-  private note(list: Part[], i: number, piece: Piece | null, from: number, to: number) {
-    const part = (list[i] ??= { piece, from, to, order: 0 });
+  private note(list: Part[], i: number, piece: Piece | null, from: number, to: number, deep = false) {
+    const part = (list[i] ??= { piece, from, to, order: 0, deep });
     part.piece = piece;
     part.from = from;
     part.to = to;
     part.order = this.order;
+    part.deep = deep;
   }
 
   private open(): Card {
@@ -735,8 +748,13 @@ export class LandLayer extends FastGraphics {
     this.flush(card);
     gl.enable(gl.BLEND);
     gl.depthMask(false);
+    let deep = false;
     for (let i = 0; i < this.glassCount; i++) {
       const part = this.glasses[i];
+      if (part.deep !== deep) {
+        this.flush(card);
+        gl.depthMask((deep = part.deep));
+      }
       if (part.piece) {
         use(true);
         this.batch(card, part);

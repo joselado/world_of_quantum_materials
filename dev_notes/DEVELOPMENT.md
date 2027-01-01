@@ -866,7 +866,9 @@ and of one made in the large window.
 GPU, 2 in software), balanced by the times of the last full run. `--only
 <pattern>` runs the tests whose name matches. `Math.random` is seeded at the
 start of each test from the run's seed and the test's name, and a failure prints
-the command that repeats it with the same draws.
+the command that repeats it with the same draws. Every test also begins with an empty storage. The save
+of the test before it would otherwise be loaded by a page that it opens, and which test that is changes with the dealing,
+so a failure would not come back when the test runs alone.
 
 **Every wait in this script is on an observable signal, never on a fixed number
 of real milliseconds**, and anything added to it has to follow that rule. The
@@ -1663,7 +1665,8 @@ LIMIT=40 node pop-sweep.mjs ow2                         # exit 1 above it
 It walks the camera along the real way in steps of a hundredth of a tile, over a little more than one tile at the entrance, in
 the middle and near the pass, which meets every distance at which the land changes. The clock stands still and names and
 the player's crystal are left out. The change of every square of 8 pixels is held against its change on the
-two frames before and the two after, since what only comes nearer changes about as much on each of them. The number of a
+two frames before and the two after, since what only comes nearer changes about as much on each of them. The first two and the
+last two frames of a stretch are not judged, since they have neighbours on one side only. The number of a
 scene is the area that changes too much on its worst frame, in pixels of full change. Its control is a stone of
 12 by 8 pixels that is there from one frame on. Numbers under about 20 are thin lines and cannot be seen in
 motion, and a bend of the way gives up to about 50, since there everything begins to move in another direction. `STEP=0.02 TILES=8 FROM=0.48`
@@ -1671,9 +1674,10 @@ walks past the guardian. In World 10 the network fires, which is meant to flash,
 
 The part that runs in the page is `scripts/lib/land-sweep.mjs`. `component-check`'s "land: nothing on it changes at
 once" uses it in Worlds 3, 2 and 7, whose land has the most that comes in. It walks only where a row changes its size, 13
-and 4.8 tiles ahead, at five straight places of each way. On four seeds the land gives at most 31 there, a second
-stone without its way in 54 to 91 in World 3, and a stone that is another one in the next size 271 to 561 in World 3 or World 2, so
-the limit is 50. A step longer than a hundredth of a tile hides the small ones.
+and 4.8 tiles ahead, at five straight places of each way, and at fifteen in World 7, where only a few places have pillars
+that cover each other. On the maps measured the land gives at most 9 in World 2, 15 in World 3 and 25 in World 7. A second
+stone without its way in gives 54 to 91 in World 3, and a stone that is another one in the next size 231 to 561 in World 3 or World 2, so
+the limit is 40. A step longer than a hundredth of a tile hides the small ones.
 
 ## Checking arena legibility
 

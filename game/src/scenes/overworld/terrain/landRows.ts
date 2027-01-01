@@ -46,6 +46,8 @@ export const NEAR_TILES = 0.7;
 // the distance it is recorded at. A nearer row shows the first of them without what
 // stands upright.
 const SIZES = [2.4, 7, 17].map((at, i) => ({ to: SIZE_TO[i], at }));
+// The canyon's rock is the same from the middle size on, so it has no nearest one.
+const sizeOf = (view: TerrainView, gy: number, size: number) => (size === 0 && isOpen(view, gy) ? 1 : size);
 const RIM_ALPHA = 0.3;
 const FADE_ALPHA = 0.34;
 const RIM_PX = 0.8;
@@ -148,6 +150,7 @@ function comeGround(view: TerrainView, gy: number) {
   coming = { build: buildGround(view, gy), done: (piece) => grounds.set(gy, piece as Ground) };
 }
 
+// `size` is one that the row has (`sizeOf`).
 function comeStand(view: TerrainView, gy: number, size: number) {
   coming = { build: buildStand(view, gy, size), done: (piece) => stands.set(gy * 8 + size, piece as Stand) };
 }
@@ -169,7 +172,7 @@ export function addGround(view: TerrainView, layer: LandLayer, gy: number) {
 // Lays down what stands on a row, first the shadows of all of it.
 export function addStanding(view: TerrainView, layer: LandLayer, gy: number) {
   const ahead = view.camY - gy;
-  const row = standRow(view, gy, sizeAt(ahead));
+  const row = standRow(view, gy, sizeOf(view, gy, sizeAt(ahead)));
   // An arch reaches over to the next pillar.
   const clip = laneClipAt(ahead) + (row.rock ? ROCK_REACH : 1);
   const last = row.shadows.length - 1;
@@ -180,7 +183,7 @@ export function addStanding(view: TerrainView, layer: LandLayer, gy: number) {
   layer.addLand(row, 0, row.solids[0], thin);
   layer.addLand(row, row.shadows[a], row.shadows[b]);
   if (ahead <= NEAR_TILES && !row.rock) return;
-  layer.addLand(row, row.solids[a], row.solids[b], thin);
+  layer.addLand(row, row.solids[a], row.solids[b], thin, row.rock);
   layer.addLand(row, row.others[a], row.others[b]);
 }
 
@@ -221,7 +224,7 @@ export function* rowsAhead(view: TerrainView, first: number, last: number): Buil
     }
   }
   for (let gy = first; gy <= last; gy++) {
-    const size = sizeAt(camY - gy);
+    const size = sizeOf(view, gy, sizeAt(camY - gy));
     land.grounds.set(gy, yield* make(buildGround(view, gy)));
     land.stands.set(gy * 8 + size, yield* make(buildStand(view, gy, size)));
   }
@@ -243,7 +246,8 @@ export function prepareLand(view: TerrainView, layer: LandLayer, first: number, 
   // How far the player has still to go until the coming row is needed, in tiles.
   let left = Infinity;
   let next: (() => void) | null = null;
-  const want = (gy: number, size: number | null, until: number) => {
+  const want = (gy: number, wanted: number | null, until: number) => {
+    const size = wanted === null ? null : sizeOf(view, gy, wanted);
     if (until >= left || (size === null ? grounds : stands).has(size === null ? gy : gy * 8 + size)) return;
     left = until;
     next = () => (size === null ? comeGround(view, gy) : comeStand(view, gy, size));
@@ -583,7 +587,7 @@ const rockInk: RockInk = {
   cut: KEPT_CUT,
   strata: 0,
   whole: false,
-  onStrata: false,
+  onStrata: null,
   tri(a, b, c, color, f) {
     let [nx, ny] = [0, 0];
     if (f) {
@@ -592,13 +596,14 @@ const rockInk: RockInk = {
       const n = (100 / (Math.hypot(ex, ey) || 1)) * (ex * f.nx + ey * f.ny < 0 ? -1 : 1);
       [nx, ny] = [ex * n, ey * n];
     }
-    ink.comes = this.onStrata ? STRATA_TILES : 0;
-    for (const p of [a, b, c]) ink.vertex(p.x, p.y, -p.d, p.a < 1 ? clear(color, p.a) : solid(color), Look.Rock, ROCK_AIR, nx, ny);
+    ink.comes = this.onStrata === null ? 0 : STRATA_TILES;
+    for (const p of [a, b, c]) ink.vertex(p.x, p.y, -p.d, p.a < 1 ? clear(color, p.a) : solid(color), Look.Rock, ROCK_AIR, nx, ny, this.onStrata ?? 0);
     ink.comes = 0;
   },
 };
 
-// The rock of the canyon in one row.
+// The rock of the canyon in one row, far off in the mean of its strata and nearer with all
+// of them.
 function* buildRock(view: TerrainView, gy: number, size: number): Build<Stand> {
   const reach = Math.ceil(laneClipAt(SIZES[size].to)) + ROCK_REACH;
   const from = -reach;
@@ -614,15 +619,14 @@ function* buildRock(view: TerrainView, gy: number, size: number): Build<Stand> {
   });
   for (;;) {
     // Another row can have been built since the last step.
-    rockInk.strata = size < 2 ? 1 : 0;
-    // They have come in before the nearest size begins.
-    rockInk.whole = size === 0;
+    rockInk.whole = size < 2;
+    rockInk.strata = rockInk.whole ? 1 : 0;
     if (rock.next().done) break;
     yield;
   }
   shadows[to - from] = ink.glasses;
   solids[to - from] = ink.solids;
-  const piece = ink.take(gy, size ? SIZES[size - 1].to - 2 : -8, SIZES[size].to + 4);
+  const piece = ink.take(gy, size > 1 ? SIZES[size - 1].to - 2 : -8, SIZES[size].to + 4);
   for (let i = 0; i < shadows.length; i++) shadows[i] += piece.solid;
   return { ...piece, from, solids, shadows, others: new Int32Array(shadows.length), rock: true };
 }

@@ -108,7 +108,7 @@ vec3 uqDrawn(vec3 c, vec2 px) {
   return mix(uqKept(c, uqLand(c, k, at), uqOwn.x), uqAir, smoothstep(${HELD_FROM.toFixed(2)}, 1.0, k));
 }
 `;
-const VERTEX = landVertex({ declare: DECLARE, land: 'uqGround(color.bgr, place.xy, look.w, air, share)', drawn: 'uqDrawn(color.bgr, place.xy)' });
+const VERTEX = landVertex({ declare: DECLARE, land: 'uqGround(hue, place.xy, look.w, air, share)', drawn: 'uqDrawn(color.bgr, place.xy)' });
 
 const NAMES = ['uqKey', 'uqLandAt', 'uqLandTo', 'uqRoadAt', 'uqRoadTo', 'uqLandTone', 'uqRoadTone', 'uqDrift', 'uqOwn', 'uqAir', 'uqEye'] as const;
 
