@@ -195,6 +195,13 @@ before optimizing: the three have different causes.
   of six guardians' panels from 110-285 to 45-130 ms (2026-12-25).
 - Music scheduled a whole loop ahead (about 565 oscillators waiting) took half
   a core of the audio thread. `audio/music.ts` schedules a 2.5 s window.
+- The Modern music as live notes took 11 to 14 percent of a laptop's core in a battle,
+  and mixed ahead in a worker it takes 3 to 5 (2027-01-01). The CPU slowdown of the
+  debugger acts on the main thread only, so it says nothing about the audio thread of a
+  phone. Play every note eight times over, seven of them muted, and read
+  `ctx.playbackStats` (`underrunEvents`, `underrunDuration`), which needs
+  `--enable-experimental-web-platform-features`. The live notes then broke up in the
+  fights and not on the road.
 - A display-scale trial on every scene change. The governor keeps its verdict
   per scene for the session.
 

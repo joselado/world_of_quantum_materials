@@ -4722,7 +4722,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
             const last = levels.pop();
             if (last[1] > 0.01) problems.push(`the world's music goes on under a battle (${last[1].toFixed(2)} of it left after ${last[0].toFixed(2)} s)`);
             world.beat = beat;
+            // What comes after the battle is mixed ahead while it is fought, so it
+            // begins in the frame it is asked for.
+            const held = () => music['openings'].some((o) => o.key === 'overworld:3' && o.stream.ready);
+            const ahead = performance.now() + 20000;
+            while (!held() && performance.now() < ahead) await new Promise((r) => setTimeout(r, 50));
             music.play('overworld:3');
+            if (now()?.key !== 'overworld:3') problems.push('the music after a battle is not ready in the frame it is asked for');
             if (!(await comes('overworld:3'))) problems.push('overworld:3 never came back');
             else if (Math.abs(now().beat() - score.sections[2]) > 2) problems.push(`after a battle the world's music goes on from beat ${now().beat().toFixed(1)}, not from ${score.sections[2]}`);
           }
@@ -4735,6 +4741,64 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
     if (problems.length) return { pass: false, detail: problems.join(' | ') };
     return { pass: true, detail: '20 scores arranged, the last battle played, a world left for a battle and taken up again' };
+  }
+
+  // The Modern music as the game mixes it, without its drums, whose strokes begin as
+  // abruptly as a fault does. What is left is smooth, so a sample that stands far from
+  // the curve through its neighbours and far above what is around it is a click: a note
+  // that begins before its attack, or two chunks that do not meet. The second number is
+  // the load on the audio thread, which is the thread a phone runs short of: the
+  // sources that a second of the busiest battle starts.
+  async function testModernClicks() {
+    const problems = await page.evaluate(async () => {
+      const { music } = await import('/src/audio/music.ts');
+      const { modernScore } = await import('/src/audio/modernScores.ts');
+      const { INSTRUMENTS } = await import('/src/audio/instruments.ts');
+      const problems = [];
+      const clicks = (c, rate) => {
+        const off = new Float32Array(c.length);
+        for (let i = 3; i < c.length - 3; i++) off[i] = Math.abs(c[i] - (15 * (c[i - 1] + c[i + 1]) - 6 * (c[i - 2] + c[i + 2]) + c[i - 3] + c[i + 3]) / 20);
+        const width = 64;
+        const at = [];
+        for (let i = width + 8; i < c.length - width - 8; i++) {
+          if (off[i] < 0.01) continue;
+          let around = 0;
+          for (let k = 5; k < width; k++) around = Math.max(around, off[i - k], off[i + k]);
+          if (off[i] > 6 * around) at.push(i / rate);
+        }
+        return at;
+      };
+      const SECONDS = 20;
+      const own = AudioBufferSourceNode.prototype.start;
+      for (const key of ['battle:1', 'overworld:9', 'battle:10']) {
+        const score = modernScore(key);
+        const { tracks } = score;
+        let started = 0;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          started++;
+          return own.apply(this, args);
+        };
+        try {
+          score.tracks = tracks.filter(({ inst }) => INSTRUMENTS[inst].loop);
+          const buffer = await music.renderScore(key, 'modern', SECONDS);
+          // A click planted in it has to be found, or the search proves nothing.
+          const heard = buffer.getChannelData(0);
+          const planted = heard.slice();
+          const quiet = Math.round(9.7 * buffer.sampleRate);
+          planted[quiet] += 0.3;
+          if (!clicks(planted, buffer.sampleRate).length) problems.push(`a click planted in ${key} is not found`);
+          const found = [0, 1].flatMap((side) => clicks(buffer.getChannelData(side), buffer.sampleRate));
+          if (found.length) problems.push(`${key} clicks ${found.length} times in ${SECONDS} s, first at ${found[0].toFixed(3)} s`);
+        } finally {
+          score.tracks = tracks;
+          AudioBufferSourceNode.prototype.start = own;
+        }
+        if (started / SECONDS > 10) problems.push(`${key} starts ${Math.round(started / SECONDS)} sources a second`);
+      }
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: 'three scores rendered without a click, and few sources' };
   }
 
   // The attacks by their level at the hit: a basic one, an Analytic one over it, an
@@ -11121,6 +11185,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('save: an emptied Superposition loadout', testSuperpositionEmptied);
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
+  add('music: no click in the Modern music', testModernClicks);
   add('sound: the interface and its volumes', testSounds);
   add('sound: the attacks and their levels', testAttackSounds);
   add('screen: names in a world can be read', testNamesCanBeRead);
