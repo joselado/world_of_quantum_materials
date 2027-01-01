@@ -7493,6 +7493,28 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const walk = (list) => list.flatMap((o) => (o.visible === false ? [] : o.list ? walk(o.list) : o.text ? [o._text ?? o.text] : []));
       return walk(window.__game.scene.getScene(key).children.list);
     }, key);
+  // A save of the edition with a fight in front of it, and what the signs need of it.
+  async function editionFight({ epoch = 1, level = 3, wild = 'Graphene', registry = {}, progress = {} } = {}) {
+    await page.evaluate(
+      async ({ epoch, level, wild, registry, progress }) => {
+        const { defaultSave } = await import('/src/data/save.ts');
+        const { newProgress } = await import('/src/data/edition.ts');
+        const { findMaterialByName } = await import('/src/data/materials.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const { registry: r, scene } = window.__game;
+        const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const moves = ['thermalFluctuation', 'higgsOscillation'];
+        const save = { ...defaultSave(false), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), tutorialTipsEnabled: false, storyScreensEnabled: false, worldLoreSeen: all, storyBeatsSeen: all, visitedWorlds: all };
+        for (const [key, value] of Object.entries({ ...save, playerForm: findMaterialByName('Niobium'), unlockedMoves: moves, moveLevels: Object.fromEntries(moves.map((id) => [id, level])), ...registry })) r.set(key, value);
+        r.set('ultraquantum', { ...newProgress(), walking: true, opened: all, epoch, unlocked: epoch, upgraded: moves, meter: 300, coherence: 40, ...progress });
+        scene.getScenes(true).forEach((s) => scene.stop(s.scene.key));
+        scene.start('Battle', { wild: findMaterialByName(wild), world: 1, ultraquantum: true });
+      },
+      { epoch, level, wild, registry, progress }
+    );
+    return (await waitScene('Battle')) && (await waitTurnFree(TURN_FREE_BUDGET_MS)) === 'free';
+  }
+
   // On the first page of World 1 the surveyor is somebody who went before the player, at both
   // lengths of the story, and this stands before what she wrote.
   async function testSurveyorIsIntroduced() {
@@ -7515,6 +7537,68 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (first < 0 || who < 0 || (wrote >= 0 && (wrote < first || wrote < who))) problems.push(`${length}: nobody says who she is in "${page1.slice(0, 400)}"`);
     }
     return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she went before the player, at both lengths' };
+  }
+
+  // The Power in the menu is what an attack does, in both forms: a point of Power does the same
+  // damage in each, and the number at `!!` is how many times more it does. The Lab says the same
+  // Power as the menu.
+  async function testPowerIsDamage() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const problems = [];
+      const told = [];
+      for (const epoch of [1, 3]) {
+        if (!(await editionFight({ epoch }))) return { pass: false, detail: 'the fight never offered a turn' };
+        const each = [];
+        for (const quantum of [false, true])
+          for (const id of ['thermalFluctuation', 'higgsOscillation']) {
+            const value = await page.evaluate(
+              ({ id, quantum }) => {
+                const s = window.__game.scene.getScene('Battle');
+                window.__random ??= Math.random;
+                if (s['uq'].inState !== quantum) s['uq'].toggle();
+                s['uq'].level = 300;
+                s['playerMaxHp'] = s['playerHp'] = s['opponentMaxHp'] = s['opponentHp'] = 1e7;
+                s['enemyStats'] = { quantumness: 1, velocity: 1, correlation: 1 };
+                s['playerStats'] = { quantumness: 100, velocity: 1, correlation: 100 };
+                // No critical hit and nearly no spread. What is left of it keeps the
+                // names of new textures apart.
+                Math.random = () => 0.49 + 0.02 * window.__random();
+                const { value } = s['moveButtonContent'](quantum ? `uq_${id}` : id);
+                s['playerAttack'](id, 1, quantum);
+                return value;
+              },
+              { id, quantum }
+            );
+            const landed = await until(() => window.__game.scene.getScene('Battle')['opponentHp'] < 1e7, null, 30000);
+            const damage = await page.evaluate(() => {
+              Math.random = window.__random;
+              return 1e7 - window.__game.scene.getScene('Battle')['opponentHp'];
+            });
+            if (!landed || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: `${quantum ? 'the ultraquantum ' : ''}${id} ${landed ? 'never gave the turn back' : 'never landed'} in quantum epoch ${epoch}, after ${each.length} others` };
+            const [, times = 1, power] = value.match(/^(?:!!(\d+)x\s+)?Pwr (\d+)/) ?? [];
+            each.push({ id, quantum, value: value.replace('\n', ' '), damage, per: damage / (times * power), power: Number(power), times: Number(times) });
+          }
+        const pers = each.map((e) => e.per);
+        // The Power is shown in whole numbers, and damage too.
+        if (!pers.every((p) => Math.abs(p / pers[0] - 1) < 0.03)) problems.push(`quantum epoch ${epoch}: a point of Power is not the same damage, ${JSON.stringify(each)}`);
+        if (each.map((e) => e.times).join() !== '1,2,1,4') problems.push(`quantum epoch ${epoch}: the advantage reads ${each.map((e) => e.value).join(' and ')}`);
+        const lab = await page.evaluate(async () => {
+          const { formFact } = await import('/src/ultraquantum/progress.ts');
+          return ['thermalFluctuation', 'higgsOscillation'].map((id) => formFact(window.__game.registry, id));
+        });
+        if (each.slice(2).some((e, i) => !new RegExp(`\\b${e.power}\\b`).test(String(lab[i])))) problems.push(`quantum epoch ${epoch}: the Lab says ${lab.join(' and ')}`);
+        told.push(each.map((e) => `${e.value} did ${e.damage}`).join(', '));
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: told.join(' | ') };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
   }
 
   // The rules of the ultraquantum state, played from the title: a right answer
@@ -11990,6 +12074,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the shops in every mode', testShopsInEveryMode);
   add('edition: a paid question on a phone', testPaidQuestion);
   add('edition: the trial fight', testTrialFight);
+  add('edition: the Power in the menu is the damage', testPowerIsDamage);
   add('edition: the ultraquantum road', testQuantumRoad);
   add('edition: the mirages and the golems', testRoadFights);
   add('edition: from the road into the fight with a mirage', testMirageDive);

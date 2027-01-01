@@ -394,8 +394,8 @@ const MENU_LOCKED_ALPHA = 0.45;
 const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
 // terse -- it sits as a dim strip along the panel's bottom edge, under a page
-// that has a move with the tag. The factor stands in the row, and is another one for an
-// ultraquantum attack.
+// that has a move with the tag. What the power beside it is multiplied by stands in the
+// row, 2 for a normal attack and 4 for an ultraquantum one.
 const MENU_LEGEND = '!! no natural defense';
 // The Analytic/Ultimate question panel (renderQuestionPanel): as wide as a
 // guardian's list+detail panel (scenes/panels/listDetail.ts's
@@ -429,7 +429,7 @@ export function moveButtonStyle(btnPx: number, padY: number, valueW: number): Ph
 }
 
 function moveValueStyle(btnPx: number): Phaser.Types.GameObjects.Text.TextStyle {
-  return { fontSize: `${btnPx}px`, fontStyle: 'bold' };
+  return { fontSize: `${btnPx}px`, fontStyle: 'bold', align: 'right' };
 }
 
 interface BattleInitData {
@@ -1294,7 +1294,8 @@ export class BattleScene extends Phaser.Scene {
         // A single word is never broken, so one longer than its line runs on
         // over the power beside it.
         tooWide = tooWide || name.width > MOVE_ROW_W;
-        heights.push(name.height);
+        // An ultraquantum attack has its price under its power.
+        heights.push(Math.max(name.height, power.height + 2 * padY));
         name.destroy();
         power.destroy();
       });
@@ -1395,7 +1396,7 @@ export class BattleScene extends Phaser.Scene {
     let y = rowY;
     section.ids.forEach((moveId, i) => {
       const h = rows.heights[i];
-      this.addMoveButton(container, moveId, y + h / 2, btnPx, padY);
+      this.addMoveButton(container, moveId, y + h / 2, btnPx, padY, h);
       y += h + MOVE_ROW_GAP;
     });
   }
@@ -1413,7 +1414,7 @@ export class BattleScene extends Phaser.Scene {
   //
   // `text` is the name at the left of the row and `value` what it is worth at
   // the right: the power with the mismatch tag before it, or how long a buff
-  // lasts. Only a genuinely long name (a long tuned name plus an Ultimate's
+  // lasts, and under it what an ultraquantum one takes from the meter. Only a genuinely long name (a long tuned name plus an Ultimate's
   // ★★★) breaks onto a second line. Always the player's own move menu, so Feynman's level prefix/
   // effective power apply unconditionally here (unlike resolveHit's own
   // isPlayer-gated read, see that method's own comment).
@@ -1447,7 +1448,7 @@ export class BattleScene extends Phaser.Scene {
 
   // One move button -- factored out of drawMoveMenu so the per-section loop
   // above doesn't duplicate the click-handler logic three times over.
-  private addMoveButton(container: Phaser.GameObjects.Container, rowId: string, centerY: number, btnPx: number, padY: number) {
+  private addMoveButton(container: Phaser.GameObjects.Container, rowId: string, centerY: number, btnPx: number, padY: number, rowH: number) {
     const ultraquantum = rowId.startsWith(UQ);
     const moveId = ultraquantum ? rowId.slice(UQ.length) : rowId;
     const move = MOVES[moveId];
@@ -1485,7 +1486,9 @@ export class BattleScene extends Phaser.Scene {
           this.playerAttack(moveId, 1, ultraquantum);
         }
       });
-    btn.setFixedSize(MOVE_ROW_W, btn.height);
+    // A name of one line stands in the middle of a higher row.
+    if (rowH > btn.height) btn.setPadding({ ...btn.padding, top: (btn.padding.top ?? padY) + (rowH - btn.height) / 2 });
+    btn.setFixedSize(MOVE_ROW_W, rowH);
     // Part of the button to the eye, so they dim with it (update).
     [icon, power].forEach((part) => part.setData('dims', true));
     container.add([btn, icon, power]);

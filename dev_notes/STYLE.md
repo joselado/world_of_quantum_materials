@@ -3262,8 +3262,8 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   moves, that cap binds only on a page of long labels at the largest preset (three two-line
   labels at Large come down to 17px); every other page renders at the setting's own size.
 - The name wraps inside the space between the sign and the value, and the value (`Pwr <n>`, with
-  `!!2x` before it on a mismatch) never wraps. `btnPx` is checked against every label on the
-  current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
+  `!!2x` before it on a mismatch) never wraps. An ultraquantum one has a second line, the price.
+  `btnPx` is checked against every label on the current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
   with the real buttons so a measured height is a rendered one) and shrunk in whole-pixel steps,
   uniformly across the page, until none of them wraps past 2 lines -- a 3rd line is a row the
   stack has no room for.
@@ -4185,8 +4185,12 @@ of the guardians.
 
 - In the state the move menu gets a first page, `ULTRAQUANTUM`, before the pages of "Battle move menu"
   above. It holds the upgraded attacks.
-- Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
-  as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
+- Each attack shows its Power at the right like a normal one, as in `Pwr 21`, or `!!4x Pwr 21` with the type advantage, and
+  on a line under it what it takes from the meter, as in `takes 20`. The Power has the level and the factor of the quantum
+  epoch in it and is the number of the Lab's Moves and of the guardians' panes. In both forms the number at `!!` multiplies the Power
+  beside it, 2 for a normal attack and 4 for an ultraquantum one (`DESIGN.md` section 11), so the two forms of an attack
+  can be compared in the menu.
+- A row is as tall as the taller of its two sides, and a name of one line stands in the middle of it.
 - A move stands in the menu once, in the form chosen on its switch. The ones in their normal form are on their own pages.
 
 ### The switch between the two forms of a move

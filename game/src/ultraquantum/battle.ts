@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Steps } from '../art/steps';
 import { say } from '../i18n';
-import { STATUS_DURATION, rivalHpForWorld, superpositionEnemyStats } from '../data/balance';
+import { MISMATCH_MULTIPLIER, STATUS_DURATION, rivalHpForWorld, superpositionEnemyStats } from '../data/balance';
 import type { FinaleStage } from '../data/story';
 import { MOVES, getPlayerMaterial, getTunedMoveClass } from '../data/materials';
 import { isUltraposition, type UltraquantumProgress } from '../data/edition';
@@ -524,13 +524,17 @@ export class UltraquantumBattle {
     this.level -= meterCost(this.registry, moveId);
   }
 
-  // What stands at the right of the attack in the menu. The factor there is the
-  // whole one, with the usual x2 of the advantage in it.
+  // What stands at the right of the attack in the menu: the Power that the panes of the
+  // Lab and of the guardians give (progress.ts, formFact), and under it the price. The
+  // number at !! is what a hit on a crystal without a natural defense does over that
+  // Power, as in the row of a normal attack. It is 4 here, since an ultraquantum attack
+  // doubles its own factor there (rules.ts, attackFactor) before the usual x2.
   worth(moveId: string, advantage: boolean): string {
-    const takes = this.held ? '' : `  ${say('takes {n}', { n: meterCost(this.registry, moveId) })}`;
+    const takes = this.held ? '' : `\n${say('takes {n}', { n: meterCost(this.registry, moveId) })}`;
     if (isCloud(moveId)) return `${say('{n} rounds', { n: STATUS_DURATION })}${takes}`;
-    const factor = attackFactor(this.epoch, advantage) * (advantage ? 2 : 1);
-    return `${advantage ? '!!' : ''}${factor}x${takes}`;
+    const power = Math.round(quantumPower(moveId, this.playerLevel(moveId), this.epoch));
+    const over = (MISMATCH_MULTIPLIER * attackFactor(this.epoch, true)) / attackFactor(this.epoch, false);
+    return `${advantage ? `!!${over}x ` : ''}${say('Pwr {power}', { power })}${takes}`;
   }
 
   tooDear(moveId: string) {

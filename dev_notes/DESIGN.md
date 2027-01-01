@@ -2754,6 +2754,9 @@ everyone, with the usual x2 of the type advantage (§4's "Quasiparticle mismatch
 | Ultraquantum attacks of a wild crystal | 1 in 3 | 2 in 3 | always |
 
 The type advantage is then worth 4 times for an ultraquantum attack, and 2 times for a normal one.
+Every place that shows the strength of an attack shows it as Power, with the level and the factor without the
+advantage in it, so two attacks of the same Power do the same damage to an enemy that hosts both, whatever their form. The
+menu of the fight writes the advantage beside it, `!!4x` or `!!2x`.
 It is the rule of §3: the crystal that is hit cannot host the quasiparticle of the attack, so a
 phonon never has it. The damage grows with the life, so in the state a fight takes the same number of
 hits in every epoch. Outside the state the player falls behind more each time.

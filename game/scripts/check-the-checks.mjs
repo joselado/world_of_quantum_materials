@@ -38,6 +38,22 @@ const FAULTS = [
     seenBy: '^story: who the surveyor is',
   },
   {
+    name: 'the Power of an ultraquantum attack is the one without the state',
+    because: /is not the same damage/,
+    file: 'src/ultraquantum/battle.ts',
+    find: 'const power = Math.round(quantumPower(moveId, this.playerLevel(moveId), this.epoch));',
+    put: 'const power = Math.round(quantumPower(moveId, this.playerLevel(moveId), this.epoch) / attackFactor(this.epoch, false));',
+    seenBy: '^edition: the Power in the menu',
+  },
+  {
+    name: 'the advantage of an ultraquantum attack is written as the usual one',
+    because: /the advantage reads/,
+    file: 'src/ultraquantum/battle.ts',
+    find: '`!!${over}x `',
+    put: '`!!${over / 2}x `',
+    seenBy: '^edition: the Power in the menu',
+  },
+  {
     name: 'a stone is another stone in the next size of the land',
     because: /world 3: \d+ pixels change at once/,
     file: 'src/scenes/overworld/terrain/landRows.ts',
