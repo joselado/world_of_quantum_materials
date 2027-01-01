@@ -29,6 +29,8 @@
 // combination only this script wants. Run via `npm run mapgen:check` (or
 // directly with `node scripts/mapgen-check.mjs`).
 //
+// The map of the ten worlds itself is measured too (checkCountry).
+//
 // The maps are independent, so each size of each world (of each player type, in
 // World 10) is one job, and the jobs are shared out to worker threads (half the
 // processors, at most eight), the big maps first.
@@ -50,6 +52,8 @@ const built = isMainThread && await esbuild.build({
   stdin: {
     contents: [
       "export { generateFallbackWorld, generateWorldMap, isRoomy } from './src/world/mapgen';",
+      "export { NATIVE_H, NATIVE_W, REACH, WORLD_POSITIONS, worldsAt } from './src/art/qumatuomiPaint';",
+      "export { FINLAND_COAST, FINLAND_ISLANDS } from './src/art/finland';",
       "export { keepsWayOpen } from './src/world/wilds';",
       "export { worldScale, gladeHalf, passZoneRows, PASS_HALF_WIDTH } from './src/world/generators/shared';",
       "export { invariantOfTint, isDomainTint } from './src/world/generators/world3';",
@@ -71,7 +75,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
+const { NATIVE_H, NATIVE_W, REACH, WORLD_POSITIONS, worldsAt, FINLAND_COAST, FINLAND_ISLANDS, generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -836,6 +840,7 @@ if (!isMainThread) {
   checkPortalLands();
   checkLastLab();
   checkWorldsEnd();
+  checkCountry();
   report();
 }
 
@@ -966,6 +971,49 @@ function checkWorldsEnd() {
   }
 }
 
+// The map of the ten worlds (art/qumatuomiPaint.ts). Each of them has about a tenth of the
+// land, and they lie across the country one after the other from the left to the right: a
+// world touches the one before it and the one after it and no other, so every way through
+// the country passes through all ten.
+function checkCountry() {
+  const SHARE = [0.09, 0.11];
+  const fault = (what) => {
+    failures++;
+    console.error(`FAIL the map of the ten worlds: ${what}`);
+  };
+  const rings = [FINLAND_COAST, ...FINLAND_ISLANDS].map((ring) => Array.from({ length: ring.length / 2 }, (_, i) => [ring[2 * i], ring[2 * i + 1]]));
+  const inside = (ring, x, y) => ring.reduce((is, [xi, yi], i) => {
+    const [xj, yj] = ring.at(i - 1);
+    return yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi ? !is : is;
+  }, false);
+  const land = [];
+  for (let y = 0; y < NATIVE_H; y++) for (let x = 0; x < NATIVE_W; x++) if (rings.some((ring) => inside(ring, x + 0.5, y + 0.5))) land.push([x, y]);
+  const most = (x, y) => worldsAt(x, y)[0].world;
+  const shares = () => {
+    const tiles = Array(11).fill(0);
+    for (const [x, y] of land) tiles[most(x + 0.5, y + 0.5)]++;
+    return tiles.map((n) => n / land.length);
+  };
+  const worlds = Array.from({ length: 10 }, (_, i) => i + 1);
+  const now = shares();
+  const touching = new Set();
+  const owner = new Map(land.map(([x, y]) => [y * NATIVE_W + x, most(x + 0.5, y + 0.5)]));
+  for (const [at, world] of owner) for (const other of [owner.get(at + 1), owner.get(at + NATIVE_W)]) if (other && Math.abs(other - world) > 1) touching.add(`${Math.min(world, other)} and ${Math.max(world, other)}`);
+  if (touching.size) fault(`worlds ${[...touching].join(', ')} touch each other`);
+  for (const world of worlds) {
+    const { x, y } = WORLD_POSITIONS[world];
+    if (most(x, y) !== world) fault(`world ${world} does not stand on its own ground`);
+    if (world > 1 && x <= WORLD_POSITIONS[world - 1].x) fault(`world ${world} is not to the right of the one before it`);
+  }
+  if (worlds.every((world) => now[world] > SHARE[0] && now[world] < SHARE[1])) return;
+  for (let i = 0; i < 120; i++) {
+    const off = shares();
+    for (const world of worlds) REACH[world] += (i < 60 ? 22 : 6) * (0.1 - off[world]);
+  }
+  const mean = worlds.reduce((sum, world) => sum + REACH[world], 0) / 10;
+  fault(`the worlds have ${worlds.map((world) => `${(100 * now[world]).toFixed(1)}%`).join(' ')} of the land, and a tenth each with REACH = { ${worlds.map((world) => `${world}: ${(REACH[world] - mean).toFixed(1)}`).join(', ')} }`);
+}
+
 function report() {
 
 console.log(
@@ -976,5 +1024,6 @@ if (failures > 0) {
   process.exit(1);
 }
 console.log(`Checked ${totalLands} lands behind the portals of the ten worlds, the land of the last Lab, and the open place at the end of ${totalEnds} Worlds 10.`);
+console.log('The ten worlds have a tenth of the country each, one after the other.');
 console.log('All maps passed: reachability, no single-tile crossing (invariant A), chokepoint (invariant B), in-band, the road back, landmarks, no single-file ground, tints, invariants of neighbouring domains, the motif of each world, a way past the wilds, the roads and the density of the wilds on them.');
 }

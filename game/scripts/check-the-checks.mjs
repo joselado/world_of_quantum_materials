@@ -3473,6 +3473,20 @@ const FAULTS = [
     put: 'grow(rhombus(x + (l % 2), y)) !== false',
   },
   {
+    name: 'map: World 10 has a small corner of the country',
+    because: /of the land, and a tenth each with REACH/,
+    file: 'src/art/qumatuomiPaint.ts',
+    find: '10: 20.9 }',
+    put: '10: 12 }',
+  },
+  {
+    name: 'map: one comes around a world on the map',
+    because: /touch each other/,
+    file: 'src/art/qumatuomiPaint.ts',
+    find: 'const ACROSS = 0.25;',
+    put: 'const ACROSS = 0.62;',
+  },
+  {
     name: 'map: no thicket stands in the sand',
     because: /falling back|palms stand on 0/,
     file: 'src/world/generators/world2.ts',

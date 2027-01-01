@@ -187,7 +187,7 @@ function landmarkPlaces() {
   const lakes = FINLAND_LAKES.map(pairs);
   const rand = seededRandom(hashSeed('qumatuomi-landmarks'));
   const placed: { world: number; x: number; y: number }[] = [];
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 2400; i++) {
     const x = rand() * NATIVE_W;
     const y = rand() * NATIVE_H;
     if (placed.some((m) => Math.hypot(m.x - x, m.y - y) < LANDMARK_GAP)) continue;
