@@ -4279,7 +4279,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // answers from the dark behind it.
   //
   // The large button leads to the map's own page (scenes/panels/overlook.ts), and says so
-  // when the next epoch can be begun there. Farewell leaves the player standing at the map.
+  // when the next epoch can be begun there or is open. Farewell leaves the player standing at the map.
   // The way to the Lab is the one every world has (Enter, or the Lab hint).
   private showFinalePanel() {
     const { registry } = this.game;
@@ -4290,7 +4290,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       body: after?.body ?? finaleBodyFor(storyLength(registry)),
       plate: after ? `after${epoch}` : 'ending',
       buttons: [
-        { label: canBeginNextEpoch(registry) ? say('On to Epoch {n}', { n: epoch + 1 }) : 'Study the map', onClick: () => showOverlookPanel(this) },
+        { label: canBeginNextEpoch(registry) || epoch < getEpochUnlocked(registry) ? say('On to Epoch {n}', { n: epoch + 1 }) : 'Study the map', onClick: () => showOverlookPanel(this) },
         { label: 'Farewell', onClick: () => this.closeDialogue() },
       ],
     });

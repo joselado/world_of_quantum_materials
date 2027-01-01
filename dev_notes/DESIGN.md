@@ -73,9 +73,11 @@ begins on one press, nor on a quick double one. The new epoch starts where the
 game itself did: the player is put in World 1 with no rival fallen and no other world reached,
 so the worlds are walked in order again, each pass opened by beating its rival. It asks for
 all ten rather than The Adapted alone because Bloch folds the player to any world reached in
-the epoch: World 10 can be reached, and its rival beaten, with other passes still held. While a rival
-stands, here or by being set up again, the large button is "See which rivals stand" and leads to the second page. Where
-no epoch is left to begin, in Epoch 3 and where the next one is open already, it is "Step back". A
+the epoch: World 10 can be reached, and its rival beaten, with other passes still held. While a rival of the
+latest epoch stands, here or by being set up again, the large button is "See which rivals stand" and leads to the second page.
+Where the next epoch has begun before, the ending reads "On to Epoch N+1" too and the large button of the page is "Go to Epoch
+N+1", also with a rival standing here. It finds that epoch as it was left, in its World 1, and is free, as beginning
+it is, so it pays for no destination at Bloch and his prices hold. With Epoch 3 cleared the large button is "Step back". A
 later epoch makes every opponent stronger and longer lived, raises every stake, and changes
 what the rivals throw (§3, §4, §6); a cleared one is answered at the map by the after-story
 (§5). After the third comes the Ultraquantum edition, with three quantum epochs of its own (§11).
@@ -83,8 +85,8 @@ what the rivals throw (§3, §4, §6); a cleared one is answered at the map by t
 Each epoch keeps its own progress, and none is lost by beginning the next. Which rivals have
 fallen and which worlds have been reached are recorded per epoch (`rivalDefeated` and
 `visitedWorlds` are the current epoch's; the others wait in `epochProgress`), so the epoch
-left behind stays exactly as it was, its open place too. Bloch is the way between them (§5): his
-table shows one unlocked epoch at a time, and travelling to a world of another epoch moves
+left behind stays exactly as it was, its open place too. Bloch is the way between them (§5), and the map at the end of World 10 goes to the
+next one: his table shows one unlocked epoch at a time, and travelling to a world of another epoch moves
 the player onto that epoch. Everything else the player owns is theirs in every epoch: stats,
 moves, forms, passives, qumatessence, and the destinations already paid for at Bloch. Once a
 second epoch is unlocked, which in Superposition Mode is from the start, every world's top-left
@@ -2039,7 +2041,7 @@ study it, and taking it opens the finale panel (`OverworldScene.showFinalePanel`
 beside the map, so its text speaks from there: the worlds on it are how the thing that
 trained on the player saw them, nothing was undone (what it learned stays learned; that
 the light stays gone is seen and not said), and nothing is measuring now. It stands over the map, which stays in view, and ends in two
-buttons: the large one to the map's own page (§2), "On to Epoch N" once that epoch can be begun and
+buttons: the large one to the map's own page (§2), "On to Epoch N" once that epoch can be begun or is open and
 "Study the map" otherwise, and "Farewell", which closes it and leaves the player at
 the map. The narrator never steps outside the story to address the player as a
 player.

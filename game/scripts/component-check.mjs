@@ -2329,7 +2329,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const STATES = [
       { name: 'all ten fallen', epoch: 1, large: ['On to Epoch 2', 'Begin Epoch 2'], says: ['every pass shut', 'You keep everything you have'] },
       { name: 'one standing', epoch: 1, standing: 4, large: ['Study the map', 'See which rivals stand'], says: ['9 of 10 rivals'] },
-      { name: 'the next epoch open', epoch: 1, unlocked: 2, large: ['Study the map', 'Step back'], says: ['already open'] },
+      { name: 'the next epoch open', epoch: 1, unlocked: 2, large: ['On to Epoch 2', 'Go to Epoch 2'], says: ['10 of 10 rivals', 'Epoch 2 is open', 'as you left it'] },
+      { name: 'the next epoch open and one standing', epoch: 1, unlocked: 3, standing: 4, large: ['On to Epoch 2', 'Go to Epoch 2'], says: ['9 of 10 rivals', 'Epoch 2 is open'] },
+      { name: 'Epoch 3 open', epoch: 2, unlocked: 3, large: ['On to Epoch 3', 'Go to Epoch 3'], says: ['Epoch 3 is open'] },
       { name: 'Epoch 2 cleared', epoch: 2, large: ['On to Epoch 3', 'Begin Epoch 3'], says: ['every pass shut', 'You keep everything you have'] },
       { name: 'Epoch 3 cleared', epoch: 3, large: ['Study the map', 'Step back'], says: ['The last epoch'] },
     ];
@@ -2515,8 +2517,46 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const again = await openEpochPage(1, [], false);
     if (again) return fail('again', again);
     if (await offers(['Begin Epoch'])) return fail('rebegin', 'the map offered to begin an epoch that is already begun');
-    await clickText(['Step back']);
+
+    // The map goes to that epoch too, with a rival standing in this one. Epoch 2 is found as it
+    // was left, and it costs nothing, and World 1 stays unpaid at Bloch.
+    const purse = () =>
+      page.evaluate(() => {
+        const r = window.__game.registry;
+        const saved = JSON.parse(localStorage.getItem('qm-rpg-save-story-v1') ?? '{}');
+        return { tokens: r.get('qumatessence'), paid: r.get('blochUnlockedWorlds'), saved: [saved.epoch, saved.qumatessence] };
+      });
+    await page.evaluate(() => {
+      const r = window.__game.registry;
+      const stash = r.get('epochProgress');
+      r.set('epochProgress', { ...stash, 2: { ...stash[2], rivalDefeated: { 1: true } } });
+      r.set('rivalDefeated', { ...r.get('rivalDefeated'), 4: false });
+      r.set('blochUnlockedWorlds', [10]);
+      window.__game.scene.getScene('Overworld').closeDialogue();
+    });
     await dialogueClosed();
+    const standing = await openEpochPage(1, [], false);
+    if (standing) return fail('go-open', standing);
+    if (!(await offers(['Set a rival up again']))) return fail('go-rivals', 'the map with the next epoch open does not lead to its rivals');
+    const before = await purse();
+    const go = await clickText(['Go to Epoch 2']);
+    if (!go.clicked) return fail('go', `the map did not lead to the open Epoch 2. ${why(go)}`);
+    if (!(await waitOverworldActive(1))) return fail('go-arrive', 'World 1 did not open after going to Epoch 2');
+    const gone = { ...(await epochState()), ...(await purse()) };
+    if (
+      gone.epoch !== 2 ||
+      gone.unlocked !== 2 ||
+      gone.defeated !== 1 ||
+      JSON.stringify(gone.visited) !== '[1,2]' ||
+      gone.stash[1]?.visited !== 10 ||
+      gone.stash[2] ||
+      gone.tokens !== before.tokens ||
+      JSON.stringify(gone.paid) !== '[10]' ||
+      JSON.stringify(gone.saved) !== JSON.stringify([2, before.tokens])
+    )
+      return fail('go-state', `after going to Epoch 2 with ${before.tokens} qumatessence: ${JSON.stringify(gone)}`);
+    const atFirst = await resolveOverworldDialogue(15);
+    if (!atFirst.cleared) return fail('go-dialogue', `World 1 entry got stuck (${atFirst.reason})`);
 
     // All ten fallen again, in Epoch 2: the map reads the after-story.
     const cleared = await openEpochPage(2, []);
@@ -2560,7 +2600,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (opened) return fail('after-story-mode', 'Superposition Mode counts an epoch as cleared with nine rivals standing');
     return {
       pass: true,
-      detail: `no epoch offered with World 4's rival standing; Begin Epoch 2 -> World 1, epoch=2, no rival fallen, visited=[1], Epoch 1 kept (10 fallen); Bloch's Epoch 1 tab -> World 10 -> epoch=1 as left, Epoch 2 kept; the map offers no re-begin; cleared Epoch 2 reads "${title}" and keeps it, at the map and as a chapter, with a rival stood up again`,
+      detail: `no epoch offered with World 4's rival standing; Begin Epoch 2 -> World 1, epoch=2, no rival fallen, visited=[1], Epoch 1 kept (10 fallen); Bloch's Epoch 1 tab -> World 10 -> epoch=1 as left, Epoch 2 kept; the map offers no re-begin and goes to Epoch 2 as it was left, for nothing, with a rival standing; cleared Epoch 2 reads "${title}" and keeps it, at the map and as a chapter, with a rival stood up again`,
     };
   }
 

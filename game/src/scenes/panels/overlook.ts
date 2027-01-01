@@ -11,7 +11,7 @@ import { armPressGrace } from '../../ui/pressGrace';
 import { notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, BOSS_RED_HEX } from '../../ui/theme';
 import { WORLD_RIVALS } from '../../data/materials';
-import { getEpoch, getEpochUnlocked, allRivalsFallen, canBeginNextEpoch, beginNextEpoch, keepClearedEpoch } from '../../data/epochs';
+import { getEpoch, getEpochUnlocked, allRivalsFallen, canBeginNextEpoch, beginNextEpoch, keepClearedEpoch, switchEpoch } from '../../data/epochs';
 import {
   MAX_EPOCH,
   epochStatMultiplier,
@@ -47,9 +47,11 @@ import type { BandHost } from './mapBand';
 // fallen it begins another pass over the worlds, in which every one of them stands again,
 // stronger, and the worlds are walked in order from the first. All ten, because Bloch folds
 // the player to any world reached in the epoch and The Adapted can be brought down with
-// other passes still held. While one of them stands, the button shows which. The epoch
-// being left stays as it is, and Bloch folds the player back to it; what begins here is
-// only ever the next one. Where nothing is left to begin, the large button steps back.
+// other passes still held. While one of them stands, the button shows which. Where the next
+// epoch has begun before, the button goes to it, whatever stands here, at no price, as
+// beginning it has none. The epoch
+// being left stays as it is, and Bloch folds the player back to it. After the last epoch
+// the large button steps back.
 //
 // On the ultraquantum road the way forward is the next quantum epoch, which needs only the
 // golem of World 10, fallen for whoever stands here, and after the third one the Ultralab. The
@@ -160,14 +162,17 @@ function epochStanding(scene: MapHost): Standing {
       ),
       onward: { label: say('Begin Epoch {n}', { n: next }), onClick: () => beginEpoch(scene) },
     };
-  // An epoch already open is Bloch's to fold the player to, not this map's to begin again.
+  if (epoch < getEpochUnlocked(registry))
+    return {
+      title,
+      body: joined([fallenLine, say('Epoch {n} is open. You find it as you left it.', { n: next })]),
+      onward: { label: say('Go to Epoch {n}', { n: next }), onClick: () => goToEpoch(scene, next) },
+    };
   const body =
     epoch >= MAX_EPOCH
       ? cleared
         ? 'The last epoch, and every rival of it has fallen.'
         : joined(['The last epoch.', fallenLine])
-      : epoch < getEpochUnlocked(registry)
-      ? joined([fallenLine, say('Epoch {n} is already open. Bloch folds you to it.', { n: next })])
       : joined([fallenLine, say('All ten open Epoch {n}. {summary}', { n: next, summary: epochSummary(next, superposition) })]);
   const standing = BUILT_WORLDS.find((w) => !defeated[w]);
   return { title, body, onward: standing === undefined ? undefined : { label: SEE_STANDING, onClick: () => showRivalsPage(scene, standing) } };
@@ -360,6 +365,14 @@ function showRivalsPage(scene: MapHost, selected?: number, page = 0) {
 function beginEpoch(scene: MapHost) {
   const registry = scene.game.registry;
   if (!beginNextEpoch(registry)) return;
+  persistFromRegistry(registry);
+  scene.advanceToWorld(1);
+}
+
+// Goes to an epoch that has begun, found as it was left, and into its World 1.
+function goToEpoch(scene: MapHost, epoch: Epoch) {
+  const registry = scene.game.registry;
+  switchEpoch(registry, epoch);
   persistFromRegistry(registry);
   scene.advanceToWorld(1);
 }

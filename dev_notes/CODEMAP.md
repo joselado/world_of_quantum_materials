@@ -3228,7 +3228,8 @@ drift from the numbers; in Superposition Mode it says that the opponents' stats 
 player's, since `superpositionEnemyStats` stops there and the multiplier says nothing), and once `canBeginNextEpoch(registry)` holds (`data/epochs.ts`) it
 offers "Begin Epoch N+1", whose `beginEpoch` calls `beginNextEpoch`, persists, and leaves through
 `advanceToWorld(1)`: the new epoch starts in World 1. On an epoch below the highest unlocked it
-says the next one is already begun and offers none. With a rival standing `onward` leads to the page of the rivals, on the
+offers "Go to Epoch N+1", whatever stands, whose `goToEpoch` calls `switchEpoch`, persists and leaves the same way, and takes
+none of Bloch's price. With a rival of the latest epoch standing `onward` leads to the page of the rivals, on the
 first one that stands.
 
 **The star network (`art/stars.ts`).** Worlds 7-10 share one sky that assembles a network across
@@ -3604,7 +3605,7 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   the mismatch and screening checks and the effect's class, `name` for the log, and adds the
   "double damage"/"half damage" clause for a rival's Analytic move, and none at a multiplier of 1. Those ids are never in a
   `moves` array (`data/integrity.ts`).
-- **`scenes/panels/overlook.ts`** begins an epoch (see "Taking hold of it" under the overlook)
+- **`scenes/panels/overlook.ts`** begins the next epoch or goes to it (see "Taking hold of it" under the overlook)
   and **`scenes/panels/bloch.ts`** moves between unlocked ones: `showBlochHub` reads
   `scene.blochEpoch` (a `GuardianPanelHost` field, reset with `blochPreview`) as the epoch
   whose reached worlds it lists, draws one numbered tab per unlocked epoch at the head of the

@@ -1301,8 +1301,8 @@ What is read at the map in the ground (`scenes/panels/mapBand.ts`), the ending a
 - The title is `24` at "Normal" and "Large", the text `17`, or down to `15` where that holds it on one page. A text
   that is longer, as the Detailed chapters are, goes on over further pages at its full size. The large button
   then reads "Next ▶" and the last page has the button that leads on. The panel has one height on all of them.
-- **One large button, and it is the way forward**: the next epoch, the next quantum epoch or the Ultralab.
-  Setting a rival up again is a quiet button beside it, and the way out is the last one.
+- **One large button, and it is the way forward**: the next epoch, to begin or to go to, the next quantum
+  epoch or the Ultralab. Setting a rival up again is a quiet button beside it, and the way out is the last one.
 - It arms the press grace as it opens, since each page comes up under the press that opened it.
 
 ### The map menu (the end of World 10)
