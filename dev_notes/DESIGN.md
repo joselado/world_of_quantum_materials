@@ -712,9 +712,8 @@ structure is low-symmetry enough to have no characteristic habit. Every one of t
 single body: a crystal drawn from two separate pieces is a fused hybrid (§5), one of three thin sheets
 above each other is a Fibonacci crystal, and nothing else is, so the player reads "this is a fused state" off the shape alone, and a twisted or
 moiré-stacked compound is therefore a hybrid rather than an ordinary crystal with a
-stacked look. The one exception is the super-moiré graphene multilayer of the Ultraquantum edition
-(assumed, §11): it is met as a wild crystal, since it is the parent of a Fibonacci hybrid, and it
-is drawn as one sheet. A main type's `TYPE_LOOK` entry states the structure its members
+stacked look. This holds for the super-moiré of the Ultraquantum edition too. It exists only as
+the Fibonacci hybrid that Majorana makes from Twisted Bilayer Graphene (decided by the owner on 2027-01-01). A main type's `TYPE_LOOK` entry states the structure its members
 typically share and `data/materials.ts`'s `crystal()` `variantOverride` param states an
 individual compound's own where it differs (wurtzite GaN among the zinc-blende
 semiconductors, rhombohedral Bi₂Te₃ and BiFeO₃, monolayer CrI₃ among the bulk magnets) —
@@ -2975,8 +2974,12 @@ physics (`ESSENCES_OF` in `src/ultraquantum/progress.ts`):
 | Full Reflection | Electron, Higgs, Plasmon | the plasma of the electrons reflects, and so does a superconductor below its gap |
 | Elastic Scattering | Chiral, Helical, Anyon | quantum Hall and quantum spin Hall states carry a current without loss |
 
-Only the super-moiré crystal of World 4, two of the wild crystals of World 10 and the golems of a
-fractional hybrid behind a portal carry the Anyon. The Fibonacci essence is left only by the golem of a
+Two of the wild crystals of World 10, Twisted Bilayer MoTe2 and pentalayer graphene on hBN, the golem at
+the end of World 10 and the golems of a fractional or Fibonacci hybrid behind a portal carry the Anyon, and so does the mirage of
+World 10 in the second quantum epoch, which stands for twisted MoTe2. The golem behind a portal is the sure source. It leaves
+one in every fight, a wild one of the two leaves one in 8 fights, or in 4 when the fight is won in the state. The
+portals are for sale once Bloch's mirage in World 2 is beaten, and they answer to an ordinary hybrid, so nobody needs a Fibonacci
+hybrid to get the essence that makes one. The Fibonacci essence is left only by the golem of a
 Fibonacci hybrid behind a portal. When one of the two is the last essence that is missing, the panel says where it is.
 
 **Maelstrom and Cataclysm** are a third Analytic attack and a third Ultimate. They exist in the normal
@@ -3172,8 +3175,8 @@ These points of the plan are readings or proposals, and none of them is a rule y
   that world comes once. The fight changes no gate on either road. Without a hybrid the portal stays closed
   and points to Majorana.
 - **The Fibonacci hybrids** come from three recipes, twisted bilayer MoTe2 (Worlds 1 to 3), rhombohedral
-  pentalayer graphene on hBN (4 to 6) and super-moiré graphene (7 to 10, a crystal met in ultraquantum
-  World 4). Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
+  pentalayer graphene on hBN (4 to 6) and super-moiré graphene (7 to 10), made from Twisted Bilayer Graphene
+  with a third turned sheet. The three parents are wild crystals of ultraquantum World 10. Majorana offers one when all parts of its recipe are found and the parent was beaten, for 20 000
   and three essences of each phase, and the attack Fibonacci Weave comes with it. Its aura fills one third
   of the meter every round by itself. Its attack has the advantage on every crystal that cannot host it. The
   phase is predicted and not measured, and every text for the player says so. All three
@@ -3182,7 +3185,7 @@ These points of the plan are readings or proposals, and none of them is a rule y
 - **The two versions.** The permanent state and the portals reach the original worlds only while the edition
   is played. Qumatessence, attributes and discoveries are shared, so what is won in one version can be spent
   in the other. The stand-in for a Fibonacci hybrid is its parent crystal, and the first crystal of the game
-  where the parent was never met or belongs to the edition itself, as the one of the super-moiré does.
+  where the parent was never met.
 - **The land of the last Lab.** The ten are met in any order and none of them closes the way. It has seven wild
   crystals of all worlds, each asked about as in its own world, with the strength of World 10 in the third
   quantum epoch. The door of the player's own Lab leads back to the same tile until the player leaves by the

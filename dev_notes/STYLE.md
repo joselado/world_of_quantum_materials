@@ -1480,8 +1480,7 @@ station motifs are deliberately not tunnels with a visible far end.
     which repeat the cell the sheet is cut to and claim no more than that -- cut to a triangular
     (Monolayer NiI₂) or four-sided (1T′ WTe₂, the HgTe/CdTe quantum well) in-plane cell.
     All three are one plate: a twisted or moiré-stacked compound is a hybrid, and draws as
-    its two parents fused rather than as a habit of its own, except for the super-moiré graphene of
-    the Ultraquantum edition, a wild crystal drawn as one triangular sheet (DESIGN.md §3).
+    its two parents fused rather than as a habit of its own (DESIGN.md §3).
 - Both `TYPE_LOOK` and `data/materials.ts`'s `crystal()` `variantOverride` param set the
   habit, and neither is a shortcut for the other: `TYPE_LOOK` states the structure the type's
   members typically share (`cubic` for metal/insulator, `octahedral` for semiconductor,
@@ -1548,7 +1547,8 @@ station motifs are deliberately not tunnels with a visible far end.
   layers in a stack are not taken for a hybrid, whose two bodies stand side by side. The near edge of a
   sheet covers a little of the far edge of the one below, and the dark outlines keep them apart, so one
   counts three in the turn icon too, and the stack is no higher than an ordinary crystal. The lowest sheet
-  is the parent in its own outline and colour, which is the fractional Chern insulator. The upper one, in
+  is the parent in its own outline and colour, which is the fractional Chern insulator. Twisted Bilayer Graphene is a superconductor, so the super-moiré
+  has the amber and the triangle of its fractional region there (`lowest` in `ultraquantum/fibonacci.ts`). The upper one, in
   the blue of a superconductor, is the other region. Between them is the phase that is predicted where the
   two work together, in a violet deeper than the light one of the anyon, because the flame of the aura has
   the light one. No outline comes twice in one crystal, and each has the lattice that goes with it, a

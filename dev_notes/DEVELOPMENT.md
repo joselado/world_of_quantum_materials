@@ -775,7 +775,7 @@ power begins.
 
 **The save tests cover what a player leaves empty and what an older build wrote.** `an emptied
 Superposition loadout` reloads the page with no impurity and no passive and enters a world, and
-`what an older save holds` loads a dopant off the roster, more passives than the slots carry, a
+`what an older save holds` loads a dopant and a form off the roster, more passives than the slots carry, a
 save without `storyBeatsSeen` and one with the mark `lastEpochCleared`. `a release is told once` crosses the same pass twice, then enters a
 world with the release before it still owed.
 

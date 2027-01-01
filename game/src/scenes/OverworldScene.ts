@@ -2317,10 +2317,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return !!golem && Math.abs(this.playerTile.x - golem.x) <= 1 && Math.abs(this.playerTile.y - golem.y) <= 1;
   }
 
-  // The wilds of this world, with the crystal that only the ultraquantum road has.
+  // The wilds of this world, the same on both roads, or those of the last Lab.
   private wildPool(): Material[] {
-    if (this.lab) return this.lab.pool();
-    return [...getWildPool(this.world), ...((this.quantum && edition()?.wildsOf(this.world)) || [])];
+    return this.lab ? this.lab.pool() : getWildPool(this.world);
   }
 
   // Everything a step's arrival on a tile sets off, in this order: the world

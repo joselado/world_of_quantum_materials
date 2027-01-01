@@ -321,9 +321,6 @@ blockquote { font-style: italic; font-size: 9.2pt; line-height: 1.4; }
 .ultrarecipe .sum .result { width: 34mm; }
 .weave { --c: #9a2be0; grid-template-columns: 11mm 1fr 22mm; }
 .weave .power { padding: 0; }
-.moire { --c: #d08a1e; display: grid; grid-template-columns: 26mm 1fr; margin: 1mm 0 3mm; break-inside: avoid; }
-.moire > img { width: 100%; height: 100%; object-fit: cover; }
-.moire .fact { margin-top: 1.2mm; }
 .part { break-inside: avoid; }
 .prices-page table { font-size: 0.88em; }
 .violet { background: rgba(38, 22, 110, 0.42); }

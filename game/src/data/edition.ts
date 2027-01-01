@@ -178,6 +178,10 @@ export function newProgress(): UltraquantumProgress {
     walking: false, away: { rivalDefeated: {}, visitedWorlds: [] }, passed: [], told: [], tips: [], fallen: [], met: false, finished: false, winner: null, land: null, permanent: false, portals: 'unpaid', recipes: [] };
 }
 
+// A save can say that this crystal was beaten, and the roster has none of that name. It
+// counts as the crystal that Majorana makes the third Fibonacci hybrid from.
+const beatenAs = (name: string) => (name === 'Super-Moiré Graphene Multilayer' ? 'Twisted Bilayer Graphene' : name);
+
 // What a save holds of it, each damaged field at its default. Null for a save
 // that has nothing of the edition.
 export function progressFrom(stored: unknown): UltraquantumProgress | null {
@@ -207,7 +211,7 @@ export function progressFrom(stored: unknown): UltraquantumProgress | null {
     levels: counts(p.levels, 3),
     carried: counts(p.carried, 3, 0),
     essence: counts(p.essence, Number.MAX_SAFE_INTEGER),
-    crystals: names(p.crystals),
+    crystals: [...new Set(names(p.crystals).map(beatenAs))],
     forms: names(p.forms),
     impurities: names(p.impurities),
     form: oneOf(p.form),

@@ -379,10 +379,9 @@ async function genUltraquantum() {
   });
   const essencesTable = table(['Cloud or passive', 'At', 'Qumatessence', 'One essence of each'], essenceRows);
 
-  const superMoire = textConst(fibonacciSf, 'SUPER_MOIRE');
   const hybrids = findTopLevelConst(fibonacciSf, 'FIBONACCI_HYBRIDS').elements.map((h) => {
-    const field = (name) => h.properties.find((p) => p.name.getText(fibonacciSf) === name).initializer;
-    return { name: evalNode(field('name'), fibonacciSf), parent: ts.isIdentifier(field('parent')) ? superMoire : evalNode(field('parent'), fibonacciSf), worlds: evalNode(field('worlds'), fibonacciSf) };
+    const field = (name) => evalNode(h.properties.find((p) => p.name.getText(fibonacciSf) === name).initializer, fibonacciSf);
+    return { name: field('name'), parent: field('parent'), worlds: field('worlds') };
   });
   const list = (items) => `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
   const fibonacciTable = table(

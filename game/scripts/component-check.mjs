@@ -4626,6 +4626,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         if (JSON.stringify(got) !== JSON.stringify(want)) problems.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
       };
       expect('a dopant off the roster', load({ schemaVersion: 3, andersonDopant: 'Graphene (strong field)' }).andersonDopant, null);
+      expect('a form off the roster', load({ playerForm: { name: 'Graphene (strong field)', type: 'metal', color: 0x9aa6b8, variant: 'layer', moves: ['tunnelStrike'] } }).playerForm, null);
       const slots = (n, ids) => load({ schemaVersion: 3, passiveSlotsByOwner: { franklin: n }, activePassivesByOwner: { franklin: ids } }).activePassivesByOwner.franklin;
       expect('Full Reflection on two slots', slots(2, ['fullReflection']), []);
       expect('Full Reflection and one more on three slots', slots(3, ['fullReflection', 'fractionalGuard']), ['fractionalGuard']);
@@ -6226,30 +6227,55 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const once = (list, what) => list.filter((o) => (o.name ?? o) === what).length === 1;
         return { twice, roads: roads.join(), bought: once(unlockedMoves, 'maelstrom') && once(passivesUnlocked, 'elasticScattering') && once(discoveredMaterials, 'Fibonacci Twisted MoTe₂') && once(unlockedMoves, 'tunnelStrike') && moveLevels.maelstrom === 2 };
       }, STORY_SLOT);
-      // The parent of the third hybrid is a crystal of the edition itself.
+      // A Fibonacci hybrid whose parent was never met, and a save with a crystal that the
+      // roster does not have, as the form, among the met and the beaten ones, and beaten in the
+      // Ultraworlds.
       const third = await page.evaluate(async (slot) => {
         const { switchEdition } = await import('/src/data/edition.ts');
         const { findMaterialByName } = await import('/src/data/materials.ts');
         const { loadSave, persistFromRegistry } = await import('/src/data/save.ts');
+        const { SHELVES } = await import('/src/ultraquantum/upgrades.ts');
         const r = window.__game.registry;
         await switchEdition(true);
-        const [parent, hybrid] = ['Super-Moiré Graphene Multilayer', 'Fibonacci Super-Moiré'].map(findMaterialByName);
+        const hybrid = findMaterialByName('Fibonacci Super-Moiré');
+        const parent = 'Twisted Bilayer Graphene';
         const whole = localStorage.getItem(slot);
         const had = { playerForm: r.get('playerForm'), discoveredMaterials: r.get('discoveredMaterials'), ultraquantum: r.get('ultraquantum') };
         // As a run that the edition has taken up.
         r.set('ultraquantum', { ...had.ultraquantum, aside: undefined });
         r.set('playerForm', hybrid);
-        r.set('discoveredMaterials', [...had.discoveredMaterials, { name: parent.name, type: parent.type }]);
-        persistFromRegistry(r);
-        const again = loadSave(false).playerForm?.name;
         // The original game reads this field as it lies in the save.
-        const original = JSON.parse(localStorage.getItem(slot)).playerForm?.name ?? null;
+        const standIn = () => (persistFromRegistry(r), JSON.parse(localStorage.getItem(slot)).playerForm?.name ?? null);
+        const met = standIn();
+        r.set('discoveredMaterials', had.discoveredMaterials.filter((m) => m.name !== parent));
+        const never = standIn();
+        const again = loadSave(false).playerForm?.name;
+        const gone = 'Super-Moiré Graphene Multilayer';
+        const crystal = { name: gone, type: 'fractionalChern', color: 0xf0b45a, variant: 'layerTriangle', moves: ['fluxTwist', 'thermalFluctuation'] };
+        const { playerForm, ...rest } = JSON.parse(whole);
+        const listed = [{ name: gone, type: crystal.type }];
+        const progress = { ...rest.ultraquantum, form: gone, forms: [gone], crystals: ['Graphene', gone], recipes: ['part7', 'part8', 'part9', 'part10'] };
+        const aside = { lists: { discoveredMaterials: listed, defeatedMaterials: listed, dresselhausUnlockedCrystals: [gone] }, tables: {}, singles: { playerForm: { value: crystal, standIn: null } } };
+        localStorage.setItem(slot, JSON.stringify({ ...rest, playerForm: null, ultraquantum: { ...progress, aside } }));
+        const read = () => {
+          const { playerForm, discoveredMaterials, defeatedMaterials, ultraquantum } = loadSave(false);
+          return { form: playerForm, listed: [...discoveredMaterials, ...defeatedMaterials].some((m) => m.name === gone), crystals: ultraquantum.crystals.join(), progress: ultraquantum };
+        };
+        const { progress: loaded, ...old } = read();
+        const values = { ultraquantum: loaded };
+        const offers = SHELVES.majorana.offers({ get: (key) => values[key], set: (key, value) => (values[key] = value) });
+        old.offered = !!offers.find((o) => o.id === hybrid.name).price;
+        old.unknown = offers.some((o) => o.id === gone);
         await switchEdition(false);
+        old.original = read().form;
         for (const [key, value] of Object.entries(had)) r.set(key, value);
         localStorage.setItem(slot, whole);
-        return { again, original, parent: parent.name };
+        return { again, met, never, parent, old };
       }, STORY_SLOT);
-      expect('the stand-in of the third hybrid', third.original !== third.parent && third.again === 'Fibonacci Super-Moiré', third);
+      expect('the stand-in of the third hybrid', third.met === third.parent && third.never === null && third.again === 'Fibonacci Super-Moiré', third);
+      const { old } = third;
+      expect('a save with a crystal off the roster', old.form === null && old.original === null && !old.listed && !old.unknown, old);
+      expect('the third hybrid of a save with a parent off the roster', old.crystals === 'Graphene,Twisted Bilayer Graphene' && old.offered, old);
       expect('the switch turned twice at once', !odd.twice, odd);
       expect('a damaged part of the edition', odd.roads === '1,1,1', odd);
       expect('what was bought in Superposition Mode', odd.bought, odd);
@@ -6339,12 +6365,18 @@ async function runSuite(url, { list = false, names = null } = {}) {
       let now = await read();
       expect('the entrance', now.lab && now.tile.x === now.start.x && now.tile.y === now.start.y && !now.panel && now.gates === '3' && now.visited === '3', now);
       const { gate, guardians } = await page.evaluate(() => window.__game.scene.getScene('Overworld').lab.map);
-      const home = await page.evaluate(async () => {
-        const { WORLD_QUESTIONS } = await import('/src/data/quiz.ts');
+      const foreign = await page.evaluate(async () => {
+        const { MATERIAL_QUESTIONS, ML_LECTURE_QUESTIONS, WORLD_QUESTIONS } = await import('/src/data/quiz.ts');
+        const { getWildPool } = await import('/src/data/materials.ts');
         const { lab } = window.__game.scene.getScene('Overworld');
-        return Object.keys(WORLD_QUESTIONS).find((world) => WORLD_QUESTIONS[world].includes(lab.questionFor('Super-Moiré Graphene Multilayer')));
+        const asks = (world) => (world === 10 ? ML_LECTURE_QUESTIONS : WORLD_QUESTIONS[world]);
+        return lab.pool().filter(({ name }) => {
+          const asked = lab.questionFor(name);
+          const homes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((world) => getWildPool(world).some((m) => m.name === name));
+          return !MATERIAL_QUESTIONS[name]?.includes(asked) && !homes.some((world) => asks(world).includes(asked));
+        }).map(({ name }) => name);
       });
-      expect('the world the super-moiré crystal is asked about', home === '4', home);
+      expect('the crystals that are asked about a world they do not live in', foreign.length === 0, foreign);
       expect('the Core is closed', !(await canGo(gate.x, gate.y)) && !now.open, now);
 
       // One that stands speaks to who comes near, and the fight comes back to the tile.
@@ -8093,7 +8125,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         problems.push(...(await phoneFaults(`${id} without the Anyon`)), ...(await game.panelOverflow(page)).map((o) => `${id} without the Anyon: ${o}`));
         const told = await page.evaluate(async () => {
           const { tr } = await import('/src/i18n/index.ts');
-          const hint = tr('It lives in Worlds 4 and 10 of the Ultraworlds and behind the ultraportals.');
+          const hint = tr('It lives in World 10 of the Ultraworlds and behind the ultraportals.');
           const flat = (t) => t.replace(/\s+/g, ' ');
           return window.__game.scene.getScene('Hub').dialogueContainer.list.some((o) => typeof o.text === 'string' && flat(o.text).includes(hint));
         });

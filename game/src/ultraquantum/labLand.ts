@@ -20,7 +20,6 @@ import type { GridPoint } from '../world/generators/shared';
 import { aiGuardianAhead, guardianOf, makeAiGuardian, mirageName, ownColour } from './aiGuardian';
 import { showChallenge } from './challengePanel';
 import { showChapter } from './chapterPanel';
-import { wildsOf } from './fibonacci';
 import { paintHillLight } from './hillLight';
 import { LAB_BIOME, LAB_COUNTRY, LAB_NEIGHBOURS, labGround } from './labCountry';
 import { freeTiles, isBeside, LAB_TOKENS, placeWilds } from './labMap';
@@ -166,12 +165,12 @@ export class LabLand {
   // The place knows all the worlds, so its crystals are of all of them.
   readonly pool = (): Material[] => {
     const seen = new Set<string>();
-    return TEN.flatMap((world) => [...getWildPool(world), ...wildsOf(world)]).filter(({ name }) => !seen.has(name) && !!seen.add(name));
+    return TEN.flatMap((world) => getWildPool(world)).filter(({ name }) => !seen.has(name) && !!seen.add(name));
   };
 
   // A crystal is asked about as in the world it comes from.
   questionFor(name: string): MaterialQuestion | undefined {
-    const home = TEN.find((world) => world !== 9 && [...getWildPool(world), ...wildsOf(world)].some((m) => m.name === name)) ?? 9;
+    const home = TEN.find((world) => world !== 9 && getWildPool(world).some((m) => m.name === name)) ?? 9;
     return getWorldQuestion(home, name);
   }
 
