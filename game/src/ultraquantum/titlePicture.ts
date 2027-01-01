@@ -77,7 +77,7 @@ function interfaceLine({ x: cx, y: cy, scale }: Place, rand: () => number): { x:
 // A curtain of rays along its foot, laid in folds, so that it is brighter where it turns
 // back. Every ray is soft to both sides and they lean apart toward the edges, as the ones
 // of a real aurora do under the place where they meet.
-const SHARES = 32;
+const SHARES = 120;
 const RAY_W = 9;
 const RAY_H = 128;
 const css = (c: number, a: number) => `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a})`;

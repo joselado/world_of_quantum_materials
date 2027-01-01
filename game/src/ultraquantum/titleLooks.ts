@@ -62,7 +62,9 @@ const northern = (): ReturnType<Curtain['ray']> => [
 
 // The flames of the five large crystals (whirl.ts), one after the other over the sky, each
 // with the white core that the ribbons of the state have.
-const FLAMES: [number, number][] = [[0, 0xff6a1a], [0.17, 0xff8420], [0.34, 0x12c8f0], [0.5, 0x8c4cff], [0.66, 0x86f02c], [0.83, 0xff44bc], [1, 0xff44bc]];
+const FLAMES: [number, number][] = [
+  [0, 0xff6a1a], [0.17, 0xff8420], [0.25, 0xa038a8], [0.34, 0x12c8f0], [0.42, 0x4a68ff], [0.5, 0x8c4cff], [0.58, 0x28b4b0], [0.66, 0x86f02c], [0.75, 0x8a50c0], [0.83, 0xff44bc], [1, 0xff44bc],
+];
 function flameAt(x: number): number {
   const i = Math.max(1, FLAMES.findIndex(([at]) => at >= Math.min(1, Math.max(0, x))));
   const [[a, from], [b, to]] = [FLAMES[i - 1], FLAMES[i]];
@@ -72,7 +74,7 @@ function flameAt(x: number): number {
 const flame = (x: number): ReturnType<Curtain['ray']> => {
   const color = flameAt(x);
   // Each flame is a light of its own, with a darker sky between it and the next one.
-  const near = 0.42 + 0.58 * Math.cos((Math.PI * (Math.min(0.9, Math.max(0.1, x)) - 0.17)) / 0.166) ** 2;
+  const near = 0.55 + 0.45 * Math.cos((Math.PI * (Math.min(0.9, Math.max(0.1, x)) - 0.17)) / 0.166) ** 2;
   return ([[0, color, 0], [0.03, blend(color, 0xffffff, 0.5), 0.9], [0.08, blend(color, 0xffffff, 0.2), 0.95], [0.18, color, 0.85], [0.45, color, 0.48], [0.75, blend(color, 0x6a3cff, 0.5), 0.2], [1, 0x6a3cff, 0]] as [number, number, number][]).map(([at, c, a]) => [at, c, a * near]);
 };
 
