@@ -354,8 +354,8 @@ thin line of frost runs over the warm rock to the edge of the lava, and then it
 turns home.
 
 The ground is patched from places you know, a bit of field, a strip of ledge, a
-slab of ice, and a few palms still in line. You know them all. In the Lab they
-say that a perfect crystal keeps its secrets. Take one atom out, and listen. The
+slab of ice, and a few palms still in line. You know them all. Anderson says
+that a perfect crystal keeps its secrets. Take one atom out, and listen. The
 electrons ring around the vacancy, like water around a stone, and the rings tell
 you what kind of crystal you are standing on. Put the same impurity into four
 crystals, and you hear four different songs. The pitch belongs to the crystal.

@@ -66,7 +66,7 @@ This table says which word means what, and you can come back to it at any time.
 | Crystal type | The kind of matter that you are. Silicon is a semiconductor | Decides which quasiparticles you can host, and so which attacks you can use |
 | Attack | A quasiparticle that your lattice can host, sent at the opponent. Phonon Beam is an attack, and it throws a phonon | Deals damage, and double damage to a crystal that cannot host the quasiparticle |
 | Cloud | Carriers that gather around you and screen you | Deals no damage. It halves some of the attacks that come in, heals you or helps your luck, for a few rounds |
-| Move | Every attack and every cloud is a move | You choose one for each swing that you have in a battle |
+| Move | Every attack and every cloud is a move | You choose one each time that it is your turn in a battle. Such a turn is called a swing |
 | Level | A higher correction to the quasiparticle of a move | Makes that move stronger. The levels are Double, Triple and Infinite |
 | Passive | The way in which your lattice scatters what comes in | Works by itself in every battle, for as long as it is active, and takes no swing |
 | Slot | Room in you for a passive | An active passive takes one slot or three |
@@ -211,19 +211,20 @@ next world show through the gap, a board names it, and pressing Space again
 takes you across.
 
 **Walk back anytime.** The near end of every world, right where you first walked
-in, is a pass too, and nobody guards it. It leads back to the world before. In
-World 1 it is a door back to the Lab, at the south end of the shore where you
-wake up. Turn around there with the down arrow, and the offer to go back
-appears. Press Space, or click or tap the offer. You come out at the far end of
-the earlier world, and you can walk through it again whenever you like.
+in, is a pass too, and nobody guards it. It leads back to the world before. Turn
+around there with the down arrow, and the offer to go back appears. Press Space,
+or click or tap the offer. You come out at the far end of the earlier world, and
+you can walk through it again whenever you like. World 1 has no world before it.
+On the shore where you wake up only the sea is behind you, and there the offer
+takes you to the Lab.
 
-**Return to the Lab.** The Lab is World 0, a small room, cool and quiet, and it
-feels like home. You can be there from every world, because you carry it with
-you. You can think of it as your mind palace. Whatever you find and learn on the
-way gets its place in it. In the game it is where all the menus are, and each
-menu is a station at the foot of the room. Every guardian that you have met
-floats in the room, and a click on one opens their panel. The game saves as you
-play, so there is no save button.
+**Return to the Lab.** The Lab is a room that you carry with you. No road leads
+there, and you can be there from every world. You can think of it as your mind
+palace. Whatever you find and learn on the way gets its place in it. It is a
+small room, cool and quiet, and it feels like home. In the game it is where all
+the menus are, and each menu is a station on the console at the foot of the
+room. Every guardian that you have met floats in the room, and a click on one
+opens their panel. The game saves as you play, so there is no save button.
 
 - **The door** leads back out to the world that you were walking last. It is the
   wide button with a road on it, in the colors of that world.
@@ -244,7 +245,7 @@ play, so there is no save button.
 
 <table>
 <tr>
-<td><img src="../screenshots/hub.png" width="300" alt="World 0, the Lab"></td>
+<td><img src="../screenshots/hub.png" width="300" alt="The Lab, with its console of stations"></td>
 <td><img src="../screenshots/hub-materialdex.png" width="300" alt="Qumatex"></td>
 </tr>
 </table>
@@ -377,7 +378,7 @@ world that takes you back to the Lab.
 | Left / Right, in battle | Page between kinds of move |
 | Space / Enter, with something lit | Take it, as a click would |
 | Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page with a single button that leads on, such as "Got it", "Next", "Onward" or "Go on", press it. After a wrong answer, go on, and Enter does that too. On the title screen, begin |
-| Enter, on the road | Return to the Lab (World 0). With a panel open it stays in the world |
+| Enter, on the road | Return to the Lab. With a panel open it stays in the world |
 | Enter, in the Lab with nothing lit | Go out by the door, back to the world you are in the middle of |
 | F | Fill the screen with the game, or leave it again |
 
@@ -410,7 +411,7 @@ Ctrl+Alt+U changes between the two versions.
 
 Everything else is in the Lab, each in a station of its own. There you find your
 moves and stats, the tutorial, the story so far and the settings (see "Return to
-the Lab" above).
+the Lab").
 
 ## Settings
 
