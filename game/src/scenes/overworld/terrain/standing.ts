@@ -3,7 +3,7 @@ import type { ContourPoint } from '../../../art/contours';
 import { HORIZON_Y } from '../../../art/perspective';
 import type { ProjectedPoint } from '../../../art/perspective';
 import { CANVAS_H } from '../../../config/screen';
-import { frame, projectStanding } from '../projection';
+import { DRAW_DISTANCE_TILES, frame, projectStanding } from '../projection';
 import { riseAt } from './relief';
 import type { AccentTile, AvatarBox } from './types';
 
@@ -51,6 +51,39 @@ export function takeSway(): number {
 export const windAt = (phase: number, now: number) => Math.sin(now / WIND_MS + phase);
 export const windPhase = (gx: number, gy: number) => gx * 0.7 + gy * 0.4;
 export const WIND_MS = 420;
+
+// What stands on the land is one shape at every distance, and only its finer parts are
+// left out far off, where nobody can tell them apart: a second stone, the light on a crown.
+// The land is recorded in three sizes (landRows.ts), and these are the distances ahead, in
+// tiles, up to which each of them is shown. A part that a farther size leaves out has gone
+// before the size changes, and comes back over COMES_OVER of the way from there. So
+// nothing appears, goes or gets another shape from one frame to the next.
+export const SIZE_TO = [4.8, 13, DRAW_DISTANCE_TILES] as const;
+export const sizeAt = (ahead: number) => (ahead <= SIZE_TO[0] ? 0 : ahead <= SIZE_TO[1] ? 1 : 2);
+export const COMES_OVER = 0.4;
+// The size changes for a whole row, and a part can stand half a tile beyond the middle of it.
+const SIZE_ROOM = 0.5;
+
+// How much there is of a part that is only seen in the sizes up to `size`, 0 to 1. One that
+// gets solid multiplies its alpha by it, and one that grows its width and its height, from
+// the ground up. In a recording both are left to the graphics card, for what stands on the
+// next point asked for.
+export const comeAt = (from: number, ahead: number) => Math.min(1, Math.max(0, (from - ahead) / (COMES_OVER * from)));
+let comes = 0;
+function part(tile: AccentTile, size: 0 | 1, sign: 1 | -1): number {
+  const from = SIZE_TO[size] - SIZE_ROOM;
+  if (!told) return comeAt(from, tile.ahead);
+  if (sizeAt(tile.ahead) > size) return 0;
+  comes = sign * from;
+  return 1;
+}
+export const getsSolid = (tile: AccentTile, size: 0 | 1) => part(tile, size, 1);
+export const growsIn = (tile: AccentTile, size: 0 | 1) => part(tile, size, -1);
+export function takeComes(): number {
+  const c = comes;
+  comes = 0;
+  return c;
+}
 
 // Whether the points asked for are where the land really lies (relief.ts) or on
 // the level plane, for a shadow that is laid over the land with the ground.

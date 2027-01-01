@@ -52,6 +52,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { GAME_DIR, launchChrome, sleep, startGameServer } from './lib/harness.mjs';
 import * as game from './lib/game-page.mjs';
+import { landSweep } from './lib/land-sweep.mjs';
 import { KINDS, englishTexts, readPack } from './i18n.mjs';
 
 const { CANVAS_W, CANVAS_H } = game;
@@ -3211,6 +3212,42 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (got.checked < 300) return { pass: false, detail: `only ${got.checked} stretches of the far country were drawn` };
     if (got.broken.length) return { pass: false, detail: `${got.broken.length} stretches of the far country are not whole, first ${got.broken.slice(0, 3).join(', ')}` };
     return { pass: true, detail: `${got.checked} stretches are whole after another land was drawn in the middle of one` };
+  }
+
+  // What stands on the land keeps its shape while one walks to it: nothing on it is there,
+  // gone or another shape from one frame to the next (lib/land-sweep.mjs).
+  async function testLandWithoutPops() {
+    const problems = [];
+    const seen = [];
+    for (const world of [3, 2, 7]) {
+      const bad = await standInWorld(world);
+      if (bad) return { pass: false, detail: bad };
+      if (!(await page.evaluate(() => !!window.__game.renderer.gl))) return { pass: true, detail: 'no WebGL here, and the land is drawn on every frame' };
+      await page.evaluate(landSweep);
+      const { worst, control } = await page.evaluate(() => {
+        const W = window.__way;
+        // The land changes its size where a row comes to 13 and to 4.8 tiles, a whole tile and a
+        // fifth of one on the way. Both are walked at places where the way is straight, since at
+        // a bend everything begins to move in another direction.
+        const straight = W.way.flatMap((p, i) => {
+          const [back, on, far] = [W.way[i - 1], W.way[i + 1], W.way[i + 2]];
+          return back && far && [back, on, far].every((q) => q.x === p.x) && far.y === p.y - 2 ? [i] : [];
+        });
+        const places = [0, 0.2, 0.4, 0.6, 0.8].map((share) => straight[Math.floor(share * straight.length)]);
+        const steps = [...new Set(places)].flatMap((at) => [at - 0.04, at + 0.16].flatMap((from) => W.sweep(from, 8, 0.01)));
+        return { worst: steps.reduce((a, b) => (b.pop > a.pop ? b : a)), control: W.control(straight[0]) };
+      });
+      seen.push(`world ${world} ${worst.pop}`);
+      if (control < 20) problems.push(`world ${world}: a stone that is there at once makes only ${control}`);
+      if (worst.pop > 50) problems.push(`world ${world}: ${worst.pop} pixels change at once at ${worst.x},${worst.y}, ${worst.t.toFixed(2)} tiles on the way`);
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        s.time.paused = false;
+        s.tweens.resumeAll();
+        window.__game.loop.wake();
+      });
+    }
+    return { pass: problems.length === 0, detail: problems.join('; ') || `the most that changes at once: ${seen.join(', ')} pixels` };
   }
 
   // The arena of a fight is worked out a little in every frame while the panel before it is
@@ -11191,6 +11228,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('overworld: the road past the pass', testRoadPastThePass);
   add('overworld: far things on a forward walk', testFarThings);
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
+  add('land: nothing on it changes at once', testLandWithoutPops);
   add('battle: the arena made ready while the panel is read', testArenaAhead);
   add('battle: the land at its real scale', testArenaScale);
   add('battle: from the road into the fight and back', testDive);

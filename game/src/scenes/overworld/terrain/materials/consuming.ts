@@ -119,8 +119,11 @@ const ROWS_BEHIND = 3;
 // are -- the world's draw budget (scripts/perf-check.mjs) is the reason.
 const THIN_FROM_DEPTH = 5.5 / DRAW_DISTANCE_TILES;
 const THIN_TO_SHARE = 0.3;
+// Over this much of that share a node gets to its full strength, so none is there all at once.
+const THIN_OVER = 0.12;
 // A halo is a second fill per node; the far ones are too small to show one.
 const HALO_MAX_DEPTH = 8 / DRAW_DISTANCE_TILES;
+const HALO_FULL_DEPTH = 6 / DRAW_DISTANCE_TILES;
 // The farthest any halo reaches from its node, in tile-widths (drawNode).
 const HALO_REACH_MAX = 0.65;
 
@@ -152,6 +155,8 @@ interface NetNode {
   sy: number;
   scale: number;
   depth: number;
+  // How much of it there is, where the far net is thinned.
+  there: number;
   glow: number;
   spark: number;
 }
@@ -276,7 +281,7 @@ function* graphSteps(plan: TerrainPlan, ahead: boolean): Steps<NetGraph> {
         sx: 0,
         sy: 0,
         scale: 0,
-        depth: 0,
+        depth: 0, there: 1,
         glow: 0,
         spark: 0,
       };
@@ -443,7 +448,7 @@ export function drawGroundNetwork(view: TerrainView) {
     const depthRatio = Phaser.Math.Clamp(airWay(depthFar / DRAW_DISTANCE_TILES), 0, 1);
     if (depthRatio > NET_MAX_DEPTH) continue;
     const trunkBand = holeInView && convergence(y, plan.farEdgeRow) >= TRUNK_FROM;
-    const keep = depthRatio <= THIN_FROM_DEPTH ? 1 : 1 - (1 - THIN_TO_SHARE) * ((depthRatio - THIN_FROM_DEPTH) / (NET_MAX_DEPTH - THIN_FROM_DEPTH));
+    const keep = depthRatio <= THIN_FROM_DEPTH ? 1 + THIN_OVER : 1 + THIN_OVER - (1 + THIN_OVER - THIN_TO_SHARE) * ((depthRatio - THIN_FROM_DEPTH) / (NET_MAX_DEPTH - THIN_FROM_DEPTH));
     // As wide as the frame is at the farthest row a link from here reaches.
     const laneWindow = laneClipAt(depthFar + LINK_REACH) + LINK_REACH;
     for (const n of row) {
@@ -460,6 +465,7 @@ export function drawGroundNetwork(view: TerrainView) {
       if (trunk) trunkNodes.push(n);
       if (!inWindow) continue;
       n.frame = frame;
+      n.there = Math.min(1, (keep - n.hash2) / THIN_OVER);
       n.glow = quantGlow(activation(camY - n.y + (n.hash - 0.5) * FRONT_JITTER, front, outward));
       n.spark = 0;
       visible.push(n);
@@ -476,7 +482,7 @@ export function drawGroundNetwork(view: TerrainView) {
       const b = a.links[i];
       if (b.frame !== frame) continue;
       const depth = (a.depth + b.depth) / 2;
-      const fade = netFade(depth);
+      const fade = netFade(depth) * Math.min(a.there, b.there);
       if (fade <= 0) continue;
       const lit = Math.max(a.glow, b.glow);
       const inFrame = linkInFrame(a, b);
@@ -512,7 +518,7 @@ export function drawGroundNetwork(view: TerrainView) {
       const since = sincePassed(outward ? aheadB : aheadA, front, outward);
       if (since > span) continue;
       const t = outward ? 1 - since / span : since / span;
-      const fade = netFade(a.depth + (b.depth - a.depth) * t);
+      const fade = netFade(a.depth + (b.depth - a.depth) * t) * Math.min(a.there, b.there);
       if (fade <= 0) continue;
       const x = a.sx + (b.sx - a.sx) * t;
       const y = a.sy + (b.sy - a.sy) * t;
@@ -527,7 +533,7 @@ export function drawGroundNetwork(view: TerrainView) {
     // None of its halo is in the frame.
     const reach = HALO_REACH_MAX * TILE_PX * n.scale;
     if (n.sy - reach > CANVAS_H || n.sx + reach < shown.x0 || n.sx - reach > shown.x1) continue;
-    drawNode(g, n.sx, n.sy, n.scale, n.depth, haze, n.hash, Math.max(n.glow, n.spark), next ? 0 : mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
+    drawNode(g, n.sx, n.sy, n.scale, n.depth, n.there, haze, n.hash, Math.max(n.glow, n.spark), next ? 0 : mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
   }
 }
 
@@ -580,13 +586,14 @@ function drawNode(
   y: number,
   scale: number,
   depth: number,
+  there: number,
   haze: number,
   hash: number,
   glow: number,
   mirror: number,
   playerColor: number
 ) {
-  const fade = netFade(depth);
+  const fade = netFade(depth) * there;
   if (fade <= 0) return;
   const air = depth * 0.7;
   const u = TILE_PX * scale;
@@ -595,10 +602,12 @@ function drawNode(
   const lit = blend(base, blend(SPARK_LIGHT, playerColor, 0.35), glow);
   const color = blend(lit, haze, air);
 
-  if (depth < HALO_MAX_DEPTH || glow > 0.3) {
+  const near = Phaser.Math.Clamp((HALO_MAX_DEPTH - depth) / (HALO_MAX_DEPTH - HALO_FULL_DEPTH), 0, 1);
+  const halo = (0.08 + 0.06 * mirror) * near + 0.3 * glow * Math.max(near, Math.min(1, (glow - 0.3) * 5));
+  if (halo > 0) {
     const haloW = r * 5.2;
     const haloH = r * 2.9;
-    fill(g, color, (0.08 + 0.3 * glow + 0.06 * mirror) * fade);
+    fill(g, color, halo * fade);
     fillOval(g, x, y, haloW, haloH);
   }
   fill(g, color, (0.7 + 0.3 * glow) * fade);

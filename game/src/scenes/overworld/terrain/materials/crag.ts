@@ -3,7 +3,7 @@ import { blend } from '../../../../art/colors';
 import { LANE_PX } from '../../../../art/perspective';
 import { fillOval } from '../../../../art/shapes';
 import { TILE_SCALE } from '../../projection';
-import { standingAlpha, standingLayer, standingPoint } from '../standing';
+import { getsSolid, standingAlpha, standingLayer, standingPoint } from '../standing';
 import type { AccentTile } from '../types';
 
 // A crag: a few sharp blocks of one stone leaning out of the ground together,
@@ -56,6 +56,8 @@ export function drawCrag(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
   const solid = tile.detail * standingAlpha;
   const air = tile.depth * 0.8;
   const [lit, dark, edge] = [c.lit, c.dark, c.edge].map((k) => blend(k, haze, air));
+  // The edges catch the light, which one sees from near by.
+  const edges: [number, number, number, number][] = [];
   // The tall block stands behind the two at its sides.
   for (const [i, dx, k] of [[0, 0, 1], [1, -1.05, 0.62], [2, 0.95, 0.45]]) {
     const h = tall * k * (0.85 + 0.3 * hash(gx, gy, 10 + i));
@@ -71,8 +73,11 @@ export function drawCrag(ground: Phaser.GameObjects.Graphics, tile: AccentTile, 
     g.fillStyle(r, solid);
     g.fillTriangle(ridge, y + 0.05 * h, tip, y - h, x + w, y);
     g.fillTriangle(x + w, y, tip, y - h, x + w * 0.66, y - h * 0.55);
-    if (u < 34) continue;
-    g.lineStyle(1, edge, 0.7 * solid);
-    g.lineBetween(tip, y - h, ridge, y + 0.05 * h);
+    edges.push([tip, y - h, ridge, y + 0.05 * h]);
   }
+  const shown = getsSolid(tile, 0);
+  if (shown <= 0) return;
+  footOf(tile);
+  g.lineStyle(0.02 * u, edge, 0.7 * solid * shown);
+  for (const line of edges) g.lineBetween(...line);
 }

@@ -238,7 +238,9 @@ export const RIPPLE_SCALE = 0.4;
 function drawSea(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { gx, gy, cx, cy, depth, haze, detail, now, s } = tile;
   const air = depth * 0.7;
-  if (s < RIPPLE_SCALE) return;
+  // They come in over the first rows.
+  const there = detail * Math.min(1, (s - RIPPLE_SCALE) / 0.12);
+  if (there <= 0) return;
   const u = TILE_PX * s;
   for (let k = 0; k < 2; k++) {
     const t = now / 1700 + 6.3 * hash(gx, gy, 60 + k);
@@ -247,7 +249,7 @@ function drawSea(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
     const x = cx + (hash(gx, gy, 62 + k) - 0.5) * 0.7 * u - 0.04 * u * Math.cos(t);
     const y = cy + (hash(gx, gy, 64 + k) - 0.5) * 0.24 * u;
     const w = u * (0.09 + 0.1 * hash(gx, gy, 66 + k));
-    g.fillStyle(blend(CREST_BLUE, haze, air), lit * detail);
+    g.fillStyle(blend(CREST_BLUE, haze, air), lit * there);
     g.fillTriangle(x - w, y, x + w, y, x + 0.2 * w, y - 0.02 * u);
     g.fillTriangle(x - w, y, x + w, y, x - 0.1 * w, y + 0.012 * u);
   }

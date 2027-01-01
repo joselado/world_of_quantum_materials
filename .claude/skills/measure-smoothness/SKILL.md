@@ -49,6 +49,7 @@ OBJECTS=1 node walk-gaps.mjs ow10goal                   # which object costs the
 node frozen-ab.mjs title hub ow1 ow2mid ow10goal ow1panel bt1 bt6r
 node arc-proof.mjs /tmp/arcs.png                        # the arc rule against Phaser's count
 node ground-sweep.mjs ow1 ow3 ow3mid ow3goal ow4goal    # ground that nothing covers, and pops
+node pop-sweep.mjs ow3 uq3                              # what changes at once on the land while one walks
 THROTTLE=6 node work-per-frame.mjs title hub ow2mid      # ms of JavaScript a frame
 THROTTLE=6 FIRST=1 node work-per-frame.mjs              # first entry to the Lab, first panels
 THROTTLE=4 node walk-costs.mjs ow1 ow7                  # CPU and GPU time of every frame of a walk
@@ -104,6 +105,12 @@ colours, and reports every pixel the ground does not cover and every frame that 
 `SAVE=dir` and `CMP=dir` compare two builds frame by frame. It exits 1 on
 uncovered ground and carries its own control. `dev_notes/DEVELOPMENT.md`'s
 "Checking the ground for holes" says how to read it and which scenes to run.
+
+`pop-sweep.mjs` is not about speed either. It walks the real way in small steps and
+reports every frame on which something on the land changes that did not move: another
+shape at a distance, a stone that is there at once. Run it after any change to a
+terrain material, on both roads (`ow<N>`, `uq<N>`). `dev_notes/DEVELOPMENT.md`'s
+"Checking for pops" says how to read it.
 
 Three other tools exist. `npm run perf-check` counts draw calls per world
 against a budget and looks for leaked tweens; it measures work, not time, so

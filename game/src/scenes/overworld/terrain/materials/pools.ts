@@ -345,11 +345,13 @@ function isWide(view: TerrainView, l: Liquid, gx: number, gy: number): boolean {
   return found;
 }
 
+// How much of what lies on a liquid is there on a row, 0 to 1: it is seen up to `rows` ahead
+// and is all there three rows nearer. A neighbour's liquid comes on top of this world's own
+// work, so what drifts on it shows from half as far.
+const seenOn = (view: TerrainView, l: Liquid, rows: number, gy: number) => Math.min(1, ((LIQUIDS[view.biome.wallTheme] === l ? rows : rows / 2) - (view.camY - gy)) / 3);
+
 // The tiles of a near row with the liquid on every side of them.
-function eachWide(view: TerrainView, l: Liquid, rows: number, gy: number, draw: (gx: number) => void) {
-  // A neighbour's liquid comes on top of this world's own work, so what drifts on
-  // it shows from half as far.
-  if (view.camY - gy > (LIQUIDS[view.biome.wallTheme] === l ? rows : rows / 2) + 1) return;
+function eachWide(view: TerrainView, l: Liquid, gy: number, draw: (gx: number) => void) {
   const clip = laneClipAt(view.camY - gy);
   const share = shareAt(view, l, gy);
   for (let gx = Math.floor(view.camX - clip); gx <= Math.ceil(view.camX + clip); gx++) {
@@ -404,11 +406,11 @@ function drawPlates(view: TerrainView, k: Plates, gy: number) {
   const { gfx: g, camX, camY, now } = view;
   const air = skylineAir(view);
   const fog = 0.6 * groundFog(Math.max(0, camY - gy) / DRAW_DISTANCE_TILES);
-  const alpha = 0.92 * Math.min(1, (PLATE_ROWS - (camY - gy)) / 3);
+  const alpha = 0.92 * seenOn(view, k.on, PLATE_ROWS, gy);
   if (alpha <= 0) return;
   const top = blend(k.color, air, fog);
   const side = blend(k.side, air, fog);
-  eachWide(view, k.on, PLATE_ROWS, gy, (gx) => {
+  eachWide(view, k.on, gy, (gx) => {
     const plate = plateOf(k, gx, gy);
     if (!plate) return;
     const x = gx + 0.22 * Math.sin(now / 5200 + plate.phase[0]) - camX;
@@ -424,10 +426,13 @@ function drawPlates(view: TerrainView, k: Plates, gy: number) {
   });
 }
 
+const RAIN_ROWS = 7;
 // Drops falling into the water, each a ring that widens and goes.
 function drawRainRings(view: TerrainView, gy: number) {
   const { gfx: g, camX, camY, now } = view;
-  eachWide(view, FLOOD, 6, gy, (gx) => {
+  const seen = seenOn(view, FLOOD, RAIN_ROWS, gy);
+  if (seen <= 0) return;
+  eachWide(view, FLOOD, gy, (gx) => {
     if (onIsland(gx, gy)) return;
     const beat = now / 900 + 7 * hash(gx, gy, 1);
     const t = beat % 1;
@@ -435,7 +440,7 @@ function drawRainRings(view: TerrainView, gy: number) {
     if (hash(gx, gy, n % 97) > 0.55) return;
     const p = projectStanding(gx + 0.8 * (hash(gx, n % 89, 2) - 0.5) - camX, camY - gy + 0.8 * (hash(gy, n % 83, 3) - 0.5));
     const w = TILE_PX * p.scale * (0.06 + 0.3 * t);
-    g.lineStyle(1, 0xc4cefc, 0.5 * (1 - t));
+    g.lineStyle(1, 0xc4cefc, 0.5 * seen * (1 - t));
     g.strokeEllipse(p.x, p.y, w, w * 0.36, 14);
   });
 }

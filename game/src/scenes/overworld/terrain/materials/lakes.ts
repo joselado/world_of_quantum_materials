@@ -25,6 +25,8 @@ function hash(gx: number, gy: number, salt: number): number {
 // On the wooded shores the same trees stand on the ground itself.
 const hasIslet = (t: AccentTile) => !t.outline && !t.feature && !t.featureCore && hash(t.gx, t.gy, 1) < (t.dry ? WOOD_RATE : ISLET_RATE);
 
+// The tiers of a spruce.
+const TIERS = 5;
 interface Tree {
   dx: number;
   h: number;
@@ -77,17 +79,16 @@ export function drawLakesStanding(ground: Phaser.GameObjects.Graphics, tile: Acc
   const solid = detail * standingAlpha;
   const dark = blend(SPRUCE, haze, air);
   const side = blend(blend(SPRUCE, GLOW, 0.34), haze, air);
-  const tiers = u > 40 ? 5 : 3;
   for (const { dx, h } of list) {
     const x = foot.x + dx * u;
     const tall = h * u;
     g.fillStyle(dark, solid);
     g.fillRect(x - 0.014 * tall, foot.y - 0.14 * tall, 0.028 * tall, 0.14 * tall);
-    for (let i = 0; i < tiers; i++) {
-      const t = i / tiers;
+    for (let i = 0; i < TIERS; i++) {
+      const t = i / TIERS;
       const y = foot.y - tall * (0.09 + 0.7 * t);
       const w = 0.19 * tall * (1 - 0.8 * t);
-      const top = y - tall * (i === tiers - 1 ? 0.91 - 0.09 - 0.7 * t + 0.09 : 0.36 * (1 - 0.35 * t));
+      const top = y - tall * (i === TIERS - 1 ? 0.91 - 0.09 - 0.7 * t + 0.09 : 0.36 * (1 - 0.35 * t));
       g.fillStyle(dark, solid);
       g.fillTriangle(x - w, y, x + w, y, x, top);
       // The side toward the afterglow.

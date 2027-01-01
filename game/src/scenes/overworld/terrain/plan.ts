@@ -225,8 +225,9 @@ function survivingFeatures(src: TerrainSource): FeatureCore[] {
 // Whether every tile of the disc of this radius around the core (the same
 // disc world/generators/shared.ts's discIsland punches) is still blocked.
 function discBlocked(walkable: boolean[][], core: GridPoint, radius: number): boolean {
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
+  const reach = Math.floor(radius);
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
       if (dx * dx + dy * dy > radius * radius) continue;
       if (walkable[core.y + dy]?.[core.x + dx]) return false;
     }
@@ -241,8 +242,9 @@ function classifyTiles(src: TerrainSource, features: FeatureCore[]): TerrainTile
   // its place in the disc -- the core itself at (0, 0).
   const featureAt = new Map<string, TileFeature>();
   for (const f of features) {
-    for (let dy = -f.radius; dy <= f.radius; dy++) {
-      for (let dx = -f.radius; dx <= f.radius; dx++) {
+    const reach = Math.floor(f.radius);
+    for (let dy = -reach; dy <= reach; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
         if (dx * dx + dy * dy > f.radius * f.radius) continue;
         featureAt.set(`${f.x + dx},${f.y + dy}`, { dx, dy, radius: f.radius });
       }

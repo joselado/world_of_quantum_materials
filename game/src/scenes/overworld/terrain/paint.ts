@@ -99,6 +99,9 @@ function firstRow(view: TerrainView, thinnest: number): number {
   return view.overlook ? Math.max(first, view.plan.farEdgeRow) : first;
 }
 const lastRow = (view: TerrainView) => Math.min(view.plan.tiles.length - 1, Math.floor(view.camY) + PAST_CAMERA_ROWS);
+// The same for what stands on the land. A palm that stands on higher land than the player
+// reaches into the frame until just before the camera's eye.
+const lastStanding = (view: TerrainView) => Math.min(view.plan.tiles.length - 1, Math.floor(view.camY + PAST_CAMERA_TILES));
 
 // Everything of an arena's land that the graphics card keeps, built a little at a time
 // before the arena is in view (battle/arenaLand.ts).
@@ -196,6 +199,11 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
     g.at(y, Layer.OnRoad, network || wallTheme === 'canyon' ? OVER_ALL : roadOrder(view, y) - orderAt(y, Layer.Road));
     layOnLand(g, 'road');
     drawPassAperture(g, view);
+  }
+  for (let y = last + 1; y <= lastStanding(view); y++) {
+    holdNear(view, y);
+    g.at(y, Layer.Standing);
+    drawStanding(g, drop);
   }
   // It works out its own heights, one for each node.
   layOnLand(g, 'off');
@@ -416,6 +424,7 @@ const TINT_STEPS_MIN_PX = 8;
 // Nothing on these rows is as far back as the camera's eye, so they are
 // projected like all the others and end below the frame.
 const PAST_CAMERA_ROWS = 3;
+const PAST_CAMERA_TILES = 3.7;
 
 // Projects a cached tile-space outline (art/contours.ts) at the current
 // camera position. The projected points are kept with the outline they belong
@@ -608,9 +617,14 @@ function drawGroundFade(view: TerrainView, contour: TileContour, gy: number, dep
 
 // Drawn on every frame, what stands on the land is most of the cost of a picture,
 // and most of it is far away and small. Beyond this many tiles only some of it is
-// drawn, fewer the farther off, about as many at every distance.
-const ALL_STAND_TILES = 7;
-const thinned = (gx: number, gy: number, ahead: number) => ((varietyOf(gx, gy) >> 2) + 0.5) / (VARIETIES >> 2) > (ALL_STAND_TILES / ahead) ** 1.5;
+// drawn, fewer the farther off, about as many at every distance. Each comes out of the
+// air over a row or two: how much of it there is, 0 to 1.
+const ALL_STAND_TILES = 6;
+const thinned = (gx: number, gy: number, ahead: number) => {
+  if (ahead <= ALL_STAND_TILES) return 1;
+  const share = ((varietyOf(gx, gy) >> 2) + 0.5) / (VARIETIES >> 2);
+  return Math.min(1, Math.max(0, 5 * (ALL_STAND_TILES / ahead) ** 1.5 / share - 4));
+};
 
 // Hands one tile to its off-path material's own module (materials/): the flat
 // part is held until the air lies over the ground, the standing part and its
@@ -623,9 +637,10 @@ function drawAccent(kind: OffPathKind, contour: TileContour | null, gx: number, 
   if (standsOn && !standsOn(view, gx, gy, featureCore)) return;
   const ahead = view.camY - gy;
   const kept = reliefInView() !== null;
-  const lies = flat && projectStanding(0, ahead).scale > flatFrom && !(kept && flatOn && !flatOn(gx, gy, featureCore)) && !onDryLand(gx, gy);
+  const lies = flat && ahead > -PAST_CAMERA_ROWS && projectStanding(0, ahead).scale > flatFrom && !(kept && flatOn && !flatOn(gx, gy, featureCore)) && !onDryLand(gx, gy);
   // What is far, or is a block, the graphics card has.
-  const stands = standing && !of.bare && !(kept ? solid || ahead > NEAR_TILES : ahead > ALL_STAND_TILES && kind !== 'palms' && thinned(gx, gy, ahead));
+  const there = !standing || of.bare ? 0 : kept ? (solid || ahead > NEAR_TILES ? 0 : 1) : kind === 'palms' ? 1 : thinned(gx, gy, ahead);
+  const stands = there > 0;
   if (!lies && !stands) return;
   // Only what lies on the tile reads its shape.
   const fill = !lies ? NO_FILL : contour ? projectContour(contour.outline, view.camX, view.camY).slice() : squareOf(view, gx, gy);
@@ -636,10 +651,11 @@ function drawAccent(kind: OffPathKind, contour: TileContour | null, gx: number, 
     flatTiles[flatCount++] = tile;
   }
   if (!stands) return;
+  const detail = tile.detail * there;
   if (!outline && (!feature || of.planted)) {
     const k = varietyOf(gx, gy);
-    holdStanding(kind, { ...tile, gx: varietyX(k), gy: varietyY(k) });
-  } else holdStanding(kind, tile);
+    holdStanding(kind, { ...tile, detail, gx: varietyX(k), gy: varietyY(k) });
+  } else holdStanding(kind, there < 1 ? { ...tile, detail } : tile);
 }
 
 // The standing parts, held until the ground and what lies on it are down. A
