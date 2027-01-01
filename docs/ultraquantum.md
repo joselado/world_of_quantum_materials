@@ -288,7 +288,7 @@ one every second attack is ultraquantum, and in the third one all of them are.
 A win against a wild crystal pays the following qumatessence, and a lost fight
 takes the same, but never more than you have. A golem and a mirage count double.
 Your essences and what is left in the meter stay with you, won or lost. The
-qumatessence that lies on the ground grows with the epoch as well.
+wisps of qumatessence along the way grow with the epoch as well.
 
 <!-- GENERATED:STAKES_TABLE START -->
 | World | Quantum epoch 1 | Quantum epoch 2 | Quantum epoch 3 |
@@ -478,7 +478,7 @@ measured is told as measured, and the rest as predicted.
 - **World 7, two turns.** Turn the second graphene sheet by a small angle, and the third one again by the same angle, in the same direction. Every pair of neighbors has a moiré pattern of its own.
 - **World 8, the beat.** Two patterns that almost agree beat like two tones. A third pattern appears, hundreds of nanometers long, and it carries the slow changes of the other two. This is the super-moiré.
 - **World 9, the domains.** The atoms relax a little, and the long pattern divides into domains. Inside one domain the two moiré patterns fit together, and the bands are flat and topological.
-- **World 10, the lines between.** Fill the band of one domain to two thirds and let its neighbor superconduct, again and again over the whole sheet. When many of the lines between them work together, theory predicts the Fibonacci anyon. Nobody has measured it in a material yet. You would be the first one to see it.
+- **World 10, the lines between.** Fill the band of one domain to two thirds and let its neighbor superconduct, again and again over the whole sheet. When many of the lines between them work together, theory predicts the Fibonacci anyon. Nobody has measured it in a material yet. It may be seen in you first.
 <!-- GENERATED:RECIPE_PARTS END -->
 
 ## Ultraposition Mode

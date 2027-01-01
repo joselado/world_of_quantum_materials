@@ -4196,7 +4196,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   fails, and `tunedMoveDisplayName`/the status line read that same fallback
   rather than the raw saved value, so name and mismatch math can't disagree --
   `tunedMoveDisplayName` reads as "Phonon Lance"/"Phonon Eruption" in that state, the status
-  line's own fallback text reads the bare noun instead ("reverted to Phonon",
+  line's own fallback text reads the bare noun instead ("It carries Phonon for now",
   `quasiparticleLabel`). `ANALYTIC_MOVE_IDS` is identity-by-id (`skyfallBeam`/`groundEruption`
   -- neither move has a distinguishing class of its own to filter on). See
   `BattleScene.showAnalyticQuestion`
@@ -4403,7 +4403,7 @@ list+detail scaffolding as `showMovesPanel`: its rows are `builtInPassiveIds(get
 passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`, then Close. The
 detail pane opens with `renderPassiveDetailHeader` (the selected passive's own halo at full
 alpha, or no halo for a built-in one, whose look is the hybrid crystal's own glow), then a
-"Takes N slots" row with its diamonds or "Built into your form, takes no slot.", the
+"Takes N slots" row with its diamonds or "Part of your crystal, takes no slot.", the
 `description`, and where it is switched. A local `addPipRow` lays a text and a diamond group
 out centered as one, for both the meters and the pane's slot row. Row clicks are scoped
 updates (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset by

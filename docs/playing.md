@@ -185,7 +185,7 @@ each one does.
 <td><img src="../screenshots/mentor-majorana.png" width="300" alt="Majorana's hybrid-material panel"></td>
 </tr>
 <tr>
-<td><img src="../screenshots/mentor-landau.png" width="300" alt="Landau's quiz-gated Analytic move shop"></td>
+<td><img src="../screenshots/mentor-landau.png" width="300" alt="Landau's two Analytic moves, attacks that ask a question"></td>
 <td><img src="../screenshots/battle-analytic-move.png" width="300" alt="One of Landau's Analytic moves asking a physics question mid-battle"></td>
 </tr>
 <tr>

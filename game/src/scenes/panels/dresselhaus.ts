@@ -166,7 +166,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
         status: isCurrent
           ? candidates.length > 1
             ? 'This is your current form.'
-            : 'Your current form. Materials you defeat join this list.'
+            : 'This is you now. Crystals that you defeat join this list.'
           : isStartingForm
           ? 'Your starting form, always free to become.'
           : isUnlocked

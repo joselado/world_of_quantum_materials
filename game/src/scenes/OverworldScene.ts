@@ -1123,7 +1123,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       labelColor: '#8fe8ff',
       strokeColor: 0x4adde0,
       quote: 'Every quantum material is a superposition of the worlds it has touched.',
-      blurb: "Teleports you between worlds you've visited.",
+      blurb: 'Takes you to any world that you have visited.',
       avatar: makeBlochAvatar,
       tile: 'middle',
       open: (s) => showBlochHub(s),
@@ -1148,7 +1148,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       strokeColor: 0x6a7fff,
       quote:
         'Switch on a field across the plane and every electron orbit closes. The smooth band breaks into flat levels, one fixed quantum of energy apart, with nothing in between. Learn a move from me and every strike will ask you that physics before it lands.',
-      blurb: 'Teaches two quiz-gated Analytic moves.',
+      blurb: 'Teaches two Analytic moves, attacks that ask a question.',
       avatar: makeLandauAvatar,
       tile: 'middle',
       open: (s) => showLandauPanel(s),
@@ -1222,7 +1222,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       strokeColor: 0xc9d84a,
       quote:
         'I lead this circle of guardians, and here is our last lesson. Answer three questions in a row on everything you have learned, and your crystal will strike with a force none of the others can match.',
-      blurb: 'Teaches two quiz-gated Ultimate moves.',
+      blurb: 'Teaches two Ultimate moves, attacks that ask three questions.',
       avatar: makeSklodowskaCurieAvatar,
       tile: 'middle',
       open: (s) => showSklodowskaCuriePanel(s),

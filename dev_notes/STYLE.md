@@ -511,7 +511,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
 - **Qumatex** (`HubScene.renderMaterialdexPanel`) is a two-column index over every real
   compound in the game (`data/materials.ts`'s `allCrystals()`, alphabetical by name), not just
   ones the player has found -- an undiscovered entry still gets a slot, masked to a "???" name
-  in both columns, a generic "Not yet discovered" blurb, and a flat dim-grey (`0x33394a`)
+  in both columns, a generic "You have not met this crystal yet" blurb, and a flat dim-grey (`0x33394a`)
   silhouette in place of the compound's own rendered look, rather than the index only ever
   growing as the player finds things. Panel (`720` wide). Its title
   line carries a small purple prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`)
@@ -2053,7 +2053,7 @@ with a visible far end.
   into -- and immediately redraws the overworld avatar (`redrawPlayerCrystal`). The panel opens
   on the first form in the list the player is not
   wearing. The list is never empty: before anything is defeated it holds Silicon alone, and the
-  status line there reads "Your current form. Materials you defeat join this list." The left
+  status line there reads "This is you now. Crystals that you defeat join this list." The left
   column paginates once
   the list is longer than one page -- the common case in Superposition Mode, which also
   treats every crystal as already unlocked -- with the panel's single "Farewell" button in the
@@ -2104,8 +2104,8 @@ with a visible far end.
   still-unbought move, "Costs `<cost>` qumatessence to learn, carried by `<quasiparticle>`."
   (`ANALYTIC_MOVE_COST`); for an already-bought one, "Already tuned to `<quasiparticle>`." on the
   tuned row, otherwise "Tuned to `<quasiparticle>`. Retuning is free." (or, if the player has
-  since transmuted into a form that can no longer host the saved assignment, "Tuned to
-  `<quasiparticle>`, reverted to Phonon (this form can't host it)." -- the fallback reads the
+  since transmuted into a form that can no longer host the saved assignment, "It
+  carries Phonon for now, since your crystal cannot host `<quasiparticle>`." -- the fallback reads the
   bare quasiparticle noun, `quasiparticleLabel`, not the move's own shape word; there is no
   untuned state, a move never tuned carries phonon and says so), naming the previewed
   quasiparticle and what it costs -- and the one button that spends anything: `Learn <quasiparticle> <shape>` on a
@@ -2195,9 +2195,9 @@ with a visible far end.
   the same way Dresselhaus's transmutation does -- no memory of earlier fusions to instantly
   re-become one, every visit starts the browse fresh. The left column paginates once the
   reachable-result list is longer than one page. Empty state (no reachable result at all,
-  rendered as plain centered text with no columns): "None of the materials you've defeated pair
-  into a known hybrid recipe yet. Majorana only knows specific real pairings (e.g. Aluminum +
-  Indium Arsenide, or two Graphenes together)." Superposition Mode treats every result as
+  rendered as plain centered text with no columns): "No two crystals that you have beaten
+  make a hybrid yet. Aluminum and Indium Arsenide would, and so would two sheets of Graphene."
+  Superposition Mode treats every result as
   already unlocked.
 
 ## Anderson in the overworld (`OverworldScene.showAndersonPanel`)
@@ -2444,8 +2444,8 @@ with a visible far end.
   name text is `moveDisplayName` with the previewed class as `carrying` (level prefix folded
   in), not the bare `tunedMoveDisplayName`. Below that: the gold power line, then a status line -- "Not yet unlocked.
   `<quasiparticle>` costs `<cost>` qumatessence." if the move isn't in `unlockedMoves` yet,
-  "Already carrying `<quasiparticle>`." on the tuned row, "Carrying `<quasiparticle>`, reverted
-  to Phonon (this form can't host it)." on the Phonon row when the tuned class is one the
+  "Already carrying `<quasiparticle>`." on the tuned row, "It carries Phonon for now,
+  since your crystal cannot host `<quasiparticle>`." on the Phonon row when the tuned class is one the
   current form cannot host, "`<quasiparticle>` is already yours.
   Carrying it again is free." on a paid-for one, or "`<quasiparticle>` costs `<cost>`
   qumatessence to unlock." -- naming what the *previewed* class
@@ -3411,9 +3411,10 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   (`renderPassiveDetailHeader`, the opener Franklin's own pane uses): the player's crystal on
   its shadow wearing that passive's ground halo at full alpha, or, for Hybrid Aura, the hybrid
   crystal alone, whose own additive glow is that aura's whole visual. Under it: a gold
-  "Takes N slots" line with its diamonds (or "Built into your form, takes no slot."), the
+  "Takes N slots" line with its diamonds (or "Part of your crystal, takes no slot."), the
   description, and a dim line naming where it is switched ("Switch which ones are active by
-  revisiting Franklin." / "Carried for as long as you wear this form."). A row click is a
+  revisiting Franklin." / "Carried for as long as you are
+  this crystal."). A row click is a
   scoped update (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset
   by `closeDialogue()`); a page flip rebuilds.
 ## The Lab's guardian gallery (`HubScene.spawnGuardianAvatars`/`guardianSlot`)

@@ -235,7 +235,7 @@ function renderMoveDetail(
   if (browsable.length === 0) {
     stopMoveEffectPreview();
     const text = scene.add
-      .text(columns.rightColCenterX, y, 'Your current form can carry no move at all.', {
+      .text(columns.rightColCenterX, y, 'As this crystal you can use no move.', {
         fontSize: fontPx(scene, 13),
         color: '#ffffff',
         align: 'center',

@@ -231,7 +231,7 @@ function renderAnalyticColumn(
     ? say('Already tuned to {particle}.', { particle: quasiparticleLabel(assigned) })
     : activeClass === assigned
     ? say('Tuned to {particle}. Retuning is free.', { particle: quasiparticleLabel(assigned) })
-    : say("Tuned to {particle}, reverted to {fallback} (this form can't host it).", {
+    : say('It carries {fallback} for now, since your crystal cannot host {particle}.', {
         particle: quasiparticleLabel(assigned),
         fallback: quasiparticleLabel(activeClass),
       });

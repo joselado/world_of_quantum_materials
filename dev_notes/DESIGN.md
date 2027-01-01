@@ -1400,8 +1400,8 @@ state can mark her met before the player has actually reached her.
   `'phonon'` (the one class every form hosts) whenever the player's
   *current* form can't host the saved assignment, and `tunedMoveDisplayName`/the
   pane's status line follow the same fallback so the name and the mismatch math never
-  disagree -- the status line reads "Tuned to `<name>`, reverted to Phonon (this
-  form can't host it)." in that state (the bare quasiparticle noun,
+  disagree -- the status line reads "It carries Phonon for now, since your
+  crystal cannot host `<name>`." in that state (the bare quasiparticle noun,
   `quasiparticleLabel`, not the move's own shape word).
 - **Majorana** → world 5 middle → lets the player fuse two crystals they've already
   defeated into a new hybrid material and become it immediately
