@@ -3047,6 +3047,7 @@ const FAULTS = [
     file: 'src/world/generators/world9.ts',
     find: 'over: lean < 0 ? [BLUNT, SLOW] : [SLOW, BLUNT]',
     put: 'over: lean > 0 ? [BLUNT, SLOW] : [SLOW, BLUNT]',
+    also: [{ file: 'src/world/generators/world9.ts', find: 'leansAlong(map, lean, scale) && ', put: '' }],
   },
   {
     name: 'map: the streams of lava lean to both sides',

@@ -151,8 +151,32 @@ export function generateWorld9Map(gridW: number, gridH: number, start: GridPoint
     ends: { over: lean < 0 ? [BLUNT, SLOW] : [SLOW, BLUNT], curve: [0.9, 0.9], turned: true },
     headlands: HEADLANDS,
     punch,
-    finish: (map) => keepsRoads(map, scale, ROADS),
+    finish: (map) => leansAlong(map, lean, scale) && keepsRoads(map, scale, ROADS),
   };
+}
+
+// Whether the ground on both sides of the guardian leans the way the streams do, or hardly at all: the
+// sum of the correlations of x and y over its tiles. The jags of both edges and the gulfs can together
+// turn it round, in one map of a few thousand. On the smallest map nothing is asked.
+const AGAINST = 0.1;
+function leansAlong({ walkable, start, mid, goal }: GeneratedMap, lean: number, { factor }: WorldScale): boolean {
+  if (factor < 1) return true;
+  const slant = (top: number, bottom: number) => {
+    let [n, sx, sy, sxx, syy, sxy] = [0, 0, 0, 0, 0, 0];
+    for (let y = top; y <= bottom; y++) {
+      walkable[y].forEach((open, x) => {
+        if (!open) return;
+        n++;
+        sx += x;
+        sy += y;
+        sxx += x * x;
+        syy += y * y;
+        sxy += x * y;
+      });
+    }
+    return (sxy - (sx * sy) / n) / Math.sqrt((sxx - (sx * sx) / n) * (syy - (sy * sy) / n));
+  };
+  return Math.sign(lean) * (slant(goal.y + 3, mid.y - 2) + slant(mid.y + 2, start.y - 3)) >= -AGAINST;
 }
 
 // A broken edge: how far it stands out at each row, straight from one point to the next.
