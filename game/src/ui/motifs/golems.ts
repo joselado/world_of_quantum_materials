@@ -225,10 +225,13 @@ const vec3 VIOLET = vec3(0.64, 0.36, 1.0);
 float lightAt(float r) { return exp(-r / mix(90.0, 330.0, uHold)) * uHold * (1.0 - 0.6 * uRun * uOpen); }
 vec3 cell(vec2 p) { vec2 f = (fract(p) * ${INNER}.0 + ${MARGIN}.0) / ${CELL}.0; return picture(f.x, f.y); }
 vec4 aura(vec2 at, float r, vec3 glow) {
-  float tongues = 46.0 * sin(at.x * 0.021 + 2.0 * sin(at.y * 0.013)) + 30.0 * sin(at.y * 0.034 + at.x * 0.012);
+  // Far from the front nothing of it is left, and that needs no work.
   float reach = length(max(uFoeAt, vec2(${CANVAS_W}.0, ${CANVAS_H}.0) - uFoeAt));
-  float shut = smoothstep(0.0, 190.0, r + tongues - mix(reach + 76.0, -290.0, uRun));
+  float border = mix(reach + 76.0, -290.0, uRun);
   float edge = mix(-260.0, reach + 80.0, uRun * (1.3 - 0.3 * uRun));
+  if (uOpen < 0.5 ? r < border - 80.0 : r < edge - 450.0) return vec4(0.0);
+  float tongues = 46.0 * sin(at.x * 0.021 + 2.0 * sin(at.y * 0.013)) + 30.0 * sin(at.y * 0.034 + at.x * 0.012);
+  float shut = smoothstep(0.0, 190.0, r + tongues - border);
   float stays = smoothstep(0.0, 170.0, r + tongues - edge);
   float cover = mix(shut, stays, uOpen);
   float ring = exp(-abs(r - edge - 110.0) / 46.0) * uOpen * smoothstep(0.0, 0.12, uRun) * (1.0 - uRun);

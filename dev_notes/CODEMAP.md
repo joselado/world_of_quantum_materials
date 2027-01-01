@@ -1957,7 +1957,8 @@ music keyed to the player's progress, is in the spec and is not built.
   player's crystal too (`uOwnAt`). The lattice itself lies still, so the step does not show. The place on the screen is
   that of the child of the panel with the name `FOE_PICTURE`, so a new panel before a fight gives its picture that name. Without
   a panel it is the sprite on the road, and without either the place in the fight. The input of the fight is off until it
-  is open, since nobody picks an attack that is not seen. `plates` lays what is drawn in each frame: the part of the
+  is open, since nobody picks an attack that is not seen. What the closed motif covers is not drawn, after the first frames in
+  which the card gets every picture of the fight. A program leaves with `vec4(0.0)` where its front has not come yet, before anything dear. `plates` lays what is drawn in each frame: the part of the
   frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
   the program knows each from `outKind` and `outLight`. `more` gives the program further numbers that follow from the lattice.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a

@@ -148,6 +148,10 @@ float ease(float x) { return x * x * (3.0 - 2.0 * x); }
 vec4 look(vec2 at) {
   vec2 p = at - uFoeAt;
   float r = length(p);
+  // They close from the golem outward and open from it outward, the bars first and last.
+  float front = mix(-120.0, length(max(uFoeAt, vec2(${CANVAS_W}.0, ${CANVAS_H}.0) - uFoeAt)) + mix(75.0, 165.0, uOpen), uRun * mix(0.55 + 0.45 * uRun, 1.5 - 0.5 * uRun, uOpen));
+  // Where they have not come yet, or are gone, there is nothing to work out.
+  if (uOpen < 0.5 ? r > front + 260.0 : r < front - 300.0) return vec4(0.0);
   float calm = uOpen * ease(uHold);
   float travel = fract(uOpen > 0.5 ? 1.25 + 0.25 * uHold + 2.2 * uRun * uRun : 1.25 * uRun);
   float t = uRun + uOpen * (1.0 + 0.4 * uHold);
@@ -178,8 +182,6 @@ vec4 look(vec2 at) {
   vec2 a = burn * aura(p / wide, r / wide, 2.6 * t);
   color = mix(color, uFoe, min(1.0, 1.1 * a.x));
   color = mix(color, mix(uFoe, vec3(1.0), 0.6), a.y);
-  // They close from the golem outward and open from it outward, the bars first and last.
-  float front = mix(-120.0, length(max(uFoeAt, vec2(${CANVAS_W}.0, ${CANVAS_H}.0) - uFoeAt)) + mix(75.0, 165.0, uOpen), uRun * mix(0.55 + 0.45 * uRun, 1.5 - 0.5 * uRun, uOpen));
   float past = front - r + 90.0 * mix(solid, -solid, uOpen);
   float cover = mix(smoothstep(0.0, 70.0, past), 1.0 - smoothstep(0.0, 70.0, past), uOpen);
   float rim = exp(-abs(past - 20.0) / 30.0) * smoothstep(0.0, 0.1, uRun) * (1.0 - smoothstep(0.7, 0.95, uRun));

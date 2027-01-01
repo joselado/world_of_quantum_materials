@@ -212,6 +212,7 @@ export function* motifSteps(scene: Phaser.Scene, name: string | null): Steps<voi
   yield;
 }
 
+const WARM_FRAMES = 4;
 // No single frame takes more of its way than this, so a long one does not swallow it.
 const LONGEST_MS = 50;
 
@@ -250,12 +251,17 @@ export function openMotif(scene: Phaser.Scene, name: string, depth: number, figh
     if (scene.input.keyboard) scene.input.keyboard.enabled = on;
   };
   if (holdMs) listen(false);
+  // What it covers is not drawn. The first frames draw it all the same, so that the card has
+  // every picture of the fight before it opens.
+  let frames = 0;
+  const { cameras } = scene;
+  const alone = [quad];
+  const seenBy = cameras.getVisibleChildren.bind(cameras);
+  cameras.getVisibleChildren = (children, camera) => seenBy(pipeline.run === 0 && frames > WARM_FRAMES ? alone : children, camera);
   let ms = 0;
-  let first = true;
   const step = (_: number, delta: number) => {
     // The first frame of the fight is the one that was long in the making.
-    if (!first) ms += Math.min(LONGEST_MS, delta);
-    first = false;
+    if (frames++) ms += Math.min(LONGEST_MS, delta);
     pipeline.hold = holdMs ? Math.min(1, ms / holdMs) : 1;
     pipeline.run = Math.max(0, Math.min(1, (ms - holdMs) / openMs));
     if (ms >= holdMs + openMs) quad.destroy();
@@ -263,6 +269,7 @@ export function openMotif(scene: Phaser.Scene, name: string, depth: number, figh
   scene.events.on(Phaser.Scenes.Events.UPDATE, step);
   quad.once(Phaser.GameObjects.Events.DESTROY, () => {
     scene.events.off(Phaser.Scenes.Events.UPDATE, step);
+    Reflect.deleteProperty(cameras, 'getVisibleChildren');
     if (holdMs) listen(true);
   });
 }
