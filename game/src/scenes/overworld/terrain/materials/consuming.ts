@@ -8,6 +8,7 @@ import { fillDot, fillOval } from '../../../../art/shapes';
 import { DRAW_DISTANCE_TILES, frame as shown, gridH, gridW, laneClipAt, projectStanding, projectTile, TILE_SCALE, SKYLINE_Y } from '../../projection';
 import { hazeTarget } from '../../sky';
 import { BANKS } from '../bank';
+import { isSea } from '../coast';
 import { airWay } from '../color';
 import { reliefInView, riseAt } from '../relief';
 import type { TerrainPlan, TerrainView } from '../types';
@@ -267,7 +268,7 @@ function* graphSteps(plan: TerrainPlan, ahead: boolean): Steps<NetGraph> {
     yield;
     const density = ahead ? AHEAD_SHARE * NODE_DENSITY_NEAR * nextShare(farEdgeRow, y) : densityAt(y, farEdgeRow);
     for (let x = -aside; x < cols + aside; x++) {
-      if (isPath(x, y) || !(isNodeAt(x, y, density) || alwaysNode(x, y))) continue;
+      if (isPath(x, y) || isSea(plan, x, y) || !(isNodeAt(x, y, density) || alwaysNode(x, y))) continue;
       const node: NetNode = {
         x,
         y,

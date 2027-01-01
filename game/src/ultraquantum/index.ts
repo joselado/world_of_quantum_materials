@@ -19,7 +19,8 @@ export { EPOCH_END, LAST_LAB, entryChapters, golemLine, golemTold, guardianChapt
 export type { Chapter } from './story';
 export { landColors, lookOf } from './look';
 export type { WorldLook } from './look';
-export { FarHouse } from './farHouse';
+export { Risen } from './risen';
+export type { RisenPlace } from './risen';
 export { goalLine, labLine, layRoadNotes } from './roadNotes';
 export type { RoadNotes } from './roadNotes';
 export { enterCore, openLastLab } from './lab';

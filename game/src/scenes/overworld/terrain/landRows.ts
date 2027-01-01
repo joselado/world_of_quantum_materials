@@ -11,6 +11,8 @@ import { BANKS, facesOf } from './bank';
 import type { EdgeFace } from './bank';
 import { borderAt, borderKind, isOpen, openRows, rowAt, seaShare } from './border';
 import { GLOW_ALPHA, GLOW_HALF_WIDTH, LINE_HALF_WIDTH } from './borders';
+import { isShore } from './coast';
+import type { CoastLine } from './coast';
 import { LandWriter, Layer, Look, OVER_ALL, SEEN_TILES, orderAt } from './landMesh';
 import type { LandLayer, Piece } from './landMesh';
 import { TERRAIN_MATERIALS } from './materials';
@@ -372,7 +374,22 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
   // row, whose traced corners can draw back from the line between them.
   const past = gy === plan.farEdgeRow - 1 ? MAX_OFFSET : 0;
   const liquid: [number, number] = [0, 0];
-  if (!isOpen(view, gy)) {
+  const coast = plan.coast && (plan.coast.crosses(gy) || plan.coast.north === gy < plan.coast.from) ? plan.coast : null;
+  if (coast) {
+    const sideOf = (x: number) => row[Math.min(cols - 1, Math.max(0, x))];
+    for (let x = -reach; x <= cols + reach; x++) {
+      if (x % 8 === 0) yield;
+      const tile = sideOf(x);
+      const inside = x >= 0 && x < cols;
+      if (inside && isRoad(tile)) continue;
+      const contour = inside ? (traced?.[x] ?? null) : null;
+      const [far, near] = colors(tile, inside && tile.kind !== 'path' ? tile.regionTint : tile.marginTint);
+      const put = (p: ContourPoint, color?: number) => land(p.x, p.y, color ?? (far === near ? far : blend(far, near, share(p.y))));
+      if (contour) shore(view, coast, contour.outline, put, drop);
+      else for (const [dx, dy] of QUARTERS) shore(view, coast, QUARTERS.map(([qx, qy]) => ({ x: x + dx + qx, y: gy + dy + qy })), put, drop);
+      if (contour) fades(view, contour, gy, -drop, false);
+    }
+  } else if (!isOpen(view, gy)) {
     if (!beyond) tucks(view, plan, gy + 1, land);
     if (gy === plan.farEdgeRow) tucks(view, plan, gy, land);
     const [west, east] = [row[0], row[cols - 1]];
@@ -413,9 +430,9 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
   for (let x = 0; x < cols; x++) {
     if (!isRoad(row[x])) continue;
     if (beyond && isOpen(view, gy)) continue;
-    if (traced?.[x]) side(facesOf(traced[x]!, 1), wallTheme);
+    if (traced?.[x]) side(facesOf(traced[x]!, 1), wallTheme, view);
     // Past the grid the road runs straight on between straight sides.
-    else if (beyond) side([-1, 1].filter((d) => !row[x + d] || !isRoad(row[x + d])).map((d) => ({ ax: x + d / 2, ay: gy - 0.5, bx: x + d / 2, by: gy + 0.5 + past, nx: d, ny: 0, light: 0.46 - 0.5 * d })), wallTheme);
+    else if (beyond) side([-1, 1].filter((d) => !row[x + d] || !isRoad(row[x + d])).map((d) => ({ ax: x + d / 2, ay: gy - 0.5, bx: x + d / 2, by: gy + 0.5 + past, nx: d, ny: 0, light: 0.46 - 0.5 * d })), wallTheme, view);
   }
   for (let x = 0; x < cols; x++) {
     yield;
@@ -439,6 +456,58 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
   marks(plan, gy, true, 0);
   ink.road = false;
   return { ...ink.take(gy), liquid };
+}
+
+// The ground of a tile where the land ends in the sea: the land's own, the beach, and in the
+// water the foam along it and the shallows, which one sees through. What is deeper is left
+// out (sea.ts).
+interface ShoreTones {
+  beach: number;
+  wet: number;
+  foam: number;
+  shallow: number;
+}
+const SHORES: Partial<Record<WallTheme, ShoreTones>> = {
+  forest: { beach: 0xc2b27c, wet: 0x8f8259, foam: 0xf4fcff, shallow: 0x62c6d2 },
+  consuming: { beach: 0x33284c, wet: 0x1d1632, foam: 0xa9dcff, shallow: 0x3f86e0 },
+};
+// The same where the dark of the land is shown light (src/ultraquantum/look.ts).
+const PALE_SHORE: ShoreTones = { beach: 0x2b2440, wet: 0x625a80, foam: 0x000000, shallow: 0x58507a };
+const shoreOf = (theme: WallTheme, { look }: TerrainView): ShoreTones => (look?.held === 0 ? PALE_SHORE : SHORES[theme]!);
+// The quarters of a tile, which are also the corners of one of them, in order.
+const QUARTERS = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]];
+const [WET, GREEN, FOAM_TO, SHALLOW_TO] = [0.3, 2, -0.12, -3.2];
+// The step at the edge of the road is of sand where the land is not more than this.
+const SAND = 3.6;
+function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], land: (p: ContourPoint, color?: number) => void, drop: number) {
+  const pts = outline.map((p) => ({ x: p.x, y: p.y, z: coast.at(p.x, p.y) }));
+  const [low, high] = [Math.min(...pts.map((p) => p.z)), Math.max(...pts.map((p) => p.z))];
+  if (high <= SHALLOW_TO) return;
+  const of = shoreOf(view.biome.wallTheme, view);
+  const band = (from: number, to: number, use: (p: Deep) => void) => {
+    if (high <= from || low >= to) return;
+    const part = cut(cut(pts, from, 1), to, -1);
+    for (let i = 2; i < part.length; i++) for (const p of [part[0], part[i - 1], part[i]]) use(p);
+  };
+  band(GREEN, Infinity, (p) => land(p));
+  band(WET, GREEN, (p) => land(p, of.beach));
+  band(0, WET, (p) => land(p, of.wet));
+  const water = (color: number, alpha: number) => (p: Deep) => ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, clear(color, alpha), Look.Mark, 0.8);
+  band(FOAM_TO, 0, water(of.foam, 0.85));
+  band(SHALLOW_TO, FOAM_TO, (p) => water(of.shallow, 0.62 * Math.min(1, Math.max(0, 1 - p.z / SHALLOW_TO)) ** 1.5)(p));
+}
+
+// The part of a shape that lies above a level (`side` 1) or under it.
+type Deep = ContourPoint & { z: number };
+function cut(pts: Deep[], level: number, side: 1 | -1): Deep[] {
+  if (!Number.isFinite(level)) return pts;
+  return pts.flatMap((a, i) => {
+    const b = pts[(i + 1) % pts.length];
+    const [da, db] = [side * (a.z - level), side * (b.z - level)];
+    const t = da / (da - db);
+    const between = da > 0 !== db > 0 ? [{ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: level }] : [];
+    return da > 0 ? [a, ...between] : between;
+  });
 }
 
 function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
@@ -502,12 +571,15 @@ function tucks(view: TerrainView, plan: TerrainPlan, gy: number, land: (x: numbe
 }
 
 // The side of the step between the road and the land.
-function side(faces: EdgeFace[], theme: WallTheme) {
+function side(faces: EdgeFace[], theme: WallTheme, view: TerrainView) {
+  const { coast } = view.plan;
   const of = BANKS[theme];
   if (!of) return;
-  const under = solid(of.foot);
   for (const f of faces) {
-    const top = solid(blend(of.foot, of.top, 0.45 + 0.55 * f.light));
+    // By the sea it is of the sand of the beach.
+    const sand = coast && coast.at(f.ax, f.ay) < SAND ? shoreOf(theme, view) : null;
+    const under = solid(sand ? sand.wet : of.foot);
+    const top = solid(sand ? blend(sand.wet, sand.beach, 0.45 + 0.55 * f.light) : blend(of.foot, of.top, 0.45 + 0.55 * f.light));
     const [a, b] = [heightAt(f.ax, f.ay), heightAt(f.bx, f.by)];
     // Square to the face to the last digit, so that both of its ends agree on
     // whether it is turned to the camera.
@@ -652,6 +724,7 @@ function* buildStand(view: TerrainView, gy: number, size: number): Build<Stand> 
     const tile = row[Math.min(cols - 1, Math.max(0, gx))];
     if (inside && (tile.bare || (tile.kind === 'path' && !tile.planted && (!beyond || roadRunsOn)))) return null;
     const own = tile.kind === 'path' ? offPathKindOf(tile.biome) : tile.kind;
+    if (isShore(plan, gx, gy)) return null;
     const material = TERRAIN_MATERIALS[borderKind(view, tile, own, gx, gy)];
     if (material.standsOn && !material.standsOn(view, gx, gy, inside && tile.featureCore)) return null;
     return {

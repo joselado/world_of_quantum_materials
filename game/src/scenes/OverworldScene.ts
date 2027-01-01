@@ -39,7 +39,8 @@ import {
 } from './overworld/projection';
 import { WorldsEnd } from './overworld/worldsEnd';
 import type { EndPlace } from './overworld/worldsEnd';
-import { addGroundAir, drawOverlook, drawSky, drawSkyLife, forwardHazeBlend, overlookAt, passReveal, routeShare, skylineAir } from './overworld/sky';
+import { Sea, seaTones } from './overworld/sea';
+import { addGroundAir, drawSky, drawSkyLife, forwardHazeBlend, overlookAt, hazeTarget, passReveal, routeShare, skylineAir } from './overworld/sky';
 import type { GateView, GroundAir } from './overworld/sky';
 import { buildTerrainPlan } from './overworld/terrain/plan';
 import type { TerrainSource } from './overworld/terrain/plan';
@@ -74,7 +75,8 @@ import { guardianFigure } from '../art/guardians/figure';
 import type { CountryLook } from '../art/qumatuomiPaint';
 import { edition, isUltraposition, nameOnRoad, onQuantumRoad } from '../data/edition';
 import type { UltraquantumProgress, WorldLight } from '../data/edition';
-import type { Chapter, FarHouse, LabLand, RoadNotes, WorldLook } from '../ultraquantum';
+import type { QuantumEpoch } from '../ultraquantum/rules';
+import type { Chapter, LabLand, Risen, RoadNotes, WorldLook } from '../ultraquantum';
 import { wildHpForWorld, MAX_STAT, DEFAULT_EPOCH, MAX_EPOCH, epochStakeMultiplier } from '../data/balance';
 import { PASSIVES, PASSIVE_OWNERS, PASSIVE_MAX_SLOTS, allActivePassiveIds, passiveSlotsUsed } from '../data/passives';
 import type { ActivePassivesByOwner, PassiveSlotsByOwner } from '../data/passives';
@@ -115,6 +117,8 @@ import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { END_ROWS, END_WORLD, atMap, edgeOf, endOf, inPool, openEnd, withEnd } from '../world/worldsEnd';
 import type { End, EndState } from '../world/worldsEnd';
+import { SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore } from '../world/shore';
+import type { Coast } from '../world/shore';
 import { generateWorldMap, isRoomy } from '../world/mapgen';
 import type { FeatureCore, GridPoint } from '../world/mapgen';
 import { mirrorsAlike } from '../world/generators/world10';
@@ -188,6 +192,8 @@ interface SavedMapState {
   // fought there: the one of the ten that is met in it, by its world, and the map that
   // waits outside.
   lab?: { fought: number | null; outside?: SavedMapState };
+  // Whether the map has the shore at the south of World 1 (world/shore.ts).
+  shore?: boolean;
   // The type of the crystal the player was, whose physics World 10 is laid out for.
   form: MaterialType;
 }
@@ -800,7 +806,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // whether it is there, and what lies in it.
   private worldsEnd?: WorldsEnd;
   private endState: EndState = 'shut';
-  private farHouse?: FarHouse;
+  // Whether this map of World 1 has the shore on which one wakes up.
+  private hasShore = false;
+  private risen?: Risen;
   // Whether this is the ultraquantum form of the world (src/ultraquantum/road.ts).
   private quantum = false;
   // The light it lies in, chosen in init() and nowhere else, and what is painted in it
@@ -964,11 +972,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private standingGfx!: Phaser.GameObjects.Graphics;
   private frontGfx!: Phaser.GameObjects.Graphics;
   private frameShade!: Phaser.GameObjects.Container;
-  // The dark past the edge of the original World 10 (overworld/sky.ts's
-  // drawOverlook), in a layer of its own under the terrain. Redrawn when the camera
-  // has moved and not otherwise.
-  private overlookGfx?: Phaser.GameObjects.Graphics;
-  private overlookDrawnAt = '';
+  // The sea at the two ends of the country, in layers of its own under the terrain, and where
+  // the land ends in it (world/shore.ts).
+  private sea?: Sea;
+  private coast?: Coast;
   // Where a tap takes hold of the map in the open place, live only while the player
   // stands beside it.
   private mapZone?: Phaser.GameObjects.Zone;
@@ -1263,7 +1270,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.place = this.into || this.lab ? null : this.placeToResume(data);
     this.quantum = !!this.into || !!this.place || !!this.lab || onQuantumRoad(this.game.registry);
     this.light = this.lab ? 'lab' : this.into || this.place ? 'own' : this.quantum ? this.roadLight() : null;
-    this.endState = !this.hasEnd() || !this.isRivalDefeated() ? 'shut' : this.quantum && edition()!.quantumEpochOf(this.game.registry) === MAX_EPOCH ? 'road' : 'open';
+    this.endState = !this.hasEnd() || !this.isRivalDefeated() ? 'shut' : edition() && this.epochHere() === MAX_EPOCH ? 'road' : 'open';
   }
 
   // The land of the last Lab, asked for by its door or come back to from a fight in it.
@@ -1389,14 +1396,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.lab) this.farGfx.setDepth(this.lab.behindAll);
     const from = this.children.length;
     this.horizon = this.endsAtCliff() || this.lab ? undefined : addHorizon(this, this.world, nextSky, this.look);
-    this.farHouse = this.addFarHouse();
     const farThings = this.children.list.slice(from);
     this.lab?.raise(this.look);
-    this.overlookGfx = this.endsAtCliff() ? this.add.graphics() : undefined;
-    this.overlookDrawnAt = '';
+    this.coast = this.coastHere();
+    this.sea = this.coast && this.addSea();
+    this.risen = this.addRisen();
     // Cleared and painted again on every frame (drawWorld), which is what a
     // FastGraphics is for.
     this.worldGfx = this.look?.layer(this) ?? addLandLayer(this);
+    this.risen?.raisePath();
     this.groundAir = this.worldGfx instanceof LandLayer ? null : addGroundAir(this);
     // The level land has its air in a layer over it. What stands there far away goes over
     // that layer where it has air of its own, and else stays behind the mist and the land.
@@ -1765,7 +1773,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const wildPool = this.wildPool();
     const made = generateWorldMap(gridW(), gridH(), this.playerTile, this.world, this.mapScale, playerType);
-    const map = this.hasEnd() ? withEnd(made) : made;
+    this.hasShore = this.world === SHORE_WORLD;
+    const map = this.hasEnd() ? withEnd(made) : this.hasShore ? withShore(made) : made;
     setActiveGridDims(gridW(), map.walkable.length);
     this.playerTile = { ...map.start };
     this.walkable = this.hasEnd() ? openEnd(map.walkable, map.goal, this.endState) : map.walkable;
@@ -1908,7 +1917,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // still standing at its old size, and the projection has to draw the map
     // in hand, not the one the setting would generate next.
     setActiveGridDims(saved.walkable[0]?.length ?? gridW(), saved.walkable.length);
-    this.mapScale = scaleOfGrid(saved.walkable.length - (this.hasEnd() ? END_ROWS : 0));
+    this.hasShore = !!saved.shore;
+    this.mapScale = scaleOfGrid(saved.walkable.length - (this.hasEnd() ? END_ROWS : this.hasShore ? SHORE_ROWS : 0));
     this.playerTile = { ...saved.playerTile };
     this.walkable = this.hasEnd() ? openEnd(saved.walkable, saved.goalTile, this.endState) : saved.walkable;
     this.routeGround = reachableGround(this.walkable, gridW(), gridH(), saved.startTile);
@@ -1949,6 +1959,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       wildTarget: this.wildTarget,
       tokenTarget: this.tokenTarget,
       portal: this.portal,
+      shore: this.hasShore,
       place: this.place ?? undefined,
       lab: this.lab ? { fought, outside: this.labOutside } : undefined,
       form: getPlayerMaterial(this.game.registry).type,
@@ -2435,7 +2446,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.maybeReachMiddle(x, y);
     this.maybeReachGoal(x, y);
     // The road out of the open place ends in the land of the last Lab.
-    if (this.endState === 'road' && y < LAB_ROAD_ROW - 1) edition()?.openLastLab(this);
+    if (this.quantum && this.endState === 'road' && y < LAB_ROAD_ROW - 1) edition()?.openLastLab(this);
   }
 
   // A step takes about as long as its bounce, so on a held key the next one
@@ -2489,7 +2500,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       biome: this.biome,
       endsAtCliff: this.endsAtCliff(),
       edgeRow: this.endsAtCliff() ? edgeOf(this.end()) : undefined,
-      closed: this.apart || (this.quantum && this.endState === 'open'),
+      coast: this.coast,
+      closed: this.apart,
       marks: this.lab?.marks,
       next: this.apart ? null : (BIOMES[this.world + 1] ?? null),
     };
@@ -2539,7 +2551,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // whole visit: the map can set The Adapted up again or begin an epoch, and the view then
   // stands until the cover has closed over it.
   private endsAtCliff(): boolean {
-    return this.endState !== 'shut' && !this.quantum;
+    return this.endState !== 'shut';
   }
 
   // The map of the worlds and the lights round it, in the open place behind the last pass.
@@ -2568,13 +2580,33 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return this.worldsEnd!.corners()[0].y;
   }
 
-  // The Ultralab far behind the map, from the second quantum epoch on, in the world or in the
+  // The epoch of the road that one is on.
+  private epochHere(): QuantumEpoch {
+    return (this.quantum ? edition()!.quantumEpochOf(this.game.registry) : getEpoch(this.game.registry)) as QuantumEpoch;
+  }
+
+  // The sea at the two ends of the country.
+  private coastHere(): Coast | undefined {
+    if (this.endState !== 'shut') return northCoast(this.end());
+    return this.hasShore && !this.apart ? southCoast(this.startTile) : undefined;
+  }
+  private addSea = (scene: Phaser.Scene = this) => new Sea(scene, seaTones(this.world, this.light));
+
+  // What rises from the sea behind the map in the Ultraquantum edition, in the world or in the
   // picture of a fight.
-  private addFarHouse(scene: Phaser.Scene = this): FarHouse | undefined {
+  private addRisen(scene: Phaser.Scene = this): Risen | undefined {
     const extended = edition();
-    if (!extended || !this.quantum || this.endState === 'shut') return undefined;
-    const epoch = extended.quantumEpochOf(this.game.registry);
-    return epoch === 1 ? undefined : new extended.FarHouse(scene, epoch, this.end());
+    if (!extended || this.endState === 'shut') return undefined;
+    const end = this.end();
+    return new extended.Risen(scene, {
+      kind: this.quantum ? 'lab' : 'mountain',
+      epoch: this.epochHere(),
+      end,
+      shore: end.y - end.half.y - 3,
+      drop: dropOf(this.biome.wallTheme),
+      water: seaTones(this.world, this.light).water,
+      outline: this.game.registry.get('mountainOutline'),
+    });
   }
 
   // Whether this land has the open place at the end of World 10 on its map.
@@ -2602,25 +2634,17 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       air: this.look?.air ?? skylineAir(view),
       now: view.now,
     });
-    this.farHouse?.follow(view.camX, view.camY, this.look?.air ?? skylineAir(view));
+    const overSea = this.look?.air ?? hazeTarget(view, view.biome);
+    this.sea?.follow(view, this.look?.air ?? (this.coast?.north ? overSea : skylineAir(view)), this.pose?.stoop);
+    this.risen?.follow(view.camX, view.camY, overSea, this.pose?.stoop);
     if (this.lab) this.lab.follow(view.camX, view.camY, view.now, this.crystalSprites);
     drawFarGround(this.farGfx, view, () => {
       if (!this.lab) drawSkyLife(this.farGfx, view);
       drawBackdrop(this.farGfx, view);
     });
     drawTerrain(view);
-    this.drawOverlookLayer(view);
     this.worldsEnd?.follow(view);
     this.placeMirrorGhost(view);
-  }
-
-  private drawOverlookLayer(view: TerrainView) {
-    if (!this.overlookGfx) return;
-    const at = view.overlook ? `${view.camX},${view.camY},${this.pose?.stoop ?? 0}` : '';
-    if (at === this.overlookDrawnAt) return;
-    this.overlookDrawnAt = at;
-    this.overlookGfx.clear();
-    drawOverlook(this.overlookGfx, view, dropOf(view.biome.wallTheme));
   }
 
   // The map in the open place can be taken hold of directly: a tap on it does what the
@@ -3591,7 +3615,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // Where the fight takes place. Every battle is entered through startBattle
   // below, rivals included, so this is the one place the arena is told of it.
   private battlePlace(): ArenaPlace {
-    return { source: this.terrainSource(), at: { ...this.playerTile }, goal: this.goalTile, entrance: this.entranceRow(), zoom: arenaZoom(this.game.registry), country: this.lab?.country, end: this.endPlace(), farHouse: (scene) => this.addFarHouse(scene) };
+    return { source: this.terrainSource(), at: { ...this.playerTile }, goal: this.goalTile, entrance: this.entranceRow(), zoom: arenaZoom(this.game.registry), country: this.lab?.country, end: this.endPlace(), sea: this.sea && this.addSea, risen: (scene) => this.addRisen(scene) };
   }
 
   // Works the arena out while a panel that may end in a fight is read.
@@ -3601,7 +3625,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The row the walk through this world begins on.
   private entranceRow(): number {
-    return gridH() - this.mapScale.tiles(5);
+    return gridH() - (this.hasShore ? SHORE_ROWS : 0) - this.mapScale.tiles(5);
   }
 
   // Every battle leaves the scene, and create() resumes from the map

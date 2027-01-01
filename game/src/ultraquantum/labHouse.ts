@@ -247,7 +247,7 @@ function paintWing(ctx: Ctx) {
 }
 
 // The whole house in one picture, with the light of its hall in the door, for when it is seen
-// from far away (farHouse.ts). In tiles, with the middle of its foot at zero.
+// from far away (risen.ts). In tiles, with the middle of its foot at zero.
 const WING_FROM = 13;
 export const WHOLE_HALF = WING_FROM + SIDE.long;
 export function paintWholeHouse(ctx: Ctx) {

@@ -977,7 +977,7 @@ function checkWorldsEnd() {
         if ([...cuts].length) fault(`${state}: there is one way round the map only`);
         const past = tiles.filter(({ y }) => y <= edgeOf(end));
         if (state === 'open' && past.length) fault('open: the land does not end behind it');
-        if (state === 'road' && (past.some(({ y }) => y < 1) || [1, 2, 3].some((y) => past.filter((t) => t.y === y).length !== 3))) fault('road: it does not lead to the end of the land');
+        if (state === 'road' && (past.some(({ y }) => y < 1) || [1, 2, 3].some((y) => tiles.filter((t) => t.y === y).length !== 3))) fault('road: it does not lead to the end of the land');
       }
       totalEnds++;
     }

@@ -7,9 +7,11 @@ import type { ContourPoint, TileContour } from '../../../art/contours';
 import { CANVAS_H, FOCAL, LANE_PX } from '../../../art/perspective';
 import type { ProjectedPoint } from '../../../art/perspective';
 import { DRAW_DISTANCE_TILES, KEPT_TILES, SKYLINE_Y, TILE_SCALE, frame, gridW, laneClipAt, projectInto, projectStanding } from '../projection';
+import { seaInSight, seaTop } from '../sea';
 import { APERTURE_DEPTH, MIST_UNDER_LINE, drawPassAperture, drawSkylineMist, skylineAir } from '../sky';
 import type { Steps } from '../../../art/steps';
 import { drawPhaseBorders } from './borders';
+import { isShore } from './coast';
 import { groundFog, tileLengthInView } from './color';
 import { GROUND_MOTIFS_ENABLED, decorateTile } from './decoration';
 import { earcut, fillPolygon as fillFlat, fillPolygonRamp, triangulate } from '../../../art/shapes';
@@ -166,10 +168,15 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
   beginGround(view, drop);
   beginLand(view, g);
   g.begin(view, first);
-  if (view.overlook) drawSkylineMist(g, view);
+  // The sea is behind everything there (../sea.ts).
+  const sea = seaInSight(view) ? seaTop(view) : CANVAS_H;
+  if (view.overlook) {
+    if (!view.plan.coast) drawSkylineMist(g, view);
+  }
   // Behind everything, so that a crack of a pixel between two pieces of the land
   // shows ground and not the empty frame.
   else if (wallTheme === 'canyon') drawCanyonFloor(g, view, to, CANVAS_H);
+  else if (sea < CANVAS_H) g.fillStyle(view.biome.ground, 1).fillRect(frame.x0, to, frame.x1 - frame.x0, Math.max(0, sea - to));
   else {
     const [far, { ground }] = [farColor(view), view.biome];
     g.fillGradientStyle(far, far, ground, ground, 1).fillRect(frame.x0, to, frame.x1 - frame.x0, CLEARS);
@@ -228,6 +235,7 @@ function holdNear(view: TerrainView, y: number) {
   const clip = laneClipAt(ahead + 0.5);
   const roadRunsOn = !view.gate || view.gate.next !== null;
   for (let x = Math.floor(camX - clip); x <= Math.ceil(camX + clip); x++) {
+    if (isShore(plan, x, y)) continue;
     const inside = x >= 0 && x < cols;
     const tile = row[Math.min(cols - 1, Math.max(0, x))];
     if (inside && tile.kind === 'path' && !tile.planted && (!beyond || roadRunsOn)) continue;
@@ -521,8 +529,8 @@ function drawMargin(view: TerrainView, row: TerrainTile[], y: number, reach: num
 // seen; what the rival decides is whether it can be walked (tryMove refuses
 // the throat row until the rival falls), not whether it exists. A world with no
 // next world at all -- the Devouring Mirror -- has no road to run to, and once
-// its land breaks off it has no such rows either: what fills the gap is the dark
-// (sky.ts's drawOverlook).
+// its land breaks off it has no such rows either: what fills the gap is the sea
+// (../sea.ts).
 function drawRowBeyond(view: TerrainView, gy: number) {
   const { camX, camY, plan } = view;
   const edge = rowAt(plan, gy);
