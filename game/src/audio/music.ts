@@ -1636,6 +1636,10 @@ class MusicEngine {
   // what lets un-muting resume the right track.
   private wanted: string | null = null;
 
+  constructor() {
+    sampleBank.onLost = () => this.beginAgain();
+  }
+
   private ensureCtx(): AudioContext {
     if (!this.ctx) {
       this.ctx = new AudioContext();
@@ -1827,6 +1831,7 @@ class MusicEngine {
   setStyle(style: MusicStyle) {
     if (this.style === style) return;
     this.style = style;
+    this.closeOpenings();
     if (style === 'mute') {
       // `wanted` survives the stop, so picking Classic or Modern again picks
       // the score back up where the game currently is rather than leaving
@@ -1838,6 +1843,22 @@ class MusicEngine {
       this.current = null;
       this.play(this.wanted);
     }
+  }
+
+  private closeOpenings() {
+    for (const { stream } of this.openings) stream.close();
+    this.openings = [];
+  }
+
+  // What was mixing the Modern music is gone and with it every sample. The track plays
+  // what it was handed while the samples are made anew, and then goes on, a world's
+  // from the section it was nearest to.
+  private beginAgain() {
+    this.closeOpenings();
+    if (this.style !== 'modern' || !this.wanted) return;
+    if (this.active?.key === this.wanted) this.left = this.leaves() ?? this.left;
+    this.current = null;
+    this.play(this.wanted);
   }
 
   // The player's two volumes (data/settings.ts's MUSIC_VOLUME_PRESETS and
@@ -1891,7 +1912,8 @@ class MusicEngine {
         stream.close();
         return;
       }
-      this.left = which.startsWith('battle:') ? this.leaves() : null;
+      if (!which.startsWith('battle:')) this.left = null;
+      else if (this.active?.key !== which) this.left = this.leaves();
       this.begin(ctx, which, modern, modern, beat, (gain) => this.openModern(ctx, modern, stream, gain));
       void this.prepare(which);
     };
@@ -1908,7 +1930,7 @@ class MusicEngine {
         if (asked !== this.asked) return;
         stream = this.openStream(modern, ctx.sampleRate, beat);
       }
-      await stream.begun;
+      await stream.settled();
       start(stream);
     })();
   }
@@ -2089,39 +2111,22 @@ class MusicEngine {
   // (getNoiseBuffer is keyed by context). The last loop runs past `seconds` and
   // is cut by the buffer's end, so a length that is a whole number of loops ends
   // on a loop seam.
-  async renderScore(which: string, style: Exclude<MusicStyle, 'mute'>, seconds: number): Promise<AudioBuffer> {
+  async renderScore(which: string, style: Exclude<MusicStyle, 'mute'>, seconds: number, sampleRate = 44100): Promise<AudioBuffer> {
     const modern = style === 'modern' ? modernScore(which) : undefined;
     if (!modern && !SCORES[which]) throw new Error(`music.renderScore: no score for "${which}"`);
     if (modern) await sampleBank.load(zonesOf(modern));
-    const sampleRate = 44100;
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
     const sessionGain = ctx.createGain();
     sessionGain.connect(this.buildMasterBus(ctx));
     // The offline clock can be stopped at a time and set going again, and at
     // every stop the next slice is handed over.
-    let hand: (until: number) => Promise<void>;
-    let done = () => {};
-    if (modern) {
-      const { place } = this.modernSession(ctx, modern, sessionGain);
-      const stream = sampleBank.open(modern, sampleRate, 0);
-      let placed = 0;
-      let come = () => {};
-      done = () => stream.close();
-      stream.pour((chunk) => {
-        place(chunk, placed / sampleRate);
-        placed += chunk[0].length;
-        if (placed === stream.asked) come();
-      });
-      hand = (until) =>
-        new Promise((resolve) => {
-          come = resolve;
-          while (stream.asked < until * sampleRate) stream.ask(Math.round(CHUNK_S * sampleRate));
-        });
-    } else {
-      const { feed } = this.openClassic(ctx, SCORES[which], sessionGain);
-      const slice = feed(0);
-      hand = async (until) => slice(0, until);
-    }
+    const stream = modern && sampleBank.open(modern, sampleRate, 0);
+    const { session, feed } = modern ? this.openModern(ctx, modern, stream!, sessionGain) : this.openClassic(ctx, SCORES[which], sessionGain);
+    const slice = feed(0);
+    const hand = async (until: number) => {
+      slice(0, until);
+      await stream?.settled();
+    };
     await hand(OFFLINE_SLICE_S * 2);
     for (let at = OFFLINE_SLICE_S; at < seconds; at += OFFLINE_SLICE_S) {
       void ctx.suspend(at).then(async () => {
@@ -2130,7 +2135,8 @@ class MusicEngine {
       });
     }
     const buffer = await ctx.startRendering();
-    done();
+    session.end();
+    if (stream?.lost) throw new Error(`music.renderScore: "${which}" was lost while it was mixed`);
     return buffer;
   }
 

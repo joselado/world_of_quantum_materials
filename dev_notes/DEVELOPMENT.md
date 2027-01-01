@@ -795,10 +795,16 @@ has to fade under the battle's opening, neither cut off nor still there later, a
 to go on afterwards from a section and not from its first bar, in the frame it is asked for.
 
 **The click test listens for faults in the Modern mix.** `music: no click in the Modern music`
-renders three scores without their drums, whose strokes begin as abruptly as a fault does, and
-looks for a sample that stands far from the curve through its neighbours. It plants a click of its
-own first and has to find it. It also counts the sources a second of a battle starts, which is the
-load the audio thread carries.
+renders three scores without their drums, whose strokes begin as abruptly as a fault does, at the two
+rates a computer plays at, through the same placing of the chunks as the live music. It looks for a
+sample that stands far from the curve through its neighbours. It plants a click of its own first and
+has to find it. It also counts the sources a second of a battle starts, which is the load the audio
+thread carries.
+
+**The recovery test stops the workers of the music.** `music: a worker that stops` makes the mixing
+worker fail twice. The track has to come back and sound, from new workers and then from the main
+thread, and nothing may wait for what is lost. It also measures how many seconds a track has in hand
+as it begins, and that nothing mixed is kept while the music is off.
 
 **The sound test renders every cue offline.** `sound: the interface and its volumes`
 fails when a cue is silent or clips, when a button, a pickup, a victory or a defeat asks for
