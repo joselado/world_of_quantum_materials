@@ -31,20 +31,25 @@ happens.
 
 <img src="../screenshots/docs-guardians-noether-avatar.png" width="220" alt="Noether, her gown a peak with a round golden valley about it, where three charges go round for ever, and the same valley seen from above about her head">
 
-Teaches every ordinary attack in the game, priced by raw power, and raises your
-stats. Her list has two headings, Moves and Stats, and a press on one opens it.
-Moves only shows what your *current* crystal form can actually use. As Silicon,
-a semiconductor, you will only see Electron Pulse until you transmute into a
-form whose physics supports more (see [Quasiparticles &
-moves](quasiparticles.md)). Stats raises Energy, Momentum or Lifetime one point
-at a time, and each point costs more than the one before.
+Noether teaches every ordinary attack in the game, and she raises your stats. An
+attack with more raw power has a higher price. Her list has two headings, Moves and
+Stats, and a press on one opens it.
 
-Moves also names the ordinary attacks you already carry, below the ones still
-to learn. Picking one costs nothing and plays it on her stage in its plain base
-form, so you can watch a move before you learn it and look at it again long
-after you have. Her list stays her own. Landau's Analytic moves,
-Skłodowska-Curie's Ultimate moves and Kondo's clouds are browsed at the
-guardian who teaches them.
+Moves shows only what the crystal that you are now can use. As Silicon you are a
+semiconductor, so at first there is only Electron Pulse to learn. This is no fault
+of yours. Silicon has no magnetic order, for example, so a magnon has nothing to
+travel in. Become a crystal whose physics supports more, and her list grows (see
+[Quasiparticles & moves](quasiparticles.md)).
+
+Stats raises Energy, Momentum or Lifetime one point at a time. Each point costs more
+than the one before.
+
+Moves also names the ordinary attacks that you already carry, below the ones that
+you can still learn. Picking one costs nothing and plays it on her stage in its
+plain base form. So you can watch a move before you learn it, and look at it again
+long after. Her list holds only what she teaches herself. Landau's Analytic moves,
+Skłodowska-Curie's Ultimate moves and Kondo's clouds are found at the guardian who
+teaches them.
 
 <img src="../screenshots/docs-guardians-noether-panel.png" width="300" alt="Noether's shop, with the moves the current form can carry and Electron Pulse selected with its price">
 

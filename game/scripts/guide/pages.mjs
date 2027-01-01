@@ -138,7 +138,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   const logo = `<svg class="logo" viewBox="-36 0 672 262" role="img" aria-label="World of Quantum Materials">${word('WORLD OF', 62, 8, 1)}${word('QUANTUM', 116, 66, 2)}${word('MATERIALS', 116, 164, 3)}</svg>`;
 
   // --- Cover and contents ---------------------------------------------------
-  const counts = [[10, 'worlds'], [10, 'guardians'], [Object.keys(data.crystals).length - 1, 'crystals'], [data.recipes.length, 'hybrids']];
+  const counts = [[10, 'worlds'], [10, 'guardians']];
   const front = [
     page('', `${img('art/cover.jpg', 'bleed')}<div class="cover">${logo}<p class="official">The player’s guide</p>${edition ? '<p class="with">With the Ultraquantum edition</p>' : ''}<div class="blurbs">${counts.map(([n, what]) => `<b>${n}</b> ${what}`).join('')}</div></div>`, { cls: 'full dark nofoot' }),
     page('', `<div class="below" style="height:112mm">${img('art/land-7.jpg')}</div><div class="contents" data-part="0"></div>`, { cls: 'dark nofoot contentspage' }),

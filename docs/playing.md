@@ -58,28 +58,27 @@ accounts and nothing is sent anywhere.
 
 ## How it plays
 
-**Explore.** You walk each world over the shoulder, in pseudo-3D, the camera
-following close behind. Every world's layout echoes its own physics, not just
-its scenery. There is an open field that a wood splits into two differently
-colored halves, with no way back across until the trees end, in the mean-field world,
-open sand you cross between rows of palms in the tight-binding world, a network
-of colored domains you trace the boundary of in the topological world, an ice
-sheet you cross by winding between vortex pits in the superconductivity
-world, and a canyon you cross on ridges joined by bridges of rock in the
-entanglement world. Reaching the far end means reading that shape, not just
-holding one direction. Pickups of qumatessence (the in-game currency) are
-tucked along the way, often off the road and worth the detour, and a world you
-have picked clean quietly refills as you walk it, always out of sight.
+**Explore.** You walk through each world, and the view stays close behind you, in
+three dimensions or nearly so. The ground has the shape of its own physics, so it is
+worth reading. In the mean-field world a wood splits an open field into two halves
+of different colors. There is no way across until the trees end. In the
+tight-binding world you cross open sand between rows of palms. In the topological
+world you follow the borders between colored domains. On the ice of the
+superconductivity world you wind between vortex pits. In the entanglement world you
+cross a canyon on ridges that are joined by bridges of rock. To hold one direction
+is not enough to reach the far end. Pickups of qumatessence, the currency of the
+game, lie along the way, often off the road and worth the detour. A world that you
+have picked clean fills again as you walk in it, always where you are not looking.
 
-The ten worlds are one road through one landscape. The road climbs low rises
-and dips into hollows, hills close in on it at both ends of a world, and it
-stands a step above the land beside it. That land looks less survivable with
-every world. First comes summer forest, then a desert of palms in straight
-rows, sunken plains of broken rock, a flood under a storm, black water between
-ice floes, broken rock and open sea, a canyon, lakes at dusk, a sea of lava under a
-volcano, and at the end terrain that reshapes itself around you. The next world already
-stands on the horizon ahead, pale in the mist, and you walk toward it until you
-are in it.
+The ten worlds are one road through one landscape. The road climbs low rises and
+dips into hollows, and it stands a step above the land beside it. Hills close in
+on it at both ends of a world. With every world the land looks harder to survive.
+First comes summer forest, then a desert of palms in straight rows, and then
+sunken plains of broken rock. After them come a flood under a storm, black water
+between ice floes, and broken rock beside an open sea. A canyon follows, then
+lakes at dusk, and then a sea of lava under a volcano. At the end the terrain
+reshapes itself around you. The next world already stands on the horizon, pale
+in the mist, and you walk toward it until you are in it.
 
 <table>
 <tr>
@@ -92,16 +91,15 @@ are in it.
 </tr>
 </table>
 
-**Get ambushed.** Bump into a wild crystal and it starts a conversation, not
-just a fight. It asks a short physics question pulled straight from the course
-material. Answer correctly and you go into battle with a power boost, answer
-wrong and you are weakened, or just say "let me pass" and walk on with no
-consequence either way. After a wrong answer the right one stays lit until you
-have read it, so every question leaves you with something. Every compound has
-its own look too, drawn in the crystal habit its real lattice grows in (a cubic
-compound is a blocky cube, a monolayer a thin sheet floating over its own
-shadow), with its own tilt, proportions and tint, so a wild Chromium reads as
-its own crystal standing next to the Nickel Oxide beside it.
+**Get ambushed.** Touch a wild crystal, and it speaks before it fights. It asks you
+one short physics question from the course. A right answer gives you a power boost
+for the battle, and a wrong one weakens you. You can also say "Let me pass" and walk
+on, which costs nothing and gives nothing. After a wrong answer the right one stays
+lit until you have read it, so every question leaves you with something. Every
+compound also looks like itself. It is drawn in the crystal habit of its real
+lattice. A cubic compound is a blocky cube, and a monolayer is a thin sheet floating
+over its own shadow. Each one has its own tilt, proportions and tint. You will not
+mistake a wild Chromium for the Nickel Oxide beside it.
 
 <table>
 <tr>
@@ -114,17 +112,17 @@ its own crystal standing next to the Nickel Oxide beside it.
 </tr>
 </table>
 
-**Battle.** A fight takes place right where you met, with the same trees, water
-or rock around you. It is turn-based, speed-ordered by your crystal's Momentum
-stat, and the faster side does not just go first, it swings more than once a
-round if it is fast enough. Every swing is its own pick, so a fast crystal
-chooses a fresh move for each one. Every attack is a real quasiparticle, and
-every material can only ever learn the attacks its actual physics supports. A
-plain band insulator never gets a magnon move, since it has no magnetic order
-to carry one. If a defender's own physics cannot host your move's quasiparticle
-at all, it lands at **double damage**, the one type-interaction rule in battle.
-See [Quasiparticles & moves](quasiparticles.md) for the full move list and
-which crystal types can use each one.
+**Battle.** A fight takes place where you met, with the same trees, water or rock
+around you. Both sides take turns, and the Momentum of each crystal sets the
+order. The faster side goes first, and if it is fast enough it swings more than
+once in a round. Every swing is a choice of its own, so a fast crystal picks a
+fresh move for each one. Every attack is a real quasiparticle, and a material can
+only learn the attacks that its own physics supports. A plain band insulator never
+gets a magnon move, because it has no magnetic order to carry one. When the
+physics of a defender cannot host the quasiparticle of a move, the hit lands at
+**double damage**. This is the only rule between types in a battle, and it holds
+for you as well. [Quasiparticles & moves](quasiparticles.md) has the full list of
+moves, and which types of crystal can use each one.
 
 <table>
 <tr>
@@ -137,12 +135,12 @@ which crystal types can use each one.
 </tr>
 </table>
 
-**Grow.** Spend the qumatessence you win and pick up at the guardians waiting
-partway through each world, ten in all, each teaching a different way of
-bending the game's usual rules. Each one greets you the first time you reach
-their row, and once you have met them you can walk back up to them any time and
-press Space to talk again. Every guardian you have met also stands in the Lab,
-one click away. See [Guardians](guardians.md) for what each one does.
+**Grow.** A guardian waits partway through each world, ten of them in all. You
+spend your qumatessence with them, and each one teaches another way to bend the
+usual rules. Each of them greets you the first time that you reach their row.
+After that you can walk back to them at any time and press Space to talk again.
+Every guardian that you have met also stands in the Lab, one click away.
+[Guardians](guardians.md) tells what each one does.
 
 <table>
 <tr>
@@ -166,48 +164,45 @@ one click away. See [Guardians](guardians.md) for what each one does.
 </tr>
 </table>
 
-**Face the rival.** Every world narrows into a pass at its far end, and you
-will see what stands in it long before you get there. It is a gigantic golem of
-many crystals, held together by a dark aura, standing on the road that runs on
-behind it and filling the gap so completely that nothing of the next world
-shows past it. The road is always there, and the golem is what keeps you off
-it. Through World 9 its name is always a real compound in *polycrystalline*
-form (a solid of many small crystals, which is just what the golem's body is),
-and each one has something to say before you fight it. The last world breaks
-the pattern, since what waits in its pass is the source of the Decoherence
-itself. Step to the mouth of the pass and press Space to challenge a rival. You can
-still say "Not yet" when it has spoken, and the pass stays shut.
-Beat it and the pass clears. The next world's colors show through the gap, a
-board names it, and pressing Space again crosses over.
+**Face the rival.** Every world narrows into a pass at its far end. You will see
+what stands in it long before you are there. It is a gigantic golem of many
+crystals, held together by a dark aura. It fills the gap so completely that nothing
+of the next world shows past it. The road runs on behind it, and the golem is what
+keeps you off that road. Through World 9 its name is always a real compound in
+*polycrystalline* form. That is a solid of many small crystals, which is exactly
+what its body is. Each one has something to say before the fight, and it is worth
+hearing. The last world breaks the pattern, since what waits in its pass is the
+source of the Decoherence itself. Step to the mouth of the pass and press Space to
+challenge a rival. When it has spoken you can still say "Not yet", and the pass
+stays shut. Beat it, and the pass clears. The colors of the next world show through
+the gap, a board names it, and pressing Space again takes you across.
 
-**Walk back anytime.** The near end of every world, right where you first
-walked in, is a pass too, with nobody guarding it, leading back to the world
-before it (or, from World 1, a door back to the Lab, at the south end of the
-shore where you wake up). Turn around there, with the
-down arrow, and the offer to go back appears. Press Space, or click or tap the
-offer, and you will land back in that earlier world right at its own
-far end, ready to walk forward through it again whenever you like.
+**Walk back anytime.** The near end of every world, right where you first walked
+in, is a pass too, and nobody guards it. It leads back to the world before. In
+World 1 it is a door back to the Lab, at the south end of the shore where you wake
+up. Turn around there with the down arrow, and the offer to go back appears. Press
+Space, or click or tap the offer. You come out at the far end of the earlier world,
+and you can walk through it again whenever you like.
 
-**Return to the Lab.** World 0, the Lab, is your home base, one room with a
-console of stations at its foot. Every guardian you have met floats in the room
-itself, so you can click one to reopen their panel without leaving. The game
-saves as you play, so there is no save button.
+**Return to the Lab.** World 0, the Lab, is your home, one quiet room with a console
+of stations at its foot. Every guardian that you have met floats in the room. A
+click on one opens their panel, and you do not have to travel for it. The game saves
+as you play, and there is no save button.
 
-- **The door** leads back out to whichever world you were last walking. It is
-  the wide button with a road on it, in the colours of that world.
-- **Qumatex** is an index of every crystal in the game, sorted by type if you
-  like, with a note on the real physics behind each one. What you have not
-  found yet shows as "???". After your first win over a crystal the end of the
-  fight says how many of them you have met.
-- **Moves** lets you watch any move you carry play on its own stage, and read
-  what the quasiparticle it throws actually is.
-- **Stats** shows your Energy, Momentum and Lifetime, what each one does, and
-  the form you are wearing.
-- **Abilities** lists the passive abilities your crystal runs. It joins the
+- **The door** leads back out to the world that you were walking last. It is the
+  wide button with a road on it, in the colors of that world.
+- **Qumatex** is an index of every crystal in the game, with a note on the real
+  physics behind each one. You can sort it by type. What you have not found yet
+  shows as "???". After your first win over a crystal the end of the fight says
+  how many of them you have met.
+- **Moves** plays any move that you carry on a stage of its own, and tells you what
+  its quasiparticle actually is.
+- **Stats** shows your Energy, Momentum and Lifetime, what each one does, and the
+  crystal that you are at the moment.
+- **Abilities** lists the passive abilities that your crystal runs. It joins the
   console once you have one.
-- **Tutorial** keeps every tip you have met, to read again.
-- **Story** keeps every chapter of the story so far, each with its own
-  painting.
+- **Tutorial** keeps every tip that you have met, to read again.
+- **Story** keeps every chapter of the story so far, each with its own painting.
 - **Settings** holds difficulty, text, music and the rest.
 - **Title Screen** takes you back to the title screen.
 
@@ -475,26 +470,26 @@ off, and the list still fills in as you reach each one.
 
 ## Story Mode vs. Superposition Mode
 
-Before you start, the title screen asks you to pick a mode.
+Before you begin, the title screen asks you to pick a mode.
 
-- **Story Mode** is the normal playthrough. You start at World 1, defeat each
-  world's rival to open the next one, and meet each guardian in turn.
-- **Superposition Mode** is for players who want the whole game open from the
-  first minute, with no story to work through first. Every guardian is already
-  met and everything they teach is unlocked from the moment you start. Every
-  stat starts at its cap of 100, every move is unlocked and leveled to its
-  ceiling, HP is set to whatever world you are standing in, Bloch's teleport
-  hub offers every world immediately, and Dresselhaus, Majorana and Anderson
-  offer every crystal in the game. Several starting picks are randomized, so a
-  fresh Superposition save rarely looks the same twice. The story screens start
-  switched off here, since there is no road to walk through. The whole arc
-  still sits in the Lab's Story station, and the Settings station switches the
-  screens back on if you want them.
+- **Story Mode** is the road from its beginning. You start at World 1, defeat the
+  rival of each world to open the next one, and meet the guardians one after the
+  other.
+- **Superposition Mode** has everything open at once, which may feel natural to you.
+  There is no story to work through first. You have met every guardian, and all that
+  they teach is unlocked from the moment you start. Every stat starts at its cap of
+  100, and every move is unlocked and leveled to its ceiling. Your HP follows the
+  world that you stand in. Bloch offers every world immediately, and Dresselhaus,
+  Majorana and Anderson offer every crystal in the game. Several starting picks are
+  random, so a new run here rarely begins twice in the same way. The story screens
+  start switched off, since there is no road to walk through. The whole story still
+  stands in the Story station of the Lab, and the Settings station switches the
+  screens back on.
 
 ![Title screen's Story Mode / Superposition Mode picker](../screenshots/title.png)
 ![Bloch's teleport hub with every world unlocked in Superposition Mode](../screenshots/superposition-bloch.png)
 
-Pick Superposition Mode when you would rather browse than progress, to look at
-a later world, try a guardian's ability, or see what a hybrid plays like,
-without walking the road to it first. The two modes keep separate saves, so you
-can keep a story run going and still go exploring whenever you feel like it.
+Pick Superposition Mode when you would rather look around than walk the road. You
+can visit a later world, try what a guardian teaches, or find out how a hybrid
+plays. The two modes keep separate saves, so a story run waits for you while you
+explore.

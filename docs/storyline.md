@@ -21,14 +21,15 @@ overnight, what it had agreed on. Everybody calls it the **Decoherence**, and
 nobody knows what it is. It leaves no wreckage. It arrives, and a world
 quietly forgets what it was.
 
-You should take it personally, because **you are a quantum material too**,
-the same kind of matter as everything you will meet. You start out as
-Silicon, and that is not final. By the end you may be wearing something you
-had to defeat, or something you fused out of two things you defeated.
+**You are a quantum material**, the same kind of matter as everything that you
+will meet. You begin as Silicon, and that is not final. Silicon is a very regular
+lattice, which is a good way to begin. Later you may become a crystal that you had
+to defeat, or a fusion of two of them.
 
-Ten worlds stand between you and whatever is doing this, each one a piece of
-real quantum physics with a landscape around it. A surveyor walked the road
-before you, and she pinned her notes at the gates. Follow her.
+Ten worlds stand between you and whatever is doing this. Each one is a piece of
+real quantum physics with a landscape around it. Somebody went ahead of you, a
+surveyor, and she pinned her notes at the gates. They are short, and they are
+worth reading. Follow her.
 
 ---
 
@@ -75,28 +76,28 @@ finish it at the end of the road.
 
 *Mean-field theory and spontaneous symmetry breaking.*
 
-Fields, a bright morning, and dark forest on both sides of the road. They say
-these fields were once perfectly undecided. Every spin could point up or
-down, and both cost exactly the same. Then came one small fluctuation, no
-bigger than a sneeze, and a few spins leaned. Their neighbors felt the
-average and leaned as well. By evening the whole field had chosen.
+Here are open fields on a bright morning, with dark forest on both sides of the
+road. These fields were once perfectly undecided. Every spin could point up or
+down, and both cost exactly the same. Then came one small fluctuation, and a few
+spins leaned. Their neighbors felt the average and leaned as well. By evening the
+whole field had chosen. You have made a choice like this too. Your atoms could
+have settled a little further to the left at the same cost, and they did not.
 
 The road still shows that first broken symmetry, two branches of equal energy
 with trees between them. The surveyor pinned page one here. *"Took the left.
-The right would have done just as well."*
+The right would have done just as well."* She is right about that.
 
-An order like this carries ripples, and those ripples are the first
-**quasiparticles** you will meet. But a choice like this holds only in a
-world too large to change its mind, and the Decoherence makes the field
-behave like a small one. Noise throws it from one branch to the other and
-back, and ripples die before they take a shape.
+An order like this carries ripples, and they are the first **quasiparticles** that
+you will meet. But such a choice holds only in a world too large to change its mind.
+The Decoherence makes the field behave like a small one. Noise throws it from one
+branch to the other and back, and the ripples die before they take a shape.
 
-At the end of the fields, a hill of grey silicon stands up, and it takes a
-while. The **Polycrystalline Silicon Golem** speaks in about a thousand voices.
-"Doubt cannot tunnel through me. It dies at my boundaries." Ask any grain which
-way the fields broke, and each will swear that the others say the same. Beat
-it, and a thousand choices settle into one. What lies down in the grass is
-plain silicon again.
+At the end of the fields a hill of grey silicon stands up, and it takes a while.
+The **Polycrystalline Silicon Golem** speaks in about a thousand voices. "Doubt
+cannot tunnel through me. It dies at my boundaries." Ask any grain which way the
+fields broke, and each will swear that the others say the same. Beat it, and a
+thousand choices settle into one. What lies down in the grass is plain silicon
+again, whole and at home.
 
 *You reached the far edge of the fields. The branches still hold.*
 
