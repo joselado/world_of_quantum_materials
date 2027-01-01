@@ -1,6 +1,6 @@
 ---
 name: measure-smoothness
-description: Find out why world_of_quantum_materials does not feel smooth, and prove that a performance change helped without changing the picture. Use when the owner reports lag, stutter or a low frame rate, before and after any change made for speed (terrain paint, vector drawing, audio scheduling, the display scale), and whenever a new per-frame effect is added. Carries two instruments (frame gaps while walking on the real GPU with the CPU slowed, and a frozen-frame pixel comparison of the vector layers against Phaser's own drawing) and the traps that gave wrong answers before. Not for panel layout (verify-ui) and not for whether a look is right (visual-proof).
+description: Find out why world_of_quantum_materials does not feel smooth, and prove that a performance change helped without changing the picture. Use when the owner reports lag, stutter or a low frame rate, before and after any change made for speed (terrain paint, vector drawing, audio scheduling, the display scale), and whenever a new per-frame effect is added. Carries the instruments (what the music takes from the picture, frame gaps while walking on the real GPU with the CPU slowed, and a frozen-frame pixel comparison of the vector layers against Phaser's own drawing) and the traps that gave wrong answers before. Not for panel layout (verify-ui) and not for whether a look is right (visual-proof).
 ---
 
 # Measuring smoothness
@@ -29,7 +29,12 @@ says what a draw call costs. This skill is the procedure around them.
   With `QM_URL` on an `npm run dev` server the page is also reloaded under the
   run.
 - Do not measure while something else is heavy on the machine (a trailer
-  capture, `component-check`, a build).
+  capture, `component-check`, a build). Start with `uptime`: other sessions work on this
+  computer too, and above a load of about 4 only the times of single calls are worth
+  reading. `game/scripts/box.sh --alone` keeps our own browsers away meanwhile.
+- The owner plays on this same computer. When lag is reported, ask for the hour and the
+  music, and read the load of that hour first (`LC_ALL=C sar -q -f /var/log/sysstat/sa<DD>`,
+  14 threads). A load of 20 to 40 is a cause of its own, beside what the game does.
 - Numbers taken with the CPU slowed drift from run to run with the machine's
   temperature. Compare a change as pairs taken minutes apart, alternating
   on, off, on, off. Do not compare against a number from an hour ago.
@@ -55,6 +60,7 @@ THROTTLE=6 FIRST=1 node work-per-frame.mjs              # first entry to the Lab
 THROTTLE=4 node walk-costs.mjs ow1 ow7                  # CPU and GPU time of every frame of a walk
 THROTTLE=4 WORLDS=2,5 node stalls.mjs travel fight      # the long frames: doors, panels, the start of a fight
 THROTTLE=4 WORLDS=5 PROFILE="enter world 5" node stalls.mjs travel   # what one of them is made of
+CPUS=12,13 LOAD=4 node music-gaps.mjs                     # what the music takes, off, Classic and Modern
 PIXELS=22 node slow-card.mjs ow1                        # what the display scale does on a slow card
 ```
 
@@ -84,6 +90,12 @@ changes its numbers by a factor of two.
 `slow-card.mjs` tests the governor of the display scale on a card or a processor
 made slow on purpose (`CARD`, `PIXELS`, `CPU`) and prints the drawn size and the
 frame rate every two seconds.
+
+`music-gaps.mjs` is the only one that plays the music, and the others say nothing about
+it. It makes the same walk with the music off, Classic and Modern, and prints each second
+from the moment a place is entered, since the Modern music makes and mixes its samples
+then. It also lists the calls of the music engine that held the main thread. Run it after
+any change under `game/src/audio`, and whenever the owner speaks of lag.
 
 `frozen-ab.mjs` draws one frozen frame per scene with the vector layers on,
 then with the cache off and every `FastGraphics` swapped for a plain Graphics,
@@ -145,6 +157,11 @@ inclusive time by function.
 - A single stall. Building a guardian's panel (about half a second at x6,
   mostly text), a change of display scale (it re-rasterizes every `Text`), a
   scene start. These are one long gap, not a low frame rate.
+- The music on the main thread. A node that is expensive to build (a convolver that is
+  handed its impulse) stops the picture in the frame a piece begins, at both ends of a
+  fight. `music-gaps.mjs` names the call.
+- The workers of the music. They make samples for some seconds after a new world is
+  entered and share the processor with the picture.
 - The audio thread. Scheduled notes that are not yet sounding still cost it.
   Measure it per thread (`/proc/<pid>/task/*/stat`), not from the frame rate.
 

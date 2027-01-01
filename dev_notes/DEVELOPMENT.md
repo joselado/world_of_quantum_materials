@@ -645,6 +645,12 @@ failure among the first ones ends the run there. `-- --all` runs everything
 regardless. It always checks this checkout in full: `QM_URL`, `GAME_DIR` and the
 `QM_*` variables that narrow a check are not passed on.
 
+**`scripts/box.sh <command>`** runs whatever opens browsers with at most 5 GB, and at most two
+such runs at a time on the whole computer, whichever worktree they come from. In it the gate runs
+with `-- --shards 2`, which takes about a quarter of an hour. `--alone` takes both places, for a
+measurement of time. The skill `publish-game` is the way from a finished round to both published
+branches.
+
 The scripts that need a browser share modules in `game/scripts/lib/`:
 
 - `harness.mjs` finds the Chrome-for-Testing binary Puppeteer caches
