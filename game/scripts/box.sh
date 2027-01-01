@@ -14,12 +14,25 @@ alone=
 if [ "$1" = --alone ]; then alone=1; shift; fi
 if [ $# -eq 0 ]; then echo "usage: box.sh [--alone] <command>..." >&2; exit 2; fi
 
+# Chrome asks the session bus for a place of its own, outside the box, so it gets no bus.
+# Whatever is left in the box when the command ends is closed with it: a run that is
+# stopped leaves its browsers behind, and they go on drawing the game on the card.
 boxed() {
-  if systemd-run --user --scope -q true 2>/dev/null; then
-    exec systemd-run --user --scope -q -p MemoryMax=5G -p MemorySwapMax=1G -- "$@"
+  if ! systemd-run --user --scope -q true 2>/dev/null; then
+    echo "box.sh: no systemd here, the command runs without a limit" >&2
+    "$@"
+    exit
   fi
-  echo "box.sh: no systemd here, the command runs without a limit" >&2
-  exec "$@"
+  unit="qwm-box-$$"
+  empty() { systemctl --user stop "$unit.scope" 2>/dev/null; }
+  trap 'empty; exit 143' TERM
+  trap 'empty; exit 130' INT
+  systemd-run --user --scope -q --unit="$unit" -p MemoryMax=5G -p MemorySwapMax=1G -- \
+    env DBUS_SESSION_BUS_ADDRESS=disabled: "$@" 8>&- 9>&- &
+  wait $!
+  code=$?
+  empty
+  exit $code
 }
 
 if [ -n "$alone" ]; then

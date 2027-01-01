@@ -28,6 +28,11 @@ says what a draw call costs. This skill is the procedure around them.
   opened after the edit loads the new code, so one run would measure two games.
   With `QM_URL` on an `npm run dev` server the page is also reloaded under the
   run.
+- Look for browsers that an ended run left behind, since they go on drawing the game on the
+  same card: `ps -eo pid,ppid,lstart,args | grep puppeteer/chrome | grep -v type=`. One whose
+  parent is `systemd` is a leftover. With seven of them World 1 showed 13
+  frames a second at 1920x1080, and about 42 without them. `game/scripts/box.sh` closes what a run leaves, so start every run with it, and stop
+  only leftovers of your own runs.
 - Do not measure while something else is heavy on the machine (a trailer
   capture, `component-check`, a build). Start with `uptime`: other sessions work on this
   computer too, and above a load of about 4 only the times of single calls are worth
