@@ -35,6 +35,7 @@ import {
   DETAIL_STAGE_H,
   LIST_DETAIL_PANEL_W,
   PAGE_OF_SELECTED,
+  destroyPanel,
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
@@ -664,6 +665,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         const open = () => {
           playGuardianChime();
           guardian.open?.(this);
+          // A row, a page arrow or "Farewell" can stand where the avatar does.
+          armPressGrace();
         };
         const extended = edition();
         if (extended) extended.tellTip(this, extended.offersTip(this.game.registry, guardian.id), open);
@@ -1179,7 +1182,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // (materialdexSelectedName) -- lets a player scan ~90+ compound names at
   // once instead of stepping through them one at a time.
   private renderMaterialdexPanel() {
-    this.closeDialogue();
+    // Not closeDialogue, whose press grace would slow down a walk through the list.
+    destroyPanel(this);
     const container = this.add.container(0, 0).setDepth(100);
     this.dialogueContainer = container;
 
@@ -1362,10 +1366,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Public, not private -- see the dialogueContainer field comment above.
   // Shared by every panel this scene opens -- the Lab tip, Qumatex, and
-  // scenes/panels/hubStations.ts's seven stations --
-  // renderMaterialdexPanel/hubStations.ts's own panels call this first to
-  // clear their own previous container on a redraw (filter change, row
-  // pick, list paging, settings change) before rebuilding.
+  // scenes/panels/hubStations.ts's seven stations. A panel that only draws
+  // itself again (filter change, row pick, list paging, settings change)
+  // goes through listDetail.ts's destroyPanel and keeps its page and row.
   closeDialogue() {
     stopMoveEffectPreview();
     if (this.dialogueContainer) killTweensDeep(this, this.dialogueContainer);

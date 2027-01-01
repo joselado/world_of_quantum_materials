@@ -2547,15 +2547,19 @@ that spend, decide or leave return early while `inPressGrace()` holds. A panel a
 second (`PRESS_GRACE_MS`), a scene the longer `SCENE_GRACE_MS` at the end of its `create()`; a
 shorter one never cuts a longer one off. Armed by: the encounter panel, the pages of the lore and of
 the rival's taunt, the release beat, Franklin's four commits, Kondo's Learn, Anderson's doping, a value picked in
-Settings, a station of the Lab as it opens, Feynman's streak, a battle's questions, the menu of the map as it opens, the title screen's erase popup as it opens and as it closes,
+Settings, a station of the Lab or a guardian as it opens, in the Lab and in a world, Feynman's streak,
+ a battle's questions, the menu of the map as it opens, the title screen's erase popup as it opens and as it closes,
 `HubScene.closeDialogue` and `OverworldScene.closeDialogue`, and the `create()` of
 `OverworldScene`, `BattleScene` and `HubScene`. Asked by those panels' own buttons, by
-`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by the move menu, by the four things that
+`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by every row, heading and page arrow of a
+list (`listDetail.ts`), by the move menu, by the four things that
 can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt, the map at the end of
 World 10) and Space, by the
-Lab's stations, and by "[ Erase ]" and the title screen's main button (a click only: SPACE there is
+Lab's stations, and by both buttons of the title screen's erase popup and its main button (a click only: SPACE there is
 no second click). It is never put into `addDialogueButtonAt` itself, because buttons meant to be
-pressed in quick succession (Noether's stat points) go through it. A script presses sooner than any
+pressed in quick succession (Noether's stat points) go through it. For the same reason a panel that
+only draws itself again at a row or a page arrow goes through `destroyPanel` and not
+`closeDialogue`, so that a list is walked through as fast as one likes. A script presses sooner than any
 player, so `scripts/lib/game-page.mjs`'s `clickText` waits the grace out (`pressable`).
 
 **Touch, and what makes the game playable on a phone.** Every action except walking already had
@@ -2565,8 +2569,10 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
   goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
-  touch that meets nothing the nearest target within reach, both measured through the camera
-  Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
+  touch that meets nothing the nearest target within reach. What `ui/plates.ts`'s
+  `standsBehindPanel` names takes no touch from it, neither lights up nor sounds: the screen behind a
+  panel or behind the title's `popup`, and the move menu of a battle under `turnLock`. The touch
+  and the targets are measured through the camera Phaser names for the touch, since a battle can have two. `component-check`'s `phone:` tests
   measure all three on every panel. The way to the Lab and the offers in a world go through
   `forFinger` as well, and `OverworldScene.showPrompt` sets an offer's own padding back before it lays out the
   next one.
@@ -2581,10 +2587,12 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
   `OverworldScene.heldDirection()` reads `held()` beside `cursors.*.isDown`, so a held arrow
   walks exactly the way a held key does (see "Walking" below), and `update()` hides the pad
   whenever `dialogueActive`.
-  The plate is held by the finger that pressed it (`heldBy`, the pointer's id), so another
-  finger's tap and release elsewhere does not end the walk. `heldBy` is kept until that finger
-  lifts or the pad is hidden, also while it is over none of the plates, and a plate it slides
-  onto takes the hold over (`pointerover`), so the player turns without lifting the thumb. Only a
+  Every finger that pressed the pad is kept with the plate it is on (`fingers`, by the
+  pointer's id) until it lifts or the pad is hidden, so a finger that lifts, on the pad or
+  elsewhere, does not end the walk of another. The finger that came onto its plate last says the
+  way. One that is over none of the plates stays in the map with `null`, since Phaser sends the
+  `pointerout` of one plate before the `pointerover` of the next, and the plate it slides onto
+  takes the hold over, so the player turns without lifting the thumb. Only a
   finger or the main button of a mouse holds, read off `pointer.buttons`: `pointer.isDown` stays
   set after a right press whose release went to the browser's own menu.
 - The Lab hint is itself the button (`pointerdown` -> `returnToHub()`), and reads "Tap here for
@@ -3637,7 +3645,8 @@ to the measured beat and then centering it. See "The between-worlds story beat"/
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
 numbers. A Text that is only measured, many times and never shown, goes
 through `measureOnly` first, which draws nothing (`storyBodyPx` finds the size of the notebook
-with it). Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
+with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
+measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 
@@ -4708,8 +4717,8 @@ list rows once into the panel container, plus two sub-containers: a `chromeBlock
 (so the divider, footer and panel background inside it render beneath everything added after)
 and a `detailBlock` for the right-hand pane; Tutorial's own `showTutorialTopics` follows the
 same `chromeBlock`/`detailBlock` split, just with a heading/hint line in place of a guardian
-avatar and intro quote. Clicking a row calls `renderListColumn`'s own `setSelectedId` (restyles
-the rows already on screen -- row heights are fixed, so nothing re-measures) and re-renders only
+avatar and intro quote. Clicking a row calls `renderListColumn`'s own `setSelectedId` (restyles the two
+rows that change, each drawn once -- row heights are fixed, so nothing re-measures) and re-renders only
 `detailBlock` plus `chromeBlock`, whose height depends on it. Bloch's Qumatuomi map is the
 strongest case: its coastline, islands and markers are built once and only the selection ring
 (its own `ringBlock` *inside* the map's container, so it shares the map's local coordinates)
@@ -5100,7 +5109,7 @@ no copy is left, and the copies are then put back.
 **Starting over.** `data/save.ts`'s `clearSave(superposition)` just removes the matching
 localStorage key -- `TitleScene`'s "New Game (erase save)" link (behind
 `confirmNewGame`'s yes/no confirm) erases only the mode's own slot selected when the confirm
-opened -- `TitleScene.eraseConfirm` holds the popup while it is up, and `start()`, the SPACE
+opened -- `TitleScene.popup` holds the popup while it is up, and `start()`, the SPACE
 handler, both mode buttons and `confirmNewGame` itself return early on it, the same
 stand-down-under-a-dialogue check HubScene's controls make on `dialogueContainer` -- then
 calls `loadIntoRegistry`/`redrawContent` directly for that same mode rather than

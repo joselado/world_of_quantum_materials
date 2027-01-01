@@ -617,7 +617,7 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0)
       .setInteractive({ useHandCursor: true })
-      .on('pointerdown', close);
+      .on('pointerdown', () => !inPressGrace() && close());
     container.add(forFinger(no));
     const buttonGap = 16;
     const buttonsTotalW = yes.width + no.width + buttonGap;
@@ -630,7 +630,7 @@ export class TitleScene extends Phaser.Scene {
     container.addAt(bg, 0);
 
     container.y = Math.max(0, Math.round((CANVAS_H - panelHeight) / 2)) - top;
-    // At the largest text size "Erase" reaches the link that opened this.
+    // At the largest text size both buttons reach the link that opened this.
     armPressGrace();
   }
 

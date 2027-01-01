@@ -2642,7 +2642,9 @@ world are shaped, since world N's start is world N-1's exit.
   grows its own padding to finger size and says "Tap here for the Lab", and while the arrows are
   up the pass and guardian prompts stand on top of it, to the right of the player's crystal.
 - The plate under the thumb is the one that is held: a thumb that slides from one arrow onto
-  another turns the walk, and one that slides off all four stops it.
+  another turns the walk, and one that slides off all four stops it. With two fingers on the
+  arrows both plates are lit, the one pressed last says the way, and the other takes over when
+  that finger lifts.
 
 ## On a phone and a tablet
 
