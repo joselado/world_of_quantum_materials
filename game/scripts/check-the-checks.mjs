@@ -3493,8 +3493,8 @@ const FAULTS = [
     name: 'map: World 10 has a small corner of the country',
     because: /of the land, and a tenth each with REACH/,
     file: 'src/art/qumatuomiPaint.ts',
-    find: '10: 20.9 }',
-    put: '10: 12 }',
+    find: '10: 19.1 }',
+    put: '10: 11 }',
   },
   {
     name: 'map: one comes around a world on the map',
