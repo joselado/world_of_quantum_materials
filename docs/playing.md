@@ -333,7 +333,7 @@ world that takes you back to the Lab.
 |---|---|
 | Arrow keys, on the road | Walk (Up/Down forward and back, Left/Right sideways) |
 | Arrow keys, in a question or with a guardian | Move the light to the next answer, row, page or button that way. The first press lights the first one |
-| Up / Down, in battle | Move the light over your moves, and in an ultraquantum fight on to the wheel |
+| Up / Down, in battle | Move the light over your moves |
 | Left / Right, in battle | Page between kinds of move |
 | Space / Enter, with something lit | Take it, as a click would |
 | Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page with a single button that leads on, such as "Got it", "Next", "Onward" or "Go on", press it. After a wrong answer, go on, and Enter does that too. On the title screen, begin |
@@ -344,8 +344,7 @@ world that takes you back to the Lab.
 Nothing is lit when a question or a guardian's panel opens, so a key you still
 hold from the walk takes nothing. In a battle the light stays on your move from
 one turn to the next. A fainter light means that a press gives nothing at the
-moment, as with an attack the wheel cannot pay for. Moving the mouse puts the
-light out. After a panel closes, let go of an arrow and press it again to walk
+moment, as with an offer you cannot pay for. Moving the mouse puts the light out. After a panel closes, let go of an arrow and press it again to walk
 on. The stations of the Lab, the guardians standing in it and the settings are
 chosen with the mouse or a finger.
 
@@ -364,7 +363,8 @@ the game asks you to turn it otherwise.
 ultraquantum fight. Click or tap the small question mark on it for an ordering
 question, and press the three things one after the other in the right order.
 Press the last one again to take it back. Press the wheel itself to begin the
-ultraquantum state, and again to end it. On the title screen Ctrl+Alt+U changes
+ultraquantum state, and again to end it. With the keyboard, Up and Down take the
+light from your moves on to the wheel and its question mark. On the title screen Ctrl+Alt+U changes
 between the two versions.
 
 The Lab is where everything else lives, meaning your moves and stats, tutorial

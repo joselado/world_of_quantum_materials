@@ -2767,11 +2767,11 @@ const FAULTS = [
     seenBy: '^keys: a wild question',
   },
   {
-    name: 'a key held from the walk answers the question',
+    name: 'a light stands on a question as it opens',
     because: /the keys held from the walk/,
-    file: 'src/ui/keys.ts',
-    find: 'event.repeat || ',
-    put: '',
+    file: 'src/ui/keyLight.ts',
+    find: '    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.out, this);',
+    put: "    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.out, this);\n    scene.events.on('postupdate', () => this.lit || this.step(0, 1));",
     seenBy: '^keys: a wild question',
   },
   {
