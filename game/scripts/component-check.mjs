@@ -5676,7 +5676,6 @@ async function runSuite(url, { list = false, names = null } = {}) {
         // The tests that follow have the workers again.
         music.setStyle('mute');
         sampleBank['here'] = null;
-        sampleBank['queue'] = [];
         sampleBank['failures'] = -1;
         sampleBank['fail']('the end of a test');
         music.setStyle(before.style);
@@ -5686,6 +5685,68 @@ async function runSuite(url, { list = false, names = null } = {}) {
     });
     if (problems.length) return { pass: false, detail: problems.join(' | ') };
     return { pass: true, detail: 'two workers stopped and the music came back twice, and nothing is kept while it is off' };
+  }
+
+  // What the Modern music may take from the picture. A concert hall stops the main thread
+  // while it is built, so no piece may build one in the frame it begins in. Samples that no
+  // piece is waiting for are made by one worker, and a piece that is waiting overtakes them.
+  async function testModernIsLight() {
+    const problems = await page.evaluate(async () => {
+      const { music } = await import('/src/audio/music.ts');
+      const { sampleBank } = await import('/src/audio/sampleBank.ts');
+      const { modernScore } = await import('/src/audio/modernScores.ts');
+      const { zonesOf } = await import('/src/audio/arranger.ts');
+      const problems = [];
+      const before = { style: music['style'], wanted: music['wanted'] };
+      const until = async (so, ms) => {
+        const by = performance.now() + ms;
+        while (!so() && performance.now() < by) await new Promise((r) => setTimeout(r, 30));
+        return so();
+      };
+      const { createConvolver } = BaseAudioContext.prototype;
+      const begin = music['begin'];
+      let beginning = null;
+      music['begin'] = function (...args) {
+        beginning = args[1];
+        try {
+          return begin.apply(this, args);
+        } finally {
+          beginning = null;
+        }
+      };
+      BaseAudioContext.prototype.createConvolver = function () {
+        if (beginning) problems.push(`a hall is built in the frame ${beginning} begins in`);
+        return createConvolver.call(this);
+      };
+      try {
+        music.setStyle('mute');
+        music.setStyle('modern');
+        for (const key of ['overworld:3', 'battle:3', 'overworld:3']) {
+          music.play(key);
+          if (!(await until(() => music['active']?.key === key, 40000))) problems.push(`${key} never began`);
+          if (!(await until(() => music['freeHalls'].length > 0, 15000))) problems.push(`no hall is free again after ${key} began`);
+        }
+        music.setStyle('mute');
+        await until(() => sampleBank['pending'].size === 0, 40000);
+        const crew = sampleBank['makers'].length;
+        sampleBank.keepOnly([]);
+        const zones = zonesOf(modernScore('battle:3'));
+        const ahead = sampleBank.load(zones, true).then(() => 'ahead');
+        if (crew > 1 && sampleBank['idle'].length !== crew - 1) problems.push(`${crew - sampleBank['idle'].length} workers make what no piece is waiting for`);
+        const first = await Promise.race([ahead, sampleBank.load([zones[zones.length - 1]]).then(() => 'urgent')]);
+        if (first !== 'urgent') problems.push('a sample that a piece is waiting for comes after all the others');
+        await ahead;
+      } finally {
+        delete music['begin'];
+        BaseAudioContext.prototype.createConvolver = createConvolver;
+        music.setStyle('mute');
+        music.setStyle(before.style);
+        if (before.wanted) music.play(before.wanted);
+      }
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: 'three pieces began without building a hall, and one worker makes what is only prepared' };
   }
 
   // The Modern music as the game mixes it, without its drums, whose strokes begin as
@@ -13407,6 +13468,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('music: every Modern score', testModernScores);
   add('music: a worker that stops', testModernRecovery);
   add('music: no click in the Modern music', testModernClicks);
+  add('music: it leaves the picture its time', testModernIsLight);
   add('sound: the interface and its volumes', testSounds);
   add('sound: the attacks and their levels', testAttackSounds);
   add('screen: names in a world can be read', testNamesCanBeRead);
