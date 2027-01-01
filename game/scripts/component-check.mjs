@@ -3718,6 +3718,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const cover = motifOf(s);
           name ??= cover?.texture.key;
           last = !still && cover?.pipeline.run === 1 ? open(s) : null;
+          if (last) return { problems: [`only ${(100 * (1 - last)).toFixed(1)} % of the frame is covered by the closed motif`] };
           // The scene is taken down behind the closed cover.
           if (last === 0 || !s.scene.isActive() || !s.leaving || (still && !panel.active)) continue;
           if (!panel.active || s['dialogueContainer'] !== panel) problems.push('the panel goes before it is covered');

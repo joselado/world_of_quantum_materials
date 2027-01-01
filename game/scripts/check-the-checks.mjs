@@ -3343,7 +3343,7 @@ const FAULTS = [
   },
   {
     name: 'the motif is not closed when the fight begins',
-    because: /covered in the last frame of the road/,
+    because: /goes before it is covered/,
     file: 'src/ui/motifs/motif.ts',
     find: 'onComplete: () => ((pipeline.run = 1), then())',
     put: 'onComplete: () => ((pipeline.run = 0.7), then())',
@@ -3351,7 +3351,7 @@ const FAULTS = [
   },
   {
     name: 'the motif of the Ultraworlds has a gap in the fight',
-    because: /covered in the first frame of the fight/,
+    because: /is covered by the closed motif/,
     file: 'src/ultraquantum/motifs.ts',
     find: '  float front = 860.0 * out1 *',
     put: '  float front = 560.0 * out1 *',
