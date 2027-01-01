@@ -1328,7 +1328,7 @@ still observes the release and looks forward. What a Brief entry gives up is tex
 beat.
 
 **Every Detailed text is cut to one Story station chapter.** The Lab's Story station shows the
-arc as chapters of one length, each a single screenful under its picture (`STYLE.md`'s "Story
+arc as chapters of one length, each about one screenful under its picture (`STYLE.md`'s "Story
 station"), so the texts it is assembled from are written to that length:
 
 - a lore page is 85 to 96 words in two paragraphs; World 10's second page is two chapters, so
@@ -1339,11 +1339,11 @@ station"), so the texts it is assembled from are written to that length:
   after-story are 85 to 96 in at most two paragraphs.
 
 The measure behind the counts is the pane: a chapter has eleven lines of about fifty characters
-under its picture, a paragraph break costs one of them, and the station sets every chapter in
-the size the longest one needs. So one chapter a line too long shrinks the type of all of them.
+under its picture on a phone, and a paragraph break costs one of them. A chapter that is a line too long
+goes on over a second page of the station.
 
 The Brief text follows through the ratio `content-lint` holds, a quarter to under half of its
-Detailed sibling. A text that outgrows its chapter is cut rather than left to shrink the type.
+Detailed sibling.
 
 **The story is told in plain English.** Sentences of ten to twenty words with one idea each,
 common words, no idioms, and no rare word where an ordinary one says the same ("hedge", not

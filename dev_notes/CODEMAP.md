@@ -1303,7 +1303,7 @@ game/src/
                                    the press from whatever is bound after it (see "Input" below)
     keyLight.ts                   KeyLight -- the light that the arrows move over what the front panel
                                    or the move menu offers, and that Space or Enter presses; the marks
-                                   keepsKeyLight/besideTheRows/passedByKeys/hasOwnKeys/mayGiveNothing
+                                   keepsKeyLight/besideTheRows/passedByKeys/turnsText/hasOwnKeys/mayGiveNothing
                                    (see "The light of the keys" below)
     enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
                                    holds only where its offer needs more than one line
@@ -2584,7 +2584,8 @@ Up and Down stay in their column in a panel (`COLUMN`) and leave it only where i
   what stands beside the rows, such as the filter of the Qumatex, it goes to what stands in the same place. A
   new panel that rebuilds itself and uses neither calls `keepsKeyLight` itself.
 - `besideTheRows` marks tabs, pages and epochs, which are never the first lit and are not in the way from a list to its
-  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `hasOwnKeys` leaves a panel
+  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `turnsText` marks
+  the two arrows under a text on several pages, and the light goes from the one to the other where the last page dims it. `hasOwnKeys` leaves a panel
   alone, as the one at the great ring. `mayGiveNothing(plate, fn)` makes the light faint while `fn` is true.
 - In a battle the light remembers the id and the place of its row and comes back with the menu. On another page of the
   menu it takes the row at the same place.
@@ -3731,13 +3732,15 @@ Its callers measure their own title/button rather than estimating them:
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
 and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
 between sentences into pages that fit the budget, `first` being the room beside a picture on the
-first page. `showStoryBeat` needs
+first page. `showStoryLog`'s pane does the same with `pagesOfParagraphs(probe, shown, whole, budget)`, which
+prefers a break between paragraphs and leaves no page with one line. The arrows of both carry
+`turnsText` (`ui/keyLight.ts`), so that the light of the keys stays on them. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
 to the measured beat and then centering it. See "The between-worlds story beat"/"The
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
 numbers. A Text that is only measured, many times and never shown, goes
-through `measureOnly` first, which draws nothing (`storyBodyPx` finds the size of the notebook
-with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
+through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a chapter of the
+notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
 measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
@@ -4639,9 +4642,9 @@ authors no story copy of its own.
 **Story plates** (`art/storyPlates/`): the picture that heads each reached chapter in the Story
 station's detail pane, between the title and the text (`showStoryLog` calls
 `makeStoryPlate(scene, entry.plate)` and adds `STORY_PLATE_H` plus a gap to its running `y`, so
-the text's fit budget is whatever the plate leaves; `storyBodyPx` in the same file then picks the
-one body size at which every chapter of `storyLog()` fits that budget, cached per text size, and
-every chapter is set in it). One `PlatePainter` per chapter, keyed by the
+the text's budget is whatever the plate leaves; `pagesOfParagraphs` cuts a chapter that needs more
+into pages, `bodyPage` is the one that is shown, and `addPageTurns` puts the arrows under it. Every
+chapter is set in the one size `STORY_BODY_PX`). One `PlatePainter` per chapter, keyed by the
 chapter's `plate` id: `<world>-history`, `<world>-decoherence`, `<world>-pass`,
 `<world>-release`, World 10's `10-record`/`10-stage2`/`10-stage3`, and `premise`/`ending`/
 `after2`/`after3`. The painters live one file per world (`world1.ts` .. `world10.ts`, each

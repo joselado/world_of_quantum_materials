@@ -3638,18 +3638,21 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   name ("The Mean Fields, The Pass") so a chapter still names its world where there is room for
   it. Forty-six chapters page at every text-size preset, the same pager every other list+detail
   panel uses.
-- **Every chapter is set in one size.** The body size is the player's own text size brought
-  down until every chapter of the arc fits under a picture (`storyBodyPx`, measured once over
-  all of `STORY_LOG`, reached or not, and cached), so paging through the list never changes the
-  size of the type: `15`px at "Normal" and "Large", `12`px at "Compact", line spacing `5`. That
-  works because the chapters are written to one length: 85 to 96 words in at most two paragraphs
-  (a release 71 to 80 in one), which is eleven lines at `15`px, the room the
-  pane has under the picture. A chapter written a line longer would bring the whole station down
-  a size, so `WORLDS.md` section 6 holds the length rule for the texts the chapters are assembled
-  from. The body still runs through the shrink-only `fitProseToBudget` (floor `9`px) as the guard
-  for a chapter that outgrows its room: the panel's only button is the shared `Close`, so a
-  chapter has to fit where it stands. A pass chapter runs its goal line on into the taunt's first
-  part, so that it too is two paragraphs.
+- **Every chapter is set in one size.** The body is `15`px at "Normal" and "Large" and `12`px at
+  "Compact" (`STORY_BODY_PX`), line spacing `5`, for every chapter, every tab and both languages,
+  and it is never set smaller to make a chapter fit.
+- **A chapter that does not fit under its picture goes on over a second page.** The page is turned
+  by the two arrows with "1/2" between them, the ones of a list (`addPageTurns`), at the foot of
+  the right column and on the same spot on both pages. The title and the picture stay where they
+  are. A chapter that fits has no arrows. `pagesOfParagraphs` (`ui/text.ts`) makes the cut. It takes as
+  few pages as possible, leaves no page with a single line, cuts between two paragraphs where that
+  is possible and else between two sentences, and then makes the pages as even as it can. The notes
+  at the gates are lines under each other and are cut between two lines. Another chapter or another
+  tab opens on its first page. On the keys, the light goes over to the arrow back where the last
+  page dims the arrow on.
+- The chapters are written to one length: 85 to 96 words in at most two paragraphs (a release 71
+  to 80 in one), which is about one page under the picture at `15`px. A pass chapter runs its goal
+  line on into the taunt's first part, so that it too is two paragraphs.
 - Reading a chapter never marks it reached: nothing on this path writes `tutorialTipsSeen` or
   `worldLoreSeen`, so opening the premise can't suppress the Lab's own welcome popup.
 

@@ -5209,7 +5209,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
     await settle(4);
     const problems = [];
-    for (const lang of ['fi', 'en']) for (const superposition of [false, true]) for (const length of ['detailed', 'brief']) for (const scale of [1, 2]) {
+    // The smallest text of a phone is the middle one, since a smaller one is not for its screen.
+    const smallest = (await page.evaluate(() => navigator.maxTouchPoints > 0)) ? 1.5 : 1;
+    for (const lang of ['fi', 'en']) for (const superposition of [false, true]) for (const length of ['detailed', 'brief']) for (const scale of [smallest, 2]) {
       const where = `${superposition ? 'Superposition' : 'Story'} Mode, ${lang} ${length} at ${scale}`;
       await page.evaluate(async ({ lang, superposition, length, scale }) => {
         await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
@@ -5229,10 +5231,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
       for (let n = 1; ; n++) {
         await settle(2);
         problems.push(...(await game.panelOverflow(page)).map((o) => `${where}, page ${n}: ${o}`), ...(await phoneFaultsIf(`${where}, page ${n}`)));
-        const now = await page.evaluate(() => {
+        const now = await page.evaluate(async () => {
+          const { tr } = await import('/src/i18n/index.ts');
           const texts = window.__game.scene.getScene('Hub').dialogueContainer.list.filter((o) => typeof o.text === 'string');
           const [title, button, body] = [texts[0], texts.find((o) => o.input), texts.find((o) => !o.input && o !== texts[0])];
-          return { text: body.text, px: parseFloat(body.style.fontSize), title: parseFloat(title.style.fontSize), last: button.text };
+          return { text: tr(body.text), px: parseFloat(body.style.fontSize), title: parseFloat(title.style.fontSize), last: button.text };
         });
         read += `${now.text} `;
         if (now.px < (now.title * 12) / 16 - 1) problems.push(`${where}, page ${n}: the text is set down to ${now.px} px`);
@@ -5248,6 +5251,175 @@ async function runSuite(url, { list = false, names = null } = {}) {
       for (const words of lang === 'en' ? ['mind palace', 'cool and quiet, and it feels like home'] : ['muistipalatsi', 'viileä ja hiljainen, ja se tuntuu kodilta']) if (!read.includes(words)) problems.push(`${where}: no '${words}' in "${read}"`);
     }
     return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'it says what the Lab is in both modes, on pages that fit, in English and Finnish' };
+  }
+
+  // Every chapter of the Story station, with everything reached, at each text size in English
+  // and Finnish. All are set in one size. One that does not fit under its picture goes on over
+  // further pages with the same picture, cut between sentences and between paragraphs where
+  // that takes no more pages, and one that fits has no arrows.
+  const REACH_ALL = `(async () => {
+    await (await import('/src/data/edition.ts')).switchEdition(true);
+    const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+    const r = window.__game.registry;
+    for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+    r.set('ultraquantum', { ...r.get('ultraquantum'), opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], finished: true });
+    r.set('tutorialTipsEnabled', false);
+  })()`;
+  async function testStoryPages() {
+    try {
+      await page.evaluate(REACH_ALL);
+      await jumpToScene('Hub', {});
+      if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+      await game.pressable(page);
+      await settle(6);
+      const problems = [];
+      const counts = [];
+      const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+      for (const lang of ['en', 'fi']) for (const scale of [1, 1.5, 2]) {
+        const where = `${lang} at ${scale}`;
+        await game.pressable(page);
+        const walk = await page.evaluate(
+          async ({ lang, scale, W, H }) => {
+            const { chooseLanguage, tr } = await import('/src/i18n/index.ts');
+            await chooseLanguage(lang);
+            window.__game.registry.set('fontScale', scale);
+            const { storyLogIndex } = await import('/src/data/storyLog.ts');
+            const { showStoryLog } = await import('/src/scenes/panels/hubStations.ts');
+            const hub = window.__game.scene.getScene('Hub');
+            // Everything is open in Ultraposition Mode, and the save stays in its own slot.
+            const { setUltraposition } = await import('/src/data/edition.ts');
+            window.__game.registry.set('superpositionMode', true);
+            setUltraposition(true);
+            const rows = storyLogIndex(window.__game.registry);
+            const flat = (list) => list.flatMap((o) => [o, ...(o.list ? flat(o.list) : [])]);
+            const right = () => flat(hub.dialogueContainer.list).filter((o) => typeof o.text === 'string' && o.getBounds().centerX > W * 0.4);
+            const arrow = (sign) => right().find((o) => o.text === sign && o.input?.enabled);
+            const plain = (text) => text.replace(/\s+/g, ' ').trim();
+            const press = (o) => o.emit('pointerdown', { id: 0 });
+            // What was pressed or closed holds the next press off for a moment (ui/pressGrace.ts),
+            // which is over at once where it is set by a clock that is behind.
+            performance.now = () => Performance.prototype.now.call(performance) - (/armPressGrace/.test(new Error().stack) ? 1000 : 0);
+            const problems = [];
+            const long = [];
+            let chapters = 0;
+            for (const [i, row] of rows.entries()) {
+              if (row.empty) continue;
+              hub.closeDialogue();
+              hub.storySelectedIndex = i;
+              showStoryLog(hub);
+              for (const [v, chapter] of (row.versions ?? [row.entry]).entries()) {
+                const name = `${row.entry.number}${row.versions ? `/${v + 1}` : ''}`;
+                const tab = right().filter((o) => o.input?.enabled && o.getBounds().left > W / 2 + 360)[v];
+                if (row.versions?.length > 1 && !tab) {
+                  problems.push(`${name}: has no tab, of ${right().map((o) => o.text.slice(0, 20))}`);
+                  continue;
+                }
+                if (tab) press(tab);
+                if (!(row.versions ? chapter : row).reached) problems.push(`${name}: is not reached`);
+                const whole = tr(chapter.body);
+                const read = [];
+                const places = new Set();
+                let at;
+                for (let n = 0; n < 9; n++) {
+                  const body = right().find((o) => !o.input && o.style.wordWrapWidth > 400 && o.style.fontStyle !== 'bold' && !/^\d\/\d$/.test(o.text));
+                  const plate = flat(hub.dialogueContainer.list).find((o) => o.type === 'Container' && o.list.some((r) => r.type === 'Rectangle' && r.width === 452 || r.type === 'Image') && Math.abs(o.getBounds().centerX - body.getBounds().centerX) < 4);
+                  at = { y: body.y, height: body.height, line: body.getWrappedText().length, px: parseInt(body.style.fontSize, 10), on: arrow('▶'), back: arrow('◀') };
+                  read.push(body._text);
+                  places.add(`${Math.round(body.y)}, ${plate ? Math.round(plate.getBounds().top) : 'no picture'}, ${at.on ? Math.round(at.on.getBounds().top) : 'no arrows'}`);
+                  const foot = at.on ? at.on.getBounds().top : H - 30;
+                  if (body.getBounds().bottom > foot) problems.push(`${name}, page ${n + 1}: the text ends at ${Math.round(body.getBounds().bottom)} and its room at ${Math.round(foot)}`);
+                  if (!!at.on !== !!at.back || (at.on && (at.back.alpha < 1) !== (n === 0))) problems.push(`${name}, page ${n + 1}: the arrow back`);
+                  if (at.px !== (scale === 1 ? 12 : 15)) problems.push(`${name}, page ${n + 1}: set in ${at.px} px`);
+                  if (!at.on || at.on.alpha < 1) break;
+                  press(at.on);
+                }
+                if (places.size > 1 || /no picture/.test([...places])) problems.push(`${name}: the text, the picture and the arrows stand at ${[...places].join(' and ')}`);
+                if (plain(read.join(' ')) !== plain(whole)) problems.push(`${name}: reads "${plain(read.join(' ')).slice(0, 60)}"`);
+                chapters += 1;
+                if (read.length === 1) {
+                  if (at.on) problems.push(`${name}: arrows under one page`);
+                  continue;
+                }
+                long.push(name);
+                const probe = hub.add.text(0, 0, '', { fontSize: `${at.px}px`, align: 'center', wordWrap: { width: 452 }, lineSpacing: 5 });
+                const size = (text) => [probe.setText(text).height, probe.getWrappedText().length];
+                if (size(whole)[0] <= H - 44 - at.y) problems.push(`${name}: fits on one page and has ${read.length}`);
+                if (read.some((text) => size(text)[1] < 2)) problems.push(`${name}: a page of one line`);
+                if (read.some((text) => !/[.!?]["”)]*$/.test(text))) problems.push(`${name}: cut inside a sentence`);
+                const between = (cut) => whole.includes(`${read[cut]}\n`);
+                const parts = whole.split('\n\n');
+                const room = at.on.getBounds().top - 4 - at.y;
+                const clean = read.length === 2 && parts.some((_, n) => n && [parts.slice(0, n), parts.slice(n)].every((half) => size(half.join('\n\n'))[0] <= room && size(half.join('\n\n'))[1] > 1));
+                if (clean && !between(0)) problems.push(`${name}: cut inside a paragraph`);
+                probe.destroy();
+              }
+            }
+            // A question of one line over an answer that fills a page is never left alone on its own.
+            const { pagesOfParagraphs } = await import('/src/ui/text.ts');
+            const probe = hub.add.text(0, 0, '', { fontSize: '15px', align: 'center', wordWrap: { width: 452 }, lineSpacing: 5 });
+            const answer = Array.from({ length: 6 }, () => 'A spin turns, and its neighbor feels it and turns.').join(' ');
+            const room = probe.setText(answer).height;
+            const cut = pagesOfParagraphs(probe, `And the Lab?\n\n${answer}`, room, room);
+            if (cut.length !== 2 || cut[0] === 'And the Lab?') problems.push(`a made-up chapter has a page of one line, "${cut[0].slice(0, 30)}" of ${cut.length}`);
+            probe.destroy();
+            // The next chapter begins on its first page, and a long one is left open.
+            const first = rows.findIndex(({ entry, versions }) => long.includes(versions ? `${entry.number}/${versions.length}` : entry.number));
+            hub.closeDialogue();
+            if (first >= 0) {
+              hub.storySelectedIndex = first;
+              hub.storyPage = 0;
+              showStoryLog(hub);
+              press(arrow('▶'));
+              const list = flat(hub.dialogueContainer.list).filter((o) => o.input?.enabled && typeof o.text === 'string' && /^\d+\.\d/.test(o.text));
+              const other = list.find((o) => long.includes(o.text.split(' ')[0]) && o.text.split(' ')[0] !== rows[first].entry.number);
+              if (other) {
+                press(other);
+                if (arrow('◀').alpha === 1) problems.push(`${other.text}: opened on the second page`);
+              }
+              hub.closeDialogue();
+              hub.storySelectedIndex = first;
+              showStoryLog(hub);
+            }
+            setUltraposition(false);
+            window.__game.registry.set('superpositionMode', false);
+            delete performance.now;
+            return { problems, long, chapters, open: first >= 0 };
+          },
+          { lang, scale, W: CANVAS_W, H: CANVAS_H }
+        );
+        problems.push(...walk.problems.map((p) => `${where}: ${p}`));
+        counts.push(`${where} ${walk.long.length}`);
+        if (walk.chapters < 80) problems.push(`${where}: only ${walk.chapters} chapters`);
+        if (!walk.open) continue;
+        await settle(2);
+        problems.push(...(await game.panelOverflow(page)).map((o) => `${where}: ${o}`));
+        // The smallest text of a phone is the middle one, since a smaller one is not for its screen.
+        if (scale > 1) problems.push(...(await phoneFaultsIf(where)));
+        if (touch || scale !== 1.5) continue;
+        const reach = await unreached('Hub');
+        if (!reach.all || reach.missed.length) problems.push(`${where}: no arrow key leads to ${reach.missed.join(', ')}`);
+        const pageShown = () => page.evaluate(() => {
+          const flat = (list) => list.flatMap((o) => [o, ...(o.list ? flat(o.list) : [])]);
+          return flat(window.__game.scene.getScene('Hub').dialogueContainer?.list ?? []).filter((o) => /^\d\/\d$/.test(o.text)).map((o) => o.text).join();
+        });
+        await tapKey('ArrowDown');
+        if (!(await lightUp('▶', 'ArrowRight', 4))) problems.push(`${where}: the arrow on is never lit`);
+        const lit = await tapKey('Space');
+        const second = await pageShown();
+        if (lit !== '◀') problems.push(`${where}: on the last page the light goes to ${lit}`);
+        await tapKey('Space');
+        const back = await pageShown();
+        if (!/2\/\d/.test(second) || !/1\/\d/.test(back)) problems.push(`${where}: Space turned to ${second} and back to ${back}`);
+      }
+      return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` } : { pass: true, detail: `one size for all, and chapters on more than one page: ${counts.join(', ')}` };
+    } finally {
+      await page.evaluate(async () => {
+        window.__game.registry.set('superpositionMode', false);
+        (await import('/src/data/edition.ts')).setUltraposition(false);
+        await (await import('/src/i18n/index.ts')).chooseLanguage('en');
+        await (await import('/src/data/edition.ts')).switchEdition(false);
+      });
+    }
   }
 
   // Anderson dopes a crystal in for free where it opens a channel or is paid for, which is
@@ -5544,7 +5716,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return save.loadSave(true);
       };
       // How many rivals have fallen in each of the three epochs.
-      const gates = (s) => [1, 2, 3].map((epoch) => Object.keys((epoch === s.epoch ? s : s.epochProgress[epoch]).rivalDefeated).length).join();
+      const gates = (s) => [1, 2, 3].map((epoch) => Object.keys((epoch === s.epoch ? s : s.epochProgress[epoch])?.rivalDefeated ?? {}).length).join();
       const expect = (what, got, want) => JSON.stringify(got) === JSON.stringify(want) || problems.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
 
       let s = load({ qumatessence: 4242, rivalDefeated: fell([1, 2]), playerForm: { name: 'Niobium', type: 'superconductor', color: 1, variant: 'cubic', moves: [] }, andersonDopant: null, carriedMoveLevels: { tunnelStrike: 1 } });
@@ -5585,8 +5757,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   async function testSuperpositionStart(ultraquantum) {
     const desk = page;
     await wirePage();
+    const problems = [];
     try {
-      const problems = [];
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
       const title = async () => {
         if (!(await waitScene('Title', 60000))) throw new Error('the title never opened');
@@ -5731,7 +5903,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the finished road, open from World 1 to the map, and what the player changes on it stays' };
     } catch (e) {
       if (isCrashError(e)) throw e;
-      return { pass: false, detail: e.message };
+      return { pass: false, detail: [...problems, e.message].join(' | ') };
     } finally {
       await page.close().catch(() => {});
       page = desk;
@@ -12926,11 +13098,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
         expect(`a run before the last epoch, ${tab.slice(0, 5)}`, now.walking === there && !!now.light === there && now.world === 1 && (there || (now.gates === 2 && now.visited === 3)), now);
       }
 
-      // Superposition Mode has the road from the start, though nobody has fallen in it.
+      // Superposition Mode has the road from the start, whatever epoch its save has stored.
       await page.evaluate(async () => {
         const { defaultSave } = await import('/src/data/save.ts');
         const { tutorialTipsSeen, ...fresh } = defaultSave(true);
-        for (const [key, value] of Object.entries({ ...fresh, superpositionMode: true })) window.__game.registry.set(key, value);
+        for (const [key, value] of Object.entries({ ...fresh, superpositionMode: true, epoch: 1, epochUnlocked: 1 })) window.__game.registry.set(key, value);
       });
       // All epochs of the original road are open with it, and each trip arrives in its own.
       const epochs = [];
@@ -13839,6 +14011,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('purchase: the panel after a streak', testAfterStreak);
   add('lab: the welcome says what the Lab is', testWelcome);
   add('phone: the welcome of the Lab', () => onPhone(testWelcome));
+  add('lab: a long chapter goes on over a second page', testStoryPages);
+  add('phone: a long chapter goes on over a second page', () => onPhone(testStoryPages));
   add('phone: the panel after a streak', () => onPhone(testAfterStreak));
   add('tips: the keys and the arrows of each device', testTipsOnEveryDevice);
   add('anderson: when an impurity is free', testFreeImpurity);

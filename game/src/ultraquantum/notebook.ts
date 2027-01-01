@@ -60,7 +60,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
   };
   const notes = tabbed('The Notes at the Gates', withoutArticle('The Notes at the Gates'), EPOCHS.map((epoch) => {
     const lines = WORLDS.map((world) => `${world}. ${tr(noteOf(world, epoch))}`).join('\n');
-    return { tab: epochTab(epoch), body: composed(`${tr(INK[epoch])}\n\n${lines}`, INK[epoch]), plate: 'uq-notes', list: true, reached: WORLDS.some((world) => has(noteTold(world, epoch))) };
+    return { tab: epochTab(epoch), body: composed(`${tr(INK[epoch])}\n\n${lines}`, INK[epoch]), plate: 'uq-notes', reached: WORLDS.some((world) => has(noteTold(world, epoch))) };
   }));
 
   const recipe = (hybrid: { name: string; worlds: readonly number[] }) => {
@@ -75,14 +75,14 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
 
   // What she says before the last fight, and before each of her lines but the first what the
   // player has asked. Whoever has won the fight has heard it, also in an older save.
-  const talk = TALK_PAGES.map(({ title, to }, i) => {
+  const talk = TALK_PAGES.map(({ title, label, to }, i) => {
     const from = i ? TALK_PAGES[i - 1].to : 0;
     const lines = LAST_MEETING.lines.slice(from, to).flatMap(({ says }, j) => {
       const reply = LAST_MEETING.lines[from + j - 1]?.reply;
       const line = `"${tr(reply ?? '')}"`;
       return [...(reply ? [reply.endsWith('?') ? say('You ask, {line}', { line }) : say('You say, {line}', { line })] : []), `"${tr(says)}"`];
     });
-    return page(title, lines.join('\n\n'), CHAMBER.plate, has(MEETING_TOLD) || progressOf(registry).met, withoutArticle(title));
+    return page(title, lines.join('\n\n'), CHAMBER.plate, has(MEETING_TOLD) || progressOf(registry).met, withoutArticle(label));
   });
 
   const part = (n: number, rows: StoryLogRow[]) => numbered(n, rows.map(({ entry }) => entry)).map((entry, i) => ({ ...rows[i], entry }));
