@@ -17,13 +17,30 @@ import { onQuantumRoad, type UltraquantumProgress } from './edition';
 // `epochUnlocked` is the highest epoch ever begun: the map at the end of
 // World 10 raises it (beginNextEpoch) and goes to the next one below it, and Bloch folds
 // the player between all epochs up to it (scenes/panels/bloch.ts). In the modes with everything unlocked,
-// Superposition and Ultraposition, all epochs are open from the start.
+// Superposition and Ultraposition, all epochs are open from the start, and a save begins with
+// each of them cleared (finishedStory).
 export interface EpochProgress {
   rivalDefeated: Record<number, boolean>;
   visitedWorlds: number[];
 }
 
 export type EpochProgressMap = Partial<Record<number, EpochProgress>>;
+
+const WORLDS = Object.keys(WORLD_NAMES).map(Number);
+
+// An epoch with every world walked and every rival fallen.
+export const clearedProgress = (): EpochProgress => ({ rivalDefeated: Object.fromEntries(WORLDS.map((world) => [world, true])), visitedWorlds: [...WORLDS] });
+
+// Where Story Mode stands once it is over: in the last epoch, each one cleared, and the
+// story of every world told. A save of Superposition Mode begins here (data/save.ts).
+export const finishedStory = () => ({
+  ...clearedProgress(),
+  epoch: MAX_EPOCH,
+  epochUnlocked: MAX_EPOCH,
+  epochProgress: Object.fromEntries(Array.from({ length: MAX_EPOCH - 1 }, (_, i) => [i + 1, clearedProgress()])) as EpochProgressMap,
+  worldLoreSeen: [...WORLDS],
+  storyBeatsSeen: [...WORLDS],
+});
 
 interface RegistryLike {
   get: (key: string) => unknown;
@@ -38,8 +55,8 @@ export function getEpoch(registry: RegistryLike): Epoch {
   return clampEpoch(registry.get('epoch'));
 }
 
-// Never below the epoch the save is on, whatever was stored. Read from the mode and not
-// written into the save, like Bloch's destinations.
+// Never below the epoch the save is on, whatever was stored, and always the last one in the
+// modes with everything unlocked, like Bloch's destinations.
 export function getEpochUnlocked(registry: RegistryLike): Epoch {
   return registry.get('superpositionMode') ? MAX_EPOCH : epochBegun(registry);
 }
@@ -68,7 +85,7 @@ export function epochProgressOf(registry: RegistryLike, epoch: Epoch): EpochProg
 // passes still held.
 export function allRivalsFallen(registry: RegistryLike, epoch: Epoch = getEpoch(registry)): boolean {
   const defeated = epochProgressOf(registry, epoch).rivalDefeated;
-  return Object.keys(WORLD_NAMES).every((world) => !!defeated[Number(world)]);
+  return WORLDS.every((world) => !!defeated[world]);
 }
 
 // Whether an epoch was ever cleared, which is what the after-story asks for, at the map

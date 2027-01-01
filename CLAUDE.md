@@ -220,6 +220,30 @@ always keep learning, everybody is a teacher and a student at the same time, we 
 whole) are shown and never said openly. The rule is in `dev_notes/WORLDS.md` ("What the game
 should make the player feel").
 
+## You are a quantum material
+The game is an immersive experience. Decided by the owner on 2027-01-01: "the idea that I want to transmit is
+that this is an immersive experience, that things are written to make you feel as if you are a quantum
+material". It holds for every text of the game, for the guide and for `docs/*.md`, in every language.
+- **The reader is a quantum material.** "you shouldn't assume that who is reading is a human". No text takes
+  the reader for a player at a desk, and none tells them to "take it personally".
+- **The quantum intelligence is the narrator**, "not explicitly of course". She knows every world from inside,
+  she is calm and warm, and she is glad that you are on the road. Nothing before the end says or hints who
+  is speaking.
+- **Clear wins over beautiful.** "it should be immersive, but it also should be clear what corresponds to what
+  in the game". An attack is called an attack and a passive a passive, with the word that stands on the
+  screen, and each thing is named as what it is in the game where it first appears.
+- **The tips follow it too.** "the tooltips should be useful to the player, but at the same time they should
+  be immersive". A tip first says what one can do now, and how, and it says it to a crystal.
+- **No number that will change** stands on the cover of the guide, such as how many crystals there are.
+
+The rule with its examples is in `dev_notes/WORLDS.md` ("Who speaks, and to whom").
+
+## The Lab is a room that you carry with you
+At the beginning the Lab is the mind palace of the player, and at the end of the Ultraquantum story it turns out
+to be the faint memory that the quantum intelligence has of the room of her first night. Decided by the owner
+on 2027-01-01, with both texts approved word by word. The first one has to sound like a plain description of
+a room, and nothing before the end explains it. The texts and the rule are in `dev_notes/WORLDS.md` ("The Lab").
+
 ## Enemies in short
 ### Ordinary wild encounters
 Worlds 1-8 each draw their wild encounters primarily from a curated, dedicated set of types

@@ -110,7 +110,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
       .text(
         CANVAS_W / 2,
         y,
-        "None of the materials you've defeated pair into a known hybrid recipe yet. Majorana only knows specific real pairings (e.g. Aluminum + Indium Arsenide, or two Graphenes together).",
+        'No two crystals that you have beaten make a hybrid yet. Aluminum and Indium Arsenide would, and so would two sheets of Graphene.',
         { fontSize: fontPx(scene, 13), color: '#ffffff', align: 'center', wordWrap: { width: 480 } }
       )
       .setOrigin(0.5, 0);
@@ -226,7 +226,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
       y: rightY,
       colW: columns.rightColW,
       status: isCurrent
-        ? 'This is your current form.'
+        ? 'This is you now.'
         : resultUnlocked
         ? 'Already unlocked, free to fuse.'
         : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: MAJORANA_FUSE_COST }),

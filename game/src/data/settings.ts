@@ -318,8 +318,9 @@ export const DEFAULT_TUTORIAL_TIPS = true;
 
 // Story screens are the one setting whose default depends on which mode's
 // save slot it belongs to. Superposition Mode is the everything-open testing/
-// exploration slot -- it has no road to walk, so a save there starts with the
-// screens off and the story left in its station for whoever wants it. A Story
+// exploration slot, which begins where the road is walked and the story told
+// (data/epochs.ts's finishedStory), so a save there starts with the screens off
+// and the story in its station for whoever wants it. A Story
 // Mode save starts with them on, since being told the story as it happens is
 // the point of that slot.
 export function defaultStoryScreens(superposition: boolean): boolean {

@@ -150,7 +150,7 @@ function renderShopMoves(
   const browsable = browsableMoves(scene);
   if (browsable.length === 0) {
     const empty = scene.add
-      .text(columns.leftX + TREE_ENTRY_INDENT, y, 'No move for this form.', { fontSize: fontPx(scene, 11), color: REFERENCE_BLUE_GREY_HEX })
+      .text(columns.leftX + TREE_ENTRY_INDENT, y, 'No move for this crystal.', { fontSize: fontPx(scene, 11), color: REFERENCE_BLUE_GREY_HEX })
       .setOrigin(0, 0);
     container.add(empty);
     return y + empty.height + 4;
@@ -235,7 +235,7 @@ function renderMoveDetail(
   if (browsable.length === 0) {
     stopMoveEffectPreview();
     const text = scene.add
-      .text(columns.rightColCenterX, y, 'Your current form can carry no move at all.', {
+      .text(columns.rightColCenterX, y, 'As this crystal you can use no move.', {
         fontSize: fontPx(scene, 13),
         color: '#ffffff',
         align: 'center',

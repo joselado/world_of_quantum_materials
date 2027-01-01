@@ -11,7 +11,7 @@ const DOC = 'ultraquantum.md';
 const STAGES = ['A golem that learns', 'A network of crystals', 'The Whole World'];
 // Each part of the story under the picture that the notebook of the game has for it.
 const PAINTING = {
-  'The gift': 'uq-gift', 'The first time through': 'uq-end1', 'One song': 'uq-end2', 'The Lab behind the last pass': 'uq-lab', 'The Core opens': 'uq-chamber',
+  'The gift': 'uq-gift', 'The first time through': 'uq-end1', 'One song': 'uq-end2', 'The house behind the last pass': 'uq-lab', 'The Core opens': 'uq-chamber',
   'The last fight': 'uq-stage3', 'The answer': 'uq-answer', 'The first field again': 'uq-field',
 };
 
@@ -61,10 +61,11 @@ export function ultraPages({ docs, data, ultra, places, page, flow, blocks, shot
 
   // --- The ways in and the two roads ------------------------------------------
   const news = docs.section('playing.md', 'The Ultraquantum edition');
+  const [lead, meanings] = section('What is new');
   out.push(
     flow(
       'ultra',
-      `<h1 class="wide">A second road</h1>${blocks([texts(news)[0], news.find((b) => b.kind === 'list')])}${shot('uq-title.png', 'The title screen of the edition')}<h2>How to open it</h2>${blocks(section('How to open it'))}<h2>Two versions and one run</h2>${blocks(section('Two versions and one run'))}${shot('uq-world.png', 'World 1 in its ultraquantum light')}`,
+      `<h1 class="wide">A second road</h1>${blocks([texts(news)[0], news.find((b) => b.kind === 'list')])}${shot('uq-title.png', 'The title screen of the edition')}<h2>What is new</h2>${blocks([lead])}${table(meanings, 'wide words')}<h2>How to open it</h2>${blocks(section('How to open it'))}<h2>Two versions and one run</h2>${blocks(section('Two versions and one run'))}${shot('uq-world.png', 'World 1 in its ultraquantum light')}`,
       { cls: 'ultra', toc: 'How to open it', head: 'A second road', fill: ['art/uq-land-2.jpg'] }
     )
   );
@@ -162,7 +163,7 @@ export function ultraSealed({ docs, page, flow, blocks, shot, img, sealed }) {
     })
     .join('');
   return sealed(
-    page('sealed', `${img('art/uq-pass-10.jpg', 'bleed mirror')}<div class="shade violet"></div><div class="seal"><b>Sealed</b><h1>Stop here again</h1><p>The pages behind this one tell the story of the Ultraquantum edition, who is calling, and how the second road ends.</p><p>Come back when you have walked it.</p></div>`, { cls: 'full dark nofoot', side: 'right', toc: 'The end of the second road', id: 'sealed-ultra' }),
+    page('sealed', `${img('art/uq-pass-10.jpg', 'bleed mirror')}<div class="shade violet"></div><div class="seal"><b>Sealed</b><h1>Stop here again</h1><p>The pages behind this one tell the story of the Ultraquantum edition, who is calling, and how the second road ends.</p><p>Come back when you have walked it. There is no hurry.</p></div>`, { cls: 'full dark nofoot', side: 'right', toc: 'The end of the second road', id: 'sealed-ultra' }),
     [flow(
       'sealed',
       `<h1 class="wide">The Ultraquantum story</h1>${told}<h1 class="wide">Behind the last pass</h1>${blocks(plain(docs.section(DOC, 'Behind the last pass', open)))}${shot('uq-ultralab.png', 'The hall of the Ultralab, with the great ring at the end')}<h1 class="wide">How the last fight works</h1><div class="wide forms">${STAGES.map((name, i) => `<figure>${img(`art/uq-stage-${i + 1}.jpg`)}<figcaption>${name}</figcaption></figure>`).join('')}</div>${blocks(plain(docs.section(DOC, 'The last fight', open)))}${shot('uq-last.png', 'The third stage, with three worlds lit in her wings')}<h2>The Ultraquantum Aura</h2>${blocks(docs.section(DOC, 'The Ultraquantum Aura', open))}`,

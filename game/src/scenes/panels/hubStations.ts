@@ -250,7 +250,7 @@ export function showMovesPanel(scene: HubScene) {
     signFor: (id) => getTunedMoveClass(scene.game.registry, id),
     selectedId: selected,
     page: scene.movesPage,
-    emptyText: 'Your current form can carry no move at all.',
+    emptyText: 'As this crystal you can use no move.',
     onPageChange: (page) => {
       scene.movesPage = page;
       destroyPanel(scene);
@@ -624,7 +624,7 @@ export function showAbilitiesPanel(scene: HubScene) {
         );
       } else {
         const builtInLine = scene.add
-          .text(columns.rightColCenterX, rightY, worn?.slot ?? 'Built into your form, takes no slot.', {
+          .text(columns.rightColCenterX, rightY, worn?.slot ?? 'Part of your crystal, takes no slot.', {
             fontSize: `${notePx(scene, 11, 1.2)}px`,
             color: GOLD_ACCENT_HEX,
             align: 'center',
@@ -654,7 +654,7 @@ export function showAbilitiesPanel(scene: HubScene) {
           rightY,
           passive
             ? say('Switch which ones are active by revisiting {guardian}.', { guardian: PASSIVE_OWNER_LABELS[passive.owner] })
-            : worn?.where ?? 'Carried for as long as you wear this form.',
+            : worn?.where ?? 'Carried for as long as you are this crystal.',
           {
             fontSize: `${notePx(scene, 10, 1.2)}px`,
             color: REFERENCE_BLUE_GREY_HEX,
@@ -1341,7 +1341,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'story',
       label: 'Story Screens',
-      when: 'The lore, taunts and beats between worlds. Immediately.',
+      when: 'The story between the worlds, and what a golem says before its battle. Immediately.',
       options: ON_OFF_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === storyScreens,
@@ -1361,7 +1361,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'story',
       label: 'Tutorial Tips',
-      when: 'The popups explaining a feature. Immediately.',
+      when: 'The tips that come when something is new to you. Immediately.',
       options: ON_OFF_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === tips,

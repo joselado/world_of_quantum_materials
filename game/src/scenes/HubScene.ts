@@ -367,7 +367,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
           // Once the last rival has fallen the ending has been told (OverworldScene's showFinalePanel).
           (epochProgressOf(this.game.registry, getEpoch(this.game.registry)).rivalDefeated[Math.max(...BUILT_WORLDS)]
             ? 'The Decoherence is stabilized, and what you learned stays with you. The worlds are open to walk again.'
-            : 'A Decoherence is spreading through the quantum material worlds. Master each phase of matter to stabilize it.'),
+            : 'A Decoherence is spreading through the quantum material worlds. Learn each phase of matter from inside, and the worlds hold.'),
         // Wrapped narrow enough to stay clear of the guardian clusters
         // standing in the two upper corners (spawnGuardianAvatars).
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#cfd8ff', align: 'center', wordWrap: { width: 420 } }
@@ -747,7 +747,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // off this tip, and they fill in on the same schedule for a player who
     // asked not to be stopped by it.
     if (!tutorialTipsEnabled(this.game.registry)) return;
-    showTipPopup(this, TUTORIAL_TIPS.lab.title, [tipBodyFor('lab', storyLength(this.game.registry), this.game.registry)]);
+    showTipPopup(this, TUTORIAL_TIPS.lab.title, tipBodyFor('lab', storyLength(this.game.registry), this.game.registry).split('\n\n'));
   }
 
   private rivalDefeated(): Record<number, boolean> {
@@ -1318,7 +1318,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       // the bottom of the canvas.
       const blurb = discovered
         ? materialBlurb(material)
-        : 'Not yet discovered. Find and battle this quantum material out in the field to catalog it.';
+        : 'You have not met this crystal yet. Win a battle against it, and its page opens.';
       const scale = fontScale(this);
       let blurbBase = 12;
       const blurbText = this.add

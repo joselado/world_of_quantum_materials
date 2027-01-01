@@ -165,10 +165,10 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
         colW: columns.rightColW,
         status: isCurrent
           ? candidates.length > 1
-            ? 'This is your current form.'
-            : 'Your current form. Materials you defeat join this list.'
+            ? 'This is you now.'
+            : 'This is you now. Crystals that you defeat join this list.'
           : isStartingForm
-          ? 'Your starting form, always free to become.'
+          ? 'Your first crystal, always free to become.'
           : isUnlocked
           ? 'Already unlocked, free to become.'
           : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: DRESSELHAUS_TRANSMUTE_COST }),

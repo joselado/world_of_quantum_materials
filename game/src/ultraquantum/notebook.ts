@@ -5,7 +5,7 @@ import { composed, say, tr, withoutArticle } from '../i18n';
 import { FIBONACCI_HYBRIDS } from './fibonacci';
 import { progressOf } from './progress';
 import { RECIPES } from './recipes';
-import { ANSWER, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LEARNED, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
+import { ANSWER, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LAST_MEETING, LEARNED, MEETING_TOLD, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, TALK_PAGES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
 import type { QuantumEpoch } from './rules';
 import { ultraworldName } from './worldNames';
 
@@ -73,6 +73,18 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
     })));
   };
 
+  // What she says before the last fight, and before each of her lines but the first what the
+  // player has asked. Whoever has won the fight has heard it, also in an older save.
+  const talk = TALK_PAGES.map(({ title, to }, i) => {
+    const from = i ? TALK_PAGES[i - 1].to : 0;
+    const lines = LAST_MEETING.lines.slice(from, to).flatMap(({ says }, j) => {
+      const reply = LAST_MEETING.lines[from + j - 1]?.reply;
+      const line = `"${tr(reply ?? '')}"`;
+      return [...(reply ? [reply.endsWith('?') ? say('You ask, {line}', { line }) : say('You say, {line}', { line })] : []), `"${tr(says)}"`];
+    });
+    return page(title, lines.join('\n\n'), CHAMBER.plate, has(MEETING_TOLD) || progressOf(registry).met, withoutArticle(title));
+  });
+
   const part = (n: number, rows: StoryLogRow[]) => numbered(n, rows.map(({ entry }) => entry)).map((entry, i) => ({ ...rows[i], entry }));
   // The ten Ultraworlds are the parts 11 to 20, after the ten worlds. Behind them stand
   // what is told along the whole road, the Ultralab, and the last fight with its ending.
@@ -96,6 +108,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
       chapter(CHAMBER, withoutArticle('The Ultraquantum Core')),
     ]),
     ...part(23, [
+      ...talk,
       chapter(SECOND_STAGE, tr('Its Weight')),
       // One screen of the last fight, and two pages here, so that every page is
       // about as long as the others.

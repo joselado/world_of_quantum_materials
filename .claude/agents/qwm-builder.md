@@ -45,6 +45,10 @@ without noticing:
   is measured with its `music-gaps.mjs`.
 - **No colon, semicolon or dash in what a player reads**, in either language,
   docs included. Rewrite the sentence.
+- **The reader is a quantum material**, never a player or a human, and the
+  narrator never says who is speaking. The words of the game stay for attacks,
+  passives and prices, and where beautiful and clear conflict, clear wins
+  (`WORLDS.md`, "Who speaks, and to whom").
 - **Every text has its Finnish**, decided by you along `dev_notes/LANGUAGES.md`.
   The English is the key, so a changed English text needs its entry again.
   `npm run i18n -- --check` finds what is missing. Never `--prune` and never
