@@ -411,6 +411,7 @@
  "The ten hold it with you. This time it does not end.": "Kaikki kymmenen pitävät sitä yllä kanssasi. Tällä kertaa se ei pääty.",
  "The state stays with you now. It does not end.": "Tila pysyy nyt kanssasi. Se ei pääty.",
  "You leave the ultraquantum state. The meter keeps what it holds.": "Poistut ultrakvanttitilasta. Mittari säilyttää sen, mitä siinä on.",
+ "You leave the ultraquantum state. The end of this round still takes {n} from the meter.": "Poistut ultrakvanttitilasta. Tämän kierroksen loppu vie mittarista vielä {n}.",
  "You enter the ultraquantum state. Every world that you have walked is with you. Each round takes {n} from the meter.": "Siirryt ultrakvanttitilaan. Jokainen maailma, jossa olet kulkenut, on kanssasi. Jokainen kierros vie mittarista {n}.",
  "You enter the ultraquantum state. Every world that you have walked is with you. The rounds take nothing from the meter.": "Siirryt ultrakvanttitilaan. Jokainen maailma, jossa olet kulkenut, on kanssasi. Kierrokset eivät vie mittarista mitään.",
  "{passive} fills the meter by {n}.": "{passive} tuo mittariin {n} lisää.",

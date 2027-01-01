@@ -7031,13 +7031,17 @@ async function runSuite(url, { list = false, names = null } = {}) {
         uq.level = 50;
         uq.enter();
         uq.betweenSlots(false);
+        const said = [];
+        uq.tell = (text) => said.push(text);
         uq.toggle();
+        delete uq.tell;
         uq.betweenSlots(true);
         const paid = uq.level;
         uq.betweenSlots(true);
-        return { paid, after: uq.level, state: uq.inState };
+        return { paid, after: uq.level, state: uq.inState, said };
       });
       expect('the price of a round that was left', !now.state && now.paid === 40 && now.after === 40, now);
+      expect('what is said on leaving such a round', /takes 10 from the meter/.test(now.said[0]), now);
 
       // The fight ends at the title, and what the meter holds is kept. Its last round
       // had a swing in the state, and costs nothing.

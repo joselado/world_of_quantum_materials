@@ -167,8 +167,9 @@ empty.
   in its normal form works in the state too and takes nothing. Outside the state
   every move is a normal one. The Moves station lists each move in the form that
   it has now, with its power and what it takes from the meter.
-- **Each round** in the state takes one tenth of the full meter. The round that
-  ends the fight takes nothing.
+- **Each round** in the state takes one tenth of the full meter. A round with a
+  swing in the state takes it also when you have left the state since. The round
+  that ends the fight takes nothing.
 
 <!-- GENERATED:METER_COST_TABLE START -->
 | Thrown in the state | Takes from the meter | The own attacks of an ultraquantum crystal |

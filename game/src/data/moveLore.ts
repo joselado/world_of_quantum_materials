@@ -34,7 +34,7 @@ export const MOVE_CLASS_LORE = {
   triplon:
     'In a magnet whose spins have paired off into singlets, the ground state is quiet and there is an energy gap above it. Break one pair into a triplet and you have paid that gap. The triplet then hops from pair to pair through the lattice. It carries one whole unit of spin and it stays in one piece, which is exactly what a spinon does not do.',
   electromagnon:
-    'A spin wave that also moves charge. Where magnetic order and electric polarization are coupled to each other, waves of the two kinds mix, and the excitation that comes out can be driven by the electric field of light while still being a wave in the spins.',
+    'A spin wave that also carries an electric dipole. Where magnetic order and electric polarization are coupled to each other, waves of the two kinds mix, and the excitation that comes out can be driven by the electric field of light while still being a wave in the spins.',
   spinon:
     'Flip one spin in a quantum spin liquid and the disturbance does not stay a single object. It comes apart into two halves that wander off independently, each carrying half a unit of spin and no charge at all. A spin wave always carries a whole unit, so a half with no charge is the signature of fractionalization.',
   chiral:
@@ -74,7 +74,7 @@ export const MOVE_CLASS_LORE_BRIEF: Partial<Record<MoveClass, string>> = {
   triplon:
     'In a magnet of singlet pairs, breaking one into a triplet costs an energy gap. The triplet hops pair to pair, one whole unit of spin.',
   electromagnon:
-    "A spin wave that also moves charge. Where magnetic order and polarization couple, light's electric field can drive it.",
+    "A spin wave that also carries an electric dipole. Where magnetic order and polarization couple, light's electric field can drive it.",
   spinon:
     'One flipped spin in a spin liquid splits into two halves, each with half a unit of spin and no charge.',
   chiral:
