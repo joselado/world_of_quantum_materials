@@ -796,6 +796,10 @@ each epoch and for nothing in it. `edition: the mountain with the portal` reads 
 walks through the portal, and `edition: the light of the worlds` does the same for the Ultralab. They read the scene's
 own objects, and not pictures.
 
+**The story station keeps its type.** `the type of a chapter` opens it on a computer and on a phone
+and fails when its chapters are set under 15px at Normal or Large. All chapters share the size at which
+the longest one fits, so a line more in the panel makes every one of them smaller.
+
 **The menu test measures every move at the largest text.** `move names at the largest text` lays
 each move out alone, with and without the `!!2x` tag, and requires its name to end before its
 power begins.

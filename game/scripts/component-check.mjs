@@ -5072,6 +5072,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${r.seen} rows and pages fit at text size ${fontScale}: ${JSON.stringify(r.counts)}` };
   }
 
+  // The chapters of the Story station share one size, the largest at which the longest of them
+  // fits, so a line that the panel takes for itself makes all of them smaller.
+  async function testChapterType() {
+    const seen = [];
+    for (const scale of [1.5, 2]) {
+      if (!(await openRichLab(scale))) return { pass: false, detail: 'the Lab never opened' };
+      const px = await page.evaluate(async () => {
+        const hub = window.__game.scene.getScene('Hub');
+        (await import('/src/scenes/panels/hubStations.ts')).showStoryLog(hub);
+        const all = (list) => list.flatMap((o) => (o.list ? all(o.list) : [o]));
+        return parseInt(all(hub.dialogueContainer.list).find((o) => o.text?.length > 200).style.fontSize, 10);
+      });
+      if (px < 15) return { pass: false, detail: `a chapter is set in ${px} px at text size ${scale}, and it fits in 15` };
+      seen.push(`${px} px at ${scale}`);
+    }
+    return { pass: true, detail: `a chapter is set in ${seen.join(' and ')}` };
+  }
+
   // A purchase, from the press to the save: Raise a stat at Noether's.
   async function testPurchase() {
     const bad = await standInWorld(1);
@@ -10432,7 +10450,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const { tr } = await import('/src/i18n/index.ts');
           const hint = tr('It lives in World 10 of the Ultraworlds and behind the ultraportals.');
           const flat = (t) => t.replace(/\s+/g, ' ');
-          return window.__game.scene.getScene('Hub').dialogueContainer.list.some((o) => typeof o.text === 'string' && flat(o.text).includes(hint));
+          const all = (list) => list.flatMap((o) => (o.list ? all(o.list) : [o]));
+          return all(window.__game.scene.getScene('Hub').dialogueContainer.list).some((o) => typeof o.text === 'string' && flat(o.text).includes(hint));
         });
         expect(`${id} says where the Anyon is`, told, told);
         await page.screenshot({ path: `${process.env.SHOT_DIR ?? '.check-artifacts'}/anyon-${id}.png` }).catch(() => {});
@@ -13639,6 +13658,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   for (const i of Object.keys(ROUND_TRIPS)) add(`battle round-trip: ${i}`, () => testBattleRoundTrip(i));
   add('layout: move names at the largest text', testMoveRowsAtLarge);
+  add('layout: the type of a chapter', testChapterType);
+  add('phone: the type of a chapter', () => onPhone(testChapterType));
   add('layout: the labels on a world and a fight', testLabelsRead);
   add('quiz: every question in turn', testQuestionsInTurn);
   add('quiz: a wrong answer shows the right one', testWrongAnswerTeaches);

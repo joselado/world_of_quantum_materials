@@ -3594,14 +3594,14 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 ## Story station (`scenes/panels/hubStations.ts`'s `showStoryLog`)
 
 - The Decoherence arc, re-readable in the order a playthrough delivers it. Same list+detail
-  panel shape as the full tutorial recap above (`LIST_DETAIL_PANEL_W` wide, a "Pick a chapter to
-  read it" hint over two columns, the selected chapter in the right column, `Close` in
+  panel shape as the full tutorial recap above (`LIST_DETAIL_PANEL_W` wide, two columns under
+  the title without a hint, the selected chapter in the right column, `Close` in
   the bottom right corner). The right column is laid out top-down: the chapter's full title, its picture
   ("Story plates" below), then its text.
 - **The right column gives every chapter exactly the same room.** The chapter title is always
   one line: a title too long for the column ("The Devouring Mirror, The Quantum Adapted") is set
   smaller until it fits, floor `10`px, and the line keeps its full-size height either way. The
-  panel's own title, its hint and the chapter title are capped at the `1.5`x preset
+  panel's own title and the chapter title are capped at the `1.5`x preset
   (`Math.min(fontScale, 1.5)`), the cap the story screens in play use for their prose: what
   those lines would take at the `2`x "Large" preset comes straight out of the chapter's text,
   which would leave it smaller at "Large" than at "Normal". The list rows keep the player's full
@@ -3640,10 +3640,12 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **Every chapter is set in one size.** The body size is the player's own text size brought
   down until every chapter of the arc fits under a picture (`storyBodyPx`, measured once over
   all of `STORY_LOG`, reached or not, and cached), so paging through the list never changes the
-  size of the type: `15`px at "Normal" and "Large", `12`px at "Compact", line spacing `5`. That
+  size of the type: `15`px at "Normal" and "Large", `12`px at "Compact", line spacing `3`. That
   works because the chapters are written to one length: 85 to 96 words in at most two paragraphs
   (a release 71 to 80 in one), which is eleven lines at `15`px, the room the
-  pane has under the picture. A chapter written a line longer would bring the whole station down
+  pane has between the picture and the row of `Close`, on a phone too. No line under the title says to
+  pick a chapter, since its room goes to the text. In Finnish the longest chapter has a line more, and the
+  station is set in `14`px there. A chapter written a line longer would bring the whole station down
   a size, so `WORLDS.md` section 6 holds the length rule for the texts the chapters are assembled
   from. The body still runs through the shrink-only `fitProseToBudget` (floor `9`px) as the guard
   for a chapter that outgrows its room: a

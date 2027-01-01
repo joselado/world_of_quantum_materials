@@ -2179,6 +2179,14 @@ const FAULTS = [
     seenBy: '^every row at text size 1$',
   },
   {
+    name: 'the chapters are set apart until they are small',
+    because: /a chapter is set in \d+ px/,
+    file: 'src/scenes/panels/hubStations.ts',
+    find: 'const STORY_BODY_LINE_SPACING = 3;',
+    put: 'const STORY_BODY_LINE_SPACING = 5;',
+    seenBy: '^phone: the type of a chapter$',
+  },
+  {
     name: 'Close stands in the list',
     because: /Close ends at \d+,\d+ and the corner is at/,
     file: 'src/scenes/panels/listDetail.ts',

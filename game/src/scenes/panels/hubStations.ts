@@ -21,6 +21,7 @@ import {
   DETAIL_STAGE_H,
   PANE_FLOOR,
   addPageTurns,
+  aroundWayOut,
   besideWayOut,
   carriedMoveRowLabel,
   listDetailColumns,
@@ -346,18 +347,19 @@ export function showMovesPanel(scene: HubScene) {
         () => ids.map((id) => ({ lines: [nameLine(scene, titleOf(id)), noteLine(scene, factOf(id), 8), { text: loreOf(id), px: lorePx, gap: 0, leading: 4 }] }))
       );
       // Shrink-only fitting: a long blurb at the largest text-size preset has to be made to
-      // fit over the row of Close.
+      // fit the panel. Its last lines stand beside Close.
+      const { centred, height } = besideWayOut(scene, chromeBlock, columns);
       const loreText = scene.add
         .text(columns.rightColCenterX, rightY, '', {
           fontSize: `${lorePx}px`,
           color: '#cfd8ff',
           align: 'center',
-          wordWrap: { width: columns.rightColW },
+          wordWrap: { callback: aroundWayOut(columns, { room: centred, height }) },
           lineSpacing: 4,
         })
         .setOrigin(0.5, 0);
       detailBlock.add(loreText);
-      fitProseToBudget(loreText, [loreOf(selected)], PANE_FLOOR - rightY - wayOutRoom(scene, chromeBlock, columns));
+      fitProseToBudget(loreText, [loreOf(selected)], PANE_FLOOR - rightY);
       rightY += loreText.height;
     }
 
@@ -900,7 +902,11 @@ export function showTutorialTopics(scene: HubScene) {
   renderDetail();
 }
 
-const STORY_BODY_LINE_SPACING = 5;
+// Tight enough for the longest chapter at 15px over the row of Close, also where
+// that row is as high as a finger.
+const STORY_BODY_LINE_SPACING = 3;
+// What stands free over and under the picture of a chapter.
+const STORY_PLATE_GAP = 8;
 
 // The one size every Story station chapter is set in: the player's own text
 // size, brought down until every chapter of the arc fits in `budget`, the
@@ -957,7 +963,7 @@ export function showStoryLog(scene: HubScene) {
   const chromeBlock = scene.add.container(0, 0);
   container.add(chromeBlock);
 
-  // The panel's own title, its hint and the chapter title are capped at the
+  // The panel's own title and the chapter title are capped at the
   // 1.5x preset, the cap the story screens in play use for their prose. The
   // right column holds a fixed picture and a whole chapter, so what these
   // lines take at the 2x "Large" preset would come straight out of the
@@ -971,15 +977,8 @@ export function showStoryLog(scene: HubScene) {
   container.add(title);
   y += title.height + 6;
 
-  // On a handheld the line's room goes to the chapter's text.
-  if (isHandheldDevice()) y += 4;
-  else {
-    const hint = scene.add
-      .text(CANVAS_W / 2, y, 'Pick a chapter to read it.', { fontSize: `${Math.round(11 * chromeScale)}px`, color: REFERENCE_BLUE_GREY_HEX })
-      .setOrigin(0.5, 0);
-    container.add(hint);
-    y += hint.height + 10;
-  }
+  // No line says to pick a chapter: its room goes to the chapter's text.
+  y += 4;
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
   const columns = listDetailColumns(panelLeft);
@@ -1041,7 +1040,7 @@ export function showStoryLog(scene: HubScene) {
       });
     let rightY = columnsTop;
 
-    rightY += addOneLineTitle(scene, detailBlock, columns, rightY, row.reached ? entry.title : '???', Math.round(15 * chromeScale)) + 10;
+    rightY += addOneLineTitle(scene, detailBlock, columns, rightY, row.reached ? entry.title : '???', Math.round(15 * chromeScale)) + STORY_PLATE_GAP;
 
     // The chapter's picture (art/storyPlates/), a fixed block whatever the
     // text size, between the title and the text. A masked chapter shows none:
@@ -1050,7 +1049,7 @@ export function showStoryLog(scene: HubScene) {
     if (plate) {
       plate.setPosition(Math.round(columns.rightColCenterX - STORY_PLATE_W / 2), Math.round(rightY));
       detailBlock.add(plate);
-      rightY += STORY_PLATE_H + 10;
+      rightY += STORY_PLATE_H + STORY_PLATE_GAP;
     }
 
     // Every chapter is set in one size: the largest at which the longest
@@ -1063,7 +1062,7 @@ export function showStoryLog(scene: HubScene) {
     // marks (the same treatment Bloch's own table gives an unvisited world).
     const bodyBudget = PANE_FLOOR - rightY - wayOutRoom(scene, chromeBlock, columns);
     const bodyStyle = {
-      fontSize: `${storyBodyPx(scene, rows, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - 10)}px`,
+      fontSize: `${storyBodyPx(scene, rows, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - STORY_PLATE_GAP)}px`,
       color: '#cfd8ff',
       align: 'center',
       wordWrap: { width: columns.rightColW },

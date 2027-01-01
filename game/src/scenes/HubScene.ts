@@ -1358,6 +1358,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         crystal.setScale(1 - over / DETAIL_STAGE_H).setY(crystal.y - over / 2);
         nameText.y -= over;
         blurbText.y -= over;
+        // Fewer of its lines stand beside Close there.
+        blurbText.updateText();
         rightY -= over;
       }
       // Lines that run on beside Close start at the left edge of the column.

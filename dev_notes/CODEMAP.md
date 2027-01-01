@@ -4683,7 +4683,8 @@ Panel height is computed top-down from each
 element's actual measured height (`renderMaterialdexPanel`'s running `y`, same pattern as
 `hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before `renderWayOut` places "Close". The blurb is
 wrapped by `aroundWayOut`, whose last lines end before the button, and its font shrinks in
-whole-px steps (floor `9`) where a long entry would otherwise pass `PANE_FLOOR`.
+whole-px steps (floor `9`) where a long entry would otherwise pass `PANE_FLOOR`. The Moves station wraps what it
+says of a carrier the same way, in the middle of the column (`besideWayOut`'s `centred`).
 
 **Plain single-column candidate lists share one pager: `OverworldScene.renderPagedButtons<T>`.**
 Used by Anderson's second step (which move to learn from an already-chosen host) and Feynman's

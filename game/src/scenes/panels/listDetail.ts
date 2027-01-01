@@ -595,16 +595,17 @@ export function wayOutRoom(scene: GuardianPanelHost, container: Phaser.GameObjec
 }
 
 // What is free left of a way out in the corner, for what shares its row: the middle and the
-// width, and how tall the button is.
+// width, the width of what stays in the middle of the column, and how tall the button is.
 export function besideWayOut(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { wayOut, rightColLeft, rightColW }: ListDetailColumns) {
   const { width, height } = wayOutSize(scene, container, wayOut);
   const room = rightColW - width - BESIDE_WAY_OUT;
-  return { x: rightColLeft + room / 2, room, height };
+  return { x: rightColLeft + room / 2, room, centred: rightColW - 2 * (width + BESIDE_WAY_OUT), height };
 }
 
-// Breaks a text that is set from the left so that it goes on beside the way out in the
-// corner: the lines that come down to the button end before it. For a pane that is all text
-// and may need the full height of the panel.
+// Breaks a text so that it goes on beside the way out in the corner: the lines that come
+// down to the button end before it. For a pane that is all text and may need the full height
+// of the panel. `room` is the one of `besideWayOut` for a text set from the left, and its
+// `centred` for one in the middle of the column.
 export function aroundWayOut(columns: ListDetailColumns, { room, height }: { room: number; height: number }) {
   const top = PANE_FLOOR - height - 4;
   return (text: string, of: Phaser.GameObjects.Text): string[] => {
