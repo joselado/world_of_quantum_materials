@@ -547,7 +547,7 @@ left to buy, so an opponent past it would out-swing them several times a round w
 to answer it. An ordinary wild's +/-15% specimen roll (below) stops at `MAX_STAT` too, so no
 wild acts before a maxed player: at equal Momentum the player goes first. A later epoch in this
 mode therefore meets the player at parity and is carried by its longer bars and what the rivals
-throw, which is what the map's epoch row says there in place of the stat multiplier.
+throw, which is what the map's page says there in place of the stat multiplier.
 
 **Max HP is never intrinsic to a crystal** -- no `Material` (wild, rival, or the player's
 own current form) carries an HP number at all; it's purely a function of which world the

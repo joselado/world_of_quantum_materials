@@ -889,8 +889,8 @@ const FAULTS = [
     name: 'the map forgets the after-story with a rival stood up again',
     because: /with a rival stood up again the map at Epoch 2 read/,
     file: 'src/scenes/OverworldScene.ts',
-    find: 'epoch >= 2 && wasEpochCleared(this.game.registry, epoch) ?',
-    put: "epoch >= 2 && (this.game.registry.get('rivalDefeated') ?? {})[1] ?",
+    find: 'epoch >= 2 && wasEpochCleared(registry, epoch) ?',
+    put: "epoch >= 2 && (registry.get('rivalDefeated') ?? {})[1] ?",
     seenBy: '^overlook map: begin',
   },
   {

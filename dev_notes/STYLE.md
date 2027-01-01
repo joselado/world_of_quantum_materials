@@ -1634,7 +1634,7 @@ with a visible far end.
   as often another opening in the same frame. The title screen's erase-save confirm takes the
   same layer at depth `199`, under its own `200`. The one panel that takes none is the finale
   at the end of World 10: its words are about the map it is read at, so that stays lit behind it
-  (`keepWorldLit`); the map menu it leads to covers the canvas and takes the layer again.
+  (`keepWorldLit`); the map menu behind it covers the canvas and takes the layer again.
 - The HUD is off while a panel is up. In the overworld that is the world's name, the epoch
   line under it and the Lab hint in the bottom-right corner (the pass and guardian prompts and
   the far-edge line already stand down for a panel); in the Lab it is the room's name and the
