@@ -462,8 +462,12 @@ open from the start. Both roads are open with all their epochs and every fight,
 all upgrades are free, and all four stats are at their maximum. Pick it to try an
 idea at once, a hybrid, a cloud or an attack that you are curious about.
 
-Superposition Mode is the same in both versions. In the edition its player can
-walk the second road too, and earns there what the road gives.
+Superposition Mode is the same in both versions. It begins in the third epoch of
+the original road with every golem fallen, so the mountain stands in the sea
+behind World 10 and the portal in it is open from the first minute. The second
+road begins at its own start, with every golem in its pass, and you earn there
+what the road gives. In Ultraposition Mode the original road begins in the same
+way.
 
 ---
 

@@ -480,16 +480,20 @@ Before you start, the title screen asks you to pick a mode.
 - **Story Mode** is the normal playthrough. You start at World 1, defeat each
   world's rival to open the next one, and meet each guardian in turn.
 - **Superposition Mode** is for players who want the whole game open from the
-  first minute, with no story to work through first. Every guardian is already
+  first minute, with no story to work through first. It begins where Story Mode
+  ends. All ten golems have fallen, so every pass is open and you can walk through
+  all the worlds one after the other. At the far end of World 10 you can stand any
+  golem up again and fight it, and it stays there until you have beaten it. The
+  wild crystals are as strong as they ever get. Every guardian is already
   met and everything they teach is unlocked from the moment you start. Every
   stat starts at its cap of 100, every move is unlocked and leveled to its
   ceiling, HP is set to whatever world you are standing in, Bloch's teleport
   hub offers every world immediately, and Dresselhaus, Majorana and Anderson
   offer every crystal in the game. Several starting picks are randomized, so a
-  fresh Superposition save rarely looks the same twice. The story screens start
-  switched off here, since there is no road to walk through. The whole arc
-  still sits in the Lab's Story station, and the Settings station switches the
-  screens back on if you want them.
+  fresh Superposition save rarely looks the same twice. The story has been told
+  here, so the whole arc is open to read in the Lab's Story station. The story
+  screens start switched off, and with the Settings station you switch them back
+  on to hear what a golem says before its fight.
 
 ![Title screen's Story Mode / Superposition Mode picker](../screenshots/title.png)
 ![Bloch's teleport hub with every world unlocked in Superposition Mode](../screenshots/superposition-bloch.png)

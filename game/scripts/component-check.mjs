@@ -5480,6 +5480,215 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'no impurity and no passive, after a reload and in a world' };
   }
 
+  // What a save of Superposition Mode was before it began where a finished Story Mode stands,
+  // and what the player had chosen in it.
+  async function testOldSuperposition() {
+    const problems = await page.evaluate(async () => {
+      const save = await import('/src/data/save.ts');
+      const { newProgress } = await import('/src/data/edition.ts');
+      const slot = 'qm-rpg-save-superposition-v1';
+      const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      const problems = [];
+      const fell = (worlds) => Object.fromEntries(worlds.map((w) => [w, true]));
+      const load = (fields) => {
+        localStorage.setItem(slot, JSON.stringify({ ...save.defaultSave(false), superpositionMode: true, storyScreensEnabled: false, visitedWorlds: all, schemaVersion: 5, ...fields }));
+        return save.loadSave(true);
+      };
+      // How many rivals have fallen in each of the three epochs.
+      const gates = (s) => [1, 2, 3].map((epoch) => Object.keys((epoch === s.epoch ? s : s.epochProgress[epoch]).rivalDefeated).length).join();
+      const expect = (what, got, want) => JSON.stringify(got) === JSON.stringify(want) || problems.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+
+      let s = load({ qumatessence: 4242, rivalDefeated: fell([1, 2]), playerForm: { name: 'Niobium', type: 'superconductor', color: 1, variant: 'cubic', moves: [] }, andersonDopant: null, carriedMoveLevels: { tunnelStrike: 1 } });
+      expect('an old save that never left Epoch 1', [s.epoch, s.epochUnlocked, gates(s), s.worldLoreSeen.length, s.storyBeatsSeen.length], [3, 3, '10,10,10', 10, 10]);
+      expect('what the old save owned', [s.qumatessence, s.playerForm.name, s.andersonDopant, s.carriedMoveLevels.tunnelStrike], [4242, 'Niobium', null, 1]);
+      s = load({ epoch: 2, epochUnlocked: 2, rivalDefeated: fell([1]), epochProgress: { 1: { rivalDefeated: fell([4]), visitedWorlds: all } } });
+      expect('the epoch that was chosen', [s.epoch, s.epochUnlocked, gates(s), Object.keys(s.epochProgress)], [2, 3, '10,10,10', ['1', '3']]);
+      s = load({ clearedEpoch: 1, rivalDefeated: fell([1, 2, 3, 5, 6, 7, 8, 9, 10]) });
+      expect('a golem that was stood up again', [s.epoch, gates(s), !!s.rivalDefeated[4]], [1, '9,10,10', false]);
+      s = load({ storyScreensEnabled: true, worldLoreSeen: [1, 2] });
+      expect('the texts ahead of somebody who reads them', [s.worldLoreSeen, gates(s)], [[1, 2], '10,10,10']);
+      // On the ultraquantum road, as the edition writes it and as it wrote it before.
+      const quantum = { ...newProgress(), walking: true };
+      const road = { rivalDefeated: fell([1, 2, 3]), visitedWorlds: [1, 2, 3, 4] };
+      s = load({ rivalDefeated: fell([7]), ultraquantum: { ...quantum, away: road, aside: { lists: {}, tables: {}, singles: {} } } });
+      expect('the ultraquantum road of an old save', [gates(s), s.ultraquantum.away, s.ultraquantum.epoch], ['10,10,10', road, 1]);
+      s = load({ ...road, ultraquantum: { ...quantum, away: { rivalDefeated: fell([7]), visitedWorlds: all } } });
+      expect('the road in the fields of an older save', [Object.keys(s.rivalDefeated).length, Object.keys(s.ultraquantum.away.rivalDefeated).length, s.epoch], [3, 10, 3]);
+      // Once: what is written after that stays as it is.
+      s = load({ rivalDefeated: fell([1]), epoch: 1, schemaVersion: undefined, ...JSON.parse(JSON.stringify({ epochProgress: 'damaged' })) });
+      expect('an old save with a damaged field', gates(s), '10,10,10');
+      const registry = { table: { ...s, rivalDefeated: fell([1, 2]) }, get: (key) => registry.table[key] };
+      save.persistFromRegistry(registry);
+      expect('the same save read again', Object.keys(save.loadSave(true).rivalDefeated).length, 2);
+      localStorage.setItem('qm-rpg-save-story-v1', JSON.stringify({ ...save.defaultSave(false), rivalDefeated: fell([1]), schemaVersion: 5 }));
+      s = save.loadSave(false);
+      expect('an old Story save', [s.epoch, Object.keys(s.rivalDefeated).length], [1, 1]);
+      save.clearSave(true);
+      save.clearSave(false);
+      return problems;
+    });
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'an old run stands at the finished state, with what was owned and chosen in it' };
+  }
+
+  // A new save of Superposition Mode, begun with the buttons of the title. It stands where a
+  // finished Story Mode does, in both games: the road is open from World 1 to the map, a golem
+  // that the map stands up again stays up, and in the edition the portal is open.
+  async function testSuperpositionStart(ultraquantum) {
+    const desk = page;
+    await wirePage();
+    try {
+      const problems = [];
+      const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+      const title = async () => {
+        if (!(await waitScene('Title', 60000))) throw new Error('the title never opened');
+        await settle(4);
+      };
+      const press = async (...labels) => {
+        const r = await clickText(labels);
+        if (!r.clicked) throw new Error(`no ${labels.join(' or ')}. ${why(r)}`);
+        await settle(4);
+      };
+      const read = () =>
+        page.evaluate(async () => {
+          const { epochProgressOf, wasEpochCleared } = await import('/src/data/epochs.ts');
+          const r = window.__game.registry;
+          const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' && o.visible ? [o.text.replace(/\s+/g, ' ')] : []), ...(o.list ? walk(o.list) : [])]);
+          const s = window.__game.scene.getScene('Hub');
+          const uq = r.get('ultraquantum');
+          return {
+            epoch: r.get('epoch'),
+            fallen: [1, 2, 3].map((epoch) => Object.keys(epochProgressOf(r, epoch).rivalDefeated).length).join(),
+            visited: [1, 2, 3].map((epoch) => epochProgressOf(r, epoch).visitedWorlds.length).join(),
+            cleared: [1, 2, 3].every((epoch) => wasEpochCleared(r, epoch)),
+            lab: window.__game.scene.isActive('Hub') ? walk(s.children.list).join(' / ') : null,
+            second: uq && { walking: uq.walking, epoch: uq.epoch, fallen: Object.keys(uq.away.rivalDefeated).length, passed: uq.passed.length },
+          };
+        });
+      const world = async (n) => {
+        await jumpToScene('Overworld', { world: n, regenerate: true });
+        if (!(await waitOverworldActive(n))) throw new Error(`World ${n} never opened`);
+        await resolveOverworldDialogue(15);
+      };
+
+      await page.goto(ultraquantum ? `${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum` : GAME_URL);
+      await title();
+      for (const mode of ultraquantum ? ['Ultraposition Mode', 'Superposition Mode'] : ['Superposition Mode']) {
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await title();
+        await press(mode);
+        await press('New Game');
+        if (!(await waitScene('Hub'))) throw new Error('the Lab never opened');
+        await settle(4);
+        const now = await read();
+        expect(`a new save of ${mode}`, now.epoch === 3 && now.fallen === '10,10,10' && now.visited === '10,10,10' && now.cleared, now);
+        expect(`the welcome of ${mode}`, /All ten golems have fallen/.test(now.lab) && !/is spreading/.test(now.lab), now.lab);
+        if (ultraquantum) expect(`the second road of ${mode}`, !now.second || (!now.second.walking && now.second.epoch === 1 && !now.second.fallen && !now.second.passed), now.second);
+      }
+      await press('Got it');
+      const line = (await read()).lab;
+      expect('the line of the Lab', (ultraquantum ? /a mountain has risen from the sea/ : /The Decoherence is stabilized, and/).test(line) && /Enter The Mean Fields/.test(line), line);
+
+      if (ultraquantum) {
+        await readRisen();
+        await world(10);
+        const { prompt } = await walkToMap();
+        const seen = await page.evaluate(() => {
+          const s = window.__game.scene.getScene('Overworld');
+          return { ...risenSeen(s), road: s['walkable'][2].some(Boolean) };
+        });
+        expect('the mountain with its path', !!prompt?.includes('study the map') && seen.kind === 'mountain' && seen.road, { prompt, ...seen });
+        await pressAtPass();
+        await settle(4);
+        await press('Study the map', 'On to Epoch');
+        const trip = await clickText(['Go to the Ultraworlds']);
+        expect('the way through the portal', trip.clicked, trip.available);
+        if (trip.clicked) {
+          const there = await until(() => window.__game.scene.isActive('Overworld') && window.__game.scene.getScene('Overworld').world === 1 && window.__game.scene.getScene('Overworld').quantum, null, 20000);
+          const gate = await page.evaluate(() => [window.__game.registry.get('ultraquantum').epoch, !!window.__game.registry.get('rivalDefeated')[1]]);
+          expect('the second road at its own beginning', there && gate.join() === '1,false', gate);
+          // The run is stored on that road, and the first one waits as it was.
+          await page.reload();
+          await title();
+          await press('Continue');
+          await waitScene('Hub');
+          const now = await read();
+          expect('the first road while the second is walked', now.second.walking && now.second.fallen === 10 && now.epoch === 3, now);
+        }
+        return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'both modes begin at the finished road, and the portal leads to the first Ultraworld' };
+      }
+
+      // From the door of the Lab through every pass to the map, by the key.
+      await press('Enter The Mean Fields');
+      await waitOverworldActive(1);
+      await resolveOverworldDialogue(15);
+      const tips = [];
+      for (let n = 1; n < 10; n++) {
+        const at = await standAtPassMouth();
+        tips.push(...(await page.evaluate(() => window.__game.registry.get('tutorialTipsSeen'))));
+        const open = !!at.prompt?.includes('cross into');
+        expect(`the pass of World ${n}`, open, at.prompt);
+        if (open) await pressAtPass().catch(() => {});
+        if (!open || !(await waitOverworldActive(n + 1))) {
+          expect(`the way out of World ${n}`, !open, 'nobody came through');
+          await world(n + 1);
+        }
+        await resolveOverworldDialogue(15);
+      }
+      expect('the tip on a golem where none stands', !tips.includes('goal'), 'told');
+      const { prompt } = await walkToMap();
+      expect('the map at the end', !!prompt?.includes('study the map'), prompt);
+      await pressAtPass();
+      await settle(4);
+      const story = ((await dumpOverworldDialogue()).containerTexts || []).join(' / ');
+      await press('Study the map', 'On to Epoch');
+      const text = ((await dumpOverworldDialogue()).containerTexts || []).join(' / ').replace(/\s+/g, ' ');
+      expect('what the map says', /The last epoch, and every rival of it has fallen/.test(text) && !/stabilized/.test(story), { story, text });
+
+      // A golem of another world is stood up again, and stays so.
+      await press('Set a rival up again');
+      await press('The Storm Flats');
+      await press('Reset this rival');
+      const stands = async (when) => {
+        const now = await page.evaluate(() => [window.__game.registry.get('epoch'), !!window.__game.registry.get('rivalDefeated')[4], Object.keys(window.__game.registry.get('rivalDefeated')).length]);
+        expect(`a golem stood up again, ${when}`, now.join() === '3,false,9', now);
+      };
+      await stands('at the map');
+      await jumpToScene('Hub', {});
+      await waitScene('Hub');
+      await world(4);
+      await stands('on the way to it');
+      const shut = (await standAtPassMouth()).prompt;
+      expect('the pass of the golem that stands again', !!shut?.includes('to challenge'), shut);
+      await page.reload();
+      await title();
+      await press('Continue');
+      await waitScene('Hub');
+      await stands('after a reload');
+
+      // So does an epoch that was chosen.
+      await page.evaluate(async () => {
+        const { switchEpoch } = await import('/src/data/epochs.ts');
+        const { persistFromRegistry } = await import('/src/data/save.ts');
+        switchEpoch(window.__game.registry, 1);
+        persistFromRegistry(window.__game.registry);
+      });
+      await page.reload();
+      await title();
+      await press('Continue');
+      await waitScene('Hub');
+      const first = await read();
+      expect('an epoch that was chosen, after a reload', first.epoch === 1 && first.fallen === '10,10,9', first);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the finished road, open from World 1 to the map, and what the player changes on it stays' };
+    } catch (e) {
+      if (isCrashError(e)) throw e;
+      return { pass: false, detail: e.message };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // What an older save may hold and this version cannot run: a dopant that has
   // left the roster, more passives than its slots carry, no record of the
   // releases already told, and the mark of the last epoch alone.
@@ -13063,18 +13272,6 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // original game.
       await begin('Hub', {});
       expect('the two roads are explained in the Lab', await told('Two Roads'), await titles());
-      const promises = await page.evaluate(async () => {
-        const { tipPages } = await import('/src/ultraquantum/tips.ts');
-        const r = window.__game.registry;
-        const before = r.get('superpositionMode');
-        const out = [false, true].map((on) => {
-          r.set('superpositionMode', on);
-          return /third epoch/.test(tipPages(r).find((p) => p.title === 'Two Roads').body);
-        });
-        r.set('superpositionMode', before);
-        return out;
-      });
-      expect('the portal to the second road is promised in Story Mode alone', promises.join() === 'true,false', promises);
       await begin('Hub', {}, { on: false });
       await waitScene('Hub');
       await settle(12);
@@ -13669,6 +13866,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('save: every field', testSaveFields);
   add('save: an almost full storage', testFullStorage);
   add('save: an emptied Superposition loadout', testSuperpositionEmptied);
+  add('save: an old run of Superposition Mode', testOldSuperposition);
+  add('save: Superposition Mode begins at the finished road', () => testSuperpositionStart(false));
+  add('edition: Superposition Mode begins at the finished road', () => testSuperpositionStart(true));
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
   add('music: a worker that stops', testModernRecovery);

@@ -89,7 +89,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     listLabel: 'Game Modes',
     unlock: { kind: 'always' },
     body:
-      "You pick one of two modes at the title screen before starting, each keeping its own separate save. Story Mode walks the road. Start at World 1, defeat each world's rival to open the next one, and meet guardians as you actually reach them. Superposition Mode is for players who want to wander freely, with everything open from the first minute. Every guardian, transmutation, hybrid, and move is unlocked and every stat maxed out from the moment the save exists, and opponents draw from a flat, tier-scaled challenge instead of climbing world by world. Because the two saves are separate, you can keep a story run going and still go exploring whenever you feel like it.",
+      "You pick one of two modes at the title screen before starting, each keeping its own separate save. Story Mode walks the road. Start at World 1, defeat each world's rival to open the next one, and meet guardians as you actually reach them. Superposition Mode is for players who want to wander freely, with everything open from the first minute. It begins where Story Mode ends, with all ten golems fallen and every pass open, and at the far end of World 10 you can stand any of them up again for a fight. Every guardian, transmutation, hybrid, and move is unlocked and every stat maxed out from the moment the save exists, and opponents draw from a flat, tier-scaled challenge instead of climbing world by world. Because the two saves are separate, you can keep a story run going and still go exploring whenever you feel like it.",
   },
   settings: {
     title: 'Settings',
@@ -230,9 +230,20 @@ export const TUTORIAL_TIP_FINGER: Partial<Record<TutorialTipId, { body: string; 
   },
 };
 
+// The welcome of Superposition Mode, whose run begins where the story is over
+// (data/epochs.ts's finishedStory). The one of TUTORIAL_TIPS sends the player out to
+// what has been done here.
+const SUPERPOSITION_WELCOME = {
+  body:
+    'It began with small and cold things, and a Decoherence spread through the quantum material worlds. Here that story has been told. The Decoherence is stabilized, all ten golems have fallen, and every pass is open. You are a quantum material yourself, free to walk these worlds as you like. This room is the Lab. Qumatex catalogs every quantum material, the door leads to the first world, and Bloch folds you to any other. You begin in the third epoch, where the wild crystals are at their strongest, and Bloch leads back to the two gentler ones. Your progress autosaves as you play, no button needed.',
+  brief:
+    'It began with small and cold things, and now the Decoherence is stabilized. All ten golems have fallen, and every pass is open. You begin in the third and strongest epoch, and Bloch folds you to any world of any epoch. Your progress autosaves.',
+};
+
 // The body a popup shows, picked by the Text Length setting and by what walks,
 // falling back to the full body for a topic with no Brief one.
 export function tipBodyFor(id: TutorialTipId, length: StoryLength, registry: RegistryLike): string {
+  if (id === 'lab' && registry.get('superpositionMode')) return length === 'brief' ? SUPERPOSITION_WELCOME.brief : SUPERPOSITION_WELCOME.body;
   const finger = fingerWalks(registry) ? TUTORIAL_TIP_FINGER[id] : undefined;
   if (finger && isHandheldDevice()) return length === 'brief' ? finger.brief : finger.body;
   const own = (length === 'brief' && TUTORIAL_TIP_BRIEF[id]) || TUTORIAL_TIPS[id].body;
