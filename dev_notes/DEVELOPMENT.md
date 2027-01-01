@@ -1073,7 +1073,11 @@ other docs and its `guide.pdf` say nothing of the edition, the code is there wit
 button, and `docs/ultraquantum.md` stands alone, with no link to it, as the page to send
 to somebody who is given the way in. It links to `docs/ultraquantum-guide.pdf`, the guide
 with the part about the edition, which is the `guide.pdf` of the branch `ultraquantum`.
-That branch has all the texts.
+That branch has all the texts. Its `README.md` is the one of the edition in every section:
+the title, the premise, how it plays, the table with the Ultraworlds and every picture. Its
+addresses, those in `docs/playing.md` and the one on the back of the guide end in `?ultraquantum`,
+which opens the edition directly (ruling of the owner, 2027-01-01). A merge into `master` keeps
+the `README.md` of `master`.
 
 `guide/pages.mjs` says what stands on which page, `guide/guide.css` how it looks,
 and `guide/layout.js` runs inside the page: it breaks a flow of text into sheets,
@@ -1173,9 +1177,9 @@ the picture a shared link to the game shows, and the icons the game is installed
 under. It is left out of a run with `--out`.
 
 Every shot is taken at the game's own 854x480 canvas and driven through the
-scene's own methods rather than by clicking, so it is reproducible. The one
-larger image is `title.png`, the picture at the head of the README: it is
-3416x1920, taken from a page loaded with `?scale=4` at `deviceScaleFactor` 4
+scene's own methods rather than by clicking, so it is reproducible. The two
+larger images are `title.png` and `uq-title.png`, the pictures at the head of the README
+of the original game and of the edition: they are 3416x1920, taken from a page loaded with `?scale=4` at `deviceScaleFactor` 4
 (`TITLE_SCALE` in the script), which is the frame the game's display scale
 draws on a 4K screen and not an enlargement. Every group
 first seeds a mid-run Story Mode save straight into the registry

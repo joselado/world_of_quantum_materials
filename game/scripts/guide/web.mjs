@@ -172,6 +172,8 @@ export function compose({ repo, data, ultra, places }) {
 
   const title = 'World of Quantum Materials, the player’s guide';
   const says = escape(plain(words.first));
+  // The guide of the edition leads straight into the edition.
+  const home = words.edition ? '../?ultraquantum' : '../';
   const css = ['web.css', ...(words.edition ? ['web-ultra.css'] : [])];
   const list = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -199,10 +201,10 @@ ${css.map((f) => `<link rel="stylesheet" href="${f}">`).join('\n')}
 </head>
 <body>
 <a class="skip" href="#${toc[0].id}">Skip to the first chapter</a>
-<div class="bar"><button type="button" class="open" aria-expanded="false" aria-controls="contents">${list}<span>Contents</span></button><span class="here" aria-hidden="true"></span><a class="play" href="../">${play}<span>Play</span></a></div>
+<div class="bar"><button type="button" class="open" aria-expanded="false" aria-controls="contents">${list}<span>Contents</span></button><span class="here" aria-hidden="true"></span><a class="play" href="${home}">${play}<span>Play</span></a></div>
 <nav class="contents" id="contents" aria-label="Contents">
 <div class="head"><b>Contents</b><button type="button" class="close" aria-label="Close the contents">${cross}</button></div>
-<a class="play" href="../">${play}<span>Play the game</span></a>
+<a class="play" href="${home}">${play}<span>Play the game</span></a>
 <ol>${contents}</ol>
 <a class="pdf" href="${PDF}">The guide as a PDF</a>
 </nav>
@@ -210,11 +212,11 @@ ${css.map((f) => `<link rel="stylesheet" href="${f}">`).join('\n')}
 <header class="hero">
 <picture><source media="(min-width: 700px) and (orientation: landscape)" srcset="${HERO.wide}"><img src="${HERO.tall}" alt=""></picture>
 <div class="cover"><h1>${words.logo}<span class="official">The player’s guide</span></h1>${words.edition ? '<p class="with">With the Ultraquantum edition</p>' : ''}
-<p class="buttons"><a class="play" href="../">${play}<span>Play the game</span></a><a class="pdf" href="${PDF}">The guide as a PDF<small>SIZE_OF_PDF</small></a></p>
+<p class="buttons"><a class="play" href="${home}">${play}<span>Play the game</span></a><a class="pdf" href="${PDF}">The guide as a PDF<small>SIZE_OF_PDF</small></a></p>
 <p class="blurbs">${words.counts.map(([n, what]) => `<span><b>${n}</b> ${what}</span>`).join(' ')}</p></div>
 </header>
 ${html}
-<footer><p>${words.first}</p><p class="buttons"><a class="play" href="../">${play}<span>Play the game</span></a><a class="pdf" href="${PDF}">The guide as a PDF</a></p><p class="url"><a rel="noopener" href="${REPO}">${REPO.replace('https://', '')}</a></p></footer>
+<footer><p>${words.first}</p><p class="buttons"><a class="play" href="${home}">${play}<span>Play the game</span></a><a class="pdf" href="${PDF}">The guide as a PDF</a></p><p class="url"><a rel="noopener" href="${REPO}">${REPO.replace('https://', '')}</a></p></footer>
 </main>
 </body>
 </html>
@@ -280,7 +282,7 @@ export function check(out, { edition, pdf = true }) {
   for (const to of wanted) {
     if (to.startsWith('#')) {
       if (!ids.includes(to.slice(1))) wrong.push(`a link leads to ${to}, which is nowhere in the page`);
-    } else if (!/^(https?|data):/.test(to) && to !== '../' && !have.has(to)) wrong.push(`${to} is not in the folder`);
+    } else if (!/^(https?|data):/.test(to) && !/^\.\.\/(\?ultraquantum)?$/.test(to) && !have.has(to)) wrong.push(`${to} is not in the folder`);
   }
   for (const f of files) if (!wanted.has(f)) wrong.push(`${f} is in the folder and nothing asks for it`);
 

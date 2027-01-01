@@ -9,12 +9,15 @@ pages on [moves](quasiparticles.md), [crystals](crystals.md),
 
 **In your browser**, with nothing to install.
 
-**https://joselado.github.io/world_of_quantum_materials/**
+**https://joselado.github.io/world_of_quantum_materials/?ultraquantum**
 
-Watch the trailer,
-[trailer.mp4](https://joselado.github.io/world_of_quantum_materials/trailer.mp4),
+This address opens the Ultraquantum edition. [Without its last
+word](https://joselado.github.io/world_of_quantum_materials/) it opens the original game, on the same run.
+
+Watch the trailer of the edition,
+[ultraquantum-trailer.mp4](https://joselado.github.io/world_of_quantum_materials/ultraquantum-trailer.mp4),
 or its thirty-second cut,
-[trailer-30s.mp4](https://joselado.github.io/world_of_quantum_materials/trailer-30s.mp4).
+[ultraquantum-trailer-30s.mp4](https://joselado.github.io/world_of_quantum_materials/ultraquantum-trailer-30s.mp4).
 
 Runs in any current browser on Windows, macOS or Linux, with no account, no
 download and nothing to install, so a locked-down university machine plays it

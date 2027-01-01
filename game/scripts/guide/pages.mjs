@@ -39,7 +39,7 @@ const LANDING = {
 };
 // Sections that only make sense on the web page they stand on.
 const NOT_PRINTED = [
-  'README.md#World of Quantum Materials', 'README.md#Play it', 'README.md#The premise', 'README.md#How it plays', 'README.md#The Ultraquantum edition', 'README.md#Read more', 'README.md#About', 'playing.md#How to play', 'storyline.md#The story', 'storyline.md#The premise', 'storyline.md#Where to look things up',
+  'README.md#World of Quantum Materials', 'README.md#World of Quantum Materials, Ultraquantum edition', 'README.md#Play it', 'README.md#The premise', 'README.md#How it plays', 'README.md#The Ultraquantum edition', 'README.md#Read more', 'README.md#About', 'playing.md#How to play', 'storyline.md#The story', 'storyline.md#The premise', 'storyline.md#Where to look things up',
   'quasiparticles.md#Quasiparticles & moves', 'crystals.md#Crystals', 'hybrids.md#Hybrid materials', 'guardians.md#Guardians',
   'guardians.md#In the Ultraquantum edition', 'ultraquantum.md#Where to look things up',
 ];
@@ -66,6 +66,7 @@ export const PAPER = {
 export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   const { img, sign, tone } = medium;
   const edition = hasEdition(repo);
+  const play = edition ? `${PLAY}?ultraquantum` : PLAY;
   const link = (file, anchor) => {
     if (file === 'guardians.md' && anchor) {
       const g = data.guardians.find((x) => anchor === x.name.toLowerCase().replace(/['’]/g, '').replace(/\s+/g, '-'));
@@ -220,7 +221,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
 
   // --- The worlds ---------------------------------------------------------------
   const topics = docs.section('README.md', 'The ten worlds');
-  const topicOf = (w) => topics.find((b) => b.kind === 'table').rows[w - 1][2];
+  const topicOf = (w) => topics.find((b) => b.kind === 'table').rows[w - 1].at(-1);
   const road = docs.section('storyline.md', 'The road').filter((b) => b.kind !== 'pictures');
   const map = `<div class="map">${img('art/map.png')}${places.map.map((p) => `<b class="dot" style="left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%">${p.world}</b>`).join('')}</div>`;
   out.push(
@@ -335,7 +336,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
     ...(edition ? ultraSealed(kit) : []),
   );
   const back = [
-    page('', `${img('art/world-1.jpg', 'bleed')}<div class="back">${logo}<p>${blocksText(docs)}</p><p class="url"><a href="${PLAY}">${PLAY.replace('https://', '')}</a></p><p class="url small"><a href="${REPO}">${REPO.replace('https://', '')}</a></p></div>`, { cls: 'full dark nofoot', side: 'left' })];
+    page('', `${img('art/world-1.jpg', 'bleed')}<div class="back">${logo}<p>${blocksText(docs)}</p><p class="url"><a href="${play}">${play.replace('https://', '')}</a></p><p class="url small"><a href="${REPO}">${REPO.replace('https://', '')}</a></p></div>`, { cls: 'full dark nofoot', side: 'left' })];
   function blocksText(d) {
     const first = d.files.get('README.md').find((b) => b.kind === 'text');
     return first.html.replace(/:(?=\s|$)/, '.').split(/(?<=[.:])\s/)[0];

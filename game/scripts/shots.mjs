@@ -21,8 +21,8 @@
 // Every shot is taken at the game's own 854x480 canvas, so the images match what
 // a player actually sees rather than a scaled-up capture. The guardians'
 // portraits are drawn on a plate of their own (lib/game-art.mjs), and
-// `title.png`, the image at the head of the README, which is taken at four
-// drawn pixels per game pixel (TITLE_SCALE below): the game draws at any whole
+// `title.png` and `uq-title.png`, the images at the head of the README of the original
+// game and of the edition, which are taken at four drawn pixels per game pixel (TITLE_SCALE below): the game draws at any whole
 // scale it is asked for (`?scale=N`, src/art/displayScale.ts), so that is the
 // frame a 4K display shows, not an enlargement. Each is driven into
 // its state through the scene's own methods -- the same approach
@@ -44,7 +44,7 @@
 // otherwise the run finds Puppeteer's cached Chrome and serves this checkout
 // itself on a free port (lib/harness.mjs).
 //
-// The `ultraquantum` group takes the pictures of the Ultraquantum edition, `uq-*.png`,
+// The `ultraquantum` group takes the other pictures of the Ultraquantum edition, `uq-*.png`,
 // from a page of its own that is loaded with `?ultraquantum` (ultraquantumShots below).
 // Every other group shows the original game, with nothing of the edition in it.
 //
@@ -135,7 +135,8 @@ const ENCOUNTERS = [
   ['docs-crystals-encounter', 'Yttrium Iron Garnet', 6],
 ];
 
-// Drawn pixels per game pixel in `title.png`: 3416x1920.
+// Drawn pixels per game pixel in `title.png` and `uq-title.png`, the pictures at the head
+// of a README: 3416x1920.
 const TITLE_SCALE = JPEG ? SCALE : 4;
 
 const SHOT_GROUPS = ['title', 'site', 'hub', 'worlds', 'guardians', 'battle', 'encounters', 'ultraquantum'];
@@ -275,11 +276,6 @@ async function ultraquantumShots(browser, write) {
       await run(100);
     }
   };
-
-  await begin(8100, {});
-  await start('Title');
-  await run(3000);
-  await shoot('uq-title');
 
   await world(1, { place: 'midTile', from: [0, 9], seed: 8101 });
   await shoot('uq-world');
@@ -601,20 +597,23 @@ async function main() {
 
     if (groups.includes('title')) {
       log('=== title ===');
-      const titlePage = await browser.newPage();
-      await titlePage.setViewport({ width: CANVAS_W, height: CANVAS_H, deviceScaleFactor: TITLE_SCALE });
-      await titlePage.goto(`${URL}?renderer=webgl&scale=${TITLE_SCALE}`, { waitUntil: 'domcontentloaded' });
-      await titlePage.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), {
-        timeout: 30000,
-      });
-      await titlePage.evaluate(() => document.fonts.ready);
-      await sleep(1500);
-      const file = path.join(SHOT_DIR, `title.${EXT}`);
-      await titlePage.screenshot({ path: file, ...AS });
-      await titlePage.close();
-      const kb = (fs.statSync(file).size / 1024).toFixed(0);
-      written.push({ name: 'title', kb: Number(kb) });
-      log(`  wrote title.png (${kb} kB, ${CANVAS_W * TITLE_SCALE}x${CANVAS_H * TITLE_SCALE})`);
+      // Of the original game and of the Ultraquantum edition, for the README of each.
+      for (const [name, version] of [['title', ''], ['uq-title', 'ultraquantum&']]) {
+        const titlePage = await browser.newPage();
+        await titlePage.setViewport({ width: CANVAS_W, height: CANVAS_H, deviceScaleFactor: TITLE_SCALE });
+        await titlePage.goto(`${URL}?${version}renderer=webgl&scale=${TITLE_SCALE}`, { waitUntil: 'domcontentloaded' });
+        await titlePage.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), {
+          timeout: 30000,
+        });
+        await titlePage.evaluate(() => document.fonts.ready);
+        await sleep(1500);
+        const file = path.join(SHOT_DIR, `${name}.${EXT}`);
+        await titlePage.screenshot({ path: file, ...AS });
+        await titlePage.close();
+        const kb = (fs.statSync(file).size / 1024).toFixed(0);
+        written.push({ name, kb: Number(kb) });
+        log(`  wrote ${name}.png (${kb} kB, ${CANVAS_W * TITLE_SCALE}x${CANVAS_H * TITLE_SCALE})`);
+      }
     }
 
     if (groups.includes('site') && !process.argv.includes('--out')) {
