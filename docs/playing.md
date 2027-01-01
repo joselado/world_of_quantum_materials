@@ -344,9 +344,10 @@ world that takes you back to the Lab.
 Nothing is lit when a question or a guardian's panel opens, so a key you still
 hold from the walk takes nothing. In a battle the light stays on your move from
 one turn to the next. A fainter light means that a press gives nothing at the
-moment, as with an offer you cannot pay for. Moving the mouse puts the light out. After a panel closes, let go of an arrow and press it again to walk
-on. The stations of the Lab, the guardians standing in it and the settings are
-chosen with the mouse or a finger.
+moment, as with an offer you cannot pay for. Moving the mouse puts the light
+out. After a panel closes, let go of an arrow and press it again to walk on. The
+stations of the Lab, the guardians standing in it and the settings are chosen
+with the mouse or a finger.
 
 **On a touchscreen.** Four arrows sit in the bottom left corner of every world.
 Hold one and you walk, exactly as if you were holding the matching key, and
