@@ -2636,7 +2636,10 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
 - `gateAtPlayer()` -- which pass the player is standing at, if any: the mouth row or the throat
   row itself (the throat becomes walkable the moment its rival falls, and the offer to cross has
   to survive the player stepping into the gap they are being offered), within `PASS_HALF_WIDTH`
-  of the forward throat; or on `startTile` or any row behind it for the backward one.
+  of the forward throat; or on `startTile` or any row behind it for the backward one, while the
+  player faces back (`facesBack`). `tryMove` sets that from the last press up or down, also where
+  there is no ground to step on, which is how World 1 is turned around in; a press sideways keeps
+  it, and a scene that comes up begins without it. So the offer on arrival is never the way back.
   The road on those rows is `generators/shared.ts`'s `carryEntryRoad`, called by `mapgen.ts` for
   every world after the first: the entry throat carried to the grid's near edge. They are pass rows
   (`passZoneRows`), so nothing spawns there, and `scripts/mapgen-check.mjs` requires the road and
@@ -2677,14 +2680,13 @@ met, in three more methods:
 - `talkToGuardian()` -- opens that guardian's panel through the shared `openGuardian()`.
 
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
-otherwise. `spaceTakes(gate)` keeps Space off the way back until the player has taken a step since
-the scene came up (`walked`, set by `tryMove`): the entry tile is itself the way out, and a player who goes
-through the entry's pages with a steady Space would leave with the press after the last one. The prompt says
-"Click here" for as long, and a click or a tap on it works at once. Every other offer takes Space without
-a step, so a player who came back over a pass can turn around in its mouth. A rival's challenge and a
+otherwise. Every offer takes Space at once, so a player who came back over a pass can turn around in
+its mouth, and a steady Space through the pages at the entry of a world ends there, since the way back is not
+offered before the player turns toward it. A rival's challenge and a
 mirage's end on a panel that Space does not press, so the rhythm stops there, also after a lost fight
-at a pass. After a won one (`justWon`) Space closes the summary and does not cross the open pass: the prompt says
-"Click here" until a step, or until Space has rested for `SPACE_RESTS_MS`.
+at a pass. After a won one (`justWon`) Space closes the summary and does not cross the open pass: `spaceTakes(gate)`
+waits for a step (`walked`, set by `tryMove`), or until Space has rested for `SPACE_RESTS_MS`. The prompt says
+"Click here" for as long, and a click or a tap on it works at once.
 
 `hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
 `disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops

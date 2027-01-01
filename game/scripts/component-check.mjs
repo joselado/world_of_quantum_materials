@@ -4009,8 +4009,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   }
 
   // Space in a steady rhythm goes through the pages at the entry of a world and stays in it: the
-  // tile it is entered on is also the way out, and Space takes that after a step. A press on the
-  // offer takes it at once, and so does Space for whoever came back over a pass.
+  // tile it is entered on is also the way out, and that is offered only to whoever turns to it.
+  // Whoever came back over a pass crosses it again with Space at once.
   async function testSteadySpace() {
     const problems = [];
     const at = () =>
@@ -4042,7 +4042,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const pages = await mash();
       const now = await at();
       if (now.scene !== world || now.panel || !pages) problems.push(`a steady Space at the entry of World ${world} ends in ${JSON.stringify(now)} after ${pages} presses on pages`);
-      else if (!/^Click here to go back/.test(now.offer ?? '')) problems.push(`before a step the offer in World ${world} reads ${now.offer}`);
+      else if (now.offer) problems.push(`on arrival World ${world} offers "${now.offer}"`);
     }
     if (problems.length) return { pass: false, detail: problems.join(' | ') };
 
@@ -4057,10 +4057,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
     await walk('ArrowUp', false);
     await walk('ArrowDown', true);
     const { offer } = await at();
-    if (!/^Press Space to go back/.test(offer ?? '')) problems.push(`after a step the offer reads ${offer}`);
+    if (!/^Press Space to go back/.test(offer ?? '')) problems.push(`on the way back the offer reads ${offer}`);
     await game.pressable(page);
     await page.keyboard.press('Space');
-    if (!(await waitOverworldActive(1))) return { pass: false, detail: [...problems, 'after a step Space does not take the way back'].join(' | ') };
+    if (!(await waitOverworldActive(1))) return { pass: false, detail: [...problems, 'Space does not take the way back'].join(' | ') };
     await resolveOverworldDialogue(15);
     await game.pressable(page);
     await page.keyboard.press('Space');
@@ -4083,17 +4083,74 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await resolveOverworldDialogue(5);
       if (!rested || !(await waitOverworldActive(2))) problems.push(`after a won fight and a pause Space does not cross: ${JSON.stringify(await at())}`);
     }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'a steady Space stays in Worlds 1 and 2, at the pass of a won fight too, and takes the way back of whoever turns to it' };
+  }
 
-    if (!(await enter(1))) return { pass: false, detail: 'World 1 never opened again' };
-    await mash();
-    await game.pressable(page);
-    const box = await page.evaluate(() => {
-      const { centerX: x, centerY: y } = window.__game.scene.getScene('Overworld')['gatePrompt'].getBounds();
-      return { x, y };
-    });
-    await page.mouse.click(box.x, box.y);
-    if (!(await waitScene('Hub'))) problems.push('a click on the way back before a step does not take it');
-    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'a steady Space stays in Worlds 1 and 2, at the pass of a won fight too, and takes the way back after a step' };
+  // The first thing that a world offers is not the way back. That comes when the player turns
+  // toward it, also in World 1, where no ground lies behind the first tile, and goes with the
+  // next step forward. The way to the Lab stands in the corner all the time. With the keys,
+  // and with the arrows on the screen of a phone and a tablet, on both roads.
+  async function testTurnsBack(touch = false) {
+    const problems = [];
+    const at = () =>
+      page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        return { offer: s['gatePrompt'].visible ? s['gatePrompt'].text.replace(/\s+/g, ' ') : null, lab: s['labHint'].visible && s['labHint'].alpha > 0, y: s['playerTile'].y - s['startTile'].y };
+      });
+    // One press long enough for a step, where there is ground for it.
+    const press = async (way) => {
+      if (!touch) await page.keyboard.down(way === 'down' ? 'ArrowDown' : 'ArrowUp');
+      const finger = touch && (await page.evaluate((way) => {
+        const flat = (list) => list.flatMap((o) => [o, ...(o.list ? flat(o.list) : [])]);
+        const s = window.__game.scene.getScene('Overworld');
+        const [first, ...rest] = flat(s.children.list).filter((o) => o.type === 'Rectangle' && o.input && o.width === 62).map((o) => o.getBounds());
+        const box = rest.reduce((a, b) => ((way === 'down' ? b.centerY > a.centerY : b.centerY < a.centerY) ? b : a), first);
+        const canvas = window.__game.canvas.getBoundingClientRect();
+        return { x: canvas.left + (box.centerX * canvas.width) / 854, y: canvas.top + (box.centerY * canvas.height) / 480 };
+      }, way));
+      if (touch) await page.touchscreen.touchStart(finger.x, finger.y);
+      await until((dy) => window.__game.scene.getScene('Overworld')['facesBack'] === dy > 0, way === 'down' ? 1 : -1, 5000);
+      if (touch) await page.touchscreen.touchEnd();
+      else await page.keyboard.up(way === 'down' ? 'ArrowDown' : 'ArrowUp');
+      await until(() => !window.__game.scene.getScene('Overworld')['moving'], null, 5000);
+      await settle(3);
+    };
+    const takes = touch ? 'Tap here' : 'Press Space';
+    for (const [world, back] of [[1, 'the Lab'], [2, 'The Mean Fields']]) {
+      await resetRegistryOnly();
+      if (world > 1) await page.evaluate(() => window.__game.registry.set('rivalDefeated', { 1: true }));
+      await jumpToScene('Overworld', { world, regenerate: true });
+      if (!(await waitOverworldActive(world))) return { pass: false, detail: `World ${world} never opened` };
+      await resolveOverworldDialogue(15);
+      await settle(3);
+      const first = await at();
+      if (first.offer || !first.lab || first.y !== 0) problems.push(`on arrival World ${world} shows ${JSON.stringify(first)}`);
+      await press('down');
+      const turned = await at();
+      if (turned.offer !== `${takes} to go back to ${back}` || turned.y < 0) problems.push(`whoever turns around in World ${world} reads ${JSON.stringify(turned)}`);
+      await press('up');
+      const on = await at();
+      if (on.offer || !on.lab) problems.push(`after a step forward World ${world} shows ${JSON.stringify(on)}`);
+      await press('down');
+      if (!(await at()).offer) problems.push(`the way back of World ${world} does not come a second time`);
+      await game.pressable(page);
+      const box = await page.evaluate(() => {
+        const { centerX: x, centerY: y } = window.__game.scene.getScene('Overworld')['gatePrompt'].getBounds();
+        const canvas = window.__game.canvas.getBoundingClientRect();
+        return { x: canvas.left + (x * canvas.width) / 854, y: canvas.top + (y * canvas.height) / 480 };
+      });
+      if (touch) await page.touchscreen.tap(box.x, box.y);
+      else if (world === 1) await page.keyboard.press('Space');
+      else await page.mouse.click(box.x, box.y);
+      if (!(world === 1 ? await waitScene('Hub') : await waitOverworldActive(1))) return { pass: false, detail: [...problems, `the way back of World ${world} is not taken`].join(' | ') };
+      if (world === 1) continue;
+      // At the far end of the world before, the way on is offered at once.
+      await resolveOverworldDialogue(15);
+      await settle(3);
+      const far = await at();
+      if (far.offer !== `${takes} to cross into The Periodic Desert`) problems.push(`back at the far end of World 1 stands ${JSON.stringify(far)}`);
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'nothing leads back on arrival, turning around does, and the way on is there at the far end' };
   }
 
   // =====================================================================
@@ -7143,6 +7200,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         s.closeDialogue();
         s.playerTile = { ...s.startTile };
         s.camPos = { ...s.startTile };
+        s.facesBack = true;
         s.confirmGate();
       });
       if (!(await until(() => window.__game.scene.isActive('Overworld') && !window.__game.scene.getScene('Overworld').lab, null, 15000))) return { pass: false, detail: 'the entrance never led out' };
@@ -8723,6 +8781,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const s = window.__game.scene.getScene('Overworld');
           s.closeDialogue();
           s.playerTile = { ...s.startTile };
+          s.facesBack = true;
           s.confirmGate();
         });
         await stands(false);
@@ -11019,6 +11078,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const s = window.__game.scene.getScene('Overworld');
         s.closeDialogue();
         s.playerTile = { ...s.startTile };
+        s.facesBack = true;
         s.confirmGate();
       });
       const outside = await stands(false);
@@ -11836,6 +11896,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await settle(4);
         const offers = await page.evaluate(() => {
           const s = window.__game.scene.getScene('Overworld');
+          s['facesBack'] = true;
+          s['updateGatePrompt']();
           const one = s['gatePrompt'].visible;
           s['showPrompt'](s['guardianPrompt'], 'Tap here to talk with Bloch');
           return [one, s['guardianPrompt'].visible];
@@ -11925,6 +11987,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: the second press of a double click', testSecondPress);
   add('input: Space presses the only button of a panel', testSpaceForOnlyButton);
   add('input: a steady Space stays in the world', testSteadySpace);
+  add('input: the way back comes to whoever turns around', testTurnsBack);
+  add('phone: the way back comes to whoever turns around', () => onPhone(() => testTurnsBack(true)));
+  add('tablet: the way back comes to whoever turns around', () => onPhone(() => testTurnsBack(true), TABLET));
   add('purchase: from the press to the save', testPurchase);
   add('purchase: what it is worth stands before the price', testWorthBeforePrice);
   add('purchase: the panel after a streak', testAfterStreak);

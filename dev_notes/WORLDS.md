@@ -1037,6 +1037,8 @@ the guard is the whole of what tells them apart.
 **A backward exit is a pass with a board and no guard.** It carries no state —
 the way back is open from the moment the player arrives, having walked in
 through it — so nothing bars it and nothing has to signal that nothing does.
+The offer to take it comes only to a player who turns around, since the first
+thing that a new world shows is the way forward.
 Two states belong to the forward pass alone.
 
 **All of a pass is one ground.** The border country lies on the plane, slides under the

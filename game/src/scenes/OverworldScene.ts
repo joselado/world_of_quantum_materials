@@ -827,6 +827,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private playerTile = { x: 0, y: 0 };
   // Whether the player has taken a step since the scene came up (spaceTakes).
   private walked = false;
+  // Whether the player last turned toward the way they came in by, which is what offers
+  // it (gateAtPlayer). Sideways keeps it, and a step forward ends it.
+  private facesBack = false;
   // Whether it came up from a won fight, and when Space was last pressed since (spaceTakes).
   private justWon = false;
   private lastSpace = 0;
@@ -1286,6 +1289,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.labelMinPx = isHandheldDevice() ? NOTE_PX : LABEL_MIN_PX;
     this.moving = false;
     this.walked = false;
+    this.facesBack = false;
     this.lastSpace = performance.now();
     this.stepTarget = null;
     this.bounceTweens = [];
@@ -1536,7 +1540,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     };
     this.gatePrompt = this.add.text(0, 0, '', promptStyle).setDepth(50).setVisible(false);
     // Clicking the prompt does what the key does, at once also where the key
-    // waits for a step (spaceTakes). The prompt is interactive exactly while it
+    // rests after a won fight (spaceTakes). The prompt is interactive exactly while it
     // is on screen -- so the affordance and the hit area are the same object
     // and cannot drift apart.
     this.gatePrompt.on('pointerdown', () => {
@@ -2188,7 +2192,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // step is under way -- a held key is read again the moment that step
   // arrives -- and refused off the walkable ground.
   private tryMove(dx: number, dy: number) {
-    if (this.moving || (dx === 0 && dy === 0) || !this.canStep(dx, dy)) return;
+    if (this.moving || (dx === 0 && dy === 0)) return;
+    // Also where there is no ground to step on: World 1 ends at the tile it is entered on.
+    if (dy !== 0) this.facesBack = dy > 0;
+    if (!this.canStep(dx, dy)) return;
 
     const nx = this.playerTile.x + dx;
     const ny = this.playerTile.y + dy;
@@ -3716,7 +3723,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       if (y < this.goalTile.y && atMap(this.end(), x, y)) return 'map';
     } else if ((y === this.goalTile.y || y === this.goalTile.y + 1) && Math.abs(x - this.goalTile.x) <= PASS_HALF_WIDTH) return 'forward';
     // The way back is offered on the start tile and all along the road that
-    // runs on behind it (world/generators/shared.ts's carryEntryRoad).
+    // runs on behind it (world/generators/shared.ts's carryEntryRoad), to a player
+    // who has turned toward it. Whoever has just come in looks at the way on.
+    if (!this.facesBack) return null;
     if (y === this.startTile.y && x === this.startTile.x) return 'backward';
     if (y > this.startTile.y) return 'backward';
     return null;
@@ -3791,21 +3800,19 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     return nameOnRoad(world, onQuantumRoad(this.game.registry));
   }
 
-  // Space leaves the way back alone until the player has taken a step. The tile a world is
-  // entered on is the way out of it, so whoever goes through the pages at the entry with
-  // Space in a steady rhythm would leave with the press after the last one. After a won
-  // fight at a pass it is the same with the way on, which also opens to a Space that comes
-  // after a pause, so that the press on the summary does not lead out of the world. A click or a
-  // tap on the prompt works at once, and the prompt names the click for as long.
+  // After a won fight at a pass Space leaves the way on alone until the player has taken a
+  // step or has rested, so that the press on the summary does not lead out of the world. A
+  // click or a tap on the prompt works at once, and the prompt names the click for as long.
+  // The way back needs no such rest: it is only offered to whoever turns toward it, so a
+  // steady Space through the pages at the entry of a world does not find it.
   private spaceTakes(gate: 'forward' | 'backward' | 'golem' | 'map'): boolean {
-    if (this.walked) return true;
-    if (gate === 'forward' && this.justWon) return performance.now() - this.lastSpace > SPACE_RESTS_MS;
-    return gate !== 'backward';
+    if (this.walked || gate !== 'forward' || !this.justWon) return true;
+    return performance.now() - this.lastSpace > SPACE_RESTS_MS;
   }
 
   // The prompt names the input that works right now: the tap on the prompt itself
   // when the walking arrows are up, else the key, or the click while the key
-  // still waits for a step (spaceTakes). Each of them reaches confirmGate.
+  // still rests (spaceTakes). Each of them reaches confirmGate.
   private gatePromptLabel(gate: 'forward' | 'backward' | 'golem' | 'map'): string {
     const press = this.touchPad ? 'Tap here' : this.spaceTakes(gate) ? 'Press Space' : 'Click here';
     if (gate === 'golem') return say('{press} to challenge {rival}', { press, rival: enemyLine(this.place!.wild.name) });
@@ -3872,7 +3879,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // What Space does, which depends on what the player is standing with: a
   // pass is the more consequential of the two, so it is offered first.
-  // The way back out of a world waits for a step (spaceTakes).
   private confirmAction() {
     if (this.dialogueActive || this.moving || this.leaving) return;
     const gate = this.gateAtPlayer();

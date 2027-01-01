@@ -744,8 +744,8 @@ async function main() {
         await sleep(1400);
         // Dismiss the world-entry lore pages, then stand the player in the
         // middle of the map. Shot from the entrance, a world is mostly its own
-        // back-exit sign and the "press Space to go back" prompt; from the
-        // middle it is the terrain, which is what these images are for.
+        // back-exit sign; from the middle it is the terrain, which is what
+        // these images are for.
         await page.evaluate(async () => {
           const s = window.__game.scene.getScene('Overworld');
           for (let i = 0; i < 4; i++) {

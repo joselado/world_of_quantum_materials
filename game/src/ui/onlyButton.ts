@@ -15,8 +15,8 @@ const pressable = (list: Phaser.GameObjects.GameObject[]): Phaser.GameObjects.Ga
 // `onKeyPress` a key that is held. After a press the grace is the longer one of
 // a scene: somebody who goes through the pages with the key presses in a steady
 // rhythm, and once the last page is closed Space takes what the tile offers.
-// The way out of the world just entered is not among it before a step
-// (OverworldScene's spaceTakes).
+// The way out of the world just entered is not among it, since it is offered only to a
+// player who turns toward it (OverworldScene's gateAtPlayer).
 export function spaceForOnlyButton(scene: Phaser.Scene, panel: Phaser.GameObjects.Container): void {
   const drop = onKeyPress(scene, 'SPACE', () => {
     if (inPressGrace()) return;
