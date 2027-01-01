@@ -1779,6 +1779,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const problems = [];
     for (const [name, scene, open, key] of [
       ['a wild crystal', 'Overworld', (s, foe) => s.showEncounter(foe), 'Space'],
+      ['a wild crystal', 'Overworld', (s, foe) => s.showEncounter(foe), 'Enter'],
       ['a wild crystal', 'Overworld', (s, foe) => s.showEncounter(foe)],
       ['an Analytic attack', 'Battle', (s) => s.showAnalyticQuestion({ id: 'skyfallBeam' }, (by) => (window.__answered = by))],
       ['an Ultimate', 'Battle', (s) => s.showUltimateQuestions({ id: 'ultimateMeteor' }, (all) => (window.__answered = all)), 'Space'],
@@ -1838,17 +1839,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
         problems.push(`${name}: after a wrong answer ${lit.length} plates are lit`);
         continue;
       }
-      if (scene === 'Overworld') {
-        await page.keyboard.press('Enter');
-        await game.frames(page, 5);
-        if (!(await page.evaluate(() => !!window.__asking()))) problems.push(`${name}: the key to the Lab leads out of the answer`);
-      }
       if (key) await page.keyboard.press(key);
       else await page.mouse.click(20, CANVAS_H - 20);
       const on = await game.until(page, (wild) => (wild ? window.__game.scene.isActive('Battle') : window.__answered !== undefined), scene === 'Overworld', 6000);
       if (!on) problems.push(`${name}: ${key ?? 'a press beside the answer'} does not go on`);
     }
-    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the right answer is lit after a mistake, and one press or Space goes on' };
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the right answer is lit after a mistake, and one press, Space or Enter goes on' };
   }
 
   // Every move alone on its page of the battle menu at the largest text size,
@@ -3786,6 +3782,374 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const back = await playerTile();
     if (back.x !== left.tile.x || back.y !== left.tile.y) return { pass: false, detail: `came back to ${JSON.stringify(back)}, not ${JSON.stringify(left.tile)}` };
     return { pass: true, detail: `pressed ${before.moving ? 'mid-step' : 'at rest'}: the step arrived, one press one door, back on the same tile` };
+  }
+
+  // What the light of the keys (src/ui/keyLight.ts) stands on: the label of the plate, 'the
+  // wheel' or 'a round plate' in a fight of the edition, and nothing where no light is. A
+  // light that is fainter than its panel says so.
+  const keyLit = async () => {
+    const at = await page.evaluate(() => {
+      const scene = window.__game.scene.getScenes(true)[0];
+      const ring = scene.children.list.find((o) => o.depth === 103 && o.visible);
+      const wheel = scene['uq']?.['chip']?.hub;
+      return ring && { x: ring.x, y: ring.y, faint: ring.alpha < 0.9, round: ring.width === ring.height, wheel: !!wheel && Math.hypot(wheel.x - ring.x, wheel.y - ring.y) < 2 };
+    });
+    if (!at) return null;
+    if (at.round) return at.wheel ? 'the wheel' : 'a round plate';
+    const on = (await game.buttons(page)).find((b) => b.text && Math.abs(b.x - at.x) < 3 && Math.abs(b.y - at.y) < 3);
+    return on ? `${at.faint ? 'faint ' : ''}${on.text}` : 'nothing';
+  };
+  const tapKey = async (...keys) => {
+    for (const key of keys) {
+      await game.pressable(page);
+      await page.keyboard.press(key);
+      await settle(3);
+    }
+    return keyLit();
+  };
+  // Presses `key` until the light stands on the plate whose label begins with `label`.
+  const lightUp = async (label, key = 'ArrowDown', most = 14) => {
+    let lit = null;
+    for (let i = 0; i < most; i++) {
+      lit = await tapKey(key);
+      if (lit?.replace(/^faint /, '').startsWith(label)) return true;
+    }
+    return false;
+  };
+  // The question of a wild crystal met on the road, answered on the keys alone. The arrow and
+  // the Space that the player still holds as the panel comes up take nothing, Enter leaves it
+  // open, and the arrow held as it closes walks nowhere.
+  async function testKeysQuestion() {
+    const bad = await standInWorld(1);
+    if (bad) return { pass: false, detail: bad };
+    const problems = [];
+    const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+    await page.evaluate(async () => {
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      window.__game.registry.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+    });
+    const panel = () =>
+      page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        return { here: window.__game.scene.isActive('Overworld') && !s['leaving'], open: !!s.dialogueContainer && s.dialogueActive };
+      });
+    const meet = async () => {
+      const to = await standBeside(0, -1);
+      await page.evaluate(async ({ x, y }) => {
+        const { WORLD_CRYSTALS } = await import('/src/data/materials.ts');
+        window.__game.scene.getScene('Overworld')['encounterTiles'][y][x] = WORLD_CRYSTALS[1][0];
+      }, to);
+      await page.keyboard.down('ArrowUp');
+      await page.keyboard.down('Space');
+      await until(() => window.__game.scene.getScene('Overworld').dialogueActive, null, 10000);
+      await settle(3);
+      await game.pressable(page);
+      // The keys repeat while they are held.
+      for (const key of ['ArrowUp', 'Space', 'ArrowUp', 'Space']) await page.keyboard.down(key);
+      await settle(3);
+    };
+    await meet();
+    expect('the keys held from the walk', (await keyLit()) === null && (await panel()).open, { lit: await keyLit(), ...(await panel()) });
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.up('Space');
+    await tapKey('Space');
+    await tapKey('Enter');
+    expect('Space and Enter with nothing lit', (await panel()).open && (await panel()).here, await panel());
+    const answers = (await game.buttons(page)).map((b) => b.text);
+    const first = await tapKey('ArrowDown');
+    const second = await tapKey('ArrowDown');
+    expect('the first two arrows', answers.includes(first) && answers.includes(second) && first !== second && !/Let me pass/.test(first + second), { first, second, answers });
+    expect('the way past', (await tapKey('ArrowDown')) === 'Let me pass', await keyLit());
+    expect('the last row', (await tapKey('ArrowDown')) === 'Let me pass' && (await tapKey('ArrowUp')) === second, await keyLit());
+    await page.keyboard.down('ArrowDown');
+    await settle(2);
+    const stood = await playerTile();
+    await game.pressable(page);
+    await page.keyboard.press('Enter');
+    await until(() => !window.__game.scene.getScene('Overworld').dialogueActive, null, 4000);
+    await page.keyboard.down('ArrowDown');
+    await sleep(600);
+    const after = await playerTile();
+    expect('the pass', !(await panel()).open && (await panel()).here, await panel());
+    expect('the arrow held as the panel closes', after.x === stood.x && after.y === stood.y, { stood, after });
+    await page.keyboard.up('ArrowDown');
+    await settle(2);
+    expect('the next press of it', !!(await step('ArrowDown')), await playerTile());
+
+    await meet();
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.up('Space');
+    await tapKey('ArrowDown', 'Space');
+    // A wrong one leaves the right one lit, and one key goes on.
+    for (let i = 0; i < 3 && (await panel()).here; i++) await tapKey('Space');
+    expect('the answer', await waitScene('Battle', 8000), await getActiveScenes());
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'passed with Enter, answered with Space, and nothing taken by a held key' };
+  }
+
+  // An attack chosen and thrown on the keys, in the original game and in the edition. The
+  // light keeps its row from one turn to the next.
+  async function testKeysAttack() {
+    const problems = [];
+    const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+    const foe = { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] };
+    const fight = async (extra) => {
+      await jumpToScene('Battle', { wild: foe, world: 1, attackMultiplier: 1, isRival: false, ...extra });
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return false;
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Battle');
+        window.__thrown = [];
+        const swing = s['playerAttack'];
+        s['playerAttack'] = function (id, ...rest) {
+          window.__thrown.push(id);
+          s['opponentHp'] = s['opponentMaxHp'] = s['playerHp'] = s['playerMaxHp'] = 99999;
+          return swing.call(this, id, ...rest);
+        };
+      });
+      await settle(4);
+      return true;
+    };
+    const thrown = () => page.evaluate(() => window.__thrown);
+    await resetRegistryOnly();
+    await page.evaluate(() => {
+      const r = window.__game.registry;
+      r.set('unlockedMoves', ['thermalFluctuation', 'tunnelStrike', 'skyfallBeam']);
+      r.set('playerStats', { quantumness: 5, velocity: 30, correlation: 99999 });
+      r.set('tutorialTipsEnabled', false);
+    });
+    if (!(await fight())) return { pass: false, detail: 'the fight never offered a turn' };
+    await tapKey('Space');
+    await tapKey('Enter');
+    expect('Space and Enter with nothing lit', (await thrown()).length === 0, await thrown());
+    const rows = (await game.buttons(page)).filter((b) => /Pwr/.test(b.text) || b.text.length > 2).map((b) => b.text);
+    const first = await tapKey('ArrowDown');
+    const second = await tapKey('ArrowDown');
+    expect('the two rows', first && second && first !== second && rows.includes(first) && rows.includes(second), { first, second, rows });
+    expect('round and round', (await tapKey('ArrowDown')) === first && (await tapKey('ArrowUp')) === second, await keyLit());
+    await tapKey('Space');
+    expect('the attack', (await thrown()).length === 1, await thrown());
+    if ((await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the turn never came back' };
+    // The menu comes back out of a fade, and the light with it.
+    await until(() => window.__game.scene.getScene('Battle')['moveMenu'].alpha === 1, null, 4000);
+    expect('the row on the next turn', (await keyLit()) === second, await keyLit());
+    const turned = await tapKey('ArrowRight');
+    expect('the other kind of attack', turned && ![first, second, 'nothing'].includes(turned), turned);
+    await tapKey('Enter');
+    const asked = (await game.buttons(page)).map((b) => b.text);
+    const answer = await tapKey('ArrowDown');
+    expect('the question of the attack', asked.length === 2 && asked.includes(answer), { asked, answer });
+    await tapKey('Space');
+    for (let i = 0; i < 3 && (await thrown()).length < 2; i++) await tapKey('Space');
+    expect('the attack after its question', await until(() => window.__game.scene.getScene('Battle')['turnLock'] || window.__thrown.length > 1, null, 4000), await thrown());
+
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(GAME_URL);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await page.evaluate(async () => {
+        const { switchEdition } = await import('/src/data/edition.ts');
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        await switchEdition(true);
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+        r.set('tutorialTipsEnabled', false);
+        r.set('ultraquantum', { ...r.get('ultraquantum'), told: ['gift'], walking: true, opened: [1], upgraded: ['tunnelStrike', 'thermalFluctuation'], meter: 60 });
+      });
+      if (!(await fight({ ultraquantum: true }))) return { pass: false, detail: 'the fight of the edition never offered a turn' };
+      const top = await tapKey('ArrowDown');
+      expect('the first attack in the edition', top && !/round|wheel|nothing/.test(top), top);
+      expect('the wheel above it', (await tapKey('ArrowUp')) === 'the wheel', await keyLit());
+      await tapKey('Space');
+      expect('the state begun on the wheel', await until(() => window.__game.scene.getScene('Battle')['uq'].inState, null, 4000), 0);
+      await waitTurnFree(TURN_FREE_BUDGET_MS);
+      await settle(6);
+      const uq = await tapKey('ArrowDown');
+      expect('an ultraquantum attack', /^UQ /.test(uq), uq);
+      await page.evaluate(() => (window.__game.scene.getScene('Battle')['uq'].canPay = () => false));
+      await settle(3);
+      expect('one that the meter does not hold', (await keyLit()) === `faint ${uq}`, await keyLit());
+      await page.evaluate(() => delete window.__game.scene.getScene('Battle')['uq'].canPay);
+      await settle(3);
+      await tapKey('Enter');
+      expect('the ultraquantum attack', (await thrown()).length === 1, await thrown());
+      await page.screenshot({ path: `${SHOT_DIR}/keys-attack-edition.png` });
+    } finally {
+      await page.evaluate(() => localStorage.clear()).catch(() => {});
+      await page.close().catch(() => {});
+      page = desk;
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'chosen, thrown and found again on the next turn, in both games, with the wheel' };
+  }
+
+  // A point of a stat bought at Noether's on the keys alone, twice in a row, and out again. With
+  // the panel open Enter stays in the world, and after it Enter goes to the Lab.
+  async function testKeysGuardian() {
+    const bad = await standInWorld(1);
+    if (bad) return { pass: false, detail: bad };
+    const problems = [];
+    const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+    await page.evaluate(async () => {
+      const r = window.__game.registry;
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      r.set('qumatessence', 5000);
+      r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+      const s = window.__game.scene.getScene('Overworld');
+      s.constructor['WORLD_GUARDIANS'][1].open(s);
+    });
+    await settle(4);
+    const read = () =>
+      page.evaluate(() => {
+        const r = window.__game.registry;
+        const s = window.__game.scene.getScene('Overworld');
+        return { money: r.get('qumatessence'), stats: Object.values(r.get('playerStats')).reduce((a, b) => a + b, 0), open: s.dialogueActive, here: window.__game.scene.isActive('Overworld') && !s['leaving'] };
+      });
+    const before = await read();
+    await tapKey('Enter');
+    await tapKey('Space');
+    const still = await read();
+    expect('Enter and Space with nothing lit', still.here && still.open && still.money === before.money && (await keyLit()) === null, still);
+    expect('the heading of the stats', await lightUp('▶ STATS'), await keyLit());
+    const opened = await tapKey('Space');
+    expect('the light after the list is drawn again', opened && opened !== 'nothing', opened);
+    expect('the button beside the list', await lightUp('Raise ', 'ArrowRight', 2), await keyLit());
+    const first = await tapKey('Space');
+    await tapKey('Space');
+    const after = await read();
+    expect('two points bought', first?.startsWith('Raise ') && after.stats === before.stats + 2 && after.money < before.money, { first, before, after });
+    await page.screenshot({ path: `${SHOT_DIR}/keys-guardian.png` });
+    await tapKey('ArrowLeft');
+    expect('the way out', await lightUp('Farewell'), await keyLit());
+    await tapKey('Enter');
+    const out = await read();
+    expect('out of the panel, and still in the world', !out.open && out.here, out);
+    await game.pressable(page);
+    await page.keyboard.press('Enter');
+    expect('Enter with no panel open', await waitScene('Hub', 8000), await getActiveScenes());
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `two points for ${before.money - after.money}, and to the Lab from the road alone` };
+  }
+
+  // Every guardian's panel in both games: whatever a pointer can press there, the arrows
+  // reach, apart from the open heading of a list and the pins of a map.
+  async function testKeysReach() {
+    const problems = [];
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(GAME_URL);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      let plates = 0;
+      for (const extended of [false, true]) {
+        await page.evaluate(async (extended) => {
+          const { switchEdition } = await import('/src/data/edition.ts');
+          const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+          await switchEdition(extended);
+          const r = window.__game.registry;
+          for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+          r.set('tutorialTipsEnabled', false);
+          r.set('qumatessence', 500000);
+          if (extended) r.set('ultraquantum', { ...r.get('ultraquantum'), told: ['gift'], walking: true, opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+        }, extended);
+        await jumpToScene('Overworld', { world: 1, regenerate: true });
+        if (!(await waitOverworldActive(1))) return { pass: false, detail: 'World 1 never opened' };
+        await settle(4);
+        const ids = await page.evaluate(async () => (await import('/src/scenes/OverworldScene.ts')).OverworldScene.guardianRoster().map((g) => g.id));
+        for (const id of ids) {
+          await page.evaluate(async (id) => {
+            const { OverworldScene } = await import('/src/scenes/OverworldScene.ts');
+            const s = window.__game.scene.getScene('Overworld');
+            s.closeDialogue();
+            OverworldScene.guardianRoster().find((g) => g.id === id).open(s);
+          }, id);
+          await settle(3);
+          // From each plate every way, led there again by the keys that found it. The keys
+          // are given to the scene itself, a few hundred to a panel.
+          const missed = await page.evaluate(() => {
+            const s = window.__game.scene.getScene('Overworld');
+            const press = (key) => {
+              s.input.keyboard.emit(`keydown-${key}`);
+              const ring = s.children.list.find((o) => o.depth === 103);
+              return ring ? `${Math.round(ring.x)},${Math.round(ring.y)}` : 'no light';
+            };
+            s.input.emit('pointerdown', {});
+            const first = press('DOWN');
+            const paths = new Map([[first, []]]);
+            let here = first;
+            for (const [from, path] of paths)
+              for (const key of ['DOWN', 'UP', 'LEFT', 'RIGHT']) {
+                if (here !== from) {
+                  s.input.emit('pointerdown', {});
+                  here = press('DOWN');
+                  for (const k of path) here = press(k);
+                }
+                here = press(key);
+                if (!paths.has(here)) paths.set(here, [...path, key]);
+              }
+            const walk = (list) => list.flatMap((o) => (!o.visible || o.alpha < 0.5 ? [] : o.input?.enabled ? [o] : o.list ? walk(o.list) : []));
+            const places = [...paths.keys()].map((p) => p.split(',').map(Number));
+            const all = walk(s.dialogueContainer.list).filter((o) => (o.type === 'Text' || o.type === 'Container') && !String(o.text).startsWith('▼'));
+            const at = (o) => [o.getBounds().centerX, o.getBounds().centerY];
+            return { all: all.length, missed: all.filter((o) => !places.some(([x, y]) => Math.hypot(at(o)[0] - x, at(o)[1] - y) < 5)).map((o) => `${o.text ?? o.type} ${at(o)}`) };
+          });
+          plates += missed.all;
+          if (!missed.all || missed.missed.length) problems.push(`${id}${extended ? ' in the edition' : ''}: ${missed.all ? `never lit ${JSON.stringify(missed.missed)}` : 'no plate'}`);
+        }
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${plates} plates in twenty panels, all within reach of the arrows` };
+    } finally {
+      await page.evaluate(() => localStorage.clear()).catch(() => {});
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // A finger never sees the light, and on a tablet with a keyboard the first touch puts it out.
+  async function testNoLightUnderAFinger() {
+    return onPhone(async () => {
+      const bad = await standInWorld(1);
+      if (bad) return { pass: false, detail: bad };
+      const problems = [];
+      const open = async () => {
+        await page.evaluate(async () => {
+          const r = window.__game.registry;
+          const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+          r.set('qumatessence', 5000);
+          r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+          const s = window.__game.scene.getScene('Overworld');
+          s.closeDialogue();
+          s.constructor['WORLD_GUARDIANS'][1].open(s);
+        });
+        await settle(4);
+      };
+      // Whether a light was there in any frame from now on.
+      const watch = () =>
+        page.evaluate(() => {
+          const s = window.__game.scene.getScene('Overworld');
+          window.__everLit = false;
+          s.events.on('postupdate', () => (window.__everLit ||= s.children.list.some((o) => o.depth === 103)));
+        });
+      const tap = async (label) => {
+        const b = (await game.buttons(page)).find((b) => b.text.startsWith(label));
+        if (!b) return problems.push(`no "${label}"`);
+        const at = await page.evaluate(({ x, y }) => {
+          const c = window.__game.canvas.getBoundingClientRect();
+          const size = window.__game.scale.gameSize;
+          return { x: c.left + (x * c.width) / size.width, y: c.top + (y * c.height) / size.height };
+        }, b);
+        await game.pressable(page);
+        await page.touchscreen.tap(at.x, at.y);
+        await settle(3);
+      };
+      await open();
+      await watch();
+      await tap('▶ STATS');
+      await tap('Raise ');
+      if (await page.evaluate(() => window.__everLit)) problems.push('a light under a finger');
+      const lit = await tapKey('ArrowDown');
+      if (!lit || lit === 'nothing') problems.push('the keys light nothing on a tablet with a keyboard');
+      await tap('Raise ');
+      if (await keyLit()) problems.push(`a touch leaves the light on "${await keyLit()}"`);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'none under a finger, and the keys of a tablet have one until the next touch' };
+    });
   }
 
   // World 10 is laid out for the crystal the player is. Another form asks for a new map
@@ -11786,6 +12150,17 @@ async function runSuite(url, { list = false, names = null } = {}) {
         panel.list.filter((o) => o.input).forEach((o) => o.emit('pointerdown'));
       });
       if ((await space()) !== 1) problems.push('Space does not close the right order');
+      // The same on the keys alone: three things lit and taken, and Enter on the right order.
+      await page.evaluate(async () => {
+        const { nextQuestion, showOrderingQuestion } = await import('/src/ultraquantum/orderingPanel.ts');
+        showOrderingQuestion(window.__game.scene.getScene('Battle'), nextQuestion(), () => window.__ordered++);
+      });
+      await settle(3);
+      await tapKey('ArrowDown', 'Enter', 'ArrowDown', 'Enter', 'ArrowDown');
+      if (await page.evaluate(() => window.__ordered !== 1)) problems.push('two of three things already answer an ordering question');
+      await tapKey('Enter');
+      await tapKey('Enter');
+      if (await page.evaluate(() => window.__ordered !== 2)) problems.push('an ordering question cannot be answered on the keys');
       return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'every ordering question fits, and Space closes the right order' };
     }, shape);
   }
@@ -11917,6 +12292,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: World 10 waits for the same crystal', testWorld10Waits);
   add('input: battle by its buttons', testBattleButtons);
+  add('keys: a wild question', testKeysQuestion);
+  add('keys: an attack in both games', testKeysAttack);
+  add('keys: a guardian sells, and Enter leaves from the road alone', testKeysGuardian);
+  add('keys: every plate of the guardians', testKeysReach);
+  add('phone: no light under a finger', testNoLightUnderAFinger);
   add('battle: the talk before The Adapted', testAdaptedTalk);
   add('battle: an Ultimate breaks the ground', testWreck);
   add('battle: the broken ground heals', testHealing);
