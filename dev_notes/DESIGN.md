@@ -40,6 +40,14 @@ describes from the battle side. World 10's rival is three fights in one scene
 to the world before it, or to the Lab from World 1. No world has a puzzle or a
 movement gate of its own.
 
+**The ten worlds are one country in the sea**, as on the map, with a shore at each end of the road. Asked by the
+owner on 2027-01-01, "the idea is to give a feeling that everything is connected". One wakes up in World 1 in a
+round place on a cape (`world/shore.ts`), with a bay of the sea to the left and to the right, since the camera looks
+north and a sea right behind the player would never be seen. The road leads north in view, and the place ends about six rows away. The way
+back to the Lab is offered at the south end of this place, two rows behind the spot where one wakes up, and only to a
+player who has turned around. The other shore is the one behind the map of World 10. Both are there in both
+games and on both roads. No save holds a map, so every run finds the shore when World 1 is opened.
+
 **A beaten rival can be stood back up, from the end of the road.** Once The Adapted has
 fallen, World 10's road leads through the pass into an open place with the map of all worlds lying in
 the middle of it (WORLDS.md §4), and that map is something the player can use. Beside it the prompt
@@ -285,8 +293,7 @@ nothing to resume -- a save that has never left the Lab, or a page reload, the m
 being in-memory only -- does it fall back to a first trip out, reading "Enter `<world name>`"
 for the player's furthest-reached world and generating a fresh map. Bloch's destination rows
 are the way to *jump* somewhere other than where the player stands; the door is a way back.
-In the Ultraquantum edition the door is the way forward once: when Epoch 3 is over it leads onto the second
-road (§11).
+The same holds on both roads of the Ultraquantum edition (§11).
 
 Each world's "Gate to next world" fight is a distinct **rival crystal** -- worlds 1-8 and
 10 have a fixed entry in `game/src/data/materials.ts`'s `WORLD_RIVALS`, world 9's is built
@@ -2057,7 +2064,7 @@ buttons): the ending was read at this map an epoch ago, and what is new is what
 answers from past the map. It stays when a rival is stood up again, since the epoch was
 cleared once (`wasEpochCleared`). Each one tells something the one before did not. Epoch 2's:
 the Decoherence seems to have stopped, but the Adapted never chose what to learn, it
-was pointed, and whatever pointed it is out in the dark past the map, taking care not
+was pointed, and whatever pointed it is out in the dark over the sea behind the map, taking care not
 to look at the player; a voice asks for one more pass. Epoch 3's: what that is and what
 it wanted. It computes in superposition, so it could never measure the player itself
 and set something else to do the looking, and it has been waiting for a material whose
@@ -2652,15 +2659,29 @@ worlds in the middle of it. One walks into it once the golem of World 10 has fal
 what stands behind it tells how far the player has come. This is a wish of the owner. The quantum epoch that is
 walked decides it, in every mode.
 
-| Quantum epoch | Behind the map |
-|---|---|
-| 1 | The bright land runs on. No text says that anything stands there |
-| 2 | The Ultralab, small and far away in the mist, with no road to it |
-| 3 | The road leads on out of the place to the Ultralab |
+**What stands in the sea behind the map** rises with the epochs, on both roads, and in the third one walks across to it.
+Asked by the owner on 2027-01-01. Nothing rises before the eyes of the player, since each epoch has its own still
+height.
+
+| Epoch | Original road, in the edition | Ultraquantum road |
+|---|---|---|
+| 1 | A few rocks out in the sea, which are the tops of the mountain | A light under the water |
+| 2 | The mountain with its portal, half out of the water, and single stones of the path | The Ultralab, half out of the water, and single plates of the path |
+| 3 | The whole mountain, and a path of rock that leads into the portal | The whole Ultralab, and a straight path that leads into its door |
+
+The mountain has the outline of the Ultralab, a broad middle with a wide hollow between two tops, and it is all rock
+as nature makes it. Without the edition there is only the open sea.
+
+**The portal is the way onto the second road.** It is open in Epoch 3 once The Adapted has fallen, also while other
+rivals of that epoch stand, as the way to the Ultralab is. The player steps onto the path, walks the rest of it
+without a key, and comes out on the shore of ultraquantum World 1, the same place where one woke up, in the other
+light. So the end of one road is the beginning of the other. The gift of the guardians is told there. The mountain has
+no inside.
 
 **The map leads on.** It opens on the page of the quantum epoch, whose large button is the way forward: "Begin
 quantum epoch N", or "Go to quantum epoch N" where that one is open already, and in the third quantum epoch "Go to
-the Ultralab". The fall of the golem of World 10 is enough
+the Ultralab". On the original road the page of Epoch 3 has "Go to the Ultraworlds" in the same place, which leads
+where the portal does. The fall of the golem of World 10 is enough
 for it. Ruled by the owner on 2027-01-01: the way forward is the first thing one sees, and after the last
 ultraquantum golem the map leads to the Ultralab. **A golem of the ultraquantum road can be stood up again** on the second page with "Reset this rival", as on the map of the
 original World 10, for the golems of that quantum epoch only. The two roads and the other epochs are not
@@ -2677,12 +2698,9 @@ all ten are beaten the Ultraquantum Core opens, behind the great ring at the end
 for each road over the map, "Worlds" and "Ultraworlds" (names and place are rulings of the owner), with the same table of worlds, epochs and prices in both. A look at
 the other table changes nothing, and the travel does. What has fallen and what was visited on one road waits
 while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
-each keeps its own progress too. **The first step onto the second road is the large button of the Lab.** When
-the ending of Epoch 3 was read at the map it says "Enter The Broken Fields" and leads to ultraquantum World 1, in place
-of the land the player came from. Before that it leads back to where the player stood, and after a reload, which
-forgets that place, it opens the road at once. This ends when the player has chosen a road, by entering it, by a trip
-with Bloch on the first one or by setting a golem of it up again, and from then on the button follows that choice. In Superposition and Ultraposition Mode it stays on the
-first road, since nobody has come to its end there. On the UQ road his map shows the country in the light of the ultraquantum
+each keeps its own progress too. **The first way onto the second road is the portal behind the map**, and Bloch leads there as well. The door of the Lab
+always leads back to where the player stood, on either road. After Epoch 3, and until the second road was entered, a line under the
+title of the Lab says that a mountain has risen from the sea. On the UQ road his map shows the country in the light of the ultraquantum
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
 buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save.
 

@@ -84,6 +84,10 @@ export class StemStream {
   }
 }
 
+// How many workers make samples at once. They share the processor with the picture, so a
+// small one gets fewer: the music begins a moment later there, and the frames keep their time.
+const crewSize = () => Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 2) / 2) - 1));
+
 // A worker that fails is hired again, and after so many failures the main thread does
 // the work.
 const FAILURES = 2;
@@ -97,24 +101,30 @@ class SampleBank {
   private pending = new Map<string, { promise: Promise<void>; done: () => void; request: ZoneRequest }>();
   private makers: Worker[] | null = null;
   private mixer: Worker | null = null;
-  private next = 0;
+  // The makers with nothing to do, and the zones nobody makes yet: those a piece is waiting
+  // for, and those of a piece that may come next. A maker holds one zone at a time, so what
+  // becomes urgent overtakes the rest.
+  private idle: Worker[] = [];
+  private urgent: ZoneRequest[] = [];
+  private ahead: ZoneRequest[] = [];
   private streams = new Map<number, StemStream>();
   private streamId = 0;
   // Set where the workers fail or the browser refuses them. The zones are then made
   // here, one to a task, so the page still draws between them, and so are the chunks.
   private here: Mixer | null = null;
-  private queue: ZoneRequest[] = [];
+  private makingHere = false;
 
   has(requests: ZoneRequest[]): boolean {
     return requests.every(({ inst, zone }) => this.made.has(keyOf(inst, zone)));
   }
 
-  // Resolves when every zone asked for can be played.
-  async load(requests: ZoneRequest[]): Promise<void> {
+  // Resolves when every zone asked for can be played. With `ahead` no piece is waiting for
+  // them yet, and one worker makes them, after everything that is urgent.
+  async load(requests: ZoneRequest[], ahead = false): Promise<void> {
     let failures;
     do {
       failures = this.failures;
-      await Promise.all(requests.map((request) => this.make(request)));
+      await Promise.all(requests.map((request) => this.make(request, ahead)));
     } while (failures !== this.failures);
   }
 
@@ -150,27 +160,50 @@ class SampleBank {
     else if (order.do === 'read') window.setTimeout(() => this.streams.get(order.id)?.receive(here.read(order.id, order.frames)), 0);
   };
 
-  private make(request: ZoneRequest): Promise<void> {
+  private make(request: ZoneRequest, ahead: boolean): Promise<void> {
     const key = keyOf(request.inst, request.zone);
     if (this.made.has(key)) return Promise.resolve();
     const known = this.pending.get(key);
-    if (known) return known.promise;
+    if (known) {
+      const at = ahead ? -1 : this.ahead.indexOf(known.request);
+      if (at >= 0) {
+        this.urgent.push(...this.ahead.splice(at, 1));
+        this.hand();
+      }
+      return known.promise;
+    }
     let done = () => {};
     const promise = new Promise<void>((resolve) => (done = resolve));
     this.pending.set(key, { promise, done, request });
-    if (this.here || this.makers) this.send(request);
+    (ahead ? this.ahead : this.urgent).push(request);
+    if (this.here || this.makers) this.hand();
     else this.hire();
     return promise;
   }
 
-  private send(request: ZoneRequest) {
+  // Gives out what there is to make.
+  private hand() {
     if (this.here) {
-      this.queue.push(request);
-      if (this.queue.length === 1) window.setTimeout(this.makeHere, 0);
+      if (!this.makingHere && this.urgent.length + this.ahead.length) {
+        this.makingHere = true;
+        window.setTimeout(this.makeHere, 0);
+      }
       return;
     }
-    const order: Order = { do: 'make', ...request };
-    this.makers![this.next++ % this.makers!.length].postMessage(order);
+    const crew = this.makers;
+    if (!crew) return;
+    while (this.idle.length) {
+      const request = this.urgent.shift() ?? (this.idle.length === crew.length ? this.ahead.shift() : undefined);
+      if (!request) return;
+      const order: Order = { do: 'make', ...request };
+      this.idle.pop()!.postMessage(order);
+    }
+  }
+
+  // Everything that was asked for and is not there is to be made again.
+  private askAgain() {
+    this.ahead = [];
+    this.urgent = [...this.pending.values()].map(({ request }) => request);
   }
 
   // Hires the workers and gives them what is waiting to be made.
@@ -179,14 +212,17 @@ class SampleBank {
     // What a worker that was let go of still had to say is not listened to.
     const hired = () => this.makers === crew;
     try {
-      const count = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+      const count = crewSize();
       while (crew.length <= count) {
         const worker = new InstrumentWorker();
         crew.push(worker);
         worker.onmessage = ({ data }: MessageEvent<Answer>) => {
           if (!hired()) return;
-          if ('made' in data) this.keep(data.inst, data.zone, data.made);
-          else this.streams.get(data.id)?.receive(data.stems);
+          if ('made' in data) {
+            this.idle.push(worker);
+            this.keep(data.inst, data.zone, data.made);
+            this.hand();
+          } else this.streams.get(data.id)?.receive(data.stems);
         };
         worker.onerror = (event) => {
           event.preventDefault();
@@ -200,7 +236,9 @@ class SampleBank {
     }
     this.mixer = crew.pop()!;
     this.makers = crew;
-    for (const { request } of this.pending.values()) this.send(request);
+    this.idle = [...crew];
+    this.askAgain();
+    this.hand();
   }
 
   // A worker stopped, for want of memory or because the browser refuses it. The
@@ -211,6 +249,7 @@ class SampleBank {
     this.makers?.forEach((worker) => worker.terminate());
     this.mixer?.terminate();
     this.makers = this.mixer = null;
+    this.idle = [];
     this.made.clear();
     const streams = [...this.streams.values()];
     this.streams.clear();
@@ -218,18 +257,19 @@ class SampleBank {
       if (this.pending.size) this.hire();
     } else {
       this.here = new Mixer();
-      for (const { request } of this.pending.values()) this.send(request);
+      this.askAgain();
+      this.hand();
     }
     for (const stream of streams) stream.lose();
     this.onLost();
   }
 
   private makeHere = () => {
-    const request = this.queue[0];
+    this.makingHere = false;
+    const request = this.urgent.shift() ?? this.ahead.shift();
     if (!request) return;
     this.keep(request.inst, request.zone, INSTRUMENTS[request.inst].render(request.zone));
-    this.queue.shift();
-    if (this.queue.length) window.setTimeout(this.makeHere, 0);
+    this.hand();
   };
 
   private keep(inst: InstrumentId, zone: number, made: Zone) {

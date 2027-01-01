@@ -2,9 +2,9 @@ import { wasEpochCleared } from '../data/epochs';
 import { MAX_EPOCH } from '../data/balance';
 import { PUBLISHED, isUltraposition, type QuantumRoad, type Road } from '../data/edition';
 import { persistFromRegistry } from '../data/save';
-import { changeProgress, leaveLastLab, progressOf } from './progress';
+import { leaveLastLab, progressOf } from './progress';
 import type { QuantumEpoch } from './rules';
-import { EPOCH_END, GIFT, wasTold } from './story';
+import { EPOCH_END, GIFT } from './story';
 
 // The road through the ten ultraquantum worlds: which road is walked, what has
 // fallen on it, and its three quantum epochs. The gates of a world, the door of
@@ -42,7 +42,7 @@ function walk(registry: Registry, road: Road) {
 }
 
 // Changes from one road to the other. What stands in the fields goes to wait, and
-// what waited stands there. The door of the Lab leads to the new road from then on.
+// what waited stands there.
 export function changeRoad(registry: Registry) {
   leaveLastLab(registry);
   const progress = progressOf(registry);
@@ -50,30 +50,6 @@ export function changeRoad(registry: Registry) {
   registry.set('ultraquantum', { ...progress, walking: !progress.walking, away: left });
   walk(registry, progress.away);
   persistFromRegistry(registry);
-}
-
-// Once the last epoch of the original road is over and its ending was read at the map, the
-// door of the Lab leads onto the second one, until the player has chosen a road: this one
-// by entering it, or the first one in Bloch's table or by setting a golem up again. Before
-// the ending is read the door leads back to where the player stood, and where there is no
-// such place, as after a reload, it opens the road at once. In the two modes that have
-// everything unlocked nobody has come to the end of the first road, so the door stays on it.
-const CHOSEN = 'road-chosen';
-const ENDING = 'ending-read';
-export const doorOpensRoad = (registry: Registry): boolean => isRoadUnchosen(registry) && (!registry.get('mapState') || wasTold(registry, ENDING));
-
-function isRoadUnchosen(registry: Registry): boolean {
-  const { walking } = progressOf(registry);
-  return !walking && !isUltraposition() && !registry.get('superpositionMode') && !wasTold(registry, GIFT.id) && !wasTold(registry, CHOSEN) && wasEpochCleared(registry, MAX_EPOCH);
-}
-const note = (registry: Registry, id: string) => changeProgress(registry, { told: [...progressOf(registry).told, id] });
-// A trip with Bloch along the first road, or a golem of it that is set up again.
-export function staysOnFirstRoad(registry: Registry) {
-  if (isRoadUnchosen(registry)) note(registry, CHOSEN);
-}
-// The ending of the last epoch has come up at the map.
-export function endingRead(registry: Registry) {
-  if (isRoadUnchosen(registry) && !wasTold(registry, ENDING)) note(registry, ENDING);
 }
 
 // Whether the mirage of this world still stands on the road.

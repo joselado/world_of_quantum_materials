@@ -91,9 +91,10 @@ game/src/
                                  drawPassAperture (the light through an open pass), the air over
                                  level ground (addGroundAir),
                                  hazeTarget/skylineAir/routeShare/forwardHazeBlend and the
-                                 HazeView/AtmosphereView contexts they read, and drawOverlook: the
-                                 dark past the edge of the original World 10, painted into a layer of
-                                 its own under the terrain
+                                 HazeView/AtmosphereView contexts they read, and drawSeaMist: the
+                                 mist on the skyline of the open sea
+      sea.ts                   Sea: the calm sea at the two shores, one FastGraphics with the sheet
+                                 and its lights (see "The two shores")
       worldsEnd.ts             WorldsEnd: the map of the worlds and the ten nodes round it, in the
                                  open place at the end of World 10 (see "The open place at the end
                                  of World 10")
@@ -975,7 +976,11 @@ game/src/
                                   voice are computed here as the Web Audio nodes would. Pure, like
                                   instruments.ts. A new setting of a VoiceConfig is played here.
     instrumentWorker.ts,        The workers of the Modern music, one script: up to three make the
-    sampleBank.ts                 samples and one more holds them and mixes. When one of them stops
+    sampleBank.ts                 samples (crewSize(), one on a small processor, since they share it
+                                  with the picture) and one more holds them and mixes. load(zones)
+                                  is for a piece that is waiting, load(zones, true) for one that
+                                  may come next, which a single worker makes after all that is
+                                  urgent. When one of them stops
                                   (no memory, or a browser that refuses workers) every sample and
                                   stream is lost, fail() hires new ones, and the second time the
                                   main thread does the work, one zone or chunk to a task; onLost
@@ -989,6 +994,10 @@ game/src/
     music.ts                    MusicEngine and the "Classic" soundtrack (SCORES). Both
                                   styles are keyed `overworld:${world}`/`battle:${world}`, and
                                   setStyle(MusicStyle) picks one + restarts the current track,
+                                  takeHall() gives a Modern piece one of the convolvers that are
+                                  kept for it (a convolver stops the main thread while it is
+                                  handed its impulse, 30 to 80 ms on a fast computer, so none is
+                                  built in the frame a piece begins in),
                                   makeBattleScore() generates worlds 2-10's battle themes
                                   (classic world 1 is hand-written), duck() for attack beats.
                                   play() hands music to the audio graph a little ahead of the audio
@@ -2454,7 +2463,7 @@ single entry point to the Battle scene, rivals included -- passes a `place` (`Ba
 tile the player stands on, the goal and the entrance row. `BattleScene.drawBackground` paints the
 world's sky (`arenaPainting` with `paintSky`) and the stars, and `scenes/battle/arenaLand.ts`'s
 `addArenaLand` draws everything between them and the crystals with the overworld's own renderer: the
-next world's sky, the sky motifs, the far country with its landmarks, or the dark past the edge of the original World 10, one `drawTerrain` with
+next world's sky, the sky motifs, the far country with its landmarks, or the sea at the two shores with what stands in it, one `drawTerrain` with
 a plan and heights of its own. So the arena needs no drawing per material: whatever a material, a liquid
 or a relief looks like on the road, it looks like in the fight. The frame is the overworld's, enlarged
 by `ARENA_SCALE` with its skyline at `ARENA_HORIZON_Y`. The land grows by `ArenaPlace.zoom` in that the eye
@@ -3011,7 +3020,7 @@ whose near rim is on that row, and the objects, with the light of the pass and t
 their own rows; at the end the Devouring Mirror's network. The road lies over all of the network and over all of
 the canyon's rock, by a place in the order higher up (`OVER_ALL`). Behind the rows, in layers of their own,
 lie the backdrop (`drawBackdrop`: the mist on the skyline, and under it the depth of the canyon or plain
-ground, which only a crack in the land would show) with the life of the sky, the far country and what stands on it. Where the land of the original World 10 breaks off the mist is the first thing of the rows, over the dark. On the level land all of the ground comes first, then the air, the flat marks, the
+ground, which only a crack in the land would show) with the life of the sky, the far country and what stands on it. Where the land ends at the sea to the north there is no backdrop, and the sea has the mist on the skyline. On the level land all of the ground comes first, then the air, the flat marks, the
 liquids, the edges of the road, the network or the vortices, all shadows and all objects. After either
 path come the strikes of the Storm Flats or the event horizon. `AccentTile.depth` and `haze` are the fog
 and the air's colour at that tile's distance, so a mark takes its own share of the air. On the level land
@@ -3203,7 +3212,7 @@ every map of World 10 and moves all grids and points down by as many. `openEnd(w
 the ground with the place `'shut'`, `'open'` or with the `'road'` that leads on to the north, and returns the
 array it was given where nothing changes, because the terrain plan and the kept land are cached on it.
 `endOf(gridW, goal)` is the middle of the place and how far it reaches, `inPool` and `atMap` say what
-belongs to the map and what lies beside it, and `edgeOf` is the row the original land breaks off behind.
+belongs to the map and what lies beside it, and `edgeOf` is the last row of the land, behind which there is the sea.
 
 `OverworldScene.hasEnd()` says whether this land has the rows, and `endState` is settled in `init()` for the
 whole visit. A golem that is stood up again re-enters the world, which settles it anew, also over a map that
@@ -3219,28 +3228,47 @@ says which nodes are linked. A `Way` is projected once for all its lines, and on
 (`lay`), which also finds the points that the clearing hides from the eye (`place.level`). Whether a
 world is quiet is asked on each frame (`place.fallen`), so its light goes out as soon as its golem stands.
 Out of sight it all is invisible and costs nothing. A fight near the pass draws it into the arena's picture
-(`ArenaPlace.end`), and the Ultralab behind it (`ArenaPlace.farHouse`). `mapLook()` says how the map shows the country,
+(`ArenaPlace.end`), and with it the sea and what stands there (`ArenaPlace.sea`, `ArenaPlace.risen`). `mapLook()` says how the map shows the country,
 for the one on the ground and the one in its panel.
 
-**On the ultraquantum road** `endState` is `'road'` in the third quantum epoch and `'open'` before it. In both the land
-runs on as bright country: `'open'` sets `TerrainSource.closed` and `gate.next` null, so no road is repeated,
-and `'road'` repeats row 1 of the grid to the skyline. Row 0 stays shut, as in every world, since a road that
-touches the border of the grid would be traced with an edge across it. `addFarHouse` makes the edition's
-`FarHouse(scene, epoch, end)` between the far things, so it lies behind the land. It is one picture with mips in the
-far country's pipeline (`mixFarAir`), stands on `heightInView`, and is hidden nearer than `DRAW_DISTANCE_TILES`
-and past `FARTHEST_TILES`. A step past `LAB_ROAD_ROW` calls `openLastLab`, and the Ultralab leads back with `advanceToWorld(FINAL_WORLD, 'lab')`, which puts
+**The way on behind it.** `endState` is `'road'` in the third epoch of either road while the edition is played, and
+`'open'` before that and in the original game. The road goes on to row 1 of the grid. Row 0 stays shut, as in every
+world, since a road that touches the border of the grid would be traced with an edge across it. A step past
+`LAB_ROAD_ROW` calls `followPath()`, which moves the camera along the rest of the path (`PATH_MS`, as the `move` of
+`changeScene`, left out under `stillness()`) and leaves through the edition's `openLastLab` on the ultraquantum road
+or its `enterUltraworlds` on the original one. The Ultralab leads back with `advanceToWorld(FINAL_WORLD, 'lab')`, which puts
 the player on that row, or at the pass mouth while the golem stands. At the map `confirmGate` opens `showOverlookPanel` at
-once, whose large button begins or enters the next quantum epoch through the scene's `endQuantumEpoch`, and in the third
-calls the edition's `openLastLab`, as the step past `LAB_ROAD_ROW` does. Both are there only while the golem of World 10 is fallen.
+once on the ultraquantum road, whose large button begins or enters the next quantum epoch through the scene's `endQuantumEpoch`, and in the third
+epoch of either road calls the same two functions. All of this is there only while the golem of World 10 is fallen.
 
-**The land breaks off behind it on the original road.** `endsAtCliff()` is the predicate, and it feeds three
-places. `overlookView()` gives the edge (`edgeOf`) as a depth from the camera, the screen y that projects to
-and the lane of the middle (`sky.ts`'s `overlookAt`), carried on `AtmosphereView.overlook`;
-`terrain/paint.ts`'s `firstRow` starts the sweep at `farEdgeRow` on it, which is `TerrainSource.edgeRow`
-there; and `terrain/plan.ts` skips `depthContinued` on it, so the edge keeps its own curve, bank and rim
-light. `OverworldScene.overlookGfx` is a Graphics between the sky's layers and `worldGfx`, and
-`drawOverlookLayer(view)` paints the dark into it (`drawOverlook`) from the horizon down to the lowest point
-of the edge (`lowestLip`), only when `camPos` has changed.
+**The two shores.** `world/shore.ts` has their shapes, free of Phaser, so that `mapgen-check` reads them.
+`withShore(map)` adds `SHORE_ROWS` rows south of every map of World 1, with the round place on them and the new
+`start`, and moves nothing else. `southCoast(start)` and `northCoast(end)` give a `Coast`, whose `land(x, y)` is above zero on land and
+about the distance to the water in tiles. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
+(`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
+leave the ground out past it, bring the hills down to it and lay the beach, the foam and the shallows
+(`landRows.ts`). `isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
+without `END_ROWS`. The level land of the Canvas renderer has no coast: woods stand there on both sides of the round
+place. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south of the start tile on.
+
+`mapState` is in the registry only and no save holds it, so a run that is loaded always makes World 1 anew and has its
+shore.
+
+**The sea** is `scenes/overworld/sea.ts`'s `Sea(scene, tones, coast)`, one `FastGraphics` painted on each frame: the sheet in
+about a dozen bands, the light of the sun on it and the glints, which are found once per visit (`glintsOf`).
+`seaPoint(lane, ahead, height)` gives the screen point over or under the level of the road, and `seaAir(ahead)` the
+air over the water. **What costs here is each change of the program of the card**, and not the triangles. So the sea is
+drawn by the program of its neighbours (`art/airPipeline.ts`'s `inAir`). At the north shore that is the one of the picture of
+what stands in the sea, and `farGfx` is an ordinary `FastGraphics` in it too (`WorldLook.plainLayer` on the
+ultraquantum road), so these layers, the sea and the picture are one batch. At the south shore it is the one of the
+landmarks on the horizon, which come right before. The path is drawn right under `frameShade` and goes with what
+follows it. Keep this order when something is added there.
+
+**What rises from it** is `ultraquantum/risen.ts`'s `Risen(scene, place)`, made by `OverworldScene.addRisen()` in the
+edition alone. Its picture is painted once per epoch as far as it stands out of the water (`mountain.ts`'s `paintMountain`, or
+`labHouse.ts`'s `paintWholeHouse`), with its reflection, kept between visits (`keepPicture`), and shown by a frame
+cut to what is painted. The path is worked out once in tiles as a list of `Piece`s and projected when the camera
+moves. `RISEN_ROWS` is how far behind the map it stands.
 
 **Taking hold of it.** `OverworldScene.mapZone` is a screen-sized Zone at `MAP_ZONE_DEPTH`, under every
 prompt and panel in the input order. `updateMapZone()` enables it only while the prompt
@@ -3595,8 +3623,8 @@ scanline, since Phaser interpolates colour and alpha across a rect's corners.
 **Overworld depth layering.** `OverworldScene`'s corridor is a fixed stack of Phaser depths. At the
 default depth 0, in the order they are added: the painted sky and the next world's over it, `farGfx`
 (the stars, the sky motifs, the backdrop of the land and the country past the rows), the landmarks and their mist
-(`horizon`, absent where the land breaks off, and over `groundAir` where there is one), World
-10's `overlookGfx`, `worldGfx` (the land, a `LandLayer` where the graphics card can keep it, see
+(`horizon`, absent where the land ends at the sea to the north, and over `groundAir` where there is one), the sea and
+the picture of what stands in it (`sea`, `risen`), `worldGfx` (the land, a `LandLayer` where the graphics card can keep it, see
 "Overworld terrain rendering" above), the picture of the air over the ground (`groundAir`, only where
 `worldGfx` is a plain Graphics) and `standingGfx`, for the strikes and the event horizon and, on the
 level land, for what stands on the ground. Above them: every `WorldSprite` body (qumatessence,
@@ -3669,9 +3697,7 @@ its post-game pass, and `scripts/component-check.mjs`'s `testBeginEpoch` drives 
 yet beaten, capped at `BUILT_WORLDS`'s own max (10) so beating World 10's rival and returning to
 the Hub before the finale panel fires re-enters World 10 rather than a nonexistent World 11. It
 is the Lab door's Story-Mode fallback only, for a save with no `mapState` to resume; the door's
-first choice is wherever the player actually left from (`doorTarget()`). Before both comes the first step onto
-the second road of the edition: `opensSecondRoad()` asks `ultraquantum/road.ts`'s `doorOpensRoad`, and
-`enterWorld()` then changes the road on the way out.
+first choice is wherever the player actually left from (`doorTarget()`), on both roads of the edition.
 `OverworldScene.crossPass()`/`advanceToWorld(this.world + 1)` likewise
 compute the next world rather than hardcoding it. `advanceToWorld`'s second param, `enterFrom:
 'start' | 'goal' | 'lab'` (default `'start'`), is what the world-door feature (above) uses to land the
@@ -4827,8 +4853,7 @@ guardian panels above.
 
 - `rules.ts` has every number of the edition, without Phaser. Tune here, and look at the result with
   `node scripts/quantum-sim.mjs` (the last part of `npm run balance-sim`), which plays the wild fights.
-- `road.ts` holds the two roads: `roadIsOpen`, `doorOpensRoad` (whether the Lab's door leads onto the second one, until
-  `GIFT` has been told or `staysOnFirstRoad` has kept a trip of Bloch on the first one as `road-chosen` in `told`),
+- `road.ts` holds the two roads: `roadIsEarned`, `roadIsOpen`,
   `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
   `chooseQuantumEpoch`, `lastLabIsOpen`. A quantum epoch that is not walked waits in
   `UltraquantumProgress.epochs`, and `quantumRoadOf` reads any of them.
@@ -4840,7 +4865,9 @@ guardian panels above.
   one is walked, and `OverworldScene.quantum` keeps it for the scene.
 - `story.ts` has every chapter of the edition as a `Chapter` with an id. `markTold` puts the id into
   `told`, and `OverworldScene.showChapters` shows a list of them one after the other.
-- `farHouse.ts` is the Ultralab seen from the end of World 10 (see "The open place at the end of World 10").
+- `lab.ts` has the ways between the lands: `enterUltraworlds` (through the portal, or by the button of the map),
+  `openLastLab` and `enterCore`.
+- `risen.ts` and `mountain.ts` are what stands in the sea behind the map of World 10 (see "The two shores").
   `labHouse.ts`'s `paintWholeHouse` paints the front and both wings in one, so the far house has the shape of the near one.
 - `challengePanel.ts` is the panel of a mirage before the fight, which tells the rules of its life at every
   mirage, so the Brief tip that comes before it the first time leaves them out, and `aiGuardian.ts` draws the two

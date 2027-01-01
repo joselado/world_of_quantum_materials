@@ -4,6 +4,7 @@ import type { ProjectedPoint } from '../../../art/perspective';
 import type { ContourPoint, TileContour } from '../../../art/contours';
 import type { FeatureCore, GridPoint } from '../../../world/mapgen';
 import type { AtmosphereView, GroundAir } from '../sky';
+import type { CoastLine } from './coast';
 
 // What a tile's terrain actually is, once the grid has been read: 'path' is
 // walkable trail, 'solid' plain bare impassable ground, and every other kind
@@ -93,6 +94,8 @@ export interface TerrainPlan {
   // The lit borders between bulk phases that touch, null in a world without
   // them (borders.ts).
   borders: PhaseBorders | null;
+  // Where the land ends in the sea, null where it does not (coast.ts).
+  coast: CoastLine | null;
   // The lines on the ground of a row, by the row, where the land has any (GroundMark).
   marks: Map<number, GroundMark[]>;
 }

@@ -50,13 +50,13 @@ import type { BandHost } from './mapBand';
 // other passes still held. While one of them stands, the button shows which. Where the next
 // epoch has begun before, the button goes to it, whatever stands here, at no price, as
 // beginning it has none. The epoch
-// being left stays as it is, and Bloch folds the player back to it. After the last epoch
-// the large button steps back.
+// being left stays as it is, and Bloch folds the player back to it. In the last epoch
+// the large button steps back, and in the Ultraquantum edition it goes to the first Ultraworld,
+// as the path behind the map does (OverworldScene.followPath).
 //
 // On the ultraquantum road the way forward is the next quantum epoch, which needs only the
 // golem of World 10, fallen for whoever stands here, and after the third one the Ultralab. The
-// button leads there as the road behind the map does (OverworldScene's step past
-// LAB_ROAD_ROW), which is open while that golem is fallen in the third quantum epoch.
+// button leads there as the path behind the map does (OverworldScene.followPath), which is open while that golem is fallen in the third quantum epoch.
 //
 // The second page (showRivalsPage), behind a quiet button, is every world with the
 // rival that held its pass, and the one thing the map lets the player do
@@ -168,11 +168,18 @@ function epochStanding(scene: MapHost): Standing {
       body: joined([fallenLine, say('Epoch {n} is open. You find it as you left it.', { n: next })]),
       onward: { label: say('Go to Epoch {n}', { n: next }), onClick: () => goToEpoch(scene, next) },
     };
+  const last = cleared ? ['The last epoch, and every rival of it has fallen.'] : ['The last epoch.', fallenLine];
+  const extended = edition();
+  // The portal in the mountain stands open in this epoch, for whoever has come to the map.
+  if (epoch >= MAX_EPOCH && extended)
+    return {
+      title,
+      body: joined([...last, 'Behind this map a mountain has risen from the sea, and the path leads to the portal in it.']),
+      onward: { label: 'Go to the Ultraworlds', onClick: () => extended.enterUltraworlds(scene) },
+    };
   const body =
     epoch >= MAX_EPOCH
-      ? cleared
-        ? 'The last epoch, and every rival of it has fallen.'
-        : joined(['The last epoch.', fallenLine])
+      ? joined(last)
       : joined([fallenLine, say('All ten open Epoch {n}. {summary}', { n: next, summary: epochSummary(next, superposition) })]);
   const standing = BUILT_WORLDS.find((w) => !defeated[w]);
   return { title, body, onward: standing === undefined ? undefined : { label: SEE_STANDING, onClick: () => showRivalsPage(scene, standing) } };
@@ -183,7 +190,7 @@ function quantumStanding(scene: MapHost): Standing {
   const quantumEpoch = edition()!.quantumEpochOf(registry);
   const title = say('Quantum epoch {n} of {of}', { n: quantumEpoch, of: MAX_EPOCH });
   if (quantumEpoch === MAX_EPOCH)
-    return { title, body: 'The last quantum epoch. The road goes on behind this map.', onward: { label: 'Go to the Ultralab', onClick: () => edition()!.openLastLab(scene) } };
+    return { title, body: 'The last quantum epoch. The path goes on over the sea behind this map.', onward: { label: 'Go to the Ultralab', onClick: () => edition()!.openLastLab(scene) } };
   const n = quantumEpoch + 1;
   const begun = edition()!.quantumEpochs(registry) >= n;
   const onClick = () => {
@@ -381,7 +388,6 @@ function resetRival(scene: MapHost, world: number, page: number) {
   if (!next[world]) return;
   delete next[world];
   keepClearedEpoch(scene.game.registry);
-  if (!onQuantumRoad(scene.game.registry)) edition()?.staysOnFirstRoad(scene.game.registry);
   scene.game.registry.set('rivalDefeated', next);
   persistFromRegistry(scene.game.registry);
 
