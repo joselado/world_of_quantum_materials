@@ -23,7 +23,7 @@ export interface RivalTaunt {
 export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
   1: {
     page1:
-      'They say the Mean Fields were once perfectly undecided. Every spin could point up or down, and both cost exactly the same. Then came one small fluctuation, no bigger than a sneeze, and a few spins leaned. Their neighbors felt the average and leaned as well. By evening the whole field had chosen.\n\nThat was the first broken symmetry, and the road still shows it in two branches of equal energy, with trees between them. The surveyor pinned page one of her notes here. "Took the left. The right would have done just as well."',
+      'They say the Mean Fields were once perfectly undecided. Every spin could point up or down, and both cost exactly the same. Then came one small fluctuation, no bigger than a sneeze, and a few spins leaned. Their neighbors felt the average and leaned as well. By evening the whole field had chosen.\n\nThat was the first broken symmetry, and the road still shows it in two branches of equal energy, with trees between them. The surveyor who went ahead of you pinned page one of her notes here. "Took the left. The right would have done just as well."',
     page2:
       'An order like this carries ripples. They are quasiparticles, one kind of many, and the first one was born here. You carry one yourself, and you will need it.\n\nBut a choice like this holds only in a world too large to change its mind. The Decoherence makes the field behave like a small one. Noise throws it from one branch to the other and back, and ripples die before they take a shape. At the far end, long after the branches meet, something still insists that it chose. It insists very loudly.',
   },
@@ -165,7 +165,7 @@ export const RIVAL_TAUNTS: Partial<Record<number, RivalTaunt>> = {
 export const WORLD_LORE_BRIEF: Partial<Record<number, WorldLore>> = {
   1: {
     page1:
-      'Every spin here could point up or down. One small fluctuation leaned, its neighbors followed the average, and by evening the field had chosen. The road still shows the two branches of equal energy. "Took the left," wrote the surveyor.',
+      'Every spin here could point up or down. One small fluctuation leaned, its neighbors followed the average, and the field chose. The road still shows two branches of equal energy. A surveyor walked it before you and left her notes. "Took the left," she wrote.',
     page2:
       'A choice like this holds only in a world too large to change its mind. The Decoherence makes the field behave like a small one. Noise throws it from one branch to the other and back.',
   },

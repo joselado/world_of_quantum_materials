@@ -30,6 +30,14 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'nobody says who the surveyor is in the brief story',
+    because: /brief: nobody says who she is/,
+    file: 'src/data/worldLore.ts',
+    find: 'A surveyor walked it before you and left her notes. "Took the left," she wrote.',
+    put: '"Took the left," wrote the surveyor.',
+    seenBy: '^story: who the surveyor is',
+  },
+  {
     name: 'a stone is another stone in the next size of the land',
     because: /world 3: \d+ pixels change at once/,
     file: 'src/scenes/overworld/terrain/landRows.ts',

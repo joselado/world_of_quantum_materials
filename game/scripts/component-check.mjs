@@ -7486,6 +7486,37 @@ async function runSuite(url, { list = false, names = null } = {}) {
       else startTrialFight(title, load, where === 'show');
     }, where);
 
+  // The small signs that tell of something new or stronger: each is there when it is
+  // true and only then.
+  const textsOf = (key) =>
+    page.evaluate((key) => {
+      const walk = (list) => list.flatMap((o) => (o.visible === false ? [] : o.list ? walk(o.list) : o.text ? [o._text ?? o.text] : []));
+      return walk(window.__game.scene.getScene(key).children.list);
+    }, key);
+  // On the first page of World 1 the surveyor is somebody who went before the player, at both
+  // lengths of the story, and this stands before what she wrote.
+  async function testSurveyorIsIntroduced() {
+    const problems = [];
+    for (const length of ['brief', 'detailed']) {
+      await resetRegistryOnly();
+      await page.evaluate((length) => {
+        const r = window.__game.registry;
+        r.set('storyLength', length);
+        r.set('tutorialTipsEnabled', false);
+        r.set('worldLoreSeen', []);
+      }, length);
+      await jumpToScene('Overworld', { world: 1, regenerate: true });
+      if (!(await waitScene('Overworld'))) return { pass: false, detail: 'World 1 never opened' };
+      await settle(10);
+      const page1 = (await textsOf('Overworld')).find((t) => /surveyor/.test(t)) ?? '';
+      const first = page1.search(/surveyor/);
+      const who = page1.search(/went ahead of you|before you/);
+      const wrote = page1.search(/"/);
+      if (first < 0 || who < 0 || (wrote >= 0 && (wrote < first || wrote < who))) problems.push(`${length}: nobody says who she is in "${page1.slice(0, 400)}"`);
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she went before the player, at both lengths' };
+  }
+
   // The rules of the ultraquantum state, played from the title: a right answer
   // fills a third and keeps the turn, a wrong one costs the swing, the state
   // makes the life four times larger and an attack takes its price.
@@ -11917,6 +11948,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: World 10 waits for the same crystal', testWorld10Waits);
   add('input: battle by its buttons', testBattleButtons);
+  add('story: who the surveyor is', testSurveyorIsIntroduced);
   add('battle: the talk before The Adapted', testAdaptedTalk);
   add('battle: an Ultimate breaks the ground', testWreck);
   add('battle: the broken ground heals', testHealing);
