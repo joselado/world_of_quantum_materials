@@ -21,9 +21,16 @@ import './motifs/golems';
 // simply there.
 export type SceneCover = 'fade' | 'facets';
 
-// For a battle: where the two are on the screen that is left, and what happens there once nothing of it is
-// seen any more.
+// What the scene being left does until the next one starts, told how far it is, 0 to 1.
+export interface Move {
+  ms: number;
+  to(share: number): void;
+}
+
+// The screen that is left: where the two of a battle are on it, what moves there until the cover has closed
+// over the last of it, and what happens once nothing of it is seen any more.
 export interface Left extends Seen {
+  move?: Move;
   covered?: () => void;
 }
 
@@ -73,17 +80,20 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
     dropOldPictures(scene.textures);
     scene.scene.start(key, data);
   };
+  const { move } = left;
+  if (move) scene.tweens.addCounter({ from: 0, to: 1, duration: move.ms, ease: 'Sine.easeInOut', onUpdate: (tween) => move.to(tween.getValue() ?? 1), onComplete: () => move.to(1) });
   if (motif) closeMotif(scene, motif, COVER_DEPTH, fight!, start);
-  else play(scene, cover, COVER_MS[cover], 0, 1, start);
+  else play(scene, cover, COVER_MS[cover], 0, 1, start, move ? move.ms - COVER_MS[cover] : 0);
 }
 
-function play(scene: Phaser.Scene, cover: SceneCover, duration: number, from: number, to: number, onDone?: () => void) {
+function play(scene: Phaser.Scene, cover: SceneCover, duration: number, from: number, to: number, onDone?: () => void, delay = 0) {
   const g = scene.add.graphics().setScrollFactor(0).setDepth(COVER_DEPTH);
   const draw = cover === 'fade' ? drawFade : drawFacets;
   draw(g, from, to > from);
   scene.tweens.addCounter({
     from,
     to,
+    delay,
     duration,
     ease: cover === 'fade' ? 'Sine.easeInOut' : 'Linear',
     onUpdate: (tween) => draw(g, tween.getValue() ?? to, to > from),

@@ -853,11 +853,12 @@ the pass into the land of the next world, and behind the start out of the bottom
 frame toward the world before. No world ends in a cliff at the player's back or stands in
 its surround like an island. From the middle of a world the road past the pass is one ground with the
 land beside it, since a strip up to the skyline reads as a sheet that stands on the horizon,
-and it comes out of the land on the walk, all of it before the last ten rows. Two ends are bare on purpose, World 1's start, since the Lab
-is not a place, and the far end of World 10. There the pass leads into the open place with the
-map, and behind it the land breaks off in the dark, since no world comes after it. On the ultraquantum road the
-bright land runs on there, and in the third quantum epoch the road with it, to the Ultralab. `npm run
-mapgen:check` holds the road back in every map and the open place at the end of World 10, and a picture of both ends is looked at after any change to a world's shape, its
+and it comes out of the land on the walk, all of it before the last ten rows. The two ends of the whole road are the shores of the
+country, as on the map. Asked by the owner on 2027-01-01: "the idea is to give a feeling that everything is
+connected". World 1 begins in a round place on a cape with the sea in a bay on each side, and behind the open place with the
+map at the end of World 10 there is the sea too. Nothing ever stands in the first sea. In the second one a path rises
+in the Ultraquantum edition, and leads on in the third epoch of each road (DESIGN.md §11). `npm run
+mapgen:check` holds the road back in every map, both shores and the open place at the end of World 10, and a picture of both ends is looked at after any change to a world's shape, its
 ground or its surround. The road behind the start keeps the throat's width and may wind by a
 tile.
 
@@ -914,9 +915,9 @@ The camera always faces forward along the corridor and never turns, so **there i
 no backward variant**. What is behind the player is told by the border country at
 the entrance.
 
-**The two ends of the road.** Nothing lies before World 1, so its first rows are
+**The two ends of the road.** Before World 1 there is the sea, and its first rows are
 its own. The Devouring Mirror has no next world: its road leads into an open place with the
-Qumatuomi map in it (§4), and behind that the land breaks off in the dark. Its own
+Qumatuomi map in it (§4), and behind that lies the sea again. Its own
 distant self is the network, low and glowing, which is what the Defective Volcano look toward.
 
 ### The adjacency rule
@@ -1102,7 +1103,8 @@ stands for the world without opening the room to it. Note this is
 nothing is said about what is behind them.
 
 For the same reason **World 1 simply starts**, with no border country at its
-entrance. An arrival with no *behind* is honest for a place you were teleported into.
+entrance. One wakes up on a shore, and behind it there is only the sea, which is honest for a
+place you were teleported into.
 
 ### The Qumatuomi map
 
@@ -1140,9 +1142,12 @@ runs there until the golem falls. A thin line on the map is the route of the pla
 they were walked. This is
 seen and never said, in no text of the game.
 
-**The land ends in the dark behind it.** No world comes after this one, so behind the place the land
-breaks off, and past the edge there is only the dark. The after-story needs this dark, since
-something in it takes care not to look.
+**The land ends in the sea behind it.** No world comes after this one, so behind the place there is a shore, and
+past it one calm sea under the dark. It has no swells, since those are the magnons of the Restless Coast. The
+after-story needs the dark over this sea, since something in it takes care not to look. What stands in the water is
+of the Ultraquantum edition alone: on the original road a mountain with a gigantic portal in its face, on the
+ultraquantum one the Ultralab (DESIGN.md §11). The mountain is a thing of nature, of bare rock, and the portal
+stands in a grotto that the water has left. No text of the original game speaks of either.
 
 **The shape is still the point.** It is the same painting, with the same coastline and the same ten
 kinds of ground on it, as the map Bloch's panel shows, and

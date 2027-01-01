@@ -11,6 +11,8 @@ import { isSeaTint } from '../../../world/generators/world6';
 import { gridW, gridH } from '../projection';
 import { SEA_END_ROWS, SEA_ROWS, layComingSea, withoutSea } from './border';
 import { buildPhaseBorders } from './borders';
+import { CoastLine } from './coast';
+import type { Coast } from '../../../world/shore';
 import type { GroundMark, OffPathKind, TerrainPlan, TerrainTile, TileFeature } from './types';
 
 // The grid as the plan pass reads it -- everything OverworldScene knows about
@@ -30,6 +32,8 @@ export interface TerrainSource {
   endsAtCliff: boolean;
   // The row that edge lies behind, where it is not the first one that is walked on.
   edgeRow?: number;
+  // Where the land ends in the sea, if it does.
+  coast?: Coast;
   // Whether the ground is closed all around, and nothing runs on at the far edge (the
   // land behind a portal, src/ultraquantum/portalLand.ts).
   closed?: boolean;
@@ -49,7 +53,11 @@ export interface TerrainSource {
 export const buildTerrainPlan = (src: TerrainSource): TerrainPlan => allOf(planSteps(src));
 
 // The same a little at a time (battle/arenaLand.ts).
-export function* planSteps(src: TerrainSource): Steps<TerrainPlan> {
+export function* planSteps(given: TerrainSource): Steps<TerrainPlan> {
+  const coast = given.coast ? new CoastLine(given.coast, given.walkable) : null;
+  yield;
+  // What leads out over the water is no part of the land (sea.ts).
+  const src = coast?.north ? { ...given, walkable: given.walkable.map((row, y) => (coast.crosses(y) || y < coast.from ? row.map((open, x) => open && coast.at(x, y) > 0.5) : row)) } : given;
   const features = survivingFeatures(src);
   const tiles = continuedSouth(classifyTiles(src, features));
   yield;
@@ -68,7 +76,7 @@ export function* planSteps(src: TerrainSource): Steps<TerrainPlan> {
   yield;
   const seaFrom = seaAhead ? farEdgeRow + SEA_ROWS : null;
   const seaEnd = next && src.biome.wallTheme === 'coast' ? { row: farEdgeRow - SEA_END_ROWS, tiles: withoutSea(tiles[farEdgeRow]) } : null;
-  return { tiles, farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow), marks: byRow(src.marks ?? []) };
+  return { tiles, farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow), coast, marks: byRow(src.marks ?? []) };
 }
 
 function byRow(marks: GroundMark[]): TerrainPlan['marks'] {

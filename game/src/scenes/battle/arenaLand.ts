@@ -15,11 +15,12 @@ import { isDomainTint } from '../../world/generators/world3';
 import { isSeaTint } from '../../world/generators/world6';
 import { addHorizon, addNextSky } from '../overworld/farLand';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, gridH, gridW, setActiveGridDims, setFrame } from '../overworld/projection';
-import { addGroundAir, drawOverlook, drawSkyMotifs, forwardHazeBlend, overlookAt, routeShare, skylineAir } from '../overworld/sky';
+import type { Sea } from '../overworld/sea';
+import { addGroundAir, drawSkyMotifs, forwardHazeBlend, hazeTarget, overlookAt, routeShare, skylineAir } from '../overworld/sky';
 import { ARENA_SIGHT, WorldsEnd } from '../overworld/worldsEnd';
 import type { EndPlace } from '../overworld/worldsEnd';
 import { LandLayer, addLandLayer } from '../overworld/terrain/landMesh';
-import { dropOf, keepLands } from '../overworld/terrain/landRows';
+import { keepLands } from '../overworld/terrain/landRows';
 import { addFarGround, drawFarGround } from '../overworld/terrain/farGround';
 import { drawBackdrop, drawTerrain, landAhead } from '../overworld/terrain/paint';
 import { planSteps } from '../overworld/terrain/plan';
@@ -50,8 +51,9 @@ export interface ArenaPlace {
   end?: EndPlace;
   // How many times as large as on the road the land stands there (arenaZoom.ts).
   zoom: number;
-  // Adds what is seen far behind it, if there is something.
-  farHouse?: (scene: Phaser.Scene) => { follow(camX: number, camY: number, air: number): void } | undefined;
+  // Adds the sea at the two ends of the country, and what stands in it.
+  sea?: (scene: Phaser.Scene) => Sea;
+  risen?: (scene: Phaser.Scene) => { raisePath(): void; follow(camX: number, camY: number, air: number): void } | undefined;
 }
 
 // A land that is no world's own (src/ultraquantum/labLand.ts): the number it is drawn
@@ -624,10 +626,11 @@ function* drawLand(scene: Phaser.Scene, ground: ArenaGround, playerColor: number
   const farGround = addFarGround(scene, look);
   const farFrom = scene.children.length;
   const horizon = source.endsAtCliff || country ? null : addHorizon(scene, world, nextSky, look);
-  const farHouse = place.farHouse?.(scene);
   const farThings = scene.children.list.slice(farFrom);
-  const overlook = source.endsAtCliff ? scene.add.graphics() : null;
+  const sea = place.sea?.(scene);
+  const risen = place.risen?.(scene);
   const gfx = look?.layer(scene) ?? addLandLayer(scene);
+  risen?.raisePath();
   const groundAir = gfx instanceof LandLayer ? null : addGroundAir(scene, 'arena-ground-air');
   // As in the world (OverworldScene.ts): over the air of the level land, or behind it.
   if (groundAir && !horizon?.mist) for (const thing of farThings) scene.children.bringToTop(thing);
@@ -653,13 +656,14 @@ function* drawLand(scene: Phaser.Scene, ground: ArenaGround, playerColor: number
   };
   const air = look?.air ?? skylineAir(view);
   horizon?.follow({ lane: camX - (cols - 1) / 2, walked: entrance - camY, left: camY - goal.y, ahead, air, now });
-  farHouse?.follow(camX, camY, air);
+  const overSea = look?.air ?? hazeTarget(view, biome);
+  sea?.follow(view, source.endsAtCliff ? overSea : air);
+  risen?.follow(camX, camY, overSea);
   drawFarGround(farGround, view, () => {
     if (!country) drawSkyMotifs(farGround, view);
     drawBackdrop(farGround, view);
   });
   yield* rest();
-  if (overlook) drawOverlook(overlook, view, dropOf(biome.wallTheme));
   drawTerrain(view);
   yield* rest();
   const last = scene.children.length;

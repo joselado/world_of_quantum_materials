@@ -7,9 +7,8 @@ import { drawCloud } from '../../art/clouds';
 import type { CloudShape } from '../../art/clouds';
 import { DISTANT_SKIES } from '../../art/horizons';
 import { STARS_FROM_WORLD, drawStarNetwork } from '../../art/stars';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, laneClipAt, projectTile } from './projection';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, projectTile } from './projection';
 import { FOG_CLOSE, groundFog } from './terrain/color';
-import { reliefInView, riseAt } from './terrain/relief';
 import { skyFoot } from '../../art/skyPainting';
 import { drawnByWebGL } from '../../art/shapes';
 import { addNextSky, addSky } from './farLand';
@@ -83,10 +82,9 @@ export interface AtmosphereView extends HazeView {
   // (routeShare): what the horizon follows.
   ahead: number;
   gate: GateView | null;
-  // Set only where the land breaks off rather than running on: the end of the original
-  // World 10, behind the place with the map. `lipDepth` is the edge's own depth from the
-  // camera in tiles and `lipY` the screen y that projects to, past which there is only the
-  // dark. `lane` is the middle of that place as a lane from the camera.
+  // Set only where the land ends rather than running on: behind the place with the map at the
+  // end of World 10. `lipDepth` is the depth of the last row of it from the camera in tiles and
+  // `lipY` the screen y that projects to, past which there is only the sea (sea.ts). `lane` is the middle of that place as a lane from the camera.
   overlook: { lipY: number; lipDepth: number; lane: number } | null;
 }
 
@@ -214,7 +212,7 @@ export function drawSkyMotifs(g: Phaser.GameObjects.Graphics, view: AtmosphereVi
   if (BIOMES[view.world + 1] && view.ahead > 0.6 && !view.whole) DISTANT_SKIES[view.world + 1]?.({ g, horizonY: line, target, now: view.now });
 }
 
-// The edge of a land that breaks off, from the camera. The lip is the far side of its last
+// The edge of a land that ends at the sea to the north, from the camera. The lip is the far side of its last
 // row, which is the last one that is drawn there.
 export function overlookAt(camX: number, camY: number, edge: { x: number; y: number }): NonNullable<AtmosphereView['overlook']> {
   const lipDepth = camY - edge.y + 0.5;
@@ -226,16 +224,18 @@ export function overlookAt(camX: number, camY: number, edge: { x: number; y: num
 // the ground's own colours (terrain/ground.ts). `over` is for the level land under
 // Canvas, where it lies over the feet of the landmarks and clears toward the rows.
 export function drawSkylineMist(g: Phaser.GameObjects.Graphics, view: AtmosphereView, over = false) {
-  const target = hazeTarget(view, view.biome);
-  const line = skylineOf(view);
-  const mist = view.overlook ? target : skylineAir(view);
+  const line = SKYLINE_Y;
+  const mist = skylineAir(view);
   fillVerticalFade(g, () => mist, line - SKY_MIST_H, SKY_MIST_H, (t) => SKY_MIST * smoothstep(t) + (1 - SKY_MIST) * smoothstep(Math.max(0, (t - 0.66) / 0.34)));
   // The far end of the land lies a little lower where the player stands on a rise.
-  if (!view.overlook) {
-    g.fillStyle(mist, 1);
-    g.fillRect(frame.x0, line, frame.x1 - frame.x0, MIST_UNDER_LINE);
-  }
+  g.fillStyle(mist, 1);
+  g.fillRect(frame.x0, line, frame.x1 - frame.x0, MIST_UNDER_LINE);
   if (over) fillVerticalFade(g, () => mist, line + MIST_UNDER_LINE, MIST_CLEARS, (t) => 1 - smoothstep(t));
+}
+
+// The same over the sea at the end of World 10, in a colour that is the air's own (sea.ts).
+export function drawSeaMist(g: Phaser.GameObjects.Graphics, air: number) {
+  fillVerticalFade(g, () => air, HORIZON_Y - SKY_MIST_H, SKY_MIST_H, (t) => smoothstep(t));
 }
 
 // The mist that stands on the skyline, and how high it reaches. It is thin above
@@ -246,8 +246,8 @@ const SKY_MIST = 0.5;
 export const MIST_UNDER_LINE = 16;
 const MIST_CLEARS = 28;
 
-// Where the land ends and the sky begins. Past the edge of a land that breaks off the dark
-// reaches up to the projection's own horizon.
+// Where the land ends and the sky begins. Past the edge of a land that ends at the sea
+// the water reaches up to the projection's own horizon.
 function skylineOf(view: AtmosphereView): number {
   return view.overlook ? HORIZON_Y : SKYLINE_Y;
 }
@@ -296,40 +296,6 @@ export function addGroundAir(scene: Phaser.Scene, key = 'ground-air'): GroundAir
       texture.refresh();
     },
   };
-}
-
-// What lies past the edge of a world that ends at one (WORLDS.md section 4's "The end of
-// the road"): nothing but the dark, from the colour of the air at the horizon down to black
-// under the edge. It is painted in a layer of its own *under* the terrain, so the edge
-// stands in front of it.
-const DARK = 0x05030b;
-const DARK_MIX = 0.92;
-
-// The lowest the edge of the land lies on screen. It goes up and down with the
-// land (terrain/relief.ts), and the dark has to be there wherever it dips.
-function lowestLip({ lipY, lipDepth }: { lipY: number; lipDepth: number }, drop: number): number {
-  if (!reliefInView()) return lipY;
-  const clip = laneClipAt(lipDepth);
-  let low = lipY;
-  for (let lane = -clip; lane <= clip; lane += 0.5) {
-    const p = projectTile(lane, lipDepth);
-    low = Math.max(low, p.y - riseAt(lane, lipDepth, p.scale, drop));
-  }
-  return Math.min(CANVAS_H, low + 2);
-}
-
-// Paints the dark. `drop` is how far the land beside the road lies under it.
-export function drawOverlook(g: Phaser.GameObjects.Graphics, view: AtmosphereView, drop: number) {
-  if (!view.overlook || view.overlook.lipY <= HORIZON_Y) return;
-  const target = hazeTarget(view, view.biome);
-  const foot = lowestLip(view.overlook, drop);
-  // Abutting bands, each one colour, so no two share a scanline.
-  const bandH = 3;
-  const deep = Math.max(60, Math.min(160, foot - HORIZON_Y));
-  for (let y = HORIZON_Y; y < foot + bandH; y += bandH) {
-    g.fillStyle(blend(target, DARK, DARK_MIX * smoothstep(Math.min(1, (y - HORIZON_Y) / deep))), 1);
-    g.fillRect(frame.x0, y, frame.x1 - frame.x0, bandH);
-  }
 }
 
 // The depth at which the light at the end of the road ends toward the player, which is
