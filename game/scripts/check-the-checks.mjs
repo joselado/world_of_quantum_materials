@@ -3490,6 +3490,13 @@ const FAULTS = [
     put: 'grow(rhombus(x + (l % 2), y)) !== false',
   },
   {
+    name: 'map: there are many more wilds than asked',
+    because: /wilds to a hundred tiles, and it was|wilds near the way in ten steps, and it was/,
+    file: 'src/data/settings.ts',
+    find: "{ label: 'Normal', value: 0.17, atLeast: 4 }",
+    put: "{ label: 'Normal', value: 0.3, atLeast: 4 }",
+  },
+  {
     name: 'map: World 10 has a small corner of the country',
     because: /of the land, and a tenth each with REACH/,
     file: 'src/art/qumatuomiPaint.ts',

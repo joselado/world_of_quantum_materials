@@ -125,7 +125,17 @@ const LATTICE_OFF = 17;
 // Where the guardian stands along the way from the entrance to the pass: about in the middle.
 const GUARDIAN_AT = [0.43, 0.57];
 // How far the mean over all maps of a world may lie from them, to the ground and near the way.
+// The mean is known only as well as the maps are many, and one that lies past this by less than
+// DENSITY_SURE of its own standard errors may be chance, so it is not a fault.
 const DENSITY_OFF = [0.25, 0.4];
+const DENSITY_SURE = 2.5;
+// The standard error of sum(part) / sum(whole) over the maps.
+function errorOf(maps, part, whole) {
+  const sum = (k) => maps.reduce((total, m) => total + m[k], 0);
+  const ratio = sum(part) / sum(whole);
+  const spread = maps.reduce((total, m) => total + (m[part] - ratio * m[whole]) ** 2, 0) / Math.max(1, maps.length - 1);
+  return Math.sqrt(spread * maps.length) / sum(whole);
+}
 // The plain corridor of generateFallbackWorld, as one more world.
 const FALLBACK = 'corridor';
 const WORLD10_TYPES = [
@@ -670,6 +680,7 @@ function mapsOf({ label }, world, playerType) {
 function checkWorld(size, world, playerType) {
   const { gridW: GRID_W, gridH: GRID_H, start: START } = size;
   const stood = { wilds: 0, tiles: 0, near: 0, steps: 0 };
+  const each = [];
   for (let i = 0; i < mapsOf(size, world, playerType); i++) {
     // The corridor stands in for a world past the first, so it has a road back.
     const map = world === FALLBACK ? generateFallbackWorld(GRID_W, GRID_H, START, 2, size.scale) : generateWorldMap(GRID_W, GRID_H, START, world, size.scale, playerType);
@@ -764,6 +775,7 @@ function checkWorld(size, world, playerType) {
       if (fault) fail(fault);
       const read = readWilds(map, f, DENSITY_PRESETS.find((p) => p.value === DEFAULT_ENCOUNTER_DENSITY), keepsWayOpen, rule.island);
       for (const k of Object.keys(stood)) stood[k] += read[k];
+      each.push(read);
     }
     const wilds = wildsFault(map, GRID_W, GRID_H);
     if (wilds) fail(wilds);
@@ -773,10 +785,11 @@ function checkWorld(size, world, playerType) {
   }
   const asked = ROAD_WORLDS[world === 10 ? mirroredWorld(playerType) : world]?.wilds[size.label];
   if (!asked || (world === 10 && !worldsMirrored().includes(playerType))) return;
-  if (process.env.QM_READ) console.error(`read ${size.label} world ${world} (${playerType ?? 'n/a'})`, [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps].map((v, i) => `${v.toFixed(3)} (${(100 * (v / asked[i] - 1)).toFixed(0)}%)`).join(' '));
+  if (process.env.QM_READ) console.error(`read ${size.label} world ${world} (${playerType ?? 'n/a'})`, [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps].map((v, i) => `${v.toFixed(3)} (${(100 * (v / asked[i] - 1)).toFixed(0)}% ± ${((100 * [100 * errorOf(each, 'wilds', 'tiles'), 10 * errorOf(each, 'near', 'steps')][i]) / asked[i]).toFixed(0)}%)`).join(' '));
   const read = [(100 * stood.wilds) / stood.tiles, (10 * stood.near) / stood.steps];
   ['wilds to a hundred tiles', 'wilds near the way in ten steps'].forEach((what, i) => {
-    if (Math.abs(read[i] / asked[i] - 1) <= DENSITY_OFF[i]) return;
+    const error = [100 * errorOf(each, 'wilds', 'tiles'), 10 * errorOf(each, 'near', 'steps')][i];
+    if (Math.abs(read[i] - asked[i]) <= DENSITY_OFF[i] * asked[i] + DENSITY_SURE * error) return;
     failures++;
     console.error(`FAIL ${size.label} world ${world}: ${read[i].toFixed(2)} ${what}, and it was ${asked[i]}`);
   });
