@@ -235,7 +235,8 @@ game/src/
       dive.ts                  The camera's way from the road into a fight and back: poseAt()
                                  (where it is at a share of the way), wayOf()/setFoe() (the
                                  opponent's way to its Stand in the arena), holdBack() (what does
-                                 not grow), stillness()
+                                 not grow: the parts named SKY, farLand.ts, and the shade),
+                                 stillness()
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the

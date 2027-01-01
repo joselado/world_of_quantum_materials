@@ -107,9 +107,9 @@ export function setFoe(t: number, pose: Pose, container: Phaser.GameObjects.Cont
 }
 
 // The sky and the shade at the edge of the frame are as far as ever while the camera goes down.
-// So a picture of the size of the frame stays on the screen as it is, with its height times `tall`.
-export function holdBack(o: Phaser.GameObjects.Image | Phaser.GameObjects.Container, zoom: number, own: { x: number; y: number }, tall = 1) {
-  o.setPosition(into(0, STILL.x, zoom), into(0, STILL.y, zoom)).setScale(own.x / zoom, (own.y * tall) / zoom);
+// So what begins at the top of the frame stays on the screen as it is, with its height times `tall`.
+export function holdBack(o: Phaser.GameObjects.Image | Phaser.GameObjects.Container, zoom: number, own: { x: number; scaleX: number; scaleY: number }, tall = 1) {
+  o.setPosition(into(own.x, STILL.x, zoom), into(0, STILL.y, zoom)).setScale(own.scaleX / zoom, (own.scaleY * tall) / zoom);
 }
 // The skyline of the road goes to that of the arena.
 export const skyTall = (t: number) => mix(1, ARENA_HORIZON_Y / SKYLINE_Y, t);

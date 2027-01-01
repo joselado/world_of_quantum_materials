@@ -52,7 +52,7 @@ import { addFarGround, drawFarGround } from './overworld/terrain/farGround';
 import { drawBackdrop, drawTerrain } from './overworld/terrain/paint';
 import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, riseAt, setRelief } from './overworld/terrain/relief';
 import type { Relief } from './overworld/terrain/relief';
-import { addFrameShade, addHorizon } from './overworld/farLand';
+import { SKY, addFrameShade, addHorizon } from './overworld/farLand';
 import type { Horizon } from './overworld/farLand';
 import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials/consuming';
 import type { AvatarBox, TerrainPlan, TerrainView } from './overworld/terrain/types';
@@ -249,8 +249,9 @@ const PLAYER_DEPTH = 40;
 const FRONT_LAYER_DEPTH = 41;
 // How much sooner than the camera is in the place of a fight what stands on the map is gone.
 const GONE_BY = 2.5;
-// The wild that one has walked onto goes aside behind the panel, so many tiles to the right
-// and ahead, and so both are seen from the first frame of a fight. Let pass, it fades.
+// The wild that one has walked onto goes aside behind the panel, so many tiles ahead and to the
+// right, where the fight has it, and so both are seen from the first frame of a fight. Let
+// pass, it fades.
 const BESIDE = { lane: 0.8, ahead: 0.25 };
 const ASIDE_MS = 260;
 const LET_GO_MS = 200;
@@ -1998,8 +1999,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const to = arenaCamera(this, place);
     // It leaves from where it hovers at this moment, a little beside the middle of its tile.
     const from = foe && this.metAt(foe.sprite);
-    const sky = this.children.list.find((o): o is Phaser.GameObjects.Image => (o as Phaser.GameObjects.Image).texture?.key === 'overworld-sky');
-    const far = [sky, this.frameShade].filter((o) => !!o).map((o) => ({ o, own: { x: o.scaleX, y: o.scaleY } }));
+    const sky = this.children.list.filter((o): o is Phaser.GameObjects.Image | Phaser.GameObjects.Container => o.name === SKY);
+    const far = [...sky, this.frameShade].map((o) => ({ o, own: { x: o.x, scaleX: o.scaleX, scaleY: o.scaleY } }));
     this.bounceTweens.forEach((tween) => tween.remove());
     this.tweens.killTweensOf(this.player);
     const lifted = this.player.y - (PLAYER_GROUND_Y - PLAYER_FOOT);
@@ -2017,7 +2018,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         const y = Phaser.Math.Linear(uneven, pose.y, share);
         this.player.setScale(pose.size).setAngle(0);
         this.player.setPosition(pose.x, y - pose.over + lifted * (1 - share));
-        for (const { o, own } of far) holdBack(o, pose.zoom, own, o === sky ? skyTall(share) : 1);
+        for (const { o, own } of far) holdBack(o, pose.zoom, own, o.name === SKY ? skyTall(share) : 1);
         if (!foe) return;
         const { sprite, stand } = foe;
         const way = wayOf(share, pose, to, sprite, stand);
@@ -3239,11 +3240,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.showTutorialTip('encounter', () => this.showEncounter(material));
   }
 
-  // To the right, where the fight has it, unless only the other side is open ground.
+  // Also where there is no road on that side. It hovers, and the way into the fight goes over
+  // the land there, which from the other side would lead behind the player's crystal.
   private standAside(met: WorldSprite) {
-    const row = this.walkable[met.y];
-    const side = row[met.x + 1] || !row[met.x - 1] ? 1 : -1;
-    const to = { x: met.x + side * BESIDE.lane, y: met.y - BESIDE.ahead };
+    const to = { x: met.x + BESIDE.lane, y: met.y - BESIDE.ahead };
     if (stillness()) Object.assign(met, to);
     else this.tweens.add({ targets: met, ...to, duration: ASIDE_MS, ease: 'Sine.easeInOut' });
   }
